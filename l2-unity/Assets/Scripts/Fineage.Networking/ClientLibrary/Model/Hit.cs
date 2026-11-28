@@ -11,6 +11,7 @@
 
     public int TargetId { get { return _targetId; } }
     public int Damage { get { return _damage; } }
+    public int Flags { get { return _flags; } }
 
     public Hit(int targetId, int damage, int flags)
     {

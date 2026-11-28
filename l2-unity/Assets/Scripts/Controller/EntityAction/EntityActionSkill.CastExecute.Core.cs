@@ -43,6 +43,6 @@ public partial class EntityActionSkill
             return;
 
         EntityActionPendingDeath.ArmSkillHit(target, magic.HitTime);
-        hits.ArmRemoteMeleeHit(entity, target, magic);
+        hits.BeginSkillSwing(entity, target, magic.SkillId);
     }
 }

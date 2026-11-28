@@ -80,15 +80,22 @@ public partial class HitManager
     /// </summary>
     bool ReleaseBookedArrow(RemoteMeleeHit pending)
     {
-        Entity attacker = pending.Attacker;
         Hit row = AttackHitPresentation.ResolveHit(pending.Packet, pending.NextHitIndex);
         Entity target = ResolveAttackHitTarget(pending.Target, row);
         if (target == null)
         {
-            LogArrowError(attacker, 0, "bow shot target entity not found targetId=" + (row != null ? row.TargetId : 0));
+            LogArrowError(pending.Attacker, 0, "bow shot target entity not found targetId=" + (row != null ? row.TargetId : 0));
             return false;
         }
+        return ReleaseArrow(pending.Attacker, target, pending);
+    }
 
+    /// <summary>
+    /// The equipped arrow leaves the right hand toward <paramref name="target"/>. <paramref name="carries"/> is the swing
+    /// whose rows ride it (null: an extra arrow of a multi-shot skill clip, it only sticks).
+    /// </summary>
+    bool ReleaseArrow(Entity attacker, Entity target, RemoteMeleeHit carries)
+    {
         GameObject arrow = NockEquippedArrow(attacker, "AttackShot");
         if (arrow == null)
             return false;
@@ -113,15 +120,19 @@ public partial class HitManager
         }
 
         attacker.ReleaseEtcItem();
-        _arrowsInFlight[arrow.GetInstanceID()] = new ArrowInFlight { Arrow = arrow, Swing = pending };
+        _arrowsInFlight[arrow.GetInstanceID()] = new ArrowInFlight { Arrow = arrow, Swing = carries };
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.arrow.release",
-                "atk=" + pending.AttackerId + " tgt=" + (target.Identity != null ? target.Identity.Id : 0) +
-                " projectile=" + projectileId + " rows=" + (pending.HitCount - pending.NextHitIndex));
+                "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
+                " tgt=" + (target.Identity != null ? target.Identity.Id : 0) + " projectile=" + projectileId +
+                " rows=" + (carries == null ? "none" : carries.Packet == null ? "awaiting" : (carries.HitCount - carries.NextHitIndex).ToString()));
         return true;
     }
 
-    /// <summary>The arrow reached its target. True when it was a booked shot (rows shown here).</summary>
+    /// <summary>
+    /// The arrow reached its target. True when it was one of ours: its rows are shown here, or, for a skill arrow whose
+    /// rows have not arrived yet, the swing is marked so they show the moment MagicSkillLaunched brings them.
+    /// </summary>
     bool TryPresentArrowArrival(GameObject arrow, Transform target, Vector3 hitPoint, Vector3 hitDirection)
     {
         if (arrow == null)
@@ -134,6 +145,13 @@ public partial class HitManager
 
         if (target != null)
             HandleHitBody(arrow, target, hitPoint, hitDirection);
+        if (flight.Swing == null)
+            return true;
+        if (flight.Swing.Packet == null)
+        {
+            flight.Swing.ArrowArrived = true;
+            return true;
+        }
         PresentAllRows(flight.Swing, "arrow-arrived");
         return true;
     }
@@ -156,6 +174,11 @@ public partial class HitManager
             _arrowsInFlight.Remove(_arrowScratch[i]);
             if (flight == null || flight.Swing == null)
                 continue;
+            if (flight.Swing.Packet == null)
+            {
+                flight.Swing.ArrowArrived = true;
+                continue;
+            }
             Debug.LogError("[Attack] arrow destroyed before arrival attackerId=" + flight.Swing.AttackerId
                 + "; its booked hit rows are shown now.");
             PresentAllRows(flight.Swing, "arrow-destroyed");

@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// [agent 1] Physical skills (Power Strike, Mortal Blow, Lethal Blow, Power Shot, Double Shot, …) on the same
+/// data-driven pipeline as the auto-attack. MagicSkillUse books the swing; the skill clip's AnimNotify_AttackPreShot /
+/// AttackShot rows (anim-sequence-notifies.tsv, every race/sex package) nock and release the arrow or mark the melee
+/// contact; the server's rolled rows arrive on MagicSkillLaunched at hit time (Mobius Creature.onMagicHitTimer) and are
+/// shown at the later of the two, through the same CombatEventPipeline.OnHit path as an Attack row (labels, soulshot,
+/// impact FX, weapon/defense sounds, voice).
+/// </summary>
+public partial class HitManager
+{
+    // Skill swings booked at MagicSkillUse whose MagicSkillLaunched rows have not arrived yet, by attacker object id.
+    readonly Dictionary<int, RemoteMeleeHit> _skillAwaitingRows = new Dictionary<int, RemoteMeleeHit>();
+
+    /// <summary>MagicSkillUse of a physical skill on a target: the caster's skill clip is the swing.</summary>
+    public void BeginSkillSwing(Entity attacker, Entity target, int skillId)
+    {
+        if (attacker == null || attacker.Identity == null || target == null || target == attacker)
+            return;
+        if (skillId <= 0)
+        {
+            Debug.LogError("[Skill] physical skill swing with no skill id attackerId=" + attacker.Identity.Id);
+            return;
+        }
+
+        FlushRemoteMeleeHit(attacker);
+        int attackerId = attacker.Identity.Id;
+        var swing = new RemoteMeleeHit
+        {
+            AttackerId = attackerId,
+            Attacker = attacker,
+            Target = target,
+            SkillId = skillId,
+            BookedFrame = Time.frameCount,
+            Ranged = IsBowWeapon(attacker)
+        };
+        _remoteHits[attackerId] = swing;
+        _skillAwaitingRows[attackerId] = swing;
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("hit.skill.swing",
+                "atk=" + attackerId + " tgt=" + (target.Identity != null ? target.Identity.Id : 0) +
+                " skill=" + skillId + " ranged=" + swing.Ranged);
+    }
+
+    /// <summary>MagicSkillCanceled: the cast never reaches hit time, no rows will come.</summary>
+    public void CancelSkillSwing(Entity attacker)
+    {
+        if (attacker == null || attacker.Identity == null)
+            return;
+        int attackerId = attacker.Identity.Id;
+        RemoteMeleeHit swing;
+        if (!_skillAwaitingRows.TryGetValue(attackerId, out swing))
+            return;
+        _skillAwaitingRows.Remove(attackerId);
+        RemoteMeleeHit booked;
+        if (_remoteHits.TryGetValue(attackerId, out booked) && booked == swing)
+            _remoteHits.Remove(attackerId);
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("hit.skill.cancel", "atk=" + attackerId + " skill=" + (swing != null ? swing.SkillId : 0));
+    }
+
+    /// <summary>
+    /// MagicSkillLaunched with the server's rolled rows (damage, miss / crit / shield / soulshot flags). The damage is
+    /// booked with the pipeline (so the matching StatusUpdate HP drop is not shown twice), then the rows are shown at
+    /// the swing's contact: already-fired AttackShots and an arrow that already arrived release them now.
+    /// </summary>
+    public void ApplySkillHitRows(Entity attacker, int skillId, Hit[] rows)
+    {
+        if (attacker == null || attacker.Identity == null || rows == null || rows.Length == 0)
+            return;
+        int attackerId = attacker.Identity.Id;
+        AttackDto packet = BuildSkillHitPacket(attackerId, rows);
+        CombatPipelineRuntime.OnAttackPacket(attacker, packet);
+
+        RemoteMeleeHit swing;
+        if (!_skillAwaitingRows.TryGetValue(attackerId, out swing) || swing == null || swing.SkillId != skillId)
+        {
+            // No clip of this skill is waiting (cast seen without its MagicSkillUse, or replaced): show the rows now.
+            var unclipped = new RemoteMeleeHit
+            {
+                AttackerId = attackerId,
+                Attacker = attacker,
+                Target = ResolveEntityFromWorld(rows[0].TargetId),
+                SkillId = skillId,
+                HitCount = rows.Length,
+                Packet = packet,
+                BookedFrame = Time.frameCount
+            };
+            PresentAllRows(unclipped, "skill-no-swing");
+            return;
+        }
+
+        _skillAwaitingRows.Remove(attackerId);
+        swing.Packet = packet;
+        swing.HitCount = rows.Length;
+        RemoteMeleeHit booked;
+        bool stillBooked = _remoteHits.TryGetValue(attackerId, out booked) && booked == swing;
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("hit.skill.rows",
+                "atk=" + attackerId + " skill=" + skillId + " rows=" + rows.Length + " ranged=" + swing.Ranged +
+                " shots=" + swing.ShotsFired + " arrow=" + (swing.ArrowArrived ? "arrived" : swing.ArrowReleased ? "flying" : "none") +
+                " booked=" + stillBooked);
+
+        if (swing.Ranged)
+        {
+            if (swing.ArrowReleased)
+            {
+                if (stillBooked)
+                    _remoteHits.Remove(attackerId);
+                // In flight: the rows ride the arrow (TryPresentArrowArrival). Already there: shown now.
+                if (swing.ArrowArrived)
+                    PresentAllRows(swing, "skill-arrow-arrived");
+                return;
+            }
+            // Not shot yet: the clip's AttackShot releases the arrow with the rows on it (booked bow path).
+            if (!stillBooked)
+                PresentAllRows(swing, "skill-clip-gone");
+            return;
+        }
+
+        int due = Math.Min(swing.ShotsFired, swing.HitCount);
+        while (swing.NextHitIndex < due)
+        {
+            if (!PresentOnePacketHit(swing))
+                break;
+        }
+
+        if (!stillBooked)
+        {
+            PresentAllRows(swing, "skill-clip-gone");
+            return;
+        }
+        if (swing.NextHitIndex >= swing.HitCount)
+            _remoteHits.Remove(attackerId);
+    }
+
+    /// <summary>AttackShot of a skill clip before the server's rows arrived.</summary>
+    void FireSkillShotBeforeRows(RemoteMeleeHit swing)
+    {
+        if (!swing.Ranged)
+        {
+            swing.ShotsFired++;
+            return;
+        }
+
+        if (swing.Target == null || swing.Target.Identity == null)
+        {
+            LogArrowError(swing.Attacker, 0, "bow skill shot target is gone skillId=" + swing.SkillId);
+            return;
+        }
+
+        // The first arrow carries the skill's rows; a multi-shot clip's later arrows (Double Shot) only fly and stick.
+        if (swing.ArrowReleased)
+        {
+            ReleaseArrow(swing.Attacker, swing.Target, null);
+            return;
+        }
+        swing.ArrowReleased = ReleaseArrow(swing.Attacker, swing.Target, swing);
+        if (!swing.ArrowReleased)
+            swing.ArrowArrived = true;
+    }
+
+    static AttackDto BuildSkillHitPacket(int attackerId, Hit[] rows)
+    {
+        var packet = new AttackDto();
+        Hit first = rows[0];
+        packet.InitFromNet(attackerId, first.TargetId, first.Damage, first.Flags, 0, 0, 0, 0, 0, 0);
+        packet.SetHitList(rows);
+        return packet;
+    }
+}

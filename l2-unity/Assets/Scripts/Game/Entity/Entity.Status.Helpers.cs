@@ -37,12 +37,6 @@ public partial class Entity
         _selfHit = hit;
     }
 
-    public bool HitIsMissed()
-    {
-        if (_selfHit == null) return false;
-        return _selfHit.isMiss();
-    }
-
     public double CalculateRemainingHp()
     {
         return _status.GetRemainingHp();
