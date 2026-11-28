@@ -835,4 +835,19 @@ public static class InterludeWindowLayout
         _logged.Add(key);
         Debug.LogWarning(message);
     }
+
+    static Texture2D LoadTexture(string path, string windowName, string controlName, string slot)
+    {
+        if (string.IsNullOrEmpty(path))
+            return null;
+        Texture2D texture = Resources.Load<Texture2D>(path);
+        if (texture == null)
+        {
+            Debug.LogError(
+                "[InterludeLayout] window '" + windowName + "' control '" + controlName +
+                "' " + slot + " '" + path + "' did not load.");
+        }
+
+        return texture;
+    }
 }
