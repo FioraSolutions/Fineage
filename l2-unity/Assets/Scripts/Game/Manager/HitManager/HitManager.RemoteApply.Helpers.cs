@@ -47,7 +47,13 @@ public partial class HitManager
     /// [agent 1] The playing attack clip has NO AnimNotify_AttackShot row, or it ended without firing one: the
     /// booked rows are shown now and the clip id is logged as an error (data to fix), not hidden behind a timer.
     /// </summary>
-    public void PresentHitsWithoutAttackShot(Entity attacker, string clipId, string detail, int bookedBeforeFrame)
+    /// <param name="clipHasNoShotRow">
+    /// True when the clip's notify rows hold no AttackShot at all (anim-sequence-notifies.tsv: SpAtk06_Hand of every race,
+    /// Fighter SpAtk07/08/11, MDarkElf SpAtk07/11_Dual, Orc Hand SpAtk07-17). A physical-skill swing on such a clip is not
+    /// an error: its authored clock is the server's skill hit time (Mobius Skill.getHitTime, the MagicSkillLaunched at
+    /// onMagicHitTimer), which shows the rows when they arrive.
+    /// </param>
+    public void PresentHitsWithoutAttackShot(Entity attacker, string clipId, string detail, int bookedBeforeFrame, bool clipHasNoShotRow)
     {
         if (attacker == null || attacker.Identity == null)
             return;
@@ -56,6 +62,14 @@ public partial class HitManager
         // A swing booked in the frame the clip changed belongs to the NEW clip, not the one that just ended.
         if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null || pending.BookedFrame >= bookedBeforeFrame)
             return;
+        if (clipHasNoShotRow && pending.Packet == null && pending.SkillId > 0)
+        {
+            _remoteHits.Remove(attackerId);
+            if (CombatTrace.Enabled)
+                CombatTrace.Write("hit.skill.noshot",
+                    "atk=" + attackerId + " skill=" + pending.SkillId + " clip=" + clipId + " clock=server-hit-time");
+            return;
+        }
         UnityEngine.Debug.LogError(
             "[Attack] " + detail + " clip=\"" + clipId + "\" attackerId=" + attackerId
             + "; booked hit rows are shown now.");

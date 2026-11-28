@@ -206,7 +206,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         if (entity != null && CombatPacketServices.Hits != null)
             CombatPacketServices.Hits.PresentHitsWithoutAttackShot(
                 entity, _ownerAnimation + "/" + _sequence + " (" + clipName + ")",
-                "attack clip has no AnimNotify_AttackShot row", int.MaxValue);
+                "attack clip has no AnimNotify_AttackShot row", int.MaxValue, clipHasNoShotRow: true);
     }
 
     /// <summary>The attack clip is no longer the playing clip: a booked hit its shot never released is shown, with an error.</summary>
@@ -229,7 +229,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         }
 
         CombatPacketServices.Hits.PresentHitsWithoutAttackShot(
-            entity, clipId, "attack clip left before its AnimNotify_AttackShot fired", Time.frameCount);
+            entity, clipId, "attack clip left before its AnimNotify_AttackShot fired", Time.frameCount, clipHasNoShotRow: false);
     }
 
     void BindSequence(string clipName)
