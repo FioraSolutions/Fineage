@@ -554,7 +554,9 @@ public static class InterludeWindowLayout
             return;
         }
 
-        Stamp(element, control.texture, windowName, control.name, "texture");
+        Texture2D drawn = Stamp(element, control.texture, windowName, control.name, "texture");
+        if (type == "Texture" && drawn != null)
+            DrawPaddedTextureOneToOne(element, drawn, control);
         if (!string.IsNullOrEmpty(control.texturePushed) && type != "TabButton")
         {
             Texture2D normal = LoadTexture(control.texture, windowName, control.name, "texture");
@@ -636,14 +638,34 @@ public static class InterludeWindowLayout
         }
     }
 
-    static void Stamp(VisualElement element, string path, string windowName, string controlName, string slot)
+    static Texture2D Stamp(VisualElement element, string path, string windowName, string controlName, string slot)
     {
         Texture2D texture = LoadTexture(path, windowName, controlName, slot);
         if (texture == null)
-            return;
+            return null;
         element.style.backgroundImage = new StyleBackground(texture);
         element.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
         element.style.backgroundColor = Color.clear;
+        return texture;
+    }
+
+    /// <summary>
+    /// A TextureCtrl smaller than its texture draws the texture's top-left control-sized region 1:1 (UE2
+    /// <c>DrawTile</c> with U/V 0 and UL/VL = the control size); it does not squeeze the texture. The client's
+    /// art is padded to power-of-two sizes: <c>SmallWindow_Back3_ex</c> is a 16x46 right cap in a 32x64 texture
+    /// drawn into a 19x46 control. Stretched, the cap shrank to ~10x33 px, so the plate lost its right and bottom
+    /// border and the HP bar and close button ran past it (TargetStatusWnd, playtest 2026-11-28).
+    /// </summary>
+    static void DrawPaddedTextureOneToOne(VisualElement element, Texture2D texture, InterludeLayoutControl control)
+    {
+        if (control.width <= 0f || control.height <= 0f)
+            return;
+        if (texture.width <= control.width && texture.height <= control.height)
+            return;
+        element.style.backgroundSize = new BackgroundSize(new Length(texture.width), new Length(texture.height));
+        element.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left);
+        element.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top);
+        element.style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
     }
 
     static Texture2D LoadTexture(string path, string windowName, string controlName, string slot)
