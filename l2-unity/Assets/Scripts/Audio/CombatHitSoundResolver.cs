@@ -43,10 +43,15 @@ public static class CombatHitSoundResolver
         if (target == null)
             return null;
 
-        if (target is NpcEntity npc)
+        // [agent 1] Monsters (MonsterEntity) and NPCs (NpcEntity) are separate classes; both carry npcgrp snd2.
+        NpcData npcData = target is NpcEntity npc ? npc.NpcData
+            : target is MonsterEntity monster ? monster.NpcData
+            : null;
+        if (target is NpcEntity || target is MonsterEntity)
         {
-            Npcgrp grp = npc.NpcData != null ? npc.NpcData.Npcgrp : null;
-            targetLabel += " npcgrp=" + (npc.Identity != null ? npc.Identity.NpcId : 0);
+            Npcgrp grp = npcData != null ? npcData.Npcgrp : null;
+            targetLabel += " npcgrp=" + (target.Identity != null ? target.Identity.NpcId : 0)
+                + (npcData == null ? " (no NpcData)" : grp == null ? " (no Npcgrp)" : "");
             return grp != null ? grp.DefenseSounds : null;
         }
 
@@ -80,20 +85,12 @@ public static class CombatHitSoundResolver
         string chosenToken = PickDefenseToken(targetDefenseSounds, randomRange);
         if (string.IsNullOrEmpty(chosenToken))
         {
+            // [agent 1] No substitute wave: the defender's list is the only source (Pawn.uc:3235). Missing data is an error.
             FineageLog.Error(
                 FineageLogCategory.World,
                 "CombatHitSound: target has no defense sound (npcgrp snd2 / armorgrp item_sound) " + targetLabel
-                + ". Using the weapon's item_sound[2]/[3] for this hit; fix the data.");
-            chosenToken = ResolveWeaponItemSound(weaponGrp, WeaponSoundIndex.ImpactPrimary, weaponItemIdForLog);
-            if (string.IsNullOrEmpty(chosenToken))
-                chosenToken = ResolveWeaponItemSound(weaponGrp, WeaponSoundIndex.ImpactSecondary, weaponItemIdForLog);
-            if (string.IsNullOrEmpty(chosenToken))
-            {
-                FineageLog.Error(
-                    FineageLogCategory.World,
-                    "CombatHitSound: no impact sound at all " + targetLabel + " weaponItemId=" + weaponItemIdForLog);
-                return null;
-            }
+                + " weaponItemId=" + weaponItemIdForLog + "; no impact wave played, fix the data.");
+            return null;
         }
 
         if (!InterludeSoundTokenPath.TryFromDatToken(chosenToken, out string path))
