@@ -124,6 +124,10 @@ public partial class HitManager
 
         FlushRemoteMeleeHit(attacker);
 
+        // New melee swing: the attacker's swing sounds re-arm and the packet's damage is booked, so the matching
+        // StatusUpdate HP drop is not presented a second time as damage over time.
+        CombatPipelineRuntime.OnAttackPacket(attacker, packet);
+
         float cycleSec = AttackTimingHelper.ResolveAttackCycleMs(attacker, null) / 1000f;
         if (cycleSec < 0.05f)
         {

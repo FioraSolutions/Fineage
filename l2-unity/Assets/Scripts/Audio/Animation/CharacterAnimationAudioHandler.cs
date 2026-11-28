@@ -12,36 +12,35 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
         _surfaceDetector = GetComponent<SurfaceDetector>();
     }
 
-    public void PlaySound(CharacterSoundEvent soundEvent) {
+    public bool PlaySound(CharacterSoundEvent soundEvent) {
         if (soundEvent == CharacterSoundEvent.Step) {
             PlayStepSound();
-            return;
+            return true;
         }
 
         int entityId = ResolveEntityId();
 
         if (!AudioWorldGate.ShouldPlayWorldSound(entityId, transform.position))
-            return;
+            return false;
 
         if (TryGateNpcVoice(soundEvent, entityId))
-            return;
+            return false;
         if (!TryBindChrSoundBank())
             TryBindChrSoundBankFromEntity();
 
         if (!string.IsNullOrEmpty(_chrSoundBank))
         {
-            CharacterCombatAudioDispatch.PlayCharacterBank(
+            return CharacterCombatAudioDispatch.PlayCharacterBank(
                 _chrSoundBank, soundEvent, transform.position, entityId);
-            return;
         }
 
         if (_race == CharacterRaceSound.Default)
         {
             LogUnresolvedChrSound(soundEvent);
-            return;
+            return false;
         }
 
-        CharacterCombatAudioDispatch.PlayCharacterRace(
+        return CharacterCombatAudioDispatch.PlayCharacterRace(
             soundEvent, _race, transform.position, entityId);
     }
 
@@ -81,44 +80,6 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
 
     public void PlaySoundFromAnimationClip(int type) {
         CharacterSoundEvent soundEvent = (CharacterSoundEvent)type;
-        PlaySound(soundEvent);
-    }
-
-    public void PlaySoundAtRatio(CharacterSoundEvent soundEvent, float ratio) {
-        if (ratio == 0) {
-            PlaySound(soundEvent);
-            return;
-        }
-
-        StartCoroutine(PlaySoundAtRatioCoroutine(soundEvent, ratio));
-    }
-
-    public void PlayItemSoundTokenAtRatio(string datToken, float ratio) {
-        if (string.IsNullOrEmpty(datToken))
-            return;
-
-        if (ratio == 0) {
-            int entityId = ResolveEntityId();
-            CharacterCombatAudioDispatch.PlayItemSoundToken(datToken, transform.position, entityId);
-            return;
-        }
-
-        StartCoroutine(PlayItemSoundTokenAtRatioCoroutine(datToken, ratio));
-    }
-
-    IEnumerator PlayItemSoundTokenAtRatioCoroutine(string datToken, float ratio) {
-        while ((_animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < ratio)
-            yield return null;
-
-        int entityId = ResolveEntityId();
-        CharacterCombatAudioDispatch.PlayItemSoundToken(datToken, transform.position, entityId);
-    }
-
-    public IEnumerator PlaySoundAtRatioCoroutine(CharacterSoundEvent soundEvent, float ratio) {
-        while ((_animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < ratio) {
-            yield return null;
-        }
-
         PlaySound(soundEvent);
     }
 

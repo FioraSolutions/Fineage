@@ -2,8 +2,6 @@
 using UnityEngine;
 
 public class UserStateAtk : UserStateBase {
-    private float _lastNormalizedTime;
-
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {
         LoadComponents(animator);
         if (!_enabled) {
@@ -21,11 +19,6 @@ public class UserStateAtk : UserStateBase {
         SetBool("atkwait_" + _weaponAnim, false);
         SetBool("atk01_" + _weaponAnim, false);
 
-        PlaySoundAtRatio(CharacterSoundEvent.Atk_1H, _audioHandler.AtkRatio);
-        PlayEquippedWeaponItemSounds();
-
-        _lastNormalizedTime = 0;
-
     }
 
     override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {
@@ -34,11 +27,6 @@ public class UserStateAtk : UserStateBase {
         }
 
         SetBool("atk01_" + _weaponAnim, false);
-        if ((stateInfo.normalizedTime - _lastNormalizedTime) >= 1f) {
-            _lastNormalizedTime = stateInfo.normalizedTime;
-            PlaySoundAtRatio(CharacterSoundEvent.Atk_1H, _audioHandler.AtkRatio);
-            PlayEquippedWeaponItemSounds();
-        }
     }
 
     override public void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {

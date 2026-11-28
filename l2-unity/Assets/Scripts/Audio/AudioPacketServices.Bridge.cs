@@ -77,12 +77,6 @@ public static partial class AudioPacketServicesBridge
         InterludeSfxBridge.CastRemainingSec = () =>
             AudioPacketServices.Service != null ? AudioPacketServices.Service.CastRemainingSec : 0f;
 
-        InterludeSfxBridge.PlayHitImpact = critical =>
-        {
-            AudioService svc = AudioPacketServices.Service;
-            return svc != null && svc.PlayHitImpact(critical, Vector3.zero);
-        };
-
         LoginSplashMusicBridge.PlaySplashOnce = () => AudioPacketServices.Service?.PlayLoginIntro(loop: false);
         LoginSplashMusicBridge.Stop = () => AudioPacketServices.Service?.StopLoginIntro();
     }

@@ -1,33 +1,7 @@
-﻿using System.Collections;
-using UnityEngine;
+﻿using UnityEngine;
 
 public partial class MonsterAnimationAudioHandler : BaseAnimationAudioHandler
 {
-    public void PlaySoundAtRatio(MonsterSoundEvent soundEvent, float ratio)
-    {
-        if (ratio == 0)
-        {
-            PlaySound(soundEvent);
-            return;
-        }
-
-        if (!isActiveAndEnabled)
-        {
-            PlaySound(soundEvent);
-            return;
-        }
-
-        StartCoroutine(PlaySoundAtRatioCoroutine(soundEvent, ratio));
-    }
-
-    public IEnumerator PlaySoundAtRatioCoroutine(MonsterSoundEvent soundEvent, float ratio)
-    {
-        while ((_animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < ratio)
-            yield return null;
-
-        PlaySound(soundEvent);
-    }
-
     void ResolveMonsterName()
     {
         if (!string.IsNullOrEmpty(_monsterName))

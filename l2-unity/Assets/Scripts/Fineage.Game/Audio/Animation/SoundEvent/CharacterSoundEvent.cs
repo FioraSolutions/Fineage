@@ -15,5 +15,10 @@
     Standup,
     Atk_1H,
     Atk_1H_S,
-    Jump_1
+    Jump_1,
+    // Appended, never reordered: serialized ids.
+    Atk_2H,
+    Atk_2H_S,
+    Atk_Pole,
+    Atk_Pole_S
 }
