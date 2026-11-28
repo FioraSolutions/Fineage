@@ -12,6 +12,7 @@ public partial class MonsterStateDeath : MonsterStateBase
     // Set around our own Play(HoldNorm): that re-enters the state (Exit then Enter) and must not undo the hold.
     bool _holdReentry;
     bool _loggedStale;
+    bool _holdTraced;
     int _holdFrame;
     bool InHoldReentry => _holdReentry && Time.frameCount - _holdFrame <= 1;
 

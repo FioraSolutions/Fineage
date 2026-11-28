@@ -65,9 +65,14 @@ public partial class MonsterStateDeath : MonsterStateBase
 
         if (_entity != null && _entity.ActionSlot != null)
             _entity.ActionSlot.DeathPoseHeld = true;
-        if (CombatTrace.Enabled)
+        // [agent 1] One trace line at hold start, not every frame the pose is re-held (playtest 19:18-19:24
+        // spammed anim.death-hold while the corpse sat).
+        if (CombatTrace.Enabled && !_holdTraced)
+        {
+            _holdTraced = true;
             CombatTrace.Write("anim.death-hold", "id=" + (_entity != null && _entity.Identity != null ? _entity.Identity.Id : 0) +
                 " norm=" + stateInfo.normalizedTime.ToString("F3"));
+        }
         _holdReentry = true;
         _holdFrame = Time.frameCount;
         animator.Play(stateInfo.fullPathHash, layerIndex, HoldNorm);
@@ -87,6 +92,7 @@ public partial class MonsterStateDeath : MonsterStateBase
 
         SetSpeed(animator, 1f);
         _loggedStale = false;
+        _holdTraced = false;
         if (_entity != null && _entity.ActionSlot != null)
             _entity.ActionSlot.DeathPoseHeld = false;
     }
