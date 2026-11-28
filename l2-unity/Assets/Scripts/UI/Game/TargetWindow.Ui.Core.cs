@@ -106,8 +106,14 @@ public partial class TargetWindow : L2Window
         bool retarget = id != _tracedHpTargetId;
         _tracedHpTargetId = id;
         _tracedHp = hp;
-        if (!retarget)
-            CombatTrace.Write("ui.target-hp", "tgt=" + id + " hp=" + hp.ToString("F0") +
-                " max=" + (targetData.Stats != null ? targetData.Stats.MaxHp : 0));
+        // Gauge as drawn: the fill's resolved width against its background, so an empty-looking bar can be told
+        // from an empty value (ratio) and from a layout that collapsed the fill (fillW 0 with ratio > 0).
+        string gauge = _HPBar != null && _HPBarBG != null
+            ? " fillW=" + _HPBar.resolvedStyle.width.ToString("F1") + " bgW=" + _HPBarBG.resolvedStyle.width.ToString("F1") +
+              " fillDisplay=" + _HPBar.resolvedStyle.display + " bgDisplay=" + _HPBarBG.resolvedStyle.display +
+              " hasFillTex=" + (_HPBar.resolvedStyle.backgroundImage.texture != null)
+            : " gauge=missing";
+        CombatTrace.Write(retarget ? "ui.target-sel" : "ui.target-hp", "tgt=" + id + " hp=" + hp.ToString("F0") +
+            " max=" + (targetData.Stats != null ? targetData.Stats.MaxHp : 0) + gauge);
     }
 }

@@ -364,6 +364,7 @@ public static class InterludeWindowLayout
                     continue;
                 ApplyRect(window.name, control, element, size);
                 BindTexturesOnce(window.name, control, element);
+                ApplyTextureRegion(window.name, control, element, size);
             }
         }
         finally
@@ -554,9 +555,7 @@ public static class InterludeWindowLayout
             return;
         }
 
-        Texture2D drawn = Stamp(element, control.texture, windowName, control.name, "texture");
-        if (type == "Texture" && drawn != null)
-            DrawPaddedTextureOneToOne(element, drawn, control);
+        Stamp(element, control.texture, windowName, control.name, "texture");
         if (!string.IsNullOrEmpty(control.texturePushed) && type != "TabButton")
         {
             Texture2D normal = LoadTexture(control.texture, windowName, control.name, "texture");
@@ -638,49 +637,95 @@ public static class InterludeWindowLayout
         }
     }
 
-    static Texture2D Stamp(VisualElement element, string path, string windowName, string controlName, string slot)
+    static void Stamp(VisualElement element, string path, string windowName, string controlName, string slot)
     {
         Texture2D texture = LoadTexture(path, windowName, controlName, slot);
         if (texture == null)
-            return null;
+            return;
         element.style.backgroundImage = new StyleBackground(texture);
         element.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
         element.style.backgroundColor = Color.clear;
-        return texture;
     }
 
     /// <summary>
-    /// A TextureCtrl smaller than its texture draws the texture's top-left control-sized region 1:1 (UE2
-    /// <c>DrawTile</c> with U/V 0 and UL/VL = the control size); it does not squeeze the texture. The client's
-    /// art is padded to power-of-two sizes: <c>SmallWindow_Back3_ex</c> is a 16x46 right cap in a 32x64 texture
-    /// drawn into a 19x46 control. Stretched, the cap shrank to ~10x33 px, so the plate lost its right and bottom
-    /// border and the HP bar and close button ran past it (TargetStatusWnd, playtest 2026-11-28).
+    /// TextureCtrl draw rule from the xdat (<c>texType</c> + source rectangle u/v/uSize/vSize), per control:
+    /// <list type="bullet">
+    /// <item>Stretch: the source rectangle is stretched over the control (StatusWnd: a 16x76 art in a 16x128 texture).</item>
+    /// <item>Tile: the source rectangle repeats over the control from its top-left (TargetStatusWnd plate: a 19x46
+    /// cap in a padded 32x64 texture, a 16-wide strip across 128 px, a 126-high rectangle in a 128-high texture).</item>
+    /// <item>Normal: the texture is drawn at its own size from the top-left, cropped by the control; only applied when
+    /// the texture is larger than the control, otherwise the control keeps the plain stretch.</item>
+    /// </list>
+    /// Everything else (full-texture stretch, Draggable) keeps the plain stretch from <see cref="Stamp"/>.
+    /// A rectangle that does not fit its texture is reported once and left stretched.
     /// </summary>
-    static void DrawPaddedTextureOneToOne(VisualElement element, Texture2D texture, InterludeLayoutControl control)
+    static void ApplyTextureRegion(
+        string windowName,
+        InterludeLayoutControl control,
+        VisualElement element,
+        InterludeLayoutGeometry.Size size)
     {
-        if (control.width <= 0f || control.height <= 0f)
+        if ((control.type ?? "") != "Texture" || string.IsNullOrEmpty(control.texType))
             return;
-        if (texture.width <= control.width && texture.height <= control.height)
+        Texture2D texture = element.style.backgroundImage.value.texture;
+        if (texture == null || !size.HasWidth || !size.HasHeight || size.Width <= 0f || size.Height <= 0f)
             return;
-        element.style.backgroundSize = new BackgroundSize(new Length(texture.width), new Length(texture.height));
-        element.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left);
-        element.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top);
-        element.style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
-    }
 
-    static Texture2D LoadTexture(string path, string windowName, string controlName, string slot)
-    {
-        if (string.IsNullOrEmpty(path))
-            return null;
-        Texture2D texture = Resources.Load<Texture2D>(path);
-        if (texture == null)
+        float texW = texture.width;
+        float texH = texture.height;
+        float regionW = control.uvW > 0f ? control.uvW : texW;
+        float regionH = control.uvH > 0f ? control.uvH : texH;
+        if (control.uvU < 0f || control.uvV < 0f || control.uvU + regionW > texW || control.uvV + regionH > texH)
         {
-            Debug.LogError(
-                "[InterludeLayout] window '" + windowName + "' control '" + controlName +
-                "' " + slot + " '" + path + "' did not load.");
+            LogOnceWarning(
+                "uv:" + windowName + "/" + control.name,
+                "[InterludeLayout] window '" + windowName + "' control '" + control.name + "' source rectangle " +
+                control.uvU + "," + control.uvV + " " + regionW + "x" + regionH + " does not fit texture '" +
+                control.texture + "' (" + texW + "x" + texH + "); drawn stretched.");
+            return;
         }
 
-        return texture;
+        bool fullTexture = control.uvU == 0f && control.uvV == 0f && regionW == texW && regionH == texH;
+        float width = size.Width;
+        float height = size.Height;
+        if (control.texType == "Stretch")
+        {
+            if (fullTexture)
+                return;
+            float sx = width / regionW;
+            float sy = height / regionH;
+            SetBackground(element, texW * sx, texH * sy, -control.uvU * sx, -control.uvV * sy, false, false);
+        }
+        else if (control.texType == "Tile")
+        {
+            bool repeatX = width > regionW + 0.5f;
+            bool repeatY = height > regionH + 0.5f;
+            if ((repeatX && regionW != texW) || (repeatY && regionH != texH))
+            {
+                LogOnceWarning(
+                    "tile:" + windowName + "/" + control.name,
+                    "[InterludeLayout] window '" + windowName + "' control '" + control.name +
+                    "' tiles a sub-rectangle of its texture; the tile repeats the whole texture instead.");
+            }
+            if (fullTexture && !repeatX && !repeatY && width == texW && height == texH)
+                return;
+            SetBackground(element, texW, texH, -control.uvU, -control.uvV, repeatX, repeatY);
+        }
+        else if (control.texType == "Normal")
+        {
+            if (texW <= width && texH <= height)
+                return;
+            SetBackground(element, texW, texH, -control.uvU, -control.uvV, false, false);
+        }
+    }
+
+    static void SetBackground(
+        VisualElement element, float sizeX, float sizeY, float offsetX, float offsetY, bool repeatX, bool repeatY)
+    {
+        element.style.backgroundSize = new BackgroundSize(new Length(sizeX), new Length(sizeY));
+        element.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left, new Length(offsetX));
+        element.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top, new Length(offsetY));
+        element.style.backgroundRepeat = new BackgroundRepeat(repeatX ? Repeat.Repeat : Repeat.NoRepeat, repeatY ? Repeat.Repeat : Repeat.NoRepeat);
     }
 
     static bool TryParseColor(string hex, out Color color)

@@ -446,6 +446,14 @@ def _emit_control(
         "fontType": int(_num(control.get("fontType"), UNSPECIFIED)),
         "maxLength": _max_length(control.get("maxLength")),
     }
+    uv = textures.get("uv") if isinstance(textures.get("uv"), dict) else None
+    if uv and slots["texture"]:
+        # TextureCtrl source rectangle (pixels of the texture) and draw mode from the xdat: Stretch / Tile / Normal.
+        emitted["texType"] = _clean(uv.get("texType"))
+        emitted["uvU"] = _num(uv.get("u"), 0.0)
+        emitted["uvV"] = _num(uv.get("v"), 0.0)
+        emitted["uvW"] = _num(uv.get("uSize"), 0.0)
+        emitted["uvH"] = _num(uv.get("vSize"), 0.0)
     if control.get("autosize") == 1:
         emitted["autosize"] = 1
     return emitted
