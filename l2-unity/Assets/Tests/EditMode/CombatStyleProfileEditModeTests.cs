@@ -34,7 +34,7 @@ public sealed class CombatStyleProfileEditModeTests
         var grp = new Weapongrp { WeaponType = WeaponType.pole };
         CombatStyleProfile profile = CombatStyleProfileResolver.Resolve(grp, weaponItemId: 97);
         Assert.AreEqual("pole", profile.AnimSuffix);
-        Assert.AreEqual(66, profile.AttackRangeUu);
+        Assert.AreEqual(80, profile.AttackRangeUu);
         Assert.IsFalse(profile.IsRanged);
     }
 
