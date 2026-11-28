@@ -32,8 +32,10 @@ public sealed class CombatHitSoundResolverEditModeTests
         string path = CombatHitSoundResolver.ResolveFmodEventPathFromData(
             criticalHit: false,
             sword,
-            gremlin,
-            weaponItemIdForLog: 1);
+            gremlin.DefenseSounds,
+            "gremlin",
+            1,
+            (min, max) => min);
 
         Assert.IsFalse(InterludeSoundTokenPath.IsUiOrInterfaceEvent(path));
         Assert.IsTrue(InterludeSoundTokenPath.IsCombatSfxEvent(path));
@@ -46,9 +48,11 @@ public sealed class CombatHitSoundResolverEditModeTests
     {
         string path = CombatHitSoundResolver.ResolveFmodEventPathFromData(
             criticalHit: true,
-            weaponGrp: null,
-            targetNpc: null,
-            weaponItemIdForLog: 0);
+            null,
+            null,
+            "none",
+            0,
+            (min, max) => min);
 
         Assert.AreEqual("event:/SkillSound/critical_hit", path);
         Assert.IsTrue(InterludeSoundTokenPath.IsCombatSfxEvent(path));
@@ -125,9 +129,11 @@ public sealed class CombatHitSoundResolverEditModeTests
 
         string path = CombatHitSoundResolver.ResolveFmodEventPathFromData(
             criticalHit: false,
-            weaponGrp: null,
-            gremlin,
-            weaponItemIdForLog: 0);
+            null,
+            gremlin.DefenseSounds,
+            "gremlin",
+            0,
+            (min, max) => min);
 
         Assert.AreEqual("event:/MonSound/Hit_Wet_4", path);
         Assert.IsFalse(InterludeSoundTokenPath.IsUiOrInterfaceEvent(path));
