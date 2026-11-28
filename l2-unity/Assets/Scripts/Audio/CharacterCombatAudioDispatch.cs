@@ -120,9 +120,6 @@ public static class CharacterCombatAudioDispatch
         return false;
     }
 
-    public static bool PlayHitImpact(bool criticalHit, Vector3 position, int entityId) =>
-        PlayHitImpact(criticalHit, position, entityId, attacker: null, target: null, shieldBlock: false);
-
     public static bool PlayHitImpact(
         bool criticalHit,
         Vector3 position,
@@ -137,15 +134,6 @@ public static class CharacterCombatAudioDispatch
         AudioService service = RequiredAudioServices.RequireService(nameof(CharacterCombatAudioDispatch));
         if (service == null)
             return false;
-
-        if (attacker == null && !shieldBlock
-            && CombatAudioHitContext.TryTake(out Entity pendingAttacker, out bool pendingCrit, out bool pendingShield))
-        {
-            attacker = pendingAttacker;
-            shieldBlock = pendingShield;
-            if (criticalHit == false)
-                criticalHit = pendingCrit;
-        }
 
         string eventPath;
         if (shieldBlock)
@@ -197,7 +185,7 @@ public static class CharacterCombatAudioDispatch
                 AudioService officialService = RequiredAudioServices.RequireService(nameof(CharacterCombatAudioDispatch));
                 if (officialService == null)
                     return false;
-                return officialService.PlayClipAtWorld(officialTokenPath, position, AudioCategory.Sfx, 1f, atListener: false, sourceSystem: "Combat");
+                return PlayCombatWave(officialService, officialTokenPath, position, 1f, ItemSoundRadiusUu);
             }
 
             AudioService service = RequiredAudioServices.RequireService(nameof(CharacterCombatAudioDispatch));
@@ -240,7 +228,7 @@ public static class CharacterCombatAudioDispatch
         string officialPath = null;
         OfficialWaveTable.TryResolveDatToken(TokenFromFmodOrDat(fmodEventPath), out officialPath, out _);
         if (!string.IsNullOrEmpty(officialPath)
-            && service.PlayClipAtWorld(officialPath, position, AudioCategory.Sfx, volumeScale, atListener: false, sourceSystem: "Combat"))
+            && PlayCombatWave(service, officialPath, position, volumeScale, ItemSoundRadiusUu))
             return true;
 
         if (service.PlayFmodEvent(fmodEventPath, AudioCategory.Sfx, position, entityId, eventLabel))
@@ -248,7 +236,7 @@ public static class CharacterCombatAudioDispatch
 
         string resourcesPath = officialPath ?? InterludeSoundTokenPath.ResourcesPathFromFmodEvent(fmodEventPath);
         if (!string.IsNullOrEmpty(resourcesPath)
-            && service.PlayClipAtWorld(resourcesPath, position, AudioCategory.Sfx, volumeScale, atListener: false, sourceSystem: "Combat"))
+            && PlayCombatWave(service, resourcesPath, position, volumeScale, ItemSoundRadiusUu))
             return true;
 
         service.LogCombatAudioError(
@@ -286,8 +274,19 @@ public static class CharacterCombatAudioDispatch
             ChrVariantCursor[key] = i + 1;
         }
 
-        return service.PlayClipAtWorld(pick.ResourcesPath, position, AudioCategory.Sfx, 1f, atListener: false, sourceSystem: "Combat");
+        return PlayCombatWave(service, pick.ResourcesPath, position, 1f, Ue2SoundAudibility.PawnVoiceRadiusUu);
     }
+
+    /// <summary>Weapon, armor and shield item sounds are Actor.PlaySound calls with no authored radius: TransientSoundRadius.</summary>
+    const float ItemSoundRadiusUu = Ue2SoundAudibility.TransientSoundRadiusUu;
+
+    /// <summary>
+    /// The only terminal for combat waves. UE2 refuses a sound with no radius, so every caller states one.
+    /// </summary>
+    static bool PlayCombatWave(AudioService service, string resourcesPath, Vector3 position, float volumeScale, float innerRadiusUu) =>
+        service.PlayClipAtWorld(
+            resourcesPath, position, AudioCategory.Sfx, volumeScale, atListener: false,
+            innerRadiusUu: innerRadiusUu, sourceSystem: "Combat");
 
     static string TokenFromFmodOrDat(string fmodOrToken)
     {

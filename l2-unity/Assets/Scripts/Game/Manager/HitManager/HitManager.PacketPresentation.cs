@@ -79,23 +79,28 @@ public partial class HitManager
         else
             attacker.IsSoulshotCharged = false;
 
+        CombatHitFlags flags = CombatPipelineRuntime.FlagsOf(hit);
+        int attackerId = CombatPipelineRuntime.IdOf(attacker);
+        int targetId = target != null ? CombatPipelineRuntime.IdOf(target) : hit.TargetId;
         if (hit.isMiss())
+        {
+            CombatPipelineRuntime.Pipeline.OnHit(attacker, attackerId, target, targetId, hitIndex, flags, 0);
             return true;
+        }
 
         if (target == null || target == attacker)
             return true;
 
         target.SetDamage(hit.Damage);
 
-        CombatAudioHitContext.Set(attacker, hit.isCrit(), hit.isShielded());
-
         if (playColliderImpactFx)
         {
             Vector3 hitPoint = ResolveTargetImpactCenter(target);
-            HandleHitCollider(attacker, attacker.transform, target, hitPoint, Vector3.zero);
+            HandleHitCollider(attacker, attacker.transform, target, hitPoint, Vector3.zero, hit.isShielded());
         }
 
-        target.PlayHitReaction(hit.isCrit());
+        // The one hit path: reaction animation plus every sound the row's flags call for, once per row.
+        CombatPipelineRuntime.Pipeline.OnHit(attacker, attackerId, target, targetId, hitIndex, flags, hit.Damage);
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.fx",
                 "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +

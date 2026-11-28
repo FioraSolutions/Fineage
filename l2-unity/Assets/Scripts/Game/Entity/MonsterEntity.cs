@@ -2,7 +2,6 @@
 
 public partial class MonsterEntity : NetworkEntity
 {
-    private MonsterAnimationAudioHandler _monsterAnimationAudioHandler;
     private LayerMask _areaMask = 8192;
     private NpcData _npcData;
     private float _defaultRunSpeed;

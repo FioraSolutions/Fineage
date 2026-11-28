@@ -9,7 +9,6 @@ public class UserStateDead : UserStateBase {
         }
 
         SetBool("death", false);
-        PlaySoundAtRatio(CharacterSoundEvent.Death, _audioHandler.DeathRatio);
     }
 
     override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {

@@ -24,6 +24,20 @@ public static class Ue2SoundAudibility
     /// </summary>
     public const float ActorDefaultSoundRadiusUu = 32f;
 
+    /// <summary>Authored Radius of AnimNotify_AttackVoice on every pawn sequence in anim-sequence-notifies.tsv (30 uu).</summary>
+    public const float PawnVoiceRadiusUu = 30f;
+
+    /// <summary>Authored Radius of the monster AnimNotify_Sound rows (gremlin atk/death/wait: 50 uu).</summary>
+    public const float MonsterVoiceRadiusUu = 50f;
+
+    /// <summary>
+    /// UE2 <c>Actor.PlaySound(Sound, Slot, Volume, bNoOverride, Radius)</c> with Radius 0 uses the actor's
+    /// TransientSoundRadius (Engine.Actor default 300 in UE2 / UT2003 / UT2004). Weapon, armor and shield item sounds are
+    /// played that way, not as ambient sounds, so they use this and not <see cref="ActorDefaultSoundRadiusUu"/>.
+    /// L2's Engine.u class defaults are not in the dump: this value is the UE2 engine default, not read from L2.
+    /// </summary>
+    public const float TransientSoundRadiusUu = 300f;
+
     /// <summary>UE2 ESoundSlot. SLOT_None mixes. Other slots hold one sound per actor.</summary>
     public const int SlotNone = 0;
     public const int SlotMisc = 1;

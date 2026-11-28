@@ -133,9 +133,4 @@ public partial class AudioService
         if (_voiceChannel != null && _voiceChannel.isPlaying)
             _voiceChannel.Stop();
     }
-
-    public bool PlayHitImpact(bool criticalHit, Vector3 position)
-    {
-        return CharacterCombatAudioDispatch.PlayHitImpact(criticalHit, position, entityId: 0);
-    }
 }
