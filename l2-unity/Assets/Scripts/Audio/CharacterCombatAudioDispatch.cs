@@ -227,16 +227,17 @@ public static class CharacterCombatAudioDispatch
 
         string officialPath = null;
         OfficialWaveTable.TryResolveDatToken(TokenFromFmodOrDat(fmodEventPath), out officialPath, out _);
-        if (!string.IsNullOrEmpty(officialPath)
-            && PlayCombatWave(service, officialPath, position, volumeScale, ItemSoundRadiusUu, entityId))
-            return true;
+
+        // [agent 1] A clip that exists is played or refused by the one world-audio terminal (radius, trace, steal
+        // rules) and that answer is final. It must not fall through to FMOD, which ignores the UE2 radius: a refused
+        // far sound would come back as an audible FMOD one. SkillSound waves (critical_hit) are not in
+        // official-waves.tsv, so they use their Resources clip; the FMOD critical_hit event "played" in the trace
+        // (snd.fmod played=True) and could not be heard.
+        string resourcesPath = officialPath ?? InterludeSoundTokenPath.ResourcesPathFromFmodEvent(fmodEventPath);
+        if (!string.IsNullOrEmpty(resourcesPath))
+            return PlayCombatWave(service, resourcesPath, position, volumeScale, ItemSoundRadiusUu, entityId);
 
         if (service.PlayFmodEvent(fmodEventPath, AudioCategory.Sfx, position, entityId, eventLabel))
-            return true;
-
-        string resourcesPath = officialPath ?? InterludeSoundTokenPath.ResourcesPathFromFmodEvent(fmodEventPath);
-        if (!string.IsNullOrEmpty(resourcesPath)
-            && PlayCombatWave(service, resourcesPath, position, volumeScale, ItemSoundRadiusUu, entityId))
             return true;
 
         service.LogCombatAudioError(

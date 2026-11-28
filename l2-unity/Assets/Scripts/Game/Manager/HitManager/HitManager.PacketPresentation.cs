@@ -24,7 +24,7 @@ public partial class HitManager
                 if (CombatTrace.Enabled)
                     CombatTrace.Write("hit.duplicate-suppressed",
                         "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) + " index=" + hitIndex +
-                        " via=" + (playColliderImpactFx ? "timer" : "attackshot"));
+                        " via=attackshot");
                 return true;
             }
             _localAttackShownMask |= bit;
@@ -54,7 +54,7 @@ public partial class HitManager
                 "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
                 " tgt=" + (target != null && target.Identity != null ? target.Identity.Id : hit.TargetId) +
                 " index=" + hitIndex + "/" + hitCount + " dmg=" + hit.Damage + " miss=" + hit.isMiss() +
-                " crit=" + hit.isCrit() + " label=" + cue.Label + " via=" + (playColliderImpactFx ? "timer" : "attackshot") +
+                " crit=" + hit.isCrit() + " label=" + cue.Label + " via=attackshot" +
                 " local=" + ReferenceEquals(packet, _localAttack));
         if (string.IsNullOrEmpty(cue.Label))
         {
@@ -71,13 +71,18 @@ public partial class HitManager
                 " index=" + hitIndex);
         }
 
-        if (hit.hasSoulshot())
+        // [agent 1] A missed swing does not use up the charge (Mobius keeps the soulshot on a miss and the row only
+        // carries the USESS bit because the swing was charged). No consume flash, no charge change on a miss row.
+        if (MeleeHitClockRules.MissRowTouchesSoulshot(hit.isMiss()))
         {
-            attacker.IsSoulshotCharged = true;
-            WeaponChargePresentation.PlayMeleeSoulshotConsume(attacker);
+            if (hit.hasSoulshot())
+            {
+                attacker.IsSoulshotCharged = true;
+                WeaponChargePresentation.PlayMeleeSoulshotConsume(attacker);
+            }
+            else
+                attacker.IsSoulshotCharged = false;
         }
-        else
-            attacker.IsSoulshotCharged = false;
 
         CombatHitFlags flags = CombatPipelineRuntime.FlagsOf(hit);
         int attackerId = CombatPipelineRuntime.IdOf(attacker);

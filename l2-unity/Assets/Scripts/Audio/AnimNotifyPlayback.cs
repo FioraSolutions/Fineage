@@ -19,6 +19,11 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     float _lastNormalized;
     bool _hasLast;
     int _cycleSerial;
+    bool _freshClip;
+    bool _shotFiredThisClip;
+    string _attackClipId;
+    int _renderEvalFrame = -1;
+    bool _renderedLast;
     Entity _entity;
     Renderer[] _renderers;
     readonly HashSet<string> _logged = new HashSet<string>();
@@ -34,6 +39,13 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     }
 
     public string BoundSequence => _sequence;
+
+    /// <summary>
+    /// [agent 1] True when this frame's (or the previous frame's) LateUpdate saw the animator running and the entity
+    /// on screen: only then can an AttackShot notify fire. A booked hit whose attacker is not rendered is shown at
+    /// once (HitManager) instead of waiting for a notify that will never come.
+    /// </summary>
+    public bool RenderedForAudio => _renderedLast && Time.frameCount - _renderEvalFrame <= 2;
 
     void Awake()
     {
@@ -58,13 +70,21 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
     void LateUpdate()
     {
-        if (_animator == null || !_animator.enabled)
+        if (_animator == null)
             return;
+        if (!_animator.enabled)
+        {
+            _renderedLast = false;
+            _renderEvalFrame = Time.frameCount;
+            return;
+        }
 
         // Animator.cullingMode does not stop this MonoBehaviour. AlwaysAnimate and
         // CullUpdateTransforms keep advancing off-screen, so LateUpdate would otherwise
         // fire every notify in the world. Audio follows the camera frustum, not the cull mode.
-        if (!IsRenderedForAudio())
+        _renderEvalFrame = Time.frameCount;
+        _renderedLast = IsRenderedForAudio();
+        if (!_renderedLast)
         {
             _hasLast = false;
             return;
@@ -100,8 +120,10 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
         if (!string.Equals(clipName, _clipName, System.StringComparison.Ordinal))
         {
+            ReleaseAttackClip();
             _clipName = clipName;
             _hasLast = false;
+            _freshClip = true;
             _firedThisLoop.Clear();
             _cycleSerial++;
             BindSequence(clipName);
@@ -110,6 +132,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         {
             // A blend that restarts the same clip (re-swing): the incoming copy starts a new cycle.
             _hasLast = false;
+            _freshClip = true;
             _firedThisLoop.Clear();
             _cycleSerial++;
         }
@@ -128,8 +151,11 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
         float rate = bindings.Count > 0 ? bindings[0].Rate : 0f;
         int frames = bindings.Count > 0 ? bindings[0].FrameCount : 0;
+        CheckAttackClipHasShot(bindings, clipName);
+        bool freshOneShot = _freshClip && !state.loop;
+        _freshClip = false;
         AnimNotifyPlaybackWindow.Result step = AnimNotifyPlaybackWindow.Step(
-            _hasLast, _lastNormalized, cycle, Time.deltaTime, rate, frames);
+            _hasLast, _lastNormalized, cycle, Time.deltaTime, rate, frames, freshOneShot);
         _lastNormalized = step.Cursor;
         _hasLast = true;
         if (!string.IsNullOrEmpty(step.Error) && _logged.Add("rate:" + _sequence))
@@ -154,6 +180,56 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
         if (latestOnly && chosen != null)
             Play(chosen);
+    }
+
+    /// <summary>
+    /// [agent 1] An attack clip is the hit clock: its AnimNotify_AttackShot presents the booked hit. A clip
+    /// classified Attack with no AttackShot row cannot release one, so the booked rows are shown now and the clip id
+    /// is logged as an error (81 of 1262 atk/spatk sequences in the dump have none: skill clips and a few bosses).
+    /// </summary>
+    void CheckAttackClipHasShot(System.Collections.Generic.IReadOnlyList<AnimNotifyBinding> bindings, string clipName)
+    {
+        if (_attackClipId != null)
+            return;
+        if (CombatSequenceClassifier.Classify(_sequence) != CombatSequenceKind.Attack)
+            return;
+
+        _attackClipId = clipName;
+        _shotFiredThisClip = false;
+        var classes = new System.Collections.Generic.List<string>(bindings.Count);
+        for (int i = 0; i < bindings.Count; i++)
+            classes.Add(bindings[i].ClassName);
+        if (!MeleeHitClockRules.AttackClipLacksShot(_sequence, classes))
+            return;
+
+        Entity entity = ResolveEntity();
+        if (entity != null && CombatPacketServices.Hits != null)
+            CombatPacketServices.Hits.PresentHitsWithoutAttackShot(
+                entity, _ownerAnimation + "/" + _sequence + " (" + clipName + ")",
+                "attack clip has no AnimNotify_AttackShot row", int.MaxValue);
+    }
+
+    /// <summary>The attack clip is no longer the playing clip: a booked hit its shot never released is shown, with an error.</summary>
+    void ReleaseAttackClip()
+    {
+        if (_attackClipId == null)
+            return;
+        string clipId = _ownerAnimation + "/" + _sequence + " (" + _attackClipId + ")";
+        bool fired = _shotFiredThisClip;
+        _attackClipId = null;
+        _shotFiredThisClip = false;
+        Entity entity = ResolveEntity();
+        if (entity == null || CombatPacketServices.Hits == null)
+            return;
+        if (fired)
+        {
+            // A dual swing books several rows against several shots; whatever the clip did not release goes now.
+            CombatPacketServices.Hits.FlushRemoteMeleeHitBookedBefore(entity, Time.frameCount);
+            return;
+        }
+
+        CombatPacketServices.Hits.PresentHitsWithoutAttackShot(
+            entity, clipId, "attack clip left before its AnimNotify_AttackShot fired", Time.frameCount);
     }
 
     void BindSequence(string clipName)
@@ -327,6 +403,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         // is not delayed until Mobius timeAtk/2 (gremlin official shot is 0.36, the 50% timer is late).
         if (binding.ClassName == "AnimNotify_AttackShot")
         {
+            _shotFiredThisClip = true;
             Entity shotEntity = ResolveEntity();
             if (shotEntity != null && CombatPacketServices.Hits != null)
                 CombatPacketServices.Hits.PresentHitAtAttackShot(shotEntity);

@@ -32,7 +32,8 @@ public static class AnimNotifyPlaybackWindow
         float cycle,
         float deltaSeconds,
         float rate,
-        int frameCount)
+        int frameCount,
+        bool freshOneShot = false)
     {
         Result result = new Result
         {
@@ -50,6 +51,19 @@ public static class AnimNotifyPlaybackWindow
 
         if (deltaSeconds < 0f)
             deltaSeconds = 0f;
+
+        if (!hasLast && freshOneShot)
+        {
+            // [agent 1] A one-shot clip (death, swing: Loop Time off) that was just started plays from its first frame, so
+            // every notify up to the first sample belongs to it, however late that sample is (a hitch, or a crossfade
+            // that put the first observation past the first authored frame). Mid-cycle joins of a clip that has been
+            // playing for a while are not this case. Span 0: nothing here is a catch-up that keeps only the latest.
+            result.Emit = true;
+            result.FromExclusive = -0.0001f;
+            result.ToInclusive = cycle;
+            result.Span = 0f;
+            return result;
+        }
 
         if (!hasLast)
         {

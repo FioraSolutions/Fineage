@@ -83,6 +83,19 @@ public partial class ArmorgrpTable
             grp.MDef = mdef;
         if (IsIndexValid(ids, indexMpBouns) && int.TryParse(ids[indexMpBouns], out int mp))
             grp.MpBonus = mp;
+
+        // [agent 1] The wearer's hit sound. Empty columns stay empty; the resolver logs an armor with none.
+        if (IsIndexValid(ids, indexItemSound + ItemSoundColumns - 1))
+        {
+            var sounds = new List<string>(ItemSoundColumns);
+            for (int i = 0; i < ItemSoundColumns; i++)
+            {
+                string token = ids[indexItemSound + i];
+                if (!string.IsNullOrWhiteSpace(token))
+                    sounds.Add(token.Trim());
+            }
+            grp.ItemSounds = sounds.ToArray();
+        }
     }
 
     static string FirstArmorToken(string value)
