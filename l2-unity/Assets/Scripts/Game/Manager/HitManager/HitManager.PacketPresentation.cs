@@ -16,6 +16,20 @@ public partial class HitManager
         if (attacker == null || packet == null)
             return false;
 
+        if (ReferenceEquals(packet, _localAttack) && hitIndex >= 0 && hitIndex < 31)
+        {
+            int bit = 1 << hitIndex;
+            if ((_localAttackShownMask & bit) != 0)
+            {
+                if (CombatTrace.Enabled)
+                    CombatTrace.Write("hit.duplicate-suppressed",
+                        "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) + " index=" + hitIndex +
+                        " via=" + (playColliderImpactFx ? "timer" : "attackshot"));
+                return true;
+            }
+            _localAttackShownMask |= bit;
+        }
+
         Hit hit = AttackHitPresentation.ResolveHit(packet, hitIndex);
         if (hit == null)
         {
@@ -35,6 +49,13 @@ public partial class HitManager
 
         int hitCount = AttackHitPresentation.CountHits(packet);
         AttackHitCue cue = AttackHitWireRows.CueFor(hit, hitIndex, hitCount > 0 ? hitCount : 1);
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("hit.shown",
+                "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
+                " tgt=" + (target != null && target.Identity != null ? target.Identity.Id : hit.TargetId) +
+                " index=" + hitIndex + "/" + hitCount + " dmg=" + hit.Damage + " miss=" + hit.isMiss() +
+                " crit=" + hit.isCrit() + " label=" + cue.Label + " via=" + (playColliderImpactFx ? "timer" : "attackshot") +
+                " local=" + ReferenceEquals(packet, _localAttack));
         if (string.IsNullOrEmpty(cue.Label))
         {
             Debug.LogError(
@@ -75,6 +96,11 @@ public partial class HitManager
         }
 
         target.PlayHitReaction(hit.isCrit());
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("hit.fx",
+                "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
+                " tgt=" + (target.Identity != null ? target.Identity.Id : 0) + " impactFx=" + playColliderImpactFx +
+                " crit=" + hit.isCrit() + " reaction=True sinceDieMs=" + CombatTrace.SinceDieMs(target.Identity != null ? target.Identity.Id : 0));
         return true;
     }
 }
