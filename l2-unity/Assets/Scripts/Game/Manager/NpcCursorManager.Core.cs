@@ -3,6 +3,18 @@ using VContainer;
 
 public partial class NpcCursorManager : MonoBehaviour
 {
+    void OnEnable()
+    {
+        ActiveCount++;
+    }
+
+    void OnDisable()
+    {
+        ActiveCount--;
+        // The next owner (another manager, or the lobby host) must set its own cursor, not trust a stale one.
+        GameCursor.Invalidate();
+    }
+
     private void Awake()
     {
         App.InjectGameObject(gameObject);
@@ -23,7 +35,7 @@ public partial class NpcCursorManager : MonoBehaviour
     void OnApplicationFocus(bool focused)
     {
         if (focused)
-            _currentCursor = -1;
+            GameCursor.Invalidate();
     }
 
     void Update()

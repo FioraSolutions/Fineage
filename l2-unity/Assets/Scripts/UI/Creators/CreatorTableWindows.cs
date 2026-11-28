@@ -46,7 +46,6 @@ public partial class CreatorTableWindows : ICreatorTables
     private ListView _listView;
     private ScrollView _innerScrollView;
     private List<TableColumn> _columnsList;
-    private Texture2D _defaultCursor;
     public int _index_row = 0;
     public event Action<int , string> OnRowClicked;
     private TableFunction _functions;
