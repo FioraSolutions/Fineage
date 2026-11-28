@@ -131,7 +131,7 @@ public sealed class CombatAuditPt1924EditModeTests
     }
 
     [Test]
-    public void Target_with_no_defense_list_is_an_error_and_never_a_hardcoded_underwear_wave()
+    public void Target_with_no_defense_list_is_an_error_and_never_a_substitute_wave()
     {
         LogAssert.ignoreFailingMessages = true;
         try
@@ -139,10 +139,10 @@ public sealed class CombatAuditPt1924EditModeTests
             string none = CombatHitSoundResolver.ResolveFmodEventPathFromData(false, null, null, "id=7 chest=0", 0, (lo, hi) => lo);
             Assert.IsNull(none);
 
+            // The attacker's weapon list is its swing (AnimNotify_AttackItem), never a stand-in for the defender's list.
             var weapon = new Weapongrp { ItemSounds = new[] { "ItemSound.a", "ItemSound.b", "ItemSound.axe_6", "ItemSound.sword_great_2" } };
-            string fallback = CombatHitSoundResolver.ResolveFmodEventPathFromData(false, weapon, null, "id=7 chest=0", 2369, (lo, hi) => lo);
-            Assert.AreEqual("event:/ItemSound/axe_6", fallback);
-            StringAssert.DoesNotContain("underwear", fallback);
+            string withWeapon = CombatHitSoundResolver.ResolveFmodEventPathFromData(false, weapon, null, "id=7 chest=0", 2369, (lo, hi) => lo);
+            Assert.IsNull(withWeapon);
         }
         finally
         {
