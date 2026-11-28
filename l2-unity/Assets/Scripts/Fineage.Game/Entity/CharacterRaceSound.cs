@@ -20,6 +20,31 @@ public enum CharacterRaceSound : byte
 }
 
 public static class CharacterRaceSoundParser {
+    /// <summary>
+    /// [agent 1] ChrSound voice bank of a player body (the anim mesh set: FFighter_anim -> FHFighter,
+    /// MShaman_anim -> MOMagician, ...). Pawns carry no per-prefab bank, so the local player's Atk/Dmg/Death voices
+    /// had none ("ChrSound bank unresolved for Atk_1H") and played nothing.
+    /// </summary>
+    public static bool TryFromAnimation(CharacterRaceAnimation anim, out CharacterRaceSound race) {
+        switch (anim) {
+            case CharacterRaceAnimation.FElf: race = CharacterRaceSound.FElf; return true;
+            case CharacterRaceAnimation.MElf: race = CharacterRaceSound.MElf; return true;
+            case CharacterRaceAnimation.MDarkElf: race = CharacterRaceSound.MDElf; return true;
+            case CharacterRaceAnimation.FDarkElf: race = CharacterRaceSound.FDElf; return true;
+            case CharacterRaceAnimation.FDwarf: race = CharacterRaceSound.FDwarf; return true;
+            case CharacterRaceAnimation.MDwarf: race = CharacterRaceSound.MDwarf; return true;
+            case CharacterRaceAnimation.MShaman: race = CharacterRaceSound.MOMagician; return true;
+            case CharacterRaceAnimation.FShaman: race = CharacterRaceSound.FOMagician; return true;
+            case CharacterRaceAnimation.MOrc: race = CharacterRaceSound.MOFighter; return true;
+            case CharacterRaceAnimation.FOrc: race = CharacterRaceSound.FOFighter; return true;
+            case CharacterRaceAnimation.FMagic: race = CharacterRaceSound.FHMagician; return true;
+            case CharacterRaceAnimation.MMagic: race = CharacterRaceSound.MHMagician; return true;
+            case CharacterRaceAnimation.FFighter: race = CharacterRaceSound.FHFighter; return true;
+            case CharacterRaceAnimation.MFighter: race = CharacterRaceSound.MHFighter; return true;
+            default: race = CharacterRaceSound.Default; return false;
+        }
+    }
+
     public static CharacterRaceSound ParseRace(string type) {
         switch (type.ToLower()) {
             case "fhuman":

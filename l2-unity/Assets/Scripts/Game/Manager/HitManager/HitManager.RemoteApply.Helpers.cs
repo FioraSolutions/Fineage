@@ -5,11 +5,67 @@ using VContainer;
 
 public partial class HitManager
 {
+    /// <summary>
+    /// [agent 1] Official melee / monster hit time is AnimNotify_AttackShot on the playing clip
+    /// (Engine.u/AnimNotify_AttackShot.uc: TargetIndex, no sound). The Attack packet books damage at schedule time;
+    /// each AttackShot presents the next booked row. A dual swing authors one shot per row.
+    /// </summary>
+    public void PresentHitAtAttackShot(Entity attacker)
+    {
+        if (attacker == null || attacker.Identity == null)
+            return;
+        int attackerId = attacker.Identity.Id;
+        RemoteMeleeHit pending;
+        if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null)
+            return;
+        int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
+        if (pending.Packet == null || total <= 0 || pending.NextHitIndex >= total)
+            return;
+        if (!PresentOnePacketHit(pending))
+        {
+            DropRemoteMeleeHit(attackerId);
+            return;
+        }
+        if (pending.NextHitIndex >= total)
+            _remoteHits.Remove(attackerId);
+    }
+
+    /// <summary>
+    /// [agent 1] The playing attack clip has NO AnimNotify_AttackShot row, or it ended without firing one: the
+    /// booked rows are shown now and the clip id is logged as an error (data to fix), not hidden behind a timer.
+    /// </summary>
+    public void PresentHitsWithoutAttackShot(Entity attacker, string clipId, string detail, int bookedBeforeFrame)
+    {
+        if (attacker == null || attacker.Identity == null)
+            return;
+        int attackerId = attacker.Identity.Id;
+        RemoteMeleeHit pending;
+        // A swing booked in the frame the clip changed belongs to the NEW clip, not the one that just ended.
+        if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null || pending.BookedFrame >= bookedBeforeFrame)
+            return;
+        UnityEngine.Debug.LogError(
+            "[Attack] " + detail + " clip=\"" + clipId + "\" attackerId=" + attackerId
+            + "; booked hit rows are shown now.");
+        PresentRemainingHits(attackerId, "no-attackshot", clipId);
+    }
+
+    /// <summary>Shows the rows of a swing booked before <paramref name="bookedBeforeFrame"/> (a finished clip's leftovers).</summary>
+    public void FlushRemoteMeleeHitBookedBefore(Entity attacker, int bookedBeforeFrame)
+    {
+        if (attacker == null || attacker.Identity == null)
+            return;
+        int attackerId = attacker.Identity.Id;
+        RemoteMeleeHit pending;
+        if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null || pending.BookedFrame >= bookedBeforeFrame)
+            return;
+        PresentRemainingHits(attackerId, "clip-ended", null);
+    }
+
     public void FlushRemoteMeleeHit(Entity attacker)
     {
         if (attacker == null || attacker.Identity == null)
             return;
-        PresentScheduledHits(attacker.Identity.Id, forceAll: true);
+        PresentRemainingHits(attacker.Identity.Id, "replaced", null);
     }
 
     void DropRemoteMeleeHit(int attackerId)
@@ -17,7 +73,6 @@ public partial class HitManager
         RemoteMeleeHit pending;
         if (!_remoteHits.TryGetValue(attackerId, out pending))
             return;
-        UnbindRemoteMeleeHit(pending);
         _remoteHits.Remove(attackerId);
     }
 
@@ -29,16 +84,6 @@ public partial class HitManager
         for (int i = 0; i < _remoteHitScratch.Count; i++)
             DropRemoteMeleeHit(_remoteHitScratch[i]);
         _remoteHitScratch.Clear();
-    }
-
-    static void UnbindRemoteMeleeHit(RemoteMeleeHit pending)
-    {
-        if (pending == null || pending.Events == null)
-            return;
-        if (pending.OnShot != null)
-            pending.Events.OnAnimationAttackShot -= pending.OnShot;
-        pending.Events = null;
-        pending.OnShot = null;
     }
 
     static bool IsBowWeapon(Entity attacker) => CombatStyleEntity.IsRanged(attacker);
@@ -53,22 +98,5 @@ public partial class HitManager
         if (fallback != null && fallback.Identity != null && fallback.Identity.Id == hit.TargetId)
             return fallback;
         return fallback;
-    }
-
-    static float ResolveRemoteHitDelay(Entity attacker)
-    {
-        float pAtk = 333f;
-        if (attacker != null && attacker.Stats != null)
-        {
-            if (attacker.Stats.PAtkRealSpeed > 1f)
-                pAtk = attacker.Stats.PAtkRealSpeed;
-            else if (attacker.Stats.PAtkSpd > 1)
-                pAtk = attacker.Stats.PAtkSpd;
-            else if (attacker.Stats.BasePAtkSpeed > 1f)
-                pAtk = attacker.Stats.BasePAtkSpeed;
-        }
-
-        float cycleSec = TimeUtils.ConvertMsToSec(CalcBaseParam.CalculateTimeL2j(pAtk));
-        return Mathf.Clamp(cycleSec * 0.75f, 0.12f, 1.5f);
     }
 }

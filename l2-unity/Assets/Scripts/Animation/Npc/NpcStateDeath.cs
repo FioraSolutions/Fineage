@@ -5,7 +5,6 @@ public class NpcStateDeath : NpcStateBase
 {
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex) {
         LoadComponents(animator);
-        PlaySoundAtRatio(CharacterSoundEvent.Death, audioHandler.DeathRatio);
         SetBool("death", false);
     }
 

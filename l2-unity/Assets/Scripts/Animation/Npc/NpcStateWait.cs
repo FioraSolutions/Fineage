@@ -34,9 +34,9 @@ public class NpcStateWait : NpcStateBase
             SetBool("spwait", true);
         }
 
-        if (audioHandler != null
-            && RandomUtils.ShouldEventHappen(audioHandler.WaitSoundChance))
-            audioHandler.PlaySound(CharacterSoundEvent.Admiration);
+        // [agent 1] Official idle / yawn / admiration waves are AnimNotify_Sound on wait
+        // and Social_* clips (anim-sequence-notifies.tsv, radius 30 or 50). A 5% roll every
+        // Update went through Combat with a default radius and was heard across the village.
     }
 
     static void RestartNonLoopingClip(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)

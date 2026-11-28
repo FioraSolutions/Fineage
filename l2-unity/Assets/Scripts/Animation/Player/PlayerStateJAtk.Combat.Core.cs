@@ -60,6 +60,15 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
         if (_isSwitchIdle)
             return;
 
+        // The server already ordered the next swing (it can land a few ms before this state's wall-clock end):
+        // idling now would cancel the swing that just started. The new state owns the return to idle.
+        if (PlayerSwingSequence.IsSuperseded(_swingSequence))
+        {
+            if (CombatTrace.Enabled)
+                CombatTrace.Write("anim.idle-skip", "who=local anim=" + parameterName + " reason=newer-swing");
+            return;
+        }
+
         float elapsedMs = TimeUtils.ConvertSecToMs(Time.time - _startTime);
         // Debug.Log(
             // $"{JATK_EARLY_LOG} SwitchToIdle FIRE anim={parameterName} " +

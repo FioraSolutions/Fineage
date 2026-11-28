@@ -120,9 +120,6 @@ public static class CharacterCombatAudioDispatch
         return false;
     }
 
-    public static bool PlayHitImpact(bool criticalHit, Vector3 position, int entityId) =>
-        PlayHitImpact(criticalHit, position, entityId, attacker: null, target: null, shieldBlock: false);
-
     public static bool PlayHitImpact(
         bool criticalHit,
         Vector3 position,
@@ -137,15 +134,6 @@ public static class CharacterCombatAudioDispatch
         AudioService service = RequiredAudioServices.RequireService(nameof(CharacterCombatAudioDispatch));
         if (service == null)
             return false;
-
-        if (attacker == null && !shieldBlock
-            && CombatAudioHitContext.TryTake(out Entity pendingAttacker, out bool pendingCrit, out bool pendingShield))
-        {
-            attacker = pendingAttacker;
-            shieldBlock = pendingShield;
-            if (criticalHit == false)
-                criticalHit = pendingCrit;
-        }
 
         string eventPath;
         if (shieldBlock)
@@ -197,7 +185,7 @@ public static class CharacterCombatAudioDispatch
                 AudioService officialService = RequiredAudioServices.RequireService(nameof(CharacterCombatAudioDispatch));
                 if (officialService == null)
                     return false;
-                return officialService.PlayClipAtWorld(officialTokenPath, position, AudioCategory.Sfx, 1f, atListener: false, sourceSystem: "Combat");
+                return PlayCombatWave(officialService, officialTokenPath, position, 1f, ItemSoundRadiusUu, entityId);
             }
 
             AudioService service = RequiredAudioServices.RequireService(nameof(CharacterCombatAudioDispatch));
@@ -239,16 +227,17 @@ public static class CharacterCombatAudioDispatch
 
         string officialPath = null;
         OfficialWaveTable.TryResolveDatToken(TokenFromFmodOrDat(fmodEventPath), out officialPath, out _);
-        if (!string.IsNullOrEmpty(officialPath)
-            && service.PlayClipAtWorld(officialPath, position, AudioCategory.Sfx, volumeScale, atListener: false, sourceSystem: "Combat"))
-            return true;
+
+        // [agent 1] A clip that exists is played or refused by the one world-audio terminal (radius, trace, steal
+        // rules) and that answer is final. It must not fall through to FMOD, which ignores the UE2 radius: a refused
+        // far sound would come back as an audible FMOD one. SkillSound waves (critical_hit) are not in
+        // official-waves.tsv, so they use their Resources clip; the FMOD critical_hit event "played" in the trace
+        // (snd.fmod played=True) and could not be heard.
+        string resourcesPath = officialPath ?? InterludeSoundTokenPath.ResourcesPathFromFmodEvent(fmodEventPath);
+        if (!string.IsNullOrEmpty(resourcesPath))
+            return PlayCombatWave(service, resourcesPath, position, volumeScale, ItemSoundRadiusUu, entityId);
 
         if (service.PlayFmodEvent(fmodEventPath, AudioCategory.Sfx, position, entityId, eventLabel))
-            return true;
-
-        string resourcesPath = officialPath ?? InterludeSoundTokenPath.ResourcesPathFromFmodEvent(fmodEventPath);
-        if (!string.IsNullOrEmpty(resourcesPath)
-            && service.PlayClipAtWorld(resourcesPath, position, AudioCategory.Sfx, volumeScale, atListener: false, sourceSystem: "Combat"))
             return true;
 
         service.LogCombatAudioError(
@@ -286,8 +275,28 @@ public static class CharacterCombatAudioDispatch
             ChrVariantCursor[key] = i + 1;
         }
 
-        return service.PlayClipAtWorld(pick.ResourcesPath, position, AudioCategory.Sfx, 1f, atListener: false, sourceSystem: "Combat");
+        return PlayCombatWave(service, pick.ResourcesPath, position, 1f, Ue2SoundAudibility.PawnVoiceRadiusUu, entityId);
     }
+
+    /// <summary>
+    /// [agent 1] AnimNotify_AttackItem has no radius (Engine.u/AnimNotify_AttackItem.uc).
+    /// Actor.PlaySound then uses TransientSoundRadius; L2 Engine.u Actor defaultproperties
+    /// set it to 300 (Actor.uc:2096). Not a silent fallback invented here.
+    /// Pawn combat voices use the authored AnimNotify_AttackVoice radius (30 uu in
+    /// anim-sequence-notifies.tsv, 224 of 226 rows). NPC idle must not use this path.
+    /// </summary>
+    const float ItemSoundRadiusUu = Ue2SoundAudibility.TransientSoundRadiusUu;
+
+    /// <summary>
+    /// The only combat-wave terminal. Radius is required and comes from the caller
+    /// (authored notify or the documented PlaySound default). PlayClipAt logs and refuses
+    /// a missing radius — it does not invent one.
+    /// </summary>
+    static bool PlayCombatWave(
+        AudioService service, string resourcesPath, Vector3 position, float volumeScale, float innerRadiusUu, int ownerId) =>
+        service.PlayClipAtWorld(
+            resourcesPath, position, AudioCategory.Sfx, volumeScale, atListener: false,
+            innerRadiusUu: innerRadiusUu, ownerId: ownerId, sourceSystem: "Combat");
 
     static string TokenFromFmodOrDat(string fmodOrToken)
     {

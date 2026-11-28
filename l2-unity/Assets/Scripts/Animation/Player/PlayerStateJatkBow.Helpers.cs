@@ -13,6 +13,13 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
         if (_isSwitchIdle)
             return;
 
+        // A newer swing was ordered meanwhile: its state owns the return to idle (see PlayerSwingSequence).
+        if (PlayerSwingSequence.IsSuperseded(_swingSequence))
+        {
+            if (CombatTrace.Enabled)
+                CombatTrace.Write("anim.idle-skip", "who=local anim=" + parameterName + " reason=newer-swing");
+            return;
+        }
         _isSwitchIdle = true;
         // ReplayAttackTrace.Write(
             // "BOW_SWITCH_IDLE",

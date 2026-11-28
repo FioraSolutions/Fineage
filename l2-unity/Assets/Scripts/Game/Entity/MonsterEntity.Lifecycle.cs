@@ -5,7 +5,6 @@ public partial class MonsterEntity : NetworkEntity
     public override void Initialize()
     {
         base.Initialize();
-        _monsterAnimationAudioHandler = GetComponent<MonsterAnimationAudioHandler>();
         _characterController = GetComponent<CharacterController>();
         CrowdAnimTest.KeepAnimatorUpdating(gameObject);
         EntityLoaded = true;
@@ -45,17 +44,6 @@ public partial class MonsterEntity : NetworkEntity
     {
         _networkAnimationReceive.SetAnimationProperty((int)MonsterAnimationEvent.Death, 1f, true);
         _networkAnimationReceive.SetBool("death", true);
-    }
-
-    protected override void OnHit(bool criticalHit)
-    {
-        base.OnHit(criticalHit);
-        _monsterAnimationAudioHandler.PlaySound(MonsterSoundEvent.Dmg);
-        // Interlude damageaction flinch on hit / DoT tick (StatusUpdate without Attack).
-        if (ControllerPacketServices.Animations != null && Identity != null)
-            ControllerPacketServices.Animations.PlayCreatureAnimation(
-                Identity.Id,
-                AnimationNames.MONSTER_DamageAction.ToString());
     }
 
     public void OnWaitAnim()

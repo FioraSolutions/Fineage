@@ -353,6 +353,14 @@ public static class OfficialWaveTable
                 return "1H_S_Atk";
             case CharacterSoundEvent.Atk_1H:
                 return "1H_Atk";
+            case CharacterSoundEvent.Atk_2H_S:
+                return "2H_S_Atk";
+            case CharacterSoundEvent.Atk_2H:
+                return "2H_Atk";
+            case CharacterSoundEvent.Atk_Pole_S:
+                return "Pole_S_Atk";
+            case CharacterSoundEvent.Atk_Pole:
+                return "Pole_Atk";
             case CharacterSoundEvent.Standup:
                 return "Standup";
             default:

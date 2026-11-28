@@ -6,7 +6,6 @@ public partial class NpcEntity : NetworkEntity
     public override void Initialize()
     {
         base.Initialize();
-        _npcAnimationAudioHandler = GetComponent<CharacterAnimationAudioHandler>();
         _characterController = GetComponent<CharacterController>();
         CrowdAnimTest.KeepAnimatorUpdating(gameObject);
         EntityLoaded = true;
@@ -16,12 +15,6 @@ public partial class NpcEntity : NetworkEntity
     {
         base.OnDeath();
         _networkAnimationReceive.SetAnimationProperty((int)NpcAnimationEvent.Death, 1f, true);
-    }
-
-    protected override void OnHit(bool criticalHit)
-    {
-        base.OnHit(criticalHit);
-        _npcAnimationAudioHandler.PlaySound(CharacterSoundEvent.Dmg);
     }
 
     public override void OnStopMoving()

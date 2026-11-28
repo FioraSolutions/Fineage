@@ -40,44 +40,4 @@ public partial class PlayerStateBase : StateMachineBehaviour
         if (_animator == null)
             _animator = animator;
     }
-
-    public void PlaySoundAtRatio(CharacterSoundEvent soundEvent, float ratio)
-    {
-        _audioHandler.PlaySoundAtRatio(soundEvent, ratio);
-    }
-
-    public void PlaySoundAtRatio(ItemSoundEvent soundEvent, float ratio)
-    {
-        _audioHandler.PlaySoundAtRatio(soundEvent, ratio);
-    }
-
-    protected void PlayEquippedWeaponItemSounds()
-    {
-        if (_gear == null)
-        {
-            int id = _entity != null && _entity.Identity != null ? _entity.Identity.Id : 0;
-            FineageLog.Error(
-                FineageLogCategory.World,
-                "PlayerStateBase: PlayerGear missing for WeaponSwing entityId=" + id);
-            return;
-        }
-
-        int entityId = _entity.Identity != null ? _entity.Identity.Id : 0;
-        int weaponId = _gear.EquippedRightHandWeapon != null ? _gear.EquippedRightHandWeapon.Id : 0;
-        string swing = CombatHitSoundResolver.ResolveWeaponSwingToken(weaponId);
-        string shing = CombatHitSoundResolver.ResolveWeaponShingToken(weaponId);
-
-        if (_audioHandler == null)
-        {
-            if (_entity == null)
-                return;
-
-            CharacterCombatAudioDispatch.PlayItemSoundToken(swing, _entity.transform.position, entityId);
-            CharacterCombatAudioDispatch.PlayItemSoundToken(shing, _entity.transform.position, entityId);
-            return;
-        }
-
-        _audioHandler.PlayItemSoundTokenAtRatio(swing, _audioHandler.SwishRatio);
-        _audioHandler.PlayItemSoundTokenAtRatio(shing, _audioHandler.AtkRatio);
-    }
 }

@@ -66,38 +66,9 @@ public partial class HitManager
             return;
         }
 
+        // [agent 1] A Magic skill with no Attack hit list books nothing: its damage is presented by the skill path.
+        // The old code armed a pending row with no packet here; the tick dropped it unseen (CountHits(null) == 0).
         FlushRemoteMeleeHit(attacker);
-
-        AnimationEventsBase events = attacker.GetAnimatorController();
-        if (events == null)
-            events = attacker.GetComponentInChildren<AnimationEventsBase>(true);
-
-        bool waitForShot = events != null;
-        float delay = waitForShot
-            ? 4f
-            : hitTimeMs > 0
-                ? Mathf.Clamp(hitTimeMs / 1000f * 0.75f, 0.12f, 2.5f)
-                : ResolveRemoteHitDelay(attacker);
-        int attackerId = attacker.Identity.Id;
-        RemoteMeleeHit pending = new RemoteMeleeHit
-        {
-            AttackerId = attackerId,
-            Attacker = attacker,
-            Target = target,
-            NextHitIndex = 0,
-            Packet = packet,
-            WaitForShot = waitForShot,
-            FireAt = Time.time + delay
-        };
-
-        if (waitForShot)
-        {
-            pending.Events = events;
-            pending.OnShot = _ => TryFireRemoteMeleeHit(attackerId);
-            events.OnAnimationAttackShot += pending.OnShot;
-        }
-
-        _remoteHits[attackerId] = pending;
     }
 
     void SchedulePacketHits(Entity attacker, Entity target, AttackDto packet)
@@ -124,26 +95,14 @@ public partial class HitManager
 
         FlushRemoteMeleeHit(attacker);
 
-        float cycleSec = AttackTimingHelper.ResolveAttackCycleMs(attacker, null) / 1000f;
-        if (cycleSec < 0.05f)
-        {
-            UnityEngine.Debug.LogError(
-                "[Attack] attack cycle unresolved attackerId=" + attacker.Identity.Id +
-                " cycleSec=" + cycleSec.ToString("0.###"));
-            return;
-        }
+        // New melee swing: the attacker's swing sounds re-arm and the packet's damage is booked, so the matching
+        // StatusUpdate HP drop is not presented a second time as damage over time.
+        CombatPipelineRuntime.OnAttackPacket(attacker, packet);
 
         int attackerId = attacker.Identity.Id;
-        float start = Time.time;
         if (CombatTrace.Enabled)
-        {
-            var rows = new System.Text.StringBuilder();
-            for (int i = 0; i < hitCount; i++)
-                rows.Append(i == 0 ? "" : ",").Append((cycleSec * AttackHitWireRows.HitCycleFraction(i, hitCount) * 1000f).ToString("F0"));
             CombatTrace.Write("hit.scheduled",
-                "atk=" + attackerId + " tgt=" + packet.TargetId + " hits=" + hitCount +
-                " cycleMs=" + (cycleSec * 1000f).ToString("F0") + " showAtMs=" + rows);
-        }
+                "atk=" + attackerId + " tgt=" + packet.TargetId + " hits=" + hitCount + " clock=AttackShot");
         _remoteHits[attackerId] = new RemoteMeleeHit
         {
             AttackerId = attackerId,
@@ -151,11 +110,8 @@ public partial class HitManager
             Target = target,
             NextHitIndex = 0,
             HitCount = hitCount,
-            CycleStart = start,
-            CycleSec = cycleSec,
             Packet = packet,
-            WaitForShot = false,
-            FireAt = start + cycleSec * AttackHitWireRows.HitCycleFraction(0, hitCount)
+            BookedFrame = Time.frameCount
         };
     }
 }

@@ -15,7 +15,18 @@ public partial class ClickManager
         _lastClickPosition = hit.point;
 
         StopFollow();
-        PredictLocalMoveTo(_lastClickPosition);
+        // Mobius PlayerAI.setIntentionMoveTo while isAttackingNow(): the server saves the move and replays it at the
+        // swing end, so the click is sent but the pawn must not run (and cut the swing animation) in the meantime.
+        // The server's MoveState at the swing end starts the run.
+        if (PlayerSwingSequence.IsSwinging)
+        {
+            if (CombatTrace.Enabled)
+                CombatTrace.Write("move.deferred", "reason=swing dest=" + _lastClickPosition);
+        }
+        else
+        {
+            PredictLocalMoveTo(_lastClickPosition);
+        }
         SendPacketMoveToLocation(_lastClickPosition);
 
         if (Targets != null)

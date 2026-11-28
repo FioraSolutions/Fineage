@@ -11,6 +11,7 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
     private float _tweenSeconds;
     private float _motionSpeed = 1f;
     private bool _isSwitchIdle;
+    private int _swingSequence;
 
     public string parameterName;
     public string motionName;

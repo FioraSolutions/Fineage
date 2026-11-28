@@ -3,23 +3,7 @@ using VContainer;
 
 public partial class NpcCursorManager : MonoBehaviour
 {
-    void ApplyCursor(int id, Texture2D texture)
-    {
-        if (texture == null)
-            return;
-
-        // Same cursor: re-assert once a second anyway. Something else (CreatorTableWindows' CursorMode.Auto
-        // reset, the Editor Game view losing hover) can replace it without NpcCursorManager noticing.
-        if (_currentCursor == id && Time.unscaledTime < _reassertAt)
-            return;
-
-        bool changed = _currentCursor != id;
-        _currentCursor = id;
-        _reassertAt = Time.unscaledTime + 1f;
-        Cursor.SetCursor(texture, Vector2.zero, CursorMode.ForceSoftware);
-        if (changed && CombatTrace.Enabled)
-            CombatTrace.Write("cursor.apply", "id=" + id + " tex=" + texture.name + " " + texture.width + "x" + texture.height);
-    }
+    static void ApplyCursor(int id, Texture2D texture) => GameCursor.Apply(id, texture);
 
     void TryReloadCursors()
     {
@@ -30,7 +14,7 @@ public partial class NpcCursorManager : MonoBehaviour
         _hoverCursorAtk = icons.LoadCursorByName("Attack");
         _hoverCursorTalk = icons.LoadCursorByName("Talk");
         _hoverCursorPickup = icons.LoadCursorByName("Pickup");
-        _currentCursor = -1;
+        GameCursor.Invalidate();
         if (_defaultCursor == null && !_loggedMissing)
         {
             _loggedMissing = true;

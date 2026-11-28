@@ -7,7 +7,8 @@ public class NpcStateSpWait : NpcStateBase
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         LoadComponents(animator);
-        audioHandler?.PlaySound(CharacterSoundEvent.Yawn);
+        // [agent 1] Official yawn is AnimNotify_Sound on Social_waiting_* (radius 30). Do not
+        // invent a Combat-routed voice here.
         SetBool("spwait", false);
         started = true;
     }

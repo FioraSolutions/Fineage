@@ -18,6 +18,13 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     string _sequenceError;
     float _lastNormalized;
     bool _hasLast;
+    int _cycleSerial;
+    bool _freshClip;
+    bool _shotFiredThisClip;
+    string _attackClipId;
+    int _renderEvalFrame = -1;
+    bool _renderedLast;
+    Entity _entity;
     Renderer[] _renderers;
     readonly HashSet<string> _logged = new HashSet<string>();
     readonly HashSet<string> _firedThisLoop = new HashSet<string>();
@@ -32,6 +39,13 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     }
 
     public string BoundSequence => _sequence;
+
+    /// <summary>
+    /// [agent 1] True when this frame's (or the previous frame's) LateUpdate saw the animator running and the entity
+    /// on screen: only then can an AttackShot notify fire. A booked hit whose attacker is not rendered is shown at
+    /// once (HitManager) instead of waiting for a notify that will never come.
+    /// </summary>
+    public bool RenderedForAudio => _renderedLast && Time.frameCount - _renderEvalFrame <= 2;
 
     void Awake()
     {
@@ -56,34 +70,71 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
     void LateUpdate()
     {
-        if (_animator == null || !_animator.enabled)
+        if (_animator == null)
             return;
+        if (!_animator.enabled)
+        {
+            _renderedLast = false;
+            _renderEvalFrame = Time.frameCount;
+            return;
+        }
 
         // Animator.cullingMode does not stop this MonoBehaviour. AlwaysAnimate and
         // CullUpdateTransforms keep advancing off-screen, so LateUpdate would otherwise
         // fire every notify in the world. Audio follows the camera frustum, not the cull mode.
-        if (!IsRenderedForAudio())
+        _renderEvalFrame = Time.frameCount;
+        _renderedLast = IsRenderedForAudio();
+        if (!_renderedLast)
         {
             _hasLast = false;
             return;
         }
 
         AnimNotifyTable.Load();
-        AnimatorClipInfo[] infos = _animator.GetCurrentAnimatorClipInfo(0);
+        // During a crossfade the Animator still reports the source state as "current". A one-shot clip that starts with
+        // a crossfade (monster death: gremlin_death at 0.0078, swish at 0.047, inside the 0.15 s blend) would have its
+        // first notifies observed on the wrong clip and lost. Notifies follow the state being blended in.
+        bool inTransition = _animator.IsInTransition(0);
+        AnimatorClipInfo[] infos = inTransition
+            ? _animator.GetNextAnimatorClipInfo(0)
+            : _animator.GetCurrentAnimatorClipInfo(0);
+        if (inTransition && (infos == null || infos.Length == 0 || infos[0].clip == null))
+        {
+            inTransition = false;
+            infos = _animator.GetCurrentAnimatorClipInfo(0);
+        }
+
         if (infos == null || infos.Length == 0 || infos[0].clip == null)
             return;
 
         string clipName = infos[0].clip.name;
-        AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
+        AnimatorStateInfo state = inTransition
+            ? _animator.GetNextAnimatorStateInfo(0)
+            : _animator.GetCurrentAnimatorStateInfo(0);
         float normalized = state.normalizedTime;
-        float cycle = normalized - Mathf.Floor(normalized);
+        // Notifies follow the pose. A looping state wraps (cycle = fractional part); a one-shot state (death, rebirth,
+        // swings, gestures: Loop Time off) holds its last frame while normalizedTime keeps growing, and wrapping that
+        // replayed every notify once per clip length for as long as the pose was held (playtest 2026-11-28: player
+        // death cry every 3.3 s, rebirth warm-up every 1.25 s, until the next move).
+        float cycle = AnimNotifyPlaybackWindow.Cycle(normalized, state.loop);
 
         if (!string.Equals(clipName, _clipName, System.StringComparison.Ordinal))
         {
+            ReleaseAttackClip();
             _clipName = clipName;
             _hasLast = false;
+            _freshClip = true;
             _firedThisLoop.Clear();
+            _cycleSerial++;
             BindSequence(clipName);
+        }
+        else if (inTransition && _hasLast && cycle + 0.0001f < _lastNormalized)
+        {
+            // A blend that restarts the same clip (re-swing): the incoming copy starts a new cycle.
+            _hasLast = false;
+            _freshClip = true;
+            _firedThisLoop.Clear();
+            _cycleSerial++;
         }
 
         if (string.IsNullOrEmpty(_sequence) || string.IsNullOrEmpty(_ownerAnimation))
@@ -100,20 +151,15 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
         float rate = bindings.Count > 0 ? bindings[0].Rate : 0f;
         int frames = bindings.Count > 0 ? bindings[0].FrameCount : 0;
+        CheckAttackClipHasShot(bindings, clipName);
+        bool freshOneShot = _freshClip && !state.loop;
+        _freshClip = false;
         AnimNotifyPlaybackWindow.Result step = AnimNotifyPlaybackWindow.Step(
-            _hasLast, _lastNormalized, cycle, Time.deltaTime, rate, frames);
+            _hasLast, _lastNormalized, cycle, Time.deltaTime, rate, frames, freshOneShot);
         _lastNormalized = step.Cursor;
         _hasLast = true;
         if (!string.IsNullOrEmpty(step.Error) && _logged.Add("rate:" + _sequence))
             Log(step.Error + " sequence=\"" + _sequence + "\" clip=\"" + _clipName + "\".");
-        // A blend that restarts the same clip looks like a loop wrap. The new cycle
-        // fires its own notifies after the transition; emitting the wrap would double them.
-        if (step.Wrapped && _animator.IsInTransition(0))
-        {
-            _firedThisLoop.Clear();
-            return;
-        }
-
         if (!step.Emit)
             return;
 
@@ -124,6 +170,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         {
             FireRange(bindings, step.FromExclusive, 1f, latestOnly, 0f, ref chosen, ref chosenKey);
             _firedThisLoop.Clear();
+            _cycleSerial++;
             FireRange(bindings, 0f, step.ToInclusive, latestOnly, 1f, ref chosen, ref chosenKey);
         }
         else
@@ -133,6 +180,56 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
         if (latestOnly && chosen != null)
             Play(chosen);
+    }
+
+    /// <summary>
+    /// [agent 1] An attack clip is the hit clock: its AnimNotify_AttackShot presents the booked hit. A clip
+    /// classified Attack with no AttackShot row cannot release one, so the booked rows are shown now and the clip id
+    /// is logged as an error (81 of 1262 atk/spatk sequences in the dump have none: skill clips and a few bosses).
+    /// </summary>
+    void CheckAttackClipHasShot(System.Collections.Generic.IReadOnlyList<AnimNotifyBinding> bindings, string clipName)
+    {
+        if (_attackClipId != null)
+            return;
+        if (CombatSequenceClassifier.Classify(_sequence) != CombatSequenceKind.Attack)
+            return;
+
+        _attackClipId = clipName;
+        _shotFiredThisClip = false;
+        var classes = new System.Collections.Generic.List<string>(bindings.Count);
+        for (int i = 0; i < bindings.Count; i++)
+            classes.Add(bindings[i].ClassName);
+        if (!MeleeHitClockRules.AttackClipLacksShot(_sequence, classes))
+            return;
+
+        Entity entity = ResolveEntity();
+        if (entity != null && CombatPacketServices.Hits != null)
+            CombatPacketServices.Hits.PresentHitsWithoutAttackShot(
+                entity, _ownerAnimation + "/" + _sequence + " (" + clipName + ")",
+                "attack clip has no AnimNotify_AttackShot row", int.MaxValue);
+    }
+
+    /// <summary>The attack clip is no longer the playing clip: a booked hit its shot never released is shown, with an error.</summary>
+    void ReleaseAttackClip()
+    {
+        if (_attackClipId == null)
+            return;
+        string clipId = _ownerAnimation + "/" + _sequence + " (" + _attackClipId + ")";
+        bool fired = _shotFiredThisClip;
+        _attackClipId = null;
+        _shotFiredThisClip = false;
+        Entity entity = ResolveEntity();
+        if (entity == null || CombatPacketServices.Hits == null)
+            return;
+        if (fired)
+        {
+            // A dual swing books several rows against several shots; whatever the clip did not release goes now.
+            CombatPacketServices.Hits.FlushRemoteMeleeHitBookedBefore(entity, Time.frameCount);
+            return;
+        }
+
+        CombatPacketServices.Hits.PresentHitsWithoutAttackShot(
+            entity, clipId, "attack clip left before its AnimNotify_AttackShot fired", Time.frameCount);
     }
 
     void BindSequence(string clipName)
@@ -210,7 +307,8 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
                 continue;
             if (!_firedThisLoop.Add(n.Id))
                 continue;
-            if (!latestOnly)
+            // A hitch frame keeps only the latest wave, but never drops a swing cue: the pipeline plays each once per cycle.
+            if (!latestOnly || IsSwingCue(n))
             {
                 Play(n);
                 continue;
@@ -225,6 +323,11 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             chosen = n;
         }
     }
+
+    static bool IsSwingCue(AnimNotifyBinding binding) =>
+        binding.ClassName == "AnimNotify_AttackVoice"
+        || binding.ClassName == "AnimNotify_AttackItem"
+        || binding.ClassName == "AnimNotify_AttackShot";
 
     static bool IsSoundNotify(AnimNotifyBinding binding) =>
         binding.ClassName == "AnimNotify_Sound"
@@ -295,15 +398,79 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             return;
         }
 
+        // [agent 1] AnimNotify_AttackShot (Engine.u/AnimNotify_AttackShot.uc) is the hit / projectile
+        // release time only (TargetIndex, no sound). Present the booked Attack row now so impact
+        // is not delayed until Mobius timeAtk/2 (gremlin official shot is 0.36, the 50% timer is late).
+        if (binding.ClassName == "AnimNotify_AttackShot")
+        {
+            _shotFiredThisClip = true;
+            Entity shotEntity = ResolveEntity();
+            if (shotEntity != null && CombatPacketServices.Hits != null)
+                CombatPacketServices.Hits.PresentHitAtAttackShot(shotEntity);
+            return;
+        }
+
+        // AttackVoice / AttackItem: the clip supplies the moment; the pipeline picks the wave.
+        // AttackItem has no sound column — it is the weapon item_sound (not a made-up whoosh).
+        CombatCueKind swingCue;
+        if (TryMapSwingCue(binding.ClassName, out swingCue))
+        {
+            Entity entity = ResolveEntity();
+            if (entity != null)
+                CombatPipelineRuntime.Pipeline.OnClipNotify(
+                    entity, CombatPipelineRuntime.IdOf(entity), swingCue, binding.Sequence, _cycleSerial);
+            return;
+        }
+
         if (IsSoundNotify(binding))
         {
+            if (!MayPlayAuthoredSound(binding))
+                return;
             PlaySound(binding);
             return;
         }
 
-        // AttackShot / AttackPreShot / AttackItem / Channeling / Effect / ViewShake
-        // stay on the existing clip-event / combat path so those systems are not
-        // double-fired. Their official times remain in the table.
+        // AttackPreShot / Channeling / Effect / ViewShake stay on the existing clip-event / combat path
+        // so those systems are not double-fired. Their official times remain in the table.
+    }
+
+    static bool TryMapSwingCue(string className, out CombatCueKind cue)
+    {
+        switch (className)
+        {
+            case "AnimNotify_AttackVoice":
+                cue = CombatCueKind.AttackerVoice;
+                return true;
+            case "AnimNotify_AttackItem":
+                cue = CombatCueKind.SwingWhoosh;
+                return true;
+            default:
+                cue = default;
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// Death sounds fire once per death, rebirth sounds once per revive, a dead entity does not swing: one place,
+    /// whatever the Animator does with a held one-shot pose. Locomotion and ambient sounds are not combat's business.
+    /// </summary>
+    bool MayPlayAuthoredSound(AnimNotifyBinding binding)
+    {
+        CombatSequenceKind kind = CombatSequenceClassifier.Classify(binding.Sequence);
+        if (kind == CombatSequenceKind.Other)
+            return true;
+        Entity entity = ResolveEntity();
+        if (entity == null)
+            return true;
+        return CombatPipelineRuntime.Pipeline.AllowClipSound(
+            CombatPipelineRuntime.IdOf(entity), kind, binding.Id, _cycleSerial);
+    }
+
+    Entity ResolveEntity()
+    {
+        if (_entity == null)
+            _entity = GetComponentInParent<Entity>();
+        return _entity;
     }
 
     void PlaySound(AnimNotifyBinding binding)

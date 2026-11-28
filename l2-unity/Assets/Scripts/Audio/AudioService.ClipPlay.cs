@@ -81,7 +81,8 @@ public partial class AudioService
         {
             LogAudioErrorOnce("radius:" + (idForLog ?? ""), Ue2SoundAudibility.FormatMissingRadius(idForLog));
             Trace("refuse", idForLog, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, soundSlot, "missing-radius");
-            return true;
+            // Not played: callers must see that, otherwise their fallbacks never run and the sound is lost silently.
+            return false;
         }
 
         if (!TryDistanceToListener(worldPos, out float distance))
