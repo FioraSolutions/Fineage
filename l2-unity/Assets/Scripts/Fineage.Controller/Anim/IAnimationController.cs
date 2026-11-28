@@ -32,5 +32,4 @@ public interface IAnimationController : ISpawnAnimator
     event Action<string> OnAnimationStartShoot;
     event Action<string> OnAnimationStartHit;
     event Action<string> OnAnimationFinishedHit;
-    event Action<string> OnAnimationStartLoadArrow;
 }

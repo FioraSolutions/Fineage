@@ -26,5 +26,13 @@ public partial class HitManager
         public bool PlaybackLookedUp;
         /// <summary>Bow swing: AttackShot releases an arrow, the rows wait for it to arrive.</summary>
         public bool Ranged;
+        /// <summary>Physical skill swing (MagicSkillUse). Its rows arrive later on MagicSkillLaunched; Packet is null until then.</summary>
+        public int SkillId;
+        /// <summary>AttackShot notifies a skill swing fired before its rows arrived (melee: rows due now on arrival).</summary>
+        public int ShotsFired;
+        /// <summary>The skill's first arrow left the hand before the rows arrived.</summary>
+        public bool ArrowReleased;
+        /// <summary>That arrow already reached its target; the rows are shown the moment they arrive.</summary>
+        public bool ArrowArrived;
     }
 }

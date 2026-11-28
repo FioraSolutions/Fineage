@@ -19,6 +19,11 @@ public partial class HitManager
         RemoteMeleeHit pending;
         if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null)
             return;
+        if (pending.Packet == null && pending.SkillId > 0)
+        {
+            FireSkillShotBeforeRows(pending);
+            return;
+        }
         int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
         if (pending.Packet == null || total <= 0 || pending.NextHitIndex >= total)
             return;
@@ -92,6 +97,7 @@ public partial class HitManager
         for (int i = 0; i < _remoteHitScratch.Count; i++)
             DropRemoteMeleeHit(_remoteHitScratch[i]);
         _remoteHitScratch.Clear();
+        _skillAwaitingRows.Clear();
     }
 
     static bool IsBowWeapon(Entity attacker) => CombatStyleEntity.IsRanged(attacker);

@@ -17,7 +17,6 @@ public abstract partial class AbstractAttackEvents : StateBase
             _events.OnAnimationFinished -= CallBackAnimationFinish;
             _events.OnAnimationStartShoot -= CallBackStartShoot;
             _events.OnAnimationFinishedHit -= CallBackFinishedHit;
-            _events.OnAnimationStartLoadArrow -= CallBackLoadArrow;
         }
 
         SkillExecutor executor = SkillExecutorPacketServices.Executor;

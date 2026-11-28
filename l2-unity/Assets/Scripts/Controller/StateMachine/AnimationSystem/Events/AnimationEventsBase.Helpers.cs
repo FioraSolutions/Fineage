@@ -20,9 +20,11 @@ public abstract partial class AnimationEventsBase : MonoBehaviour
         OnAnimationFinishedHit?.Invoke(animationName);
     }
 
+    /// <summary>
+    /// Receiver for the legacy clip event baked into imported bow clips. Nothing listens: the arrow is nocked at
+    /// AnimNotify_AttackPreShot and released at AnimNotify_AttackShot by HitManager (anim-sequence-notifies.tsv).
+    /// </summary>
     public void OnAnimationLoadArrow(string animationName)
     {
-        animationName = NormalizeAnimationEventName(animationName);
-        OnAnimationStartLoadArrow?.Invoke(animationName);
     }
 }

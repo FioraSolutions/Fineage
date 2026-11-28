@@ -65,6 +65,25 @@ public static partial class MagicSkillPresentation
         PlayerStatePacketServices.PlayerState.ChangeIntention(
             isMagic ? Intention.INTENTION_MAGIC_ATTACK : Intention.INTENTION_PHYSICAL_SKILLS_ATTACK,
             dto);
+        if (!isMagic)
+            BeginLocalSkillSwing(entity, dto);
+    }
+
+    /// <summary>
+    /// The hero's physical skill clip is the swing: HitManager shows the server's MagicSkillLaunched rows at its
+    /// AnimNotify_AttackShot (melee) or when its arrow arrives (bow), like the auto-attack.
+    /// </summary>
+    static void BeginLocalSkillSwing(Entity entity, MagicSkillUseDto dto)
+    {
+        HitManager hits = CombatPacketServices.Hits;
+        if (hits == null || entity.Identity == null || dto.TargetId == entity.Identity.Id)
+            return;
+        Entity target = GamePacketServices.GameWorld != null
+            ? GamePacketServices.GameWorld.GetEntityNoLockSync(dto.TargetId)
+            : null;
+        if (target == null || target.IsDead())
+            return;
+        hits.BeginSkillSwing(entity, target, dto.SkillId);
     }
 
     public static void EndCastChannel()

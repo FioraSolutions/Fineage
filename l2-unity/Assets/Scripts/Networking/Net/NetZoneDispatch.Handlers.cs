@@ -386,10 +386,10 @@ public sealed partial class NetZoneDispatch
                 _ = (FishingEventNetMsg)packet.Body;
                 break;
             case NetOpcode.MagicSkillLaunched:
-                _ = (MagicSkillLaunchedNetMsg)packet.Body;
+                _session.ApplyMagicSkillLaunched((MagicSkillLaunchedNetMsg)packet.Body);
                 break;
             case NetOpcode.MagicSkillCanceled:
-                _ = (MagicSkillCanceledNetMsg)packet.Body;
+                _session.ApplyMagicSkillCanceled((MagicSkillCanceledNetMsg)packet.Body);
                 break;
             case NetOpcode.ClientSetTime:
                 ClientSetTimeApplyIncomingPacketServices.ApplyClientSetTime((ClientSetTimeNetMsg)packet.Body);

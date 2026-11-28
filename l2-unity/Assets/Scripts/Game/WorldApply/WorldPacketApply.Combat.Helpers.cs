@@ -68,6 +68,7 @@ public sealed partial class WorldPacketApply
             return;
         if (entity == DomainPacketServices.LocalPlayer)
             CastBarOverlay.Cancel();
+        CombatPacketServices.Hits?.CancelSkillSwing(entity);
         apply.OnMagicSkillCanceled(entity, dto);
     }
 
@@ -125,6 +126,16 @@ public sealed partial class WorldPacketApply
         // skillsoundgrp spelleffect_sound_3 (*_explotion) on impact.
         try { SkillCastSound.OnMagicSkillLaunched(entity, dto); }
         catch (Exception sfx) { Debug.LogWarning("[SkillCastSound] launched " + sfx.Message); }
-        // UnityReplaySession.OnMagicLaunched(entity, dto);
+        if (dto.Hits.Length > 0)
+        {
+            HitManager hits = CombatPacketServices.Hits;
+            if (hits == null)
+            {
+                Debug.LogError("[Skill] MagicSkillLaunched rows dropped: no HitManager casterId=" + dto.ObjectId +
+                               " skillId=" + dto.SkillId);
+                return;
+            }
+            hits.ApplySkillHitRows(entity, dto.SkillId, dto.Hits);
+        }
     }
 }

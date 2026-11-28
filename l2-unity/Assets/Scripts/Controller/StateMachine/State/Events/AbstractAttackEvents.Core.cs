@@ -20,7 +20,6 @@ public abstract partial class AbstractAttackEvents : StateBase
             _events.OnAnimationFinished += CallBackAnimationFinish;
             _events.OnAnimationStartShoot += CallBackStartShoot;
             _events.OnAnimationFinishedHit += CallBackFinishedHit;
-            _events.OnAnimationStartLoadArrow += CallBackLoadArrow;
             // Melee and bow hits are not clip events here: AnimNotifyPlayback fires the official
             // AnimNotify_AttackShot / AttackPreShot rows into HitManager and the combat pipeline.
         }

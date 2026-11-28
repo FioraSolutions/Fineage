@@ -5,72 +5,15 @@ using VContainer;
 
 public partial class HitManager
 {
+    /// <summary>
+    /// Attack packet of a remote monster or user: the swing's rows wait for its clip's AnimNotify_AttackShot. The local
+    /// player books through <see cref="RememberLocalAttack"/>.
+    /// </summary>
     public void ArmRemoteMeleeHit(Entity attacker, Entity target, AttackDto dto)
     {
-        Hit hit = dto != null ? AttackHitPresentation.ResolveHit(dto, 0) : null;
-        ArmRemoteMeleeHit(
-            attacker,
-            target,
-            miss: hit != null && hit.isMiss(),
-            soulshot: hit != null && hit.hasSoulshot(),
-            hitTimeMs: 0,
-            packet: dto);
-    }
-
-    public void ArmRemoteMeleeHit(Entity attacker, Entity target, MagicSkillUseDto magic)
-    {
-        if (target == null || target == attacker)
+        if (dto == null || !(attacker is MonsterEntity || attacker is UserEntity))
             return;
-
-        // Only true soulshot charge may arm the melee SS impact; spiritshot is weapon-only.
-        ArmRemoteMeleeHit(
-            attacker,
-            target,
-            miss: false,
-            soulshot: attacker != null && attacker.IsSoulshotCharged && !attacker.IsSpiritshotCharged,
-            hitTimeMs: magic != null ? magic.HitTime : 0);
-    }
-
-    void ArmRemoteMeleeHit(
-        Entity attacker,
-        Entity target,
-        bool miss,
-        bool soulshot,
-        int hitTimeMs,
-        AttackDto packet = null)
-    {
-        int hitCount = AttackHitPresentation.CountHits(packet);
-        if (attacker == null || attacker is PlayerEntity)
-            return;
-        if (target == null && hitCount == 0)
-            return;
-        if (!(attacker is MonsterEntity) && !(attacker is UserEntity))
-            return;
-        if (attacker.Identity == null)
-            return;
-
-        if (packet != null && hitCount > 0)
-        {
-            SchedulePacketHits(attacker, target, packet);
-            return;
-        }
-
-        if (miss && hitCount <= 1)
-            return;
-
-        // A bow skill (MagicSkillUse, no Attack hit list) is still the skill clip's own arrow (StartShoot); its
-        // soulshot charge is shown by that arrow's impact FX. Physical bow attacks are booked above like melee.
-        if (IsBowWeapon(attacker))
-        {
-            DropRemoteMeleeHit(attacker.Identity.Id);
-            if (soulshot)
-                attacker.IsSoulshotCharged = true;
-            return;
-        }
-
-        // [agent 1] A Magic skill with no Attack hit list books nothing: its damage is presented by the skill path.
-        // The old code armed a pending row with no packet here; the tick dropped it unseen (CountHits(null) == 0).
-        FlushRemoteMeleeHit(attacker);
+        SchedulePacketHits(attacker, target, dto);
     }
 
     void SchedulePacketHits(Entity attacker, Entity target, AttackDto packet)

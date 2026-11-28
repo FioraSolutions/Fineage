@@ -97,9 +97,6 @@ public sealed partial class UserSpawner
         if (animation != null)
             EntitySpawnShared.RegisterAnimation(world, identity.Id, animation, user);
 
-        if (_createBowArrowEvents != null)
-            user.BindCharInfoAnimEvents(_createBowArrowEvents(user));
-
         user.UpdateRunSpeed(info.Stats.RunRealSpeed);
         user.UpdateWalkSpeed(info.Stats.WalkRealSpeed);
         user.UpdatePAtkSpeed((int)info.Stats.PAtkSpd);
