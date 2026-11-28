@@ -19,10 +19,6 @@ public class BaseAnimationAudioHandler : MonoBehaviour
         Initialize();
     }
 
-    public void PlaySound(ItemSoundEvent soundEvent) {
-        AudioPacketServices.Audio.PlayItemSound(soundEvent, transform.position);
-    }
-
     protected virtual void Initialize() {
         if (_animator == null) {
             _animator = GetComponent<Animator>();

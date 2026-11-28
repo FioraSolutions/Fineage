@@ -95,11 +95,6 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
             || soundEvent == CharacterSoundEvent.Breath;
     }
 
-    public void PlaySoundFromAnimationClip(int type) {
-        CharacterSoundEvent soundEvent = (CharacterSoundEvent)type;
-        PlaySound(soundEvent);
-    }
-
     private void PlayStepSound() {
         AudioManager audio = RequiredAudioServices.RequireAudio(nameof(CharacterAnimationAudioHandler));
         if (audio == null)

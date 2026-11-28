@@ -22,8 +22,6 @@ public static class AudioPathResolver
     public static string FmodItemSound(string soundName) =>
         "event:/ItemSound/" + soundName;
 
-    public static string FmodItemSound(ItemSoundEvent itemSoundEvent) =>
-        FmodItemSound(itemSoundEvent.ToString());
 
     public static string FmodInterfaceSound(string soundName) =>
         "event:/InterfaceSound/" + soundName;
