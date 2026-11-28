@@ -21,10 +21,30 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
         {
             // DeadManager fades via material instances — restore shared mats for next spawn.
             pooled.RestoreSharedMaterials();
+            ResetAnimatorsForPool(objectToReturn);
         }
 
         objectToReturn.SetActive(false);
         return true;
+    }
+
+    /// <summary>
+    /// [agent 1] A dead monster is pooled while its Animator sits in the held Death state (speed 0, last frame). The
+    /// respawn reused that Animator: the Death behaviour kept running on the LIVING entity and set DeathPoseHeld, so its
+    /// real death later skipped its clip. Back to the controller's default state, speed 1, before the object sleeps.
+    /// </summary>
+    static void ResetAnimatorsForPool(GameObject pooledObject)
+    {
+        Animator[] animators = pooledObject.GetComponentsInChildren<Animator>(true);
+        for (int i = 0; i < animators.Length; i++)
+        {
+            Animator animator = animators[i];
+            if (animator == null || animator.runtimeAnimatorController == null)
+                continue;
+            animator.speed = 1f;
+            animator.Rebind();
+            animator.Update(0f);
+        }
     }
 
     private bool HandlePoolReturn(ObjectType tag, GameObject prefab, GameObject objectToReturn, int maxSize)

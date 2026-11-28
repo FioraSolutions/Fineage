@@ -92,10 +92,17 @@ public static class Ue2SoundAudibility
     public static float Priority(float volumeScale, float distanceMeters, float innerRadiusUu) =>
         volumeScale * Attenuation(distanceMeters, innerRadiusUu);
 
+    /// <summary>
+    /// [agent 1] AnimNotify_Sound has no Slot property (Engine.u/AnimNotify_Sound.uc: Sound, Volume, Radius, Random).
+    /// PlaySound's Slot is optional and defaults to SLOT_None, which mixes. The authored clips depend on that:
+    /// gremlin death = gremlin_death @0.0078, gremlin_swish @0.047, gremlin_fall @0.719; gremlin atk01 = atk @0.2,
+    /// swish @0.27, step @0.4. One shared slot cut the death cry 39 ms after it started (playtest 19:18-19:24,
+    /// snd.steal on every gremlin swing and death). Only the attack voice holds the talk slot.
+    /// </summary>
     public static int SlotForNotifyClass(string className)
     {
         if (className == "AnimNotify_AttackVoice")
             return SlotTalk;
-        return SlotMisc;
+        return SlotNone;
     }
 }

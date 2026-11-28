@@ -40,6 +40,8 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
         }
 
         if (_race == CharacterRaceSound.Default)
+            TryBindRaceFromPlayerEntity();
+        if (_race == CharacterRaceSound.Default)
         {
             LogUnresolvedChrSound(soundEvent);
             return false;

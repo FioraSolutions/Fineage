@@ -5,6 +5,12 @@ using VContainer;
 
 public partial class HitManager
 {
+    /// <summary>
+    /// [agent 1] A booked melee swing. Its hit rows are presented ONLY by the animation: one row per
+    /// AnimNotify_AttackShot of the playing clip (<see cref="PresentHitAtAttackShot"/>), or all remaining rows when the
+    /// swing ends / is replaced / the attacker is not rendered (<see cref="PresentRemainingHits"/>). There is no cycle
+    /// timer (the old Mobius timeAtk/2 fallback showed the hit 0.14 s after the authored shot on a gremlin).
+    /// </summary>
     sealed class RemoteMeleeHit
     {
         public int AttackerId;
@@ -12,23 +18,14 @@ public partial class HitManager
         public Entity Target;
         public int NextHitIndex;
         public int HitCount;
-        public float CycleStart;
-        public float CycleSec;
-        public float FireAt;
-        public bool WaitForShot;
         public AttackDto Packet;
-        public AnimationEventsBase Events;
-        public Action<string> OnShot;
+        public int BookedFrame;
+        public AnimNotifyPlayback Playback;
+        public bool PlaybackLookedUp;
     }
 
-
-
     /// <summary>
-    /// Melee Attack packets (local and remote) present every hit row on one clock:
-    /// Mobius timeAtk/2, then hit i of N at sAtk*(i+1)/N. Bow stays on the arrow.
-    /// A skill swing with no Attack hit list still waits for AttackShot.
+    /// Melee Attack packets (local and remote) present every hit row on the clip's AttackShot clock.
+    /// Bow stays on the arrow.
     /// </summary>
-
-
-
 }

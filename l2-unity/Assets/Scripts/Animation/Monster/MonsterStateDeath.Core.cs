@@ -46,6 +46,23 @@ public partial class MonsterStateDeath : MonsterStateBase
         if (stateInfo.normalizedTime < HoldFrom)
             return;
 
+        // [agent 1] Only a dead entity holds a corpse pose. A pooled monster comes back from the pool still in this
+        // state (stale Animator); it "held" a LIVING respawned gremlin 16 ms after EntitySpawn, and the real death then
+        // found DeathPoseHeld already set and skipped its clip (playtest 19:18-19:24: death animation "sometimes" missing).
+        if (_entity != null && !_entity.GetDead())
+        {
+            if (_loggedStale)
+                return;
+            _loggedStale = true;
+            if (CombatTrace.Enabled)
+                CombatTrace.Write("anim.death-stale", "id=" + (_entity.Identity != null ? _entity.Identity.Id : 0));
+            FineageLog.Error(
+                FineageLogCategory.World,
+                "MonsterStateDeath: Death state running on a living entity id="
+                + (_entity.Identity != null ? _entity.Identity.Id : 0) + " (stale pooled Animator); hold refused.");
+            return;
+        }
+
         if (_entity != null && _entity.ActionSlot != null)
             _entity.ActionSlot.DeathPoseHeld = true;
         if (CombatTrace.Enabled)
@@ -69,6 +86,7 @@ public partial class MonsterStateDeath : MonsterStateBase
             return;
 
         SetSpeed(animator, 1f);
+        _loggedStale = false;
         if (_entity != null && _entity.ActionSlot != null)
             _entity.ActionSlot.DeathPoseHeld = false;
     }
