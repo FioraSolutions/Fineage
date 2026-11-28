@@ -50,6 +50,7 @@ public partial class PlayerStateJAtk
         if (!AnimatorUtils.IsLocalPlayerAnimator(animator))
             return;
 
+        _swingSequence = PlayerSwingSequence.Current;
         TrySubscribeSwordCollider();
 
         int entityId = ResolvePlayerEntityId();
