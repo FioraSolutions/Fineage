@@ -17,7 +17,7 @@ public partial class IconManager
 
         foreach (Weapon weapon in TablePacketServices.Items.Weapons.Values)
         {
-            Texture2D icon = LoadTextureByName(weapon.Icon);
+            Texture2D icon = LoadItemIcon(weapon.Id, weapon.Icon);
             _icons.Add(weapon.Id, icon);
         }
 
@@ -27,19 +27,35 @@ public partial class IconManager
             {
                 // Debug.Log("");
             }
-            Texture2D icon = LoadTextureByName(armor.Icon);
+            Texture2D icon = LoadItemIcon(armor.Id, armor.Icon);
             _icons.Add(armor.Id, icon);
         }
 
         foreach (EtcItem etcItem in TablePacketServices.Items.EtcItems.Values)
         {
-            Texture2D icon = LoadTextureByName(etcItem.Icon);
+            Texture2D icon = LoadItemIcon(etcItem.Id, etcItem.Icon);
             if (!_icons.ContainsKey(etcItem.Id))
             {
                 _icons.Add(etcItem.Id, icon);
             }
             
         }
+    }
+
+    // An item without a texture still shows the NOIMAGE placeholder, but never silently:
+    // the log names the item id and the exact Resources path the PNG is expected at.
+    private Texture2D LoadItemIcon(int itemId, string iconName)
+    {
+        Texture2D found = TryLoadTextureByName(iconName);
+        if (found != null)
+            return found;
+
+        string expected = string.IsNullOrEmpty(iconName)
+            ? "(item has no icon name)"
+            : "Assets/Resources/" + _iconFolder.Replace('\\', '/') + "/" + CleanIconName(iconName) + ".png";
+        FineageLog.Error(FineageLogCategory.World,
+            "IconManager: item " + itemId + " icon '" + iconName + "' has no texture, expected " + expected);
+        return _noImageIcon;
     }
 
     public void CacheOtherIcons()
