@@ -3,20 +3,6 @@ using UnityEngine;
 
 public static partial class EntityActionVisual
 {
-    public static void PlayPhysicalSkill(Entity entity, MagicSkillUseDto magic)
-    {
-        if (!CanPlayAnim(entity))
-            return;
-
-        if (entity is UserEntity user)
-        {
-            PlayUserPhysicalSkill(user, magic);
-            return;
-        }
-
-        PlayMeleeAttack(entity);
-    }
-
     public static void RestoreLocomotion(Entity entity, string state)
     {
         if (entity == null || entity.Identity == null)
