@@ -35,7 +35,6 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
         }
 
         _isSwitchIdle = true;
-        _exitViaSwitchToIdle = true;
 
         // A Move packet may already have started the walk. Do not pull that back into atkwait.
         if (PlayerStatePacketServices.PlayerState != null && PlayerStatePacketServices.PlayerState.ShouldKeepLocomotion())

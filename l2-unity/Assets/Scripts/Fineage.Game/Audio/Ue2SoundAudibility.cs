@@ -1,3 +1,6 @@
+using System;
+using UnityEngine;
+
 /// <summary>
 /// UE2 PlaySound and Actor.SoundRadius (UDN Sound Reference, engine v2226, 2003-11-10).
 /// The authored Radius / SoundRadius is the inner plateau, and it is 1/100 of the
@@ -88,8 +91,59 @@ public static class Ue2SoundAudibility
         float outer = inner * OuterRadiusScale;
         if (distanceMeters >= outer)
             return 0f;
-        float drop = 1f + AlAudioDefaultRolloff * (distanceMeters - inner) / inner;
-        return 1f / drop;
+        return RolloffGain(distanceMeters, inner);
+    }
+
+    /// <summary>Intervals of the log-spaced rolloff curve over [r, 100 r]: ratio 100^(1/12) = 1.468 between keys.</summary>
+    public const int RolloffCurveSegments = 12;
+
+    /// <summary>
+    /// The drop from the last audible gain (at 100 r) to silence is a ramp this fraction of the cutoff wide, so the
+    /// curve ends at silence like <see cref="Attenuation"/> without a vertical step Unity cannot represent.
+    /// </summary>
+    public const float RolloffCutoffRampFraction = 0.001f;
+
+    static float RolloffGain(float distanceMeters, float innerMeters) =>
+        1f / (1f + AlAudioDefaultRolloff * (distanceMeters - innerMeters) / innerMeters);
+
+    static float RolloffSlope(float distanceMeters, float innerMeters)
+    {
+        float gain = RolloffGain(distanceMeters, innerMeters);
+        return -AlAudioDefaultRolloff / innerMeters * gain * gain;
+    }
+
+    /// <summary>
+    /// Unity custom rolloff curve (x = meters from the source) that follows <see cref="Attenuation"/> across
+    /// [r, 100 r]. Keys are log-spaced (the gain is ~1/d, so equal ratios keep the error equal along the span) and carry
+    /// the exact derivative of 1 / (1 + Rolloff (d - r) / r) as tangents, so the cubic Hermite between keys stays well
+    /// under 0.5 dB of the UE2 formula everywhere. Plateau of 1 inside r. The curve ends at silence just past the
+    /// cutoff: <paramref name="curveEndMeters"/> is the value to give <c>AudioSource.maxDistance</c>.
+    /// </summary>
+    public static AnimationCurve BuildRolloffCurve(float innerRadiusUu, out float curveEndMeters)
+    {
+        if (!HasRadius(innerRadiusUu))
+            throw new ArgumentException(FormatMissingRadius("rolloff curve") + " Value: " + innerRadiusUu, nameof(innerRadiusUu));
+        float inner = InnerRadiusMeters(innerRadiusUu);
+        float outer = inner * OuterRadiusScale;
+        curveEndMeters = outer * (1f + RolloffCutoffRampFraction);
+
+        var keys = new Keyframe[RolloffCurveSegments + 3];
+        keys[0] = new Keyframe(0f, 1f, 0f, 0f);
+        for (int i = 0; i <= RolloffCurveSegments; i++)
+        {
+            float distance = i == RolloffCurveSegments
+                ? outer
+                : inner * Mathf.Pow(OuterRadiusScale, i / (float)RolloffCurveSegments);
+            float gain = RolloffGain(distance, inner);
+            float slope = RolloffSlope(distance, inner);
+            keys[i + 1] = new Keyframe(distance, gain, i == 0 ? 0f : slope, slope);
+        }
+
+        float lastGain = keys[RolloffCurveSegments + 1].value;
+        float rampSlope = -lastGain / (curveEndMeters - outer);
+        keys[RolloffCurveSegments + 1].outTangent = rampSlope;
+        keys[RolloffCurveSegments + 2] = new Keyframe(curveEndMeters, 0f, rampSlope, 0f);
+        return new AnimationCurve(keys);
     }
 
     /// <summary>UE2 voice priority: louder and closer wins. Equal priority does not steal.</summary>

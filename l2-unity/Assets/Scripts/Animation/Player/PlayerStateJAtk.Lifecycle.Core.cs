@@ -8,7 +8,6 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
         if (!_rateFromSwingClip &&
             PlayerBasicAttackAnim.TryGetSwingClipLength(animator, layerIndex, out float swingLen, out _))
         {
-            _clipLengthSec = swingLen;
             _linearPatkSpd = Animations.ApplyLinearMeleePAtkSpeed(
                 objectId, parameterName, swingLen);
             _rateFromSwingClip = true;

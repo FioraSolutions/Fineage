@@ -11,9 +11,7 @@ public partial class PlayerStateJAtk
         }
 
         _isSwitchIdle = false;
-        _exitViaSwitchToIdle = false;
         _dieTargetLatched = false;
-        _lastSwitchDenyReason = "";
         _milestoneMask = 0;
         _lastAnimNormalized = 0f;
 
@@ -33,7 +31,6 @@ public partial class PlayerStateJAtk
             _rateFromSwingClip = true;
         }
 
-        _clipLengthSec = timeAnimation;
         _fullCycleMs = GetFullAttackCycleMs(objectId, parameterName);
         _startTime = Time.time;
         _endTime = TimeUtils.ConvertMsToSec(_fullCycleMs);
