@@ -232,4 +232,19 @@ public sealed class Ue2WorldSoundEditModeTests
             cycle: AnimNotifyPlaybackWindow.Cycle(1.01f, loop: true), deltaSeconds: 0.016f, rate: 30f, frameCount: 30);
         Assert.IsTrue(wrap.Wrapped);
     }
+
+    [Test]
+    public void Cue_beyond_its_authored_radius_is_not_audible()
+    {
+        // AnimNotify_AttackVoice / human AnimNotify_Sound radius is 30 uu
+        // (anim-sequence-notifies.tsv). A cue past the 100x cutoff must not play.
+        const float radiusUu = 30f;
+        float outer = Ue2SoundAudibility.OuterRadiusMeters(radiusUu);
+        Assert.IsTrue(Ue2SoundAudibility.IsAudible(0f, radiusUu));
+        Assert.IsFalse(Ue2SoundAudibility.IsAudible(outer, radiusUu));
+        Assert.IsFalse(Ue2SoundAudibility.IsAudible(outer + 1f, radiusUu));
+        Assert.AreEqual(0f, Ue2SoundAudibility.Attenuation(outer, radiusUu), 0.0001f);
+        Assert.IsFalse(Ue2SoundAudibility.IsAudible(10f, float.NaN), "missing radius is not audible");
+    }
+
 }

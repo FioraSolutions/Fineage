@@ -23,6 +23,11 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
         if (!AudioWorldGate.ShouldPlayWorldSound(entityId, transform.position))
             return false;
 
+        // [agent 1] Ambient NPC voices (Admiration, Yawn, …) must not fail open when the
+        // entity cannot be resolved: that skipped NpcVoicePlaybackGate and played through Combat.
+        if (IsNpcAmbientVoice(soundEvent) && entityId == 0)
+            return false;
+
         if (TryGateNpcVoice(soundEvent, entityId))
             return false;
         if (!TryBindChrSoundBank())
@@ -46,7 +51,9 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
 
     int ResolveEntityId()
     {
-        Entity entity = GetComponent<Entity>();
+        // [agent 1] The handler often lives on a child mesh. GetComponent only saw the child,
+        // so entityId was 0, the NPC voice gate was skipped, and Combat traces logged owner=0.
+        Entity entity = GetComponentInParent<Entity>();
         return entity != null && entity.Identity != null ? entity.Identity.Id : 0;
     }
 

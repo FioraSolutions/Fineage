@@ -322,7 +322,19 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             return;
         }
 
-        // Swing cues: the clip supplies the moment, the combat pipeline decides what plays (weapon, voice, soulshot).
+        // [agent 1] AnimNotify_AttackShot (Engine.u/AnimNotify_AttackShot.uc) is the hit / projectile
+        // release time only (TargetIndex, no sound). Present the booked Attack row now so impact
+        // is not delayed until Mobius timeAtk/2 (gremlin official shot is 0.36, the 50% timer is late).
+        if (binding.ClassName == "AnimNotify_AttackShot")
+        {
+            Entity shotEntity = ResolveEntity();
+            if (shotEntity != null && CombatPacketServices.Hits != null)
+                CombatPacketServices.Hits.PresentHitAtAttackShot(shotEntity);
+            return;
+        }
+
+        // AttackVoice / AttackItem: the clip supplies the moment; the pipeline picks the wave.
+        // AttackItem has no sound column — it is the weapon item_sound (not a made-up whoosh).
         CombatCueKind swingCue;
         if (TryMapSwingCue(binding.ClassName, out swingCue))
         {
@@ -354,9 +366,6 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
                 return true;
             case "AnimNotify_AttackItem":
                 cue = CombatCueKind.SwingWhoosh;
-                return true;
-            case "AnimNotify_AttackShot":
-                cue = CombatCueKind.SwingShing;
                 return true;
             default:
                 cue = default;

@@ -45,7 +45,7 @@ public enum CombatCueKind
 {
     /// <summary>Weapon item_sound[0], at the clip's AnimNotify_AttackItem.</summary>
     SwingWhoosh = 0,
-    /// <summary>Weapon item_sound[1], at the clip's AnimNotify_AttackShot.</summary>
+    /// <summary>Weapon item_sound[1] (shing). Not used for AnimNotify_AttackShot: that notify is the hit time, not a sound.</summary>
     SwingShing = 1,
     /// <summary>Pawn attack voice by weapon class (Special variant with a soulshot), at AnimNotify_AttackVoice.</summary>
     AttackerVoice = 2,

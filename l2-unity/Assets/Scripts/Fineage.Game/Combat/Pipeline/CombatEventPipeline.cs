@@ -219,8 +219,8 @@ public sealed class CombatEventPipeline
     // ---- clip timing ---------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// The clip reached an AnimNotify_AttackVoice / AttackItem / AttackShot. Fires the cue once per clip cycle:
-    /// a re-swing starts a new cycle and plays again, a repeated observation of the same cycle does not.
+    /// The clip reached AnimNotify_AttackVoice or AttackItem. Fires the cue once per clip cycle.
+    /// AnimNotify_AttackShot is the hit time and is presented through <see cref="OnHit"/>, not as a swing cue.
     /// </summary>
     public bool OnClipNotify(object emitter, int emitterId, CombatCueKind kind, string sequence, int cycle)
     {
