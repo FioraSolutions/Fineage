@@ -78,18 +78,9 @@ public partial class HitManager
         RemoteMeleeHit swing;
         if (!_skillAwaitingRows.TryGetValue(attackerId, out swing) || swing == null || swing.SkillId != skillId)
         {
-            // No clip of this skill is waiting (cast seen without its MagicSkillUse, or replaced): show the rows now.
-            var unclipped = new RemoteMeleeHit
-            {
-                AttackerId = attackerId,
-                Attacker = attacker,
-                Target = ResolveEntityFromWorld(rows[0].TargetId),
-                SkillId = skillId,
-                HitCount = rows.Length,
-                Packet = packet,
-                BookedFrame = Time.frameCount
-            };
-            PresentAllRows(unclipped, "skill-no-swing");
+            // No skill clip is swinging for these rows: a damage spell. Its rows land at the server hit time (Mobius
+            // onMagicHitTimer) as a spell hit: label, reaction, damage voice, never a weapon strike.
+            PresentSpellRows(attacker, skillId, rows);
             return;
         }
 
@@ -135,6 +126,47 @@ public partial class HitManager
         }
         if (swing.NextHitIndex >= swing.HitCount)
             _remoteHits.Remove(attackerId);
+    }
+
+    /// <summary>
+    /// Damage rows of a spell: the floating label (miss / crit / shield cue), the target's hit reaction and damage voice.
+    /// The spell's own impact art and sound are the skill effect's (SkillCastSound.OnMagicSkillLaunched).
+    /// </summary>
+    void PresentSpellRows(Entity caster, int skillId, Hit[] rows)
+    {
+        int casterId = CombatPipelineRuntime.IdOf(caster);
+        for (int i = 0; i < rows.Length; i++)
+        {
+            Hit hit = rows[i];
+            Entity target = ResolveEntityFromWorld(hit.TargetId);
+            AttackHitCue cue = AttackHitWireRows.CueFor(hit, i, rows.Length);
+            if (CombatTrace.Enabled)
+                CombatTrace.Write("hit.spell",
+                    "caster=" + casterId + " skill=" + skillId + " tgt=" + hit.TargetId + " index=" + i + "/" + rows.Length +
+                    " dmg=" + hit.Damage + " miss=" + hit.isMiss() + " crit=" + hit.isCrit() + " label=" + cue.Label);
+            if (target == null)
+            {
+                Debug.LogError("[Skill] spell hit target entity not found targetId=" + hit.TargetId + " casterId=" + casterId +
+                               " skillId=" + skillId);
+                continue;
+            }
+
+            if (string.IsNullOrEmpty(cue.Label))
+                Debug.LogError("[Skill] missing hit label skillId=" + skillId + " index=" + i + " casterId=" + casterId);
+            else
+                AttackHitLabel.Show(target, cue);
+
+            CombatHitFlags flags = CombatPipelineRuntime.FlagsOf(hit);
+            int targetId = CombatPipelineRuntime.IdOf(target);
+            if (hit.isMiss())
+            {
+                CombatPipelineRuntime.Pipeline.OnSpellHit(caster, casterId, target, targetId, i, flags, 0);
+                continue;
+            }
+
+            target.SetDamage(hit.Damage);
+            CombatPipelineRuntime.Pipeline.OnSpellHit(caster, casterId, target, targetId, i, flags, hit.Damage);
+        }
     }
 
     /// <summary>AttackShot of a skill clip before the server's rows arrived.</summary>

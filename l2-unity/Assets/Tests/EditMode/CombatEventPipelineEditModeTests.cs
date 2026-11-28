@@ -77,6 +77,38 @@ public sealed class CombatEventPipelineEditModeTests
     }
 
     [Test]
+    public void Spell_hit_reacts_and_the_target_cries_but_never_strikes_with_the_casters_weapon()
+    {
+        _pipe.OnAttackPacket(Hero, Rows(Mob, 40));
+        Assert.IsTrue(_pipe.OnSpellHit(null, Hero, null, Mob, 0, new CombatHitFlags(true, false, false, false), 40));
+        Assert.IsFalse(_pipe.OnSpellHit(null, Hero, null, Mob, 0, new CombatHitFlags(true, false, false, false), 40), "once per cast row");
+
+        Assert.AreEqual(0, _rec.Count(CombatCueKind.Impact));
+        Assert.AreEqual(0, _rec.Count(CombatCueKind.ImpactCrit));
+        Assert.AreEqual(0, _rec.Count(CombatCueKind.ShieldBlock));
+        Assert.AreEqual(1, _rec.Count(CombatCueKind.TargetDamageVoice));
+        Assert.AreEqual(1, _rec.Reactions.Count);
+        Assert.AreEqual(Mob + ":crit", _rec.Reactions[0]);
+    }
+
+    [Test]
+    public void Spell_hit_row_is_booked_so_its_status_hp_drop_is_not_a_second_hit()
+    {
+        _pipe.OnAttackPacket(Hero, Rows(Mob, 40));
+        Assert.AreEqual(0f, _pipe.OnHpDrop(null, Mob, 40f));
+        Assert.AreEqual(0, _rec.Reactions.Count);
+    }
+
+    [Test]
+    public void Spell_miss_row_plays_only_the_miss_cue()
+    {
+        _pipe.OnAttackPacket(Hero, Rows(Mob, 0, miss: true));
+        Assert.IsTrue(_pipe.OnSpellHit(null, Hero, null, Mob, 0, new CombatHitFlags(false, true, false, false), 0));
+        Assert.AreEqual(1, _rec.Count(CombatCueKind.Miss));
+        Assert.AreEqual(0, _rec.Reactions.Count);
+    }
+
+    [Test]
     public void Crit_row_plays_the_crit_variant_instead_of_the_plain_impact()
     {
         _pipe.OnAttackPacket(Mob, Rows(Hero, 13, crit: true));

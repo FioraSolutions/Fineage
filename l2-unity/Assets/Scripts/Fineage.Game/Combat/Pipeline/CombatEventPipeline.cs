@@ -98,7 +98,24 @@ public sealed class CombatEventPipeline
     public bool OnHit(
         object attacker, int attackerId,
         object target, int targetId,
-        int hitIndex, CombatHitFlags flags, int damage)
+        int hitIndex, CombatHitFlags flags, int damage) =>
+        PresentHit(attacker, attackerId, target, targetId, hitIndex, flags, damage, weaponImpact: true);
+
+    /// <summary>
+    /// One row of a damage spell (MagicSkillLaunched) reached its hit time. Same once-per-(cast, row) bookkeeping,
+    /// reaction and damage voice as <see cref="OnHit"/>, but no weapon impact cue: a spell does not strike with the
+    /// caster's weapon, its own impact sound is the skill's spelleffect sound.
+    /// </summary>
+    public bool OnSpellHit(
+        object caster, int casterId,
+        object target, int targetId,
+        int hitIndex, CombatHitFlags flags, int damage) =>
+        PresentHit(caster, casterId, target, targetId, hitIndex, flags, damage, weaponImpact: false);
+
+    bool PresentHit(
+        object attacker, int attackerId,
+        object target, int targetId,
+        int hitIndex, CombatHitFlags flags, int damage, bool weaponImpact)
     {
         if (attackerId != 0)
         {
@@ -118,7 +135,7 @@ public sealed class CombatEventPipeline
         if (!targetDead)
             _reaction.ShowHitReaction(target, targetId, flags.Crit, flags.Shield);
 
-        if (attackerId != 0)
+        if (attackerId != 0 && weaponImpact)
         {
             CombatCueKind impact = flags.Shield ? CombatCueKind.ShieldBlock
                 : flags.Crit ? CombatCueKind.ImpactCrit
