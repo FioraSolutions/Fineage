@@ -22,6 +22,7 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
     private bool _exitViaSwitchToIdle = false;
     private string _lastSwitchDenyReason = "";
     private bool _rateFromSwingClip;
+    private int _swingSequence;
 
     public string parameterName;
 

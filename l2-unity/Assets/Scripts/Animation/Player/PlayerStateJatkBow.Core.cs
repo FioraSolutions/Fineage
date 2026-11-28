@@ -5,6 +5,7 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         _isSwitchIdle = false;
+        _swingSequence = PlayerSwingSequence.Current;
         _startTime = Time.time;
 
         AnimationClip clip = AnimationDataCache.GetOverrideClip(animator, motionName);
