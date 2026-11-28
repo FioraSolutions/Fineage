@@ -31,10 +31,10 @@ public static class Ue2SoundAudibility
     public const float MonsterVoiceRadiusUu = 50f;
 
     /// <summary>
-    /// UE2 <c>Actor.PlaySound(Sound, Slot, Volume, bNoOverride, Radius)</c> with Radius 0 uses the actor's
-    /// TransientSoundRadius (Engine.Actor default 300 in UE2 / UT2003 / UT2004). Weapon, armor and shield item sounds are
-    /// played that way, not as ambient sounds, so they use this and not <see cref="ActorDefaultSoundRadiusUu"/>.
-    /// L2's Engine.u class defaults are not in the dump: this value is the UE2 engine default, not read from L2.
+    /// L2 <c>Engine.u/Actor.uc</c> defaultproperties (line 2096): <c>TransientSoundRadius=300.0000000</c>
+    /// (TransientSoundVolume=0.3 at line 2095). <c>PlaySound</c> (line 1175) takes an optional Radius;
+    /// AnimNotify_AttackItem has none, so item waves use this. AmbientSound.uc defaults SoundRadius=64
+    /// (not this value). A missing authored radius must still be passed explicitly or PlayClipAt refuses.
     /// </summary>
     public const float TransientSoundRadiusUu = 300f;
 

@@ -5,6 +5,36 @@ using VContainer;
 
 public partial class HitManager
 {
+    /// <summary>
+    /// [agent 1] Official melee / monster hit time is AnimNotify_AttackShot on the playing clip.
+    /// The Attack packet still books damage at schedule time; the 50% cycle timer is only a
+    /// fallback if this notify is missed. OnHit is once per swing+row, so a later timer is a no-op.
+    /// </summary>
+    public void PresentHitAtAttackShot(Entity attacker)
+    {
+        if (attacker == null || attacker.Identity == null)
+            return;
+        int attackerId = attacker.Identity.Id;
+        RemoteMeleeHit pending;
+        if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null)
+            return;
+        if (pending.Packet == null || AttackHitPresentation.CountHits(pending.Packet) <= 0)
+            return;
+        if (pending.NextHitIndex >= (pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet)))
+            return;
+        if (!PresentOnePacketHit(pending))
+        {
+            DropRemoteMeleeHit(attackerId);
+            return;
+        }
+        int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
+        if (pending.NextHitIndex >= total)
+        {
+            UnbindRemoteMeleeHit(pending);
+            _remoteHits.Remove(attackerId);
+        }
+    }
+
     public void FlushRemoteMeleeHit(Entity attacker)
     {
         if (attacker == null || attacker.Identity == null)

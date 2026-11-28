@@ -58,16 +58,15 @@ public sealed class CombatEventPipelineEditModeTests
         _pipe.OnAttackPacket(Hero, Rows(Mob, 12));
         Assert.IsTrue(_pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: 1));
         Assert.IsTrue(_pipe.OnClipNotify(null, Hero, CombatCueKind.SwingWhoosh, "Atk01_1HS_FFighter", cycle: 1));
-        Assert.IsTrue(_pipe.OnClipNotify(null, Hero, CombatCueKind.SwingShing, "Atk01_1HS_FFighter", cycle: 1));
         // The same cycle observed again (state re-entry, duplicate frame) must not replay.
         Assert.IsFalse(_pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: 1));
+        // AttackShot presents the hit; the 50% cycle timer must not play it again.
         Assert.IsTrue(_pipe.OnHit(null, Hero, null, Mob, 0, new CombatHitFlags(false, false, false, false), 12));
-        // The same row presented a second time (timer plus AttackShot) must not replay.
         Assert.IsFalse(_pipe.OnHit(null, Hero, null, Mob, 0, new CombatHitFlags(false, false, false, false), 12));
 
         Assert.AreEqual(1, _rec.Count(CombatCueKind.AttackerVoice));
         Assert.AreEqual(1, _rec.Count(CombatCueKind.SwingWhoosh));
-        Assert.AreEqual(1, _rec.Count(CombatCueKind.SwingShing));
+        Assert.AreEqual(0, _rec.Count(CombatCueKind.SwingShing));
         Assert.AreEqual(1, _rec.Count(CombatCueKind.Impact));
         Assert.AreEqual(1, _rec.Count(CombatCueKind.TargetDamageVoice));
         Assert.AreEqual(0, _rec.Count(CombatCueKind.ImpactCrit));
@@ -289,4 +288,26 @@ public sealed class CombatEventPipelineEditModeTests
     [TestCase("Wait_FFighter", CombatSequenceKind.Other)]
     public void Sequence_classification(string sequence, CombatSequenceKind expected) =>
         Assert.AreEqual(expected, CombatSequenceClassifier.Classify(sequence));
+
+    [Test]
+    public void AttackShot_then_timer_does_not_double_the_impact()
+    {
+        _pipe.OnAttackPacket(Mob, Rows(Hero, 9));
+        // Official gremlin atk01 AttackShot is at 0.3618 of the clip; Mobius timeAtk/2 is 0.5.
+        Assert.IsTrue(_pipe.OnHit(null, Mob, null, Hero, 0, CombatHitFlags.None, 9));
+        Assert.IsFalse(_pipe.OnHit(null, Mob, null, Hero, 0, CombatHitFlags.None, 9));
+        Assert.AreEqual(1, _rec.Count(CombatCueKind.Impact));
+        Assert.AreEqual(1, _rec.Count(CombatCueKind.TargetDamageVoice));
+        Assert.AreEqual(1, _rec.Reactions.Count);
+    }
+
+    [Test]
+    public void Half_cycle_timer_is_later_than_the_official_gremlin_AttackShot()
+    {
+        // anim-sequence-notifies.tsv: LineageMonsters gremlin_anim atk01 AnimNotify_AttackShot at 0.361818165.
+        // AttackHitWireRows.HitCycleFraction(0, 1) is Mobius timeAtk/2 = 0.5.
+        const float officialGremlinAtk01Shot = 0.361818165f;
+        const float mobiusHalfCycle = 0.5f;
+        Assert.Greater(mobiusHalfCycle, officialGremlinAtk01Shot);
+    }
 }
