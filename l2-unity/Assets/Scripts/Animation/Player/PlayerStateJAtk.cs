@@ -12,12 +12,9 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
     private float _linearPatkSpd = 1f;
     private float _lastAnimNormalized = 0f;
     private float _fullCycleMs = 0f;
-    private float _clipLengthSec = 0f;
     private int _milestoneMask = 0;
     private bool _isSwitchIdle = false;
     private bool _dieTargetLatched = false;
-    private bool _exitViaSwitchToIdle = false;
-    private string _lastSwitchDenyReason = "";
     private bool _rateFromSwingClip;
     private int _swingSequence;
 
