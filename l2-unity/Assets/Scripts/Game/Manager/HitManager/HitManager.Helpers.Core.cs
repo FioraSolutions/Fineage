@@ -43,6 +43,12 @@ public partial class HitManager
         Vector3 hitDirection,
         int attackerEntityId)
     {
+        // Physical bow attack: the arrow carries the booked Attack rows (labels, soulshot, impact FX, pipeline sound).
+        if (TryPresentArrowArrival(prefab, target, hitPointCollider, hitDirection))
+            return;
+
+        // Not on an Attack packet: a bow skill's own arrow (SpAtk StartShoot). Skill damage is presented by the
+        // skill path; this only sticks the arrow and plays its impact FX.
         if (prefab != null && target != null)
         {
             HandleHitBody(prefab, target, hitPointCollider, hitDirection);

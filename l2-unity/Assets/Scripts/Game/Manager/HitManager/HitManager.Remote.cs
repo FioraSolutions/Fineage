@@ -10,6 +10,8 @@ public partial class HitManager
     /// AnimNotify_AttackShot of the playing clip (<see cref="PresentHitAtAttackShot"/>), or all remaining rows when the
     /// swing ends / is replaced / the attacker is not rendered (<see cref="PresentRemainingHits"/>). There is no cycle
     /// timer (the old Mobius timeAtk/2 fallback showed the hit 0.14 s after the authored shot on a gremlin).
+    /// A bow swing (<see cref="Ranged"/>) is booked the same way; its AttackShot releases the arrow and the rows are
+    /// shown when the arrow arrives (HitManager.Ranged.cs).
     /// </summary>
     sealed class RemoteMeleeHit
     {
@@ -22,10 +24,7 @@ public partial class HitManager
         public int BookedFrame;
         public AnimNotifyPlayback Playback;
         public bool PlaybackLookedUp;
+        /// <summary>Bow swing: AttackShot releases an arrow, the rows wait for it to arrive.</summary>
+        public bool Ranged;
     }
-
-    /// <summary>
-    /// Melee Attack packets (local and remote) present every hit row on the clip's AttackShot clock.
-    /// Bow stays on the arrow.
-    /// </summary>
 }

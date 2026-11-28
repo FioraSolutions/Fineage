@@ -58,6 +58,8 @@ public partial class HitManager
         if (miss && hitCount <= 1)
             return;
 
+        // A bow skill (MagicSkillUse, no Attack hit list) is still the skill clip's own arrow (StartShoot); its
+        // soulshot charge is shown by that arrow's impact FX. Physical bow attacks are booked above like melee.
         if (IsBowWeapon(attacker))
         {
             DropRemoteMeleeHit(attacker.Identity.Id);
@@ -84,25 +86,18 @@ public partial class HitManager
             return;
         }
 
-        if (IsBowWeapon(attacker))
-        {
-            DropRemoteMeleeHit(attacker.Identity.Id);
-            Hit first = AttackHitPresentation.ResolveHit(packet, 0);
-            if (first != null && first.hasSoulshot())
-                attacker.IsSoulshotCharged = true;
-            return;
-        }
-
         FlushRemoteMeleeHit(attacker);
 
-        // New melee swing: the attacker's swing sounds re-arm and the packet's damage is booked, so the matching
+        // New swing (melee or bow): the attacker's swing sounds re-arm and the packet's damage is booked, so the matching
         // StatusUpdate HP drop is not presented a second time as damage over time.
         CombatPipelineRuntime.OnAttackPacket(attacker, packet);
 
         int attackerId = attacker.Identity.Id;
+        bool ranged = IsBowWeapon(attacker);
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.scheduled",
-                "atk=" + attackerId + " tgt=" + packet.TargetId + " hits=" + hitCount + " clock=AttackShot");
+                "atk=" + attackerId + " tgt=" + packet.TargetId + " hits=" + hitCount +
+                " clock=" + (ranged ? "AttackShot+arrow" : "AttackShot"));
         _remoteHits[attackerId] = new RemoteMeleeHit
         {
             AttackerId = attackerId,
@@ -111,7 +106,8 @@ public partial class HitManager
             NextHitIndex = 0,
             HitCount = hitCount,
             Packet = packet,
-            BookedFrame = Time.frameCount
+            BookedFrame = Time.frameCount,
+            Ranged = ranged
         };
     }
 }

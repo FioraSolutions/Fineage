@@ -69,10 +69,19 @@ public partial class HitManager
             return;
         }
 
+        _remoteHits.Remove(attackerId);
+        PresentAllRows(pending, reason + (clipId != null ? " clip=" + clipId : ""));
+    }
+
+    /// <summary>Shows every row of <paramref name="pending"/> not yet shown. The swing is no longer booked.</summary>
+    void PresentAllRows(RemoteMeleeHit pending, string reason)
+    {
+        if (pending == null || pending.Attacker == null)
+            return;
         int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
         if (CombatTrace.Enabled && pending.NextHitIndex < total)
             CombatTrace.Write("hit.flush",
-                "atk=" + attackerId + " reason=" + reason + " clip=" + (clipId ?? "-") +
+                "atk=" + pending.AttackerId + " reason=" + reason + " ranged=" + pending.Ranged +
                 " remaining=" + (total - pending.NextHitIndex));
 
         while (pending.NextHitIndex < total)
@@ -80,8 +89,6 @@ public partial class HitManager
             if (!PresentOnePacketHit(pending))
                 break;
         }
-
-        _remoteHits.Remove(attackerId);
     }
 
     bool PresentOnePacketHit(RemoteMeleeHit pending)

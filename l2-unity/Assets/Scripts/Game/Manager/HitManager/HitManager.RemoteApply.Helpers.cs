@@ -9,6 +9,7 @@ public partial class HitManager
     /// [agent 1] Official melee / monster hit time is AnimNotify_AttackShot on the playing clip
     /// (Engine.u/AnimNotify_AttackShot.uc: TargetIndex, no sound). The Attack packet books damage at schedule time;
     /// each AttackShot presents the next booked row. A dual swing authors one shot per row.
+    /// A bow swing's AttackShot releases the arrow instead; every row of the packet rides on it and is shown on arrival.
     /// </summary>
     public void PresentHitAtAttackShot(Entity attacker)
     {
@@ -21,6 +22,13 @@ public partial class HitManager
         int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
         if (pending.Packet == null || total <= 0 || pending.NextHitIndex >= total)
             return;
+        if (pending.Ranged)
+        {
+            _remoteHits.Remove(attackerId);
+            if (!ReleaseBookedArrow(pending))
+                PresentAllRows(pending, "arrow-not-released");
+            return;
+        }
         if (!PresentOnePacketHit(pending))
         {
             DropRemoteMeleeHit(attackerId);

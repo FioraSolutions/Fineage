@@ -3,9 +3,12 @@ using System;
 
 public sealed partial class BowArrowVisual
 {
-    static bool IsBowShot(UserEntity user, string animName)
+    static bool IsBowSkillShot(UserEntity user, string animName)
     {
-        return user != null && CombatStyleEntity.From(user).IsRanged;
+        return user != null
+            && CombatStyleEntity.From(user).IsRanged
+            && !string.IsNullOrEmpty(animName)
+            && animName.StartsWith("SpAtk", StringComparison.OrdinalIgnoreCase);
     }
 
     static Transform ResolveAimTarget(Entity entity)

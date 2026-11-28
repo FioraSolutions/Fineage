@@ -15,7 +15,6 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
 
     public string parameterName;
     public string motionName;
-    public string eventShootName;
 
 
 

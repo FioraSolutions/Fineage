@@ -27,10 +27,6 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
         // official skill AccSpeed was converted onto ProjectileData.acceleration.
         float accelUnity = settings != null && !isArrowStick ? settings.acceleration : 0f;
         flightTime = ProjectileFlightTimeCalculator.CalculateL2AccelFlightTimeSeconds(distance, accelUnity);
-        if (isArrowStick)
-        {
-            flightTime = ResolveArrowStickFlightTime(settings, flightTime);
-        }
 
         float requiredSpeed = distance / Mathf.Max(flightTime, 0.01f);
         int projectileId = nextId++;
@@ -62,20 +58,6 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
 
         projectileData.flytime = flightTime;
         projectileData.lifetime = flightTime;
-        if (isArrowStick)
-        {
-            // The bow notify is already aligned with Interlude. Compensate only
-            // Unity's animator-to-projectile handoff by entering the original
-            // (t/T)^2 trajectory 80 ms after its start.
-            float launchCompensation = Mathf.Min(
-                ArrowAnimatorLaunchCompensationSeconds,
-                Mathf.Max(0f, flightTime - 0.01f));
-            projectileData.startTime -= launchCompensation;
-            // Debug.Log(
-                // $"[BOW_ARROW] LAUNCH_COMPENSATION id={projectileId} " +
-                // $"compSec={launchCompensation:F3} nominalFlySec={flightTime:F3} " +
-                // $"visibleFlySec={Mathf.Max(0f, flightTime - launchCompensation):F3}");
-        }
         projectileData.lastPosition = Vector3.zero;
         AttachCastTimingSnapshot(projectileData);
         LogReplayMagicShot(projectileData);
@@ -85,21 +67,5 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
  
         activeProjectiles[projectileId] = projectileData;
         return projectileId;
-    }
-
-    private static float ResolveArrowStickFlightTime(ProjectileData settings, float fallbackFlightTime)
-    {
-        if (settings == null)
-        {
-            return fallbackFlightTime;
-        }
-
-        float configured = settings.flytime;
-        if (configured > 0.05f && configured < 4.5f)
-        {
-            return configured;
-        }
-
-        return fallbackFlightTime;
     }
 }

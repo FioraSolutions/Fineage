@@ -21,9 +21,8 @@ public abstract partial class AbstractAttackEvents : StateBase
             _events.OnAnimationStartShoot += CallBackStartShoot;
             _events.OnAnimationFinishedHit += CallBackFinishedHit;
             _events.OnAnimationStartLoadArrow += CallBackLoadArrow;
-            // Melee Hit/SoulShot: AttackShot anim event (not wall-clock).
-            // Bow Soulshot/stick: HitManager subscribes to ProjectileManager.OnHitMonster (not AttackDto lifecycle).
-            _events.OnAnimationAttackShot += CallBackAttackShot;
+            // Melee and bow hits are not clip events here: AnimNotifyPlayback fires the official
+            // AnimNotify_AttackShot / AttackPreShot rows into HitManager and the combat pipeline.
         }
 
         if (ProjectilePacketServices.Projectiles != null)
@@ -31,12 +30,6 @@ public abstract partial class AbstractAttackEvents : StateBase
             SkillExecutor executor = SkillExecutorPacketServices.Executor;
             if (executor != null)
                 executor.OnAllAnimationFinished += OnAllAnimationFinishedFromExecutor;
-            // EffectOnly magic chain only — bow ArrowStick is HitManager ← OnHitMonster (persistent).
-            ProjectilePacketServices.Projectiles.OnHitEffectProjectile += OnHitEffectProjectile;
-        }
-        if (SwordCollisionPacketServices.Collision != null)
-        {
-            SwordCollisionPacketServices.Collision.OnHitCollider += OnHitColliderMonster;
         }
     }
 }

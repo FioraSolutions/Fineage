@@ -327,7 +327,8 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     static bool IsSwingCue(AnimNotifyBinding binding) =>
         binding.ClassName == "AnimNotify_AttackVoice"
         || binding.ClassName == "AnimNotify_AttackItem"
-        || binding.ClassName == "AnimNotify_AttackShot";
+        || binding.ClassName == "AnimNotify_AttackShot"
+        || binding.ClassName == "AnimNotify_AttackPreShot";
 
     static bool IsSoundNotify(AnimNotifyBinding binding) =>
         binding.ClassName == "AnimNotify_Sound"
@@ -410,6 +411,16 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             return;
         }
 
+        // AnimNotify_AttackPreShot (Engine.u, native): the bow clip nocks the equipped arrow (e.g. FFighter
+        // Atk01_Bow 0.128; the Bow_Draw wave is its own AnimNotify_Sound row). A booked bow swing only.
+        if (binding.ClassName == "AnimNotify_AttackPreShot")
+        {
+            Entity preShotEntity = ResolveEntity();
+            if (preShotEntity != null && CombatPacketServices.Hits != null)
+                CombatPacketServices.Hits.NockArrowAtPreShot(preShotEntity);
+            return;
+        }
+
         // AttackVoice / AttackItem: the clip supplies the moment; the pipeline picks the wave.
         // AttackItem has no sound column — it is the weapon item_sound (not a made-up whoosh).
         CombatCueKind swingCue;
@@ -431,7 +442,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             return;
         }
 
-        // AttackPreShot / Channeling / Effect / ViewShake stay on the existing clip-event / combat path
+        // Channeling / Effect / ViewShake stay on the existing clip-event / combat path
         // so those systems are not double-fired. Their official times remain in the table.
     }
 

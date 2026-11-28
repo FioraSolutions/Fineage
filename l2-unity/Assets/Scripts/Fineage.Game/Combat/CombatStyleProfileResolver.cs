@@ -43,15 +43,11 @@ public static class CombatStyleProfileResolver
         int range = WeaponTypeParser.WeaponRange(weaponType);
         bool isRanged = weaponType == WeaponType.bow;
         bool isDual = suffix == "dual";
-        float hitFraction = isRanged
-            ? CombatStyleProfile.InterludeBowHitFraction
-            : CombatStyleProfile.InterludeMeleeHitFraction;
 
         return new CombatStyleProfile(
             suffix,
             range,
             isRanged,
-            hitFraction,
             isDual,
             isResolved: true);
     }

@@ -14,9 +14,6 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
     private float _fullCycleMs = 0f;
     private float _clipLengthSec = 0f;
     private int _milestoneMask = 0;
-    private int _attackEpoch = 0;
-    private bool _isSwordHitLogged = false;
-    private bool _isColliderSubscribed = false;
     private bool _isSwitchIdle = false;
     private bool _dieTargetLatched = false;
     private bool _exitViaSwitchToIdle = false;
