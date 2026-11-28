@@ -20,24 +20,15 @@ public partial class SceneLoader
 
     IEnumerator InstantiateMapTilePrefabsCoreAsync(string tile)
     {
-        if (!TileStreamingManifest.Contains(tile))
-        {
-            FineageLog.Error(
-                FineageLogCategory.World,
-                "LoadSWMap: tile '" + tile + "' not in TileStreamingManifest and no additive scene.");
-            yield break;
-        }
-
         string terrainPath = "Data/Maps/" + tile + "/" + tile;
         ResourceRequest terrainReq = Resources.LoadAsync<GameObject>(terrainPath);
         yield return terrainReq;
         GameObject terrain = terrainReq.asset as GameObject;
         if (terrain == null)
         {
-            FineageLog.Warn(
-                FineageLogCategory.World,
-                "LoadSWMap: manifest lists tile '" + tile + "' but Resources missing '" + terrainPath + "'");
-            yield break;
+            _worldStreaming = false;
+            _streamingBusy = false;
+            throw MapTileLoadPolicy.Missing(tile);
         }
 
         var root = new GameObject(tile);
@@ -95,6 +86,7 @@ public partial class SceneLoader
             GameObject go = UnityEngine.Object.Instantiate(prefab, root.transform);
             go.name = prefab.name;
             go.transform.SetPositionAndRotation(prefab.transform.position, prefab.transform.rotation);
+            L2TwoSidedMaterials.BindHierarchy(go, logIfPropsMissing: false, "map tile " + tile);
             placed++;
         }
 

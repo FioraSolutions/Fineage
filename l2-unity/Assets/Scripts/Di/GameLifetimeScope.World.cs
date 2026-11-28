@@ -63,6 +63,77 @@ public sealed partial class GameLifetimeScope
         RegisterLiveMono<CharacterBuilder>(builder);
         RegisterPlayerRebirth(builder);
         RegisterLocalPlayer(builder);
+        RegisterPlayerIntention(builder);
+        RegisterWorldPlacement(builder);
+    }
+
+    /// <summary>
+    /// Register <see cref="PlayerIntentionSlot"/> as <see cref="IPlayerIntention"/> (#131 S41b).
+    /// The live <see cref="PlayerStateMachine"/> is bound after the pawn spawns.
+    /// </summary>
+    void RegisterPlayerIntention(IContainerBuilder builder)
+    {
+        builder.Register<PlayerIntentionSlot>(Lifetime.Singleton).As<IPlayerIntention>();
+    }
+
+    /// <summary>
+    /// Register <see cref="WorldPlacementAdapter"/> as <see cref="IWorldPlacement"/> (#131 S41a).
+    /// </summary>
+    void RegisterWorldPlacement(IContainerBuilder builder)
+    {
+        builder.Register<WorldPlacementAdapter>(Lifetime.Singleton).As<IWorldPlacement>();
+    }
+
+    static void RequirePlayerIntention(IObjectResolver container)
+    {
+        IPlayerIntention intention;
+        try
+        {
+            intention = container.Resolve<IPlayerIntention>();
+        }
+        catch (VContainerException ex)
+        {
+            if (ex.InvalidType == typeof(IPlayerIntention))
+            {
+                throw new InvalidOperationException(
+                    "[GameLifetimeScope] IPlayerIntention missing — PlayerIntentionSlot was not registered as IPlayerIntention.",
+                    ex);
+            }
+
+            throw;
+        }
+
+        if (intention is PlayerIntentionSlot)
+            return;
+
+        throw new InvalidOperationException(
+            "[GameLifetimeScope] IPlayerIntention is not a PlayerIntentionSlot — PlayerIntentionSlot was not registered as IPlayerIntention.");
+    }
+
+    static void RequireWorldPlacement(IObjectResolver container)
+    {
+        IWorldPlacement placement;
+        try
+        {
+            placement = container.Resolve<IWorldPlacement>();
+        }
+        catch (VContainerException ex)
+        {
+            if (ex.InvalidType == typeof(IWorldPlacement))
+            {
+                throw new InvalidOperationException(
+                    "[GameLifetimeScope] IWorldPlacement missing — WorldPlacementAdapter was not registered as IWorldPlacement.",
+                    ex);
+            }
+
+            throw;
+        }
+
+        if (placement is WorldPlacementAdapter)
+            return;
+
+        throw new InvalidOperationException(
+            "[GameLifetimeScope] IWorldPlacement is not a WorldPlacementAdapter — WorldPlacementAdapter was not registered as IWorldPlacement.");
     }
 
     /// <summary>
@@ -358,6 +429,36 @@ public sealed partial class GameLifetimeScope
 
         throw new InvalidOperationException(
             "[GameLifetimeScope] ILocalPlayerSlot is not a LocalPlayerSlot — LocalPlayerSlot was not registered as ILocalPlayerSlot.");
+    }
+
+    /// <summary>
+    /// <see cref="PlayerController"/> is <see cref="IPlayerPawn"/> (#131 S40).
+    /// The live accessor is null until the pawn is in a loaded scene. A missing registration still throws.
+    /// </summary>
+    static void RequirePlayerPawn(IObjectResolver container)
+    {
+        IPlayerPawn pawn;
+        try
+        {
+            pawn = container.Resolve<IPlayerPawn>();
+        }
+        catch (VContainerException ex)
+        {
+            if (ex.InvalidType == typeof(IPlayerPawn))
+            {
+                throw new InvalidOperationException(
+                    "[GameLifetimeScope] IPlayerPawn missing — PlayerController was not registered as IPlayerPawn.",
+                    ex);
+            }
+
+            throw;
+        }
+
+        if (pawn == null || pawn is PlayerController)
+            return;
+
+        throw new InvalidOperationException(
+            "[GameLifetimeScope] IPlayerPawn is not a PlayerController — PlayerController was not registered as IPlayerPawn.");
     }
 
     static void RequireSpawnedEntities(IObjectResolver container)
