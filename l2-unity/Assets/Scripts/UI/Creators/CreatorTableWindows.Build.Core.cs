@@ -9,7 +9,6 @@ public partial class CreatorTableWindows
     public void InitTable(VisualElement content)
     {
         _content = content;
-        _defaultCursor = IconPacketServices.Icons.LoadCursorByName("Default");
         _functions = new TableFunction();
     }
 

@@ -76,7 +76,11 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         string clipName = infos[0].clip.name;
         AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
         float normalized = state.normalizedTime;
-        float cycle = normalized - Mathf.Floor(normalized);
+        // Notifies follow the pose. A looping state wraps (cycle = fractional part); a one-shot state (death, rebirth,
+        // swings, gestures: Loop Time off) holds its last frame while normalizedTime keeps growing, and wrapping that
+        // replayed every notify once per clip length for as long as the pose was held (playtest 2026-11-28: player
+        // death cry every 3.3 s, rebirth warm-up every 1.25 s, until the next move).
+        float cycle = AnimNotifyPlaybackWindow.Cycle(normalized, state.loop);
 
         if (!string.Equals(clipName, _clipName, System.StringComparison.Ordinal))
         {

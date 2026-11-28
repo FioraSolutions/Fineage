@@ -27,7 +27,7 @@ public partial class CreatorTableWindows
 
     public bool ClickRow(VisualElement _selectListColumn , int currentSelectIndex)
     {
-        UnityEngine.Cursor.SetCursor(_defaultCursor, Vector2.zero, UnityEngine.CursorMode.Auto);
+        GameCursor.ApplyDefault();
         if (_selectListColumn != null)
         {
             return SetSelectElement(_selectListColumn ,  currentSelectIndex);

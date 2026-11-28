@@ -18,6 +18,14 @@ public static class AnimNotifyPlaybackWindow
         public string Error;
     }
 
+    /// <summary>
+    /// Position inside the authored sequence for a state at <paramref name="normalized"/> normalized time. A looping
+    /// state wraps; a one-shot state (Loop Time off: death, rebirth, swings) holds its last frame while the Animator
+    /// keeps counting, so it clamps at 1 instead of wrapping and replaying every notify once per clip length.
+    /// </summary>
+    public static float Cycle(float normalized, bool loop) =>
+        loop ? normalized - (float)System.Math.Floor(normalized) : System.Math.Min(normalized, 1f);
+
     public static Result Step(
         bool hasLast,
         float lastNormalized,
