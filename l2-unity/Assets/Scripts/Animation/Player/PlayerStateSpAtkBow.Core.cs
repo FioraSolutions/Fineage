@@ -8,11 +8,8 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
         _startTime = Time.time;
 
         float clipLength = AnimationDataCache.GetOverrideLength(animator, motionName);
-        float eventTimeInClip = AnimationDataCache.GetEventTimeByName(animator, motionName, eventShootName);
         if (clipLength <= 0.01f)
             clipLength = Mathf.Max(stateInfo.length, 0.01f);
-        if (eventTimeInClip <= 0.01f)
-            eventTimeInClip = clipLength * 0.637f;
 
         int objectId = AnimatorUtils.GetObjectId(animator);
         int serverTimeMs = animator.GetInteger("sptimeatk");

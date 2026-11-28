@@ -28,12 +28,6 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
         {
             SwitchToIdle(stateInfo);
         }
-
-        int entityId = ResolvePlayerEntityId();
-        if (entityId > 0 && SwordCollisionPacketServices.Collision != null)
-        {
-            SwordCollisionPacketServices.Collision.UpdateAttackProgress(entityId, TimeUtils.ConvertSecToMs(timeOut));
-        }
     }
 
     private void LogDieTargetLatch(float elapsedSec)

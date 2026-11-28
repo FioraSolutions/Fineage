@@ -22,8 +22,6 @@ public static partial class CombatPacketServices
 
     public static HitManager Hits => HitPacketServices.Hits;
 
-    public static SwordCollisionService SwordCollision => SwordCollisionPacketServices.Collision;
-
     public static StatsConverter StatsConverter =>
         _statsConverter != null ? _statsConverter : StatsConverterPacketServices.Converter;
 

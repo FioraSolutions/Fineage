@@ -18,21 +18,11 @@ public abstract partial class AbstractAttackEvents : StateBase
             _events.OnAnimationStartShoot -= CallBackStartShoot;
             _events.OnAnimationFinishedHit -= CallBackFinishedHit;
             _events.OnAnimationStartLoadArrow -= CallBackLoadArrow;
-            _events.OnAnimationAttackShot -= CallBackAttackShot;
         }
 
         SkillExecutor executor = SkillExecutorPacketServices.Executor;
         if (executor != null)
             executor.OnAllAnimationFinished -= OnAllAnimationFinishedFromExecutor;
-
-        if (ProjectilePacketServices.Projectiles != null)
-        {
-            ProjectilePacketServices.Projectiles.OnHitEffectProjectile -= OnHitEffectProjectile;
-        }
-        if (SwordCollisionPacketServices.Collision != null)
-        {
-            SwordCollisionPacketServices.Collision.OnHitCollider -= OnHitColliderMonster;
-        }
     }
 
     private int ResolveFacingObjectId()

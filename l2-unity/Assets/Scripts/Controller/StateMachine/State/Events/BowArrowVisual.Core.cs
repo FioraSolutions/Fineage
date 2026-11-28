@@ -1,54 +1,34 @@
-﻿using UnityEngine;
+using UnityEngine;
 
+/// <summary>
+/// Remote user's bow SKILL clip (SpAtk*_bow) arrow from its LoadArrow / StartShoot clip events. A physical bow attack
+/// (jatk*_bow) is not here: HitManager nocks it at AnimNotify_AttackPreShot, releases it at AnimNotify_AttackShot and
+/// shows the booked Attack rows when it arrives.
+/// </summary>
 public sealed partial class BowArrowVisual
 {
     public void TryLoadArrow(UserEntity user, string animName)
     {
-        if (user == null || !IsBowShot(user, animName))
+        if (user == null || !IsBowSkillShot(user, animName) || CombatPacketServices.Hits == null)
             return;
-
-        user.EquipArrow(WoodenArrowId);
-        GameObject go = user.Gear != null ? user.Gear.GetGoEtcItem() : null;
-        // Debug.Log(
-            // $"[BOW_ARROW] LOAD id={(user.Identity != null ? user.Identity.Id : 0)} " +
-            // $"nick={user.Nick} anim={animName} equipped={(go != null)}");
+        CombatPacketServices.Hits.NockEquippedArrow(user, "skill LoadArrow " + animName);
     }
 
     public void TryShoot(UserEntity user, string animName)
     {
-        if (user == null || !IsBowShot(user, animName))
+        if (user == null || !IsBowSkillShot(user, animName) || CombatPacketServices.Hits == null)
             return;
 
-        if (user.Gear != null && user.Gear.GetGoEtcItem() == null)
-            user.EquipArrow(WoodenArrowId);
-
-        GameObject go = user.Gear != null ? user.Gear.GetGoEtcItem() : null;
+        GameObject go = CombatPacketServices.Hits.NockEquippedArrow(user, "skill StartShoot " + animName);
         Transform target = ResolveAimTarget(user);
-        if (go == null || target == null)
-        {
-            // Debug.LogWarning(
-                // $"[BOW_ARROW] SHOOT skip id={(user.Identity != null ? user.Identity.Id : 0)} " +
-                // $"anim={animName} go={(go != null)} target={(target != null)}");
+        if (go == null || target == null || ProjectilePacketServices.Projectiles == null)
             return;
-        }
 
-        Vector3 startPos = user.Gear.GetPositionRightHand();
-        Vector3 aimPos = VectorWorldUtils.GetCollision(startPos, target);
-        float dist3d = Vector3.Distance(startPos, aimPos);
-        float flyAccel = ProjectileFlightTimeCalculator.CalculateL2ArrowFlightTimeSeconds(dist3d);
-        float avgSpeed = dist3d / Mathf.Max(flyAccel, 0.05f);
-
+        Vector3 startPos = user.GetPositionRightHand();
+        // ArrowStick flight = ANProjectile accel (dirMul 3000, fly = sqrt(2·d/3000)), computed in LaunchProjectile.
         ProjectileData settings = new ProjectileData(go, target, startPos, target);
         settings.impactType = ProjectileImpactType.ArrowStick;
-        settings.speed = avgSpeed;
-        settings.flytime = flyAccel;
-        settings.lifetime = flyAccel;
-
-        // Debug.Log(
-            // $"[BOW_ARROW] SHOOT remote id={(user.Identity != null ? user.Identity.Id : 0)} " +
-            // $"anim={animName} dist3d={dist3d:F3} flyAccel={flyAccel:F3}s");
-
-        if (ProjectilePacketServices.Projectiles != null)
-            ProjectilePacketServices.Projectiles.LaunchProjectile(go, startPos, target, settings);
+        ProjectilePacketServices.Projectiles.LaunchProjectile(go, startPos, target, settings);
+        user.ReleaseEtcItem();
     }
 }

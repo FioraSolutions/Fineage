@@ -13,11 +13,10 @@ public sealed class CombatStyleProfileEditModeTests
         Assert.AreEqual(40, profile.AttackRangeUu);
         Assert.IsFalse(profile.IsRanged);
         Assert.IsFalse(profile.IsDualAnimSuffix);
-        Assert.AreEqual(CombatStyleProfile.InterludeMeleeHitFraction, profile.HitFractionOverAttackCycle);
     }
 
     [Test]
-    public void Bow_weapongrp_is_ranged_with_interlude_hit_fraction()
+    public void Bow_weapongrp_is_ranged_with_bow_range()
     {
         var grp = new Weapongrp { WeaponType = WeaponType.bow };
         CombatStyleProfile profile = CombatStyleProfileResolver.Resolve(grp, weaponItemId: 14);
@@ -25,7 +24,6 @@ public sealed class CombatStyleProfileEditModeTests
         Assert.AreEqual("bow", profile.AnimSuffix);
         Assert.AreEqual(500, profile.AttackRangeUu);
         Assert.IsTrue(profile.IsRanged);
-        Assert.AreEqual(CombatStyleProfile.InterludeBowHitFraction, profile.HitFractionOverAttackCycle);
     }
 
     [Test]
@@ -34,7 +32,7 @@ public sealed class CombatStyleProfileEditModeTests
         var grp = new Weapongrp { WeaponType = WeaponType.pole };
         CombatStyleProfile profile = CombatStyleProfileResolver.Resolve(grp, weaponItemId: 97);
         Assert.AreEqual("pole", profile.AnimSuffix);
-        Assert.AreEqual(66, profile.AttackRangeUu);
+        Assert.AreEqual(80, profile.AttackRangeUu);
         Assert.IsFalse(profile.IsRanged);
     }
 

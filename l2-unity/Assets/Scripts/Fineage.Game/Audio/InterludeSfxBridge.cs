@@ -17,5 +17,4 @@ public static class InterludeSfxBridge
     public static Action<float, Action> PlayDelayed;
     public static Func<bool> IsCastPlaying;
     public static Func<float> CastRemainingSec;
-    public static Func<bool, bool> PlayHitImpact;
 }

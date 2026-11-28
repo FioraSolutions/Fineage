@@ -25,7 +25,8 @@ public partial class HitManager
         Transform attacker,
         Entity targetEntity,
         Vector3 hitCollider,
-        Vector3 hitColliderDirection)
+        Vector3 hitColliderDirection,
+        bool shielded = false)
     {
         string attackerName = attacker != null ? attacker.name : "null";
         // Debug.Log(
@@ -61,7 +62,7 @@ public partial class HitManager
         if (attaker != null && attaker.IsSpiritshotCharged)
             attaker.IsSpiritshotCharged = false;
 
-        if (CombatAudioHitContext.PendingShielded)
+        if (shielded)
         {
             spawnPoint = CombatShieldBlockPresentation.ResolveShieldImpactPoint(targetEntity, spawnPoint);
             effects.PlayerImpactEffect(CombatShieldBlockPresentation.ShieldBlockImpactEffectId, spawnPoint, impactDir);

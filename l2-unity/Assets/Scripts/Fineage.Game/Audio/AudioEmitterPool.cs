@@ -48,7 +48,9 @@ public sealed class AudioEmitterPool
         bool voiceCategory = category == AudioCategory.Voice;
         Voice[] voices = voiceCategory ? _voice : _world;
 
-        if (ownerId != 0)
+        // [agent 1] SLOT_None mixes (Ue2SoundAudibility.SlotNone): only a real slot holds one sound per actor. The
+        // old test replaced a playing sound of the same owner even in slot 0, so a swing and its impact cut each other.
+        if (ownerId != 0 && soundSlot != Ue2SoundAudibility.SlotNone)
         {
             for (int i = 0; i < voices.Length; i++)
             {

@@ -34,8 +34,9 @@ public partial class AudioService
             return false;
         }
 
-        PlayClipAt(clip, position, AudioCategory.Sfx, MonsterCombatSound.Volume, atListener: false, clip.name);
-        return true;
+        return PlayClipAt(
+            clip, position, AudioCategory.Sfx, MonsterCombatSound.Volume, atListener: false, clip.name,
+            innerRadiusUu: Ue2SoundAudibility.MonsterVoiceRadiusUu);
     }
 
     public bool PlayFmodEvent(

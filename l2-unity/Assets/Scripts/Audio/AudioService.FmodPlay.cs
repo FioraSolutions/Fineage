@@ -9,29 +9,6 @@ public partial class AudioService
     public bool PlayFmodEvent(string eventPath, AudioCategory category, Vector3? position = null) =>
         PlayFmodEvent(eventPath, category, position, entityId: 0, eventLabel: "Sfx");
 
-    public void PlayCharacterSound(CharacterSoundEvent soundEvent, CharacterRaceSound race, Vector3 position)
-    {
-        string path = AudioPathResolver.FmodChrSound(race, soundEvent);
-        PlayFmodEvent(path, AudioCategory.Sfx, position);
-    }
-
-    public void PlayChrSoundBank(string chrSoundBank, CharacterSoundEvent soundEvent, Vector3 position) =>
-        CharacterCombatAudioDispatch.PlayCharacterBank(chrSoundBank, soundEvent, position, entityId: 0);
-
-    public void PlayMonsterSoundFmod(MonsterSoundEvent soundEvent, string npcClassName, Vector3 position)
-    {
-        string folder = AudioPathResolver.NormalizeMonsterSoundFolder(npcClassName);
-        string key = soundEvent.ToString().ToLowerInvariant();
-        string path = AudioPathResolver.FmodMonsterSound(folder, key);
-        PlayFmodEvent(path, AudioCategory.Sfx, position);
-    }
-
-    public void PlayItemSound(ItemSoundEvent itemSoundEvent, Vector3 position)
-    {
-        string path = AudioPathResolver.FmodItemSound(itemSoundEvent);
-        PlayFmodEvent(path, AudioCategory.Sfx, position);
-    }
-
     public void PlayEquipSound(string soundName)
     {
         string path = AudioPathResolver.FmodItemSound(soundName);

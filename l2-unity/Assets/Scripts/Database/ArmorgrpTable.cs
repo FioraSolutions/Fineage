@@ -41,6 +41,9 @@ public partial class ArmorgrpTable
     private int indexPdef = 329;
     private int indexMdef = 330;
     private int indexMpBouns = 331;
+    // [agent 1] item_sound[0..3]; item_sound_cnt is column 317.
+    private int indexItemSound = 318;
+    private const int ItemSoundColumns = 4;
 
     bool IsIndexValid<T>(T[] array, int index)
     {

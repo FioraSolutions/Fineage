@@ -12,7 +12,10 @@ public partial class Entity
 
         _status.SetHp(Mathf.Max((float)_status.GetHp() - damage, 0));
 
-        OnHit(criticalHit, shielded: false, attacker: null);
+        // Damage applied locally (no Attack packet) goes through the same pipeline as a packet hit.
+        CombatPipelineRuntime.Pipeline.OnHit(
+            null, 0, this, CombatPipelineRuntime.IdOf(this), 0,
+            new CombatHitFlags(criticalHit, false, false, false), damage);
 
         if(_status.GetHp() <= 0) {
             OnDeath();
@@ -36,29 +39,13 @@ public partial class Entity
         }
     }
 
-    protected virtual void OnHit(bool criticalHit) => OnHit(criticalHit, shielded: false, attacker: null);
-
-    protected virtual void OnHit(bool criticalHit, bool shielded, Entity attacker) {
-        int entityId = Identity != null ? Identity.Id : 0;
+    /// <summary>
+    /// Reaction animation of a hit (shield block pose). Sound is not played here: the combat pipeline owns it.
+    /// </summary>
+    public void PlayHitReaction(bool criticalHit = false, bool shielded = false)
+    {
         if (shielded)
             CombatShieldBlockPresentation.TryPlayBlockAnimation(this);
-        CharacterCombatAudioDispatch.PlayHitImpact(
-            criticalHit,
-            transform.position,
-            entityId,
-            attacker,
-            target: this,
-            shieldBlock: shielded);
-    }
-
-    public void PlayHitReaction(bool criticalHit = false)
-    {
-        Entity attacker = null;
-        bool crit = criticalHit;
-        bool shielded = false;
-        if (CombatAudioHitContext.TryTake(out attacker, out bool ctxCrit, out shielded) && !criticalHit)
-            crit = ctxCrit;
-        OnHit(crit, shielded, attacker);
     }
 
     public virtual void OnStopMoving() {}

@@ -144,6 +144,6 @@ public partial class WorldCombat : MonoBehaviour
         // Select/AOI StatusUpdate is a no-op when EntitySpawn already carried CurHp.
         float hpAfter = status != null ? (float)status.GetHp() : 0f;
         if (hpAfter + 0.5f < hpBefore)
-            entity.PlayHitReaction(criticalHit: false);
+            CombatPipelineRuntime.OnHpDrop(entity, hpBefore - hpAfter);
     }
 }

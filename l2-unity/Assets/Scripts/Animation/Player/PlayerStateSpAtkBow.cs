@@ -12,7 +12,6 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
 
     public string parameterName;
     public string motionName;
-    public string eventShootName;
 
 
 

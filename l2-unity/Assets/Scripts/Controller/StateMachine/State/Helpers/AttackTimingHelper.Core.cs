@@ -56,31 +56,12 @@ public static partial class AttackTimingHelper
         return 333f;
     }
 
+    /// <summary>
+    /// Mobius Formulas.calculateTimeBetweenAttacks (500000 / pAtkSpd) for every weapon, bow included: the whole clip
+    /// plays over it, the bow's AnimNotify_AttackShot releases the arrow and the hit lands on arrival.
+    /// </summary>
     public static float ResolveAttackCycleMs(Entity entity, string animName)
     {
-        float pAtk = ResolvePAtkSpd(entity);
-        float baseTimeAtkMs = CalcBaseParam.CalculateTimeL2j(pAtk);
-
-        bool ranged = entity != null && CombatStyleEntity.IsRanged(entity);
-        if (!ranged)
-        {
-            return baseTimeAtkMs;
-        }
-
-        float distance = 0f;
-        if (entity is PlayerEntity player)
-        {
-            if (player.Target != null)
-                distance = player.TargetDistance();
-        }
-        else if (entity != null && entity.Target != null)
-        {
-            distance = VectorUtils.Distance2D(entity.transform.position, entity.Target.position);
-        }
-
-        if (distance <= 0.01f)
-            return baseTimeAtkMs;
-
-        return CalcBaseParam.CalculateAttackAndFlightTimes(distance, baseTimeAtkMs)[0];
+        return CalcBaseParam.CalculateTimeL2j(ResolvePAtkSpd(entity));
     }
 }

@@ -14,14 +14,15 @@ public partial class NpcCursorManager : MonoBehaviour
     private Texture2D _hoverCursorTalk;
     private Texture2D _hoverCursorAtk;
     private Texture2D _hoverCursorPickup;
-    private int _currentCursor;
-    private float _reassertAt;
     private bool _loggedMissing;
     private ItemEntity _stickyDropItem;
-    const int DefaultCursorId = 0;
-    const int AtkCursorId = 1;
-    const int TalkCursorId = 2;
-    const int PickupCursorId = 3;
+    const int DefaultCursorId = GameCursor.DefaultId;
+    const int AtkCursorId = GameCursor.AttackId;
+    const int TalkCursorId = GameCursor.TalkId;
+    const int PickupCursorId = GameCursor.PickupId;
+
+    /// <summary>Managers alive in the scene; <see cref="GameCursorHost"/> leaves the cursor to them while any runs.</summary>
+    public static int ActiveCount { get; private set; }
     const float PickDistance = 1000f;
 
 
