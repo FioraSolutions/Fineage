@@ -16,10 +16,19 @@ public static class PlayerSwingSequence
 
     public static int Current { get; private set; }
 
-    public static void Begin()
+    static float _swingEndUnscaled = float.NegativeInfinity;
+
+    /// <summary>
+    /// The local swing the server ordered is still running (Mobius <c>isAttackingNow</c>). A move click in this window is
+    /// sent to the server, which saves it and replays it at the swing end; the pawn must not start running meanwhile.
+    /// </summary>
+    public static bool IsSwinging => Time.unscaledTime < _swingEndUnscaled;
+
+    public static void Begin(float cycleMs)
     {
         Current++;
         _lastBeginTime = Time.time;
+        _swingEndUnscaled = Time.unscaledTime + Mathf.Max(0f, cycleMs) / 1000f;
     }
 
     /// <summary>

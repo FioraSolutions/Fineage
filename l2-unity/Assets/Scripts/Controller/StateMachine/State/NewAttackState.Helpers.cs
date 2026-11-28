@@ -32,12 +32,12 @@ public partial class NewAttackState : AbstractAttackEvents
                 // Spine/arm aim-at-target. Disabled: keep attack pose from the clip only.
                 // AttackTimingHelper.RotateFaceToMonster(_stateMachine.Player);
 
-                // This swing supersedes any swing animation state still finishing its wall-clock cycle.
-                PlayerSwingSequence.Begin();
-
                 int targetEntityId = targetEntity.Identity != null ? targetEntity.Identity.Id : 0;
                 float attackDurationMs = AttackTimingHelper.ResolveServerLikeAttackDurationMs(_stateMachine.Player);
                 float hitFraction = AttackTimingHelper.ResolveHitFractionByWeapon(_stateMachine.Player);
+                // This swing supersedes any swing animation state still finishing its wall-clock cycle, and locks
+                // click-to-move prediction until the server's swing end.
+                PlayerSwingSequence.Begin(attackDurationMs);
                 float pAtkSpd = _stateMachine.Player.Stats != null ? _stateMachine.Player.Stats.BasePAtkSpeed : 0f;
                 if (CombatTrace.Enabled)
                     CombatTrace.Write("anim.start",
