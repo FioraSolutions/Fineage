@@ -24,7 +24,11 @@ public static class Ue2SoundAudibility
     /// </summary>
     public const float ActorDefaultSoundRadiusUu = 32f;
 
-    /// <summary>Authored Radius of AnimNotify_AttackVoice on every pawn sequence in anim-sequence-notifies.tsv (30 uu).</summary>
+    /// <summary>
+    /// Radius for code-driven pawn voices (Dmg / Death / social): the original plays them from native code with no
+    /// readable radius. 30 uu is the AttackVoice Radius on 224 of 226 rows of anim-sequence-notifies.tsv.
+    /// Attack voices do not use this: they carry their own row's Radius.
+    /// </summary>
     public const float PawnVoiceRadiusUu = 30f;
 
     /// <summary>Authored Radius of the monster AnimNotify_Sound rows (gremlin atk/death/wait: 50 uu).</summary>

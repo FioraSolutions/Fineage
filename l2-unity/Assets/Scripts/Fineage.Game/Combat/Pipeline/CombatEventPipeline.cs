@@ -221,8 +221,12 @@ public sealed class CombatEventPipeline
     /// <summary>
     /// The clip reached AnimNotify_AttackVoice or AttackItem. Fires the cue once per clip cycle.
     /// AnimNotify_AttackShot is the hit time and is presented through <see cref="OnHit"/>, not as a swing cue.
+    /// <paramref name="notifyRadiusUu"/> / <paramref name="notifyVolumeRaw"/> are the Radius / Volume columns of that
+    /// notify row (NaN when the row leaves them blank); the sink plays the cue with them.
     /// </summary>
-    public bool OnClipNotify(object emitter, int emitterId, CombatCueKind kind, string sequence, int cycle)
+    public bool OnClipNotify(
+        object emitter, int emitterId, CombatCueKind kind, string sequence, int cycle,
+        float notifyRadiusUu, float notifyVolumeRaw)
     {
         if (kind != CombatCueKind.AttackerVoice && kind != CombatCueKind.SwingWhoosh && kind != CombatCueKind.SwingShing)
             throw new ArgumentOutOfRangeException(nameof(kind), kind, "clip notifies carry swing cues only");
@@ -232,7 +236,7 @@ public sealed class CombatEventPipeline
         if (!TryClaim(state, "cue:" + kind, cycle))
             return false;
         Emit(kind, emitter, emitterId, emitter, emitterId, null, 0,
-            new CombatHitFlags(false, false, false, state.SwingSoulshot), sequence);
+            new CombatHitFlags(false, false, false, state.SwingSoulshot), sequence, notifyRadiusUu, notifyVolumeRaw);
         return true;
     }
 
@@ -272,8 +276,12 @@ public sealed class CombatEventPipeline
         object attacker, int attackerId,
         object target, int targetId,
         CombatHitFlags flags,
-        string sequence = null)
+        string sequence = null,
+        float notifyRadiusUu = float.NaN,
+        float notifyVolumeRaw = float.NaN)
     {
-        _sound.Play(new CombatSoundCue(kind, emitter, emitterId, attacker, attackerId, target, targetId, flags, sequence));
+        _sound.Play(new CombatSoundCue(
+            kind, emitter, emitterId, attacker, attackerId, target, targetId, flags, sequence,
+            notifyRadiusUu, notifyVolumeRaw));
     }
 }

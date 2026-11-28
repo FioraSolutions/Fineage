@@ -12,7 +12,15 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
         _surfaceDetector = GetComponent<SurfaceDetector>();
     }
 
-    public bool PlaySound(CharacterSoundEvent soundEvent) {
+    /// <summary>
+    /// Code-driven pawn voice (Dmg, Death, social idles). Those are native PlaySound calls in the original client
+    /// with no readable radius; they keep <see cref="Ue2SoundAudibility.PawnVoiceRadiusUu"/>. Clip-driven attack
+    /// voices pass the notify row's own radius / volume through the overload below.
+    /// </summary>
+    public bool PlaySound(CharacterSoundEvent soundEvent) =>
+        PlaySound(soundEvent, Ue2SoundAudibility.PawnVoiceRadiusUu, 1f);
+
+    public bool PlaySound(CharacterSoundEvent soundEvent, float radiusUu, float volumeScale) {
         if (soundEvent == CharacterSoundEvent.Step) {
             PlayStepSound();
             return true;
@@ -36,7 +44,7 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
         if (!string.IsNullOrEmpty(_chrSoundBank))
         {
             return CharacterCombatAudioDispatch.PlayCharacterBank(
-                _chrSoundBank, soundEvent, transform.position, entityId);
+                _chrSoundBank, soundEvent, transform.position, entityId, radiusUu, volumeScale);
         }
 
         if (_race == CharacterRaceSound.Default)
@@ -48,7 +56,7 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
         }
 
         return CharacterCombatAudioDispatch.PlayCharacterRace(
-            soundEvent, _race, transform.position, entityId);
+            soundEvent, _race, transform.position, entityId, radiusUu, volumeScale);
     }
 
     int ResolveEntityId()

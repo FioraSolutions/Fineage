@@ -75,6 +75,13 @@ public readonly struct CombatSoundCue
     public readonly int TargetId;
     public readonly CombatHitFlags Flags;
     public readonly string Sequence;
+    /// <summary>
+    /// Radius column of the clip notify row that asked for this cue (anim-sequence-notifies.tsv), NaN when the
+    /// cue does not come from a clip row or the row leaves the column blank (AnimNotify_AttackItem).
+    /// </summary>
+    public readonly float NotifyRadiusUu;
+    /// <summary>Volume column of the same row (0..255 raw), NaN when absent.</summary>
+    public readonly float NotifyVolumeRaw;
 
     public CombatSoundCue(
         CombatCueKind kind,
@@ -82,7 +89,9 @@ public readonly struct CombatSoundCue
         object attacker, int attackerId,
         object target, int targetId,
         CombatHitFlags flags,
-        string sequence = null)
+        string sequence = null,
+        float notifyRadiusUu = float.NaN,
+        float notifyVolumeRaw = float.NaN)
     {
         Kind = kind;
         Emitter = emitter;
@@ -93,6 +102,8 @@ public readonly struct CombatSoundCue
         TargetId = targetId;
         Flags = flags;
         Sequence = sequence;
+        NotifyRadiusUu = notifyRadiusUu;
+        NotifyVolumeRaw = notifyVolumeRaw;
     }
 }
 

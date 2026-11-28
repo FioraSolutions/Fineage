@@ -29,9 +29,7 @@ public sealed class CombatSoundCueSink : ICombatSoundSink
             case CombatCueKind.SwingShing:
                 return PlayWeaponToken(cue);
             case CombatCueKind.AttackerVoice:
-                return PlayPawnVoice(
-                    cue.Emitter as Entity,
-                    AttackVoiceSelector.Resolve(cue.Sequence, cue.Flags.Soulshot));
+                return PlayAttackVoice(cue);
             case CombatCueKind.Impact:
             case CombatCueKind.ImpactCrit:
             case CombatCueKind.ShieldBlock:
@@ -97,6 +95,32 @@ public sealed class CombatSoundCueSink : ICombatSoundSink
             entity.transform.position,
             CombatPipelineRuntime.IdOf(entity));
         return false;
+    }
+
+    /// <summary>
+    /// AnimNotify_AttackVoice: the wave is the pawn's ChrSound attack voice, the Radius / Volume are the notify row's
+    /// (anim-sequence-notifies.tsv). A row without them is a data error, reported with its sequence.
+    /// </summary>
+    static bool PlayAttackVoice(CombatSoundCue cue)
+    {
+        Entity entity = cue.Emitter as Entity;
+        if (entity == null)
+            return false;
+        if (!Ue2SoundAudibility.HasRadius(cue.NotifyRadiusUu)
+            || !AnimNotifySoundResolver.TryVolumeScale(cue.NotifyVolumeRaw, out float volumeScale))
+        {
+            Debug.LogError("[CombatAudio] AnimNotify_AttackVoice row without Radius/Volume sequence=" + cue.Sequence
+                + " radius=" + cue.NotifyRadiusUu + " volume=" + cue.NotifyVolumeRaw + " emitterId=" + cue.EmitterId
+                + " table=StreamingAssets/Data/Meta/AnimNotifies/anim-sequence-notifies.tsv");
+            return false;
+        }
+
+        CharacterAnimationAudioHandler handler =
+            entity.GetComponentInChildren<CharacterAnimationAudioHandler>(true);
+        if (handler == null)
+            return false;
+        return handler.PlaySound(
+            AttackVoiceSelector.Resolve(cue.Sequence, cue.Flags.Soulshot), cue.NotifyRadiusUu, volumeScale);
     }
 
     static bool PlayPawnVoice(Entity entity, CharacterSoundEvent soundEvent)

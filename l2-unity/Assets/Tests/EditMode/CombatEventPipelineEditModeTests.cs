@@ -36,6 +36,9 @@ public sealed class CombatEventPipelineEditModeTests
 
     const int Hero = 4;
     const int Mob = 93115;
+    // anim-sequence-notifies.tsv, FFighter_anim Atk01_1HS_FFighter AnimNotify_AttackVoice15: volume 250, radius 30.
+    const float VoiceRadiusUu = 30f;
+    const float VoiceVolumeRaw = 250f;
 
     float _now;
     Recorder _rec;
@@ -56,10 +59,10 @@ public sealed class CombatEventPipelineEditModeTests
     public void Swing_then_hit_plays_each_sound_once()
     {
         _pipe.OnAttackPacket(Hero, Rows(Mob, 12));
-        Assert.IsTrue(_pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: 1));
-        Assert.IsTrue(_pipe.OnClipNotify(null, Hero, CombatCueKind.SwingWhoosh, "Atk01_1HS_FFighter", cycle: 1));
+        Assert.IsTrue(_pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: 1, notifyRadiusUu: VoiceRadiusUu, notifyVolumeRaw: VoiceVolumeRaw));
+        Assert.IsTrue(_pipe.OnClipNotify(null, Hero, CombatCueKind.SwingWhoosh, "Atk01_1HS_FFighter", cycle: 1, notifyRadiusUu: VoiceRadiusUu, notifyVolumeRaw: VoiceVolumeRaw));
         // The same cycle observed again (state re-entry, duplicate frame) must not replay.
-        Assert.IsFalse(_pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: 1));
+        Assert.IsFalse(_pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: 1, notifyRadiusUu: VoiceRadiusUu, notifyVolumeRaw: VoiceVolumeRaw));
         // AttackShot presents the hit; the 50% cycle timer must not play it again.
         Assert.IsTrue(_pipe.OnHit(null, Hero, null, Mob, 0, new CombatHitFlags(false, false, false, false), 12));
         Assert.IsFalse(_pipe.OnHit(null, Hero, null, Mob, 0, new CombatHitFlags(false, false, false, false), 12));
@@ -111,7 +114,7 @@ public sealed class CombatEventPipelineEditModeTests
     public void Soulshot_swing_asks_for_the_special_voice()
     {
         _pipe.OnAttackPacket(Hero, Rows(Mob, 20, ss: true));
-        _pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_2HS_FFighter", cycle: 1);
+        _pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_2HS_FFighter", cycle: 1, notifyRadiusUu: VoiceRadiusUu, notifyVolumeRaw: VoiceVolumeRaw);
 
         Assert.IsTrue(_rec.Cues[0].Flags.Soulshot);
         Assert.AreEqual(CharacterSoundEvent.Atk_2H_S, AttackVoiceSelector.Resolve(_rec.Cues[0].Sequence, _rec.Cues[0].Flags.Soulshot));
@@ -127,9 +130,9 @@ public sealed class CombatEventPipelineEditModeTests
         for (int swing = 1; swing <= 2; swing++)
         {
             _pipe.OnAttackPacket(Hero, Rows(Mob, 10));
-            _pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: swing);
-            _pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: swing);
-            _pipe.OnClipNotify(null, Hero, CombatCueKind.SwingWhoosh, "Atk01_1HS_FFighter", cycle: swing);
+            _pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: swing, notifyRadiusUu: VoiceRadiusUu, notifyVolumeRaw: VoiceVolumeRaw);
+            _pipe.OnClipNotify(null, Hero, CombatCueKind.AttackerVoice, "Atk01_1HS_FFighter", cycle: swing, notifyRadiusUu: VoiceRadiusUu, notifyVolumeRaw: VoiceVolumeRaw);
+            _pipe.OnClipNotify(null, Hero, CombatCueKind.SwingWhoosh, "Atk01_1HS_FFighter", cycle: swing, notifyRadiusUu: VoiceRadiusUu, notifyVolumeRaw: VoiceVolumeRaw);
             _pipe.OnHit(null, Hero, null, Mob, 0, CombatHitFlags.None, 10);
             _pipe.OnHit(null, Hero, null, Mob, 0, CombatHitFlags.None, 10);
         }
@@ -230,7 +233,7 @@ public sealed class CombatEventPipelineEditModeTests
         _pipe.OnDeath(null, Hero, CombatActorClass.Pawn, alreadyCorpse: false);
         _rec.Cues.Clear();
 
-        Assert.IsFalse(_pipe.OnClipNotify(null, Hero, CombatCueKind.SwingWhoosh, "Atk01_1HS_FFighter", 1));
+        Assert.IsFalse(_pipe.OnClipNotify(null, Hero, CombatCueKind.SwingWhoosh, "Atk01_1HS_FFighter", 1, notifyRadiusUu: VoiceRadiusUu, notifyVolumeRaw: VoiceVolumeRaw));
         _pipe.OnHit(null, Mob, null, Hero, 0, CombatHitFlags.None, 9);
 
         Assert.AreEqual(0, _rec.Count(CombatCueKind.SwingWhoosh));

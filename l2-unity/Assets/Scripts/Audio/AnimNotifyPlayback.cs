@@ -418,7 +418,8 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             Entity entity = ResolveEntity();
             if (entity != null)
                 CombatPipelineRuntime.Pipeline.OnClipNotify(
-                    entity, CombatPipelineRuntime.IdOf(entity), swingCue, binding.Sequence, _cycleSerial);
+                    entity, CombatPipelineRuntime.IdOf(entity), swingCue, binding.Sequence, _cycleSerial,
+                    binding.Radius, binding.Volume);
             return;
         }
 

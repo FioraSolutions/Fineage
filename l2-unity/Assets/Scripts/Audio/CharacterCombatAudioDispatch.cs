@@ -12,7 +12,16 @@ public static class CharacterCombatAudioDispatch
         string chrSoundBank,
         CharacterSoundEvent soundEvent,
         Vector3 position,
-        int entityId)
+        int entityId) =>
+        PlayCharacterBank(chrSoundBank, soundEvent, position, entityId, Ue2SoundAudibility.PawnVoiceRadiusUu, 1f);
+
+    public static bool PlayCharacterBank(
+        string chrSoundBank,
+        CharacterSoundEvent soundEvent,
+        Vector3 position,
+        int entityId,
+        float radiusUu,
+        float volumeScale)
     {
         if (!AudioWorldGate.ShouldPlayWorldSound(entityId, position))
             return false;
@@ -31,7 +40,7 @@ public static class CharacterCombatAudioDispatch
             return false;
         }
 
-        if (TryPlayOfficialCharacterWaves(service, chrSoundBank, soundEvent, position, entityId))
+        if (TryPlayOfficialCharacterWaves(service, chrSoundBank, soundEvent, position, entityId, radiusUu, volumeScale))
             return true;
 
         string fmodBank = NpcChrSoundBankResolver.MapDamageBankToFmodBank(chrSoundBank);
@@ -43,7 +52,16 @@ public static class CharacterCombatAudioDispatch
         CharacterSoundEvent soundEvent,
         CharacterRaceSound race,
         Vector3 position,
-        int entityId)
+        int entityId) =>
+        PlayCharacterRace(soundEvent, race, position, entityId, Ue2SoundAudibility.PawnVoiceRadiusUu, 1f);
+
+    public static bool PlayCharacterRace(
+        CharacterSoundEvent soundEvent,
+        CharacterRaceSound race,
+        Vector3 position,
+        int entityId,
+        float radiusUu,
+        float volumeScale)
     {
         if (!AudioWorldGate.ShouldPlayWorldSound(entityId, position))
             return false;
@@ -63,7 +81,7 @@ public static class CharacterCombatAudioDispatch
         if (servicePlay == null)
             return false;
 
-        if (TryPlayOfficialCharacterWaves(servicePlay, race.ToString(), soundEvent, position, entityId))
+        if (TryPlayOfficialCharacterWaves(servicePlay, race.ToString(), soundEvent, position, entityId, radiusUu, volumeScale))
             return true;
 
         string path = AudioPathResolver.FmodChrSound(race, soundEvent);
@@ -259,7 +277,9 @@ public static class CharacterCombatAudioDispatch
         string bank,
         CharacterSoundEvent soundEvent,
         Vector3 position,
-        int entityId)
+        int entityId,
+        float radiusUu,
+        float volumeScale)
     {
         if (service == null)
             return false;
@@ -275,15 +295,15 @@ public static class CharacterCombatAudioDispatch
             ChrVariantCursor[key] = i + 1;
         }
 
-        return PlayCombatWave(service, pick.ResourcesPath, position, 1f, Ue2SoundAudibility.PawnVoiceRadiusUu, entityId);
+        return PlayCombatWave(service, pick.ResourcesPath, position, volumeScale, radiusUu, entityId);
     }
 
     /// <summary>
     /// [agent 1] AnimNotify_AttackItem has no radius (Engine.u/AnimNotify_AttackItem.uc).
     /// Actor.PlaySound then uses TransientSoundRadius; L2 Engine.u Actor defaultproperties
     /// set it to 300 (Actor.uc:2096). Not a silent fallback invented here.
-    /// Pawn combat voices use the authored AnimNotify_AttackVoice radius (30 uu in
-    /// anim-sequence-notifies.tsv, 224 of 226 rows). NPC idle must not use this path.
+    /// Pawn attack voices take the Radius / Volume of their own AnimNotify_AttackVoice row (30 uu on 224 of 226
+    /// rows; FDarkElf Atk02_1HS 50, Atk02_Pole 60), passed in by CombatSoundCueSink.PlayAttackVoice.
     /// </summary>
     const float ItemSoundRadiusUu = Ue2SoundAudibility.TransientSoundRadiusUu;
 
