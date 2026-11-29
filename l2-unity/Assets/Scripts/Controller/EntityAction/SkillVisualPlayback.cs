@@ -138,7 +138,11 @@ public static class SkillVisualPlayback
         Entity attachEntity = action.OnTarget ? target : caster;
         part.name = action.AssetKey;
         part.prefab = prefab;
-        part.scale = action.DrawScale > 0f ? action.DrawScale : 1f;
+        // The effect class DrawScale (action.DrawScale) is NOT a transform scale: the generated prefabs keep the
+        // authored emitter sizes in Unreal units, and 367 of the 1264 dumped effect classes carry DrawScale < 1
+        // (median 0.1) with sprite sizes that are already small (median max sprite 18 uu = 0.35 m). Multiplying them
+        // makes the median sprite 3 cm and 46% of those effects invisible (Wind Strike pr: 7 uu * 0.1).
+        part.scale = 1f;
         part.spawnTiming = action.Timing;
         part.spawnDelaySeconds = action.Delay > 0f ? action.Delay : 0f;
         part.spawnAttachmentPoint = action.Attachment;

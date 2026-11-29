@@ -123,6 +123,31 @@ public partial class DefaultEffectAttachmentResolver
         return true;
     }
 
+    /// <summary>
+    /// Center of the pawn's CharacterController (the client's collision cylinder). A pawn without one has no
+    /// cylinder to be relative to: log and fail the part instead of guessing from the mesh.
+    /// </summary>
+    private bool ResolveCylinderCenter(Entity entity, Transform fallbackRoot, out Transform resolvedTransform, out Vector3 worldPosition)
+    {
+        resolvedTransform = null;
+        worldPosition = Vector3.zero;
+        if (fallbackRoot == null)
+            return false;
+
+        CharacterController controller = ResolveCharacterController(entity, fallbackRoot);
+        if (controller == null)
+        {
+            Debug.LogError(
+                "[SkillVisual] cylinder-relative effect needs a CharacterController: pawn=" + fallbackRoot.name +
+                " has none");
+            return false;
+        }
+
+        resolvedTransform = fallbackRoot;
+        worldPosition = controller.transform.TransformPoint(controller.center);
+        return true;
+    }
+
     private CharacterController ResolveCharacterController(Entity entity, Transform fallbackRoot)
     {
         CharacterController controller = null;

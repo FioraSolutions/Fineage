@@ -15,6 +15,7 @@ public partial class CompositeEffectV2
                point == EffectAttachmentPoint.TargetRoot ||
                point == EffectAttachmentPoint.TargetLowerBody ||
                point == EffectAttachmentPoint.TargetCenter ||
+               point == EffectAttachmentPoint.TargetCylinderCenter ||
                point == EffectAttachmentPoint.TargetOverHead ||
                point == EffectAttachmentPoint.TargetPosition;
     }
