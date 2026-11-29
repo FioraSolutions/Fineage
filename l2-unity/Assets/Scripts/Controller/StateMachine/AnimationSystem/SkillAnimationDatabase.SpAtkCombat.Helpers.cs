@@ -185,23 +185,36 @@ public partial class SkillAnimationDatabase
     /// <summary>
     /// AttackShot time in seconds from the lossless notify table
     /// (normalized time × the loaded clip length). 0 when the sequence has no AttackShot.
+    /// SpAtk swings resolve <c>SpAtkNN_Weapon_Race</c>; every other override clip
+    /// (MagicShot, CastMid, MagicThrow …) is the original <c>State_Race</c> sequence of <c>Race_anim</c>.
     /// </summary>
     public static float OfficialAttackShotSeconds(string stateName, string raceName, float clipLength)
     {
         if (clipLength <= 0f)
             return 0f;
-        if (!TrySplitSpAtkState(stateName, out string spatkStem, out string weaponToken))
-            return 0f;
 
-        RaceClipProfile profile = ResolveRaceProfile(raceName);
-        if (profile == null)
-            return 0f;
+        string mesh;
+        string sequence;
+        if (TrySplitSpAtkState(stateName, out string spatkStem, out string weaponToken))
+        {
+            RaceClipProfile profile = ResolveRaceProfile(raceName);
+            if (profile == null)
+                return 0f;
 
-        PlayerSpAtkAnim.TryParse(stateName, out int spAtkNumber, out _, out _);
-        string sequence = spatkStem + "_" + CanonicalClipWeaponStem(weaponToken) + "_" + profile.Race;
-        if (LineageWarriorAnimAlias.TryGet(profile.Race, spAtkNumber, weaponToken, out string aliased))
-            sequence = aliased;
-        string mesh = profile.Race + "_anim";
+            PlayerSpAtkAnim.TryParse(stateName, out int spAtkNumber, out _, out _);
+            sequence = spatkStem + "_" + CanonicalClipWeaponStem(weaponToken) + "_" + profile.Race;
+            if (LineageWarriorAnimAlias.TryGet(profile.Race, spAtkNumber, weaponToken, out string aliased))
+                sequence = aliased;
+            mesh = profile.Race + "_anim";
+        }
+        else
+        {
+            if (string.IsNullOrEmpty(stateName) || string.IsNullOrEmpty(raceName))
+                return 0f;
+            sequence = stateName + "_" + raceName;
+            mesh = raceName + "_anim";
+        }
+
         if (!AnimNotifyTable.TryGetByMeshSequence(mesh, sequence, out IReadOnlyList<AnimNotifyBinding> bindings))
             return 0f;
 
