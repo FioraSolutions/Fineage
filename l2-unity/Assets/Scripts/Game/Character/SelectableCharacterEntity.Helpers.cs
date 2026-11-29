@@ -14,8 +14,8 @@ public partial class SelectableCharacterEntity : MonoBehaviour
     }
 
     /// <summary>
-    /// Same rate rule as the world (<c>Entity.RefreshLocomotionAnimRates</c> → <c>PlayerLocomotionPlayback</c>):
-    /// walk_speed and the planar speed both come from the sequence's GroundSpeed, so the feet plant.
+    /// Same rate rule as the world (<c>Entity.RefreshLocomotionAnimRates</c> → <c>PlayerLocomotionPlayback.ResolveWalkRate</c>
+    /// → <c>LocomotionGait.PlaybackRateForSequence</c>): walk_speed and the planar speed both come from the sequence's GroundSpeed.
     /// The pawn does not walk when the clip, the sequence clock or the baked stride is missing (logged with race/sex/clip).
     /// </summary>
     void ApplyWalkRate(string walkClip)
@@ -30,11 +30,16 @@ public partial class SelectableCharacterEntity : MonoBehaviour
         }
 
         CharacterRaceAnimation profile = _characterInfoInterlude.CharacterRaceAnimation;
-        if (!PlayerLocomotionPlayback.TryResolveNativeWalk(
-                profile, _baseAnimationController.GetAnimator(), walkClip,
-                out float groundMetersPerSecond, out float walkRate))
+        var subject = PlayerLocomotionPlayback.Subject.FromProfile(profile);
+        Animator animator = _baseAnimationController.GetAnimator();
+        // No server template in the lobby: the authored GroundSpeed is the sequence's own (stride / official cycle);
+        // the rate is then the world's ResolveWalkRate at current == authored.
+        float walkRate = 0f;
+        if (!PlayerLocomotionPlayback.TryNativeGroundSpeed(subject, animator, walkClip, out float groundMetersPerSecond)
+            || (walkRate = PlayerLocomotionPlayback.ResolveWalkRate(
+                subject, animator, walkClip, groundMetersPerSecond, groundMetersPerSecond)) <= 0f)
         {
-            Debug.LogError("[LobbyMotion] walk not played: " + PlayerLocomotionPlayback.DescribeProfile(profile)
+            Debug.LogError("[LobbyMotion] walk not played: " + subject.Label
                 + " clip=\"" + walkClip + "\" pawn=" + name + " (sequence clock / baked stride / clip missing, see above)");
             return;
         }

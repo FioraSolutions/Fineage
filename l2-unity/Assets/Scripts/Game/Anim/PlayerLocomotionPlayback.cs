@@ -7,6 +7,35 @@ using UnityEngine;
 /// </summary>
 public static class PlayerLocomotionPlayback
 {
+    /// <summary>
+    /// Who is walking: a world pawn (<see cref="Entity"/>) or the char-select pawn, which has no Entity. Both go
+    /// through the same rate rule below; only the subject's race/sex/owner mesh differ.
+    /// </summary>
+    public readonly struct Subject
+    {
+        public readonly string Label;
+        public readonly string OwnerMeshAnimation;
+        public readonly bool IsPlayerBody;
+        public readonly CharacterRaceAnimation Profile;
+
+        Subject(string label, string owner, bool playerBody, CharacterRaceAnimation profile)
+        {
+            Label = label;
+            OwnerMeshAnimation = owner;
+            IsPlayerBody = playerBody;
+            Profile = profile;
+        }
+
+        public static Subject FromEntity(Entity entity) => new Subject(
+            Describe(entity),
+            InterludeAnimationClipResolver.OwnerMeshAnimation(entity),
+            entity is PlayerEntity || entity is UserEntity,
+            entity != null ? entity.RaceId : default);
+
+        public static Subject FromProfile(CharacterRaceAnimation profile) => new Subject(
+            DescribeProfile(profile), profile + "_anim", true, profile);
+    }
+
     public static void ResolvePlaybackRates(
         Entity entity,
         Animator animator,
@@ -19,74 +48,45 @@ public static class PlayerLocomotionPlayback
         out float runRate,
         out float walkRate)
     {
-        string subject = Describe(entity);
-        runRate = ResolveOne(
-            entity,
-            animator,
-            runClipName,
-            walk: false,
-            unityRunMetersPerSecond,
-            authoredRunMetersPerSecond,
-            subject,
-            LocomotionGait.MinRunRate);
-        walkRate = ResolveOne(
-            entity,
-            animator,
-            walkClipName,
-            walk: true,
-            unityWalkMetersPerSecond,
-            authoredWalkMetersPerSecond,
-            subject,
-            LocomotionGait.MinWalkRate);
+        Subject subject = Subject.FromEntity(entity);
+        runRate = ResolveRunRate(subject, animator, runClipName, unityRunMetersPerSecond, authoredRunMetersPerSecond);
+        walkRate = ResolveWalkRate(subject, animator, walkClipName, unityWalkMetersPerSecond, authoredWalkMetersPerSecond);
     }
 
+    public static float ResolveRunRate(
+        Subject subject, Animator animator, string runClipName, float currentMps, float authoredMps) =>
+        ResolveOne(subject, animator, runClipName, walk: false, currentMps, authoredMps, LocomotionGait.MinRunRate);
+
+    public static float ResolveWalkRate(
+        Subject subject, Animator animator, string walkClipName, float currentMps, float authoredMps) =>
+        ResolveOne(subject, animator, walkClipName, walk: true, currentMps, authoredMps, LocomotionGait.MinWalkRate);
+
     /// <summary>
-    /// The pawn that has no server template (the char-select pawn): its GroundSpeed is the speed at which the
-    /// original sequence plants its feet, i.e. baked stride per official cycle (stride / (frames / rate)). The
-    /// animator rate is then the same <see cref="LocomotionGait.PlaybackRateForSequence"/> the world uses
-    /// (current == authored, so rate = Unity clip length / official cycle), and the ground speed is that GroundSpeed.
-    /// Missing clip / sequence clock / baked stride is logged with race, sex and clip and returns false.
+    /// GroundSpeed of a pawn that has no server template (the char-select pawn): the speed at which the original
+    /// sequence plants its feet = baked stride / official cycle (frames / rate). The world reads BaseWalkingSpeed
+    /// from the packet instead; both then feed <see cref="ResolveWalkRate"/>. Missing clip, sequence clock or stride
+    /// is logged with race, sex and clip and returns false.
     /// </summary>
-    public static bool TryResolveNativeWalk(
-        CharacterRaceAnimation profile,
-        Animator animator,
-        string walkClipName,
-        out float groundMetersPerSecond,
-        out float walkRate)
+    public static bool TryNativeGroundSpeed(
+        Subject subject, Animator animator, string walkClipName, out float groundMetersPerSecond)
     {
         groundMetersPerSecond = 0f;
-        walkRate = 0f;
-        string subject = DescribeProfile(profile);
-        AnimationClip clip = LocomotionGait.FindClip(animator, walkClipName)
-            ?? ResolvePlayerClip(profile, walkClipName, walk: true);
-        if (clip == null)
-        {
-            LocomotionGait.LogMissingLocomotionClip(animator, walkClipName, subject);
-            LogClock(subject, "walk", walkClipName, "missing clip");
+        if (!TryResolveClip(subject, animator, walkClipName, walk: true, out AnimationClip clip))
             return false;
-        }
-
-        if (!TryOfficialCycle(profile + "_anim", clip.name, out float officialSeconds, out string clockError))
+        if (!TryOfficialCycle(subject.OwnerMeshAnimation, clip.name, out float officialSeconds, out string clockError))
         {
-            LogClock(subject, "walk", clip.name, clockError);
+            LogClock(subject.Label, "walk", clip.name, clockError);
             return false;
         }
 
         if (!LocomotionStrideCatalog.TryGet(clip.name, out float strideMeters))
         {
-            LocomotionStrideCatalog.LogMissing(subject, "walk", clip.name);
+            LocomotionStrideCatalog.LogMissing(subject.Label, "walk", clip.name);
             return false;
         }
 
         groundMetersPerSecond = strideMeters / officialSeconds;
-        walkRate = LocomotionGait.PlaybackRateForSequence(
-            groundMetersPerSecond,
-            groundMetersPerSecond,
-            clip.length,
-            officialSeconds,
-            LocomotionGait.MinWalkRate,
-            LocomotionGait.MaxRate);
-        return walkRate > 0f;
+        return true;
     }
 
     public static string Describe(Entity entity)
@@ -112,38 +112,42 @@ public static class PlayerLocomotionPlayback
         return "npc=\"" + npc + "\" id=" + id;
     }
 
+    static bool TryResolveClip(Subject subject, Animator animator, string clipName, bool walk, out AnimationClip clip)
+    {
+        string gait = walk ? "walk" : "run";
+        clip = LocomotionGait.FindClip(animator, clipName);
+        if (clip == null && subject.IsPlayerBody)
+            clip = ResolvePlayerClip(subject.Profile, clipName, walk);
+        if (clip != null)
+            return true;
+
+        LocomotionGait.LogMissingLocomotionClip(animator, clipName, subject.Label);
+        LogClock(subject.Label, gait, clipName, "missing clip");
+        return false;
+    }
+
     static float ResolveOne(
-        Entity entity,
+        Subject subject,
         Animator animator,
         string clipName,
         bool walk,
         float unityMetersPerSecond,
         float authoredMetersPerSecond,
-        string subject,
         float minRate)
     {
         string gait = walk ? "walk" : "run";
-        AnimationClip clip = LocomotionGait.FindClip(animator, clipName);
-        if (clip == null && IsPlayerBody(entity))
-            clip = ResolvePlayerClip(entity.RaceId, clipName, walk);
-
-        if (clip == null)
-        {
-            LocomotionGait.LogMissingLocomotionClip(animator, clipName, subject);
-            LogClock(subject, gait, clipName, "missing clip");
+        if (!TryResolveClip(subject, animator, clipName, walk, out AnimationClip clip))
             return 0f;
-        }
 
-        if (!TryOfficialCycle(InterludeAnimationClipResolver.OwnerMeshAnimation(entity), clip.name,
-                out float officialSeconds, out string clockError))
+        if (!TryOfficialCycle(subject.OwnerMeshAnimation, clip.name, out float officialSeconds, out string clockError))
         {
-            LogClock(subject, gait, clip.name, clockError);
+            LogClock(subject.Label, gait, clip.name, clockError);
             return 0f;
         }
 
         if (authoredMetersPerSecond <= 0.001f)
         {
-            LogClock(subject, gait, clip.name, "missing GroundSpeed (BaseRun/BaseWalk is 0)");
+            LogClock(subject.Label, gait, clip.name, "missing GroundSpeed (BaseRun/BaseWalk is 0)");
             return 0f;
         }
 
@@ -196,9 +200,6 @@ public static class PlayerLocomotionPlayback
 
     static readonly System.Collections.Generic.HashSet<string> _loggedClock =
         new System.Collections.Generic.HashSet<string>();
-
-    static bool IsPlayerBody(Entity entity) =>
-        entity is PlayerEntity || entity is UserEntity;
 
     /// <summary>
     /// Animator overrides name the state (run_1HS). When the animator is not
