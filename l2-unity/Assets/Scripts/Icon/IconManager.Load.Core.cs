@@ -44,19 +44,13 @@ public partial class IconManager
 
     // An item without a texture still shows the NOIMAGE placeholder, but never silently:
     // the log names the item id and the exact Resources path the PNG is expected at.
-    private Texture2D LoadItemIcon(int itemId, string iconName)
-    {
-        Texture2D found = TryLoadTextureByName(iconName);
-        if (found != null)
-            return found;
-
-        string expected = string.IsNullOrEmpty(iconName)
-            ? "(item has no icon name)"
-            : "Assets/Resources/" + _iconFolder.Replace('\\', '/') + "/" + CleanIconName(iconName) + ".png";
-        FineageLog.Error(FineageLogCategory.World,
-            "IconManager: item " + itemId + " icon '" + iconName + "' has no texture, expected " + expected);
-        return _noImageIcon;
-    }
+    private Texture2D LoadItemIcon(int itemId, string iconName) =>
+        ItemIconResolver.Resolve(
+            itemId,
+            iconName,
+            name => TryLoadTextureByName(name),
+            _noImageIcon,
+            message => FineageLog.Error(FineageLogCategory.World, message));
 
     public void CacheOtherIcons()
     {
