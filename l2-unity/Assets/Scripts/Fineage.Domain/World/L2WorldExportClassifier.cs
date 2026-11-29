@@ -159,6 +159,11 @@ public sealed class L2WorldBakeInputs
     public string T3dPath;
     public string TerrainInfoPath;
     /// <summary>
+    /// Repository root when this input was built by <see cref="ForTile"/>. Gap reasons name files
+    /// relative to it, so a committed report does not embed the checkout path.
+    /// </summary>
+    public string RepoRoot;
+    /// <summary>
     /// The package the committed height sheet lives in, per the M1 manifest
     /// (<c>world/height-sources.tsv</c>), keyed by the official TerrainMap reference. The bake input
     /// may name this Fineage package instead of the official UTX package: e.g. the official
@@ -210,19 +215,21 @@ public sealed class L2WorldBakeInputs
     /// </summary>
     public static L2WorldBakeInputs ForTile(string repoRoot, string tileId)
     {
-        string meta = Path.Combine(repoRoot, "l2-unity", "Assets", "Resources", "Data", "Maps", tileId, "Meta");
+        string root = Path.GetFullPath(repoRoot);
+        string meta = Path.Combine(root, "l2-unity", "Assets", "Resources", "Data", "Maps", tileId, "Meta");
         L2WorldBakeInputs inputs = Load(
-            Path.Combine(meta, tileId + ".t3d"),
-            Path.Combine(meta, "TerrainInfo0.txt"));
+            Path.GetFullPath(Path.Combine(meta, tileId + ".t3d")),
+            Path.GetFullPath(Path.Combine(meta, "TerrainInfo0.txt")));
+        inputs.RepoRoot = root;
 
         string manifest = Path.Combine(
-            repoRoot, "l2-unity", "docs", "interlude-ref", "world", "height-sources.tsv");
+            root, "l2-unity", "docs", "interlude-ref", "world", "height-sources.tsv");
         Dictionary<string, string> heightSources = LoadHeightSources(manifest);
         if (heightSources.Count == 0)
             return inputs;
 
         L2WorldTerrainProvenance terrain = L2WorldExportClassifier.BuildTerrainProvenance(
-            L2InterludeWorldPackage.Load(L2InterludeWorldTileCatalog.Resolve(tileId, repoRoot).DumpPath));
+            L2InterludeWorldPackage.Load(L2InterludeWorldTileCatalog.Resolve(tileId, root).DumpPath));
         if (terrain != null && heightSources.TryGetValue(terrain.TerrainMapReference, out string package))
             inputs.HeightSourcePackage = package;
 
@@ -246,6 +253,32 @@ public sealed class L2WorldBakeInputs
         }
 
         return inputs;
+    }
+
+    /// <summary>
+    /// Path as it belongs in a committed reason: relative to the repo when this input knows the
+    /// root, otherwise from <c>l2-unity/</c> if the file lives in the Unity tree. Never the
+    /// checkout directory. "missing" when the path was not set.
+    /// </summary>
+    public string DescribePath(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+            return "missing";
+
+        string normalized = path.Replace('\\', '/');
+        if (!string.IsNullOrEmpty(RepoRoot))
+        {
+            string root = RepoRoot.Replace('\\', '/').TrimEnd('/');
+            if (normalized.StartsWith(root + "/", StringComparison.Ordinal))
+                return normalized.Substring(root.Length + 1);
+        }
+
+        const string unityRoot = "/l2-unity/";
+        int at = normalized.IndexOf(unityRoot, StringComparison.Ordinal);
+        if (at >= 0)
+            return normalized.Substring(at + 1);
+
+        return normalized;
     }
 
     static void ReadT3d(string text, L2WorldBakeInputs inputs)
@@ -979,7 +1012,7 @@ public static class L2WorldExportClassifier
                     continue;
 
                 result.InputGaps.Add(Gap(package, result.Records[i], null,
-                    "the tile has no Meta t3d at all (" + (inputs.T3dPath ?? "missing")
+                    "the tile has no Meta t3d at all (" + inputs.DescribePath(inputs.T3dPath)
                     + "): the shared bake has no input for this export"));
             }
 
@@ -1015,7 +1048,7 @@ public static class L2WorldExportClassifier
                 if (string.IsNullOrEmpty(actual))
                 {
                     result.InputGaps.Add(Gap(package, record, "TerrainMap",
-                        "the TerrainInfo input has no TerrainMap= line (" + (inputs.TerrainInfoPath ?? "missing")
+                        "the TerrainInfo input has no TerrainMap= line (" + inputs.DescribePath(inputs.TerrainInfoPath)
                         + "); the terrain cannot be generated"));
                 }
                 else if (!TerrainMapMatches(inputs, expected, actual, out string why))

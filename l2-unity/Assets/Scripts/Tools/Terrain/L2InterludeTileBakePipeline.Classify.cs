@@ -22,9 +22,7 @@ public static partial class L2InterludeTileBakePipeline
         L2WorldTilePackage tile = L2InterludeWorldTileCatalog.Resolve(tileId, RepositoryRoot);
         L2InterludeWorldPackage package = L2InterludeWorldPackage.Load(tile.DumpPath);
 
-        L2WorldBakeInputs inputs = L2WorldBakeInputs.Load(
-            L2InterludeMapPaths.T3dAbsolutePath(tileId),
-            L2InterludeMapPaths.TerrainInfo0AbsolutePath(tileId));
+        L2WorldBakeInputs inputs = L2WorldBakeInputs.ForTile(RepositoryRoot, tileId);
 
         return L2WorldExportClassifier.Classify(package, inputs);
     }

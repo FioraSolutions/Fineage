@@ -34,10 +34,7 @@ public sealed class LobbyWorldExportClassificationTests
         string root = RepoRoot();
         L2WorldTilePackage tile = L2InterludeWorldTileCatalog.Resolve(LobbyTile, root);
         L2InterludeWorldPackage package = L2InterludeWorldPackage.Load(tile.DumpPath);
-        string meta = Path.Combine(root, "l2-unity", "Assets", "Resources", "Data", "Maps", LobbyTile, "Meta");
-        L2WorldBakeInputs inputs = L2WorldBakeInputs.Load(
-            Path.Combine(meta, LobbyTile + ".t3d"),
-            Path.Combine(meta, "TerrainInfo0.txt"));
+        L2WorldBakeInputs inputs = L2WorldBakeInputs.ForTile(root, LobbyTile);
         return L2WorldExportClassifier.Classify(package, inputs);
     }
 
@@ -224,10 +221,7 @@ public sealed class LobbyWorldExportClassificationTests
 
             L2WorldTilePackage tile = L2InterludeWorldTileCatalog.Resolve(tileId, root);
             L2InterludeWorldPackage package = L2InterludeWorldPackage.Load(tile.DumpPath);
-            string meta = Path.Combine(dir, "Meta");
-            L2WorldBakeInputs inputs = L2WorldBakeInputs.Load(
-                Path.Combine(meta, tileId + ".t3d"),
-                Path.Combine(meta, "TerrainInfo0.txt"));
+            L2WorldBakeInputs inputs = L2WorldBakeInputs.ForTile(root, tileId);
 
             L2WorldBakeClassificationResult result = L2WorldExportClassifier.Classify(package, inputs);
 
@@ -239,10 +233,12 @@ public sealed class LobbyWorldExportClassificationTests
             }
 
             // Every gap is about live output, and never about a deferred or not-in-map export.
+            string rootNorm = root.Replace('\\', '/').TrimEnd('/');
             foreach (L2WorldBakeInputGap gap in result.InputGaps)
             {
                 Assert.Equal(L2WorldExportResolution.Reconstructed, gap.Resolution);
                 Assert.False(string.IsNullOrWhiteSpace(gap.Reason));
+                Assert.DoesNotContain(rootNorm, gap.Reason.Replace('\\', '/'));
                 L2WorldExportClassification record = result.Records.Single(r => r.ExportIndex == gap.ExportIndex);
                 Assert.Equal(L2WorldExportResolution.Reconstructed, record.Resolution);
             }

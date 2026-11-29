@@ -77,7 +77,14 @@ public sealed class WorldExportReportFreshnessTests
         string path = L2WorldExportReport.ReportPath(root, result.Package);
         Assert.True(File.Exists(path),
             "missing report " + path + "; regenerate: dotnet run --project tools/world-export-report -- --write --tile " + tileId);
-        Assert.Equal(L2WorldExportReport.Render(result, result.Terrain), L2WorldExportReport.ReadAllText(path));
+        string rendered = L2WorldExportReport.Render(result, result.Terrain);
+        Assert.Equal(rendered, L2WorldExportReport.ReadAllText(path));
+
+        // A committed report is checkout-independent: the reason names the repo-relative input.
+        string rootNorm = root.Replace('\\', '/').TrimEnd('/');
+        Assert.DoesNotContain(rootNorm, rendered.Replace('\\', '/'));
+        foreach (L2WorldBakeInputGap gap in result.InputGaps)
+            Assert.DoesNotContain(rootNorm, gap.Reason.Replace('\\', '/'));
 
         // The report is a full inventory, not a happy-path subset: every export is in it.
         L2WorldExportReportFile committed = L2WorldExportReport.Load(path);
