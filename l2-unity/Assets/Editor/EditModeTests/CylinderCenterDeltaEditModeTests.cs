@@ -1,0 +1,62 @@
+using NUnit.Framework;
+using UnityEngine;
+
+/// <summary>
+/// bRelativeToCylinder skill offsets start at the cylinder center, but CasterCenter/TargetCenter resolve to the
+/// body (mesh bounds) center when the capsule sits low (player capsules: h~0.85 under a full-height mesh). The shared
+/// resolver exposes the anchor -> cylinder-center delta so SkillVisualPlayback.ResolveOffset lands (0,0,-1) on the floor.
+/// </summary>
+public sealed class CylinderCenterDeltaEditModeTests
+{
+    GameObject _pawn;
+
+    [TearDown]
+    public void Destroy()
+    {
+        if (_pawn != null)
+            Object.DestroyImmediate(_pawn);
+    }
+
+    static GameObject MakePawn(float ccCenterY, float meshHeight)
+    {
+        var pawn = new GameObject("pawn");
+        CharacterController cc = pawn.AddComponent<CharacterController>();
+        cc.height = 0.85f;
+        cc.radius = 0.2f;
+        cc.center = new Vector3(0f, ccCenterY, 0f);
+
+        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        body.transform.SetParent(pawn.transform, false);
+        body.transform.localScale = new Vector3(0.5f, meshHeight, 0.5f);
+        body.transform.localPosition = new Vector3(0f, meshHeight * 0.5f, 0f);
+        return pawn;
+    }
+
+    [Test]
+    public void Low_capsule_under_a_tall_mesh_gives_the_delta_from_body_center_to_cylinder_center()
+    {
+        _pawn = MakePawn(0.5f, 1.8f); // capsule center at 28% of the mesh -> resolver anchors on the mesh center 0.9
+
+        Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(null, _pawn.transform, out Vector3 delta));
+        Assert.AreEqual(-0.4f, delta.y, 0.001f);
+        Assert.AreEqual(0f, delta.x, 0.001f);
+        Assert.AreEqual(0f, delta.z, 0.001f);
+    }
+
+    [Test]
+    public void Capsule_at_mid_height_is_already_the_anchor()
+    {
+        _pawn = MakePawn(0.9f, 1.8f);
+
+        Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(null, _pawn.transform, out Vector3 delta));
+        Assert.AreEqual(0f, delta.magnitude, 0.001f);
+    }
+
+    [Test]
+    public void Pawn_without_a_controller_reports_no_delta()
+    {
+        _pawn = new GameObject("no-cc");
+
+        Assert.IsFalse(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(null, _pawn.transform, out _));
+    }
+}
