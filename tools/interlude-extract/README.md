@@ -54,3 +54,15 @@ Unity -batchmode -nographics -quit -projectPath l2-unity \
 
 Prefabs are written next to each `.uc`. `OfficialWorldEmitterPlayback` instances them at official Location/Rotation/DrawScale. Missing prefabs or `SpawnSound` waves are logged and not replaced.
 
+## Dump array repair and height-source check (M1 login lobby)
+
+| Script | Role |
+|--------|------|
+| `ue2_props.py` | UE2 v123 tagged-property reader over a decrypted package (export/import refs, RF_HasStack frame, raw array payloads). |
+| `repair_dump_arrays.py` | Fills the array elements the Cruma dumper drops (`array_size` only): object arrays → `object_array`, `array<int>` → `int_array`, struct arrays → `"array_elements": "undecoded"` + `array_inner_type`. Element type comes from the committed `.uc` declaration. Cruma-filled arrays must re-decode equal. Keeps the dumper's JSON text byte-for-byte outside the touched arrays. `--check` exits 1 when a dump is not repaired. Run after `export_client_packages.sh`. |
+| `test_repair_dump_arrays.py` | Golden: Lobby `SceneManager0.Actions == [ActionWarp0]`, `ActionWarp0.IntPoint == InterpolationPoint5`, Emitters arrays unchanged, no non-empty array without elements or an `undecoded` marker. |
+| `terrain_map_ref.py verify` | Compares a committed `Height.*.bmp` texel by texel with the level-owned source (`ExportLevelHeight.java` owner.json; G16 mip order, or the TerrainInfo vertex grid when present) and records the source sha256 in `l2-unity/docs/interlude-ref/world/height-sources.tsv`. |
+| `terrain_map_ref.py check-manifest` | CI (no client): every committed `Height.*.bmp` hashes to its recorded source. |
+
+Regenerate a height BMP: `java -cp L2TerrainExtractor-all.jar tools/interlude/ExportLevelHeight.java "$CLIENT" "$CLIENT/maps/<map>.unr" <out>` then `terrain_map_ref.py apply --owner <out>/owner.json --bmp <Height.bmp>` and `verify --manifest`.
+
