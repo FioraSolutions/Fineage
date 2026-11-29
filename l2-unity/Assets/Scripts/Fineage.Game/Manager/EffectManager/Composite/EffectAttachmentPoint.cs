@@ -24,13 +24,5 @@ public enum EffectAttachmentPoint
     /// <summary>
     /// Left-hand weapon socket (HF268 attach_on=3). Additive value; existing serialized parts stay valid.
     /// </summary>
-    LeftWeaponSocket = 11,
-    /// <summary>
-    /// Center of the caster's CharacterController, exactly (no renderer-bounds heuristics). The Interlude pawn
-    /// Location is the center of its collision cylinder, and bRelativeToCylinder offsets are cylinder units from
-    /// there, so (0,0,-1) is the cylinder bottom = the floor.
-    /// </summary>
-    CasterCylinderCenter = 12,
-    /// <summary>Same as <see cref="CasterCylinderCenter"/> on the target.</summary>
-    TargetCylinderCenter = 13
+    LeftWeaponSocket = 11
 }

@@ -489,12 +489,7 @@ public sealed class SkillVisualCatalog
 
                 return true;
             case 9:
-                // Trail = the pawn Location, the center of its collision cylinder. Cylinder-unit offsets (and
-                // their (0,0,-1) = floor) are only meaningful from that exact point.
-                if (row.RelativeToCylinder)
-                    attachment = row.OnTarget ? EffectAttachmentPoint.TargetCylinderCenter : EffectAttachmentPoint.CasterCylinderCenter;
-                else
-                    attachment = row.OnTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
+                attachment = row.OnTarget ? EffectAttachmentPoint.TargetCenter : EffectAttachmentPoint.CasterCenter;
                 follow = true;
                 return true;
             case 101:

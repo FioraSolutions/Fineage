@@ -82,7 +82,7 @@ public sealed class SkillVisualCatalogEditModeTests
         Assert.AreEqual(4, wind.Actions.Count);
         Assert.AreEqual("casting", wind.Actions[0].Phase);
         Assert.AreEqual("el_wind_strike_ca", wind.Actions[0].AssetKey);
-        Assert.AreEqual(EffectAttachmentPoint.CasterCylinderCenter, wind.Actions[0].Attachment);
+        Assert.AreEqual(EffectAttachmentPoint.CasterCenter, wind.Actions[0].Attachment);
         Assert.AreEqual(SkillVisualPartKind.Projectile, wind.Actions[2].Kind);
         Assert.AreEqual("el_wind_strike_fl", wind.Actions[2].AssetKey);
         Assert.AreEqual(CompositePartSpawnTiming.OnAnimationShoot, wind.Actions[2].Timing);

@@ -4,7 +4,24 @@ using VContainer;
 
 public partial class DefaultEffectAttachmentResolver
 {
-    private bool ResolveTargetCenter(Entity entity, Transform fallbackRoot, out Transform resolvedTransform, out Vector3 worldPosition)
+    /// <summary>
+    /// World vector from the CasterCenter/TargetCenter anchor (see <see cref="ResolveTargetCenter"/>) to the exact
+    /// CharacterController center. bRelativeToCylinder offsets are cylinder units from the pawn Location (the
+    /// cylinder center); the anchor above is the body center when the capsule sits low, so a cylinder offset
+    /// has to start from this delta or (0,0,-1) is no longer the cylinder bottom.
+    /// </summary>
+    public static bool TryGetCylinderCenterDelta(Entity entity, Transform root, out Vector3 worldDelta)
+    {
+        worldDelta = Vector3.zero;
+        CharacterController controller = ResolveCharacterController(entity, root);
+        if (controller == null || !ResolveTargetCenter(entity, root, out _, out Vector3 anchor))
+            return false;
+
+        worldDelta = controller.transform.TransformPoint(controller.center) - anchor;
+        return true;
+    }
+
+    private static bool ResolveTargetCenter(Entity entity, Transform fallbackRoot, out Transform resolvedTransform, out Vector3 worldPosition)
     {
         resolvedTransform = null;
         worldPosition = Vector3.zero;
@@ -123,32 +140,7 @@ public partial class DefaultEffectAttachmentResolver
         return true;
     }
 
-    /// <summary>
-    /// Center of the pawn's CharacterController (the client's collision cylinder). A pawn without one has no
-    /// cylinder to be relative to: log and fail the part instead of guessing from the mesh.
-    /// </summary>
-    private bool ResolveCylinderCenter(Entity entity, Transform fallbackRoot, out Transform resolvedTransform, out Vector3 worldPosition)
-    {
-        resolvedTransform = null;
-        worldPosition = Vector3.zero;
-        if (fallbackRoot == null)
-            return false;
-
-        CharacterController controller = ResolveCharacterController(entity, fallbackRoot);
-        if (controller == null)
-        {
-            Debug.LogError(
-                "[SkillVisual] cylinder-relative effect needs a CharacterController: pawn=" + fallbackRoot.name +
-                " has none");
-            return false;
-        }
-
-        resolvedTransform = fallbackRoot;
-        worldPosition = controller.transform.TransformPoint(controller.center);
-        return true;
-    }
-
-    private CharacterController ResolveCharacterController(Entity entity, Transform fallbackRoot)
+    private static CharacterController ResolveCharacterController(Entity entity, Transform fallbackRoot)
     {
         CharacterController controller = null;
         if (entity != null)
