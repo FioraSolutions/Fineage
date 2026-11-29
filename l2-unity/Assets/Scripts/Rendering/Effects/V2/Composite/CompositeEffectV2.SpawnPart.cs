@@ -67,7 +67,7 @@ public partial class CompositeEffectV2
         if (TraceCrasherWind())
             Debug.Log("[WINDSTRIKE] Composite spawned part=" + part.name + " pos=" + instance.transform.position);
         Vector3 afterInstantiate = instance.transform.position;
-        CompositePartSpawnHelper.AttachIfFollow(part.follow, followTransform, instance.transform, worldPosition);
+        CompositePartSpawnHelper.AttachIfFollow(part.follow, followTransform, instance.transform);
         Vector3 afterAttach = instance.transform.position;
         CompositePartSpawnHelper.ApplyScale(part.scale, instance.transform);
 

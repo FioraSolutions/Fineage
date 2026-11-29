@@ -211,24 +211,21 @@ public static class SkillVisualPlayback
         float halfHeight = controller.height * 0.5f;
         Vector3 cylinderUnits = new Vector3(ue.y * radius, ue.z * halfHeight, ue.x * radius);
 
-        // CasterCenter/TargetCenter resolve to the body center when the capsule is low (see
-        // DefaultEffectAttachmentResolver.ResolveTargetCenter); the cylinder units must start from the cylinder
-        // center, so add the shared resolver's anchor->cylinder delta (pawn-local, offsets are applied in the
-        // follow transform's space).
-        if (action.Attachment == EffectAttachmentPoint.CasterCenter ||
-            action.Attachment == EffectAttachmentPoint.TargetCenter)
+        // Cylinder units start at the cylinder center (the Unreal pawn Location), whatever the part is anchored at:
+        // add the shared resolver's anchor -> cylinder-center delta (pawn-local, offsets are applied in the follow
+        // transform's space). An attachment without a defined cylinder origin is reported, not guessed.
+        Transform root = attachEntity.transform;
+        if (!DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(attachEntity, root, action.Attachment, out Vector3 worldDelta))
         {
-            Transform root = attachEntity.transform;
-            if (!DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(attachEntity, root, out Vector3 worldDelta))
-            {
-                Debug.LogError(
-                    "[SkillVisual] skill=" + skillId +
-                    " phase=" + (action.Phase ?? string.Empty) +
-                    " cylinder center delta unavailable for " + attachEntity.name);
-                return cylinderUnits;
-            }
-            cylinderUnits += root.InverseTransformVector(worldDelta);
+            Debug.LogError(
+                "[SkillVisual] skill=" + skillId +
+                " phase=" + (action.Phase ?? string.Empty) +
+                " attach=" + action.Attachment +
+                " cylinder center delta unavailable for " + attachEntity.name +
+                " (attachment has no cylinder origin); offset placed from the anchor");
+            return cylinderUnits;
         }
+        cylinderUnits += root.InverseTransformVector(worldDelta);
 
         return cylinderUnits;
     }
