@@ -47,8 +47,7 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
                 _chrSoundBank, soundEvent, transform.position, entityId, radiusUu, volumeScale);
         }
 
-        if (_race == CharacterRaceSound.Default)
-            TryBindRaceFromPlayerEntity();
+        TryBindRaceFromPlayerEntity();
         if (_race == CharacterRaceSound.Default)
         {
             LogUnresolvedChrSound(soundEvent);

@@ -17,16 +17,20 @@ public partial class CharacterAnimationAudioHandler
     }
 
     /// <summary>
-    /// [agent 1] A player body (PlayerEntity / UserEntity) has no npcgrp damage_sound and no per-prefab race; its
-    /// voice bank is the race of its anim mesh set (<see cref="Entity.RaceId"/>).
+    /// [agent 1] A player body (PlayerEntity / UserEntity) has no npcgrp damage_sound; its voice bank is the race of
+    /// its anim mesh set (<see cref="Entity.RaceId"/>). That is the only source: the <c>_race</c> serialized on the
+    /// prefab is a template leftover (MMagic_anim_user.prefab carried 4 = FDElf, so a male human mage swung with a
+    /// dark-elf female voice) and is never trusted for a player. An unmapped RaceId clears <c>_race</c>, so the
+    /// caller reports it instead of speaking with someone else's voice.
     /// </summary>
     protected void TryBindRaceFromPlayerEntity()
     {
         Entity entity = GetComponentInParent<Entity>();
         if (!(entity is PlayerEntity) && !(entity is UserEntity))
             return;
-        if (CharacterRaceSoundParser.TryFromAnimation(entity.RaceId, out CharacterRaceSound race))
-            _race = race;
+        _race = CharacterRaceSoundParser.TryFromAnimation(entity.RaceId, out CharacterRaceSound race)
+            ? race
+            : CharacterRaceSound.Default;
     }
 
     void LogUnresolvedChrSound(CharacterSoundEvent soundEvent)
