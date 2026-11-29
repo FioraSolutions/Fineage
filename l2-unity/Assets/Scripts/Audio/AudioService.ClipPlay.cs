@@ -92,13 +92,14 @@ public partial class AudioService
             return true;
         }
 
-        if (!Ue2SoundAudibility.IsAudible(distance, innerRadiusUu))
+        WorldSoundMix.Decision decision = WorldSoundMix.Evaluate(distance, innerRadiusUu, volumeScale);
+        if (!decision.Audible)
         {
-            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "inaudible");
+            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, decision.Reason);
             return true;
         }
 
-        float priority = Ue2SoundAudibility.Priority(volumeScale, distance, innerRadiusUu);
+        float priority = decision.Priority;
         if (!_pool.TryClaim(category, priority, ownerId, soundSlot, out int slot, out bool replaced, out _))
         {
             Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "rejected");
@@ -118,7 +119,7 @@ public partial class AudioService
         if (emitter.Source != null && emitter.Source.isPlaying)
             emitter.Source.Stop();
 
-        float attenuation = Ue2SoundAudibility.Attenuation(distance, innerRadiusUu);
+        float attenuation = decision.Attenuation;
         emitter.Category = category;
         emitter.VoiceIndex = slot;
         emitter.Go.SetActive(true);

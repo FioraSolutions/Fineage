@@ -14,6 +14,8 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
     readonly List<OfficialWorldEmitterTable.Emitter> _nearby = new List<OfficialWorldEmitterTable.Emitter>();
     readonly HashSet<string> _logged = new HashSet<string>();
     readonly List<PendingSound> _pendingAudio = new List<PendingSound>();
+    // Fire / water loops on spawned emitters: authored volume kept so the Ambient setting can be re-applied live.
+    readonly List<KeyValuePair<AudioSource, float>> _loops = new List<KeyValuePair<AudioSource, float>>();
 
     sealed class PendingSound
     {
@@ -63,6 +65,7 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
     void LateUpdate()
     {
         FlushPendingAudio();
+        RefreshLoopVolumes();
         if (!OfficialWorldEmitterTable.HasEmitters)
             return;
         if (Time.unscaledTime < _nextPoll)
@@ -196,7 +199,9 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
             source.spatialBlend = 1f;
             source.dopplerLevel = 0f;
             source.loop = true;
-            source.volume = OfficialAmbientSoundUnits.VolumeToScale(entry.soundVolume);
+            float authoredScale = OfficialAmbientSoundUnits.VolumeToScale(entry.soundVolume);
+            source.volume = WorldSoundMix.AmbientLoopVolume(authoredScale, service.AmbientUserScale);
+            _loops.Add(new KeyValuePair<AudioSource, float>(source, authoredScale));
             float radiusUu = Ue2SoundAudibility.ResolveActorSoundRadiusUu(entry.soundRadius);
             AudioService.ApplyUe2LoopFalloff(source, radiusUu);
             string reason = Ue2SoundAudibility.HasRadius(entry.soundRadius) ? "audible" : "actor-default";
@@ -221,6 +226,26 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
             AudioPlayTrace.Write(
                 "play", Time.unscaledTime, token, "WorldEmitter", entry.name, 0, 0f, radiusUu,
                 entry.soundVolume, Ue2SoundAudibility.SlotAmbient, reason);
+        }
+    }
+
+    /// <summary>The Ambient setting and the Ambient bus scale reach fire and water loops like every other ambient voice.</summary>
+    void RefreshLoopVolumes()
+    {
+        if (_loops.Count == 0)
+            return;
+        AudioService service = AudioPacketServices.Service;
+        float userAmbient = service != null ? service.AmbientUserScale : 0f;
+        for (int i = _loops.Count - 1; i >= 0; i--)
+        {
+            AudioSource source = _loops[i].Key;
+            if (source == null)
+            {
+                _loops.RemoveAt(i);
+                continue;
+            }
+
+            source.volume = WorldSoundMix.AmbientLoopVolume(_loops[i].Value, userAmbient);
         }
     }
 
