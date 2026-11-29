@@ -27,7 +27,6 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
     readonly Dictionary<string, L2Ue2MaterialChain.Eval> _evalByName =
         new Dictionary<string, L2Ue2MaterialChain.Eval>(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> _logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    Dictionary<string, string> _props;
     string _resolvingMaterial;
     Driven[] _driven = Array.Empty<Driven>();
 
@@ -59,7 +58,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
 
     void Rebuild()
     {
-        EnsureProps();
+        L2TwoSidedMaterials.EnsureLoaded();
         EnsureIndex();
         var driven = new List<Driven>();
         var seen = new HashSet<int>();
@@ -77,16 +76,18 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 string shaderName = source.shader != null ? source.shader.name : null;
                 if (!L2Ue2MaterialChain.CanUpgradeShader(shaderName))
                     continue;
-                if (_props == null || !_props.ContainsKey(name))
+                if (!L2TwoSidedMaterials.TryGetChainProps(
+                    source, out name, out string package, out IReadOnlyDictionary<string, string> chainProps))
                 {
-                    if (L2TwoSidedMaterials.TryResolve(name, out bool sided))
-                        L2TwoSidedMaterials.Apply(source, sided, name);
+                    if (L2TwoSidedMaterials.TryResolve(source, out bool sided))
+                        L2TwoSidedMaterials.Apply(source, sided, BaseName(source.name));
                     continue;
                 }
-                if (!_evalByName.TryGetValue(name, out L2Ue2MaterialChain.Eval eval))
+                string evalKey = string.IsNullOrEmpty(package) ? name : package + "." + name;
+                if (!_evalByName.TryGetValue(evalKey, out L2Ue2MaterialChain.Eval eval))
                 {
-                    eval = L2Ue2MaterialChain.Evaluate(name, _props);
-                    _evalByName[name] = eval;
+                    eval = L2Ue2MaterialChain.Evaluate(name, chainProps);
+                    _evalByName[evalKey] = eval;
                 }
                 L2TwoSidedMaterials.Apply(source, eval.TwoSided, name);
                 if (!L2Ue2MaterialChain.NeedsChainShader(eval))
@@ -119,16 +120,6 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 renderers[i].sharedMaterials = shared;
         }
         _driven = driven.ToArray();
-    }
-
-    void EnsureProps()
-    {
-        if (_props != null)
-            return;
-        L2TwoSidedMaterials.EnsureLoaded();
-        _props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, string> pair in L2TwoSidedMaterials.Props)
-            _props.Add(pair.Key, pair.Value);
     }
 
     void EnsureIndex()

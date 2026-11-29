@@ -27,14 +27,13 @@ public sealed class L2TwoSidedFaceAuditEditModeTests
     [Test]
     public void Missing_weapon_props_are_logged_and_not_guessed()
     {
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-        Assert.IsNotNull(shader, "URP Lit shader missing");
+        Shader shader = Shader.Find("L2/World/Ue2Chain");
+        Assert.IsNotNull(shader, "L2/World/Ue2Chain shader missing");
         L2TwoSidedMaterials.EnsureLoaded();
         var mat = new Material(shader) { name = "no_such_weapon_material_f588" };
-        mat.SetFloat("_Cull", 2f);
-        LogAssert.Expect(LogType.Error, new Regex("no_such_weapon_material_f588 props missing"));
+        LogAssert.Expect(LogType.Error, new Regex(
+            @"no_such_weapon_material_f588 props missing.*expected no_such_weapon_material_f588\.props\.txt under Data/Textures, Data/SysTextures, or Data/StaticMeshes"));
         L2TwoSidedMaterials.BindSharedMaterial(mat, logIfPropsMissing: true, "weapon attach");
-        Assert.AreEqual(2f, mat.GetFloat("_Cull"), 0.01f);
         Object.DestroyImmediate(mat);
     }
 

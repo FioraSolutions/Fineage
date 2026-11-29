@@ -1,16 +1,24 @@
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
 /// <summary>
 /// One rule for world brushes, static meshes, and weapons: UE2 TwoSided / TreatAsTwoSided
-/// is Cull Off, anything else is Cull Back. A material with no props is not guessed.
+/// is Cull Off, anything else is Cull Back. Props are keyed by package + name, the same
+/// way <see cref="L2Ue2MaterialChain"/> qualifies textures. A material with no props is
+/// not guessed. Cross-package copies of one basename are different assets, not a clash to
+/// drop. Unresolvable lookups fail loudly with the material id and every source path.
 /// </summary>
 public static class L2TwoSidedMaterials
 {
     public const float CullOff = 0f;
     public const float CullBack = 2f;
+    public const string PropsIndexRelative = "Data/Meta/Materials/ue2-props-index.tsv";
 
     static readonly string[] ResourceRoots =
     {
@@ -19,87 +27,248 @@ public static class L2TwoSidedMaterials
         "Data/StaticMeshes",
     };
 
-    static Dictionary<string, string> _props;
+    sealed class Source
+    {
+        public string Package;
+        public string Name;
+        public string Kind;
+        public string Root;
+        public string ResourcePath;
+        public string Body;
+        public bool Flag;
+
+        public string FilePath =>
+            string.IsNullOrEmpty(ResourcePath) ? ResourcePath : ResourcePath + ".txt";
+    }
+
+    static List<Source> _sources;
+    static Dictionary<string, List<Source>> _byName;
+    static Dictionary<string, string> _uniqueProps;
     static Dictionary<string, bool> _agreedFlag;
-    static HashSet<string> _flagClash;
-    static HashSet<string> _bodyDropped;
+    static Dictionary<string, Dictionary<string, string>> _propsByPackage;
     static readonly HashSet<string> _logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     public static float CullFor(bool twoSided) => twoSided ? CullOff : CullBack;
 
+    /// <summary>
+    /// Bodies keyed by short name for names that belong to a single package.
+    /// Cross-package short names are omitted; use <see cref="TryGetChainProps"/>.
+    /// </summary>
     public static IReadOnlyDictionary<string, string> Props
     {
         get
         {
             EnsureLoaded();
-            return _props;
+            return _uniqueProps;
         }
     }
 
     public static void EnsureLoaded()
     {
-        if (_props != null)
+        if (_sources != null)
             return;
-        _props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        _sources = new List<Source>();
+        _byName = new Dictionary<string, List<Source>>(StringComparer.OrdinalIgnoreCase);
+        _uniqueProps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         _agreedFlag = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-        _flagClash = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        _bodyDropped = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        for (int r = 0; r < ResourceRoots.Length; r++)
+        _propsByPackage = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+
+        string indexPath = Path.Combine(Application.streamingAssetsPath, PropsIndexRelative);
+        if (!File.Exists(indexPath))
         {
-            TextAsset[] assets = Resources.LoadAll<TextAsset>(ResourceRoots[r]);
-            for (int i = 0; i < assets.Length; i++)
-                Consider(assets[i]);
+            Debug.LogError("[TwoSided] props index missing " + indexPath);
+            return;
+        }
+
+        var raw = new List<Source>();
+        string[] lines = File.ReadAllLines(indexPath);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i];
+            if (string.IsNullOrEmpty(line))
+                continue;
+            if (i == 0 && line.StartsWith("package\t", StringComparison.Ordinal))
+                continue;
+            string[] cells = line.Split('\t');
+            if (cells.Length < 5 || cells[0].Length == 0 || cells[1].Length == 0 || cells[4].Length == 0)
+            {
+                Debug.LogError("[TwoSided] props index line " + (i + 1) + " unparseable in " + indexPath);
+                continue;
+            }
+            var source = new Source
+            {
+                Package = cells[0],
+                Name = cells[1],
+                Kind = cells[2],
+                Root = cells[3],
+                ResourcePath = cells[4],
+            };
+            TextAsset asset = Resources.Load<TextAsset>(source.ResourcePath);
+            if (asset == null)
+            {
+                Debug.LogError("[TwoSided] material " + source.Name + " props missing at "
+                    + source.FilePath + " (package " + source.Package + ")");
+                continue;
+            }
+            source.Body = asset.text;
+            source.Flag = Flag(source.Body);
+            raw.Add(source);
+        }
+
+        MergeSamePackage(raw);
+        BuildIndexes();
+    }
+
+    static void MergeSamePackage(List<Source> raw)
+    {
+        var groups = new Dictionary<string, List<Source>>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < raw.Count; i++)
+        {
+            Source source = raw[i];
+            string key = source.Package + "\0" + source.Name;
+            if (!groups.TryGetValue(key, out List<Source> list))
+            {
+                list = new List<Source>();
+                groups.Add(key, list);
+            }
+            list.Add(source);
+        }
+
+        foreach (KeyValuePair<string, List<Source>> pair in groups)
+        {
+            List<Source> list = pair.Value;
+            if (list.Count == 1)
+            {
+                _sources.Add(list[0]);
+                continue;
+            }
+            bool flag = list[0].Flag;
+            bool flagClash = false;
+            for (int i = 1; i < list.Count; i++)
+            {
+                if (list[i].Flag != flag)
+                {
+                    flagClash = true;
+                    break;
+                }
+            }
+            if (flagClash)
+            {
+                Debug.LogError("[TwoSided] material " + list[0].Name + " package " + list[0].Package
+                    + " TwoSided flag disagrees across props: " + FormatSources(list));
+                continue;
+            }
+            _sources.Add(PreferredKind(list));
         }
     }
 
-    static void Consider(TextAsset asset)
+    static Source PreferredKind(List<Source> list)
     {
-        if (asset == null || asset.name == null || !asset.name.EndsWith(".props", StringComparison.OrdinalIgnoreCase))
-            return;
-        string key = asset.name.Substring(0, asset.name.Length - ".props".Length);
-        if (_flagClash.Contains(key))
-            return;
-        bool sided = Flag(asset.text);
-        if (_bodyDropped.Contains(key))
+        Source best = list[0];
+        int bestRank = KindRank(best.Kind);
+        for (int i = 1; i < list.Count; i++)
         {
-            if (_agreedFlag.TryGetValue(key, out bool known) && known != sided)
+            int rank = KindRank(list[i].Kind);
+            if (rank < bestRank
+                || (rank == bestRank && string.Compare(list[i].ResourcePath, best.ResourcePath, StringComparison.OrdinalIgnoreCase) < 0))
             {
-                Debug.LogError("[TwoSided] material " + key + " TwoSided flag disagrees across props");
-                _agreedFlag.Remove(key);
-                _flagClash.Add(key);
+                best = list[i];
+                bestRank = rank;
             }
-            return;
         }
-        if (!_props.TryGetValue(key, out string existing))
+        return best;
+    }
+
+    static int KindRank(string kind)
+    {
+        if (string.Equals(kind, "Shader", StringComparison.OrdinalIgnoreCase))
+            return 0;
+        if (string.Equals(kind, "StaticMesh", StringComparison.OrdinalIgnoreCase))
+            return 1;
+        if (string.Equals(kind, "Materials", StringComparison.OrdinalIgnoreCase))
+            return 2;
+        return 3;
+    }
+
+    static void BuildIndexes()
+    {
+        for (int i = 0; i < _sources.Count; i++)
         {
-            _props.Add(key, asset.text);
-            _agreedFlag[key] = sided;
-            return;
+            Source source = _sources[i];
+            if (!_byName.TryGetValue(source.Name, out List<Source> list))
+            {
+                list = new List<Source>();
+                _byName.Add(source.Name, list);
+            }
+            list.Add(source);
+
+            if (!_propsByPackage.TryGetValue(source.Package, out Dictionary<string, string> byName))
+            {
+                byName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                _propsByPackage.Add(source.Package, byName);
+            }
+            if (!byName.ContainsKey(source.Name))
+                byName.Add(source.Name, source.Body);
         }
-        if (string.Equals(existing, asset.text, StringComparison.Ordinal))
-            return;
-        if (_agreedFlag[key] != sided)
+
+        foreach (KeyValuePair<string, List<Source>> pair in _byName)
         {
-            Debug.LogError("[TwoSided] material " + key + " TwoSided flag disagrees across props");
-            _props.Remove(key);
-            _agreedFlag.Remove(key);
-            _flagClash.Add(key);
-            return;
+            List<Source> list = pair.Value;
+            if (list.Count == 1)
+            {
+                _uniqueProps[pair.Key] = list[0].Body;
+                _agreedFlag[pair.Key] = list[0].Flag;
+                continue;
+            }
+            bool agreed = true;
+            bool flag = list[0].Flag;
+            for (int i = 1; i < list.Count; i++)
+            {
+                if (list[i].Flag != flag)
+                {
+                    agreed = false;
+                    break;
+                }
+            }
+            if (agreed)
+                _agreedFlag[pair.Key] = flag;
         }
-        // Same flag, different body (Shader vs FinalBlend copy). Keep the flag.
-        // Drop the chain body so a second package cannot retarget the material.
-        _props.Remove(key);
-        _bodyDropped.Add(key);
     }
 
     public static bool TryGetProps(string materialName, out string body)
     {
         EnsureLoaded();
         body = null;
-        string key = BaseName(materialName);
+        string key = ShortKey(materialName);
         if (string.IsNullOrEmpty(key))
             return false;
-        return _props.TryGetValue(key, out body);
+        return _uniqueProps.TryGetValue(key, out body);
+    }
+
+    /// <summary>
+    /// Package-scoped chain bodies for <paramref name="material"/>, including
+    /// globally unique short names from other packages so in-package refs resolve.
+    /// </summary>
+    public static bool TryGetChainProps(Material material, out string materialName, out IReadOnlyDictionary<string, string> props)
+    {
+        return TryGetChainProps(material, out materialName, out _, out props);
+    }
+
+    public static bool TryGetChainProps(
+        Material material,
+        out string materialName,
+        out string package,
+        out IReadOnlyDictionary<string, string> props)
+    {
+        materialName = null;
+        package = null;
+        props = null;
+        if (material == null || !TrySelectSource(material, out Source source, out _))
+            return false;
+        materialName = source.Name;
+        package = source.Package;
+        props = PropsForPackage(source.Package);
+        return true;
     }
 
     /// <summary>
@@ -153,25 +322,32 @@ public static class L2TwoSidedMaterials
     }
 
     /// <summary>
-    /// Applies the original flag when props exist. Missing props log once and leave the material unchanged.
+    /// Applies the original flag when the material is an L2 shader-chain material and
+    /// its props can be resolved. A Unity built-in / URP material, or an L2 texture
+    /// import that was never a UE2 Shader / FinalBlend chain, is not "missing L2 props".
+    /// A real chain material without props, or a basename that cannot be qualified to
+    /// one package, logs the material id and the expected or conflicting source paths.
     /// </summary>
     public static void BindSharedMaterial(Material material, bool logIfPropsMissing, string context)
     {
         if (material == null)
             return;
-        string name = BaseName(material.name);
-        if (string.IsNullOrEmpty(name))
+        if (!IsL2ShaderChainMaterial(material, out string name))
             return;
-        if (!TryResolve(name, out bool twoSided))
+        if (TryResolve(material, out bool twoSided, out string resolvedName, out string error, out bool unresolvable))
         {
-            if (logIfPropsMissing && (_flagClash == null || !_flagClash.Contains(name)))
-            {
-                LogOnce("missing:" + name, "[TwoSided] material " + name
-                    + " props missing; original TwoSided flag unknown (" + context + ")");
-            }
+            Apply(material, twoSided, resolvedName);
             return;
         }
-        Apply(material, twoSided, name);
+        if (unresolvable || logIfPropsMissing)
+        {
+            string message = error;
+            if (string.IsNullOrEmpty(message))
+                message = MissingMessage(name, context);
+            else if (!string.IsNullOrEmpty(context))
+                message = message + " (" + context + ")";
+            LogOnce("resolve:" + name + ":" + context, message);
+        }
     }
 
     /// <summary>Original TwoSided / TreatAsTwoSided, including a shader referenced by a FinalBlend.</summary>
@@ -179,16 +355,66 @@ public static class L2TwoSidedMaterials
     {
         EnsureLoaded();
         twoSided = false;
-        string key = BaseName(materialName);
-        if (string.IsNullOrEmpty(key) || _flagClash.Contains(key))
+        string key = ShortKey(materialName);
+        if (string.IsNullOrEmpty(key))
             return false;
-        if (_props.TryGetValue(key, out _))
+        string package = L2Ue2MaterialChain.PackageName(BaseName(materialName));
+        if (!string.IsNullOrEmpty(package) && TryGetSource(package, key, out Source packaged))
         {
-            L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(key, _props);
-            twoSided = eval.TwoSided;
+            twoSided = EvaluateFlag(packaged);
+            return true;
+        }
+        if (_byName.TryGetValue(key, out List<Source> list) && list.Count == 1)
+        {
+            twoSided = EvaluateFlag(list[0]);
             return true;
         }
         return _agreedFlag.TryGetValue(key, out twoSided);
+    }
+
+    public static bool TryResolve(Material material, out bool twoSided)
+    {
+        return TryResolve(material, out twoSided, out _, out _, out _);
+    }
+
+    static bool TryResolve(Material material, out bool twoSided, out string resolvedName, out string error, out bool unresolvable)
+    {
+        twoSided = false;
+        resolvedName = null;
+        error = null;
+        unresolvable = false;
+        if (material == null)
+            return false;
+        EnsureLoaded();
+        string name = BaseName(material.name);
+        string key = ShortKey(name);
+        if (TrySelectSource(material, out Source source, out error))
+        {
+            twoSided = EvaluateFlag(source);
+            resolvedName = source.Name;
+            error = null;
+            return true;
+        }
+        // A stated package that has no props must not fall back to another package.
+        if (!string.IsNullOrEmpty(error) && L2Ue2MaterialChain.PackageName(name) != null)
+            return false;
+        if (string.IsNullOrEmpty(L2Ue2MaterialChain.PackageName(name))
+            && string.IsNullOrEmpty(PackageFromMaterialAsset(material))
+            && _agreedFlag.TryGetValue(key, out twoSided))
+        {
+            resolvedName = key;
+            error = null;
+            return true;
+        }
+        if (_byName.TryGetValue(key, out List<Source> clash) && clash.Count > 1 && !_agreedFlag.ContainsKey(key))
+        {
+            unresolvable = true;
+            error = "[TwoSided] material " + key + " unresolvable; TwoSided flag disagrees across packages: "
+                + FormatSources(clash);
+            return false;
+        }
+        error = string.IsNullOrEmpty(error) ? MissingMessage(name, null) : error;
+        return false;
     }
 
     public static void BindHierarchy(GameObject root, bool logIfPropsMissing, string context)
@@ -218,6 +444,222 @@ public static class L2TwoSidedMaterials
             return name.Substring(0, name.Length - suffix.Length);
         return name;
     }
+
+    static bool TrySelectSource(Material material, out Source source, out string error)
+    {
+        source = null;
+        error = null;
+        EnsureLoaded();
+        string name = BaseName(material.name);
+        string key = ShortKey(name);
+        if (string.IsNullOrEmpty(key))
+            return false;
+
+        List<Source> candidates = null;
+        string package = L2Ue2MaterialChain.PackageName(name);
+        if (string.IsNullOrEmpty(package))
+            package = PackageFromMaterialAsset(material);
+        if (!string.IsNullOrEmpty(package))
+        {
+            if (TryGetSource(package, key, out source))
+                return true;
+            error = "[TwoSided] material " + name + " package " + package
+                + " has no " + key + ".props.txt under Data/Textures, Data/SysTextures, or Data/StaticMeshes";
+            return false;
+        }
+
+        if (!_byName.TryGetValue(key, out candidates) || candidates.Count == 0)
+            return false;
+        if (candidates.Count == 1)
+        {
+            source = candidates[0];
+            return true;
+        }
+
+        string texture = CurrentTextureName(material);
+        if (!string.IsNullOrEmpty(texture))
+        {
+            string texKey = L2Ue2MaterialChain.ShortName(texture);
+            Source matched = null;
+            int matches = 0;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                if (!BodyReferences(candidates[i].Body, texKey))
+                    continue;
+                matches++;
+                if (matched == null)
+                    matched = candidates[i];
+            }
+            if (matches == 1)
+            {
+                source = matched;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static bool TryGetSource(string package, string name, out Source source)
+    {
+        source = null;
+        if (!_byName.TryGetValue(name, out List<Source> list))
+            return false;
+        Source found = null;
+        int count = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (!string.Equals(list[i].Package, package, StringComparison.OrdinalIgnoreCase))
+                continue;
+            count++;
+            if (found == null)
+                found = list[i];
+        }
+        if (count == 1)
+        {
+            source = found;
+            return true;
+        }
+        return false;
+    }
+
+    static bool EvaluateFlag(Source source)
+    {
+        IReadOnlyDictionary<string, string> props = PropsForPackage(source.Package);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(source.Name, props);
+        return eval.TwoSided;
+    }
+
+    static IReadOnlyDictionary<string, string> PropsForPackage(string package)
+    {
+        if (string.IsNullOrEmpty(package) || !_propsByPackage.TryGetValue(package, out Dictionary<string, string> own))
+            return _uniqueProps;
+
+        var combined = new Dictionary<string, string>(own, StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, string> pair in _uniqueProps)
+        {
+            if (!combined.ContainsKey(pair.Key))
+                combined.Add(pair.Key, pair.Value);
+        }
+        return combined;
+    }
+
+    /// <summary>
+    /// A material is an L2 shader-chain material when its name is in the committed
+    /// props catalog, or when it already uses the UE2 chain shader. A built-in / URP
+    /// material, or an L2 texture import that has no Shader / FinalBlend props, is not.
+    /// </summary>
+    public static bool IsL2ShaderChainMaterial(Material material, out string materialName)
+    {
+        materialName = null;
+        if (material == null)
+            return false;
+        EnsureLoaded();
+        materialName = BaseName(material.name);
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        string key = ShortKey(materialName);
+        if (_byName.ContainsKey(key))
+            return true;
+        string package = L2Ue2MaterialChain.PackageName(materialName);
+        if (!string.IsNullOrEmpty(package) && TryGetSource(package, key, out _))
+            return true;
+        return string.Equals(ShaderName(material), L2Ue2MaterialChain.ChainShaderName, StringComparison.Ordinal);
+    }
+
+    static string MissingMessage(string materialName, string context)
+    {
+        string key = ShortKey(materialName);
+        string message = "[TwoSided] material " + (string.IsNullOrEmpty(key) ? materialName : key)
+            + " props missing; original TwoSided flag unknown; expected " + key
+            + ".props.txt under Data/Textures, Data/SysTextures, or Data/StaticMeshes";
+        if (!string.IsNullOrEmpty(context))
+            message += " (" + context + ")";
+        return message;
+    }
+
+    static string FormatSources(List<Source> list)
+    {
+        var parts = new List<string>(list.Count);
+        for (int i = 0; i < list.Count; i++)
+        {
+            Source source = list[i];
+            parts.Add(source.FilePath + " TwoSided=" + (source.Flag ? "true" : "false"));
+        }
+        parts.Sort(System.StringComparer.OrdinalIgnoreCase);
+        return string.Join(", ", parts);
+    }
+
+    static string ShortKey(string materialName)
+    {
+        string name = BaseName(materialName);
+        if (string.IsNullOrEmpty(name))
+            return name;
+        return L2Ue2MaterialChain.ShortName(name);
+    }
+
+    static string PackageFromMaterialAsset(Material material)
+    {
+#if UNITY_EDITOR
+        if (material == null)
+            return null;
+        return PackageFromDataPath(AssetDatabase.GetAssetPath(material));
+#else
+        return null;
+#endif
+    }
+
+    internal static string PackageFromDataPath(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+            return null;
+        for (int r = 0; r < ResourceRoots.Length; r++)
+        {
+            string root = ResourceRoots[r];
+            int idx = path.IndexOf(root, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0)
+                continue;
+            int start = idx + root.Length;
+            if (start < path.Length && (path[start] == '/' || path[start] == '\\'))
+                start++;
+            if (start >= path.Length)
+                return null;
+            int end = start;
+            while (end < path.Length && path[end] != '/' && path[end] != '\\')
+                end++;
+            if (end <= start)
+                return null;
+            return path.Substring(start, end - start);
+        }
+        return null;
+    }
+
+    static string CurrentTextureName(Material material)
+    {
+        if (material == null)
+            return null;
+        Texture tex = material.mainTexture;
+        if (tex == null && material.HasProperty("_MainTex"))
+            tex = material.GetTexture("_MainTex");
+        if (tex == null && material.HasProperty("_BaseMap"))
+            tex = material.GetTexture("_BaseMap");
+        return tex != null ? tex.name : null;
+    }
+
+    static bool BodyReferences(string body, string shortName)
+    {
+        if (string.IsNullOrEmpty(body) || string.IsNullOrEmpty(shortName))
+            return false;
+        foreach (Match match in ObjRefRe.Matches(body))
+        {
+            if (string.Equals(L2Ue2MaterialChain.ShortName(match.Groups[1].Value), shortName, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    static readonly Regex ObjRefRe = new Regex(
+        @"[A-Za-z_][A-Za-z0-9_]*'([^']+)'",
+        RegexOptions.Compiled);
 
     static bool Flag(string body)
     {
