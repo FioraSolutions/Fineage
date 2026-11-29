@@ -5,7 +5,13 @@ using VContainer;
 
 public partial class HitManager
 {
-    public bool TryPrepareProjectileEffectHit(
+    /// <summary>
+    /// Where and which way a skill projectile (ProjectileImpactType.EffectOnly: Wind Strike, Fireball, ...) lands, for
+    /// the skill's own impact parts (the skill.usk <c>_ta</c> overlay). It plays nothing itself: the generic physical
+    /// hit art (NormalImpact / SoulshotImpact, weapon-hit sound) belongs to the weapon-hit pipeline
+    /// (<see cref="TryPresentMeleeHitFromAttackPacket"/>) and must not appear on a spell.
+    /// </summary>
+    public bool TryResolveProjectileEffectHit(
         GameObject projectilePrefab,
         Vector3 hitPoint,
         Vector3 hitDirection,
@@ -43,22 +49,6 @@ public partial class HitManager
             resolvedHitDirection = flat.sqrMagnitude > 0.0001f ? flat.normalized : Vector3.forward;
         }
 
-        Vector3 spawnPoint = ResolveSoulshotSpawnPoint(targetEntity, resolvedHitDirection, resolvedHitPoint);
-        EffectManager effects = GlobalEffectsPacketServices.Effects;
-        if (effects == null)
-            return false;
-
-        if (attackerEntity != null && attackerEntity.IsSoulshotCharged)
-        {
-            effects.PlayerImpactEffect(SoulshotImpactEffectId, spawnPoint, resolvedHitDirection);
-            attackerEntity.IsSoulshotCharged = false;
-            return true;
-        }
-
-        if (attackerEntity != null && attackerEntity.IsSpiritshotCharged)
-            attackerEntity.IsSpiritshotCharged = false;
-
-        effects.PlayerImpactEffect(NormalImpactEffectId, spawnPoint, resolvedHitDirection);
         return true;
     }
 

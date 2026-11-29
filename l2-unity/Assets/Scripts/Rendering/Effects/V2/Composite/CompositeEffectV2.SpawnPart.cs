@@ -108,6 +108,21 @@ public partial class CompositeEffectV2
             HomeProjectiles?.EnsureDualFlightRoots(instance, spawnedHome.mirrorDualFlight);
         }
         instance.Play();
+        if (CombatTrace.Enabled)
+        {
+            // Placement evidence for every skill part (cast-on-self / launch / flying / impact): where the authored
+            // row (attach, offset, scale) actually put it relative to its owner.
+            Transform ownerTf = _owner;
+            Vector3 rel = ownerTf != null ? ownerTf.InverseTransformPoint(instance.transform.position) : Vector3.zero;
+            CombatTrace.Write("skill.fx.part",
+                "part=" + part.name + " kind=" + part.GetType().Name + " attach=" + part.spawnAttachmentPoint +
+                " follow=" + part.follow + " offsetLocal=" + part.spawnOffsetLocal +
+                " offset=" + part.spawnOffset.ToString("F3") + " scale=" + part.scale.ToString("F3") +
+                " owner=" + (ownerTf != null ? ownerTf.name : "null") + " relPos=" + rel.ToString("F3") +
+                " world=" + instance.transform.position.ToString("F2") +
+                " parent=" + (instance.transform.parent != null ? instance.transform.parent.name : "none"));
+        }
+
         _spawned[part] = instance;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // if (V2TaSpawnLog.Matches(part))

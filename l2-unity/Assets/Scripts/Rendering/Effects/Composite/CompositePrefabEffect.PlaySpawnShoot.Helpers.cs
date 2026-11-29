@@ -103,7 +103,7 @@ public partial class CompositePrefabEffect
             return;
         }
 
-        if (!hits.TryPrepareProjectileEffectHit(
+        if (!hits.TryResolveProjectileEffectHit(
                 projectilePrefab,
                 hitPoint,
                 hitDirection,

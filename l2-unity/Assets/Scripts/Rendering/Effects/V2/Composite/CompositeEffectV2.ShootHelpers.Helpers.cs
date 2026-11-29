@@ -106,7 +106,7 @@ public partial class CompositeEffectV2
         Vector3 resolvedHitDirection = hitDirection;
         var hits = HitPacketServices.Hits;
         if (hits != null &&
-            !hits.TryPrepareProjectileEffectHit(
+            !hits.TryResolveProjectileEffectHit(
                 projectilePrefab,
                 hitPoint,
                 hitDirection,
