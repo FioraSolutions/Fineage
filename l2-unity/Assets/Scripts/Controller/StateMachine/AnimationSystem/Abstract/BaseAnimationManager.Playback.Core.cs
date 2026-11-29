@@ -67,6 +67,14 @@ public abstract partial class BaseAnimationManager
         if (user != null)
             return user.WeaponAnim;
 
+        // Char-select pawn: not an Entity, the actor itself carries the weapon token.
+        if (entity == null)
+        {
+            AnimationModel model = GetModel(objectId);
+            if (model != null)
+                return model.GetActor().LocomotionWeaponToken;
+        }
+
         return "";
     }
 

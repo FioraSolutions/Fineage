@@ -6,7 +6,7 @@ using UnityEngine;
 
 public interface IAnimationManager : IAnimationRoster
 {
-    public void RegisterController(int objectId, IAnimationController controller, Entity entity);
+    public void RegisterController(int objectId, IAnimationController controller, ILocomotionActor actor);
     public void UnregisterController(int objectId);
     IAnimationController GetRegisteredController(int objectId);
 

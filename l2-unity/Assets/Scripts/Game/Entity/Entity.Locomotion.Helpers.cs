@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public partial class Entity
+public partial class Entity : ILocomotionActor
 {
     protected virtual IAnimationController LocomotionAnimationController =>
         _networkAnimationReceive;
@@ -63,37 +63,27 @@ public partial class Entity
         return StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, raw);
     }
 
+    int ILocomotionActor.LocomotionObjectId => Identity != null ? Identity.Id : 0;
+
+    PlayerLocomotionPlayback.Subject ILocomotionActor.LocomotionSubject => PlayerLocomotionPlayback.Subject.FromEntity(this);
+
+    IAnimationController ILocomotionActor.LocomotionController => LocomotionAnimationController;
+
+    string ILocomotionActor.LocomotionWeaponToken => LocomotionWeaponSuffix();
+
+    bool ILocomotionActor.UsesNpcLocomotionClipNames => UsesNpcLocomotionClipNames;
+
+    /// <summary>Speeds from the server template (Stats), same planar speeds movement uses.</summary>
+    bool ILocomotionActor.TryResolveSpeeds(
+        bool walk, Animator animator, string clipName, out float currentMetersPerSecond, out float authoredMetersPerSecond)
+    {
+        currentMetersPerSecond = walk ? UnityWalkSpeedMeters : UnityRunSpeedMeters;
+        authoredMetersPerSecond = AuthoredSpeedMeters(walk);
+        return authoredMetersPerSecond > 0.001f;
+    }
+
     /// <summary>
     /// Re-apply run_speed / walk_speed from current stats (same planar speeds movement uses).
     /// </summary>
-    public void RefreshLocomotionAnimRates()
-    {
-        IAnimationController animation = LocomotionAnimationController;
-        if (animation == null)
-            return;
-        Animator animator = animation.GetAnimator();
-        string suffix = LocomotionWeaponSuffix();
-        string runClip = UsesNpcLocomotionClipNames
-            ? AnimationNames.MONSTER_RUN.Value
-            : AnimationNames.RUN.Concat(suffix);
-        string walkClip = UsesNpcLocomotionClipNames
-            ? AnimationNames.MONSTER_WALK.Value
-            : AnimationNames.WALK.Concat(suffix);
-        PlayerLocomotionPlayback.ResolvePlaybackRates(
-            this,
-            animator,
-            runClip,
-            walkClip,
-            UnityRunSpeedMeters,
-            UnityWalkSpeedMeters,
-            AuthoredSpeedMeters(walk: false),
-            AuthoredSpeedMeters(walk: true),
-            out float runRate,
-            out float walkRate);
-        if (animation is BaseAnimationController baseAnimation)
-        {
-            baseAnimation.SetRunSpeed(runRate);
-            baseAnimation.SetWalkSpeed(walkRate);
-        }
-    }
+    public void RefreshLocomotionAnimRates() => LocomotionRates.Refresh(this);
 }

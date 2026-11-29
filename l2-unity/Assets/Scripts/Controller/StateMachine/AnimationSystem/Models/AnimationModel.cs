@@ -5,7 +5,7 @@ using UnityEngine.InputSystem.XR;
 public class AnimationModel
 {
     private IAnimationController _controller;
-    private Entity _entity;
+    private ILocomotionActor _actor;
     private Type _typeController;
     private AnimationEventsBase _eventSource;
     private bool _isSubscribedToInternalEvents;
@@ -13,10 +13,10 @@ public class AnimationModel
     public event Action<string, int> OnAnimationFinishedWithId;
 
 
-    public AnimationModel(IAnimationController controller , Entity entity)
+    public AnimationModel(IAnimationController controller , ILocomotionActor actor)
     {
         _controller = controller;
-        _entity = entity;
+        _actor = actor ?? throw new ArgumentNullException(nameof(actor), "[AnimationModel] no locomotion actor for controller " + controller);
         _typeController = controller.GetType();
         _eventSource = controller as AnimationEventsBase;
     }
@@ -24,7 +24,9 @@ public class AnimationModel
   
 
     public IAnimationController GetController() => _controller;
-    public Entity GetEntity() => _entity;
+    public ILocomotionActor GetActor() => _actor;
+    /// <summary>The world Entity behind the actor; null for the char-select pawn.</summary>
+    public Entity GetEntity() => _actor as Entity;
     public new Type GetType() => _typeController;
 
   
@@ -49,7 +51,7 @@ public class AnimationModel
  
     private void HandleBaseAnimationFinished(string animName)
     {
-        int objectId = _entity.Identity.Id;
+        int objectId = _actor.LocomotionObjectId;
         OnAnimationFinishedWithId?.Invoke(animName, objectId);
     }
 
