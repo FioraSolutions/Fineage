@@ -15,6 +15,54 @@ using UnityEngine;
 /// </summary>
 public static class LocalCastStop
 {
+    // A cast ordered out of range is answered with a MoveState: the zone itself walks the hero to cast range
+    // (Mobius thinkCast -> moveToPawn) and only stops it when the cast starts. Every further press of the same
+    // skill during that walk is silent on the zone side, so stopping the local pawn on it left the run animation
+    // on the spot while the server kept moving the hero.
+    static bool _castOrdered;
+    static bool _castApproach;
+
+    /// <summary>
+    /// Press-side stop for a cast request. Halts the hero like Mobius useMagic unless the hero is already being
+    /// walked to cast range by the zone for an earlier press. Returns true when the pawn was halted.
+    /// </summary>
+    public static bool OnCastOrdered()
+    {
+        PlayerController found = ControllerPacketServices.Player;
+        IPlayerPawn player = found;
+        bool moving = found != null && player.RunningToDestination;
+        if (!ShouldHaltOnPress(moving))
+            return false;
+
+        Halt();
+        return true;
+    }
+
+    /// <summary>Decision and bookkeeping of <see cref="OnCastOrdered"/>, independent of the scene.</summary>
+    public static bool ShouldHaltOnPress(bool heroMoving)
+    {
+        if (_castApproach && heroMoving)
+            return false;
+
+        _castApproach = false;
+        _castOrdered = true;
+        return true;
+    }
+
+    /// <summary>The zone sent the local hero a MoveState: if a cast is pending it is the walk to cast range.</summary>
+    public static void OnServerMove()
+    {
+        if (_castOrdered)
+            _castApproach = true;
+    }
+
+    /// <summary>The cast started (MagicSkillUse) or the player took over with a click / key move.</summary>
+    public static void OnCastResolved()
+    {
+        _castOrdered = false;
+        _castApproach = false;
+    }
+
     /// <summary>
     /// Clears the local move order and the locomotion state so the pawn stands still at once.
     /// Safe to call repeatedly; a no-op when the hero is not moving.
@@ -38,6 +86,7 @@ public static class LocalCastStop
     /// </summary>
     public static void HaltForCast()
     {
+        OnCastResolved();
         Halt();
 
         PlayerStateMachine machine = PlayerStatePacketServices.PlayerState;
