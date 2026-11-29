@@ -89,11 +89,10 @@ public sealed class CombatSoundCueSink : ICombatSoundSink
             return false;
         if (PlayPawnVoice(entity, CharacterSoundEvent.Death))
             return true;
-        CharacterCombatAudioDispatch.PlayCharacterRace(
-            CharacterSoundEvent.Death,
-            CharacterRaceSound.Default,
-            entity.transform.position,
-            CombatPipelineRuntime.IdOf(entity));
+        // No CharacterAnimationAudioHandler on the pawn: say so. Playing another race's wave here would put the wrong
+        // voice on the corpse (it used to substitute CharacterRaceSound.Default).
+        Debug.LogError("[CombatAudio] death voice not played: pawn has no CharacterAnimationAudioHandler id="
+            + CombatPipelineRuntime.IdOf(entity) + " raceId=" + entity.RaceId + " prefab=" + entity.name);
         return false;
     }
 
