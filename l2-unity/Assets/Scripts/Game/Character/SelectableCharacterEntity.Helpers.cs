@@ -9,7 +9,7 @@ public partial class SelectableCharacterEntity : MonoBehaviour
     private void StartWalking() {
         _walking = true;
         string walkClip = AnimationNames.WALK.ToString() + WeaponAnim;
-        RequireAnimations().PlayLobbyLocomotion(_baseAnimationController, walkClip);
+        PlayLocomotion(walkClip);
         ApplyWalkRate(walkClip);
     }
 
@@ -48,10 +48,18 @@ public partial class SelectableCharacterEntity : MonoBehaviour
         _baseAnimationController.SetWalkSpeed(walkRate);
     }
 
+    /// <summary>
+    /// The world's <c>AnimationManager.PlayAnimation</c> (resolve → skip-if-playing → crossfade): the pawn's controller is
+    /// registered under <see cref="AnimationObjectId"/> by <c>CharacterCreator</c>, like every world pawn.
+    /// </summary>
+    void PlayLocomotion(string stateName)
+    {
+        RequireAnimations().PlayAnimation(AnimationObjectId, stateName, false);
+    }
+
     private void StopWalking() {
         _walking = false;
-        RequireAnimations().PlayLobbyLocomotion(
-            _baseAnimationController, AnimationNames.WAIT.ToString() + WeaponAnim);
+        PlayLocomotion(AnimationNames.WAIT.ToString() + WeaponAnim);
     }
 
     IAnimationManager RequireAnimations()

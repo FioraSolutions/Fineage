@@ -77,8 +77,17 @@ public partial class CharacterCreator : MonoBehaviour
                     "[LobbyMotion] IAnimationManager missing — AppLifetimeScope did not register AnimationManager, so the lobby wait pose was not played.");
             }
 
+            SelectableCharacterEntity selectable = pawnObject.GetComponent<SelectableCharacterEntity>();
+            if (selectable == null)
+            {
+                throw new InvalidOperationException(
+                    "[LobbyMotion] pawn '" + pawnObject.name + "' has no SelectableCharacterEntity — its controller was not registered with the animation manager.");
+            }
+
+            // Same registry the world uses (RegisterController + PlayAnimation); the lobby pawn has no Entity.
+            Animations.RegisterController(selectable.AnimationObjectId, animController, null);
             string weapon = gear != null ? gear.WeaponAnim : "";
-            Animations.PlayLobbyLocomotion(animController, AnimationNames.WAIT.ToString() + weapon);
+            Animations.PlayAnimation(selectable.AnimationObjectId, AnimationNames.WAIT.ToString() + weapon, false);
         }
 
         SkinnedMeshSync sync = pawnObject.GetComponentInChildren<SkinnedMeshSync>(true);

@@ -34,6 +34,12 @@ public partial class SelectableCharacterEntity : MonoBehaviour
         }
     }
 
+    private void OnDestroy()
+    {
+        // Same lifetime as a world pawn's registry entry; a stale recent-name would make a re-created pawn skip its first pose.
+        Animations?.UnregisterController(AnimationObjectId);
+    }
+
     private void Start()
     {
         WireCharacterPacketServices();
