@@ -17,6 +17,11 @@ public static partial class L2InterludeTileBakePipeline
             bool hasT3d = File.Exists(t3dAbs);
             string t3dAsset = L2InterludeMapPaths.T3dAssetPath(tileId);
 
+            // Every export of the tile's original package gets one verdict before anything is built.
+            // The tile is a world input like any other; there is no login branch.
+            L2WorldBakeClassificationResult classification = ClassifyTileExports(tileId);
+            LogClassification(tileId, classification, result);
+
             if ((steps & (L2InterludeBakeStep.BuildBrushes |
                           L2InterludeBakeStep.ImportAmbientSounds |
                           L2InterludeBakeStep.BuildAmbientSounds |
@@ -156,7 +161,11 @@ public static partial class L2InterludeTileBakePipeline
                 }
             }
 
-            result.success = true;
+            // "Baked" is the classifier's one definition: no unknown class (that throws earlier), no
+            // broken live export, and every reconstructed live export present in the tile's Meta.
+            // Editor-deleted objects are valid UE2 state and deferred classes state their reason, so
+            // neither fails the tile.
+            result.success = classification.Succeeded;
         }
         catch (Exception ex)
         {

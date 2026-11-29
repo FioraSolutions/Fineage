@@ -6,6 +6,20 @@ using UnityEngine;
 
 public partial class L2InterludeTileBatchWindow : EditorWindow
 {
+    const string SelectedTileKey = "Fineage.Interlude.SelectedTile";
+
+    /// <summary>
+    /// The tile the single-step Shnok menus act on: the first entry of the window's allowlist, or the
+    /// id the batch CLI last ran. No tile is baked into the tool.
+    /// </summary>
+    public static string SelectedTileId => EditorPrefs.GetString(SelectedTileKey, string.Empty);
+
+    public static void RememberSelectedTile(string tileId)
+    {
+        if (!string.IsNullOrEmpty(tileId))
+            EditorPrefs.SetString(SelectedTileKey, tileId);
+    }
+
     [MenuItem("Shnok/0. [Interlude] Batch tile bake (#476)...")]
     public static void Open()
     {
