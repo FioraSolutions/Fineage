@@ -37,7 +37,7 @@ public sealed class CylinderCenterDeltaEditModeTests
     {
         _pawn = MakePawn(0.5f, 1.8f); // capsule center at 28% of the mesh -> resolver anchors on the mesh center 0.9
 
-        Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(null, _pawn.transform, out Vector3 delta));
+        Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(null, _pawn.transform, EffectAttachmentPoint.CasterCenter, out Vector3 delta));
         Assert.AreEqual(-0.4f, delta.y, 0.001f);
         Assert.AreEqual(0f, delta.x, 0.001f);
         Assert.AreEqual(0f, delta.z, 0.001f);
@@ -48,7 +48,7 @@ public sealed class CylinderCenterDeltaEditModeTests
     {
         _pawn = MakePawn(0.9f, 1.8f);
 
-        Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(null, _pawn.transform, out Vector3 delta));
+        Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(null, _pawn.transform, EffectAttachmentPoint.CasterCenter, out Vector3 delta));
         Assert.AreEqual(0f, delta.magnitude, 0.001f);
     }
 
@@ -57,6 +57,25 @@ public sealed class CylinderCenterDeltaEditModeTests
     {
         _pawn = new GameObject("no-cc");
 
-        Assert.IsFalse(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(null, _pawn.transform, out _));
+        Assert.IsFalse(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(null, _pawn.transform, EffectAttachmentPoint.CasterCenter, out _));
+    }
+
+    [Test]
+    public void Root_anchor_is_the_feet_so_the_delta_is_the_cylinder_center_height()
+    {
+        _pawn = MakePawn(0.5f, 1.8f);
+
+        Assert.IsTrue(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(
+            null, _pawn.transform, EffectAttachmentPoint.CasterRoot, out Vector3 delta));
+        Assert.AreEqual(0.5f, delta.y, 0.001f);
+    }
+
+    [Test]
+    public void Attachment_without_a_cylinder_origin_reports_no_delta()
+    {
+        _pawn = MakePawn(0.5f, 1.8f);
+
+        Assert.IsFalse(DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(
+            null, _pawn.transform, EffectAttachmentPoint.WeaponSocket, out _));
     }
 }

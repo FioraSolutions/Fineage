@@ -5,17 +5,38 @@ using VContainer;
 public partial class DefaultEffectAttachmentResolver
 {
     /// <summary>
-    /// World vector from the CasterCenter/TargetCenter anchor (see <see cref="ResolveTargetCenter"/>) to the exact
-    /// CharacterController center. bRelativeToCylinder offsets are cylinder units from the pawn Location (the
-    /// cylinder center); the anchor above is the body center when the capsule sits low, so a cylinder offset
-    /// has to start from this delta or (0,0,-1) is no longer the cylinder bottom.
+    /// bRelativeToCylinder offsets are cylinder units from the pawn Location, which in Unreal is the CENTER of the
+    /// collision cylinder. This returns the world vector from the position the part is anchored at (the resolver's
+    /// own anchor for <paramref name="attachment"/>) to that cylinder center, so every cylinder offset starts from
+    /// the same origin whatever the attachment: Center anchors resolve to the body center when the capsule sits low,
+    /// Root/Position anchors are the pawn pivot at the feet. Other attachments (bones, sockets, over-head, hit point)
+    /// have no defined cylinder origin: false, the caller reports it.
     /// </summary>
-    public static bool TryGetCylinderCenterDelta(Entity entity, Transform root, out Vector3 worldDelta)
+    public static bool TryGetCylinderCenterDelta(
+        Entity entity, Transform root, EffectAttachmentPoint attachment, out Vector3 worldDelta)
     {
         worldDelta = Vector3.zero;
         CharacterController controller = ResolveCharacterController(entity, root);
-        if (controller == null || !ResolveTargetCenter(entity, root, out _, out Vector3 anchor))
+        if (controller == null || root == null)
             return false;
+
+        Vector3 anchor;
+        switch (attachment)
+        {
+            case EffectAttachmentPoint.CasterCenter:
+            case EffectAttachmentPoint.TargetCenter:
+                if (!ResolveTargetCenter(entity, root, out _, out anchor))
+                    return false;
+                break;
+            case EffectAttachmentPoint.CasterRoot:
+            case EffectAttachmentPoint.TargetRoot:
+            case EffectAttachmentPoint.CasterPosition:
+            case EffectAttachmentPoint.TargetPosition:
+                anchor = root.position;
+                break;
+            default:
+                return false;
+        }
 
         worldDelta = controller.transform.TransformPoint(controller.center) - anchor;
         return true;
