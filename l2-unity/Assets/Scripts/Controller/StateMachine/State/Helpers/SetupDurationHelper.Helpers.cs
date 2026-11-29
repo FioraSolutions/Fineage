@@ -110,15 +110,18 @@ public partial class SetupDurationHelper
         }
 
         // For two-clip execution (CastEnd -> MagicShot), shoot event belongs to the second clip.
-        if (orderedCycle.Length == 2)
+        string[] shotClips = orderedCycle.Length == 2 ? new[] { orderedCycle[1] } : orderedCycle;
+        float shotEvent = ControllerPacketServices.Animations.GetOverrideEventTimeByName(objectId, shotClips, "OnAnimationShoot");
+        if (shotEvent <= 0f)
         {
-            return ControllerPacketServices.Animations.GetOverrideEventTimeByName(
-                objectId,
-                new[] { orderedCycle[1] },
-                "OnAnimationShoot");
+            // MagicCastData then plans the release at the END of the last clip, so the body animation
+            // ends together with the release instead of playing its follow-through.
+            Debug.LogWarning(
+                "[CastSync] no AttackShot time for objectId=" + objectId +
+                " clips=[" + string.Join(",", shotClips) + "]: release planned at the end of the last clip");
         }
 
-        return ControllerPacketServices.Animations.GetOverrideEventTimeByName(objectId, orderedCycle, "OnAnimationShoot");
+        return shotEvent;
     }
 
     public static float ResolveMagicFlightTimeMs(Entity entity, int skillId, int skillLevel, Transform target)
