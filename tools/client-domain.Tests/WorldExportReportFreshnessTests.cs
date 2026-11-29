@@ -40,20 +40,41 @@ public sealed class WorldExportReportFreshnessTests
 
     [Theory]
     [MemberData(nameof(CommittedTiles))]
+    public void Committed_report_has_one_data_row_per_dump_export(string tileId)
+    {
+        string root = RepoRoot();
+        L2WorldTilePackage tile = L2InterludeWorldTileCatalog.Resolve(tileId, root);
+        L2InterludeWorldPackage package = L2InterludeWorldPackage.Load(tile.DumpPath);
+        string path = L2WorldExportReport.ReportPath(root, package.Package);
+
+        // Counted from the report text itself, ignoring the header and the '#' provenance,
+        // bake-input and input-gap lines: a data row is one classified export.
+        int dataRows = 0;
+        foreach (string line in L2WorldExportReport.ReadAllText(path).Split('\n'))
+        {
+            if (line.Length == 0 || line[0] == '#')
+                continue;
+            string first = line.Split('\t')[0];
+            if (first == L2WorldExportReport.Header[0])
+                continue;
+            dataRows++;
+        }
+
+        Assert.Equal(package.Exports.Count, dataRows);
+    }
+
+    [Theory]
+    [MemberData(nameof(CommittedTiles))]
     public void Committed_report_matches_the_dump_and_the_classifier(string tileId)
     {
         string root = RepoRoot();
         L2WorldTilePackage tile = L2InterludeWorldTileCatalog.Resolve(tileId, root);
         L2InterludeWorldPackage package = L2InterludeWorldPackage.Load(tile.DumpPath);
 
-        string meta = Path.Combine(root, "l2-unity", "Assets", "Resources", "Data", "Maps", tileId, "Meta");
-        L2WorldBakeInputs inputs = L2WorldBakeInputs.Load(
-            Path.Combine(meta, tileId + ".t3d"),
-            Path.Combine(meta, "TerrainInfo0.txt"));
+        L2WorldBakeInputs inputs = L2WorldBakeInputs.ForTile(root, tileId);
 
         L2WorldBakeClassificationResult result = L2WorldExportClassifier.Classify(package, inputs);
         string path = L2WorldExportReport.ReportPath(root, result.Package);
-
         Assert.True(File.Exists(path),
             "missing report " + path + "; regenerate: dotnet run --project tools/world-export-report -- --write --tile " + tileId);
         Assert.Equal(L2WorldExportReport.Render(result, result.Terrain), L2WorldExportReport.ReadAllText(path));
@@ -65,6 +86,7 @@ public sealed class WorldExportReportFreshnessTests
             package.Exports.Count,
             committed.Count(L2WorldExportResolution.Reconstructed)
             + committed.Count(L2WorldExportResolution.IntentionallyUnsupported)
+            + committed.Count(L2WorldExportResolution.NotInMap)
             + committed.Count(L2WorldExportResolution.InvalidSource));
     }
 }

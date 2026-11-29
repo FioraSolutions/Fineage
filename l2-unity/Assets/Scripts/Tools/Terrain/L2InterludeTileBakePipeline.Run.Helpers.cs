@@ -161,10 +161,11 @@ public static partial class L2InterludeTileBakePipeline
                 }
             }
 
-            // A tile is only "baked" when its inventory is accounted for: no invalid source in the
-            // original package, and every reconstructed export actually reached the bake input.
-            result.success = classification.Count(L2WorldExportResolution.InvalidSource) == 0
-                             && classification.InputGaps.Count == 0;
+            // "Baked" is the classifier's one definition: no unknown class (that throws earlier), no
+            // broken live export, and every reconstructed live export present in the tile's Meta.
+            // Editor-deleted objects are valid UE2 state and deferred classes state their reason, so
+            // neither fails the tile.
+            result.success = classification.Succeeded;
         }
         catch (Exception ex)
         {

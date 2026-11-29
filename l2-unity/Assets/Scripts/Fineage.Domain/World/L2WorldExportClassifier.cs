@@ -6,13 +6,28 @@ using System.Text;
 
 public enum L2WorldExportResolution
 {
-    /// <summary>The shared bake translates this export into a Unity asset.</summary>
+    /// <summary>
+    /// Live bake class that the shared bake input carries (Meta/&lt;tile&gt;.t3d or TerrainInfo0.txt).
+    /// This is an inventory verdict, not a claim that the Unity scene contains the object: the tile
+    /// prefab is written by the bake run, which is a separate step.
+    /// </summary>
     Reconstructed,
 
     /// <summary>Supported feature deferred by design; the reason says why and what carries it instead.</summary>
     IntentionallyUnsupported,
 
-    /// <summary>The source cannot be used: editor-deleted, required property missing, dangling reference.</summary>
+    /// <summary>
+    /// Not in the map, legitimately, so the bake has nothing to place and this never fails a tile.
+    /// Two UE2 states land here: the editor deleted the object (<c>bDeleteMe</c> /
+    /// <c>bPendingDelete</c>), or a property that decides placement is its class default
+    /// <c>None</c> (an <c>AmbientSoundObject</c> with no <c>AmbientSound</c>, a <c>Brush</c> with no
+    /// <c>CsgOper</c>, i.e. <c>CSG_Active</c>, which UE2 does not build into the BSP).
+    /// The dump omits class-default properties and serializes <c>index: 0</c> only when it is
+    /// explicit, so an absent property here means the default, not a missing field.
+    /// </summary>
+    NotInMap,
+
+    /// <summary>Live data the bake cannot use: a dangling reference, or a shape that cannot be built.</summary>
     InvalidSource,
 }
 
@@ -66,7 +81,8 @@ public sealed class L2WorldBakeInputGap
     public string Name;
     public string Property;
     public string Reference;
-    public L2WorldExportResolution Resolution = L2WorldExportResolution.InvalidSource;
+    /// <summary>The gap is about live, reconstructed output, so it is never a deferred/deleted verdict.</summary>
+    public L2WorldExportResolution Resolution = L2WorldExportResolution.Reconstructed;
     public string Reason;
 }
 
@@ -91,6 +107,43 @@ public sealed class L2WorldBakeClassificationResult
 
         return n;
     }
+
+    /// <summary>
+    /// The one definition of "this tile baked": every export was classified (an unknown class
+    /// throws and never reaches a result), no live export is broken, and every reconstructed live
+    /// export reached the tile's bake input.
+    /// <para>
+    /// <see cref="L2WorldExportResolution.NotInMap"/> never fails a tile: the map legitimately has
+    /// nothing there. <see cref="L2WorldExportResolution.IntentionallyUnsupported"/> never fails
+    /// one either, because it states what carries the feature instead. Only broken live data
+    /// (<see cref="L2WorldExportResolution.InvalidSource"/>) and a live export missing from the
+    /// bake input do.
+    /// </para>
+    /// </summary>
+    public bool Succeeded => InvalidSourceCount == 0 && InputGaps.Count == 0;
+
+    /// <summary>Why <see cref="Succeeded"/> is false, first problem first; empty when it succeeded.</summary>
+    public string FailureReason()
+    {
+        for (int i = 0; i < Records.Count; i++)
+        {
+            if (Records[i].Resolution == L2WorldExportResolution.InvalidSource)
+                return "live export is broken: " + Records[i].ToLine();
+        }
+
+        if (InputGaps.Count > 0)
+        {
+            L2WorldBakeInputGap gap = InputGaps[0];
+            return "reconstructed live export missing from the bake input: export=" + gap.ExportIndex
+                + " (" + gap.ObjectClass + " " + gap.Name + ") property="
+                + (string.IsNullOrEmpty(gap.Property) ? "-" : gap.Property) + " reference="
+                + (string.IsNullOrEmpty(gap.Reference) ? "-" : gap.Reference) + " reason=" + gap.Reason;
+        }
+
+        return string.Empty;
+    }
+
+    public int InvalidSourceCount => Count(L2WorldExportResolution.InvalidSource);
 }
 
 /// <summary>
@@ -105,6 +158,76 @@ public sealed class L2WorldBakeInputs
     public string TerrainInfoText;
     public string T3dPath;
     public string TerrainInfoPath;
+    /// <summary>
+    /// The package the committed height sheet lives in, per the M1 manifest
+    /// (<c>world/height-sources.tsv</c>), keyed by the official TerrainMap reference. The bake input
+    /// may name this Fineage package instead of the official UTX package: e.g. the official
+    /// <c>T_17_25.Height.17_25</c> is committed as
+    /// <c>Assets/Resources/Data/Textures/T_17_25_Classic/Height.17_25.bmp</c>, so
+    /// <c>T_17_25_Classic.Height.17_25</c> is a correct bake input. Empty when the manifest has no
+    /// row for the tile.
+    /// </summary>
+    public string HeightSourcePackage;
+
+    /// <summary>Height provenance rows from the M1 manifest, keyed by the official TerrainMap reference.</summary>
+    public static Dictionary<string, string> LoadHeightSources(string manifestPath)
+    {
+        var rows = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (string.IsNullOrEmpty(manifestPath) || !File.Exists(manifestPath))
+            return rows;
+
+        using (var reader = new StreamReader(manifestPath))
+        {
+            string line;
+            bool header = true;
+            while ((line = reader.ReadLine()) != null)
+            {
+                if (line.Length == 0)
+                    continue;
+                if (header)
+                {
+                    header = false;
+                    continue;
+                }
+
+                // bmp, reference, utx, utx_export_index, source, source_samples_sha256
+                string[] columns = line.Split('\t');
+                if (columns.Length < 2)
+                    continue;
+                string folder = Path.GetFileName(Path.GetDirectoryName(columns[0]) ?? string.Empty);
+                if (folder.Length == 0)
+                    continue;
+                rows[columns[1]] = folder;
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>
+    /// The tile's bake input exactly as the pipeline sees it. One factory for the editor bake, the
+    /// report CLI and the tests, so a freshness check can never judge a different input than the bake.
+    /// </summary>
+    public static L2WorldBakeInputs ForTile(string repoRoot, string tileId)
+    {
+        string meta = Path.Combine(repoRoot, "l2-unity", "Assets", "Resources", "Data", "Maps", tileId, "Meta");
+        L2WorldBakeInputs inputs = Load(
+            Path.Combine(meta, tileId + ".t3d"),
+            Path.Combine(meta, "TerrainInfo0.txt"));
+
+        string manifest = Path.Combine(
+            repoRoot, "l2-unity", "docs", "interlude-ref", "world", "height-sources.tsv");
+        Dictionary<string, string> heightSources = LoadHeightSources(manifest);
+        if (heightSources.Count == 0)
+            return inputs;
+
+        L2WorldTerrainProvenance terrain = L2WorldExportClassifier.BuildTerrainProvenance(
+            L2InterludeWorldPackage.Load(L2InterludeWorldTileCatalog.Resolve(tileId, repoRoot).DumpPath));
+        if (terrain != null && heightSources.TryGetValue(terrain.TerrainMapReference, out string package))
+            inputs.HeightSourcePackage = package;
+
+        return inputs;
+    }
 
     public static L2WorldBakeInputs Load(string t3dPath, string terrainInfoPath)
     {
@@ -449,8 +572,9 @@ public static class L2WorldExportClassifier
 
             if (IsDeleted(export, out string deleteFlag))
             {
-                record = Invalid(package, export, deleteFlag, null,
-                    "editor-deleted export (" + deleteFlag + "): the UE2 editor already removed it from the map");
+                record = NotInMap(package, export, deleteFlag,
+                    "UE2 editor state (" + deleteFlag + "): the object was deleted from the map, "
+                    + "so the bake has nothing to place");
             }
             else if (string.Equals(export.Class, "Brush", StringComparison.Ordinal))
             {
@@ -504,6 +628,16 @@ public static class L2WorldExportClassifier
                     "a StaticMeshActor needs its StaticMesh property to place geometry");
 
             case "AmbientSoundObject":
+                // AActor's AmbientSound property defaults to None; the dump omits class defaults, so
+                // an absent AmbientSound is the default, not a broken field: the object contributes
+                // no sound and the official ambient table simply has no row for it.
+                if (!export.HasObjectProperty("AmbientSound") || export.ObjectReference("AmbientSound") == 0)
+                {
+                    return NotInMap(package, export, "AmbientSound",
+                        "AmbientSoundObject has no AmbientSound (class default None): it places no "
+                        + "sound, so the official ambient table has no row for it");
+                }
+
                 return RequireObjectRef(package, export, "AmbientSound",
                     "an AmbientSoundObject needs its AmbientSound property to place a sound");
 
@@ -556,9 +690,11 @@ public static class L2WorldExportClassifier
     {
         if (!export.HasProperty("CsgOper") || export.IntValue("CsgOper") is null)
         {
-            return Invalid(package, export, "CsgOper", null,
-                "Brush has no CsgOper, so it is CSG_Active (not part of the world); "
-                + "the brush t3d writer skips it");
+            // ABrush::CsgOper defaults to CSG_Active (0): the brush exists as a volume but UE2 does
+            // not build it into the BSP, so there is no geometry to write. The dump omits defaults.
+            return NotInMap(package, export, "CsgOper",
+                "Brush has no CsgOper, i.e. the class default CSG_Active: it is a volume, not BSP "
+                + "geometry, so the map does not contain it and the brush writer skips it");
         }
 
         if (!export.HasObjectProperty("Brush"))
@@ -609,9 +745,17 @@ public static class L2WorldExportClassifier
                 "BSP payload carried inside its Brush actor's t3d block (" + owner.Name + ")");
         }
 
+        if (owner.Resolution != L2WorldExportResolution.InvalidSource)
+        {
+            // The owning brush is not in the map (deleted, or CSG_Active), so its BSP payload is
+            // not in the map either: a consequence, not a second defect.
+            return NotInMap(package, export, "Brush",
+                "owned by " + owner.Name + ", which is not in the map (" + owner.Reason
+                + "), so this payload is not written");
+        }
+
         return Invalid(package, export, "Brush", owner.Name,
-            "owned by " + owner.Name + ", which is not reconstructed (" + owner.Reason + "), "
-            + "so this payload is not written");
+            "owned by " + owner.Name + ", which is broken (" + owner.Reason + "), so this payload is not written");
     }
 
     static L2WorldExportClassification RequireObjectRef(
@@ -724,6 +868,29 @@ public static class L2WorldExportClassifier
     }
 
     /// <summary>
+    /// An object that is not in the map by design: the editor deleted it, or a placement property is
+    /// its <c>None</c> default. Reported so the inventory stays complete; never an error.
+    /// </summary>
+    static L2WorldExportClassification NotInMap(
+        L2InterludeWorldPackage package,
+        L2InterludeWorldExport export,
+        string property,
+        string reason)
+    {
+        return new L2WorldExportClassification
+        {
+            Package = package.Package,
+            ExportIndex = export.ExportIndex,
+            UeIndex = export.UeIndex,
+            ObjectClass = export.Class,
+            Name = export.Name,
+            Property = property,
+            Resolution = L2WorldExportResolution.NotInMap,
+            Reason = reason,
+        };
+    }
+
+    /// <summary>
     /// Heightmap provenance of the package's TerrainInfo. The BMP path follows
     /// <c>TextureUtils.GetHeightMapPath</c> (package folder, <c>Height.&lt;name&gt;.bmp</c>), so a
     /// report shows the exact sheet the bake reads.
@@ -801,12 +968,27 @@ public static class L2WorldExportClassifier
         // Only the shared t3d is a completeness claim: the bake parses that file for every
         // reconstructed class. (The tile's Brush payload is written by the extract step, not
         // parsed by the tile bake, so a missing brush block is reported but not gated.)
+        // No t3d at all is not "nothing to check": the tile has no bake input, so every
+        // reconstructed live export is unreachable and the tile must fail rather than pass empty.
         if (string.IsNullOrEmpty(inputs.T3dPath) || !File.Exists(inputs.T3dPath))
         {
             result.BakeInputPresent = false;
+            for (int i = 0; i < result.Records.Count; i++)
+            {
+                if (result.Records[i].Resolution != L2WorldExportResolution.Reconstructed)
+                    continue;
+
+                result.InputGaps.Add(Gap(package, result.Records[i], null,
+                    "the tile has no Meta t3d at all (" + (inputs.T3dPath ?? "missing")
+                    + "): the shared bake has no input for this export"));
+            }
+
             return;
         }
 
+        // A gap means an object that IS in the map but did not reach the bake input. Every record
+        // here is Reconstructed, i.e. live; NotInMap and deferred classes are not live output
+        // and can never be a gap, which is why this only has to filter on the one resolution.
         for (int i = 0; i < result.Records.Count; i++)
         {
             L2WorldExportClassification record = result.Records[i];
@@ -836,11 +1018,9 @@ public static class L2WorldExportClassifier
                         "the TerrainInfo input has no TerrainMap= line (" + (inputs.TerrainInfoPath ?? "missing")
                         + "); the terrain cannot be generated"));
                 }
-                else if (!string.Equals(actual, expected, StringComparison.Ordinal))
+                else if (!TerrainMapMatches(inputs, expected, actual, out string why))
                 {
-                    result.InputGaps.Add(Gap(package, record, "TerrainMap",
-                        "the bake input names TerrainMap '" + actual + "' but the dump names '"
-                        + expected + "'; the heightmap would come from the wrong package"));
+                    result.InputGaps.Add(Gap(package, record, "TerrainMap", why));
                 }
 
                 continue;
@@ -853,6 +1033,56 @@ public static class L2WorldExportClassifier
                     + "; the shared bake would drop this export without a diagnostic"));
             }
         }
+    }
+
+    /// <summary>
+    /// Whether the TerrainInfo input's TerrainMap names the sheet the dump's TerrainMap resolves to.
+    /// Two names are legitimate: the dump's own reference, and the Fineage height package recorded in
+    /// the M1 manifest for that sheet (<c>T_17_25.Height.17_25</c> decoded into
+    /// <c>T_17_25_Classic</c>). Anything else means the terrain would come from another package.
+    /// </summary>
+    static bool TerrainMapMatches(
+        L2WorldBakeInputs inputs,
+        string dumpReference,
+        string inputReference,
+        out string why)
+    {
+        why = null;
+        if (string.Equals(inputReference, dumpReference, StringComparison.Ordinal))
+            return true;
+
+        if (!string.IsNullOrEmpty(inputs.HeightSourcePackage))
+        {
+            // The input may name the Fineage height package: same "Height.<tile>" object, different
+            // package folder (the official UTX sheet committed under Textures/<package>/).
+            string inputPackage = PackageOf(inputReference);
+            string dumpName = NameOf(dumpReference);
+            if (string.Equals(inputPackage, inputs.HeightSourcePackage, StringComparison.Ordinal)
+                && string.Equals(NameOf(inputReference), dumpName, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        why = "the bake input names TerrainMap '" + inputReference + "' but the dump names '"
+            + dumpReference + "'"
+            + (string.IsNullOrEmpty(inputs.HeightSourcePackage)
+                ? string.Empty
+                : " and the M1 height manifest records package '" + inputs.HeightSourcePackage + "'")
+            + "; the heightmap would come from the wrong package";
+        return false;
+    }
+
+    static string PackageOf(string reference)
+    {
+        int at = reference.IndexOf('.');
+        return at > 0 ? reference.Substring(0, at) : reference;
+    }
+
+    static string NameOf(string reference)
+    {
+        int at = reference.LastIndexOf('.');
+        return at >= 0 && at + 1 < reference.Length ? reference.Substring(at + 1) : reference;
     }
 
     static L2WorldBakeInputGap Gap(
@@ -881,8 +1111,10 @@ public static class L2WorldExportClassifier
             .Append(" exports=").Append(result.Records.Count)
             .Append(" reconstructed=").Append(result.Count(L2WorldExportResolution.Reconstructed))
             .Append(" unsupported=").Append(result.Count(L2WorldExportResolution.IntentionallyUnsupported))
+            .Append(" not_in_map=").Append(result.Count(L2WorldExportResolution.NotInMap))
             .Append(" invalid=").Append(result.Count(L2WorldExportResolution.InvalidSource))
             .Append(" input_gaps=").Append(result.InputGaps.Count)
+            .Append(" success=").Append(result.Succeeded ? "yes" : "no")
             .AppendLine();
 
         if (result.Terrain != null)

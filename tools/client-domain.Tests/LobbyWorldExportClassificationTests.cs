@@ -68,6 +68,7 @@ public sealed class LobbyWorldExportClassificationTests
             result.Records.Count,
             result.Count(L2WorldExportResolution.Reconstructed)
             + result.Count(L2WorldExportResolution.IntentionallyUnsupported)
+            + result.Count(L2WorldExportResolution.NotInMap)
             + result.Count(L2WorldExportResolution.InvalidSource));
 
         Assert.Equal(result.Records.Count, result.Records.Select(r => r.ExportIndex).Distinct().Count());
@@ -149,12 +150,12 @@ public sealed class LobbyWorldExportClassificationTests
 
             Assert.NotEmpty(ofClass);
             Assert.All(ofClass, r => Assert.False(string.IsNullOrWhiteSpace(r.Reason)));
-            // A deferred class may also contain editor-deleted instances; those are InvalidSource,
-            // which is itself a verdict, not a drop.
+            // A deferred class may also contain editor-deleted instances; those are NotInMap, which
+            // is itself a verdict, not a drop.
             Assert.Contains(ofClass, r => r.Resolution == L2WorldExportResolution.IntentionallyUnsupported);
             Assert.All(ofClass, r => Assert.True(
                 r.Resolution == L2WorldExportResolution.IntentionallyUnsupported
-                || r.Resolution == L2WorldExportResolution.InvalidSource,
+                || r.Resolution == L2WorldExportResolution.NotInMap,
                 r.Name + " is " + r.Resolution + " but " + objectClass + " is not baked in M2"));
         }
 
@@ -165,32 +166,86 @@ public sealed class LobbyWorldExportClassificationTests
     }
 
     [Fact]
-    public void Invalid_sources_name_package_export_class_property_reference_and_reason()
+    public void Broken_live_data_is_invalid_but_absent_and_deleted_objects_are_not()
     {
         L2WorldBakeClassificationResult result = ClassifyLobby();
 
+        // Editor-deleted: valid UE2 state, so it is reported but never counted as broken.
         L2WorldExportClassification deleted = Find(result, "StaticMeshActor487");
-        Assert.Equal(L2WorldExportResolution.InvalidSource, deleted.Resolution);
+        Assert.Equal(L2WorldExportResolution.NotInMap, deleted.Resolution);
         Assert.Equal("bDeleteMe", deleted.Property);
         Assert.Equal(LobbyPackage, deleted.Package);
         Assert.Equal(3518, deleted.ExportIndex);
-        Assert.Contains("editor-deleted", deleted.Reason);
+        Assert.Contains("deleted from the map", deleted.Reason);
 
+        // AmbientSoundObject with no AmbientSound: the class default None, so it places no sound.
         L2WorldExportClassification noSound = Find(result, "AmbientSoundObject73");
-        Assert.Equal(L2WorldExportResolution.InvalidSource, noSound.Resolution);
+        Assert.Equal(L2WorldExportResolution.NotInMap, noSound.Resolution);
         Assert.Equal("AmbientSound", noSound.Property);
 
+        // Brush with no CsgOper: CSG_Active, i.e. a volume UE2 never builds into the BSP.
         L2WorldExportClassification activeBrush = Find(result, "Brush18");
-        Assert.Equal(L2WorldExportResolution.InvalidSource, activeBrush.Resolution);
+        Assert.Equal(L2WorldExportResolution.NotInMap, activeBrush.Resolution);
         Assert.Equal("CsgOper", activeBrush.Property);
 
-        foreach (L2WorldExportClassification record in result.Records
-                     .Where(r => r.Resolution == L2WorldExportResolution.InvalidSource))
+        // Its model payload follows the owner: not a second defect.
+        Assert.Equal(L2WorldExportResolution.NotInMap, Find(result, "Model19").Resolution);
+
+        Assert.DoesNotContain(result.Records, r => r.Resolution == L2WorldExportResolution.InvalidSource);
+        Assert.True(result.Succeeded, result.FailureReason());
+    }
+
+    [Fact]
+    public void Every_not_in_map_record_carries_a_property_and_a_reason()
+    {
+        L2WorldBakeClassificationResult result = ClassifyLobby();
+        L2WorldExportClassification[] notInMap = result.Records
+            .Where(r => r.Resolution == L2WorldExportResolution.NotInMap)
+            .ToArray();
+
+        Assert.Equal(35, notInMap.Length);
+        Assert.All(notInMap, r => Assert.False(string.IsNullOrWhiteSpace(r.Package)));
+        Assert.All(notInMap, r => Assert.False(string.IsNullOrWhiteSpace(r.ObjectClass)));
+        Assert.All(notInMap, r => Assert.False(string.IsNullOrWhiteSpace(r.Property)));
+        Assert.All(notInMap, r => Assert.False(string.IsNullOrWhiteSpace(r.Reason)));
+    }
+
+    [Fact]
+    public void Lobby_input_gap_rules_hold_for_every_committed_tile()
+    {
+        string root = RepoRoot();
+        string maps = Path.Combine(root, "l2-unity", "Assets", "Resources", "Data", "Maps");
+
+        foreach (string dir in Directory.GetDirectories(maps).OrderBy(x => x, StringComparer.Ordinal))
         {
-            Assert.False(string.IsNullOrWhiteSpace(record.Package));
-            Assert.False(string.IsNullOrWhiteSpace(record.ObjectClass));
-            Assert.False(string.IsNullOrWhiteSpace(record.Property));
-            Assert.False(string.IsNullOrWhiteSpace(record.Reason));
+            string tileId = Path.GetFileName(dir);
+            if (tileId == "Meta")
+                continue;
+
+            L2WorldTilePackage tile = L2InterludeWorldTileCatalog.Resolve(tileId, root);
+            L2InterludeWorldPackage package = L2InterludeWorldPackage.Load(tile.DumpPath);
+            string meta = Path.Combine(dir, "Meta");
+            L2WorldBakeInputs inputs = L2WorldBakeInputs.Load(
+                Path.Combine(meta, tileId + ".t3d"),
+                Path.Combine(meta, "TerrainInfo0.txt"));
+
+            L2WorldBakeClassificationResult result = L2WorldExportClassifier.Classify(package, inputs);
+
+            // A tile with no classify input cannot succeed by checking nothing.
+            if (!result.BakeInputPresent)
+            {
+                Assert.False(result.Succeeded, tileId + " has no Meta t3d and must not report success");
+                Assert.NotEmpty(result.InputGaps);
+            }
+
+            // Every gap is about live output, and never about a deferred or not-in-map export.
+            foreach (L2WorldBakeInputGap gap in result.InputGaps)
+            {
+                Assert.Equal(L2WorldExportResolution.Reconstructed, gap.Resolution);
+                Assert.False(string.IsNullOrWhiteSpace(gap.Reason));
+                L2WorldExportClassification record = result.Records.Single(r => r.ExportIndex == gap.ExportIndex);
+                Assert.Equal(L2WorldExportResolution.Reconstructed, record.Resolution);
+            }
         }
     }
 

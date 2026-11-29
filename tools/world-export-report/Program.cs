@@ -50,11 +50,9 @@ public static class Program
         tile = L2InterludeWorldTileCatalog.Resolve(tileId, repoRoot);
         L2InterludeWorldPackage package = L2InterludeWorldPackage.Load(tile.DumpPath);
 
-        string mapRoot = Path.Combine(repoRoot, "l2-unity", "Assets", "Resources", "Data", "Maps");
-        string meta = Path.Combine(mapRoot, tileId, "Meta");
-        inputs = L2WorldBakeInputs.Load(
-            Path.Combine(meta, tileId + ".t3d"),
-            Path.Combine(meta, "TerrainInfo0.txt"));
+        // One input factory shared with the editor bake and the tests, so a report can never be
+        // judged against a different bake input than the bake itself parses.
+        inputs = L2WorldBakeInputs.ForTile(repoRoot, tileId);
 
         return L2WorldExportClassifier.Classify(package, inputs);
     }
@@ -98,11 +96,18 @@ public static class Program
         int mismatches = 0;
         int gapExports = 0;
         int tilesWithGaps = 0;
+        int tilesSucceeded = 0;
+        var failures = new List<string>();
 
         foreach (string tileId in tiles)
         {
             L2WorldBakeClassificationResult result = ClassifyTile(repoRoot, tileId, out _, out _);
             string path = L2WorldExportReport.ReportPath(repoRoot, result.Package);
+
+            if (result.Succeeded)
+                tilesSucceeded++;
+            else
+                failures.Add(result.Package + ": " + result.FailureReason());
 
             if (result.InputGaps.Count > 0)
             {
@@ -112,7 +117,7 @@ public static class Program
                 // for tiles whose Meta predates the lossless dump. Lobby must stay at zero and the
                 // domain tests assert that.
                 Console.Out.WriteLine("gap " + result.Package + ": " + result.InputGaps.Count
-                    + " reconstructed export(s) have no bake input, first: "
+                    + " reconstructed live export(s) have no bake input, first: "
                     + result.InputGaps[0].ObjectClass + " " + result.InputGaps[0].Name
                     + " (" + result.InputGaps[0].Reason + ")");
             }
@@ -126,7 +131,8 @@ public static class Program
             {
                 L2WorldExportReport.Save(path, result, result.Terrain);
                 Console.Out.WriteLine("wrote " + Path.GetRelativePath(repoRoot, path) + " ("
-                    + result.Records.Count + " exports, " + result.InputGaps.Count + " input gaps)");
+                    + result.Records.Count + " exports, " + result.InputGaps.Count + " input gaps, "
+                    + (result.Succeeded ? "bake would succeed" : "bake would fail") + ")");
                 continue;
             }
 
@@ -158,6 +164,9 @@ public static class Program
 
         Console.Out.WriteLine("world-export-report: " + tiles.Length + " tile report(s) match their dumps ("
             + tilesWithGaps + " with recorded input gaps, " + gapExports + " exports)");
+        Console.Out.WriteLine("bake verdict: " + tilesSucceeded + "/" + tiles.Length + " tile(s) would succeed");
+        for (int i = 0; i < failures.Count; i++)
+            Console.Out.WriteLine("  would fail " + failures[i]);
         return 0;
     }
 

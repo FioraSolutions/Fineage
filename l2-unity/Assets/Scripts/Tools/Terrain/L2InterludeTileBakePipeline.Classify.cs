@@ -50,7 +50,9 @@ public static partial class L2InterludeTileBakePipeline
         log.log.Add("classify " + result.Package + ": " + result.Records.Count + " exports, "
             + result.Count(L2WorldExportResolution.Reconstructed) + " reconstructed, "
             + result.Count(L2WorldExportResolution.IntentionallyUnsupported) + " unsupported, "
-            + result.Count(L2WorldExportResolution.InvalidSource) + " invalid");
+            + result.Count(L2WorldExportResolution.NotInMap) + " not-in-map, "
+            + result.Count(L2WorldExportResolution.InvalidSource) + " invalid, "
+            + (result.Succeeded ? "tile OK" : "tile FAIL: " + result.FailureReason()));
 
         if (result.Terrain != null)
         {
@@ -74,6 +76,15 @@ public static partial class L2InterludeTileBakePipeline
         {
             log.log.Add("unsupported " + classes[i] + " x" + unsupportedByClass[classes[i]]
                 + ": " + ReasonOf(result, classes[i]));
+        }
+
+        // Objects the map legitimately does not contain (editor-deleted, or a None placement
+        // property) are normal UE2 state, so this is a count, not an error.
+        int notInMap = result.Count(L2WorldExportResolution.NotInMap);
+        if (notInMap > 0)
+        {
+            log.log.Add("not in map " + notInMap + " object(s): editor-deleted or class-default None "
+                + "(no sound cue, CSG_Active brush); the map does not contain them (not an error)");
         }
 
         int invalidLogged = 0;
