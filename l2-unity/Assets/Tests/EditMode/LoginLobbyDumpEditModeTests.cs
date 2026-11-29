@@ -109,7 +109,8 @@ public sealed class LoginLobbyDumpEditModeTests
         L2LoginVistaFile file = L2LoginVistaPose.Parse(json);
         Assert.IsNotNull(file);
         Assert.AreEqual("InterpolationPoint5", file.cameraActor);
-        Assert.IsFalse(file.actionsObjectArray);
+        Assert.IsTrue(file.actionsObjectArray);
+        StringAssert.Contains("Actions[0]=ActionWarp0", file.cameraReason);
         Assert.AreEqual("ZoneInfo0", file.zoneActor);
         Assert.AreEqual(50f, file.horizontalFov, 0.001f);
         Assert.AreEqual(210, file.fog.r);
@@ -137,7 +138,7 @@ public sealed class LoginLobbyDumpEditModeTests
     }
 
     [Test]
-    public void Terrain_sheet_matches_a_far_base_and_stays_above_the_login_eye()
+    public void Terrain_sheet_matches_a_far_base_and_the_login_eye_is_62_uu_above_the_package_terrain()
     {
         string assets = Application.dataPath;
         string json = File.ReadAllText(Path.Combine(assets, "Resources/Data/Maps/l2_lobby/Meta/LoginVista.json"));
@@ -154,7 +155,8 @@ public sealed class LoginLobbyDumpEditModeTests
         Assert.IsTrue(L2Ue2Terrain.TryHeightAt(
             samples, 256, 256, location, scale, file.location.x, file.location.y,
             out float eyeSheet, out _, out _, out _));
-        Assert.Greater(eyeSheet - file.location.z, 50f);
+        // Lobby_terrain_t.Height G16 texel (254, 11) = 18947 -> Z -6749.85; IP5 Z -6687.99 (M0, Lobby.unr TerrainSector31 bounds -6753..-6743).
+        Assert.AreEqual(61.86f, file.location.z - eyeSheet, 0.5f);
 
         Vector3 corner = L2Ue2Terrain.UnityCorner(location, scale, file.terrain.sectors);
         float half = 256f * 64f * 0.5f;

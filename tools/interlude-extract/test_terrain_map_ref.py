@@ -2,9 +2,13 @@
 """TerrainMap is the package the level names, and a vertex grid beats a stale G16."""
 from __future__ import annotations
 
+import hashlib
+import io
+import json
 import struct
 import sys
 import tempfile
+from contextlib import redirect_stderr, redirect_stdout
 import unittest
 from pathlib import Path
 
@@ -80,6 +84,74 @@ class VertexGridTests(unittest.TestCase):
             n, got = ref.read_bmp_samples(path)
         self.assertEqual(n, 4)
         self.assertEqual(got, samples)
+
+
+class VerifyTests(unittest.TestCase):
+    """verify / check-manifest: a committed BMP that is not the referenced G16 is a named error."""
+
+    def _owner(self, tmp: Path, g16: list[int], n: int) -> Path:
+        (tmp / "g16.raw").write_bytes(struct.pack("<" + "H" * len(g16), *g16))
+        (tmp / "terrain-info.bin").write_bytes(b"\x00" * 64)
+        owner = {
+            "map": "Lobby.unr", "reference": "Lobby_terrain_t.Height", "package": "Lobby_terrain_t", "group": "",
+            "name": "Height", "kind": "import", "index": -346, "utx": "/client/textures/Lobby_terrain_t.utx",
+            "utx_export_index": 51, "width": n, "height": n, "location": [0.0, 0.0, 0.0], "scale": [64.0, 64.0, 128.0],
+            "g16": "g16.raw", "terrain_info": "terrain-info.bin", "g16_sha256": "x",
+        }
+        path = tmp / "owner.json"
+        path.write_text(json.dumps(owner))
+        return path
+
+    def test_mismatch_names_package_texture_and_texel(self) -> None:
+        n = 4
+        g16 = [30000 + i for i in range(n * n)]
+        bad = list(g16)
+        bad[1 * n + 2] = 40000
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            owner = self._owner(tmp, g16, n)
+            bmp = tmp / "Height.Height.bmp"
+            ref.write_bmp(bmp, n, bad)
+            err = io.StringIO()
+            with redirect_stderr(err), redirect_stdout(io.StringIO()):
+                rc = ref.verify_owner(owner, bmp)
+            self.assertEqual(rc, 1)
+            msg = err.getvalue()
+            self.assertIn("Lobby_terrain_t.Height", msg)
+            self.assertIn("Lobby_terrain_t.utx export 51", msg)
+            self.assertIn("1/16 texels", msg)
+            self.assertIn("texel (2,1) bmp 40000 source 30006", msg)
+            ref.write_bmp(bmp, n, g16)
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ref.verify_owner(owner, bmp), 0)
+
+    def test_manifest_round_trip_catches_a_changed_bmp(self) -> None:
+        n = 4
+        g16 = [20000 + 3 * i for i in range(n * n)]
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            tex = root / "l2-unity/Assets/Resources/Data/Textures/lobby_terrain_t"
+            tex.mkdir(parents=True)
+            bmp = tex / "Height.Height.bmp"
+            ref.write_bmp(bmp, n, g16)
+            owner = self._owner(root, g16, n)
+            manifest = root / "height-sources.tsv"
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ref.verify_owner(owner, bmp, manifest, root), 0)
+                self.assertEqual(ref.check_manifest(manifest, root), 0)
+            row = ref.read_manifest(manifest)["l2-unity/Assets/Resources/Data/Textures/lobby_terrain_t/Height.Height.bmp"]
+            self.assertEqual(row["source_samples_sha256"], hashlib.sha256((root / "g16.raw").read_bytes()).hexdigest())
+            changed = list(g16)
+            changed[0] += 1
+            ref.write_bmp(bmp, n, changed)
+            err = io.StringIO()
+            with redirect_stderr(err), redirect_stdout(io.StringIO()):
+                self.assertEqual(ref.check_manifest(manifest, root), 1)
+            self.assertIn("Lobby_terrain_t.Height", err.getvalue())
+
+    def test_committed_height_bmps_match_the_manifest(self) -> None:
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(ref.check_manifest(ref.DEFAULT_MANIFEST, ref.REPO_ROOT), 0)
 
 
 if __name__ == "__main__":

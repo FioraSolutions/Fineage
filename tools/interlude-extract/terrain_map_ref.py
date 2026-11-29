@@ -23,6 +23,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_MANIFEST = REPO_ROOT / "l2-unity/docs/interlude-ref/world/height-sources.tsv"
+
+
 @dataclass(frozen=True)
 class TerrainMapRef:
     package: str
@@ -331,7 +335,13 @@ def probe_z(samples: list[int], n: int, origin_x: float, origin_y: float, scale_
     )
 
 
-def apply_owner(owner_path: Path, bmp_path: Path, dump_path: Path | None, actor: str | None) -> int:
+def choose_heights(owner_path: Path, current: list[int] | None) -> tuple[list[int], str, TerrainMapRef, dict, tuple[float, float]]:
+    """Pick the level-owned height samples (top-origin) for the owner.json written by ExportLevelHeight.java.
+
+    The referenced G16 in mip order is the source unless the TerrainInfo export carries an n*n
+    vertex grid that differs from it (then the grid is the surface the level saved).
+    `current` (the committed BMP) is only used for the comparison log lines.
+    """
     owner = json.loads(owner_path.read_text(encoding="utf-8"))
     ref = TerrainMapRef(
         owner["package"], owner.get("group") or "", owner["name"],
@@ -357,9 +367,8 @@ def apply_owner(owner_path: Path, bmp_path: Path, dump_path: Path | None, actor:
     root = owner_path.parent
     g16 = (root / owner["g16"]).read_bytes()
     info = (root / owner["terrain_info"]).read_bytes()
-    _, current = read_bmp_samples(bmp_path)
-    if len(current) != n * n:
-        raise SystemExit(f"ERROR {bmp_path} is {len(current)} samples, G16 is {n}x{n}")
+    if current is not None and len(current) != n * n:
+        raise SystemExit(f"ERROR committed BMP is {len(current)} samples, G16 is {n}x{n}")
 
     print(
         f"[TerrainMap] {ref.qualified} index {ref.index} ({ref.kind}) "
@@ -367,26 +376,21 @@ def apply_owner(owner_path: Path, bmp_path: Path, dump_path: Path | None, actor:
         f"sha256 {owner.get('g16_sha256')}"
     )
 
-    best_g16: tuple[float, list[int], str] | None = None
-    for flip, label in ((False, "mip order"), (True, "mip flip-Y")):
-        proposed = g16_as_top_origin(g16, n, flip)
-        median, outliers = compare_samples(current, proposed, z_per)
-        print(f"[TerrainMap] G16 {label}: median |dZ| {median:.2f} UU, texels >30 UU: {outliers}")
-        if best_g16 is None or median < best_g16[0]:
-            best_g16 = (median, proposed, label)
+    # UE2 G16 mip data is row-major with row 0 at the heightmap's -Y edge; that is the
+    # TerrainInfo layout (sector bounds in Lobby.unr fit it). The flipped order is only logged.
+    mip = g16_as_top_origin(g16, n, False)
+    if current is not None:
+        for flip, label in ((False, "mip order"), (True, "mip flip-Y")):
+            median, outliers = compare_samples(current, g16_as_top_origin(g16, n, flip), z_per)
+            print(f"[TerrainMap] committed bmp vs G16 {label}: median |dZ| {median:.2f} UU, texels >30 UU: {outliers}")
 
     grid = find_vertex_grid(info, float(scale[0]), float(scale[1]), n)
-    chosen = best_g16[1]
-    chosen_why = f"referenced G16 ({best_g16[2]})"
+    chosen = mip
+    chosen_why = "referenced G16 (mip order)"
     origin_x = float(loc[0]) - (n / 2.0) * float(scale[0])
     origin_y = float(loc[1]) - (n / 2.0) * float(scale[1])
     if grid is None:
         print("[TerrainMap] no n*n vector grid in the TerrainInfo export; using the referenced G16")
-        head = info[:96].hex(" ")
-        tail_off = max(0, len(info) - 64)
-        tail = info[tail_off:].hex(" ")
-        print(f"[TerrainMap] terrain-info.bin is {len(info)} bytes; head: {head}")
-        print(f"[TerrainMap] tail at +{tail_off}: {tail}")
     else:
         align, start, sign = grid
         origin_x, origin_y = grid_origin(info, align, start, n, sign)
@@ -401,7 +405,7 @@ def apply_owner(owner_path: Path, bmp_path: Path, dump_path: Path | None, actor:
             if in_range != n * n:
                 print(f"[TerrainMap] vertices {label}: {in_range}/{n * n} samples inside uint16")
                 continue
-            median, outliers = compare_samples(best_g16[1], samples, z_per)
+            median, outliers = compare_samples(mip, samples, z_per)
             print(f"[TerrainMap] vertices {label} vs G16: median |dZ| {median:.2f} UU, texels >30 UU: {outliers}")
             if fitted is None or median < fitted[0]:
                 fitted = (median, samples, label)
@@ -409,28 +413,127 @@ def apply_owner(owner_path: Path, bmp_path: Path, dump_path: Path | None, actor:
             print("[TerrainMap] vertex Z is not a height sample; using the referenced G16")
         else:
             median, samples, label = fitted
-            _, outliers = compare_samples(best_g16[1], samples, z_per)
-            bmp_median, bmp_out = compare_samples(current, samples, z_per)
-            print(f"[TerrainMap] vertices {label} vs bmp: median |dZ| {bmp_median:.2f} UU, texels >30 UU: {bmp_out}")
+            _, outliers = compare_samples(mip, samples, z_per)
             if outliers > 50:
                 chosen = samples
                 chosen_why = f"TerrainInfo vertex grid ({label}, level-owned heights)"
+    return chosen, chosen_why, ref, owner, (origin_x, origin_y)
 
+
+def first_mismatches(current: list[int], chosen: list[int], n: int, limit: int = 5) -> tuple[int, list[str]]:
+    bad = [i for i, (a, b) in enumerate(zip(current, chosen)) if a != b]
+    shown = [f"texel ({i % n},{i // n}) bmp {current[i]} source {chosen[i]}" for i in bad[:limit]]
+    return len(bad), shown
+
+
+def samples_sha256(samples: list[int]) -> str:
+    """sha256 of top-origin little-endian uint16 samples (equals the G16 mip0 sha when the BMP is that mip)."""
+    return hashlib.sha256(struct.pack("<" + "H" * len(samples), *samples)).hexdigest()
+
+
+MANIFEST_HEADER = ["bmp", "reference", "utx", "utx_export_index", "source", "source_samples_sha256"]
+
+
+def read_manifest(path: Path) -> dict[str, dict[str, str]]:
+    rows: dict[str, dict[str, str]] = {}
+    if not path.is_file():
+        return rows
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0].split("\t") != MANIFEST_HEADER:
+        raise SystemExit(f"ERROR {path} header is not {MANIFEST_HEADER}")
+    for line in lines[1:]:
+        cols = line.split("\t")
+        if len(cols) != len(MANIFEST_HEADER):
+            raise SystemExit(f"ERROR {path}: bad row {line!r}")
+        rows[cols[0]] = dict(zip(MANIFEST_HEADER, cols))
+    return rows
+
+
+def write_manifest(path: Path, rows: dict[str, dict[str, str]]) -> None:
+    out = ["\t".join(MANIFEST_HEADER)]
+    for key in sorted(rows):
+        out.append("\t".join(rows[key][h] for h in MANIFEST_HEADER))
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+def check_manifest(manifest: Path, root: Path) -> int:
+    """CI-side check without the client: every committed Height.*.bmp has a manifest row and
+    its samples hash to the level-owned source recorded on the Mac by `verify --manifest`."""
+    rows = read_manifest(manifest)
+    if not rows:
+        raise SystemExit(f"ERROR {manifest} is missing or empty")
+    tex = root / "l2-unity/Assets/Resources/Data/Textures"
+    found = sorted(str(p.relative_to(root)) for p in tex.glob("*/Height.*.bmp"))
+    bad = 0
+    for rel in found:
+        row = rows.get(rel)
+        if row is None:
+            print(f"ERROR {rel} has no row in {manifest}; run terrain_map_ref.py verify --manifest on the Mac", file=sys.stderr)
+            bad += 1
+            continue
+        _, samples = read_bmp_samples(root / rel)
+        got = samples_sha256(samples)
+        if got != row["source_samples_sha256"]:
+            print(
+                f"ERROR {rel} samples sha256 {got} != {row['reference']} ({row['utx']} export "
+                f"{row['utx_export_index']}, {row['source']}) {row['source_samples_sha256']}. "
+                "Run terrain_map_ref.py verify on the Mac for the differing texels.",
+                file=sys.stderr,
+            )
+            bad += 1
+    for rel in sorted(set(rows) - set(found)):
+        print(f"ERROR {manifest} lists {rel}, which is not in the tree", file=sys.stderr)
+        bad += 1
+    if bad:
+        return 1
+    print(f"[TerrainMap] {len(found)} height BMPs match their level-owned source ({manifest.name})")
+    return 0
+
+
+def verify_owner(owner_path: Path, bmp_path: Path, manifest: Path | None = None, root: Path | None = None) -> int:
+    """Exit 1 naming package/texture/texels when the committed BMP is not the level-owned source."""
+    n_bmp, current = read_bmp_samples(bmp_path)
+    chosen, why, ref, owner, _ = choose_heights(owner_path, current)
+    if manifest is not None:
+        rel = str(bmp_path.resolve().relative_to((root or Path.cwd()).resolve()))
+        rows = read_manifest(manifest)
+        rows[rel] = {
+            "bmp": rel, "reference": ref.qualified, "utx": Path(owner["utx"]).name,
+            "utx_export_index": str(owner.get("utx_export_index")), "source": why,
+            "source_samples_sha256": samples_sha256(chosen),
+        }
+        write_manifest(manifest, rows)
+    count, shown = first_mismatches(current, chosen, n_bmp)
+    if count:
+        xs = [i % n_bmp for i, (a, b) in enumerate(zip(current, chosen)) if a != b]
+        ys = [i // n_bmp for i, (a, b) in enumerate(zip(current, chosen)) if a != b]
+        print(
+            f"ERROR {bmp_path} != {ref.qualified} ({owner['utx']} export {owner.get('utx_export_index')}, {why}): "
+            f"{count}/{n_bmp * n_bmp} texels differ in x {min(xs)}..{max(xs)} y {min(ys)}..{max(ys)} "
+            f"(top-origin); first: {'; '.join(shown)}. "
+            f"Regenerate: terrain_map_ref.py apply --owner {owner_path} --bmp {bmp_path}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"[TerrainMap] {bmp_path.name} == {ref.qualified} ({why}), {n_bmp * n_bmp} texels")
+    return 0
+
+
+def apply_owner(owner_path: Path, bmp_path: Path, dump_path: Path | None, actor: str | None) -> int:
+    _, current = read_bmp_samples(bmp_path)
+    chosen, chosen_why, ref, owner, (origin_x, origin_y) = choose_heights(owner_path, current)
+    n = int(owner["width"])
+    loc = owner["location"]
+    scale = owner["scale"]
     if dump_path is not None and actor:
         doc = load_doc(dump_path)
         loc_a = actor_location(doc, actor)
         if loc_a is None:
-            print(f"[TerrainMap] actor {actor} has no Location in {dump_path}")
-        else:
-            print("[TerrainMap] " + probe_z(
-                chosen, n, origin_x, origin_y, float(scale[0]), float(scale[1]),
-                loc_z, scale_z, loc_a[0], loc_a[1],
-            ) + f" actor Z {loc_a[2]:.1f} ({chosen_why})")
-
-    if chosen == current:
-        print(f"[TerrainMap] {bmp_path.name} already matches {chosen_why}")
-        return 0
-    # chosen is a new list even when values match; compare values
+            raise SystemExit(f"ERROR actor {actor} has no Location in {dump_path}")
+        print("[TerrainMap] " + probe_z(
+            chosen, n, origin_x, origin_y, float(scale[0]), float(scale[1]),
+            float(loc[2]), float(scale[2]), loc_a[0], loc_a[1],
+        ) + f" actor Z {loc_a[2]:.1f} ({chosen_why})")
     if chosen == list(current):
         print(f"[TerrainMap] {bmp_path.name} already matches {chosen_why}")
         return 0
@@ -454,6 +557,14 @@ def main(argv: list[str] | None = None) -> int:
     apply_p.add_argument("--bmp", type=Path, required=True)
     apply_p.add_argument("--dump", type=Path)
     apply_p.add_argument("--actor")
+    verify_p = sub.add_parser("verify", help="exit 1 when the committed height BMP is not the level-owned source, texel by texel")
+    verify_p.add_argument("--owner", type=Path, required=True)
+    verify_p.add_argument("--bmp", type=Path, required=True)
+    verify_p.add_argument("--manifest", type=Path, help="record the source sha256 row for this BMP")
+    verify_p.add_argument("--root", type=Path, default=REPO_ROOT)
+    man_p = sub.add_parser("check-manifest", help="CI: committed height BMPs hash to the recorded level-owned source")
+    man_p.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    man_p.add_argument("--root", type=Path, default=REPO_ROOT)
     args = ap.parse_args(argv)
     if args.cmd == "resolve":
         ref = one_terrain_map(load_doc(args.dump))
@@ -467,6 +578,10 @@ def main(argv: list[str] | None = None) -> int:
         assert_height_package(ref, args.opened_package, args.where)
         print(f"[TerrainMap] {ref.qualified} index {ref.index} package {ref.package} ({args.where})")
         return 0
+    if args.cmd == "verify":
+        return verify_owner(args.owner, args.bmp, args.manifest, args.root)
+    if args.cmd == "check-manifest":
+        return check_manifest(args.manifest, args.root)
     return apply_owner(args.owner, args.bmp, args.dump, args.actor)
 
 

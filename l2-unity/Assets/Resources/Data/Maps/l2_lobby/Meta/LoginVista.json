@@ -1,7 +1,7 @@
 {
   "cameraActor": "InterpolationPoint5",
-  "cameraReason": "SceneManager0 Tag=Logon_Warp Actions has array_size but no object_array. InterpolationPoint5 is the only InterpolationPoint whose horizontal forward aims at StaticMeshActor73 lobby_back within 3 deg (error 1.98 deg, distance 1474 UU). Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate.",
-  "actionsObjectArray": false,
+  "cameraReason": "SceneManager0 Tag=Logon_Warp Actions[0]=ActionWarp0 (ActionWarp), IntPoint=InterpolationPoint5 (decoded from Lobby.unr by repair_dump_arrays.py). Check: its horizontal forward is 1.98 deg off StaticMeshActor73 lobby_back at 1474 UU. Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate.",
+  "actionsObjectArray": true,
   "zoneActor": "ZoneInfo0",
   "horizontalFov": 50.0,
   "fovSource": "Engine.u/PlayerController.uc defaultproperties FovAngle=50. Camera.uc does not override it. UE FovAngle is horizontal; Unity Camera.fieldOfView is the vertical conversion at the view aspect. Camera25 stores FovAngle=50 in l2_lobby.t3d but its Tag is U2Viewport2.",
