@@ -7,6 +7,7 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
         if (entity != null && entity.IsDead())
             return;
 
+        LocalCastStop.OnServerMove();
         if (PlayerStatePacketServices.PlayerState != null)
             PlayerStatePacketServices.PlayerState.ChangeIntention(Intention.INTENTION_MOVE_TO, dto);
     }

@@ -24,8 +24,10 @@ public sealed partial class FineageZoneTransport
             // ActionFailed only), so do not stop the run for it: the server keeps the hero moving and a local halt
             // left it running on the spot until the next correction teleported it forward.
             // Same for not enough MP (Mobius NOT_ENOUGH_MP + ActionFailed).
+            // A press during the zone's own walk to cast range (answered by the first press' MoveState) must not
+            // stop the local pawn: the zone keeps moving the hero and says nothing more until the cast starts.
             if (!LocalSkillReuse.WillBeRefused(netSkill.SkillId))
-                LocalCastStop.Halt();
+                LocalCastStop.OnCastOrdered();
             int targetId = ResolveSelectedTargetObjectId();
             bool ctrl = netSkill.CtrlPressed != 0;
             Session.SendUseSkill(netSkill.SkillId, targetId, ctrl);
