@@ -26,6 +26,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     bool _renderedLast;
     Entity _entity;
     Renderer[] _renderers;
+    int _rendererHierarchyCount = -1;
     readonly HashSet<string> _logged = new HashSet<string>();
     readonly HashSet<string> _firedThisLoop = new HashSet<string>();
     static Plane[] _frustum = new Plane[6];
@@ -66,6 +67,20 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     void CacheRenderers()
     {
         _renderers = GetComponentsInChildren<Renderer>(true);
+        _rendererHierarchyCount = transform.hierarchyCount;
+    }
+
+    /// <summary>
+    /// [agent 1] The renderer set is re-read whenever the rig changed under this component (armor, weapon, face or hair
+    /// pieces equipped or swapped at runtime: a transform was added or removed, or a cached renderer was destroyed).
+    /// A set cached once in Awake kept pointing at destroyed meshes after the hero's first equip, so the hero was
+    /// "not rendered" for good: no swing/footstep notify, and every booked hit shown at once (playtest 2026-11-29).
+    /// </summary>
+    void RefreshRenderersIfStale()
+    {
+        if (!AnimNotifyRendererCache.IsStale(_renderers, _rendererHierarchyCount, transform.hierarchyCount))
+            return;
+        CacheRenderers();
     }
 
     void LateUpdate()
@@ -337,8 +352,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
     bool IsRenderedForAudio()
     {
-        if (_renderers == null)
-            CacheRenderers();
+        RefreshRenderersIfStale();
         if (_renderers == null || _renderers.Length == 0)
         {
             if (_logged.Add("norenderer"))
