@@ -17,6 +17,11 @@ public static partial class L2InterludeTileBakePipeline
             bool hasT3d = File.Exists(t3dAbs);
             string t3dAsset = L2InterludeMapPaths.T3dAssetPath(tileId);
 
+            // Every export of the tile's original package gets one verdict before anything is built.
+            // The tile is a world input like any other; there is no login branch.
+            L2WorldBakeClassificationResult classification = ClassifyTileExports(tileId);
+            LogClassification(tileId, classification, result);
+
             if ((steps & (L2InterludeBakeStep.BuildBrushes |
                           L2InterludeBakeStep.ImportAmbientSounds |
                           L2InterludeBakeStep.BuildAmbientSounds |
@@ -156,7 +161,10 @@ public static partial class L2InterludeTileBakePipeline
                 }
             }
 
-            result.success = true;
+            // A tile is only "baked" when its inventory is accounted for: no invalid source in the
+            // original package, and every reconstructed export actually reached the bake input.
+            result.success = classification.Count(L2WorldExportResolution.InvalidSource) == 0
+                             && classification.InputGaps.Count == 0;
         }
         catch (Exception ex)
         {
