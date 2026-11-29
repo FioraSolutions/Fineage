@@ -18,6 +18,7 @@ public partial class SelectableCharacterEntity : MonoBehaviour
     [SerializeField] private CharSelectionInfoPackage _characterInfo;
     [SerializeField] private CharSelectInfoPackage _characterInfoInterlude;
     [SerializeField] private bool _walking = false;
+    float _walkGroundMetersPerSecond;
 
     private CharacterController _characterController;
     private BaseAnimationController _baseAnimationController;

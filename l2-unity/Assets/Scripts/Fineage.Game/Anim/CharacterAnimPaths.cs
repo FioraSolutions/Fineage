@@ -7,9 +7,6 @@ using UnityEngine;
 /// </summary>
 public static class CharacterAnimPaths
 {
-    /// <summary>Lobby select-row walk multiplier. One rate — clip length already differs per race.</summary>
-    public const float LobbyWalkSpeed = 0.5f;
-
     static readonly Dictionary<CharacterRaceAnimation, string> ClipPackByAnimation = new()
     {
         { CharacterRaceAnimation.MFighter, "Fighter" },

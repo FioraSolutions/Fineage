@@ -4,13 +4,6 @@ using UnityEngine;
 
 public partial class BaseAnimationController : AnimationEventsBase, IAnimationController
 {
-    public void SetWalkSpeedLobby(float value)
-    {
-        if (!TryGetAnimator())
-            return;
-        DriveFloat("walk_speed", value);
-    }
-
     public void SetPAtkSpd(float value)
     {
         //Debug.Log("Update Patak speed set " + value);
