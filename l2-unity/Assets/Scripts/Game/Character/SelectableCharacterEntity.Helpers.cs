@@ -6,17 +6,46 @@ using System.Collections;
 
 public partial class SelectableCharacterEntity : MonoBehaviour
 {
-    void SetWalkSpeedModel()
-    {
-        if (_baseAnimationController == null)
-            return;
-        _baseAnimationController.SetWalkSpeedLobby(CharacterAnimPaths.LobbyWalkSpeed);
-    }
-
     private void StartWalking() {
         _walking = true;
-        RequireAnimations().PlayLobbyLocomotion(
-            _baseAnimationController, AnimationNames.WALK.ToString() + WeaponAnim);
+        string walkClip = AnimationNames.WALK.ToString() + WeaponAnim;
+        RequireAnimations().PlayLobbyLocomotion(_baseAnimationController, walkClip);
+        ApplyWalkRate(walkClip);
+    }
+
+    /// <summary>
+    /// Same rate rule as the world (<c>Entity.RefreshLocomotionAnimRates</c> → <c>PlayerLocomotionPlayback.ResolveWalkRate</c>
+    /// → <c>LocomotionGait.PlaybackRateForSequence</c>): walk_speed and the planar speed both come from the sequence's GroundSpeed.
+    /// The pawn does not walk when the clip, the sequence clock or the baked stride is missing (logged with race/sex/clip).
+    /// </summary>
+    void ApplyWalkRate(string walkClip)
+    {
+        _walkGroundMetersPerSecond = 0f;
+        if (_baseAnimationController == null || _characterInfoInterlude == null)
+        {
+            Debug.LogError("[LobbyMotion] cannot resolve walk rate: "
+                + (_baseAnimationController == null ? "no BaseAnimationController" : "no CharSelectInfoPackage")
+                + " pawn=" + name);
+            return;
+        }
+
+        CharacterRaceAnimation profile = _characterInfoInterlude.CharacterRaceAnimation;
+        var subject = PlayerLocomotionPlayback.Subject.FromProfile(profile);
+        Animator animator = _baseAnimationController.GetAnimator();
+        // No server template in the lobby: the authored GroundSpeed is the sequence's own (stride / official cycle);
+        // the rate is then the world's ResolveWalkRate at current == authored.
+        float walkRate = 0f;
+        if (!PlayerLocomotionPlayback.TryNativeGroundSpeed(subject, animator, walkClip, out float groundMetersPerSecond)
+            || (walkRate = PlayerLocomotionPlayback.ResolveWalkRate(
+                subject, animator, walkClip, groundMetersPerSecond, groundMetersPerSecond)) <= 0f)
+        {
+            Debug.LogError("[LobbyMotion] walk not played: " + subject.Label
+                + " clip=\"" + walkClip + "\" pawn=" + name + " (sequence clock / baked stride / clip missing, see above)");
+            return;
+        }
+
+        _walkGroundMetersPerSecond = groundMetersPerSecond;
+        _baseAnimationController.SetWalkSpeed(walkRate);
     }
 
     private void StopWalking() {
