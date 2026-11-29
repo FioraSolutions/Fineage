@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 public sealed class AnimNotifyTableEditModeTests
 {
@@ -12,11 +15,11 @@ public sealed class AnimNotifyTableEditModeTests
     }
 
     const string SampleTable =
-        "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate\n"
-        + "DarkElf\tFDarkElf_anim\tWalk_1HS_FDarkElf\t0.0684210509\tAnimNotify_Sound\tAnimNotify_Sound23\t\t250.0\t30\timport:Engine:Sound:default_walk_01\tSound=default_walk_01;DefaultWalkSound=default_walk_01;DefaultWalkSound[1]=default_walk_02;DefaultWalkSound[2]=Default_Walk_03;DefaultRunSound=default_run_01;GrassWalkSound=grass_walk_01;WaterWalkSound=water_shalow_01;DefaultActorWalkSound=Stone_Hard_Walk_01\t1\t19\t24.0\n"
-        + "DarkElf\tFDarkElf_anim\tWalk_1HS_FDarkElf\t0.542105258\tAnimNotify_Sound\tAnimNotify_Sound24\t\t250.0\t30\timport:Engine:Sound:default_walk_02\tSound=default_walk_02;DefaultWalkSound=default_walk_01;DefaultRunSound=default_run_01;GrassWalkSound=grass_walk_01;WaterWalkSound=water_shalow_01;DefaultActorWalkSound=Stone_Hard_Walk_01\t1\t19\t24.0\n"
-        + "DarkElf\tFDarkElf_anim\tRun_1HS_FDarkElf\t0.193749994\tAnimNotify_Sound\tAnimNotify_Sound5\t\t250.0\t30\timport:Engine:Sound:FDElf_Breath_2\tSound=FDElf_Breath_2;DefaultWalkSound=default_walk_01\t0\t16\t24.0\n"
-        + "DarkElf\tFDarkElf_anim\tAtk01_1HS_FDarkElf\t0.528260827\tAnimNotify_Sound\tAnimNotify_Sound160\t\t250.0\t30\timport:Engine:Sound:sword_great_7\tSound=sword_great_7;DefaultWalkSound=default_walk_01\t0\t46\t30.0\n";
+        "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate\trandom\n"
+        + "DarkElf\tFDarkElf_anim\tWalk_1HS_FDarkElf\t0.0684210509\tAnimNotify_Sound\tAnimNotify_Sound23\t\t250.0\t30\timport:Engine:Sound:default_walk_01\tSound=default_walk_01;DefaultWalkSound=default_walk_01;DefaultWalkSound[1]=default_walk_02;DefaultWalkSound[2]=Default_Walk_03;DefaultRunSound=default_run_01;GrassWalkSound=grass_walk_01;WaterWalkSound=water_shalow_01;DefaultActorWalkSound=Stone_Hard_Walk_01\t1\t19\t24.0\t100\n"
+        + "DarkElf\tFDarkElf_anim\tWalk_1HS_FDarkElf\t0.542105258\tAnimNotify_Sound\tAnimNotify_Sound24\t\t250.0\t30\timport:Engine:Sound:default_walk_02\tSound=default_walk_02;DefaultWalkSound=default_walk_01;DefaultRunSound=default_run_01;GrassWalkSound=grass_walk_01;WaterWalkSound=water_shalow_01;DefaultActorWalkSound=Stone_Hard_Walk_01\t1\t19\t24.0\t100\n"
+        + "DarkElf\tFDarkElf_anim\tRun_1HS_FDarkElf\t0.193749994\tAnimNotify_Sound\tAnimNotify_Sound5\t\t250.0\t30\timport:Engine:Sound:FDElf_Breath_2\tSound=FDElf_Breath_2;DefaultWalkSound=default_walk_01\t0\t16\t24.0\t100\n"
+        + "DarkElf\tFDarkElf_anim\tAtk01_1HS_FDarkElf\t0.528260827\tAnimNotify_Sound\tAnimNotify_Sound160\t\t250.0\t30\timport:Engine:Sound:sword_great_7\tSound=sword_great_7;DefaultWalkSound=default_walk_01\t0\t46\t30.0\t100\n";
 
     [SetUp]
     public void SetUp()
@@ -51,9 +54,9 @@ public sealed class AnimNotifyTableEditModeTests
     public void Shared_sequence_name_does_not_play_another_mesh()
     {
         AnimNotifyTable.LoadFrom(
-            "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate\n"
-            + "LineageMonsters\torc_fighter_anim\tWait\t0.02\tAnimNotify_Sound\tAnimNotify_Sound1\t\t250\t50\timport:Engine:Sound:orc_fighter_Wait\t\t0\t71\t30\n"
-            + "LineageMonsters2\tvalakas_anim\tWait\t0.01\tAnimNotify_Sound\tAnimNotify_Sound2\t\t250\t800\timport:Engine:Sound:antaras_breath\t\t0\t101\t30\n",
+            "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate\trandom\n"
+            + "LineageMonsters\torc_fighter_anim\tWait\t0.02\tAnimNotify_Sound\tAnimNotify_Sound1\t\t250\t50\timport:Engine:Sound:orc_fighter_Wait\t\t0\t71\t30\t100\n"
+            + "LineageMonsters2\tvalakas_anim\tWait\t0.01\tAnimNotify_Sound\tAnimNotify_Sound2\t\t250\t800\timport:Engine:Sound:antaras_breath\t\t0\t101\t30\t100\n",
             "test://shared-wait.tsv");
 
         Assert.IsFalse(AnimNotifySequenceResolver.TryResolve("Wait", null, out _, out string error));
@@ -142,11 +145,87 @@ public sealed class AnimNotifyTableEditModeTests
     public void Empty_radius_and_volume_are_not_replaced_with_defaults()
     {
         AnimNotifyTable.LoadFrom(
-            "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate\n"
-            + "DarkElf\tFDarkElf_anim\tWalk_Missing\t0.1\tAnimNotify_Sound\tAnimNotify_Sound9\t\t\t\timport:Engine:Sound:default_walk_01\t\t0\t19\t24.0\n",
+            "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate\trandom\n"
+            + "DarkElf\tFDarkElf_anim\tWalk_Missing\t0.1\tAnimNotify_Sound\tAnimNotify_Sound9\t\t\t\timport:Engine:Sound:default_walk_01\t\t0\t19\t24.0\t100\n",
             "test://missing-radius.tsv");
         Assert.IsTrue(AnimNotifyTable.TryGetBySequence("Walk_Missing", out var bindings));
         Assert.IsTrue(float.IsNaN(bindings[0].Volume));
         Assert.IsTrue(float.IsNaN(bindings[0].Radius));
+    }
+
+    const string RandomHeader = "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate\trandom\n";
+
+    [Test]
+    public void Random_column_is_parsed_for_sound_and_attack_voice_and_absent_for_other_classes()
+    {
+        AnimNotifyTable.LoadFrom(
+            RandomHeader
+            + "LineageMonsters\tgremlin_anim\tWait\t0.0787\tAnimNotify_Sound\tAnimNotify_Sound50\t\t250.0\t50\timport:Engine:Sound:gremlin_wait\t\t0\t61\t30.0\t30\n"
+            + "Human\tFFighter_anim\tAtk01\t0.4\tAnimNotify_AttackVoice\tAnimNotify_AttackVoice15\t\t250.0\t30.0\t\t\t0\t46\t30.0\t50\n"
+            + "LineageMonsters\tgremlin_anim\tAtk01\t0.3618\tAnimNotify_AttackShot\tAnimNotify_AttackShot9\t\t\t\t\t\t0\t46\t30.0\t\n",
+            "test://random.tsv");
+        Assert.IsTrue(AnimNotifyTable.TryGetBySequence("Wait", out var wait));
+        Assert.AreEqual(30, wait[0].Random);
+        Assert.IsTrue(AnimNotifyTable.TryGetBySequence("Atk01", out var atk));
+        Assert.AreEqual(2, atk.Count);
+        Assert.AreEqual(50, atk[0].Random);
+        Assert.AreEqual(AnimNotifyBinding.NoRandom, atk[1].Random);
+    }
+
+    [Test]
+    public void Sound_row_without_random_is_an_error_naming_notify_and_path()
+    {
+        string logged = null;
+        AnimNotifyTable.ErrorLogged = m => logged = m;
+        LogAssert.ignoreFailingMessages = true;
+        try
+        {
+            AnimNotifyTable.LoadFrom(
+                "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate\n"
+                + "LineageMonsters\tgremlin_anim\tWait\t0.0787\tAnimNotify_Sound\tAnimNotify_Sound50\t\t250.0\t50\timport:Engine:Sound:gremlin_wait\t\t0\t61\t30.0\n",
+                "test://stale.tsv");
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = false;
+        }
+
+        Assert.IsNotNull(logged);
+        StringAssert.Contains("AnimNotify_Sound50", logged);
+        StringAssert.Contains("test://stale.tsv", logged);
+        Assert.IsFalse(AnimNotifyTable.TryGetBySequence("Wait", out _));
+    }
+
+    [Test]
+    public void Shipped_table_carries_the_authored_random_of_gremlin_idle_and_attack_voices()
+    {
+        string path = Path.Combine(Application.streamingAssetsPath, AnimNotifyTable.RelativePath);
+        AnimNotifyTable.LoadFrom(File.ReadAllText(path), path);
+        Assert.IsNull(AnimNotifyTable.LoadError);
+
+        Assert.IsTrue(AnimNotifyTable.TryGetByMeshSequence("gremlin_anim", "Wait", out var wait));
+        bool foundChirp = false;
+        for (int i = 0; i < wait.Count; i++)
+        {
+            if (wait[i].Sound == "gremlin_wait")
+            {
+                foundChirp = true;
+                Assert.AreEqual(30, wait[i].Random, "Engine.u AnimNotify_Sound.Random of gremlin Wait gremlin_wait");
+            }
+        }
+
+        Assert.IsTrue(foundChirp, "gremlin_anim Wait gremlin_wait notify");
+
+        Assert.IsTrue(AnimNotifyTable.TryGetByMeshSequence("FFighter_anim", "Atk01_1HS_FFighter", out var atk));
+        bool foundVoice = false;
+        for (int i = 0; i < atk.Count; i++)
+        {
+            if (atk[i].ClassName != "AnimNotify_AttackVoice")
+                continue;
+            foundVoice = true;
+            Assert.AreEqual(50, atk[i].Random, "AnimNotify_AttackVoice.Random");
+        }
+
+        Assert.IsTrue(foundVoice, "FFighter_anim Atk01_1HS_FFighter AnimNotify_AttackVoice");
     }
 }

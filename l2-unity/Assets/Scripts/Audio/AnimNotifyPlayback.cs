@@ -413,6 +413,11 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             return;
         }
 
+        // Engine.u AnimNotify_Sound / AnimNotify_AttackVoice `Random`: percent chance this crossing plays. One roll per
+        // crossing, before any sound/voice dispatch, so idle chirps (gremlin Wait: 30) are as rare as the client authored.
+        if (!AnimNotifyChance.ShouldFire(binding.Random, UnityEngine.Random.Range))
+            return;
+
         // [agent 1] AnimNotify_AttackShot (Engine.u/AnimNotify_AttackShot.uc) is the hit / projectile
         // release time only (TargetIndex, no sound). Present the booked Attack row now so impact
         // is not delayed until Mobius timeAtk/2 (gremlin official shot is 0.36, the 50% timer is late).

@@ -89,6 +89,27 @@ def first_val(pmap, *names):
     return ""
 
 
+# Engine.u/AnimNotify_Sound.uc defaultproperties: Random=100 (percent chance the notify plays).
+# AnimNotify_AttackVoice.uc declares Random with no default; the dump authors it on every one of them.
+ANIM_NOTIFY_SOUND_RANDOM_DEFAULT = 100
+RANDOM_NOTIFY_CLASSES = ("AnimNotify_Sound", "AnimNotify_AttackVoice")
+
+
+def notify_random_percent(cls: str, name: str, pkg: str, pmap) -> str:
+    """Percent chance (authored; >=100 always fires) the notify fires each time its clip crosses it; "" for classes without Random."""
+    if cls not in RANDOM_NOTIFY_CLASSES:
+        return ""
+    raw = first_val(pmap, "Random")
+    if raw == "" or raw is None:
+        if cls == "AnimNotify_Sound":
+            return str(ANIM_NOTIFY_SOUND_RANDOM_DEFAULT)
+        raise SystemExit(f"{cls} {pkg}.{name} has no Random property and the class has no default")
+    value = int(float(raw))
+    if value < 0:
+        raise SystemExit(f"{cls} {pkg}.{name} Random={raw} is negative")
+    return str(value)
+
+
 def location_of(pmap) -> str:
     return first_val(pmap, "Location")
 
@@ -429,6 +450,7 @@ def main() -> int:
                     "volume": first_val(pmap, "Volume"),
                     "radius": first_val(pmap, "Radius"),
                     "sound": first_val(pmap, "Sound"),
+                    "random": notify_random_percent(cls, name, pkg, pmap),
                     "prop_count": len(e.get("properties") or []),
                 }
                 # collect all sound-valued props
@@ -710,14 +732,14 @@ def main() -> int:
     write_tsv(refs_path, sound_refs,
               ["kind", "source", "map", "actor", "class", "prop", "sound_name", "sound_ref", "location"])
     write_tsv(SOUNDS / "anim-notifies.tsv", anim_notifies,
-              ["package", "class", "name", "volume", "radius", "sound", "sounds", "prop_count"])
+              ["package", "class", "name", "volume", "radius", "sound", "sounds", "random", "prop_count"])
     write_tsv(SOUNDS / "anim-sequences.tsv", anim_sequences,
               ["package", "animation", "sequence", "start_frame", "frame_count", "rate",
                "shot_time", "pre_shot_time", "shot_times", "pre_shot_times", "channel_times"])
     bind_sequence_notifies(anim_sequence_notifies, anim_notifies, sound_catalog)
     write_tsv(SOUNDS / "anim-sequence-notifies.tsv.gz", anim_sequence_notifies,
               ["package", "animation", "sequence", "time", "class", "notify", "function",
-               "volume", "radius", "sound", "sounds", "surface_step", "frame_count", "rate"],
+               "volume", "radius", "sound", "sounds", "surface_step", "frame_count", "rate", "random"],
               gz=True)
     write_runtime_notify_table(anim_sequence_notifies)
     write_tsv(SOUNDS / "musicinfo-tracks.tsv", music_tracks, ["id", "cnt", "track"])
@@ -755,12 +777,14 @@ def bind_sequence_notifies(rows: list[dict], notifies: list[dict], catalog: list
             row.setdefault("radius", "")
             row.setdefault("sound", "")
             row.setdefault("sounds", "")
+            row.setdefault("random", "")
             row["surface_step"] = "0"
             continue
         row["volume"] = src.get("volume") or ""
         row["radius"] = src.get("radius") or ""
         row["sound"] = src.get("sound") or ""
         row["sounds"] = src.get("sounds") or ""
+        row["random"] = src.get("random") or ""
         stem, _ = parse_sound_ref(row["sound"])
         if not stem:
             stem = row["sound"]
@@ -772,7 +796,7 @@ def write_runtime_notify_table(rows: list[dict]) -> None:
     root = Path(__file__).resolve().parents[2] / "l2-unity" / "Assets" / "StreamingAssets" / "Data" / "Meta" / "AnimNotifies"
     path = root / "anim-sequence-notifies.tsv"
     fields = ["package", "animation", "sequence", "time", "class", "notify", "function",
-              "volume", "radius", "sound", "sounds", "surface_step", "frame_count", "rate"]
+              "volume", "radius", "sound", "sounds", "surface_step", "frame_count", "rate", "random"]
     root.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, delimiter="\t", extrasaction="ignore", lineterminator="\n")

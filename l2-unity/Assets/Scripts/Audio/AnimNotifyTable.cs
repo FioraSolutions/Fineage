@@ -206,7 +206,7 @@ public static class AnimNotifyTable
                 continue;
             list[i] = new AnimNotifyBinding(
                 b.Package, b.Animation, b.Sequence, b.Time, b.ClassName, b.NotifyName, b.Function,
-                b.Volume, b.Radius, b.Sound, b.SoundRef, true, canonical, b.FrameCount, b.Rate);
+                b.Volume, b.Radius, b.Sound, b.SoundRef, true, canonical, b.FrameCount, b.Rate, b.Random);
         }
 
         return empties;
@@ -353,11 +353,39 @@ public static class AnimNotifyTable
         if (cols.Length > 13)
             float.TryParse(cols[13], NumberStyles.Float, CultureInfo.InvariantCulture, out rate);
 
+        if (!TryParseRandom(cols, path, lineNo, out int random))
+            return false;
+
         binding = new AnimNotifyBinding(
             cols[0], cols[1], cols[2], time, cols[4], cols[5], cols[6],
-            volume, radius, sound, soundRef, surfaceStep, arrays, frameCount, rate);
+            volume, radius, sound, soundRef, surfaceStep, arrays, frameCount, rate, random);
         return true;
     }
+
+    /// <summary>Column 14 (<c>random</c>): AnimNotify_Sound and AnimNotify_AttackVoice author it on every row; any other class has none.</summary>
+    static bool TryParseRandom(string[] cols, string path, int lineNo, out int random)
+    {
+        random = AnimNotifyBinding.NoRandom;
+        string cls = cols[4];
+        if (cls != "AnimNotify_Sound" && cls != "AnimNotify_AttackVoice")
+            return true;
+        // A notify object the dump never exported (4 saber_toothed_tigers rows) has no volume, radius, sound or
+        // random at all; it cannot play and AnimNotifyPlayback already names it when it is crossed.
+        if (string.IsNullOrEmpty(cols[7]) && string.IsNullOrEmpty(cols[8]) && string.IsNullOrEmpty(cols[9]))
+            return true;
+        string raw = cols.Length > RandomColumn ? cols[RandomColumn] : string.Empty;
+        if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out random) || random < 0)
+        {
+            random = AnimNotifyBinding.NoRandom;
+            Log(FormatParseError(path, lineNo, "missing or invalid random=\"" + raw + "\" class=" + cls
+                + " notify=" + cols[5] + " sequence=\"" + cols[2] + "\" (regenerate with tools/interlude-extract/build_world_sound_gap.py)"));
+            return false;
+        }
+
+        return true;
+    }
+
+    const int RandomColumn = 14;
 
     public static string SoundStem(string soundRef)
     {

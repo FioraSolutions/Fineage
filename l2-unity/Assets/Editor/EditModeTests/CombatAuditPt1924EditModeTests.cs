@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class CombatAuditPt1924EditModeTests
 {
-    const string Header = "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate";
+    const string Header = "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate\trandom";
     const string Canonical =
         "Sound=Stone_Gritty_Walk_01;DefaultWalkSound=default_walk_01;DefaultWalkSound[1]=default_walk_02;"
         + "DefaultRunSound=default_run_01;DefaultRunSound[1]=default_run_02;GrassRunSound=grass_run_01";
@@ -48,7 +48,7 @@ public sealed class CombatAuditPt1924EditModeTests
 
     static string Row(string seq, float time, string cls, string sound, string sounds, int surface) =>
         string.Join("\t", "Human", "MFighter_anim", seq, time.ToString("F4", System.Globalization.CultureInfo.InvariantCulture),
-            cls, "n", "f", "100", "250", sound, sounds, surface.ToString(), "30", "30");
+            cls, "n", "f", "100", "250", sound, sounds, surface.ToString(), "30", "30", "100");
 
     [Test]
     public void Empty_player_walk_run_footsteps_get_the_canonical_surface_arrays()
