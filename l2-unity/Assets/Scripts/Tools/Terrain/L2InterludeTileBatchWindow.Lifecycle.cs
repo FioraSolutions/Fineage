@@ -14,7 +14,7 @@ public partial class L2InterludeTileBatchWindow : EditorWindow
     /// </summary>
     public static string SelectedTileId => EditorPrefs.GetString(SelectedTileKey, string.Empty);
 
-    internal static void RememberSelectedTile(string tileId)
+    public static void RememberSelectedTile(string tileId)
     {
         if (!string.IsNullOrEmpty(tileId))
             EditorPrefs.SetString(SelectedTileKey, tileId);
