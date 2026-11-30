@@ -17,6 +17,7 @@ public sealed partial class LobbyFlowController
         else
             GameWorld.SpawnPlayer(playerInfo.Identity, playerInfo.Status, playerInfo.Stats, playerInfo.Appearance);
         L2GameUI ui = GameUi;
+        LoadingCameraPacketServices.Stop();
         if (ui != null)
             ui.StopLoading();
         PlayerStateMachine stateMachine = PlayerStatePacketServices.PlayerState;

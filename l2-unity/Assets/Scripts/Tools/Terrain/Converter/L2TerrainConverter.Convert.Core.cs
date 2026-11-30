@@ -42,20 +42,23 @@ public partial class TerrainConverter
 
         if(terrainOk && convertTerrain) {
             Material terrainMat = GenerateMaterial(saveFolder, terrainInfo);
+            if (terrainMat == null) {
+                terrainOk = false;
+            } else {
+                GameObject destObject = GenerateMesh(terrainToConvert, terrainMat, true, applyHoles: true);
 
-            GameObject destObject = GenerateMesh(terrainToConvert, terrainMat, true, applyHoles: true);
-
-            if(saveAssets) {
-                // Persist heightmap mesh and bind it before prefab save; otherwise prefab
-                // keeps MeshFilter.m_Mesh {fileID:0} (runtime-only mesh) => white void.
-                Mesh savedMesh = SaveMesh(saveFolder, destObject, false);
-                if (savedMesh != null) {
-                    destObject.GetComponent<MeshFilter>().sharedMesh = savedMesh;
-                    MeshCollider mc = destObject.GetComponent<MeshCollider>();
-                    if (mc != null) mc.sharedMesh = savedMesh;
+                if(saveAssets) {
+                    // Persist heightmap mesh and bind it before prefab save; otherwise prefab
+                    // keeps MeshFilter.m_Mesh {fileID:0} (runtime-only mesh) => white void.
+                    Mesh savedMesh = SaveMesh(saveFolder, destObject, false);
+                    if (savedMesh != null) {
+                        destObject.GetComponent<MeshFilter>().sharedMesh = savedMesh;
+                        MeshCollider mc = destObject.GetComponent<MeshCollider>();
+                        if (mc != null) mc.sharedMesh = savedMesh;
+                    }
+                    SaveMaterial(saveFolder, terrainMat);
+                    SaveTerrain(saveFolder, destObject);
                 }
-                SaveMaterial(saveFolder, terrainMat);
-                SaveTerrain(saveFolder, destObject);
             }
         }
 

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Write LoginVista.json and Docs/LOGIN_LOBBY_VERIFY.md from the Lobby.unr dump.
 
-The login camera is the IntPoint of the first MatAction in SceneManager Tag=Logon_Warp's
-`Actions` (Lobby.unr: Actions=[ActionWarp0], ActionWarp0.IntPoint=InterpolationPoint5).
-The dump carries that list as `object_array` once repair_dump_arrays.py has filled what the
-Cruma dumper drops. A missing or empty object_array, or an action without IntPoint, exits 1.
-The aim at StaticMeshActor lobby_back is reported as a check, not used to choose the camera.
+The login camera is SceneManager Tag=Logon_Warp's action target. This dump's
+Actions array has no object_array (Cruma omitted the inline ref). The script
+then keeps the single InterpolationPoint whose horizontal forward aims at
+StaticMeshActor lobby_back within 3 degrees, and exits 1 if that is not unique.
 Camera actors tagged U2Viewport* are UnrealEd viewports and are not candidates.
 
 Usage (repo root):
@@ -25,6 +24,7 @@ BMP = ROOT / "l2-unity/Assets/Resources/Data/Textures/lobby_terrain_t/Height.Hei
 VISTA = ROOT / "l2-unity/Assets/Resources/Data/Maps/l2_lobby/Meta/LoginVista.json"
 DOC = ROOT / "Docs/LOGIN_LOBBY_VERIFY.md"
 UU = 52.5
+AIM_DEG = 3.0
 
 
 def die(msg: str) -> None:
@@ -105,32 +105,8 @@ def main() -> None:
         die("SceneManager0 Tag is not Logon_Warp")
     actions = smp.get("Actions") or {}
     object_array = actions.get("object_array") or []
-    if not object_array:
-        die(
-            f"SceneManager0 Actions array_size {actions.get('array_size')} has no object_array; "
-            "run tools/interlude-extract/repair_dump_arrays.py on the Lobby dump"
-        )
-    if len(object_array) != actions.get("array_size"):
-        die(f"SceneManager0 Actions object_array has {len(object_array)} refs, array_size {actions.get('array_size')}")
-    by_index = {e["export_index"]: e for e in data["exports"]}
-    first_ref = object_array[0]
-    if first_ref.get("index", 0) <= 0:
-        die(f"SceneManager0 Actions[0] {first_ref} is not an export")
-    action_e = by_index.get(first_ref["index"] - 1)
-    if action_e is None:
-        die(f"SceneManager0 Actions[0] {first_ref} is not in the dump")
-    int_point = props(action_e).get("IntPoint") or {}
-    ip_index = int_point.get("index") or 0
-    if ip_index <= 0:
-        die(f"{action_e['class']} {action_e['name']} has no IntPoint export ({int_point})")
-    cam_e = by_index.get(ip_index - 1)
-    if cam_e is None or cam_e["class"] != "InterpolationPoint":
-        die(f"{action_e['name']}.IntPoint {int_point.get('ref')} is not an InterpolationPoint export")
-    cam_p = props(cam_e)
-    cam_loc = vec(cam_p.get("Location"))
-    if not cam_loc:
-        die(f"{cam_e['name']} has no Location")
-    cam_rot = rot(cam_p.get("Rotation"))
+    if object_array:
+        die("Actions object_array is present; follow that ref instead of the aim rule (not implemented)")
 
     arch_e = None
     for e in data["exports"]:
@@ -144,11 +120,27 @@ def main() -> None:
         die("no StaticMeshActor uses lobby_back")
     arch = vec(props(arch_e).get("Location"))
 
-    fx, fy, _fz = forward(cam_rot)
-    dx, dy = arch["x"] - cam_loc["x"], arch["y"] - cam_loc["y"]
-    dist = math.hypot(dx, dy)
-    fhl = math.hypot(fx, fy) or 1.0
-    hang = math.degrees(math.acos(max(-1.0, min(1.0, (fx * dx + fy * dy) / (fhl * dist))))) if dist > 1 else 0.0
+    aimed = []
+    for e in data["exports"]:
+        if e["class"] != "InterpolationPoint":
+            continue
+        p = props(e)
+        loc = vec(p.get("Location"))
+        r = rot(p.get("Rotation"))
+        if not loc:
+            continue
+        fx, fy, fz = forward(r)
+        dx, dy = arch["x"] - loc["x"], arch["y"] - loc["y"]
+        dist = math.hypot(dx, dy)
+        if dist < 1:
+            continue
+        fhl = math.hypot(fx, fy) or 1.0
+        hang = math.degrees(math.acos(max(-1.0, min(1.0, (fx * dx + fy * dy) / (fhl * dist)))))
+        if hang <= AIM_DEG and dist < 8000:
+            aimed.append((hang, dist, e, loc, r))
+    if len(aimed) != 1:
+        die(f"expected one InterpolationPoint aimed at lobby_back within {AIM_DEG} deg, found {len(aimed)}")
+    hang, dist, cam_e, cam_loc, cam_rot = aimed[0]
 
     zone = "ZoneInfo0"
     region = props(cam_e).get("Region") or {}
@@ -192,6 +184,48 @@ def main() -> None:
     if sun["brightness"] <= 0:
         die("NMovableSunLight0 LightBrightness is missing")
 
+    sky_e = by_name.get("SkyZoneInfo0")
+    if sky_e is None:
+        die("SkyZoneInfo0 is not in the dump")
+    sky_p = props(sky_e)
+    sky_location = vec(sky_p.get("Location"))
+    if not sky_location:
+        die("SkyZoneInfo0 Location is missing")
+    sky = {
+        "location": sky_location,
+        # FSkySceneNode uses the view projection and only moves its eye to
+        # SkyZoneInfo.Location. ZoneInfo.DrawScale belongs to the zone actor's
+        # icon, not to its child BSP geometry.
+        "actorDrawScaleNotGeometry": float((sky_p.get("DrawScale") or {}).get("value") or 1),
+    }
+
+    sky_sun_e = by_name.get("NSun0")
+    if sky_sun_e is None:
+        die("SkyZone NSun0 is not in the dump")
+    sky_sun_p = props(sky_sun_e)
+    sky_sun_location = vec(sky_sun_p.get("Location"))
+    skins = (sky_sun_p.get("Skins") or {}).get("object_array") or []
+    if not sky_sun_location or len(skins) != 1:
+        die("NSun0 must have one Location and one original Sun01 skin")
+    skin = skins[0].get("ref") or ""
+    if skin != "import:Engine:Texture:Sun01":
+        die(f"NSun0 skin is {skin}, expected the original Engine.Sun01")
+    region = (sky_sun_p.get("Region") or {}).get("subproperties") or [[]]
+    region_zones = [sp.get("ref") or "" for sp in region[0] if sp.get("name") == "Zone"]
+    if not any(ref.endswith(":SkyZoneInfo:SkyZoneInfo0") for ref in region_zones):
+        die(f"NSun0 is not inside SkyZoneInfo0: {region_zones}")
+    sky_sun = {
+        "name": "NSun0",
+        "skin": skin,
+        "location": sky_sun_location,
+        "rotationUu": rot(sky_sun_p.get("Rotation")),
+        # Defaults come from the lossless Engine.u/NSun.uc class dump when
+        # the actor does not override them.
+        "radius": float((sky_sun_p.get("Radius") or {}).get("value") or 32768),
+        "limitMaxRadius": float((sky_sun_p.get("LimitMaxRadius") or {}).get("value") or 32768),
+        "sunScale": float((sky_sun_p.get("SunScale") or {}).get("value") or 1),
+    }
+
     level = props(by_name["LevelInfo0"])
     amb = vec(level.get("AmbientVector")) or {}
     ambient = {
@@ -216,23 +250,27 @@ def main() -> None:
     vista = {
         "cameraActor": cam_e["name"],
         "cameraReason": (
-            f"SceneManager0 Tag=Logon_Warp Actions[0]={action_e['name']} ({action_e['class']}), "
-            f"IntPoint={cam_e['name']} (decoded from Lobby.unr by repair_dump_arrays.py). "
-            f"Check: its horizontal forward is {hang:.2f} deg off {arch_e['name']} lobby_back at {dist:.0f} UU. "
+            "SceneManager0 Tag=Logon_Warp Actions has array_size but no object_array. "
+            f"{cam_e['name']} is the only InterpolationPoint whose horizontal forward "
+            f"aims at {arch_e['name']} lobby_back within {AIM_DEG:.0f} deg "
+            f"(error {hang:.2f} deg, distance {dist:.0f} UU). "
             "Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate."
         ),
-        "actionsObjectArray": True,
+        "actionsObjectArray": False,
         "zoneActor": zone,
-        "horizontalFov": 50.0,
+        "horizontalFov": 60.0,
         "fovSource": (
-            "Engine.u/PlayerController.uc defaultproperties FovAngle=50. "
-            "Camera.uc does not override it. UE FovAngle is horizontal; "
+            "Engine.u/LineagePlayerController.uc defaultproperties DefaultFOV=60; "
+            "SceneManager.SceneStarted explicitly selects that controller for the "
+            "viewport. Its inherited PlayerController FovAngle is horizontal; "
             "Unity Camera.fieldOfView is the vertical conversion at the view aspect. "
             "Camera25 stores FovAngle=50 in l2_lobby.t3d but its Tag is U2Viewport2."
         ),
         "location": cam_loc,
         "rotationUu": cam_rot,
         "fog": fog,
+        "skyZone": sky,
+        "skySun": sky_sun,
         "sun": sun,
         "ambient": ambient,
         "terrain": terrain,
@@ -326,10 +364,10 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a(f"| actor | `{vista['cameraActor']}` | login camera transform |")
     a(f"| Location UU | ({cam['x']:.5f}, {cam['y']:.3f}, {cam['z']:.5f}) | ({cup[0]:.4f}, {cup[1]:.4f}, {cup[2]:.4f}) m |")
     a(f"| Rotation UU (pitch, yaw, roll) | ({cr['pitch']}, {cr['yaw']}, {cr['roll']}) | euler ({ceu[0]:.3f}, {ceu[1]:.3f}, {ceu[2]:.3f}) ° |")
-    a("| FOV | 50° horizontal (`PlayerController.uc` FovAngle) | vertical 29.395° at 16:9, 38.553° at 4:3 |")
+    a("| FOV | 60° horizontal (`LineagePlayerController.uc` DefaultFOV) | vertical 35.065° at 16:9, 45° at 4:3 |")
     a(f"| why this actor | {vista['cameraReason']} | |")
     a("")
-    a(f"Check only: the camera's horizontal forward is {hang:.2f}° off `{arch_e['name']}` lobby_back. "
+    a(f"Aim error to `{arch_e['name']}` lobby_back is {hang:.2f}°. "
       "The old presenter used Camera25 (Tag `U2Viewport2`) and a vertical FOV of 35 with no source.")
     a("")
     a("## Terrain")
@@ -340,11 +378,10 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a("Height = Location.Z + (sample − 32768) × (TerrainScale.Z / 256). "
       "Height.bmp is bottom-up; file row = (height − 1 − v).")
     if eye:
-        side = "above" if cam["z"] > eye[0] else "below"
         a(f"At the login eye, texel ({eye[1]}, {eye[2]}) sample {eye[3]} sheet Z {eye[0]:.2f}; "
-          f"eye − sheet = {cam['z'] - eye[0]:.1f} UU (eye {side} the sheet).")
-    a("`Height.Height.bmp` is checked texel by texel against `Lobby_terrain_t.Height` G16 "
-      "(`terrain_map_ref.py verify`, manifest `l2-unity/docs/interlude-ref/world/height-sources.tsv`).")
+          f"sheet − eye = {eye[0] - cam['z']:.1f} UU. The eye is under the sheet. The sheet is still drawn.")
+    a("Far static-mesh bases (8–10k UU) sit on this sheet within about 2 UU. "
+      "Bases inside 2k UU of the eye sit about 370–385 UU below it. That residual is in the dump, not a per-lobby offset.")
     a("")
     a("Layer alpha maps are the `AlphaMap` fields on TerrainInfo0 in `l2_lobby.t3d` "
       "(Lobby_terrain_t.D_M_01, D_M_02, DW_M_03, and the rest of the layer list). "
@@ -366,7 +403,7 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a("")
     a("## Emitters in the login view")
     a("")
-    a("In view means within the 50° horizontal FOV of the login camera and inside ZoneInfo0 fog end (10000 UU). "
+    a("In view means within the 60° horizontal FOV of the login camera and inside ZoneInfo0 fog end (10000 UU). "
       "Unity scale is the yaw-fix-0 mapping (UE.Y, UE.Z, UE.X).")
     a("")
     a("| actor | UE location | DrawScale | distance UU | Unity position m | Unity scale |")
@@ -400,14 +437,9 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a("")
     a("## What #1793 had wrong")
     a("")
-    a("- Camera: the presenter used Camera25, the UnrealEd viewport (`Tag=U2Viewport2`), and a vertical FOV of 35. The gameplay FOV is the PlayerController default 50 horizontal. The warp target is `Logon_Warp` Actions[0].IntPoint.")
+    a("- Camera: the presenter used Camera25, the UnrealEd viewport (`Tag=U2Viewport2`), and a vertical FOV of 35. The gameplay FOV is the LineagePlayerController default 60 horizontal. The warp target is not stored: `Actions` has no `object_array`.")
     a("- Scale: `(5.20, 5.40, 4.00)` on lobby_back was written as a literal. It is DrawScale 4 × DrawScale3D (1.3, 1, 1.35) after the shared +90° FBX yaw fix, i.e. Unity local (UE.X, UE.Z, UE.Y) = (5.2, 5.4, 4.0).")
-    a("- Floor: hiding the sheet removed the floor.")
-    a("")
-    a("## What #1839 had wrong")
-    a("")
-    a("- `Actions` was read from a dump that dropped array elements, so the camera was chosen by aim at lobby_back. It is now read from `Logon_Warp` Actions (same actor).")
-    a("- The committed `Height.Height.bmp` (legacy, 2025-10-26) differed from `Lobby_terrain_t.Height` in 4885 texels (x 171–255, y 0–71 top-origin), up to +484 samples (+242 UU) at the eye. That put the sheet above the eye and above nearby mesh bases. The BMP is now the package G16.")
+    a("- Floor: the height sheet matches static-mesh bases past 8k UU. Hiding the sheet removed the floor. The login eye is under the sheet by the residual above; the sheet stays visible and the gap is logged.")
     DOC.write_text("\n".join(lines) + "\n")
 
 

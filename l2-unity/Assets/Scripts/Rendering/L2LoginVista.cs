@@ -1,3 +1,4 @@
+using AtmosphericHeightFog;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -13,17 +14,21 @@ public static class L2LoginVista
 
     static bool _saved;
     static bool _savedFog;
-    static FogMode _savedFogMode;
+    static UnityEngine.FogMode _savedFogMode;
     static Color _savedFogColor;
     static float _savedFogStart;
     static float _savedFogEnd;
     static AmbientMode _savedAmbientMode;
     static Color _savedAmbient;
+    static Material _savedSkybox;
+    static bool _skyboxSaved;
     static Light _sun;
     static Quaternion _savedSunRotation;
     static Color _savedSunColor;
     static float _savedSunIntensity;
     static bool _createdSun;
+    static bool _heightFogSaved;
+    static float _savedHeightFogIntensity;
 
     public static void Apply(Camera cam)
     {
@@ -72,11 +77,180 @@ public static class L2LoginVista
         ApplyEmitters();
         WarnIfUnderSheet(cam);
         WarnIfArchMissing();
+
+        // PF_FakeBackdrop is a separate UE2 render pass, not a Unity skybox.
+        // Exclude its layer from the normal world draw; L2SkyBackdropFeature
+        // draws it behind the existing world depth.
+        int skyLayer = LayerMask.NameToLayer("L2Sky");
+        if (skyLayer < 0)
+        {
+            Debug.LogError("[LoginVista] L2Sky layer is missing; cannot draw PF_FakeBackdrop");
+            return;
+        }
+        // L2SkyBackdropFeature owns the original sky pass. The layer must not
+        // also enter URP's ordinary opaque or transparent world batches.
+        int globalSkyMask = (1 << skyLayer)
+            | (1 << LayerMask.NameToLayer("L2Haze"))
+            | (1 << LayerMask.NameToLayer("L2Clouds"));
+        cam.cullingMask &= ~globalSkyMask;
+        // UE2 NEAR_CLIPPING_PLANE=10 UU: cloud sheets are closer than the
+        // usual Unity 0.3m near plane.
+        cam.nearClipPlane = Mathf.Min(cam.nearClipPlane, 0.1f);
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        // Temp: fog-colored clear reads as the green top strip where lobby_back
+        // does not cover the FOV. Black until the card is framed correctly.
+        cam.backgroundColor = Color.black;
+        Skybox cameraSkybox = cam.GetComponent<Skybox>();
+        if (cameraSkybox != null)
+            cameraSkybox.enabled = false;
+        L2SkyBackdropRuntime.Ensure(cam);
+        HideSkyShellRenderers();
+        // Temp: CoverLobbyBackToFrame stretched the mesh ×~1.7 and blew the
+        // painted Jungle03 top (teal haze + ray gradient, full width, band
+        // heights vary by X) across the FOV. Official DrawScale stays until
+        // JungleFill/FakeBackdrop framing is correct.
+        SuppressWorldHazeOverlays();
+        LoginStripProbe.Ensure(cam);
+        PushLoginFogGlobals(file);
+    }
+
+    /// <summary>
+    /// Temp: world High-Elf WhiteRing + AtmosphericHeightFog are not Lobby.unr
+    /// FakeBackdrop. Soft full-width teal bands over Jungle03 match WhiteRing.
+    /// </summary>
+    static void SuppressWorldHazeOverlays()
+    {
+        if (!_heightFogSaved)
+        {
+            HeightFogGlobal heightFog = RenderingPacketServices.HeightFog;
+            if (heightFog != null)
+            {
+                _savedHeightFogIntensity = heightFog.fogIntensity;
+                heightFog.fogIntensity = 0f;
+                _heightFogSaved = true;
+                Debug.Log("[LoginVista] temp HeightFog intensity 0 (was "
+                    + _savedHeightFogIntensity.ToString("F2") + ")");
+            }
+        }
+
+        L2HazeRing haze = L2HazeRing.Instance;
+        if (haze != null)
+            haze.enabled = false;
+    }
+
+    /// <summary>
+    /// Temp: disable PF_FakeBackdrop meshes so HazeRing/Clouds cannot paint a
+    /// teal band over Jungle03 while login framing is wrong.
+    /// </summary>
+    static void HideSkyShellRenderers()
+    {
+        Renderer[] rends = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < rends.Length; i++)
+        {
+            Renderer r = rends[i];
+            if (r == null)
+                continue;
+            Transform t = r.transform;
+            while (t != null)
+            {
+                string n = t.name;
+                if (n == "L2SkyBackdrop" || n == "SkyBackdrop")
+                {
+                    r.enabled = false;
+                    break;
+                }
+                t = t.parent;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Temp: grow lobby_back along camera-up until Jungle03 reaches the top of
+    /// the frame, so there is no clear/haze strip above the official card.
+    /// </summary>
+    static void CoverLobbyBackToFrame(Camera cam)
+    {
+        Renderer lobby = null;
+        Renderer[] rends = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        for (int i = 0; i < rends.Length; i++)
+        {
+            if (rends[i] != null
+                && rends[i].name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                lobby = rends[i];
+                break;
+            }
+        }
+
+        if (lobby == null)
+        {
+            Debug.LogError("[LoginVista] lobby_back missing; cannot cover the top strip");
+            return;
+        }
+
+        Transform tr = lobby.transform;
+        Vector3 baseScale = tr.localScale;
+        Vector3 localUp = tr.InverseTransformDirection(cam.transform.up);
+        int axis = 0;
+        float maxC = Mathf.Abs(localUp.x);
+        if (Mathf.Abs(localUp.y) > maxC)
+        {
+            axis = 1;
+            maxC = Mathf.Abs(localUp.y);
+        }
+        if (Mathf.Abs(localUp.z) > maxC)
+            axis = 2;
+
+        // AABB overshoots the painted quad, so also pad by FOV distance.
+        Vector3 toCard = lobby.bounds.center - cam.transform.position;
+        float dist = Vector3.Dot(toCard, cam.transform.forward);
+        float needHalf = dist > 0.05f
+            ? dist * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.25f
+            : 0f;
+        float haveHalf = Mathf.Max(1e-4f, lobby.bounds.extents.y);
+        float factor = needHalf > haveHalf ? needHalf / haveHalf : 1.35f;
+        if (factor < 1.35f)
+            factor = 1.35f;
+
+        Vector3 scale = baseScale;
+        scale[axis] = baseScale[axis] * factor;
+        tr.localScale = scale;
+        Debug.Log("[LoginVista] temp scaled lobby_back axis" + axis + " x" + factor.ToString("F2")
+            + " (hide top strip; official DrawScale left a FOV gap)");
+    }
+
+    /// <summary>
+    /// Terrain Modulate2X reads <c>_L2Fog*</c>, not Unity RenderSettings fog.
+    /// LoginVista.json ZoneInfo distances must drive those globals or the path
+    /// washes toward the wrong haze LUT.
+    /// </summary>
+    static void PushLoginFogGlobals(L2LoginVistaFile file)
+    {
+        Color fog = L2LoginVistaPose.FogColor(file);
+        float startM = L2LoginVistaPose.FogStartMeters(file);
+        float endM = L2LoginVistaPose.FogEndMeters(file);
+        float range = endM - startM;
+        if (range <= 1e-4f)
+        {
+            Debug.LogError("[LoginVista] fog range is not positive (start="
+                + startM + " end=" + endM + ")");
+            return;
+        }
+
+        // Same contract as L2ZoneRenderTable.DistanceFogGlobals:
+        // f = saturate((fogEnd - viewAbsZ) * fogScale), fogScale = 1/range.
+        L2EnvWorldLut.PushDistanceFogOverride(fog, endM, 1f / range, true);
     }
 
     public static void Restore()
     {
         OfficialWorldEmitterPlayback.ActiveEnvMap = null;
+        if (_skyboxSaved)
+        {
+            RenderSettings.skybox = _savedSkybox;
+            _savedSkybox = null;
+            _skyboxSaved = false;
+        }
         if (!_saved)
             return;
 
@@ -87,6 +261,12 @@ public static class L2LoginVista
         RenderSettings.fogEndDistance = _savedFogEnd;
         RenderSettings.ambientMode = _savedAmbientMode;
         RenderSettings.ambientLight = _savedAmbient;
+        if (_skyboxSaved)
+        {
+            RenderSettings.skybox = _savedSkybox;
+            _savedSkybox = null;
+            _skyboxSaved = false;
+        }
         if (_createdSun && _sun != null)
             Object.Destroy(_sun.gameObject);
         else if (_sun != null)
@@ -95,6 +275,18 @@ public static class L2LoginVista
             _sun.color = _savedSunColor;
             _sun.intensity = _savedSunIntensity;
         }
+
+        if (_heightFogSaved)
+        {
+            HeightFogGlobal heightFog = RenderingPacketServices.HeightFog;
+            if (heightFog != null)
+                heightFog.fogIntensity = _savedHeightFogIntensity;
+            _heightFogSaved = false;
+        }
+
+        L2HazeRing haze = L2HazeRing.Instance;
+        if (haze != null)
+            haze.enabled = true;
 
         _sun = null;
         _createdSun = false;
@@ -117,15 +309,27 @@ public static class L2LoginVista
 
     static void ApplyFog(L2LoginVistaFile file)
     {
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.Linear;
+        // Temp: ZoneInfo distance fog washes URP Lit (Jungle03 on lobby_back).
+        // Off while diagnosing the top teal band; restore from LoginVista.json
+        // after framing/look match.
+        RenderSettings.fog = false;
+        RenderSettings.fogMode = UnityEngine.FogMode.Linear;
         RenderSettings.fogColor = L2LoginVistaPose.FogColor(file);
         RenderSettings.fogStartDistance = L2LoginVistaPose.FogStartMeters(file);
         RenderSettings.fogEndDistance = L2LoginVistaPose.FogEndMeters(file);
-        if (RenderSettings.skybox == null)
+
+        // Lobby.unr has an explicit PF_FakeBackdrop SkyZone. The global
+        // game's procedural skybox is not part of the login view.
+        if (!_skyboxSaved)
         {
-            Debug.LogError("[LoginVista] no skybox material; camera clear is " + file.zoneActor
-                + " distance-fog color. The lobby sky mesh was not in the scene.");
+            _savedSkybox = RenderSettings.skybox;
+            _skyboxSaved = true;
+        }
+        RenderSettings.skybox = null;
+        if (string.IsNullOrEmpty(file.zoneActor))
+        {
+            Debug.LogError("[LoginVista] LoginVista.json zoneActor is missing; "
+                + "fog distances have no ZoneInfo source from the Lobby dump.");
         }
     }
 

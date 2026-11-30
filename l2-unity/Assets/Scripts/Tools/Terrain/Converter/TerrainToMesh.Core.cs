@@ -17,7 +17,7 @@ public partial class TerrainToMesh : MonoBehaviour
         SetUVs(planeMesh, meshSubdivisions);
 
         var meshFilter = dest.AddComponent<MeshFilter>();
-        meshFilter.mesh = planeMesh;
+        meshFilter.sharedMesh = planeMesh;
         var meshRenderer = dest.AddComponent<MeshRenderer>();
         Material material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
         meshRenderer.material = material;

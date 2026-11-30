@@ -76,12 +76,17 @@ public partial class TerrainToMesh : MonoBehaviour
         var bounds = terrain.terrainData.bounds;
 
         var mf = dest.GetComponent<MeshFilter>();
-        var mesh = mf.mesh;
+        Mesh mesh = mf.sharedMesh;
+        if (mesh == null)
+            throw new System.InvalidOperationException("[Interlude terrain] BuildMeshBase did not create a source mesh");
 
         List<Vector3> newVerts = new List<Vector3>();
         foreach(var vert in mesh.vertices) {
             var wPos = dest.transform.localToWorldMatrix * vert;
             var newVert = vert;
+            // Terrain.SampleHeight takes a world-space XZ position in Unity 6.
+            // At this stage both the source terrain and destination sit at the
+            // same temporary origin, so wPos is the correct sample position.
             newVert.y = terrain.SampleHeight(wPos);
             if (float.IsNaN(newVert.y) || float.IsInfinity(newVert.y)) {
                 throw new System.InvalidOperationException(

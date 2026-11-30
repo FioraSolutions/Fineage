@@ -83,8 +83,10 @@ public partial class L2BrushBuilder
 
                 List<string> pPolyFlags = new List<string>(polyData.polyFlags);
 
-                // PF_Unlit is a real face (orc cave roof). Only invisible and non-solid faces are holes.
-                if(pPolyFlags.Contains("PF_Invisible") || pPolyFlags.Contains("PF_NotSolid")) {
+                // FakeBackdrop is the UE2 environment pass, not a textured
+                // solid wall. It is drawn separately from the BSP geometry.
+                if(pPolyFlags.Contains("PF_Invisible") || pPolyFlags.Contains("PF_NotSolid")
+                    || pPolyFlags.Contains("PF_FakeBackdrop")) {
                     continue;
                 }
                 

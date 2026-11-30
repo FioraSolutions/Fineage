@@ -9,6 +9,8 @@ using UnityEngine;
 /// </summary>
 public static class L2Ue2MaterialApply
 {
+    public const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
+
     public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures)
     {
         if (material == null || eval == null)
@@ -27,6 +29,8 @@ public static class L2Ue2MaterialApply
                 material.shader = shader;
             }
         }
+        else if (!chain && eval.AlphaTest)
+            EnsureTreeLeafShader(material, eval.MaterialName);
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);
         SetTex(material, eval, "_MainTex", eval.DiffuseTexture, textures);
@@ -59,7 +63,12 @@ public static class L2Ue2MaterialApply
         SetFloat(material, "_LightSpecular", eval.PerformLightingOnSpecularPass ? 1f : 0f);
         SetFloat(material, "_AlphaClip", eval.AlphaTest ? 1f : 0f);
         if (eval.AlphaTest)
+            material.EnableKeyword("_ALPHATEST_ON");
+        else
+            material.DisableKeyword("_ALPHATEST_ON");
+        if (eval.AlphaTest)
         {
+            // TreeLeafModulate2X matches D3D9 AlphaTest GREATER AlphaRef.
             float cutoff = eval.HasAlphaRef ? eval.AlphaRef / 255f : 0f;
             SetFloat(material, "_Cutoff", cutoff);
             if (!eval.HasAlphaRef)
@@ -71,7 +80,9 @@ public static class L2Ue2MaterialApply
         SetFloat(material, "_SrcBlend", eval.SrcBlend);
         SetFloat(material, "_DstBlend", eval.DstBlend);
 
-        bool transparent = eval.SrcBlend != 1 || eval.DstBlend != 0;
+        bool treeLeaf = material.shader != null
+            && material.shader.name == TreeLeafShaderName;
+        bool transparent = eval.SrcBlend != 1 || eval.DstBlend != 0 || treeLeaf;
         if (transparent)
         {
             material.SetOverrideTag("RenderType", "Transparent");
@@ -84,7 +95,7 @@ public static class L2Ue2MaterialApply
         }
 
         if (material.HasProperty("_BaseColor"))
-            material.SetColor("_BaseColor", Color.white);
+            material.SetColor("_BaseColor", eval.HasColor ? eval.Color : Color.white);
         ApplyUv(material, eval, time);
     }
 
@@ -107,34 +118,58 @@ public static class L2Ue2MaterialApply
             return null;
         string package = L2Ue2MaterialChain.PackageName(reference);
         string shortName = L2Ue2MaterialChain.ShortName(reference);
-        string fallback = null;
-        int fallbackCount = 0;
-        string packaged = null;
-        int packagedCount = 0;
+        // Dedup by path: ue2-texture-index.tsv often lists the same asset twice.
+        var uniquePaths = new List<string>();
+        var uniquePackages = new List<string>();
         int count = Math.Min(names.Count, Math.Min(packages.Count, paths.Count));
         for (int i = 0; i < count; i++)
         {
             if (!string.Equals(names[i], shortName, StringComparison.OrdinalIgnoreCase))
                 continue;
-            fallbackCount++;
-            if (fallback == null)
-                fallback = paths[i];
-            if (package != null && string.Equals(packages[i], package, StringComparison.OrdinalIgnoreCase))
+            string path = paths[i];
+            bool seen = false;
+            for (int u = 0; u < uniquePaths.Count; u++)
             {
-                packagedCount++;
-                if (packaged == null)
-                    packaged = paths[i];
+                if (string.Equals(uniquePaths[u], path, StringComparison.OrdinalIgnoreCase))
+                {
+                    seen = true;
+                    break;
+                }
             }
+            if (seen)
+                continue;
+            uniquePaths.Add(path);
+            uniquePackages.Add(packages[i]);
         }
-        if (fallbackCount == 0)
+        if (uniquePaths.Count == 0)
         {
             errors?.Add("[Ue2Material] material " + material + " texture " + reference + " missing");
             return null;
         }
-        if (fallbackCount == 1)
-            return fallback;
-        if (package != null && packagedCount == 1)
-            return packaged;
+        if (package != null)
+        {
+            string packaged = null;
+            int packagedCount = 0;
+            for (int i = 0; i < uniquePaths.Count; i++)
+            {
+                if (!string.Equals(uniquePackages[i], package, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                packagedCount++;
+                if (packaged == null)
+                    packaged = uniquePaths[i];
+            }
+            if (packagedCount == 1)
+                return packaged;
+            if (packagedCount > 1)
+            {
+                errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
+                return null;
+            }
+        }
+        // One distinct asset path (index may list it twice). Props packages
+        // Deco_T / LandMark often rename to Primitive_FieldOBJ_T on disk.
+        if (uniquePaths.Count == 1)
+            return uniquePaths[0];
         errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
         return null;
     }
@@ -211,6 +246,30 @@ public static class L2Ue2MaterialApply
             packages.Add(cells[1]);
             paths.Add(cells[2]);
         }
+    }
+
+    /// <summary>
+    /// Imported URP Lit / SpeedTree foliage keeps opaque quads: Interlude leaves
+    /// use TreeLeafModulate2X (SrcAlpha + alphatest). Swap only stock imports.
+    /// </summary>
+    static void EnsureTreeLeafShader(Material material, string materialName)
+    {
+        if (material.shader != null && material.shader.name == TreeLeafShaderName)
+            return;
+        string sn = material.shader != null ? material.shader.name : "";
+        bool stock = string.IsNullOrEmpty(sn)
+            || sn.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)
+            || sn == "Standard"
+            || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (!stock)
+            return;
+        Shader leaf = Shader.Find(TreeLeafShaderName);
+        if (leaf == null)
+        {
+            Debug.LogError("[Ue2Material] material " + materialName + " shader " + TreeLeafShaderName + " missing");
+            return;
+        }
+        material.shader = leaf;
     }
 
     static void SetTex(Material material, L2Ue2MaterialChain.Eval eval, string prop, string reference, Func<string, Texture> textures)

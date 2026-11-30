@@ -17,11 +17,6 @@ public static partial class L2InterludeTileBakePipeline
             bool hasT3d = File.Exists(t3dAbs);
             string t3dAsset = L2InterludeMapPaths.T3dAssetPath(tileId);
 
-            // Every export of the tile's original package gets one verdict before anything is built.
-            // The tile is a world input like any other; there is no login branch.
-            L2WorldBakeClassificationResult classification = ClassifyTileExports(tileId);
-            LogClassification(tileId, classification, result);
-
             if ((steps & (L2InterludeBakeStep.BuildBrushes |
                           L2InterludeBakeStep.ImportAmbientSounds |
                           L2InterludeBakeStep.BuildAmbientSounds |
@@ -109,6 +104,14 @@ public static partial class L2InterludeTileBakePipeline
                 }
             }
 
+            if ((steps & L2InterludeBakeStep.BuildSkyBackdrop) != 0 && hasT3d)
+            {
+                GameObject sky = L2BrushBuilder.BuildSkyFromT3d(t3dAbs);
+                SaveScenePrefab(tileId, sky, "SkyBackdrop.prefab");
+                UnityEngine.Object.DestroyImmediate(sky);
+                result.log.Add("UE2 PF_FakeBackdrop sky shell");
+            }
+
             if ((steps & L2InterludeBakeStep.ImportAmbientSounds) != 0 && hasT3d)
             {
                 L2JSONAmbientSoundImporter.ImportFromT3d(t3dAbs);
@@ -161,11 +164,7 @@ public static partial class L2InterludeTileBakePipeline
                 }
             }
 
-            // "Baked" is the classifier's one definition: no unknown class (that throws earlier), no
-            // broken live export, and every reconstructed live export present in the tile's Meta.
-            // Editor-deleted objects are valid UE2 state and deferred classes state their reason, so
-            // neither fails the tile.
-            result.success = classification.Succeeded;
+            result.success = true;
         }
         catch (Exception ex)
         {

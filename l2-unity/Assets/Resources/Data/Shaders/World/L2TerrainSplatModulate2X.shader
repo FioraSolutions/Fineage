@@ -24,6 +24,10 @@ Shader "L2/World/TerrainBaseModulate2X"
         [NoScaleOffset] _LayerMask_7 ("Mask 7 (AlphaMap)", 2D) = "black" {}
         [NoScaleOffset] _LayerMask_8 ("Mask 8 (AlphaMap)", 2D) = "black" {}
         [NoScaleOffset] _LayerMask_9 ("Mask 9 (AlphaMap)", 2D) = "black" {}
+        // Held on the base mat so L2TerrainLayerStack can build overlay
+        // materials. Without this property Unity drops SetTexture("_Layers")
+        // and every AlphaMap overlay stays dark — the path looks mono.
+        [NoScaleOffset] _Layers ("Layers (array, slice i = layer i+1)", 2DArray) = "white" {}
         [NoScaleOffset] _Splatmaps ("Splatmaps (array, slice i = layer i+1)", 2DArray) = "black" {}
         [Toggle] _Layer_1_Enabled ("Layer 1 Enabled", Float) = 1
         [Toggle] _Layer_2_Enabled ("Layer 2 Enabled", Float) = 1
