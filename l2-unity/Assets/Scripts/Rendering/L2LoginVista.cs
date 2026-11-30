@@ -326,6 +326,11 @@ public static class L2LoginVista
             _skyboxSaved = true;
         }
         RenderSettings.skybox = null;
+        if (string.IsNullOrEmpty(file.zoneActor))
+        {
+            Debug.LogError("[LoginVista] LoginVista.json zoneActor is missing; "
+                + "fog distances have no ZoneInfo source from the Lobby dump.");
+        }
     }
 
     static void ApplyAmbient(L2LoginVistaFile file)
