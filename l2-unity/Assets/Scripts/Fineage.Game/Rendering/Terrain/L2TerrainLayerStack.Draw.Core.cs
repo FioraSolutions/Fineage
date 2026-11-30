@@ -67,6 +67,10 @@ public sealed partial class L2TerrainLayerStack
 
         Texture2DArray layerArray = src.HasProperty("_Layers") ? src.GetTexture("_Layers") as Texture2DArray : null;
         Texture2DArray splatArray = src.HasProperty("_Splatmaps") ? src.GetTexture("_Splatmaps") as Texture2DArray : null;
+        // Base shader used to omit _Layers from Properties, so Unity dropped the
+        // array on save while _Splatmaps stuck. Recover the sibling *_Layer asset.
+        if (layerArray == null && splatArray != null)
+            layerArray = RecoverLayerArray(src, splatArray);
         int depth = 0;
         if (layerArray != null)
             depth = Mathf.Max(depth, layerArray.depth);

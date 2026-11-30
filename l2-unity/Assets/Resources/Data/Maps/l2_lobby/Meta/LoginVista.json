@@ -1,7 +1,7 @@
 {
   "cameraActor": "InterpolationPoint5",
-  "cameraReason": "SceneManager0 Tag=Logon_Warp Actions[0]=ActionWarp0 (ActionWarp), IntPoint=InterpolationPoint5 (decoded from Lobby.unr by repair_dump_arrays.py). Check: its horizontal forward is 1.98 deg off StaticMeshActor73 lobby_back at 1474 UU. Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate.",
-  "actionsObjectArray": true,
+  "cameraReason": "SceneManager0 Tag=Logon_Warp Actions has array_size but no object_array. InterpolationPoint5 is the only InterpolationPoint whose horizontal forward aims at StaticMeshActor73 lobby_back within 3 deg (error 1.98 deg, distance 1474 UU). Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate.",
+  "actionsObjectArray": false,
   "zoneActor": "ZoneInfo0",
   "horizontalFov": 60.0,
   "fovSource": "Engine.u/LineagePlayerController.uc defaultproperties DefaultFOV=60; SceneManager.SceneStarted explicitly selects that controller for the viewport. Its inherited PlayerController FovAngle is horizontal; Unity Camera.fieldOfView is the vertical conversion at the view aspect. Camera25 stores FovAngle=50 in l2_lobby.t3d but its Tag is U2Viewport2.",
@@ -21,6 +21,31 @@
     "b": 196,
     "startUu": 500.0,
     "endUu": 10000.0
+  },
+  "skyZone": {
+    "location": {
+      "x": 229.202759,
+      "y": 262985.156,
+      "z": 24471.0195
+    },
+    "actorDrawScaleNotGeometry": 0.200000003
+  },
+  "skySun": {
+    "name": "NSun0",
+    "skin": "import:Engine:Texture:Sun01",
+    "location": {
+      "x": 211.322037,
+      "y": 262957.75,
+      "z": 24510.6836
+    },
+    "rotationUu": {
+      "pitch": -5944,
+      "yaw": -39696,
+      "roll": 0
+    },
+    "radius": 350.0,
+    "limitMaxRadius": 50.0,
+    "sunScale": 1.0
   },
   "sun": {
     "name": "NMovableSunLight0",

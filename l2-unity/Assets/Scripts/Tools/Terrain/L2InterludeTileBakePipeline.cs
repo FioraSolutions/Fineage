@@ -15,6 +15,7 @@ public enum L2InterludeBakeStep
     GenerateStaticMeshScene = 1 << 3,
     GenerateTerrain = 1 << 4,
     BuildBrushes = 1 << 5,
+    BuildSkyBackdrop = 1 << 11,
     ImportAmbientSounds = 1 << 6,
     BuildAmbientSounds = 1 << 7,
     ConvertTerrainToMesh = 1 << 8,

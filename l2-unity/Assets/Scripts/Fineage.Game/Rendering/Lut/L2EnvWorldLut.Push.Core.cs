@@ -39,6 +39,20 @@ public static partial class L2EnvWorldLut
         Shader.SetGlobalFloat(FogScaleId, scale);
     }
 
+    /// <summary>
+    /// Login / explicit ZoneInfo fog: Modulate2X terrain reads <c>_L2Fog*</c>,
+    /// not Unity RenderSettings. Same contract as <see cref="L2ZoneRenderTable.DistanceFogGlobals"/>.
+    /// </summary>
+    public static void PushDistanceFogOverride(Color fogColor, float endMeters, float scale, bool enable)
+    {
+        Shader.SetGlobalColor(FogColorId, fogColor);
+        Shader.SetGlobalFloat(FogEnableId, enable ? 1f : 0f);
+        if (!enable)
+            return;
+        Shader.SetGlobalFloat(FogEndId, endMeters);
+        Shader.SetGlobalFloat(FogScaleId, scale);
+    }
+
     public static void PushGlobals(float worldHours, Color actorAmbient, Color sunColor)
     {
         PushDistanceFog(worldHours);

@@ -40,6 +40,26 @@ public sealed class L2LoginVistaAmbient
 }
 
 [Serializable]
+public sealed class L2LoginVistaSkyZone
+{
+    public L2LoginVistaVec location;
+    // ZoneInfo.DrawScale is not a scale on the FSkySceneNode child geometry.
+    public float actorDrawScaleNotGeometry;
+}
+
+[Serializable]
+public sealed class L2LoginVistaSkySun
+{
+    public string name;
+    public string skin;
+    public L2LoginVistaVec location;
+    public L2LoginVistaRot rotationUu;
+    public float radius;
+    public float limitMaxRadius;
+    public float sunScale;
+}
+
+[Serializable]
 public sealed class L2LoginVistaTerrain
 {
     public L2LoginVistaVec location;
@@ -60,6 +80,8 @@ public sealed class L2LoginVistaFile
     public L2LoginVistaVec location;
     public L2LoginVistaRot rotationUu;
     public L2LoginVistaFog fog;
+    public L2LoginVistaSkyZone skyZone;
+    public L2LoginVistaSkySun skySun;
     public L2LoginVistaSun sun;
     public L2LoginVistaAmbient ambient;
     public L2LoginVistaTerrain terrain;

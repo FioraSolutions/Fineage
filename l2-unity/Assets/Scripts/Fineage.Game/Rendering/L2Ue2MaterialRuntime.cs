@@ -27,6 +27,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
     readonly Dictionary<string, L2Ue2MaterialChain.Eval> _evalByName =
         new Dictionary<string, L2Ue2MaterialChain.Eval>(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> _logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    Dictionary<string, string> _props;
     string _resolvingMaterial;
     Driven[] _driven = Array.Empty<Driven>();
 
@@ -43,6 +44,23 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Rebuild();
 
+    /// <summary>Re-scan renderers after additive map loads (login lobby, zone tiles).</summary>
+    public static void RebuildAll()
+    {
+        L2Ue2MaterialRuntime[] runtimes = FindObjectsByType<L2Ue2MaterialRuntime>(
+            FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        if (runtimes.Length == 0)
+        {
+            Debug.LogError("[Ue2Material] RebuildAll: no L2Ue2MaterialRuntime in the scene");
+            return;
+        }
+        for (int i = 0; i < runtimes.Length; i++)
+        {
+            if (runtimes[i] != null)
+                runtimes[i].Rebuild();
+        }
+    }
+
     void Update()
     {
         if (_driven.Length == 0)
@@ -56,9 +74,9 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         }
     }
 
-    void Rebuild()
+    public void Rebuild()
     {
-        L2TwoSidedMaterials.EnsureLoaded();
+        EnsureProps();
         EnsureIndex();
         var driven = new List<Driven>();
         var seen = new HashSet<int>();
@@ -76,18 +94,16 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 string shaderName = source.shader != null ? source.shader.name : null;
                 if (!L2Ue2MaterialChain.CanUpgradeShader(shaderName))
                     continue;
-                if (!L2TwoSidedMaterials.TryGetChainProps(
-                    source, out name, out string package, out IReadOnlyDictionary<string, string> chainProps))
+                if (_props == null || !_props.ContainsKey(name))
                 {
-                    if (L2TwoSidedMaterials.TryResolve(source, out bool sided))
-                        L2TwoSidedMaterials.Apply(source, sided, BaseName(source.name));
+                    if (L2TwoSidedMaterials.TryResolve(name, out bool sided))
+                        L2TwoSidedMaterials.Apply(source, sided, name);
                     continue;
                 }
-                string evalKey = string.IsNullOrEmpty(package) ? name : package + "." + name;
-                if (!_evalByName.TryGetValue(evalKey, out L2Ue2MaterialChain.Eval eval))
+                if (!_evalByName.TryGetValue(name, out L2Ue2MaterialChain.Eval eval))
                 {
-                    eval = L2Ue2MaterialChain.Evaluate(name, chainProps);
-                    _evalByName[evalKey] = eval;
+                    eval = L2Ue2MaterialChain.Evaluate(name, _props);
+                    _evalByName[name] = eval;
                 }
                 L2TwoSidedMaterials.Apply(source, eval.TwoSided, name);
                 // Ordinary imported URP foliage is a UE2 Shader chain too: its
@@ -98,14 +114,11 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 {
                     if (eval.AlphaTest)
                     {
-                        int cutoutSourceId = source.GetInstanceID();
-                        bool freshCutout = !_instances.TryGetValue(cutoutSourceId, out Material existingCutout) || existingCutout == null;
                         Material cutout = Instance(source);
-                        if (freshCutout)
-                        {
-                            _resolvingMaterial = name;
-                            L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture);
-                        }
+                        // Always re-apply: a prior Rebuild may have instanced
+                        // before props/AlphaTest were available, leaving opaque quads.
+                        _resolvingMaterial = name;
+                        L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture);
                         shared[m] = cutout;
                         changed = true;
                     }
@@ -139,6 +152,16 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 renderers[i].sharedMaterials = shared;
         }
         _driven = driven.ToArray();
+    }
+
+    void EnsureProps()
+    {
+        if (_props != null)
+            return;
+        L2TwoSidedMaterials.EnsureLoaded();
+        _props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, string> pair in L2TwoSidedMaterials.Props)
+            _props.Add(pair.Key, pair.Value);
     }
 
     void EnsureIndex()

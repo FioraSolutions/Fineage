@@ -348,25 +348,122 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
-    public void Alpha_test_enables_urp_cutout_on_a_plain_shader_chain()
+    public void Alpha_test_swaps_stock_lit_to_tree_leaf_modulate2x()
     {
         var props = Props("leaf", "Diffuse = Texture'Leaf_T.leaf'\n"
             + "AlphaTest = true\nAlphaRef = 10\nTreatAsTwoSided = true\n");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("leaf", props);
-        var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+        Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
+        Assert.IsNotNull(lit);
+        Assert.IsNotNull(leafShader, L2Ue2MaterialApply.TreeLeafShaderName + " missing");
+        var material = new Material(lit);
         try
         {
             L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
-            Assert.IsTrue(material.IsKeywordEnabled("_ALPHATEST_ON"));
-            Assert.AreEqual(1f, material.GetFloat("_AlphaClip"));
+            Assert.AreEqual(L2Ue2MaterialApply.TreeLeafShaderName, material.shader.name);
             Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
             Assert.AreEqual(0f, material.GetFloat("_Cull"));
-            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, material.renderQueue);
+            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue);
         }
         finally
         {
             UnityEngine.Object.DestroyImmediate(material);
         }
+    }
+
+    [Test]
+    public void ColorModifier_nested_shader_preserves_opacity_and_pan()
+    {
+        var props = Props(
+            "Cloud_Final", "Class=ColorModifier\nColor=(R=-1,G=-64,B=-105,A=-1)\n"
+                + "RenderTwoSided=False\nAlphaBlend=True\nMaterial=Shader'Shaders.Cloud'\n",
+            "Shaders.Cloud", "Class=Shader\nDiffuse=TexPanner'Shaders.TexPanner0'\n"
+                + "Opacity=TexPanner'Shaders.TexPanner0'\n",
+            "Shaders.TexPanner0", "Class=TexPanner\nPanRate=0.002\n"
+                + "Material=Texture'l2_skies.WhiteCloud'\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("Cloud_Final", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual("l2_skies.WhiteCloud", eval.DiffuseTexture);
+        Assert.AreEqual("l2_skies.WhiteCloud", eval.OpacityTexture);
+        Assert.AreEqual(5, eval.SrcBlend);
+        Assert.AreEqual(10, eval.DstBlend);
+        Assert.AreEqual(192f / 255f, eval.Color.g, 1e-5f);
+        Assert.AreEqual(0.002f, eval.DiffuseUv.PanU, 1e-5f);
+    }
+
+    [Test]
+    public void ColorModifier_unsigned_color_and_opaque_alpha_false()
+    {
+        var props = Props(
+            "SkybackgroundColor", "Class=ColorModifier\nColor=(R=0,G=-106,B=-50,A=-1)\n"
+                + "RenderTwoSided=False\nAlphaBlend=False\nMaterial=Texture'l2_skies.WhiteChip'\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("SkybackgroundColor", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual("l2_skies.WhiteChip", eval.DiffuseTexture);
+        Assert.AreEqual(0f, eval.Color.r, 1e-5f);
+        Assert.AreEqual(150f / 255f, eval.Color.g, 1e-5f);
+        Assert.AreEqual(206f / 255f, eval.Color.b, 1e-5f);
+        Assert.AreEqual(1f, eval.Color.a, 1e-5f);
+        Assert.AreEqual(1, eval.SrcBlend);
+        Assert.AreEqual(0, eval.DstBlend);
+    }
+
+    [Test]
+    public void Original_l2_skies_resolves_all_three_fake_backdrop_materials()
+    {
+        string json = File.ReadAllText(Path.Combine(Application.dataPath,
+            "../docs/interlude-ref/world/env/l2_skies.json"));
+        var props = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
+        L2SkyBackdropMaterial.LoadJson(json, props);
+
+        L2Ue2MaterialChain.Eval haze = L2Ue2MaterialChain.Evaluate(
+            "L2_Skies.Shaders.HazeRing_Final", props);
+        Assert.AreEqual(0, haze.Errors.Count, string.Join("\n", haze.Errors));
+        Assert.AreEqual("L2_Skies.Textures.WhiteRing", haze.DiffuseTexture);
+        Assert.AreEqual(512, haze.DiffuseUSize);
+        Assert.AreEqual(128, haze.DiffuseVSize);
+        Assert.AreEqual("L2_Skies.Textures.WhiteRing", haze.OpacityTexture);
+        Assert.AreEqual(5, haze.SrcBlend);
+        Assert.AreEqual(10, haze.DstBlend);
+        Assert.AreEqual(228f / 255f, haze.Color.g, 1e-5f);
+
+        L2Ue2MaterialChain.Eval clouds = L2Ue2MaterialChain.Evaluate(
+            "L2_Skies.Shaders.Cloud_Final", props);
+        Assert.AreEqual(0, clouds.Errors.Count, string.Join("\n", clouds.Errors));
+        Assert.AreEqual("L2_Skies.Textures.WhiteCloud", clouds.DiffuseTexture);
+        Assert.AreEqual(1024, clouds.DiffuseUSize);
+        Assert.AreEqual(1024, clouds.DiffuseVSize);
+        Assert.AreEqual("L2_Skies.Textures.WhiteCloud", clouds.OpacityTexture);
+        Assert.AreEqual(5, clouds.SrcBlend);
+        Assert.AreEqual(10, clouds.DstBlend);
+        Assert.AreEqual(0.002f, clouds.DiffuseUv.PanU, 1e-5f);
+
+        L2Ue2MaterialChain.Eval background = L2Ue2MaterialChain.Evaluate(
+            "L2_Skies.Shaders.SkybackgroundColor", props);
+        Assert.AreEqual(0, background.Errors.Count, string.Join("\n", background.Errors));
+        Assert.AreEqual("L2_Skies.Textures.WhiteChip", background.DiffuseTexture);
+        Assert.AreEqual(1, background.SrcBlend);
+        Assert.AreEqual(0, background.DstBlend);
+        Assert.AreEqual(150f / 255f, background.Color.g, 1e-5f);
+        Assert.AreEqual(206f / 255f, background.Color.b, 1e-5f);
+    }
+
+    [Test]
+    public void Sky_zone_actor_draw_scale_does_not_scale_the_child_scene()
+    {
+        string json = File.ReadAllText(Path.Combine(Application.dataPath,
+            "Resources/Data/Maps/l2_lobby/Meta/LoginVista.json"));
+        L2LoginVistaFile vista = L2LoginVistaPose.Parse(json);
+        Assert.IsNotNull(vista.skyZone);
+        Assert.AreEqual(0.2f, vista.skyZone.actorDrawScaleNotGeometry, 1e-5f);
+        Vector3 camera = new Vector3(4539f, -127f, -158f);
+        Vector3 anchor = new Vector3(vista.skyZone.location.y,
+            vista.skyZone.location.z, vista.skyZone.location.x) / 52.5f;
+        Vector3 actual = L2SkyBackdropRuntime.SkyShellPosition(camera, anchor);
+        Assert.AreEqual(anchor.magnitude, Vector3.Distance(camera, actual), 0.001f);
+        // The full original SkyZone, not a shell pulled close by DrawScale=0.2.
+        Assert.Greater(Vector3.Distance(camera, actual), 4500f);
     }
 
     static Dictionary<string, string> Props(params string[] pairs)

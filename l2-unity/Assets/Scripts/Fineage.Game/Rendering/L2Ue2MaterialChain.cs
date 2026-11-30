@@ -52,6 +52,8 @@ public static class L2Ue2MaterialChain
         public string MaterialName;
         public string Op;
         public string DiffuseTexture;
+        public int DiffuseUSize;
+        public int DiffuseVSize;
         public string OpacityTexture;
         public string SpecularTexture;
         public string SpecularityMaskTexture;
@@ -83,6 +85,9 @@ public static class L2Ue2MaterialChain
         public bool PerformLightingOnSpecularPass;
         public int SrcBlend = 1;
         public int DstBlend = 0;
+        public bool HasColorModifier;
+        public bool HasColor;
+        public Color Color = Color.white;
         public readonly List<string> Errors = new List<string>();
     }
 
@@ -100,7 +105,7 @@ public static class L2Ue2MaterialChain
 
     static readonly HashSet<string> KnownOps = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Texture", "Shader", "Combiner", "FinalBlend", "TexPanner", "TexPannerTriggered",
+        "Texture", "Shader", "Combiner", "FinalBlend", "ColorModifier", "TexPanner", "TexPannerTriggered",
         "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler",
     };
 
@@ -125,9 +130,14 @@ public static class L2Ue2MaterialChain
         "FrameBufferBlending", "ZWrite", "ZTest", "AlphaTest", "TwoSided", "AlphaRef", "Material",
     };
 
+    static readonly HashSet<string> ColorModifierProps = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "Color", "RenderTwoSided", "AlphaBlend", "Material",
+    };
+
     static readonly HashSet<string> PannerProps = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Material", "PanDirection", "PanRate",
+            "Material", "PanDirection", "PanRate", "USize", "VSize", "UClamp", "VClamp",
     };
 
     static readonly HashSet<string> OscProps = new HashSet<string>(StringComparer.Ordinal)
@@ -248,7 +258,9 @@ public static class L2Ue2MaterialChain
         if (string.IsNullOrEmpty(reference))
             return null;
         int dot = reference.LastIndexOf('.');
-        return dot > 0 ? reference.Substring(0, dot) : null;
+        // L2_Skies.Shaders.HazeRing_Final is package L2_Skies, group Shaders.
+        // Only the group/object separator is structural, not the package name.
+        return dot > 0 ? reference.Substring(0, reference.IndexOf('.')) : null;
     }
 
     sealed class Ctx
@@ -258,6 +270,7 @@ public static class L2Ue2MaterialChain
         public readonly HashSet<string> Seen;
         public readonly Eval Eval;
         public int Depth;
+        public string CurrentQualified;
 
         public Ctx(string root, IReadOnlyDictionary<string, string> props, HashSet<string> seen, Eval eval)
         {
@@ -265,12 +278,15 @@ public static class L2Ue2MaterialChain
             Props = props;
             Seen = seen;
             Eval = eval;
+            CurrentQualified = root;
         }
     }
 
     struct Slot
     {
         public string Texture;
+        public int USize;
+        public int VSize;
         public UvMod Uv;
         public int CombineOp;
         public int AlphaOp;
@@ -291,7 +307,11 @@ public static class L2Ue2MaterialChain
             Error(eval, eval.MaterialName, op, "unknown op");
             return;
         }
-        RejectUnknown(eval, op, props);
+        RejectUnknown(eval, op, props, body.StartsWith("Class=", StringComparison.Ordinal));
+        if (op == "ColorModifier")
+        {
+            ReadColorModifier(eval, props);
+        }
         if (op == "FinalBlend")
         {
             ReadFinalBlendFlags(eval, props);
@@ -381,6 +401,8 @@ public static class L2Ue2MaterialChain
         if (!asDiffuse)
             return;
         eval.DiffuseTexture = slot.Texture;
+        eval.DiffuseUSize = slot.USize;
+        eval.DiffuseVSize = slot.VSize;
         eval.DiffuseUv = slot.Uv;
         if (slot.CombineOp >= 0)
         {
@@ -411,22 +433,67 @@ public static class L2Ue2MaterialChain
         string op = m.Groups[1].Value;
         string full = m.Groups[2].Value;
         string shortName = ShortName(full);
+        string qualified = full;
+        if (!full.StartsWith("export:", StringComparison.Ordinal)
+            && full.Contains(".", StringComparison.Ordinal)
+            && ctx.CurrentQualified.Contains(".", StringComparison.Ordinal))
+        {
+            string currentGroup = ctx.CurrentQualified.Substring(0, ctx.CurrentQualified.LastIndexOf('.'));
+            if (TryGet(ctx.Props, currentGroup + "." + full, out _))
+                qualified = currentGroup + "." + full;
+        }
         if (!KnownOps.Contains(op))
         {
             Error(ctx.Eval, ctx.Root, op, "'" + shortName + "' unknown op");
             return empty;
         }
+        // Qualified refs keep duplicate package groups distinct (e.g.
+        // Shaders.TexPanner0 vs moon.TexPanner0). Only unqualified legacy
+        // props use the leaf lookup; ambiguity is never silently resolved.
+        string[] keys = qualified == shortName || qualified.StartsWith("export:", StringComparison.Ordinal)
+            ? new[] { qualified }
+            : new[] { qualified, qualified.Substring(qualified.IndexOf('.') + 1), shortName };
+        string stored = null;
+        foreach (string key in keys)
+        {
+            if (TryGet(ctx.Props, key, out string candidate))
+            {
+                stored = candidate;
+                break;
+            }
+        }
+        // Texture'Pkg.Name' identity is the reference itself. Object dumps are
+        // optional (USize/VSize only). Missing dumps must not clear the name —
+        // foliage AlphaTest still needs Diffuse/Opacity identity.
         if (op == "Texture")
         {
             empty.Texture = full;
+            if (full.StartsWith("export:", StringComparison.Ordinal)
+                && stored != null)
+            {
+                // Object references carry only the numeric export id; its
+                // export object carries the canonical package.group.name.
+                string propsName = ParseProps(Body(stored), ctx.Eval, qualified, "Texture")
+                    .TryGetValue("Name", out string exportedName) ? exportedName : null;
+                if (!string.IsNullOrEmpty(propsName))
+                    empty.Texture = propsName;
+            }
+            if (stored != null)
+            {
+                // Texture U/VSize are UE2 projection units, not Unity's resized
+                // import dimensions. Preserve them from the lossless package dump.
+                Dictionary<string, string> textureProps = ParseProps(Body(stored), ctx.Eval, qualified, "Texture");
+                TryInt(textureProps, "USize", out empty.USize);
+                TryInt(textureProps, "VSize", out empty.VSize);
+            }
             return empty;
         }
-        if (!TryGet(ctx.Props, shortName, out string stored) && !TryGet(ctx.Props, full, out stored))
+        if (stored == null)
         {
-            Error(ctx.Eval, ctx.Root, op, "'" + shortName + "' missing props");
+            Error(ctx.Eval, ctx.Root, op, "'" + qualified + "' missing props");
             return empty;
         }
-        return ResolveNode(ctx, shortName, Body(stored), op);
+        return ResolveNode(ctx, qualified, Body(stored), op);
     }
 
     static Slot ResolveNode(Ctx ctx, string name, string body, string op)
@@ -438,8 +505,10 @@ public static class L2Ue2MaterialChain
             return slot;
         }
         ctx.Depth++;
+        string previousQualified = ctx.CurrentQualified;
+        ctx.CurrentQualified = name;
         Dictionary<string, string> props = ParseProps(body, ctx.Eval, name, op);
-        RejectUnknown(ctx.Eval, op, props);
+        RejectUnknown(ctx.Eval, op, props, body.StartsWith("Class=", StringComparison.Ordinal));
         switch (op)
         {
             case "TexPanner":
@@ -459,20 +528,35 @@ public static class L2Ue2MaterialChain
             case "Combiner":
                 slot = ResolveCombiner(ctx, props);
                 break;
+            case "Shader":
+                // A Shader inside a ColorModifier/FinalBlend is still a child
+                // slot, not the outer material blend. Preserve its own Opacity
+                // and UV modifiers while returning the diffuse slot upward.
+                if (props.TryGetValue("Diffuse", out string shaderDiffuse) && !IsNone(shaderDiffuse))
+                    slot = ResolveRef(ctx, shaderDiffuse, "Shader");
+                if (props.TryGetValue("Opacity", out string shaderOpacity) && !IsNone(shaderOpacity))
+                {
+                    Slot opacity = ResolveRef(ctx, shaderOpacity, "Shader");
+                    ctx.Eval.OpacityTexture = opacity.Texture;
+                    ctx.Eval.OpacityUv = opacity.Uv;
+                }
+                break;
             case "FinalBlend":
                 ReadFinalBlendFlags(ctx.Eval, props);
                 if (props.TryGetValue("Material", out string mat) && !IsNone(mat))
                     slot = ResolveRef(ctx, mat, "FinalBlend");
                 break;
-            case "Shader":
-                if (props.TryGetValue("Diffuse", out string diff) && !IsNone(diff))
-                    slot = ResolveRef(ctx, diff, "Shader");
+            case "ColorModifier":
+                ReadColorModifier(ctx.Eval, props);
+                if (props.TryGetValue("Material", out string colorMat) && !IsNone(colorMat))
+                    slot = ResolveRef(ctx, colorMat, "ColorModifier");
                 break;
             default:
                 Error(ctx.Eval, ctx.Root, op, "'" + name + "' unknown op");
                 break;
         }
         ctx.Depth--;
+        ctx.CurrentQualified = previousQualified;
         ctx.Seen.Remove(name);
         return slot;
     }
@@ -640,6 +724,49 @@ public static class L2Ue2MaterialChain
             eval.AlphaTest = true;
     }
 
+    static int Byte(int value)
+    {
+        if (value < 0)
+            value += 256;
+        if (value < 0 || value > 255)
+            throw new ArgumentOutOfRangeException(nameof(value), "Unreal Color component is not a byte");
+        return value;
+    }
+
+    static void ReadColorModifier(Eval eval, Dictionary<string, string> props)
+    {
+        // Engine.u/ColorModifier.uc defaults: opaque white, two-sided.
+        eval.HasColorModifier = true;
+        eval.HasColor = true;
+        eval.Color = Color.white;
+        eval.TwoSided = true;
+        if (props.TryGetValue("Color", out string color))
+        {
+            Match match = Regex.Match(color,
+                @"R\s*=\s*(-?\d+)\s*,\s*G\s*=\s*(-?\d+)\s*,\s*B\s*=\s*(-?\d+)\s*,\s*A\s*=\s*(-?\d+)",
+                RegexOptions.IgnoreCase);
+            if (!match.Success)
+            {
+                Error(eval, eval.MaterialName, "ColorModifier", "property Color unparseable: " + color);
+                return;
+            }
+            // Unreal Color is four unsigned bytes; umodel prints each byte
+            // through a signed char. Decode every channel, including alpha.
+            eval.Color = new Color(
+                Byte(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)) / 255f,
+                Byte(int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture)) / 255f,
+                Byte(int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture)) / 255f,
+                Byte(int.Parse(match.Groups[4].Value, CultureInfo.InvariantCulture)) / 255f);
+        }
+        if (props.ContainsKey("RenderTwoSided"))
+            eval.TwoSided = Bool(props, "RenderTwoSided");
+        bool alphaBlend = !props.ContainsKey("AlphaBlend") || Bool(props, "AlphaBlend");
+        // UE2 ColorModifier blends its color against the child Shader's
+        // source opacity. Do not replace it with additive One/One.
+        eval.SrcBlend = alphaBlend ? 5 : 1;
+        eval.DstBlend = alphaBlend ? 10 : 0;
+    }
+
     static void ReadFinalBlendFlags(Eval eval, Dictionary<string, string> props)
     {
         if (props.TryGetValue("FrameBufferBlending", out string blend) && TryEnum(blend, "FB_", out _, out string name))
@@ -705,6 +832,10 @@ public static class L2Ue2MaterialChain
 
     static void ApplyBlend(Eval eval)
     {
+        // ColorModifier is the final material blend, not a regular Shader.
+        // OB_Normal on its nested Shader must not reset SrcAlpha/OneMinusSrcAlpha.
+        if (eval.HasColorModifier)
+            return;
         string frame = eval.FrameBufferBlending;
         string output = eval.OutputBlending;
         if (!string.IsNullOrEmpty(frame))
@@ -795,11 +926,17 @@ public static class L2Ue2MaterialChain
             return;
         foreach (var kv in props)
         {
-            if (kv.Key == "Class")
+            if (kv.Key == "Class" || kv.Key == "Name")
                 continue;
             if (!known.Contains(kv.Key))
                 Error(eval, eval.MaterialName, op, "property " + kv.Key + " unknown");
         }
+    }
+
+    static void RejectUnknown(Eval eval, string op, Dictionary<string, string> props, bool strict)
+    {
+        if (strict)
+            RejectUnknown(eval, op, props);
     }
 
     static HashSet<string> KnownFor(string op)
@@ -809,6 +946,7 @@ public static class L2Ue2MaterialChain
             case "Shader": return ShaderProps;
             case "Combiner": return CombinerProps;
             case "FinalBlend": return FinalBlendProps;
+            case "ColorModifier": return ColorModifierProps;
             case "TexPanner":
             case "TexPannerTriggered": return PannerProps;
             case "TexOscillator":
@@ -944,6 +1082,13 @@ public static class L2Ue2MaterialChain
             return false;
         yaw = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
         return true;
+    }
+
+    static bool TryInt(Dictionary<string, string> props, string key, out int value)
+    {
+        value = 0;
+        return props.TryGetValue(key, out string raw) &&
+               int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
     }
 
     static bool TryFloat(Dictionary<string, string> props, string key, out float value)

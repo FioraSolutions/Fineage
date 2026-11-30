@@ -74,8 +74,14 @@ public sealed partial class LobbyFlowController
     public void OnGameLaunched()
     {
         if (_game.GameState != GameState.IN_GAME)
+        {
+            // Menu presentation also ends the loading operation: loading a
+            // cached Game scene must not leave its camera over the login.
+            LoadingCameraPacketServices.Stop();
             return;
+        }
 
+        LoadingCameraPacketServices.Stop();
         L2LoginUI loginUi = LoginUi;
         if (loginUi == null)
             return;
