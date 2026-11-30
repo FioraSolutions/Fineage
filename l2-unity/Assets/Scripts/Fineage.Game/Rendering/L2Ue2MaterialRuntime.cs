@@ -90,8 +90,27 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                     _evalByName[evalKey] = eval;
                 }
                 L2TwoSidedMaterials.Apply(source, eval.TwoSided, name);
+                // Ordinary imported URP foliage is a UE2 Shader chain too: its
+                // AlphaTest/AlphaRef must reach the material even when no UV or
+                // combiner operation needs the chain shader. Otherwise leaves
+                // stay opaque and lose their back faces on the login vista.
                 if (!L2Ue2MaterialChain.NeedsChainShader(eval))
+                {
+                    if (eval.AlphaTest)
+                    {
+                        int cutoutSourceId = source.GetInstanceID();
+                        bool freshCutout = !_instances.TryGetValue(cutoutSourceId, out Material existingCutout) || existingCutout == null;
+                        Material cutout = Instance(source);
+                        if (freshCutout)
+                        {
+                            _resolvingMaterial = name;
+                            L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture);
+                        }
+                        shared[m] = cutout;
+                        changed = true;
+                    }
                     continue;
+                }
                 if (!L2Ue2MaterialApply.TexturePackageAgrees(
                         CurrentTextureName(source),
                         eval.DiffuseTexture,

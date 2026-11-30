@@ -65,7 +65,7 @@ Size is max(|DrawScale×DrawScale3D|). Unity local scale includes the +90° mesh
 
 ## Emitters in the login view
 
-In view means within the 50° horizontal FOV of the login camera and inside ZoneInfo0 fog end (10000 UU). Unity scale is the yaw-fix-0 mapping (UE.Y, UE.Z, UE.X).
+In view means within the 60° horizontal FOV of the login camera and inside ZoneInfo0 fog end (10000 UU). Unity scale is the yaw-fix-0 mapping (UE.Y, UE.Z, UE.X).
 
 | actor | UE location | DrawScale | distance UU | Unity position m | Unity scale |
 |---|---|---|---|---|---|

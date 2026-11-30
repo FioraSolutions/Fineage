@@ -59,6 +59,10 @@ public static class L2Ue2MaterialApply
         SetFloat(material, "_LightSpecular", eval.PerformLightingOnSpecularPass ? 1f : 0f);
         SetFloat(material, "_AlphaClip", eval.AlphaTest ? 1f : 0f);
         if (eval.AlphaTest)
+            material.EnableKeyword("_ALPHATEST_ON");
+        else
+            material.DisableKeyword("_ALPHATEST_ON");
+        if (eval.AlphaTest)
         {
             float cutoff = eval.HasAlphaRef ? eval.AlphaRef / 255f : 0f;
             SetFloat(material, "_Cutoff", cutoff);

@@ -3,12 +3,23 @@ using System.Collections.Generic;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine.SceneManagement;
 using VContainer;
 
 public partial class L2LoginUI : L2UI
 {
     System.Collections.IEnumerator ShowLoginWhenReady()
     {
+        // The Menu scene and its UI load before the additive account lobby. Do
+        // not expose the login over the Menu camera's empty clear colour.
+        for (int i = 0; i < 3600; i++)
+        {
+            Scene lobby = SceneManager.GetSceneByName(LobbyMapInterludeContract.AdditiveLobbySceneName);
+            if (lobby.IsValid() && lobby.isLoaded && LoginPacketServices.LoginCamera != null)
+                break;
+            yield return null;
+        }
+
         // AddWindow builds via coroutine — wait until LoginWindow visual exists.
         for (int i = 0; i < 120; i++)
         {
@@ -20,6 +31,8 @@ public partial class L2LoginUI : L2UI
             }
             yield return null;
         }
+
+        Debug.LogError("[L2LoginUI] LoginWindow was not created; login cannot be shown");
     }
 
     public void ShowServerSelectWindow() {

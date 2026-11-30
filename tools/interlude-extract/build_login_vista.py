@@ -223,10 +223,11 @@ def main() -> None:
         ),
         "actionsObjectArray": True,
         "zoneActor": zone,
-        "horizontalFov": 50.0,
+        "horizontalFov": 60.0,
         "fovSource": (
-            "Engine.u/PlayerController.uc defaultproperties FovAngle=50. "
-            "Camera.uc does not override it. UE FovAngle is horizontal; "
+            "Engine.u/LineagePlayerController.uc defaultproperties DefaultFOV=60; "
+            "SceneManager.SceneStarted explicitly selects that controller for the "
+            "viewport. Its inherited PlayerController FovAngle is horizontal; "
             "Unity Camera.fieldOfView is the vertical conversion at the view aspect. "
             "Camera25 stores FovAngle=50 in l2_lobby.t3d but its Tag is U2Viewport2."
         ),
@@ -326,7 +327,7 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a(f"| actor | `{vista['cameraActor']}` | login camera transform |")
     a(f"| Location UU | ({cam['x']:.5f}, {cam['y']:.3f}, {cam['z']:.5f}) | ({cup[0]:.4f}, {cup[1]:.4f}, {cup[2]:.4f}) m |")
     a(f"| Rotation UU (pitch, yaw, roll) | ({cr['pitch']}, {cr['yaw']}, {cr['roll']}) | euler ({ceu[0]:.3f}, {ceu[1]:.3f}, {ceu[2]:.3f}) ° |")
-    a("| FOV | 50° horizontal (`PlayerController.uc` FovAngle) | vertical 29.395° at 16:9, 38.553° at 4:3 |")
+    a("| FOV | 60° horizontal (`LineagePlayerController.uc` DefaultFOV) | vertical 35.065° at 16:9, 45° at 4:3 |")
     a(f"| why this actor | {vista['cameraReason']} | |")
     a("")
     a(f"Check only: the camera's horizontal forward is {hang:.2f}° off `{arch_e['name']}` lobby_back. "
@@ -366,7 +367,7 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a("")
     a("## Emitters in the login view")
     a("")
-    a("In view means within the 50° horizontal FOV of the login camera and inside ZoneInfo0 fog end (10000 UU). "
+    a("In view means within the 60° horizontal FOV of the login camera and inside ZoneInfo0 fog end (10000 UU). "
       "Unity scale is the yaw-fix-0 mapping (UE.Y, UE.Z, UE.X).")
     a("")
     a("| actor | UE location | DrawScale | distance UU | Unity position m | Unity scale |")

@@ -347,6 +347,28 @@ public class L2Ue2MaterialChainEditModeTests
             null, "field_deco_T.grass010", names, packages, out _));
     }
 
+    [Test]
+    public void Alpha_test_enables_urp_cutout_on_a_plain_shader_chain()
+    {
+        var props = Props("leaf", "Diffuse = Texture'Leaf_T.leaf'\n"
+            + "AlphaTest = true\nAlphaRef = 10\nTreatAsTwoSided = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("leaf", props);
+        var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        try
+        {
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+            Assert.IsTrue(material.IsKeywordEnabled("_ALPHATEST_ON"));
+            Assert.AreEqual(1f, material.GetFloat("_AlphaClip"));
+            Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
+            Assert.AreEqual(0f, material.GetFloat("_Cull"));
+            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, material.renderQueue);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
+    }
+
     static Dictionary<string, string> Props(params string[] pairs)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
