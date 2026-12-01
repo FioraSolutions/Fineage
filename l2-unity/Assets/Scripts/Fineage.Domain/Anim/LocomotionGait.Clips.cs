@@ -33,7 +33,13 @@ public static partial class LocomotionGait
             + " (run_speed/walk_speed may stall at 0)");
     }
 
-    public static AnimationClip FindClip(Animator animator, string clipName)
+    public static AnimationClip FindClip(Animator animator, string clipName) =>
+        FindClip(animator, clipName, creatureSlotFamily: false);
+
+    /// <param name="creatureSlotFamily">
+    /// When true (Npc/Monster graphs), <c>Walk_1HS</c> fills the bare <c>walk</c> slot.
+    /// </param>
+    public static AnimationClip FindClip(Animator animator, string clipName, bool creatureSlotFamily)
     {
         if (animator == null || string.IsNullOrEmpty(clipName))
             return null;
@@ -42,11 +48,16 @@ public static partial class LocomotionGait
         if (controller == null)
             return null;
 
+        bool Match(string name) =>
+            creatureSlotFamily
+                ? SameCreatureLocomotionSlot(name, clipName)
+                : SameLocomotionTake(name, clipName);
+
         var overrideController = controller as AnimatorOverrideController;
         if (overrideController != null)
         {
             AnimationClip named = overrideController[clipName];
-            if (named != null && SameLocomotionTake(named.name, clipName))
+            if (named != null && Match(named.name))
                 return named;
 
             var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(overrideController.overridesCount);
@@ -54,10 +65,11 @@ public static partial class LocomotionGait
             for (int i = 0; i < overrides.Count; i++)
             {
                 AnimationClip key = overrides[i].Key;
-                if (key == null || !SameLocomotionTake(key.name, clipName))
-                    continue;
                 AnimationClip value = overrides[i].Value;
-                return value != null ? value : key;
+                if (key != null && Match(key.name))
+                    return value != null ? value : key;
+                if (creatureSlotFamily && value != null && Match(value.name))
+                    return value;
             }
         }
 
@@ -67,7 +79,7 @@ public static partial class LocomotionGait
         for (int i = 0; i < clips.Length; i++)
         {
             AnimationClip clip = clips[i];
-            if (clip != null && SameLocomotionTake(clip.name, clipName))
+            if (clip != null && Match(clip.name))
                 return clip;
         }
 
@@ -79,7 +91,7 @@ public static partial class LocomotionGait
     /// <c>dryad_m00.ao_Wait</c>, <c>giant_spider_m00.ao_Walk.001</c>.
     /// The locomotion slot is the sequence token (<c>wait</c>, <c>walk</c>, <c>run</c>),
     /// case-insensitive, after <c>.ao_</c> and a Unity duplicate suffix.
-    /// A weapon take such as <c>walk_1hs</c> stays a different slot.
+    /// A weapon take such as <c>walk_1hs</c> stays a different slot for player graphs.
     /// </summary>
     public static bool SameLocomotionTake(string clipName, string wanted)
     {
@@ -90,6 +102,30 @@ public static partial class LocomotionGait
         string token = TakeToken(clipName);
         return !token.Equals(clipName, StringComparison.OrdinalIgnoreCase)
             && token.Equals(wanted, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Npc_Basic / Monster_Basic have one walk/run/wait state; the override clip is often
+    /// <c>Walk_1HS</c> / <c>run_bow</c>. Those fill the bare slot. Player graphs keep
+    /// <see cref="SameLocomotionTake"/> strict so <c>walk</c> ≠ <c>walk_1hs</c>.
+    /// </summary>
+    public static bool SameCreatureLocomotionSlot(string clipName, string wanted)
+    {
+        if (SameLocomotionTake(clipName, wanted))
+            return true;
+        if (string.IsNullOrEmpty(clipName) || string.IsNullOrEmpty(wanted))
+            return false;
+        if (!IsBareCreatureGait(wanted))
+            return false;
+        string token = TakeToken(clipName);
+        return token.StartsWith(wanted + "_", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static bool IsBareCreatureGait(string wanted)
+    {
+        return wanted.Equals("walk", StringComparison.OrdinalIgnoreCase)
+            || wanted.Equals("run", StringComparison.OrdinalIgnoreCase)
+            || wanted.Equals("wait", StringComparison.OrdinalIgnoreCase);
     }
 
     public static string TakeToken(string clipName)

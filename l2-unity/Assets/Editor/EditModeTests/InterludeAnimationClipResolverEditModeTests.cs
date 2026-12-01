@@ -49,4 +49,33 @@ public sealed class InterludeAnimationClipResolverEditModeTests
         Assert.IsNotNull(clip, path);
         Assert.That(clip.name, Does.Contain(take));
     }
+
+    [Test]
+    public void DeriveMeshAnimKey_strips_only_lod_suffix_not_master()
+    {
+        Assert.AreEqual(
+            "a_fighterguild_master_MHuman_anim",
+            InterludeAnimationClipResolver.DeriveMeshAnimKey("a_fighterguild_master_MHuman_m00"));
+        Assert.AreEqual(
+            "a_guard_MHuman_anim",
+            InterludeAnimationClipResolver.DeriveMeshAnimKey("a_guard_MHuman_m00"));
+        Assert.AreEqual(
+            "a_teleporter_FHuman_anim",
+            InterludeAnimationClipResolver.DeriveMeshAnimKey("a_teleporter_FHuman_m00"));
+        Assert.AreEqual("MFighter_anim", InterludeAnimationClipResolver.DeriveMeshAnimKey("MFighter_m000_b"));
+        Assert.AreEqual("wolf_anim", InterludeAnimationClipResolver.DeriveMeshAnimKey("wolf_m00"));
+    }
+
+    [Test]
+    public void ResolveCreatureMeshAnimation_maps_young_fox_clip_to_Fox_anim()
+    {
+        Assert.AreEqual(
+            "Fox_anim",
+            InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(
+                "keltir_m00",
+                "young_fox_m00.ao_Walk"));
+        Assert.AreEqual(
+            "Fox_anim",
+            InterludeAnimationClipResolver.ResolveCreatureMeshAnimation("fox_m00", null));
+    }
 }

@@ -273,28 +273,14 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
     string ResolveOwnerAnimation(string clipName)
     {
-        if (!string.IsNullOrEmpty(_animationHint))
-            return _animationHint;
+        string hint = _animationHint;
+        if (string.IsNullOrEmpty(hint))
+        {
+            Entity entity = GetComponentInParent<Entity>();
+            hint = InterludeAnimationClipResolver.OwnerMeshAnimation(entity);
+        }
 
-        string fromClip = AnimationFromClip(clipName);
-        if (!string.IsNullOrEmpty(fromClip) && AnimNotifyTable.HasAnimation(fromClip))
-            return fromClip;
-
-        Entity entity = GetComponentInParent<Entity>();
-        string fromOwner = InterludeAnimationClipResolver.OwnerMeshAnimation(entity);
-        if (!string.IsNullOrEmpty(fromOwner))
-            return fromOwner;
-        return fromClip;
-    }
-
-    static string AnimationFromClip(string clipName)
-    {
-        if (string.IsNullOrEmpty(clipName))
-            return null;
-        int ao = clipName.IndexOf(".ao_", System.StringComparison.OrdinalIgnoreCase);
-        if (ao <= 0)
-            return null;
-        return InterludeAnimationClipResolver.DeriveMeshAnimKey(clipName.Substring(0, ao));
+        return AnimNotifySequenceResolver.ResolveExistingOwner(hint, clipName);
     }
 
     void FireRange(

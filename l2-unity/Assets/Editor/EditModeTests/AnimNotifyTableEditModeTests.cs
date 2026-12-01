@@ -85,6 +85,42 @@ public sealed class AnimNotifyTableEditModeTests
     }
 
     [Test]
+    public void Resolver_maps_remapped_creature_clip_to_official_mesh_animation()
+    {
+        // Bearded Keltir: npcgrp mesh invents keltir_anim, baked take is young_fox_*, ukx package is Fox_anim.
+        AnimNotifyTable.LoadFrom(
+            "package\tanimation\tsequence\ttime\tclass\tnotify\tfunction\tvolume\tradius\tsound\tsounds\tsurface_step\tframe_count\trate\trandom\n"
+            + "LineageMonsters\tFox_anim\tWalk\t0.0032258064\tAnimNotify_Sound\tAnimNotify_Sound1032\t\t250.0\t50\timport:Engine:Sound:fox_step_2\t\t0\t31\t30.0\t100\n"
+            + "LineageMonsters\tFox_anim\trun\t0.328571439\tAnimNotify_Sound\tAnimNotify_Sound1033\t\t250.0\t50\timport:Engine:Sound:fox_step_2\t\t0\t21\t30.0\t100\n"
+            + "LineageMonsters\twolf_anim\tWalk\t0.419354826\tAnimNotify_Sound\tAnimNotify_Sound1692\t\t200.0\t50\timport:Engine:Sound:fox_step_1\t\t0\t31\t30.0\t100\n",
+            "test://fox-keltir.tsv");
+
+        Assert.AreEqual(
+            "Fox_anim",
+            AnimNotifySequenceResolver.ResolveExistingOwner("keltir_anim", "young_fox_m00.ao_Walk"));
+
+        Assert.IsTrue(AnimNotifySequenceResolver.TryResolve(
+            "young_fox_m00.ao_Walk",
+            "keltir_anim",
+            out string animation,
+            out string sequence,
+            out string error));
+        Assert.IsNull(error);
+        Assert.AreEqual("Fox_anim", animation);
+        Assert.AreEqual("Walk", sequence);
+
+        Assert.IsTrue(AnimNotifySequenceResolver.TryResolve(
+            "young_fox_m00.ao_run",
+            "keltir_anim",
+            out animation,
+            out sequence,
+            out error));
+        Assert.IsNull(error);
+        Assert.AreEqual("Fox_anim", animation);
+        Assert.AreEqual("run", sequence);
+    }
+
+    [Test]
     public void Surface_step_uses_official_array_not_invented_interval()
     {
         AnimNotifyTable.TryGetBySequence("Walk_1HS_FDarkElf", out var bindings);

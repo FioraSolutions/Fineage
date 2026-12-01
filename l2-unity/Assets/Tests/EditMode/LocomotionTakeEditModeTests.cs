@@ -23,4 +23,17 @@ public sealed class LocomotionTakeEditModeTests
         Assert.IsFalse(LocomotionGait.SameLocomotionTake("dryad_m00.ao_SpWait01", "wait"));
         Assert.IsTrue(LocomotionGait.SameLocomotionTake("walk_1hs", "walk_1hs"));
     }
+
+    [Test]
+    public void Creature_graph_slot_accepts_weapon_suffixed_override()
+    {
+        Assert.IsTrue(LocomotionGait.SameCreatureLocomotionSlot(
+            "a_guard_MHuman_m00.ao_Walk_1HS", "walk"));
+        Assert.IsTrue(LocomotionGait.SameCreatureLocomotionSlot(
+            "a_fighterguild_master_MHuman_m00.ao_Run_1HS.002", "run"));
+        Assert.IsFalse(LocomotionGait.SameCreatureLocomotionSlot(
+            "dryad_m00.ao_SpWait01", "wait"));
+        Assert.IsFalse(LocomotionGait.SameCreatureLocomotionSlot(
+            "wolf_m00.ao_atkwait", "wait"));
+    }
 }

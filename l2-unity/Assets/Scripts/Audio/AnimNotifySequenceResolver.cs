@@ -28,8 +28,10 @@ public static class AnimNotifySequenceResolver
             return false;
         }
 
-        string owner = string.IsNullOrEmpty(animationHint) ? null : animationHint;
         string stripped = StripCloneSuffix(clipName);
+        // npcgrp mesh stem can invent keltir_anim while the ukx package is Fox_anim and
+        // the baked take is young_fox_m00.ao_Walk — resolve an existing MeshAnimation first.
+        string owner = ResolveExistingOwner(animationHint, stripped);
         if (TryTakeExact(stripped, owner, clipName, out animation, out sequence, out error))
             return sequence != null;
         if (error != null)
@@ -42,7 +44,7 @@ public static class AnimNotifySequenceResolver
         {
             if (owner != null && !AnimNotifyTable.AnimationHasSequence(owner, name))
                 continue;
-            int score = Score(stripped, name, animationHint);
+            int score = Score(stripped, name, owner);
             if (score < 0)
                 continue;
             if (score > bestScore)
@@ -88,6 +90,43 @@ public static class AnimNotifySequenceResolver
             + (string.IsNullOrEmpty(animationHint) ? "" : " animation=\"" + animationHint + "\"")
             + ".";
         return false;
+    }
+
+    /// <summary>
+    /// Prefer an official MeshAnimation that exists in the notify table.
+    /// When npcgrp/mesh invents <c>keltir_anim</c> but the take stem is <c>young_fox_m00</c>,
+    /// strip leading stem tokens until <c>Fox_anim</c> (or another existing package) matches.
+    /// </summary>
+    public static string ResolveExistingOwner(string animationHint, string clipName)
+    {
+        AnimNotifyTable.Load();
+        if (AnimNotifyTable.TryCanonicalAnimation(animationHint, out string canonical))
+            return canonical;
+
+        string stem = ClipMeshStem(clipName);
+        while (!string.IsNullOrEmpty(stem))
+        {
+            string key = InterludeAnimationClipResolver.DeriveMeshAnimKey(stem);
+            if (AnimNotifyTable.TryCanonicalAnimation(key, out canonical))
+                return canonical;
+
+            int us = stem.IndexOf('_');
+            if (us <= 0 || us >= stem.Length - 1)
+                break;
+            stem = stem.Substring(us + 1);
+        }
+
+        return string.IsNullOrEmpty(animationHint) ? null : animationHint;
+    }
+
+    static string ClipMeshStem(string clipName)
+    {
+        if (string.IsNullOrEmpty(clipName))
+            return null;
+        int ao = clipName.IndexOf(".ao_", StringComparison.OrdinalIgnoreCase);
+        if (ao <= 0)
+            return null;
+        return clipName.Substring(0, ao);
     }
 
     static bool TryTakeExact(
