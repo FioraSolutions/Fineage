@@ -75,6 +75,35 @@ public sealed class InterludeWindowLayoutEditModeTests
     }
 
     [Test]
+    public void Target_left_frame_rail_is_the_mirrored_end_cap()
+    {
+        VisualElement host = new VisualElement();
+        Assert.IsTrue(InterludeWindowLayout.Apply(host, "TargetStatusWnd"));
+
+        VisualElement back = host.Q("BackTex");
+        Assert.IsNotNull(back, "BackTex plate group");
+        VisualElement rail = back.Q(InterludeSmallWndLeftRail.ElementName);
+        Assert.IsNotNull(rail, "the 12 px gutter left of BackTex must carry the frame rail");
+
+        // The xdat authors the plate at x = 12; the rail fills exactly that gutter, inside the window.
+        Assert.AreEqual(-12f, rail.style.left.value.value, 0.01f, "rail left in plate space");
+        Assert.AreEqual(12f, rail.style.width.value.value, 0.01f, "rail width");
+        Assert.AreEqual(46f, rail.style.height.value.value, 0.01f, "rail height");
+
+        // Painted from the plate's own right cap, mirrored — not a stand-in sprite.
+        Assert.AreEqual(back.Q("BackTex3").style.backgroundImage.value.texture,
+            rail.style.backgroundImage.value.texture, "rail must reuse the BackTex3 end cap");
+        Assert.AreEqual(-1f, rail.style.scale.value.value.x, 0.01f);
+
+        // The expanded plate carries the same rail so the edge holds at 126 px.
+        VisualElement expanded = host.Q("BackExpTex");
+        Assert.IsNotNull(expanded, "BackExpTex plate group");
+        VisualElement expandedRail = expanded.Q(InterludeSmallWndLeftRail.ElementName);
+        Assert.IsNotNull(expandedRail, "expanded plate must carry the left rail too");
+        Assert.AreEqual(126f, expandedRail.style.height.value.value, 0.01f, "expanded rail height");
+    }
+
+    [Test]
     public void Chat_tabs_are_64_by_23_and_edit_box_matches()
     {
         VisualElement host = new VisualElement();

@@ -1197,6 +1197,9 @@
 }
 
 .target-window .target-expand-btn {
+    /* The chevron is a native frame widget in retail (TargetStatusWnd.uc::OnFrameExpandClick), so it
+       sits in the 12 px left frame rail (InterludeSmallWndLeftRail), not on the authored plate. The
+       16 px face keeps its native size; the window clips the 4 px overhang like retail's frame does. */
     width: 16px;
     height: 16px;
     min-width: 16px;

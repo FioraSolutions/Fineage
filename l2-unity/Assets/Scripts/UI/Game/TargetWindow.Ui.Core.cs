@@ -44,6 +44,9 @@ public partial class TargetWindow : L2Window
             _expandButton.AddManipulator(new ButtonClickSoundManipulator(_expandButton));
             _expandButton.RegisterCallback<MouseDownEvent>(OnExpandPressed, TrickleDown.TrickleDown);
             _expandButton.style.display = DisplayStyle.None;
+            // The shared layout creates the SmallWnd body plate (and its left rail) after this UXML
+            // child, so the chevron would be painted under the rail it sits on.
+            _expandButton.BringToFront();
         }
 
         if (_propertiesRow != null)
