@@ -381,11 +381,106 @@ public static class InterludeWindowLayout
                 BindTexturesOnce(window.name, control, element);
                 ApplyTextureRegion(window.name, control, element, size);
             }
+
+            PaintInsetBodyRails(host, window, rects);
         }
         finally
         {
             _inLayout = false;
         }
+    }
+
+    /// <summary>
+    /// Interlude SmallWnd bodies (<c>TargetStatusWnd.BackTex</c>, <c>BackExpTex</c>) are authored at
+    /// <c>x = 12</c> inside a 176 px window: the xdat only stores the plate, and the 12 px column to
+    /// its left is the window's vertical frame rail, drawn natively by <c>NCFrameWnd</c>. Give every
+    /// such body group the mirrored end cap so the window keeps a solid left edge.
+    /// </summary>
+    static void PaintInsetBodyRails(
+        VisualElement host,
+        InterludeLayoutWindow window,
+        Dictionary<string, InterludeLayoutGeometry.Size> rects)
+    {
+        for (int i = 1; i < window.controls.Length; i++)
+        {
+            InterludeLayoutControl body = window.controls[i];
+            if (!IsInsetBodyGroup(body, window))
+                continue;
+
+            InterludeLayoutControl cap = FindEndCap(window, body.name);
+            if (cap == null)
+                continue;
+
+            InterludeLayoutGeometry.Size capSize;
+            if (!rects.TryGetValue(cap.name, out capSize) || !capSize.HasWidth || !capSize.HasHeight)
+                continue;
+
+            VisualElement bodyElement = host.Q<VisualElement>(body.name);
+            if (bodyElement == null)
+                continue;
+
+            // Mirror the authored cap region (BackTex3 uv 0,0 19x46) into the 12 px gutter.
+            InterludeSmallWndLeftRail.Ensure(
+                bodyElement,
+                body.x,
+                cap.uvW > 0f ? cap.uvW : capSize.Width,
+                cap.uvH > 0f ? cap.uvH : capSize.Height,
+                cap.texture,
+                window.name + "." + body.name);
+        }
+    }
+
+    /// <summary>
+    /// A body group is the SmallWnd plate host: a non-root <c>Window</c>/<c>Texture</c> placed at a
+    /// positive x inside the window root and holding the left/center/right plate trio. That layout is
+    /// what leaves the 12 px gutter; other offset hosts (a level box backplate) do not.
+    /// </summary>
+    static bool IsInsetBodyGroup(InterludeLayoutControl control, InterludeLayoutWindow window)
+    {
+        if (control == null || control.x <= 0f)
+            return false;
+        if (string.IsNullOrEmpty(control.parent) || control.parent != window.name)
+            return false;
+        string type = control.type ?? "";
+        if (type != "Window" && type != "Texture")
+            return false;
+
+        int textured = 0;
+        for (int i = 0; i < window.controls.Length; i++)
+        {
+            InterludeLayoutControl child = window.controls[i];
+            if (child.parent == control.name && !string.IsNullOrEmpty(child.texture))
+                textured++;
+        }
+
+        return textured >= 3;
+    }
+
+    /// <summary>
+    /// The end cap is the plate piece anchored to the group's right edge (xdat <c>BackTex3</c> with
+    /// <c>anchorThis = TOP_RIGHT</c>). Mirroring that same texture is the rail the native frame draws.
+    /// </summary>
+    static InterludeLayoutControl FindEndCap(InterludeLayoutWindow window, string bodyName)
+    {
+        InterludeLayoutControl cap = null;
+        for (int i = 0; i < window.controls.Length; i++)
+        {
+            InterludeLayoutControl control = window.controls[i];
+            if (control.parent != bodyName || string.IsNullOrEmpty(control.texture))
+                continue;
+            // The plate is authored left → center → right cap; the cap is the right-anchored piece
+            // (xdat BackTex3, anchorThis TOP_RIGHT, x = -1 so it overshoots the group edge).
+            bool rightAnchored = control.anchorThis == "TOP_RIGHT"
+                || control.anchorThis == "CENTER_RIGHT"
+                || control.anchorThis == "BOTTOM_RIGHT";
+            if (!rightAnchored)
+                continue;
+
+            if (cap == null || control.x < cap.x)
+                cap = control;
+        }
+
+        return cap;
     }
 
     static VisualElement EnsureElement(
