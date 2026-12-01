@@ -53,15 +53,25 @@ public static class ClientMapRegionCatalog
 
     public static string ResolveTownName(float l2X, float l2Y)
     {
-        EnsureLoaded();
-        VectorUtils.GetSwMapTile(new Vector3(l2X, l2Y, 0f), out int cellX, out int cellY);
-        if (TownByCell.TryGetValue((cellX, cellY), out string town) && !string.IsNullOrEmpty(town))
+        if (TryResolveTownName(l2X, l2Y, out string town))
             return town;
 
+        VectorUtils.GetSwMapTile(new Vector3(l2X, l2Y, 0f), out int cellX, out int cellY);
         Debug.LogError(
             "[ZoneTransition] no town label for L2 (" + l2X.ToString("F0") + "," + l2Y.ToString("F0") +
             ") cell (" + cellX + "," + cellY + ")");
         return _fallbackTown;
+    }
+
+    /// <summary>Map / UI lookup without logging — returns false when the cell has no town string.</summary>
+    public static bool TryResolveTownName(float l2X, float l2Y, out string town)
+    {
+        EnsureLoaded();
+        town = null;
+        VectorUtils.GetSwMapTile(new Vector3(l2X, l2Y, 0f), out int cellX, out int cellY);
+        if (!TownByCell.TryGetValue((cellX, cellY), out town) || string.IsNullOrEmpty(town))
+            return false;
+        return true;
     }
 
     public static bool TryResolveCell(int cellX, int cellY, out string town)

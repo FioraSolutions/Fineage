@@ -62,6 +62,9 @@ public partial class MapWindow
 
         sun.style.display = day ? DisplayStyle.Flex : DisplayStyle.None;
         moon.style.display = day ? DisplayStyle.None : DisplayStyle.Flex;
+        // Vertical center vs sun/moon is baked into WindowLayouts.txtGameTime.y (6.5).
+        // Do not rewrite style.top at runtime — fights relative layout and jumps on window drag.
+        label.style.unityTextAlign = TextAnchor.MiddleLeft;
     }
 
     void OnDestroy()
