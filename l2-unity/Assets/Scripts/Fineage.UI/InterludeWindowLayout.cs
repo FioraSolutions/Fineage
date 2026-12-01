@@ -394,7 +394,7 @@ public static class InterludeWindowLayout
     /// Interlude SmallWnd bodies (<c>TargetStatusWnd.BackTex</c>, <c>BackExpTex</c>) are authored at
     /// <c>x = 12</c> inside a 176 px window: the xdat only stores the plate, and the 12 px column to
     /// its left is the window's vertical frame rail, drawn natively by <c>NCFrameWnd</c>. Give every
-    /// such body group the mirrored end cap so the window keeps a solid left edge.
+    /// such body group that frame rail so the window keeps a solid left edge.
     /// </summary>
     static void PaintInsetBodyRails(
         VisualElement host,
@@ -407,25 +407,18 @@ public static class InterludeWindowLayout
             if (!IsInsetBodyGroup(body, window))
                 continue;
 
-            InterludeLayoutControl cap = FindEndCap(window, body.name);
-            if (cap == null)
-                continue;
-
-            InterludeLayoutGeometry.Size capSize;
-            if (!rects.TryGetValue(cap.name, out capSize) || !capSize.HasWidth || !capSize.HasHeight)
+            InterludeLayoutGeometry.Size bodySize;
+            if (!rects.TryGetValue(body.name, out bodySize) || !bodySize.HasHeight)
                 continue;
 
             VisualElement bodyElement = host.Q<VisualElement>(body.name);
             if (bodyElement == null)
                 continue;
 
-            // Mirror the authored cap region (BackTex3 uv 0,0 19x46) into the 12 px gutter.
             InterludeSmallWndLeftRail.Ensure(
                 bodyElement,
                 body.x,
-                cap.uvW > 0f ? cap.uvW : capSize.Width,
-                cap.uvH > 0f ? cap.uvH : capSize.Height,
-                cap.texture,
+                bodySize.Height,
                 window.name + "." + body.name);
         }
     }
@@ -454,33 +447,6 @@ public static class InterludeWindowLayout
         }
 
         return textured >= 3;
-    }
-
-    /// <summary>
-    /// The end cap is the plate piece anchored to the group's right edge (xdat <c>BackTex3</c> with
-    /// <c>anchorThis = TOP_RIGHT</c>). Mirroring that same texture is the rail the native frame draws.
-    /// </summary>
-    static InterludeLayoutControl FindEndCap(InterludeLayoutWindow window, string bodyName)
-    {
-        InterludeLayoutControl cap = null;
-        for (int i = 0; i < window.controls.Length; i++)
-        {
-            InterludeLayoutControl control = window.controls[i];
-            if (control.parent != bodyName || string.IsNullOrEmpty(control.texture))
-                continue;
-            // The plate is authored left → center → right cap; the cap is the right-anchored piece
-            // (xdat BackTex3, anchorThis TOP_RIGHT, x = -1 so it overshoots the group edge).
-            bool rightAnchored = control.anchorThis == "TOP_RIGHT"
-                || control.anchorThis == "CENTER_RIGHT"
-                || control.anchorThis == "BOTTOM_RIGHT";
-            if (!rightAnchored)
-                continue;
-
-            if (cap == null || control.x < cap.x)
-                cap = control;
-        }
-
-        return cap;
     }
 
     static VisualElement EnsureElement(
