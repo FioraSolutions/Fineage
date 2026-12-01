@@ -21,6 +21,11 @@ public sealed partial class NetSession
     internal void ApplyEntityDie(EntityDieMsg die)
     {
         DieDto dieDto = DieDto.FromZoneWire((int)die.EntityValue);
+        if (CombatTrace.Enabled)
+        {
+            CombatTrace.NoteDie((int)die.EntityValue);
+            CombatTrace.Write("rx.die", "id=" + (int)die.EntityValue);
+        }
         if (_combatDie != null) _combatDie.Apply(dieDto);
         else DieApplyIncomingPacketServices.ApplyDie(dieDto);
     }
@@ -46,6 +51,33 @@ public sealed partial class NetSession
             mapped.ReuseDelayMs);
         if (_skills != null) _skills.ApplyMagicSkillUse(dto);
         else MagicSkillUseApplyIncomingPacketServices.ApplyMagicSkillUse(dto);
+    }
+
+    /// <summary>
+    /// Mobius onMagicHitTimer: the skill reached hit time. Carries the rolled damage rows of a damage skill, shown by
+    /// HitManager at the skill clip's contact. Same world queue as MagicSkillUse, so it never overtakes its cast.
+    /// </summary>
+    internal void ApplyMagicSkillLaunched(MagicSkillLaunchedNetMsg launched)
+    {
+        SkillHitNet[] src = launched.Hits ?? System.Array.Empty<SkillHitNet>();
+        var hits = new Hit[src.Length];
+        for (int i = 0; i < src.Length; i++)
+        {
+            SkillHitNet row = src[i];
+            if (row == null)
+                throw new InvalidOperationException(
+                    "MagicSkillLaunched null hit row " + i + " casterId=" + launched.CasterObjectId + " skillId=" + launched.SkillId);
+            hits[i] = new Hit(row.TargetObjectId, row.Damage, row.Flags);
+        }
+        var dto = new MagicSkillLaunchedDto();
+        dto.InitFromNet(launched.CasterObjectId, launched.SkillId, launched.SkillLevel, launched.TargetObjectIds, hits);
+        QueueApplyIncomingPacketServices.QueueWorld(apply => apply.MagicSkillLaunched(dto));
+    }
+
+    internal void ApplyMagicSkillCanceled(MagicSkillCanceledNetMsg canceled)
+    {
+        MagicSkillCanceledDto dto = MagicSkillCanceledDto.FromNet(canceled.ObjectId);
+        QueueApplyIncomingPacketServices.QueueWorld(apply => apply.MagicSkillCanceled(dto));
     }
 
     internal void ApplyRevive(ReviveNetMsg revive)

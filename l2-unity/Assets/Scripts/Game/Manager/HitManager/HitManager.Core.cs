@@ -46,10 +46,12 @@ public partial class HitManager
     {
         UnsubscribeProjectileHits();
         ClearRemoteMeleeHits();
+        ClearArrowsInFlight();
     }
 
     private void Update()
     {
         TickRemoteMeleeHits();
+        TickArrowsInFlight();
     }
 }

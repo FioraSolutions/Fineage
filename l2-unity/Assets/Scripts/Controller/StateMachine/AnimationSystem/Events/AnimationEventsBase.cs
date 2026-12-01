@@ -9,7 +9,6 @@ public abstract partial class AnimationEventsBase : MonoBehaviour
     /// <summary>L2 AnimNotify_AttackShot — melee Hit/SoulShot only.</summary>
     public event Action<string> OnAnimationAttackShot;
     public event Action<string> OnAnimationFinishedHit;
-    public event Action<string> OnAnimationStartLoadArrow;
 
     // Клипы иногда содержат несколько одинаковых Animation Events на одном кадре.
     private int _lastDuplicateCompleteFrame = int.MinValue;

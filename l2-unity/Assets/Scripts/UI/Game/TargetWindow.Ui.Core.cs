@@ -68,6 +68,8 @@ public partial class TargetWindow : L2Window
                 _nameLabel.text = targetData.Identity.Name;
                 _nameLabel.style.color = targetData.GetColorName();
             }
+            if (CombatTrace.Enabled)
+                TraceTargetHp(targetData);
             if(_HPBarBG != null && _HPBar != null) {
                 // Percentage fill: the 8x6 barHP strip stays exact at any plate width.
                 L2ResourceBarView.SetFill(
@@ -79,6 +81,7 @@ public partial class TargetWindow : L2Window
 
                 TooogleHide(ShouldHideHpBar(targetData));
             }
+            ApplyRetailControlVisibility();
 
             BindEffects(targetData);
             TickEffectTimers();
@@ -88,5 +91,29 @@ public partial class TargetWindow : L2Window
             ClearProperties();
             HideWindow();
         }
+    }
+
+    int _tracedHpTargetId = -1;
+    double _tracedHp = double.NaN;
+
+    // Combat trace: the moment the target window's HP gauge value changes (what the player sees drop).
+    void TraceTargetHp(TargetData targetData)
+    {
+        int id = targetData.Identity != null ? targetData.Identity.Id : 0;
+        double hp = targetData.Status != null ? targetData.Status.GetHp() : double.NaN;
+        if (id == _tracedHpTargetId && hp.Equals(_tracedHp))
+            return;
+        bool retarget = id != _tracedHpTargetId;
+        _tracedHpTargetId = id;
+        _tracedHp = hp;
+        // Gauge as drawn: the fill's resolved width against its background, so an empty-looking bar can be told
+        // from an empty value (ratio) and from a layout that collapsed the fill (fillW 0 with ratio > 0).
+        string gauge = _HPBar != null && _HPBarBG != null
+            ? " fillW=" + _HPBar.resolvedStyle.width.ToString("F1") + " bgW=" + _HPBarBG.resolvedStyle.width.ToString("F1") +
+              " fillDisplay=" + _HPBar.resolvedStyle.display + " bgDisplay=" + _HPBarBG.resolvedStyle.display +
+              " hasFillTex=" + (_HPBar.resolvedStyle.backgroundImage.texture != null)
+            : " gauge=missing";
+        CombatTrace.Write(retarget ? "ui.target-sel" : "ui.target-hp", "tgt=" + id + " hp=" + hp.ToString("F0") +
+            " max=" + (targetData.Stats != null ? targetData.Stats.MaxHp : 0) + gauge);
     }
 }

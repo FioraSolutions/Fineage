@@ -5,6 +5,11 @@ using VContainer;
 
 public partial class HitManager
 {
+    /// <summary>
+    /// [agent 1] No timer. A booked swing waits for its clip's AnimNotify_AttackShot. Only two things release it here:
+    /// the attacker is gone / dead (dropped), or nothing can ever fire the notify because the attacker is not
+    /// rendered, its animator is off, or it has no <see cref="AnimNotifyPlayback"/> (shown now, the latter logged).
+    /// </summary>
     void TickRemoteMeleeHits()
     {
         if (_remoteHits.Count == 0)
@@ -14,22 +19,23 @@ public partial class HitManager
         foreach (KeyValuePair<int, RemoteMeleeHit> kv in _remoteHits)
         {
             RemoteMeleeHit pending = kv.Value;
-            if (pending == null)
+            if (pending == null || pending.Attacker == null || pending.Attacker.IsDead())
             {
                 _remoteHitScratch.Add(kv.Key);
                 continue;
             }
 
-            if (pending.Attacker == null || pending.Attacker.IsDead())
+            if (!pending.PlaybackLookedUp)
             {
-                _remoteHitScratch.Add(kv.Key);
-                continue;
+                pending.PlaybackLookedUp = true;
+                pending.Playback = pending.Attacker.GetComponentInChildren<AnimNotifyPlayback>(true);
+                if (pending.Playback == null)
+                    UnityEngine.Debug.LogError(
+                        "[Attack] attacker has no AnimNotifyPlayback, its AttackShot can never fire; showing the hit now. attackerId="
+                        + pending.AttackerId);
             }
 
-            if (pending.WaitForShot)
-                continue;
-
-            if (Time.time >= pending.FireAt)
+            if (pending.Playback == null || !pending.Playback.RenderedForAudio)
                 _remoteHitScratch.Add(kv.Key);
         }
 
@@ -45,13 +51,12 @@ public partial class HitManager
                 continue;
             }
 
-            PresentScheduledHits(id, forceAll: false);
+            PresentRemainingHits(id, pending.Playback == null ? "no-playback" : "not-rendered", null);
         }
     }
 
-    void TryFireRemoteMeleeHit(int attackerId) => PresentScheduledHits(attackerId, forceAll: false);
-
-    void PresentScheduledHits(int attackerId, bool forceAll)
+    /// <summary>Presents every row not yet shown, then forgets the swing.</summary>
+    void PresentRemainingHits(int attackerId, string reason, string clipId)
     {
         RemoteMeleeHit pending;
         if (!_remoteHits.TryGetValue(attackerId, out pending) || pending == null)
@@ -64,62 +69,26 @@ public partial class HitManager
             return;
         }
 
-        if (pending.HitCount > 0)
-        {
-            while (pending.NextHitIndex < pending.HitCount)
-            {
-                float due = pending.CycleStart + pending.CycleSec *
-                    AttackHitWireRows.HitCycleFraction(pending.NextHitIndex, pending.HitCount);
-                if (!forceAll && Time.time + 0.0001f < due)
-                    break;
-                if (!PresentOnePacketHit(pending))
-                    break;
-            }
+        _remoteHits.Remove(attackerId);
+        PresentAllRows(pending, reason + (clipId != null ? " clip=" + clipId : ""));
+    }
 
-            if (pending.NextHitIndex >= pending.HitCount)
-            {
-                UnbindRemoteMeleeHit(pending);
-                _remoteHits.Remove(attackerId);
-                return;
-            }
-
-            pending.FireAt = pending.CycleStart + pending.CycleSec *
-                AttackHitWireRows.HitCycleFraction(pending.NextHitIndex, pending.HitCount);
+    /// <summary>Shows every row of <paramref name="pending"/> not yet shown. The swing is no longer booked.</summary>
+    void PresentAllRows(RemoteMeleeHit pending, string reason)
+    {
+        if (pending == null || pending.Attacker == null)
             return;
-        }
+        int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
+        if (CombatTrace.Enabled && pending.NextHitIndex < total)
+            CombatTrace.Write("hit.flush",
+                "atk=" + pending.AttackerId + " reason=" + reason + " ranged=" + pending.Ranged +
+                " remaining=" + (total - pending.NextHitIndex));
 
-        int hitCount = AttackHitPresentation.CountHits(pending.Packet);
-        if (hitCount == 0)
-        {
-            DropRemoteMeleeHit(attackerId);
-            return;
-        }
-
-        if (pending.WaitForShot && !forceAll)
-        {
-            if (!PresentOnePacketHit(pending))
-            {
-                DropRemoteMeleeHit(attackerId);
-                return;
-            }
-
-            if (pending.NextHitIndex >= hitCount)
-            {
-                UnbindRemoteMeleeHit(pending);
-                _remoteHits.Remove(attackerId);
-            }
-
-            return;
-        }
-
-        while (pending.NextHitIndex < hitCount)
+        while (pending.NextHitIndex < total)
         {
             if (!PresentOnePacketHit(pending))
                 break;
         }
-
-        UnbindRemoteMeleeHit(pending);
-        _remoteHits.Remove(attackerId);
     }
 
     bool PresentOnePacketHit(RemoteMeleeHit pending)

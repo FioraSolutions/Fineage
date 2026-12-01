@@ -40,13 +40,6 @@ public sealed partial class GameLifetimeScope
         RegisterCharacterInfo(builder);
 
         builder.Register<PlayerSpawner>(Lifetime.Singleton);
-        builder.Register<BowArrowVisual>(Lifetime.Singleton);
-        builder.RegisterFactory<UserEntity, UserBowArrowEvents>(container =>
-        {
-            BowArrowVisual bowArrow = container.Resolve<BowArrowVisual>();
-            IAnimationManager animations = container.Resolve<IAnimationManager>();
-            return user => new UserBowArrowEvents(user, bowArrow, animations);
-        }, Lifetime.Singleton);
         builder.Register<UserSpawner>(Lifetime.Singleton);
         builder.Register<NpcDecoCatalog>(Lifetime.Singleton);
         builder.Register<NpcDecoService>(Lifetime.Singleton);

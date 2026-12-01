@@ -22,19 +22,4 @@ public partial class UserEntity : NetworkEntity
         if (move <= 0.001f)
             Debug.LogWarning(msg);
     }
-
-    public void BindCharInfoAnimEvents(UserBowArrowEvents bowArrowEvents)
-    {
-        _bowArrowEvents?.Exit();
-        if (Identity == null)
-            return;
-        _bowArrowEvents = bowArrowEvents;
-        _bowArrowEvents?.Enter();
-    }
-
-    void OnDestroy()
-    {
-        _bowArrowEvents?.Exit();
-        _bowArrowEvents = null;
-    }
 }

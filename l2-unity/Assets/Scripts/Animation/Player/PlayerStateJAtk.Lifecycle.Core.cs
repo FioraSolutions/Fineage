@@ -8,7 +8,6 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
         if (!_rateFromSwingClip &&
             PlayerBasicAttackAnim.TryGetSwingClipLength(animator, layerIndex, out float swingLen, out _))
         {
-            _clipLengthSec = swingLen;
             _linearPatkSpd = Animations.ApplyLinearMeleePAtkSpeed(
                 objectId, parameterName, swingLen);
             _rateFromSwingClip = true;
@@ -27,12 +26,6 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
         if (timeOut >= _endTime)
         {
             SwitchToIdle(stateInfo);
-        }
-
-        int entityId = ResolvePlayerEntityId();
-        if (entityId > 0 && SwordCollisionPacketServices.Collision != null)
-        {
-            SwordCollisionPacketServices.Collision.UpdateAttackProgress(entityId, TimeUtils.ConvertSecToMs(timeOut));
         }
     }
 

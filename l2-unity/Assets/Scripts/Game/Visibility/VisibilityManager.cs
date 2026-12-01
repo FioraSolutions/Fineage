@@ -199,6 +199,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
 
         for (int i = 0; i < count; i++)
             tierScratch[i] = (CrowdDetailTier)tiers[i];
+        int culledByRange = CountCulled(tierScratch);
 
         VisibilityDecisionPolicy.ApplyRenderCharacterCap(
             entityIds,
@@ -207,12 +208,16 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             InterludeVisibilityOptions.RenderCharacterCount,
             localPlayerIndex: -1);
 
+        int culledByCap = CountCulled(tierScratch) - culledByRange;
         ApplyPawnFrustumCull(positions, tierScratch, pawnDrawSq);
 
+        int culledNow = 0;
         for (int i = 0; i < count; i++)
         {
             int id = entityIds[i];
             var tier = tierScratch[i];
+            if (tier == CrowdDetailTier.TCulled)
+                culledNow++;
             _tierById[id] = tier;
             Transform root = _entries[i].Root;
             if (root != null)
@@ -233,17 +238,66 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         }
 
         _histogramLine = FormatHistogram(count);
+        ReportMassCull(count, culledNow, observer);
+        TraceCullJump(count, culledNow, culledByRange, culledByCap, observer);
     }
 
+    int _prevCulled;
+
+    // combat-trace.txt: a jump of 3+ newly culled pawns in one frame, split into range / cap / frustum,
+    // so a "mobs vanished" report can be told apart from a server DeleteObject (rx.despawn / obj.remove).
+    void TraceCullJump(int tracked, int culled, int byRange, int byCap, float3 observer)
+    {
+        int prev = _prevCulled;
+        _prevCulled = culled;
+        if (!CombatTrace.Enabled || culled - prev < 3)
+            return;
+        CombatTrace.Write("vis.cull", "tracked=" + tracked + " culled=" + culled + " prev=" + prev
+            + " range=" + byRange + " cap=" + byCap + " frustum=" + (culled - byRange - byCap)
+            + " observer=" + (int)observer.x + "," + (int)observer.y + "," + (int)observer.z);
+    }
+
+    static int CountCulled(CrowdDetailTier[] tiers)
+    {
+        int n = 0;
+        for (int i = 0; i < tiers.Length; i++)
+            if (tiers[i] == CrowdDetailTier.TCulled)
+                n++;
+        return n;
+    }
+
+    bool _massCullActive;
+    float _massCullNextReportAt;
+
+    // Every tracked pawn culled at once is what a player sees as "all mobs and NPCs vanished";
+    // report each entry into that state (at most once per 10 s) with the numbers that tell
+    // range, frustum and character cap apart.
+    void ReportMassCull(int tracked, int culled, float3 observer)
+    {
+        const int MinTracked = 8;
+        bool all = tracked >= MinTracked && culled == tracked;
+        bool entered = all && !_massCullActive;
+        _massCullActive = all;
+        if (!entered || Time.unscaledTime < _massCullNextReportAt)
+            return;
+        _massCullNextReportAt = Time.unscaledTime + 10f;
+        Debug.LogWarning("[Visibility] all " + tracked + " tracked pawns culled; observer=" + observer +
+                         " pawnDrawMeters=" + math.sqrt(InterludeVisibilityOptions.PawnDrawDistanceSq) +
+                         " cap=" + InterludeVisibilityOptions.RenderCharacterCount);
+    }
+
+    // Culling uses forceRenderingOff, never Renderer.enabled: un-culling with enabled = true also switched on
+    // renderers the pawn keeps off by design — the click_area cube (its material is not shipped, so it drew as a
+    // magenta box around the Gremlin), alpha overlays and skeleton placeholder meshes.
     static void ApplyCulledDraw(Transform root, CrowdDetailTier tier)
     {
-        bool show = tier != CrowdDetailTier.TCulled;
+        bool hide = tier == CrowdDetailTier.TCulled;
         Renderer[] renderers = root.GetComponentsInChildren<Renderer>(false);
         for (int i = 0; i < renderers.Length; i++)
         {
             Renderer r = renderers[i];
-            if (r != null && r.enabled != show)
-                r.enabled = show;
+            if (r != null && r.forceRenderingOff != hide)
+                r.forceRenderingOff = hide;
         }
     }
 

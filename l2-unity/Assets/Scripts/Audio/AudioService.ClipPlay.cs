@@ -81,7 +81,8 @@ public partial class AudioService
         {
             LogAudioErrorOnce("radius:" + (idForLog ?? ""), Ue2SoundAudibility.FormatMissingRadius(idForLog));
             Trace("refuse", idForLog, source, ownerName, ownerId, 0f, innerRadiusUu, volumeScale, soundSlot, "missing-radius");
-            return true;
+            // Not played: callers must see that, otherwise their fallbacks never run and the sound is lost silently.
+            return false;
         }
 
         if (!TryDistanceToListener(worldPos, out float distance))
@@ -91,13 +92,14 @@ public partial class AudioService
             return true;
         }
 
-        if (!Ue2SoundAudibility.IsAudible(distance, innerRadiusUu))
+        WorldSoundMix.Decision decision = WorldSoundMix.Evaluate(distance, innerRadiusUu, volumeScale);
+        if (!decision.Audible)
         {
-            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "inaudible");
+            Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, decision.Reason);
             return true;
         }
 
-        float priority = Ue2SoundAudibility.Priority(volumeScale, distance, innerRadiusUu);
+        float priority = decision.Priority;
         if (!_pool.TryClaim(category, priority, ownerId, soundSlot, out int slot, out bool replaced, out _))
         {
             Trace("refuse", idForLog, source, ownerName, ownerId, distance, innerRadiusUu, volumeScale, soundSlot, "rejected");
@@ -117,7 +119,7 @@ public partial class AudioService
         if (emitter.Source != null && emitter.Source.isPlaying)
             emitter.Source.Stop();
 
-        float attenuation = Ue2SoundAudibility.Attenuation(distance, innerRadiusUu);
+        float attenuation = decision.Attenuation;
         emitter.Category = category;
         emitter.VoiceIndex = slot;
         emitter.Go.SetActive(true);
@@ -173,6 +175,10 @@ public partial class AudioService
         AudioPlayTrace.Write(
             action, Time.unscaledTime, clipId, source, ownerName, ownerId,
             distance, radiusUu, volume, slot, reason);
+        if (CombatTrace.Enabled && source != "ui")
+            CombatTrace.Write("snd." + action,
+                "clip=" + clipId + " src=" + source + " owner=" + ownerId + " dist=" + distance.ToString("F0") +
+                " radius=" + radiusUu.ToString("F0") + " reason=" + reason + " sinceDieMs=" + CombatTrace.SinceDieMs(ownerId));
     }
 
     bool TryDistanceToListener(Vector3 worldPos, out float distance)
@@ -257,47 +263,18 @@ public partial class AudioService
 
     /// <summary>
     /// Looping actor sound. Same inner plateau and Radius*100 cutoff as one-shots.
-    /// The custom curve is <see cref="Ue2SoundAudibility.Attenuation"/> sampled across that span.
+    /// The custom curve follows <see cref="Ue2SoundAudibility.Attenuation"/> across that span
+    /// (<see cref="Ue2SoundAudibility.BuildRolloffCurve"/>: log-spaced keys, exact tangents).
     /// </summary>
     internal static void ApplyUe2LoopFalloff(AudioSource src, float innerRadiusUu)
     {
-        float inner = Ue2SoundAudibility.InnerRadiusMeters(innerRadiusUu);
-        float outer = Ue2SoundAudibility.OuterRadiusMeters(innerRadiusUu);
-        if (inner < 0.01f)
-            inner = 0.01f;
-        if (outer <= inner)
-            outer = inner + 0.01f;
+        AnimationCurve curve = Ue2SoundAudibility.BuildRolloffCurve(innerRadiusUu, out float curveEnd);
         src.spatialBlend = 1f;
         src.dopplerLevel = 0f;
         src.rolloffMode = AudioRolloffMode.Custom;
-        src.minDistance = inner;
-        src.maxDistance = outer;
-        src.SetCustomCurve(AudioSourceCurveType.CustomRolloff, BuildUe2Rolloff(innerRadiusUu, inner, outer));
-    }
-
-    static AnimationCurve BuildUe2Rolloff(float innerRadiusUu, float inner, float outer)
-    {
-        const int steps = 8;
-        var keys = new Keyframe[steps + 2];
-        keys[0] = new Keyframe(0f, 1f, 0f, 0f);
-        for (int i = 0; i <= steps; i++)
-        {
-            float distance = inner + (outer - inner) * (i / (float)steps);
-            float gain = Ue2SoundAudibility.Attenuation(distance, innerRadiusUu);
-            float inTan = 0f;
-            float outTan = 0f;
-            keys[i + 1] = new Keyframe(distance, gain, inTan, outTan);
-        }
-
-        for (int i = 0; i < keys.Length - 1; i++)
-        {
-            float dt = keys[i + 1].time - keys[i].time;
-            float slope = dt > 0.0001f ? (keys[i + 1].value - keys[i].value) / dt : 0f;
-            keys[i].outTangent = slope;
-            keys[i + 1].inTangent = slope;
-        }
-
-        return new AnimationCurve(keys);
+        src.minDistance = Ue2SoundAudibility.InnerRadiusMeters(innerRadiusUu);
+        src.maxDistance = curveEnd;
+        src.SetCustomCurve(AudioSourceCurveType.CustomRolloff, curve);
     }
 
     internal static void ApplyWorldFalloff(AudioSource src, float maxDistanceMeters = -1f)

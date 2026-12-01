@@ -44,9 +44,12 @@ public partial class SceneLoader : MonoBehaviour
     {
         Manager.StartLoading();
         yield return LoadSceneAdditiveIfNeeded(_lobbyScene);
-        // Lobby meshes exist only after additive load — hide magenta/error mats here.
+        // Present only after the baked lobby camera has switched on and its forest
+        // renderers/materials have completed one frame. Otherwise the Menu UI is
+        // shown over the unconfigured cyan camera while the additive scene loads.
         yield return null;
         LobbyBrokenMaterialHider.HideBrokenRenderers("after_l2_lobby");
+        yield return new WaitForEndOfFrame();
         Manager.OnGameLaunched();
         yield return PreloadGameScene();
     }

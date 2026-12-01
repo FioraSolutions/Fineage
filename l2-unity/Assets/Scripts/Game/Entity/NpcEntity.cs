@@ -2,8 +2,6 @@
 
 public partial class NpcEntity : NetworkEntity
 {
-    private CharacterAnimationAudioHandler _npcAnimationAudioHandler;
-
     private static readonly string _walk = "walk";
     private static readonly string _run = "run";
     private static readonly string _wait = "wait";

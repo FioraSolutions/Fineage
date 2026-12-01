@@ -30,23 +30,44 @@ namespace Fineage.Net.Contract
         {
             w.WriteInt32(m.TargetObjectId);
             w.WriteInt32(m.ColorHint);
+            // Peer aim (Mobius TargetSelected): selector + pose. Self MyTargetSelected mirror omits the tail.
+            if (m.SelectorObjectId != 0)
+            {
+                w.WriteInt32(m.SelectorObjectId);
+                w.WriteInt32(m.X);
+                w.WriteInt32(m.Y);
+                w.WriteInt32(m.Z);
+            }
         });
 
         public static TargetSelectedNetMsg DecodeTargetSelected(ReadOnlySpan<byte> p)
         {
             var r = new Reader(p);
-            return new TargetSelectedNetMsg { TargetObjectId = r.ReadInt32(), ColorHint = r.ReadInt32() };
+            var m = new TargetSelectedNetMsg { TargetObjectId = r.ReadInt32(), ColorHint = r.ReadInt32() };
+            if (r.Remaining >= 16)
+            {
+                m.SelectorObjectId = r.ReadInt32();
+                m.X = r.ReadInt32();
+                m.Y = r.ReadInt32();
+                m.Z = r.ReadInt32();
+            }
+            return m;
         }
 
         public static byte[] EncodeTargetUnselected(TargetUnselectedNetMsg m) => Write(w =>
         {
             w.WriteInt32(m.TargetObjectId);
+            if (m.SelectorObjectId != 0)
+                w.WriteInt32(m.SelectorObjectId);
         });
 
         public static TargetUnselectedNetMsg DecodeTargetUnselected(ReadOnlySpan<byte> p)
         {
             var r = new Reader(p);
-            return new TargetUnselectedNetMsg { TargetObjectId = r.ReadInt32() };
+            var m = new TargetUnselectedNetMsg { TargetObjectId = r.ReadInt32() };
+            if (r.Remaining >= 4)
+                m.SelectorObjectId = r.ReadInt32();
+            return m;
         }
 
         public static byte[] EncodeAttackState(AttackStateMsg m) => Write(w =>
@@ -84,6 +105,18 @@ namespace Fineage.Net.Contract
             w.WriteInt32(targets.Length);
             foreach (int t in targets)
                 w.WriteInt32(t);
+            // Damage-skill rows ride as a tail (like the Attack hit list): a non-damage launch stays the old frame.
+            var hits = m.Hits ?? Array.Empty<SkillHitNet>();
+            if (hits.Length > 0)
+            {
+                w.WriteInt32(hits.Length);
+                foreach (var hit in hits)
+                {
+                    w.WriteInt32(hit.TargetObjectId);
+                    w.WriteInt32(hit.Damage);
+                    w.WriteByte(hit.Flags);
+                }
+            }
         });
 
         public static MagicSkillLaunchedNetMsg DecodeMagicSkillLaunched(ReadOnlySpan<byte> p)
@@ -97,6 +130,15 @@ namespace Fineage.Net.Contract
             for (int i = 0; i < n; i++)
                 targets[i] = r.ReadInt32();
             m.TargetObjectIds = targets;
+            if (r.Remaining < 4)
+                return m;
+            int h = r.ReadInt32();
+            if (h < 0 || h > 256)
+                throw new InvalidDataException("launched hit count");
+            var hits = new SkillHitNet[h];
+            for (int i = 0; i < h; i++)
+                hits[i] = new SkillHitNet { TargetObjectId = r.ReadInt32(), Damage = r.ReadInt32(), Flags = r.ReadByte() };
+            m.Hits = hits;
             return m;
         }
 

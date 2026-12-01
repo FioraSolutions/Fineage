@@ -104,6 +104,14 @@ public static partial class L2InterludeTileBakePipeline
                 }
             }
 
+            if ((steps & L2InterludeBakeStep.BuildSkyBackdrop) != 0 && hasT3d)
+            {
+                GameObject sky = L2BrushBuilder.BuildSkyFromT3d(t3dAbs);
+                SaveScenePrefab(tileId, sky, "SkyBackdrop.prefab");
+                UnityEngine.Object.DestroyImmediate(sky);
+                result.log.Add("UE2 PF_FakeBackdrop sky shell");
+            }
+
             if ((steps & L2InterludeBakeStep.ImportAmbientSounds) != 0 && hasT3d)
             {
                 L2JSONAmbientSoundImporter.ImportFromT3d(t3dAbs);

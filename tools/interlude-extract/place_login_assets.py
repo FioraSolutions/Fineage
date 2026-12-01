@@ -35,7 +35,8 @@ TEXTURE_MAPS = [
 ]
 
 # umodel-exported UE2 material chains (.props.txt) -> Textures/<pkg>/<Group>/.
-# Existing files are kept (they came from earlier verified exports).
+# Existing files are replaced in-place so fixes to lossless umodel property
+# export (e.g. ColorModifier signed color bytes) reach the runtime.
 PROPS_PKGS = ("l2_skies",)
 
 
@@ -195,8 +196,8 @@ def place_props(src_root: Path) -> int:
             found += 1
             rel = props.relative_to(src_dir)
             dest = dest_root / rel
-            if not dest.exists():
-                dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if not dest.exists() or props.read_bytes() != dest.read_bytes():
                 shutil.copy2(props, dest)
                 placed += 1
                 print(f"place {rel} -> {dest.relative_to(UNITY)}")

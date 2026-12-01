@@ -34,6 +34,12 @@ public partial class SelectableCharacterEntity : MonoBehaviour
         }
     }
 
+    private void OnDestroy()
+    {
+        // Same lifetime as a world pawn's registry entry; a stale recent-name would make a re-created pawn skip its first pose.
+        Animations?.UnregisterController(AnimationObjectId);
+    }
+
     private void Start()
     {
         WireCharacterPacketServices();
@@ -49,7 +55,6 @@ public partial class SelectableCharacterEntity : MonoBehaviour
         if(ditanceToDestination > 0.05f) {
             if(!_walking) {
                 StartWalking();
-                SetWalkSpeedModel();
             }
             
             // Turn over time (L2 pawns rotate, they don't snap); walk along the current facing.
@@ -60,7 +65,7 @@ public partial class SelectableCharacterEntity : MonoBehaviour
             // Lobby pawns don't use CharacterController.Move: their capsules shoved each other
             // (selected pawn walking through a neighbour piled them up). Slide straight to the slot.
             transform.position = Vector3.MoveTowards(
-                transform.position, _destination, Time.deltaTime * GetWalkSpeedPoint(_characterInfoInterlude));
+                transform.position, _destination, Time.deltaTime * _walkGroundMetersPerSecond);
            
         } else {
             if (_walking) {
@@ -70,12 +75,5 @@ public partial class SelectableCharacterEntity : MonoBehaviour
                 transform.rotation = Quaternion.RotateTowards(
                 transform.rotation, Quaternion.Euler(_destEulerAngles), LobbyTurnDegPerSec * Time.deltaTime);
         }
-    }
-
-    private float GetWalkSpeedPoint(CharSelectInfoPackage info)
-    {
-        if (info == null)
-            return LocomotionProfileResolver.LobbyWalkSpeed(CharacterRaceAnimation.FFighter);
-        return LocomotionProfileResolver.LobbyWalkSpeed(info.CharacterRaceAnimation);
     }
 }

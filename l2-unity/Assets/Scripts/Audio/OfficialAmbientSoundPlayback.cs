@@ -9,7 +9,8 @@ using UnityEngine.SceneManagement;
 public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
 {
     const float TickSeconds = 0.35f;
-    const int MaxVoices = 64;
+    // l2.ini Channels=32: UE2 mixes 32 voices of every kind at once; the loudest by volume x attenuation win.
+    const int MaxVoices = WorldSoundMix.Channels;
     const int TileReach = 2;
 
     sealed class Voice
@@ -25,8 +26,8 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
 
     readonly Dictionary<string, Voice> _voices = new Dictionary<string, Voice>();
     readonly List<string> _stop = new List<string>();
-    readonly List<(OfficialAmbientSoundTable.Entry entry, float dist)> _candidates =
-        new List<(OfficialAmbientSoundTable.Entry, float)>();
+    readonly List<(OfficialAmbientSoundTable.Entry entry, float dist, float priority)> _candidates =
+        new List<(OfficialAmbientSoundTable.Entry, float, float)>();
     readonly HashSet<string> _loggedMissing = new HashSet<string>();
     readonly Stack<AudioSource> _pool = new Stack<AudioSource>();
     float _next;
@@ -56,18 +57,16 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
             return;
 
         CollectCandidates(ear);
-        if (_candidates.Count > MaxVoices)
-        {
-            _candidates.Sort((a, b) => a.dist.CompareTo(b.dist));
-            _candidates.RemoveRange(MaxVoices, _candidates.Count - MaxVoices);
-        }
+        WorldSoundMix.KeepLoudest(_candidates, c => c.priority, MaxVoices);
+        AudioService service = AudioPacketServices.Service;
+        float userAmbient = service != null ? service.AmbientUserScale : 0f;
 
         var keep = new HashSet<string>();
         for (int i = 0; i < _candidates.Count; i++)
         {
             OfficialAmbientSoundTable.Entry entry = _candidates[i].entry;
             keep.Add(entry.Id);
-            UpdateVoice(entry, ear, _candidates[i].dist);
+            UpdateVoice(entry, ear, _candidates[i].dist, userAmbient);
         }
 
         _stop.Clear();
@@ -110,12 +109,14 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
                 continue;
             float radiusUu = Ue2SoundAudibility.ResolveActorSoundRadiusUu(entry.RadiusUu);
             float dist = Vector3.Distance(ear, entry.UnityPosition);
-            if (Ue2SoundAudibility.IsAudible(dist, radiusUu))
-                _candidates.Add((entry, dist));
+            WorldSoundMix.Decision decision = WorldSoundMix.Evaluate(
+                dist, radiusUu, OfficialAmbientSoundUnits.VolumeToScale(entry.Volume));
+            if (decision.Audible)
+                _candidates.Add((entry, dist, decision.Priority));
         }
     }
 
-    void UpdateVoice(OfficialAmbientSoundTable.Entry entry, Vector3 ear, float distance)
+    void UpdateVoice(OfficialAmbientSoundTable.Entry entry, Vector3 ear, float distance, float userAmbient)
     {
         if (!_voices.TryGetValue(entry.Id, out Voice voice))
         {
@@ -125,6 +126,9 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
         }
 
         voice.Source.transform.position = entry.UnityPosition;
+        // The Ambient setting moves while a loop runs: re-apply it with the bus scale every tick.
+        voice.Source.volume = WorldSoundMix.AmbientLoopVolume(
+            OfficialAmbientSoundUnits.VolumeToScale(entry.Volume), userAmbient);
         if (voice.Looping)
             return;
 
@@ -193,7 +197,8 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
         source.dopplerLevel = 0f;
         source.loop = entry.Random == 0;
         source.pitch = OfficialAmbientSoundUnits.PitchToMultiplier(entry.Pitch);
-        source.volume = OfficialAmbientSoundUnits.VolumeToScale(entry.Volume);
+        source.volume = WorldSoundMix.AmbientLoopVolume(
+            OfficialAmbientSoundUnits.VolumeToScale(entry.Volume), service.AmbientUserScale);
         AudioService.ApplyUe2LoopFalloff(source, Ue2SoundAudibility.ResolveActorSoundRadiusUu(entry.RadiusUu));
         source.transform.position = entry.UnityPosition;
         if (source.loop && clip.length > 0f && entry.StartTime != 0f)
@@ -298,7 +303,7 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
     {
         float radiusUu = Ue2SoundAudibility.ResolveActorSoundRadiusUu(entry.RadiusUu);
         float scale = OfficialAmbientSoundUnits.VolumeToScale(entry.Volume);
-        float applied = scale * Ue2SoundAudibility.Attenuation(distance, radiusUu);
+        float applied = WorldSoundMix.Evaluate(distance, radiusUu, scale).Priority;
         AudioPlayTrace.Write(
             action,
             Time.unscaledTime,

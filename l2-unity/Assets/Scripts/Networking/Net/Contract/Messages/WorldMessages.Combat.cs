@@ -38,20 +38,31 @@ namespace Fineage.Net.Contract
         public bool? Forced { get; set; }
     }
 
+    /// <summary>
+    /// Zone → client: Mobius <c>MyTargetSelected</c> (self, <see cref="SelectorObjectId"/> = 0) or
+    /// <c>TargetSelected</c> to AOI peers (<see cref="SelectorObjectId"/> = the aiming player).
+    /// </summary>
     public sealed class TargetSelectedNetMsg
     {
         public int TargetObjectId { get; set; }
         public int ColorHint { get; set; }
+        /// <summary>0 = self (nameplate colour). Else object id of the player who aimed.</summary>
+        public int SelectorObjectId { get; set; }
+        public int X { get; set; }
+        public int Y { get; set; }
+        public int Z { get; set; }
     }
 
     /// <summary>
     /// Zone → client: the player's selection was dropped (Mobius <c>TargetUnselected</c>), so the target
-    /// window and nameplate close. Carries the object id that was unselected, 0 when there was none.
+    /// window and nameplate close. Self: <see cref="TargetObjectId"/> is the cleared target.
+    /// Peers: <see cref="SelectorObjectId"/> is the player who cleared (Mobius writes that creature id).
     /// </summary>
-
     public sealed class TargetUnselectedNetMsg
     {
         public int TargetObjectId { get; set; }
+        /// <summary>0 = self clear. Else object id of the player who dropped their aim (peer notify).</summary>
+        public int SelectorObjectId { get; set; }
     }
 
     public sealed class AttackStateMsg
@@ -89,6 +100,20 @@ namespace Fineage.Net.Contract
         public int SkillId { get; set; }
         public int SkillLevel { get; set; }
         public int[] TargetObjectIds { get; set; } = System.Array.Empty<int>();
+        /// <summary>
+        /// Damage skill outcome per target (Fineage extension; Mobius tells the client only via StatusUpdate and system
+        /// lines). Empty for skills that deal no damage. The client presents each row at the skill clip's
+        /// AnimNotify_AttackShot (melee) or when the skill's arrow arrives (bow), like Attack rows.
+        /// </summary>
+        public SkillHitNet[] Hits { get; set; } = System.Array.Empty<SkillHitNet>();
+    }
+
+    /// <summary>One target row of a damage skill: Interlude hit flags (0x80 miss, 0x40 shield, 0x20 crit, 0x10 soulshot).</summary>
+    public sealed class SkillHitNet
+    {
+        public int TargetObjectId { get; set; }
+        public int Damage { get; set; }
+        public byte Flags { get; set; }
     }
 
     /// <summary>Interlude MagicSkillCanceled: stop the cast animation of <see cref="ObjectId"/>.</summary>

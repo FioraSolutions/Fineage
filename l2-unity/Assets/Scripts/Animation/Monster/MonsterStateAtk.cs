@@ -13,7 +13,6 @@ public partial class MonsterStateAtk : MonsterStateBase
     private bool _loggedSkillHold;
     private bool _loggedSkillStuck;
     private int _swingId;
-    private float _lastNormalizedTime;
 
 
 

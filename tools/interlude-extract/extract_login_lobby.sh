@@ -20,6 +20,8 @@
 #          A failed walk exits with ZoneAtPoint's status. L2 packages are
 #          version 123, licensee 16..36 (Interlude ships 19 and 28).
 #        9=l2_skies material chains (.props.txt via Docker umodel).
+#        10=terrain heightmap BMP from the utx G16 that TerrainInfo.TerrainMap
+#           names (ExportLevelHeight).
 #
 # Prerequisites (already needed by other extraction tools):
 #   - Cruma 1.2.0+ (CRUMA_JAR or default ~/Tools/Cruma install) for steps 1-2
@@ -296,9 +298,37 @@ if want_step 9; then
     -v "$CLIENT:/client:ro" \
     -v "$WORK/props-export:/export" \
     -v "$UMODEL:/umodel:ro" \
-    ubuntu:22.04 bash -lc 'apt-get update -qq && apt-get install -y -qq libpng16-16 libsdl2-2.0-0 >/dev/null && \
+    ubuntu:22.04 bash -lc 'sed -i -e "s|http://archive.ubuntu.com/ubuntu|http://azure.archive.ubuntu.com/ubuntu|g" -e "s|http://security.ubuntu.com/ubuntu|http://azure.archive.ubuntu.com/ubuntu|g" /etc/apt/sources.list && apt-get update -qq && apt-get install -y -qq libpng16-16 libsdl2-2.0-0 >/dev/null && \
       /umodel -path=/client -game=l2 -export -out=/export/l2_skies textures/l2_skies.utx'
   python3 "$ROOT/tools/interlude-extract/place_login_assets.py" props --src "$WORK/props-export"
+fi
+
+if want_step 10; then
+  echo "== [10/10] Terrain heightmap: the G16 Lobby's TerrainInfo.TerrainMap names =="
+  # ExportLevelHeight resolves TerrainMap (import Lobby_terrain_t.Height) to
+  # its utx export and writes mip0 as g16.raw. The BMP is written from that
+  # raw, so the terrain mesh follows the client's heights.
+  l2_jar
+  java -cp "$L2JAR" "$ROOT/tools/interlude/ExportLevelHeight.java" \
+    "$CLIENT" "$CLIENT/maps/Lobby.unr" "$WORK/height"
+  python3 - "$WORK/height" "$ROOT" <<'PY'
+import json, sys
+from pathlib import Path
+work, root = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(root / "tools/interlude"))
+from prepare_interlude_tile import write_height_bmp
+owner = json.loads((work / "owner.json").read_text())
+if owner["group"]:
+    raise SystemExit(f"ERROR: TerrainMap {owner['reference']} has group {owner['group']}; "
+                     "the Unity path Height.<name>.bmp has no slot for it")
+tex_root = root / "l2-unity/Assets/Resources/Data/Textures"
+dirs = [d for d in tex_root.iterdir() if d.is_dir() and d.name.lower() == owner["package"].lower()]
+if len(dirs) != 1:
+    raise SystemExit(f"ERROR: TerrainMap package {owner['package']} matches {len(dirs)} dirs under {tex_root}")
+bmp = dirs[0] / f"Height.{owner['name']}.bmp"
+write_height_bmp(work / owner["g16"], bmp)
+print(f"heightmap {owner['reference']} sha256 {owner['g16_sha256']} -> {bmp}")
+PY
 fi
 
 cat <<EOF
@@ -312,6 +342,7 @@ Done. Commit the new reference dumps and assets:
           l2-unity/docs/interlude-ref/dats/sysstring-e.tsv \\
           l2-unity/Assets/Resources/Data/Textures/l2_skies \\
           l2-unity/Assets/Resources/Data/Textures/lobby_terrain_t/H_M_05.png* \\
+          l2-unity/Assets/Resources/Data/Textures/lobby_terrain_t/Height.Height.bmp \\
           l2-unity/Assets/Resources/Data/UI/Assets/Login/start_logo-k.png* \\
           l2-unity/Assets/Resources/Data/UI/Assets/Login/start_minilogo-k.png* \\
           l2-unity/Assets/Resources/Data/StaticMeshes/<package> \\

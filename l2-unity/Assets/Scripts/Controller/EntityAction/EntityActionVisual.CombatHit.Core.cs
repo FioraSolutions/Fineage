@@ -7,7 +7,20 @@ public partial class EntityActionVisual
         if (entity == null)
             return;
 
+        if (CombatTrace.Enabled)
+        {
+            int deathId = entity.Identity != null ? entity.Identity.Id : 0;
+            CombatTrace.Write("anim.death", "id=" + deathId + " corpse=" + alreadyCorpse + " sinceDieMs=" + CombatTrace.SinceDieMs(deathId));
+        }
+        bool wasDead = entity.GetDead();
         entity.SetDead(true);
+        // [agent 1] A death of a living entity is a NEW death: any held-corpse flag left on its slot belongs to an earlier
+        // life or a stale pooled Animator, and must not make this death skip its clip (IsCreatureDeathVisualActive).
+        if (!wasDead && !alreadyCorpse && entity.ActionSlot != null)
+            entity.ActionSlot.DeathPoseHeld = false;
+        // One death per life: the pipeline plays the pawn's cry once; a monster's death sounds are authored on its
+        // death clip and are let through once per death (AnimNotifyPlayback -> AllowClipSound).
+        CombatPipelineRuntime.OnDeath(entity, alreadyCorpse);
         if (!CanPlayAnim(entity))
             return;
 
@@ -33,9 +46,6 @@ public partial class EntityActionVisual
             nac.SetPAtkSpeed(1f);
             nac.SetAnimatorSpeed(1f);
         }
-
-        if (!alreadyCorpse && entity is MonsterEntity monster)
-            MonsterCombatSound.Play(MonsterSoundEvent.Death, monster);
 
         TryPlayCreatureAnim(entity, AnimationNames.DEAD.ToString());
     }

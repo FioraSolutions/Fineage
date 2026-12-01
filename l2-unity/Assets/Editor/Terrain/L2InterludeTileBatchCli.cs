@@ -40,8 +40,14 @@ public static class L2InterludeTileBatchCli
         L2InterludeBakeStep steps =
             L2InterludeTileBakePipeline.DefaultSteps | L2InterludeBakeStep.GenerateMaterials;
 
+        L2InterludeTileBatchWindow.RememberSelectedTile(tileId);
+
         List<L2InterludeTileBakeResult> results =
             L2InterludeTileBakePipeline.RunTiles(new[] { tileId }, steps, true);
+
+        string report = L2InterludeTileBakePipeline.WriteExportReport(
+            tileId, L2InterludeTileBakePipeline.ClassifyTileExports(tileId));
+        Debug.Log("[Interlude bake] export report: " + report);
 
         // Same post-step as Auto-Bake window: bind StaticMesh textures + water/translucent fix (Shnok 0.1/0.2).
         var matLog = new List<string>();

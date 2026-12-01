@@ -72,10 +72,12 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
                 "[World] IWorldSpawnRegistration.RegisterSpawnAnimation is not an IAnimationController — the spawner passed a different type, so the animation was not registered.");
         }
 
-        if (entity != null && entity is not Entity)
+        if (entity is not Entity)
         {
             throw new InvalidOperationException(
-                "[World] IWorldSpawnRegistration.RegisterSpawnAnimation is not an Entity — the spawner passed a different type, so the animation was not registered.");
+                "[World] IWorldSpawnRegistration.RegisterSpawnAnimation objectId=" + objectId + " got "
+                + (entity == null ? "null" : entity.GetType().Name)
+                + ", not an Entity — the spawner passed a different type, so the animation was not registered.");
         }
 
         if (_animations == null)
@@ -84,7 +86,7 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
                 "[World] IAnimationManager missing — AppLifetimeScope did not register AnimationManager, so the spawned animation was not registered.");
         }
 
-        _animations.RegisterController(objectId, controller, entity as Entity);
+        _animations.RegisterController(objectId, controller, (Entity)entity);
     }
 
     public Transform UsersContainer

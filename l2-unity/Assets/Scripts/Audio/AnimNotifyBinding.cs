@@ -19,12 +19,20 @@ public sealed class AnimNotifyBinding
     public readonly int FrameCount;
     public readonly float Rate;
 
+    /// <summary>
+    /// Authored <c>Random</c> (Engine.u AnimNotify_Sound / AnimNotify_AttackVoice): percent chance the notify plays each
+    /// time the clip crosses it. <see cref="NoRandom"/> for classes that do not carry the property.
+    /// </summary>
+    public readonly int Random;
+
+    public const int NoRandom = -1;
+
     public AnimNotifyBinding(
         string package, string animation, string sequence, float time,
         string className, string notifyName, string function,
         float volume, float radius, string sound, string soundRef,
         bool surfaceStep, IReadOnlyDictionary<string, string[]> surfaceArrays,
-        int frameCount, float rate)
+        int frameCount, float rate, int random)
     {
         Package = package ?? string.Empty;
         Animation = animation ?? string.Empty;
@@ -41,6 +49,7 @@ public sealed class AnimNotifyBinding
         SurfaceArrays = surfaceArrays;
         FrameCount = frameCount;
         Rate = rate;
+        Random = random;
     }
 
     public string Id =>

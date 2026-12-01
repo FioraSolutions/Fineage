@@ -8,12 +8,8 @@ public partial class CharSelectedDto : IWireDto
         CharSelectInfoPackage selectChar = ResolveSelectChar();
         //_info.Identity.Heading = 0;
         _info.Identity.Owned = true;
-        _info.Stats.Speed = 120;
-        _info.Stats.BaseRunSpeed = 120;
-        _info.Stats.BaseWalkingSpeed = 80;
-        // Stub/dev may skip UserInfo — still need real speeds to walk/run.
-        _info.Stats.RunRealSpeed = 120f;
-        _info.Stats.WalkRealSpeed = 80f;
+        // Run/walk speeds are NOT seeded here: they come from UserInfo (UserInfoDto.ReadCombat -> PawnMoveSpeed.Apply).
+        // A hero without UserInfo has no speed; the locomotion clock logs "missing GroundSpeed" with race/sex/clip.
         _info.Stats.BasePAtkSpeed = 300;
         _info.Stats.AttackRange = 5;
         _info.Stats.PCritical = 5;

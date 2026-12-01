@@ -3,17 +3,7 @@ using VContainer;
 
 public partial class NpcCursorManager : MonoBehaviour
 {
-    void ApplyCursor(int id, Texture2D texture)
-    {
-        if (texture == null)
-            return;
-
-        if (_currentCursor == id)
-            return;
-
-        _currentCursor = id;
-        Cursor.SetCursor(texture, Vector2.zero, CursorMode.ForceSoftware);
-    }
+    static void ApplyCursor(int id, Texture2D texture) => GameCursor.Apply(id, texture);
 
     void TryReloadCursors()
     {
@@ -24,7 +14,12 @@ public partial class NpcCursorManager : MonoBehaviour
         _hoverCursorAtk = icons.LoadCursorByName("Attack");
         _hoverCursorTalk = icons.LoadCursorByName("Talk");
         _hoverCursorPickup = icons.LoadCursorByName("Pickup");
-        _currentCursor = -1;
+        GameCursor.Invalidate();
+        if (_defaultCursor == null && !_loggedMissing)
+        {
+            _loggedMissing = true;
+            Debug.LogError("[Cursor] Default cursor texture did not load (IconManager.LoadCursorByName(\"Default\") returned null); the OS cursor stays.");
+        }
     }
 
     static Camera ResolvePickCamera()

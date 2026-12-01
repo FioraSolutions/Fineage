@@ -190,7 +190,9 @@ public class WeaponTypeParser {
             case WeaponType.bow:
                 return 500;
             case WeaponType.pole:
-                return 66;
+                // L2J Mobius CT0 dist/game/data/stats/items: every POLE weapon (103 items, e.g. id 15
+                // 00000-00099.xml:322) has attack_range 80. Was 66 here with no source.
+                return 80;
             case WeaponType.fist:
                 return 40;
             case WeaponType.dualfist:

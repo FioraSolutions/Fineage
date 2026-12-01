@@ -35,6 +35,13 @@ public partial class HitManager
 
         int hitCount = AttackHitPresentation.CountHits(packet);
         AttackHitCue cue = AttackHitWireRows.CueFor(hit, hitIndex, hitCount > 0 ? hitCount : 1);
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("hit.shown",
+                "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
+                " tgt=" + (target != null && target.Identity != null ? target.Identity.Id : hit.TargetId) +
+                " index=" + hitIndex + "/" + hitCount + " dmg=" + hit.Damage + " miss=" + hit.isMiss() +
+                " crit=" + hit.isCrit() + " label=" + cue.Label + " via=attackshot" +
+                " local=" + (attacker is PlayerEntity));
         if (string.IsNullOrEmpty(cue.Label))
         {
             Debug.LogError(
@@ -50,31 +57,46 @@ public partial class HitManager
                 " index=" + hitIndex);
         }
 
-        if (hit.hasSoulshot())
+        // [agent 1] A missed swing does not use up the charge (Mobius keeps the soulshot on a miss and the row only
+        // carries the USESS bit because the swing was charged). No consume flash, no charge change on a miss row.
+        if (MeleeHitClockRules.MissRowTouchesSoulshot(hit.isMiss()))
         {
-            attacker.IsSoulshotCharged = true;
-            WeaponChargePresentation.PlayMeleeSoulshotConsume(attacker);
+            if (hit.hasSoulshot())
+            {
+                attacker.IsSoulshotCharged = true;
+                WeaponChargePresentation.PlayMeleeSoulshotConsume(attacker);
+            }
+            else
+                attacker.IsSoulshotCharged = false;
         }
-        else
-            attacker.IsSoulshotCharged = false;
 
+        CombatHitFlags flags = CombatPipelineRuntime.FlagsOf(hit);
+        int attackerId = CombatPipelineRuntime.IdOf(attacker);
+        int targetId = target != null ? CombatPipelineRuntime.IdOf(target) : hit.TargetId;
         if (hit.isMiss())
+        {
+            CombatPipelineRuntime.Pipeline.OnHit(attacker, attackerId, target, targetId, hitIndex, flags, 0);
             return true;
+        }
 
         if (target == null || target == attacker)
             return true;
 
         target.SetDamage(hit.Damage);
 
-        CombatAudioHitContext.Set(attacker, hit.isCrit(), hit.isShielded());
-
         if (playColliderImpactFx)
         {
             Vector3 hitPoint = ResolveTargetImpactCenter(target);
-            HandleHitCollider(attacker, attacker.transform, target, hitPoint, Vector3.zero);
+            HandleHitCollider(attacker, attacker.transform, target, hitPoint, Vector3.zero, hit.isShielded());
         }
 
-        target.PlayHitReaction(hit.isCrit());
+        // The one hit path: reaction animation plus every sound the row's flags call for, once per row.
+        CombatPipelineRuntime.Pipeline.OnHit(attacker, attackerId, target, targetId, hitIndex, flags, hit.Damage);
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("hit.fx",
+                "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
+                " tgt=" + (target.Identity != null ? target.Identity.Id : 0) + " impactFx=" + playColliderImpactFx +
+                " crit=" + hit.isCrit() + " reaction=True sinceDieMs=" + CombatTrace.SinceDieMs(target.Identity != null ? target.Identity.Id : 0));
         return true;
     }
 }

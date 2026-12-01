@@ -44,6 +44,23 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Rebuild();
 
+    /// <summary>Re-scan renderers after additive map loads (login lobby, zone tiles).</summary>
+    public static void RebuildAll()
+    {
+        L2Ue2MaterialRuntime[] runtimes = FindObjectsByType<L2Ue2MaterialRuntime>(
+            FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        if (runtimes.Length == 0)
+        {
+            Debug.LogError("[Ue2Material] RebuildAll: no L2Ue2MaterialRuntime in the scene");
+            return;
+        }
+        for (int i = 0; i < runtimes.Length; i++)
+        {
+            if (runtimes[i] != null)
+                runtimes[i].Rebuild();
+        }
+    }
+
     void Update()
     {
         if (_driven.Length == 0)
@@ -57,7 +74,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         }
     }
 
-    void Rebuild()
+    public void Rebuild()
     {
         EnsureProps();
         EnsureIndex();
@@ -89,8 +106,24 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                     _evalByName[name] = eval;
                 }
                 L2TwoSidedMaterials.Apply(source, eval.TwoSided, name);
+                // Ordinary imported URP foliage is a UE2 Shader chain too: its
+                // AlphaTest/AlphaRef must reach the material even when no UV or
+                // combiner operation needs the chain shader. Otherwise leaves
+                // stay opaque and lose their back faces on the login vista.
                 if (!L2Ue2MaterialChain.NeedsChainShader(eval))
+                {
+                    if (eval.AlphaTest)
+                    {
+                        Material cutout = Instance(source);
+                        // Always re-apply: a prior Rebuild may have instanced
+                        // before props/AlphaTest were available, leaving opaque quads.
+                        _resolvingMaterial = name;
+                        L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture);
+                        shared[m] = cutout;
+                        changed = true;
+                    }
                     continue;
+                }
                 if (!L2Ue2MaterialApply.TexturePackageAgrees(
                         CurrentTextureName(source),
                         eval.DiffuseTexture,

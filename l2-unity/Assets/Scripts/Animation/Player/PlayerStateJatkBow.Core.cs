@@ -5,6 +5,7 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         _isSwitchIdle = false;
+        _swingSequence = PlayerSwingSequence.Current;
         _startTime = Time.time;
 
         AnimationClip clip = AnimationDataCache.GetOverrideClip(animator, motionName);
@@ -24,12 +25,8 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
             entity, string.IsNullOrEmpty(motionName) ? parameterName : motionName);
         _endTime = _startTime + TimeUtils.ConvertMsToSec(cycleMs);
 
-        if (AnimatorUtils.IsLocalPlayerAnimator(animator) && DomainPacketServices.LocalPlayer != null)
-        {
-            DomainPacketServices.LocalPlayer.ClearEtcRelease();
-            if (DomainPacketServices.LocalPlayer.GetGoEtcItem() == null)
-                DomainPacketServices.LocalPlayer.EquipArrow(17);
-        }
+        // The arrow is nocked from the paperdoll lhand item at the clip's AnimNotify_AttackPreShot and released at
+        // AnimNotify_AttackShot (HitManager.Ranged), for the local player and every other bow user alike.
 
         if (AnimatorUtils.IsLocalPlayerAnimator(animator))
             StopAnimationTrigger(animator, parameterName);

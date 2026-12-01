@@ -12,17 +12,17 @@ EditMode: `LoginLobbyDumpEditModeTests`.
 | Location UU | (-8316.73828, 238312.094, -6687.98975) | (4539.2780, -127.3903, -158.4141) m |
 | Rotation UU (pitch, yaw, roll) | (65508, 98304, 0) | euler (-359.846, 540.000, -0.000) ° |
 | FOV | 50° horizontal (`PlayerController.uc` FovAngle) | vertical 29.395° at 16:9, 38.553° at 4:3 |
-| why this actor | SceneManager0 Tag=Logon_Warp Actions has array_size but no object_array. InterpolationPoint5 is the only InterpolationPoint whose horizontal forward aims at StaticMeshActor73 lobby_back within 3 deg (error 1.98 deg, distance 1474 UU). Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate. | |
+| why this actor | SceneManager0 Tag=Logon_Warp Actions[0]=ActionWarp0 (ActionWarp), IntPoint=InterpolationPoint5 (decoded from Lobby.unr by repair_dump_arrays.py). Check: its horizontal forward is 1.98 deg off StaticMeshActor73 lobby_back at 1474 UU. Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate. | |
 
-Aim error to `StaticMeshActor73` lobby_back is 1.98°. The old presenter used Camera25 (Tag `U2Viewport2`) and a vertical FOV of 35 with no source.
+Check only: the camera's horizontal forward is 1.98° off `StaticMeshActor73` lobby_back. The old presenter used Camera25 (Tag `U2Viewport2`) and a vertical FOV of 35 with no source.
 
 ## Terrain
 
 TerrainInfo0 Location (-16384.0, 245760.0, 160.651276), TerrainScale (64.0, 64.0, 128.0), sectors 256.
 DrawScale 10.0 is stored and not applied.
 Height = Location.Z + (sample − 32768) × (TerrainScale.Z / 256). Height.bmp is bottom-up; file row = (height − 1 − v).
-At the login eye, texel (254, 11) sample 19431 sheet Z -6507.85; sheet − eye = 180.1 UU. The eye is under the sheet. The sheet is still drawn.
-Far static-mesh bases (8–10k UU) sit on this sheet within about 2 UU. Bases inside 2k UU of the eye sit about 370–385 UU below it. That residual is in the dump, not a per-lobby offset.
+At the login eye, texel (254, 11) sample 18947 sheet Z -6749.85; eye − sheet = 61.9 UU (eye above the sheet).
+`Height.Height.bmp` is checked texel by texel against `Lobby_terrain_t.Height` G16 (`terrain_map_ref.py verify`, manifest `l2-unity/docs/interlude-ref/world/height-sources.tsv`).
 
 Layer alpha maps are the `AlphaMap` fields on TerrainInfo0 in `l2_lobby.t3d` (Lobby_terrain_t.D_M_01, D_M_02, DW_M_03, and the rest of the layer list). A missing alpha file is already a named error in `L2TerrainInfoParser`.
 
@@ -32,7 +32,7 @@ Size is max(|DrawScale×DrawScale3D|). Unity local scale includes the +90° mesh
 
 | actor | mesh | UE location | UE rotator | UE scale | Unity position m | Unity euler | Unity local scale | sheet−base UU |
 |---|---|---|---|---|---|---|---|---|
-| StaticMeshActor73 | lobby_back | (-9790.0, 238363.0, -6520.0) | (0, -49152, 0) | (5.200, 4.000, 5.400) | (4540.25, -124.19, -186.48) | (-0.00, -270.00, -0.00) | (5.200, 5.400, 4.000) | 186.7 |
+| StaticMeshActor73 | lobby_back | (-9790.0, 238363.0, -6520.0) | (0, -49152, 0) | (5.200, 4.000, 5.400) | (4540.25, -124.19, -186.48) | (-0.00, -270.00, -0.00) | (5.200, 5.400, 4.000) | -229.8 |
 | StaticMeshActor695 | deco_Doren_stone003 | (-10119.3, 249760.3, -6489.9) | (0, 0, 0) | (3.000, 3.000, 3.000) | (4757.34, -123.62, -192.75) | (-0.00, 0.00, -0.00) | (3.000, 3.000, 3.000) | 2.6 |
 | StaticMeshActor145 | Dwarf_stone04 | (-22418.5, 239226.2, -6260.1) | (0, 0, 5116) | (2.300, 2.300, 2.300) | (4556.69, -119.24, -427.02) | (-0.00, 0.00, -28.10) | (2.300, 2.300, 2.300) | 331.3 |
 | StaticMeshActor1098 | grass001 | (-15219.9, 245647.2, -6273.0) | (0, 12308, 0) | (2.000, 2.000, 2.000) | (4678.99, -119.49, -289.90) | (-0.00, 67.61, -0.00) | (2.000, 2.000, 2.000) | -1.8 |
@@ -57,15 +57,15 @@ Size is max(|DrawScale×DrawScale3D|). Unity local scale includes the +90° mesh
 | StaticMeshActor401 | Hall_door01 | (-16358.0, 240026.0, -6029.0) | (0, 0, 0) | (1.000, 1.600, 1.000) | (4571.92, -114.84, -311.58) | (-0.00, 0.00, -0.00) | (1.000, 1.000, 1.600) | -112.8 |
 | StaticMeshActor1105 | grass010 | (-15060.1, 244357.9, -6441.9) | (0, 0, 0) | (1.600, 1.600, 1.600) | (4654.44, -122.70, -286.86) | (-0.00, 0.00, -0.00) | (1.600, 1.600, 1.600) | -0.5 |
 | StaticMeshActor95 | Orc_grass003 | (-21857.5, 251036.9, -6001.6) | (0, -1008, 0) | (1.500, 1.500, 1.500) | (4781.66, -114.32, -416.33) | (-0.00, -5.54, -0.00) | (1.500, 1.500, 1.500) | -2.7 |
-| StaticMeshActor500 | Aden_gardengrass006 | (-8466.0, 238393.0, -6750.0) | (0, -5120, 0) | (1.500, 1.500, 1.500) | (4540.82, -128.57, -161.26) | (-0.00, -28.12, -0.00) | (1.500, 1.500, 1.500) | 338.7 |
-| StaticMeshActor632 | Aden_gardengrass006 | (-8457.0, 238237.0, -6752.0) | (0, -24576, 0) | (1.500, 1.500, 1.500) | (4537.85, -128.61, -161.09) | (-0.00, -135.00, -0.00) | (1.500, 1.500, 1.500) | 405.2 |
+| StaticMeshActor500 | Aden_gardengrass006 | (-8466.0, 238393.0, -6750.0) | (0, -5120, 0) | (1.500, 1.500, 1.500) | (4540.82, -128.57, -161.26) | (-0.00, -28.12, -0.00) | (1.500, 1.500, 1.500) | -3.8 |
+| StaticMeshActor632 | Aden_gardengrass006 | (-8457.0, 238237.0, -6752.0) | (0, -24576, 0) | (1.500, 1.500, 1.500) | (4537.85, -128.61, -161.09) | (-0.00, -135.00, -0.00) | (1.500, 1.500, 1.500) | 2.2 |
 | StaticMeshActor1155 | deco_Doren_stone004 | (-10103.9, 250038.8, -6433.5) | (0, 1160, 0) | (1.500, 1.500, 1.500) | (4762.64, -122.54, -192.45) | (-0.00, 6.37, -0.00) | (1.500, 1.500, 1.500) | 100.6 |
 | StaticMeshActor876 | elf_grass003 | (-12353.8, 246428.2, -6467.2) | (0, -14060, 0) | (1.500, 1.500, 1.500) | (4693.87, -123.19, -235.31) | (-0.00, -77.23, -0.00) | (1.500, 1.500, 1.500) | 3.9 |
 | StaticMeshActor924 | elf_grass003 | (-12355.0, 246421.0, -6467.2) | (0, 0, 0) | (1.500, 1.500, 1.500) | (4693.73, -123.19, -235.33) | (-0.00, 0.00, -0.00) | (1.500, 1.500, 1.500) | 3.9 |
 
 ## Emitters in the login view
 
-In view means within the 50° horizontal FOV of the login camera and inside ZoneInfo0 fog end (10000 UU). Unity scale is the yaw-fix-0 mapping (UE.Y, UE.Z, UE.X).
+In view means within the 60° horizontal FOV of the login camera and inside ZoneInfo0 fog end (10000 UU). Unity scale is the yaw-fix-0 mapping (UE.Y, UE.Z, UE.X).
 
 | actor | UE location | DrawScale | distance UU | Unity position m | Unity scale |
 |---|---|---|---|---|---|
@@ -87,6 +87,11 @@ In view means within the 50° horizontal FOV of the login camera and inside Zone
 
 ## What #1793 had wrong
 
-- Camera: the presenter used Camera25, the UnrealEd viewport (`Tag=U2Viewport2`), and a vertical FOV of 35. The gameplay FOV is the PlayerController default 50 horizontal. The warp target is not stored: `Actions` has no `object_array`.
+- Camera: the presenter used Camera25, the UnrealEd viewport (`Tag=U2Viewport2`), and a vertical FOV of 35. The gameplay FOV is the PlayerController default 50 horizontal. The warp target is `Logon_Warp` Actions[0].IntPoint.
 - Scale: `(5.20, 5.40, 4.00)` on lobby_back was written as a literal. It is DrawScale 4 × DrawScale3D (1.3, 1, 1.35) after the shared +90° FBX yaw fix, i.e. Unity local (UE.X, UE.Z, UE.Y) = (5.2, 5.4, 4.0).
-- Floor: the height sheet matches static-mesh bases past 8k UU. Hiding the sheet removed the floor. The login eye is under the sheet by the residual above; the sheet stays visible and the gap is logged.
+- Floor: hiding the sheet removed the floor.
+
+## What #1839 had wrong
+
+- `Actions` was read from a dump that dropped array elements, so the camera was chosen by aim at lobby_back. It is now read from `Logon_Warp` Actions (same actor).
+- The committed `Height.Height.bmp` (legacy, 2025-10-26) differed from `Lobby_terrain_t.Height` in 4885 texels (x 171–255, y 0–71 top-origin), up to +484 samples (+242 UU) at the eye. That put the sheet above the eye and above nearby mesh bases. The BMP is now the package G16.

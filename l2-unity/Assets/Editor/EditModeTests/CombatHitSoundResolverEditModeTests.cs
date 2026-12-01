@@ -3,7 +3,7 @@ using NUnit.Framework;
 public sealed class CombatHitSoundResolverEditModeTests
 {
     [Test]
-    public void Sword_hit_on_gremlin_resolves_item_or_monsound_not_ui()
+    public void Sword_hit_on_gremlin_resolves_the_gremlin_defense_sound_not_ui()
     {
         var sword = new Weapongrp
         {
@@ -32,13 +32,15 @@ public sealed class CombatHitSoundResolverEditModeTests
         string path = CombatHitSoundResolver.ResolveFmodEventPathFromData(
             criticalHit: false,
             sword,
-            gremlin,
-            weaponItemIdForLog: 1);
+            gremlin.DefenseSounds,
+            "gremlin",
+            1,
+            (min, max) => min);
 
         Assert.IsFalse(InterludeSoundTokenPath.IsUiOrInterfaceEvent(path));
         Assert.IsTrue(InterludeSoundTokenPath.IsCombatSfxEvent(path));
-        StringAssert.StartsWith("event:/ItemSound/", path);
-        StringAssert.Contains("sword_small", path);
+        // Pawn.uc:3235 GetDefenseItemSound() is the defender's list (npcgrp snd2), not the sword's swing list.
+        Assert.AreEqual("event:/MonSound/Hit_Wet_4", path);
     }
 
     [Test]
@@ -46,9 +48,11 @@ public sealed class CombatHitSoundResolverEditModeTests
     {
         string path = CombatHitSoundResolver.ResolveFmodEventPathFromData(
             criticalHit: true,
-            weaponGrp: null,
-            targetNpc: null,
-            weaponItemIdForLog: 0);
+            null,
+            null,
+            "none",
+            0,
+            (min, max) => min);
 
         Assert.AreEqual("event:/SkillSound/critical_hit", path);
         Assert.IsTrue(InterludeSoundTokenPath.IsCombatSfxEvent(path));
@@ -125,9 +129,11 @@ public sealed class CombatHitSoundResolverEditModeTests
 
         string path = CombatHitSoundResolver.ResolveFmodEventPathFromData(
             criticalHit: false,
-            weaponGrp: null,
-            gremlin,
-            weaponItemIdForLog: 0);
+            null,
+            gremlin.DefenseSounds,
+            "gremlin",
+            0,
+            (min, max) => min);
 
         Assert.AreEqual("event:/MonSound/Hit_Wet_4", path);
         Assert.IsFalse(InterludeSoundTokenPath.IsUiOrInterfaceEvent(path));

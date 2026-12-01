@@ -23,40 +23,83 @@ public static class CombatHitSoundResolver
         if (attackerWeaponItemId > 0 && TablePacketServices.WeaponGrps != null)
             weaponGrp = TablePacketServices.WeaponGrps.GetWeapon(attackerWeaponItemId);
 
-        Npcgrp npcGrp = null;
-        if (target is NpcEntity npc && npc.NpcData != null)
-            npcGrp = npc.NpcData.Npcgrp;
+        string[] defenseSounds = ResolveTargetDefenseSounds(target, out string targetLabel);
+        return ResolveFmodEventPathFromData(
+            criticalHit, weaponGrp, defenseSounds, targetLabel, attackerWeaponItemId, UnityEngine.Random.Range);
+    }
 
-        return ResolveFmodEventPathFromData(criticalHit, weaponGrp, npcGrp, attackerWeaponItemId);
+    /// <summary>
+    /// [agent 1] What a struck pawn sounds like is the target's own table, not the attacker's: Pawn.uc:3235
+    /// <c>GetDefenseItemSound()</c> (and :3238 <c>GetShieldItemSound()</c> for a block) are natives on the
+    /// DEFENDER; the attacker side has only the AnimNotify_AttackItem swing (<c>GetAttackItemSound</c>).
+    /// A monster's list is npcgrp snd2 (gremlin: MonSound.Hit_Wet_4 / Hit_normal_3 / Hit_Bone_8); a pawn's list is its
+    /// worn armor's armorgrp item_sound (armor 21: MonSound.Hit_normal_3 / Hit_normal_12 / Hit_wood_1 / Hit_Shell_1).
+    /// Which entry the native picks is not readable (Engine.dll code is packed), so one is picked at random.
+    /// A target with no list is an error with its id: it is NOT replaced by an invented armor wave.
+    /// </summary>
+    public static string[] ResolveTargetDefenseSounds(Entity target, out string targetLabel)
+    {
+        targetLabel = target != null && target.Identity != null ? "id=" + target.Identity.Id : "id=?";
+        if (target == null)
+            return null;
+
+        // [agent 1] Monsters (MonsterEntity) and NPCs (NpcEntity) are separate classes; both carry npcgrp snd2.
+        NpcData npcData = target is NpcEntity npc ? npc.NpcData
+            : target is MonsterEntity monster ? monster.NpcData
+            : null;
+        if (target is NpcEntity || target is MonsterEntity)
+        {
+            Npcgrp grp = npcData != null ? npcData.Npcgrp : null;
+            targetLabel += " npcgrp=" + (target.Identity != null ? target.Identity.NpcId : 0)
+                + (npcData == null ? " (no NpcData)" : grp == null ? " (no Npcgrp)" : "");
+            return grp != null ? grp.DefenseSounds : null;
+        }
+
+        PlayerAppearance appearance = target.Appearance as PlayerAppearance;
+        if (appearance == null)
+        {
+            targetLabel += " (no PlayerAppearance)";
+            return null;
+        }
+
+        int chestId = appearance.Chest;
+        targetLabel += " chest=" + chestId;
+        if (chestId <= 0 || TablePacketServices.ArmorGrps == null)
+            return null;
+        Armorgrp armor = TablePacketServices.ArmorGrps.GetArmor(chestId);
+        return armor != null ? armor.ItemSounds : null;
     }
 
     public static string ResolveFmodEventPathFromData(
         bool criticalHit,
         Weapongrp weaponGrp,
-        Npcgrp targetNpc,
-        int weaponItemIdForLog)
+        string[] targetDefenseSounds,
+        string targetLabel,
+        int weaponItemIdForLog,
+        System.Func<int, int, int> randomRange)
     {
+        // SkillSound.Critical_Hit (skillsoundgrp.tsv rows 120/281: the hit-sound column of the crit skills).
         if (criticalHit)
             return AudioPathResolver.FmodSkillSound("critical_hit");
 
-        string weaponToken = ResolveWeaponItemSound(weaponGrp, WeaponSoundIndex.ImpactPrimary, weaponItemIdForLog);
-        if (string.IsNullOrEmpty(weaponToken))
-            weaponToken = ResolveWeaponItemSound(weaponGrp, WeaponSoundIndex.ImpactSecondary, weaponItemIdForLog);
-        if (string.IsNullOrEmpty(weaponToken))
-            weaponToken = ResolveWeaponItemSound(weaponGrp, WeaponSoundIndex.Shing, weaponItemIdForLog);
-
-        string defenseToken = ResolveNpcDefenseSound(targetNpc);
-        string chosenToken = !string.IsNullOrEmpty(weaponToken) ? weaponToken : defenseToken;
+        string chosenToken = PickDefenseToken(targetDefenseSounds, randomRange);
         if (string.IsNullOrEmpty(chosenToken))
-            chosenToken = "ItemSound.armor_underwear_1";
+        {
+            // [agent 1] No substitute wave: the defender's list is the only source (Pawn.uc:3235). Missing data is an error.
+            FineageLog.Error(
+                FineageLogCategory.World,
+                "CombatHitSound: target has no defense sound (npcgrp snd2 / armorgrp item_sound) " + targetLabel
+                + " weaponItemId=" + weaponItemIdForLog + "; no impact wave played, fix the data.");
+            return null;
+        }
 
         if (!InterludeSoundTokenPath.TryFromDatToken(chosenToken, out string path))
         {
             FineageLog.Error(
                 FineageLogCategory.World,
-                "CombatHitSound: unresolved token=\"" + chosenToken + "\" weaponItemId="
-                + weaponItemIdForLog);
-            path = AudioPathResolver.FmodItemSound("armor_underwear_1");
+                "CombatHitSound: unresolved token=\"" + chosenToken + "\" " + targetLabel
+                + " weaponItemId=" + weaponItemIdForLog);
+            return null;
         }
 
         if (InterludeSoundTokenPath.IsUiOrInterfaceEvent(path))
@@ -64,11 +107,34 @@ public static class CombatHitSoundResolver
             FineageLog.Error(
                 FineageLogCategory.World,
                 "CombatHitSound: refused UI/interface event path=\"" + path + "\" token=\"" + chosenToken
-                + "\" weaponItemId=" + weaponItemIdForLog);
-            path = AudioPathResolver.FmodItemSound("armor_underwear_1");
+                + "\" " + targetLabel);
+            return null;
         }
 
         return path;
+    }
+
+    /// <summary>One non-empty entry of a defense list (random, like the monster's snd2).</summary>
+    public static string PickDefenseToken(string[] sounds, System.Func<int, int, int> randomRange)
+    {
+        if (sounds == null || sounds.Length == 0)
+            return null;
+        int n = 0;
+        for (int i = 0; i < sounds.Length; i++)
+            if (!string.IsNullOrWhiteSpace(sounds[i]))
+                n++;
+        if (n == 0)
+            return null;
+        int pick = n == 1 || randomRange == null ? 0 : randomRange(0, n);
+        for (int i = 0; i < sounds.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(sounds[i]))
+                continue;
+            if (pick-- == 0)
+                return sounds[i].Trim();
+        }
+
+        return null;
     }
 
     public static string ResolveWeaponSwingToken(int weaponItemId)
@@ -107,15 +173,6 @@ public static class CombatHitSoundResolver
 
         string token = grp.ItemSounds[i];
         return string.IsNullOrWhiteSpace(token) ? null : token;
-    }
-
-    static string ResolveNpcDefenseSound(Npcgrp npcGrp)
-    {
-        if (npcGrp?.DefenseSounds == null || npcGrp.DefenseSounds.Length == 0)
-            return null;
-
-        int pick = UnityEngine.Random.Range(0, npcGrp.DefenseSounds.Length);
-        return npcGrp.DefenseSounds[pick];
     }
 
     public static int ResolveAttackerWeaponItemId(Entity attacker)

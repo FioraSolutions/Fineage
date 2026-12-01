@@ -174,7 +174,7 @@ public partial class AudioService : MonoBehaviour
         float master = _masterVolume * 0.75f * GameSettings.Master;
         SetBusVolume(_masterBus, master);
         SetBusVolume(_musicBus, _musicVolume * 0.7f * GameSettings.Music);
-        SetBusVolume(_ambientBus, _ambientVolume * 0.45f * GameSettings.Ambient);
+        SetBusVolume(_ambientBus, _ambientVolume * WorldSoundMix.AmbientBusScale * GameSettings.Ambient);
         SetBusVolume(_sfxBus, _sfxVolume * GameSettings.Sfx);
         SetBusVolume(_uiBus, _uiVolume * GameSettings.Sfx);
         SetBusVolume(_voiceBus, _voiceVolume * GameSettings.Voice);
@@ -186,6 +186,12 @@ public partial class AudioService : MonoBehaviour
             return;
         bus.setVolume(volume);
     }
+
+    /// <summary>
+    /// Ambient setting x inspector ambient volume: the part of an ambient gain that <see cref="WorldSoundMix.AmbientLoopVolume"/>
+    /// needs from this service (the Ambient bus scale is <see cref="WorldSoundMix.AmbientBusScale"/>).
+    /// </summary>
+    public float AmbientUserScale => GameSettings.Ambient * _ambientVolume;
 
     float CategoryVolume(AudioCategory category)
     {

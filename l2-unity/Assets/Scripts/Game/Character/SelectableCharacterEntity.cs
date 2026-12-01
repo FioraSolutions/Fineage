@@ -18,12 +18,16 @@ public partial class SelectableCharacterEntity : MonoBehaviour
     [SerializeField] private CharSelectionInfoPackage _characterInfo;
     [SerializeField] private CharSelectInfoPackage _characterInfoInterlude;
     [SerializeField] private bool _walking = false;
+    float _walkGroundMetersPerSecond;
 
     private CharacterController _characterController;
     private BaseAnimationController _baseAnimationController;
 
     public CharSelectionInfoPackage CharacterInfo {  get { return _characterInfo; } set {  _characterInfo = value; }  }
     public CharSelectInfoPackage CharacterInfoInterlude { get { return _characterInfoInterlude; } set { _characterInfoInterlude = value; } }
+
+    /// <summary>Key of this pawn's controller in the animation registry (runtime instance ids are negative, server ids are not).</summary>
+    public int AnimationObjectId => -Mathf.Abs(gameObject.GetInstanceID());
 
     public string WeaponAnim { get { return _weaponAnim; } set { _weaponAnim = value; } }
 

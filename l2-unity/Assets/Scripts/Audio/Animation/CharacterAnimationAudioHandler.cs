@@ -12,42 +12,57 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
         _surfaceDetector = GetComponent<SurfaceDetector>();
     }
 
-    public void PlaySound(CharacterSoundEvent soundEvent) {
+    /// <summary>
+    /// Code-driven pawn voice (Dmg, Death, social idles). Those are native PlaySound calls in the original client
+    /// with no readable radius; they keep <see cref="Ue2SoundAudibility.PawnVoiceRadiusUu"/>. Clip-driven attack
+    /// voices pass the notify row's own radius / volume through the overload below.
+    /// </summary>
+    public bool PlaySound(CharacterSoundEvent soundEvent) =>
+        PlaySound(soundEvent, Ue2SoundAudibility.PawnVoiceRadiusUu, 1f);
+
+    public bool PlaySound(CharacterSoundEvent soundEvent, float radiusUu, float volumeScale) {
         if (soundEvent == CharacterSoundEvent.Step) {
             PlayStepSound();
-            return;
+            return true;
         }
 
         int entityId = ResolveEntityId();
 
         if (!AudioWorldGate.ShouldPlayWorldSound(entityId, transform.position))
-            return;
+            return false;
+
+        // [agent 1] Ambient NPC voices (Admiration, Yawn, …) must not fail open when the
+        // entity cannot be resolved: that skipped NpcVoicePlaybackGate and played through Combat.
+        if (IsNpcAmbientVoice(soundEvent) && entityId == 0)
+            return false;
 
         if (TryGateNpcVoice(soundEvent, entityId))
-            return;
+            return false;
         if (!TryBindChrSoundBank())
             TryBindChrSoundBankFromEntity();
 
         if (!string.IsNullOrEmpty(_chrSoundBank))
         {
-            CharacterCombatAudioDispatch.PlayCharacterBank(
-                _chrSoundBank, soundEvent, transform.position, entityId);
-            return;
+            return CharacterCombatAudioDispatch.PlayCharacterBank(
+                _chrSoundBank, soundEvent, transform.position, entityId, radiusUu, volumeScale);
         }
 
+        TryBindRaceFromPlayerEntity();
         if (_race == CharacterRaceSound.Default)
         {
             LogUnresolvedChrSound(soundEvent);
-            return;
+            return false;
         }
 
-        CharacterCombatAudioDispatch.PlayCharacterRace(
-            soundEvent, _race, transform.position, entityId);
+        return CharacterCombatAudioDispatch.PlayCharacterRace(
+            soundEvent, _race, transform.position, entityId, radiusUu, volumeScale);
     }
 
     int ResolveEntityId()
     {
-        Entity entity = GetComponent<Entity>();
+        // [agent 1] The handler often lives on a child mesh. GetComponent only saw the child,
+        // so entityId was 0, the NPC voice gate was skipped, and Combat traces logged owner=0.
+        Entity entity = GetComponentInParent<Entity>();
         return entity != null && entity.Identity != null ? entity.Identity.Id : 0;
     }
 
@@ -77,49 +92,6 @@ public partial class CharacterAnimationAudioHandler : BaseAnimationAudioHandler
             || soundEvent == CharacterSoundEvent.Agree
             || soundEvent == CharacterSoundEvent.Wait
             || soundEvent == CharacterSoundEvent.Breath;
-    }
-
-    public void PlaySoundFromAnimationClip(int type) {
-        CharacterSoundEvent soundEvent = (CharacterSoundEvent)type;
-        PlaySound(soundEvent);
-    }
-
-    public void PlaySoundAtRatio(CharacterSoundEvent soundEvent, float ratio) {
-        if (ratio == 0) {
-            PlaySound(soundEvent);
-            return;
-        }
-
-        StartCoroutine(PlaySoundAtRatioCoroutine(soundEvent, ratio));
-    }
-
-    public void PlayItemSoundTokenAtRatio(string datToken, float ratio) {
-        if (string.IsNullOrEmpty(datToken))
-            return;
-
-        if (ratio == 0) {
-            int entityId = ResolveEntityId();
-            CharacterCombatAudioDispatch.PlayItemSoundToken(datToken, transform.position, entityId);
-            return;
-        }
-
-        StartCoroutine(PlayItemSoundTokenAtRatioCoroutine(datToken, ratio));
-    }
-
-    IEnumerator PlayItemSoundTokenAtRatioCoroutine(string datToken, float ratio) {
-        while ((_animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < ratio)
-            yield return null;
-
-        int entityId = ResolveEntityId();
-        CharacterCombatAudioDispatch.PlayItemSoundToken(datToken, transform.position, entityId);
-    }
-
-    public IEnumerator PlaySoundAtRatioCoroutine(CharacterSoundEvent soundEvent, float ratio) {
-        while ((_animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < ratio) {
-            yield return null;
-        }
-
-        PlaySound(soundEvent);
     }
 
     private void PlayStepSound() {

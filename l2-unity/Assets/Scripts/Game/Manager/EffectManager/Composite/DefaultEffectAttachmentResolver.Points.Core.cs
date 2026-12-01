@@ -4,7 +4,45 @@ using VContainer;
 
 public partial class DefaultEffectAttachmentResolver
 {
-    private bool ResolveTargetCenter(Entity entity, Transform fallbackRoot, out Transform resolvedTransform, out Vector3 worldPosition)
+    /// <summary>
+    /// bRelativeToCylinder offsets are cylinder units from the pawn Location, which in Unreal is the CENTER of the
+    /// collision cylinder. This returns the world vector from the position the part is anchored at (the resolver's
+    /// own anchor for <paramref name="attachment"/>) to that cylinder center, so every cylinder offset starts from
+    /// the same origin whatever the attachment: Center anchors resolve to the body center when the capsule sits low,
+    /// Root/Position anchors are the pawn pivot at the feet. Other attachments (bones, sockets, over-head, hit point)
+    /// have no defined cylinder origin: false, the caller reports it.
+    /// </summary>
+    public static bool TryGetCylinderCenterDelta(
+        Entity entity, Transform root, EffectAttachmentPoint attachment, out Vector3 worldDelta)
+    {
+        worldDelta = Vector3.zero;
+        CharacterController controller = ResolveCharacterController(entity, root);
+        if (controller == null || root == null)
+            return false;
+
+        Vector3 anchor;
+        switch (attachment)
+        {
+            case EffectAttachmentPoint.CasterCenter:
+            case EffectAttachmentPoint.TargetCenter:
+                if (!ResolveTargetCenter(entity, root, out _, out anchor))
+                    return false;
+                break;
+            case EffectAttachmentPoint.CasterRoot:
+            case EffectAttachmentPoint.TargetRoot:
+            case EffectAttachmentPoint.CasterPosition:
+            case EffectAttachmentPoint.TargetPosition:
+                anchor = root.position;
+                break;
+            default:
+                return false;
+        }
+
+        worldDelta = controller.transform.TransformPoint(controller.center) - anchor;
+        return true;
+    }
+
+    private static bool ResolveTargetCenter(Entity entity, Transform fallbackRoot, out Transform resolvedTransform, out Vector3 worldPosition)
     {
         resolvedTransform = null;
         worldPosition = Vector3.zero;
@@ -123,7 +161,7 @@ public partial class DefaultEffectAttachmentResolver
         return true;
     }
 
-    private CharacterController ResolveCharacterController(Entity entity, Transform fallbackRoot)
+    private static CharacterController ResolveCharacterController(Entity entity, Transform fallbackRoot)
     {
         CharacterController controller = null;
         if (entity != null)

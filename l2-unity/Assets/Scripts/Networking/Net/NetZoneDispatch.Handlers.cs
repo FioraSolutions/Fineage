@@ -14,6 +14,12 @@ public sealed partial class NetZoneDispatch
         if (opcode == NetOpcode.CursedWeaponList || opcode == NetOpcode.CursedWeaponLocation)
             return;
 
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("rx.pkt",
+                "op=" + NetPacketTrace.OpName(opcode) +
+                " queueMs=" + (packet.ReceivedUnixMs > 0 ? CombatTrace.WallUnixMs() - packet.ReceivedUnixMs : -1) +
+                " " + NetPacketTrace.Describe(packet.Body));
+
         switch (opcode)
         {
             case NetOpcode.HelloAck:
@@ -380,10 +386,10 @@ public sealed partial class NetZoneDispatch
                 _ = (FishingEventNetMsg)packet.Body;
                 break;
             case NetOpcode.MagicSkillLaunched:
-                _ = (MagicSkillLaunchedNetMsg)packet.Body;
+                _session.ApplyMagicSkillLaunched((MagicSkillLaunchedNetMsg)packet.Body);
                 break;
             case NetOpcode.MagicSkillCanceled:
-                _ = (MagicSkillCanceledNetMsg)packet.Body;
+                _session.ApplyMagicSkillCanceled((MagicSkillCanceledNetMsg)packet.Body);
                 break;
             case NetOpcode.ClientSetTime:
                 ClientSetTimeApplyIncomingPacketServices.ApplyClientSetTime((ClientSetTimeNetMsg)packet.Body);
@@ -446,7 +452,31 @@ public sealed partial class NetZoneDispatch
                     CharSelectEnterWorld.Failed(LobbyCharacterText.ErrorMessage(reject.Code, reject.Message));
                 break;
             }
+            case NetOpcode.Dice:
+            case NetOpcode.MacroList:
+            case NetOpcode.PartyMatchDetail:
+            case NetOpcode.PartyMatchRoomList:
+            case NetOpcode.ShopPreviewInfo:
+            case NetOpcode.ShopPreviewList:
+            case NetOpcode.ShowBoard:
+            case NetOpcode.ShowCalculator:
+            case NetOpcode.ShowMiniMap:
+            case NetOpcode.ShowXMasSeal:
+            {
+                // The server sends these (backend contract synced); the client has no window for them yet.
+                // Logged by name instead of the generic "unhandled" warning so the gap is visible.
+                Debug.LogWarning($"[Net] zone opcode 0x{packet.Opcode:X4} received; the client window for it is not implemented yet");
+                break;
+            }
             default:
+                if ((packet.Opcode & 0xFF00) == NetOpcodeMobius.ExServerBase)
+                {
+                    // Mobius extended packets (wire 0xFE + sub) the server sends for protocol parity, e.g. 0xFE31
+                    // ExPCCafePointInfo on enter world. The client has no UI for them.
+                    Debug.LogWarning($"[Net] Mobius Ex zone opcode 0x{packet.Opcode:X4} (sub 0x{packet.Opcode & 0xFF:X2}) has no client handler yet");
+                    break;
+                }
+
                 Debug.LogWarning($"[Net] unhandled zone opcode 0x{packet.Opcode:X4}");
                 break;
         }

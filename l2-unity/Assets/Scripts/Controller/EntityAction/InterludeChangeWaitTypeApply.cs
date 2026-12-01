@@ -24,13 +24,6 @@ public static class InterludeChangeWaitTypeApply
 
         EntityActionVisual.CancelMove(entity);
         EntityActionVisual.PlayWaitType(entity, dto.WaitType);
-
-        if (dto.WaitType == WaitType.WT_STOP_FAKEDEATH)
-        {
-            PlayerStateMachine machine = PlayerStatePacketServices.PlayerState;
-            if (machine != null && machine.State == PlayerState.DEAD)
-                machine.ChangeIntention(Intention.INTENTION_IDLE);
-        }
     }
 
     public static void SettlePosition(Entity entity, ChangeWaitTypeDto dto)

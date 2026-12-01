@@ -58,11 +58,15 @@ public static partial class CompositePartSpawnHelper
         }
     }
 
+    /// <summary>
+    /// Re-parent under the follow transform keeping the world position the caller already computed
+    /// (anchor + authored offset). It used to re-write localPosition to the bare anchor, which dropped every
+    /// authored offset of a follow part (cylinder (0,0,-1) feet offsets, launch offsets).
+    /// </summary>
     public static void AttachIfFollow(
         bool follow,
         Transform resolvedTransform,
-        Transform instanceTransform,
-        Vector3 resolvedWorldPosition)
+        Transform instanceTransform)
     {
         if (!follow || instanceTransform == null || resolvedTransform == null)
         {
@@ -70,8 +74,6 @@ public static partial class CompositePartSpawnHelper
         }
 
         instanceTransform.SetParent(resolvedTransform, true);
-        Vector3 localAnchor = resolvedTransform.InverseTransformPoint(resolvedWorldPosition);
-        instanceTransform.localPosition = localAnchor;
     }
 
     public static void AttachIfFollow(

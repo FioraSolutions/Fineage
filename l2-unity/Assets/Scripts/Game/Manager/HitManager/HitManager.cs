@@ -21,8 +21,6 @@ public partial class HitManager : MonoBehaviour
     private bool _projectileHitSubscribed;
     private readonly Dictionary<int, RemoteMeleeHit> _remoteHits = new Dictionary<int, RemoteMeleeHit>();
     private readonly List<int> _remoteHitScratch = new List<int>();
-    private AttackDto _localAttack;
-    private int _localAttackToken;
 
 
 }

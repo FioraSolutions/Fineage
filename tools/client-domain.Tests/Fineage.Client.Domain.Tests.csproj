@@ -14,6 +14,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
   <ItemGroup>
     <!-- Linked client domain helpers that are engine-free. Unity cannot reference
@@ -90,5 +91,9 @@
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Game\Animation\SkinnedMeshBoneResolver.cs" Link="Client\SkinnedMeshBoneResolver.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoLayerArchive.cs" Link="Client\L2DecoLayerArchive.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoGenerator.cs" Link="Client\L2DecoGenerator.cs" />
+    <!-- Interlude world bake classifier: same source the editor bake calls (M2). -->
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2InterludeWorldPackage.cs" Link="Client\L2InterludeWorldPackage.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2WorldExportClassifier.cs" Link="Client\L2WorldExportClassifier.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2WorldExportReport.cs" Link="Client\L2WorldExportReport.cs" />
   </ItemGroup>
 </Project>

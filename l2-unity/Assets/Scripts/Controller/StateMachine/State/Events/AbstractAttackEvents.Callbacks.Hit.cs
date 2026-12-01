@@ -44,34 +44,6 @@ public abstract partial class AbstractAttackEvents
         if (player == null)
             return;
 
-        Transform[] swordBasePoints = player.GetSwordBasePoints();
-        if (swordBasePoints != null && swordBasePoints.Length > 1 &&
-            SwordCollisionPacketServices.Collision != null)
-        {
-            SwordCollisionPacketServices.Collision.UnregisterSword(swordBasePoints[0]);
-        }
-
         DomainPacketServices.LocalPlayer.RemoveProceduralPose();
-    }
-
-    private void IfMonsterDead(Entity target)
-    {
-        if (target == null) return;
-
-
-        if (target != null & target is MonsterEntity)
-        {
-            MonsterEntity monsterEntity = (MonsterEntity)target;
-            //Debug.Log("Попали и увидели что монстр уже должен быть мертвым hp  " + monsterEntity.Hp() + " RemainingHP " + monsterEntity.CalculateRemainingHp());
-
-            if (monsterEntity.IsDead() || monsterEntity.CalculateRemainingHp() <= 0)
-            {
-                monsterEntity.SetDead(true);
-                if (EntityActionPacketServices.Actions != null)
-                    EntityActionPacketServices.Actions.Die(monsterEntity, false, "player_hit_hp0");
-            }
-
-
-        }
     }
 }

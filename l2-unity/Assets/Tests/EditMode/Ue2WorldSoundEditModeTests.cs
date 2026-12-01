@@ -202,4 +202,49 @@ public sealed class Ue2WorldSoundEditModeTests
         Assert.IsFalse(missing.Emit);
         StringAssert.Contains("missing rate or frameCount", missing.Error);
     }
+
+    [Test]
+    public void One_shot_clip_holds_the_last_frame_and_never_replays_its_notifies()
+    {
+        // Death_FFighter: non-looping, held after the fall. normalizedTime keeps counting past 1; wrapping it fired the
+        // death cry every clip length (3.3 s at the state's 0.5 speed) until the next move.
+        Assert.AreEqual(0.4f, AnimNotifyPlaybackWindow.Cycle(0.4f, loop: false), 0.0001f);
+        Assert.AreEqual(1f, AnimNotifyPlaybackWindow.Cycle(1.2f, loop: false), 0.0001f);
+        Assert.AreEqual(1f, AnimNotifyPlaybackWindow.Cycle(37.5f, loop: false), 0.0001f);
+
+        float last = AnimNotifyPlaybackWindow.Cycle(0.99f, loop: false);
+        foreach (float normalized in new[] { 1.01f, 1.5f, 2.02f, 9.9f })
+        {
+            float cycle = AnimNotifyPlaybackWindow.Cycle(normalized, loop: false);
+            AnimNotifyPlaybackWindow.Result step = AnimNotifyPlaybackWindow.Step(
+                hasLast: true, lastNormalized: last, cycle: cycle, deltaSeconds: 0.016f, rate: 15f, frameCount: 25);
+            Assert.IsFalse(step.Wrapped, "held one-shot wrapped at normalized " + normalized);
+            last = step.Cursor;
+        }
+    }
+
+    [Test]
+    public void Looping_clip_still_wraps_its_cycle()
+    {
+        Assert.AreEqual(0.25f, AnimNotifyPlaybackWindow.Cycle(3.25f, loop: true), 0.0001f);
+        AnimNotifyPlaybackWindow.Result wrap = AnimNotifyPlaybackWindow.Step(
+            hasLast: true, lastNormalized: AnimNotifyPlaybackWindow.Cycle(0.99f, loop: true),
+            cycle: AnimNotifyPlaybackWindow.Cycle(1.01f, loop: true), deltaSeconds: 0.016f, rate: 30f, frameCount: 30);
+        Assert.IsTrue(wrap.Wrapped);
+    }
+
+    [Test]
+    public void Cue_beyond_its_authored_radius_is_not_audible()
+    {
+        // AnimNotify_AttackVoice / human AnimNotify_Sound radius is 30 uu
+        // (anim-sequence-notifies.tsv). A cue past the 100x cutoff must not play.
+        const float radiusUu = 30f;
+        float outer = Ue2SoundAudibility.OuterRadiusMeters(radiusUu);
+        Assert.IsTrue(Ue2SoundAudibility.IsAudible(0f, radiusUu));
+        Assert.IsFalse(Ue2SoundAudibility.IsAudible(outer, radiusUu));
+        Assert.IsFalse(Ue2SoundAudibility.IsAudible(outer + 1f, radiusUu));
+        Assert.AreEqual(0f, Ue2SoundAudibility.Attenuation(outer, radiusUu), 0.0001f);
+        Assert.IsFalse(Ue2SoundAudibility.IsAudible(10f, float.NaN), "missing radius is not audible");
+    }
+
 }

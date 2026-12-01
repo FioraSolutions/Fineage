@@ -19,11 +19,15 @@ python3 scripts/pack-client.py --self-test
 python3 scripts/check-client-asmdef-layout.py
 python3 scripts/check-deco-archive-fixture.py
 python3 scripts/check-unity-meta-guids.py
+python3 scripts/check-lobby-not-a-bake-fork.py --self-test
+python3 scripts/check-lobby-not-a-bake-fork.py
 python3 scripts/check-interlude-window-layout.py
 python3 scripts/check-unity-editmode-guards.py
 bash scripts/check-interlude-javac.sh
 python3 tools/interlude-extract/lobby_mesh_resolve.py --check
 python3 tools/interlude-extract/check_lobby_camera_zone.py
+python3 tools/interlude-extract/terrain_map_ref.py check-manifest
+(cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays)
 unknown_arg_err="$(mktemp)"
 set +e
 bash scripts/login-lobby-rebuild.sh --not-a-real-flag >"$unknown_arg_err" 2>&1

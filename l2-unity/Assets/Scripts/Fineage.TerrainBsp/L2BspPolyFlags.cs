@@ -10,6 +10,7 @@ namespace Fineage.TerrainBsp
         public const int Masked = 2;
         public const int Translucent = 4;
         public const int NotSolid = 8;
+        public const int FakeBackdrop = 128;
         public const int Semisolid = 32;
         public const int TwoSided = 256;
         public const int Unlit = 4194304;
@@ -21,6 +22,7 @@ namespace Fineage.TerrainBsp
             ("PF_Masked", Masked),
             ("PF_Translucent", Translucent),
             ("PF_NotSolid", NotSolid),
+            ("PF_FakeBackdrop", FakeBackdrop),
             ("PF_Semisolid", Semisolid),
             ("PF_TwoSided", TwoSided),
             ("PF_Unlit", Unlit),
@@ -60,9 +62,24 @@ namespace Fineage.TerrainBsp
                 return false;
             if (Contains(polyFlags, "PF_Portal"))
                 return false;
+            // UE2 renders this in the sky child, before clearing depth. Keeping
+            // it out of the world mesh prevents the shell from covering terrain.
+            if (Contains(polyFlags, "PF_FakeBackdrop"))
+                return false;
             if (IsEtcPortalCap(texture))
                 return false;
             return true;
+        }
+
+        public static bool ShouldRenderSkyPolygon(string[] polyFlags, string texture)
+        {
+            if (Contains(polyFlags, "PF_Invisible")
+                || Contains(polyFlags, "PF_Portal"))
+                return false;
+            // Brush279 is PF_FakeBackdrop, while the enclosing SkyZone room
+            // (Brush280/Brush281) is L2_Skies but lacks that flag. The whole
+            // child scene is rendered by FSkySceneNode, not just its portal.
+            return IsSkyZoneTexture(texture);
         }
 
         public static bool ShouldRenderBrush(string[] brushPolyFlags)
@@ -79,6 +96,8 @@ namespace Fineage.TerrainBsp
             if (Contains(polyFlags, "PF_NotSolid"))
                 return false;
             if (Contains(polyFlags, "PF_Semisolid"))
+                return false;
+            if (Contains(polyFlags, "PF_FakeBackdrop"))
                 return false;
             return true;
         }

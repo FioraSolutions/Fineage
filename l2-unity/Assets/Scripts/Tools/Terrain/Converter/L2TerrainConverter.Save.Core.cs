@@ -21,8 +21,17 @@ public partial class TerrainConverter
     }
 
     private static Material GenerateMaterial(string saveFolder, L2TerrainInfo terrainInfo) {
-        // Create material
-        Material terrainMat = new Material(Shader.Find("Shader Graphs/TerrainAlphamapDouble"));
+        // Opaque base + L2TerrainLayerStack overlays (Modulate2X). The Lit
+        // Shader Graphs/TerrainAlphamapDouble path does not attach the stack, so
+        // splat overlays never draw and URP lighting washes the base to white.
+        Shader baseShader = Shader.Find(L2TerrainLayerStack.BaseShaderName);
+        if (baseShader == null) {
+            Debug.LogError(
+                "[TerrainUv] " + mapToConvert + ": shader "
+                + L2TerrainLayerStack.BaseShaderName + " missing; material not built.");
+            return null;
+        }
+        Material terrainMat = new Material(baseShader);
 
         // Generate alphamap
         Texture2D[] alphaMaps = new Texture2D[terrainInfo.uvLayers.Count - 1];
@@ -37,14 +46,24 @@ public partial class TerrainConverter
                 bool paint = uvl.texture != null && uvl.alphaMap != null;
                 terrainMat.SetFloat("_Layer_" + i + "_Enabled", paint ? 1.0f : 0.0f);
             } else if (uvl.texture == null) {
-                // Shader Graphs/TerrainAlphamapDouble samples _Layer_0 as the opaque base.
-                // An empty slot uses the graph default color, which is not the official diffuse.
+                // TerrainBaseModulate2X samples _Layer_0 as the opaque base.
+                // An empty slot uses the shader default white, which is not the official diffuse.
                 Debug.LogError(
                     "[TerrainUv] " + mapToConvert + " layer 0 diffuse missing ("
                     + uvl.diffuseTextureRef
-                    + "). _Layer_0 is left empty; the graph default is not the official base.");
+                    + "). _Layer_0 is left empty; the shader default is not the official base.");
             } else {
-                terrainMat.SetTexture("_Layer_0", uvl.texture);
+                // uvl.texture may be a readable in-memory copy for the array build;
+                // a .mat only serializes a reference to the imported asset.
+                string basePath = TextureUtils.GetTexturePath(uvl.diffuseTextureRef);
+                Texture2D baseAsset = AssetDatabase.LoadAssetAtPath<Texture2D>(basePath);
+                if (baseAsset == null) {
+                    Debug.LogError(
+                        "[TerrainUv] " + mapToConvert + " layer 0 diffuse " + uvl.diffuseTextureRef
+                        + " is not an imported asset at " + basePath + ". _Layer_0 is left empty.");
+                } else {
+                    terrainMat.SetTexture("_Layer_0", baseAsset);
+                }
             }
 
             if (i >= L2TerrainLayerUv.ShaderLayerCap) {
@@ -110,12 +129,20 @@ public partial class TerrainConverter
             layers = new Texture2D[0];
         }
 
-        // Build Texture2D array for textures
+        // Build Texture2D array for textures. Must live on the base mat:
+        // TerrainBaseModulate2X declares _Layers so the reference serializes;
+        // L2TerrainLayerStack reads it when building overlay draw materials.
         if (layers.Length > 0) {
             texture2DArrayGenerator.sourceTextures = layers;
-            string saveAlphamapPath = Path.Combine(saveFolder, mapToConvert + "_Layer.asset");
-            Texture2DArray alphamaps = texture2DArrayGenerator.GenerateTexture2DArray(saveAlphamapPath);
-            terrainMat.SetTexture("_Layers", alphamaps);
+            string saveLayerPath = Path.Combine(saveFolder, mapToConvert + "_Layer.asset");
+            Texture2DArray layerArray = texture2DArrayGenerator.GenerateTexture2DArray(saveLayerPath);
+            terrainMat.SetTexture("_Layers", layerArray);
+            if (terrainMat.GetTexture("_Layers") == null) {
+                Debug.LogError(
+                    "[TerrainUv] " + mapToConvert
+                    + ": _Layers did not stick on " + L2TerrainLayerStack.BaseShaderName
+                    + "; AlphaMap overlays will not paint.");
+            }
         }
 
         // Build Texture2D array for alphamaps.

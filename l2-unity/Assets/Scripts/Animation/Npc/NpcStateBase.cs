@@ -22,9 +22,6 @@ public class NpcStateBase : StateMachineBehaviour {
         }
     }
 
-    public void PlaySoundAtRatio(CharacterSoundEvent soundEvent, float ratio) {
-        audioHandler.PlaySoundAtRatio(soundEvent, ratio);
-    }
 
     public void SetBool(string name, bool value) {
         AnimatorBoolSet.SetIfExists(animator, name, value);

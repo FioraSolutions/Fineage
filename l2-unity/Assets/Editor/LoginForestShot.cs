@@ -14,6 +14,7 @@ public static class LoginForestShot
 
     static bool _playRequested;
     static bool _exitQueued;
+    static bool _diagApplied;
     static double _armedAt;
     static double _playDeadline;
     static string _shotPath;
@@ -35,6 +36,54 @@ public static class LoginForestShot
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(dest) ?? "/tmp");
+        var worldRenderer = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRendererData>(
+            "Assets/Rendering/URP/URP_Renderer.asset");
+        if (worldRenderer != null)
+        {
+            worldRenderer.opaqueLayerMask = worldRenderer.opaqueLayerMask & ~(1 << 24);
+            worldRenderer.transparentLayerMask = worldRenderer.transparentLayerMask & ~(1 << 24);
+            Debug.Log("[LoginForest] capture excludes L2Sky from ordinary world passes");
+        }
+        if (System.Array.IndexOf(args, "-withoutYebis") >= 0)
+        {
+            const string rendererPath = "Assets/Rendering/URP/URP_Renderer.asset";
+            var renderer = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.ScriptableRendererData>(rendererPath);
+            foreach (var feature in renderer.rendererFeatures)
+            {
+                if (feature != null && feature.name == "L2FxCompositorRendererFeature")
+                {
+                    feature.SetActive(false);
+                    Debug.Log("[LoginForest] diagnostic capture without D3D9/Yebis compositor");
+                }
+            }
+        }
+        if (System.Array.IndexOf(args, "-withoutSkyBackdrop") >= 0
+            || System.Array.IndexOf(args, "-withoutAllSky") >= 0)
+        {
+            const string rendererPath = "Assets/Rendering/URP/URP_Renderer.asset";
+            var renderer = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.ScriptableRendererData>(rendererPath);
+            foreach (var feature in renderer.rendererFeatures)
+            {
+                if (feature != null && feature.name == "L2SkyBackdropFeature")
+                {
+                    feature.SetActive(false);
+                    Debug.Log("[LoginForest] diagnostic capture without original SkyZone");
+                }
+            }
+        }
+        if (System.Array.IndexOf(args, "-withoutAllSky") >= 0)
+        {
+            const string rendererPath = "Assets/Rendering/URP/URP_Renderer.asset";
+            var renderer = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.ScriptableRendererData>(rendererPath);
+            foreach (var feature in renderer.rendererFeatures)
+            {
+                if (feature != null && feature.name == "L2FxCompositorRendererFeature")
+                {
+                    feature.SetActive(false);
+                    Debug.Log("[LoginForest] diagnostic capture without sky compositor");
+                }
+            }
+        }
         File.WriteAllText(LoginForestPresenter.ShotPathFile, dest);
         Debug.Log("[LoginForest] RunCli armed " + dest);
         // Poll() on update drives play + capture + Exit.
@@ -78,12 +127,91 @@ public static class LoginForestShot
 
         if (EditorApplication.isPlaying)
         {
+            if (!_diagApplied)
+            {
+                _diagApplied = true;
+                string[] playArgs = System.Environment.GetCommandLineArgs();
+                if (System.Array.IndexOf(playArgs, "-withoutBrushes") >= 0)
+                {
+                    foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    {
+                        if (t != null && t.name == "Brushes")
+                        {
+                            t.gameObject.SetActive(false);
+                            Debug.Log("[LoginForest] diagnostic capture without Brushes");
+                        }
+                    }
+                }
+                foreach (var r in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                {
+                    if (r == null || r.sharedMaterial == null || r.sharedMaterial.shader == null)
+                        continue;
+                    string sn = r.sharedMaterial.shader.name;
+                    if (sn.IndexOf("Terrain", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || sn.IndexOf("TerrainBase", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || sn.IndexOf("TerrainAlphamap", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        Debug.Log("[LoginForest] terrain renderer=" + r.name
+                            + " shader=" + sn
+                            + " layer0=" + (r.sharedMaterial.HasProperty("_Layer_0") ? r.sharedMaterial.GetTexture("_Layer_0") : null)
+                            + " stack=" + (r.GetComponent<L2TerrainLayerStack>() != null));
+                    }
+                    if (r.name.IndexOf("lobby_back", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        Debug.Log("[LoginForest] lobby_back mat="
+                            + (r.sharedMaterial != null ? r.sharedMaterial.name : "null")
+                            + " tex=" + (r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseMap")
+                                ? r.sharedMaterial.GetTexture("_BaseMap") : null));
+                    }
+                }
+            }
             if (File.Exists(_shotPath))
             {
                 long size = new FileInfo(_shotPath).Length;
                 if (size > 10000)
                 {
-                    Debug.Log("[LoginForest] proof shot ready bytes=" + size);
+                    var shell = GameObject.Find("L2SkyBackdrop");
+                    if (shell != null)
+                    {
+                        var skyRenderer = shell.GetComponent<Renderer>();
+                        foreach (Material material in skyRenderer.sharedMaterials)
+                        {
+                            Debug.Log("[L2SkyDiag] " + material.name
+                                + " color=" + material.GetColor("_BaseColor")
+                                + " blend=" + material.GetFloat("_SrcBlend") + "/" + material.GetFloat("_DstBlend")
+                                + " map=" + material.GetTexture("_BaseMap")
+                                + " opacity=" + material.GetTexture("_OpacityMap")
+                                + " uv=" + material.GetTextureScale("_BaseMap") + "/" + material.GetTextureOffset("_BaseMap"));
+                        }
+                    }
+                    foreach (Renderer renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                    {
+                        if (!renderer.name.Contains("sky", System.StringComparison.OrdinalIgnoreCase)
+                            && !renderer.name.Contains("haze", System.StringComparison.OrdinalIgnoreCase)
+                            && !renderer.name.Contains("cloud", System.StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        Debug.Log("[L2SkyDiag] object=" + renderer.name
+                            + " path=" + HierarchyPath(renderer.transform)
+                            + " layer=" + LayerMask.LayerToName(renderer.gameObject.layer)
+                            + " position=" + renderer.transform.position
+                            + " materials=" + string.Join(",", System.Array.ConvertAll(renderer.sharedMaterials, m => m != null ? m.name : "null")));
+                    }
+                    foreach (Shader shader in UnityEngine.Object.FindObjectsByType<Shader>(FindObjectsSortMode.None))
+                    {
+                        if (shader.name.Contains("Ue2Chain") || shader.name.Contains("Sky"))
+                            Debug.Log("[L2SkyDiag] shader=" + shader.name + " passCount=" + shader.passCount);
+                    }
+                    foreach (Camera camera in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                    {
+                        if (camera.enabled)
+                            Debug.Log("[L2SkyDiag] camera=" + camera.name
+                                + " clear=" + camera.clearFlags
+                                + " mask=" + camera.cullingMask
+                                + " depth=" + camera.depth
+                                + " pos=" + camera.transform.position
+                                + " skyRuntime=" + (camera.GetComponent<L2SkyBackdropRuntime>() != null));
+                    }
+                    Debug.Log("[LoginForest] proof shot ready bytes=" + size);                    Debug.Log("[LoginForest] proof shot ready bytes=" + size);
                     try
                     {
                         if (File.Exists(LoginForestPresenter.ShotPathFile))
@@ -166,6 +294,17 @@ public static class LoginForestShot
         string[] fbx = Directory.GetFiles(folder, "*.fbx");
         for (int i = 0; i < fbx.Length; i++)
             AssetDatabase.ImportAsset(fbx[i].Replace('\\', '/'), ImportAssetOptions.ForceUpdate);
+    }
+
+    static string HierarchyPath(Transform transform)
+    {
+        string path = transform.name;
+        while (transform.parent != null)
+        {
+            transform = transform.parent;
+            path = transform.name + "/" + path;
+        }
+        return path;
     }
 
     static void OpenMenuThenPlay()

@@ -138,7 +138,11 @@ public static class SkillVisualPlayback
         Entity attachEntity = action.OnTarget ? target : caster;
         part.name = action.AssetKey;
         part.prefab = prefab;
-        part.scale = action.DrawScale > 0f ? action.DrawScale : 1f;
+        // Transform scale stays 1 for every skill part (phys and magic). The authored class DrawScale stays in
+        // SkillVisualAction.DrawScale but is not multiplied here: L2_UC_TO_UNITY_AI_GUIDE.md says "Do not auto-apply
+        // yet" (Actor-level scale, already approximated by the prefab), the prefabs carry UU emitter sizes with root
+        // scale 1, and #1675 (b8bce75a6e) changing 1 -> DrawScale made Wind Strike pr (7 uu) x0.1 and fl x0.05 tiny.
+        part.scale = 1f;
         part.spawnTiming = action.Timing;
         part.spawnDelaySeconds = action.Delay > 0f ? action.Delay : 0f;
         part.spawnAttachmentPoint = action.Attachment;
@@ -200,12 +204,30 @@ public static class SkillVisualPlayback
 
         // Notify() is packed in Engine.dll and was not dumped. Offsets with
         // max |component| <= 5 are treated as cylinder units from the attach
-        // point (CasterCenter is the capsule center): Unity X = UE Y * radius,
+        // point (from the cylinder center, see the anchor delta below): Unity X = UE Y * radius,
         // Unity Y = UE Z * half-height, Unity Z = UE X * radius, so (0,0,-1)
         // lands at the feet. This is an inferred convention, not a dumped formula.
         float radius = controller.radius;
         float halfHeight = controller.height * 0.5f;
-        return new Vector3(ue.y * radius, ue.z * halfHeight, ue.x * radius);
+        Vector3 cylinderUnits = new Vector3(ue.y * radius, ue.z * halfHeight, ue.x * radius);
+
+        // Cylinder units start at the cylinder center (the Unreal pawn Location), whatever the part is anchored at:
+        // add the shared resolver's anchor -> cylinder-center delta (pawn-local, offsets are applied in the follow
+        // transform's space). An attachment without a defined cylinder origin is reported, not guessed.
+        Transform root = attachEntity.transform;
+        if (!DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(attachEntity, root, action.Attachment, out Vector3 worldDelta))
+        {
+            Debug.LogError(
+                "[SkillVisual] skill=" + skillId +
+                " phase=" + (action.Phase ?? string.Empty) +
+                " attach=" + action.Attachment +
+                " cylinder center delta unavailable for " + attachEntity.name +
+                " (attachment has no cylinder origin); offset placed from the anchor");
+            return cylinderUnits;
+        }
+        cylinderUnits += root.InverseTransformVector(worldDelta);
+
+        return cylinderUnits;
     }
 
     static CharacterController FindController(Entity entity)

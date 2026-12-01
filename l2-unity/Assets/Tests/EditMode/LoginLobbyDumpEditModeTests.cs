@@ -92,13 +92,43 @@ public sealed class LoginLobbyDumpEditModeTests
     }
 
     [Test]
-    public void Horizontal_fov_50_converts_for_the_retail_aspect()
+    public void Horizontal_fov_60_converts_for_the_retail_aspect()
     {
-        float wide = L2Ue2ActorXform.VerticalFovDegrees(50f, 16f / 9f);
-        float fourThree = L2Ue2ActorXform.VerticalFovDegrees(50f, 4f / 3f);
-        Assert.AreEqual(29.395f, wide, 0.02f);
-        Assert.AreEqual(38.553f, fourThree, 0.02f);
+        float wide = L2Ue2ActorXform.VerticalFovDegrees(60f, 16f / 9f);
+        float fourThree = L2Ue2ActorXform.VerticalFovDegrees(60f, 4f / 3f);
+        Assert.AreEqual(35.065f, wide, 0.02f);
+        Assert.AreEqual(45.0f, fourThree, 0.02f);
         Assert.Greater(Mathf.Abs(wide - 35f), 1f);
+    }
+
+    [Test]
+    public void Lobby_terrain_mat_binds_layer_and_splat_arrays_for_path_overlays()
+    {
+        Material mat = Resources.Load<Material>("Data/Maps/l2_lobby/l2_lobby_Mat");
+        Assert.IsNotNull(mat, "l2_lobby_Mat missing");
+        Assert.AreEqual(L2TerrainLayerStack.BaseShaderName, mat.shader.name);
+
+        Texture layers = mat.GetTexture("_Layers");
+        Texture splats = mat.GetTexture("_Splatmaps");
+        Assert.IsNotNull(layers, "_Layers must serialize on the base mat or AlphaMap dirt/moss overlays stay off");
+        Assert.IsNotNull(splats, "_Splatmaps missing");
+        var layerArray = layers as Texture2DArray;
+        var splatArray = splats as Texture2DArray;
+        Assert.IsNotNull(layerArray);
+        Assert.IsNotNull(splatArray);
+        Assert.AreEqual(21, layerArray.depth);
+        Assert.AreEqual(21, splatArray.depth);
+        Assert.IsNotNull(mat.GetTexture("_Layer_0"), "base SL_S6");
+    }
+
+    [Test]
+    public void Base_terrain_shader_declares_layers_array_so_overlays_persist()
+    {
+        string shaderPath = Path.Combine(Application.dataPath,
+            "Resources/Data/Shaders/World/L2TerrainSplatModulate2X.shader");
+        string src = File.ReadAllText(shaderPath);
+        StringAssert.Contains("[NoScaleOffset] _Layers", src);
+        StringAssert.Contains("[NoScaleOffset] _Splatmaps", src);
     }
 
     [Test]
@@ -111,7 +141,7 @@ public sealed class LoginLobbyDumpEditModeTests
         Assert.AreEqual("InterpolationPoint5", file.cameraActor);
         Assert.IsFalse(file.actionsObjectArray);
         Assert.AreEqual("ZoneInfo0", file.zoneActor);
-        Assert.AreEqual(50f, file.horizontalFov, 0.001f);
+        Assert.AreEqual(60f, file.horizontalFov, 0.001f);
         Assert.AreEqual(210, file.fog.r);
         Assert.AreEqual(500f, file.fog.startUu, 0.01f);
         Assert.AreEqual(10000f, file.fog.endUu, 0.01f);
@@ -129,7 +159,7 @@ public sealed class LoginLobbyDumpEditModeTests
         Assert.AreEqual(file.location.y / 52.5f, pose.position.x, 0.01f);
         Assert.AreEqual(file.location.z / 52.5f, pose.position.y, 0.01f);
         Assert.AreEqual(file.location.x / 52.5f, pose.position.z, 0.01f);
-        Assert.AreEqual(29.395f, L2LoginVistaPose.VerticalFov(file, 16f / 9f), 0.02f);
+        Assert.AreEqual(35.065f, L2LoginVistaPose.VerticalFov(file, 16f / 9f), 0.02f);
 
         string presenter = File.ReadAllText(Path.Combine(assets, "Scripts/Rendering/LoginForestPresenter.cs"));
         StringAssert.DoesNotContain("const float Fov = 35f", presenter);

@@ -277,4 +277,11 @@ public class InterludeLayoutControl
     public int fontType;
     public int maxLength;
     public int autosize;
+    /// <summary>TextureCtrl draw mode from the xdat (Stretch / Tile / Normal / Draggable); empty for other controls.</summary>
+    public string texType;
+    /// <summary>TextureCtrl source rectangle in texture pixels; uvW/uvH 0 = the whole texture.</summary>
+    public float uvU;
+    public float uvV;
+    public float uvW;
+    public float uvH;
 }

@@ -14,10 +14,18 @@ public class Armorgrp : Abstractgrp {
     [SerializeField] private string[] _texture;
     private List<List<string>> _allTextures;
     private ArmorType armorType;
+    private string[] _itemSounds;
     
     public int PDef{ get { return _pDef; } set { _pDef = value; } }
     public int MDef { get { return _mDef; } set { _mDef = value; } }
     public int MpBonus { get { return _mpBonus; } set { _mpBonus = value; } }
+
+    /// <summary>
+    /// [agent 1] armorgrp item_sound[0..3] (Armorgrp_interlude.txt cols 318..321, e.g. armor 21 =
+    /// MonSound.Hit_normal_3, Hit_normal_12, Hit_wood_1, Hit_Shell_1). The sound the wearer plays when it is hit
+    /// (Pawn.uc:3235 GetDefenseItemSound).
+    /// </summary>
+    public string[] ItemSounds { get { return _itemSounds; } set { _itemSounds = value; } }
 
     public ArmorType ArmorType { get { return armorType; } set { armorType = value; } }
    

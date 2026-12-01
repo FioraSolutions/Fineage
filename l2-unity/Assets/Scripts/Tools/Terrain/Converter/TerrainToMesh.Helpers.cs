@@ -65,17 +65,33 @@ public partial class TerrainToMesh : MonoBehaviour
     }
 
     public void ConvertTerrain(bool optimize) {
+        Vector3 terrainSize = terrain.terrainData.size;
+        if (!(terrainSize.x > 0f && terrainSize.y > 0f && terrainSize.z > 0f)) {
+            throw new System.InvalidOperationException(
+                "[Interlude terrain] terrain '" + terrain.name + "' has size " + terrainSize +
+                "; SampleHeight would return NaN. Check GeneratedSectorCounter in its TerrainInfo0.txt.");
+        }
+
         // get the bounds of the terrain
         var bounds = terrain.terrainData.bounds;
 
         var mf = dest.GetComponent<MeshFilter>();
-        var mesh = mf.mesh;
+        Mesh mesh = mf.sharedMesh;
+        if (mesh == null)
+            throw new System.InvalidOperationException("[Interlude terrain] BuildMeshBase did not create a source mesh");
 
         List<Vector3> newVerts = new List<Vector3>();
         foreach(var vert in mesh.vertices) {
             var wPos = dest.transform.localToWorldMatrix * vert;
             var newVert = vert;
+            // Terrain.SampleHeight takes a world-space XZ position in Unity 6.
+            // At this stage both the source terrain and destination sit at the
+            // same temporary origin, so wPos is the correct sample position.
             newVert.y = terrain.SampleHeight(wPos);
+            if (float.IsNaN(newVert.y) || float.IsInfinity(newVert.y)) {
+                throw new System.InvalidOperationException(
+                    "[Interlude terrain] terrain '" + terrain.name + "' sampled height " + newVert.y + " at " + wPos + ".");
+            }
             newVerts.Add(newVert);
         }
         mesh.SetVertices(newVerts.ToArray());

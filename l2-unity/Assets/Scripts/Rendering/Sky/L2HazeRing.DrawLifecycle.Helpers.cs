@@ -57,7 +57,11 @@ public partial class L2HazeRing
         tint.a = opacity;
         ApplyHazeColor(tint);
 
-        bool draw = opacity > 0.001f;
+        Camera cam = ResolveCamera();
+        // Login Camera25 / InterpolationPoint5 uses Lobby FakeBackdrop, not the
+        // world High-Elf WhiteRing cylinder.
+        bool loginVista = L2SkyBackdropRuntime.UsesOriginalSkyZone(cam);
+        bool draw = !loginVista && opacity > 0.001f;
         if (_mr != null)
         {
             _mr.enabled = draw;
@@ -65,7 +69,6 @@ public partial class L2HazeRing
 
         _tf.gameObject.SetActive(draw);
 
-        Camera cam = ResolveCamera();
         _tf.position = _followCamera && cam != null ? cam.transform.position : Vector3.zero;
         _tf.rotation = Quaternion.identity;
         _tf.localScale = Vector3.one;

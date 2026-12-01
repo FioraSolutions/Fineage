@@ -369,11 +369,11 @@ PrefabInstance:
     - target: {fileID: -1729411977612549022, guid: 6352fb5b4037f0e459f10a2fac3fb266, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 97b8a9d792af6e5439bed7ff2f015c1e, type: 2}
+      objectReference: {fileID: 2100000, guid: 58896f98af9df41df9dee965812df745, type: 2}
     - target: {fileID: -1729411977612549022, guid: 6352fb5b4037f0e459f10a2fac3fb266, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
-      objectReference: {fileID: 2100000, guid: f5da91bcb37c95b4fa45bf97e66e37f4, type: 2}
+      objectReference: {fileID: 2100000, guid: 62209d5f10f1b4fa5839d1e900a9d4b9, type: 2}
     - target: {fileID: -1699820625191279293, guid: 6352fb5b4037f0e459f10a2fac3fb266, type: 3}
       propertyPath: m_Layer
       value: 6
@@ -835,13 +835,10 @@ MonoBehaviour:
   _runStepRatios:
   - 0.25
   - 0.75
-  _swishRatio: 0.25
-  _atkRatio: 0
-  _atkWaitRatio: 0
-  _deathRatio: 0
   _fallRatio: 0.5
   _waitSoundChance: 5
   _runBreathChance: 5
+  _chrSoundBank: 
   _race: 0
   _surfaceDetector: {fileID: 0}
 --- !u!114 &-2339345474269388857

@@ -19,13 +19,16 @@ public partial class EntityActionSkill
                 " skillGrp=" + (magic.SkillGrp != null) +
                 " race=" + raceName);
         }
+        // A magic skill that cannot run its override clips is a data/wiring error, not a physical skill: nothing else is
+        // played in its place.
         if (combo == null || SkillExecutorPacketServices.Executor == null || magic.SkillGrp == null)
         {
-            MagicGaitTrace.Event(entity, "ExecuteMagic-FALLBACK-phys",
-                "skill=" + magic.SkillId + " race=" + raceName +
-                " combo=" + (combo != null) + " skillGrp=" + (magic.SkillGrp != null));
-            SkillVisualEffectDispatch.PlayIfKnown(entity, magic);
-            EntityActionVisual.PlayPhysicalSkill(entity, magic);
+            Debug.LogError(
+                "[Skill] magic skill cannot be presented skillId=" + magic.SkillId + " lv=" + magic.SkillLvl +
+                " race=" + raceName + " attackerId=" + (entity.Identity != null ? entity.Identity.Id : 0) +
+                " combo=" + (combo != null) + " executor=" + (SkillExecutorPacketServices.Executor != null) +
+                " skillgrp=" + (magic.SkillGrp != null) +
+                " (no skillgrp row / animation combo for this skill and race, or no SkillExecutor)");
             return;
         }
         MagicGaitTrace.Event(entity, "ExecuteMagic-override",

@@ -37,11 +37,4 @@ public partial class UserEntity : NetworkEntity
         base.OnDeath();
         _networkAnimationReceive.SetAnimationProperty((int)PlayerAnimationEvent.death, 1f, true);
     }
-
-    protected override void OnHit(bool criticalHit)
-    {
-        base.OnHit(criticalHit);
-        if (_characterAnimationAudioHandler != null)
-            _characterAnimationAudioHandler.PlaySound(CharacterSoundEvent.Dmg);
-    }
 }

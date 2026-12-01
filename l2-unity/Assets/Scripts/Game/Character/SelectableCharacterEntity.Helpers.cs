@@ -4,25 +4,65 @@ using UnityEngine;
 using VContainer;
 using System.Collections;
 
-public partial class SelectableCharacterEntity : MonoBehaviour
+public partial class SelectableCharacterEntity : MonoBehaviour, ILocomotionActor
 {
-    void SetWalkSpeedModel()
-    {
-        if (_baseAnimationController == null)
-            return;
-        _baseAnimationController.SetWalkSpeedLobby(CharacterAnimPaths.LobbyWalkSpeed);
-    }
-
     private void StartWalking() {
         _walking = true;
-        RequireAnimations().PlayLobbyLocomotion(
-            _baseAnimationController, AnimationNames.WALK.ToString() + WeaponAnim);
+        PlayLocomotion(AnimationNames.WALK.ToString());
+    }
+
+    /// <summary>
+    /// The world's <c>AnimationManager.PlayAnimation</c> (resolve → skip-if-playing → crossfade → <see cref="LocomotionRates"/>):
+    /// the pawn's controller is registered under <see cref="AnimationObjectId"/> with this pawn as its
+    /// <see cref="ILocomotionActor"/>, like every world pawn. The registry appends <see cref="LocomotionWeaponToken"/>.
+    /// </summary>
+    void PlayLocomotion(string stateName)
+    {
+        RequireAnimations().PlayAnimation(AnimationObjectId, stateName, false);
     }
 
     private void StopWalking() {
         _walking = false;
-        RequireAnimations().PlayLobbyLocomotion(
-            _baseAnimationController, AnimationNames.WAIT.ToString() + WeaponAnim);
+        PlayLocomotion(AnimationNames.WAIT.ToString());
+    }
+
+    int ILocomotionActor.LocomotionObjectId => AnimationObjectId;
+
+    IAnimationController ILocomotionActor.LocomotionController => RequireLobbyData(_baseAnimationController, "BaseAnimationController");
+
+    public string LocomotionWeaponToken => _weaponAnim ?? "";
+
+    bool ILocomotionActor.UsesNpcLocomotionClipNames => false;
+
+    PlayerLocomotionPlayback.Subject ILocomotionActor.LocomotionSubject =>
+        PlayerLocomotionPlayback.Subject.FromProfile(RequireLobbyData(_characterInfoInterlude, "CharSelectInfoPackage").CharacterRaceAnimation);
+
+    /// <summary>
+    /// No server template in the lobby: the authored GroundSpeed is the sequence's own (baked stride / official cycle,
+    /// <see cref="PlayerLocomotionPlayback.TryNativeGroundSpeed"/>) and the pawn plays it as is (current == authored).
+    /// The planar speed of the walk is the same number the rate was derived from.
+    /// </summary>
+    bool ILocomotionActor.TryResolveSpeeds(
+        bool walk, Animator animator, string clipName, out float currentMetersPerSecond, out float authoredMetersPerSecond)
+    {
+        PlayerLocomotionPlayback.Subject subject = ((ILocomotionActor)this).LocomotionSubject;
+        bool ok = PlayerLocomotionPlayback.TryNativeGroundSpeed(subject, animator, walk, clipName, out float ground);
+        currentMetersPerSecond = ground;
+        authoredMetersPerSecond = ground;
+        if (walk)
+            _walkGroundMetersPerSecond = ground;
+        return ok;
+    }
+
+    T RequireLobbyData<T>(T value, string what) where T : class
+    {
+        if (value == null)
+        {
+            throw new InvalidOperationException(
+                "[LobbyMotion] pawn '" + name + "' has no " + what + " — the locomotion actor cannot resolve speeds or clips.");
+        }
+
+        return value;
     }
 
     IAnimationManager RequireAnimations()

@@ -1,5 +1,6 @@
-// Fullscreen Jungle03 fill for login Camera25.
-// Draws at far clip with ZTest Always so empty pixels never show solid clear.
+// Fullscreen Jungle03 fill for login Camera25 (AfterRendering).
+// Paints only above the projected lobby_back top (official card is short for
+// 16:9). HazeRing is skipped on login so this band keeps the canopy/rays.
 Shader "Hidden/L2/LoginJungleFill"
 {
     Properties
@@ -8,6 +9,7 @@ Shader "Hidden/L2/LoginJungleFill"
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _UvScale ("UV Scale", Vector) = (1, 1, 0, 0)
         _UvOffset ("UV Offset", Vector) = (0, 0, 0, 0)
+        _CardTopV ("Lobby_back viewport top (0=bottom)", Float) = 0.8
     }
 
     SubShader
@@ -15,7 +17,7 @@ Shader "Hidden/L2/LoginJungleFill"
         Tags
         {
             "RenderPipeline" = "UniversalPipeline"
-            "Queue" = "Background"
+            "Queue" = "Overlay"
             "RenderType" = "Opaque"
             "IgnoreProjector" = "True"
         }
@@ -39,6 +41,7 @@ Shader "Hidden/L2/LoginJungleFill"
             float4 _Tint;
             float4 _UvScale;
             float4 _UvOffset;
+            float _CardTopV;
 
             struct Attributes
             {
@@ -55,11 +58,6 @@ Shader "Hidden/L2/LoginJungleFill"
             {
                 Varyings output;
                 output.positionCS = GetFullScreenTriangleVertexPosition(input.vertexID);
-#if UNITY_REVERSED_Z
-                output.positionCS.z = UNITY_RAW_FAR_CLIP_VALUE;
-#else
-                output.positionCS.z = output.positionCS.w;
-#endif
                 float2 uv = GetFullScreenTriangleTexCoord(input.vertexID);
                 output.uv = uv * _UvScale.xy + _UvOffset.xy;
                 return output;
@@ -67,6 +65,13 @@ Shader "Hidden/L2/LoginJungleFill"
 
             float4 Frag(Varyings input) : SV_Target
             {
+                float2 screenUv = GetNormalizedScreenSpaceUV(input.positionCS);
+                // Fullscreen triangle UVs start at the top on D3D/Metal
+                // (UNITY_UV_STARTS_AT_TOP). _CardTopV is viewport y from the
+                // bottom (lobby_back top ≈ 0.82). Keep the strip above the card.
+                float fromTop = 1.0 - _CardTopV;
+                if (screenUv.y > fromTop)
+                    discard;
                 float4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 return float4(c.rgb * _Tint.rgb, 1);
             }

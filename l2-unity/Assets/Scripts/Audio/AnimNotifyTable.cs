@@ -105,6 +105,111 @@ public static class AnimNotifyTable
                 Add(ByMeshSequence, binding.Animation + "\0" + binding.Sequence, binding);
             }
         }
+
+        ApplyStandardStepArrays(pathForErrors);
+    }
+
+    /// <summary>
+    /// [agent 1] Player walk/run clips author their footstep as an AnimNotify_Sound with NO sound: the sound comes
+    /// from the native <c>GetSound(PMoveType, L2PawnSoundType)</c> (AnimNotify_Sound.uc) which reads the pawn's
+    /// Default/Grass/Water Walk/Run Sound[3] arrays. The dump carries those arrays only on the rows that also name a
+    /// wave (surface_step=1, 834 rows, one identical set). The 388 empty rows had nothing to play, so the player
+    /// ran in silence. The one canonical set is bound to the empty rows here, once, at load. No canonical set in a
+    /// table that has empty walk/run rows is an error.
+    /// </summary>
+    static void ApplyStandardStepArrays(string pathForErrors)
+    {
+        IReadOnlyDictionary<string, string[]> canonical = FindCanonicalStepArrays();
+        int unresolved = 0;
+        foreach (var kv in BySequence)
+            unresolved += ReplaceEmptyStepRows(kv.Value, canonical);
+        foreach (var kv in ByMeshSequence)
+            ReplaceEmptyStepRows(kv.Value, canonical);
+
+        if (unresolved > 0 && canonical == null)
+        {
+            Log("AnimNotifyTable: " + unresolved + " empty walk/run footstep notifies but no surface_step=1 row carries "
+                + "the Walk/Run Sound arrays path=\"" + pathForErrors + "\"");
+        }
+    }
+
+    public static bool IsEmptyStepRow(AnimNotifyBinding b)
+    {
+        return b != null
+            && b.ClassName == "AnimNotify_Sound"
+            && !b.SurfaceStep
+            && string.IsNullOrEmpty(b.SoundRef)
+            && IsWalkOrRunSequence(b.Sequence);
+    }
+
+    public static bool IsWalkOrRunSequence(string sequence)
+    {
+        if (string.IsNullOrEmpty(sequence))
+            return false;
+        return sequence.StartsWith("walk", StringComparison.OrdinalIgnoreCase)
+            || sequence.StartsWith("run", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static IReadOnlyDictionary<string, string[]> FindCanonicalStepArrays()
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        var firsts = new Dictionary<string, IReadOnlyDictionary<string, string[]>>(StringComparer.Ordinal);
+        foreach (var kv in BySequence)
+        {
+            for (int i = 0; i < kv.Value.Count; i++)
+            {
+                AnimNotifyBinding b = kv.Value[i];
+                if (!b.SurfaceStep || b.SurfaceArrays == null || b.SurfaceArrays.Count == 0)
+                    continue;
+                string sig = StepSignature(b.SurfaceArrays);
+                counts.TryGetValue(sig, out int n);
+                counts[sig] = n + 1;
+                if (!firsts.ContainsKey(sig))
+                    firsts[sig] = b.SurfaceArrays;
+            }
+        }
+
+        string best = null;
+        int bestN = 0;
+        foreach (var kv in counts)
+        {
+            if (kv.Value > bestN || (kv.Value == bestN && string.CompareOrdinal(kv.Key, best) < 0))
+            {
+                best = kv.Key;
+                bestN = kv.Value;
+            }
+        }
+
+        return best == null ? null : firsts[best];
+    }
+
+    static string StepSignature(IReadOnlyDictionary<string, string[]> arrays)
+    {
+        var keys = new List<string>(arrays.Keys);
+        keys.Sort(StringComparer.OrdinalIgnoreCase);
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < keys.Count; i++)
+            sb.Append(keys[i]).Append('=').Append(string.Join(",", arrays[keys[i]])).Append(';');
+        return sb.ToString();
+    }
+
+    static int ReplaceEmptyStepRows(List<AnimNotifyBinding> list, IReadOnlyDictionary<string, string[]> canonical)
+    {
+        int empties = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            AnimNotifyBinding b = list[i];
+            if (!IsEmptyStepRow(b))
+                continue;
+            empties++;
+            if (canonical == null)
+                continue;
+            list[i] = new AnimNotifyBinding(
+                b.Package, b.Animation, b.Sequence, b.Time, b.ClassName, b.NotifyName, b.Function,
+                b.Volume, b.Radius, b.Sound, b.SoundRef, true, canonical, b.FrameCount, b.Rate, b.Random);
+        }
+
+        return empties;
     }
 
     public static bool TryGetBySequence(string sequence, out IReadOnlyList<AnimNotifyBinding> bindings)
@@ -248,11 +353,39 @@ public static class AnimNotifyTable
         if (cols.Length > 13)
             float.TryParse(cols[13], NumberStyles.Float, CultureInfo.InvariantCulture, out rate);
 
+        if (!TryParseRandom(cols, path, lineNo, out int random))
+            return false;
+
         binding = new AnimNotifyBinding(
             cols[0], cols[1], cols[2], time, cols[4], cols[5], cols[6],
-            volume, radius, sound, soundRef, surfaceStep, arrays, frameCount, rate);
+            volume, radius, sound, soundRef, surfaceStep, arrays, frameCount, rate, random);
         return true;
     }
+
+    /// <summary>Column 14 (<c>random</c>): AnimNotify_Sound and AnimNotify_AttackVoice author it on every row; any other class has none.</summary>
+    static bool TryParseRandom(string[] cols, string path, int lineNo, out int random)
+    {
+        random = AnimNotifyBinding.NoRandom;
+        string cls = cols[4];
+        if (cls != "AnimNotify_Sound" && cls != "AnimNotify_AttackVoice")
+            return true;
+        // A notify object the dump never exported (4 saber_toothed_tigers rows) has no volume, radius, sound or
+        // random at all; it cannot play and AnimNotifyPlayback already names it when it is crossed.
+        if (string.IsNullOrEmpty(cols[7]) && string.IsNullOrEmpty(cols[8]) && string.IsNullOrEmpty(cols[9]))
+            return true;
+        string raw = cols.Length > RandomColumn ? cols[RandomColumn] : string.Empty;
+        if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out random) || random < 0)
+        {
+            random = AnimNotifyBinding.NoRandom;
+            Log(FormatParseError(path, lineNo, "missing or invalid random=\"" + raw + "\" class=" + cls
+                + " notify=" + cols[5] + " sequence=\"" + cols[2] + "\" (regenerate with tools/interlude-extract/build_world_sound_gap.py)"));
+            return false;
+        }
+
+        return true;
+    }
+
+    const int RandomColumn = 14;
 
     public static string SoundStem(string soundRef)
     {

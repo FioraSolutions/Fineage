@@ -31,16 +31,18 @@ public partial class L2BrushBuilder
         int brushCount = brushes != null ? brushes.Count : 0;
         for (int bi = 0; bi < brushCount; bi++) {
             L2BspBrush b = brushes[bi];
+            // World-space subtract brushes are valid at the origin (Brush5
+            // contains the lobby FakeBackdrop shell). Only rendering is skipped.
+            if (b != null && string.Equals(b.csgOper, L2BspCsgCarver.CsgSubtract, StringComparison.Ordinal)) {
+                subtractSkipped++;
+                continue;
+            }
             string skip = L2BspCsgCarver.UnusableReason(b);
             if (skip != null) {
                 skippedBrush++;
                 if (skip != "brush flags not rendered")
                     Debug.LogError("[Brushes] skipped brush " + (b != null ? b.name : "null") + ": " + skip
                         + " (tile " + tileAssetFolder + ")");
-                continue;
-            }
-            if (string.Equals(b.csgOper, L2BspCsgCarver.CsgSubtract, StringComparison.Ordinal)) {
-                subtractSkipped++;
                 continue;
             }
             if (!string.Equals(b.csgOper, L2BspCsgCarver.CsgAdd, StringComparison.Ordinal)) {

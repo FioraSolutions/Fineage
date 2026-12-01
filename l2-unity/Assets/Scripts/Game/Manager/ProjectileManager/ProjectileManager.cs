@@ -15,7 +15,6 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
     }
     private const string PROJECTILE_TIMER_LOG = "[PROJECTILE_TIMER]";
     private const string MagicProjectileSyncTag = "[MAGIC_PROJECTILE_SYNC]";
-    private const float ArrowAnimatorLaunchCompensationSeconds = 0.08f;
 
     [SerializeField] public ProjectileData defaultSettings;
     public event Action<GameObject, Transform, Vector3, Vector3, int> OnHitMonster;

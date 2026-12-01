@@ -54,7 +54,8 @@ public sealed partial class NetSession
         int pAtkSpd = spawn.PAtkSpd > 0 ? spawn.PAtkSpd : 253;
         dto.Stats.PAtkSpd = pAtkSpd;
         dto.Stats.PAtkRealSpeed = pAtkSpd;
-        if (spawn.RunSpeed <= 0.001f || spawn.WalkSpeed <= 0.001f)
+        // Live doors (Mobius NpcKind door, template id 0) never move: the server sends speed 0 for them.
+        if (!liveDoor && (spawn.RunSpeed <= 0.001f || spawn.WalkSpeed <= 0.001f))
             SpawnAppearanceApplyLog.LogDefaultMoveSpeed(objectId, spawn.RunSpeed, spawn.WalkSpeed);
         PawnMoveSpeed.Apply(dto.Stats, spawn.RunSpeed, spawn.WalkSpeed, templateChanged: true);
         dto.Appearance.CollisionRadius = 10f;
@@ -67,6 +68,8 @@ public sealed partial class NetSession
     internal void ApplyEntityDespawn(EntityDespawnMsg despawn)
     {
         int objectId = (int)despawn.EntityValue;
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("rx.despawn", "id=" + objectId);
         NetNpcSession.Forget(objectId);
         NetDoorSession.Forget(objectId);
         var dto = new DeleteObjectDto { ObjectId = objectId };

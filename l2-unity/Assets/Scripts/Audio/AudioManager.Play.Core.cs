@@ -12,11 +12,4 @@ public partial class AudioManager : MonoBehaviour
 
     public void PlayStepSound(string surfaceTag, Vector3 position, bool running) =>
         Svc.PlayStepSound(surfaceTag, position, running);
-
-    public void PlayHitSound(bool criticalHit, Vector3 position)
-    {
-        if (_isDisabled)
-            return;
-        Svc.PlayHitImpact(criticalHit, position);
-    }
 }

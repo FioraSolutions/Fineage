@@ -55,9 +55,9 @@ public partial class L2InterludeTileBatchWindow : EditorWindow
             return;
         }
 
+        L2InterludeTileBatchWindow.RememberSelectedTile(selected[0]);
         L2InterludeBakeStep steps = _steps;
         _lastResults = L2InterludeTileBakePipeline.RunTiles(selected, steps, _includeGlobalMaterials);
-
         if (_refreshManifestAfterRun)
         {
             L2InterludeTileManifest.WriteToRepo(L2InterludeTileManifest.Build());

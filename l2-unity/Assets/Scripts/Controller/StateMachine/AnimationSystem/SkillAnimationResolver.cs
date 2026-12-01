@@ -93,19 +93,6 @@ public static class SkillAnimationResolver
     }
 
     /// <summary>
-    /// First playable SpAtk trigger for legacy single-phase paths, or null if the skill has no SpAtk combo.
-    /// </summary>
-    public static bool TryGetPrimarySpAtkTrigger(int skillId, int skillLevel, out string triggerPrefix)
-    {
-        triggerPrefix = null;
-        string[] stems = GetSpAtkPhaseStems(skillId, skillLevel);
-        if (stems == null || stems.Length == 0)
-            return false;
-        triggerPrefix = ToTriggerPrefix(stems[0]);
-        return true;
-    }
-
-    /// <summary>
     /// Body motion that must play from its own clip. A miss must not fall through
     /// to the animator trigger (Player_Basic SpAtk01).
     /// </summary>

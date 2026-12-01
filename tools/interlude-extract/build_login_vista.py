@@ -184,6 +184,48 @@ def main() -> None:
     if sun["brightness"] <= 0:
         die("NMovableSunLight0 LightBrightness is missing")
 
+    sky_e = by_name.get("SkyZoneInfo0")
+    if sky_e is None:
+        die("SkyZoneInfo0 is not in the dump")
+    sky_p = props(sky_e)
+    sky_location = vec(sky_p.get("Location"))
+    if not sky_location:
+        die("SkyZoneInfo0 Location is missing")
+    sky = {
+        "location": sky_location,
+        # FSkySceneNode uses the view projection and only moves its eye to
+        # SkyZoneInfo.Location. ZoneInfo.DrawScale belongs to the zone actor's
+        # icon, not to its child BSP geometry.
+        "actorDrawScaleNotGeometry": float((sky_p.get("DrawScale") or {}).get("value") or 1),
+    }
+
+    sky_sun_e = by_name.get("NSun0")
+    if sky_sun_e is None:
+        die("SkyZone NSun0 is not in the dump")
+    sky_sun_p = props(sky_sun_e)
+    sky_sun_location = vec(sky_sun_p.get("Location"))
+    skins = (sky_sun_p.get("Skins") or {}).get("object_array") or []
+    if not sky_sun_location or len(skins) != 1:
+        die("NSun0 must have one Location and one original Sun01 skin")
+    skin = skins[0].get("ref") or ""
+    if skin != "import:Engine:Texture:Sun01":
+        die(f"NSun0 skin is {skin}, expected the original Engine.Sun01")
+    region = (sky_sun_p.get("Region") or {}).get("subproperties") or [[]]
+    region_zones = [sp.get("ref") or "" for sp in region[0] if sp.get("name") == "Zone"]
+    if not any(ref.endswith(":SkyZoneInfo:SkyZoneInfo0") for ref in region_zones):
+        die(f"NSun0 is not inside SkyZoneInfo0: {region_zones}")
+    sky_sun = {
+        "name": "NSun0",
+        "skin": skin,
+        "location": sky_sun_location,
+        "rotationUu": rot(sky_sun_p.get("Rotation")),
+        # Defaults come from the lossless Engine.u/NSun.uc class dump when
+        # the actor does not override them.
+        "radius": float((sky_sun_p.get("Radius") or {}).get("value") or 32768),
+        "limitMaxRadius": float((sky_sun_p.get("LimitMaxRadius") or {}).get("value") or 32768),
+        "sunScale": float((sky_sun_p.get("SunScale") or {}).get("value") or 1),
+    }
+
     level = props(by_name["LevelInfo0"])
     amb = vec(level.get("AmbientVector")) or {}
     ambient = {
@@ -216,16 +258,19 @@ def main() -> None:
         ),
         "actionsObjectArray": False,
         "zoneActor": zone,
-        "horizontalFov": 50.0,
+        "horizontalFov": 60.0,
         "fovSource": (
-            "Engine.u/PlayerController.uc defaultproperties FovAngle=50. "
-            "Camera.uc does not override it. UE FovAngle is horizontal; "
+            "Engine.u/LineagePlayerController.uc defaultproperties DefaultFOV=60; "
+            "SceneManager.SceneStarted explicitly selects that controller for the "
+            "viewport. Its inherited PlayerController FovAngle is horizontal; "
             "Unity Camera.fieldOfView is the vertical conversion at the view aspect. "
             "Camera25 stores FovAngle=50 in l2_lobby.t3d but its Tag is U2Viewport2."
         ),
         "location": cam_loc,
         "rotationUu": cam_rot,
         "fog": fog,
+        "skyZone": sky,
+        "skySun": sky_sun,
         "sun": sun,
         "ambient": ambient,
         "terrain": terrain,
@@ -319,7 +364,7 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a(f"| actor | `{vista['cameraActor']}` | login camera transform |")
     a(f"| Location UU | ({cam['x']:.5f}, {cam['y']:.3f}, {cam['z']:.5f}) | ({cup[0]:.4f}, {cup[1]:.4f}, {cup[2]:.4f}) m |")
     a(f"| Rotation UU (pitch, yaw, roll) | ({cr['pitch']}, {cr['yaw']}, {cr['roll']}) | euler ({ceu[0]:.3f}, {ceu[1]:.3f}, {ceu[2]:.3f}) ° |")
-    a("| FOV | 50° horizontal (`PlayerController.uc` FovAngle) | vertical 29.395° at 16:9, 38.553° at 4:3 |")
+    a("| FOV | 60° horizontal (`LineagePlayerController.uc` DefaultFOV) | vertical 35.065° at 16:9, 45° at 4:3 |")
     a(f"| why this actor | {vista['cameraReason']} | |")
     a("")
     a(f"Aim error to `{arch_e['name']}` lobby_back is {hang:.2f}°. "
@@ -358,7 +403,7 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a("")
     a("## Emitters in the login view")
     a("")
-    a("In view means within the 50° horizontal FOV of the login camera and inside ZoneInfo0 fog end (10000 UU). "
+    a("In view means within the 60° horizontal FOV of the login camera and inside ZoneInfo0 fog end (10000 UU). "
       "Unity scale is the yaw-fix-0 mapping (UE.Y, UE.Z, UE.X).")
     a("")
     a("| actor | UE location | DrawScale | distance UU | Unity position m | Unity scale |")
@@ -392,7 +437,7 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a("")
     a("## What #1793 had wrong")
     a("")
-    a("- Camera: the presenter used Camera25, the UnrealEd viewport (`Tag=U2Viewport2`), and a vertical FOV of 35. The gameplay FOV is the PlayerController default 50 horizontal. The warp target is not stored: `Actions` has no `object_array`.")
+    a("- Camera: the presenter used Camera25, the UnrealEd viewport (`Tag=U2Viewport2`), and a vertical FOV of 35. The gameplay FOV is the LineagePlayerController default 60 horizontal. The warp target is not stored: `Actions` has no `object_array`.")
     a("- Scale: `(5.20, 5.40, 4.00)` on lobby_back was written as a literal. It is DrawScale 4 × DrawScale3D (1.3, 1, 1.35) after the shared +90° FBX yaw fix, i.e. Unity local (UE.X, UE.Z, UE.Y) = (5.2, 5.4, 4.0).")
     a("- Floor: the height sheet matches static-mesh bases past 8k UU. Hiding the sheet removed the floor. The login eye is under the sheet by the residual above; the sheet stays visible and the gap is logged.")
     DOC.write_text("\n".join(lines) + "\n")
