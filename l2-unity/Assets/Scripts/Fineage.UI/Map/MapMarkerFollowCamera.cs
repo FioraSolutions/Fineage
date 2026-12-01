@@ -1,60 +1,83 @@
 ﻿using UnityEngine;
 using UnityEngine.UIElements;
 
+/// <summary>
+/// Rotates map player pins from look yaw supplied by the host window
+/// (<c>CameraPacketServices.Controller</c> — same forward as QuestRadarHud).
+/// Lives in Fineage.UI; must not reference CameraController directly.
+/// </summary>
 public class MapMarkerFollowCamera
 {
-    public Camera targetCamera;
-    private VisualElement _marker;
-
-     // Optional: Add an offset value to fine-tune the rotation
+    /// <summary>
+    /// MinimapPos tip faces up in the PNG. Map UI +X = L2 X = Unity +Z (yaw 0), so
+    /// tip-up is Unity west — add +90° so Unity north (yaw 0) points right on the map.
+    /// </summary>
     public float rotationOffset = 90f;
 
-
-    private float _lastAngle = float.NaN;
-    private float _desiredAngle = float.NaN;
+    VisualElement _worldMarker;
+    VisualElement _detailedMarker;
+    float _lastAngle = float.NaN;
 
     public void SetElement(VisualElement marker)
     {
-        _marker = marker;
+        _worldMarker = marker;
+        PrepareMarker(_worldMarker);
     }
 
-    public void TurnUpdate(Camera targetCamera , bool isWindowHide)
+    public void SetDetailedMarker(VisualElement marker)
     {
-        float cameraYaw = targetCamera.transform.eulerAngles.y;
-        _desiredAngle = cameraYaw + rotationOffset;
-        _desiredAngle = NormalizeAngle(_desiredAngle);
-
-        if (_marker == null || targetCamera == null || isWindowHide) return;
-
-  
-        //Debug.Log($"Camera Yaw: {cameraYaw}, Desired Angle: {desiredAngle}");
-
-        if (!Mathf.Approximately(_desiredAngle, _lastAngle))
+        _detailedMarker = marker;
+        PrepareMarker(_detailedMarker);
+        // Town layer used town_pin (no facing); MinimapPos is the Interlude my-loc arrow.
+        if (_detailedMarker != null)
         {
-            _lastAngle = _desiredAngle;
-            _marker.style.rotate = new Rotate(new Angle(_desiredAngle, AngleUnit.Degree));
+            Texture2D arrow = Resources.Load<Texture2D>("Data/UI/Map/MinimapPos");
+            if (arrow != null)
+                _detailedMarker.style.backgroundImage = new StyleBackground(arrow);
+            else
+                Debug.LogError("[MapMarker] missing Data/UI/Map/MinimapPos for detailed-map player pin.");
         }
     }
 
-    public void ManualTurnUpdate()
+    static void PrepareMarker(VisualElement marker)
     {
-        if (!Mathf.Approximately(_desiredAngle, _lastAngle))
-        {
-            _lastAngle = _desiredAngle;
-            _marker.style.rotate = new Rotate(new Angle(_desiredAngle, AngleUnit.Degree));
-        }
+        if (marker == null)
+            return;
+        marker.style.transformOrigin = new TransformOrigin(Length.Percent(50f), Length.Percent(50f));
+    }
+
+    public void TurnUpdate(bool isWindowHide, float lookYawDeg)
+    {
+        if (isWindowHide)
+            return;
+
+        float angle = NormalizeAngle(lookYawDeg + rotationOffset);
+        if (Mathf.Approximately(angle, _lastAngle))
+            return;
+        _lastAngle = angle;
+
+        ApplyRotate(_worldMarker, angle);
+        ApplyRotate(_detailedMarker, angle);
+    }
+
+    public void ManualTurnUpdate(float lookYawDeg) => TurnUpdate(false, lookYawDeg);
+
+    static void ApplyRotate(VisualElement marker, float angleDeg)
+    {
+        if (marker == null)
+            return;
+        // UITK rotate: positive = clockwise (= Unity yaw). transform.rotation Z is CCW.
+        marker.transform.rotation = Quaternion.Euler(0f, 0f, -angleDeg);
+        marker.style.rotate = new Rotate(new Angle(angleDeg, AngleUnit.Degree));
     }
 
     static float NormalizeAngle(float a)
     {
-        // Normalize to 0..360 range first
-        a = a % 360f;
-        if (a < 0) a += 360f;
-
-        // Then convert to -180..180 range
+        a %= 360f;
+        if (a < 0f)
+            a += 360f;
         if (a > 180f)
             a -= 360f;
-
         return a;
     }
 }

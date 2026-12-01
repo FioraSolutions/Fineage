@@ -1,0 +1,385 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+/// <summary>
+/// Interlude titled-window chrome: FrameBack title strip + close/minimize, overlaid on the
+/// xdat window. FrameBack UTX is 16×32 with 20px opaque — draw Normal (1:1 crop), never
+/// StretchToFill (that squishes the bevel and clips the title). MapBack windows get a
+/// semi-transparent FrameBack-blue fill under the Find row (behind controls) so the black
+/// MapBack gutter is not a solid strip — retail reads as translucent chrome like chat.
+/// </summary>
+public static class InterludeWindowTitleChrome
+{
+    public const float TitleBarHeight = 20f;
+    /// <summary>MinimapCtrl.y in MinimapWnd — chrome fill covers MapBack above the map hole.</summary>
+    public const float MapBackChromeBottom = 51f;
+    /// <summary>Just above the bottom button row — MapBack art ends ~392 with transparent pad to 413.</summary>
+    public const float MapBackFooterTop = 379f;
+    public const string TitleBarName = "InterludeTitleBar";
+    public const string ChromeFillName = "InterludeTitleChromeFill";
+    public const string FooterFillName = "InterludeMapBackFooterFill";
+    public const string BodyName = "InterludeWindowBody";
+    public const string TitleLabelName = "windows-name-label";
+    public const string CloseButtonName = "Close-Window-Button";
+    public const string MinimizeButtonName = "Minimize-Window-Button";
+
+    const string FrameLeftPath = "Data/UI/Frame/Interlude/FrameBackLeft";
+    const string FrameMidPath = "Data/UI/Frame/Interlude/FrameBackMid";
+    const string FrameRightPath = "Data/UI/Frame/Interlude/FrameBackRight";
+    const string ClosePath = "Data/UI/Frame/Interlude/FrameCloseBtn";
+    const string MiniPath = "Data/UI/Frame/Interlude/FrameMiniBtn";
+    const string FontPath = "Data/UI/Font/tahoma";
+
+    /// <summary>Gold outer edge used by Inventory Interlude template (FrameBack accent).</summary>
+    static readonly Color OuterBorder = new Color32(140, 120, 70, 255);
+
+    /// <summary>
+    /// FrameBackMid body blue with MapBack-like alpha (~200) — translucent over the world,
+    /// same family as chat frame wash.
+    /// </summary>
+    static readonly Color FrameBackFill = new Color32(16, 25, 51, 200);
+
+    /// <summary>Opaque MapBack footer chrome — plugs the transparent pad under Current Loc / Enlarge.</summary>
+    static readonly Color MapBackFooterFill = new Color32(35, 34, 35, 255);
+
+    public static bool NeedsChrome(InterludeLayoutControl root)
+    {
+        if (root == null || string.IsNullOrEmpty(root.text))
+            return false;
+        return root.width >= 100f && root.height >= 100f;
+    }
+
+    public static VisualElement Ensure(
+        VisualElement windowHost,
+        InterludeLayoutControl root,
+        float contentWidth,
+        float contentHeight)
+    {
+        if (windowHost == null || root == null)
+            return windowHost;
+
+        VisualElement body = windowHost.Q(BodyName);
+        if (body == null)
+        {
+            body = new VisualElement { name = BodyName };
+            windowHost.Add(body);
+            for (int i = windowHost.childCount - 1; i >= 0; i--)
+            {
+                VisualElement child = windowHost[i];
+                if (child == body || child.name == TitleBarName || child.name == ChromeFillName)
+                    continue;
+                if (!child.ClassListContains("il-xdat"))
+                    continue;
+                body.Insert(0, child);
+            }
+        }
+
+        body.style.position = Position.Absolute;
+        body.style.left = 0f;
+        body.style.top = 0f;
+        body.style.width = contentWidth;
+        body.style.height = contentHeight;
+        body.style.marginLeft = 0f;
+        body.style.marginRight = 0f;
+        body.style.marginTop = 0f;
+        body.style.marginBottom = 0f;
+        body.style.paddingLeft = 0f;
+        body.style.paddingRight = 0f;
+        body.style.paddingTop = 0f;
+        body.style.paddingBottom = 0f;
+        body.style.overflow = Overflow.Visible;
+
+        // Previous revision put fill on the host above the body and hid Find / World Info.
+        for (int i = windowHost.childCount - 1; i >= 0; i--)
+        {
+            VisualElement child = windowHost[i];
+            if (child.name == ChromeFillName || child.name == FooterFillName)
+                child.RemoveFromHierarchy();
+        }
+
+        EnsureTitleBar(windowHost, root.text ?? "");
+        EnsureMapBackChromeFill(body, root, contentWidth);
+        EnsureMapBackFooterFill(body, root, contentWidth, contentHeight);
+        ApplyOuterBorder(windowHost);
+
+        // Title stays above body; fill lives inside body under Find/World Info.
+        VisualElement bar = windowHost.Q(TitleBarName);
+        if (bar != null)
+            bar.BringToFront();
+        return body;
+    }
+
+    public static void ApplyOuterBorder(VisualElement host)
+    {
+        if (host == null)
+            return;
+        host.style.borderTopWidth = 1f;
+        host.style.borderBottomWidth = 1f;
+        host.style.borderLeftWidth = 1f;
+        host.style.borderRightWidth = 1f;
+        host.style.borderTopColor = OuterBorder;
+        host.style.borderBottomColor = OuterBorder;
+        host.style.borderLeftColor = OuterBorder;
+        host.style.borderRightColor = OuterBorder;
+    }
+
+    static bool IsMapBackWindow(InterludeLayoutControl root)
+    {
+        string tex = root.texture ?? "";
+        return tex.IndexOf("MapBack") >= 0;
+    }
+
+    /// <summary>
+    /// Semi-transparent FrameBack wash on the MapBack black gutter (y=20..51), as the first
+    /// body child so Find / World Info / combo paint above it (they dissolved when fill was
+    /// brought in front of the body).
+    /// </summary>
+    static void EnsureMapBackChromeFill(VisualElement body, InterludeLayoutControl root, float contentWidth)
+    {
+        VisualElement fill = body.Q(ChromeFillName);
+        if (!IsMapBackWindow(root))
+        {
+            if (fill != null)
+                fill.style.display = DisplayStyle.None;
+            return;
+        }
+
+        if (fill == null)
+        {
+            fill = new VisualElement { name = ChromeFillName };
+            fill.pickingMode = PickingMode.Ignore;
+            body.Insert(0, fill);
+        }
+        else if (body.IndexOf(fill) > 0)
+            body.Insert(0, fill);
+
+        fill.style.display = DisplayStyle.Flex;
+        fill.style.position = Position.Absolute;
+        fill.style.left = 0f;
+        fill.style.top = TitleBarHeight;
+        fill.style.width = contentWidth;
+        fill.style.height = MapBackChromeBottom - TitleBarHeight;
+        fill.style.backgroundColor = FrameBackFill;
+        fill.style.backgroundImage = StyleKeyword.None;
+        fill.pickingMode = PickingMode.Ignore;
+    }
+
+    /// <summary>
+    /// MapBack UTX is opaque only to ~y=392; window is 413. Paint opaque footer under the
+    /// button row so the world does not show through Current Loc / Enlarge.
+    /// </summary>
+    static void EnsureMapBackFooterFill(
+        VisualElement body, InterludeLayoutControl root, float contentWidth, float contentHeight)
+    {
+        VisualElement fill = body.Q(FooterFillName);
+        if (!IsMapBackWindow(root) || contentHeight <= MapBackFooterTop)
+        {
+            if (fill != null)
+                fill.style.display = DisplayStyle.None;
+            return;
+        }
+
+        if (fill == null)
+        {
+            fill = new VisualElement { name = FooterFillName };
+            fill.pickingMode = PickingMode.Ignore;
+            body.Insert(0, fill);
+        }
+        else if (body.IndexOf(fill) > 0)
+            body.Insert(0, fill);
+
+        fill.style.display = DisplayStyle.Flex;
+        fill.style.position = Position.Absolute;
+        fill.style.left = 0f;
+        fill.style.top = MapBackFooterTop;
+        fill.style.width = contentWidth;
+        fill.style.height = contentHeight - MapBackFooterTop;
+        fill.style.backgroundColor = MapBackFooterFill;
+        fill.style.backgroundImage = StyleKeyword.None;
+        fill.pickingMode = PickingMode.Ignore;
+    }
+
+    static void EnsureTitleBar(VisualElement windowHost, string title)
+    {
+        VisualElement bar = windowHost.Q(TitleBarName);
+        if (bar == null)
+        {
+            bar = BuildTitleBar();
+            windowHost.Add(bar);
+        }
+
+        bar.style.position = Position.Absolute;
+        bar.style.left = 0f;
+        bar.style.top = 0f;
+        bar.style.right = 0f;
+        bar.style.height = TitleBarHeight;
+        bar.style.width = Length.Percent(100f);
+        bar.style.overflow = Overflow.Hidden;
+
+        Label label = bar.Q<Label>(TitleLabelName);
+        if (label != null)
+            label.text = title;
+
+        PaintFramePiece(bar.Q("Left-Frame-Element"), FrameLeftPath, stretchWidth: false);
+        PaintFramePiece(bar.Q("Center-Frame-Element"), FrameMidPath, stretchWidth: true);
+        PaintFramePiece(bar.Q("Right-Frame-Element"), FrameRightPath, stretchWidth: false);
+        PaintButton(bar.Q(MinimizeButtonName), MiniPath);
+        PaintButton(bar.Q(CloseButtonName), ClosePath);
+    }
+
+    static VisualElement BuildTitleBar()
+    {
+        var bar = new VisualElement { name = TitleBarName };
+        bar.AddToClassList("drag-area");
+        bar.style.flexDirection = FlexDirection.Row;
+        bar.style.alignItems = Align.Stretch;
+        bar.style.overflow = Overflow.Hidden;
+        bar.pickingMode = PickingMode.Position;
+
+        var left = new VisualElement { name = "Left-Frame-Element" };
+        left.style.flexGrow = 0f;
+        left.style.width = 16f;
+        left.style.minWidth = 16f;
+        left.style.maxWidth = 16f;
+        left.style.height = TitleBarHeight;
+        left.style.overflow = Overflow.Hidden;
+        left.pickingMode = PickingMode.Ignore;
+
+        var mid = new VisualElement { name = "Center-Frame-Element" };
+        mid.style.flexGrow = 1f;
+        mid.style.flexShrink = 1f;
+        mid.style.height = TitleBarHeight;
+        mid.style.overflow = Overflow.Hidden;
+        mid.style.flexDirection = FlexDirection.Row;
+        mid.style.alignItems = Align.Center;
+        mid.style.paddingLeft = 6f;
+        mid.pickingMode = PickingMode.Ignore;
+
+        var label = new Label { name = TitleLabelName };
+        label.style.marginLeft = 0f;
+        label.style.marginRight = 0f;
+        label.style.marginTop = 0f;
+        label.style.marginBottom = 0f;
+        label.style.paddingLeft = 0f;
+        label.style.paddingRight = 0f;
+        label.style.paddingTop = 0f;
+        label.style.paddingBottom = 0f;
+        label.style.color = new Color(240f / 255f, 240f / 255f, 240f / 255f);
+        label.style.fontSize = 12f;
+        label.style.unityTextAlign = TextAnchor.MiddleLeft;
+        label.style.flexGrow = 1f;
+        label.style.overflow = Overflow.Hidden;
+        Font font = Resources.Load<Font>(FontPath);
+        if (font != null)
+            label.style.unityFont = font;
+        label.pickingMode = PickingMode.Ignore;
+        mid.Add(label);
+
+        var right = new VisualElement { name = "Right-Frame-Element" };
+        right.style.flexGrow = 0f;
+        right.style.width = 16f;
+        right.style.minWidth = 16f;
+        right.style.maxWidth = 16f;
+        right.style.height = TitleBarHeight;
+        right.style.overflow = Overflow.Hidden;
+        right.pickingMode = PickingMode.Ignore;
+
+        var buttons = new VisualElement { name = "HeaderButtons" };
+        buttons.style.position = Position.Absolute;
+        buttons.style.right = 2f;
+        buttons.style.top = 2f;
+        buttons.style.flexDirection = FlexDirection.Row;
+        buttons.style.height = 16f;
+        buttons.style.width = 36f;
+        buttons.style.alignItems = Align.Center;
+        buttons.pickingMode = PickingMode.Position;
+
+        buttons.Add(MakeSysButton(MinimizeButtonName, "minimize-btn btn-coll-frame"));
+        buttons.Add(MakeSysButton(CloseButtonName, "close-btn btn-close-frame"));
+
+        bar.Add(left);
+        bar.Add(mid);
+        bar.Add(right);
+        bar.Add(buttons);
+        return bar;
+    }
+
+    static Button MakeSysButton(string name, string classNames)
+    {
+        var button = new Button { name = name };
+        foreach (string part in classNames.Split(' '))
+        {
+            if (!string.IsNullOrEmpty(part))
+                button.AddToClassList(part);
+        }
+
+        button.style.width = 16f;
+        button.style.height = 16f;
+        button.style.minWidth = 16f;
+        button.style.minHeight = 16f;
+        button.style.marginLeft = 0f;
+        button.style.marginRight = name == CloseButtonName ? 0f : 2f;
+        button.style.marginTop = 0f;
+        button.style.marginBottom = 0f;
+        button.style.paddingLeft = 0f;
+        button.style.paddingRight = 0f;
+        button.style.paddingTop = 0f;
+        button.style.paddingBottom = 0f;
+        button.style.borderTopWidth = 0f;
+        button.style.borderBottomWidth = 0f;
+        button.style.borderLeftWidth = 0f;
+        button.style.borderRightWidth = 0f;
+        button.style.backgroundColor = Color.clear;
+        button.text = "";
+        return button;
+    }
+
+    /// <summary>
+    /// FrameBack is 16×32 with 20px opaque. Paint at texture pixel size from the top-left
+    /// and crop with overflow — StretchToFill was squashing 32→20 so the bevel + title clipped.
+    /// Mid stretches only on X (full bar width) while keeping native height for the crop.
+    /// </summary>
+    static void PaintFramePiece(VisualElement ele, string resourcesPath, bool stretchWidth)
+    {
+        if (ele == null)
+            return;
+        Texture2D texture = Resources.Load<Texture2D>(resourcesPath);
+        if (texture == null)
+        {
+            Debug.LogError(
+                "[InterludeTitleChrome] missing FrameBack texture Resources key '" +
+                resourcesPath + "'.");
+            return;
+        }
+
+        ele.style.backgroundImage = new StyleBackground(texture);
+        ele.style.backgroundColor = Color.clear;
+        ele.style.overflow = Overflow.Hidden;
+        ele.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
+        Length sizeX = stretchWidth
+            ? Length.Percent(100f)
+            : new Length(texture.width);
+        ele.style.backgroundSize = new BackgroundSize(sizeX, new Length(texture.height));
+        ele.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left, 0f);
+        ele.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top, 0f);
+        ele.style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
+    }
+
+    static void PaintButton(VisualElement ele, string resourcesPath)
+    {
+        if (ele == null)
+            return;
+        Texture2D texture = Resources.Load<Texture2D>(resourcesPath);
+        if (texture == null)
+        {
+            Debug.LogError(
+                "[InterludeTitleChrome] missing FrameBack texture Resources key '" +
+                resourcesPath + "'.");
+            return;
+        }
+
+        ele.style.backgroundImage = new StyleBackground(texture);
+        ele.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+        ele.style.backgroundColor = Color.clear;
+    }
+}

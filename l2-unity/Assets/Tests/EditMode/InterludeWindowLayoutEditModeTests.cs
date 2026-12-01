@@ -156,12 +156,36 @@ public sealed class InterludeWindowLayoutEditModeTests
         VisualElement host = new VisualElement();
         Assert.IsTrue(InterludeWindowLayout.Apply(host, "MinimapWnd"));
         Assert.AreEqual(334f, host.style.width.value.value, 0.01f);
+        // FrameBack overlays the xdat top — host stays 413, title is not an extra band.
         Assert.AreEqual(413f, host.style.height.value.value, 0.01f);
-        Assert.IsNotNull(host.style.backgroundImage.value, "MinimapWnd root must paint MapBack");
+
+        VisualElement body = host.Q(InterludeWindowTitleChrome.BodyName);
+        Assert.IsNotNull(body, "MinimapWnd must host MapBack under FrameBack title chrome");
+        Assert.AreEqual(0f, body.style.top.value.value, 0.01f);
+        Assert.IsNotNull(host.Q(InterludeWindowTitleChrome.TitleBarName));
+        Assert.IsNotNull(host.Q(InterludeWindowTitleChrome.TitleLabelName));
+        Assert.AreEqual("Map", host.Q<Label>(InterludeWindowTitleChrome.TitleLabelName).text);
+        // Semi-transparent wash under Find row (first body child — buttons stay visible above).
+        VisualElement fill = body.Q(InterludeWindowTitleChrome.ChromeFillName);
+        Assert.IsNotNull(fill, "MinimapWnd must fill MapBack black above the Minimap hole");
+        Assert.AreEqual(0, body.IndexOf(fill), "chrome fill must sit behind Find / World Info");
+        Assert.AreEqual(InterludeWindowTitleChrome.TitleBarHeight, fill.style.top.value.value, 0.01f);
+        Assert.AreEqual(
+            InterludeWindowTitleChrome.MapBackChromeBottom - InterludeWindowTitleChrome.TitleBarHeight,
+            fill.style.height.value.value,
+            0.01f);
+        Assert.IsNotNull(host.Q<Button>("Pursuit"), "Find must stay visible above chrome fill");
+        Assert.IsNotNull(host.Q<Button>("OpenGuideWnd"), "World Info must stay visible above chrome fill");
+        VisualElement footer = body.Q(InterludeWindowTitleChrome.FooterFillName);
+        Assert.IsNotNull(footer, "MinimapWnd must paint opaque footer under bottom buttons");
+        Assert.AreEqual(InterludeWindowTitleChrome.MapBackFooterTop, footer.style.top.value.value, 0.01f);
+        Assert.IsNotNull(body.style.backgroundImage.value, "MinimapWnd body must paint MapBack");
+
         ExpectRect(host, "Minimap", 3f, 51f, 328f, 328f);
         ExpectRect(host, "MyLocButton", 10f, 385f, 76f, 23f);
         ExpectRect(host, "PartyLocButton", 90f, 385f, 76f, 23f);
-        ExpectRect(host, "txtGameTime", 32f, 69f, 43f, 12f);
+        // Vertically centered on texSun (25h): y = 57 + (25-12)/2 = 63.5 (xdat was +12 → 69).
+        ExpectRect(host, "txtGameTime", 32f, 63.5f, 43f, 12f);
         ExpectRect(host, "txtSSQ", 24f, 349f, 51f, 12f);
         ExpectRect(host, "txtColonSSQ", 77f, 349f, 10f, 12f);
         ExpectRect(host, "txtCurLoc", 24f, 365f, 63f, 12f);
@@ -170,6 +194,32 @@ public sealed class InterludeWindowLayoutEditModeTests
         Assert.IsNotNull(find);
         Assert.AreEqual(0f, find.style.minWidth.value.value, 0.01f);
         Assert.AreEqual(47f, find.style.maxWidth.value.value, 0.01f);
+        // xdat omits button fontColor; theme dark-on-dark is wrong — Interlude HUD grey.
+        Assert.AreEqual(0.863f, find.style.color.value.r, 0.02f);
+        Assert.AreEqual(0.863f, find.style.color.value.g, 0.02f);
+        Assert.AreEqual(0.863f, find.style.color.value.b, 0.02f);
+
+        // btn1_normal / smallbutton1 are padded 128×32 UTX faces — Normal 1:1, not StretchToFill.
+        Button myLoc = host.Q<Button>("MyLocButton");
+        Assert.IsNotNull(myLoc);
+        Texture2D btnTex = myLoc.style.backgroundImage.value.texture;
+        Assert.IsNotNull(btnTex, "MyLocButton must stamp btn1_normal");
+        if (btnTex.width > 76f || btnTex.height > 23f)
+        {
+            BackgroundSize btnSize = myLoc.style.backgroundSize.value;
+            Assert.AreEqual(btnTex.width, btnSize.x.value, 0.01f);
+            Assert.AreEqual(btnTex.height, btnSize.y.value, 0.01f);
+            Assert.AreEqual(Overflow.Hidden, myLoc.style.overflow.value);
+        }
+
+        if (find.style.backgroundImage.value.texture != null
+            && (find.style.backgroundImage.value.texture.width > 47f
+                || find.style.backgroundImage.value.texture.height > 21f))
+        {
+            BackgroundSize findSize = find.style.backgroundSize.value;
+            Assert.AreEqual(find.style.backgroundImage.value.texture.width, findSize.x.value, 0.01f);
+            Assert.AreEqual(find.style.backgroundImage.value.texture.height, findSize.y.value, 0.01f);
+        }
 
         Label quest = host.Q<Label>("txtSSQ");
         Assert.IsNotNull(quest);
@@ -177,11 +227,11 @@ public sealed class InterludeWindowLayoutEditModeTests
         Assert.AreEqual(0f, quest.style.paddingLeft.value.value, 0.01f);
         Assert.AreEqual(StyleKeyword.Null, quest.style.maxWidth.keyword);
 
-        Texture2D mapBack = host.style.backgroundImage.value.texture;
+        Texture2D mapBack = body.style.backgroundImage.value.texture;
         Assert.IsNotNull(mapBack);
         if (mapBack.width > 334f || mapBack.height > 413f)
         {
-            BackgroundSize bgSize = host.style.backgroundSize.value;
+            BackgroundSize bgSize = body.style.backgroundSize.value;
             Assert.AreEqual(mapBack.width, bgSize.x.value, 0.01f);
             Assert.AreEqual(mapBack.height, bgSize.y.value, 0.01f);
         }

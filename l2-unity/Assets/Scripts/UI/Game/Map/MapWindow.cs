@@ -104,6 +104,7 @@ public partial class MapWindow : L2PopupWindow
 
         Button button = GetElementById("MyLocButton") as Button;
         Button partyButton = GetElementById("PartyLocButton") as Button;
+        Button targetButton = GetElementById("TargetButton") as Button;
         VisualElement map = host.Q("map");
         VisualElement marker = host.Q("minimapPos");
         if (viewport == null || map == null || marker == null || button == null || partyButton == null)
@@ -115,24 +116,58 @@ public partial class MapWindow : L2PopupWindow
             _mapPanner.SetElements(viewport, map, marker, button);
             _mapPanner.RegisterCallback();
             _detailedMap = new DetailedMapOverlay(map, host.Q("town-map-layer"));
+            _detailedMap.Opened += OnDetailedMapOpened;
+            _detailedMap.Closed += OnDetailedMapClosed;
+            WireLocButtons(button, partyButton, targetButton);
             _mapMarkerFollowCamera.SetElement(marker);
+            VisualElement detailedPin = host.Q("town-map-marker");
+            if (detailedPin == null)
+                Debug.LogError("[MapWindow] town-map-marker missing — detailed-map arrow cannot turn.");
+            else
+                _mapMarkerFollowCamera.SetDetailedMarker(detailedPin);
         }
 
+        // Interlude MapButton_ZoomOut (minus): only while a town/dungeon map is open.
+        Button reduce = GetElementById("btnReduce") as Button;
+        if (reduce != null)
+        {
+            reduce.clicked += () => _detailedMap?.Close();
+            SetReduceVisible(false);
+        }
+        else
+        {
+            Debug.LogError("[MapWindow] btnReduce missing from MinimapWnd layout.");
+        }
+
+        // FrameBack title strip from InterludeWindowTitleChrome (xdat title "Map").
         VisualElement dragArea = GetElementByClass("drag-area");
         if (dragArea == null)
             dragArea = _windowEle;
         DragManipulator drag = new DragManipulator(dragArea, _windowEle);
         dragArea.AddManipulator(drag);
         RegisterClickWindowEvent(_windowEle, dragArea);
+        RegisterCloseWindowEventByName(InterludeWindowTitleChrome.CloseButtonName);
+        RegisterCloseWindowEvent("btn-close-frame");
         L2InterludeHudSkinPipeline.ValidateTextures(
             InterludeHudWindowCatalog.MinimapWnd,
             nameof(MapWindow));
 
+        // Vignette shadows must sit above the map hole (xdat order can lose to map-host).
+        BringChromeAboveMap("texShadowTop");
+        BringChromeAboveMap("texShadowBottom");
+
         SubscribeGameTimeClock();
 
         yield return new WaitForEndOfFrame();
+    }
 
-  
+    void BringChromeAboveMap(string name)
+    {
+        VisualElement ele = GetElementById(name);
+        if (ele == null || _windowEle == null)
+            return;
+        ele.pickingMode = PickingMode.Ignore;
+        ele.BringToFront();
     }
 
     const string WorldMapResource = "Data/UI/Map/WorldMap_Black";
@@ -151,6 +186,23 @@ public partial class MapWindow : L2PopupWindow
         map.style.right = StyleKeyword.Auto;
         map.style.bottom = StyleKeyword.Auto;
         map.style.position = Position.Absolute;
+
+        // WorldMap_Black is imported as Sprite (Multiple). StyleBackground(Texture2D)
+        // on that import paints a flat sheet; the sprite rect paints the composed art.
+        Sprite[] sprites = Resources.LoadAll<Sprite>(WorldMapResource);
+        if (sprites != null && sprites.Length > 0 && sprites[0] != null)
+        {
+            Sprite sprite = sprites[0];
+            float w = sprite.rect.width;
+            float h = sprite.rect.height;
+            map.style.backgroundImage = new StyleBackground(sprite);
+            map.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+            map.style.backgroundSize = new BackgroundSize(new Length(w), new Length(h));
+            map.style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
+            map.style.width = w;
+            map.style.height = h;
+            return;
+        }
 
         Texture2D texture = Resources.Load<Texture2D>(WorldMapResource);
         if (texture == null)
@@ -175,13 +227,40 @@ public partial class MapWindow : L2PopupWindow
     {
         if (_mapPanner == null)
             return;
-        _mapPanner.UpdateMarker(_isWindowHidden);
+        // World-map pin follows only while the town/dungeon layer is closed.
+        if (_detailedMap == null || !_detailedMap.IsDetailedOpen)
+            _mapPanner.UpdateMarker(_isWindowHidden);
         _detailedMap?.UpdateMarkers();
+        RefreshCurrentPositionLabel();
+        RefreshWorldOverlayPins();
+        // Orbit look yaw from CameraController (not Camera.main) — same as QuestRadarHud.
+        if (!_isWindowHidden)
+            _mapMarkerFollowCamera.TurnUpdate(false, ResolveLookYaw());
+    }
+
+    void OnDetailedMapOpened() => SetReduceVisible(true);
+
+    /// <summary>
+    /// Interlude <c>btnReduce</c> → <c>RequestReduceBtn</c>: leave town layer, then same
+    /// <c>AdjustMapView(player, false)</c> path as Current Loc (world snap, no re-zoom).
+    /// </summary>
+    void OnDetailedMapClosed()
+    {
+        SetReduceVisible(false);
+        SnapToL2PlayerOrOpenTown(zoomToTown: false);
+    }
+
+    void SetReduceVisible(bool visible)
+    {
+        VisualElement reduce = GetElementById("btnReduce");
+        if (reduce == null)
+            return;
+        reduce.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
     }
 
     public void TurnMarker(Camera targetCamera)
     {
-        _mapMarkerFollowCamera.TurnUpdate(targetCamera , _isWindowHidden);
+        _mapMarkerFollowCamera.TurnUpdate(_isWindowHidden, ResolveLookYaw());
     }
 
     public override void ShowWindow()
@@ -189,10 +268,30 @@ public partial class MapWindow : L2PopupWindow
         SubscribeGameTimeClock();
         RefreshMinimapGameTime();
         _mapPanner.SetDisabled(false);
-        _mapPanner.SetManualUpdate(true);
-        _mapMarkerFollowCamera.ManualTurnUpdate();
-        _detailedMap?.TryAutoOpenForPlayer();
+        float yaw = ResolveLookYaw();
+        _mapMarkerFollowCamera.ManualTurnUpdate(yaw);
         base.ShowWindow();
+        // OnShow → AdjustMapToPlayerPosition(true).
+        OnClickMyLoc();
+        _mapMarkerFollowCamera.TurnUpdate(false, yaw);
+    }
+
+    /// <summary>
+    /// Look yaw for map pin. Fineage.UI cannot reference CameraPacketServices — resolve here.
+    /// </summary>
+    static float ResolveLookYaw()
+    {
+        CameraController camera = CameraPacketServices.Controller;
+        if (camera != null)
+        {
+            Vector3 fwd = camera.transform.forward;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude > 1e-6f)
+                return Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
+        }
+
+        Camera main = Camera.main;
+        return main != null ? main.transform.eulerAngles.y : 0f;
     }
 
     public override void HideWindow()
@@ -201,6 +300,7 @@ public partial class MapWindow : L2PopupWindow
         if (_detailedMap != null)
             _mapPanner.MoveMarkerToOrigin();
         _detailedMap?.Close();
+        SetReduceVisible(false);
         base.HideWindow();
     }
 }
