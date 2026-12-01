@@ -1,43 +1,54 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Shared Interlude detailed-map UI: '+' hotspots, auto-open in zone, back to world map, markers.
+/// Interlude detailed/town map inside the Minimap 328×328 hole: '+' hotspots on the world map,
+/// full-bleed TownMap art, pan, player/party pins. Close is MinimapWnd <c>btnReduce</c> (minus) —
+/// Interlude has no invented X on the detailed layer.
 /// </summary>
 public sealed class DetailedMapOverlay
 {
-    readonly VisualElement _map;
+    readonly VisualElement _worldMap;
     readonly VisualElement _layer;
     readonly VisualElement _layerImage;
     readonly VisualElement _layerMarkersRoot;
     readonly VisualElement _playerMarker;
-    readonly Label _layerTitle;
-    readonly VisualElement _layerClose;
     readonly List<Button> _hotspotButtons = new();
     readonly List<VisualElement> _partyMarkers = new();
 
     DetailedMapZoneRecord _openZone;
+    Vector2 _panOffset;
+    Vector2 _lastPointer;
+    bool _dragging;
 
     const string PlusTexture = "Data/UI/Map/Town/btn_town_plus";
     const string PlusOverTexture = "Data/UI/Map/Town/btn_town_plus_over";
     const string PartyPinTexture = "Data/UI/Map/MinimapPos";
+    const float HoleSize = 328f;
 
     public bool IsDetailedOpen => _openZone != null;
+    public event Action Opened;
+    public event Action Closed;
 
-    public DetailedMapOverlay(VisualElement map, VisualElement layer)
+    public DetailedMapOverlay(VisualElement worldMap, VisualElement layer)
     {
-        _map = map;
+        _worldMap = worldMap;
         _layer = layer;
 
         _layerImage = layer?.Q<VisualElement>("town-map-image");
         _layerMarkersRoot = layer?.Q<VisualElement>("town-map-markers");
         _playerMarker = layer?.Q<VisualElement>("town-map-marker");
-        _layerTitle = layer?.Q<Label>("town-map-title");
-        _layerClose = layer?.Q<VisualElement>("town-map-close");
 
-        if (_layerClose != null)
-            _layerClose.RegisterCallback<ClickEvent>(_ => Close());
+        if (_layer != null)
+        {
+            _layer.pickingMode = PickingMode.Position;
+            _layer.RegisterCallback<PointerDownEvent>(OnPointerDown);
+            _layer.RegisterCallback<PointerMoveEvent>(OnPointerMove);
+            _layer.RegisterCallback<PointerUpEvent>(OnPointerUp);
+            _layer.RegisterCallback<PointerCancelEvent>(OnPointerCancel);
+        }
 
         DetailedMapCatalog.EnsureLoaded();
         BuildHotspotButtons();
@@ -52,6 +63,7 @@ public sealed class DetailedMapOverlay
 
             var btn = new Button();
             btn.name = $"detailed-map-plus-{zone.id}";
+            btn.pickingMode = PickingMode.Position;
             btn.style.position = Position.Absolute;
             btn.style.width = DetailedMapProjection.HotspotButtonSize;
             btn.style.height = DetailedMapProjection.HotspotButtonSize;
@@ -68,11 +80,14 @@ public sealed class DetailedMapOverlay
             btn.style.borderBottomWidth = 0;
             btn.style.borderLeftWidth = 0;
             btn.style.borderRightWidth = 0;
+            btn.style.backgroundColor = Color.clear;
+            btn.text = "";
             btn.tooltip = zone.name;
             btn.RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
-                Open(zone);
+                // Same AdjustMapView as Current Loc / auto-open — center on player when in zone.
+                Open(zone, centerOnPlayer: true);
             });
             btn.RegisterCallback<PointerEnterEvent>(_ =>
             {
@@ -88,7 +103,7 @@ public sealed class DetailedMapOverlay
             });
             btn.RegisterCallback<PointerDownEvent>(evt => evt.StopPropagation());
 
-            _map.Add(btn);
+            _worldMap.Add(btn);
             _hotspotButtons.Add(btn);
         }
     }
@@ -104,11 +119,13 @@ public sealed class DetailedMapOverlay
         if (zone == null)
             return false;
 
-        Open(zone);
+        Open(zone, centerOnPlayer: true);
         return true;
     }
 
-    public void Open(DetailedMapZoneRecord zone)
+    public void Open(DetailedMapZoneRecord zone) => Open(zone, centerOnPlayer: true);
+
+    public void Open(DetailedMapZoneRecord zone, bool centerOnPlayer)
     {
         if (zone == null || _layer == null)
             return;
@@ -132,24 +149,69 @@ public sealed class DetailedMapOverlay
         }
 
         _openZone = zone;
-        if (_layerTitle != null)
-            _layerTitle.text = zone.name;
+        float texW = zone.mapPixelWidth > 0 ? zone.mapPixelWidth : tex.width;
+        float texH = zone.mapPixelHeight > 0 ? zone.mapPixelHeight : tex.height;
 
         if (_layerImage != null)
         {
             _layerImage.style.backgroundImage = new StyleBackground(tex);
             _layerImage.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+            _layerImage.style.width = texW;
+            _layerImage.style.height = texH;
+            _layerImage.style.left = 0f;
+            _layerImage.style.top = 0f;
         }
 
+        SetHotspotsVisible(false);
         _layer.style.display = DisplayStyle.Flex;
         UpdateMarkers();
+
+        // Interlude AdjustMapView on town open — center on player (plus / MyLoc / auto-open).
+        // Corner (0,0) only if the player is not inside this zone.
+        if (centerOnPlayer && PlayerInOpenZone(out float l2X, out float l2Y))
+            PanToWorldL2(l2X, l2Y);
+        else
+        {
+            _panOffset = Vector2.zero;
+            ApplyPan();
+        }
+
+        Opened?.Invoke();
+    }
+
+    bool PlayerInOpenZone(out float l2X, out float l2Y)
+    {
+        l2X = 0f;
+        l2Y = 0f;
+        if (_openZone == null)
+            return false;
+        PlayerController player = ControllerPacketServices.Player;
+        if (player == null)
+            return false;
+        Vector2 l2 = PlayerL2(player);
+        l2X = l2.x;
+        l2Y = l2.y;
+        return DetailedMapProjection.ContainsWorldPosition(_openZone, l2X, l2Y);
     }
 
     public void Close()
     {
+        if (_openZone == null && (_layer == null || _layer.style.display == DisplayStyle.None))
+            return;
+
         _openZone = null;
+        _dragging = false;
         if (_layer != null)
             _layer.style.display = DisplayStyle.None;
+        SetHotspotsVisible(true);
+        Closed?.Invoke();
+    }
+
+    void SetHotspotsVisible(bool visible)
+    {
+        DisplayStyle display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        for (int i = 0; i < _hotspotButtons.Count; i++)
+            _hotspotButtons[i].style.display = display;
     }
 
     static Vector2 PlayerL2(PlayerController player)
@@ -172,8 +234,10 @@ public sealed class DetailedMapOverlay
         if (_openZone == null || _layerImage == null)
             return;
 
-        float w = _layerImage.layout.width;
-        float h = _layerImage.layout.height;
+        float w = _layerImage.style.width.value.value;
+        float h = _layerImage.style.height.value.value;
+        if (w <= 0f) w = _layerImage.layout.width;
+        if (h <= 0f) h = _layerImage.layout.height;
         if (w <= 0f || h <= 0f)
             return;
 
@@ -196,6 +260,86 @@ public sealed class DetailedMapOverlay
         float mh = _playerMarker.layout.height > 0 ? _playerMarker.layout.height : 32f;
         _playerMarker.style.left = ui.x - mw * 0.5f;
         _playerMarker.style.top = ui.y - mh * 0.5f;
+    }
+
+    /// <summary>Current Loc. — snap the town/dungeon viewport to the player pin once.</summary>
+    public void PanToPlayer()
+    {
+        PlayerController player = ControllerPacketServices.Player;
+        if (player == null)
+            return;
+        Vector2 l2 = PlayerL2(player);
+        PanToWorldL2(l2.x, l2.y);
+    }
+
+    /// <summary>Party Loc / Target Loc — center detailed viewport on an L2 plane point.</summary>
+    public void PanToWorldL2(float l2X, float l2Y)
+    {
+        if (_openZone == null || _layerImage == null)
+            return;
+        float w = _layerImage.style.width.value.value;
+        float h = _layerImage.style.height.value.value;
+        if (w <= 0f || h <= 0f)
+            return;
+
+        Vector2 ui = DetailedMapProjection.ProjectDetailedToUi(_openZone, l2X, l2Y, w, h);
+        _panOffset.x = Mathf.Clamp(ui.x - HoleSize * 0.5f, 0f, Mathf.Max(0f, w - HoleSize));
+        _panOffset.y = Mathf.Clamp(ui.y - HoleSize * 0.5f, 0f, Mathf.Max(0f, h - HoleSize));
+        ApplyPan();
+    }
+
+    public DetailedMapZoneRecord OpenZone => _openZone;
+
+    void ApplyPan()
+    {
+        if (_layerImage == null)
+            return;
+        _layerImage.style.left = -_panOffset.x;
+        _layerImage.style.top = -_panOffset.y;
+    }
+
+    void OnPointerDown(PointerDownEvent evt)
+    {
+        if (_openZone == null)
+            return;
+        _dragging = true;
+        _lastPointer = evt.localPosition;
+        _layer.CapturePointer(evt.pointerId);
+        evt.StopPropagation();
+    }
+
+    void OnPointerMove(PointerMoveEvent evt)
+    {
+        if (!_dragging || _openZone == null || _layerImage == null)
+            return;
+
+        Vector2 local = evt.localPosition;
+        Vector2 delta = local - _lastPointer;
+        _lastPointer = local;
+
+        float w = _layerImage.style.width.value.value;
+        float h = _layerImage.style.height.value.value;
+        _panOffset.x = Mathf.Clamp(_panOffset.x - delta.x, 0f, Mathf.Max(0f, w - HoleSize));
+        _panOffset.y = Mathf.Clamp(_panOffset.y - delta.y, 0f, Mathf.Max(0f, h - HoleSize));
+        ApplyPan();
+        evt.StopPropagation();
+    }
+
+    void OnPointerUp(PointerUpEvent evt)
+    {
+        if (!_dragging)
+            return;
+        _dragging = false;
+        _layer.ReleasePointer(evt.pointerId);
+        evt.StopPropagation();
+    }
+
+    void OnPointerCancel(PointerCancelEvent evt)
+    {
+        if (!_dragging)
+            return;
+        _dragging = false;
+        _layer.ReleasePointer(evt.pointerId);
     }
 
     void PlacePartyMarkers(float uiW, float uiH)

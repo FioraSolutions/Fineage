@@ -15,9 +15,10 @@ public class MapEventTurnCamera : MonoBehaviour, IRegisteredBillboard
 
     public void OnCameraPreRender(Camera camera)
     {
-        if (camera == null) return;
-
-        //Debug.Log("Rotate Camera Is Turn");
-        HudCorePacketServices.Map.TurnMarker(camera);
+        // Optional scene hook — MapWindow.LateUpdate already turns the pin from Camera.main
+        // because this component is not placed on any shipped scene.
+        if (camera == null)
+            return;
+        HudCorePacketServices.Map?.TurnMarker(camera); // MapWindow drives from CameraController
     }
 }

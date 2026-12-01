@@ -60,12 +60,16 @@ public sealed class DetailedMapProjectionEditModeTests
     }
 
     [Test]
-    public void MapPlaneFromL2jVector_usesXZnotY()
+    public void MapPlaneFromL2jVector_usesXYnotHeightZ()
     {
-        Vector3 l2j = new Vector3(46890f, -3400f, 51531f);
+        // Same packing as VectorUtils.ConvertPosUnityToL2j / EntityIdentity.GetL2jPos.
+        Vector3 l2j = new Vector3(46890f, 51531f, -3400f);
         Vector2 plane = L2MapCoordinates.MapPlaneFromL2jVector(l2j);
         Assert.AreEqual(46890f, plane.x, 0.1f);
         Assert.AreEqual(51531f, plane.y, 0.1f);
+        Assert.AreEqual(
+            L2MapCoordinates.MapPlaneFromUnity(VectorUtils.ConvertPosToUnity(l2j)),
+            plane);
     }
 
     [Test]

@@ -26,11 +26,14 @@ public static class NpcAnimationClipBinder
         if (string.IsNullOrEmpty(meshStem))
             return;
 
-        string meshAnim = InterludeAnimationClipResolver.DeriveMeshAnimKey(meshStem);
-        string weaponSuffix = WeaponSuffix(entity);
-
         var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
         oc.GetOverrides(overrides);
+        string clipHint = FirstClipName(overrides);
+        string clipFileStem = PrefixBeforeAo(clipHint) ?? meshStem;
+        // empty weapon is correct for fox/wolf/keltir — AnimTween unarmed rows, not a missing item.
+        string weaponSuffix = WeaponSuffix(entity);
+        string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
+
         for (int i = 0; i < overrides.Count; i++)
         {
             AnimationClip original = overrides[i].Key;
@@ -42,14 +45,31 @@ public static class NpcAnimationClipBinder
             if (slot == null)
                 continue;
 
+            string slotClipStem = PrefixBeforeAo(hint) ?? clipFileStem;
             AnimationClip resolved = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
                 meshStem,
+                slotClipStem,
                 meshAnim,
                 slot,
                 weaponSuffix);
             if (resolved != null)
                 oc[original] = resolved;
         }
+    }
+
+    static string FirstClipName(List<KeyValuePair<AnimationClip, AnimationClip>> overrides)
+    {
+        for (int i = 0; i < overrides.Count; i++)
+        {
+            AnimationClip value = overrides[i].Value;
+            if (value != null && !string.IsNullOrEmpty(value.name))
+                return value.name;
+            AnimationClip key = overrides[i].Key;
+            if (key != null && !string.IsNullOrEmpty(key.name))
+                return key.name;
+        }
+
+        return null;
     }
 
     static string ResolveMeshStem(Entity entity, AnimatorOverrideController oc)

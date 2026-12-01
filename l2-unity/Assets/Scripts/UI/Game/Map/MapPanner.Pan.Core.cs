@@ -18,22 +18,28 @@ public partial class MapPanner
             return;
         }
 
+        LastL2XY = l2XY;
         Vector2 mapPx = DetailedMapProjection.ProjectWorldMapPixel(l2XY.x, l2XY.y);
 
         MapUtils.PlaceMarkerOnMap(ref offset, _map, _marker, mapPx, MapPixelSize);
-    }
-
-    private void OnMarkerGeometryChanged(GeometryChangedEvent evt)
-    {
-        if(_isDisabled) return;
-
-        if(evt.newRect.x == 0) return;
-
-        if (_isManualUpdate == true)
+        // Only ShowWindow / Current Loc snap the camera — free pan otherwise (same as retail).
+        if (_isManualUpdate)
         {
             _isManualUpdate = false;
             MapUtils.PanViewportToMarker(ref offset, _map, _viewport, _marker);
         }
+    }
 
+    public Vector2 LastL2XY { get; private set; }
+
+    private void OnMarkerGeometryChanged(GeometryChangedEvent evt)
+    {
+        if (_isDisabled) return;
+
+        if (_isManualUpdate)
+        {
+            _isManualUpdate = false;
+            MapUtils.PanViewportToMarker(ref offset, _map, _viewport, _marker);
+        }
     }
 }

@@ -350,8 +350,23 @@ public static class InterludeWindowLayout
                 return;
             }
 
+            VisualElement contentHost = host;
+            if (window.controls.Length > 0 && InterludeWindowTitleChrome.NeedsChrome(window.controls[0]))
+            {
+                contentHost = InterludeWindowTitleChrome.Ensure(
+                    host, window.controls[0], rootWidth, rootHeight);
+                // backTex belongs on the body under FrameBack, not under the title strip.
+                host.style.backgroundImage = StyleKeyword.None;
+                host.style.backgroundColor = Color.clear;
+            }
+
             if (window.controls.Length > 0)
-                BindTexturesOnce(window.name, window.controls[0], host);
+            {
+                BindTexturesOnce(window.name, window.controls[0], contentHost);
+                // Window backTex is often a padded UTX (MapBack 512² into 334×413). Stretch
+                // shrinks the chrome under the still-correct xdat controls; draw Normal.
+                ApplyWindowBackTex(contentHost, rootWidth, rootHeight);
+            }
 
             for (int i = 1; i < window.controls.Length; i++)
             {
@@ -359,13 +374,15 @@ public static class InterludeWindowLayout
                 InterludeLayoutGeometry.Size size;
                 if (!rects.TryGetValue(control.name, out size))
                     continue;
-                VisualElement element = EnsureElement(host, window, control);
+                VisualElement element = EnsureElement(host, contentHost, window, control);
                 if (element == null)
                     continue;
                 ApplyRect(window.name, control, element, size);
                 BindTexturesOnce(window.name, control, element);
                 ApplyTextureRegion(window.name, control, element, size);
             }
+
+            PaintInsetBodyRails(host, window, rects);
         }
         finally
         {
@@ -373,22 +390,85 @@ public static class InterludeWindowLayout
         }
     }
 
-    static VisualElement EnsureElement(VisualElement host, InterludeLayoutWindow window, InterludeLayoutControl control)
+    /// <summary>
+    /// Interlude SmallWnd bodies (<c>TargetStatusWnd.BackTex</c>, <c>BackExpTex</c>) are authored at
+    /// <c>x = 12</c> inside a 176 px window: the xdat only stores the plate, and the 12 px column to
+    /// its left is the window's vertical frame rail, drawn natively by <c>NCFrameWnd</c>. Give every
+    /// such body group that frame rail so the window keeps a solid left edge.
+    /// </summary>
+    static void PaintInsetBodyRails(
+        VisualElement host,
+        InterludeLayoutWindow window,
+        Dictionary<string, InterludeLayoutGeometry.Size> rects)
     {
-        VisualElement parent = host;
+        for (int i = 1; i < window.controls.Length; i++)
+        {
+            InterludeLayoutControl body = window.controls[i];
+            if (!IsInsetBodyGroup(body, window))
+                continue;
+
+            InterludeLayoutGeometry.Size bodySize;
+            if (!rects.TryGetValue(body.name, out bodySize) || !bodySize.HasHeight)
+                continue;
+
+            VisualElement bodyElement = host.Q<VisualElement>(body.name);
+            if (bodyElement == null)
+                continue;
+
+            InterludeSmallWndLeftRail.Ensure(
+                bodyElement,
+                body.x,
+                bodySize.Height,
+                window.name + "." + body.name);
+        }
+    }
+
+    /// <summary>
+    /// A body group is the SmallWnd plate host: a non-root <c>Window</c>/<c>Texture</c> placed at a
+    /// positive x inside the window root and holding the left/center/right plate trio. That layout is
+    /// what leaves the 12 px gutter; other offset hosts (a level box backplate) do not.
+    /// </summary>
+    static bool IsInsetBodyGroup(InterludeLayoutControl control, InterludeLayoutWindow window)
+    {
+        if (control == null || control.x <= 0f)
+            return false;
+        if (string.IsNullOrEmpty(control.parent) || control.parent != window.name)
+            return false;
+        string type = control.type ?? "";
+        if (type != "Window" && type != "Texture")
+            return false;
+
+        int textured = 0;
+        for (int i = 0; i < window.controls.Length; i++)
+        {
+            InterludeLayoutControl child = window.controls[i];
+            if (child.parent == control.name && !string.IsNullOrEmpty(child.texture))
+                textured++;
+        }
+
+        return textured >= 3;
+    }
+
+    static VisualElement EnsureElement(
+        VisualElement windowHost,
+        VisualElement contentHost,
+        InterludeLayoutWindow window,
+        InterludeLayoutControl control)
+    {
+        VisualElement parent = contentHost;
         if (!string.IsNullOrEmpty(control.parent) && control.parent != window.name)
         {
-            parent = host.Q<VisualElement>(control.parent);
+            parent = windowHost.Q<VisualElement>(control.parent);
             if (parent == null)
             {
                 Debug.LogError(
                     "[InterludeLayout] window '" + window.name + "' control '" + control.name +
                     "' parent '" + control.parent + "' was not created.");
-                parent = host;
+                parent = contentHost;
             }
         }
 
-        VisualElement element = host.Q<VisualElement>(control.name);
+        VisualElement element = windowHost.Q<VisualElement>(control.name);
         if (element == null)
         {
             element = CreateElement(control);
@@ -420,6 +500,7 @@ public static class InterludeWindowLayout
         if (type == "TextBox" || type == "Text" || type == "NameCtrl" || type == "TextOrEdit")
         {
             Label label = new Label();
+            ClearLabelChrome(label);
             if (!string.IsNullOrEmpty(control.text))
                 label.text = control.text;
             label.pickingMode = PickingMode.Ignore;
@@ -454,6 +535,23 @@ public static class InterludeWindowLayout
         button.style.minHeight = 0f;
         button.style.unityTextAlign = TextAnchor.MiddleCenter;
         button.style.whiteSpace = WhiteSpace.NoWrap;
+    }
+
+    static void ClearLabelChrome(Label label)
+    {
+        // Theme Label padding eats the last glyph when the extract baked an autosize width
+        // (MinimapWnd "Quest Status" / "Current Position").
+        label.style.marginLeft = 0f;
+        label.style.marginRight = 0f;
+        label.style.marginTop = 0f;
+        label.style.marginBottom = 0f;
+        label.style.paddingLeft = 0f;
+        label.style.paddingRight = 0f;
+        label.style.paddingTop = 0f;
+        label.style.paddingBottom = 0f;
+        label.style.minWidth = 0f;
+        label.style.minHeight = 0f;
+        label.style.whiteSpace = WhiteSpace.NoWrap;
     }
 
     static void ApplyRect(
@@ -509,11 +607,18 @@ public static class InterludeWindowLayout
         // pushes buttons outside the window and overlaps their labels.
         element.style.minWidth = 0f;
         element.style.minHeight = 0f;
-        element.style.overflow = Overflow.Hidden;
-        if (size.HasWidth && size.Width > 0f)
+        // xdat autosize=1: text may use the full measured box; maxWidth + Hidden + Label
+        // padding was clipping "Quest Status" → "Quest Statu:".
+        bool autosize = control.autosize == 1;
+        element.style.overflow = autosize ? Overflow.Visible : Overflow.Hidden;
+        if (!autosize && size.HasWidth && size.Width > 0f)
             element.style.maxWidth = size.Width;
-        if (size.HasHeight && size.Height > 0f)
+        else
+            element.style.maxWidth = StyleKeyword.Null;
+        if (!autosize && size.HasHeight && size.Height > 0f)
             element.style.maxHeight = size.Height;
+        else
+            element.style.maxHeight = StyleKeyword.Null;
     }
 
     static void BindTexturesOnce(string windowName, InterludeLayoutControl control, VisualElement element)
@@ -615,6 +720,14 @@ public static class InterludeWindowLayout
                 element.style.color = color;
             }
         }
+        else if (element is Button)
+        {
+            // xdat buttons often omit fontColor; UITK theme defaults to dark-on-dark.
+            // Interlude button labels match the common HUD light grey (#DCDCDC).
+            Color color;
+            if (TryParseColor("#FFDCDCDC", out color))
+                element.style.color = color;
+        }
 
         // TextBox height 12 is the Tahoma 9 line. The default 14px face overflows
         // the autosized box and the 76px minimap buttons.
@@ -648,6 +761,26 @@ public static class InterludeWindowLayout
     }
 
     /// <summary>
+    /// Window <c>backTex</c> after <see cref="Stamp"/>: when the atlas is larger than the
+    /// window (padded UTX), paint at texture pixel size from the top-left (xdat Normal),
+    /// cropped by the window — do not StretchToFill the empty pad.
+    /// </summary>
+    static void ApplyWindowBackTex(VisualElement host, float windowWidth, float windowHeight)
+    {
+        if (host == null || windowWidth <= 0f || windowHeight <= 0f)
+            return;
+        StyleBackground bg = host.style.backgroundImage;
+        Texture2D texture = bg.value.texture;
+        if (texture == null)
+            return;
+        if (texture.width <= windowWidth && texture.height <= windowHeight)
+            return;
+        host.style.overflow = Overflow.Hidden;
+        host.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
+        SetBackground(host, texture.width, texture.height, 0f, 0f, false, false);
+    }
+
+    /// <summary>
     /// TextureCtrl draw rule from the xdat (<c>texType</c> + source rectangle u/v/uSize/vSize), per control:
     /// <list type="bullet">
     /// <item>Stretch: the source rectangle is stretched over the control (StatusWnd: a 16x76 art in a 16x128 texture).</item>
@@ -656,7 +789,8 @@ public static class InterludeWindowLayout
     /// <item>Normal: the texture is drawn at its own size from the top-left, cropped by the control; only applied when
     /// the texture is larger than the control, otherwise the control keeps the plain stretch.</item>
     /// </list>
-    /// Everything else (full-texture stretch, Draggable) keeps the plain stretch from <see cref="Stamp"/>.
+    /// Buttons and other stamped controls without <c>texType</c> still get Normal when the UTX is padded
+    /// (MinimapWnd <c>btn1_normal</c> 128×32 into a 76×23 button — StretchToFill squeezes the face and floats the label).
     /// A rectangle that does not fit its texture is reported once and left stretched.
     /// </summary>
     static void ApplyTextureRegion(
@@ -665,14 +799,25 @@ public static class InterludeWindowLayout
         VisualElement element,
         InterludeLayoutGeometry.Size size)
     {
-        if ((control.type ?? "") != "Texture" || string.IsNullOrEmpty(control.texType))
-            return;
         Texture2D texture = element.style.backgroundImage.value.texture;
         if (texture == null || !size.HasWidth || !size.HasHeight || size.Width <= 0f || size.Height <= 0f)
             return;
 
+        string type = control.type ?? "";
         float texW = texture.width;
         float texH = texture.height;
+        float width = size.Width;
+        float height = size.Height;
+
+        if (type != "Texture" || string.IsNullOrEmpty(control.texType))
+        {
+            // StatusBar fill is a child already sized to the bar; do not Normal-crop the track.
+            if (type == "StatusBar" || type == "BarCtrl")
+                return;
+            ApplyOversizedStampNormal(element, texW, texH, width, height);
+            return;
+        }
+
         float regionW = control.uvW > 0f ? control.uvW : texW;
         float regionH = control.uvH > 0f ? control.uvH : texH;
         if (control.uvU < 0f || control.uvV < 0f || control.uvU + regionW > texW || control.uvV + regionH > texH)
@@ -686,8 +831,6 @@ public static class InterludeWindowLayout
         }
 
         bool fullTexture = control.uvU == 0f && control.uvV == 0f && regionW == texW && regionH == texH;
-        float width = size.Width;
-        float height = size.Height;
         if (control.texType == "Stretch")
         {
             if (fullTexture)
@@ -707,8 +850,11 @@ public static class InterludeWindowLayout
                     "[InterludeLayout] window '" + windowName + "' control '" + control.name +
                     "' tiles a sub-rectangle of its texture; the tile repeats the whole texture instead.");
             }
+            // Exact 1:1 face with no repeat — StretchToFill from Stamp is already correct.
             if (fullTexture && !repeatX && !repeatY && width == texW && height == texH)
                 return;
+            // Padded UTX Tile (TargetStatusWnd BackTex3 19×46 in 32×64): Stamp left StretchToFill,
+            // which squashes the right cap and hides the gold/silver edge. Paint at texel size and crop.
             SetBackground(element, texW, texH, -control.uvU, -control.uvV, repeatX, repeatY);
         }
         else if (control.texType == "Normal")
@@ -719,9 +865,26 @@ public static class InterludeWindowLayout
         }
     }
 
+    /// <summary>
+    /// Interlude Normal for a stamped face: paint the texture at 1:1 from the top-left and crop with the control.
+    /// </summary>
+    static void ApplyOversizedStampNormal(
+        VisualElement element, float texW, float texH, float width, float height)
+    {
+        if (texW <= width + 0.5f && texH <= height + 0.5f)
+            return;
+        SetBackground(element, texW, texH, 0f, 0f, false, false);
+    }
+
+    /// <summary>
+    /// Pixel-sized background with crop. Clears Stamp's StretchToFill — otherwise a padded
+    /// UTX (BackTex3, MapBack, btn1_normal) is squashed into the control and the bevel vanishes.
+    /// </summary>
     static void SetBackground(
         VisualElement element, float sizeX, float sizeY, float offsetX, float offsetY, bool repeatX, bool repeatY)
     {
+        element.style.overflow = Overflow.Hidden;
+        element.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
         element.style.backgroundSize = new BackgroundSize(new Length(sizeX), new Length(sizeY));
         element.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left, new Length(offsetX));
         element.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top, new Length(offsetY));

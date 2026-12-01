@@ -30,6 +30,30 @@ public sealed partial class AnimTweenTable
         list.Add(sequence);
     }
 
+    /// <summary>True when AnimTween has at least one sequence for this MeshAnimation name.</summary>
+    public bool HasMeshAnimation(string meshAnim)
+    {
+        return !string.IsNullOrEmpty(meshAnim) && _sequencesByMesh.ContainsKey(meshAnim);
+    }
+
+    /// <summary>Official AnimTween MeshAnimation key (casing as in AnimTween.txt).</summary>
+    public bool TryCanonicalMeshAnimation(string meshAnim, out string canonical)
+    {
+        canonical = null;
+        if (string.IsNullOrEmpty(meshAnim) || !_sequencesByMesh.ContainsKey(meshAnim))
+            return false;
+        foreach (KeyValuePair<string, List<string>> pair in _sequencesByMesh)
+        {
+            if (pair.Key.Equals(meshAnim, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = pair.Key;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Exact Interlude AnimTween sequence name (case preserved) for mesh + normalized query.</summary>
     public bool TryResolveExactSequence(string meshAnim, string normalizedQuery, out string exactSequence)
     {

@@ -35,4 +35,19 @@ public static class MapPartyPositions
     {
         _positions.Clear();
     }
+
+    /// <summary>Stable order for Party Loc cycling (Interlude <c>m_PartyLocIndex</c>).</summary>
+    public static List<MemberPosition> SnapshotOrdered(int excludeObjectId = 0)
+    {
+        var list = new List<MemberPosition>(_positions.Count);
+        foreach (KeyValuePair<int, MemberPosition> kv in _positions)
+        {
+            if (excludeObjectId > 0 && kv.Key == excludeObjectId)
+                continue;
+            list.Add(kv.Value);
+        }
+
+        list.Sort((a, b) => a.ObjectId.CompareTo(b.ObjectId));
+        return list;
+    }
 }

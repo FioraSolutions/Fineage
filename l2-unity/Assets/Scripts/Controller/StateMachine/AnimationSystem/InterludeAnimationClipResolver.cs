@@ -19,16 +19,83 @@ public static class InterludeAnimationClipResolver
         "LineageNpcs",
     };
 
+    /// <summary>
+    /// MeshAnimation key from a mesh / clip stem. Strips only the LOD body suffix
+    /// <c>_m00</c>, <c>_m000_b</c>, … — not an earlier <c>_m</c> inside a name like
+    /// <c>a_fighterguild_master_MHuman_m00</c>.
+    /// </summary>
     public static string DeriveMeshAnimKey(string meshStem)
     {
         if (string.IsNullOrEmpty(meshStem))
             return null;
 
         string stem = meshStem;
-        int m = stem.IndexOf("_m", StringComparison.OrdinalIgnoreCase);
+        int m = IndexOfMeshLodSuffix(stem);
         if (m > 0)
             stem = stem.Substring(0, m);
         return stem + "_anim";
+    }
+
+    /// <summary>
+    /// First <c>_m</c> / <c>_M</c> that is followed by a digit (LOD / body index).
+    /// </summary>
+    public static int IndexOfMeshLodSuffix(string stem)
+    {
+        if (string.IsNullOrEmpty(stem))
+            return -1;
+        for (int i = 0; i < stem.Length - 2; i++)
+        {
+            if (stem[i] != '_')
+                continue;
+            char c = stem[i + 1];
+            if (c != 'm' && c != 'M')
+                continue;
+            if (char.IsDigit(stem[i + 2]))
+                return i;
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// Official MeshAnimation for a creature mesh: AnimTween row that exists.
+    /// When npcgrp invents <c>keltir_m00</c> / <c>keltir_anim</c> but the take stem is
+    /// <c>young_fox_m00</c>, strip leading stem tokens until <c>Fox_anim</c> (or another
+    /// AnimTween package) matches — same rule as notify owner resolution.
+    /// </summary>
+    public static string ResolveCreatureMeshAnimation(string meshStem, string clipNameHint)
+    {
+        AnimTweenTable table = TablePacketServices.AnimTweens;
+        string derived = DeriveMeshAnimKey(meshStem);
+        if (table != null && table.TryCanonicalMeshAnimation(derived, out string canonical))
+            return canonical;
+
+        string stem = ClipMeshStem(clipNameHint);
+        if (string.IsNullOrEmpty(stem))
+            stem = meshStem;
+        while (!string.IsNullOrEmpty(stem))
+        {
+            string key = DeriveMeshAnimKey(stem);
+            if (table != null && table.TryCanonicalMeshAnimation(key, out canonical))
+                return canonical;
+
+            int us = stem.IndexOf('_');
+            if (us <= 0 || us >= stem.Length - 1)
+                break;
+            stem = stem.Substring(us + 1);
+        }
+
+        return derived;
+    }
+
+    static string ClipMeshStem(string clipName)
+    {
+        if (string.IsNullOrEmpty(clipName))
+            return null;
+        int ao = clipName.IndexOf(".ao_", StringComparison.OrdinalIgnoreCase);
+        if (ao <= 0)
+            return null;
+        return clipName.Substring(0, ao);
     }
 
     public static string BuildResourcesPath(string folder, string meshStem, string resourcesTake)
@@ -134,10 +201,25 @@ public static class InterludeAnimationClipResolver
         string meshStem,
         string meshAnim,
         string slotFamily,
+        string weaponSuffix) =>
+        TryLoadCreatureLocomotion(meshStem, meshStem, meshAnim, slotFamily, weaponSuffix);
+
+    /// <param name="folderStem">npcgrp / prefab folder (e.g. keltir_m00).</param>
+    /// <param name="clipFileStem">
+    /// Take file stem on disk (e.g. young_fox_m00). When the Classic mesh folder was renamed
+    /// but the ukx export kept the original take prefix, this differs from <paramref name="folderStem"/>.
+    /// </param>
+    public static AnimationClip TryLoadCreatureLocomotion(
+        string folderStem,
+        string clipFileStem,
+        string meshAnim,
+        string slotFamily,
         string weaponSuffix)
     {
-        if (string.IsNullOrEmpty(meshStem) || string.IsNullOrEmpty(meshAnim))
+        if (string.IsNullOrEmpty(folderStem) || string.IsNullOrEmpty(meshAnim))
             return null;
+        if (string.IsNullOrEmpty(clipFileStem))
+            clipFileStem = folderStem;
 
         AnimTweenTable table = TablePacketServices.AnimTweens;
         if (table == null
@@ -152,24 +234,37 @@ public static class InterludeAnimationClipResolver
         string take = InterludeAnimResourceTakeTable.ResourcesTakeName(meshAnim, animTweenSequence);
         for (int p = 0; p < CreaturePackages.Length; p++)
         {
-            string folder = "Data/Animations/" + CreaturePackages[p] + "/" + meshStem + "/";
-            string path = BuildResourcesPath(folder, meshStem, take);
-            AnimationClip clip = LoadExact(path);
+            string folder = "Data/Animations/" + CreaturePackages[p] + "/" + folderStem + "/";
+            AnimationClip clip = LoadExact(BuildResourcesPath(folder, clipFileStem, take));
             if (clip != null)
                 return clip;
-            folder = "Data/Animations/" + CreaturePackages[p] + "/" + meshStem + "/Model/";
-            path = BuildResourcesPath(folder, meshStem, take);
-            clip = LoadExact(path);
+            if (!string.Equals(clipFileStem, folderStem, StringComparison.OrdinalIgnoreCase))
+            {
+                clip = LoadExact(BuildResourcesPath(folder, folderStem, take));
+                if (clip != null)
+                    return clip;
+            }
+
+            folder = "Data/Animations/" + CreaturePackages[p] + "/" + folderStem + "/Model/";
+            clip = LoadExact(BuildResourcesPath(folder, clipFileStem, take));
             if (clip != null)
                 return clip;
+            if (!string.Equals(clipFileStem, folderStem, StringComparison.OrdinalIgnoreCase))
+            {
+                clip = LoadExact(BuildResourcesPath(folder, folderStem, take));
+                if (clip != null)
+                    return clip;
+            }
         }
 
         string expected = BuildResourcesPath(
-            "Data/Animations/LineageMonsters/" + meshStem + "/",
-            meshStem,
+            "Data/Animations/LineageMonsters/" + folderStem + "/",
+            clipFileStem,
             take);
         LogMissing(
-            "creature locomotion animTween=" + animTweenSequence + " meshStem=" + meshStem,
+            "creature locomotion animTween=" + animTweenSequence
+            + " folderStem=" + folderStem
+            + " clipStem=" + clipFileStem,
             expected);
         return null;
     }

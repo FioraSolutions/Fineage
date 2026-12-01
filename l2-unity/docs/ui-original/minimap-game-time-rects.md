@@ -10,3 +10,5 @@ Source: `docs/ui-original/MinimapWnd.json` (lossless xdat extract).
 
 Fineage places these via `InterludeWindowLayout.Apply(_windowEle, "MinimapWnd")` on `MapWindow` (`MapWindow.uxml` root `MinimapWnd`).
 Sun vs moon visibility follows `MinimapWnd.uc` `SelectSunOrMoon` (day 06:00–23:59).
+
+Fineage deliberate: after Apply, `MapWindow` once sets `txtGameTime.top = 63.5` to vertically center on the 25px sun/moon. `WindowLayouts.json` keeps xdat `y=12` so `compile_window_layout` / pr-sanity stay in sync. Do not re-align from live style on clock ticks (jumps when dragging the window).

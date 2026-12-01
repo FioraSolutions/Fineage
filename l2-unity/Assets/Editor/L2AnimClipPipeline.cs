@@ -47,7 +47,14 @@ public static class L2AnimClipPipeline
         return removed;
     }
 
-    public static bool ShouldLoopNpcLocomotion(string clipName)
+    /// <summary>
+    /// Interlude wait/walk/run loop; SpWait/social/atk are one-shots.
+    /// Do not match SpWait via substring "wait".
+    /// </summary>
+    public static bool ShouldLoopNpcLocomotion(string clipName) =>
+        ShouldLoopCreatureLocomotion(clipName);
+
+    public static bool ShouldLoopCreatureLocomotion(string clipName)
     {
         if (string.IsNullOrEmpty(clipName))
             return false;
@@ -56,7 +63,7 @@ public static class L2AnimClipPipeline
             return false;
         if (n.Contains("death") && !n.Contains("deathwait") && !n.Contains("atkwait"))
             return false;
-        return n.Contains("wait") || n.Contains("walk") || n.Contains("run");
+        return n.Contains("wait") || n.Contains("walk") || n.Contains("run") || n.Contains("swim");
     }
 
     public static void ApplyStandardLoopSettings(AnimationClip clip, bool loop)
@@ -99,6 +106,38 @@ public static class L2AnimClipPipeline
         }
 
         return false;
+    }
+
+    [MenuItem("L2/Anims/Apply Creature Loop Flags (SpWait one-shot)")]
+    public static void ApplyCreatureLoopFlagsMenu()
+    {
+        string[] folders =
+        {
+            "Assets/Resources/Data/Animations/LineageMonsters",
+            "Assets/Resources/Data/Animations/LineageMonsters2",
+            "Assets/Resources/Data/Animations/LineageNpcs",
+            "Assets/Resources/Data/Animations/LineageNPCs2",
+            "Assets/Resources/Data/Animations/LineageNPCs4",
+        };
+        string[] guids = AssetDatabase.FindAssets("t:AnimationClip", folders);
+        int changed = 0;
+        for (int i = 0; i < guids.Length; i++)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (clip == null)
+                continue;
+            bool want = ShouldLoopCreatureLocomotion(clip.name);
+            AnimationClipSettings st = AnimationUtility.GetAnimationClipSettings(clip);
+            if (st.loopTime == want)
+                continue;
+            ApplyStandardLoopSettings(clip, want);
+            EditorUtility.SetDirty(clip);
+            changed++;
+        }
+
+        AssetDatabase.SaveAssets();
+        Debug.Log("[L2AnimClipPipeline] Updated loopTime on " + changed + "/" + guids.Length + " creature clips.");
     }
 }
 #endif
