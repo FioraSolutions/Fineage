@@ -75,7 +75,7 @@ public sealed class InterludeWindowLayoutEditModeTests
     }
 
     [Test]
-    public void Target_left_frame_rail_is_the_mirrored_end_cap()
+    public void Target_left_frame_rail_is_the_blue_window_chrome()
     {
         VisualElement host = new VisualElement();
         Assert.IsTrue(InterludeWindowLayout.Apply(host, "TargetStatusWnd"));
@@ -90,10 +90,17 @@ public sealed class InterludeWindowLayoutEditModeTests
         Assert.AreEqual(12f, rail.style.width.value.value, 0.01f, "rail width");
         Assert.AreEqual(46f, rail.style.height.value.value, 0.01f, "rail height");
 
-        // Painted from the plate's own right cap, mirrored — not a stand-in sprite.
-        Assert.AreEqual(back.Q("BackTex3").style.backgroundImage.value.texture,
-            rail.style.backgroundImage.value.texture, "rail must reuse the BackTex3 end cap");
-        Assert.AreEqual(-1f, rail.style.scale.value.value.x, 0.01f);
+        // The rail is the frame chrome (blue bevel band), not the plate's right end cap: BackTex3 has
+        // the gold expand chevron baked in, so reusing it painted a second chevron into the gutter.
+        VisualElement band = rail.Q(InterludeSmallWndLeftRail.BandName);
+        Assert.IsNotNull(band, "rail must carry the chrome band");
+        Texture railTexture = band.style.backgroundImage.value.texture;
+        Assert.IsNotNull(railTexture, "rail band must be painted from an Interlude texture");
+        Assert.AreNotEqual(back.Q("BackTex3").style.backgroundImage.value.texture, railTexture,
+            "the rail must not reuse the end cap that has the chevron baked in");
+
+        // Laid vertically: a -90° rotation puts the chrome's authored top edge on the window's left edge.
+        Assert.AreEqual(-90f, band.style.rotate.value.angle.value, 0.01f, "band rotation");
 
         // The expanded plate carries the same rail so the edge holds at 126 px.
         VisualElement expanded = host.Q("BackExpTex");
