@@ -70,6 +70,58 @@ public static class L2InterludeTileBatchCli
         EditorApplication.Exit(ok ? 0 : 1);
     }
 
+
+    /// <summary>
+    /// Heightmap BMP → UnityTerrain prefab → terrain mesh → deco layer, nothing else.
+    /// Needs a GPU (no -nographics): the terrain mesh writes texture arrays.
+    /// Env: FINEAGE_INTERLUDE_TILES=l2_lobby
+    /// </summary>
+    public static void RunTerrainRegenCli()
+    {
+        string raw = Environment.GetEnvironmentVariable("FINEAGE_INTERLUDE_TILES") ?? "";
+        string[] tiles = raw.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (tiles.Length == 0)
+            Debug.LogError("[TerrainRegen] FINEAGE_INTERLUDE_TILES is empty");
+        bool rebuildStatic = Environment.GetEnvironmentVariable("FINEAGE_REBUILD_STATIC") == "1";
+        var steps =
+            L2InterludeBakeStep.GenerateTerrain |
+            L2InterludeBakeStep.ConvertTerrainToMesh |
+            L2InterludeBakeStep.GenerateDecoLayerMesh;
+        if (rebuildStatic)
+        {
+            steps |= L2InterludeBakeStep.GenerateStaticMeshScene;
+            steps |= L2InterludeBakeStep.BuildBrushes;
+            steps |= L2InterludeBakeStep.BuildSkyBackdrop;
+        }
+
+        bool ok = tiles.Length > 0;
+        foreach (string tile in tiles)
+        {
+            string id = tile.Trim();
+            if (id == "l2_lobby")
+            {
+                // Bake + replace additive scene roots in one pass so login never
+                // keeps overlapping l2_lobby(Clone) terrain meshes.
+                ok &= L2InterludeTileBatchWindow.RebuildLobbyScene(
+                    steps,
+                    placeTerrain: true,
+                    placeStatic: rebuildStatic,
+                    placeBrushes: rebuildStatic,
+                    placeSky: rebuildStatic);
+                Debug.Log("[TerrainRegen] l2_lobby scene rebuild success=" + ok);
+                continue;
+            }
+            L2InterludeTileBakeResult result = L2InterludeTileBakePipeline.RunSingleTile(id, steps);
+            Debug.Log("[TerrainRegen] " + id + " success=" + result.success);
+            foreach (string line in result.log)
+                Debug.Log("  " + line);
+            ok &= result.success;
+        }
+
+        AssetDatabase.SaveAssets();
+        EditorApplication.Exit(ok ? 0 : 1);
+    }
+
     /// <summary>
     /// Terrain, brushes, and a streamable scene only. Skips the global material
     /// rebuild and static-mesh import so a neighbor tile can be walked onto

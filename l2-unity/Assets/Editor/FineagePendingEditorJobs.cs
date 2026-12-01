@@ -90,6 +90,9 @@ static class FineagePendingEditorJobs
 
         switch (job)
         {
+            case "lobby_sky":
+                L2InterludeTileBatchWindow.RebuildLobbySky();
+                return "ok";
             case "morc_anim":
                 return L2MOrcAnimImporter.Run();
             case "orc_family_anim":
