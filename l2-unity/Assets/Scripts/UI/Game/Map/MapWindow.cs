@@ -159,8 +159,14 @@ public partial class MapWindow : L2PopupWindow
             return;
         }
 
+        // Interlude MinimapCtrl draws L2Font-e Minimap.int_worldmap* as opaque tiles.
+        // Composed WorldMap_Black must keep alpha=255; a zero-alpha export paints
+        // nothing and the MapBack hole shows as an empty pane.
         map.style.backgroundImage = new StyleBackground(texture);
         map.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+        map.style.backgroundSize = new BackgroundSize(
+            new Length(texture.width), new Length(texture.height));
+        map.style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
         map.style.width = texture.width;
         map.style.height = texture.height;
     }
