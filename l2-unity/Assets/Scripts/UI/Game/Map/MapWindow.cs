@@ -1,6 +1,5 @@
 using System;
-
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
@@ -65,22 +64,42 @@ public partial class MapWindow : L2PopupWindow
         }
 
         minimap.pickingMode = PickingMode.Position;
+        minimap.style.overflow = Overflow.Hidden;
         minimap.Add(host);
         host.style.position = Position.Absolute;
         host.style.left = 0f;
         host.style.top = 0f;
         host.style.right = 0f;
         host.style.bottom = 0f;
+        host.style.overflow = Overflow.Hidden;
         if (_mapTemplate != null)
             host.Add(_mapTemplate.Instantiate());
 
         BindWorldMap(host);
 
+        // Keep the extracted 328×328 Minimap hole. Percent sizing on TemplateContainer
+        // often resolves to 0 height and leaves the opaque-black MapBack hole empty.
+        VisualElement inject = host.Q("inject_content");
+        if (inject != null)
+        {
+            inject.style.position = Position.Absolute;
+            inject.style.left = 0f;
+            inject.style.top = 0f;
+            inject.style.right = 0f;
+            inject.style.bottom = 0f;
+            inject.style.width = Length.Percent(100f);
+            inject.style.height = Length.Percent(100f);
+        }
+
         VisualElement viewport = host.Q("viewport");
         if (viewport != null)
         {
-            viewport.style.width = Length.Percent(100f);
-            viewport.style.height = Length.Percent(100f);
+            viewport.style.position = Position.Absolute;
+            viewport.style.left = 0f;
+            viewport.style.top = 0f;
+            viewport.style.width = 328f;
+            viewport.style.height = 328f;
+            viewport.style.flexGrow = 0f;
         }
 
         Button button = GetElementById("MyLocButton") as Button;

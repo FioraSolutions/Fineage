@@ -170,6 +170,20 @@ public sealed class InterludeWindowLayoutEditModeTests
         Assert.IsNotNull(find);
         Assert.AreEqual(0f, find.style.minWidth.value.value, 0.01f);
         Assert.AreEqual(47f, find.style.maxWidth.value.value, 0.01f);
+
+        Label quest = host.Q<Label>("txtSSQ");
+        Assert.IsNotNull(quest);
+        Assert.AreEqual(Overflow.Visible, quest.style.overflow.value);
+        Assert.AreEqual(0f, quest.style.paddingLeft.value.value, 0.01f);
+        Assert.AreEqual(StyleKeyword.Null, quest.style.maxWidth.keyword);
+
+        Texture2D mapBack = host.style.backgroundImage.value.texture;
+        Assert.IsNotNull(mapBack);
+        if (mapBack.width > 334f || mapBack.height > 413f)
+        {
+            Assert.AreEqual(mapBack.width, host.style.backgroundSize.value.sizeX.value.value, 0.01f);
+            Assert.AreEqual(mapBack.height, host.style.backgroundSize.value.sizeY.value.value, 0.01f);
+        }
     }
 
     [Test]

@@ -351,7 +351,12 @@ public static class InterludeWindowLayout
             }
 
             if (window.controls.Length > 0)
+            {
                 BindTexturesOnce(window.name, window.controls[0], host);
+                // Window backTex is often a padded UTX (MapBack 512² into 334×413). Stretch
+                // shrinks the chrome under the still-correct xdat controls; draw Normal.
+                ApplyWindowBackTex(host, rootWidth, rootHeight);
+            }
 
             for (int i = 1; i < window.controls.Length; i++)
             {
@@ -420,6 +425,7 @@ public static class InterludeWindowLayout
         if (type == "TextBox" || type == "Text" || type == "NameCtrl" || type == "TextOrEdit")
         {
             Label label = new Label();
+            ClearLabelChrome(label);
             if (!string.IsNullOrEmpty(control.text))
                 label.text = control.text;
             label.pickingMode = PickingMode.Ignore;
@@ -454,6 +460,23 @@ public static class InterludeWindowLayout
         button.style.minHeight = 0f;
         button.style.unityTextAlign = TextAnchor.MiddleCenter;
         button.style.whiteSpace = WhiteSpace.NoWrap;
+    }
+
+    static void ClearLabelChrome(Label label)
+    {
+        // Theme Label padding eats the last glyph when the extract baked an autosize width
+        // (MinimapWnd "Quest Status" / "Current Position").
+        label.style.marginLeft = 0f;
+        label.style.marginRight = 0f;
+        label.style.marginTop = 0f;
+        label.style.marginBottom = 0f;
+        label.style.paddingLeft = 0f;
+        label.style.paddingRight = 0f;
+        label.style.paddingTop = 0f;
+        label.style.paddingBottom = 0f;
+        label.style.minWidth = 0f;
+        label.style.minHeight = 0f;
+        label.style.whiteSpace = WhiteSpace.NoWrap;
     }
 
     static void ApplyRect(
@@ -509,11 +532,18 @@ public static class InterludeWindowLayout
         // pushes buttons outside the window and overlaps their labels.
         element.style.minWidth = 0f;
         element.style.minHeight = 0f;
-        element.style.overflow = Overflow.Hidden;
-        if (size.HasWidth && size.Width > 0f)
+        // xdat autosize=1: text may use the full measured box; maxWidth + Hidden + Label
+        // padding was clipping "Quest Status" → "Quest Statu:".
+        bool autosize = control.autosize == 1;
+        element.style.overflow = autosize ? Overflow.Visible : Overflow.Hidden;
+        if (!autosize && size.HasWidth && size.Width > 0f)
             element.style.maxWidth = size.Width;
-        if (size.HasHeight && size.Height > 0f)
+        else
+            element.style.maxWidth = StyleKeyword.Null;
+        if (!autosize && size.HasHeight && size.Height > 0f)
             element.style.maxHeight = size.Height;
+        else
+            element.style.maxHeight = StyleKeyword.Null;
     }
 
     static void BindTexturesOnce(string windowName, InterludeLayoutControl control, VisualElement element)
@@ -645,6 +675,26 @@ public static class InterludeWindowLayout
         element.style.backgroundImage = new StyleBackground(texture);
         element.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
         element.style.backgroundColor = Color.clear;
+    }
+
+    /// <summary>
+    /// Window <c>backTex</c> after <see cref="Stamp"/>: when the atlas is larger than the
+    /// window (padded UTX), paint at texture pixel size from the top-left (xdat Normal),
+    /// cropped by the window — do not StretchToFill the empty pad.
+    /// </summary>
+    static void ApplyWindowBackTex(VisualElement host, float windowWidth, float windowHeight)
+    {
+        if (host == null || windowWidth <= 0f || windowHeight <= 0f)
+            return;
+        StyleBackground bg = host.style.backgroundImage;
+        Texture2D texture = bg.value.texture;
+        if (texture == null)
+            return;
+        if (texture.width <= windowWidth && texture.height <= windowHeight)
+            return;
+        host.style.overflow = Overflow.Hidden;
+        host.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
+        SetBackground(host, texture.width, texture.height, 0f, 0f, false, false);
     }
 
     /// <summary>
