@@ -269,6 +269,27 @@ public static class AnimNotifyTable
         return !string.IsNullOrEmpty(animation) && SequencesByAnimation.ContainsKey(animation);
     }
 
+    /// <summary>
+    /// Returns the MeshAnimation key as stored in the notify table (official casing).
+    /// </summary>
+    public static bool TryCanonicalAnimation(string animation, out string canonical)
+    {
+        EnsureLoaded();
+        canonical = null;
+        if (string.IsNullOrEmpty(animation) || !SequencesByAnimation.ContainsKey(animation))
+            return false;
+        foreach (KeyValuePair<string, HashSet<string>> pair in SequencesByAnimation)
+        {
+            if (pair.Key.Equals(animation, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = pair.Key;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static bool HasSequence(string sequence)
     {
         EnsureLoaded();
