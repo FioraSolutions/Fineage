@@ -26,8 +26,10 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
                 " heading=" + heading);
         }
         SnapTransform(entity, position, heading);
-        // Drop any local MoveTo that was racing ValidatePosition rubber-bands.
-        LocalCastStop.Halt();
+        // Do not LocalCastStop.Halt() here. ValidatePosition drift snaps the transform while the
+        // zone's MoveState leg is still active; clearing _isMove left the run clip playing on the
+        // spot (run-in-place) until the next MoveState. Cast stops go through HaltForCast /
+        // OnCastOrdered instead.
     }
 
     public override void OnStopMove(Entity entity, StopMoveDto dto)

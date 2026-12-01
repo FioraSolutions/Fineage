@@ -24,6 +24,9 @@ public partial class TradeWindow : L2PopupWindow
     {
         base.InitWindow(root);
 
+        // TradeWnd pixels live in TradeWindow.uxml from docs/ui-original/TradeWnd.json.
+        // InterludeWindowLayout.Apply("TradeWnd") waits on Trade_Back texture import.
+
         var dragArea = GetElementByClass("drag-area");
         DragManipulator drag = new DragManipulator(dragArea, _windowEle);
         dragArea.AddManipulator(drag);
@@ -31,15 +34,14 @@ public partial class TradeWindow : L2PopupWindow
         RegisterCloseWindowEvent("btn-close-frame");
         RegisterClickWindowEvent(_windowEle, dragArea);
 
-        _playerNameLabel = (Label)GetElementById("PlayerNameLabel");
+        // Interlude TargetName (TradeWnd.uc HandleStartTrade).
+        _playerNameLabel = (Label)GetElementById("TargetName");
         _okButton = (Button)GetElementById("OKButton");
         _cancelButton = (Button)GetElementById("CancelButton");
 
-        // Инициализация слотов обмена
         InitializeExchangeSlots(GetElementById("PlayerOfferContent"), _exchangeSlots);
         InitializeExchangeSlots(GetElementById("OtherPlayerOfferContent"), _partnerExchangeSlots);
 
-        // Подписываемся на события кнопок
         _okButton.AddManipulator(new ButtonClickSoundManipulator(_okButton));
         _cancelButton.AddManipulator(new ButtonClickSoundManipulator(_cancelButton));
 

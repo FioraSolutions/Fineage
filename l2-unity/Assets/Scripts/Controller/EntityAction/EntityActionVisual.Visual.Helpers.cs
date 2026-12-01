@@ -143,16 +143,13 @@ public static partial class EntityActionVisual
 
         ClearSitPose(entity);
 
-        // Standing back up: the hero plays the race stand clip; PlayerStateStand hands it to wait at the end.
-        if (entity is PlayerEntity && entity.Identity != null && ControllerPacketServices.Animations != null)
+        // Standing back up: Player_Basic / race override carry "stand" (then wait).
+        // Remotes used to skip straight to wait — same sit clip path must mirror stand.
+        if ((entity is PlayerEntity || entity is UserEntity)
+            && entity.Identity != null
+            && ControllerPacketServices.Animations != null)
         {
             ControllerPacketServices.Animations.PlayExactAnimatorState(entity.Identity.Id, "stand");
-            return;
-        }
-
-        if (entity is UserEntity user)
-        {
-            PlayUserLocomotion(user, "wait");
             return;
         }
 

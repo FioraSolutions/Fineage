@@ -728,6 +728,8 @@ NEEDED = {
     "MinimapWnd_Expand": ["MinimapWnd_Expand"],
     "TownMapWnd": ["TownMapWnd"],
     "AbnormalStatusWnd": ["AbnormalStatusWnd"],
+    "TradeWnd": ["TradeWnd"],
+    "DialogBox": ["DialogBox"],
 }
 
 

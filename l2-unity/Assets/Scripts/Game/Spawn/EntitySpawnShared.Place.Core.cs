@@ -1,9 +1,14 @@
 using System.Collections;
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
 
 public static partial class EntitySpawnShared
 {
+    /// <summary>
+    /// Identities waiting for walkable mesh after spawn (tile not in physics yet).
+    /// </summary>
+    static readonly HashSet<int> _awaitingWalkableGround = new HashSet<int>();
+
     public static GameObject AcquireNpcGameObject(
         ObjectPoolManager pool,
         GameObject prefab,
@@ -70,30 +75,67 @@ public static partial class EntitySpawnShared
     {
         if (go == null || identity == null)
             return;
+        if (PetSummonRise.IsRising(go))
+            return;
 
-        TryApplyGroundSnap(go, identity);
+        if (TryApplyGroundSnap(go, identity))
+        {
+            _awaitingWalkableGround.Remove(identity.Id);
+            return;
+        }
 
-        MonoBehaviour host = go.GetComponent<Entity>();
-        if (host == null)
-            host = WorldApplyPacketServices.GameWorld;
-        if (host != null)
-            host.StartCoroutine(RetryGroundSnap(go, identity));
+        EnsureAwaitWalkableGround(go, identity);
     }
 
-    static IEnumerator RetryGroundSnap(GameObject go, EntityIdentity identity)
+    static void EnsureAwaitWalkableGround(GameObject go, EntityIdentity identity)
     {
-        // Tile mesh colliders often appear after the NpcInfo that spawned the body.
-        float[] at = { 0.25f, 1f, 2f, 5f };
-        float elapsed = 0f;
-        for (int i = 0; i < at.Length; i++)
-        {
-            yield return new WaitForSeconds(at[i] - elapsed);
-            elapsed = at[i];
-            if (go == null || identity == null)
-                yield break;
+        if (identity == null || !_awaitingWalkableGround.Add(identity.Id))
+            return;
 
-            // Keep going: a foot settle before the tile collider exists is not the floor.
-            TryApplyGroundSnap(go, identity);
+        MonoBehaviour host = go != null ? go.GetComponent<Entity>() : null;
+        if (host == null)
+            host = WorldApplyPacketServices.GameWorld;
+        if (host == null)
+        {
+            _awaitingWalkableGround.Remove(identity.Id);
+            return;
+        }
+
+        host.StartCoroutine(AwaitWalkableGroundSnap(go, identity));
+    }
+
+    /// <summary>
+    /// Poll physics FixedUpdate until a walkable surface appears at the spawn XY
+    /// (tile colliders join after additive load). No wall-clock delays.
+    /// </summary>
+    static IEnumerator AwaitWalkableGroundSnap(GameObject go, EntityIdentity identity)
+    {
+        int id = identity != null ? identity.Id : 0;
+        try
+        {
+            while (go != null && identity != null)
+            {
+                yield return new WaitForFixedUpdate();
+                if (go == null || identity == null)
+                    yield break;
+                if (PetSummonRise.IsRising(go))
+                    yield break;
+                if (TryApplyGroundSnap(go, identity))
+                    yield break;
+
+                // Tile mesh is present but outside snap tolerance — keep server Y.
+                Vector3 reference = new Vector3(
+                    go.transform.position.x,
+                    identity.ServerPosition.y,
+                    go.transform.position.z);
+                if (WorldPlacement.HasAnyWalkableHit(reference))
+                    yield break;
+            }
+        }
+        finally
+        {
+            if (id != 0)
+                _awaitingWalkableGround.Remove(id);
         }
     }
 }

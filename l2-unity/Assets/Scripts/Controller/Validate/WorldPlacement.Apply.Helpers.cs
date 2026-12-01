@@ -125,6 +125,16 @@ public static partial class WorldPlacement
         return false;
     }
 
+    /// <summary>
+    /// True when the walkable probe finds any surface at this XY (tile mesh present).
+    /// Used to know whether spawn/item settle can finish or must wait for tile physics.
+    /// </summary>
+    public static bool HasAnyWalkableHit(Vector3 position, LayerMask? groundMask = null)
+    {
+        CollectWalkableYs(position, WalkableMask(groundMask), _scratchYs);
+        return _scratchYs.Count > 0;
+    }
+
     public static bool TryResolveMeshY(Vector3 position, LayerMask? groundMask, out float y)
     {
         y = position.y;

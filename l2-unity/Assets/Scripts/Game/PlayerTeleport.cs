@@ -43,29 +43,32 @@ public class PlayerTeleport : MonoBehaviour
     }
 
     /// <summary>
-    /// Village/gate teleports often land before the destination tile colliders are active; retry snap so
-    /// the pawn does not stay on the raw server Y in the air. Always re-resolve against the original
-    /// server height, not the last visual Y.
+    /// Village/gate teleports often land before destination tile colliders join physics.
+    /// Wait FixedUpdate until a walkable hit appears at the server XY, then snap (or keep
+    /// server Y when mesh exists but is outside snap tolerance). No wall-clock delays.
     /// </summary>
     IEnumerator ResnapAfterTerrainLoads()
     {
-        float[] at = { 0.15f, 0.5f, 1.25f };
-        float elapsed = 0f;
-        for (int i = 0; i < at.Length; i++)
+        while (this != null)
         {
-            yield return new WaitForSeconds(at[i] - elapsed);
-            elapsed = at[i];
-            if (this == null)
-                yield break;
-
             Vector3 from = transform.position;
             Vector3 reference = new Vector3(from.x, _serverPosition.y, from.z);
-            Vector3 snapped = WorldPlacement.Resolve(WorldPlacement.PlacementKind.PlayerTeleport, reference);
-            if ((snapped - from).sqrMagnitude < 0.0001f)
-                continue;
+            if (WorldPlacement.TryResolveMeshY(reference, null, out float meshY))
+            {
+                Vector3 snapped = new Vector3(reference.x, meshY, reference.z);
+                if ((snapped - from).sqrMagnitude >= 0.0001f)
+                {
+                    ApplyTeleportPose(snapped);
+                    _teleportPosition = snapped;
+                }
+                yield break;
+            }
 
-            ApplyTeleportPose(snapped);
-            _teleportPosition = snapped;
+            // Mesh present but outside SnapTolerance — server Y stays authority.
+            if (WorldPlacement.HasAnyWalkableHit(reference))
+                yield break;
+
+            yield return new WaitForFixedUpdate();
         }
     }
 }
