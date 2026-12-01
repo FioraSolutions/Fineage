@@ -15,9 +15,9 @@ public abstract partial class BaseAnimationManager
         _tcsMap = new();
     }
 
-    public void RegisterController(int objectId, IAnimationController controller , Entity entity)
+    public void RegisterController(int objectId, IAnimationController controller , ILocomotionActor actor)
     {
-        _animationControllers[objectId] = new AnimationModel(controller , entity);
+        _animationControllers[objectId] = new AnimationModel(controller , actor);
         controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
         AnimationEventForwarder.BindAnimator(controller);
     }

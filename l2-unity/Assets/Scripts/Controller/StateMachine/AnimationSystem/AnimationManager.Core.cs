@@ -92,8 +92,7 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             controller.SetAnimatorSpeed(1f);
             if (family == PlayerLocomotionFamily.Walk || family == PlayerLocomotionFamily.Run)
             {
-                Entity locomotionEntity = GetEntity(objectId);
-                locomotionEntity?.RefreshLocomotionAnimRates();
+                LocomotionRates.Refresh(GetModel(objectId).GetActor());
                 ResetMagicCastTriggers(controller);
             }
             float fadeDuration = LocomotionCrossFadeSettings.ResolveDuration(locoStateName, controller);

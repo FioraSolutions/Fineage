@@ -62,26 +62,27 @@ public static class PlayerLocomotionPlayback
         ResolveOne(subject, animator, walkClipName, walk: true, currentMps, authoredMps, LocomotionGait.MinWalkRate);
 
     /// <summary>
-    /// GroundSpeed of a pawn that has no server template (the char-select pawn): the speed at which the original
+    /// GroundSpeed (walk or run clip) of a pawn that has no server template (the char-select pawn): the speed at which the original
     /// sequence plants its feet = baked stride / official cycle (frames / rate). The world reads BaseWalkingSpeed
     /// from the packet instead; both then feed <see cref="ResolveWalkRate"/>. Missing clip, sequence clock or stride
     /// is logged with race, sex and clip and returns false.
     /// </summary>
     public static bool TryNativeGroundSpeed(
-        Subject subject, Animator animator, string walkClipName, out float groundMetersPerSecond)
+        Subject subject, Animator animator, bool walk, string clipName, out float groundMetersPerSecond)
     {
         groundMetersPerSecond = 0f;
-        if (!TryResolveClip(subject, animator, walkClipName, walk: true, out AnimationClip clip))
+        string gait = walk ? "walk" : "run";
+        if (!TryResolveClip(subject, animator, clipName, walk, out AnimationClip clip))
             return false;
         if (!TryOfficialCycle(subject.OwnerMeshAnimation, clip.name, out float officialSeconds, out string clockError))
         {
-            LogClock(subject.Label, "walk", clip.name, clockError);
+            LogClock(subject.Label, gait, clip.name, clockError);
             return false;
         }
 
         if (!LocomotionStrideCatalog.TryGet(clip.name, out float strideMeters))
         {
-            LocomotionStrideCatalog.LogMissing(subject.Label, "walk", clip.name);
+            LocomotionStrideCatalog.LogMissing(subject.Label, gait, clip.name);
             return false;
         }
 

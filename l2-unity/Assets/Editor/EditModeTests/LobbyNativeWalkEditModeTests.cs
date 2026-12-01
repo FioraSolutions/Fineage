@@ -20,7 +20,7 @@ public sealed class LobbyNativeWalkEditModeTests
             foreach (string clip in new[] { "walk_hand", "walk_1HS" })
             {
                 var subject = PlayerLocomotionPlayback.Subject.FromProfile(row.Profile);
-                bool ok = PlayerLocomotionPlayback.TryNativeGroundSpeed(subject, null, clip, out float ground);
+                bool ok = PlayerLocomotionPlayback.TryNativeGroundSpeed(subject, null, true, clip, out float ground);
                 float rate = ok ? PlayerLocomotionPlayback.ResolveWalkRate(subject, null, clip, ground, ground) : 0f;
                 string who = PlayerLocomotionPlayback.DescribeProfile(row.Profile) + " clip=" + clip;
                 Assert.IsTrue(ok, who + ": lobby walk did not resolve");

@@ -6,7 +6,8 @@ using UnityEngine;
 
 public interface IAnimationManager : IAnimationRoster
 {
-    public void RegisterController(int objectId, IAnimationController controller, Entity entity);
+    public void RegisterController(int objectId, IAnimationController controller, ILocomotionActor actor);
+    public void UnregisterController(int objectId);
     IAnimationController GetRegisteredController(int objectId);
 
     void PlayAnimation(int objectId , string animationName , bool disableTriggerAfterStart);
@@ -48,7 +49,6 @@ public interface IAnimationManager : IAnimationRoster
     public void ResetPlayerAnimatorSpeed(int objectId, float speed = 1f);
     float ApplyLinearMeleePAtkSpeed(int objectId, string animName, float clipLengthSec);
     void SetPAtkSpeed(int objectId, float patkspd);
-    void PlayLobbyLocomotion(IAnimationController controller, string stateOrPrefixWithWeapon);
     /// <summary>
     /// Play a clip on the shared motion graph. Bone scale stays at the bind pose captured when the graph binds.
     /// </summary>

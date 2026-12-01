@@ -6,32 +6,6 @@ using UnityEngine;
 
 public partial class AnimationManager : BaseAnimationManager , IAnimationManager
 {
-    public void PlayLobbyLocomotion(IAnimationController controller, string stateOrPrefixWithWeapon)
-    {
-        if (controller == null || string.IsNullOrEmpty(stateOrPrefixWithWeapon))
-        {
-            throw new InvalidOperationException(
-                "[AnimationManager] PlayLobbyLocomotion missing controller or state '" +
-                (stateOrPrefixWithWeapon ?? "") + "' — the lobby motion was not played.");
-        }
-
-        AnimationEventForwarder.BindAnimator(controller);
-
-        if (!PlayerLocomotionAnim.TryResolve(stateOrPrefixWithWeapon, out string stateName, out PlayerLocomotionFamily family))
-        {
-            Debug.LogError(
-                "[AnimationManager] lobby locomotion unresolved '" + stateOrPrefixWithWeapon + "'.");
-            return;
-        }
-
-        // Always play — lobby has no recent-name cache; force pose on place / walk stop.
-        float fadeDuration = LocomotionCrossFadeSettings.ResolveDuration(stateName, controller);
-        controller.CrossFadeInFixedTime(stateName, fadeDuration);
-        // Debug.Log(
-            // $"AnimationManager> start crossfade lobby {family} state={stateName} " +
-            // $"duration={fadeDuration:F3}s");
-    }
-
     public void PlayMotionClip(IAnimationController controller, AnimationClip clip)
     {
         if (controller == null)
