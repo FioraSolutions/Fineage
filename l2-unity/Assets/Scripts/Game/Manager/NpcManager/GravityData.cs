@@ -18,27 +18,23 @@ public class GravityData
 
     public bool IsDead()
     {
-        return _entity.IsDead();
+        return _entity != null && _entity.IsDead();
     }
 
     public CharacterController GetControllerToTypeEntity()
     {
-        CharacterController character = null;
+        if (_entity == null)
+            return null;
 
-        if (_entity.GetType() == typeof(MonsterEntity))
-        {
-            var _mEntity = (MonsterEntity)_entity;
-            character = _mEntity.GetCharacterController();
+        // Same feet settle for every pawn with a CharacterController — remotes used to
+        // be skipped (UserEntity), so CharInfo spawns stayed half-buried after a bad snap.
+        if (_entity is UserEntity user)
+            return user.GetCharacterController();
+        if (_entity is MonsterEntity monster)
+            return monster.GetCharacterController();
+        if (_entity is NpcEntity npc)
+            return npc.GetCharacterController();
 
-        }
-        else if (_entity.GetType() == typeof(NpcEntity))
-        {
-            var _mEntity = (NpcEntity)_entity;
-            character = _mEntity.GetCharacterController();
-
-        }
-        return character;
+        return _entity.GetComponent<CharacterController>();
     }
-
-
 }

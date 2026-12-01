@@ -28,14 +28,30 @@ public partial class MovementData
 
     bool IsAnimatorOffGait(string wantedGait)
     {
-        UserEntity ue = _entity as UserEntity;
-        if (ue == null)
-            return false;
-        NetworkAnimationController nac = ue.GetAnimatorController();
+        NetworkAnimationController nac = _entity != null ? _entity.GetAnimatorController() : null;
         Animator anm = nac != null ? nac.GetAnimator() : null;
         if (anm == null)
             return false;
 
+        UserEntity ue = _entity as UserEntity;
+        if (ue != null)
+            return IsUserAnimatorOffGait(ue, anm, wantedGait);
+
+        // Npc_Basic / Monster_Basic: only heal wait/atkwait while still translating.
+        // Attack/death one-shots own the animator until they finish.
+        if (PlayerLocomotionCrossFade.IsAlreadyPlaying(anm, wantedGait)
+            || anm.GetCurrentAnimatorStateInfo(0).IsName(wantedGait))
+            return false;
+        if (PlayerLocomotionCrossFade.IsAlreadyPlaying(anm, MonsterAnim.Wait)
+            || PlayerLocomotionCrossFade.IsAlreadyPlaying(anm, MonsterAnim.AtkWait)
+            || anm.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.Wait)
+            || anm.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.AtkWait))
+            return true;
+        return false;
+    }
+
+    static bool IsUserAnimatorOffGait(UserEntity ue, Animator anm, string wantedGait)
+    {
         string state = wantedGait + "_" + ue.WeaponAnim;
         if (PlayerLocomotionCrossFade.IsAlreadyPlaying(anm, state))
             return false;

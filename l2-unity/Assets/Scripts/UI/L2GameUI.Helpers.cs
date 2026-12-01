@@ -34,4 +34,42 @@ public partial class L2GameUI : L2UI
             return;
         Instance.gameObject.AddComponent<PartyMemberListWindow>();
     }
+
+    /// <summary>
+    /// Same ensure as member list / clan ask — PartyInvitationWindow is not always on the
+    /// Game UI host, so AskJoinParty would bind-null and drop the invite.
+    /// </summary>
+    public static void EnsurePartyInvitationWindow()
+    {
+        if (PartyPacketServices.PartyInvite != null)
+            return;
+        if (Instance == null)
+        {
+            Debug.LogError("[Party] EnsurePartyInvitationWindow: L2GameUI.Instance missing");
+            return;
+        }
+
+        Instance.gameObject.AddComponent<PartyInvitationWindow>();
+        if (PartyPacketServices.PartyInvite == null)
+            Debug.LogError("[Party] EnsurePartyInvitationWindow: AddComponent did not bind PartyInvitationWindow");
+    }
+
+    /// <summary>
+    /// Attach invite UXML to the game UI root when the MB was created after LoadUI.
+    /// </summary>
+    public static void AttachPartyInvitationWindow(PartyInvitationWindow invite)
+    {
+        if (invite == null)
+            return;
+        if (Instance == null || Instance._rootVisualContainer == null)
+        {
+            Debug.LogError("[Party] AttachPartyInvitationWindow: UI root missing");
+            return;
+        }
+
+        if (invite.IsWindowBuilt)
+            return;
+        invite.AddWindow(Instance._rootVisualContainer);
+        invite.HideWindow();
+    }
 }

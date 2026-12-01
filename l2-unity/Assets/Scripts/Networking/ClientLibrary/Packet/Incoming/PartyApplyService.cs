@@ -1,5 +1,4 @@
 using VContainer;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -22,8 +21,23 @@ public sealed class PartyApplyService
         {
             PartyInvitationWindow invite = _partyInvite != null ? _partyInvite.Value : null;
             if (invite == null)
-                return;
+                invite = PartyPacketServices.PartyInvite;
+            if (invite == null)
+            {
+                L2GameUI.EnsurePartyInvitationWindow();
+                invite = PartyPacketServices.PartyInvite;
+            }
 
+            if (invite == null)
+            {
+                Debug.LogError(
+                    "[Party] AskJoinParty dropped: PartyInvitationWindow not bound"
+                    + " requestor=" + (packet != null ? packet.RequestorName : "?")
+                    + " objectId=" + (packet != null ? packet.RequestorObjectId : 0));
+                return;
+            }
+
+            L2GameUI.AttachPartyInvitationWindow(invite);
             invite.AddData(packet);
             invite.ShowWindow();
         });

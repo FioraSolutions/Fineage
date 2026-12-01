@@ -10,21 +10,18 @@ public partial class MovementData
 
     public void SyncUserGait()
     {
-        if (!IsPlayerPawn(_entity))
+        if (_entity == null || _entity.IsDead())
             return;
+
         bool walking = IsWalkGait();
         string anim = walking ? "walk" : "run";
 
         // Heal leftover CullCompletely from older spawns (freezes mid-run when
         // briefly off-camera). New spawns already use CullUpdateTransforms.
-        UserEntity userForCull = _entity as UserEntity;
-        if (userForCull != null)
-        {
-            NetworkAnimationController nacCull = userForCull.GetAnimatorController();
-            Animator anmCull = nacCull != null ? nacCull.GetAnimator() : null;
-            if (anmCull != null && anmCull.cullingMode == AnimatorCullingMode.CullCompletely)
-                anmCull.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-        }
+        NetworkAnimationController nacCull = _entity.GetAnimatorController();
+        Animator anmCull = nacCull != null ? nacCull.GetAnimator() : null;
+        if (anmCull != null && anmCull.cullingMode == AnimatorCullingMode.CullCompletely)
+            anmCull.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
 
         // [GAIT] diagnostics — per-entity throttle so concurrent CharInfo don't
         // starve each other of sync lines (global throttle hid MMagic freezes).
@@ -112,9 +109,10 @@ public partial class MovementData
             // but the animator is frozen in a stance. Detect the actual state and replay.
             if (IsAnimatorOffGait(anim))
             {
-                // Cooldown so a wait→run CrossFade cannot be ForceReplay'd every
-                // frame (that restarts the fade and freezes MMagic mid-stride).
-                if (Time.time - _lastForceGaitAt >= 0.35f)
+                // Wait at least one CrossFade into the wanted gait before ForceReplay —
+                // restarting every frame freezes mid-stride (MMagic).
+                float forceCooldown = LocomotionCrossFadeSettings.ResolveDuration(anim, nacCull);
+                if (Time.time - _lastForceGaitAt >= forceCooldown)
                 {
                     _lastForceGaitAt = Time.time;
                     _gaitAnim = anim;
@@ -126,7 +124,7 @@ public partial class MovementData
                 else
                 {
                     MagicGaitTrace.Decision(_entity, "force-gait-COOLDOWN",
-                        "to=" + anim + " left=" + (0.35f - (Time.time - _lastForceGaitAt)).ToString("F2"));
+                        "to=" + anim + " left=" + (forceCooldown - (Time.time - _lastForceGaitAt)).ToString("F2"));
                 }
             }
             return;

@@ -12,6 +12,9 @@ public abstract partial class L2Window
 {
     public bool IsWindowVisible => _windowEle != null && !_isWindowHidden;
 
+    /// <summary>True after <see cref="AddWindow"/> finished cloning the UXML tree.</summary>
+    public bool IsWindowBuilt => _windowEle != null;
+
     public bool ContainsScreenPoint(Vector2 screenPosition)
     {
         if (_windowEle == null || _isWindowHidden)
@@ -46,15 +49,23 @@ public abstract partial class L2Window
     {
         try
         {
+            if (_windowEle == null)
+            {
+                Debug.LogError(
+                    "[L2Window] ShowWindow on " + GetType().Name +
+                    " failed: window element not built (AddWindow / BuildWindow missing).");
+                return;
+            }
+
             _isWindowHidden = false;
             _windowEle.style.display = DisplayStyle.Flex;
-            _mouseOverDetection.Enable();
+            if (_mouseOverDetection != null)
+                _mouseOverDetection.Enable();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Debug.LogException(ex);
+            Debug.LogError("[L2Window] ShowWindow on " + GetType().Name + " failed: " + ex);
         }
-
     }
 
     public virtual void ToggleHideWindow()
