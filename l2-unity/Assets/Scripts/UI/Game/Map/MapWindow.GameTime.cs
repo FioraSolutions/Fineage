@@ -4,6 +4,7 @@ using UnityEngine.UIElements;
 public partial class MapWindow
 {
     WorldClock _subscribedClock;
+    bool _gameTimeCentered;
 
     void SubscribeGameTimeClock()
     {
@@ -62,9 +63,25 @@ public partial class MapWindow
 
         sun.style.display = day ? DisplayStyle.Flex : DisplayStyle.None;
         moon.style.display = day ? DisplayStyle.None : DisplayStyle.Flex;
-        // Vertical center vs sun/moon is baked into WindowLayouts.txtGameTime.y (6.5).
-        // Do not rewrite style.top at runtime — fights relative layout and jumps on window drag.
         label.style.unityTextAlign = TextAnchor.MiddleLeft;
+        // Center once after xdat apply — never rewrite from live style (jumps on window drag).
+        CenterGameTimeLabelOnce(label);
+    }
+
+    /// <summary>
+    /// xdat: texSun at y=57 h=25, txtGameTime relative y=+12 → top 69 (bottom-biased).
+    /// Fineage centers on the icon: 57 + (25-12)/2 = 63.5. WindowLayouts stays at xdat y=12
+    /// so compile_window_layout / pr-sanity stay in sync with docs/ui-original.
+    /// </summary>
+    void CenterGameTimeLabelOnce(Label label)
+    {
+        if (_gameTimeCentered || label == null)
+            return;
+        const float sunTop = 57f;
+        const float sunHeight = 25f;
+        const float labelHeight = 12f;
+        label.style.top = sunTop + (sunHeight - labelHeight) * 0.5f;
+        _gameTimeCentered = true;
     }
 
     void OnDestroy()

@@ -184,8 +184,7 @@ public sealed class InterludeWindowLayoutEditModeTests
         ExpectRect(host, "Minimap", 3f, 51f, 328f, 328f);
         ExpectRect(host, "MyLocButton", 10f, 385f, 76f, 23f);
         ExpectRect(host, "PartyLocButton", 90f, 385f, 76f, 23f);
-        // Vertically centered on texSun (25h): y = 57 + (25-12)/2 = 63.5 (xdat was +12 → 69).
-        ExpectRect(host, "txtGameTime", 32f, 63.5f, 43f, 12f);
+        ExpectRect(host, "txtGameTime", 32f, 69f, 43f, 12f);
         ExpectRect(host, "txtSSQ", 24f, 349f, 51f, 12f);
         ExpectRect(host, "txtColonSSQ", 77f, 349f, 10f, 12f);
         ExpectRect(host, "txtCurLoc", 24f, 365f, 63f, 12f);
