@@ -210,13 +210,7 @@ public static class L2PetWolfPrefab
         return bar >= 0 && bar + 1 < take.Length ? take.Substring(bar + 1) : take;
     }
 
-    static bool ShouldLoop(string name)
-    {
-        string n = name.ToLowerInvariant();
-        if (n.Contains("death") && !n.Contains("deathwait"))
-            return false;
-        return n.Contains("wait") || n.Contains("walk") || n.Contains("run") || n.Contains("swim");
-    }
+    static bool ShouldLoop(string name) => L2AnimClipPipeline.ShouldLoopCreatureLocomotion(name);
 
     static string Abs(string assetPath)
     {

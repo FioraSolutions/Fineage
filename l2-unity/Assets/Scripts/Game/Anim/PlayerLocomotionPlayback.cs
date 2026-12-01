@@ -116,7 +116,7 @@ public static class PlayerLocomotionPlayback
     static bool TryResolveClip(Subject subject, Animator animator, string clipName, bool walk, out AnimationClip clip)
     {
         string gait = walk ? "walk" : "run";
-        clip = LocomotionGait.FindClip(animator, clipName);
+        clip = LocomotionGait.FindClip(animator, clipName, creatureSlotFamily: !subject.IsPlayerBody);
         if (clip == null && subject.IsPlayerBody)
             clip = ResolvePlayerClip(subject.Profile, clipName, walk);
         if (clip != null)
