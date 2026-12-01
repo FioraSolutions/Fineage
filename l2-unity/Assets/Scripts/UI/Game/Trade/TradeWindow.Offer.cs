@@ -79,11 +79,9 @@ public partial class TradeWindow
 
     private void UpdatePlayerName()
     {
+        // Interlude sets TradeWnd.TargetName to the partner name (optionally + clan).
         if (_playerNameLabel != null)
-            _playerNameLabel.text = _playerName;
-        Label otherLabel = (Label)GetElementById("OtherPlayerOfferLabel");
-        if (otherLabel != null && !string.IsNullOrEmpty(_playerName))
-            otherLabel.text = _playerName + "'s Offer";
+            _playerNameLabel.text = _playerName ?? "";
     }
 
     private void ClearAllExchangeSlots()

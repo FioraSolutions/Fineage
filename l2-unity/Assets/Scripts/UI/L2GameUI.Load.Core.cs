@@ -193,11 +193,11 @@ public partial class L2GameUI
             ManufacturePacketServices.Manage.HideWindow();
         }
 
+        EnsurePartyInvitationWindow();
         if (PartyPacketServices.PartyInvite != null)
-        {
-            PartyPacketServices.PartyInvite.AddWindow(_rootVisualContainer);
-            PartyPacketServices.PartyInvite.HideWindow();
-        }
+            AttachPartyInvitationWindow(PartyPacketServices.PartyInvite);
+        else
+            Debug.LogError("[Party] PartyInvitationWindow missing after Ensure — AskJoinParty will drop");
 
         EnsurePartyMemberListWindow();
         if (PartyPacketServices.MemberList != null)

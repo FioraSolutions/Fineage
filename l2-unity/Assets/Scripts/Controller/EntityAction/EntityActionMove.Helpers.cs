@@ -61,8 +61,7 @@ public sealed partial class EntityActionMove : IEntityActionProcess
             // switched to wait/idle (EntityActionIdle.Enter → PlayStandWait), which
             // desyncs the visual from MovementData's cached gait. ReplayUserGait
             // forces a fresh StartMove so the run/walk clip plays again.
-            if (entity is UserEntity)
-                existing.ReplayUserGait();
+            existing.ReplayUserGait();
             return;
         }
 
@@ -71,14 +70,8 @@ public sealed partial class EntityActionMove : IEntityActionProcess
         MovementTarget target = new MovementTarget(destination, 0.1f, entity.Running);
         MovementData data = new MovementData(entity, target, _pawnYaw);
         ControllerPacketServices.Moves.AddMoveData(entity.Identity.Id, data);
-        if (entity is UserEntity)
-        {
-            data.SyncUserGait();
-        }
-        else
-        {
-            EntityActionVisual.StartMove(entity, !entity.Running);
-        }
+        // Same gait path for users and creatures: OffGait reconcile heals wait→walk/run.
+        data.SyncUserGait();
     }
 
     void StartMoveToPawn(Entity entity, MoveToPawnDto dto)
@@ -154,8 +147,7 @@ public sealed partial class EntityActionMove : IEntityActionProcess
                 "reuse existing isMove=" + existing.IsMove());
 
             existing.RetargetPawn(pawn.transform, stopDistance, entity.Running);
-            if (entity is UserEntity)
-                existing.ReplayUserGait();
+            existing.ReplayUserGait();
             return;
         }
 

@@ -10,8 +10,8 @@ using UnityEngine;
 /// sends nothing back to the caster, expecting the client to stop on <c>MagicSkillUse</c>.
 /// Blocking new input through <see cref="CastMoveLock"/> alone is not enough: the local
 /// <see cref="PlayerController"/> keeps stepping toward its old destination, so the client
-/// drifts a few metres ahead of the server, the next ValidatePosition fails and
-/// PositionCorrection rubber-bands the hero back to the cast origin.
+/// drifts ahead of the server's cast halt. Halt on cast press / MagicSkillUse — not on every
+/// PositionCorrection (that left run-in-place while the zone MoveState leg was still active).
 /// </summary>
 public static class LocalCastStop
 {

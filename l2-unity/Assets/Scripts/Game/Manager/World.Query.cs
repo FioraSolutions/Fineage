@@ -23,7 +23,7 @@ public partial class World
 
     /// <summary>
     /// Tile colliders arrived after the spawn snap. Re-ground NPCs/monsters and ground items
-    /// that spawned before walk mesh was present.
+    /// that spawned before walk mesh was present. One-shot try; spawn awaiters also wake on FixedUpdate.
     /// </summary>
     public void ResnapSpawnedActors()
     {
@@ -34,10 +34,19 @@ public partial class World
             EntitySpawnShared.ReapplyGroundAfterActivate(entity.gameObject, entity.Identity);
         });
 
+        // Remote UserEntity CharInfo spawns share the same tile-ready settle as NPCs.
         ForEachEntity(entity =>
         {
-            if (entity is ItemEntity item)
+            if (entity is UserEntity user
+                && user.Identity != null
+                && user.gameObject != null)
+            {
+                EntitySpawnShared.ReapplyGroundAfterActivate(user.gameObject, user.Identity);
+            }
+            else if (entity is ItemEntity item)
+            {
                 EntitySpawnShared.ReapplyGroundForItem(item);
+            }
         });
     }
 
