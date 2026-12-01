@@ -181,8 +181,9 @@ public sealed class InterludeWindowLayoutEditModeTests
         Assert.IsNotNull(mapBack);
         if (mapBack.width > 334f || mapBack.height > 413f)
         {
-            Assert.AreEqual(mapBack.width, host.style.backgroundSize.value.sizeX.value.value, 0.01f);
-            Assert.AreEqual(mapBack.height, host.style.backgroundSize.value.sizeY.value.value, 0.01f);
+            BackgroundSize bgSize = host.style.backgroundSize.value;
+            Assert.AreEqual(mapBack.width, bgSize.x.value, 0.01f);
+            Assert.AreEqual(mapBack.height, bgSize.y.value, 0.01f);
         }
     }
 
