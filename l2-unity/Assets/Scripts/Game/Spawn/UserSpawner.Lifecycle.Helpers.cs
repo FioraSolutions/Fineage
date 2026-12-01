@@ -97,6 +97,11 @@ public sealed partial class UserSpawner
         if (animation != null)
             EntitySpawnShared.RegisterAnimation(world, identity.Id, animation, user);
 
+        // Same world gravity settle as NPC/Monster — remotes do not run PlayerController.
+        IGravity gravity = GravityNpcPacketServices.Gravity;
+        if (gravity != null)
+            gravity.AddGravity(identity.Id, new GravityData(user));
+
         user.UpdateRunSpeed(info.Stats.RunRealSpeed);
         user.UpdateWalkSpeed(info.Stats.WalkRealSpeed);
         user.UpdatePAtkSpeed((int)info.Stats.PAtkSpd);

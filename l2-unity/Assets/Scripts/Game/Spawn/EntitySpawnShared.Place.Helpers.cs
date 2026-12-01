@@ -1,11 +1,20 @@
 using System.Collections;
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
 
 public static partial class EntitySpawnShared
 {
+    static readonly HashSet<int> _awaitingItemGround = new HashSet<int>();
+
+    /// <summary>
+    /// Snap to walkable mesh within server-Y tolerance, then settle feet.
+    /// Returns false when no walkable surface is present yet (caller may await tile).
+    /// Never SettleFeet against a phantom floor — that buries pawns when the tile is missing.
+    /// </summary>
     static bool TryApplyGroundSnap(GameObject go, EntityIdentity identity)
     {
+        if (go == null || identity == null)
+            return false;
         if (PetSummonRise.IsRising(go))
             return false;
 
@@ -13,28 +22,19 @@ public static partial class EntitySpawnShared
         Vector3 from = go.transform.position;
         // Current XY + original server Y.
         Vector3 reference = new Vector3(from.x, identity.ServerPosition.y, from.z);
-        WorldPlacement.PlacementKind kind = identity.EntityType == EntityType.Monster
-            ? WorldPlacement.PlacementKind.MonsterSpawn
-            : WorldPlacement.PlacementKind.NpcSpawn;
-        Vector3 snapped = WorldPlacement.Resolve(kind, reference);
-        bool moved = (snapped - from).sqrMagnitude >= 0.0001f;
-        if (moved)
-        {
-            identity.Position = snapped;
-            WorldPlacement.ApplyPose(go, snapped, identity.Heading);
-        }
+        if (!WorldPlacement.TryResolveMeshY(reference, null, out float meshY))
+            return false;
 
-        Vector3 afterFeet = WorldPlacement.SettleFeet(go, moved ? snapped : from);
-        if ((afterFeet - from).sqrMagnitude >= 0.0001f)
-        {
+        Vector3 snapped = new Vector3(reference.x, meshY, reference.z);
+        identity.Position = snapped;
+        WorldPlacement.ApplyPose(go, snapped, identity.Heading);
+
+        Vector3 afterFeet = WorldPlacement.SettleFeet(go, snapped);
+        if ((afterFeet - snapped).sqrMagnitude >= 0.0001f)
             identity.Position = afterFeet;
-            L2OverheadAnchor.Invalidate(identity.Id);
-            return true;
-        }
 
-        if (moved)
-            L2OverheadAnchor.Invalidate(identity.Id);
-        return moved;
+        L2OverheadAnchor.Invalidate(identity.Id);
+        return true;
     }
 
     public static void ApplyGroundedTransform(GameObject go, Vector3 position, Quaternion rotation)
@@ -69,11 +69,13 @@ public static partial class EntitySpawnShared
         if (item == null || item.Identity == null)
             return;
 
-        TryResnapGroundItem(item);
+        if (TryResnapGroundItem(item))
+        {
+            _awaitingItemGround.Remove(item.Identity.Id);
+            return;
+        }
 
-        MonoBehaviour host = WorldApplyPacketServices.GameWorld;
-        if (host != null)
-            host.StartCoroutine(RetryGroundItemSnap(item));
+        EnsureAwaitItemGround(item);
     }
 
     static bool TryResnapGroundItem(ItemEntity item)
@@ -83,6 +85,11 @@ public static partial class EntitySpawnShared
 
         Vector3 from = item.transform.position;
         Vector3 reference = new Vector3(from.x, item.Identity.ServerPosition.y, from.z);
+        bool floorPresent = WorldPlacement.HasAnyWalkableHit(reference)
+            || WorldPlacement.TryResolveGeodataY(reference, out _);
+        if (!floorPresent)
+            return false;
+
         var ctx = new WorldPlacement.PlacementFailContext(item.Identity.Id, item.ItemId);
         Vector3 snapped = WorldPlacement.Resolve(
             WorldPlacement.PlacementKind.ItemDrop,
@@ -90,24 +97,48 @@ public static partial class EntitySpawnShared
             null,
             ctx);
         if ((snapped - from).sqrMagnitude < 0.0001f)
-            return false;
+            return true;
 
         item.Identity.Position = snapped;
         item.transform.position = snapped;
         return true;
     }
 
-    static IEnumerator RetryGroundItemSnap(ItemEntity item)
+    static void EnsureAwaitItemGround(ItemEntity item)
     {
-        float[] at = { 0.25f, 1f, 2f, 5f };
-        float elapsed = 0f;
-        for (int i = 0; i < at.Length; i++)
+        if (item == null || item.Identity == null)
+            return;
+        if (!_awaitingItemGround.Add(item.Identity.Id))
+            return;
+
+        MonoBehaviour host = WorldApplyPacketServices.GameWorld;
+        if (host == null)
         {
-            yield return new WaitForSeconds(at[i] - elapsed);
-            elapsed = at[i];
-            if (item == null)
-                yield break;
-            TryResnapGroundItem(item);
+            _awaitingItemGround.Remove(item.Identity.Id);
+            return;
+        }
+
+        host.StartCoroutine(AwaitItemGroundSnap(item));
+    }
+
+    static IEnumerator AwaitItemGroundSnap(ItemEntity item)
+    {
+        int id = item != null && item.Identity != null ? item.Identity.Id : 0;
+        try
+        {
+            while (item != null && item.Identity != null)
+            {
+                yield return new WaitForFixedUpdate();
+                if (item == null || item.Identity == null)
+                    yield break;
+                if (TryResnapGroundItem(item))
+                    yield break;
+            }
+        }
+        finally
+        {
+            if (id != 0)
+                _awaitingItemGround.Remove(id);
         }
     }
 

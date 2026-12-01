@@ -40,4 +40,24 @@ public sealed class WorldPlacementEditModeTests
         Assert.AreEqual(floor, picked, 0.001f);
         Assert.Greater(visualY - picked, WorldGrounding.SnapToleranceMeters);
     }
+
+    [Test]
+    public void Pawn_snap_keeps_server_y_when_no_walkable_hit()
+    {
+        // Empty probe list → PickHeight keeps server Y (no bury / no invent).
+        float serverY = 22f;
+        var empty = new List<float>();
+        Assert.AreEqual(serverY, WorldGrounding.PickHeight(serverY, empty), 0.001f);
+        Assert.IsFalse(WorldGrounding.TryPickFloorBelow(serverY, empty, out _));
+    }
+
+    [Test]
+    public void Pawn_snap_uses_walkable_within_tolerance()
+    {
+        float serverY = 20f;
+        float mesh = serverY - 1.5f;
+        var ys = new List<float> { mesh };
+        Assert.AreEqual(mesh, WorldGrounding.PickHeight(serverY, ys), 0.001f);
+        Assert.LessOrEqual(Mathf.Abs(mesh - serverY), WorldGrounding.SnapToleranceMeters);
+    }
 }
