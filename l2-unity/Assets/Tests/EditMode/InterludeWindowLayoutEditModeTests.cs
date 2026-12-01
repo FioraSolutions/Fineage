@@ -57,6 +57,21 @@ public sealed class InterludeWindowLayoutEditModeTests
         ExpectRect(host, "barHP", 16f, 26f, 150f, 6f);
         ExpectRect(host, "barMP", 16f, 33f, 150f, 6f);
         ExpectRect(host, "btnClose", 151f, 6f, 15f, 15f);
+
+        // BackTex3 is 19×46 Tile of a padded 32×64 UTX — must crop 1:1, not StretchToFill
+        // (same class as MapBack / FrameBack: stretch hides the right silver/gold edge).
+        VisualElement back3 = host.Q("BackTex3");
+        Assert.IsNotNull(back3, "BackTex3 right plate cap");
+        ExpectRect(host, "BackTex3", 156f, 0f, 19f, 46f);
+        Texture2D back3Tex = back3.style.backgroundImage.value.texture;
+        Assert.IsNotNull(back3Tex, "BackTex3 must stamp SmallWindow_Back3_ex");
+        if (back3Tex.width > 19f || back3Tex.height > 46f)
+        {
+            BackgroundSize bg = back3.style.backgroundSize.value;
+            Assert.AreEqual(back3Tex.width, bg.x.value, 0.01f);
+            Assert.AreEqual(back3Tex.height, bg.y.value, 0.01f);
+            Assert.AreEqual(ScaleMode.ScaleAndCrop, back3.style.unityBackgroundScaleMode.value);
+        }
     }
 
     [Test]

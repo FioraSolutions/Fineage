@@ -789,8 +789,11 @@ public static class InterludeWindowLayout
                     "[InterludeLayout] window '" + windowName + "' control '" + control.name +
                     "' tiles a sub-rectangle of its texture; the tile repeats the whole texture instead.");
             }
+            // Exact 1:1 face with no repeat — StretchToFill from Stamp is already correct.
             if (fullTexture && !repeatX && !repeatY && width == texW && height == texH)
                 return;
+            // Padded UTX Tile (TargetStatusWnd BackTex3 19×46 in 32×64): Stamp left StretchToFill,
+            // which squashes the right cap and hides the gold/silver edge. Paint at texel size and crop.
             SetBackground(element, texW, texH, -control.uvU, -control.uvV, repeatX, repeatY);
         }
         else if (control.texType == "Normal")
@@ -809,13 +812,18 @@ public static class InterludeWindowLayout
     {
         if (texW <= width + 0.5f && texH <= height + 0.5f)
             return;
-        element.style.overflow = Overflow.Hidden;
         SetBackground(element, texW, texH, 0f, 0f, false, false);
     }
 
+    /// <summary>
+    /// Pixel-sized background with crop. Clears Stamp's StretchToFill — otherwise a padded
+    /// UTX (BackTex3, MapBack, btn1_normal) is squashed into the control and the bevel vanishes.
+    /// </summary>
     static void SetBackground(
         VisualElement element, float sizeX, float sizeY, float offsetX, float offsetY, bool repeatX, bool repeatY)
     {
+        element.style.overflow = Overflow.Hidden;
+        element.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
         element.style.backgroundSize = new BackgroundSize(new Length(sizeX), new Length(sizeY));
         element.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left, new Length(offsetX));
         element.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top, new Length(offsetY));
