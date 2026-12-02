@@ -139,28 +139,67 @@ public partial class TargetWindow
     }
 
     /// <summary>
-    /// The frame expander is the left rail's own widget, and the rail is a single strip that runs the
-    /// plate height. Centre the chevron on the <b>compact</b> 46 px plate: retail bakes it into the
-    /// upper part of the end cap, so opening NpcInfo (76 px) must not drag the chevron down with the
-    /// growing plate. Only the vertical position is derived here; left/width/height stay authored.
+    /// The frame expander is the left rail's own widget: retail draws it flush with the window edge,
+    /// on the same line as the title-bar close button. It keeps the authored 15 px face — wider than
+    /// the 12 px gutter, so it overhangs the plate — and its centre is aligned with the authored close
+    /// button. Opening NpcInfo grows the plate and must not drag the chevron down, so the reference is
+    /// the close button, not the live window height.
     /// </summary>
     void PlaceExpandButtonOnRail()
     {
         if (_expandButton == null)
             return;
 
-        float compactHeight;
-        float ignored;
-        if (!InterludeWindowLayout.TryWindowSize("TargetStatusWnd", out ignored, out compactHeight))
-            return;
+        // Fixed authored face size, one pixel in from the window's left edge. The chevron is the
+        // frame's own widget, so it is not derived from the 12 px gutter: a 15 px face is wider than
+        // the rail and overhangs onto the plate, which is how it reads in the original client.
+        SetExpandButtonSize(ExpandButtonFaceSize);
+
+        // Line the chevron up with the authored close button: same vertical centre, which is the
+        // "just under the frame top" position the original client shows.
+        float closeLeft;
+        float closeTop;
+        float closeWidth;
+        float closeHeight;
+        float centreY;
+        if (InterludeWindowLayout.TryControlRect(
+                TargetWindowLayoutName, CloseControlName,
+                out closeLeft, out closeTop, out closeWidth, out closeHeight))
+        {
+            centreY = closeTop + (closeHeight * 0.5f);
+        }
+        else
+        {
+            float compactHeight;
+            if (!InterludeWindowLayout.TryWindowSize(TargetWindowLayoutName, out closeWidth, out compactHeight))
+                return;
+            centreY = compactHeight * 0.5f;
+        }
 
         float buttonHeight = _expandButton.resolvedStyle.height;
         if (float.IsNaN(buttonHeight) || buttonHeight <= 0f)
-            buttonHeight = ExpandButtonHeight;
+            buttonHeight = ExpandButtonFaceSize;
 
-        _expandButton.style.top = Mathf.Max(0f, (compactHeight - buttonHeight) * 0.5f);
+        _expandButton.style.left = ExpandButtonLeftInset;
+        _expandButton.style.top = Mathf.Max(0f, centreY - (buttonHeight * 0.5f));
     }
 
+    void SetExpandButtonSize(float size)
+    {
+        _expandButton.style.width = size;
+        _expandButton.style.height = size;
+        _expandButton.style.minWidth = size;
+        _expandButton.style.minHeight = size;
+        _expandButton.style.maxWidth = size;
+        _expandButton.style.maxHeight = size;
+    }
+
+    const string TargetWindowLayoutName = "TargetStatusWnd";
+    const string CloseControlName = "btnClose";
+
     /// <summary>Authored face size of <c>Target_Interlude_InfoButton</c>, used before the first layout.</summary>
-    const float ExpandButtonHeight = 16f;
+    const float ExpandButtonFaceSize = 15f;
+
+    /// <summary>Distance from the window's left edge; the authored art sits 1 px in.</summary>
+    const float ExpandButtonLeftInset = 1f;
 }

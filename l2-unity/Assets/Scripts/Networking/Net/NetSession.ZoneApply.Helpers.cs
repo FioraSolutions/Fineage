@@ -35,6 +35,11 @@ public sealed partial class NetSession
         dto.Identity.NpcId = spawn.TemplateId;
         if (!string.IsNullOrEmpty(spawn.Name))
             dto.Identity.Name = spawn.Name;
+        // Summons carry their owner on the spawn tail (Mobius NpcInfo Summon). Without it the pawn is just an
+        // anonymous NPC: no pet name, no HP bar suppression, and PetVisuals.IsPet never treats it as ours.
+        dto.Identity.SummonState = (byte)spawn.SummonKind;
+        dto.Identity.SummonOwnerObjectId = spawn.OwnerObjectId;
+        dto.Identity.Owned = spawn.OwnerObjectId != 0 && spawn.OwnerObjectId == SessionObjectId;
         if (liveDoor)
         {
             NetDoorSession.RememberDoorSpawn(objectId);

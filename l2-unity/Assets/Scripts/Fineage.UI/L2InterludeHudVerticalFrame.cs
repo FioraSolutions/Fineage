@@ -40,19 +40,16 @@ public static class L2InterludeHudVerticalFrame
         if (legacy != null)
             legacy.style.display = DisplayStyle.None;
 
-        // The host's own width is the gutter: the rail fills the drag edge it is attached to.
+        // The host's own width is the gutter: the rail fills the drag edge it is attached to. It is
+        // often not laid out yet at this point (the skillbar builds its slots after this call), so a
+        // zero width is not an error: the rail is attached anyway and the host's box tracker paints it
+        // as soon as the width is known. Reading the box once and keeping that number is what left a
+        // strip of uncovered panel between the rail and the plate.
         float width = host.resolvedStyle.width;
         if (float.IsNaN(width) || width <= 0f)
             width = host.style.width.value.value;
-        if (width <= 0f)
-        {
-            Debug.LogError(
-                $"[InterludeHudFrame] '{context}' host resolved no width for the vertical rail; " +
-                "the rail cannot know its gutter.");
-            return false;
-        }
 
-        return InterludeSmallWndLeftRail.Attach(host, 0f, width, context) != null;
+        return InterludeSmallWndLeftRail.Attach(host, 0f, width, context, ownsEdge: true) != null;
     }
 
     /// <summary>

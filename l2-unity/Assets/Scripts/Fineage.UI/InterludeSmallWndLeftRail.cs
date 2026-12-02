@@ -60,6 +60,7 @@ public static class InterludeSmallWndLeftRail
     /// </summary>
     public const float CapLength = 4f;
 
+
     /// <summary>
     /// Paints the vertical frame rail of <paramref name="inset"/> px at <paramref name="left"/>
     /// inside <paramref name="bodyHost"/>, <paramref name="length"/> px tall.
@@ -100,8 +101,9 @@ public static class InterludeSmallWndLeftRail
         PaintRail(rail, textures, left, inset, length);
         // An XDAT plate has a fixed extracted height, but the same rail serves hosts that size
         // themselves later (the buff tray). Re-paint when the host's real height differs from what the
-        // extract predicted, so the gold bottom cap never floats mid-panel.
-        TrackHostHeight(rail, bodyHost, textures, left, inset);
+        // extract predicted, so the gold bottom cap never floats mid-panel. The inset here is the
+        // extracted gutter and does not follow the host: this host does not own its edge.
+        TrackHostBox(rail, bodyHost, textures, new RailBox(left, inset, ownsEdge: false));
         return rail;
     }
 
@@ -112,20 +114,23 @@ public static class InterludeSmallWndLeftRail
     /// the gold bottom cap floating mid-panel. The rail re-applies its geometry whenever the host
     /// resizes, which is what the engine frame does for the real windows.
     /// </summary>
+    /// <param name="ownsEdge">
+    /// True when the host's own width IS the gutter (the skillbar drag column and the buff tray: the
+    /// rail fills their edge). False when the host is a window root that merely starts at the edge and
+    /// can be much wider than the strip (<c>StatusWnd</c>'s root spans the whole window).
+    /// </param>
     public static VisualElement Attach(
         VisualElement bodyHost,
         float left,
         float inset,
-        string context)
+        string context,
+        bool ownsEdge)
     {
         if (bodyHost == null)
         {
             Debug.LogError("[InterludeSmallWndRail] '" + context + "' has no host for the vertical rail.");
             return null;
         }
-
-        if (inset <= 0f)
-            return null;
 
         RailTextures textures;
         if (!TryLoadTextures(context, out textures))
@@ -135,8 +140,19 @@ public static class InterludeSmallWndLeftRail
         if (rail == null)
             return null;
 
+        if (inset <= 0f && !ownsEdge)
+        {
+            Debug.LogError(
+                "[InterludeSmallWndRail] '" + context + "' rail inset is zero; the rail cannot know " +
+                "the strip it must cover.");
+            return null;
+        }
+
+        // When the host owns its edge the width may not be laid out yet, so the rail is placed now and
+        // the box tracker re-paints it with the real gutter; otherwise the inset is already final.
+        var box = new RailBox(left, inset, ownsEdge);
         PaintRail(rail, textures, left, inset, ResolveHostLength(bodyHost));
-        TrackHostHeight(rail, bodyHost, textures, left, inset);
+        TrackHostBox(rail, bodyHost, textures, box);
         return rail;
     }
 
@@ -283,17 +299,32 @@ public static class InterludeSmallWndLeftRail
         PaintSlice(topCap, textures.TopCap, length - cap, cap, anchorToFarEnd: true, fillSpan: false);
     }
 
-    static void TrackHostHeight(
+    /// <summary>
+    /// Keeps the rail in sync with the host's live box.
+    /// <para>
+    /// The length axis places the gold caps; the width axis is the gutter the rail is painted into.
+    /// On a host that owns its edge (<see cref="RailBox.OwnsEdge"/>: the skillbar drag gutter, the
+    /// buff tray) the gutter IS the host's own width, and that width only exists after layout — the
+    /// skillbar builds its slots after the chrome is painted. Reading it once froze the first, narrower
+    /// number and left an uncovered strip between the rail and the plate: the ~5 px gap on the
+    /// shortcut bar. An XDAT host pins its rail to an extracted inset instead and must keep it.
+    /// </para>
+    /// </summary>
+    static void TrackHostBox(
         VisualElement rail,
         VisualElement bodyHost,
         RailTextures textures,
-        float left,
-        float inset)
+        RailBox box)
     {
-        if (rail.userData is HeightTracker)
+        if (rail.userData is BoxTracker)
             return;
 
-        var tracker = new HeightTracker();
+        var tracker = new BoxTracker
+        {
+            Gutter = box,
+            Width = box.Inset,
+            Height = ResolveHostLength(bodyHost),
+        };
         rail.userData = tracker;
 
         bodyHost.RegisterCallback<GeometryChangedEvent>(evt =>
@@ -302,14 +333,18 @@ public static class InterludeSmallWndLeftRail
                 return;
 
             float height = evt.newRect.height;
-            if (height <= 0f || Mathf.Approximately(height, tracker.Height))
+            // On an edge-owning host the drag gutter is the host's own width; elsewhere the inset was
+            // measured from the original and must not follow the host's box.
+            RailBox box = tracker.Gutter;
+            float gutter = box.OwnsEdge ? evt.newRect.width : box.Inset;
+
+            if (!TryAdvance(tracker, gutter, height, out _))
                 return;
 
             tracker.Inside = true;
             try
             {
-                tracker.Height = height;
-                PaintRail(rail, textures, left, inset, height);
+                PaintRail(rail, textures, box.Left, tracker.Width, tracker.Height);
             }
             finally
             {
@@ -318,8 +353,73 @@ public static class InterludeSmallWndLeftRail
         });
     }
 
-    sealed class HeightTracker
+    /// <summary>What a host hands the rail once: the strip offset, its inset, and who owns its width.</summary>
+    readonly struct RailBox
     {
+        public RailBox(float left, float inset, bool ownsEdge)
+        {
+            Left = left;
+            Inset = inset;
+            OwnsEdge = ownsEdge;
+        }
+
+        /// <summary>Offset of the rail inside its host; negative when it starts outside the host's box.</summary>
+        public readonly float Left;
+
+        /// <summary>Gutter width (depth of the visible strip) as measured when the rail was attached.</summary>
+        public readonly float Inset;
+
+        /// <summary>
+        /// True when the host's own width supplies the inset (a UXML panel edge). False when the inset
+        /// was extracted from the original and the host may be wider than the strip it needs.
+        /// </summary>
+        public readonly bool OwnsEdge;
+    }
+
+    /// <summary>Decides whether a geometry change needs a repaint, and records the new box.</summary>
+    static bool TryAdvance(BoxTracker tracker, float gutterWidth, float height, out bool repaint)
+    {
+        repaint = false;
+        if (tracker == null)
+            return false;
+
+        bool widthChanged = gutterWidth > 0f && !Mathf.Approximately(gutterWidth, tracker.Width);
+        bool heightChanged = height > 0f && !Mathf.Approximately(height, tracker.Height);
+        if (!widthChanged && !heightChanged)
+            return false;
+
+        if (widthChanged)
+            tracker.Width = gutterWidth;
+        if (heightChanged)
+            tracker.Height = height;
+        repaint = true;
+        return true;
+    }
+
+    /// <summary>
+    /// Test seam for <see cref="TryAdvance"/>: does a host whose drag gutter and height go from one
+    /// pair to another need the rail repainted? Split out because a <see cref="GeometryChangedEvent"/>
+    /// only fires inside a live panel, so edit-mode tests exercise the rule instead of the callback.
+    /// </summary>
+    public static bool NeedsRepaint(float fromGutter, float fromHeight, float toGutter, float toHeight)
+    {
+        var box = new RailBox(0f, fromGutter, ownsEdge: true);
+        var tracker = new BoxTracker
+        {
+            Gutter = box,
+            Width = fromGutter,
+            Height = fromHeight,
+        };
+        return TryAdvance(tracker, toGutter, toHeight, out _);
+    }
+
+    sealed class BoxTracker
+    {
+        /// <summary>What the rail was attached with; the callback needs the offset and ownership.</summary>
+        public RailBox Gutter;
+
+        /// <summary>Gutter width last painted, i.e. the depth of the visible strip.</summary>
+        public float Width;
         public float Height;
         public bool Inside;
     }

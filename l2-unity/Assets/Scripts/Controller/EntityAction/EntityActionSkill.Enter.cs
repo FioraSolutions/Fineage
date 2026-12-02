@@ -67,16 +67,10 @@ public partial class EntityActionSkill
             : null;
         bool selfCast = entity.Identity != null && entity.Identity.Id == magic.TargetId;
 
-        if (!selfCast && target != null && target.IsDead())
-        {
-            if (windstrike)
-            {
-                Debug.Log(
-                    "[WINDSTRIKE] Skill.Enter stopped dead target=" +
-                    (target.Identity != null ? target.Identity.Id.ToString() : target.name));
-            }
-            return;
-        }
+        // A dead target is legal: the zone only emits MagicSkillUse for a cast it accepted, and Interlude resolves
+        // corpse targets (CORPSE_MOB / AREA_CORPSE_MOB / PC_BODY: Sweeper, Corpse Life Drain/Burst/Plague, Resurrection)
+        // against a body that stays selectable until it decays. Refusing the presentation here made those casts
+        // play nothing while the zone still applied them.
 
         if (windstrike)
         {

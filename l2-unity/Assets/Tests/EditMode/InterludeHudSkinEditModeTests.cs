@@ -107,6 +107,38 @@ public sealed class InterludeHudSkinEditModeTests
     }
 
     [Test]
+    public void Host_rail_follows_a_gutter_that_grows_after_the_first_paint()
+    {
+        // The horizontal skillbar builds its slots after the chrome is painted, so the drag gutter it
+        // hands the rail is narrower than the final one. The rail used to keep that first number and
+        // left an uncovered strip of panel between the rail and the plate — the gap the player saw.
+        // The tracker must decide to repaint when the host's width changes, not only its height.
+        var host = new VisualElement();
+        host.style.height = 46f;
+        host.style.width = 12f;
+
+        Assert.IsTrue(
+            L2InterludeHudVerticalFrame.PaintHostRail(host, nameof(Host_rail_follows_a_gutter_that_grows_after_the_first_paint)),
+            "shared rail must paint on a measured UXML host");
+
+        VisualElement rail = host.Q(InterludeSmallWndLeftRail.ElementName);
+        Assert.IsNotNull(rail, "host must carry the shared rail");
+        Assert.AreEqual(12f, rail.style.width.value.value, 0.01f, "rail starts at the first gutter");
+
+        // The rule the tracker runs on: a wider gutter must repaint, a taller host still must, and an
+        // unchanged box must not (that would loop on its own layout events).
+        Assert.IsTrue(
+            InterludeSmallWndLeftRail.NeedsRepaint(12f, 46f, 17f, 46f),
+            "a wider gutter must repaint so the rail reaches the plate");
+        Assert.IsTrue(
+            InterludeSmallWndLeftRail.NeedsRepaint(17f, 46f, 17f, 92f),
+            "a taller host must repaint to move the gold caps");
+        Assert.IsFalse(
+            InterludeSmallWndLeftRail.NeedsRepaint(17f, 46f, 17f, 46f),
+            "an unchanged box must not repaint");
+    }
+
+    [Test]
     public void Gold_cap_keeps_the_authored_4px_corner_instead_of_stretching_it()
     {
         // Regression guard: the rail cap is the 4 px gold corner authored at each end of the FrameBack
@@ -116,8 +148,10 @@ public sealed class InterludeHudSkinEditModeTests
 
         VisualElement host = new VisualElement();
         Assert.IsTrue(InterludeWindowLayout.Apply(host, "TargetStatusWnd"));
-        // TargetStatusWnd authors its plate as an inset body group, so the rail hangs off that group.
-        VisualElement band = host.Q("BackTex")
+        // The rail belongs to the window, not to the plate: TargetStatusWnd.uc SetFrameSize /
+        // PartyWnd.uc SetResizeFrameSize ask the client for one frame down the whole window, so the
+        // rail hangs off the window root and its length follows the live window height.
+        VisualElement band = host
             .Q(InterludeSmallWndLeftRail.ElementName)
             .Q(InterludeSmallWndLeftRail.BandName);
 

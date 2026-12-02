@@ -19,7 +19,7 @@ public static class EntityInteraction
         if (entity == null || entity.Identity == null)
             return CursorKind.Default;
 
-        if (PetVisuals.IsPet(entity.Identity.Owned, entity.Identity.NpcId))
+        if (PetVisuals.IsPet(entity.Identity.Owned, entity.Identity.SummonState, entity.Identity.NpcId))
             return CursorKind.Talk;
 
         if (IsAttackable(entity))

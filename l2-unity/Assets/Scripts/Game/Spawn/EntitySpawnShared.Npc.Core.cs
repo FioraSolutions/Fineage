@@ -32,7 +32,7 @@ public static partial class EntitySpawnShared
         npc.Stats = request.Stats;
         npc.Identity = identity;
         npc.Identity.NpcClass = npcgrp.ClassName;
-        bool pet = PetVisuals.IsPet(identity.Owned, identity.NpcId);
+        bool pet = PetVisuals.IsPet(identity.Owned, identity.SummonState, identity.NpcId);
         if (!pet)
         {
             npc.Identity.Name = npcName.Name;

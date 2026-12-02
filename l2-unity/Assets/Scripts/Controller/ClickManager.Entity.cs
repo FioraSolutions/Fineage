@@ -45,7 +45,7 @@ public partial class ClickManager
             Targets.Target.Identity.Id == clickTarget.Identity.Id &&
             !clickTarget.IsDead();
         bool isMonster = clickedEntity is MonsterEntity &&
-            !PetVisuals.IsPet(clickTarget.Identity.Owned, clickTarget.Identity.NpcId);
+            !PetVisuals.IsPet(clickTarget.Identity.Owned, clickTarget.Identity.SummonState, clickTarget.Identity.NpcId);
         if (Targets != null && sameSelected && (isMonster || GameCtrl.IsHeld))
             Targets.SetAttackTarget();
 
