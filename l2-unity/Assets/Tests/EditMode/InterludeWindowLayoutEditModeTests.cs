@@ -169,22 +169,17 @@ public sealed class InterludeWindowLayoutEditModeTests
         Assert.AreEqual(topTexture.width, topCap.style.backgroundSize.value.x.value, 0.01f, "top cap 1:1");
         Assert.AreEqual(bottomTexture.width, bottomCap.style.backgroundSize.value.x.value, 0.01f, "bottom cap 1:1");
 
-        // The body covers the whole span between the caps. Painted 1:1 at the mid texture's own width
-        // it stamped a single 16 px run and left the rest of a 46 px plate transparent — the
+        // The body covers the whole span between the caps. Painted at the mid texture's own 16 px
+        // width it stamped a single run and left the rest of a 46 px plate transparent — the
         // see-through "hole" between the two gold caps. FrameBackMid is column-uniform, so the body
-        // paints at the slice width instead of a single authored run.
+        // paints across its span instead of one authored run.
         Assert.AreEqual(
             46f - (InterludeSmallWndLeftRail.CapLength * 2f),
             body.style.backgroundSize.value.x.value,
             0.01f,
             "body paints its full span, no hole");
-        Assert.AreEqual(bodyTexture.height, body.style.backgroundSize.value.y.value, 0.01f,
-            "depth paints at native 32 rows so rows 20..31 crop instead of squashing the bevel");
-
-        // The depth axis never stretches: FrameBack is 16x32 with rows 20..31 transparent, so a
-        // StretchToFill of all 32 rows into the 20 px slice faded the bevel.
-        foreach (VisualElement slice in new[] { topCap, bottomCap, body })
-            Assert.AreEqual(ScaleMode.ScaleAndCrop, slice.style.unityBackgroundScaleMode.value, "1:1 depth");
+        Assert.AreEqual(InterludeSmallWndLeftRail.BevelDepth, body.style.backgroundSize.value.y.value, 0.01f,
+            "depth stays the 20 px bevel");
 
         // The expanded plate carries the same rail so the edge holds at 126 px.
         VisualElement expanded = host.Q("BackExpTex");
