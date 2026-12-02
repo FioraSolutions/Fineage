@@ -134,5 +134,33 @@ public partial class TargetWindow
             compact.style.display = hasProperties ? DisplayStyle.None : DisplayStyle.Flex;
         if (expandedFrame != null)
             expandedFrame.style.display = hasProperties ? DisplayStyle.Flex : DisplayStyle.None;
+
+        PlaceExpandButtonOnRail();
     }
+
+    /// <summary>
+    /// The frame expander is the left rail's own widget, and the rail is a single strip that runs the
+    /// plate height. Centre the chevron on the <b>compact</b> 46 px plate: retail bakes it into the
+    /// upper part of the end cap, so opening NpcInfo (76 px) must not drag the chevron down with the
+    /// growing plate. Only the vertical position is derived here; left/width/height stay authored.
+    /// </summary>
+    void PlaceExpandButtonOnRail()
+    {
+        if (_expandButton == null)
+            return;
+
+        float compactHeight;
+        float ignored;
+        if (!InterludeWindowLayout.TryWindowSize("TargetStatusWnd", out ignored, out compactHeight))
+            return;
+
+        float buttonHeight = _expandButton.resolvedStyle.height;
+        if (float.IsNaN(buttonHeight) || buttonHeight <= 0f)
+            buttonHeight = ExpandButtonHeight;
+
+        _expandButton.style.top = Mathf.Max(0f, (compactHeight - buttonHeight) * 0.5f);
+    }
+
+    /// <summary>Authored face size of <c>Target_Interlude_InfoButton</c>, used before the first layout.</summary>
+    const float ExpandButtonHeight = 16f;
 }

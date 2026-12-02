@@ -272,9 +272,16 @@ public static class InterludeSmallWndLeftRail
         // its right end at the rail's top. FrameBackLeft carries the gold corner in its own leftmost
         // columns, FrameBackRight in its rightmost, so each piece keeps the gold at the rail end it
         // already owns — no mirrored cap, no second chevron.
-        PaintSlice(bottomCap, textures.BottomCap, 0f, cap, anchorToFarEnd: false);
-        PaintSlice(body, textures.Body, cap, length - (cap * 2f), anchorToFarEnd: false);
-        PaintSlice(topCap, textures.TopCap, length - cap, cap, anchorToFarEnd: true);
+        PaintSlice(bottomCap, textures.BottomCap, 0f, cap, anchorToFarEnd: false, stretchAlongStrip: false);
+        // The body must cover the whole span between the caps. It used to be painted at the mid
+        // texture's own 16 px width and clipped, so on a 46 px plate only the first 16 px carried the
+        // bevel and the remaining 22 stayed transparent — the see-through "hole" between the two gold
+        // caps. FrameBackMid is column-uniform (all 16 columns are the identical 20 row bevel; see the
+        // pixel dump in the tile test), so stretching it along the strip is pixel-identical to tiling
+        // it, and it is exactly what InterludeWindowTitleChrome does with this same texture across the
+        // top of a window.
+        PaintSlice(body, textures.Body, cap, length - (cap * 2f), anchorToFarEnd: false, stretchAlongStrip: true);
+        PaintSlice(topCap, textures.TopCap, length - cap, cap, anchorToFarEnd: true, stretchAlongStrip: false);
     }
 
     static void TrackHostHeight(
@@ -335,7 +342,13 @@ public static class InterludeSmallWndLeftRail
         return slice;
     }
 
-    static void PaintSlice(VisualElement slice, Texture2D texture, float left, float width, bool anchorToFarEnd)
+    static void PaintSlice(
+        VisualElement slice,
+        Texture2D texture,
+        float left,
+        float width,
+        bool anchorToFarEnd,
+        bool stretchAlongStrip)
     {
         if (slice == null)
             return;
@@ -350,13 +363,18 @@ public static class InterludeSmallWndLeftRail
         slice.style.left = left;
         slice.style.width = width;
         slice.style.backgroundImage = new StyleBackground(texture);
-        // Both axes stay 1:1. The strip axis is <texture.width> px of authored art (16), not <width>:
-        // a 4 px cap stretched across the 16 px texture smears its gold corner into a single washed
-        // column. The slice is narrow, so the overflow crops the cap down to its gold columns instead.
-        slice.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+        // ScaleAndCrop is the shared layout painter's convention (InterludeWindowLayout.SetBackground,
+        // InterludeWindowTitleChrome.PaintFramePiece paints this exact texture the same way).
+        // Size is the texture's native depth, not BevelDepth: FrameBack is 16×32 with rows 20..31
+        // transparent, so a 20 px background-size squeezes those pad rows into the band and the bevel
+        // fades out towards the plate. Native size + Top position + overflow keeps rows 0..19 at 1:1
+        // and crops the pad. Along the strip the body uses its own span, which is pixel-identical to
+        // tiling because every column of FrameBackMid is the same bevel; the caps keep the authored
+        // texture width and crop to the gold columns they own.
+        slice.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
         slice.style.backgroundSize = new BackgroundSize(
-            new Length(texture.width),
-            new Length(BevelDepth));
+            new Length(stretchAlongStrip ? width : texture.width),
+            new Length(texture.height));
         // FrameBackLeft carries the gold in its first columns, FrameBackRight in its last, so each cap
         // anchors to the side that already owns the gold instead of mirroring it.
         slice.style.backgroundPositionX = new BackgroundPosition(

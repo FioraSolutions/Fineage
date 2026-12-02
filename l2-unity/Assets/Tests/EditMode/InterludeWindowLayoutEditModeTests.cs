@@ -75,6 +75,32 @@ public sealed class InterludeWindowLayoutEditModeTests
     }
 
     [Test]
+    public void Target_plate_is_painted_behind_the_window_content()
+    {
+        // The plate group is created by the layout pass, after the window's UXML children. Appending it
+        // like any other control put its dark semi-opaque art over the name label, the HP gauge and the
+        // close button, so all of them looked dimmed. Hierarchy order is draw order in UI Toolkit.
+        // The host is the window root the layout fills, and in game it already holds the UXML content:
+        // the name label, the HP gauge and the close button are all authored there.
+        VisualElement host = new VisualElement { name = "TargetStatusWnd" };
+        VisualElement name = new VisualElement { name = "UserName" };
+        VisualElement hpBar = new VisualElement { name = "barHP" };
+        VisualElement closeButton = new VisualElement { name = "btnClose" };
+        host.Add(name);
+        host.Add(hpBar);
+        host.Add(closeButton);
+
+        Assert.IsTrue(InterludeWindowLayout.Apply(host, "TargetStatusWnd"));
+
+        VisualElement plate = host.Q("BackTex");
+        Assert.IsNotNull(plate, "BackTex plate group");
+        Assert.AreEqual(0, host.IndexOf(plate), "plate must be the backmost child");
+        Assert.Less(host.IndexOf(plate), host.IndexOf(name), "plate draws under the name");
+        Assert.Less(host.IndexOf(plate), host.IndexOf(hpBar), "plate draws under the HP gauge");
+        Assert.Less(host.IndexOf(plate), host.IndexOf(closeButton), "plate draws under the close button");
+    }
+
+    [Test]
     public void Target_left_frame_rail_keeps_gold_caps_at_both_ends()
     {
         VisualElement host = new VisualElement();
@@ -138,10 +164,27 @@ public sealed class InterludeWindowLayoutEditModeTests
             0.01f,
             "body spans between the two caps");
 
-        // Each slice keeps the strip's authored 16 px width and crops with overflow; painting the cap
+        // Each cap keeps the strip's authored 16 px width and crops with overflow; painting the cap
         // with backgroundSize = its 4 px slice stretched the gold corner across the whole piece.
         Assert.AreEqual(topTexture.width, topCap.style.backgroundSize.value.x.value, 0.01f, "top cap 1:1");
         Assert.AreEqual(bottomTexture.width, bottomCap.style.backgroundSize.value.x.value, 0.01f, "bottom cap 1:1");
+
+        // The body covers the whole span between the caps. Painted 1:1 at the mid texture's own width
+        // it stamped a single 16 px run and left the rest of a 46 px plate transparent — the
+        // see-through "hole" between the two gold caps. FrameBackMid is column-uniform, so the body
+        // paints at the slice width instead of a single authored run.
+        Assert.AreEqual(
+            46f - (InterludeSmallWndLeftRail.CapLength * 2f),
+            body.style.backgroundSize.value.x.value,
+            0.01f,
+            "body paints its full span, no hole");
+        Assert.AreEqual(bodyTexture.height, body.style.backgroundSize.value.y.value, 0.01f,
+            "depth paints at native 32 rows so rows 20..31 crop instead of squashing the bevel");
+
+        // The depth axis never stretches: FrameBack is 16x32 with rows 20..31 transparent, so a
+        // StretchToFill of all 32 rows into the 20 px slice faded the bevel.
+        foreach (VisualElement slice in new[] { topCap, bottomCap, body })
+            Assert.AreEqual(ScaleMode.ScaleAndCrop, slice.style.unityBackgroundScaleMode.value, "1:1 depth");
 
         // The expanded plate carries the same rail so the edge holds at 126 px.
         VisualElement expanded = host.Q("BackExpTex");
@@ -149,6 +192,19 @@ public sealed class InterludeWindowLayoutEditModeTests
         VisualElement expandedRail = expanded.Q(InterludeSmallWndLeftRail.ElementName);
         Assert.IsNotNull(expandedRail, "expanded plate must carry the left rail too");
         Assert.AreEqual(126f, expandedRail.style.height.value.value, 0.01f, "expanded rail height");
+    }
+
+    [Test]
+    public void Frame_mid_texture_keeps_the_bevel_depth_the_rail_crops_to()
+    {
+        // The body paints one authored run across a longer span; that is only pixel-correct because
+        // FrameBackMid is column-uniform (verified against the authored pixels: all 16 columns are
+        // the identical 20 row bevel, rows 20..31 transparent). Locked here is the other half of that
+        // contract: the texture is still the padded 16x32 the crop rule expects, so the body's
+        // backgroundSize.y = BevelDepth crops padding instead of squashing the bevel.
+        Texture2D mid = Load(InterludeSmallWndLeftRail.ChromeTexturePath);
+        Assert.AreEqual(16, mid.width, "FrameBackMid width");
+        Assert.Greater(mid.height, (int)InterludeSmallWndLeftRail.BevelDepth, "padding rows below the bevel");
     }
 
     [TestCase("StatusWnd")]

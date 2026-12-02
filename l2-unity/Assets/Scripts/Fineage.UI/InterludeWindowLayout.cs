@@ -12,6 +12,8 @@ public static class InterludeWindowLayout
     public const string ResourcesKey = "Data/UI/Interlude/WindowLayouts";
     const string PlacedClass = "il-layout-placed";
     const string TextureBoundClass = "il-tex-bound";
+    /// <summary>SmallWnd plate groups (BackTex / BackExpTex) that must stay behind the window content.</summary>
+    const string BackdropClass = "il-xdat-backdrop";
     const string DefaultFontResource = "Data/UI/Font/tahoma";
 
     static bool _loadAttempted;
@@ -382,6 +384,10 @@ public static class InterludeWindowLayout
                 ApplyTextureRegion(window.name, control, element, size);
             }
 
+            // The plate is the background layer, so it must sit under the window content however the
+            // children were created or re-parented across passes.
+            SendBackdropsBehindContent(contentHost);
+
             // A plate-host window paints its rail on the body group; a window whose content is simply
             // inset from the root paints it on the root. Never both — that would double the strip.
             if (!PaintInsetBodyRails(host, window, rects))
@@ -546,6 +552,13 @@ public static class InterludeWindowLayout
             element = CreateElement(control);
             element.name = control.name;
             element.AddToClassList("il-xdat");
+            // A SmallWnd plate group (BackTex / BackExpTex) is the window's background layer: the xdat
+            // authors it as the back of the window, so its dark semi-opaque art must sit behind the
+            // name, gauges and close button. Appending it like any other control painted a plate
+            // created by this pass over the UXML content the window already had, dimming all of it.
+            // The class is what LayoutChildren sorts on, so the order is restored on every re-apply.
+            if (IsInsetBodyGroup(control, window))
+                element.AddToClassList(BackdropClass);
             parent.Add(element);
             return element;
         }
@@ -553,6 +566,38 @@ public static class InterludeWindowLayout
         if (element.parent != parent)
             parent.Add(element);
         return element;
+    }
+
+    /// <summary>
+    /// Moves every marked backdrop to the front of its parent's child list, keeping their relative
+    /// order. Hierarchy order is child order in UI Toolkit, so this is what decides that the plate
+    /// is drawn under the window content instead of over it.
+    /// </summary>
+    static void SendBackdropsBehindContent(VisualElement contentHost)
+    {
+        if (contentHost == null)
+            return;
+
+        List<VisualElement> backdrops = null;
+        for (int i = 0; i < contentHost.childCount; i++)
+        {
+            VisualElement child = contentHost[i];
+            if (!child.ClassListContains(BackdropClass))
+                continue;
+            (backdrops ??= new List<VisualElement>()).Add(child);
+        }
+
+        if (backdrops == null)
+            return;
+
+        for (int i = 0; i < backdrops.Count; i++)
+        {
+            VisualElement backdrop = backdrops[i];
+            if (contentHost.IndexOf(backdrop) == i)
+                continue;
+            backdrop.RemoveFromHierarchy();
+            contentHost.Insert(i, backdrop);
+        }
     }
 
     static VisualElement CreateElement(InterludeLayoutControl control)
