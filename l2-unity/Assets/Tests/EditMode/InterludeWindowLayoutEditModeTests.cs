@@ -75,7 +75,7 @@ public sealed class InterludeWindowLayoutEditModeTests
     }
 
     [Test]
-    public void Target_left_frame_rail_is_the_blue_window_chrome()
+    public void Target_left_frame_rail_keeps_gold_caps_at_both_ends()
     {
         VisualElement host = new VisualElement();
         Assert.IsTrue(InterludeWindowLayout.Apply(host, "TargetStatusWnd"));
@@ -90,17 +90,58 @@ public sealed class InterludeWindowLayoutEditModeTests
         Assert.AreEqual(12f, rail.style.width.value.value, 0.01f, "rail width");
         Assert.AreEqual(46f, rail.style.height.value.value, 0.01f, "rail height");
 
-        // The rail is the frame chrome (blue bevel band), not the plate's right end cap: BackTex3 has
-        // the gold expand chevron baked in, so reusing it painted a second chevron into the gutter.
+        // The rail is the frame chrome laid vertically — the same three FrameBack pieces the title
+        // strip paints — so both ends keep their gold corner. BackTex3 is the plate's right end cap
+        // with the gold expand chevron baked in; mirroring it painted a second chevron into the
+        // gutter, so the rail must never borrow that texture.
         VisualElement band = rail.Q(InterludeSmallWndLeftRail.BandName);
         Assert.IsNotNull(band, "rail must carry the chrome band");
-        Texture railTexture = band.style.backgroundImage.value.texture;
-        Assert.IsNotNull(railTexture, "rail band must be painted from an Interlude texture");
-        Assert.AreNotEqual(back.Q("BackTex3").style.backgroundImage.value.texture, railTexture,
+        Assert.AreEqual(-90f, band.style.rotate.value.angle.value, 0.01f, "band rotation");
+
+        VisualElement topCap = band.Q(InterludeSmallWndLeftRail.TopCapName);
+        VisualElement bottomCap = band.Q(InterludeSmallWndLeftRail.BottomCapName);
+        VisualElement body = band.Q(InterludeSmallWndLeftRail.BodyName);
+        Assert.IsNotNull(topCap, "rail top cap");
+        Assert.IsNotNull(bottomCap, "rail bottom cap");
+        Assert.IsNotNull(body, "rail body");
+
+        Texture2D topTexture = Load(InterludeSmallWndLeftRail.TopCapTexturePath);
+        Texture2D bottomTexture = Load(InterludeSmallWndLeftRail.BottomCapTexturePath);
+        Texture2D bodyTexture = Load(InterludeSmallWndLeftRail.ChromeTexturePath);
+        // Each cap keeps the gold corner the authored strip already owns: FrameBackRight's gold sits
+        // in its last columns and lands at the rail's top after the -90° turn, FrameBackLeft's in its
+        // first columns and lands at the bottom. Swapping or mirroring them would move the gold.
+        Assert.AreSame(topTexture, topCap.style.backgroundImage.value.texture, "top cap art");
+        Assert.AreSame(bottomTexture, bottomCap.style.backgroundImage.value.texture, "bottom cap art");
+        Assert.AreSame(bodyTexture, body.style.backgroundImage.value.texture, "body art");
+        Assert.AreNotSame(
+            back.Q("BackTex3").style.backgroundImage.value.texture,
+            bodyTexture,
             "the rail must not reuse the end cap that has the chevron baked in");
 
-        // Laid vertically: a -90° rotation puts the chrome's authored top edge on the window's left edge.
-        Assert.AreEqual(-90f, band.style.rotate.value.angle.value, 0.01f, "band rotation");
+        // The cap is the authored 4 px gold corner at each end of the strip, drawn 1:1 in its own
+        // texture and cropped by the slice — never stretched, which smeared the gold into the body.
+        Assert.AreEqual(0f, bottomCap.style.left.value.value, 0.01f, "bottom cap at strip start");
+        Assert.AreEqual(
+            46f - InterludeSmallWndLeftRail.CapLength,
+            topCap.style.left.value.value,
+            0.01f,
+            "top cap at strip end");
+        Assert.AreEqual(
+            InterludeSmallWndLeftRail.CapLength,
+            body.style.left.value.value,
+            0.01f,
+            "body starts after the bottom cap");
+        Assert.AreEqual(
+            46f - (InterludeSmallWndLeftRail.CapLength * 2f),
+            body.style.width.value.value,
+            0.01f,
+            "body spans between the two caps");
+
+        // Each slice keeps the strip's authored 16 px width and crops with overflow; painting the cap
+        // with backgroundSize = its 4 px slice stretched the gold corner across the whole piece.
+        Assert.AreEqual(topTexture.width, topCap.style.backgroundSize.value.x.value, 0.01f, "top cap 1:1");
+        Assert.AreEqual(bottomTexture.width, bottomCap.style.backgroundSize.value.x.value, 0.01f, "bottom cap 1:1");
 
         // The expanded plate carries the same rail so the edge holds at 126 px.
         VisualElement expanded = host.Q("BackExpTex");
@@ -108,6 +149,37 @@ public sealed class InterludeWindowLayoutEditModeTests
         VisualElement expandedRail = expanded.Q(InterludeSmallWndLeftRail.ElementName);
         Assert.IsNotNull(expandedRail, "expanded plate must carry the left rail too");
         Assert.AreEqual(126f, expandedRail.style.height.value.value, 0.01f, "expanded rail height");
+    }
+
+    [TestCase("StatusWnd")]
+    [TestCase("AbnormalStatusWnd")]
+    public void Every_inset_root_smallwindow_gets_the_same_frame_rail(string windowName)
+    {
+        VisualElement host = new VisualElement();
+        Assert.IsTrue(InterludeWindowLayout.Apply(host, windowName));
+
+        VisualElement root = host.Q(windowName) ?? host;
+        VisualElement rail = root.Q(InterludeSmallWndLeftRail.ElementName);
+        Assert.IsNotNull(rail, windowName + " must carry the shared frame rail in its 12 px gutter");
+        // Unlike TargetStatusWnd, these two windows have no inset plate group: the layout puts the
+        // rail straight on the window root, whose own edge is the frame, so it starts at 0 — the
+        // window's left edge is 0 and the content is authored at 12.
+        Assert.AreEqual(0f, rail.style.left.value.value, 0.01f, "rail left in root space");
+        Assert.AreEqual(12f, rail.style.width.value.value, 0.01f, "rail width");
+
+        VisualElement band = rail.Q(InterludeSmallWndLeftRail.BandName);
+        Assert.IsNotNull(band, windowName + " rail band");
+        Assert.AreEqual(-90f, band.style.rotate.value.angle.value, 0.01f, "band is the strip turned vertical");
+        Assert.IsNotNull(band.Q(InterludeSmallWndLeftRail.TopCapName), "top gold cap");
+        Assert.IsNotNull(band.Q(InterludeSmallWndLeftRail.BottomCapName), "bottom gold cap");
+        Assert.IsNotNull(band.Q(InterludeSmallWndLeftRail.BodyName), "blue bevel body");
+    }
+
+    static Texture2D Load(string resourcePath)
+    {
+        Texture2D texture = Resources.Load<Texture2D>(resourcePath);
+        Assert.IsNotNull(texture, "missing texture " + resourcePath);
+        return texture;
     }
 
     [Test]

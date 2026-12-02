@@ -50,24 +50,98 @@ public sealed class InterludeHudSkinEditModeTests
     }
 
     [Test]
-    public void Vertical_frame_constants_use_interlude_smallwnd_not_windows_df()
+    public void Vertical_column_keeps_the_authored_smallwindow_plate_trio()
     {
+        // The vertical shortcut's UXML column is the original's authored top bar, and it is already
+        // rotated 90° by USS. It therefore keeps the plate trio; routing it through the -90° frame
+        // rail would cancel that rotation and lay the strip flat.
+        Assert.AreEqual(InterludeHudWindowCatalog.SmallWndBack1, L2InterludeHudVerticalFrame.TopResource);
+        Assert.AreEqual(InterludeHudWindowCatalog.SmallWndBack2, L2InterludeHudVerticalFrame.CenterResource);
+        Assert.AreEqual(InterludeHudWindowCatalog.SmallWndBack3Ex, L2InterludeHudVerticalFrame.BottomResource);
+
+        // The horizontal shortcut drag gutter borrows the small-window chrome the XDAT windows paint.
         Assert.AreEqual(
-            InterludeHudWindowCatalog.SmallWndBack1,
-            L2InterludeHudVerticalFrame.TopResource);
-        Assert.AreEqual(
-            InterludeHudWindowCatalog.SmallWndBack2,
-            L2InterludeHudVerticalFrame.CenterResource);
-        Assert.AreEqual(
-            InterludeHudWindowCatalog.SmallWndBack3Ex,
-            L2InterludeHudVerticalFrame.BottomResource);
-        Assert.AreEqual(
-            InterludeHudWindowCatalog.SmallWndBack2,
+            InterludeSmallWndLeftRail.ChromeTexturePath,
             L2InterludeHudVerticalFrame.DragRailResource);
 
-        Assert.IsFalse(
-            InterludeHudWindowCatalog.IsHighFiveChromeResourcePath(
-                L2InterludeHudVerticalFrame.DragRailResource));
+        foreach (string path in new[]
+                 {
+                     L2InterludeHudVerticalFrame.TopResource,
+                     L2InterludeHudVerticalFrame.CenterResource,
+                     L2InterludeHudVerticalFrame.BottomResource,
+                     L2InterludeHudVerticalFrame.DragRailResource,
+                 })
+        {
+            Assert.IsFalse(
+                InterludeHudWindowCatalog.IsHighFiveChromeResourcePath(path),
+                "later-chronicle chrome must not back the HUD rail: " + path);
+            Assert.IsNotNull(
+                Resources.Load<Texture2D>(path),
+                "HUD rail texture must exist: " + path);
+        }
+    }
+
+    [Test]
+    public void Hud_hosts_repaint_the_same_rail_the_xdat_windows_use()
+    {
+        // The skillbar drag column and the buff tray are UXML hosts with no extracted plate height,
+        // so they must go through the shared measured rail rather than a per-panel 3-slice column.
+        var host = new VisualElement();
+        host.style.width = 15f;
+        host.style.height = 320f;
+
+        Assert.IsTrue(
+            L2InterludeHudVerticalFrame.PaintHostRail(host, nameof(Hud_hosts_repaint_the_same_rail_the_xdat_windows_use)),
+            "shared rail must paint on a measured UXML host");
+
+        VisualElement rail = host.Q(InterludeSmallWndLeftRail.ElementName);
+        Assert.IsNotNull(rail, "host must carry the shared rail");
+        Assert.AreEqual(15f, rail.style.width.value.value, 0.01f, "rail fills the host gutter");
+
+        VisualElement band = rail.Q(InterludeSmallWndLeftRail.BandName);
+        Assert.IsNotNull(band, "rail band");
+        Assert.AreEqual(-90f, band.style.rotate.value.angle.value, 0.01f, "band is the strip turned vertical");
+        Assert.IsNotNull(band.Q(InterludeSmallWndLeftRail.TopCapName), "top gold cap");
+        Assert.IsNotNull(band.Q(InterludeSmallWndLeftRail.BottomCapName), "bottom gold cap");
+        Assert.IsNotNull(band.Q(InterludeSmallWndLeftRail.BodyName), "blue bevel body");
+    }
+
+    [Test]
+    public void Gold_cap_keeps_the_authored_4px_corner_instead_of_stretching_it()
+    {
+        // Regression guard: the rail cap is the 4 px gold corner authored at each end of the FrameBack
+        // strip. Sizing the slice to CapLength while painting the whole 16 px texture stretched the
+        // gold across the cap and washed it out — the "gold border missing" the player saw.
+        Assert.AreEqual(4f, InterludeSmallWndLeftRail.CapLength, 0.01f, "cap = authored gold corner");
+
+        VisualElement host = new VisualElement();
+        Assert.IsTrue(InterludeWindowLayout.Apply(host, "TargetStatusWnd"));
+        // TargetStatusWnd authors its plate as an inset body group, so the rail hangs off that group.
+        VisualElement band = host.Q("BackTex")
+            .Q(InterludeSmallWndLeftRail.ElementName)
+            .Q(InterludeSmallWndLeftRail.BandName);
+
+        foreach (string capName in new[]
+                 {
+                     InterludeSmallWndLeftRail.TopCapName,
+                     InterludeSmallWndLeftRail.BottomCapName,
+                 })
+        {
+            VisualElement cap = band.Q(capName);
+            Assert.IsNotNull(cap, capName + " must exist");
+            Texture2D texture = cap.style.backgroundImage.value.texture;
+            Assert.IsNotNull(texture, capName + " must be painted from a FrameBack texture");
+            Assert.AreEqual(
+                texture.width,
+                cap.style.backgroundSize.value.x.value,
+                0.01f,
+                capName + " must draw the strip 1:1 and crop, never stretch it");
+            Assert.AreEqual(
+                InterludeSmallWndLeftRail.BevelDepth,
+                cap.style.backgroundSize.value.y.value,
+                0.01f,
+                capName + " keeps the authored 20 rows of bevel");
+        }
     }
 
     [Test]

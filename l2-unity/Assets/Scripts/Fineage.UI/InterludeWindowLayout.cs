@@ -382,7 +382,10 @@ public static class InterludeWindowLayout
                 ApplyTextureRegion(window.name, control, element, size);
             }
 
-            PaintInsetBodyRails(host, window, rects);
+            // A plate-host window paints its rail on the body group; a window whose content is simply
+            // inset from the root paints it on the root. Never both — that would double the strip.
+            if (!PaintInsetBodyRails(host, window, rects))
+                PaintRootGutterRail(host, window);
         }
         finally
         {
@@ -396,11 +399,12 @@ public static class InterludeWindowLayout
     /// its left is the window's vertical frame rail, drawn natively by <c>NCFrameWnd</c>. Give every
     /// such body group that frame rail so the window keeps a solid left edge.
     /// </summary>
-    static void PaintInsetBodyRails(
+    static bool PaintInsetBodyRails(
         VisualElement host,
         InterludeLayoutWindow window,
         Dictionary<string, InterludeLayoutGeometry.Size> rects)
     {
+        bool painted = false;
         for (int i = 1; i < window.controls.Length; i++)
         {
             InterludeLayoutControl body = window.controls[i];
@@ -415,12 +419,80 @@ public static class InterludeWindowLayout
             if (bodyElement == null)
                 continue;
 
-            InterludeSmallWndLeftRail.Ensure(
-                bodyElement,
-                body.x,
-                bodySize.Height,
-                window.name + "." + body.name);
+            if (InterludeSmallWndLeftRail.Ensure(
+                    bodyElement,
+                    -body.x,
+                    body.x,
+                    bodySize.Height,
+                    window.name + "." + body.name) != null)
+            {
+                painted = true;
+            }
         }
+
+        return painted;
+    }
+
+    /// <summary>
+    /// Interlude SmallWnd roots (<c>TargetStatusWnd</c>, <c>StatusWnd</c>, <c>AbnormalStatusWnd</c>)
+    /// carry an empty root <c>backTex</c> and author their content inset from the left edge by the
+    /// same gutter (<c>12</c> px in all three). Nothing is authored at <c>x = 0</c>, so that column is
+    /// the window's vertical frame rail and would otherwise be a transparent hole. Paint the frame
+    /// rail into it, once, from the shared chrome so every such window gets the same gold-capped
+    /// strip instead of each window growing its own approximation.
+    /// </summary>
+    static void PaintRootGutterRail(VisualElement host, InterludeLayoutWindow window)
+    {
+        float gutter;
+        if (!TryResolveRootGutter(window, out gutter))
+            return;
+
+        VisualElement root = host.Q<VisualElement>(window.name);
+        if (root == null)
+            root = host;
+
+        // Root height is the authority and is not extractable: StatusWnd is 84 px, the buff tray
+        // grows with its rows. Attach paints from live geometry and re-paints on every resize, so a
+        // taller tray moves the gold bottom cap down instead of leaving it mid-panel.
+        InterludeSmallWndLeftRail.Attach(root, 0f, gutter, window.name);
+    }
+
+    /// <summary>
+    /// A window is a root-gutter SmallWnd when its root has no <c>backTex</c> (the frame art is
+    /// native, not xdat), it has content, nothing is authored at <c>x = 0</c>, and the leftmost
+    /// content starts at a positive x. That last number is the gutter width the rail must fill.
+    /// </summary>
+    static bool TryResolveRootGutter(InterludeLayoutWindow window, out float gutter)
+    {
+        gutter = 0f;
+        if (window.controls == null || window.controls.Length < 2)
+            return false;
+
+        InterludeLayoutControl rootControl = window.controls[0];
+        if (!string.IsNullOrEmpty(rootControl.texture))
+            return false;
+
+        float leftmost = float.MaxValue;
+        bool anyAtZero = false;
+        for (int i = 1; i < window.controls.Length; i++)
+        {
+            InterludeLayoutControl control = window.controls[i];
+            if (control.parent != window.name)
+                continue;
+            if (control.x == 0f)
+            {
+                anyAtZero = true;
+                break;
+            }
+            if (control.x > 0f && control.x < leftmost)
+                leftmost = control.x;
+        }
+
+        if (anyAtZero || leftmost == float.MaxValue)
+            return false;
+
+        gutter = leftmost;
+        return true;
     }
 
     /// <summary>
