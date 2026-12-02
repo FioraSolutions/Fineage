@@ -413,10 +413,10 @@ public sealed partial class NetZoneDispatch
                 break;
             }
             case NetOpcode.PartyMemberUpdate:
-                _ = (PartyMemberUpdateNetMsg)packet.Body;
+                _session.ApplyPartyMemberUpdate((PartyMemberUpdateNetMsg)packet.Body);
                 break;
             case NetOpcode.PartySpelled:
-                _ = (AbnormalStatusUpdateNetMsg)packet.Body;
+                _session.ApplyPartySpelled((AbnormalStatusUpdateNetMsg)packet.Body);
                 break;
             case NetOpcode.RestartResponse:
             {

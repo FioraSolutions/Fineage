@@ -12,6 +12,8 @@ public static class InterludeWindowLayout
     public const string ResourcesKey = "Data/UI/Interlude/WindowLayouts";
     const string PlacedClass = "il-layout-placed";
     const string TextureBoundClass = "il-tex-bound";
+    /// <summary>SmallWnd plate groups (BackTex / BackExpTex) that must stay behind the window content.</summary>
+    const string BackdropClass = "il-xdat-backdrop";
     const string DefaultFontResource = "Data/UI/Font/tahoma";
 
     static bool _loadAttempted;
@@ -71,17 +73,59 @@ public static class InterludeWindowLayout
         if (rootWidth <= 0f || rootHeight <= 0f)
             return false;
 
-        Dictionary<string, InterludeLayoutGeometry.Size> rects;
         string error;
-        if (!InterludeLayoutGeometry.TryResolve(window, rootWidth, rootHeight, out rects, out error))
+        if (!InterludeLayoutGeometry.TryResolve(window, rootWidth, rootHeight, out InterludeLayoutGeometry.Result resolved, out error))
         {
             LogOnce(windowName + "/" + controlName, "[InterludeLayout] " + windowName + ": " + error);
             return false;
         }
 
         InterludeLayoutGeometry.Size size;
-        if (!rects.TryGetValue(controlName, out size) || !size.HasWidth || !size.HasHeight)
+        if (!resolved.TryGet(controlName, out size) || !size.HasWidth || !size.HasHeight)
             return false;
+        width = size.Width;
+        height = size.Height;
+        return width > 0f && height > 0f;
+    }
+
+    /// <summary>
+    /// Resolved rect of one control from the extracted layout, in window space. Used where a UXML
+    /// widget has to line up with an authored control it has no layout relationship with (the frame
+    /// expander sits in the rail, the close button in the plate, but retail draws them on one line).
+    /// </summary>
+    public static bool TryControlRect(
+        string windowName,
+        string controlName,
+        out float left,
+        out float top,
+        out float width,
+        out float height)
+    {
+        left = 0f;
+        top = 0f;
+        width = 0f;
+        height = 0f;
+        InterludeLayoutWindow window = Find(windowName);
+        if (window == null || window.controls == null || window.controls.Length == 0)
+            return false;
+
+        float rootWidth = window.controls[0].width;
+        float rootHeight = window.controls[0].height;
+        if (rootWidth <= 0f || rootHeight <= 0f)
+            return false;
+
+        string error;
+        if (!InterludeLayoutGeometry.TryResolve(window, rootWidth, rootHeight, out InterludeLayoutGeometry.Result resolved, out error))
+        {
+            LogOnce(windowName + "/" + controlName, "[InterludeLayout] " + windowName + ": " + error);
+            return false;
+        }
+
+        InterludeLayoutGeometry.Size size;
+        if (!resolved.TryGet(controlName, out size) || !size.HasWidth || !size.HasHeight)
+            return false;
+        left = size.Left;
+        top = size.Top;
         width = size.Width;
         height = size.Height;
         return width > 0f && height > 0f;
@@ -339,12 +383,12 @@ public static class InterludeWindowLayout
 
     static void LayoutChildren(VisualElement host, InterludeLayoutWindow window, float rootWidth, float rootHeight)
     {
-        Dictionary<string, InterludeLayoutGeometry.Size> rects;
         string error;
         _inLayout = true;
         try
         {
-            if (!InterludeLayoutGeometry.TryResolve(window, rootWidth, rootHeight, out rects, out error))
+            if (!InterludeLayoutGeometry.TryResolve(
+                    window, rootWidth, rootHeight, out InterludeLayoutGeometry.Result resolved, out error))
             {
                 Debug.LogError("[InterludeLayout] window '" + window.name + "': " + error);
                 return;
@@ -368,21 +412,40 @@ public static class InterludeWindowLayout
                 ApplyWindowBackTex(contentHost, rootWidth, rootHeight);
             }
 
+            // One element per control position: repeated names (the eight party plates) are addressed by
+            // index, so each plate's gauges stay under their own plate instead of collapsing into one.
+            var elements = new VisualElement[window.controls.Length];
+            elements[0] = contentHost;
+
             for (int i = 1; i < window.controls.Length; i++)
             {
                 InterludeLayoutControl control = window.controls[i];
                 InterludeLayoutGeometry.Size size;
-                if (!rects.TryGetValue(control.name, out size))
+                if (!resolved.TryGet(i, out size))
                     continue;
-                VisualElement element = EnsureElement(host, contentHost, window, control);
+
+                VisualElement parent = contentHost;
+                int parentIndex = resolved.ParentIndex[i];
+                if (parentIndex > 0 && parentIndex < elements.Length && elements[parentIndex] != null)
+                    parent = elements[parentIndex];
+
+                VisualElement element = EnsureElement(parent, window, control);
                 if (element == null)
                     continue;
+                elements[i] = element;
                 ApplyRect(window.name, control, element, size);
                 BindTexturesOnce(window.name, control, element);
                 ApplyTextureRegion(window.name, control, element, size);
             }
 
-            PaintInsetBodyRails(host, window, rects);
+            // The plate is the background layer, so it must sit under the window content however the
+            // children were created or re-parented across passes.
+            SendBackdropsBehindContent(contentHost);
+
+            // A plate-host window paints its rail on the body group; a window whose content is simply
+            // inset from the root paints it on the root. Never both — that would double the strip.
+            if (!PaintInsetBodyRails(window, resolved, elements))
+                PaintRootGutterRail(host, window);
         }
         finally
         {
@@ -391,36 +454,116 @@ public static class InterludeWindowLayout
     }
 
     /// <summary>
-    /// Interlude SmallWnd bodies (<c>TargetStatusWnd.BackTex</c>, <c>BackExpTex</c>) are authored at
-    /// <c>x = 12</c> inside a 176 px window: the xdat only stores the plate, and the 12 px column to
-    /// its left is the window's vertical frame rail, drawn natively by <c>NCFrameWnd</c>. Give every
-    /// such body group that frame rail so the window keeps a solid left edge.
+    /// Interlude SmallWnd bodies (<c>TargetStatusWnd.BackTex</c>, <c>BackExpTex</c>,
+    /// <c>PartyWnd.PartyStatusWndN</c>) are authored at <c>x = 12</c> inside a 176 px window: the xdat
+    /// only stores the plates, and the 12 px column to their left is the window's vertical frame rail,
+    /// drawn natively by <c>NCFrameWnd</c>. Give the window that frame rail so it keeps a solid left edge.
+    /// <para>
+    /// The rail belongs to the <b>window</b>, not to each plate. <c>PartyWnd.uc ResizeWnd</c> calls
+    /// <c>SetResizeFrameSize(10, 46 × m_CurCount)</c> once and <c>AbnormalStatusWnd.uc</c> does the same
+    /// with <c>SetFrameSize</c>, so the client draws a single strip down the whole window. Painting one
+    /// rail per plate produced eight short gold-capped bars with gaps between them — the "only borders
+    /// appeared" party window — and two overlapping rails on <c>TargetStatusWnd</c>.
+    /// </para>
+    /// <para>
+    /// The rail is attached to the window root so its length follows the live window height
+    /// (<c>ResizeWnd</c> shrinks PartyWnd to <c>46 × m_CurCount</c>), which is exactly what the native
+    /// frame does.
+    /// </para>
     /// </summary>
-    static void PaintInsetBodyRails(
-        VisualElement host,
+    static bool PaintInsetBodyRails(
         InterludeLayoutWindow window,
-        Dictionary<string, InterludeLayoutGeometry.Size> rects)
+        InterludeLayoutGeometry.Result resolved,
+        VisualElement[] elements)
     {
+        float gutter = 0f;
         for (int i = 1; i < window.controls.Length; i++)
         {
             InterludeLayoutControl body = window.controls[i];
             if (!IsInsetBodyGroup(body, window))
                 continue;
+            if (resolved.ParentIndex[i] != 0)
+                continue;
 
             InterludeLayoutGeometry.Size bodySize;
-            if (!rects.TryGetValue(body.name, out bodySize) || !bodySize.HasHeight)
+            if (!resolved.TryGet(i, out bodySize) || !bodySize.HasHeight)
                 continue;
 
-            VisualElement bodyElement = host.Q<VisualElement>(body.name);
-            if (bodyElement == null)
-                continue;
-
-            InterludeSmallWndLeftRail.Ensure(
-                bodyElement,
-                body.x,
-                bodySize.Height,
-                window.name + "." + body.name);
+            if (body.x > gutter)
+                gutter = body.x;
         }
+
+        if (gutter <= 0f || elements[0] == null)
+            return false;
+
+        return InterludeSmallWndLeftRail.Attach(
+            elements[0],
+            0f,
+            gutter,
+            window.name,
+            ownsEdge: false) != null;
+    }
+
+    /// <summary>
+    /// Interlude SmallWnd roots (<c>TargetStatusWnd</c>, <c>StatusWnd</c>, <c>AbnormalStatusWnd</c>)
+    /// carry an empty root <c>backTex</c> and author their content inset from the left edge by the
+    /// same gutter (<c>12</c> px in all three). Nothing is authored at <c>x = 0</c>, so that column is
+    /// the window's vertical frame rail and would otherwise be a transparent hole. Paint the frame
+    /// rail into it, once, from the shared chrome so every such window gets the same gold-capped
+    /// strip instead of each window growing its own approximation.
+    /// </summary>
+    static void PaintRootGutterRail(VisualElement host, InterludeLayoutWindow window)
+    {
+        float gutter;
+        if (!TryResolveRootGutter(window, out gutter))
+            return;
+
+        VisualElement root = host.Q<VisualElement>(window.name);
+        if (root == null)
+            root = host;
+
+        // Root height is the authority and is not extractable: StatusWnd is 84 px, the buff tray
+        // grows with its rows. Attach paints from live geometry and re-paints on every resize, so a
+        // taller tray moves the gold bottom cap down instead of leaving it mid-panel.
+        InterludeSmallWndLeftRail.Attach(root, 0f, gutter, window.name, ownsEdge: false);
+    }
+
+    /// <summary>
+    /// A window is a root-gutter SmallWnd when its root has no <c>backTex</c> (the frame art is
+    /// native, not xdat), it has content, nothing is authored at <c>x = 0</c>, and the leftmost
+    /// content starts at a positive x. That last number is the gutter width the rail must fill.
+    /// </summary>
+    static bool TryResolveRootGutter(InterludeLayoutWindow window, out float gutter)
+    {
+        gutter = 0f;
+        if (window.controls == null || window.controls.Length < 2)
+            return false;
+
+        InterludeLayoutControl rootControl = window.controls[0];
+        if (!string.IsNullOrEmpty(rootControl.texture))
+            return false;
+
+        float leftmost = float.MaxValue;
+        bool anyAtZero = false;
+        for (int i = 1; i < window.controls.Length; i++)
+        {
+            InterludeLayoutControl control = window.controls[i];
+            if (control.parent != window.name)
+                continue;
+            if (control.x == 0f)
+            {
+                anyAtZero = true;
+                break;
+            }
+            if (control.x > 0f && control.x < leftmost)
+                leftmost = control.x;
+        }
+
+        if (anyAtZero || leftmost == float.MaxValue)
+            return false;
+
+        gutter = leftmost;
+        return true;
     }
 
     /// <summary>
@@ -450,30 +593,29 @@ public static class InterludeWindowLayout
     }
 
     static VisualElement EnsureElement(
-        VisualElement windowHost,
-        VisualElement contentHost,
+        VisualElement parent,
         InterludeLayoutWindow window,
         InterludeLayoutControl control)
     {
-        VisualElement parent = contentHost;
-        if (!string.IsNullOrEmpty(control.parent) && control.parent != window.name)
-        {
-            parent = windowHost.Q<VisualElement>(control.parent);
-            if (parent == null)
-            {
-                Debug.LogError(
-                    "[InterludeLayout] window '" + window.name + "' control '" + control.name +
-                    "' parent '" + control.parent + "' was not created.");
-                parent = contentHost;
-            }
-        }
-
-        VisualElement element = windowHost.Q<VisualElement>(control.name);
+        // Resolve the control inside its own parent, never across the whole window: the extract is a tree
+        // whose repeated row families reuse the child names (PartyWnd.PartyStatusWnd0..7 each own a
+        // PlayerName, ClassIcon, barCP/barHP/barMP and the two trays). A host-wide Q(name) returned row
+        // 0's control and re-parented it into row 1, then into row 2, and so on, so the whole family
+        // collapsed into the last row: the party window drew seven empty plates and every row after the
+        // first reported its gauges missing.
+        VisualElement element = FindChild(parent, control.name);
         if (element == null)
         {
             element = CreateElement(control);
             element.name = control.name;
             element.AddToClassList("il-xdat");
+            // A SmallWnd plate group (BackTex / BackExpTex) is the window's background layer: the xdat
+            // authors it as the back of the window, so its dark semi-opaque art must sit behind the
+            // name, gauges and close button. Appending it like any other control painted a plate
+            // created by this pass over the UXML content the window already had, dimming all of it.
+            // The class is what LayoutChildren sorts on, so the order is restored on every re-apply.
+            if (IsInsetBodyGroup(control, window))
+                element.AddToClassList(BackdropClass);
             parent.Add(element);
             return element;
         }
@@ -481,6 +623,58 @@ public static class InterludeWindowLayout
         if (element.parent != parent)
             parent.Add(element);
         return element;
+    }
+
+    /// <summary>
+    /// Direct-child lookup by control name. The xdat extract repeats child names inside sibling row
+    /// families, so a descendant query cannot tell row 3's gauge from row 0's; only the row that owns
+    /// the control is a valid scope.
+    /// </summary>
+    static VisualElement FindChild(VisualElement parent, string name)
+    {
+        if (parent == null || string.IsNullOrEmpty(name))
+            return null;
+
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            VisualElement child = parent[i];
+            if (child.name == name)
+                return child;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Moves every marked backdrop to the front of its parent's child list, keeping their relative
+    /// order. Hierarchy order is child order in UI Toolkit, so this is what decides that the plate
+    /// is drawn under the window content instead of over it.
+    /// </summary>
+    static void SendBackdropsBehindContent(VisualElement contentHost)
+    {
+        if (contentHost == null)
+            return;
+
+        List<VisualElement> backdrops = null;
+        for (int i = 0; i < contentHost.childCount; i++)
+        {
+            VisualElement child = contentHost[i];
+            if (!child.ClassListContains(BackdropClass))
+                continue;
+            (backdrops ??= new List<VisualElement>()).Add(child);
+        }
+
+        if (backdrops == null)
+            return;
+
+        for (int i = 0; i < backdrops.Count; i++)
+        {
+            VisualElement backdrop = backdrops[i];
+            if (contentHost.IndexOf(backdrop) == i)
+                continue;
+            backdrop.RemoveFromHierarchy();
+            contentHost.Insert(i, backdrop);
+        }
     }
 
     static VisualElement CreateElement(InterludeLayoutControl control)
@@ -734,7 +928,7 @@ public static class InterludeWindowLayout
         if (control.height > 0f && control.height < 40f)
             element.style.fontSize = 9f;
 
-        if (string.IsNullOrEmpty(control.textAlign))
+        if (string.IsNullOrEmpty(control.textAlign) || control.textAlign == "Undefined")
             return;
         if (control.textAlign == "Center")
             element.style.unityTextAlign = TextAnchor.MiddleCenter;

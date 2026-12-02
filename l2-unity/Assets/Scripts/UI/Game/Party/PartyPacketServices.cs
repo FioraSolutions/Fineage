@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using Fineage.Net.Contract;
+
 /// <summary>
 /// Party UI access to game services with [Inject] wiring and live fallback (#142).
 /// </summary>
@@ -30,5 +33,21 @@ public static class PartyPacketServices
         PartyMemberListWindow panel = MemberList;
         if (panel != null)
             panel.RefreshFromList(list);
+    }
+
+    /// <summary>Interlude <c>PartySmallWindowUpdate</c> → the member's row gauges, level and class.</summary>
+    public static void ApplyMemberUpdate(PartyMemberUpdateNetMsg msg)
+    {
+        PartyMemberListWindow panel = MemberList;
+        if (panel != null)
+            panel.ApplyMemberUpdate(msg);
+    }
+
+    /// <summary>Interlude <c>PartySpelled</c> → the member's buff / debuff tray in the party window.</summary>
+    public static void ApplyMemberSpelled(int objectId, IReadOnlyList<EffectHolder> effects)
+    {
+        PartyMemberListWindow panel = MemberList;
+        if (panel != null)
+            panel.ApplyMemberSpelled(objectId, effects);
     }
 }

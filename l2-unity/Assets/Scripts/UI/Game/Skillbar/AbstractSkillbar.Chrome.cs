@@ -4,13 +4,31 @@ public abstract partial class AbstractSkillbar
 {
     protected void PaintInterludeHudChrome()
     {
-        L2InterludeHudVerticalFrame.TryPaintVerticalColumn(_windowEle, GetType().Name);
+        bool vertical = _windowEle?.ClassListContains("skillbar-vertical") == true;
 
+        // Each edge is painted by exactly one mechanism, chosen by which original it mirrors.
+        // The vertical shortcut is a whole-panel image in the xdat (ShortcutWndVertical, backTex
+        // L2UI_CH3.ShortcutWnd.shortcut_backv); its UXML column is the authored top bar, so it keeps
+        // the plate trio. The horizontal shortcut has no gold-capped edge of its own in the original,
+        // so its drag gutter takes the same measured rail as the XDAT SmallWnd windows.
         VisualElement drag = _windowEle?.Q<VisualElement>("DragArea");
         if (drag != null)
-            L2InterludeHudVerticalFrame.PaintDragRail(drag, GetType().Name);
+        {
+            GroupBox rotatedColumn = _windowEle.Q<GroupBox>(L2InterludeHudVerticalFrame.ColumnName);
+            bool rotated = rotatedColumn != null
+                && rotatedColumn.ClassListContains("interlude-hud-vertical-column-vertical");
+            if (rotated)
+            {
+                L2InterludeHudVerticalFrame.PaintColumn(rotatedColumn, GetType().Name);
+            }
+            else
+            {
+                // The rail fills the whole drag gutter, so it is the only painter here; stamping a
+                // second plate tile onto the same host would just be overpainted by it.
+                L2InterludeHudVerticalFrame.PaintHostRail(drag, GetType().Name);
+            }
+        }
 
-        bool vertical = _windowEle?.ClassListContains("skillbar-vertical") == true;
         VisualElement inner = _windowEle?.Q<VisualElement>("InnerContainer");
         L2InterludeHudSkinPipeline.PaintSkillbarPanel(inner, vertical, GetType().Name);
 

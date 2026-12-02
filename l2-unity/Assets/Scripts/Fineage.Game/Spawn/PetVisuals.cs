@@ -15,6 +15,19 @@ public static class PetVisuals
         return petNpcId;
     }
 
+    /// <summary>
+    /// A summon is never a monster to click or attack. The spawn tail says it outright
+    /// (<c>SummonState</c> is Mobius <c>Summon.getSummonType()</c>: 1 servitor, 2 pet), so that flag decides
+    /// before any npc-id table does — servitor templates (Kat the Cat 14111, Shadow 14479, Feline Queen 14251, …)
+    /// are ordinary NPC rows and were being treated as wild monsters.
+    /// </summary>
+    public static bool IsPet(bool owned, byte summonState, int npcId)
+    {
+        if (summonState != 0)
+            return true;
+        return IsPet(owned, npcId);
+    }
+
     public static bool IsPet(bool owned, int npcId)
     {
         if (owned)

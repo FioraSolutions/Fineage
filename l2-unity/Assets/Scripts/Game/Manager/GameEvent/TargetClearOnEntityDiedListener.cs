@@ -1,8 +1,14 @@
 using System;
 
 /// <summary>
-/// Subscribes to <see cref="EntityDiedEvent"/> and drops target/attack selection (#143).
+/// Subscribes to <see cref="EntityDiedEvent"/> and ends the auto-attack selection (#143).
 /// </summary>
+/// <remarks>
+/// Interlude keeps the clicked pawn selected after it dies: the corpse stays a legal target until it decays, so corpse
+/// skills (Sweeper, Corpse Life Drain/Burst/Plague, Corpse Scatter) can still be cast on it. Only the attack loop stops.
+/// The selection itself is dropped later by <see cref="TargetManager"/> once the corpse leaves the world
+/// (<c>DeleteObject</c> → spawn catalog removal), never by the death packet.
+/// </remarks>
 public sealed class TargetClearOnEntityDiedListener : IDisposable
 {
     private readonly IDisposable _subscription;
@@ -20,17 +26,6 @@ public sealed class TargetClearOnEntityDiedListener : IDisposable
         TargetManager targets = GameEventPacketServices.Targets;
         if (targets == null)
             return;
-
-        if (targets.HasTarget())
-        {
-            TargetData target = targets.Target;
-            int id = target != null && target.Identity != null ? target.Identity.Id : -1;
-            if (id == e.ObjectId)
-            {
-                targets.ClearTarget();
-                return;
-            }
-        }
 
         if (!targets.HasAttackTarget())
             return;

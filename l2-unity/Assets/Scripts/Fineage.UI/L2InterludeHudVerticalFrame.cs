@@ -10,45 +10,58 @@ public static class L2InterludeHudVerticalFrame
     public const string ColumnName = "InterludeHudVerticalColumn";
     public const string RailHostName = "InterludeHudVerticalRail";
 
+    /// <summary>
+    /// Horizontal skillbar drag edge: the same gold-capped window frame chrome the SmallWnd HUD
+    /// windows carry, painted through <see cref="InterludeSmallWndLeftRail"/>.
+    /// <para>
+    /// The <b>vertical</b> skillbar is a different case and keeps the plate trio below. Its original
+    /// is a single whole-panel image, <c>L2UI_CH3.ShortcutWnd.shortcut_backv</c> (46×504, extracted
+    /// from <c>ShortcutWnd.ShortcutWndVertical</c>), not a composited edge — see
+    /// <see cref="PaintColumn"/>. Rotating the shared rail inside the already-CSS-rotated column
+    /// would cancel that rotation and lay the strip horizontally.
+    /// </para>
+    /// </summary>
     public const string TopResource = "Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back1";
-    public const string CenterResource = "Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back2";
-    public const string BottomResource = "Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back3_Ex";
+    public const string CenterResource = InterludeHudWindowCatalog.SmallWndBack2;
+    public const string BottomResource = InterludeHudWindowCatalog.SmallWndBack3Ex;
 
-    /// <summary>Shortcut drag rail uses the same CH3 SmallWnd center tile as the status plate.</summary>
-    public const string DragRailResource = InterludeHudWindowCatalog.SmallWndBack2;
-    public const string HorizontalResizeResource = "Data/UI/Assets/Chat/sizecontrol_icon";
+    /// <summary>Shortcut drag rail uses the same gold-capped frame chrome as the status plate.</summary>
+    public const string DragRailResource = InterludeSmallWndLeftRail.ChromeTexturePath;
 
-    public static bool TryPaintVerticalColumn(VisualElement searchRoot, string context)
+    public static bool PaintHostRail(VisualElement host, string context)
     {
-        if (searchRoot == null)
+        if (host == null)
         {
-            Debug.LogError($"[InterludeHudFrame] Null search root for '{context}'.");
+            Debug.LogError($"[InterludeHudFrame] Null host for the vertical rail on '{context}'.");
             return false;
         }
 
-        GroupBox column = searchRoot.Q<GroupBox>(ColumnName);
-        if (column == null)
-        {
-            VisualElement rail = searchRoot.Q<VisualElement>(RailHostName);
-            column = rail?.Q<GroupBox>(ColumnName);
-        }
+        GroupBox legacy = host.Q<GroupBox>(ColumnName);
+        if (legacy != null)
+            legacy.style.display = DisplayStyle.None;
 
-        if (column == null)
-        {
-            Debug.LogError(
-                $"[InterludeHudFrame] Missing GroupBox '{ColumnName}' on '{context}'. " +
-                "UXML must instance Template/InterludeHudVerticalColumn.");
-            return false;
-        }
+        // The host's own width is the gutter: the rail fills the drag edge it is attached to. It is
+        // often not laid out yet at this point (the skillbar builds its slots after this call), so a
+        // zero width is not an error: the rail is attached anyway and the host's box tracker paints it
+        // as soon as the width is known. Reading the box once and keeping that number is what left a
+        // strip of uncovered panel between the rail and the plate.
+        float width = host.resolvedStyle.width;
+        if (float.IsNaN(width) || width <= 0f)
+            width = host.style.width.value.value;
 
-        while (column.childCount > 3)
-            column.RemoveAt(column.childCount - 1);
-
-        PaintColumn(column, context);
-        return true;
+        return InterludeSmallWndLeftRail.Attach(host, 0f, width, context, ownsEdge: true) != null;
     }
 
-    /// <summary>Paint a 3-piece vertical column (top/center/bottom).</summary>
+    /// <summary>
+    /// Paints a 3-piece vertical column (top/center/bottom) for the UXML shortcut column.
+    /// <para>
+    /// This column is not a frame gutter: <c>.interlude-hud-vertical-column-vertical</c> already
+    /// rotates it 90° to become the vertical shortcut's horizontal top bar. Attaching
+    /// <see cref="InterludeSmallWndLeftRail"/> inside it would add a second -90° turn and lay the
+    /// strip flat, so this host keeps the authored plate trio
+    /// (<c>SmallWnd_Back1</c> / <c>Back2</c> / <c>Back3_Ex</c>, 16×46 each) stamped 1:1.
+    /// </para>
+    /// </summary>
     public static void PaintColumn(GroupBox column, string context)
     {
         if (column == null || column.childCount < 3)
@@ -59,24 +72,12 @@ public static class L2InterludeHudVerticalFrame
             return;
         }
 
+        while (column.childCount > 3)
+            column.RemoveAt(column.childCount - 1);
+
         StampSlice(column[0], TopResource, context);
         StampSlice(column[1], CenterResource, context);
         StampSlice(column[2], BottomResource, context);
-    }
-
-    /// <summary>Single-slice vertical bar (shortcut drag rail).</summary>
-    public static void PaintDragRail(VisualElement element, string context)
-    {
-        L2InterludeHudSkinPipeline.StampSlice(
-            element,
-            DragRailResource,
-            context,
-            L2InterludeHudSkinPipeline.SmallWndSlice);
-    }
-
-    public static void StampHorizontalResize(VisualElement grip, string context)
-    {
-        StampSlice(grip, HorizontalResizeResource, context);
     }
 
     static void StampSlice(VisualElement element, string resourcePath, string context)
@@ -93,6 +94,7 @@ public static class L2InterludeHudVerticalFrame
             return;
         }
 
+        element.style.display = DisplayStyle.Flex;
         element.style.backgroundImage = new StyleBackground(texture);
         element.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
     }

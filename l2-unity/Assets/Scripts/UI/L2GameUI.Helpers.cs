@@ -36,6 +36,22 @@ public partial class L2GameUI : L2UI
     }
 
     /// <summary>
+    /// The Interlude summon window (PetStatusWnd) is not authored on the Game UI host prefab: attach it once
+    /// per HUD load so <see cref="PetStatusPacketServices"/> has a window when SummonInfo arrives.
+    /// </summary>
+    static void EnsurePetStatusWindow()
+    {
+        if (Instance == null)
+        {
+            Debug.LogError("[Pet] EnsurePetStatusWindow: L2GameUI.Instance missing — summon window will not exist");
+            return;
+        }
+
+        if (Instance.GetComponent<PetStatusWindow>() == null)
+            Instance.gameObject.AddComponent<PetStatusWindow>();
+    }
+
+    /// <summary>
     /// Same ensure as member list / clan ask — PartyInvitationWindow is not always on the
     /// Game UI host, so AskJoinParty would bind-null and drop the invite.
     /// </summary>
