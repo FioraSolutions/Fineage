@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Interlude PartyWnd host. The window is frameless in the original client: the xdat root has no
+         backTex and the client draws the frame natively, so the host stays an empty element and the
+         whole tree (two small buttons plus eight 176×46 member plates) comes from
+         WindowLayouts.json -> PartyWnd (docs/ui-original/PartyWnd.json). -->
+    <ui:VisualElement name="PartyWnd" class="party-window" />
+</ui:UXML>

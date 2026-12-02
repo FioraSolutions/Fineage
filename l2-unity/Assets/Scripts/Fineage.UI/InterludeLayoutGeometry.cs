@@ -4,6 +4,14 @@ using System.Collections.Generic;
 /// <summary>
 /// Places one extracted window. Width or height &lt;= 0 means parentSize + value.
 /// -9999 means the extract has no size on that axis.
+///
+/// The extract is a <b>pre-order flat array</b>, not a tree: a control's parent is the nearest earlier
+/// control whose name matches <see cref="InterludeLayoutControl.parent"/>. Names are not unique — the
+/// party window repeats <c>PlayerName</c>, <c>ClassIcon</c>, <c>barCP/barHP/barMP</c> and both trays in
+/// each of its eight <c>PartyStatusWndN</c> plates, and every such window repeats <c>BackTex1..3</c>.
+/// So the resolved geometry is indexed by control position and addressed by full path
+/// (<c>PartyStatusWnd3/barHP</c>); a name-keyed map silently overwrote row 0's gauges with row 7's and
+/// painted every plate's bars 300+ px below their own row.
 /// </summary>
 public static class InterludeLayoutGeometry
 {
@@ -19,14 +27,63 @@ public static class InterludeLayoutGeometry
         public float Height;
     }
 
+    /// <summary>Resolved window: one rect per control, addressed by index, by path, or by first name.</summary>
+    public sealed class Result
+    {
+        /// <summary>Same length/order as <see cref="InterludeLayoutWindow.controls"/>.</summary>
+        public Size[] ByIndex;
+
+        /// <summary>Full path per control (<c>PartyStatusWnd3/barHP</c>; the root is its own name).</summary>
+        public string[] Paths;
+
+        /// <summary>Index of each control's parent; the root points at itself.</summary>
+        public int[] ParentIndex;
+
+        /// <summary>Path → rect. Unique because the path carries the row.</summary>
+        public Dictionary<string, Size> ByPath;
+
+        /// <summary>
+        /// First control carrying each bare name, restricted to the window root's direct children.
+        /// A nested control is reachable only by path: every party row owns its own <c>barHP</c>, so a
+        /// bare-name hit would silently answer with row 0's gauge for all eight rows.
+        /// </summary>
+        public Dictionary<string, Size> ByName;
+
+        public bool TryGet(int index, out Size size)
+        {
+            size = default;
+            if (ByIndex == null || index < 0 || index >= ByIndex.Length)
+                return false;
+            size = ByIndex[index];
+            return true;
+        }
+
+        /// <summary>
+        /// Resolves <paramref name="controlName"/>: an exact path first, then a bare name that belongs to
+        /// exactly one control (a root child). A repeated child name (a party gauge) resolves only by its
+        /// path — callers that address a row must pass <c>PartyStatusWnd3/barHP</c>.
+        /// </summary>
+        public bool TryGet(string controlName, out Size size)
+        {
+            size = default;
+            if (string.IsNullOrEmpty(controlName))
+                return false;
+            if (ByPath != null && ByPath.TryGetValue(controlName, out size))
+                return true;
+            if (ByName != null && ByName.TryGetValue(controlName, out size))
+                return true;
+            return false;
+        }
+    }
+
     public static bool TryResolve(
         InterludeLayoutWindow window,
         float rootWidth,
         float rootHeight,
-        out Dictionary<string, Size> rects,
+        out Result result,
         out string error)
     {
-        rects = new Dictionary<string, Size>();
+        result = null;
         error = null;
         if (window == null || window.controls == null || window.controls.Length == 0)
         {
@@ -34,29 +91,58 @@ public static class InterludeLayoutGeometry
             return false;
         }
 
-        InterludeLayoutControl root = window.controls[0];
-        Size rootSize = new Size();
-        rootSize.Left = 0f;
-        rootSize.Top = 0f;
-        rootSize.HasWidth = true;
-        rootSize.HasHeight = true;
-        rootSize.Width = rootWidth;
-        rootSize.Height = rootHeight;
-        rects[root.name] = rootSize;
-
-        var parentOf = new Dictionary<string, string>();
-        parentOf[root.name] = root.name;
-
-        for (int i = 1; i < window.controls.Length; i++)
+        InterludeLayoutControl[] controls = window.controls;
+        var resolved = new Result
         {
-            InterludeLayoutControl control = window.controls[i];
-            Size parentRect;
-            if (!rects.TryGetValue(control.parent, out parentRect))
+            ByIndex = new Size[controls.Length],
+            Paths = new string[controls.Length],
+            ParentIndex = new int[controls.Length],
+            ByPath = new Dictionary<string, Size>(controls.Length, StringComparer.Ordinal),
+            ByName = new Dictionary<string, Size>(controls.Length, StringComparer.Ordinal)
+        };
+
+        InterludeLayoutControl root = controls[0];
+        Size rootSize = new Size
+        {
+            Left = 0f,
+            Top = 0f,
+            HasWidth = true,
+            HasHeight = true,
+            Width = rootWidth,
+            Height = rootHeight
+        };
+        resolved.ByIndex[0] = rootSize;
+        resolved.Paths[0] = root.name;
+        resolved.ParentIndex[0] = 0;
+        resolved.ByPath[root.name] = rootSize;
+        resolved.ByName[root.name] = rootSize;
+
+        // Last index seen per name. Pre-order guarantees a parent precedes its children, so this is the
+        // parent of the next control that names it — the repeated-name-safe replacement for a name map.
+        var lastIndexByName = new Dictionary<string, int>(controls.Length, StringComparer.Ordinal)
+        {
+            [root.name] = 0
+        };
+
+        for (int i = 1; i < controls.Length; i++)
+        {
+            InterludeLayoutControl control = controls[i];
+            if (string.IsNullOrEmpty(control.name))
+            {
+                error = "control at index " + i + " has no name";
+                return false;
+            }
+
+            int parentIndex;
+            if (string.IsNullOrEmpty(control.parent) || control.parent == root.name)
+                parentIndex = 0;
+            else if (!lastIndexByName.TryGetValue(control.parent, out parentIndex))
             {
                 error = "control '" + control.name + "' parent '" + control.parent + "' is not an earlier control";
                 return false;
             }
 
+            Size parentRect = resolved.ByIndex[parentIndex];
             if (!parentRect.HasWidth || !parentRect.HasHeight || parentRect.Width <= 0f || parentRect.Height <= 0f)
             {
                 error = "control '" + control.name + "' parent '" + control.parent + "' has no positive size";
@@ -75,29 +161,31 @@ public static class InterludeLayoutGeometry
             if (!string.IsNullOrEmpty(control.relativeTo))
             {
                 string refName = control.relativeTo;
-                Size refRect;
-                if (!rects.TryGetValue(refName, out refRect) && refName.IndexOf('.') >= 0)
-                {
+                int refIndex = -1;
+                if (refName.IndexOf('.') >= 0)
                     refName = refName.Substring(refName.LastIndexOf('.') + 1);
-                    rects.TryGetValue(refName, out refRect);
+
+                // relativeTo names a sibling: take the most recent earlier control with that name that
+                // shares this control's parent, never a same-named control of another row.
+                for (int r = i - 1; r >= 0; r--)
+                {
+                    if (controls[r].name != refName)
+                        continue;
+                    if (resolved.ParentIndex[r] != parentIndex && r != parentIndex)
+                        continue;
+                    refIndex = r;
+                    break;
                 }
 
-                if (!rects.ContainsKey(refName))
+                if (refIndex < 0)
                 {
                     error = "control '" + control.name + "' relativeTo '" + control.relativeTo + "' was not resolved";
                     return false;
                 }
 
-                string refParent;
-                parentOf.TryGetValue(refName, out refParent);
-                if (refParent != control.parent && refName != control.parent)
+                if (refIndex != parentIndex)
                 {
-                    error = "control '" + control.name + "' relativeTo '" + control.relativeTo + "' is not in the same parent";
-                    return false;
-                }
-
-                if (refName != control.parent)
-                {
+                    Size refRect = resolved.ByIndex[refIndex];
                     refLeft = refRect.Left;
                     refTop = refRect.Top;
                     refWidth = refRect.Width;
@@ -105,9 +193,7 @@ public static class InterludeLayoutGeometry
                 }
             }
 
-            string parentAnchor;
-            string thisAnchor;
-            ReadingOrder(control.anchorParent, control.anchorThis, out parentAnchor, out thisAnchor);
+            ReadingOrder(control.anchorParent, control.anchorThis, out string parentAnchor, out string thisAnchor);
             float thisX;
             float thisY;
             float parentX;
@@ -128,17 +214,30 @@ public static class InterludeLayoutGeometry
             float anchorY = refTop + parentY * refHeight + control.y;
             float usedW = hasWidth ? width : 0f;
             float usedH = hasHeight ? height : 0f;
-            Size size = new Size();
-            size.Left = anchorX - thisX * usedW;
-            size.Top = anchorY - thisY * usedH;
-            size.HasWidth = hasWidth;
-            size.HasHeight = hasHeight;
-            size.Width = width;
-            size.Height = height;
-            rects[control.name] = size;
-            parentOf[control.name] = control.parent;
+            Size size = new Size
+            {
+                Left = anchorX - thisX * usedW,
+                Top = anchorY - thisY * usedH,
+                HasWidth = hasWidth,
+                HasHeight = hasHeight,
+                Width = width,
+                Height = height
+            };
+
+            resolved.ByIndex[i] = size;
+            resolved.ParentIndex[i] = parentIndex;
+            resolved.Paths[i] = parentIndex == 0
+                ? control.name
+                : resolved.Paths[parentIndex] + "/" + control.name;
+            resolved.ByPath[resolved.Paths[i]] = size;
+            // Only a root child is addressable by bare name. A nested name (a party row's barHP) is
+            // repeated across the eight plates, so a bare-name answer would be an arbitrary row.
+            if (parentIndex == 0 && !resolved.ByName.ContainsKey(control.name))
+                resolved.ByName[control.name] = size;
+            lastIndexByName[control.name] = i;
         }
 
+        result = resolved;
         return true;
     }
 

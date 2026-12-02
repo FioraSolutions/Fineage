@@ -5722,3 +5722,27 @@
 .character-info-window.status-interlude-root .status-bar-bg {
     -unity-background-scale-mode: stretch-to-fill;
 }
+
+/* Interlude PartyWnd / PartyWndCompact (interface.xdat) ------------------------
+   PartyWnd authors no root backTex: the client frame is native, so the host is a
+   transparent 176 px column of eight 46 px SmallWnd plates. The compact form has
+   the same 12 px gutter with 26 px plates. */
+.party-window {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.party-window .il-xdat {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* PartyWnd.uc PlayerName: Tahoma 9 light grey, one line, no theme padding. */
+.party-window .il-xdat > .unity-label,
+.party-window .unity-text-element {
+    font-size: 9px;
+    color: rgb(220, 220, 220);
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    -unity-text-align: middle-left;
+}
