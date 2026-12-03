@@ -8,6 +8,10 @@ inputs:
   artifact:
     description: Zip and artifact name, without .zip
     required: true
+  uploadName:
+    description: Artifact upload name when it differs from the zip name (a retry must not reuse a name).
+    required: false
+    default: ""
   unityVersion:
     description: Numeric Unity PlayerSettings bundle version (major.minor.patch)
     required: true
@@ -113,7 +117,8 @@ runs:
 
     - uses: actions/upload-artifact@v4
       with:
-        name: ${{ inputs.artifact }}
+        # A retry uploads under its own name; the zip inside keeps the release name.
+        name: ${{ inputs.uploadName || inputs.artifact }}
         path: dist/${{ inputs.artifact }}.zip
         if-no-files-found: error
         retention-days: 90

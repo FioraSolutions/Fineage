@@ -30,7 +30,9 @@ Not required for merge (advisory only).
 
 **File:** `.github/workflows/release-clients.yml`
 
-Builds the Windows, macOS, and Linux playtest clients, plus `version.json` and `CHANGELOG.md`. It does not run on pull requests. Setup, secrets, the `dev` → `main` path, and how a landing page reads the release assets are in [PLAYTEST_RELEASE.md](PLAYTEST_RELEASE.md).
+Builds the Windows and macOS playtest clients, plus `version.json` and `CHANGELOG.md`. It does not run on pull requests. Setup, secrets, the `dev` → `main` path, and how a landing page reads the release assets are in [PLAYTEST_RELEASE.md](PLAYTEST_RELEASE.md).
+
+Each platform is one call into `.github/workflows/release-client-platform.yml`, which holds the build body; a per-platform retry job calls it again on a fresh runner when the first attempt is lost to runner infrastructure (arm64 capacity, or `lost communication with the server` on Ubuntu). The build restores the same `l2-unity/Library` cache `unity-compile` maintains — a cold import of the asset tree is what runs for hours and peaks runner memory. Publish happens from whatever the platforms produced: a complete pair is `latest`, a missing platform is a prerelease that fails the run and is named in the title.
 
 `build-and-test` also runs the playtest helper self-tests (`scripts/check-release-secrets.py`, `scripts/bake-playtest-endpoint.py`, `scripts/release-notes.py`, `scripts/pack-client.py`) and `tools/playtest-endpoint.Tests`. Those do not start Unity.
 
