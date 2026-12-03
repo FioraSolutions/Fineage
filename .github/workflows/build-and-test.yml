@@ -1,10 +1,10 @@
 name: build-and-test
 
-# Full suite on push to dev/main. PR → dev: seconds-long stub (legacy required check name).
-# Real PR gate is pr-sanity.yml.
+# Full suite on push to dev/main and on PR → main (the promotion gate).
+# PR → dev: seconds-long stub (legacy required check name). Real dev PR gate is pr-sanity.yml.
 on:
   pull_request:
-    branches: [dev]
+    branches: [dev, main]
     paths-ignore:
       - "**/*.md"
       - "docs/**"
@@ -23,7 +23,9 @@ concurrency:
 jobs:
   build-and-test-pr-stub:
     name: build-and-test
-    if: github.event_name == 'pull_request'
+    # dev PRs only: the real gate there is pr-sanity. A PR into main must run the full suite, because that is
+    # what main's protection requires before a promotion can merge.
+    if: github.event_name == 'pull_request' && github.base_ref == 'dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,12 +34,12 @@ jobs:
         run: python3 scripts/check-unity-editmode-guards.py
 
       - run: |
-          echo "PR gate is pr-sanity; full build-and-test runs on push to dev/main."
-          echo "Drop this stub from branch protection when Nikita switches required checks."
+          echo "PR gate is pr-sanity; full build-and-test runs on push to dev/main and on PR → main."
+          echo "Kludge history: this stub keeps the 'build-and-test' check present on dev PRs."
 
   build-and-test:
     name: build-and-test
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-latest
 
     steps:
