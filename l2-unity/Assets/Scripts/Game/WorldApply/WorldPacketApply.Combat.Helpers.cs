@@ -67,7 +67,13 @@ public sealed partial class WorldPacketApply
         if (entity == null || !TryResolve(entity, out apply))
             return;
         if (entity == DomainPacketServices.LocalPlayer)
-            CastBarOverlay.Cancel();
+        {
+            // Same abort the input path (Escape → RequestTargetCanceld) runs, so the cast bar, the pending swing rows,
+            // the cast clip and the state machine can never disagree about whether a cast is in flight.
+            MagicSkillPresentation.AbortLocalCast();
+            return;
+        }
+
         CombatPacketServices.Hits?.CancelSkillSwing(entity);
         apply.OnMagicSkillCanceled(entity, dto);
     }

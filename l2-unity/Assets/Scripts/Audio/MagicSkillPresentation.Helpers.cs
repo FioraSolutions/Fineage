@@ -95,4 +95,19 @@ public static partial class MagicSkillPresentation
         AnimChannel.End(AnimChannel.Kind.Cast);
         CastMoveLock.Clear();
     }
+
+    /// <summary>
+    /// Abort the cast the local player is presenting, exactly as the zone's <c>MagicSkillCanceled</c> does
+    /// (<c>player.abortCast()</c>): cast bar, pending skill swing rows, cast clip and the state machine's CANCEL all
+    /// end together. Input (Escape → <c>RequestTargetCanceld</c>) and the server's answer go through the same point so
+    /// the two can never disagree about whether a cast is in flight.
+    /// </summary>
+    public static void AbortLocalCast()
+    {
+        CastBarOverlay.Cancel();
+        CombatPacketServices.Hits?.CancelSkillSwing(DomainPacketServices.LocalPlayer);
+        EndCastChannel();
+        if (PlayerStatePacketServices.PlayerState != null)
+            PlayerStatePacketServices.PlayerState.NotifyEvent(Event.CANCEL);
+    }
 }

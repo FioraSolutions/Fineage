@@ -100,7 +100,7 @@ public sealed partial class NetSession
                 break;
             }
         }
-        if (_statusUpdate != null) _statusUpdate.Apply((int)status.EntityValue, attributes);
-        else StatusUpdateApplyIncomingPacketServices.ApplyStatusUpdate((int)status.EntityValue, attributes);
+        if (_statusUpdate != null) _statusUpdate.Apply((int)status.EntityValue, attributes, status.HpIsSkillCost);
+        else StatusUpdateApplyIncomingPacketServices.ApplyStatusUpdate((int)status.EntityValue, attributes, status.HpIsSkillCost);
     }
 }
