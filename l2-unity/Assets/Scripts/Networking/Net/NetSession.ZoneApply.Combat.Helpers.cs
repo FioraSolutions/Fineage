@@ -128,6 +128,10 @@ public sealed partial class NetSession
             return;
         }
 
+        // A summon's abnormal row is the PetStatusWnd tray (PetStatusWnd.uc HandlePetStatusSpelledList), not the
+        // target window: the owner sees the pet's buffs/debuffs in its own window.
+        PetStatusPacketServices.Window?.ApplyAbnormals(update.ObjectId, dto.ListEffect);
+
         if (_status == null)
             throw new System.InvalidOperationException("NetSession StatusApplyService is not bound.");
         _status.ApplyPeerAbnormalStatusUpdate(dto);

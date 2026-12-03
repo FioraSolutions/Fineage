@@ -35,6 +35,11 @@ public partial class EntityIdentity
     public bool IsRunning { get; set; }
     /// <summary>PetInfo summon byte. 2 means the pet just appeared.</summary>
     public byte SummonState { get; set; }
+    /// <summary>
+    /// Owner object id from the spawn tail (Mobius NpcInfo Summon / CharInfo). 0 for a plain NPC or a peer's
+    /// summon; <see cref="Owned"/> is the "mine" flag derived from it.
+    /// </summary>
+    public int SummonOwnerObjectId { get; set; }
     public EntityType EntityType { get => _entityType; set => _entityType = value; }
     public int Id { get => _id; set => _id = value; }
 

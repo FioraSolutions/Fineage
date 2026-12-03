@@ -18,6 +18,10 @@ public class AttackAction : L2Action
 
     public override void UseAction()
     {
+        // Mobius: no swing while a cast is being presented (the cast owns the animator and the rooted window).
+        if (CastMoveLock.IsLocked)
+            return;
+
         TargetManager targets = Targets;
         if (targets == null || !targets.HasTarget())
             return;

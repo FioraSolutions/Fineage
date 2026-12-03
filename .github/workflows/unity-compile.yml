@@ -15,6 +15,7 @@ on:
   pull_request:
     branches: [dev]
     paths:
+      - "l2-unity/Assets/Tests/**"
       - "l2-unity/Assets/Editor/EditModeTests/**"
       - "l2-unity/Assets/Scripts/Di/**"
       - "l2-unity/Assets/Scripts/Fineage.Di/**"

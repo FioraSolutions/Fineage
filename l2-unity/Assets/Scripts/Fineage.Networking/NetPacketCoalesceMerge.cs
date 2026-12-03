@@ -43,7 +43,23 @@ public static class NetPacketCoalesceMerge
             EntityGeneration = incoming.EntityGeneration,
             AttributeIds = ids,
             Values = vals,
+            // The flag describes the HP value that survived the merge, not the frame: follow whichever packet wrote
+            // CUR_HP last (incoming wins), and keep the prior flag only when the incoming frame carried no HP at all.
+            HpIsSkillCost = HasCurHp(incoming.AttributeIds) ? incoming.HpIsSkillCost
+                : HasCurHp(prior.AttributeIds) && prior.HpIsSkillCost,
         };
+    }
+
+    static bool HasCurHp(int[] attributeIds)
+    {
+        if (attributeIds == null)
+            return false;
+        for (int i = 0; i < attributeIds.Length; i++)
+        {
+            if (attributeIds[i] == (int)StatusUpdate.AttributeType.CUR_HP)
+                return true;
+        }
+        return false;
     }
 
     public static PartyMemberPositionNetMsg MergePartyMemberPosition(

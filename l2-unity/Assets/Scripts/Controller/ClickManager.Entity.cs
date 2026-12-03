@@ -26,6 +26,10 @@ public partial class ClickManager
 
     public void OnClickOnEntity()
     {
+        // Mobius: a caster cannot start an attack mid-cast; the click only reselects.
+        if (CastMoveLock.IsLocked)
+            return;
+
         TargetData clickTarget = new TargetData(_targetObjectData);
         if (clickTarget == null || clickTarget.Identity == null)
         {
@@ -45,7 +49,7 @@ public partial class ClickManager
             Targets.Target.Identity.Id == clickTarget.Identity.Id &&
             !clickTarget.IsDead();
         bool isMonster = clickedEntity is MonsterEntity &&
-            !PetVisuals.IsPet(clickTarget.Identity.Owned, clickTarget.Identity.NpcId);
+            !PetVisuals.IsPet(clickTarget.Identity.Owned, clickTarget.Identity.SummonState, clickTarget.Identity.NpcId);
         if (Targets != null && sameSelected && (isMonster || GameCtrl.IsHeld))
             Targets.SetAttackTarget();
 

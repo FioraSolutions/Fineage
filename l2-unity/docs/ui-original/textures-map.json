@@ -1,7 +1,7 @@
 {
   "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. Newly imported textures (imported=true) are the exact USize\u00d7VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
-  "count": 73,
-  "importedThisChange": 38,
+  "count": 113,
+  "importedThisChange": 83,
   "alreadyPresent": 30,
   "textures": [
     {
@@ -656,6 +656,406 @@
       "unreal": "L2UI.Control.CheckBox_checked_unable",
       "unityPaths": [
         "l2-unity/Assets/Resources/Data/UI/Login/Interlude/CheckBox_checked_unable.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_buffbutton",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_BtnBuff.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_buffbutton_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_BtnBuff_Down.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_optionbutton",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_BtnCompact.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_optionbutton_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_BtnCompact_Down.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_leadericon",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_LeaderIcon.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SmallWnd.cpBar",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_CpBar.png"
+      ],
+      "width": 8,
+      "height": 8,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SmallWnd.CpBar_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_CpBar_Back.png"
+      ],
+      "width": 8,
+      "height": 8,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PARTYWND.Partywindow_option_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_OptionBack.png"
+      ],
+      "width": 256,
+      "height": 256,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Etc.pet_button",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_BtnBuff.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Etc.pet_button_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_BtnBuff_Down.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SmallWnd.FATIGUEBAR",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_FatigueBar.png"
+      ],
+      "width": 8,
+      "height": 8,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SmallWnd.FATIGUEBAR_BACK",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_FatigueBar_Back.png"
+      ],
+      "width": 8,
+      "height": 8,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_Back1.png"
+      ],
+      "width": 16,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_Back2.png"
+      ],
+      "width": 16,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PARTYWND.SmallWindow_party_compact_back3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_Back3.png"
+      ],
+      "width": 16,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PARTYWND.cpbar_compact",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_CpBar.png"
+      ],
+      "width": 4,
+      "height": 4,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PARTYWND.cpbar_compact_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_CpBar_Back.png"
+      ],
+      "width": 4,
+      "height": 4,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PARTYWND.hpbar_compact",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_HpBar.png"
+      ],
+      "width": 4,
+      "height": 4,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PARTYWND.hpbar_compact_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_HpBar_Back.png"
+      ],
+      "width": 4,
+      "height": 4,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PARTYWND.mpbar_compact",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_MpBar.png"
+      ],
+      "width": 4,
+      "height": 4,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PARTYWND.mpbar_compact_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_Compact_MpBar_Back.png"
+      ],
+      "width": 4,
+      "height": 4,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon1.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon2.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon3.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon4",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon4.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon5",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon5.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon6",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon6.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon7",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon7.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon1_1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon1_1.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon1_2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon1_2.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon1_3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon1_3.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon2_3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon2_3.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon3_3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon3_3.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon4_3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon4_3.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon5_3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon5_3.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon6_3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon6_3.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PartyWnd.party_styleicon7_3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Party/Interlude/Party_Interlude_StyleIcon7_3.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "l2ui.CheckBox",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Common/Interlude/Interlude_CheckBox.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "l2ui.CheckBox_unable",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Common/Interlude/Interlude_CheckBox_Unable.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "l2ui.CheckBox_Checked",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Common/Interlude/Interlude_CheckBox_Checked.png"
       ],
       "width": 16,
       "height": 16,

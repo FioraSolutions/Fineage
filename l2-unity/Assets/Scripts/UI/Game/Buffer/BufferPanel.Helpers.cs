@@ -22,9 +22,12 @@ public partial class BufferPanel : L2Window
         _windowEle.AddToClassList("drag-area");
         InterludeWindowLayout.Apply(_windowEle, "AbnormalStatusWnd");
 
-        VisualElement rail = _windowEle.Q<VisualElement>("InterludeHudVerticalRail");
-        if (rail != null)
-            rail.RemoveFromHierarchy();
+        // AbnormalStatusWnd is a root-gutter window (SetFrameSize 12 in AbnormalStatusWnd.uc), so the
+        // extracted layout already painted the shared frame rail on the root and the tray reuses it.
+        // The UXML 3-slice column would paint a second, 8 px-crushed copy on top of it.
+        VisualElement legacyRail = _windowEle.Q<VisualElement>(L2InterludeHudVerticalFrame.RailHostName);
+        if (legacyRail != null)
+            legacyRail.RemoveFromHierarchy();
 
         VisualElement slots = GetElementById("anchor");
         VisualElement icon = GetElementById("StatusIcon");

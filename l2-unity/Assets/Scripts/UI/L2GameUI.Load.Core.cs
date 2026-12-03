@@ -205,6 +205,12 @@ public partial class L2GameUI
             PartyPacketServices.MemberList.AddWindow(_rootVisualContainer);
         }
 
+        EnsurePetStatusWindow();
+        if (PetStatusPacketServices.Window != null)
+        {
+            PetStatusPacketServices.Window.AddWindow(_rootVisualContainer);
+        }
+
         if (ClanPacketServices.Ask != null)
         {
             ClanPacketServices.Ask.AddWindow(_rootVisualContainer);

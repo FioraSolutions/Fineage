@@ -28,7 +28,9 @@ public sealed partial class NetSession
                 CurHp = row.CurHp,
                 MaxHp = row.MaxHp,
                 CurMp = row.CurMp,
-                MaxMp = row.MaxMp
+                MaxMp = row.MaxMp,
+                CurCp = row.CurCp,
+                MaxCp = row.MaxCp
             };
         }
 
@@ -40,6 +42,36 @@ public sealed partial class NetSession
         };
         if (_party != null) _party.ApplyPartyMemberList(roster);
         else PartyMemberListApplyIncomingPacketServices.ApplyPartyMemberList(roster);
+    }
+
+    /// <summary>Interlude <c>PartySmallWindowUpdate</c>: one member's bars / level / class.</summary>
+    internal void ApplyPartyMemberUpdate(PartyMemberUpdateNetMsg msg)
+    {
+        PartyPacketServices.ApplyMemberUpdate(msg);
+    }
+
+    /// <summary>Interlude <c>PartySpelled</c>: one member's abnormal list for the party row trays.</summary>
+    internal void ApplyPartySpelled(AbnormalStatusUpdateNetMsg msg)
+    {
+        if (msg == null)
+            return;
+        AbnormalEffectNet[] src = msg.Effects ?? System.Array.Empty<AbnormalEffectNet>();
+        var effects = new NetAbnormalEffect[src.Length];
+        for (int i = 0; i < src.Length; i++)
+        {
+            AbnormalEffectNet e = src[i] ?? new AbnormalEffectNet();
+            effects[i] = new NetAbnormalEffect
+            {
+                Id = e.Id,
+                Value = e.Value,
+                DurationSeconds = e.DurationSeconds,
+                Slot = e.Slot ?? "",
+                Visual = e.Visual ?? ""
+            };
+        }
+
+        AbnormalStatusUpdateDto dto = AbnormalStatusUpdateDto.FromZoneEffects(msg.ObjectId, effects);
+        PartyPacketServices.ApplyMemberSpelled(msg.ObjectId, dto.ListEffect);
     }
 
     internal void ApplyTradeAsk(TradeAskNetMsg ask)

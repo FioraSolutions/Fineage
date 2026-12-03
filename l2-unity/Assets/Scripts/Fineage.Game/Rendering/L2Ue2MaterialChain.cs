@@ -307,7 +307,7 @@ public static class L2Ue2MaterialChain
             Error(eval, eval.MaterialName, op, "unknown op");
             return;
         }
-        RejectUnknown(eval, op, props, body.StartsWith("Class=", StringComparison.Ordinal));
+        RejectUnknown(eval, op, props);
         if (op == "ColorModifier")
         {
             ReadColorModifier(eval, props);
@@ -508,7 +508,7 @@ public static class L2Ue2MaterialChain
         string previousQualified = ctx.CurrentQualified;
         ctx.CurrentQualified = name;
         Dictionary<string, string> props = ParseProps(body, ctx.Eval, name, op);
-        RejectUnknown(ctx.Eval, op, props, body.StartsWith("Class=", StringComparison.Ordinal));
+        RejectUnknown(ctx.Eval, op, props);
         switch (op)
         {
             case "TexPanner":
@@ -919,41 +919,64 @@ public static class L2Ue2MaterialChain
         return map;
     }
 
+    /// <summary>
+    /// Properties that belong to the lossless StaticMesh export rather than to a material operator.
+    /// <c>Materials[N]</c> entries carry the collision and vertex-colour flags next to the material
+    /// reference, and every exported object carries <c>InternalVersion</c>; they are real authored
+    /// fields, so they must not be reported as unknown, but no material operator reads them.
+    /// </summary>
+    static readonly HashSet<string> StaticExportProps = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "EnableCollision", "UseSimpleLineCollision", "UseSimpleBoxCollision", "UseSimpleKarmaCollision",
+        "UseVertexColor", "InternalVersion",
+    };
+
+    /// <summary>Every property name the chain knows anywhere, seeded from the per-operator sets.</summary>
+    static HashSet<string> KnownAnywhere()
+    {
+        if (_knownAnywhere != null)
+            return _knownAnywhere;
+
+        var known = new HashSet<string>(StringComparer.Ordinal) { "Class", "Name" };
+        foreach (HashSet<string> set in AllPropSets())
+            known.UnionWith(set);
+        known.UnionWith(StaticExportProps);
+        _knownAnywhere = known;
+        return known;
+    }
+
+    static HashSet<string> _knownAnywhere;
+
+    static IEnumerable<HashSet<string>> AllPropSets()
+    {
+        yield return ShaderProps;
+        yield return CombinerProps;
+        yield return FinalBlendProps;
+        yield return ColorModifierProps;
+        yield return PannerProps;
+        yield return OscProps;
+        yield return EnvProps;
+        yield return ScalerProps;
+    }
+
+    /// <summary>
+    /// Rejects property names the chain has no reader for, naming the material and the operator.
+    /// <para>
+    /// The check is against every name known anywhere, not just this operator's set. A lossless dump
+    /// flattens the wrapped object into the wrapper's body — 38 committed <c>FinalBlend</c> materials
+    /// carry the inner Shader's <c>TreatAsTwoSided</c>, <c>FallbackMaterial</c>, <c>SurfaceType</c>,
+    /// <c>bUseTextureAsHeat</c> and <c>HeatMaterial</c> inline — so an operator-scoped check reports
+    /// real authored fields as unknown. What it must still catch is a genuine typo or a property no
+    /// reader exists for, which is what "unknown" means here.
+    /// </para>
+    /// </summary>
     static void RejectUnknown(Eval eval, string op, Dictionary<string, string> props)
     {
-        HashSet<string> known = KnownFor(op);
-        if (known == null)
-            return;
+        HashSet<string> known = KnownAnywhere();
         foreach (var kv in props)
         {
-            if (kv.Key == "Class" || kv.Key == "Name")
-                continue;
             if (!known.Contains(kv.Key))
                 Error(eval, eval.MaterialName, op, "property " + kv.Key + " unknown");
-        }
-    }
-
-    static void RejectUnknown(Eval eval, string op, Dictionary<string, string> props, bool strict)
-    {
-        if (strict)
-            RejectUnknown(eval, op, props);
-    }
-
-    static HashSet<string> KnownFor(string op)
-    {
-        switch (op)
-        {
-            case "Shader": return ShaderProps;
-            case "Combiner": return CombinerProps;
-            case "FinalBlend": return FinalBlendProps;
-            case "ColorModifier": return ColorModifierProps;
-            case "TexPanner":
-            case "TexPannerTriggered": return PannerProps;
-            case "TexOscillator":
-            case "TexOscillatorTriggered": return OscProps;
-            case "TexEnvMap": return EnvProps;
-            case "TexScaler": return ScalerProps;
-            default: return null;
         }
     }
 

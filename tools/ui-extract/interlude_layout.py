@@ -256,8 +256,15 @@ def _flatten_tabs(control: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _apply_extends(controls: list[dict[str, Any]], errors: list[str], source_name: str) -> None:
-    """xdat extendsName inherits unset size (and only unset size) from the named control."""
+    """xdat extendsName inherits the named control: its unset size and its whole child tree.
+
+    Interlude's PartyStatusWnd1..7 are not eight authored plates. Only PartyStatusWnd0 carries the
+    children (BackTex1..3, PlayerName, ClassIcon, LeaderIcon, barCP/HP/MP, both trays); the other
+    seven are the same plate at y = 46 * n with ``extendsName = PartyStatusWnd0``. Dropping the
+    inherited tree left seven empty squares under one real row.
+    """
     by_name = {c.get("name"): c for c in controls if c.get("name")}
+    cloned: list[dict[str, Any]] = []
     for control in controls:
         extended = _clean(control.get("extendsName"))
         if not extended:
@@ -273,6 +280,17 @@ def _apply_extends(controls: list[dict[str, Any]], errors: list[str], source_nam
         for key in ("width", "height"):
             if control.get(key) is None and source.get(key) is not None:
                 control[key] = source[key]
+        # Re-instantiate the inherited subtree as direct children of the extending control, keeping
+        # every authored property; only name and parent move. The control itself already carries its
+        # own x/y, so the copy lands inside its own plate.
+        own_name = control.get("name")
+        for child in controls:
+            if child.get("parent") != ref_name:
+                continue
+            clone = dict(child)
+            clone["parent"] = own_name
+            cloned.append(clone)
+    controls.extend(cloned)
 
 
 def _anchor_name(value: Any, errors: list[str], where: str) -> str:

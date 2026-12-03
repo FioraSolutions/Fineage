@@ -18,6 +18,8 @@ public struct NetPartyMemberEntry
     public int MaxHp;
     public int CurMp;
     public int MaxMp;
+    public int CurCp;
+    public int MaxCp;
 }
 
 public struct NetPartyMemberList
