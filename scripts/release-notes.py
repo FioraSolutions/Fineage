@@ -354,8 +354,67 @@ def self_test() -> int:
                 print(f"release notes wrote files for {bad_env}", file=sys.stderr)
                 return 1
 
+        # Publish step: version.json must name only the attached zips.
+        manifest = out / "version.json"
+        publish_assets(manifest, ["Fineage-Windows-x64.zip"], ["macos"], None)
+        narrowed = json.loads(manifest.read_text(encoding="utf-8"))
+        assert [entry["file"] for entry in narrowed["assets"]] == ["Fineage-Windows-x64.zip"]
+        assert narrowed["missingPlatforms"] == ["macos"]
+        assert narrowed["prerelease"] is True
+        publish_assets(manifest, ["Fineage-Windows-x64.zip", "Fineage-macOS.zip"], [], None)
+        complete = json.loads(manifest.read_text(encoding="utf-8"))
+        assert [entry["file"] for entry in complete["assets"]] == [
+            "Fineage-Windows-x64.zip",
+            "Fineage-macOS.zip",
+        ]
+        assert complete["missingPlatforms"] == []
+
+        # Repairing a partial release (mode=macos-only) must restore the manifest
+        # and the release flag, not leave a stable tag stuck as a prerelease or a
+        # playtest promoted to latest.
+        publish_assets(manifest, ["Fineage-Windows-x64.zip"], ["macos"], None)
+        assert json.loads(manifest.read_text(encoding="utf-8"))["prerelease"] is True
+        publish_assets(manifest, ["Fineage-Windows-x64.zip", "Fineage-macOS.zip"], [], True)
+        repaired = json.loads(manifest.read_text(encoding="utf-8"))
+        assert repaired["prerelease"] is True, "a playtest stays a prerelease"
+        assert repaired["missingPlatforms"] == []
+        publish_assets(manifest, ["Fineage-Windows-x64.zip"], ["macos"], False)
+        publish_assets(manifest, ["Fineage-Windows-x64.zip", "Fineage-macOS.zip"], [], False)
+        assert json.loads(manifest.read_text(encoding="utf-8"))["prerelease"] is False, (
+            "a stable tag repaired to a full pair must be eligible for latest"
+        )
+
     print("release-notes self-test OK")
     return 0
+
+
+def publish_assets(
+    version_file: Path,
+    attached: list[str],
+    missing: list[str],
+    prerelease: bool | None,
+) -> None:
+    """Rewrite version.json so it lists only the zips actually attached.
+
+    The filter always starts from `ASSETS`, the build plan, not from the current
+    manifest: narrowing twice must not erase a platform that was only missing in
+    an earlier attempt. Linux has never been built, and a partial release can
+    lack macOS; a version.json that still names those files sends the landing
+    page to a 404 download.
+
+    `prerelease` is the release's own flag when the caller knows it. `None` keeps
+    whatever the manifest already says. A missing platform forces it on
+    regardless, because a partial build is never the latest release.
+    """
+    data = json.loads(version_file.read_text(encoding="utf-8"))
+    names = {Path(name).name for name in attached}
+    data["assets"] = [entry for entry in ASSETS if entry["file"] in names]
+    data["missingPlatforms"] = missing
+    if missing:
+        data["prerelease"] = True
+    elif prerelease is not None:
+        data["prerelease"] = prerelease
+    version_file.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def main(argv: list[str]) -> int:
@@ -365,7 +424,32 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1])
+    # Publish / attach steps: narrow the manifest to the zips that are attached.
+    parser.add_argument(
+        "--attached",
+        nargs="*",
+        default=None,
+        metavar="ZIP",
+        help="Client zips attached to the release; other asset names are dropped from version.json.",
+    )
+    parser.add_argument(
+        "--missing",
+        nargs="*",
+        default=[],
+        metavar="PLATFORM",
+        help="Platforms that produced no zip; marks the release partial.",
+    )
+    parser.add_argument(
+        "--prerelease",
+        choices=["true", "false", "keep"],
+        default="keep",
+        help="Release flag to record; 'keep' leaves the manifest's own value.",
+    )
     args = parser.parse_args(argv)
+    if args.attached is not None:
+        prerelease = None if args.prerelease == "keep" else args.prerelease == "true"
+        publish_assets(args.output / "version.json", args.attached, args.missing, prerelease)
+        return 0
     write_notes(args.repo, args.output, dict(os.environ))
     return 0
 

@@ -1,0 +1,146 @@
+# One playtest client build for one platform, callable more than once.
+#
+# release-clients.yml calls this for the primary attempt and again on a fresh
+# runner when the primary died from infrastructure, not from the project:
+#   - "The hosted runner lost communication with the server" (Ubuntu, ~1h into
+#     the cold import of the asset tree on a 4 vCPU / 16 GB box)
+#   - "The job was not acquired by Runner of type hosted" (macOS arm64 capacity)
+# Both kill the job outright, so the retry cannot live inside one job - it has
+# to be a new job on a new runner. Keeping the body here means the retry runs
+# the exact same build as the primary; there is no second copy to drift.
+
+name: release-client-platform
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Runner label for this attempt (ubuntu-latest, macos-latest, macos-26-intel).
+        required: true
+        type: string
+      label:
+        description: Job name, so a retry is distinguishable from the primary attempt.
+        required: true
+        type: string
+      targetPlatform:
+        description: Unity target platform (StandaloneWindows64, StandaloneOSX, StandaloneLinux64)
+        required: true
+        type: string
+      artifact:
+        description: Zip and artifact name, without .zip. Stays the same for a retry.
+        required: true
+        type: string
+      uploadName:
+        description: Artifact upload name. A retry must differ, because a run cannot replace another attempt's artifact.
+        required: false
+        type: string
+        default: ""
+      unityVersion:
+        description: Numeric Unity PlayerSettings bundle version (major.minor.patch)
+        required: true
+        type: string
+      freeDiskSpace:
+        description: Delete preinstalled SDKs first (Linux only; the asset tree is ~12 GB).
+        required: false
+        type: boolean
+        default: false
+      publicHost:
+        required: false
+        type: string
+        default: ""
+      loginHost:
+        required: false
+        type: string
+        default: ""
+      gameHost:
+        required: false
+        type: string
+        default: ""
+      loginPort:
+        required: false
+        type: string
+        default: ""
+      gamePort:
+        required: false
+        type: string
+        default: ""
+    secrets:
+      UNITY_EMAIL:
+        required: true
+      UNITY_PASSWORD:
+        required: true
+      UNITY_SERIAL:
+        required: false
+
+jobs:
+  build:
+    name: ${{ inputs.label }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 360
+    steps:
+      - name: Free disk space
+        if: inputs.freeDiskSpace
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/boost /usr/local/share/powershell /usr/share/swift \
+            /usr/local/.ghcup /opt/hostedtoolcache || true
+          sudo docker image prune --all --force || true
+          sudo apt-get clean || true
+          df -h
+
+      - uses: actions/checkout@v4
+
+      # Library is Unity's import cache. Rebuilding it from the ~12 GB asset tree
+      # costs hours and peaks the memory of a 4 vCPU / 16 GB runner; that is how
+      # the Windows job died on 2026-12-03 after 1h24m ("The hosted runner lost
+      # communication with the server"). unity-compile already keeps this cache
+      # for the same commit graph, so reuse it instead of paying a cold import.
+      # Restore only: a save would add a second ~3.2 GB entry to the 10 GB repo
+      # budget and evict unity-compile's copy.
+      - name: Hash asmdef set for Library cache
+        id: asmdef
+        shell: bash
+        run: |
+          set -euo pipefail
+          hash=$(find l2-unity/Assets -name '*.asmdef' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          # An imported Library holds per-platform native artefacts, so macOS
+          # keeps its own namespace. Linux uses the exact key unity-compile
+          # writes, so its entry is reused rather than imported again.
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            echo "prefix=" >> "$GITHUB_OUTPUT"
+          else
+            echo "prefix=$(echo "$RUNNER_OS" | tr '[:upper:]' '[:lower:]')-" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore Unity Library
+        id: library
+        uses: actions/cache/restore@v4
+        with:
+          path: l2-unity/Library
+          key: unity-library-${{ steps.asmdef.outputs.prefix }}${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.asmdef.outputs.hash }}
+          restore-keys: |
+            unity-library-${{ steps.asmdef.outputs.prefix }}${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-
+            unity-library-${{ steps.asmdef.outputs.prefix }}
+
+      - name: Report Library cache
+        if: steps.library.outputs.cache-hit != 'true'
+        shell: bash
+        # Not a failure: a miss is the old behaviour (cold import). Say so,
+        # because the job then runs for hours and looks hung.
+        run: echo "::warning title=No Unity Library cache::Cold import of the asset tree; this build will take hours on ${{ inputs.runner }}."
+
+      - uses: ./.github/actions/build-playtest-client
+        with:
+          targetPlatform: ${{ inputs.targetPlatform }}
+          artifact: ${{ inputs.artifact }}
+          uploadName: ${{ inputs.uploadName }}
+          unityVersion: ${{ inputs.unityVersion }}
+          publicHost: ${{ inputs.publicHost }}
+          loginHost: ${{ inputs.loginHost }}
+          gameHost: ${{ inputs.gameHost }}
+          loginPort: ${{ inputs.loginPort }}
+          gamePort: ${{ inputs.gamePort }}
+          unityEmail: ${{ secrets.UNITY_EMAIL }}
+          unityPassword: ${{ secrets.UNITY_PASSWORD }}
+          unitySerial: ${{ secrets.UNITY_SERIAL }}
