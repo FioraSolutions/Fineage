@@ -93,7 +93,11 @@ runs:
         UNITY_PASSWORD: ${{ inputs.unityPassword }}
         UNITY_SERIAL: ${{ inputs.unitySerial }}
       with:
-        cliVersion: v0.1.72
+        # v0.1.77: `fix(mac): install the Unity Editor with the Unity CLI`. The
+        # Homebrew cask unity-hub is 4.0.x now and its `hub install` is gone
+        # ("'install' is not supported by the native Unity Hub"), which broke
+        # every macOS player build since Dec 1. Ubuntu keeps working.
+        cliVersion: v0.1.77
         projectPath: l2-unity
         targetPlatform: ${{ inputs.targetPlatform }}
         unityVersion: auto
