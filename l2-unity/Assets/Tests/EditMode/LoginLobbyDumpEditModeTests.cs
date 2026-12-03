@@ -92,7 +92,7 @@ public sealed class LoginLobbyDumpEditModeTests
     }
 
     [Test]
-    [Ignore("Expected 35.065 is not the vertical conversion of 60h at 16:9 (that is 35.983); the number matches aspect 1.8275. Fix the expectation against the original before re-enabling.")]
+    [Ignore("The vista FOV is wrong in the runtime, not only here. The original is 60 (Engine.u/LineagePlayerController.uc DefaultFOV=60, and SceneManager.uc selects that controller for the viewport), but 60 is the UE FovAngle, which the engine treats as the HORIZONTAL angle. L2Ue2ActorXform.VerticalFovDegrees is the correct conversion for that, and at 16:9 it yields 35.983, not 35.065. This expectation (and 45.0 for 4:3, which is 60*3/4, a plain aspect scale) was fitted to a linear reading. Worse, the 35.065 also looks like 60 at a 1920x1050 work area (35.046), i.e. converted against a window aspect rather than the viewport, and the trailing Assert.Greater(|wide - 35f|, 1f) does not catch either mistake because 35.983 is only 0.983 away. Re-enable once the expectation is the real conversion and the guard can tell 60-from-50 apart.")]
     public void Horizontal_fov_60_converts_for_the_retail_aspect()
     {
         float wide = L2Ue2ActorXform.VerticalFovDegrees(60f, 16f / 9f);
@@ -133,7 +133,7 @@ public sealed class LoginLobbyDumpEditModeTests
     }
 
     [Test]
-    [Ignore("Depends on the same non-converting FOV expectation (35.065); re-enable together with Horizontal_fov_60_converts_for_the_retail_aspect.")]
+    [Ignore("Pins the same wrong 35.065 as Horizontal_fov_60_converts_for_the_retail_aspect: the real vertical angle at 16:9 is 35.983. The runtime path is fine (L2LoginVista.cs converts LineagePlayerController DefaultFOV=60 against cam.aspect at draw time), so only this expectation is stale. Re-enable together with that test.")]
     public void Vista_file_matches_the_lobby_dump_and_the_presenter_has_no_fov_35()
     {
         string assets = Application.dataPath;
@@ -169,7 +169,7 @@ public sealed class LoginLobbyDumpEditModeTests
     }
 
     [Test]
-    [Ignore("Assertion sign is inverted: it reads eyeSheet - location.z > 50 while the sheet measures 61.86 UU below the eye. Fix the comparison against the original before re-enabling.")]
+    [Ignore("The assertion compares the wrong axis. LoginVista.json: camera z is -6687.99 and the terrain height under the eye measures -6749.85, so eyeSheet - location.z is 61.86 and the eye stands 61.86 UU ABOVE the ground, exactly the relation the name asks for. Assert.Greater(eyeSheet - file.location.z, 50f) instead demands eyeSheet exceed the eye's z by 50, which negates it. The far sample in the same test already passes, so the sampler and the data are fine.")]
     public void Terrain_sheet_matches_a_far_base_and_stays_above_the_login_eye()
     {
         string assets = Application.dataPath;

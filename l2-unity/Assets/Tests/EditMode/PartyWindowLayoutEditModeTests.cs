@@ -9,13 +9,15 @@ using UnityEngine.UIElements;
 /// member's plate, gauges, class icon or abnormal tray cannot be drawn.
 /// </summary>
 /// <remarks>
-/// Disabled on purpose. The suite is red because the Party faces are not committed at all
-/// (<c>Assets/Resources/Data/UI/Party/Interlude/</c> is absent while <c>textures-map.json</c> lists 33
-/// of them), which is an asset-import gap tracked separately, and the rest is the same
-/// rect-restates-the-json shape as <see cref="InterludeWindowLayoutEditModeTests"/>. Re-enable once the
-/// Party faces land; then this suite is the check that they did.
+/// Disabled on purpose. Most of the suite is the same rect-restates-the-json shape as
+/// <see cref="InterludeWindowLayoutEditModeTests"/>. The asset checks do fail for a real reason: the 33
+/// Party faces resolve by name in <c>docs/ui-original/textures-map.json</c> and sit on the author's disk,
+/// but they are NOT committed to git, so a clean checkout has no
+/// <c>Assets/Resources/Data/UI/Party/Interlude</c> at all and <c>Resources.Load</c> returns null for
+/// every class icon (<c>classId 0 -&gt; missing ...StyleIcon1_1</c>) and for <c>Party_Interlude_BtnBuff</c>.
+/// That commit gap is tracked separately; this suite is the check that closes it.
 /// </remarks>
-[Ignore("Party UI faces are not imported yet (Data/UI/Party/Interlude is empty); asset gap tracked separately.")]
+[Ignore("The 33 Party faces are uncommitted (present locally, absent from git), so a clean checkout cannot load them; commit gap tracked separately.")]
 public sealed class PartyWindowLayoutEditModeTests
 {
     [SetUp]
