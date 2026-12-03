@@ -144,9 +144,8 @@ namespace Fineage.Net.Contract
         public int[] AttributeIds { get; set; } = System.Array.Empty<int>();
         public int[] Values { get; set; } = System.Array.Empty<int>();
         /// <summary>
-        /// Optional tail flag: the HP drop is a skill's own <c>hpConsume</c>, not incoming damage. Mobius reduces it with
-        /// <c>reduceHp(..., isHPConsumption=true)</c>, which never runs the damage presentation — so no hurt voice and no
-        /// flinch for this drop. Absent on older frames = false.
+        /// Optional tail flag: the HP drop is a skill's own <c>hpConsume</c>, not incoming damage, so the client skips
+        /// the hurt presentation (Mobius <c>reduceHp(..., isHPConsumption=true)</c>). Absent on older frames = false.
         /// </summary>
         public bool HpIsSkillCost { get; set; }
     }
