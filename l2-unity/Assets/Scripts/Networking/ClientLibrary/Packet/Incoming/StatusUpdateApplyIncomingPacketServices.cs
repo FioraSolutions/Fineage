@@ -10,9 +10,10 @@ public static class StatusUpdateApplyIncomingPacketServices
 {
     public static World GameWorld => WorldApplyIncomingPacketServices.GameWorld;
 
-    public static void ApplyStatusUpdate(int objectId, System.Collections.Generic.List<StatusUpdate.Attribute> attributes)
+    public static void ApplyStatusUpdate(int objectId, System.Collections.Generic.List<StatusUpdate.Attribute> attributes,
+        bool hpIsSkillCost = false)
     {
         if (GameWorld != null)
-            GameWorld.StatusUpdate(objectId, attributes);
+            GameWorld.StatusUpdate(objectId, attributes, hpIsSkillCost);
     }
 }

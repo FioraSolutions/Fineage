@@ -39,7 +39,7 @@ public partial class WorldCombat : MonoBehaviour
         stats.PAtkSpd = pis.PAtkSpd;
     }
 
-    public void StatusUpdate(Entity entity, List<StatusUpdate.Attribute> attributes , int id) {
+    public void StatusUpdate(Entity entity, List<StatusUpdate.Attribute> attributes , int id, bool hpIsSkillCost = false) {
        // Debug.Log("Word combat: Status update");
         Status status = entity.Status;
         Stats stats = entity.Stats;
@@ -142,8 +142,10 @@ public partial class WorldCombat : MonoBehaviour
         // Mobius DamOverTime notifyDamageReceived: StatusUpdate HP drops (poison/bleed)
         // still play the hit reaction even without an Attack packet.
         // Select/AOI StatusUpdate is a no-op when EntitySpawn already carried CurHp.
+        // A skill's own hpConsume (Mobius reduceHp isHPConsumption) is NOT damage: the server flags the packet and the
+        // client must show no hurt voice / flinch for it (Body To Mind, Zealot, Sacrifice …).
         float hpAfter = status != null ? (float)status.GetHp() : 0f;
-        if (hpAfter + 0.5f < hpBefore)
+        if (!hpIsSkillCost && hpAfter + 0.5f < hpBefore)
             CombatPipelineRuntime.OnHpDrop(entity, hpBefore - hpAfter);
     }
 }

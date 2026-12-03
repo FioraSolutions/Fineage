@@ -9,10 +9,15 @@ public sealed class StatusUpdateApplyService
 {
     public World GameWorld => WorldApplyIncomingPacketServices.GameWorld;
 
-    public void Apply(int objectId, System.Collections.Generic.List<StatusUpdate.Attribute> attributes)
+    /// <param name="hpIsSkillCost">
+    /// The HP drop in this update is a skill's own <c>hpConsume</c> (Mobius <c>isHPConsumption</c>), not damage:
+    /// the world must not play the hurt voice or the flinch for it.
+    /// </param>
+    public void Apply(int objectId, System.Collections.Generic.List<StatusUpdate.Attribute> attributes,
+        bool hpIsSkillCost = false)
     {
         World gameWorld = GameWorld;
         if (gameWorld != null)
-            gameWorld.StatusUpdate(objectId, attributes);
+            gameWorld.StatusUpdate(objectId, attributes, hpIsSkillCost);
     }
 }

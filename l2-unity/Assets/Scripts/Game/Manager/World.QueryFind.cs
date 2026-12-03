@@ -18,11 +18,11 @@ public partial class World
     }
 
 
-    public Task StatusUpdate(int id, List<StatusUpdate.Attribute> attributes) {
+    public Task StatusUpdate(int id, List<StatusUpdate.Attribute> attributes, bool hpIsSkillCost = false) {
         return ExecuteWithEntityAsync(id, e => {
             if(_worldCombat != null)
             {
-                _worldCombat.StatusUpdate(e, attributes, id);
+                _worldCombat.StatusUpdate(e, attributes, id, hpIsSkillCost);
                 // UnityChainLog.OnStatusUpdate(id, attributes);
                 // UnityReplaySession.OnStatus(e, attributes);
                 if (e.GetType() == typeof(PlayerEntity))
