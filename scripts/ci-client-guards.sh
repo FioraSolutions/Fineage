@@ -13,6 +13,7 @@ python3 scripts/check-net-zone-inbound-opcodes.py
 
 python3 scripts/check-release-secrets.py --self-test
 python3 scripts/bake-playtest-endpoint.py --self-test
+python3 scripts/resolve-playtest-endpoints.py --self-test
 python3 scripts/release-notes.py --self-test
 python3 scripts/pack-client.py --self-test
 
