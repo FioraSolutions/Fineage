@@ -116,21 +116,10 @@ jobs:
         # Empty keeps the Cloudflare default, exactly as bake-playtest-endpoint.py
         # and release-notes.py read these variables. The defaults live in one
         # place (scripts/playtest_hosts.py) instead of being repeated in YAML.
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import os
-          from playtest_hosts import GAME_HOST, GAME_PORT, LOGIN_HOST, LOGIN_PORT, PUBLIC_HOST
-
-          resolved = {
-              "public_host": os.environ.get("FINEAGE_PUBLIC_HOST", "").strip() or PUBLIC_HOST,
-              "login_host": os.environ.get("FINEAGE_LOGIN_HOST", "").strip() or LOGIN_HOST,
-              "game_host": os.environ.get("FINEAGE_GAME_HOST", "").strip() or GAME_HOST,
-              "login_port": os.environ.get("FINEAGE_LOGIN_PORT", "").strip() or str(LOGIN_PORT),
-              "game_port": os.environ.get("FINEAGE_GAME_PORT", "").strip() or str(GAME_PORT),
-          }
-          for key, value in resolved.items():
-              print(f"{key}={value}")
-          PY
+        # Run it as a file, not as `python3 -`: a script on stdin gets no
+        # sys.path entry for its own directory, so `import playtest_hosts`
+        # would fail. The helper resolves the same thing and is self-tested.
+        run: python3 scripts/resolve-playtest-endpoints.py >> "$GITHUB_OUTPUT"
 
       - name: Version and changelog
         id: notes
