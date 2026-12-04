@@ -3,7 +3,15 @@ using VContainer;
 
 public partial class NpcCursorManager : MonoBehaviour
 {
-    static void ApplyCursor(int id, Texture2D texture) => GameCursor.Apply(id, texture);
+    void ApplyCursor(int id, Texture2D texture) => GameCursor.Apply(id, texture, ArrowHotspot);
+
+    /// <summary>
+    /// Hotspots are the original <c>GROUP_CURSOR</c> values from <c>nwindow.dll</c>: the 32x32 cursors use
+    /// (1,8) and the 31x32 force-attack daggers use (1,24). Kept here as the single source the Unity
+    /// cursor is applied with.
+    /// </summary>
+    static readonly Vector2 ArrowHotspot = GameCursor.ArrowHotspot;
+    static readonly Vector2 DaggerHotspot = GameCursor.DaggerHotspot;
 
     void TryReloadCursors()
     {
@@ -14,11 +22,18 @@ public partial class NpcCursorManager : MonoBehaviour
         _hoverCursorAtk = icons.LoadCursorByName("Attack");
         _hoverCursorTalk = icons.LoadCursorByName("Talk");
         _hoverCursorPickup = icons.LoadCursorByName("Pickup");
+        _forceAttackCursor = icons.LoadCursorByName("Wand");
+        _forceAttackHostileCursor = icons.LoadCursorByName("Wand2");
         GameCursor.Invalidate();
         if (_defaultCursor == null && !_loggedMissing)
         {
             _loggedMissing = true;
             Debug.LogError("[Cursor] Default cursor texture did not load (IconManager.LoadCursorByName(\"Default\") returned null); the OS cursor stays.");
+        }
+        if ((_forceAttackCursor == null || _forceAttackHostileCursor == null) && !_loggedMissingForceAttack)
+        {
+            _loggedMissingForceAttack = true;
+            Debug.LogError("[Cursor] Force-attack daggers missing (Wand.png / Wand2.png, original nwindow.dll CURSOR 8/9); Ctrl will keep the normal cursor.");
         }
     }
 
