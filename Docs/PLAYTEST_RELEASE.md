@@ -73,7 +73,7 @@ Revert a local bake with `git checkout -- l2-unity/Assets/StreamingAssets/fineag
 
 | Trigger | Result |
 | --- | --- |
-| Push to `main` | Build Windows + macOS in parallel. Tag `playtest-<version>`; GitHub Release is created only after both zips exist. |
+| Push to `main` | Build Windows + macOS in parallel, then publish `playtest-<version>` from whatever built. A complete pair is `latest`; a missing platform makes it a prerelease, keeps it off `latest`, names the platform in the title, and fails the run so the gap stays visible. |
 | Tag `v*` | Build Windows + macOS in parallel. Full release on that tag after both finish. `releases/latest` points here. |
 | `workflow_dispatch` | Build the selected ref. Release is on unless `create_release` is false. |
 
@@ -81,9 +81,19 @@ Stable tags `vX.Y.Z` use that version. Pushes to `main` mint the next `playtest-
 
 Each zip has the player plus those two files at the top. The same two files are separate release assets. Workflow artifacts are kept for 90 days even if the GitHub Release step is skipped.
 
-Windows and macOS build in parallel (same Unity Personal account on two runners). The Windows player is Mono and is cross-compiled on Linux. Switching Standalone to IL2CPP means moving that job to `windows-latest`. GitHub Release waits for both jobs and uploads both zips together — it never publishes Windows alone while macOS is still running.
+Both platforms build through `.github/workflows/release-client-platform.yml`, the single build body. Each has a runner retry that reruns the same body on a fresh machine, because the two failures seen in practice kill a job outright: macOS arm64 is occasionally never acquired (`The job was not acquired by Runner of type hosted`), and Ubuntu has lost communication with the server ~1 hour into a cold import. The macOS retry falls back to `macos-26-intel` (4 vCPU / 14 GB, separate pool), so a fallback player is x86_64 and needs Rosetta 2 on Apple Silicon.
 
-`Assets/` is about 2.4 GB. The Windows job deletes preinstalled SDKs first. If a hosted runner still runs out of disk, change that job `runs-on` to a larger runner or a self-hosted machine with Unity **6000.3.27f1** (the version in `l2-unity/ProjectSettings/ProjectVersion.txt`). `unityVersion: auto` reads that file. game-ci must have published an editor image for it; a missing image fails the build job when the container is pulled.
+Publishing still prefers a complete release. When one platform is missing, the run publishes the other zip instead of withholding everything: on 2026-12-03 Windows built twice while macOS never got a runner, and the all-or-nothing gate left playtest players on a 13-day-old client. `version.json` is narrowed to the attached zips, so the landing page never offers a download that does not exist. `mode=macos-only` repairs such a tag: it attaches the new zip and rewrites both `version.json` and the title from what the tag already carries.
+
+Stable tags `vX.Y.Z` use that version. Pushes to `main` mint the next `playtest-X.Y.Z` (patch++ from the newest clean playtest tag, or `0.1.0` if none). Junk `playtest-0.0.0-<sha>` tags are ignored. Unity's bundle version is the numeric `major.minor.patch` only. `version.json` keeps the full version, commit, host, ports, and asset names. `CHANGELOG.md` lists up to 100 commits since the previous tag.
+
+Each zip has the player plus those two files at the top. The same two files are separate release assets. Workflow artifacts are kept for 90 days even if the GitHub Release step is skipped.
+
+Windows and macOS build in parallel (same Unity Personal account on two runners). The Windows player is Mono and is cross-compiled on Linux. Switching Standalone to IL2CPP means moving that job to `windows-latest`.
+
+The build restores `l2-unity/Library` from the cache `unity-compile` maintains (Linux reuses its key as-is; macOS gets its own namespace because an imported Library is not portable across operating systems). Without that cache a release pays a cold import of the ~12 GB asset tree: hours of wall clock and the peak memory that took the Windows job down on 2026-12-03. The release job only restores; it never writes the cache, so it cannot evict `unity-compile`'s entry.
+
+`Assets/` is about 12 GB on disk. The Windows job deletes preinstalled SDKs first. If a hosted runner still runs out of disk, change that job `runs-on` to a larger runner or a self-hosted machine with Unity **6000.3.27f1** (the version in `l2-unity/ProjectSettings/ProjectVersion.txt`). `unityVersion: auto` reads that file. game-ci must have published an editor image for it; a missing image fails the build job when the container is pulled.
 
 A zip over 2 GiB cannot be a GitHub Release asset. The workflow artifact is still uploaded. `scripts/pack-client.py` prints a warning.
 
