@@ -24,6 +24,7 @@ public partial class NpcCursorManager : MonoBehaviour
         _hoverCursorPickup = icons.LoadCursorByName("Pickup");
         _forceAttackCursor = icons.LoadCursorByName("Wand");
         _forceAttackHostileCursor = icons.LoadCursorByName("Wand2");
+        _handCursor = icons.LoadCursorByName("Hand");
         GameCursor.Invalidate();
         if (_defaultCursor == null && !_loggedMissing)
         {
@@ -34,6 +35,11 @@ public partial class NpcCursorManager : MonoBehaviour
         {
             _loggedMissingForceAttack = true;
             Debug.LogError("[Cursor] Force-attack daggers missing (Wand.png / Wand2.png, original nwindow.dll CURSOR 8/9); Ctrl will keep the normal cursor.");
+        }
+        if (_handCursor == null && !_loggedMissingHand)
+        {
+            _loggedMissingHand = true;
+            Debug.LogError("[Cursor] Hand cursor missing (Hand.png, extracted from UWindow.Icons.MouseHand); map/drop/UI hover stays on the arrow.");
         }
     }
 

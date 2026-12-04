@@ -12,6 +12,20 @@ public abstract partial class L2UI : MonoBehaviour
         return picked != null && !IsBackgroundContainer(picked);
     }
 
+    /// <summary>
+    /// True when the picked element is something the original client turns the pointer into a hand over
+    /// (<c>Root.HandCursor</c>): a button, a map viewport you can pan, an HTML link, a drag handle. Plain
+    /// frames and static labels keep the arrow, so the hand always means "this does something".
+    /// </summary>
+    public bool IsPointerOverClickable()
+    {
+        if (_rootElement == null || _rootElement.panel == null)
+            return false;
+        Vector2 panelPos = L2UiPointer.PanelPosition(_rootElement, PollInput.MousePosition);
+        VisualElement picked = _rootElement.panel.Pick(panelPos);
+        return L2UiHandCursorPolicy.ResolvesToHand(picked);
+    }
+
     bool IsBackgroundContainer(VisualElement ve)
     {
         if (ve == null) return true;
