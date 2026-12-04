@@ -292,6 +292,12 @@ public partial class PartyMemberListWindow : L2Window
             // Every row family owns the same child names (PlayerName, ClassIcon, barHP, ...), so the
             // lookup has to be scoped to this row. A host-wide query returned row 0's control for all
             // seven rows, which is why a full party painted one name and the rest stayed empty.
+            // The gauge track (barCP/barHP/barMP) is the BarCtrl box; InterludeWindowLayout nests the
+            // coloured fill inside it as '<name>__fill', so the fill is the track's child and never a
+            // direct child of the row (asking the row for barCP__fill returned null and the bars froze).
+            VisualElement cpBarBg = FindChild(rowRoot, "barCP");
+            VisualElement hpBarBg = FindChild(rowRoot, "barHP");
+            VisualElement mpBarBg = FindChild(rowRoot, "barMP");
             var row = new MemberRow
             {
                 Root = rowRoot,
@@ -299,12 +305,12 @@ public partial class PartyMemberListWindow : L2Window
                 Name = FindChild(rowRoot, "PlayerName") as Label,
                 ClassIcon = FindChild(rowRoot, "ClassIcon"),
                 LeaderIcon = FindChild(rowRoot, "LeaderIcon"),
-                CpBar = FindChild(rowRoot, "barCP__fill"),
-                CpBarBg = FindChild(rowRoot, "barCP"),
-                HpBar = FindChild(rowRoot, "barHP__fill"),
-                HpBarBg = FindChild(rowRoot, "barHP"),
-                MpBar = FindChild(rowRoot, "barMP__fill"),
-                MpBarBg = FindChild(rowRoot, "barMP"),
+                CpBar = FindChild(cpBarBg, "barCP__fill"),
+                CpBarBg = cpBarBg,
+                HpBar = FindChild(hpBarBg, "barHP__fill"),
+                HpBarBg = hpBarBg,
+                MpBar = FindChild(mpBarBg, "barMP__fill"),
+                MpBarBg = mpBarBg,
                 BuffTray = FindChild(rowRoot, "StatusIconBuff"),
                 DebuffTray = FindChild(rowRoot, "StatusIconDebuff")
             };
@@ -386,12 +392,31 @@ public partial class PartyMemberListWindow : L2Window
             row.Name.pickingMode = PickingMode.Ignore;
             row.Name.style.unityTextAlign = TextAnchor.MiddleLeft;
             row.Name.style.whiteSpace = WhiteSpace.NoWrap;
+            if (!row.IsCompact)
+            {
+                // PartyWnd.json authors PlayerName at x = 8 in the row, but ClassIcon is authored at
+                // x = 4 and is 11 px wide, so it covers x = 4..15 and retail's text starts after it.
+                // Keep the box's right edge (width -14, the 8 px right inset) and move the left edge
+                // to x = 18: the name no longer slides under the archetype icon.
+                float rowWidth = row.Root.resolvedStyle.width;
+                row.Name.style.left = NameLeft;
+                if (!float.IsNaN(rowWidth) && rowWidth > 1f)
+                    row.Name.style.width = rowWidth - NameLeft - NameRightInset;
+            }
         }
 
         SetVisible(row.ClassIcon, false);
         SetVisible(row.LeaderIcon, false);
         SetVisible(row.BuffTray, false);
         SetVisible(row.DebuffTray, false);
+
+        // InterludeWindowLayout clamps a plate to its authored 46 px (26 compact) box with overflow
+        // Hidden. The trays are anchored on the plate's right edge and grow outside it (retail's
+        // SetAnchor "TopRight"), so the plate has to let them out — otherwise every icon past x = 164
+        // is clipped away and only the ones that fall back inside the plate were visible.
+        // Re-applied in AnchorAbnormalTrays, because each layout pass resets it from the extract.
+        if (row.Root != null)
+            row.Root.style.overflow = Overflow.Visible;
 
         if (row.BuffTray != null)
         {
@@ -403,6 +428,58 @@ public partial class PartyMemberListWindow : L2Window
         {
             row.DebuffTray.style.overflow = Overflow.Visible;
             row.DebuffTray.pickingMode = PickingMode.Ignore;
+        }
+
+        AnchorAbnormalTrays(row);
+
+        // InterludeWindowLayout re-applies every control's extracted rect on each host geometry pass, which
+        // would put both trays back at the authored x = -3 / 5. Re-anchor after the plate is laid out again.
+        if (row.Root != null)
+        {
+            MemberRow captured = row;
+            row.Root.RegisterCallback<GeometryChangedEvent>(_ => AnchorAbnormalTrays(captured));
+        }
+    }
+
+    /// <summary>
+    /// PartyWnd.uc / PartyWndCompact.uc re-anchor both abnormal trays at runtime:
+    /// <c>m_StatusIconBuff[idx].SetAnchor("PartyWnd.PartyStatusWnd" $ idx, "TopRight", "TopLeft", -3, 5)</c>
+    /// (compact: <c>1, 3</c>). The xdat authors them at <c>x = -3, y = 5</c> TOP_LEFT inside the plate,
+    /// which is only the pre-runtime position: without this call the icons pack on top of the name and
+    /// the three gauges. Adding columns grows the tray to the right of the plate, as retail does.
+    /// </summary>
+    private static void AnchorAbnormalTrays(MemberRow row)
+    {
+        if (row.Root == null)
+            return;
+
+        // InterludeWindowLayout clamps a plate to its authored 46 px (26 compact) box with overflow Hidden.
+        // The trays are anchored on the plate's right edge and grow outside it (retail's SetAnchor
+        // "TopRight"), so the plate has to let them out — otherwise every icon past x = 164 is clipped away.
+        // ApplyRect re-applies the extract's own overflow on each geometry pass, hence it is re-set here.
+        row.Root.style.overflow = Overflow.Visible;
+
+        float plateWidth = row.Root.resolvedStyle.width;
+        if (float.IsNaN(plateWidth) || float.IsInfinity(plateWidth) || plateWidth <= 0f)
+        {
+            // Before the first geometry pass the plate has no resolved width; the extract's own numbers
+            // are the only exact answer (PartyWnd 176-12, PartyWndCompact 59).
+            plateWidth = row.IsCompact ? CompactPlateWidth : NormalPlateWidth;
+        }
+
+        float left = row.IsCompact ? plateWidth + CompactTrayOffsetX : plateWidth + NormalTrayOffsetX;
+        float top = row.IsCompact ? CompactTrayOffsetY : NormalTrayOffsetY;
+
+        if (row.BuffTray != null)
+        {
+            row.BuffTray.style.left = left;
+            row.BuffTray.style.top = top;
+        }
+
+        if (row.DebuffTray != null)
+        {
+            row.DebuffTray.style.left = left;
+            row.DebuffTray.style.top = top;
         }
     }
 
@@ -474,8 +551,13 @@ public partial class PartyMemberListWindow : L2Window
             return;
         }
 
-        // Name box starts at x = 8 inside the row (extracted PlayerName), star follows the text with 1 px.
-        row.LeaderIcon.style.left = 8f + textWidth + 1f;
+        // Star follows the name text with 1 px. The name box no longer starts at the authored x = 8 (see
+        // PrepareRow: it starts after ClassIcon), so the left edge is read from the resolved name instead
+        // of being hard-coded — otherwise the star would sit over the first letters.
+        float nameLeft = row.Name.resolvedStyle.left;
+        if (float.IsNaN(nameLeft) || !float.IsFinite(nameLeft))
+            nameLeft = NameLeft;
+        row.LeaderIcon.style.left = nameLeft + textWidth + 1f;
         row.LeaderIcon.style.top = 8f;
     }
 
@@ -602,7 +684,9 @@ public partial class PartyMemberListWindow : L2Window
             icon.AddToClassList("l2-abnormal-icon");
             icon.pickingMode = PickingMode.Ignore;
             icon.style.position = Position.Absolute;
-            icon.style.left = 4f + column * step;
+            // The tray is anchored on the plate's right edge (see AnchorAbnormalTrays), so its own origin
+            // is the first column: no extra inset, or every row gains a gap retail does not have.
+            icon.style.left = column * step;
             icon.style.top = row * step;
             // PartyWnd.uc StatusIconCtrl is 16 px per face (the shared .l2-abnormal-icon class is the
             // 24 px buffer slot, so the min/max box has to be pinned too or the class wins).
