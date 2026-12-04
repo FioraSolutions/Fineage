@@ -49,6 +49,12 @@ EXCLUDED_PATTERNS = (
     "*.mdb",
     "*.debug",
     "*.debug.meta",
+    # The player writes its own diagnostics next to the executable when a
+    # developer runs it (logs/diag/world.txt alone reaches megabytes). That is
+    # per-machine output, never part of the build, and must not ship.
+    "logs/*",
+    "logs",
+    "*.log",
 )
 
 
