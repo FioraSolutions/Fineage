@@ -27,6 +27,8 @@ public partial class TerrainConverter
         // Move terrain to original position
         destObject.transform.position = initialPosition;
         destObject.isStatic = true;
+        // The bake owns the layer: a tile that lands on Default is invisible to every layer-based ground query.
+        L2TerrainLayerContract.Apply(destObject, mapToConvert);
 
 
         // Apply material to terrain
