@@ -14,9 +14,29 @@ public static class GameCursor
     public const int TalkId = 2;
     public const int PickupId = 3;
 
+    /// <summary>
+    /// Interlude force-attack dagger, shown while Ctrl (force-use / force-attack) is held. The original
+    /// client swaps its whole cursor set for this pair: <c>CURSOR 8</c> over an ordinary target and
+    /// <c>CURSOR 9</c> over an attackable one — the only two 31x32 cursors in <c>nwindow.dll</c>.
+    /// </summary>
+    public const int ForceAttackId = 4;
+    public const int ForceAttackHostileId = 5;
+
+    /// <summary>
+    /// Original cursor hotspots from <c>GROUP_CURSOR</c> in <c>nwindow.dll</c>: the 32x32 arrows carry
+    /// (1,8) and the 31x32 force-attack daggers carry (1,24).
+    /// </summary>
+    public static readonly Vector2 ArrowHotspot = new Vector2(1f, 8f);
+    public static readonly Vector2 DaggerHotspot = new Vector2(1f, 24f);
+
+    /// <summary>Original <c>nwindow.dll</c> CURSOR 8/9 are the only 31x32 entries in the whole cursor set.</summary>
+    public const int DaggerArtWidth = 31;
+    public const int DaggerArtHeight = 32;
+
     const float ReassertSeconds = 1f;
 
     static int _current = -1;
+    static Vector2 _currentHotspot = Vector2.zero;
     static float _reassertAt;
     static Texture2D _defaultTexture;
     static bool _loggedMissing;
@@ -25,22 +45,29 @@ public static class GameCursor
     public static void Invalidate()
     {
         _current = -1;
+        _currentHotspot = Vector2.zero;
     }
 
     public static void Apply(int id, Texture2D texture)
     {
+        Apply(id, texture, Vector2.zero);
+    }
+
+    public static void Apply(int id, Texture2D texture, Vector2 hotspot)
+    {
         if (texture == null)
             return;
 
-        if (_current == id && Time.unscaledTime < _reassertAt)
+        if (_current == id && _currentHotspot == hotspot && Time.unscaledTime < _reassertAt)
             return;
 
-        bool changed = _current != id;
+        bool changed = _current != id || _currentHotspot != hotspot;
         _current = id;
+        _currentHotspot = hotspot;
         _reassertAt = Time.unscaledTime + ReassertSeconds;
-        Cursor.SetCursor(texture, Vector2.zero, CursorMode.ForceSoftware);
+        Cursor.SetCursor(texture, hotspot, CursorMode.ForceSoftware);
         if (changed && CombatTrace.Enabled)
-            CombatTrace.Write("cursor.apply", "id=" + id + " tex=" + texture.name + " " + texture.width + "x" + texture.height);
+            CombatTrace.Write("cursor.apply", "id=" + id + " tex=" + texture.name + " " + texture.width + "x" + texture.height + " hot=" + hotspot);
     }
 
     /// <summary>The L2 arrow. Returns false while the icon tables are not bound yet (nothing is applied).</summary>
@@ -63,7 +90,7 @@ public static class GameCursor
             }
         }
 
-        Apply(DefaultId, _defaultTexture);
+        Apply(DefaultId, _defaultTexture, ArrowHotspot);
         return true;
     }
 }

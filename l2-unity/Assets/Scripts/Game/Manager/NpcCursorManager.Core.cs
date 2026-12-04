@@ -92,7 +92,12 @@ public partial class NpcCursorManager : MonoBehaviour
             case EntityInteraction.CursorKind.Talk:
                 ApplyCursor(TalkCursorId, _hoverCursorTalk);
                 break;
-            default:
+            case EntityInteraction.CursorKind.ForceAttack:
+                GameCursor.Apply(ForceAttackCursorId, _forceAttackCursor, DaggerHotspot);
+                break;
+            case EntityInteraction.CursorKind.ForceAttackHostile:
+                GameCursor.Apply(ForceAttackHostileCursorId, _forceAttackHostileCursor, DaggerHotspot);
+                break;            default:
                 ApplyCursor(DefaultCursorId, _defaultCursor);
                 break;
         }
