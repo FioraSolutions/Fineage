@@ -16,6 +16,17 @@ public static class InterludeWindowLayout
     const string BackdropClass = "il-xdat-backdrop";
     const string DefaultFontResource = "Data/UI/Font/tahoma";
 
+    /// <summary>
+    /// Every xdat control that draws a value as a filled track. They all become a background element with a
+    /// <c>&lt;name&gt;__fill</c> child, and their own texture is the fill rather than a stamped picture:
+    /// <c>StatusBar</c> (StatusWnd CP/HP/MP/EXP), <c>BarCtrl</c> (party rows, target, pet HP/MP) and
+    /// <c>Progress</c> (SummonedStatusWnd.progFATIGUE — the servitor lifetime bar, which stores its fill in
+    /// barTexture instead of foreTexture). Kept in one place because every gauge has to pass the same three
+    /// checks: create the fill, skip the Normal-crop stamp, size the fill from the track.
+    /// </summary>
+    static bool IsGaugeControl(string type) =>
+        type == "StatusBar" || type == "BarCtrl" || type == "Progress";
+
     static bool _loadAttempted;
     static InterludeLayoutFile _file;
     static Dictionary<string, InterludeLayoutWindow> _byName;
@@ -58,6 +69,130 @@ public static class InterludeWindowLayout
         width = window.controls[0].width;
         height = window.controls[0].height;
         return width > 0f && height > 0f;
+    }
+
+    /// <summary>
+    /// Screen placement of a window from its <c>wndDefPos</c> record. Needed when several xdat Windows share one
+    /// HUD slot (PetStatusWnd and SummonedStatusWnd are both TOP_LEFT 0,84) and the caller has to keep them on
+    /// the same spot while each still lays out its own plate.
+    /// </summary>
+    public static bool TryWindowPlacement(
+        string windowName, out string alignment, out float x, out float y)
+    {
+        alignment = "";
+        x = 0f;
+        y = 0f;
+        InterludeLayoutWindow window = Find(windowName);
+        if (window == null || window.placementKnown == 0)
+            return false;
+        alignment = window.alignment ?? "";
+        x = window.placeX;
+        y = window.placeY;
+        return true;
+    }
+
+    /// <summary>
+    /// Moves and sizes <paramref name="host"/> to the window's screen placement from the extracted layout without
+    /// laying out its controls. Needed when several xdat Windows share one HUD slot (PetStatusWnd and
+    /// SummonedStatusWnd are both TOP_LEFT 0,84): one host carries the slot, and each plate is then laid out
+    /// inside it. Uses the same rules as <see cref="Apply"/> so every alignment keeps working.
+    /// </summary>
+    public static bool PlaceOnly(VisualElement host, string windowName)
+    {
+        if (host == null)
+        {
+            Debug.LogError("[InterludeLayout] PlaceOnly was given a null host for window '" + windowName + "'.");
+            return false;
+        }
+
+        InterludeLayoutWindow window = Find(windowName);
+        if (window == null || window.controls == null || window.controls.Length == 0)
+            return false;
+
+        if (!TryWindowSize(windowName, out float rootWidth, out float rootHeight))
+        {
+            Debug.LogError(
+                "[InterludeLayout] window '" + windowName + "' has no positive root size — PlaceOnly cannot place it.");
+            return false;
+        }
+
+        host.RemoveFromClassList(PlacedClass);
+        // Mark it placed so the host is not treated as an unpositioned UXML element by later Apply calls, but do
+        // not register the layout callback: only the plates inside this host lay out their own controls, and a
+        // callback here would run LayoutChildren over the same window a second time.
+        host.AddToClassList(PlacedClass);
+        host.style.position = Position.Absolute;
+        host.style.marginLeft = 0f;
+        host.style.marginRight = 0f;
+        host.style.marginTop = 0f;
+        host.style.marginBottom = 0f;
+        host.style.paddingLeft = 0f;
+        host.style.paddingRight = 0f;
+        host.style.paddingTop = 0f;
+        host.style.paddingBottom = 0f;
+        host.style.overflow = Overflow.Visible;
+        host.style.width = rootWidth;
+        host.style.height = rootHeight;
+        if (window.placementKnown == 0)
+        {
+            Debug.LogError(
+                "[InterludeLayout] window '" + windowName + "' has no screen placement in the extracted layout; " +
+                "PlaceOnly cannot put it on the HUD.");
+            return false;
+        }
+
+        PlaceOnParent(host, window);
+        return true;
+    }
+
+    /// <summary>
+    /// Lays out a window's controls inside <paramref name="host"/> at the host's own origin instead of moving the
+    /// host to the window's screen placement. Used when two xdat windows are drawn as one stack (the pet and
+    /// servitor summon plates) and only the outer container is placed.
+    /// </summary>
+    public static bool ApplyAtOrigin(VisualElement host, string windowName)
+    {
+        if (host == null)
+        {
+            Debug.LogError("[InterludeLayout] ApplyAtOrigin was given a null host for window '" + windowName + "'.");
+            return false;
+        }
+
+        InterludeLayoutWindow window = Find(windowName);
+        if (window == null || window.controls == null || window.controls.Length == 0)
+            return false;
+
+        host.AddToClassList(PlacedClass);
+        host.style.position = Position.Absolute;
+        host.style.left = 0f;
+        host.style.top = 0f;
+        host.style.marginLeft = 0f;
+        host.style.marginRight = 0f;
+        host.style.marginTop = 0f;
+        host.style.marginBottom = 0f;
+        host.style.paddingLeft = 0f;
+        host.style.paddingRight = 0f;
+        host.style.paddingTop = 0f;
+        host.style.paddingBottom = 0f;
+        host.style.overflow = Overflow.Visible;
+
+        float rootWidth = window.controls[0].width;
+        float rootHeight = window.controls[0].height;
+        if (rootWidth <= 0f || rootHeight <= 0f)
+        {
+            Debug.LogError(
+                "[InterludeLayout] window '" + windowName + "' has no positive root size (" +
+                rootWidth + "x" + rootHeight + ") — ApplyAtOrigin cannot lay it out.");
+            return false;
+        }
+
+        host.style.width = rootWidth;
+        host.style.height = rootHeight;
+        LayoutChildren(host, window, rootWidth, rootHeight);
+
+        string captured = window.name;
+        host.RegisterCallback<GeometryChangedEvent>(_ => OnHostGeometry(host, captured));
+        return true;
     }
 
     public static bool TryMeasure(string windowName, string controlName, out float width, out float height)
@@ -822,7 +957,7 @@ public static class InterludeWindowLayout
         element.AddToClassList(TextureBoundClass);
 
         string type = control.type ?? "";
-        bool bar = type == "StatusBar" || type == "BarCtrl";
+        bool bar = IsGaugeControl(type);
         if (bar)
         {
             Stamp(element, control.textureBack, windowName, control.name, "backTexture");
@@ -1005,8 +1140,8 @@ public static class InterludeWindowLayout
 
         if (type != "Texture" || string.IsNullOrEmpty(control.texType))
         {
-            // StatusBar fill is a child already sized to the bar; do not Normal-crop the track.
-            if (type == "StatusBar" || type == "BarCtrl")
+            // StatusBar / BarCtrl / Progress fill is a child already sized to the bar; do not Normal-crop the track.
+            if (IsGaugeControl(type))
                 return;
             ApplyOversizedStampNormal(element, texW, texH, width, height);
             return;

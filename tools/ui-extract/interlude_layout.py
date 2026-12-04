@@ -59,6 +59,9 @@ _TEXTURE_KEYS = (
     ("file", "texture"),
     ("backTex", "texture"),
     ("foreTexture", "texture"),
+    # ProgressCtrl (SummonedStatusWnd.progFATIGUE — the servitor lifetime bar) stores its fill in
+    # barTexture instead of foreTexture.
+    ("barTexture", "texture"),
     ("normalTex", "texture"),
     ("backTexture", "textureBack"),
     ("pushedTex", "texturePushed"),
@@ -632,6 +635,25 @@ def self_test(docs_dir: Path, texture_map_path: Path) -> None:
     expect("TargetStatusWnd", "barHP", 16, 26, 150, 6)
     expect("TargetStatusWnd", "barMP", 16, 33, 150, 6)
     expect("TargetStatusWnd", "btnClose", 151, 6, 15, 15)
+
+    # The summon plate exists in two forms: PetStatusWnd (pet, barFATIGUE hunger) and
+    # SummonedStatusWnd (servitor, progFATIGUE lifetime remaining). Both are the same 176x46 SmallWnd
+    # plate at TOP_LEFT 0,84 and differ only in the third gauge.
+    for summon_window in ("PetStatusWnd", "SummonedStatusWnd"):
+        expect(summon_window, summon_window, 0, 0, 176, 46)
+        expect(summon_window, "PetName", 16, 6, 150, 14)
+        expect(summon_window, "barHP", 16, 19, 150, 6)
+        expect(summon_window, "barMP", 16, 26, 150, 6)
+        expect(summon_window, "btnBuff", 1, 6, 11, 13)
+    expect("PetStatusWnd", "barFATIGUE", 16, 33, 150, 6)
+    expect("SummonedStatusWnd", "progFATIGUE", 16, 33, 150, 6)
+    for summon_window, gauge in (("PetStatusWnd", "barFATIGUE"), ("SummonedStatusWnd", "progFATIGUE")):
+        node = next(c for c in by_name[summon_window]["controls"] if c["name"] == gauge)
+        if not node["texture"] or not node["textureBack"]:
+            raise SystemExit(
+                f"{summon_window}.{gauge} lost its fill/back texture "
+                f"(texture='{node['texture']}' back='{node['textureBack']}')"
+            )
 
     expect("ChatWnd", "ChatWnd", 0, 0, 348, 187)
     expect("ChatWnd", "ChatEditBox", 39, 165, 303, 16)

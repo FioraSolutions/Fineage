@@ -4,13 +4,18 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Interlude <c>PetStatusWnd</c> (176×46, TOP_LEFT at 0,84 under StatusWnd): the summon window retail shows
-/// while a pet / servitor is out. Name, HP, MP and the fatigue (servitor lifetime) bar sit on the SmallWnd
-/// plate; <c>StatusIcon</c> is the abnormal tray toggled by <c>btnBuff</c>.
+/// The Interlude summon window. Retail has two plates for it, both 176×46 at TOP_LEFT 0,84 under StatusWnd:
+/// <c>PetStatusWnd</c> for a pet (wolf / dragon / hatchling — the third gauge is <c>barFATIGUE</c>, the hunger
+/// meter) and <c>SummonedStatusWnd</c> for a servitor (the third gauge is <c>progFATIGUE</c>, a ProgressCtrl
+/// showing the lifetime left). <c>PetStatusWnd.uc OnShow</c> only accepts summon type 2 and
+/// <c>SummonedStatusWnd.uc OnShow</c> only type 1, so the plate the client draws is decided by
+/// <see cref="SummonInfoNetMsg.Kind"/>. Both carry <c>PetName</c>, <c>barHP</c>, <c>barMP</c>, <c>btnBuff</c> and
+/// the <c>StatusIcon</c> abnormal tray; neither has CP or a class icon.
 ///
 /// Packets (Mobius): <c>PetStatusShow</c> opens it, <c>PetInfo</c> / <c>PetStatusUpdate</c> fill it,
-/// <c>PetDelete</c> closes it. On the Fineage wire that is <see cref="SummonInfoNetMsg"/> /
-/// <see cref="SummonGoneNetMsg"/>; abnormal rows for the summon arrive as AbnormalStatusUpdate for its object id.
+/// <c>SetSummonRemainTime</c> moves the servitor lifetime bar, <c>PetDelete</c> closes it. On the Fineage wire
+/// that is <see cref="SummonInfoNetMsg"/> / <see cref="SummonGoneNetMsg"/>; abnormal rows for the summon arrive
+/// as AbnormalStatusUpdate for its object id.
 /// </summary>
 public partial class PetStatusWindow : L2Window
 {
@@ -31,8 +36,19 @@ public partial class PetStatusWindow : L2Window
     /// <summary>Retail status icon row step.</summary>
     const float StatusIconStepY = 18f;
 
+    /// <summary>
+    /// The two xdat plates this window can draw. Retail binds one summon at a time: PetStatusWnd.uc OnShow
+    /// accepts <c>GetIsPetOrSummoned() == 2</c> (pet) and SummonedStatusWnd.uc OnShow only <c>== 1</c>
+    /// (servitor), and both sit at TOP_LEFT 0,84 — showing both at once would stack two plates on one slot.
+    /// </summary>
+    const string PetLayoutName = "PetStatusWnd";
+    const string ServitorLayoutName = "SummonedStatusWnd";
+
     /// <summary>Current summon object id (0 = nothing shown).</summary>
     private int _summonObjectId;
+
+    /// <summary>Summon kind of the plate currently up (None until the first SummonInfo).</summary>
+    private SummonKindNet _summonKind = SummonKindNet.None;
 
     private Label _petName;
     private VisualElement _hpBar;
@@ -42,7 +58,6 @@ public partial class PetStatusWindow : L2Window
     private VisualElement _fatigueBar;
     private VisualElement _fatigueBarBg;
     private VisualElement _statusIcon;
-    private Button _buffButton;
 
     /// <summary>PetStatusWnd.uc <c>m_bBuff</c>: the abnormal tray starts hidden and btnBuff toggles it.</summary>
     private bool _showBuffs;
@@ -58,4 +73,24 @@ public partial class PetStatusWindow : L2Window
     /// Keep the last one so the first frame already shows the real name and bars instead of an empty plate.
     /// </summary>
     private SummonInfoNetMsg _pendingInfo;
+
+    /// <summary>
+    /// One built plate (PetStatusWnd or SummonedStatusWnd). Both xdat windows reuse the child names, so each
+    /// plate keeps its own element references and only the active one is wired into the window's fields.
+    /// </summary>
+    private sealed class BoundPlate
+    {
+        public VisualElement Root;
+        public Label Name;
+        public VisualElement HpBar;
+        public VisualElement HpBarBg;
+        public VisualElement MpBar;
+        public VisualElement MpBarBg;
+        public VisualElement FatigueBar;
+        public VisualElement FatigueBarBg;
+        public VisualElement StatusIcon;
+    }
+
+    private readonly System.Collections.Generic.Dictionary<string, BoundPlate> _boundPlates =
+        new System.Collections.Generic.Dictionary<string, BoundPlate>();
 }
