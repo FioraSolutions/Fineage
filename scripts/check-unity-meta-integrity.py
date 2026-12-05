@@ -195,14 +195,15 @@ def main() -> int:
     if not args.no_script_refs:
         serialized = [p for p in assets if p.endswith(SERIALIZED)]
         script_drift, checked = dangling_script_refs(serialized, asset_guids)
-        for path, guid in script_drift:
-            if (path, guid) not in baseline_refs:
-                errors.append(f"{path}: m_Script guid {guid} has no .meta")
-        for path, guid in sorted(baseline_refs - set(script_drift)):
-            errors.append(
-                f"baseline script-ref entry no longer dangling, delete it: {path} {guid}"
-            )
-        if not checked:
+        if checked:
+            for path, guid in script_drift:
+                if (path, guid) not in baseline_refs:
+                    errors.append(f"{path}: m_Script guid {guid} has no .meta")
+            for path, guid in sorted(baseline_refs - set(script_drift)):
+                errors.append(
+                    f"baseline script-ref entry no longer dangling, delete it: {path} {guid}"
+                )
+        else:
             print(
                 "unity-meta-integrity: m_Script GUID resolution skipped — "
                 f"{PACKAGE_CACHE} is absent, so package scripts cannot be resolved. "
