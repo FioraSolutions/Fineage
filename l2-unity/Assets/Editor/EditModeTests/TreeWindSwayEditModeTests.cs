@@ -32,6 +32,16 @@ public sealed class TreeWindSwayEditModeTests
     }
 
     [Test]
+    public void Tree_sway_frequency_is_not_read_as_hertz()
+    {
+        string source = File.ReadAllText(ShaderPath(Common));
+        StringAssert.Contains("/ 60.0", source,
+            "UStaticMesh.Frequency is a per-minute sway count; treating it as hertz runs the crown at 15 Hz");
+        StringAssert.DoesNotContain("float t = _Time.y * hertz", source,
+            "the raw Frequency must never multiply time directly");
+    }
+
+    [Test]
     public void Both_tree_passes_use_the_shared_displacement()
     {
         foreach (string file in new[] { LeafShader, BarkShader })

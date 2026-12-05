@@ -4,8 +4,11 @@ using System.IO;
 using UnityEngine;
 
 /// <summary>
-/// Active-tile ZoneInfo fog, SkyZoneInfo pan, and NSun/NMoon radius ratio.
+/// Active-tile ZoneInfo fog and NSun/NMoon radius ratio.
 /// The catalog is the derived zone-render table. A missing map, actor, or property is logged.
+/// SkyZoneInfo.TexUPanSpeed/VPanSpeed are probed here as authored data; the renderer only
+/// applies them to PF_AutoUPan/PF_AutoVPan surfaces, and L2's fake-backdrop cloud sheet is
+/// not one (it pans through its TexPanner modifier instead).
 /// </summary>
 public static class L2ZoneRender
 {
@@ -16,9 +19,6 @@ public static class L2ZoneRender
     static string _active;
     static bool _hasFog;
     static L2ZoneRenderTable.DistanceFog _fog;
-    static bool _hasSky;
-    static float _panU;
-    static float _panV;
     static float _sunScale = 1f;
     static float _moonScale = 1f;
     static readonly HashSet<string> _logged = new HashSet<string>(StringComparer.Ordinal);
@@ -37,13 +37,11 @@ public static class L2ZoneRender
         if (_table == null)
         {
             _hasFog = false;
-            _hasSky = false;
             _sunScale = 1f;
             _moonScale = 1f;
             return;
         }
         _hasFog = _table.TryDistanceFog(map, out _fog, errors);
-        _hasSky = _table.TrySkyPan(map, out _panU, out _panV, errors);
         _sunScale = _table.BodyRadiusScale(map, "NSun", errors);
         _moonScale = _table.BodyRadiusScale(map, "NMoon", errors);
         for (int i = 0; i < errors.Count; i++)
@@ -55,13 +53,6 @@ public static class L2ZoneRender
     {
         fog = _fog;
         return !string.IsNullOrEmpty(_active) && _hasFog;
-    }
-
-    public static bool TryActiveSkyPan(out float u, out float v)
-    {
-        u = _panU;
-        v = _panV;
-        return !string.IsNullOrEmpty(_active) && _hasSky;
     }
 
     public static float ActiveBodyRadiusScale(string actorClass)

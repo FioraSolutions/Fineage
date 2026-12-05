@@ -26,6 +26,9 @@ public partial class L2CloudSimple : MonoBehaviour
     const float BeltNativeBottomY = 0.085f;
     const float BeltNestIntoHaze = 0.75f;
 
+    // L2_Skies Shaders.TexPanner0 PanRate on the original Cloud sheet (UV units/sec).
+    const float CloudSheetPanRate = 0.002f;
+
     static readonly Color DaySheetTint = L2CloudLut.SheetFallback;
     static readonly Color DaySilhouetteTint = L2CloudLut.SilhouetteFallback;
 
