@@ -1,5 +1,9 @@
 // D3D9 FF tree bark / stump (пеньки): BlendEnable=false (Zero/Zero unused).
 // rgb = saturate(tex * Color0 * 2), Color0 = vertex * (StaticMeshAmbient>>1).
+//
+// Sway stays 0 on bark (the original only flags foliage meshes with bSwayObject), but the
+// displacement hook lives here too: a bark mesh inside a swaying tree package would
+// otherwise render and depth-test at two different places.
 Shader "L2/World/TreeModulate2X"
 {
     Properties
@@ -10,6 +14,8 @@ Shader "L2/World/TreeModulate2X"
         [HideInInspector] _Cutoff ("Alpha Cutoff", Float) = 0
         [HideInInspector] _L2HasSunMask ("L2 Sun Mask", Float) = 0
         [HideInInspector] _MainTex ("BaseMap", 2D) = "white" {}
+        _SwayAmplitude ("Sway Amplitude (deg)", Float) = 0
+        _SwaySpeed ("Sway Speed", Float) = 1
     }
 
     SubShader
@@ -61,12 +67,14 @@ Shader "L2/World/TreeModulate2X"
             Varyings Vert(Attributes IN)
             {
                 Varyings OUT;
-                VertexPositionInputs posInputs = GetVertexPositionInputs(IN.positionOS.xyz);
-                OUT.positionCS = posInputs.positionCS;
+                float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
+                float3 pivotWS = TransformObjectToWorld(float3(0, 0, 0));
+                positionWS = L2_TreeSwayWorld(positionWS, pivotWS);
+                OUT.positionCS = TransformWorldToHClip(positionWS);
                 OUT.uv = L2_TreeUv(IN.uv);
                 OUT.color = L2_TreeVertexColor(IN.color);
                 OUT.sun = L2_StaticMeshDirectSun(TransformObjectToWorldNormal(IN.normalOS));
-                OUT.viewAbsZ = abs(posInputs.positionVS.z);
+                OUT.viewAbsZ = abs(TransformWorldToView(positionWS).z);
                 return OUT;
             }
 
@@ -100,7 +108,9 @@ Shader "L2/World/TreeModulate2X"
 
             float4 DepthVert(DepthAttrs IN) : SV_POSITION
             {
-                return GetVertexPositionInputs(IN.positionOS.xyz).positionCS;
+                float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
+                positionWS = L2_TreeSwayWorld(positionWS, TransformObjectToWorld(float3(0, 0, 0)));
+                return TransformWorldToHClip(positionWS);
             }
 
             half DepthFrag() : SV_Target
@@ -138,7 +148,9 @@ Shader "L2/World/TreeModulate2X"
             DNVaryings DepthNormalsVert(DNAttrs IN)
             {
                 DNVaryings OUT;
-                OUT.positionCS = GetVertexPositionInputs(IN.positionOS.xyz).positionCS;
+                float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
+                positionWS = L2_TreeSwayWorld(positionWS, TransformObjectToWorld(float3(0, 0, 0)));
+                OUT.positionCS = TransformWorldToHClip(positionWS);
                 OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
                 return OUT;
             }

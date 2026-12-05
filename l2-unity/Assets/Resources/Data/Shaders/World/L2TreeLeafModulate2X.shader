@@ -3,6 +3,14 @@
 // Cull Front shows the opposite shell: its normals point away from the camera,
 // so the whole crown is one brightness.
 // rgb = saturate(tex * Color0 * 2); a = tex.a * Color0.a (not *2).
+//
+// Sway: the original sways the StaticMesh actor (AActor.SwayRotationOrig) when the mesh
+// has bSwayObject. One shared wind (L2WorldWind) drives leaves and deco grass together,
+// and L2_TreeSwayWorld is the only displacement path, so adding a depth pass later
+// cannot desync from the visible crown.
+//
+// D3D9 render state stays exactly as shipped: ZWrite Off, SrcAlpha/InvSrcAlpha. Turning
+// ZWrite on here would change the crown's look against the blended fringe.
 Shader "L2/World/TreeLeafModulate2X"
 {
     Properties
@@ -13,6 +21,8 @@ Shader "L2/World/TreeLeafModulate2X"
         _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0
         [HideInInspector] _L2HasSunMask ("L2 Sun Mask", Float) = 0
         [HideInInspector] _MainTex ("BaseMap", 2D) = "white" {}
+        _SwayAmplitude ("Sway Amplitude (deg)", Float) = 0
+        _SwaySpeed ("Sway Speed", Float) = 1
     }
 
     SubShader
@@ -64,12 +74,14 @@ Shader "L2/World/TreeLeafModulate2X"
             Varyings Vert(Attributes IN)
             {
                 Varyings OUT;
-                VertexPositionInputs posInputs = GetVertexPositionInputs(IN.positionOS.xyz);
-                OUT.positionCS = posInputs.positionCS;
+                float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
+                float3 pivotWS = TransformObjectToWorld(float3(0, 0, 0));
+                positionWS = L2_TreeSwayWorld(positionWS, pivotWS);
+                OUT.positionCS = TransformWorldToHClip(positionWS);
                 OUT.uv = L2_TreeUv(IN.uv);
                 OUT.color = L2_TreeVertexColor(IN.color);
                 OUT.sun = L2_StaticMeshDirectSun(TransformObjectToWorldNormal(IN.normalOS));
-                OUT.viewAbsZ = abs(posInputs.positionVS.z);
+                OUT.viewAbsZ = abs(TransformWorldToView(positionWS).z);
                 return OUT;
             }
 
