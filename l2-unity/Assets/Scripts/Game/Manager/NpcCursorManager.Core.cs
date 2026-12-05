@@ -59,13 +59,21 @@ public partial class NpcCursorManager : MonoBehaviour
 
         if (dropHit && dropEntity != null)
         {
-            ApplyCursor(PickupCursorId, _hoverCursorPickup);
+            // Interlude grabs ground items with the hand cursor ("grab it"), not only the pickup glyph:
+            // hovering a drop is a pending click on a pickable, exactly like a map pan or a UI button.
+            ApplyHandCursor();
             return;
         }
 
         // MouseOverUI sticks after the target window opens. The sword cursor
         // then never comes back while the pointer is on the mob. Trust a fresh pick.
         L2UI ui = SystemUIPacketServices.Ui;
+        if (ui != null && ui.IsPointerOverClickable())
+        {
+            ApplyHandCursor();
+            return;
+        }
+
         if (ui != null && ui.IsPointerOverPanel())
         {
             ApplyCursor(DefaultCursorId, _defaultCursor);
@@ -92,9 +100,20 @@ public partial class NpcCursorManager : MonoBehaviour
             case EntityInteraction.CursorKind.Talk:
                 ApplyCursor(TalkCursorId, _hoverCursorTalk);
                 break;
+            case EntityInteraction.CursorKind.ForceAttack:
+                GameCursor.Apply(ForceAttackCursorId, _forceAttackCursor, DaggerHotspot);
+                break;
+            case EntityInteraction.CursorKind.ForceAttackHostile:
+                GameCursor.Apply(ForceAttackHostileCursorId, _forceAttackHostileCursor, DaggerHotspot);
+                break;
             default:
                 ApplyCursor(DefaultCursorId, _defaultCursor);
                 break;
         }
+    }
+
+    void ApplyHandCursor()
+    {
+        GameCursor.Apply(HandCursorId, _handCursor, GameCursor.HandHotspot);
     }
 }

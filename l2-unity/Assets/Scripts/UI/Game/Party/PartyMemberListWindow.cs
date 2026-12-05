@@ -45,6 +45,36 @@ public partial class PartyMemberListWindow : L2Window
     /// <summary>PartyWndCompact.uc <c>Info.Size</c> for the small window's StatusIconCtrl.</summary>
     const float StatusIconSizeCompact = 10f;
 
+    /// <summary>
+    /// PartyWnd.json plate width: <c>PartyStatusWndN</c> at <c>x = 12, width = -12</c> in a 176 px window
+    /// resolves to the 164 px plate <c>PartyWnd.uc</c> anchors the abnormal trays against.
+    /// </summary>
+    const float NormalPlateWidth = 164f;
+
+    /// <summary>PartyWndCompact.json plate width: <c>PartyStatusWndN</c> is authored 59 px wide.</summary>
+    const float CompactPlateWidth = 59f;
+
+    /// <summary>
+    /// PartyWnd.uc <c>m_StatusIconBuff[idx].SetAnchor("PartyWnd.PartyStatusWnd" $ idx, "TopRight",
+    /// "TopLeft", -3, 5)</c>: the tray's own top-left sits 3 px inside the plate's right edge and 5 px down.
+    /// </summary>
+    const float NormalTrayOffsetX = -3f;
+    const float NormalTrayOffsetY = 5f;
+
+    /// <summary>PartyWndCompact.uc: same call with offsets <c>1, 3</c> — 1 px past the plate's right edge.</summary>
+    const float CompactTrayOffsetX = 1f;
+    const float CompactTrayOffsetY = 3f;
+
+    /// <summary>
+    /// PartyWnd.json authors <c>PlayerName</c> at <c>x = 8, width = -14</c> inside the row and
+    /// <c>ClassIcon</c> at <c>x = 4, width = 11</c> (the icon covers x = 4..15). Retail PartyWnd.uc
+    /// writes the name into that fixed box and the class texture overlaps it, so the first letters slid
+    /// under the archetype icon. The name box starts after the icon instead; the right edge stays where
+    /// the authored <c>x = 8, width = -14</c> put it (a 6 px trim).
+    /// </summary>
+    const float NameLeft = 18f;
+    const float NameRightInset = 6f;
+
     /// <summary>PlayerPrefs key for <c>m_bShowSmallPartyWnd</c> (PartyWndOption "Small Party Window").</summary>
     const string SmallPartyPreferenceKey = "PartyWnd.ShowSmall";
 

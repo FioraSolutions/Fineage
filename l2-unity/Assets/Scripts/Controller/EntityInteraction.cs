@@ -8,7 +8,13 @@ public static class EntityInteraction
     {
         Default,
         Attack,
-        Talk
+        Talk,
+
+        /// <summary>Ctrl held over a non-attackable entity (player, friendly NPC, pet) — force-attack dagger.</summary>
+        ForceAttack,
+
+        /// <summary>Ctrl held over an attackable entity — force-attack dagger, hostile variant.</summary>
+        ForceAttackHostile
     }
 
     /// <summary>
@@ -16,8 +22,21 @@ public static class EntityInteraction
     /// </summary>
     public static CursorKind ResolveCursor(Entity entity)
     {
+        return ResolveCursor(entity, GameCtrl.IsHeld);
+    }
+
+    /// <summary>
+    /// Hover / targeted cursor for a world entity. <paramref name="forceAttack"/> is Ctrl held: the
+    /// Interlude force-use / force-attack modifier. It is the same input the click intent reads, so
+    /// hover and click always agree on what Ctrl means.
+    /// </summary>
+    public static CursorKind ResolveCursor(Entity entity, bool forceAttack)
+    {
         if (entity == null || entity.Identity == null)
             return CursorKind.Default;
+
+        if (forceAttack)
+            return IsAttackable(entity) ? CursorKind.ForceAttackHostile : CursorKind.ForceAttack;
 
         if (PetVisuals.IsPet(entity.Identity.Owned, entity.Identity.SummonState, entity.Identity.NpcId))
             return CursorKind.Talk;
@@ -33,6 +52,15 @@ public static class EntityInteraction
         }
 
         return CursorKind.Default;
+    }
+
+    /// <summary>
+    /// Resolve for tests and callers that already know the attackable verdict under Ctrl, so the
+    /// dagger choice is exercised without a live <see cref="NetNpcSession"/>.
+    /// </summary>
+    public static CursorKind ResolveCursorWithForceAttack(bool attackable)
+    {
+        return attackable ? CursorKind.ForceAttackHostile : CursorKind.ForceAttack;
     }
 
     /// <summary>

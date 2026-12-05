@@ -719,6 +719,12 @@ def build_window_json(
 
 NEEDED = {
     "CharacterSelect": [],
+    # The summon plate exists twice in Interlude: PetStatusWnd is the pet form (wolf / dragon /
+    # hatchling: barFATIGUE is the hunger meter) and SummonedStatusWnd the servitor form
+    # (progFATIGUE is the remaining lifetime). PetStatusWnd.uc OnShow keeps the pet window only for
+    # summon type 2 and SummonedStatusWnd.uc OnShow only for type 1, so both layouts are needed.
+    "PetStatusWnd": ["PetStatusWnd"],
+    "SummonedStatusWnd": ["SummonedStatusWnd"],
     "StatusWnd": ["StatusWnd"],
     "TargetStatusWnd": ["TargetStatusWnd"],
     "ChatWnd": ["ChatWnd"],

@@ -22,21 +22,18 @@ public partial class PetStatusWindow : L2Window
         }
 
         bool isNewSummon = msg.ObjectId != _summonObjectId;
+        bool kindChanged = msg.Kind != _summonKind;
         _summonObjectId = msg.ObjectId;
+        _summonKind = msg.Kind;
 
-        if (isNewSummon)
+        if (isNewSummon || kindChanged)
         {
             // PetStatusShow starts from Clear(): stale bars and the previous summon's buffs must not survive.
             _effects.Clear();
             _effectsSignature = 0;
             _showBuffs = false;
-            SetName("");
-            SetBar(_hpBar, _hpBarBg, 0, 0);
-            SetBar(_mpBar, _mpBarBg, 0, 0);
-            SetBar(_fatigueBar, _fatigueBarBg, 0, 0);
-            RebuildStatusIcons();
-            if (_statusIcon != null)
-                _statusIcon.style.display = DisplayStyle.None;
+            ResetPlates();
+            ApplyPlateVisibility();
             ShowWindow();
         }
 
@@ -63,14 +60,12 @@ public partial class PetStatusWindow : L2Window
             return;
 
         _summonObjectId = 0;
+        _summonKind = SummonKindNet.None;
         _effects.Clear();
         _effectsSignature = 0;
         _showBuffs = false;
-        if (_statusIcon != null)
-        {
-            _statusIcon.Clear();
-            _statusIcon.style.display = DisplayStyle.None;
-        }
+        ResetPlates();
+        ApplyPlateVisibility();
 
         if (IsWindowBuilt)
             HideWindow();
@@ -105,6 +100,28 @@ public partial class PetStatusWindow : L2Window
         if (_petName == null)
             return;
         _petName.text = string.IsNullOrEmpty(name) ? "" : name;
+    }
+
+    /// <summary>
+    /// The Clear() a show does before filling: every plate returns to empty bars and hidden tray, whichever
+    /// one the next SummonInfo makes active.
+    /// </summary>
+    private void ResetPlates()
+    {
+        foreach (var pair in _boundPlates)
+        {
+            BoundPlate plate = pair.Value;
+            if (plate.Name != null)
+                plate.Name.text = "";
+            SetBar(plate.HpBar, plate.HpBarBg, 0, 0);
+            SetBar(plate.MpBar, plate.MpBarBg, 0, 0);
+            SetBar(plate.FatigueBar, plate.FatigueBarBg, 0, 0);
+            if (plate.StatusIcon != null)
+            {
+                plate.StatusIcon.Clear();
+                plate.StatusIcon.style.display = DisplayStyle.None;
+            }
+        }
     }
 
     private void SetBar(VisualElement bar, VisualElement background, int value, int maxValue)
