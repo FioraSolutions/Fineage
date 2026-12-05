@@ -28,9 +28,9 @@ public sealed class L2WorldWind : MonoBehaviour
     [Range(0f, 2f)]
     public float strength = 1f;
 
-    [Tooltip("Wind window in hertz; the shaders multiply it by 2π.")]
+    [Tooltip("Wind window multiplier on the original sway rate; 1 = the ShaderGraph rate before 997480fe24.")]
     [Range(0.01f, 2f)]
-    public float speed = 0.22f;
+    public float speed = 1f;
 
     [Tooltip("Fallback grass sway when a Deco material leaves _Sway_Intensity at 0.")]
     [Range(0f, 1f)]

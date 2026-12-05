@@ -16,7 +16,8 @@ CBUFFER_START(UnityPerMaterial)
     // Original: UStaticMesh.bSwayObject + Frequency=15.0 on every tree package.
     // Amplitude in degrees around the mesh pivot; 0 = planted (bark, stumps).
     float _SwayAmplitude;
-    // Cycles per second at wind speed 1.0.
+    // Original UStaticMesh.Frequency, kept verbatim (15 on the shipped trees). The shader
+    // scales it against that 15; it is NOT a raw hertz value.
     float _SwaySpeed;
 CBUFFER_END
 
@@ -67,19 +68,23 @@ float3 L2_TreeSwayWorld(float3 positionWS, float3 pivotWS)
     // Per-object phase from the pivot so neighbouring trees never swing in lockstep.
     float phase = dot(pivotWS.xz, float2(0.061, 0.037)) * 6.2831853;
 
-    // UStaticMesh.Frequency is cycles per second at a full gust.
-    float hertz = max(_SwaySpeed, 0.0001) * max(_L2WindDirection.w, 0.0001);
-    float t = _Time.y * hertz * 6.2831853 + phase;
+    // Rate anchor. The USX authors one number per mesh, `Frequency = 15` on the shipped
+    // trees, and the native sway is a slow lean, not a buzz. Read it as cycles per minute:
+    // 15/min is one crown sway every 4 s. Treating it as hertz ran the crown at ~15 Hz,
+    // which is the "trees vibrate" report, and the earlier 7.36/s anchor was still ~5x
+    // too fast. Frequency only scales the rate here, so 20 sways slightly faster than 15.
+    float cyclesPerSecond = max(_SwaySpeed, 0.0001) / 60.0;
+    float rate = cyclesPerSecond * 6.2831853 * max(_L2WindDirection.w, 0.0001);
+    float t = _Time.y * rate + phase;
 
-    // Two out-of-phase lobes: a slow lean plus a smaller secondary wobble.
-    float sway = sin(t) * 0.75 + sin(t * 2.17 + 1.3) * 0.25;
-    float lean = sin(t * 0.61 + 0.7) * 0.5;
+    // The original is one sine on the actor's sway clock. Extra lobes on top of it
+    // multiplied the visible rate and read as a vibration, so keep a single term.
+    float sway = sin(t);
 
     float height = max(positionWS.y - pivotWS.y, 0.0);
     float angle = radians(max(_SwayAmplitude, 0.0) * max(_L2WindDirection.z, 0.0));
 
-    float2 offset = dir * (height * angle * sway)
-                    + float2(-dir.y, dir.x) * (height * angle * lean * 0.45);
+    float2 offset = dir * (height * angle * sway);
     positionWS.xz += offset;
     // Tilting by `angle` shortens the vertical leg; keep the crown from stretching upward.
     positionWS.y -= height * angle * angle * 0.5 * (sway * sway);

@@ -41,9 +41,13 @@ public partial class L2CloudSimple : MonoBehaviour
         ApplyTint(_domeA.mats, 1, cloudColors.sheet, opacity);
         ApplyTint(_domeB.mats, 0, cloudColors.sheet, opacity);
         ApplyTint(_domeB.mats, 1, cloudColors.silhouette, opacity);
-        Vector2 pan = Vector2.zero;
-        if (L2ZoneRender.TryActiveSkyPan(out float panU, out float panV))
-            pan = new Vector2(panU, panV) * Time.time;
+        // Original sheet: L2_Skies.Shaders.Cloud_Final -> Shader'Cloud' -> TexPanner0,
+        // PanRate 0.002, no PanDirection (so +U only) on the 1024px WhiteCloud. The
+        // fake-backdrop surface has no PF_AutoUPan, and the renderer only applies
+        // ZoneInfo.TexUPanSpeed to AutoUPan/AutoVPan surfaces, so that 0.2 never touches
+        // this sheet. Driving it with (panU, panV) moved the clouds on both axes and
+        // ~500x too fast; the shader modifier rate is the whole real speed.
+        Vector2 pan = new Vector2(CloudSheetPanRate, 0f) * Time.time;
         ApplyPan(_domeA.mats, pan);
         ApplyPan(_domeB.mats, pan);
     }
