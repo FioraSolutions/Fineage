@@ -1,6 +1,5 @@
 using System.IO;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -8,23 +7,24 @@ using UnityEngine;
 /// declares one wind path, and the D3D9 colour match stays on the modulate path.
 /// Guards here fail if a future shader/bake migration silently drops the motion again
 /// (regression 997480fe24).
+///
+/// Shader sources are read from <c>Assets</c> (text assets, not compiled objects), so the
+/// paths go through <see cref="Application.dataPath"/> rather than the repository root:
+/// the CI workspace layout is not <c>&lt;project&gt;/../..</c>.
 /// </summary>
 public sealed class TreeWindSwayEditModeTests
 {
-    const string WorldShaders = "Assets/Resources/Data/Shaders/World";
-    const string LeafShaderPath = WorldShaders + "/L2TreeLeafModulate2X.shader";
-    const string BarkShaderPath = WorldShaders + "/L2TreeModulate2X.shader";
-    const string CommonPath = WorldShaders + "/L2TreeCommon.hlsl";
-    const string SpeakingTreeMaterials =
-        "Assets/Resources/Data/Textures/speaking_tree_t/Materials";
+    const string WorldShaders = "Resources/Data/Shaders/World";
+    const string LeafShader = "L2TreeLeafModulate2X.shader";
+    const string BarkShader = "L2TreeModulate2X.shader";
+    const string Common = "L2TreeCommon.hlsl";
 
-    static string RepoRoot =>
-        Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+    static string ShaderPath(string file) => Path.Combine(Application.dataPath, WorldShaders, file);
 
     [Test]
     public void Shared_tree_header_declares_the_world_wind()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot, CommonPath));
+        string source = File.ReadAllText(ShaderPath(Common));
         StringAssert.Contains(L2WorldWind.DirectionGlobal, source, "one global wind for the family");
         StringAssert.Contains("L2_TreeSwayWorld", source, "shared displacement entry point");
         StringAssert.Contains("_SwayAmplitude", source, "per-material amplitude from bSwayObject");
@@ -34,20 +34,20 @@ public sealed class TreeWindSwayEditModeTests
     [Test]
     public void Both_tree_passes_use_the_shared_displacement()
     {
-        foreach (string path in new[] { LeafShaderPath, BarkShaderPath })
+        foreach (string file in new[] { LeafShader, BarkShader })
         {
-            string source = File.ReadAllText(Path.Combine(RepoRoot, path));
-            StringAssert.Contains("L2_TreeSwayWorld(", source, path + " must displace through the shared function");
-            StringAssert.Contains("#include \"L2TreeCommon.hlsl\"", source, path + " must include the header");
+            string source = File.ReadAllText(ShaderPath(file));
+            StringAssert.Contains("L2_TreeSwayWorld(", source, file + " must displace through the shared function");
+            StringAssert.Contains("#include \"L2TreeCommon.hlsl\"", source, file + " must include the header");
             StringAssert.DoesNotContain("GetVertexPositionInputs(IN.positionOS.xyz)", source,
-                path + " must transform the swayed world position, not the raw object position");
+                file + " must transform the swayed world position, not the raw object position");
         }
     }
 
     [Test]
     public void Leaf_keeps_the_original_d3d9_render_state()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot, LeafShaderPath));
+        string source = File.ReadAllText(ShaderPath(LeafShader));
         StringAssert.Contains("ZWrite Off", source,
             "leaves shipped ZWrite Off; the sway must not change the crown's look");
         StringAssert.Contains("SrcAlpha OneMinusSrcAlpha", source, "original leaf blend");
@@ -114,7 +114,13 @@ public sealed class TreeWindSwayEditModeTests
     [Test]
     public void Tree_wind_guard_script_exists()
     {
-        string script = Path.Combine(RepoRoot, "scripts", "check-tree-wind-sway.py");
-        Assert.IsTrue(File.Exists(script), "missing CI guard " + script);
+        string script = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "scripts", "check-tree-wind-sway.py"));
+        if (!File.Exists(script))
+        {
+            // The CI workspace is not <project>/../..; fall back to the repository-relative copy.
+            script = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "scripts", "check-tree-wind-sway.py"));
+        }
+
+        Assert.IsTrue(File.Exists(script), "missing CI guard scripts/check-tree-wind-sway.py");
     }
 }
