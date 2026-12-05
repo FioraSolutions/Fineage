@@ -144,16 +144,17 @@ public sealed class NameplateOcclusionEditModeTests
     }
 
     /// <summary>
-    /// #1987: the label depth is written straight into clip z, so it must be the platform clip z and the compare must
-    /// follow the buffer direction. Reversed-Z matches "greater is nearer".
+    /// #1987 follow-up: ShaderLab's ZTest is semantic — Unity maps LEqual to the native compare the bound depth
+    /// buffer needs, so choosing GreaterEqual by hand on a reversed-Z platform inverted it a second time and kept
+    /// only depth values behind the world. Every platform must ask for the plain semantic near test.
     /// </summary>
     [Test]
-    public void Nameplate_depth_compare_matches_the_platform_depth_buffer()
+    public void Nameplate_depth_compare_stays_the_semantic_near_test()
     {
-        UnityEngine.Rendering.CompareFunction expected = SystemInfo.usesReversedZBuffer
-            ? UnityEngine.Rendering.CompareFunction.GreaterEqual
-            : UnityEngine.Rendering.CompareFunction.LessEqual;
-        Assert.AreEqual(expected, L2NameplateScreenBatch.DepthCompareFunction);
+        Assert.AreEqual(
+            UnityEngine.Rendering.CompareFunction.LessEqual,
+            L2NameplateScreenBatch.DepthCompareFunction,
+            "ShaderLab flips LEqual itself on reversed-Z; a manual GreaterEqual flips it again and hides clear-view names");
     }
 
     [Test]

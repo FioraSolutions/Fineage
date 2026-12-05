@@ -36,11 +36,19 @@ public sealed partial class L2NameplateScreenBatch : IDisposable
     }
 
     /// <summary>
-    /// Depth comparison the nameplate overlay needs against the scene depth target: on a reversed-Z buffer the
-    /// nearer fragment holds the larger value, so "in front of the world" is <see cref="CompareFunction.GreaterEqual"/>.
+    /// Depth comparison the nameplate overlay needs against the scene depth target.
+    /// <para>
+    /// ShaderLab's <c>ZTest</c> is a semantic comparison — <see cref="CompareFunction.LessEqual"/> means "nearer than
+    /// or level with what is already there" — and Unity rewrites it to the native comparison the bound depth buffer
+    /// needs (it becomes GEqual on a reversed-Z Metal/D3D/Vulkan buffer). Picking the compare by hand from
+    /// <see cref="SystemInfo.usesReversedZBuffer"/> therefore flipped it a second time: on Metal <c>GreaterEqual</c>
+    /// turned into a raw LEqual, which keeps the label only where the world is *behind* it. Names disappeared in clear
+    /// view and came back only inside solid geometry (where the depth target holds the near clear value). The clip z
+    /// in <see cref="ClipNdcZ"/> is the GPU-convention value the engine already flips against, so the compare must stay
+    /// the plain semantic near test on every platform.
+    /// </para>
     /// </summary>
-    public static CompareFunction DepthCompareFunction =>
-        SystemInfo.usesReversedZBuffer ? CompareFunction.GreaterEqual : CompareFunction.LessEqual;
+    public static CompareFunction DepthCompareFunction => CompareFunction.LessEqual;
 
     public void BeginFrame()
     {
