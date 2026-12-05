@@ -14,6 +14,8 @@ public static partial class L2InterludeTileBakePipeline
         string absFolder = Path.Combine(projectRoot, folder);
         Directory.CreateDirectory(absFolder);
         string prefabPath = Path.Combine(folder, tileId + ".prefab").Replace("\\", "/");
+        // The terrain prefab is the ground every layer-based query (nameplate occlusion, ground picks) looks for.
+        L2TerrainLayerContract.Apply(terrainGo, tileId);
         PrefabUtility.SaveAsPrefabAsset(terrainGo, prefabPath);
     }
 

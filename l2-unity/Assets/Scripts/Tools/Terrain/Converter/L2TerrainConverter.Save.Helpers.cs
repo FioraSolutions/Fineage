@@ -19,6 +19,8 @@ public partial class TerrainConverter
     private static void SaveTerrain(string saveFolder, GameObject destObject) {
         // Save terrain Prefab
         string prefabPath = Path.Combine(saveFolder, mapToConvert + ".prefab");
+        // Every ground query in the client selects by layer, so the layer is part of the saved contract.
+        L2TerrainLayerContract.Apply(destObject, mapToConvert);
         // Ground collider for client-side gravity (mobs/NPC snap); non-convex, uses persisted mesh.
         MeshFilter mf = destObject.GetComponent<MeshFilter>();
         if (mf != null && mf.sharedMesh != null) {

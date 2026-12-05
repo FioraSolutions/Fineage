@@ -48,6 +48,7 @@ python3 scripts/check-asset-import-policy.py
 python3 scripts/check-npc-monster-meter-contract.py
 python3 scripts/check-weapon-mesh-topology.py
 python3 scripts/check-elven-bsp-csg-fixtures.py
+python3 scripts/check-terrain-layer-contract.py
 python3 scripts/audit-actor-alpha-materials.py
 python3 scripts/check-paperdoll-armor-shader.py
 

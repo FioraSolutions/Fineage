@@ -91,4 +91,97 @@ public sealed class NameplateOcclusionEditModeTests
         Assert.IsTrue(L2NameplateOcclusionMask.TryGetMask(out LayerMask mask));
         Assert.Greater(mask.value, 0);
     }
+
+    // #1987: a rebake put every tile terrain on Default, so the camera→head ray never met the ground. The bake sets
+    // the layer now (L2TerrainLayerContract) and this test keeps the committed prefabs on the same contract.
+    [Test]
+    public void Every_map_tile_ground_is_on_the_terrain_layer()
+    {
+        int terrain = LayerMask.NameToLayer("Terrain");
+        Assert.GreaterOrEqual(terrain, 0, "Physics layer 'Terrain' is missing from TagManager.asset");
+
+        string maps = System.IO.Path.Combine(UnityEngine.Application.dataPath, "Resources/Data/Maps");
+        Assert.IsTrue(System.IO.Directory.Exists(maps), "missing " + maps);
+
+        int checkedTiles = 0;
+        foreach (string tileDir in System.IO.Directory.GetDirectories(maps))
+        {
+            string tile = System.IO.Path.GetFileName(tileDir);
+            if (!System.Text.RegularExpressions.Regex.IsMatch(tile, @"^\d+_\d+$"))
+                continue;
+            string prefab = System.IO.Path.Combine(tileDir, tile + ".prefab");
+            if (!System.IO.File.Exists(prefab))
+                continue;
+            string text = System.IO.File.ReadAllText(prefab);
+            if (!text.Contains("MeshCollider:") && !text.Contains("TerrainCollider:"))
+                continue;
+
+            int layer = RootGameObjectLayer(text);
+            Assert.AreEqual(terrain, layer,
+                tile + " ground is on layer " + layer + " (" + LayerMask.LayerToName(layer) + "), not Terrain");
+            checkedTiles++;
+        }
+
+        Assert.Greater(checkedTiles, 30, "expected the Interlude world tiles to be checked");
+    }
+
+    /// <summary>Layer of the prefab's root GameObject (the first GameObject document in the file).</summary>
+    static int RootGameObjectLayer(string prefabText)
+    {
+        string[] lines = prefabText.Split('\n');
+        bool inGameObject = false;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i];
+            if (line.StartsWith("--- !u!", System.StringComparison.Ordinal))
+                inGameObject = line.StartsWith("--- !u!1 &", System.StringComparison.Ordinal);
+            else if (inGameObject && line.StartsWith("  m_Layer: ", System.StringComparison.Ordinal))
+                return int.Parse(line.Substring("  m_Layer: ".Length).Trim());
+        }
+
+        Assert.Fail("prefab has no root GameObject layer");
+        return -1;
+    }
+
+    /// <summary>
+    /// #1987: the label depth is written straight into clip z, so it must be the platform clip z and the compare must
+    /// follow the buffer direction. Reversed-Z matches "greater is nearer".
+    /// </summary>
+    [Test]
+    public void Nameplate_depth_compare_matches_the_platform_depth_buffer()
+    {
+        UnityEngine.Rendering.CompareFunction expected = SystemInfo.usesReversedZBuffer
+            ? UnityEngine.Rendering.CompareFunction.GreaterEqual
+            : UnityEngine.Rendering.CompareFunction.LessEqual;
+        Assert.AreEqual(expected, L2NameplateScreenBatch.DepthCompareFunction);
+    }
+
+    [Test]
+    public void Nameplate_clip_z_matches_the_platform_projection()
+    {
+        var camGo = new GameObject("nameplate-depth-cam");
+        try
+        {
+            Camera camera = camGo.AddComponent<Camera>();
+            camera.transform.position = new Vector3(0f, 0f, -10f);
+            camera.transform.LookAt(Vector3.zero);
+            camera.nearClipPlane = 0.3f;
+            camera.farClipPlane = 500f;
+
+            // A point on the axis inside the frustum: its device depth must land inside the buffer's [0,1] range and
+            // must order nearer points ahead of farther ones for whatever compare the platform needs.
+            float near = L2NameplateScreenBatch.ClipNdcZ(camera, new Vector3(0f, 0f, -5f));
+            float far = L2NameplateScreenBatch.ClipNdcZ(camera, new Vector3(0f, 0f, 5f));
+
+            Assert.That(near, Is.InRange(0f, 1f));
+            Assert.That(far, Is.InRange(0f, 1f));
+            bool nearerIsGreater = SystemInfo.usesReversedZBuffer;
+            Assert.AreEqual(nearerIsGreater, near > far,
+                "clip z order does not match the platform depth convention");
+        }
+        finally
+        {
+            Object.DestroyImmediate(camGo);
+        }
+    }
 }
