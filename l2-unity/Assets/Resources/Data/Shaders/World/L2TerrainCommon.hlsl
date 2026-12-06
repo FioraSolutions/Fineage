@@ -17,62 +17,45 @@
 // Pixel version of that cull (full mesh still submitted).
 
 // Sun grid from L2unpacker Output/ExtractStoredIntensity.java (sector windows).
+// Origin and pixel act set per tile by L2TerrainIntensityMap.Push: every shipped tile
+// carries its own TIntMap, so the grid is a tile property, not a world constant.
 // The ray rebake (terrain-normals) is the emergency fallback only.
 float4 _L2TerrainIntensityOrigin;
-float4 _L2TerrainIntensityOrigin1;
-float4 _L2TerrainIntensityOrigin2;
+// xy = atlas width/height in cells. The mosaic is not square once tiles differ on X and Y.
+float4 _L2TerrainIntensitySize;
 TEXTURE2D(_L2TerrainIntensityMap);
-TEXTURE2D(_L2TerrainIntensityMap1);
-TEXTURE2D(_L2TerrainIntensityMap2);
+// 0 while no streamed tile has a grid: the editor/lobby preview then uses the LUT scalar.
+// A clamped edge cell would paint a whole tile one shade, so "no data" must be distinct.
+float _L2TerrainIntensityValid;
 
-void L2_TerrainIntensityCell(float2 worldUu, float4 origin, out float gx, out float gy, out float grid)
+void L2_TerrainIntensityCell(float2 worldUu, float4 origin, float4 size, out float gx, out float gy)
 {
     float cell = max(origin.z, 1.0);
-    grid = max(origin.w, 1.0);
     gx = (worldUu.y - origin.x) / cell;
     gy = (worldUu.x - origin.y) / cell;
 }
 
-bool L2_TerrainIntensityInside(float gx, float gy, float grid)
+bool L2_TerrainIntensityInside(float gx, float gy, float4 size)
 {
-    return gx >= 0.0 && gy >= 0.0 && gx <= grid - 1.0 && gy <= grid - 1.0;
+    return gx >= 0.0 && gy >= 0.0 && gx <= size.x - 1.0 && gy <= size.y - 1.0;
 }
 
+// .r is the intensity byte. .g is 1 when a loaded tile's grid covers this point, 0 when
+// the atlas has no coverage there (a seam outside every active tile).
 float4 L2_TerrainIntensitySample(float2 worldUu)
 {
+    if (_L2TerrainIntensityValid < 0.5)
+        return float4(_L2TerrainIntensity, 0.0, 0.0, 1.0);
+
     float gx;
     float gy;
-    float grid;
-    L2_TerrainIntensityCell(worldUu, _L2TerrainIntensityOrigin, gx, gy, grid);
-    if (L2_TerrainIntensityInside(gx, gy, grid))
-    {
-        float2 uv = (float2(gx, gy) + 0.5) / grid;
-        return SAMPLE_TEXTURE2D_LOD(_L2TerrainIntensityMap, sampler_PointClamp, uv, 0);
-    }
+    L2_TerrainIntensityCell(worldUu, _L2TerrainIntensityOrigin, _L2TerrainIntensitySize, gx, gy);
+    if (!L2_TerrainIntensityInside(gx, gy, _L2TerrainIntensitySize))
+        return float4(0.0, 0.0, 0.0, 1.0);
 
-    if (_L2TerrainIntensityOrigin1.w > 1.0)
-    {
-        L2_TerrainIntensityCell(worldUu, _L2TerrainIntensityOrigin1, gx, gy, grid);
-        if (L2_TerrainIntensityInside(gx, gy, grid))
-        {
-            float2 uv = (float2(gx, gy) + 0.5) / grid;
-            return SAMPLE_TEXTURE2D_LOD(_L2TerrainIntensityMap1, sampler_PointClamp, uv, 0);
-        }
-    }
-
-    if (_L2TerrainIntensityOrigin2.w > 1.0)
-    {
-        L2_TerrainIntensityCell(worldUu, _L2TerrainIntensityOrigin2, gx, gy, grid);
-        if (L2_TerrainIntensityInside(gx, gy, grid))
-        {
-            float2 uv = (float2(gx, gy) + 0.5) / grid;
-            return SAMPLE_TEXTURE2D_LOD(_L2TerrainIntensityMap2, sampler_PointClamp, uv, 0);
-        }
-    }
-
-    L2_TerrainIntensityCell(worldUu, _L2TerrainIntensityOrigin, gx, gy, grid);
-    float2 fallbackUv = (float2(gx, gy) + 0.5) / grid;
-    return SAMPLE_TEXTURE2D_LOD(_L2TerrainIntensityMap, sampler_PointClamp, fallbackUv, 0);
+    float2 uv = (float2(gx, gy) + 0.5) / max(_L2TerrainIntensitySize.xy, float2(1.0, 1.0));
+    float4 sample = SAMPLE_TEXTURE2D_LOD(_L2TerrainIntensityMap, sampler_PointClamp, uv, 0);
+    return float4(sample.r, sample.g >= 0.5 ? 1.0 : 0.0, 0.0, 1.0);
 }
 
 float L2_TerrainIntensityAt(float2 worldUu)
@@ -84,9 +67,8 @@ float2 L2_TerrainIntensityUv(float2 worldUu)
 {
     float gx;
     float gy;
-    float grid;
-    L2_TerrainIntensityCell(worldUu, _L2TerrainIntensityOrigin, gx, gy, grid);
-    return (float2(gx, gy) + 0.5) / grid;
+    L2_TerrainIntensityCell(worldUu, _L2TerrainIntensityOrigin, _L2TerrainIntensitySize, gx, gy);
+    return (float2(gx, gy) + 0.5) / max(_L2TerrainIntensitySize.xy, float2(1.0, 1.0));
 }
 
 // Blue: cell has no capture, brightness is the LUT fill.

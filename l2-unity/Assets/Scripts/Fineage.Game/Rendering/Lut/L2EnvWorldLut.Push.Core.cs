@@ -89,7 +89,7 @@ public static partial class L2EnvWorldLut
             ? SampleFloat(TerrainIntensity, Repeat24(worldHours))
             : DefaultTerrainIntensity01;
         Shader.SetGlobalFloat(TerrainIntensityId, intensity01);
-        PushIntensityGrid(Repeat24(worldHours), intensity01);
+        PushIntensityGrid(Repeat24(worldHours));
 
         Color gi = sample.terrainAmbient;
         _ = sunColor;
@@ -99,16 +99,5 @@ public static partial class L2EnvWorldLut
         RenderSettings.ambientEquatorColor = gi;
         RenderSettings.ambientGroundColor = gi;
         RenderSettings.ambientIntensity = 1f;
-    }
-
-    public static void ShowUnityTreePreview(byte[] intensity)
-    {
-        int plane = IntensityGridSize * IntensityGridSize;
-        if (intensity == null || intensity.Length != plane)
-            return;
-        _unityTreePreview = intensity;
-        _unityTreePreviewUploaded = false;
-        _openIntensityPushed = false;
-        UploadUnityTreePreview();
     }
 }

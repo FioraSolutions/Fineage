@@ -21,7 +21,6 @@ public static partial class L2YebisLiveCapture
         Texture2D intensityTex)
     {
         float cell = Mathf.Max(origin.z, 1f);
-        float grid = Mathf.Max(origin.w, 1f);
         float worldUuX = world.x * 52.5f;
         float worldUuY = world.z * 52.5f;
         float gx = (worldUuY - origin.x) / cell;

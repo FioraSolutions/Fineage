@@ -25,6 +25,7 @@ public static partial class L2YebisLiveCapture
         }
 
         Vector4 origin = Shader.GetGlobalVector("_L2TerrainIntensityOrigin");
+        Vector4 size = Shader.GetGlobalVector("_L2TerrainIntensitySize");
         Vector4 ambient = Shader.GetGlobalVector("_L2TerrainAmbient");
         Vector4 hsv = Shader.GetGlobalVector("_L2HsvTerrainLight");
         float fogEnd = Shader.GetGlobalFloat("_L2FogEnd");
@@ -36,8 +37,9 @@ public static partial class L2YebisLiveCapture
         text.AppendLine(
             "intensity_origin " + origin.x.ToString("0.###", CultureInfo.InvariantCulture) + " " +
             origin.y.ToString("0.###", CultureInfo.InvariantCulture) + " cell " +
-            origin.z.ToString("0.###", CultureInfo.InvariantCulture) + " grid " +
-            origin.w.ToString("0.###", CultureInfo.InvariantCulture));
+            origin.z.ToString("0.###", CultureInfo.InvariantCulture) + " size " +
+            size.x.ToString("0.###", CultureInfo.InvariantCulture) + "x" +
+            size.y.ToString("0.###", CultureInfo.InvariantCulture));
         text.AppendLine("intensity_texture=" + (intensityTex != null ? "yes" : "no"));
 
         var regions = new[]

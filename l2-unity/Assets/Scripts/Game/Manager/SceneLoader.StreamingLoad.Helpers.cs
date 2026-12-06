@@ -60,6 +60,7 @@ public partial class SceneLoader
         yield return UnloadSceneCompleted(tile);
 
         _loadedTiles.Remove(tile);
+        L2EnvWorldLut.SetIntensityTiles(_loadedTiles);
         _streamingBusy = false;
     }
 
@@ -68,6 +69,9 @@ public partial class SceneLoader
         if (_lastTilePresent)
         {
             _loadedTiles.Add(tile);
+            // The terrain sun grid is per tile; the atlas must know the set, not just the
+            // tile under the player, or the neighbour visible across a seam goes dark.
+            L2EnvWorldLut.SetIntensityTiles(_loadedTiles);
             return;
         }
 
