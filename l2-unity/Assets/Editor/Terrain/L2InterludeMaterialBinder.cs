@@ -233,50 +233,74 @@ public static class L2InterludeMaterialBinder
     }
 
     /// <summary>
-    /// L2 water (Oren_HEV_S WaterShader01 / WaterShaderPan01, FX_E_S elf_water_01sh...) is a Shader with
-    /// Opacity texture + ZWrite=false + AlphaTest=false, i.e. alpha-blended. The generic bind treated
-    /// "Opacity=" as cutout (clip 0.5) and the water diffuse alpha is low => whole surface clipped => no water.
-    /// Here: URP Lit Transparent, alpha from _BaseColor (texture alpha ignored), two-sided, glossy.
+    /// L2 water (WaterShader01 / WaterShaderPan01 / ssq_water_01sh / elf_water_01sh /
+    /// z_water01) is a Shader with an Opacity slot + ZWrite=false + AlphaTest=false,
+    /// i.e. alpha-blended. The generic bind treated "Opacity=" as cutout (clip 0.5)
+    /// and the water diffuse alpha is low, so the whole surface was clipped.
+    ///
+    /// The original chain parameters are not a hard-coded tint: the pan/oscillator
+    /// come from the props dump through <see cref="L2WaterMaterial"/>, which also
+    /// selects the <c>L2/World/Water*</c> family. Materials named
+    /// <c>*water*</c> whose props are not an original water shader (waterfall
+    /// decoration on a custom graph) keep the generic translucent Lit bind.
     /// </summary>
     static int FixTranslucent(Dictionary<string, string> props)
     {
         int n = 0;
         Shader lit = Shader.Find("Universal Render Pipeline/Lit");
         Dictionary<string, List<string>> tex = null;
-        foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot }))
+        foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
         {
             string mp = AssetDatabase.GUIDToAssetPath(g);
             var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
             if (m == null || m.shader == null) continue;
             if (!props.TryGetValue(m.name, out var pf)) continue;
             bool isLit = m.shader.name == "Universal Render Pipeline/Lit";
-            // O_E_Water's FBX slot is "waterfall001_shader" -> pre-existing field_deco_S mat on custom
-            // TextureAnimAlpha shadergraph with empty _FramesArray => invisible. Convert such water mats to Lit.
-            bool emptyCustom = !isLit && Regex.IsMatch(m.name, "water", RegexOptions.IgnoreCase)
-                && (!m.HasProperty("_FramesArray") || m.GetTexture("_FramesArray") == null)
-                && (!m.HasProperty("_BaseMap") || m.GetTexture("_BaseMap") == null);
-            if (!isLit && !emptyCustom) continue;
             string txt = File.ReadAllText(pf);
             bool noZ = Regex.IsMatch(txt, @"^\s*ZWrite\s*=\s*false", RegexOptions.Multiline);
             bool alphaTest = Regex.IsMatch(txt, @"^\s*AlphaTest\s*=\s*true", RegexOptions.Multiline);
             bool opacity = Regex.IsMatch(txt, @"^\s*Opacity\s*=\s*\w+'", RegexOptions.Multiline);
             bool water = Regex.IsMatch(m.name, "water", RegexOptions.IgnoreCase);
             if (!(noZ && opacity && !alphaTest) && !(water && !alphaTest && (opacity || noZ))) continue;
+
+            if (tex == null)
+            {
+                tex = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                foreach (var tg in AssetDatabase.FindAssets("t:Texture2D", new[] { TexRoot }))
+                {
+                    string tp = AssetDatabase.GUIDToAssetPath(tg);
+                    string tn = Path.GetFileNameWithoutExtension(tp);
+                    if (!tex.TryGetValue(tn, out var tl)) tex[tn] = tl = new List<string>();
+                    tl.Add(tp);
+                }
+            }
+
+            // Original water materials: one binding path shared with the volume
+            // builder, the CI guard and the edit-mode tests. It runs before the
+            // Lit/SpeedTree checks because the shipped water materials were left
+            // on SpeedTree8, and a non-water shader is never accepted here.
+            if (L2WaterMaterial.IsWaterMaterialName(m.name))
+            {
+                var eval = L2Ue2MaterialChain.Evaluate(m.name, props);
+                for (int e = 0; e < eval.Errors.Count; e++)
+                    Debug.LogError("[Water] " + eval.Errors[e]);
+                L2WaterMaterial.Bind(m, eval, reference => LoadChainTexture(reference, tex, m.name),
+                    "binder " + Path.GetFileName(mp), uvFromMesh: true);
+                EditorUtility.SetDirty(m);
+                n++;
+                continue;
+            }
+
+            // O_E_Water's FBX slot is "waterfall001_shader" -> pre-existing field_deco_S mat on custom
+            // TextureAnimAlpha shadergraph with empty _FramesArray => invisible. Convert such water mats to Lit.
+            bool emptyCustom = !isLit && Regex.IsMatch(m.name, "water", RegexOptions.IgnoreCase)
+                && (!m.HasProperty("_FramesArray") || m.GetTexture("_FramesArray") == null)
+                && (!m.HasProperty("_BaseMap") || m.GetTexture("_BaseMap") == null);
+            if (!isLit && !emptyCustom) continue;
             if (isLit && m.GetFloat("_Surface") == 1f && m.renderQueue == (int)UnityEngine.Rendering.RenderQueue.Transparent) continue;
             if (!isLit)
             {
                 if (lit == null) continue;
-                if (tex == null)
-                {
-                    tex = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var tg in AssetDatabase.FindAssets("t:Texture2D", new[] { TexRoot }))
-                    {
-                        string tp = AssetDatabase.GUIDToAssetPath(tg);
-                        string tn = Path.GetFileNameWithoutExtension(tp);
-                        if (!tex.TryGetValue(tn, out var tl)) tex[tn] = tl = new List<string>();
-                        tl.Add(tp);
-                    }
-                }
                 string texPath = Pick(Resolve(m.name, props, tex, 0).tex, tex, mp);
                 m.shader = lit;
                 if (texPath != null)

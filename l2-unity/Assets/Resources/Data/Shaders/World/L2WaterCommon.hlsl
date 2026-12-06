@@ -20,6 +20,26 @@ CBUFFER_START(UnityPerMaterial)
     float4 _DetailMap_ST;
     float _Cull;
     float _Cutoff;
+    float _AtlasMode;
+    float _UvFromMesh;
+    float _AlphaFromDetail;
+    float _ScaleU;
+    float _ScaleV;
+    float _OffsetU;
+    float _OffsetV;
+    float _PanU;
+    float _PanV;
+    float _Oscillate;
+    float _OscUType;
+    float _OscVType;
+    float _OscURate;
+    float _OscVRate;
+    float _OscUPhase;
+    float _OscVPhase;
+    float _OscUAmp;
+    float _OscVAmp;
+    float _OscUOffset;
+    float _OscVOffset;
 CBUFFER_END
 
 #define L2_WATER_PI 3.14159265
@@ -52,11 +72,30 @@ float L2_WaterPan(float time, float rate, float phase, float amplitude)
 }
 
 // OT_StretchRepeat. Phase uses 2*pi, the fractional time uses pi.
-// scale = 1 + amplitude * sin(phase*2*pi + frac(time*rate)*pi)
 float L2_WaterStretchRepeat(float time, float rate, float phase, float amplitude)
 {
     float s = sin(phase * L2_WATER_TAU + frac(time * rate) * L2_WATER_PI);
     return 1.0 + amplitude * s;
+}
+
+// One axis of a UE2 TexOscillator, same switch and units as
+// L2Ue2MaterialChain.ApplyOsc. baseOffset is the op's UOffset/VOffset.
+void L2_WaterOscAxis(float time, float type, float rate, float phase, float amp, float baseOffset,
+                     inout float offset, inout float scale)
+{
+    float s = sin(time * rate + phase);
+    if (type < 0.5)
+        offset += baseOffset + amp * s;
+    else if (type < 1.5)
+        scale *= baseOffset + amp * s;
+    else if (type < 2.5)
+        scale *= abs(baseOffset + amp * s);
+    else
+    {
+        // OT_Jitter, deterministic per time the same way the CPU path is.
+        float n = frac(sin(time * rate + phase) * 43758.5453);
+        offset += baseOffset + amp * (n * 2.0 - 1.0);
+    }
 }
 
 // TexOscillator0: both axes OT_Pan, rate 0.1, phase 0.1, amplitude 0.05. Offsets 0.
@@ -108,6 +147,51 @@ half4 L2_WaterCombine(half4 c0, half4 c1, half4 baseMap, half4 c3, float4 factor
     rgb = saturate(rgb + aw * c3.rgb);
     half a = baseMap.a * (half)factor.a;
     rgb = saturate(rgb * (half3)factor.rgb * (half)2.0);
+    return half4(rgb, a);
+}
+
+// The UE2 UvMod -> sample transform that L2Ue2MaterialChain.SampleUv produces on
+// the CPU, evaluated here so water pan/oscillate runs on the GPU.
+float2 L2_WaterUvTransform(float2 uv, float time)
+{
+    float2 result = float2(uv.x * _ScaleU + _OffsetU + _PanU * time,
+                           uv.y * _ScaleV + _OffsetV + _PanV * time);
+    if (_Oscillate < 0.5)
+        return result;
+    float scaleU = _ScaleU;
+    float scaleV = _ScaleV;
+    float offU = result.x;
+    float offV = result.y;
+    L2_WaterOscAxis(time, _OscUType, _OscURate, _OscUPhase, _OscUAmp, _OscUOffset, offU, scaleU);
+    L2_WaterOscAxis(time, _OscVType, _OscVRate, _OscVPhase, _OscVAmp, _OscVOffset, offV, scaleV);
+    return float2(offU, offV);
+}
+
+// One water pixel for the whole family.
+// Atlas mode: two ocean-atlas samples (WaterShader01 Diffuse chain), alpha from base1.
+// Sheet mode: the sheet itself, moved by the dumped TexPanner/TexOscillator offsets,
+//             alpha from _DetailMap (original Opacity slot) or the sheet.
+half4 L2_WaterSample(float2 uv, float time)
+{
+    if (_AtlasMode > 0.5)
+    {
+        float2 local = frac(uv);
+        float2 uv0 = L2_WaterAtlasUv(L2_WaterRotate(L2_WaterOceanS(local, time)), time);
+        float2 uv1 = L2_WaterAtlasUv(L2_WaterOscillator0(local, time), time);
+        half4 c0 = SAMPLE_TEXTURE2D(_WaterMap, sampler_WaterMap, uv0);
+        half4 c1 = SAMPLE_TEXTURE2D(_WaterMap, sampler_WaterMap, uv1);
+        half4 baseMap = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, float2(0.5, 0.5));
+        return L2_WaterCombine(c0, c1, baseMap, c1, L2_WaterFactor());
+    }
+
+    // The sheet UV is continuous: the brush projection already tiles it, and the
+    // pan must not jump at every unit boundary.
+    float2 transformed = L2_WaterUvTransform(uv, time);
+    half4 sheet = SAMPLE_TEXTURE2D(_WaterMap, sampler_WaterMap, transformed);
+    half4 mask = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, transformed);
+    half4 factor = L2_WaterFactor();
+    half a = (_AlphaFromDetail > 0.5 ? mask.a : sheet.a) * (half)factor.a;
+    half3 rgb = saturate(sheet.rgb * (half3)factor.rgb * (half)2.0);
     return half4(rgb, a);
 }
 

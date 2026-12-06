@@ -53,6 +53,7 @@ python3 scripts/check-terrain-layer-contract.py
 python3 scripts/audit-actor-alpha-materials.py
 python3 scripts/check-paperdoll-armor-shader.py
 python3 scripts/check-tree-wind-sway.py
+python3 scripts/check-water-materials.py
 
 backend_contract="${FINEAGE_BACKEND_CONTRACT:-$GITHUB_WORKSPACE/Fineage-Backend/src/Fineage.Net.Contract}"
 if [[ ! -d "$backend_contract" ]]; then

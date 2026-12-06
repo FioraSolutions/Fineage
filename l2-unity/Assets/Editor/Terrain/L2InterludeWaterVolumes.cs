@@ -105,6 +105,11 @@ public static class L2InterludeWaterVolumes
                 notes.Add(tile + ": no official material");
                 continue;
             }
+            if (!RequireWaterShader(tile, mat))
+            {
+                notes.Add(tile + ": material " + mat.name + " is not on " + L2WaterMaterial.ShaderPrefix + "*");
+                continue;
+            }
 
             var verts = new List<Vector3>();
             var uvs = new List<Vector2>();
@@ -242,6 +247,23 @@ public static class L2InterludeWaterVolumes
         return null;
     }
 
+    /// <summary>
+    /// A volume surface may only be bound to the original water shader family.
+    /// #1689 shipped volumes bound to SpeedTree8 (Unity's default shader on the
+    /// imported water material) and happily reported success while the sea drew
+    /// as one flat colour. A material outside <c>L2/World/Water*</c> is an error
+    /// naming the tile and material, and this tile gets no water surface.
+    /// </summary>
+    static bool RequireWaterShader(string tile, Material mat)
+    {
+        if (mat != null && mat.shader != null && L2WaterMaterial.IsWaterShader(mat.shader.name))
+            return true;
+        Debug.LogError("[Water] " + tile + ": official water material " + (mat != null ? mat.name : "<null>")
+                       + " uses shader " + (mat != null && mat.shader != null ? "\"" + mat.shader.name + "\"" : "<null>")
+                       + " instead of " + L2WaterMaterial.ShaderPrefix + "*; the surface is not bound");
+        return false;
+    }
+
     static Material LoadUeMaterial(string ueName)
     {
         if (string.IsNullOrEmpty(ueName)) return null;
@@ -307,17 +329,38 @@ public static class L2InterludeWaterVolumes
             if (!OfficialBrushTransform.IsTopFace(nrm))
                 continue;
 
+            // Original brush projection: U = (Vertex - Origin) . TextureU,
+            // V = -(Vertex - Origin) . TextureV. That is what the D3D9 FF stage
+            // samples, so the ocean tile size comes from the brush, not from a
+            // per-surface constant. A poly without a projection is not guessed.
+            Vector3 origin = Vec(poly["base"]);
+            Vector3 textureU = Vec(poly["texture_u"]);
+            Vector3 textureV = Vec(poly["texture_v"]);
+            if (!HasProjection(textureU) || !HasProjection(textureV))
+            {
+                Debug.LogError("[Water] " + tile + "/" + name + ": brush poly has no TextureU/TextureV projection in the official dump");
+                continue;
+            }
+
             int i0 = verts.Count;
             if (!OfficialBrushTransform.AppendPolygon(ToUnity(world), verts, tris))
                 continue;
             for (int i = i0; i < verts.Count; i++)
-                uvs.Add(new Vector2(verts[i].x, verts[i].z) / 6f);
+            {
+                Vector3 d = world[i - i0] - origin;
+                uvs.Add(new Vector2(Vector3.Dot(d, textureU), -Vector3.Dot(d, textureV)));
+            }
             faces++;
         }
 
         if (faces == 0)
             Debug.LogError("[Water] " + tile + "/" + name + ": WaterVolume brush has no upward top face in the official dump");
         return faces;
+    }
+
+    static bool HasProjection(Vector3 v)
+    {
+        return v.sqrMagnitude > 1e-8f;
     }
 
     static List<Vector3> ToUnity(List<Vector3> ue)

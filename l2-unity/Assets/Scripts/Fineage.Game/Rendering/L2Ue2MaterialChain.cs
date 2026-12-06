@@ -135,6 +135,17 @@ public static class L2Ue2MaterialChain
         "Color", "RenderTwoSided", "AlphaBlend", "Material",
     };
 
+    /// <summary>
+    /// TexModifier fields shared by TexPanner, TexOscillator, TexScaler and TexRotator
+    /// (Engine.u: <c>ETexCoordSource</c>, <c>ETexCoordCount</c>, <c>bool TexCoordProjected</c>).
+    /// A lossless dump writes them on every TexModifier, so the chain reads them from one place;
+    /// see <see cref="ReadTexModifier"/> for the values the renderer does not execute.
+    /// </summary>
+    static readonly HashSet<string> TexModifierProps = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "TexCoordSource", "TexCoordCount", "TexCoordProjected",
+    };
+
     static readonly HashSet<string> PannerProps = new HashSet<string>(StringComparer.Ordinal)
     {
             "Material", "PanDirection", "PanRate", "USize", "VSize", "UClamp", "VClamp",
@@ -155,6 +166,7 @@ public static class L2Ue2MaterialChain
     static readonly HashSet<string> ScalerProps = new HashSet<string>(StringComparer.Ordinal)
     {
         "Material", "UScale", "VScale", "UOffset", "VOffset",
+        "TexCoordSource", "TexCoordCount", "TexCoordProjected",
     };
 
     public static Eval Evaluate(string materialName, IReadOnlyDictionary<string, string> propsByName)
@@ -509,6 +521,7 @@ public static class L2Ue2MaterialChain
         ctx.CurrentQualified = name;
         Dictionary<string, string> props = ParseProps(body, ctx.Eval, name, op);
         RejectUnknown(ctx.Eval, op, props);
+        ReadTexModifier(ctx, op, props);
         switch (op)
         {
             case "TexPanner":
@@ -559,6 +572,30 @@ public static class L2Ue2MaterialChain
         ctx.CurrentQualified = previousQualified;
         ctx.Seen.Remove(name);
         return slot;
+    }
+
+    /// <summary>
+    /// Engine.u <c>TexModifier</c> fields every TexPanner/TexOscillator/TexScaler carries in a
+    /// lossless dump. <c>TexCoordProjected</c> is read but not executed: the renderer samples the
+    /// material's own UV stream, so a projected source is a real divergence and is reported.
+    /// <c>TCS_NoChange</c> (13) is the only source the chain reproduces.
+    /// </summary>
+    static void ReadTexModifier(Ctx ctx, string op, Dictionary<string, string> props)
+    {
+        if (props.TryGetValue("TexCoordSource", out string source)
+            && TryEnum(source, "TCS_", out _, out string sourceName)
+            && sourceName != "TCS_NoChange")
+        {
+            Error(ctx.Eval, ctx.Root, op, "property TexCoordSource '" + sourceName + "' is set and not executed");
+        }
+        if (props.TryGetValue("TexCoordCount", out string count)
+            && TryEnum(count, "TCN_", out _, out string countName)
+            && countName != "TCN_2DCoords")
+        {
+            Error(ctx.Eval, ctx.Root, op, "property TexCoordCount '" + countName + "' is set and not executed");
+        }
+        if (Bool(props, "TexCoordProjected"))
+            Error(ctx.Eval, ctx.Root, op, "property TexCoordProjected is set and not executed");
     }
 
     static Slot ResolvePanner(Ctx ctx, Dictionary<string, string> props)
@@ -957,6 +994,7 @@ public static class L2Ue2MaterialChain
         yield return OscProps;
         yield return EnvProps;
         yield return ScalerProps;
+        yield return TexModifierProps;
     }
 
     /// <summary>
