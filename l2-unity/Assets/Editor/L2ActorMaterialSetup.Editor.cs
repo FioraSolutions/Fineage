@@ -59,8 +59,9 @@ public static class L2ActorMaterialSetupEditor
         mat.shaderKeywords = new string[0];
         mat.SetColor("_BaseColor", Color.white);
         mat.SetFloat("_ActorAlpha", 1f);
-        mat.doubleSidedGI = true;
-        mat.SetFloat("_Cull", 0f);
+        // Actor skins draw both faces (paperdoll/NPC meshes are not closed); the cull write
+        // goes through the shared helper like every UE2 material.
+        L2TwoSidedMaterials.Apply(mat, true, materialNameForResolve ?? mat.name);
 
         if (resolve.mode == L2ActorMaterialSetup.SurfaceMode.HiddenCollisionOnly)
         {
@@ -75,7 +76,7 @@ public static class L2ActorMaterialSetupEditor
         {
             float cutoff = L2ActorMaterialSetup.CutoffFromProps(mat.name, propsByName);
             mat.SetFloat("_AlphaClip", 1f);
-            mat.SetFloat("_Cutoff", cutoff);
+            L2Ue2MaterialApply.ApplyAlphaClipThreshold(mat, cutoff, materialNameForResolve ?? mat.name);
             mat.EnableKeyword("_ALPHATEST_ON");
             mat.SetOverrideTag("RenderType", "TransparentCutout");
             mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;

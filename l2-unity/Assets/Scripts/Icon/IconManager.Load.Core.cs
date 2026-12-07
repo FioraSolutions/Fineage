@@ -48,7 +48,7 @@ public partial class IconManager
         ItemIconResolver.Resolve(
             itemId,
             iconName,
-            name => TryLoadTextureByName(name),
+            path => Resources.Load<Texture2D>(path),
             _noImageIcon,
             message => FineageLog.Error(FineageLogCategory.World, message));
 

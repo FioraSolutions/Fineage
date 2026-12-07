@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compare the committed UE2 material dumps with a fresh umodel export.
 
-The *.props.txt files under l2-unity/Assets/Resources/Data/Textures/<pkg>/ are the
-output of umodel and nothing else; no field is edited by hand. This check re-reads an
+The *.props.txt files under l2-unity/Assets/Resources/Data/{Textures,SysTextures}/<pkg>/
+are the output of umodel and nothing else; no field is edited by hand. This check re-reads an
 umodel export and fails on every field where a committed file disagrees with the original
 dump, naming the package, material and field, so a hand edit (or an old extractor) cannot
 hide. It is corpus-driven: every committed file must have an original in the export; the
@@ -14,8 +14,10 @@ Originals are not in git, so run it on a machine that has them. umodel writes
   umodel -game=ue2 ... -export <pkg>
   python3 tools/interlude-extract/check_props_corpus.py --src <export>
 
-Matching is by package + file name, not by class folder: the corpus keeps a Materials/
-folder next to Shader/ for the same package, and UE2 names are case-insensitive. macOS
+Matching is by package + file name (UE2 names are case-insensitive). The committed path must
+also be the canonical one for that export file (`import_ue2_props.canonical_rel`: Textures keep
+the umodel <Class>[/<Group>] path, SysTextures sit flat in Materials/); anything else is a
+LAYOUT error naming both paths. macOS
 AppleDouble files (._*) in an export are ignored. A committed file with no original is an
 error, never skipped, unless --partial says the export is a subset. Use --require-all to also fail on export files the corpus lacks.
 """
@@ -25,8 +27,17 @@ import argparse
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from import_ue2_props import canonical_rel  # noqa: E402  the one layout rule
+
 REPO = Path(__file__).resolve().parents[2]
 TEX = REPO / "l2-unity/Assets/Resources/Data/Textures"
+SYS = REPO / "l2-unity/Assets/Resources/Data/SysTextures"
+
+
+def root_kind(corpus: Path) -> str:
+    """SysTextures for a SysTextures tree, else Textures (the layout rule of that root)."""
+    return "SysTextures" if corpus.name.lower() == "systextures" else "Textures"
 
 
 def read_fields(path: Path) -> list[tuple[str, str]]:
@@ -60,7 +71,8 @@ def index_by_name(root: Path) -> dict[str, list[Path]]:
     return by_name
 
 
-def compare_package(src_pkg: Path, corpus_pkg: Path, require_all: bool = False, partial: bool = False) -> tuple[int, list[str]]:
+def compare_package(src_pkg: Path, corpus_pkg: Path, require_all: bool = False, partial: bool = False,
+                    root: str = "Textures") -> tuple[int, list[str]]:
     """Returns (corpus files checked, problems)."""
     errors: list[str] = []
     originals = index_by_name(src_pkg)
@@ -77,6 +89,10 @@ def compare_package(src_pkg: Path, corpus_pkg: Path, require_all: bool = False, 
             errors.append(f"ERROR {label}: {len(hits)} export files share the name: " + ", ".join(str(h) for h in hits))
             continue
         checked += 1
+        want_rel = canonical_rel(root, hits[0].relative_to(src_pkg))
+        have_rel = committed.relative_to(corpus_pkg)
+        if want_rel.as_posix().lower() != have_rel.as_posix().lower():
+            errors.append(f"LAYOUT {label}: committed at {have_rel.as_posix()}, canonical {root} path is {want_rel.as_posix()}")
         want = dict(read_fields(hits[0]))
         have = dict(read_fields(committed))
         for key in sorted(set(want) | set(have)):
@@ -95,7 +111,8 @@ def compare_package(src_pkg: Path, corpus_pkg: Path, require_all: bool = False, 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", type=Path, required=True, help="umodel export root (<src>/<pkg>/<Class>/*.props.txt)")
-    ap.add_argument("--corpus", type=Path, default=TEX, help="corpus root (default: Unity Textures)")
+    ap.add_argument("--corpus", type=Path, action="append",
+                    help="corpus root, repeatable (default: Unity Textures and SysTextures)")
     ap.add_argument("--packages", default="",
                     help="comma-separated package folders to check; a named package the corpus has not "
                          "started yet is checked as missing in full")
@@ -119,7 +136,20 @@ def main(argv: list[str] | None = None) -> int:
     checked = 0
     packages = 0
     uncovered: list[str] = []
-    corpus_dirs = {d.name.lower(): d for d in args.corpus.iterdir() if d.is_dir()}
+    corpora = args.corpus or [TEX, SYS]
+    corpus_dirs: dict[str, Path] = {}
+    corpus_root: dict[str, str] = {}
+    for corpus in corpora:
+        if not corpus.is_dir():
+            print(f"ERROR corpus root not found: {corpus}", file=sys.stderr)
+            return 2
+        for d in corpus.iterdir():
+            if d.is_dir() and props_files(d):
+                if d.name.lower() in corpus_dirs:
+                    errors.append(f"ERROR package {d.name}: in two corpus roots ({corpus_dirs[d.name.lower()]} and {d})")
+                    continue
+                corpus_dirs[d.name.lower()] = d
+                corpus_root[d.name.lower()] = root_kind(corpus)
     for key in sorted(set(corpus_dirs) & (wanted or set(corpus_dirs))):
         corpus_pkg = corpus_dirs[key]
         if not props_files(corpus_pkg):
@@ -132,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
                 uncovered.append(corpus_pkg.name)
             continue
         packages += 1
-        n, errs = compare_package(export_pkg, corpus_pkg, args.require_all, args.partial)
+        n, errs = compare_package(export_pkg, corpus_pkg, args.require_all, args.partial, corpus_root[key])
         checked += n
         errors.extend(errs)
     # A package the corpus has not started yet: every material object the export holds is a

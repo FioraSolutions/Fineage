@@ -33,6 +33,7 @@ class ImporterTests(unittest.TestCase):
                              encoding="utf-8")
         (self.res / "Data/Textures/a_pkg/Shader").mkdir(parents=True)
         (self.res / "Data/StaticMeshes/V_Obj_S").mkdir(parents=True)
+        (self.res / "Data/SysTextures/LineageNpcsTexEV").mkdir(parents=True)
         for patch in (mock.patch.object(imp, "RES", self.res), mock.patch.object(imp, "META_TEMPLATE", self.meta)):
             patch.start()
             self.addCleanup(patch.stop)
@@ -114,6 +115,29 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual(rc, 0, err)
         self.assertIn("would place 1", out)
         self.assertFalse((self.res / "Data/Textures/a_pkg/Shader/a_obj.props.txt").exists())
+
+    def test_systextures_land_flat_in_materials_next_to_the_mat(self) -> None:
+        write(self.src, "LineageNpcsTexEV/Shader/npc_a.props.txt", PROPS)
+        write(self.src, "LineageNpcsTexEV/Shader/Body/npc_b.props.txt", PROPS)
+        rc, err, out = self.run_import("--roots", "SysTextures")
+        self.assertEqual(rc, 0, err)
+        base = self.res / "Data/SysTextures/LineageNpcsTexEV"
+        self.assertTrue((base / "Materials/npc_a.props.txt").is_file())
+        self.assertTrue((base / "Materials/npc_b.props.txt").is_file())
+        self.assertFalse((base / "Shader").exists())
+
+    def test_two_groups_with_one_name_clash_in_systextures(self) -> None:
+        write(self.src, "LineageNpcsTexEV/Shader/A/npc_a.props.txt", PROPS)
+        write(self.src, "LineageNpcsTexEV/Shader/B/npc_a.props.txt", "TwoSided = false\n")
+        rc, err, _ = self.run_import("--roots", "SysTextures")
+        self.assertEqual(rc, 1)
+        self.assertIn("CLASH", err)
+        self.assertIn("Materials/npc_a.props.txt", err)
+
+    def test_canonical_rel_is_the_one_layout_rule(self) -> None:
+        self.assertEqual(imp.canonical_rel("Textures", Path("Shader/G/x.props.txt")), Path("Shader/G/x.props.txt"))
+        self.assertEqual(imp.canonical_rel("SysTextures", Path("Shader/G/x.props.txt")), Path("Materials/x.props.txt"))
+        self.assertEqual(imp.canonical_rel("StaticMeshes", Path("StaticMesh/x.props.txt")), Path("StaticMesh/x.props.txt"))
 
 
 if __name__ == "__main__":

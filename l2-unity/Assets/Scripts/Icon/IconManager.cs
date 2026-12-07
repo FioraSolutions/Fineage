@@ -6,7 +6,7 @@ using VContainer;
 
 public partial class IconManager
 {
-    private const string _iconFolder = "Data\\SysTextures\\Icon";
+    // Icons and cursors live under Resources; icon paths go through ItemIconIndex.
     private const string _cursorFolder = "Data\\UI\\Assets\\Cursor";
     private const string _defaultNameIconBackground = "ItemWindow_DF_SlotBox_Default";
     private const string _checkedCheckBoxTexture = "Data/UI/Quest/CheckBox_checked";
@@ -40,7 +40,9 @@ public partial class IconManager
     }
 
 
-    private string CleanIconName(string name) => name?.Replace("icon.", "") ?? "";
+    // Icon references are Package.Name and UE2 names are case-insensitive; ItemIconIndex is the
+    // one place that maps a reference to the canonical PNG (or fails with a reason).
+    private string CleanIconName(string name) => ItemIconIndex.ObjectName(name);
 
     /// <summary>
     /// Item icons are 32×32. The panel scales from 1280×720, so a point filter

@@ -16,13 +16,15 @@ using UnityEngine;
 public sealed class Ue2MaterialPropsMatchEditModeTests
 {
     const string LeafMaterialsRoot = "Assets/Resources/Data/Textures/speaking_tree_t/Materials";
+    // Textures props live where the umodel export put them (import_ue2_props canonical_rel): <pkg>/Shader.
+    const string LeafPropsRoot = "Assets/Resources/Data/Textures/speaking_tree_t/Shader";
 
     static Dictionary<string, string> LoadProps(out List<string> stems)
     {
         var props = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
         stems = new List<string>();
-        Assert.IsTrue(Directory.Exists(LeafMaterialsRoot), "missing folder " + LeafMaterialsRoot);
-        foreach (string file in Directory.GetFiles(LeafMaterialsRoot, "*.props.txt"))
+        Assert.IsTrue(Directory.Exists(LeafPropsRoot), "missing props folder " + LeafPropsRoot);
+        foreach (string file in Directory.GetFiles(LeafPropsRoot, "*.props.txt"))
         {
             string stem = Path.GetFileName(file);
             stem = stem.Substring(0, stem.Length - ".props.txt".Length);
@@ -73,7 +75,7 @@ public sealed class Ue2MaterialPropsMatchEditModeTests
             checkedMaterials++;
         }
 
-        Assert.Greater(checkedMaterials, 0, "expected at least one leaf material with props at " + LeafMaterialsRoot);
+        Assert.Greater(checkedMaterials, 0, "expected at least one leaf material at " + LeafMaterialsRoot + " with props at " + LeafPropsRoot);
     }
 
     /// <summary>
@@ -104,6 +106,15 @@ public sealed class Ue2MaterialPropsMatchEditModeTests
                 "texture " + texturePath + ": committed .meta has no mipmaps.alphaTestReferenceValue");
             Assert.AreEqual(eval.AlphaRef / 255f, metaRef, 1e-5f,
                 "importer settings of " + texturePath + " (committed .meta) do not match AlphaRef of material " + stem);
+            // The real importer of the real texture: coverage preserved only where it exists.
+            var importer = (TextureImporter)AssetImporter.GetAtPath(texturePath);
+            Assert.IsNotNull(importer, "texture " + texturePath + " has no TextureImporter");
+            bool wantCoverage = L2AlphaTestReferenceIndex.PreservesCoverage(eval.AlphaRef / 255f);
+            Assert.AreEqual(wantCoverage, importer.mipMapsPreserveCoverage,
+                "texture " + texturePath + " (material " + stem + ", AlphaRef " + eval.AlphaRef + "): "
+                + (wantCoverage
+                    ? "mip coverage must be preserved against AlphaRef/255"
+                    : "AlphaRef 0 must not preserve mip coverage: the scale search zeroes mip alpha and the crown vanishes past mip0"));
             checkedTextures++;
         }
 

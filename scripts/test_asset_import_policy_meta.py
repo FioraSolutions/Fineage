@@ -92,7 +92,17 @@ def test_ios_alias_matches_iphone_rule() -> None:
     assert "iOS" in current["platforms"]
 
 
+def test_alpha_ref_zero_never_preserves_mip_coverage() -> None:
+    from asset_import_policy import degenerate_mip_coverage, mip_alpha_reference
+    base = "TextureImporter:\n  mipmaps:\n    enableMipMap: 1\n    mipMapsPreserveCoverage: {cov}\n    alphaTestReferenceValue: {ref}\n"
+    assert degenerate_mip_coverage(base.format(cov=1, ref=0))
+    assert not degenerate_mip_coverage(base.format(cov=0, ref=0))
+    assert not degenerate_mip_coverage(base.format(cov=1, ref=0.003921569))
+    assert mip_alpha_reference(base.format(cov=1, ref=0.5)) == 0.5
+
+
 def main() -> int:
+    test_alpha_ref_zero_never_preserves_mip_coverage()
     test_empty_platform_settings_list_replaced()
     test_ios_alias_matches_iphone_rule()
     print("asset_import_policy meta tests OK")

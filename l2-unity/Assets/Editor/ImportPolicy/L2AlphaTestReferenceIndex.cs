@@ -39,6 +39,14 @@ public static class L2AlphaTestReferenceIndex
         _keyByAssetPath = null;
     }
 
+    /// <summary>
+    /// False for AlphaRef 0. Coverage at reference 0 is "alpha &gt; 0", which no alpha scale
+    /// changes, so Unity's coverage search runs to its minimum scale and every mip below mip0
+    /// quantizes to alpha 0 (bald crowns past the first mip on Talking Island: msleaf1,
+    /// msforestleaf1, msdzleaf1). Such a texture keeps plain mips.
+    /// </summary>
+    public static bool PreservesCoverage(float reference) => reference > 0f;
+
     /// <summary>The 0..1 reference for the texture at <paramref name="assetPath"/>, or false when no cutout material uses it.</summary>
     public static bool TryGet(string assetPath, out float reference)
     {

@@ -174,6 +174,16 @@ public static class L2Ue2MaterialChain
         "TexCoordSource", "TexCoordCount", "TexCoordProjected",
     };
 
+    /// <summary>
+    /// A UE2 UTexture drawn directly on a mesh (no Shader object, so no props): one-sided,
+    /// opaque, writes depth, no alpha test. Bark and stumps are this; the D3D9 state goes
+    /// through the same <see cref="L2Ue2MaterialApply.Apply"/> as any Shader.
+    /// </summary>
+    public static Eval BareTexture(string materialName)
+    {
+        return new Eval { MaterialName = materialName ?? "", HasZWrite = true, ZWrite = true };
+    }
+
     public static Eval Evaluate(string materialName, IReadOnlyDictionary<string, string> propsByName)
     {
         var eval = new Eval { MaterialName = materialName ?? "" };
