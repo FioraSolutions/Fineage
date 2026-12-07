@@ -22,36 +22,66 @@ def write(root: Path, rel: str, text: str) -> None:
     p.write_text(text, encoding="utf-8")
 
 
-class CheckPropsCorpusTests(unittest.TestCase):
-    def run_check(self, export_text: str | None, corpus_text: str | None) -> tuple[int, str]:
-        with tempfile.TemporaryDirectory() as tmp:
-            src, corpus = Path(tmp) / "src", Path(tmp) / "corpus"
-            corpus.mkdir()
-            write(src, "speaking_tree_t/Shader/msleaf1_1.props.txt", export_text or "")
-            (corpus / "Speaking_Tree_T").mkdir()
-            if corpus_text is not None:
-                # different group folder on purpose: matching is by package + name
-                write(corpus, "Speaking_Tree_T/Materials/msleaf1_1.props.txt", corpus_text)
-            err = io.StringIO()
-            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
-                rc = chk.main(["--src", str(src), "--corpus", str(corpus)])
-            return rc, err.getvalue()
+def run(src: Path, corpus: Path, *extra: str) -> tuple[int, str, str]:
+    err, out = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+        rc = chk.main(["--src", str(src), "--corpus", str(corpus), *extra])
+    return rc, err.getvalue(), out.getvalue()
 
-    def test_identical_passes_across_group_folders_and_case(self) -> None:
-        rc, err = self.run_check(LEAF_TRUE, LEAF_TRUE)
+
+class CheckPropsCorpusTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.src = Path(self._tmp.name) / "src"
+        self.corpus = Path(self._tmp.name) / "corpus"
+        self.corpus.mkdir()
+        self.addCleanup(self._tmp.cleanup)
+
+    def test_identical_passes_across_class_folders_and_case(self) -> None:
+        write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
+        write(self.corpus, "Speaking_Tree_T/Materials/msleaf1_1.props.txt", LEAF_TRUE)
+        rc, err, _ = run(self.src, self.corpus)
         self.assertEqual(rc, 0, err)
 
     def test_hand_edited_fields_are_named(self) -> None:
-        rc, err = self.run_check(LEAF_TRUE, LEAF_FALSE)
+        write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
+        write(self.corpus, "speaking_tree_t/Materials/msleaf1_1.props.txt", LEAF_FALSE)
+        rc, err, _ = run(self.src, self.corpus)
         self.assertEqual(rc, 1)
         for field in ("TwoSided", "ZWrite", "Diffuse"):
             self.assertIn(f"speaking_tree_t/msleaf1_1.props.txt {field}", err)
         self.assertNotIn("AlphaRef", err)
 
-    def test_missing_corpus_file_is_an_error(self) -> None:
-        rc, err = self.run_check(LEAF_TRUE, None)
+    def test_committed_file_without_original_is_an_error(self) -> None:
+        write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
+        write(self.corpus, "speaking_tree_t/Materials/msleaf1_1.props.txt", LEAF_TRUE)
+        write(self.corpus, "speaking_tree_t/Materials/invented.props.txt", LEAF_TRUE)
+        rc, err, _ = run(self.src, self.corpus)
         self.assertEqual(rc, 1)
-        self.assertIn("not in corpus", err)
+        self.assertIn("invented.props.txt: committed file has no original", err)
+
+    def test_export_may_hold_more_than_the_corpus(self) -> None:
+        write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
+        write(self.src, "speaking_tree_t/Shader/other.props.txt", LEAF_FALSE)
+        write(self.src, "speaking_tree_t/Shader/._other.props.txt", "\x00junk")
+        write(self.src, "other_pkg/Shader/x.props.txt", LEAF_FALSE)
+        write(self.corpus, "speaking_tree_t/Materials/msleaf1_1.props.txt", LEAF_TRUE)
+        rc, err, _ = run(self.src, self.corpus)
+        self.assertEqual(rc, 0, err)
+        rc, err, _ = run(self.src, self.corpus, "--require-all")
+        self.assertEqual(rc, 1)
+        self.assertIn("other.props.txt: in the export but not in the corpus", err)
+
+    def test_corpus_package_missing_from_export_is_reported_not_silent(self) -> None:
+        write(self.src, "a_pkg/Shader/x.props.txt", LEAF_TRUE)
+        write(self.corpus, "a_pkg/Shader/x.props.txt", LEAF_TRUE)
+        write(self.corpus, "b_pkg/Shader/y.props.txt", LEAF_TRUE)
+        rc, err, out = run(self.src, self.corpus)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("b_pkg", out)
+        rc, err, _ = run(self.src, self.corpus, "--packages", "b_pkg")
+        self.assertEqual(rc, 1)
+        self.assertIn("package b_pkg: not in the export", err)
 
 
 if __name__ == "__main__":
