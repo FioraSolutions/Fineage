@@ -70,38 +70,6 @@ public final class TextureUtils {
         return 5;
     }
     
-    // ==================== Texture Data Location ====================
-    
-    /**
-     * Find the texture data offset by searching for the size indicator.
-     * 
-     * @param data the raw export data
-     * @param expectedSize the expected texture data size in bytes
-     * @return the offset where texture data starts, or -1 if not found
-     */
-    public static int findTextureData(byte[] data, int expectedSize) {
-        // Try to find compact index that matches expected size
-        for (int i = 0; i < data.length - expectedSize - 10; i++) {
-            int size = readCompactIndex(data, i);
-            if (size == expectedSize && i + 5 + expectedSize <= data.length) {
-                int indexLen = compactIndexLength(size);
-                return i + indexLen;
-            }
-        }
-        
-        // Fallback: look for the data near the end
-        int searchStart = Math.max(0, data.length - expectedSize - 100);
-        for (int i = searchStart; i < data.length - expectedSize; i++) {
-            int size = readCompactIndex(data, i);
-            if (size == expectedSize) {
-                int indexLen = compactIndexLength(size);
-                return i + indexLen;
-            }
-        }
-        
-        return -1;
-    }
-    
     // ==================== DXT Decompression ====================
     
     /**
@@ -274,146 +242,6 @@ public final class TextureUtils {
         return image;
     }
     
-    // ==================== Other Format Extraction ====================
-    
-    /**
-     * Extract RGBA8 texture data to an image.
-     * 
-     * @param exportData the raw export data
-     * @param width texture width
-     * @param height texture height
-     * @return the extracted image, or null if data not found
-     */
-    public static BufferedImage extractRGBA8(byte[] exportData, int width, int height) {
-        int rgba8Size = width * height * 4;
-        int dataOffset = findTextureData(exportData, rgba8Size);
-        if (dataOffset < 0) return null;
-        
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                int idx = dataOffset + (y * width + x) * 4;
-                int b = exportData[idx] & 0xFF;
-                int g = exportData[idx + 1] & 0xFF;
-                int r = exportData[idx + 2] & 0xFF;
-                int a = exportData[idx + 3] & 0xFF;
-                image.setRGB(x, y, (a << 24) | (r << 16) | (g << 8) | b);
-            }
-        }
-        
-        return image;
-    }
-    
-    /**
-     * Extract P8 (palette 8-bit) texture data to a grayscale image.
-     * 
-     * @param exportData the raw export data
-     * @param width texture width
-     * @param height texture height
-     * @return the extracted image, or null if data not found
-     */
-    public static BufferedImage extractP8(byte[] exportData, int width, int height) {
-        int p8Size = width * height;
-        int dataOffset = findTextureData(exportData, p8Size);
-        if (dataOffset < 0) return null;
-        
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
-        
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                int gray = exportData[dataOffset + y * width + x] & 0xFF;
-                int rgb = (gray << 16) | (gray << 8) | gray;
-                image.setRGB(x, y, rgb);
-            }
-        }
-        
-        return image;
-    }
-    
-    /**
-     * Extract G16 (16-bit grayscale) texture data to an image.
-     * 
-     * @param exportData the raw export data
-     * @param width texture width
-     * @param height texture height
-     * @return the extracted image, or null if data not found
-     */
-    public static BufferedImage extractG16(byte[] exportData, int width, int height) {
-        int g16Size = width * height * 2;
-        int dataOffset = findTextureData(exportData, g16Size);
-        if (dataOffset < 0) return null;
-        
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_USHORT_GRAY);
-        ByteBuffer buffer = ByteBuffer.wrap(exportData, dataOffset, g16Size);
-        buffer.order(ByteOrder.LITTLE_ENDIAN);
-        
-        short[] raster = new short[width * height];
-        for (int i = 0; i < raster.length; i++) {
-            raster[i] = buffer.getShort();
-        }
-        image.getRaster().setDataElements(0, 0, width, height, raster);
-        
-        return image;
-    }
-    
-    /**
-     * Extract DXT1 texture data to an image.
-     * 
-     * @param exportData the raw export data
-     * @param width texture width
-     * @param height texture height
-     * @return the extracted image, or null if data not found
-     */
-    public static BufferedImage extractDXT1(byte[] exportData, int width, int height) {
-        int dxt1Size = (width / 4) * (height / 4) * 8;
-        int dataOffset = findTextureData(exportData, dxt1Size);
-        if (dataOffset < 0) return null;
-        
-        byte[] dxtData = new byte[dxt1Size];
-        System.arraycopy(exportData, dataOffset, dxtData, 0, dxt1Size);
-        
-        return decompressDXT1(dxtData, width, height);
-    }
-    
-    /**
-     * Extract DXT3 texture data to an image.
-     * 
-     * @param exportData the raw export data
-     * @param width texture width
-     * @param height texture height
-     * @return the extracted image, or null if data not found
-     */
-    public static BufferedImage extractDXT3(byte[] exportData, int width, int height) {
-        int dxt3Size = (width / 4) * (height / 4) * 16;
-        int dataOffset = findTextureData(exportData, dxt3Size);
-        if (dataOffset < 0) return null;
-        
-        byte[] dxtData = new byte[dxt3Size];
-        System.arraycopy(exportData, dataOffset, dxtData, 0, dxt3Size);
-        
-        return decompressDXT3(dxtData, width, height);
-    }
-    
-    /**
-     * Extract DXT5 texture data to an image.
-     * 
-     * @param exportData the raw export data
-     * @param width texture width
-     * @param height texture height
-     * @return the extracted image, or null if data not found
-     */
-    public static BufferedImage extractDXT5(byte[] exportData, int width, int height) {
-        int dxt5Size = (width / 4) * (height / 4) * 16;
-        int dataOffset = findTextureData(exportData, dxt5Size);
-        if (dataOffset < 0) return null;
-        
-        byte[] dxtData = new byte[dxt5Size];
-        System.arraycopy(exportData, dataOffset, dxtData, 0, dxt5Size);
-        
-        return decompressDXT5(dxtData, width, height);
-    }
-    
     // ==================== UE2 UTexture mip tail ====================
 
     /** Bytes after the last mip: Format, UBits, VBits (1 each), USize, VSize, UClamp, VClamp (4 each). */
@@ -498,6 +326,16 @@ public final class TextureUtils {
      * Walk one candidate mip array. Every check is structural; the caller
      * enumerates starts and count widths, so a null here just means the next
      * candidate is tried.
+     *
+     * <p>Pixel textures (measured on the Interlude tree packages) carry a
+     * bare array: a count, then per mip [INT32 widthOffset][compact size]
+     * [pixels][INT32 USize][INT32 VSize][BYTE UBits][BYTE VBits], and the
+     * live Interlude exports end right after the last VBits. A trailing
+     * 19-byte Format/UBits/VBits/USize/VSize/UClamp/VClamp block is accepted
+     * when it matches every field (older UE2 builds serialize it).
+     * Every level must also match the halved dims, its own log2 bits and the
+     * format's size law, so a start that lands inside a run of zero bytes
+     * (count 0) or inside pixel data cannot validate.
      */
     private static TextureMip walkMipArray(byte[] export, int start, boolean wideCount,
                                            int width, int height, int formatByte, int uBits, int vBits) {
@@ -528,14 +366,28 @@ public final class TextureUtils {
             p += size;
             int mipW = readInt32(export, p);
             int mipH = readInt32(export, p + 4);
+            int mipUBits = export[p + 8] & 0xFF;
+            int mipVBits = export[p + 9] & 0xFF;
             p += 10; // + UBits + VBits bytes
+            int wantW = Math.max(1, width >> m);
+            int wantH = Math.max(1, height >> m);
+            if (mipW != wantW || mipH != wantH) return null;
+            if (mipUBits != log2(mipW) || mipVBits != log2(mipH)) return null;
+            int expected = expectedMipBytes(mipW, mipH, formatByte);
+            if (expected >= 0 && size != expected) return null;
             if (m == 0) {
-                if (mipW != width || mipH != height) return null;
                 dataOffset = off;
                 dataSize = size;
-            } else if (mipW < 1 || mipH < 1 || mipW > width || mipH > height) {
-                return null;
             }
+        }
+        // The live Interlude pixel textures end right after the last VBits
+        // (measured on every DXT3/DXT1 export of speaking_tree_t and
+        // rionsctgart_tree_t). A package that does serialize the trailing
+        // Format/UBits/VBits/USize/VSize/UClamp/VClamp block is accepted too,
+        // but only when every field of it matches.
+        if (p == export.length) {
+            return new TextureMip(dataOffset, dataSize, width, height, (int) count, start, wideCount,
+                wideCount ? "int-count" : "byte-count");
         }
         if (p != export.length - UTEXTURE_TAIL_BYTES) return null;
         if ((export[p] & 0xFF) != formatByte) return null;
@@ -544,7 +396,7 @@ public final class TextureUtils {
         if (readInt32(export, p + 3) != width) return null;
         if (readInt32(export, p + 7) != height) return null;
         return new TextureMip(dataOffset, dataSize, width, height, (int) count, start, wideCount,
-            wideCount ? "int-count" : "byte-count");
+            wideCount ? "int-count+tail" : "byte-count+tail");
     }
 
     /**
@@ -603,7 +455,7 @@ public final class TextureUtils {
      * when the format has no enforced size law (NODATA or an enum value this
      * parser does not know — the chain then validates structurally).
      */
-    private static int expectedMipBytes(int mipW, int mipH, int formatByte) {
+    static int expectedMipBytes(int mipW, int mipH, int formatByte) {
         switch (formatByte) {
             case 0:  // TXF_P8
             case 9:  // TXF_L8

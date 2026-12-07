@@ -17,7 +17,7 @@ Originals are not in git, so run it on a machine that has them. umodel writes
 Matching is by package + file name, not by class folder: the corpus keeps a Materials/
 folder next to Shader/ for the same package, and UE2 names are case-insensitive. macOS
 AppleDouble files (._*) in an export are ignored. A committed file with no original is an
-error, never skipped. Use --require-all to also fail on export files the corpus lacks.
+error, never skipped, unless --partial says the export is a subset. Use --require-all to also fail on export files the corpus lacks.
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def index_by_name(root: Path) -> dict[str, list[Path]]:
     return by_name
 
 
-def compare_package(src_pkg: Path, corpus_pkg: Path, require_all: bool = False) -> tuple[int, list[str]]:
+def compare_package(src_pkg: Path, corpus_pkg: Path, require_all: bool = False, partial: bool = False) -> tuple[int, list[str]]:
     """Returns (corpus files checked, problems)."""
     errors: list[str] = []
     originals = index_by_name(src_pkg)
@@ -56,6 +56,8 @@ def compare_package(src_pkg: Path, corpus_pkg: Path, require_all: bool = False) 
     for committed in props_files(corpus_pkg):
         label = f"{corpus_pkg.name}/{committed.name}"
         hits = originals.get(committed.name.lower(), [])
+        if not hits and partial:
+            continue  # a subset export (e.g. only brush-referenced materials) covers part of the package
         if not hits:
             errors.append(f"ERROR {label}: committed file has no original in the export {src_pkg}")
             continue
@@ -81,6 +83,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--src", type=Path, required=True, help="umodel export root (<src>/<pkg>/<Class>/*.props.txt)")
     ap.add_argument("--corpus", type=Path, default=TEX, help="corpus root (default: Unity Textures)")
     ap.add_argument("--packages", default="", help="comma-separated package folders to check; default all in the corpus")
+    ap.add_argument("--partial", action="store_true",
+                    help="the export is a subset (brush export): committed files it does not hold are skipped, every file it holds is still compared")
     ap.add_argument("--require-all", action="store_true", help="also fail on export files that are not in the corpus")
     args = ap.parse_args(argv)
 
@@ -110,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
                 uncovered.append(corpus_pkg.name)
             continue
         packages += 1
-        n, errs = compare_package(export_pkg, corpus_pkg, args.require_all)
+        n, errs = compare_package(export_pkg, corpus_pkg, args.require_all, args.partial)
         checked += n
         errors.extend(errs)
     for line in errors:

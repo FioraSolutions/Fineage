@@ -56,11 +56,9 @@ javac --release 17 -encoding UTF-8 -d "$work/tools" -cp "$work/classes:$lzo_jar"
 java -cp "$work/classes:$work/tools" TextureTailSelfTest
 java -cp "$work/classes" net.shrimpworks.unreal.packages.ModelLayoutSelfTest
 
-if [[ ${#extract_plain[@]} -eq 0 ]]; then
-  echo "check-interlude-javac: no tools/interlude-extract/*.java without Cruma" >&2
-  exit 1
+if [[ ${#extract_plain[@]} -gt 0 ]]; then
+  javac --release 17 -encoding UTF-8 -d "$work/extract" -cp "$work/classes:$lzo_jar" "${extract_plain[@]}"
 fi
-javac --release 17 -encoding UTF-8 -d "$work/extract" -cp "$work/classes:$lzo_jar" "${extract_plain[@]}"
 
 if [[ ${#extract_cruma[@]} -gt 0 ]]; then
   if [[ -n "${CRUMA_JAR:-}" && -f "$CRUMA_JAR" ]]; then

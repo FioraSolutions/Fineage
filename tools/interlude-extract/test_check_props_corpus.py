@@ -60,6 +60,15 @@ class CheckPropsCorpusTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("invented.props.txt: committed file has no original", err)
 
+    def test_partial_export_skips_only_missing_originals(self) -> None:
+        write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
+        write(self.corpus, "speaking_tree_t/Materials/msleaf1_1.props.txt", LEAF_FALSE)
+        write(self.corpus, "speaking_tree_t/Materials/not_in_subset.props.txt", LEAF_TRUE)
+        rc, err, _ = run(self.src, self.corpus, "--partial")
+        self.assertEqual(rc, 1)
+        self.assertIn("msleaf1_1.props.txt TwoSided", err)
+        self.assertNotIn("not_in_subset", err)
+
     def test_export_may_hold_more_than_the_corpus(self) -> None:
         write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
         write(self.src, "speaking_tree_t/Shader/other.props.txt", LEAF_FALSE)
