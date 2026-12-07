@@ -10,6 +10,20 @@ using UnityEngine;
 public static class L2Ue2MaterialApply
 {
     public const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
+    /// <summary>The Shader Graph the baked login/world foliage actually uses.</summary>
+    public const string LeafLitShaderName = "Shader Graphs/L2LeafLit";
+
+    /// <summary>
+    /// Properties a bound shader may use as the D3D9 AlphaRef. Apply writes the same
+    /// AlphaRef/255 to every one the material exposes, so the clip, the mip coverage
+    /// reference and the props cannot drift. <c>_AlphaClip</c> is the 0/1 toggle, not a threshold.
+    /// </summary>
+    static readonly string[] AlphaClipThresholdProperties =
+    {
+        "_Cutoff",             // L2TreeLeafModulate2X, URP Lit
+        "_AlphaThreshold",     // L2LeafLit
+        "_AlphaClipThreshold", // leftover URP / SpeedTree name
+    };
     // UE2 TreatAsTwoSided on the tree family. Named with the L2 prefix on purpose: plain
     // `_TwoSided` is URP SpeedTree8's cull enum, which is a different flag.
     public const string TreatAsTwoSidedProperty = "_L2TreatAsTwoSided";
@@ -96,9 +110,11 @@ public static class L2Ue2MaterialApply
             material.DisableKeyword("_ALPHATEST_ON");
         if (eval.AlphaTest)
         {
-            // D3D9 AlphaFunc GREATER AlphaRef: the shader discards alpha <= _Cutoff.
+            // D3D9 AlphaFunc GREATER AlphaRef. One value, written onto every clip
+            // property this shader exposes: L2LeafLit tests _AlphaThreshold (not
+            // _Cutoff), and the importer preserves mip coverage against the same byte.
             float cutoff = eval.HasAlphaRef ? eval.AlphaRef / 255f : 0f;
-            SetFloat(material, "_Cutoff", cutoff);
+            ApplyAlphaClipThreshold(material, cutoff, eval.MaterialName);
             if (!eval.HasAlphaRef)
                 Debug.LogError("[Ue2Material] material " + eval.MaterialName + " op Shader property AlphaRef missing");
         }
@@ -294,6 +310,64 @@ public static class L2Ue2MaterialApply
             return;
         }
         material.shader = leaf;
+    }
+
+    public static bool IsLeafShader(Shader shader)
+    {
+        if (shader == null)
+            return false;
+        string n = shader.name;
+        return n == TreeLeafShaderName || n == LeafLitShaderName;
+    }
+
+    /// <summary>The 0..1 clip threshold the bound shader actually tests, or false if it has none.</summary>
+    public static bool TryGetAlphaClipThreshold(Material material, out float threshold)
+    {
+        threshold = 0f;
+        if (material == null)
+            return false;
+        // Prefer the property this shader family owns, so a stale _Cutoff on an L2LeafLit
+        // material (left from a previous shader) is not mistaken for the live clip.
+        string shader = material.shader != null ? material.shader.name : "";
+        if (shader == LeafLitShaderName && material.HasProperty("_AlphaThreshold"))
+        {
+            threshold = material.GetFloat("_AlphaThreshold");
+            return true;
+        }
+        if (shader == TreeLeafShaderName && material.HasProperty("_Cutoff"))
+        {
+            threshold = material.GetFloat("_Cutoff");
+            return true;
+        }
+        for (int i = 0; i < AlphaClipThresholdProperties.Length; i++)
+        {
+            string name = AlphaClipThresholdProperties[i];
+            if (!material.HasProperty(name))
+                continue;
+            threshold = material.GetFloat(name);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Writes AlphaRef/255 onto every clip-threshold property the material exposes.</summary>
+    public static void ApplyAlphaClipThreshold(Material material, float cutoff, string materialName)
+    {
+        bool wrote = false;
+        for (int i = 0; i < AlphaClipThresholdProperties.Length; i++)
+        {
+            string name = AlphaClipThresholdProperties[i];
+            if (!material.HasProperty(name))
+                continue;
+            material.SetFloat(name, cutoff);
+            wrote = true;
+        }
+        if (!wrote)
+        {
+            string shader = material.shader != null ? material.shader.name : "<null>";
+            Debug.LogError("[Ue2Material] material " + materialName + " shader "" + shader
+                + "" has AlphaTest but no clip-threshold property (_Cutoff/_AlphaThreshold/_AlphaClipThreshold)");
+        }
     }
 
     static void SetTex(Material material, L2Ue2MaterialChain.Eval eval, string prop, string reference, Func<string, Texture> textures)

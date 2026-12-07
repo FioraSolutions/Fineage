@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// The login and world foliage is drawn by the material the renderer already has
+/// (<see cref="L2Ue2MaterialApply.LeafLitShaderName"/> or
+/// <see cref="L2Ue2MaterialApply.TreeLeafShaderName"/>), after
+/// <see cref="L2Ue2MaterialRuntime"/> runs the same <see cref="L2Ue2MaterialApply.Apply"/>
+/// the game uses. A mismatch between AlphaRef, the shader's clip property and the
+/// mip-coverage reference makes a crown vanish at ordinary viewing distance (mips
+/// were rebuilt against AlphaRef while L2LeafLit still clipped at 0.49).
+/// These tests re-run that path over every such leaf material that has props, and
+/// fail naming the material and the field. They never write the asset.
+/// </summary>
+public sealed class Ue2LeafRenderPathEditModeTests
+{
+    const string TexturesRoot = "Assets/Resources/Data/Textures";
+
+    [Test]
+    public void Leaf_materials_match_the_runtime_apply_path()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:Material", new[] { TexturesRoot });
+        int checkedMaterials = 0;
+        int visibleTextures = 0;
+        foreach (string guid in guids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var source = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (source == null || !L2Ue2MaterialApply.IsLeafShader(source.shader))
+                continue;
+
+            bool hasProps = L2TwoSidedMaterials.TryGetChainProps(source, out string name, out IReadOnlyDictionary<string, string> props);
+            if (!hasProps)
+            {
+                // UE2 shader objects are the *_1 assets. The baseless copy is not
+                // driven by the runtime and is not this guard.
+                if (source.name.EndsWith("_1"))
+                    Assert.Fail("leaf material " + source.name + " (" + path + ") has no UE2 props");
+                continue;
+            }
+
+            L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
+            string id = "material " + name + " (" + path + ", shader " + source.shader.name + ")";
+            Assert.AreEqual(0, eval.Errors.Count, id + " props evaluation: " + string.Join("; ", eval.Errors));
+
+            var instance = new Material(source);
+            try
+            {
+                L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
+
+                Assert.IsTrue(L2Ue2MaterialApply.IsLeafShader(instance.shader),
+                    id + ": Apply must not replace the bound leaf shader (now "
+                    + (instance.shader != null ? instance.shader.name : "<null>") + ")");
+
+                Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), instance.renderQueue,
+                    id + ": queue must follow blend, then alpha test");
+                Assert.AreEqual(L2Ue2MaterialApply.RenderTypeFor(eval), instance.GetTag("RenderType", false),
+                    id + ": RenderType tag must follow the same rule as the queue");
+
+                if (instance.HasProperty("_Cull"))
+                {
+                    Assert.AreEqual(L2TwoSidedMaterials.CullFor(eval.TwoSided), instance.GetFloat("_Cull"), 0.001f,
+                        id + ": _Cull must come from Shader.TwoSided only");
+                }
+                else if (instance.shader.name == L2Ue2MaterialApply.LeafLitShaderName && !eval.TwoSided)
+                {
+                    // Baked two-sided (m_RenderFace Both). Visibility is not lost; one-sided
+                    // cull cannot be honored, which L2TwoSidedMaterials already reports.
+                }
+
+                if (eval.AlphaTest)
+                {
+                    Assert.IsTrue(eval.HasAlphaRef, id + ": AlphaTest=true without AlphaRef");
+                    float want = eval.AlphaRef / 255f;
+                    Assert.IsTrue(L2Ue2MaterialApply.TryGetAlphaClipThreshold(instance, out float got),
+                        id + ": shader has AlphaTest but no clip-threshold property after Apply");
+                    Assert.AreEqual(want, got, 1e-5f,
+                        id + ": clip threshold must be AlphaRef/255, not the shader default 0.5 / 0.49");
+                    Assert.IsTrue(instance.IsKeywordEnabled("_ALPHATEST_ON"),
+                        id + ": _ALPHATEST_ON must be on for an AlphaTest leaf");
+
+                    if (TrySamplePassingFraction(instance, got, out float passing, out string texturePath))
+                    {
+                        Assert.Greater(passing, 0f,
+                            id + ": texture " + texturePath + " would be fully invisible at clip "
+                            + got + " (AlphaRef " + eval.AlphaRef + ")");
+                        visibleTextures++;
+                    }
+
+                    if (!string.IsNullOrEmpty(eval.DiffuseTexture))
+                    {
+                        string textureName = L2Ue2MaterialChain.ShortName(eval.DiffuseTexture);
+                        string texPath = FindTexturePath(textureName);
+                        if (texPath != null && L2AlphaTestReferenceIndex.TryGet(texPath, out float mipRef))
+                        {
+                            Assert.AreEqual(want, mipRef, 1e-5f,
+                                id + ": mip coverage reference of " + texPath
+                                + " must equal the shader clip (AlphaRef/255), otherwise distant mips vanish");
+                        }
+                    }
+                }
+
+                checkedMaterials++;
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        Assert.Greater(checkedMaterials, 0, "expected leaf materials with props under " + TexturesRoot);
+        Assert.Greater(visibleTextures, 0,
+            "expected at least one readable leaf texture with texels that pass the AlphaRef clip");
+    }
+
+    static bool TrySamplePassingFraction(Material material, float cutoff, out float passing, out string texturePath)
+    {
+        passing = 0f;
+        texturePath = null;
+        Texture tex = null;
+        if (material.HasProperty("_BaseMap"))
+            tex = material.GetTexture("_BaseMap");
+        if (tex == null && material.HasProperty("_MainTex"))
+            tex = material.GetTexture("_MainTex");
+        if (tex == null)
+            return false;
+        texturePath = AssetDatabase.GetAssetPath(tex);
+        if (string.IsNullOrEmpty(texturePath) || !texturePath.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (!File.Exists(texturePath))
+            return false;
+
+        var readable = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        try
+        {
+            if (!readable.LoadImage(File.ReadAllBytes(texturePath)))
+                return false;
+            Color32[] pixels = readable.GetPixels32();
+            if (pixels.Length == 0)
+                return false;
+            int passed = 0;
+            // D3D9 AlphaFunc GREATER: a texel lives when alpha > cutoff (byte compare via 0..1).
+            float byteCutoff = cutoff * 255f;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                if (pixels[i].a > byteCutoff)
+                    passed++;
+            }
+            passing = passed / (float)pixels.Length;
+            return true;
+        }
+        finally
+        {
+            Object.DestroyImmediate(readable);
+        }
+    }
+
+    static string FindTexturePath(string name)
+    {
+        foreach (string guid in AssetDatabase.FindAssets(name + " t:Texture2D", new[] { TexturesRoot }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (string.Equals(Path.GetFileNameWithoutExtension(path), name, System.StringComparison.OrdinalIgnoreCase))
+                return path;
+        }
+        return null;
+    }
+}
