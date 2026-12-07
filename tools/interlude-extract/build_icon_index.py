@@ -35,9 +35,11 @@ ITEM_TABLES = (
     "Armorgrp_interlude.txt",
     "EtcItemgrp_interlude.txt",
 )
-# The Classic tables are loaded into the same IconManager, but their icons come from later
-# chronicle packages that were never shipped. They are reported as one counted line, not as
-# thousands of rows pretending to be Interlude data.
+# The Classic tables are a *separate source*, not Interlude data: the loaders use them as the
+# base dictionary that the Interlude tables then overwrite (armor_type, race meshes). Their
+# icons come from later chronicles the Interlude client never shipped, so they are counted
+# separately and must not be conflated with the Interlude exception set. Removing the Classic
+# base is tracked in issue #2032; until then this is its own scope with its own count.
 CLASSIC_TABLES = (
     "Weapongrp_Classic.txt",
     "Armorgrp_Classic.txt",
@@ -135,12 +137,12 @@ def main(argv: list[str] | None = None) -> int:
     exception_text = "\n".join(
         ["# icon references the shipped Icon.utx cannot serve.",
          "# reference\\tobject\\titem_tables; <object> is the UE2 Name after the package prefix.",
-         "# Later-chronicle icon packages (BranchIcon., BranchSys., br_cashtex., L2ClassicClubTex1.)",
-         "# are not in the Interlude client at all, so they stay here as named rows.",
+         "# These are gaps in Interlude data, not later-chronicle names.",
          "reference\tobject\titem_tables"]
         + [f"{ref}\t{name}\t{tables}" for ref, name, tables in rows]
-        + [f"# Classic item tables additionally name {len(classic)} unresolvable icons "
-           f"from later chronicles; not part of the Interlude set"]
+        + [f"# SEPARATE SCOPE: the Classic tables (base dictionary, see issue #2032) additionally",
+           f"# name {len(classic)} unresolvable icons from later chronicles. They are not Interlude",
+           f"# gaps and are not enumerated here."]
     ) + "\n"
     exceptions_disk = EXCEPTIONS.read_text(encoding="utf-8") if EXCEPTIONS.is_file() else ""
     exceptions_drift = exceptions_disk != exception_text

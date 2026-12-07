@@ -53,6 +53,24 @@ class IconIndexTests(unittest.TestCase):
         self.assertEqual(icons.manifest_lines(self.stems),
                          icons.MANIFEST.read_text(encoding="utf-8").splitlines())
 
+    def test_the_classic_tables_are_not_part_of_the_interlude_exception_set(self) -> None:
+        # Classic is a separate source (base dictionary), not Interlude data. Its later-chronicle
+        # names must never appear as enumerated Interlude exceptions.
+        classic_only = {
+            icons.object_name(ref).lower()
+            for ref in icons.references(icons.CLASSIC_TABLES)
+        } - {
+            icons.object_name(ref).lower()
+            for ref in icons.references(icons.ITEM_TABLES)
+        }
+        exceptions = {
+            icons.object_name(line.split("\t")[0]).lower()
+            for line in icons.EXCEPTIONS.read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#") and "\t" in line
+        }
+        self.assertTrue(classic_only, "Classic tables should contribute non-Interlude names")
+        self.assertEqual(set(), classic_only & exceptions)
+
     def test_a_case_collision_is_reported_not_taken_first(self) -> None:
         stems = ["Item_Normal52", "item_normal52"]
         clashes = icons.collisions(stems)
