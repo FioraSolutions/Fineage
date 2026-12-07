@@ -16,6 +16,10 @@ Shader "L2/World/TreeModulate2X"
         [HideInInspector] _MainTex ("BaseMap", 2D) = "white" {}
         _SwayAmplitude ("Sway Amplitude (deg)", Float) = 0
         _SwaySpeed ("Sway Speed", Float) = 1
+        // Declared only to keep the leaf shader's UnityPerMaterial layout; bark is never
+        // two-sided and always writes depth.
+        [HideInInspector] _L2TreatAsTwoSided ("TreatAsTwoSided", Float) = 0
+        [HideInInspector] _ZWrite ("ZWrite", Float) = 1
     }
 
     SubShader

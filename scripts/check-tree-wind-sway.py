@@ -65,10 +65,17 @@ def check_shader(path: Path) -> list[str]:
 def check_leaf_state() -> list[str]:
     text = LEAF.read_text(encoding="utf-8")
     problems = []
-    if "ZWrite Off" not in text:
-        problems.append(LEAF.name + " changed the original D3D9 render state; leaves shipped ZWrite Off")
     if "SrcAlpha OneMinusSrcAlpha" not in text:
         problems.append(LEAF.name + " lost the original SrcAlpha/InvSrcAlpha blend")
+    # #2010: the original leaf shader is AlphaTest + ZWrite=true, and TreatAsTwoSided
+    # lights the backface. A hard-coded `ZWrite Off` (or a missing normal flip) renders
+    # the crown as flat cardboard, so guard the mechanism instead of the old constant.
+    if "ZWrite [_ZWrite]" not in text:
+        problems.append(LEAF.name + " must take ZWrite from the material, not a constant")
+    if "_L2TreatAsTwoSided" not in text:
+        problems.append(LEAF.name + " lost TreatAsTwoSided backface lighting")
+    if "FRONT_FACE_SEMANTIC" not in text:
+        problems.append(LEAF.name + " cannot tell a backface without FRONT_FACE_SEMANTIC")
     return problems
 
 
