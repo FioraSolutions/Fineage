@@ -2,7 +2,7 @@ package io.github.l2terrain.extractors;
 
 import io.github.l2terrain.cache.TerrainDataCache;
 import io.github.l2terrain.crypto.L2Decryptor;
-import io.github.l2terrain.utils.TextureUtils;
+import io.github.l2terrain.utils.TextureDecoder;
 import io.github.l2terrain.utils.UnrealPackageUtils;
 import net.shrimpworks.unreal.packages.Package;
 import net.shrimpworks.unreal.packages.PackageReader;
@@ -206,12 +206,7 @@ public class SplatmapExtractor {
                         
                         // Extract the texture using shared utilities
                         byte[] exportData = UnrealPackageUtils.readExportData(tex, obj);
-                        BufferedImage image = extractTextureByFormat(exportData, format, width, height);
-                        
-                        if (image == null) {
-                            System.out.println("\n    Warning: Could not extract " + texName);
-                            continue;
-                        }
+                        BufferedImage image = TextureDecoder.decode(pkgName, texName, tex, exportData);
                         
                         // Look up the correct layer index from the cache
                         int layerIndex;
@@ -245,23 +240,5 @@ public class SplatmapExtractor {
         } finally {
             Files.deleteIfExists(tempFile);
         }
-    }
-    
-    /**
-     * Extract texture image based on format using shared TextureUtils.
-     */
-    private BufferedImage extractTextureByFormat(byte[] exportData, TextureBase.Format format, 
-                                                  int width, int height) {
-        return switch (format) {
-            case DXT1 -> TextureUtils.extractDXT1(exportData, width, height);
-            case DXT3 -> TextureUtils.extractDXT3(exportData, width, height);
-            case RGBA8 -> TextureUtils.extractRGBA8(exportData, width, height);
-            case PALETTE_8_BIT -> TextureUtils.extractP8(exportData, width, height);
-            case G16 -> TextureUtils.extractG16(exportData, width, height);
-            default -> {
-                System.out.println("    Unsupported format: " + format);
-                yield null;
-            }
-        };
     }
 }

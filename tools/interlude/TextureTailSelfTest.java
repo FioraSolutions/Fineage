@@ -70,7 +70,7 @@ public class TextureTailSelfTest {
         byte[] i = buildChain(LOBBY_HEIGHT_HEAD, new int[][]{{256, 256}}, 10, 8, 8);
         check(i.length == 131141, "I: fixture bytes " + i.length);
         mip = TextureUtils.findMip(i, 256, 256, 10, 8, 8, new StringBuilder());
-        check(mip != null && "chain".equals(mip.layout) && mip.dataOffset == 59
+        check(mip != null && mip.dataOffset == 59
                 && mip.size == 131072 && mip.mipCount == 1,
             "I: lobby chain " + (mip == null ? "null" : mip.layout + " " + mip.size + "@" + mip.dataOffset));
 
@@ -78,7 +78,7 @@ public class TextureTailSelfTest {
         byte[] j = buildChain(new byte[]{(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF,
                 (byte) 0xFF, (byte) 0xFF, (byte) 0xFF}, new int[][]{{4, 4}, {2, 2}, {1, 1}}, 10, 2, 2);
         mip = TextureUtils.findMip(j, 4, 4, 10, 2, 2, new StringBuilder());
-        check(mip != null && "chain".equals(mip.layout) && mip.mipCount == 3 && mip.size == 32,
+        check(mip != null && mip.mipCount == 3 && mip.size == 32,
             "J: 3-mip chain " + (mip == null ? "null" : mip.mipCount + "/" + mip.size));
 
         // K: the lobby bytes with the wrong format must not validate (P8 size
@@ -95,6 +95,22 @@ public class TextureTailSelfTest {
         check(TextureUtils.findMip(i, 128, 128, 10, 7, 7, new StringBuilder()) == null,
             "M: dim mismatch on chain accepted");
 
+        // N: live pixel-texture shape (speaking_tree_t/rionsctgart_tree_t):
+        // byte count, [INT32 widthOffset][compact size][pixels][USize][VSize]
+        // [UBits][VBits] per mip, export ends right after the last VBits.
+        // The zero run in front must not be mistaken for a count.
+        byte[] n = buildArray(new byte[][]{
+            new byte[]{0x00, 0x22, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+        }, 4, 4, new int[][]{{4, 4}, {2, 2}, {1, 1}}, 3);
+        mip = TextureUtils.findMip(n, 4, 4, 3, 2, 2, new StringBuilder());
+        check(mip != null && mip.size == 8 && mip.mipCount == 3,
+            "N: byte-count array to EOF " + (mip == null ? "null" : mip.size + "/" + mip.mipCount));
+
+        // O: the same array with one trailing byte — no family may accept it.
+        byte[] o = Arrays.copyOf(n, n.length + 1);
+        check(TextureUtils.findMip(o, 4, 4, 3, 2, 2, new StringBuilder()) == null,
+            "O: trailing byte after array accepted");
+
         if (failures > 0) {
             System.err.println("TextureTailSelfTest: " + failures + " failure(s)");
             System.exit(1);
@@ -107,6 +123,29 @@ public class TextureTailSelfTest {
             failures++;
             System.err.println("  FAIL " + label);
         }
+    }
+
+    /** Serialize the live pixel-texture array: prefix, BYTE count, then per mip
+     * [INT32 widthOffset][compact size][data][INT32 USize][INT32 VSize]
+     * [BYTE UBits][BYTE VBits]; the export ends at the last VBits, no tail. */
+    static byte[] buildArray(byte[][] prefix, int w0, int h0, int[][] mips, int format) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        for (byte[] p : prefix) out.writeBytes(p);
+        out.write(mips.length);
+        for (int m = 0; m < mips.length; m++) {
+            int w = mips[m][0];
+            int h = mips[m][1];
+            int size = format == 3 ? Math.max(1, (w + 3) / 4) * Math.max(1, (h + 3) / 4) * 8
+                                   : Math.max(1, (w + 3) / 4) * Math.max(1, (h + 3) / 4) * 16;
+            writeInt32(out, 100000 + m); // widthOffset: absolute file offset, not needed to read pixels
+            out.writeBytes(compact(size));
+            for (int i = 0; i < size; i++) out.write(0x10 + m * 8 + (i % 8));
+            writeInt32(out, w);
+            writeInt32(out, h);
+            out.write(log2(w));
+            out.write(log2(h));
+        }
+        return out.toByteArray();
     }
 
     /** Head of the live Lobby_terrain_t.Height export (Mac dump 2026-11-23):

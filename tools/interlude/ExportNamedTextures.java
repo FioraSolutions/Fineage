@@ -1,7 +1,7 @@
 // Export named UE2 Texture objects from an L2 .utx as PNG.
 //   java -cp L2TerrainExtractor-all.jar ExportNamedTextures.java <pkg.utx> <outDir> name1,name2
 import io.github.l2terrain.crypto.L2Decryptor;
-import io.github.l2terrain.utils.TextureUtils;
+import io.github.l2terrain.utils.TextureDecoder;
 import io.github.l2terrain.utils.UnrealPackageUtils;
 import net.shrimpworks.unreal.packages.PackageReader;
 import net.shrimpworks.unreal.packages.entities.Export;
@@ -9,8 +9,6 @@ import net.shrimpworks.unreal.packages.entities.ExportedEntry;
 import net.shrimpworks.unreal.packages.entities.ExportedObject;
 import net.shrimpworks.unreal.packages.entities.objects.Texture;
 import net.shrimpworks.unreal.packages.entities.objects.TextureBase;
-import net.shrimpworks.unreal.packages.entities.properties.IntegerProperty;
-import net.shrimpworks.unreal.packages.entities.properties.Property;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -57,25 +55,9 @@ public class ExportNamedTextures {
                         System.out.println("SKIP not-texture " + name);
                         continue;
                     }
-                    TextureBase.Format format = tex.format();
-                    int width = 256, height = 256;
-                    for (Property prop : tex.properties) {
-                        if (prop instanceof IntegerProperty ip && prop.name.name.equals("USize")) width = ip.value;
-                        else if (prop instanceof IntegerProperty ip && prop.name.name.equals("VSize")) height = ip.value;
-                    }
                     byte[] exportData = UnrealPackageUtils.readExportData(tex, obj);
-                    BufferedImage image = switch (format) {
-                        case DXT1 -> TextureUtils.extractDXT1(exportData, width, height);
-                        case DXT3 -> TextureUtils.extractDXT3(exportData, width, height);
-                        case DXT5 -> TextureUtils.extractDXT5(exportData, width, height);
-                        case RGBA8 -> TextureUtils.extractRGBA8(exportData, width, height);
-                        case PALETTE_8_BIT -> TextureUtils.extractP8(exportData, width, height);
-                        default -> null;
-                    };
-                    if (image == null) {
-                        System.out.println("FAIL " + name + " format=" + format + " " + width + "x" + height);
-                        continue;
-                    }
+                    BufferedImage image = TextureDecoder.decode(utx.getFileName().toString(), name, tex, exportData);
+                    TextureBase.Format format = tex.format();
                     Path png = out.resolve(name + ".png");
                     ImageIO.write(image, "PNG", png.toFile());
                     System.out.println("WROTE " + png.getFileName() + " " + format + " " + image.getWidth() + "x" + image.getHeight());
