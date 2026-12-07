@@ -29,7 +29,7 @@ bash scripts/check-interlude-javac.sh
 python3 tools/interlude-extract/lobby_mesh_resolve.py --check
 python3 tools/interlude-extract/check_lobby_camera_zone.py
 python3 tools/interlude-extract/terrain_map_ref.py check-manifest
-(cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays)
+(cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays test_check_props_corpus)
 unknown_arg_err="$(mktemp)"
 set +e
 bash scripts/login-lobby-rebuild.sh --not-a-real-flag >"$unknown_arg_err" 2>&1

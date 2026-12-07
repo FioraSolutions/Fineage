@@ -8,15 +8,15 @@ SelfIlluminationMask = None
 Detail = None
 DetailScale = 8
 OutputBlending = OB_Normal (0)
-TwoSided = false
+TwoSided = true
 Wireframe = false
 ModulateStaticLighting2X = true
 PerformLightingOnSpecularPass = false
 ModulateSpecular2X = false
-TreatAsTwoSided = true
+TreatAsTwoSided = false
 ZWrite = true
 AlphaTest = true
-AlphaRef = 0
+AlphaRef = 10
 Opacity_Bio = { Material=None, Channel=0 }
 HeightMap = { Material=None, Channel=0 }
 SpecularMask = { Material=None, Channel=0 }

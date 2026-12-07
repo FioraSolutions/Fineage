@@ -14,9 +14,9 @@ ModulateStaticLighting2X = true
 PerformLightingOnSpecularPass = false
 ModulateSpecular2X = false
 TreatAsTwoSided = false
-ZWrite = false
-AlphaTest = false
-AlphaRef = 0
+ZWrite = true
+AlphaTest = true
+AlphaRef = 10
 Opacity_Bio = { Material=None, Channel=0 }
 HeightMap = { Material=None, Channel=0 }
 SpecularMask = { Material=None, Channel=0 }
