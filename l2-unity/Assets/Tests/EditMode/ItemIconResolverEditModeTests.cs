@@ -168,16 +168,19 @@ public sealed class ItemIconResolverEditModeTests
 /// </summary>
 public static class ItemIconExceptions
 {
-    public const string TablePath = "Docs/interlude-ref/world/icon-exceptions.tsv";
+    public const string TablePath = "../docs/interlude-ref/world/icon-exceptions.tsv";
 
     static HashSet<string> _references;
+
+    static string ResolvedTablePath() =>
+        Path.GetFullPath(Path.Combine(Application.dataPath, TablePath));
 
     public static HashSet<string> Load()
     {
         if (_references != null)
             return _references;
         _references = new HashSet<string>(StringComparer.Ordinal);
-        string path = Path.Combine(Directory.GetCurrentDirectory(), TablePath);
+        string path = ResolvedTablePath();
         if (!File.Exists(path))
         {
             Debug.LogError("[IconIndex] exception table missing: " + path);
@@ -191,6 +194,9 @@ public static class ItemIconExceptions
             if (tab > 0)
                 _references.Add(line.Substring(0, tab));
         }
+        // An empty table would make every unresolvable name look like a gap, so say it loudly.
+        if (_references.Count == 0)
+            Debug.LogError("[IconIndex] exception table is empty: " + path);
         return _references;
     }
 
