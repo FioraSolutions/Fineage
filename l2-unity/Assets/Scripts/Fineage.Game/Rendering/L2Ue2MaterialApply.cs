@@ -90,12 +90,11 @@ public static class L2Ue2MaterialApply
 
         bool treeLeaf = material.shader != null
             && material.shader.name == TreeLeafShaderName;
-        // Alpha-tested foliage is a cutout, not a blended sheet: the dump ships
-        // ZWrite=true + AlphaTest=true so the inner quads of a crown occlude each other.
-        // Blending stays on (SrcAlpha/InvSrcAlpha) for the soft fringe, but the queue must
-        // be AlphaTest so the leaf writes depth before translucent particles.
-        bool leafCutout = treeLeaf && eval.AlphaTest;
-        bool transparent = !leafCutout && (eval.SrcBlend != 1 || eval.DstBlend != 0 || treeLeaf);
+        // The props dumps ship every leaf as Transparent + ZWrite=false, blending
+        // SrcAlpha/InvSrcAlpha. Never move a crown to the AlphaTest queue: the alpha test
+        // only discards there and the depth write makes the transparent half of each quad
+        // punch opaque rectangles (#2010 regression).
+        bool transparent = eval.SrcBlend != 1 || eval.DstBlend != 0 || treeLeaf;
         if (transparent)
         {
             material.SetOverrideTag("RenderType", "Transparent");
@@ -111,7 +110,6 @@ public static class L2Ue2MaterialApply
             material.SetColor("_BaseColor", eval.HasColor ? eval.Color : Color.white);
         ApplyUv(material, eval, time);
     }
-
     public static void ApplyUv(Material material, L2Ue2MaterialChain.Eval eval, float time)
     {
         if (material == null || eval == null)

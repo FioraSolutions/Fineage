@@ -59,15 +59,20 @@ public sealed class TreeWindSwayEditModeTests
     {
         string source = File.ReadAllText(ShaderPath(LeafShader));
         StringAssert.Contains("SrcAlpha OneMinusSrcAlpha", source, "original leaf blend");
-        // #2010: the Interlude leaf shader ships ZWrite=true + AlphaTest=true, and the
-        // material dump carries both. A hard-coded `ZWrite Off` turned the crown into
-        // blended cardboard because inner quads stopped occluding each other.
-        StringAssert.Contains("ZWrite [_ZWrite]", source,
-            "leaf depth write must come from the material's ZWrite, not a constant");
+        // Every speaking_tree_t leaf material dumps ZWrite=false and renders in the
+        // Transparent queue. #2010 read that as ZWrite=true, moved the crown to AlphaTest
+        // and wrote depth; the alpha-0 half of each quad then punched opaque rectangles
+        // into the depth buffer and the crown rendered as square plates (#2010 follow-up).
+        StringAssert.Contains("ZWrite Off", source,
+            "leaf depth write must stay off; a depth-writing crown renders as square plates");
+        StringAssert.Contains("\"Queue\" = \"Transparent\"", source,
+            "leaves belong in the Transparent queue, not AlphaTest");
         StringAssert.Contains("_L2TreatAsTwoSided", source,
             "TreatAsTwoSided must flip the backface normal, or both sides of a leaf bake flat");
         StringAssert.Contains("FRONT_FACE_SEMANTIC", source,
             "the side of the quad is only known in the fragment shader");
+        StringAssert.Contains("1e-5", source,
+            "D3D9 AlphaTest GREATER is strict; clip(a - 0) keeps fully transparent texels");
     }
 
     [Test]
@@ -91,20 +96,18 @@ public sealed class TreeWindSwayEditModeTests
 
             Assert.IsTrue(mat.HasProperty(L2TreeSway.AmplitudeProperty), mat.name + " lost _SwayAmplitude");
             float amplitude = mat.GetFloat(L2TreeSway.AmplitudeProperty);
+            // The original flag lives on the mesh (UStaticMesh.bSwayObject) and rotates the
+            // whole actor, so bark and leaves of one tree swing together. A planted trunk
+            // under a moving crown is the "extra static trunk" artefact.
+            Assert.Greater(amplitude, 0f, "tree material " + mat.name + " lost its wind amplitude");
             if (mat.shader.name.EndsWith("TreeLeafModulate2X", System.StringComparison.Ordinal))
-            {
-                Assert.Greater(amplitude, 0f, "leaf crown " + mat.name + " has no wind amplitude");
                 moving++;
-            }
             else
-            {
-                Assert.AreEqual(0f, amplitude, 0.0001f, "bark " + mat.name + " must stay planted");
                 planted++;
-            }
         }
 
         Assert.Greater(moving, 0, "expected swaying leaf materials");
-        Assert.Greater(planted, 0, "expected planted bark materials");
+        Assert.Greater(planted, 0, "expected bark materials on the sway family");
     }
 
     [Test]

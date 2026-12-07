@@ -3,19 +3,22 @@
 //
 // TreatAsTwoSided: UE2 flips the shading normal per backface and lights the far side
 // of a leaf quad with the normal that faces the camera. Without it both sides of one
-// quad bake to the same brightness and the crown reads as flat cardboard. ZWrite and
-// the alpha test come from the material's props dump (ZWrite=true, AlphaTest=true on
-// every shipped Interlude tree package), so the inner quads of a crown occlude each
-// other and the volume is visible. The old "ZWrite Off + one normal" comment encoded
-// the flat look as intended behaviour (#2010).
+// quad bake to the same brightness and the crown reads as flat cardboard.
+//
+// ZWrite stays OFF and the queue stays Transparent, exactly as the props dumps ship it:
+// every speaking_tree_t leaf material has `ZWrite = false` and `AlphaTest = true`. An
+// earlier change (#2010) read the dumps as ZWrite=true, moved the crown to the AlphaTest
+// queue and wrote depth there; the fully transparent texels of a quad sit at alpha 0 and
+// `clip(a - 0)` keeps them, so they punched opaque rectangles into the depth buffer and
+// the crown rendered as square plates with a static shell around it. Do not write depth.
 //
 // Sway: the original sways the StaticMesh actor (AActor.SwayRotationOrig) when the mesh
 // has bSwayObject. One shared wind (L2WorldWind) drives leaves and deco grass together,
 // and L2_TreeSwayWorld is the only displacement path, so adding a depth pass later
 // cannot desync from the visible crown.
 //
-// D3D9 render state: SrcAlpha/InvSrcAlpha with AlphaTest, and ZWrite/TreatAsTwoSided
-// taken from the material (see the header).
+// D3D9 render state: SrcAlpha/InvSrcAlpha with AlphaTest in the Transparent queue, and
+// TreatAsTwoSided taken from the material (see the header).
 Shader "L2/World/TreeLeafModulate2X"
 {
     Properties
@@ -27,9 +30,10 @@ Shader "L2/World/TreeLeafModulate2X"
         // UE2 TreatAsTwoSided: flip the normal on backfaces so the far side of a leaf
         // quad is lit instead of black. From the props dump (true on every tree package).
         [Toggle] _L2TreatAsTwoSided ("TreatAsTwoSided", Float) = 1
-        // UE2 ZWrite / AlphaTest of the leaf shader, serialized per material from the
-        // props dump; the family ships ZWrite=true + AlphaTest=true.
-        [Toggle] _ZWrite ("ZWrite", Float) = 1
+        // UE2 ZWrite of the leaf shader. Every speaking_tree_t leaf dumps ZWrite=false and
+        // the render state below stays Transparent; the value is carried so the family keeps
+        // one UnityPerMaterial layout, not because anything reads it.
+        [HideInInspector] _ZWrite ("ZWrite", Float) = 0
         [HideInInspector] _L2HasSunMask ("L2 Sun Mask", Float) = 0
         [HideInInspector] _MainTex ("BaseMap", 2D) = "white" {}
         _SwayAmplitude ("Sway Amplitude (deg)", Float) = 0
@@ -41,17 +45,17 @@ Shader "L2/World/TreeLeafModulate2X"
         Tags
         {
             "RenderPipeline" = "UniversalPipeline"
-            "RenderType" = "TransparentCutout"
-            "Queue" = "AlphaTest"
+            "RenderType" = "Transparent"
+            "Queue" = "Transparent"
             "UniversalMaterialType" = "Unlit"
             "IgnoreProjector" = "True"
         }
 
         Cull [_Cull]
-        // AlphaTest + ZWrite is the D3D9 opaque-cutout state the tree packages ship.
-        // Blending stays on for the fringe, but the depth write is what lets the inner
-        // quads of a crown occlude each other instead of blending in arbitrary order.
-        ZWrite [_ZWrite]
+        // ZWrite Off / Transparent, straight from the props dumps. The alpha test only
+        // discards; it never writes depth, so a crown keeps blending against itself in
+        // draw order instead of punching opaque rectangles.
+        ZWrite Off
         ZTest LEqual
         Blend SrcAlpha OneMinusSrcAlpha
         ColorMask RGBA
@@ -114,7 +118,11 @@ Shader "L2/World/TreeLeafModulate2X"
                 float3 sun = L2_StaticMeshDirectSun(normalWS);
                 float3 rgb = L2_TreeColorRgb(tex.rgb, IN.color.rgb, sun, IN.viewAbsZ);
                 float a = saturate(tex.a * IN.color.a * _BaseColor.a);
-                clip(a - _Cutoff);
+                // D3D9 AlphaTest GREATER AlphaRef is strict: alpha equal to the ref is
+                // discarded. `clip(a - 0)` keeps the fully transparent texels (a == 0),
+                // which is why a crown whose dump says AlphaRef = 0 rendered as opaque
+                // square plates. The epsilon makes the comparison strict.
+                clip(a - _Cutoff - 1e-5);
                 return half4(rgb, a);
             }
             ENDHLSL

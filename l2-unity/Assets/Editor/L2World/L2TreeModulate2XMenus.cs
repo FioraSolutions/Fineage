@@ -22,6 +22,9 @@ public static class L2TreeModulate2XMenus
     // Amplitude has no field in the package (the mesh stores only bSwayObject + Frequency),
     // so the lean is authored: ~2.5° at the crown on a full gust.
     internal const float LeafSwayDegrees = 2.5f;
+    // One sway for the whole tree actor: the original rotates AActor, so bark and leaves
+    // travel together. A planted trunk under a moving crown is the "extra static trunk".
+    internal const float SwayDegrees = LeafSwayDegrees;
 
     [MenuItem("L2/World/Trees/Apply Modulate2X to speaking_tree_t")]
     public static void ApplySpeakingTreeFolder()
@@ -134,12 +137,16 @@ public static class L2TreeModulate2XMenus
             if (mat.HasProperty("_Cutoff"))
                 mat.SetFloat("_Cutoff", 0f);
 
-            // Original UStaticMesh.bSwayObject + Frequency: only foliage meshes sway, and
-            // every tree package ships 15.0. Bark stays planted (amplitude 0).
+            // Original UStaticMesh.bSwayObject + Frequency is a property of the MESH, not of
+            // a material slot: AActor.SwayRotationOrig rotates the whole actor, so the bark
+            // and the leaves of one tree swing together. Both slots get the sway; a planted
+            // trunk under a moving crown is the "static extra trunk" artefact (a mesh whose
+            // sapling is baked into the same package stays planted because its mesh was
+            // never flagged). Amplitude 0 is reserved for meshes that are not sway objects.
             if (mat.HasProperty(L2TreeSway.AmplitudeProperty))
-                mat.SetFloat(L2TreeSway.AmplitudeProperty, isLeaf ? LeafSwayDegrees : 0f);
+                mat.SetFloat(L2TreeSway.AmplitudeProperty, SwayDegrees);
             if (mat.HasProperty(L2TreeSway.SpeedProperty))
-                mat.SetFloat(L2TreeSway.SpeedProperty, isLeaf ? LeafSwayFrequency : 1f);
+                mat.SetFloat(L2TreeSway.SpeedProperty, LeafSwayFrequency);
 
             mat.renderQueue = isLeaf ? (int)RenderQueue.Transparent : (int)RenderQueue.Geometry;
             mat.SetOverrideTag("RenderType", isLeaf ? "Transparent" : "Opaque");

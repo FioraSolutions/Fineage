@@ -27,8 +27,10 @@ SWAY_FN = "L2_TreeSwayWorld"
 REQUIRED_HEADER = ["_SwayAmplitude", "_SwaySpeed"]
 
 FREQUENCY = 15.0
+# One sway for the whole tree actor: the original rotates AActor, so bark travels with the
+# crown. A planted trunk under a moving crown is the "extra static trunk" artefact.
 LEAF_AMPLITUDE = 2.5
-BARK_AMPLITUDE = 0.0
+BARK_AMPLITUDE = 2.5
 
 
 def fail(messages: list[str]) -> int:
@@ -67,15 +69,20 @@ def check_leaf_state() -> list[str]:
     problems = []
     if "SrcAlpha OneMinusSrcAlpha" not in text:
         problems.append(LEAF.name + " lost the original SrcAlpha/InvSrcAlpha blend")
-    # #2010: the original leaf shader is AlphaTest + ZWrite=true, and TreatAsTwoSided
-    # lights the backface. A hard-coded `ZWrite Off` (or a missing normal flip) renders
-    # the crown as flat cardboard, so guard the mechanism instead of the old constant.
-    if "ZWrite [_ZWrite]" not in text:
-        problems.append(LEAF.name + " must take ZWrite from the material, not a constant")
+    # Every speaking_tree_t leaf dumps ZWrite=false and renders transparent. #2010 read
+    # that as ZWrite=true, moved the crown to AlphaTest and wrote depth; the alpha-0 half
+    # of each quad then punched opaque rectangles into the depth buffer and the crown
+    # rendered as square plates. Guard the render state, not the dump's ZWrite line.
+    if "ZWrite Off" not in text:
+        problems.append(LEAF.name + " must keep ZWrite Off; a depth-writing crown renders as square plates")
+    if '"Queue" = "Transparent"' not in text:
+        problems.append(LEAF.name + " belongs in the Transparent queue, not AlphaTest")
     if "_L2TreatAsTwoSided" not in text:
         problems.append(LEAF.name + " lost TreatAsTwoSided backface lighting")
     if "FRONT_FACE_SEMANTIC" not in text:
         problems.append(LEAF.name + " cannot tell a backface without FRONT_FACE_SEMANTIC")
+    if "1e-5" not in text:
+        problems.append(LEAF.name + " must make AlphaTest GREATER strict (clip keeps alpha 0)")
     return problems
 
 
@@ -120,7 +127,7 @@ def check_materials(fix: bool) -> list[str]:
 
         amplitude = LEAF_AMPLITUDE if is_leaf else BARK_AMPLITUDE
         updated, found = set_float(text, "_SwayAmplitude", amplitude)
-        updated, found_speed = set_float(updated, "_SwaySpeed", FREQUENCY if is_leaf else 1.0)
+        updated, found_speed = set_float(updated, "_SwaySpeed", FREQUENCY)
         if not (found and found_speed):
             missing = "_SwayAmplitude" if not found else "_SwaySpeed"
             if fix:
