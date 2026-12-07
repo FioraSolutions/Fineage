@@ -9,9 +9,8 @@ using UnityEngine;
 /// </summary>
 public static class L2Ue2MaterialApply
 {
+    /// <summary>The one leaf shader. Bark is L2/World/TreeModulate2X, deco grass Shader Graphs/L2Grass.</summary>
     public const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
-    /// <summary>The Shader Graph the baked login/world foliage actually uses.</summary>
-    public const string LeafLitShaderName = "Shader Graphs/L2LeafLit";
 
     /// <summary>
     /// Properties a bound shader may use as the D3D9 AlphaRef. Apply writes the same
@@ -21,7 +20,7 @@ public static class L2Ue2MaterialApply
     static readonly string[] AlphaClipThresholdProperties =
     {
         "_Cutoff",             // L2TreeLeafModulate2X, URP Lit
-        "_AlphaThreshold",     // L2LeafLit
+        "_AlphaThreshold",     // L2Grass
         "_AlphaClipThreshold", // leftover URP / SpeedTree name
     };
     // UE2 TreatAsTwoSided on the tree family. Named with the L2 prefix on purpose: plain
@@ -111,8 +110,8 @@ public static class L2Ue2MaterialApply
         if (eval.AlphaTest)
         {
             // D3D9 AlphaFunc GREATER AlphaRef. One value, written onto every clip
-            // property this shader exposes: L2LeafLit tests _AlphaThreshold (not
-            // _Cutoff), and the importer preserves mip coverage against the same byte.
+            // property this shader exposes (_Cutoff on the leaf shader, _AlphaThreshold on
+            // L2Grass), and the importer preserves mip coverage against the same byte.
             float cutoff = eval.HasAlphaRef ? eval.AlphaRef / 255f : 0f;
             ApplyAlphaClipThreshold(material, cutoff, eval.MaterialName);
             if (!eval.HasAlphaRef)
@@ -316,8 +315,7 @@ public static class L2Ue2MaterialApply
     {
         if (shader == null)
             return false;
-        string n = shader.name;
-        return n == TreeLeafShaderName || n == LeafLitShaderName;
+        return shader.name == TreeLeafShaderName;
     }
 
     /// <summary>The 0..1 clip threshold the bound shader actually tests, or false if it has none.</summary>
@@ -326,14 +324,7 @@ public static class L2Ue2MaterialApply
         threshold = 0f;
         if (material == null)
             return false;
-        // Prefer the property this shader family owns, so a stale _Cutoff on an L2LeafLit
-        // material (left from a previous shader) is not mistaken for the live clip.
         string shader = material.shader != null ? material.shader.name : "";
-        if (shader == LeafLitShaderName && material.HasProperty("_AlphaThreshold"))
-        {
-            threshold = material.GetFloat("_AlphaThreshold");
-            return true;
-        }
         if (shader == TreeLeafShaderName && material.HasProperty("_Cutoff"))
         {
             threshold = material.GetFloat("_Cutoff");

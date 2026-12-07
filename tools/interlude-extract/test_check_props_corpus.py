@@ -39,13 +39,13 @@ class CheckPropsCorpusTests(unittest.TestCase):
 
     def test_identical_passes_across_class_folders_and_case(self) -> None:
         write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
-        write(self.corpus, "Speaking_Tree_T/Materials/msleaf1_1.props.txt", LEAF_TRUE)
+        write(self.corpus, "Speaking_Tree_T/Shader/msleaf1_1.props.txt", LEAF_TRUE)
         rc, err, _ = run(self.src, self.corpus)
         self.assertEqual(rc, 0, err)
 
     def test_hand_edited_fields_are_named(self) -> None:
         write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
-        write(self.corpus, "speaking_tree_t/Materials/msleaf1_1.props.txt", LEAF_FALSE)
+        write(self.corpus, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_FALSE)
         rc, err, _ = run(self.src, self.corpus)
         self.assertEqual(rc, 1)
         for field in ("TwoSided", "ZWrite", "Diffuse"):
@@ -54,16 +54,16 @@ class CheckPropsCorpusTests(unittest.TestCase):
 
     def test_committed_file_without_original_is_an_error(self) -> None:
         write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
-        write(self.corpus, "speaking_tree_t/Materials/msleaf1_1.props.txt", LEAF_TRUE)
-        write(self.corpus, "speaking_tree_t/Materials/invented.props.txt", LEAF_TRUE)
+        write(self.corpus, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
+        write(self.corpus, "speaking_tree_t/Shader/invented.props.txt", LEAF_TRUE)
         rc, err, _ = run(self.src, self.corpus)
         self.assertEqual(rc, 1)
         self.assertIn("invented.props.txt: committed file has no original", err)
 
     def test_partial_export_skips_only_missing_originals(self) -> None:
         write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
-        write(self.corpus, "speaking_tree_t/Materials/msleaf1_1.props.txt", LEAF_FALSE)
-        write(self.corpus, "speaking_tree_t/Materials/not_in_subset.props.txt", LEAF_TRUE)
+        write(self.corpus, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_FALSE)
+        write(self.corpus, "speaking_tree_t/Shader/not_in_subset.props.txt", LEAF_TRUE)
         rc, err, _ = run(self.src, self.corpus, "--partial")
         self.assertEqual(rc, 1)
         self.assertIn("msleaf1_1.props.txt TwoSided", err)
@@ -74,7 +74,7 @@ class CheckPropsCorpusTests(unittest.TestCase):
         write(self.src, "speaking_tree_t/Shader/other.props.txt", LEAF_FALSE)
         write(self.src, "speaking_tree_t/Shader/._other.props.txt", "\x00junk")
         write(self.src, "other_pkg/Shader/x.props.txt", LEAF_FALSE)
-        write(self.corpus, "speaking_tree_t/Materials/msleaf1_1.props.txt", LEAF_TRUE)
+        write(self.corpus, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
         rc, err, _ = run(self.src, self.corpus)
         self.assertEqual(rc, 0, err)
         rc, err, _ = run(self.src, self.corpus, "--require-all")
@@ -91,6 +91,35 @@ class CheckPropsCorpusTests(unittest.TestCase):
         rc, err, _ = run(self.src, self.corpus, "--packages", "b_pkg")
         self.assertEqual(rc, 1)
         self.assertIn("package b_pkg: not in the export", err)
+
+    def test_textures_props_outside_the_umodel_class_folder_is_a_layout_error(self) -> None:
+        write(self.src, "speaking_tree_t/Shader/msleaf1_1.props.txt", LEAF_TRUE)
+        write(self.corpus, "speaking_tree_t/Materials/msleaf1_1.props.txt", LEAF_TRUE)
+        rc, err, _ = run(self.src, self.corpus)
+        self.assertEqual(rc, 1)
+        self.assertIn("LAYOUT speaking_tree_t/msleaf1_1.props.txt: committed at Materials/msleaf1_1.props.txt, "
+                      "canonical Textures path is Shader/msleaf1_1.props.txt", err)
+
+    def test_systextures_are_checked_flat_in_materials(self) -> None:
+        sys_root = Path(self._tmp.name) / "SysTextures"
+        write(self.src, "LineageNpcsTexEV/Shader/Body/npc_a.props.txt", LEAF_TRUE)
+        write(sys_root, "LineageNpcsTexEV/Materials/npc_a.props.txt", LEAF_TRUE)
+        rc, err, out = run(self.src, sys_root)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("checked 1", out)
+        write(sys_root, "LineageNpcsTexEV/Shader/npc_a.props.txt", LEAF_TRUE)
+        (sys_root / "LineageNpcsTexEV/Materials/npc_a.props.txt").unlink()
+        rc, err, _ = run(self.src, sys_root)
+        self.assertEqual(rc, 1)
+        self.assertIn("canonical SysTextures path is Materials/npc_a.props.txt", err)
+
+    def test_systextures_field_drift_is_named(self) -> None:
+        sys_root = Path(self._tmp.name) / "SysTextures"
+        write(self.src, "FDwarf/Shader/fd_a.props.txt", LEAF_TRUE)
+        write(sys_root, "FDwarf/Materials/fd_a.props.txt", LEAF_FALSE)
+        rc, err, _ = run(self.src, sys_root)
+        self.assertEqual(rc, 1)
+        self.assertIn("DIFF FDwarf/fd_a.props.txt TwoSided", err)
 
 
 if __name__ == "__main__":

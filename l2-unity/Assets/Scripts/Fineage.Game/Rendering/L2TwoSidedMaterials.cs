@@ -273,7 +273,7 @@ public static class L2TwoSidedMaterials
 
     /// <summary>
     /// Shaders whose face culling is baked in and not exposed as a material property. Both are two-sided:
-    /// <c>L2/World/FlameAdd</c> has a hard <c>Cull Off</c>; the L2Grass / L2LeafLit Shader Graphs have
+    /// <c>L2/World/FlameAdd</c> has a hard <c>Cull Off</c>; the L2Grass Shader Graph has
     /// <c>m_RenderFace: 0</c> (Both) and <c>m_AllowMaterialOverride: false</c>, so no <c>_Cull</c> is generated.
     /// An original TwoSided material is already honored by them; an original one-sided material is not.
     /// </summary>
@@ -281,7 +281,6 @@ public static class L2TwoSidedMaterials
     {
         "L2/World/FlameAdd",
         "Shader Graphs/L2Grass",
-        "Shader Graphs/L2LeafLit",
     };
 
     /// <summary>
