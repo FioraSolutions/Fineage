@@ -365,8 +365,8 @@ public static class L2Ue2MaterialApply
         if (!wrote)
         {
             string shader = material.shader != null ? material.shader.name : "<null>";
-            Debug.LogError("[Ue2Material] material " + materialName + " shader "" + shader
-                + "" has AlphaTest but no clip-threshold property (_Cutoff/_AlphaThreshold/_AlphaClipThreshold)");
+            Debug.LogError("[Ue2Material] material " + materialName + " shader \"" + shader
+                + "\" has AlphaTest but no clip-threshold property (_Cutoff/_AlphaThreshold/_AlphaClipThreshold)");
         }
     }
 
