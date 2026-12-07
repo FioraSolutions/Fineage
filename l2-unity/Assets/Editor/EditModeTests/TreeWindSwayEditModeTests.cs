@@ -58,10 +58,15 @@ public sealed class TreeWindSwayEditModeTests
     public void Leaf_keeps_the_original_d3d9_render_state()
     {
         string source = File.ReadAllText(ShaderPath(LeafShader));
-        StringAssert.Contains("SrcAlpha OneMinusSrcAlpha", source, "original leaf blend");
-        // #2010: the Interlude leaf shader ships ZWrite=true + AlphaTest=true, and the
-        // material dump carries both. A hard-coded `ZWrite Off` turned the crown into
-        // blended cardboard because inner quads stopped occluding each other.
+        // Blend, ZWrite, cull and AlphaRef are per-material D3D9 state from the original
+        // props. A hard-coded blend pair or `ZWrite Off` turned the crown into blended
+        // cardboard because inner quads stopped occluding each other (#2010).
+        StringAssert.Contains("Blend [_SrcBlend] [_DstBlend]", source,
+            "leaf blend must come from the material's OutputBlending, not a constant pair");
+        StringAssert.DoesNotContain("Blend SrcAlpha OneMinusSrcAlpha", source,
+            "no hardcoded blend in the leaf shader");
+        StringAssert.Contains("clip(a - _Cutoff - 1e-5)", source,
+            "D3D9 AlphaFunc GREATER is strict: alpha == AlphaRef is discarded");
         StringAssert.Contains("ZWrite [_ZWrite]", source,
             "leaf depth write must come from the material's ZWrite, not a constant");
         StringAssert.Contains("_L2TreatAsTwoSided", source,

@@ -21,7 +21,7 @@ namespace Fineage.TerrainBsp
         }
 
         static readonly Regex TwoSidedLine = new Regex(
-            @"^\s*(TwoSided|TreatAsTwoSided)\s*=\s*true",
+            @"^\s*TwoSided\s*=\s*true",
             RegexOptions.Multiline);
         static readonly Regex CullLine = new Regex(@"- _Cull:\s*([0-9.]+)");
 

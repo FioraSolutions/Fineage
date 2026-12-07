@@ -328,8 +328,10 @@ public static class FineageAssetImportRules
                 if (preserve != null)
                     preserve.boolValue = true;
                 SerializedProperty alphaRef = mipmaps.FindPropertyRelative("alphaTestReferenceValue");
-                if (alphaRef != null)
-                    alphaRef.floatValue = 0.5f;
+                // Coverage is preserved against the AlphaRef the cutout materials of this
+                // texture test with (Shader.AlphaRef / 255), not a global 0.5.
+                if (alphaRef != null && L2AlphaTestReferenceIndex.TryGet(importer.assetPath, out float reference))
+                    alphaRef.floatValue = reference;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
         }

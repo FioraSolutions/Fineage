@@ -20,6 +20,8 @@ Shader "L2/World/TreeModulate2X"
         // two-sided and always writes depth.
         [HideInInspector] _L2TreatAsTwoSided ("TreatAsTwoSided", Float) = 0
         [HideInInspector] _ZWrite ("ZWrite", Float) = 1
+        [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
+        [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
     }
 
     SubShader

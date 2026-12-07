@@ -19,11 +19,13 @@ CBUFFER_START(UnityPerMaterial)
     // Original UStaticMesh.Frequency, kept verbatim (15 on the shipped trees). The shader
     // scales it against that 15; it is NOT a raw hertz value.
     float _SwaySpeed;
-    // UE2 TreatAsTwoSided / ZWrite live in the leaf material props. Declared here so the
+    // UE2 TreatAsTwoSided / ZWrite / OutputBlending live in the leaf material props. Declared here so the
     // bark and leaf shaders keep one UnityPerMaterial layout (a mismatch breaks the SRP
     // batcher); bark simply never flips its normal.
     float _L2TreatAsTwoSided;
     float _ZWrite;
+    float _SrcBlend;
+    float _DstBlend;
 CBUFFER_END
 
 // One wind for the whole world (L2WorldWind). xy = direction, z = strength, w = speed.

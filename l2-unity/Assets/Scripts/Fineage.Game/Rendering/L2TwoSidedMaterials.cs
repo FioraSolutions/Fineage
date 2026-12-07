@@ -8,8 +8,8 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 
 /// <summary>
-/// One rule for world brushes, static meshes, and weapons: UE2 TwoSided / TreatAsTwoSided
-/// is Cull Off, anything else is Cull Back. Props are keyed by package + name, the same
+/// One rule for world brushes, static meshes, and weapons: UE2 Shader.TwoSided is Cull Off,
+/// anything else is Cull Back. TreatAsTwoSided is a lighting flag and never affects cull. Props are keyed by package + name, the same
 /// way <see cref="L2Ue2MaterialChain"/> qualifies textures. A material with no props is
 /// not guessed. Cross-package copies of one basename are different assets, not a clash to
 /// drop. Unresolvable lookups fail loudly with the material id and every source path.
@@ -350,7 +350,7 @@ public static class L2TwoSidedMaterials
         }
     }
 
-    /// <summary>Original TwoSided / TreatAsTwoSided, including a shader referenced by a FinalBlend.</summary>
+    /// <summary>Original Shader.TwoSided (cull), including a shader referenced by a FinalBlend.</summary>
     public static bool TryResolve(string materialName, out bool twoSided)
     {
         EnsureLoaded();
@@ -665,7 +665,7 @@ public static class L2TwoSidedMaterials
     {
         if (string.IsNullOrEmpty(body))
             return false;
-        return Regex.IsMatch(body, @"^\s*(TwoSided|TreatAsTwoSided)\s*=\s*true", RegexOptions.Multiline);
+        return Regex.IsMatch(body, @"^\s*TwoSided\s*=\s*true", RegexOptions.Multiline);
     }
 
     static void LogOnce(string key, string message)

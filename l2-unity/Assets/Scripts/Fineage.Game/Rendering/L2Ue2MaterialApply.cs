@@ -14,6 +14,31 @@ public static class L2Ue2MaterialApply
     // `_TwoSided` is URP SpeedTree8's cull enum, which is a different flag.
     public const string TreatAsTwoSidedProperty = "_L2TreatAsTwoSided";
 
+    /// <summary>True when the resolved D3D9 blend state is anything but One/Zero.</summary>
+    public static bool IsBlended(L2Ue2MaterialChain.Eval eval) => eval.SrcBlend != 1 || eval.DstBlend != 0;
+
+    /// <summary>
+    /// The one queue rule. It follows the real D3D9 state of the material, not its shader
+    /// family: a blended material sorts back to front (Transparent); an alpha-tested material
+    /// that does not blend is an opaque cutout, drawn front to back in AlphaTest and writing
+    /// depth; everything else is plain opaque Geometry. ZWrite is not part of this choice.
+    /// </summary>
+    public static int RenderQueueFor(L2Ue2MaterialChain.Eval eval)
+    {
+        if (IsBlended(eval))
+            return (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        return eval.AlphaTest
+            ? (int)UnityEngine.Rendering.RenderQueue.AlphaTest
+            : (int)UnityEngine.Rendering.RenderQueue.Geometry;
+    }
+
+    public static string RenderTypeFor(L2Ue2MaterialChain.Eval eval)
+    {
+        if (IsBlended(eval))
+            return "Transparent";
+        return eval.AlphaTest ? "TransparentCutout" : "Opaque";
+    }
+
     public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures)
     {
         if (material == null || eval == null)
@@ -71,41 +96,27 @@ public static class L2Ue2MaterialApply
             material.DisableKeyword("_ALPHATEST_ON");
         if (eval.AlphaTest)
         {
-            // TreeLeafModulate2X matches D3D9 AlphaTest GREATER AlphaRef.
+            // D3D9 AlphaFunc GREATER AlphaRef: the shader discards alpha <= _Cutoff.
             float cutoff = eval.HasAlphaRef ? eval.AlphaRef / 255f : 0f;
             SetFloat(material, "_Cutoff", cutoff);
             if (!eval.HasAlphaRef)
                 Debug.LogError("[Ue2Material] material " + eval.MaterialName + " op Shader property AlphaRef missing");
         }
+        // Cull comes only from Shader.TwoSided (true = Cull Off).
         L2TwoSidedMaterials.Apply(material, eval.TwoSided, eval.MaterialName);
-        if (eval.HasZWrite)
-            SetFloat(material, "_ZWrite", eval.ZWrite ? 1f : 0f);
-        // UE2 TreatAsTwoSided is a lighting flag, not a cull mode: the leaf shader flips
-        // the shading normal on backfaces so the far side of a quad is lit. It only
-        // exists on the tree family; other materials carry no such property.
+        // ZWrite always comes from the evaluator (UE2 default true when the dump has no
+        // ZWrite). Written unconditionally on purpose: a stale serialized _ZWrite in a .mat
+        // must not survive a rebuild, otherwise build and runtime disagree on one material.
+        SetFloat(material, "_ZWrite", eval.ZWrite ? 1f : 0f);
+        // TreatAsTwoSided is the lighting flag, never the cull mode: the leaf shader flips
+        // the shading normal on backfaces. It only exists on the tree family.
         if (material.HasProperty(TreatAsTwoSidedProperty))
-            SetFloat(material, TreatAsTwoSidedProperty, eval.TwoSided ? 1f : 0f);
+            SetFloat(material, TreatAsTwoSidedProperty, eval.TreatAsTwoSided ? 1f : 0f);
         SetFloat(material, "_SrcBlend", eval.SrcBlend);
         SetFloat(material, "_DstBlend", eval.DstBlend);
 
-        bool treeLeaf = material.shader != null
-            && material.shader.name == TreeLeafShaderName;
-        // Alpha-tested foliage is a cutout, not a blended sheet: the dump ships
-        // ZWrite=true + AlphaTest=true so the inner quads of a crown occlude each other.
-        // Blending stays on (SrcAlpha/InvSrcAlpha) for the soft fringe, but the queue must
-        // be AlphaTest so the leaf writes depth before translucent particles.
-        bool leafCutout = treeLeaf && eval.AlphaTest;
-        bool transparent = !leafCutout && (eval.SrcBlend != 1 || eval.DstBlend != 0 || treeLeaf);
-        if (transparent)
-        {
-            material.SetOverrideTag("RenderType", "Transparent");
-            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-        }
-        else if (eval.AlphaTest)
-        {
-            material.SetOverrideTag("RenderType", "TransparentCutout");
-            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
-        }
+        material.SetOverrideTag("RenderType", RenderTypeFor(eval));
+        material.renderQueue = RenderQueueFor(eval);
 
         if (material.HasProperty("_BaseColor"))
             material.SetColor("_BaseColor", eval.HasColor ? eval.Color : Color.white);
@@ -263,7 +274,7 @@ public static class L2Ue2MaterialApply
 
     /// <summary>
     /// Imported URP Lit / SpeedTree foliage keeps opaque quads: Interlude leaves
-    /// use TreeLeafModulate2X (SrcAlpha + alphatest). Swap only stock imports.
+    /// use TreeLeafModulate2X (alphatest; blend and ZWrite from the props). Swap only stock imports.
     /// </summary>
     static void EnsureTreeLeafShader(Material material, string materialName)
     {

@@ -65,8 +65,12 @@ def check_shader(path: Path) -> list[str]:
 def check_leaf_state() -> list[str]:
     text = LEAF.read_text(encoding="utf-8")
     problems = []
-    if "SrcAlpha OneMinusSrcAlpha" not in text:
-        problems.append(LEAF.name + " lost the original SrcAlpha/InvSrcAlpha blend")
+    if "Blend [_SrcBlend] [_DstBlend]" not in text:
+        problems.append(LEAF.name + " must take its blend from the material (Shader.OutputBlending)")
+    if "Blend SrcAlpha OneMinusSrcAlpha" in text:
+        problems.append(LEAF.name + " hardcodes a blend pair")
+    if "clip(a - _Cutoff - 1e-5)" not in text:
+        problems.append(LEAF.name + " must make AlphaFunc GREATER strict (alpha == ref is discarded)")
     # #2010: the original leaf shader is AlphaTest + ZWrite=true, and TreatAsTwoSided
     # lights the backface. A hard-coded `ZWrite Off` (or a missing normal flip) renders
     # the crown as flat cardboard, so guard the mechanism instead of the old constant.

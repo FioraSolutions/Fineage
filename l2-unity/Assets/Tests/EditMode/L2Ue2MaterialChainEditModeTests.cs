@@ -351,7 +351,7 @@ public class L2Ue2MaterialChainEditModeTests
     public void Alpha_test_swaps_stock_lit_to_tree_leaf_modulate2x()
     {
         var props = Props("leaf", "Diffuse = Texture'Leaf_T.leaf'\n"
-            + "AlphaTest = true\nAlphaRef = 10\nTreatAsTwoSided = true\n");
+            + "AlphaTest = true\nAlphaRef = 10\nTwoSided = true\nTreatAsTwoSided = true\n");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("leaf", props);
         Shader lit = Shader.Find("Universal Render Pipeline/Lit");
         Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
@@ -373,6 +373,49 @@ public class L2Ue2MaterialChainEditModeTests
         {
             UnityEngine.Object.DestroyImmediate(material);
         }
+    }
+
+    [Test]
+    public void TreatAsTwoSided_is_lighting_only_and_does_not_change_cull()
+    {
+        var props = Props("leaf", "Diffuse = Texture'Leaf_T.leaf'\nOutputBlending = OB_Normal (0)\n"
+            + "AlphaTest = true\nAlphaRef = 10\nTwoSided = false\nTreatAsTwoSided = true\nZWrite = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("leaf", props);
+        Assert.IsFalse(eval.TwoSided);
+        Assert.IsTrue(eval.TreatAsTwoSided);
+        Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
+        Assert.IsNotNull(leafShader, L2Ue2MaterialApply.TreeLeafShaderName + " missing");
+        var material = new Material(leafShader);
+        try
+        {
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+            Assert.AreEqual(L2TwoSidedMaterials.CullBack, material.GetFloat("_Cull"));
+            Assert.AreEqual(1f, material.GetFloat(L2Ue2MaterialApply.TreatAsTwoSidedProperty), 1e-5f);
+            Assert.AreEqual(1f, material.GetFloat("_ZWrite"), 1e-5f);
+            Assert.AreEqual(1f, material.GetFloat("_SrcBlend"), 1e-5f);
+            Assert.AreEqual(0f, material.GetFloat("_DstBlend"), 1e-5f);
+            Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
+            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, material.renderQueue);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
+    }
+
+    [Test]
+    public void Queue_follows_blend_then_alpha_test_then_opaque()
+    {
+        var blended = L2Ue2MaterialChain.Evaluate("b", Props("b",
+            "Diffuse = Texture'T.b'\nOutputBlending = OB_Translucent (3)\nAlphaTest = true\nAlphaRef = 10\n"));
+        var cutout = L2Ue2MaterialChain.Evaluate("c", Props("c",
+            "Diffuse = Texture'T.c'\nOutputBlending = OB_Normal (0)\nAlphaTest = true\nAlphaRef = 10\nZWrite = false\n"));
+        var solid = L2Ue2MaterialChain.Evaluate("s", Props("s",
+            "Diffuse = Texture'T.s'\nOutputBlending = OB_Normal (0)\nAlphaTest = false\n"));
+        Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, L2Ue2MaterialApply.RenderQueueFor(blended));
+        // ZWrite=false must not move an opaque cutout into Transparent.
+        Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, L2Ue2MaterialApply.RenderQueueFor(cutout));
+        Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Geometry, L2Ue2MaterialApply.RenderQueueFor(solid));
     }
 
     [Test]

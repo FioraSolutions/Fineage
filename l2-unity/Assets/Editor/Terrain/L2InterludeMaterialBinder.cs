@@ -434,7 +434,7 @@ public static class L2InterludeMaterialBinder
             m.SetFloat("_AlphaClip", 0f); m.DisableKeyword("_ALPHATEST_ON");
             m.SetOverrideTag("RenderType", "Opaque");
             m.renderQueue = -1;
-            bool two = Regex.IsMatch(txt, @"^\s*(TwoSided|TreatAsTwoSided)\s*=\s*true", RegexOptions.Multiline);
+            bool two = Regex.IsMatch(txt, @"^\s*TwoSided\s*=\s*true", RegexOptions.Multiline);
             m.SetFloat("_Cull", two ? 0f : 2f);
             m.doubleSidedGI = two;
             EditorUtility.SetDirty(m);
@@ -542,7 +542,7 @@ public static class L2InterludeMaterialBinder
             info.cutout = Regex.IsMatch(txt, @"^\s*AlphaTest\s*=\s*true", RegexOptions.Multiline)
                           || Regex.IsMatch(txt, @"^\s*Opacity\s*=\s*\w+'", RegexOptions.Multiline)
                           || Regex.IsMatch(txt, @"^\s*bAlphaTest\s*=\s*true", RegexOptions.Multiline);
-            info.twoSided = Regex.IsMatch(txt, @"^\s*(TwoSided|TreatAsTwoSided)\s*=\s*true", RegexOptions.Multiline);
+            info.twoSided = Regex.IsMatch(txt, @"^\s*TwoSided\s*=\s*true", RegexOptions.Multiline);
             foreach (Match mm in Ref.Matches(txt))
             {
                 string r = mm.Groups[2].Value;
