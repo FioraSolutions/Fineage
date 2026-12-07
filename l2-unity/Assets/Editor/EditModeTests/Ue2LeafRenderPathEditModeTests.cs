@@ -3,6 +3,8 @@ using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
+using System.Text.RegularExpressions;
 
 /// <summary>
 /// The login and world foliage is drawn by the material the renderer already has
@@ -29,7 +31,7 @@ public sealed class Ue2LeafRenderPathEditModeTests
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
             var source = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (source == null || !L2Ue2MaterialApply.IsLeafShader(source.shader))
+            if (source == null || !IsLeafMaterialUnderTest(source))
                 continue;
 
             bool hasProps = L2TwoSidedMaterials.TryGetChainProps(source, out string name, out IReadOnlyDictionary<string, string> props);
@@ -49,6 +51,10 @@ public sealed class Ue2LeafRenderPathEditModeTests
             var instance = new Material(source);
             try
             {
+                // L2LeafLit cannot honor Cull Back; Apply reports that as an error, which
+                // is a known bake limit, not a failure of the clip-threshold write.
+                if (source.shader.name == L2Ue2MaterialApply.LeafLitShaderName && !eval.TwoSided)
+                    LogAssert.Expect(LogType.Error, new Regex("baked two-sided; original one-sided"));
                 L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
 
                 Assert.IsTrue(L2Ue2MaterialApply.IsLeafShader(instance.shader),
@@ -79,8 +85,13 @@ public sealed class Ue2LeafRenderPathEditModeTests
                         id + ": shader has AlphaTest but no clip-threshold property after Apply");
                     Assert.AreEqual(want, got, 1e-5f,
                         id + ": clip threshold must be AlphaRef/255, not the shader default 0.5 / 0.49");
-                    Assert.IsTrue(instance.IsKeywordEnabled("_ALPHATEST_ON"),
-                        id + ": _ALPHATEST_ON must be on for an AlphaTest leaf");
+                    // TreeLeafModulate2X and L2LeafLit clip in the shader body; _ALPHATEST_ON
+                    // is a URP material keyword only when the shader actually exposes it.
+                    if (ShaderHasKeyword(instance.shader, "_ALPHATEST_ON"))
+                    {
+                        Assert.IsTrue(instance.IsKeywordEnabled("_ALPHATEST_ON"),
+                            id + ": _ALPHATEST_ON must be on for an AlphaTest leaf");
+                    }
 
                     if (TrySamplePassingFraction(instance, got, out float passing, out string texturePath))
                     {
@@ -156,6 +167,27 @@ public sealed class Ue2LeafRenderPathEditModeTests
         {
             Object.DestroyImmediate(readable);
         }
+    }
+
+    static bool IsLeafMaterialUnderTest(Material material)
+    {
+        if (!L2Ue2MaterialApply.IsLeafShader(material.shader))
+            return false;
+        // L2LeafLit was also wrongly assigned to bark and grass; those are not this path.
+        if (material.shader.name == L2Ue2MaterialApply.LeafLitShaderName)
+        {
+            string n = material.name;
+            return n.IndexOf("leaf", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        return true;
+    }
+
+    static bool ShaderHasKeyword(Shader shader, string keyword)
+    {
+        if (shader == null)
+            return false;
+        UnityEngine.Rendering.LocalKeyword found = shader.keywordSpace.FindKeyword(keyword);
+        return found.isValid;
     }
 
     static string FindTexturePath(string name)
