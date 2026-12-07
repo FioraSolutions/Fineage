@@ -48,12 +48,22 @@ public partial class ModelTable : AbstractCache
         _npcs = new Dictionary<string, L2Npc>();
         int success = 0;
         List<int> noTextureList = new List<int>();
+        var unmappedPackages = new SortedDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (KeyValuePair<int, Npcgrp> pair in TablePacketServices.NpcGrps.Npcgrps)
         {
             string mesh = pair.Value.Mesh;
             if (_npcs.ContainsKey(mesh))
                 continue;
+
+            int dot = mesh.IndexOf('.');
+            if (dot > 0 && !ImportedMeshFolders.TryGetFolders(mesh.Substring(0, dot), out _))
+            {
+                string package = mesh.Substring(0, dot);
+                unmappedPackages.TryGetValue(package, out int rows);
+                unmappedPackages[package] = rows + 1;
+                continue;
+            }
 
             GameObject npc = LoadNpc(mesh);
             if (npc == null)
@@ -72,6 +82,15 @@ public partial class ModelTable : AbstractCache
             }
             _npcs[mesh] = new L2Npc(npc, materials);
             success++;
+        }
+
+        if (unmappedPackages.Count > 0)
+        {
+            var parts = new List<string>(unmappedPackages.Count);
+            foreach (KeyValuePair<string, int> pair in unmappedPackages)
+                parts.Add(pair.Key + "=" + pair.Value);
+            Debug.LogError("[ModelTable] npcgrp rows reference mesh packages that are not in the original Interlude client ("
+                + ImportedMeshFolders.RelativePath + "), rows per package: " + string.Join(", ", parts));
         }
 
         if (noTextureList.Count > 0)
