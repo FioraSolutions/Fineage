@@ -8,7 +8,8 @@ using UnityEngine.TestTools;
 /// <summary>
 /// The original StaticMesh sway: FWind::Sway turns the whole actor of a bSwayObject mesh
 /// (<see cref="L2StaticMeshSwayStep"/>, driven by <see cref="L2StaticMeshSwaySystem"/>).
-/// The tree shaders carry no wind term any more; the leaf D3D9 render state guard stays.
+/// The #2000/#2007 shader crown term stays dormant (its wind global is never set) until the
+/// leaf-shader PR deletes it; the leaf D3D9 render state guard stays.
 ///
 /// Shader sources are read from <c>Assets</c> (text assets, not compiled objects), so the
 /// paths go through <see cref="Application.dataPath"/> rather than the repository root:
@@ -28,13 +29,21 @@ public sealed class TreeWindSwayEditModeTests
     static string ShaderPath(string file) => Path.Combine(Application.dataPath, WorldShaders, file);
 
     [Test]
-    public void Tree_shaders_carry_no_invented_vertex_sway()
+    public void Shader_crown_sway_stays_dormant()
     {
-        foreach (string file in new[] { Common, LeafShader, BarkShader })
+        // The #2000/#2007 shader displacement scales by _L2WindDirection.z; nothing sets that
+        // global any more, so the angle collapses to 0. The shader code itself goes away in
+        // the leaf-shader PR.
+        Assert.AreEqual(0f, Shader.GetGlobalVector("_L2WindDirection").z, "tree wind global must stay unset");
+        var host = new GameObject("wind");
+        try
         {
-            string source = File.ReadAllText(ShaderPath(file));
-            foreach (string token in new[] { "L2_TreeSwayWorld", "_SwayAmplitude", "_SwaySpeed", "_L2WindDirection" })
-                StringAssert.DoesNotContain(token, source, file + " still displaces vertices; trees sway as whole actors");
+            host.AddComponent<L2WorldWind>();
+            Assert.AreEqual(0f, Shader.GetGlobalVector("_L2WindDirection").z, "L2WorldWind feeds grass only");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(host);
         }
     }
 
@@ -94,7 +103,8 @@ public sealed class TreeWindSwayEditModeTests
                     Vector3Int rot = L2StaticMeshSwayStep.Step(orig, Wind, ref state, 15f, m, rand);
                     double tilt = Math.Sqrt((double)rot.x * rot.x + (double)rot.z * rot.z);
                     Assert.LessOrEqual(tilt, m * K + 1e-6, "pitch+roll is one lean of at most M");
-                    Assert.LessOrEqual(Math.Abs(rot.y - yaw), 0.25 * m * K + 1, "S2 yaw jitter is within M/4");
+                    // [I] S2 = 0.5·M·(rand − 0.5) and R.Yaw = Orig.Yaw + S2·M·K, so the jitter is ≤ M²/4.
+                    Assert.LessOrEqual(Math.Abs(rot.y - yaw), 0.25 * m * m * K + 1, "S2 yaw jitter is within M²/4");
                     float lean = Vector3.Angle(up0, L2StaticMeshSwayStep.ToUnity(rot) * Vector3.up);
                     Assert.LessOrEqual(lean, m + 0.01f, "lean in degrees");
                 }

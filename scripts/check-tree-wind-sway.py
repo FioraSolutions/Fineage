@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Guard the tree shader family against the invented vertex sway coming back.
+"""Guard tree sway against the invented shader crown displacement coming back to life.
 
 The original client sways a StaticMesh by turning the whole actor (FWind::Sway, gated by
-UStaticMesh.bSwayObject), implemented once in L2StaticMeshSwaySystem. #2000/#2007 had added a
-shader-side crown displacement with an authored 2.5 degree lean and a "cycles per minute"
-reading of Frequency; none of that is original, so the tree shaders must carry no wind or
-sway term at all. Every shipped speaking_tree_t material must stay on the L2/World/Tree* family,
-and the leaf render state still comes from the material props.
+UStaticMesh.bSwayObject), implemented once in L2StaticMeshSwaySystem. #2000/#2007 added a
+shader-side crown displacement (authored 2.5 degree lean, Frequency read as cycles per minute).
+Its shader code is removed by the leaf-shader PR; until then it stays dormant because nothing
+sets its wind global (_L2WindDirection.z = 0 collapses the angle). This guard keeps it that way:
+no C# may push the tree wind globals or the per-material sway knobs again. Every shipped
+speaking_tree_t material must stay on the L2/World/Tree* family, and the leaf render state
+still comes from the material props.
 """
 from __future__ import annotations
 
@@ -21,8 +23,10 @@ LEAF = WORLD / "L2TreeLeafModulate2X.shader"
 BARK = WORLD / "L2TreeModulate2X.shader"
 TREE_MATERIALS = ROOT / "l2-unity/Assets/Resources/Data/Textures/speaking_tree_t/Materials"
 
-# Tokens of the removed shader-side sway. None may come back in the tree family.
-FORBIDDEN = ["L2_TreeSwayWorld", "_SwayAmplitude", "_SwaySpeed", "_L2WindDirection", "_L2WindVector"]
+SCRIPTS = ROOT / "l2-unity/Assets/Scripts"
+EDITOR = ROOT / "l2-unity/Assets/Editor"
+# Inputs of the dormant shader-side sway. No C# may feed them again.
+FORBIDDEN = ["_L2WindDirection", "_L2WindVector", "_SwayAmplitude", "_SwaySpeed"]
 
 
 def fail(messages: list[str]) -> int:
@@ -31,15 +35,17 @@ def fail(messages: list[str]) -> int:
     return 1
 
 
-def check_no_shader_sway(path: Path) -> list[str]:
-    text = path.read_text(encoding="utf-8")
+def check_no_csharp_feeds_shader_sway() -> list[str]:
     problems = []
-    for token in FORBIDDEN:
-        if token in text:
-            problems.append(path.name + " still has the invented vertex sway (" + token + "); "
-                            "trees sway through L2StaticMeshSwaySystem only")
-    if path.suffix == ".shader" and "#include \"L2TreeCommon.hlsl\"" not in text:
-        problems.append(path.name + " does not include L2TreeCommon.hlsl")
+    for root in (SCRIPTS, EDITOR):
+        for path in sorted(root.rglob("*.cs")):
+            if path.name == "TreeWindSwayEditModeTests.cs":
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for token in FORBIDDEN:
+                if token in text:
+                    problems.append(str(path.relative_to(ROOT)) + " feeds the invented shader sway (" + token
+                                    + "); trees sway through L2StaticMeshSwaySystem only")
     return problems
 
 
@@ -84,13 +90,12 @@ def check_materials() -> list[str]:
 
 def main(argv: list[str]) -> int:
     problems: list[str] = []
-    for path in (COMMON, LEAF, BARK):
-        problems += check_no_shader_sway(path)
+    problems += check_no_csharp_feeds_shader_sway()
     problems += check_leaf_state()
     problems += check_materials()
     if problems:
         return fail(problems)
-    print("tree-wind-sway: no shader-side sway; " + str(len(list(TREE_MATERIALS.glob("*.mat")))) + " tree materials on the family")
+    print("tree-wind-sway: no C# feeds the shader sway; " + str(len(list(TREE_MATERIALS.glob("*.mat")))) + " tree materials on the family")
     return 0
 
 

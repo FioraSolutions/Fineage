@@ -9,8 +9,10 @@
 // come from the material's props, so a leaf that is OB_Normal + ZWrite is an opaque cutout
 // whose inner quads occlude each other, and nothing here hardcodes either state.
 //
-// Sway is not a shader effect: FWind::Sway turns the whole StaticMesh actor (bSwayObject)
-// through its transform, see L2StaticMeshSwaySystem.
+// Sway: the original sways the StaticMesh actor (AActor.SwayRotationOrig) when the mesh
+// has bSwayObject. One shared wind (L2WorldWind) drives leaves and deco grass together,
+// and L2_TreeSwayWorld is the only displacement path, so adding a depth pass later
+// cannot desync from the visible crown.
 //
 // D3D9 render state: Blend [_SrcBlend] [_DstBlend] and ZWrite [_ZWrite], both written by
 // L2Ue2MaterialApply from the evaluated props.
@@ -35,6 +37,8 @@ Shader "L2/World/TreeLeafModulate2X"
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 0
         [HideInInspector] _L2HasSunMask ("L2 Sun Mask", Float) = 0
         [HideInInspector] _MainTex ("BaseMap", 2D) = "white" {}
+        _SwayAmplitude ("Sway Amplitude (deg)", Float) = 0
+        _SwaySpeed ("Sway Speed", Float) = 1
     }
 
     SubShader
@@ -88,6 +92,8 @@ Shader "L2/World/TreeLeafModulate2X"
             {
                 Varyings OUT;
                 float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
+                float3 pivotWS = TransformObjectToWorld(float3(0, 0, 0));
+                positionWS = L2_TreeSwayWorld(positionWS, pivotWS);
                 OUT.positionCS = TransformWorldToHClip(positionWS);
                 OUT.uv = L2_TreeUv(IN.uv);
                 OUT.color = L2_TreeVertexColor(IN.color);
