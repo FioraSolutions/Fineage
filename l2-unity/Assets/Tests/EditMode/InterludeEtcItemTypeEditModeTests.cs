@@ -49,12 +49,38 @@ public sealed class InterludeEtcItemTypeEditModeTests
     }
 
     [Test]
-    public void Client_only_ids_are_listed_with_their_source()
+    public void Client_only_ids_take_their_kind_from_the_server_row_they_duplicate()
     {
         // 10001..10030 and 9210..9215 are in the client table and absent from the pinned datapack.
+        // Their kind is the one of the server row every etcitemgrp column of which is identical:
+        // blessed scrolls are not plain enchant scrolls.
         Assert.AreEqual("scrl_enchant_wp", InterludeEtcItemType.Classify(10001));
-        Assert.AreEqual("scrl_enchant_am", InterludeEtcItemType.Classify(10030));
+        Assert.AreEqual("bless_scrl_enchant_wp", InterludeEtcItemType.Classify(10021));
+        Assert.AreEqual("bless_scrl_enchant_am", InterludeEtcItemType.Classify(10030));
         Assert.AreEqual("scroll", InterludeEtcItemType.Classify(9210));
+    }
+
+    [Test]
+    public void No_kind_row_is_a_guess()
+    {
+        // Every row says where its kind came from: the datapack's etcitem_type, the datapack's
+        // shot action, or the server row the client id duplicates. A row that names nothing
+        // (the old name/art heuristic) must not exist.
+        string path = System.IO.Path.Combine(UnityEngine.Application.streamingAssetsPath,
+            InterludeEtcItemType.TableRelativePath);
+        Assert.IsTrue(System.IO.File.Exists(path), "generated kind table missing: " + path);
+        int row = 0;
+        foreach (string line in System.IO.File.ReadLines(path))
+        {
+            if (row++ == 0 || string.IsNullOrWhiteSpace(line))
+                continue;
+            string[] cells = line.Split('\t');
+            Assert.AreEqual(3, cells.Length, "kind row must be id<TAB>kind<TAB>source: '" + line + "'");
+            string source = cells[2];
+            bool honest = source == "mobius" || source.StartsWith("mobius:action:", System.StringComparison.Ordinal)
+                || source.StartsWith("client:row-identical-to:", System.StringComparison.Ordinal);
+            Assert.IsTrue(honest, "item " + cells[0] + " kind comes from no server source: '" + source + "'");
+        }
     }
 
     [Test]

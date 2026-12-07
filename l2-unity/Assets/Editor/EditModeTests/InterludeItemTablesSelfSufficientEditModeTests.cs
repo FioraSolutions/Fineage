@@ -105,14 +105,18 @@ public sealed class InterludeItemTablesSelfSufficientEditModeTests
         Assert.AreEqual(InterludeEtcItemType.None, table.GetEtcItem(2631).EtcItemType);
         Assert.AreEqual(InterludeEtcItemType.None, table.GetEtcItem(4336).EtcItemType);
 
-        // Elixirs are ELIXIR in Mobius CT 0 but family 0 here; only their super-potion drop art
-        // separates them from the ordinary potions that share sound, stackability and weight.
+        // Elixirs are ELIXIR in Mobius CT 0 but family 0 here: the kind comes from the server
+        // template by id, so an elixir is never told apart from a potion by its drop art.
         Assert.AreEqual("elixir", table.GetEtcItem(8622).EtcItemType);
         Assert.AreEqual("elixir", table.GetEtcItem(8639).EtcItemType);
         // family 3 is a real potion kind and must not be re-read as an elixir.
         Assert.AreEqual("potion", table.GetEtcItem(1060).EtcItemType);
-        // Blood Mark is family 0 with the potion sound, but not the super-potion drop art.
+        // Blood Mark is family 0 with the potion sound and drop art; the server does not type it.
         Assert.AreEqual(InterludeEtcItemType.None, table.GetEtcItem(1419).EtcItemType);
+        // A blessed scroll is not a plain enchant scroll: its client-row duplicate (6569) is
+        // typed BLESS_SCRL_ENCHANT_WP by the datapack.
+        Assert.AreEqual("bless_scrl_enchant_wp", table.GetEtcItem(10021).EtcItemType);
+        Assert.AreEqual("scrl_enchant_wp", table.GetEtcItem(10001).EtcItemType);
     }
 
     static HashSet<int> InterludeItemNameIds()
