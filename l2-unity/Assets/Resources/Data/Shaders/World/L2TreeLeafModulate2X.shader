@@ -1,21 +1,21 @@
-// D3D9 FF tree leaves: Blend SrcAlpha/InvSrcAlpha, AlphaTest GREATER 0.
+// D3D9 FF tree leaves: blend state, ZWrite, cull and AlphaRef all come from the material's
+// UE2 props (Shader.OutputBlending / ZWrite / TwoSided / AlphaRef). AlphaTest is GREATER.
 // rgb = saturate(tex * Color0 * 2); a = tex.a * Color0.a (not *2).
 //
 // TreatAsTwoSided: UE2 flips the shading normal per backface and lights the far side
 // of a leaf quad with the normal that faces the camera. Without it both sides of one
-// quad bake to the same brightness and the crown reads as flat cardboard. ZWrite and
-// the alpha test come from the material's props dump (ZWrite=true, AlphaTest=true on
-// every shipped Interlude tree package), so the inner quads of a crown occlude each
-// other and the volume is visible. The old "ZWrite Off + one normal" comment encoded
-// the flat look as intended behaviour (#2010).
+// quad bake to the same brightness and the crown reads as flat cardboard. It is a LIGHTING
+// flag: cull comes only from Shader.TwoSided via _Cull. ZWrite, blend and the alpha test
+// come from the material's props, so a leaf that is OB_Normal + ZWrite is an opaque cutout
+// whose inner quads occlude each other, and nothing here hardcodes either state.
 //
 // Sway: the original sways the StaticMesh actor (AActor.SwayRotationOrig) when the mesh
 // has bSwayObject. One shared wind (L2WorldWind) drives leaves and deco grass together,
 // and L2_TreeSwayWorld is the only displacement path, so adding a depth pass later
 // cannot desync from the visible crown.
 //
-// D3D9 render state: SrcAlpha/InvSrcAlpha with AlphaTest, and ZWrite/TreatAsTwoSided
-// taken from the material (see the header).
+// D3D9 render state: Blend [_SrcBlend] [_DstBlend] and ZWrite [_ZWrite], both written by
+// L2Ue2MaterialApply from the evaluated props.
 Shader "L2/World/TreeLeafModulate2X"
 {
     Properties
@@ -23,6 +23,7 @@ Shader "L2/World/TreeLeafModulate2X"
         [MainTexture] _BaseMap ("Texture", 2D) = "white" {}
         [MainColor] _BaseColor ("Color", Color) = (1, 1, 1, 1)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        // D3D9 AlphaFunc GREATER AlphaRef / 255: texels with alpha <= _Cutoff are discarded.
         _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0
         // UE2 TreatAsTwoSided: flip the normal on backfaces so the far side of a leaf
         // quad is lit instead of black. From the props dump (true on every tree package).
@@ -30,6 +31,10 @@ Shader "L2/World/TreeLeafModulate2X"
         // UE2 ZWrite / AlphaTest of the leaf shader, serialized per material from the
         // props dump; the family ships ZWrite=true + AlphaTest=true.
         [Toggle] _ZWrite ("ZWrite", Float) = 1
+        // Shader.OutputBlending as D3D9 factors (OB_Normal = One/Zero, OB_Translucent =
+        // SrcAlpha/OneMinusSrcAlpha, ...). Written by L2Ue2MaterialApply.
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src Blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 0
         [HideInInspector] _L2HasSunMask ("L2 Sun Mask", Float) = 0
         [HideInInspector] _MainTex ("BaseMap", 2D) = "white" {}
         _SwayAmplitude ("Sway Amplitude (deg)", Float) = 0
@@ -48,12 +53,10 @@ Shader "L2/World/TreeLeafModulate2X"
         }
 
         Cull [_Cull]
-        // AlphaTest + ZWrite is the D3D9 opaque-cutout state the tree packages ship.
-        // Blending stays on for the fringe, but the depth write is what lets the inner
-        // quads of a crown occlude each other instead of blending in arbitrary order.
+        // Render state straight from the original props; see the header.
         ZWrite [_ZWrite]
         ZTest LEqual
-        Blend SrcAlpha OneMinusSrcAlpha
+        Blend [_SrcBlend] [_DstBlend]
         ColorMask RGBA
 
         Pass
@@ -114,7 +117,9 @@ Shader "L2/World/TreeLeafModulate2X"
                 float3 sun = L2_StaticMeshDirectSun(normalWS);
                 float3 rgb = L2_TreeColorRgb(tex.rgb, IN.color.rgb, sun, IN.viewAbsZ);
                 float a = saturate(tex.a * IN.color.a * _BaseColor.a);
-                clip(a - _Cutoff);
+                // D3D9 AlphaFunc GREATER is strict: alpha == ref is discarded. The epsilon
+                // keeps `a == _Cutoff` out, which `clip(a - _Cutoff)` would let through.
+                clip(a - _Cutoff - 1e-5);
                 return half4(rgb, a);
             }
             ENDHLSL

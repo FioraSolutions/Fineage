@@ -8,7 +8,8 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Tree Modulate2X: bark/stump Blend Off, leaves SrcAlpha + alphatest &gt; 0.
+/// Tree Modulate2X: bark/stump Blend Off; leaves take blend, ZWrite, cull and AlphaRef from
+/// their UE2 props through <see cref="L2FoliageMaterialRebake"/>.
 /// </summary>
 public static class L2TreeModulate2XMenus
 {
@@ -129,10 +130,15 @@ public static class L2TreeModulate2XMenus
             if (mat.HasProperty("_BaseColor"))
                 mat.SetColor("_BaseColor", baseColor);
 
-            if (mat.HasProperty("_Cull"))
-                mat.SetFloat("_Cull", isLeaf ? 0f : 2f);
-            if (mat.HasProperty("_Cutoff"))
-                mat.SetFloat("_Cutoff", 0f);
+            // Bark is opaque and one-sided. A leaf gets no hand-set cull, cutoff, blend or
+            // queue: all of it comes from its props below.
+            if (!isLeaf)
+            {
+                if (mat.HasProperty("_Cull"))
+                    mat.SetFloat("_Cull", 2f);
+                if (mat.HasProperty("_Cutoff"))
+                    mat.SetFloat("_Cutoff", 0f);
+            }
 
             // Original UStaticMesh.bSwayObject + Frequency: only foliage meshes sway, and
             // every tree package ships 15.0. Bark stays planted (amplitude 0).
@@ -141,8 +147,16 @@ public static class L2TreeModulate2XMenus
             if (mat.HasProperty(L2TreeSway.SpeedProperty))
                 mat.SetFloat(L2TreeSway.SpeedProperty, isLeaf ? LeafSwayFrequency : 1f);
 
-            mat.renderQueue = isLeaf ? (int)RenderQueue.Transparent : (int)RenderQueue.Geometry;
-            mat.SetOverrideTag("RenderType", isLeaf ? "Transparent" : "Opaque");
+            if (isLeaf)
+            {
+                if (!L2FoliageMaterialRebake.TryApply(mat, out string rebakeError))
+                    Debug.LogError(rebakeError);
+            }
+            else
+            {
+                mat.renderQueue = (int)RenderQueue.Geometry;
+                mat.SetOverrideTag("RenderType", "Opaque");
+            }
             mat.enableInstancing = false;
             EditorUtility.SetDirty(mat);
             count++;

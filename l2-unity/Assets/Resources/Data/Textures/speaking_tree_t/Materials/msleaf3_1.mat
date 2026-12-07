@@ -25,13 +25,14 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _ALPHATEST_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
-  m_DoubleSidedGI: 1
-  m_CustomRenderQueue: 3000
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2450
   stringTagMap:
-    RenderType: Transparent
+    RenderType: TransparentCutout
   disabledShaderPasses:
   - MOTIONVECTORS
   m_LockedProperties: 
@@ -50,15 +51,16 @@ Material:
     m_Floats:
     - _AlphaClip: 1
     - _Cull: 2
-    - _Cutoff: 0
-    - _DstBlend: 10
+    - _Cutoff: 0.00392157
+    - _DstBlend: 0
     - _L2AlphaBlend: 1
+    - _L2TreatAsTwoSided: 1
     - _QueueControl: 1
     - _QueueOffset: 0
-    - _SrcBlend: 5
+    - _SrcBlend: 1
     - _SwayAmplitude: 2.5
     - _SwaySpeed: 15
-    - _ZWrite: 0
+    - _ZWrite: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []

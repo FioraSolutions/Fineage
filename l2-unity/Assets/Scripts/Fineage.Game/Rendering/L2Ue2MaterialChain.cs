@@ -75,7 +75,12 @@ public static class L2Ue2MaterialChain
         public bool AlphaTest;
         public bool HasAlphaRef;
         public int AlphaRef;
+        // Shader.TwoSided is the rasterizer cull state: true = Cull Off, false = Cull Back.
         public bool TwoSided;
+        // Shader.TreatAsTwoSided is a LIGHTING flag only (light the far side of a quad with
+        // the camera-facing normal). It never changes cull. They are separate properties in
+        // the original and stay separate here.
+        public bool TreatAsTwoSided;
         public bool HasZWrite;
         public bool ZWrite = true;
         public string OutputBlending;
@@ -741,7 +746,8 @@ public static class L2Ue2MaterialChain
         }
         else if (eval.AlphaTest)
             Error(eval, eval.MaterialName, "Shader", "property AlphaRef missing");
-        eval.TwoSided = Bool(props, "TwoSided") || Bool(props, "TreatAsTwoSided");
+        eval.TwoSided = Bool(props, "TwoSided");
+        eval.TreatAsTwoSided = Bool(props, "TreatAsTwoSided");
         if (props.ContainsKey("ZWrite"))
         {
             eval.HasZWrite = true;
@@ -824,6 +830,8 @@ public static class L2Ue2MaterialChain
         }
         if (Bool(props, "TwoSided"))
             eval.TwoSided = true;
+        if (Bool(props, "TreatAsTwoSided"))
+            eval.TreatAsTwoSided = true;
         if (props.ContainsKey("ZWrite"))
         {
             eval.HasZWrite = true;
