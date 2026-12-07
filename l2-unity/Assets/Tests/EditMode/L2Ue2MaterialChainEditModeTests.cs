@@ -364,7 +364,10 @@ public class L2Ue2MaterialChainEditModeTests
             Assert.AreEqual(L2Ue2MaterialApply.TreeLeafShaderName, material.shader.name);
             Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
             Assert.AreEqual(0f, material.GetFloat("_Cull"));
-            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue);
+            // #2020 / #2010: AlphaTest foliage is a cutout so inner crown quads occlude
+            // each other. Transparent (3000) was the old blended-sheet queue.
+            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, material.renderQueue);
+            Assert.AreEqual(1f, material.GetFloat(L2Ue2MaterialApply.TreatAsTwoSidedProperty), 1e-5f);
         }
         finally
         {
