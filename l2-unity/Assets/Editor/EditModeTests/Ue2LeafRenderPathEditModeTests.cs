@@ -3,17 +3,14 @@ using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.TestTools;
-using System.Text.RegularExpressions;
 
 /// <summary>
-/// The login and world foliage is drawn by the material the renderer already has
-/// (<see cref="L2Ue2MaterialApply.LeafLitShaderName"/> or
-/// <see cref="L2Ue2MaterialApply.TreeLeafShaderName"/>), after
+/// The login and world foliage is drawn by the one leaf shader
+/// (<see cref="L2Ue2MaterialApply.TreeLeafShaderName"/>), after
 /// <see cref="L2Ue2MaterialRuntime"/> runs the same <see cref="L2Ue2MaterialApply.Apply"/>
 /// the game uses. A mismatch between AlphaRef, the shader's clip property and the
 /// mip-coverage reference makes a crown vanish at ordinary viewing distance (mips
-/// were rebuilt against AlphaRef while L2LeafLit still clipped at 0.49).
+/// were rebuilt against AlphaRef while a second leaf Shader Graph still clipped at 0.49).
 /// These tests re-run that path over every such leaf material that has props, and
 /// fail naming the material and the field. They never write the asset.
 /// </summary>
@@ -51,10 +48,6 @@ public sealed class Ue2LeafRenderPathEditModeTests
             var instance = new Material(source);
             try
             {
-                // L2LeafLit cannot honor Cull Back; Apply reports that as an error, which
-                // is a known bake limit, not a failure of the clip-threshold write.
-                if (source.shader.name == L2Ue2MaterialApply.LeafLitShaderName && !eval.TwoSided)
-                    LogAssert.Expect(LogType.Error, new Regex("baked two-sided; original one-sided"));
                 L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
 
                 Assert.IsTrue(L2Ue2MaterialApply.IsLeafShader(instance.shader),
@@ -66,16 +59,8 @@ public sealed class Ue2LeafRenderPathEditModeTests
                 Assert.AreEqual(L2Ue2MaterialApply.RenderTypeFor(eval), instance.GetTag("RenderType", false),
                     id + ": RenderType tag must follow the same rule as the queue");
 
-                if (instance.HasProperty("_Cull"))
-                {
-                    Assert.AreEqual(L2TwoSidedMaterials.CullFor(eval.TwoSided), instance.GetFloat("_Cull"), 0.001f,
-                        id + ": _Cull must come from Shader.TwoSided only");
-                }
-                else if (instance.shader.name == L2Ue2MaterialApply.LeafLitShaderName && !eval.TwoSided)
-                {
-                    // Baked two-sided (m_RenderFace Both). Visibility is not lost; one-sided
-                    // cull cannot be honored, which L2TwoSidedMaterials already reports.
-                }
+                Assert.AreEqual(L2TwoSidedMaterials.CullFor(eval.TwoSided), instance.GetFloat("_Cull"), 0.001f,
+                    id + ": _Cull must come from Shader.TwoSided only");
 
                 if (eval.AlphaTest)
                 {
@@ -85,7 +70,7 @@ public sealed class Ue2LeafRenderPathEditModeTests
                         id + ": shader has AlphaTest but no clip-threshold property after Apply");
                     Assert.AreEqual(want, got, 1e-5f,
                         id + ": clip threshold must be AlphaRef/255, not the shader default 0.5 / 0.49");
-                    // TreeLeafModulate2X and L2LeafLit clip in the shader body; _ALPHATEST_ON
+                    // TreeLeafModulate2X clips in the shader body; _ALPHATEST_ON
                     // is a URP material keyword only when the shader actually exposes it.
                     if (ShaderHasKeyword(instance.shader, "_ALPHATEST_ON"))
                     {
@@ -125,6 +110,76 @@ public sealed class Ue2LeafRenderPathEditModeTests
         Assert.Greater(checkedMaterials, 0, "expected leaf materials with props under " + TexturesRoot);
         Assert.Greater(visibleTextures, 0,
             "expected at least one readable leaf texture with texels that pass the AlphaRef clip");
+    }
+
+    /// <summary>
+    /// The committed leaf .mat is a cache of Apply, not a second truth: cull, clip, blend,
+    /// ZWrite and queue serialized in the asset equal what Apply writes from the props.
+    /// </summary>
+    [Test]
+    public void Committed_leaf_materials_equal_the_apply_output()
+    {
+        int checkedMaterials = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { TexturesRoot }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var source = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (source == null || !IsLeafMaterialUnderTest(source))
+                continue;
+            if (!L2TwoSidedMaterials.TryGetChainProps(source, out string name, out IReadOnlyDictionary<string, string> props))
+                continue;
+            L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
+            var instance = new Material(source);
+            try
+            {
+                L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
+                string id = "material " + name + " (" + path + ")";
+                foreach (string prop in new[] { "_Cull", "_Cutoff", "_SrcBlend", "_DstBlend", "_ZWrite", L2Ue2MaterialApply.TreatAsTwoSidedProperty })
+                {
+                    Assert.AreEqual(instance.GetFloat(prop), source.GetFloat(prop), 1e-5f,
+                        id + ": committed " + prop + " differs from Apply; run L2/World/Trees/Rebake leaf materials from UE2 props");
+                }
+                Assert.AreEqual(instance.renderQueue, source.renderQueue, id + ": committed render queue differs from Apply");
+                Assert.AreEqual(instance.GetTag("RenderType", false), source.GetTag("RenderType", false),
+                    id + ": committed RenderType differs from Apply");
+                checkedMaterials++;
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+        Assert.Greater(checkedMaterials, 0, "expected leaf materials with props under " + TexturesRoot);
+    }
+
+    /// <summary>Bark is a bare UE2 UTexture: Apply gives one-sided opaque, and the committed bark .mat agrees.</summary>
+    [Test]
+    public void Bark_materials_are_bare_textures_through_apply()
+    {
+        int checkedMaterials = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { TexturesRoot }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var source = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (source == null || source.shader == null || source.shader.name != "L2/World/TreeModulate2X")
+                continue;
+            var instance = new Material(source);
+            try
+            {
+                L2Ue2MaterialApply.Apply(instance, L2Ue2MaterialChain.BareTexture(source.name), 0f, _ => null);
+                string id = "bark " + source.name + " (" + path + ")";
+                Assert.AreEqual(L2TwoSidedMaterials.CullFor(false), instance.GetFloat("_Cull"), 0.001f, id + ": bare texture is one-sided");
+                Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Geometry, instance.renderQueue, id + ": bare texture is opaque");
+                Assert.AreEqual(instance.GetFloat("_Cull"), source.GetFloat("_Cull"), 0.001f, id + ": committed _Cull differs from Apply");
+                Assert.AreEqual(0f, source.GetFloat(L2TreeSway.AmplitudeProperty), 0.0001f, id + ": bark stays planted");
+                checkedMaterials++;
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+        Assert.Greater(checkedMaterials, 0, "expected bark materials on L2/World/TreeModulate2X under " + TexturesRoot);
     }
 
     static bool TrySamplePassingFraction(Material material, float cutoff, out float passing, out string texturePath)
@@ -171,15 +226,7 @@ public sealed class Ue2LeafRenderPathEditModeTests
 
     static bool IsLeafMaterialUnderTest(Material material)
     {
-        if (!L2Ue2MaterialApply.IsLeafShader(material.shader))
-            return false;
-        // L2LeafLit was also wrongly assigned to bark and grass; those are not this path.
-        if (material.shader.name == L2Ue2MaterialApply.LeafLitShaderName)
-        {
-            string n = material.name;
-            return n.IndexOf("leaf", System.StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-        return true;
+        return L2Ue2MaterialApply.IsLeafShader(material.shader);
     }
 
     static bool ShaderHasKeyword(Shader shader, string keyword)

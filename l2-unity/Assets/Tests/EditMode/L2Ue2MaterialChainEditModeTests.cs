@@ -277,7 +277,7 @@ public class L2Ue2MaterialChainEditModeTests
     [Test]
     public void Committed_masked_shader_has_no_errors()
     {
-        string path = Path.Combine(Application.dataPath, "Resources/Data/Textures/V_Obj_T/Materials/O_rope_L01.props.txt");
+        string path = Path.Combine(Application.dataPath, "Resources/Data/Textures/V_Obj_T/Shader/O_rope_L01.props.txt");
         Assert.IsTrue(File.Exists(path), path);
         var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
