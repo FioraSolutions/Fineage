@@ -1,0 +1,13 @@
+CombineOperation = CO_AlphaBlend_With_Mask (5)
+AlphaOperation = AO_Use_Mask (0)
+Material1 = Texture'developer.developer_tower_floor2'
+Material2 = TexEnvMap'developer.developer_env'
+Mask = Texture'developer.developer_T_cube'
+InvertMask = false
+Modulate2X = false
+Modulate4X = false
+FallbackMaterial = None
+DefaultMaterial = None
+SurfaceType = 0
+bUseTextureAsHeat = false
+HeatMaterial = None
