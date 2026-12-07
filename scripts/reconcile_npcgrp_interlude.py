@@ -8,7 +8,7 @@ never resolve to a prefab. When the Interlude dat (docs/interlude-ref/dats/npcgr
 its row is the one this client must use: the server's npcs.json names agree with it (20138 Gargoyle ->
 LineageMonsters.gargoyle_m00, not Classic orc_champion).
 
-Rows whose mesh exists in the original packages, rows with mesh None, and ids absent from the Interlude dat
+A Classic row with mesh None counts as having no original mesh (31076 is a Classic teleport cube, in Interlude it is a Newbie Guide), unless the Interlude row is meshless too. Rows whose mesh exists in the original packages and ids absent from the Interlude dat
 are not touched. Idempotent. `--check` exits 1 when a row would change.
 """
 import json
@@ -40,11 +40,13 @@ def main(argv):
             continue
         npc_id = m.group(1)
         mesh = MESH.search(line).group(1)
-        if mesh == "None" or orig.mesh_in_original(meshes, mesh):
+        if orig.mesh_in_original(meshes, mesh):
             continue
         row = grp_rows.get(npc_id)
         if row is None:
             continue
+        if mesh == "None" and not row[2]:
+            continue  # meshless in both tables (DT_Custom teleport cubes): nothing to reconcile
         if not orig.mesh_in_original(meshes, row[2]):
             raise SystemExit("Interlude npcgrp row %s mesh %s is not in the original packages" % (npc_id, row[2]))
         new = a.grp_line(row)
