@@ -30,6 +30,11 @@ public abstract partial class AbstractCache : AbstractGetCache
         return armorPiece;
     }
 
+    /// <summary>
+    /// Prefab for npcgrp <c>Package.Mesh</c>. The package must be an original animations package; its meshes are
+    /// searched in the folders <see cref="ImportedMeshFolders"/> lists for it. Not found returns null; the caller
+    /// reports it with <see cref="ImportedMeshFolders.Describe"/>.
+    /// </summary>
     protected GameObject LoadNpc(string meshname)
     {
         string[] folderFile = meshname.Split(".");
@@ -39,8 +44,22 @@ public abstract partial class AbstractCache : AbstractGetCache
             return null;
         }
 
-        string folder = $"Data/Animations/{folderFile[0]}/{folderFile[1]}";
-        string assetName = folderFile[1];
+        if (!ImportedMeshFolders.TryGetFolders(folderFile[0], out string[] folders))
+            return null;
+
+        for (int f = 0; f < folders.Length; f++)
+        {
+            GameObject found = LoadNpcFromFolder(folders[f], folderFile[1]);
+            if (found != null)
+                return found;
+        }
+
+        return null;
+    }
+
+    static GameObject LoadNpcFromFolder(string package, string assetName)
+    {
+        string folder = $"Data/Animations/{package}/{assetName}";
         GameObject[] loaded = Resources.LoadAll<GameObject>(folder);
         GameObject best = null;
         int bestScore = -1;

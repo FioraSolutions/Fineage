@@ -46,8 +46,7 @@ public static partial class EntitySpawnShared
             {
                 ReportUnresolved(
                     identity.NpcId,
-                    "mesh '" + npcgrp.Mesh + "' has no prefab at Resources/Data/Animations/"
-                    + npcgrp.Mesh.Replace('.', '/')
+                    "mesh '" + npcgrp.Mesh + "': " + ImportedMeshFolders.Describe(npcgrp.Mesh)
                     + " and no fallback mesh resolved");
                 return false;
             }
