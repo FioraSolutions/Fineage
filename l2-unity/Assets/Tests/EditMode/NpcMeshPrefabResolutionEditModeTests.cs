@@ -85,22 +85,12 @@ public class NpcMeshPrefabResolutionEditModeTests
         CollectionAssert.IsNotEmpty(rows, "no npcgrp rows in the batch were checked; the table names these meshes differently");
     }
 
-    /// <summary>
-    /// Meshes whose only material slot is a UE2 Shader object. A shader carries no pixels, so the
-    /// slot resolves through its props, and the canonical props lookup does not reach SysTextures
-    /// yet. Listed here so the gap is named, not skipped: the test still fails if any other mesh
-    /// ends up without a material, and this list must shrink to empty once the lookup lands.
-    /// </summary>
-    static readonly string[] AwaitingPropsLookup = { "holy_grail_m00" };
-
     [Test]
     public void Every_batch_prefab_has_at_least_one_bound_material()
     {
         var unbound = new List<string>();
         foreach (string mesh in Batch)
         {
-            if (System.Array.IndexOf(AwaitingPropsLookup, mesh) >= 0)
-                continue;
             string path = AnimRoot + "/LineageNPCsEV/" + mesh + "/" + mesh + ".prefab";
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (prefab == null)
@@ -113,27 +103,5 @@ public class NpcMeshPrefabResolutionEditModeTests
         }
         CollectionAssert.IsEmpty(unbound, "prefab has no material bound from the original package: "
             + string.Join(", ", unbound));
-    }
-
-    [Test]
-    public void The_props_lookup_gap_is_still_the_stated_size()
-    {
-        // Not a regression guard: a reminder that this batch ships three untextured slots until the
-        // canonical props lookup reads SysTextures. When that lands, delete this test with the list.
-        var stillBlocked = new List<string>();
-        foreach (string mesh in AwaitingPropsLookup)
-        {
-            string prefab = AnimRoot + "/LineageNPCsEV/" + mesh + "/" + mesh + ".prefab";
-            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
-            if (asset == null)
-                continue;
-            int bound = asset.GetComponentsInChildren<Renderer>(true)
-                .Sum(r => r.sharedMaterials.Count(m => m != null
-                    && !string.Equals(m.name, "Default-Material", System.StringComparison.Ordinal)));
-            if (bound > 0)
-                stillBlocked.Add(mesh);
-        }
-        CollectionAssert.IsEmpty(stillBlocked,
-            "these now bind a material; remove them from AwaitingPropsLookup: " + string.Join(", ", stillBlocked));
     }
 }
