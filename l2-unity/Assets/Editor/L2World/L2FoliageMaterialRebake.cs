@@ -13,8 +13,6 @@ using UnityEngine;
 /// </summary>
 public static class L2FoliageMaterialRebake
 {
-    const string LeafShaderName = L2Ue2MaterialApply.TreeLeafShaderName;
-
     /// <summary>Evaluates the props for <paramref name="material"/> and applies them. Returns false with an error naming the material.</summary>
     public static bool TryApply(Material material, out string error)
     {
@@ -56,7 +54,7 @@ public static class L2FoliageMaterialRebake
         {
             string path = AssetDatabase.GUIDToAssetPath(guids[i]);
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null || material.shader == null || material.shader.name != LeafShaderName)
+            if (material == null || !L2Ue2MaterialApply.IsLeafShader(material.shader))
                 continue;
             if (TryApply(material, out string error))
                 applied++;
