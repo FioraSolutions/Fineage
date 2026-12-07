@@ -8,8 +8,7 @@ using UnityEngine.TestTools;
 /// <summary>
 /// The original StaticMesh sway: FWind::Sway turns the whole actor of a bSwayObject mesh
 /// (<see cref="L2StaticMeshSwayStep"/>, driven by <see cref="L2StaticMeshSwaySystem"/>).
-/// The #2000/#2007 shader crown term stays dormant (its wind global is never set) until the
-/// leaf-shader PR deletes it; the leaf D3D9 render state guard stays.
+/// The #2000/#2007 shader crown displacement is gone; the leaf D3D9 render state guard stays.
 ///
 /// Shader sources are read from <c>Assets</c> (text assets, not compiled objects), so the
 /// paths go through <see cref="Application.dataPath"/> rather than the repository root:
@@ -29,21 +28,16 @@ public sealed class TreeWindSwayEditModeTests
     static string ShaderPath(string file) => Path.Combine(Application.dataPath, WorldShaders, file);
 
     [Test]
-    public void Shader_crown_sway_stays_dormant()
+    public void Shader_has_no_crown_displacement()
     {
-        // The #2000/#2007 shader displacement scales by _L2WindDirection.z; nothing sets that
-        // global any more, so the angle collapses to 0. The shader code itself goes away in
-        // the leaf-shader PR.
-        Assert.AreEqual(0f, Shader.GetGlobalVector("_L2WindDirection").z, "tree wind global must stay unset");
-        var host = new GameObject("wind");
-        try
+        foreach (string file in new[] { Common, LeafShader, BarkShader })
         {
-            host.AddComponent<L2WorldWind>();
-            Assert.AreEqual(0f, Shader.GetGlobalVector("_L2WindDirection").z, "L2WorldWind feeds grass only");
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(host);
+            string source = File.ReadAllText(ShaderPath(file));
+            StringAssert.DoesNotContain("L2_TreeSwayWorld", source, file + " must not displace vertices; the actor turns");
+            StringAssert.DoesNotContain("_SwayAmplitude", source, file);
+            StringAssert.DoesNotContain("_SwaySpeed", source, file);
+            StringAssert.DoesNotContain("_L2WindDirection", source, file);
+            StringAssert.DoesNotContain("_L2WindVector", source, file);
         }
     }
 
