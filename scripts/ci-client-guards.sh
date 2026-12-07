@@ -57,6 +57,8 @@ python3 scripts/check-terrain-layer-contract.py
 python3 scripts/audit-actor-alpha-materials.py
 python3 scripts/check-paperdoll-armor-shader.py
 python3 scripts/check-tree-wind-sway.py
+python3 scripts/staticmesh_sway_actors.py
+python3 scripts/test_staticmesh_sway.py
 python3 scripts/check-water-materials.py
 python3 scripts/check-terrain-intensity.py
 

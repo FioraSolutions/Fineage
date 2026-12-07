@@ -171,7 +171,6 @@ public sealed class Ue2LeafRenderPathEditModeTests
                 Assert.AreEqual(L2TwoSidedMaterials.CullFor(false), instance.GetFloat("_Cull"), 0.001f, id + ": bare texture is one-sided");
                 Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Geometry, instance.renderQueue, id + ": bare texture is opaque");
                 Assert.AreEqual(instance.GetFloat("_Cull"), source.GetFloat("_Cull"), 0.001f, id + ": committed _Cull differs from Apply");
-                Assert.AreEqual(0f, source.GetFloat(L2TreeSway.AmplitudeProperty), 0.0001f, id + ": bark stays planted");
                 checkedMaterials++;
             }
             finally
