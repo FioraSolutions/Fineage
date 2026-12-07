@@ -12,6 +12,13 @@ public static class InterfaceWindowSounds
     public const string RelativePath = "Data/Meta/Sounds/interface-window-sounds.tsv";
     public const string DefaultWindow = "*";
 
+    /// <summary>
+    /// [agent 1] Row/slot press. The original client has no wave "click_03": InterfaceSound holds click_01 (buttons) and
+    /// ItemSound holds click_1..3 (slots). The slot press named the bare, nonexistent "click_03" and logged
+    /// <c>missing wave package="" name="click_03"</c> on every press; a qualified token names the package.
+    /// </summary>
+    public const string SlotClickToken = "ItemSound.click_3";
+
     public static Func<string> TextOverride;
     public static Action<string> ErrorLogged;
 

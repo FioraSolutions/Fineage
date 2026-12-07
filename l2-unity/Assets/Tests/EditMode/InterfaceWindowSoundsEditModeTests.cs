@@ -53,4 +53,24 @@ public class InterfaceWindowSoundsEditModeTests
         Assert.IsFalse(OfficialWaveTable.TryResolve("click_03", out _, out string error));
         Assert.IsTrue(error.Contains("name=\"click_03\""), error);
     }
+
+    [Test]
+    public void Unqualified_missing_wave_error_says_so_instead_of_an_empty_package()
+    {
+        OfficialWaveTable.LoadFrom("package\tgroup\tname\tresources_path\n", "test://official-waves.tsv");
+        Assert.IsFalse(OfficialWaveTable.TryResolve("click_03", out _, out string error));
+        StringAssert.Contains("package=\"(unqualified name)\"", error);
+    }
+
+    [Test]
+    public void Slot_click_token_resolves_in_the_shipped_official_wave_table()
+    {
+        string path = System.IO.Path.Combine(
+            UnityEngine.Application.dataPath, "StreamingAssets", OfficialWaveTable.RelativePath);
+        OfficialWaveTable.LoadFrom(System.IO.File.ReadAllText(path), path);
+        Assert.IsTrue(
+            OfficialWaveTable.TryResolveDatToken(InterfaceWindowSounds.SlotClickToken, out string resource, out string error),
+            error);
+        Assert.AreEqual("Data/Sounds/ItemSound/click_3", resource);
+    }
 }
