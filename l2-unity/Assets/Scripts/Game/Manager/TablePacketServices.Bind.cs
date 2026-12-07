@@ -5,7 +5,6 @@ public static partial class TablePacketServices
     public static void Bind(
         ItemTable items = null,
         ItemNameTable itemNames = null,
-        ItemStatDataTable itemStats = null,
         ArmorgrpTable armorGrps = null,
         EtcItemgrpTable etcItemGrps = null,
         WeapongrpTable weaponGrps = null,
@@ -32,8 +31,6 @@ public static partial class TablePacketServices
             _items = items;
         if (itemNames != null)
             _itemNames = itemNames;
-        if (itemStats != null)
-            _itemStats = itemStats;
         if (armorGrps != null)
             _armorGrps = armorGrps;
         if (etcItemGrps != null)

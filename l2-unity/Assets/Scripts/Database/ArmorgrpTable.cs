@@ -41,6 +41,8 @@ public partial class ArmorgrpTable
     private int indexPdef = 329;
     private int indexMdef = 330;
     private int indexMpBouns = 331;
+    // Interlude armor_type: 0 none, 1 light, 2 heavy, 3 magic.
+    private int indexArmorType = 326;
     // [agent 1] item_sound[0..3]; item_sound_cnt is column 317.
     private int indexItemSound = 318;
     private const int ItemSoundColumns = 4;

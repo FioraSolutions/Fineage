@@ -9,7 +9,7 @@ Usage:
       --fbx-dir .work/race-import/DarkElf/FBX \
       --tex-root .work/race-import/tex \
       --names .work/race-import/m_DarkElf_missing_meshes.txt \
-      --armorgrp l2-unity/Assets/StreamingAssets/Data/Meta/Armorgrp_Classic.txt
+      --armorgrp l2-unity/Assets/StreamingAssets/Data/Meta/Armorgrp_interlude.txt
 
 Never overwrites existing assets unless --overwrite-prefabs.
 """
@@ -330,8 +330,12 @@ def import_material(asset: str, tex_pkg: str, png_guid: str, mat_template: Path,
     return True
 
 
-def parse_armorgrp(path: Path, race_filter: set[str] | None = None) -> dict[str, list[tuple[str | None, str]]]:
-    """asset -> [(texture, mesh_package), ...] from Classic key=value armorgrp."""
+def parse_armorgrp_keyvalue(path: Path, race_filter: set[str] | None = None) -> dict[str, list[tuple[str | None, str]]]:
+    """asset -> [(texture, mesh_package), ...] from a key=value armorgrp dump.
+
+    Not used for Interlude: the original table is TSV and goes through
+    parse_armorgrp_interlude_tsv. Kept for already-imported key=value dumps.
+    """
     mapping: dict[str, list[tuple[str | None, str]]] = {}
     data = path.read_text(encoding="utf-8", errors="replace")
     for field, races in CLASSIC_FIELDS.items():
@@ -415,10 +419,13 @@ def main() -> None:
         names.append(normalize_asset(asset, race))
 
     agr_path = Path(args.armorgrp)
-    if agr_path.name.lower().endswith("interlude.txt") or "\tm_Elf_m[0]\t" in agr_path.read_text(encoding="utf-8-sig", errors="replace")[:4000]:
+    # Interlude is TSV; key=value dumps are a legacy input shape. Detect by the header rather
+    # than the file name so a renamed dump still parses correctly.
+    head = agr_path.read_text(encoding="utf-8-sig", errors="replace")[:4000]
+    if "\tm_Elf_m[0]\t" in head or agr_path.name.lower().endswith("interlude.txt"):
         armorgrp = parse_armorgrp_interlude_tsv(agr_path, race_filter)
     else:
-        armorgrp = parse_armorgrp(agr_path, race_filter)
+        armorgrp = parse_armorgrp_keyvalue(agr_path, race_filter)
 
     # templates cached per race
     templates: dict[str, tuple] = {}

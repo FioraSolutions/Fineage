@@ -48,9 +48,8 @@ public partial class ItemTable
 
             Weapongrp weapongrp = kvp.Value;
             ItemName itemName = TablePacketServices.ItemNames.GetItemName(kvp.Key);
-            ItemStatData itemStatData = TablePacketServices.ItemStats.GetItemStatData(kvp.Key);
 
-            Weapon weapon = new Weapon(kvp.Key, itemName, itemStatData, weapongrp);
+            Weapon weapon = new Weapon(kvp.Key, itemName, weapongrp);
 
             if (!_weapons.ContainsKey(kvp.Key))
             {

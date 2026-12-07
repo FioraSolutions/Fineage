@@ -13,7 +13,7 @@ public sealed class WeaponMeshTopologyEditModeTests
         if (table?.WeaponGrps == null || table.WeaponGrps.Count == 0)
         {
             Assert.Inconclusive(
-                "Weapongrp table empty or missing StreamingAssets Data/Meta/Weapongrp_Classic.txt");
+                "Weapongrp table empty or missing StreamingAssets Data/Meta/Weapongrp_interlude.txt");
             return;
         }
 

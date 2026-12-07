@@ -16,23 +16,39 @@ public partial class ModelTable : AbstractCache
             // Debug.Log("Reloading all models for " + l2Armor.baseModel.name + ", loading " + l2Armor.allModels.Length + " models");
         }
 
-        Material material = LoadArmorMaterial(texture);
-        if (material == null)
-            return;
+        // Every slot resolves on its own (ArmorMaterialSlots): a full body is several meshes with
+        // one texture name each, and a slot with no material must not stop the others. A named
+        // slot that does not resolve is reported with the item and the slot, never silently dropped.
+        ArmorMaterialSlots.SlotSet slots = ArmorMaterialSlots.Resolve(
+            NameOf(l2Armor) + " (id " + grp.ObjectId + ", " + grp.BodyPart + ")",
+            raceIndex,
+            grp.AllTextures[raceIndex],
+            LoadArmorMaterial);
+        for (int i = 0; i < slots.Errors.Count; i++)
+            Debug.LogError(slots.Errors[i]);
 
-        Material[] fullSet = LoadAllArmorMaterials(grp.AllTextures[raceIndex]);
-        if (grp.BodyPart == ItemSlot.fullarmor)
+        Material material = slots.FirstBound ?? LoadArmorMaterial(texture);
+        if (material == null)
         {
-            // Keep at least the chest material when legs texture is None.
-            if (fullSet == null || fullSet.Length == 0 || fullSet[0] == null)
-                fullSet = new[] { material };
-            else if (fullSet[0] == null)
-                fullSet[0] = material;
-            l2Armor.allMaterials[texture] = fullSet;
+            if (!ArmorMaterialSlots.IsEmpty(texture))
+            {
+                Debug.LogError("[ModelTable] armor " + NameOf(l2Armor) + " (id " + grp.ObjectId + ", " + grp.BodyPart
+                    + ", race slot " + raceIndex + ") first texture '" + texture
+                    + "' has no material under Data/SysTextures; the item renders untextured.");
+            }
+            return;
         }
+
+        if (grp.BodyPart == ItemSlot.fullarmor)
+            l2Armor.allMaterials[texture] = slots.Materials;
 
         l2Armor.materials[texture] = material;
         materialCount++;
+    }
+
+    private static string NameOf(L2Armor armor)
+    {
+        return armor?.baseModel != null ? armor.baseModel.name : "<no base model>";
     }
 
     private static bool NeedsExtraArmorModels(L2Armor l2Armor, List<string> models, ItemSlot slot)
@@ -78,7 +94,14 @@ public partial class ModelTable : AbstractCache
             }
             else
             {
-                materials[mesh] = LoadAllMaterials(new List<string>(pair.Value.Materials));
+                ArmorMaterialSlots.SlotSet slots = ArmorMaterialSlots.Resolve(
+                    "npcgrp " + pair.Key + " mesh '" + mesh + "'",
+                    0,
+                    pair.Value.Materials,
+                    LoadArmorMaterial);
+                for (int i = 0; i < slots.Errors.Count; i++)
+                    Debug.LogError(slots.Errors[i]);
+                materials[mesh] = slots.Materials;
             }
             _npcs[mesh] = new L2Npc(npc, materials);
             success++;

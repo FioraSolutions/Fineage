@@ -2,7 +2,7 @@
 {
     public EtcItemgrp EtcItemgrp { get { return (EtcItemgrp)_itemgrp; } }
 
-    public EtcItem(int id, ItemName itemName, ItemStatData itemStatData, EtcItemgrp etcItemgrp) : base(id, itemName, itemStatData, etcItemgrp, etcItemgrp.Icon)
+    public EtcItem(int id, ItemName itemName, EtcItemgrp etcItemgrp) : base(id, itemName, etcItemgrp, etcItemgrp.Icon)
     {
     }
 }
