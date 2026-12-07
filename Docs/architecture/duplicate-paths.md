@@ -1,0 +1,147 @@
+# Duplicate paths — audit (#2042)
+
+Read-only inventory of places where the project does the same thing by more than one path. **No code
+changed in this audit.** Each row is one cluster; the unification PRs are handed out separately and
+must not layer a wrapper over the second path — one path stays, the others are deleted.
+
+Columns: what the cluster does · path A · path B (and further) · who calls which · what to keep ·
+migration plan · CI guard.
+
+Status legend: `open` — nothing started; `in flight` — covered by a PR listed below.
+
+---
+
+## 1. UE2 shader props
+
+| | |
+|---|---|
+| **What** | Where a `*.props.txt` shader/material record lives and who reads it |
+| **Path A** | `Data/Textures/<pkg>/Shader/<Name>.props.txt` — 1018 files, still what the bulk of the world uses |
+| **Path B** | `Data/SysTextures/<pkg>/Materials/<Name>.props.txt` — 93 files, the actor skins (#2040) |
+| **Path C** | `Data/StaticMeshes/<pkg>/…/*.props.txt` — 213 files, static meshes |
+| **Who calls** | Runtime/bake: `L2ActorMaterialSetup.CollectPropsIndex`, `L2Ue2MaterialRuntime`, `L2TwoSidedMaterials`, `L2T3DStaticMeshImporter`; writer: `tools/interlude-extract/import_ue2_props.py`; checker: `check_props_corpus.py`; index: `build_ue2_props_index.py` → `Data/Meta/Materials/ue2-props-index.tsv` |
+| **Keep** | One writer, one index, one reader. `Shader/` and `Materials/` under the same package hold **disjoint** names today (0 collisions), so the split is only historical |
+| **Plan** | Move the remaining `Shader/` props to `<pkg>/Materials/` package by package in one PR, regenerate the index, delete the `Shader/` lookup from every reader. `StaticMeshes` keeps its own root because its props describe meshes, not skins — record that as a separate, deliberate root |
+| **Guard** | `check_props_corpus.py` plus a guard that a props file under `Shader/` fails CI |
+| **Status** | `in flight` — #2040 put actors on `Materials/`; the world packages are still on `Shader/` |
+
+## 2. Material property writes (cull / blend / zwrite / cutoff)
+
+| | |
+|---|---|
+| **What** | Code that writes render state into a material |
+| **Path A** | `L2Ue2MaterialApply` — the single apply point for UE2 materials (`_Cull`, `_SrcBlend`, `_ZWrite`, `_AlphaClip`) |
+| **Path B** | `L2MaterialBuilder.Save.Core/Helpers` — the terrain/brush builder writes `_Cull`, `_AlphaClip`, `_AlphaClipThreshold` itself |
+| **Path C** | `L2SkyBackdropMaterial`, `L2WaterMaterial`, `EntityStunStars`, `QuestOverheadDirectionArrow`, `L2ActorFade`, `ItemDropMaterialService`, `WeaponAttachMirrorMaterials` — each writes a subset directly |
+| **Who calls** | Runtime and bake, no shared entry |
+| **Keep** | `L2Ue2MaterialApply` as the only writer of props-derived state; the ad-hoc writers may set *their own* presentation state but must not re-derive original props |
+| **Plan** | Route each of the B/C sites through `ApplyToMaterial`; where a site genuinely needs an override (UI arrow, stun stars), give it an explicit `Apply` overload so the exception is visible |
+| **Guard** | a `ci-client-guards` rule that a `SetFloat("_Cull"|"_ZWrite"|"_SrcBlend"|"_Cutoff")` outside `L2Ue2MaterialApply` fails unless the file is on a short, commented allowlist |
+| **Status** | `open` (allowlist exists in tests only) |
+
+## 3. Two-sided / alpha-test decisions
+
+| | |
+|---|---|
+| **What** | Deciding whether a surface is two-sided and whether it alpha-clips |
+| **Path A** | `L2TwoSidedMaterials` + `L2Ue2ShaderProps` (`CullFor`, props eval) |
+| **Path B** | `L2ActorMaterialSetup` inline checks (`IsKeywordEnabled("_ALPHATEST_ON")`, `GetFloat("_AlphaClip")`) |
+| **Path C** | `LoginForestPresenter`, `L2ActorLightCapture` — their own `HasProperty("_AlphaClip")` probes |
+| **Who calls** | Runtime setup, world bake, lobby |
+| **Keep** | One `L2Ue2PropsEval` view (already the props struct) queried by all three |
+| **Plan** | Replace the inline probes with the eval object; delete `L2ActorMaterialSetup`'s private keyword test |
+| **Guard** | EditMode test that no `GetFloat("_AlphaClip")` exists outside the eval type |
+| **Status** | `open` |
+
+## 4. Item icons
+
+| | |
+|---|---|
+| **What** | Turning an icon name into a texture |
+| **Path A** | `ItemIconIndex` — `Data/SysTextures/Icon` + `_icon-index` manifest, returns a reason on miss |
+| **Path B** | `ItemDropMaterialService.Load.Helpers` — `Data/SysTextures/Icon/<name>`, then the `"<name> 1"` variant |
+| **Path C** | `InterludeActionIcons` — its own `Data/SysTextures/Icon/` prefix for action icons |
+| **Path D** | `L2HtmlRenderer.ParseAttrs` — parses `icon.` names straight into a Resources path |
+| **Who calls** | UI slots (A), drop visuals (B), action bar (C), HTML windows (D) |
+| **Keep** | `ItemIconIndex` for items; action icons are a **different** original set (`icon.actionNNN`) and stay a separate declared table, not a second filesystem probe |
+| **Plan** | B and D go through the index; C keeps its table but resolves through the same index layer so the `" 1"` fallback exists once, not per caller |
+| **Guard** | test that `Data/SysTextures/Icon/` is only spelled in `ItemIconIndex` |
+| **Status** | `open` |
+
+## 5. Duplicated asset files by a trailing ` N` suffix
+
+| | |
+|---|---|
+| **What** | A second physical copy of the same original asset (`foo.png` and `foo 1.png`) |
+| **Path A** | `<pkg>/foo.png` |
+| **Path B** | `<pkg>/foo 1.png` (and ` 2`, ` 3` …) |
+| **Count** | 219 files: SysTextures 174, Textures 39, UI 5, StaticMeshes 1 — plus their `.meta` |
+| **Who calls** | Nothing chooses between them on purpose; the `" 1"` copies are what the importer produced on a second run, and some call sites hardcode the suffix (`ItemDropMaterialService`) |
+| **Keep** | The unsuffixed name |
+| **Plan** | For each pair compare bytes; keep one, rewrite the hardcoded call sites, delete the rest together with their `.meta` |
+| **Guard** | CI guard: an asset whose name ends in ` N` and whose unsuffixed sibling exists fails |
+| **Status** | `open` — needs a byte comparison pass first, some pairs may genuinely differ |
+
+## 6. NPC mesh / prefab resolution
+
+| | |
+|---|---|
+| **What** | Turning an `npcgrp` mesh name into a prefab |
+| **Path A** | `ModelTable` cache (`LoadNpc` → `LoadNpcFromFolder`, `GetOrLoadNpc`) — the table path |
+| **Path B** | `EntitySpawnShared.FallbackCreate` — `TryLoadNpcBody`, village/race fallbacks built on top of `GetOrLoadNpc` |
+| **Path C** | `ImportedMeshFolders` — the "is this package in the original client" test |
+| **Who calls** | Spawn, table boot, fallback |
+| **Keep** | A → B only; B must not build its own package strings |
+| **Plan** | B keeps the *policy* (which fallback for which race) but asks A for every load; C stays the only package authority |
+| **Guard** | existing `NpcMeshPrefabResolutionEditModeTests` (#2039) extended to the fallback path |
+| **Status** | `open` — B already routes through `GetOrLoadNpc`, but the candidate name construction is duplicated |
+
+## 7. Armour materials
+
+| | |
+|---|---|
+| **What** | Loading `.mat` for an armour texture name |
+| **Path A** | `AbstractGetCache.Armor.Helpers.LoadArmorMaterial` — canonical package + 5 candidate paths under `Data/SysTextures` |
+| **Path B** | the ad-hoc variants in the same method (`{fold}/Materials/{asset}`, `{fold}.{asset}`, `{fold}/{asset}`) |
+| **Who calls** | `AddArmorMaterials`, NPC cache |
+| **Keep** | A |
+| **Plan** | After §1 lands, the `.mat` and its props sit in one place, so the candidate list collapses to one path; delete the rest |
+| **Guard** | `ArmorMaterialSlotsEditModeTests` (#2043) already names a missing slot; add a guard that only one candidate is probed |
+| **Status** | `in flight` — #2043 made slots independent, still probing 5 paths |
+
+## 8. Data tables read by more than one loader
+
+| | |
+|---|---|
+| **What** | Several readers for one `Data/Meta` file |
+| **Path A** | `*Table.Initialize()` (client boot) |
+| **Path B** | direct `File.ReadAllLines` in tests and editor tools |
+| **Path C** | `_Classic` and `_interlude` variants of the same table |
+| **Who calls** | boot (A), tests/tools (B) |
+| **Keep** | A; C collapses to the Interlude file only |
+| **Plan** | C is done for armorgrp / etcitemgrp / weapongrp / itemname in #2043; `Npcgrp_Classic.txt`, `SkillName_Classic-eu.txt`, `SystemMsg_Classic-eu.txt` are still Classic-named and read as the only source — rename plus an audited re-extract each |
+| **Guard** | `InterludeItemTablesSelfSufficientEditModeTests` (#2043) for the four done tables; same shape for the rest |
+| **Status** | `in flight` — 4 of 7 tables done; 3 remain |
+
+## 9. Bake/import duplicated between python and Unity
+
+| | |
+|---|---|
+| **What** | The same import step implemented twice |
+| **Path A** | `tools/interlude-extract/*.py` — extraction, props writing, index building |
+| **Path B** | `Assets/Editor/*` and `Assets/Scripts/Tools/Terrain/*` — `L2T3DStaticMeshImporter`, `L2MaterialBuilder`, `L2NpcImportBatch` |
+| **Who calls** | Offline vs menu/batchmode |
+| **Keep** | Python owns extraction from the original client; Unity owns turning extracted data into assets. The overlap is the *props writing* (`import_ue2_props.py` vs `L2MaterialBuilder`) |
+| **Plan** | Python is the only props writer; the Unity builder reads props and only writes `.mat` |
+| **Guard** | a guard that no C# code writes `*.props.txt` |
+| **Status** | `open` |
+
+---
+
+## Deliberate non-duplicates (record so they are not "unified" by mistake)
+
+- `Data/Textures` (world) vs `Data/SysTextures` (actor skins) vs `Data/StaticMeshes` (mesh props) — three
+  different original roots, not one path split in two.
+- `L2HP`, `L2Grass`, `L2LeafLit` — different original shader families; only the *leaf* cluster was unified
+  (#2040).
+- Action icons (`icon.actionNNN`) vs item icons (`etc_*`, `armor_*`, …) — different original sets.
