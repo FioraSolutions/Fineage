@@ -10,6 +10,9 @@ using UnityEngine;
 public static class L2Ue2MaterialApply
 {
     public const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
+    // UE2 TreatAsTwoSided on the tree family. Named with the L2 prefix on purpose: plain
+    // `_TwoSided` is URP SpeedTree8's cull enum, which is a different flag.
+    public const string TreatAsTwoSidedProperty = "_L2TreatAsTwoSided";
 
     public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures)
     {
@@ -77,12 +80,22 @@ public static class L2Ue2MaterialApply
         L2TwoSidedMaterials.Apply(material, eval.TwoSided, eval.MaterialName);
         if (eval.HasZWrite)
             SetFloat(material, "_ZWrite", eval.ZWrite ? 1f : 0f);
+        // UE2 TreatAsTwoSided is a lighting flag, not a cull mode: the leaf shader flips
+        // the shading normal on backfaces so the far side of a quad is lit. It only
+        // exists on the tree family; other materials carry no such property.
+        if (material.HasProperty(TreatAsTwoSidedProperty))
+            SetFloat(material, TreatAsTwoSidedProperty, eval.TwoSided ? 1f : 0f);
         SetFloat(material, "_SrcBlend", eval.SrcBlend);
         SetFloat(material, "_DstBlend", eval.DstBlend);
 
         bool treeLeaf = material.shader != null
             && material.shader.name == TreeLeafShaderName;
-        bool transparent = eval.SrcBlend != 1 || eval.DstBlend != 0 || treeLeaf;
+        // Alpha-tested foliage is a cutout, not a blended sheet: the dump ships
+        // ZWrite=true + AlphaTest=true so the inner quads of a crown occlude each other.
+        // Blending stays on (SrcAlpha/InvSrcAlpha) for the soft fringe, but the queue must
+        // be AlphaTest so the leaf writes depth before translucent particles.
+        bool leafCutout = treeLeaf && eval.AlphaTest;
+        bool transparent = !leafCutout && (eval.SrcBlend != 1 || eval.DstBlend != 0 || treeLeaf);
         if (transparent)
         {
             material.SetOverrideTag("RenderType", "Transparent");

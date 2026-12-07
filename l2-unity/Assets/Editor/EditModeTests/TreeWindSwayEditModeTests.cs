@@ -58,9 +58,16 @@ public sealed class TreeWindSwayEditModeTests
     public void Leaf_keeps_the_original_d3d9_render_state()
     {
         string source = File.ReadAllText(ShaderPath(LeafShader));
-        StringAssert.Contains("ZWrite Off", source,
-            "leaves shipped ZWrite Off; the sway must not change the crown's look");
         StringAssert.Contains("SrcAlpha OneMinusSrcAlpha", source, "original leaf blend");
+        // #2010: the Interlude leaf shader ships ZWrite=true + AlphaTest=true, and the
+        // material dump carries both. A hard-coded `ZWrite Off` turned the crown into
+        // blended cardboard because inner quads stopped occluding each other.
+        StringAssert.Contains("ZWrite [_ZWrite]", source,
+            "leaf depth write must come from the material's ZWrite, not a constant");
+        StringAssert.Contains("_L2TreatAsTwoSided", source,
+            "TreatAsTwoSided must flip the backface normal, or both sides of a leaf bake flat");
+        StringAssert.Contains("FRONT_FACE_SEMANTIC", source,
+            "the side of the quad is only known in the fragment shader");
     }
 
     [Test]
