@@ -35,6 +35,12 @@ public static partial class EntitySpawnShared
             return false;
         }
 
+        if (NpcMeshless.IsMeshless(npcgrp.Mesh))
+        {
+            ReportUnresolved(identity.NpcId, NpcMeshless.FormatError(npcgrp.ClassName, npcgrp.Mesh));
+            return false;
+        }
+
         GameObject prefab = models.GetNpc(npcgrp.Mesh);
         string usedMesh = npcgrp.Mesh;
         if (prefab == null)
