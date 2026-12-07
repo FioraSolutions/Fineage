@@ -21,7 +21,7 @@ Textures and material props (need the client and the brush lists, both local onl
 
 --textures / --props run export_brush_textures.py once (PNG into <extract-root>/textures-export,
 material props into <extract-root>/props-export). --props then ends with check_props_corpus.py:
-against --umodel-export (strict, the whole package) and against props-export (partial). Any
+against --umodel-export (every committed file needs an original) and against props-export (--partial, a subset export). Any
 difference from the committed *.props.txt exits 1 naming package, material and field.
 """
 
