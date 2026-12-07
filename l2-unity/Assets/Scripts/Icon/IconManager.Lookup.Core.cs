@@ -12,13 +12,15 @@ public partial class IconManager
         // The icon folder resolves through ItemIconIndex (case-insensitive name -> canonical
         // path). Any other folder is a plain Resources path and keeps the old slashes-only rule.
         string icon;
-        if (iconFolder == null && !ItemIconIndex.TryGetResourcePath(name, out icon, out string reason))
+        if (iconFolder != null)
+        {
+            icon = iconFolder.Replace('\\', '/') + "/" + CleanIconName(name);
+        }
+        else if (!ItemIconIndex.TryGetResourcePath(name, out icon, out string reason))
         {
             // Missing icons are reported once by LoadItemIcon, with the item id.
             return null;
         }
-        if (iconFolder != null)
-            icon = iconFolder.Replace('\\', '/') + "/" + CleanIconName(name);
 
         Texture2D texture = Resources.Load<Texture2D>(icon);
         ApplyUiSampling(texture);
