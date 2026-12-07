@@ -99,17 +99,39 @@ public sealed class Ue2MaterialPropsMatchEditModeTests
             Assert.AreEqual(eval.AlphaRef / 255f, reference, 1e-5f,
                 "texture " + texturePath + ": mip alpha reference must equal AlphaRef/255 of material " + stem);
 
-            var importer = AssetImporter.GetAtPath(texturePath) as TextureImporter;
-            Assert.IsNotNull(importer, "no TextureImporter at " + texturePath);
-            var serialized = new SerializedObject(importer);
-            SerializedProperty alphaRef = serialized.FindProperty("mipmapSettings.alphaTestReferenceValue");
-            Assert.IsNotNull(alphaRef, "importer of " + texturePath + " has no alphaTestReferenceValue");
-            Assert.AreEqual(eval.AlphaRef / 255f, alphaRef.floatValue, 1e-5f,
+            // The committed .meta is the contract (the importer's SerializedObject has no stable name for this field).
+            Assert.IsTrue(TryReadMetaAlphaRef(texturePath + ".meta", out float metaRef),
+                "texture " + texturePath + ": committed .meta has no mipmaps.alphaTestReferenceValue");
+            Assert.AreEqual(eval.AlphaRef / 255f, metaRef, 1e-5f,
                 "importer settings of " + texturePath + " (committed .meta) do not match AlphaRef of material " + stem);
             checkedTextures++;
         }
 
         Assert.Greater(checkedTextures, 0, "expected at least one cutout leaf texture");
+    }
+
+    static bool TryReadMetaAlphaRef(string metaPath, out float value)
+    {
+        value = 0f;
+        if (!File.Exists(metaPath))
+            return false;
+        bool inMipmaps = false;
+        foreach (string line in File.ReadLines(metaPath))
+        {
+            if (line.StartsWith("  mipmaps:"))
+            {
+                inMipmaps = true;
+                continue;
+            }
+            if (inMipmaps && !line.StartsWith("    "))
+                return false;
+            const string key = "    alphaTestReferenceValue:";
+            if (inMipmaps && line.StartsWith(key))
+                return float.TryParse(line.Substring(key.Length).Trim(),
+                    System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out value);
+        }
+        return false;
     }
 
     static string FindTexturePath(string name)
