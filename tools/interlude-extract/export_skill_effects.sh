@@ -30,7 +30,11 @@ if [[ ! -d "$CLIENT/Animations" && ! -d "$CLIENT/animations" ]]; then
   exit 2
 fi
 
-# The checked-in class is built for Java 26, matching Cruma 1.2.0.
-# Recompile with a JDK 26+ if you change ExportSkillEffects.java:
-#   javac --release 26 -proc:none -cp "$JAR" ExportSkillEffects.java
-exec "$JAVA" --enable-native-access=ALL-UNNAMED -cp "$TOOL_DIR:$JAR" ExportSkillEffects "$CLIENT" "$OUT"
+# Compile against the same JDK the tree already uses for helper tools (Java 25 source,
+# run on Cruma's Java 26 runtime), the same way export_package_properties.sh does.
+# The class file is build output and is not committed.
+JAVAC="${JAVAC:-$(command -v javac)}"
+BUILD="$(mktemp -d)"
+trap 'rm -rf "$BUILD"' EXIT
+"$JAVAC" --release 25 -proc:none -cp "$JAR" -d "$BUILD" "$TOOL_DIR/ExportSkillEffects.java"
+"$JAVA" --enable-native-access=ALL-UNNAMED -cp "$BUILD:$JAR" ExportSkillEffects "$CLIENT" "$OUT"

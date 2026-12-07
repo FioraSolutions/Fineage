@@ -40,7 +40,7 @@ def index_by_name(root: Path) -> dict[str, list[Path]]:
     return by_name
 
 
-def compare_package(src_pkg: Path, corpus_pkg: Path) -> list[str]:
+def compare_package(src_pkg: Path, corpus_pkg: Path, partial: bool = False) -> list[str]:
     errors: list[str] = []
     corpus = index_by_name(corpus_pkg)
     for exported in sorted(src_pkg.rglob("*.props.txt")):
@@ -60,6 +60,8 @@ def compare_package(src_pkg: Path, corpus_pkg: Path) -> list[str]:
                 errors.append(
                     f"DIFF {label} {key}: corpus={have.get(key)!r} umodel={want.get(key)!r}"
                 )
+    if partial:
+        return errors
     exported_names = {p.name.lower() for p in src_pkg.rglob("*.props.txt")}
     for lowered, paths in corpus.items():
         if lowered not in exported_names:
@@ -71,6 +73,11 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", type=Path, required=True, help="umodel export root (<src>/<pkg>/<Group>/*.props.txt)")
     ap.add_argument("--corpus", type=Path, default=TEX, help="corpus root (default: Unity Textures)")
+    ap.add_argument(
+        "--partial", action="store_true",
+        help="the export covers only some materials of each package (brush-face export): do not "
+             "report corpus files that are absent from it",
+    )
     ap.add_argument("--packages", default="", help="comma-separated package folders; default all under --src")
     args = ap.parse_args(argv)
 
@@ -92,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"ERROR package {pkg.name}: no folder under {args.corpus}")
             continue
         checked += sum(1 for _ in pkg.rglob("*.props.txt"))
-        errors.extend(compare_package(pkg, corpus_pkg))
+        errors.extend(compare_package(pkg, corpus_pkg, args.partial))
     for line in errors:
         print(line, file=sys.stderr)
     print(f"checked {checked} umodel props in {len(packages)} packages, {len(errors)} problems")

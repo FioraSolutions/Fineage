@@ -10,6 +10,19 @@ Usage (from the Fineage repo root or this directory):
 
 Raw binaries, PNG, and WAV stay under --extract-root (outside git).
 Only TSV/JSON/text indexes are copied into --docs for the commit.
+
+Textures and material props (need the client and the brush lists, both local only):
+
+  python3 tools/interlude-extract/extract_all.py --steps readme --textures --props \\
+      --client "$HOME/Downloads/L2_Interlude_Client/Lineage II" \\
+      --brushes <Maps>/<tile>/Meta/Brushes.json [--brushes ...] \\
+      --extractor-jar <L2TerrainExtractor-all.jar> \\
+      --umodel-export <umodel export root>
+
+--textures / --props run export_brush_textures.py once (PNG into <extract-root>/textures-export,
+material props into <extract-root>/props-export). --props then ends with check_props_corpus.py:
+against --umodel-export (strict, the whole package) and against props-export (partial). Any
+difference from the committed *.props.txt exits 1 naming package, material and field.
 """
 
 from __future__ import annotations
@@ -331,6 +344,49 @@ def step_binaries(client: Path, extract: Path, docs: Path, log: dict) -> None:
 
 
 
+
+def step_textures(args, extract: Path, log: dict) -> Path:
+    """Export the brush-face textures and the Cruma-rendered material props (one run)."""
+    if args.client is None or not args.brushes or args.extractor_jar is None:
+        raise SystemExit(
+            "--textures/--props need --client, at least one --brushes <Brushes.json> and --extractor-jar"
+        )
+    out = extract / "textures-export"
+    props_out = extract / "props-export"
+    cmd = [
+        sys.executable, str(Path(__file__).with_name("export_brush_textures.py")),
+        "--client", str(args.client), "--jar", str(args.extractor_jar),
+        "--out", str(out), "--props-out", str(props_out),
+    ]
+    for brushes in args.brushes:
+        cmd += ["--brushes", str(brushes)]
+    subprocess.run(cmd, check=True)
+    log["textures"] = {"out": str(out), "props_out": str(props_out)}
+    return props_out
+
+
+def step_props_check(args, props_out: Path | None, log: dict) -> int:
+    """Compare the committed props corpus with fresh exports. Nothing is skipped silently."""
+    checker = Path(__file__).with_name("check_props_corpus.py")
+    runs: list[list[str]] = []
+    if args.umodel_export is not None:
+        runs.append([str(args.umodel_export)])
+    if props_out is not None and props_out.is_dir():
+        runs.append([str(props_out), "--partial"])
+    if not runs:
+        raise SystemExit(
+            "--props found nothing to check against: pass --umodel-export <dir> (umodel -export of the "
+            "packages) and/or run with --textures so props-export exists"
+        )
+    status = 0
+    for run in runs:
+        print("== check_props_corpus " + " ".join(run) + " ==", flush=True)
+        result = subprocess.run([sys.executable, str(checker), "--src", *run])
+        status = status or result.returncode
+    log["props_check"] = "ok" if status == 0 else "failed"
+    return status
+
+
 def _norm(s: str) -> str:
     return "".join(ch if ch.isalnum() else "_" for ch in (s or "").lower()).strip("_")
 
@@ -622,6 +678,11 @@ def main() -> int:
         default="dats,packages,binaries,skills,readme",
         help="Comma-separated: dats,packages,binaries,skills,readme",
     )
+    ap.add_argument("--textures", action="store_true", help="export brush-face textures (adds the textures step)")
+    ap.add_argument("--props", action="store_true", help="export material props and check them against the committed corpus")
+    ap.add_argument("--brushes", action="append", type=Path, default=[], help="Brushes.json (repeatable)")
+    ap.add_argument("--extractor-jar", type=Path, default=None, help="L2TerrainExtractor-all.jar for export_brush_textures.py")
+    ap.add_argument("--umodel-export", type=Path, default=None, help="umodel export root <pkg>/<Group>/*.props.txt for the strict check")
     args = ap.parse_args()
     docs = args.docs or (repo_root_from_here() / "l2-unity/Docs/interlude-ref")
     if not docs.is_absolute():
@@ -647,9 +708,16 @@ def main() -> int:
     if "readme" in steps:
         print("== readme ==", flush=True)
         write_readme(docs, log)
+    props_out: Path | None = None
+    if args.textures or (args.props and args.brushes):
+        print("== textures/props export ==", flush=True)
+        props_out = step_textures(args, extract, log)
+    status = 0
+    if args.props:
+        status = step_props_check(args, props_out, log)
     write_text(extract / "logs" / "extract_all.json", json.dumps(log, indent=2, default=list))
     print(json.dumps({k: (len(v) if isinstance(v, list) else v) for k, v in log.items() if k != "dats"}, indent=2, default=str))
-    return 0
+    return status
 
 
 if __name__ == "__main__":
