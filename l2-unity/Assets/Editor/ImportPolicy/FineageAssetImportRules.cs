@@ -320,20 +320,15 @@ public static class FineageAssetImportRules
         importer.streamingMipmaps = expectation.StreamingMipmaps;
         if (expectation.MipMapsPreserveCoverage && expectation.Mipmaps)
         {
-            var serialized = new SerializedObject(importer);
-            SerializedProperty mipmaps = serialized.FindProperty("mipmapSettings");
-            if (mipmaps != null)
-            {
-                SerializedProperty preserve = mipmaps.FindPropertyRelative("mipMapsPreserveCoverage");
-                if (preserve != null)
-                    preserve.boolValue = true;
-                SerializedProperty alphaRef = mipmaps.FindPropertyRelative("alphaTestReferenceValue");
-                // Coverage is preserved against the AlphaRef the cutout materials of this
-                // texture test with (Shader.AlphaRef / 255), not a global 0.5.
-                if (alphaRef != null && L2AlphaTestReferenceIndex.TryGet(importer.assetPath, out float reference))
-                    alphaRef.floatValue = reference;
-                serialized.ApplyModifiedPropertiesWithoutUndo();
-            }
+            // Public TextureImporter API (Unity 6). The SerializedProperty path
+            // "mipmapSettings.alphaTestReferenceValue" is null on 6000.3, so a write
+            // through it was silently skipped.
+            importer.mipMapsPreserveCoverage = true;
+            // Coverage is preserved against the AlphaRef the cutout materials of this
+            // texture test with (Shader.AlphaRef / 255), not a global 0.5. A texture no
+            // cutout material uses keeps Unity's default; nothing reads it (#2025).
+            if (L2AlphaTestReferenceIndex.TryGet(importer.assetPath, out float reference))
+                importer.alphaTestReferenceValue = reference;
         }
         if (expectation.FilterMode.HasValue)
             importer.filterMode = expectation.FilterMode.Value;

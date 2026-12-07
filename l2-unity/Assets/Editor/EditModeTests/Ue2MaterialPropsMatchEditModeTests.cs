@@ -99,39 +99,21 @@ public sealed class Ue2MaterialPropsMatchEditModeTests
             Assert.AreEqual(eval.AlphaRef / 255f, reference, 1e-5f,
                 "texture " + texturePath + ": mip alpha reference must equal AlphaRef/255 of material " + stem);
 
-            // The committed .meta is the contract (the importer's SerializedObject has no stable name for this field).
-            Assert.IsTrue(TryReadMetaAlphaRef(texturePath + ".meta", out float metaRef),
-                "texture " + texturePath + ": committed .meta has no mipmaps.alphaTestReferenceValue");
-            Assert.AreEqual(eval.AlphaRef / 255f, metaRef, 1e-5f,
-                "importer settings of " + texturePath + " (committed .meta) do not match AlphaRef of material " + stem);
+            // Same public API FineageAssetImportRules writes. The dotted SerializedProperty
+            // path "mipmapSettings.alphaTestReferenceValue" is null on Unity 6000.3
+            // (the field is in the .meta; FindProperty does not see it), which is why
+            // this test failed on leaf21.png — a texture used by Leaf21_1.props, not an
+            // uncovered asset.
+            var importer = AssetImporter.GetAtPath(texturePath) as TextureImporter;
+            Assert.IsNotNull(importer, "no TextureImporter at " + texturePath);
+            Assert.IsTrue(importer.mipMapsPreserveCoverage,
+                "importer of " + texturePath + " must preserve mip coverage for a cutout texture");
+            Assert.AreEqual(eval.AlphaRef / 255f, importer.alphaTestReferenceValue, 1e-5f,
+                "importer settings of " + texturePath + " do not match AlphaRef of material " + stem);
             checkedTextures++;
         }
 
         Assert.Greater(checkedTextures, 0, "expected at least one cutout leaf texture");
-    }
-
-    static bool TryReadMetaAlphaRef(string metaPath, out float value)
-    {
-        value = 0f;
-        if (!File.Exists(metaPath))
-            return false;
-        bool inMipmaps = false;
-        foreach (string line in File.ReadLines(metaPath))
-        {
-            if (line.StartsWith("  mipmaps:"))
-            {
-                inMipmaps = true;
-                continue;
-            }
-            if (inMipmaps && !line.StartsWith("    "))
-                return false;
-            const string key = "    alphaTestReferenceValue:";
-            if (inMipmaps && line.StartsWith(key))
-                return float.TryParse(line.Substring(key.Length).Trim(),
-                    System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out value);
-        }
-        return false;
     }
 
     static string FindTexturePath(string name)
