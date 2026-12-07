@@ -1,12 +1,14 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
-/// Tree sway is a mechanism shared by every L2/World/Tree* material: the shader family
-/// declares one wind path, and the D3D9 colour match stays on the modulate path.
-/// Guards here fail if a future shader/bake migration silently drops the motion again
-/// (regression 997480fe24).
+/// The original StaticMesh sway: FWind::Sway turns the whole actor of a bSwayObject mesh
+/// (<see cref="L2StaticMeshSwayStep"/>, driven by <see cref="L2StaticMeshSwaySystem"/>).
+/// The tree shaders carry no wind term any more; the leaf D3D9 render state guard stays.
 ///
 /// Shader sources are read from <c>Assets</c> (text assets, not compiled objects), so the
 /// paths go through <see cref="Application.dataPath"/> rather than the repository root:
@@ -19,38 +21,149 @@ public sealed class TreeWindSwayEditModeTests
     const string BarkShader = "L2TreeModulate2X.shader";
     const string Common = "L2TreeCommon.hlsl";
 
+    // Env.int [WIND] Direction=(X=0,Y=1) -> FVector::Rotation() yaw 16384.
+    static readonly Vector3Int Wind = new Vector3Int(0, 16384, 0);
+    static readonly double K = L2StaticMeshSwayStep.RotatorUnitsPerDegree;
+
     static string ShaderPath(string file) => Path.Combine(Application.dataPath, WorldShaders, file);
 
     [Test]
-    public void Shared_tree_header_declares_the_world_wind()
+    public void Tree_shaders_carry_no_invented_vertex_sway()
     {
-        string source = File.ReadAllText(ShaderPath(Common));
-        StringAssert.Contains(L2WorldWind.DirectionGlobal, source, "one global wind for the family");
-        StringAssert.Contains("L2_TreeSwayWorld", source, "shared displacement entry point");
-        StringAssert.Contains("_SwayAmplitude", source, "per-material amplitude from bSwayObject");
-        StringAssert.Contains("_SwaySpeed", source, "per-material Frequency");
-    }
-
-    [Test]
-    public void Tree_sway_frequency_is_not_read_as_hertz()
-    {
-        string source = File.ReadAllText(ShaderPath(Common));
-        StringAssert.Contains("/ 60.0", source,
-            "UStaticMesh.Frequency is a per-minute sway count; treating it as hertz runs the crown at 15 Hz");
-        StringAssert.DoesNotContain("float t = _Time.y * hertz", source,
-            "the raw Frequency must never multiply time directly");
-    }
-
-    [Test]
-    public void Both_tree_passes_use_the_shared_displacement()
-    {
-        foreach (string file in new[] { LeafShader, BarkShader })
+        foreach (string file in new[] { Common, LeafShader, BarkShader })
         {
             string source = File.ReadAllText(ShaderPath(file));
-            StringAssert.Contains("L2_TreeSwayWorld(", source, file + " must displace through the shared function");
-            StringAssert.Contains("#include \"L2TreeCommon.hlsl\"", source, file + " must include the header");
-            StringAssert.DoesNotContain("GetVertexPositionInputs(IN.positionOS.xyz)", source,
-                file + " must transform the swayed world position, not the raw object position");
+            foreach (string token in new[] { "L2_TreeSwayWorld", "_SwayAmplitude", "_SwaySpeed", "_L2WindDirection" })
+                StringAssert.DoesNotContain(token, source, file + " still displaces vertices; trees sway as whole actors");
+        }
+    }
+
+    [Test]
+    public void Rotator_unit_is_65536_over_360()
+    {
+        Assert.AreEqual(182.0444444, K, 1e-6);
+    }
+
+    [Test]
+    public void Wind_direction_comes_from_env_int()
+    {
+        string path = Path.Combine(Application.streamingAssetsPath, L2StaticMeshSwayData.WindRelative);
+        Assert.IsTrue(L2StaticMeshSwayData.TryParseWindDirection(File.ReadAllText(path), path, out Vector3 dir));
+        Assert.AreEqual(new Vector3(0f, 1f, 0f), dir);
+        Assert.AreEqual(Wind, L2StaticMeshSwayStep.DirectionRotation(dir));
+    }
+
+    [Test]
+    public void Side_flips_after_each_half_wave_and_full_cycle_is_40F_calls()
+    {
+        foreach (float f in new[] { 1f, 5f, 10f, 15f, 18f })
+        {
+            var state = default(L2StaticMeshSwayStep.State);
+            int halfWave = Mathf.RoundToInt(20f * f);
+            var orig = new Vector3Int(0, 0, 0);
+            for (int call = 1; call <= 2 * halfWave; call++)
+            {
+                Vector3Int rot = L2StaticMeshSwayStep.Step(orig, Wind, ref state, f, 1f, () => 0.25f);
+                // Wind yaw 90 deg on an unturned actor: V = (0, S0, 0), so the lean is all roll.
+                if (call == halfWave / 2)
+                    Assert.Greater(rot.z, 0, "F=" + f + ": first half-wave leans to S0=+1");
+                if (call == halfWave + halfWave / 2)
+                    Assert.Less(rot.z, 0, "F=" + f + ": second half-wave leans the other way");
+                if (call == halfWave)
+                    Assert.AreEqual(-1f, state.S0, "F=" + f + ": side flips after 20F calls");
+            }
+            Assert.AreEqual(1f, state.S0, "F=" + f + ": a full cycle is 40F calls");
+            Assert.AreEqual(0f, state.S1, "F=" + f + ": phase restarts after a full cycle");
+        }
+    }
+
+    [Test]
+    public void Lean_never_exceeds_MaxSwayAngle()
+    {
+        var rng = new System.Random(7);
+        Func<float> rand = () => (float)rng.NextDouble();
+        foreach (float m in new[] { 1f, 2.5f })
+        {
+            for (int yaw = 0; yaw < 65536; yaw += 4096)
+            {
+                var orig = new Vector3Int(0, yaw, 0);
+                var state = default(L2StaticMeshSwayStep.State);
+                Vector3 up0 = L2StaticMeshSwayStep.ToUnity(orig) * Vector3.up;
+                for (int call = 0; call < 40 * 15 * 2; call++)
+                {
+                    Vector3Int rot = L2StaticMeshSwayStep.Step(orig, Wind, ref state, 15f, m, rand);
+                    double tilt = Math.Sqrt((double)rot.x * rot.x + (double)rot.z * rot.z);
+                    Assert.LessOrEqual(tilt, m * K + 1e-6, "pitch+roll is one lean of at most M");
+                    Assert.LessOrEqual(Math.Abs(rot.y - yaw), 0.25 * m * K + 1, "S2 yaw jitter is within M/4");
+                    float lean = Vector3.Angle(up0, L2StaticMeshSwayStep.ToUnity(rot) * Vector3.up);
+                    Assert.LessOrEqual(lean, m + 0.01f, "lean in degrees");
+                }
+            }
+        }
+    }
+
+    [Test]
+    public void Whole_actor_turns_around_its_location()
+    {
+        var root = new GameObject("StaticMeshes");
+        try
+        {
+            var tree = new GameObject("tree");
+            tree.transform.SetParent(root.transform, false);
+            tree.transform.localPosition = new Vector3(10f, 2f, 3f);
+            var sway = tree.AddComponent<L2StaticMeshSway>();
+            sway.Init("speaking_tree_s.tree.splandtree1", 15f, 1f, Vector3Int.zero, tree.transform.localPosition);
+            Quaternion before = tree.transform.localRotation;
+            sway.Advance(150, Wind, () => 0.25f);
+            Assert.AreEqual(new Vector3(10f, 2f, 3f), tree.transform.localPosition, "pivot stays at the Location");
+            float angle = Quaternion.Angle(before, tree.transform.localRotation);
+            Assert.Greater(angle, 0.5f);
+            Assert.LessOrEqual(angle, 1.01f);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
+    public void Tile_bind_sways_only_bSwayObject_meshes()
+    {
+        IReadOnlyList<L2StaticMeshSwayData.Actor> actors = L2StaticMeshSwayData.ForTile("17_25");
+        L2StaticMeshSwayData.Actor swaying = null;
+        for (int i = 0; i < actors.Count && swaying == null; i++)
+        {
+            if (actors[i].Status == L2StaticMeshSwayData.StatusSway && actors[i].Mesh == "speaking_tree_s.tree.splandtree1")
+                swaying = actors[i];
+        }
+        Assert.IsNotNull(swaying, "17_25 must index the Talking Island splandtree1 actors");
+        Assert.AreEqual(15f, swaying.Frequency);
+        Assert.AreEqual(1f, swaying.MaxSwayAngle);
+
+        var root = new GameObject("StaticMeshes");
+        try
+        {
+            var tree = new GameObject(swaying.Mesh);
+            tree.transform.SetParent(root.transform, false);
+            tree.transform.localPosition = VectorUtils.ConvertPosToUnity(swaying.LocationUu);
+            // Same package, no bSwayObject (speaking_tree_s.Tree_A.splandtree1_A), same spot.
+            var planted = new GameObject("speaking_tree_s.Tree_A.splandtree1_A");
+            planted.transform.SetParent(root.transform, false);
+            planted.transform.localPosition = tree.transform.localPosition;
+
+            // The rest of 17_25 is not in this synthetic root; those actors log as unplaced.
+            LogAssert.ignoreFailingMessages = true;
+            int bound = L2StaticMeshSwaySystem.BindTile("17_25", root);
+            LogAssert.ignoreFailingMessages = false;
+
+            Assert.AreEqual(1, bound);
+            Assert.IsNotNull(tree.GetComponent<L2StaticMeshSway>());
+            Assert.IsNull(planted.GetComponent<L2StaticMeshSway>(), "a mesh without bSwayObject never sways");
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = false;
+            UnityEngine.Object.DestroyImmediate(root);
         }
     }
 
@@ -73,64 +186,6 @@ public sealed class TreeWindSwayEditModeTests
             "TreatAsTwoSided must flip the backface normal, or both sides of a leaf bake flat");
         StringAssert.Contains("FRONT_FACE_SEMANTIC", source,
             "the side of the quad is only known in the fragment shader");
-    }
-
-    [Test]
-    public void Every_shipped_tree_material_carries_a_wind_amplitude()
-    {
-        Material[] mats = Resources.LoadAll<Material>(
-            "Data/Textures/speaking_tree_t/Materials");
-        Assert.IsNotEmpty(mats, "expected the original speaking_tree_t materials");
-
-        int moving = 0;
-        int planted = 0;
-        for (int i = 0; i < mats.Length; i++)
-        {
-            Material mat = mats[i];
-            if (mat == null || mat.shader == null)
-                continue;
-            if (!mat.shader.name.StartsWith("L2/World/Tree", System.StringComparison.Ordinal))
-            {
-                Assert.Fail(mat.name + " left the L2/World/Tree* family (regression 997480fe24).");
-            }
-
-            Assert.IsTrue(mat.HasProperty(L2TreeSway.AmplitudeProperty), mat.name + " lost _SwayAmplitude");
-            float amplitude = mat.GetFloat(L2TreeSway.AmplitudeProperty);
-            if (mat.shader.name.EndsWith("TreeLeafModulate2X", System.StringComparison.Ordinal))
-            {
-                Assert.Greater(amplitude, 0f, "leaf crown " + mat.name + " has no wind amplitude");
-                moving++;
-            }
-            else
-            {
-                Assert.AreEqual(0f, amplitude, 0.0001f, "bark " + mat.name + " must stay planted");
-                planted++;
-            }
-        }
-
-        Assert.Greater(moving, 0, "expected swaying leaf materials");
-        Assert.Greater(planted, 0, "expected planted bark materials");
-    }
-
-    [Test]
-    public void Shipped_leaf_materials_use_the_original_frequency()
-    {
-        Material[] mats = Resources.LoadAll<Material>(
-            "Data/Textures/speaking_tree_t/Materials");
-        int checkedCount = 0;
-        for (int i = 0; i < mats.Length; i++)
-        {
-            Material mat = mats[i];
-            if (mat == null || mat.shader == null)
-                continue;
-            if (!mat.shader.name.EndsWith("TreeLeafModulate2X", System.StringComparison.Ordinal))
-                continue;
-            Assert.AreEqual(15f, mat.GetFloat(L2TreeSway.SpeedProperty), 0.001f,
-                "leaf " + mat.name + " must keep UStaticMesh.Frequency");
-            checkedCount++;
-        }
-
-        Assert.Greater(checkedCount, 0);
     }
 
     [Test]

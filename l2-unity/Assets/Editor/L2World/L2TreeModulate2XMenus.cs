@@ -18,12 +18,6 @@ public static class L2TreeModulate2XMenus
     const string SpeakingTreeMaterials =
         "Assets/Resources/Data/Textures/speaking_tree_t/Materials";
 
-    // UStaticMesh.Frequency on every shipped Interlude tree package (speaking_tree_s, oren_tree_s, ...).
-    internal const float LeafSwayFrequency = 15f;
-    // Amplitude has no field in the package (the mesh stores only bSwayObject + Frequency),
-    // so the lean is authored: ~2.5° at the crown on a full gust.
-    internal const float LeafSwayDegrees = 2.5f;
-
     [MenuItem("L2/World/Trees/Apply Modulate2X to speaking_tree_t")]
     public static void ApplySpeakingTreeFolder()
     {
@@ -139,13 +133,6 @@ public static class L2TreeModulate2XMenus
                 if (mat.HasProperty("_Cutoff"))
                     mat.SetFloat("_Cutoff", 0f);
             }
-
-            // Original UStaticMesh.bSwayObject + Frequency: only foliage meshes sway, and
-            // every tree package ships 15.0. Bark stays planted (amplitude 0).
-            if (mat.HasProperty(L2TreeSway.AmplitudeProperty))
-                mat.SetFloat(L2TreeSway.AmplitudeProperty, isLeaf ? LeafSwayDegrees : 0f);
-            if (mat.HasProperty(L2TreeSway.SpeedProperty))
-                mat.SetFloat(L2TreeSway.SpeedProperty, isLeaf ? LeafSwayFrequency : 1f);
 
             if (isLeaf)
             {

@@ -1,9 +1,8 @@
 // D3D9 FF tree bark / stump (пеньки): BlendEnable=false (Zero/Zero unused).
 // rgb = saturate(tex * Color0 * 2), Color0 = vertex * (StaticMeshAmbient>>1).
 //
-// Sway stays 0 on bark (the original only flags foliage meshes with bSwayObject), but the
-// displacement hook lives here too: a bark mesh inside a swaying tree package would
-// otherwise render and depth-test at two different places.
+// Sway is not a shader effect: FWind::Sway turns the whole StaticMesh actor (bark and
+// leaves together) through its transform, see L2StaticMeshSwaySystem.
 Shader "L2/World/TreeModulate2X"
 {
     Properties
@@ -14,8 +13,6 @@ Shader "L2/World/TreeModulate2X"
         [HideInInspector] _Cutoff ("Alpha Cutoff", Float) = 0
         [HideInInspector] _L2HasSunMask ("L2 Sun Mask", Float) = 0
         [HideInInspector] _MainTex ("BaseMap", 2D) = "white" {}
-        _SwayAmplitude ("Sway Amplitude (deg)", Float) = 0
-        _SwaySpeed ("Sway Speed", Float) = 1
         // Declared only to keep the leaf shader's UnityPerMaterial layout; bark is never
         // two-sided and always writes depth.
         [HideInInspector] _L2TreatAsTwoSided ("TreatAsTwoSided", Float) = 0
@@ -74,8 +71,6 @@ Shader "L2/World/TreeModulate2X"
             {
                 Varyings OUT;
                 float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
-                float3 pivotWS = TransformObjectToWorld(float3(0, 0, 0));
-                positionWS = L2_TreeSwayWorld(positionWS, pivotWS);
                 OUT.positionCS = TransformWorldToHClip(positionWS);
                 OUT.uv = L2_TreeUv(IN.uv);
                 OUT.color = L2_TreeVertexColor(IN.color);
@@ -115,7 +110,6 @@ Shader "L2/World/TreeModulate2X"
             float4 DepthVert(DepthAttrs IN) : SV_POSITION
             {
                 float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
-                positionWS = L2_TreeSwayWorld(positionWS, TransformObjectToWorld(float3(0, 0, 0)));
                 return TransformWorldToHClip(positionWS);
             }
 
@@ -155,7 +149,6 @@ Shader "L2/World/TreeModulate2X"
             {
                 DNVaryings OUT;
                 float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
-                positionWS = L2_TreeSwayWorld(positionWS, TransformObjectToWorld(float3(0, 0, 0)));
                 OUT.positionCS = TransformWorldToHClip(positionWS);
                 OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
                 return OUT;

@@ -87,6 +87,8 @@ public partial class SceneLoader
             go.name = prefab.name;
             go.transform.SetPositionAndRotation(prefab.transform.position, prefab.transform.rotation);
             L2TwoSidedMaterials.BindHierarchy(go, logIfPropsMissing: false, "map tile " + tile);
+            if (parts[i] == "StaticMeshes")
+                L2StaticMeshSwaySystem.BindTile(tile, go);
             placed++;
         }
 
