@@ -104,6 +104,15 @@ public sealed class Ue2MaterialPropsMatchEditModeTests
                 "texture " + texturePath + ": committed .meta has no mipmaps.alphaTestReferenceValue");
             Assert.AreEqual(eval.AlphaRef / 255f, metaRef, 1e-5f,
                 "importer settings of " + texturePath + " (committed .meta) do not match AlphaRef of material " + stem);
+            // The real importer of the real texture: coverage preserved only where it exists.
+            var importer = (TextureImporter)AssetImporter.GetAtPath(texturePath);
+            Assert.IsNotNull(importer, "texture " + texturePath + " has no TextureImporter");
+            bool wantCoverage = L2AlphaTestReferenceIndex.PreservesCoverage(eval.AlphaRef / 255f);
+            Assert.AreEqual(wantCoverage, importer.mipMapsPreserveCoverage,
+                "texture " + texturePath + " (material " + stem + ", AlphaRef " + eval.AlphaRef + "): "
+                + (wantCoverage
+                    ? "mip coverage must be preserved against AlphaRef/255"
+                    : "AlphaRef 0 must not preserve mip coverage: the scale search zeroes mip alpha and the crown vanishes past mip0"));
             checkedTextures++;
         }
 
