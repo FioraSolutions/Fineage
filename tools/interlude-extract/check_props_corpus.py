@@ -41,6 +41,18 @@ def props_files(root: Path) -> list[Path]:
     return sorted(p for p in root.rglob("*.props.txt") if not p.name.startswith("._"))
 
 
+# umodel writes one folder per export class. A base Texture export is the texture's own
+# pixel metadata; the corpus keeps the material chain (the pixels are the PNG). A StaticMesh
+# export is the mesh's skin list and belongs next to the mesh under StaticMeshes/, not in the
+# texture corpus. Neither has to be committed to the Textures tree.
+PIXEL_CLASSES = frozenset({"Texture", "StaticMesh"})
+
+
+def is_material_object(path: Path, package_dir: Path) -> bool:
+    """False for a base Texture export: the corpus keeps the material chain, not the pixels."""
+    return path.relative_to(package_dir).parts[0] not in PIXEL_CLASSES
+
+
 def index_by_name(root: Path) -> dict[str, list[Path]]:
     by_name: dict[str, list[Path]] = {}
     for p in props_files(root):
@@ -73,6 +85,8 @@ def compare_package(src_pkg: Path, corpus_pkg: Path, require_all: bool = False, 
     if require_all:
         committed_names = {p.name.lower() for p in props_files(corpus_pkg)}
         for lowered, paths in originals.items():
+            if not is_material_object(paths[0], src_pkg):
+                continue
             if lowered not in committed_names:
                 errors.append(f"ERROR {src_pkg.name}/{paths[0].name}: in the export but not in the corpus")
     return checked, errors
@@ -82,11 +96,15 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", type=Path, required=True, help="umodel export root (<src>/<pkg>/<Class>/*.props.txt)")
     ap.add_argument("--corpus", type=Path, default=TEX, help="corpus root (default: Unity Textures)")
-    ap.add_argument("--packages", default="", help="comma-separated package folders to check; default all in the corpus")
+    ap.add_argument("--packages", default="",
+                    help="comma-separated package folders to check; a named package the corpus has not "
+                         "started yet is checked as missing in full")
     ap.add_argument("--partial", action="store_true",
                     help="the export is a subset (brush export): committed files it does not hold are skipped, every file it holds is still compared")
     ap.add_argument("--require-all", action="store_true", help="also fail on export files that are not in the corpus")
+    ap.add_argument("--max-errors", type=int, default=200, help="print at most this many problems (default 200)")
     args = ap.parse_args(argv)
+    max_errors = args.max_errors
 
     if not args.src.is_dir():
         print(f"ERROR export root not found: {args.src}", file=sys.stderr)
@@ -101,12 +119,12 @@ def main(argv: list[str] | None = None) -> int:
     checked = 0
     packages = 0
     uncovered: list[str] = []
-    for corpus_pkg in sorted(d for d in args.corpus.iterdir() if d.is_dir()):
-        if wanted and corpus_pkg.name.lower() not in wanted:
-            continue
+    corpus_dirs = {d.name.lower(): d for d in args.corpus.iterdir() if d.is_dir()}
+    for key in sorted(set(corpus_dirs) & (wanted or set(corpus_dirs))):
+        corpus_pkg = corpus_dirs[key]
         if not props_files(corpus_pkg):
             continue
-        export_pkg = export_dirs.get(corpus_pkg.name.lower())
+        export_pkg = export_dirs.get(key)
         if export_pkg is None:
             if wanted or args.require_all:
                 errors.append(f"ERROR package {corpus_pkg.name}: not in the export {args.src}")
@@ -117,8 +135,25 @@ def main(argv: list[str] | None = None) -> int:
         n, errs = compare_package(export_pkg, corpus_pkg, args.require_all, args.partial)
         checked += n
         errors.extend(errs)
-    for line in errors:
+    # A package the corpus has not started yet: every material object the export holds is a
+    # missing import, not a satisfied one. Without this a --packages run on a fresh package
+    # reports "0 problems" while nothing of it is committed.
+    for key in sorted(wanted - set(corpus_dirs)):
+        if key not in export_dirs:
+            errors.append(f"ERROR package {key}: not in the export {args.src}")
+            continue
+        packages += 1
+        for original in props_files(export_dirs[key]):
+            if not is_material_object(original, export_dirs[key]):
+                continue
+            errors.append(
+                f"ERROR {export_dirs[key].name}/{original.name}: "
+                f"in the export {args.src} but not in the corpus"
+            )
+    for line in errors[:max_errors]:
         print(line, file=sys.stderr)
+    if len(errors) > max_errors:
+        print(f"... {len(errors) - max_errors} more problems", file=sys.stderr)
     if uncovered:
         print(f"note: {len(uncovered)} corpus packages are not in this export and were not checked: " + ", ".join(uncovered))
     print(f"checked {checked} committed props against the export in {packages} packages, {len(errors)} problems")
