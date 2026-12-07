@@ -16,15 +16,19 @@ When the XML names no kind, the row records the server's default instead of an e
              `*Shot(s)` handler, not by etcitem_type. That is the same server rule the zone
              uses (`ShotRules` / `ZoneWorldShots.IsShot`), so the client reads it here.
 
-`source` is `mobius` for an `etcitem_type`, `mobius:action:<DEFAULT_ACTION>` for the action
-default and `client` for the 36 ids the Interlude client has and the pinned CT 0 datapack does
-not (the `Rune of ...` set 9210-9215 and the `10001..10030` scroll set, which is the grade-variant
-duplicate of the same enchant scrolls). Those rows are `scrl_enchant_wp`/`scrl_enchant_am`
-because their own `Itemname-e` name says so; a client-only id whose name does not name a kind and
-that the server does not type is a hard error, never a `none` guess.
+`source` is `mobius` for an `etcitem_type` and `mobius:action:<DEFAULT_ACTION>` for the
+action default. A few ids exist in the client `etcitemgrp` and not in the pinned CT 0
+datapack (the `Rune of ...` set 9210-9215 and the `10001..10030` scroll set); their kind is
+taken from the server row they are a duplicate of, matched on the whole `etcitemgrp` row —
+every column except `id`/`tag` must be byte-identical to a row the datapack describes:
 
-Nothing in the client derives a kind from columns again: `InterludeEtcItemType` now only looks the
-id up here, and an id that is missing from this table is logged with the item id.
+  source = `client:row-identical-to:<server ids>`
+
+That is evidence, not a guess: the blessed scrolls 10021-10030 are identical to 6569-6578,
+so they come out `bless_scrl_enchant_wp/am`, while 10001-10020 are identical to the plain
+729-962 scrolls and come out `scrl_enchant_wp/am`. An id with no identical server row, or
+with identical rows that disagree on the kind, is a hard error naming the id and its name —
+nothing is defaulted and nothing is read from the item's art, sound or name.
 
   python3 tools/interlude-extract/build_etcitem_type.py \\
       --mobius ref/mobius-ct0-interlude --items l2-unity/Assets/StreamingAssets/Data/Meta/EtcItemgrp_interlude.txt
@@ -34,36 +38,21 @@ from __future__ import annotations
 
 import argparse
 import csv
-import re
 import sys
 import xml.etree.ElementTree as ET
+from collections import defaultdict
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/EtcItemType_Interlude.tsv"
-NAME_TABLE = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Itemname-e_interlude.txt"
 PIN = Path("/Users/nikitarakitin/Projects/Fineage-Backend/tools")
 
 SHOT_ACTIONS = {"SOULSHOT", "SPIRITSHOT", "FISHINGSHOT", "SUMMON_SOULSHOT", "SUMMON_SPIRITSHOT"}
 DEFAULT = "none"
 
-# Client-only ids (the pinned CT 0 datapack does not have them) whose own item name names the
-# kind. The name is the evidence, so this maps a name pattern, not "any client-only id".
-CLIENT_ONLY_BY_NAME = (
-    (re.compile(r"^(Blessed )?(Crystal )?Scroll: Enchant Weapon", re.IGNORECASE), "scrl_enchant_wp"),
-    (re.compile(r"^(Blessed )?(Crystal )?Scroll: Enchant Armor", re.IGNORECASE), "scrl_enchant_am"),
-)
-
-# The `Rune of ...` set (9210-9215) is absent from the datapack; no name pattern can say which
-# etcitem_type it would get, so it is listed with the client row it takes its `family` from.
-CLIENT_ONLY_EXPLICIT = {
-    9210: ("scroll", "client:9210-9215 family=scroll, absent from CT 0 datapack"),
-    9211: ("scroll", "client:9210-9215 family=scroll, absent from CT 0 datapack"),
-    9212: ("scroll", "client:9210-9215 family=scroll, absent from CT 0 datapack"),
-    9213: ("scroll", "client:9210-9215 family=scroll, absent from CT 0 datapack"),
-    9214: ("scroll", "client:9210-9215 family=scroll, absent from CT 0 datapack"),
-    9215: ("scroll", "client:9210-9215 family=scroll, absent from CT 0 datapack"),
-}
+# Columns an `etcitemgrp` row carries besides the id: two items are duplicates of each other
+# only when every one of them matches. `tag` is the dump's row marker, not item data.
+ROW_KEY_COLUMNS = ("tag", "id")
 
 
 def mobius_rows(items_dir: Path) -> dict[int, tuple[str, str]]:
@@ -88,36 +77,64 @@ def mobius_rows(items_dir: Path) -> dict[int, tuple[str, str]]:
     return out
 
 
-def client_ids(items_txt: Path) -> list[int]:
-    rows = list(csv.DictReader(items_txt.open(encoding="utf-8-sig"), delimiter="\t", quoting=csv.QUOTE_NONE))
-    if not rows or "id" not in rows[0]:
-        raise SystemExit(f"{items_txt}: no id column")
-    return [int(r["id"]) for r in rows if r.get("id", "").isdigit()]
+def client_rows(items_txt: Path) -> dict[int, dict[str, str]]:
+    """id -> the whole client `etcitemgrp` row, as the dump wrote it."""
+    with items_txt.open(encoding="utf-8-sig", errors="replace") as handle:
+        reader = csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_NONE)
+        if reader.fieldnames is None or "id" not in reader.fieldnames:
+            raise SystemExit(f"{items_txt}: no id column")
+        rows: dict[int, dict[str, str]] = {}
+        for row in reader:
+            raw = row.get("id", "")
+            if raw.isdigit():
+                rows[int(raw)] = row
+    if not rows:
+        raise SystemExit(f"{items_txt}: no item rows")
+    return rows
 
 
 def item_names(name_txt: Path) -> dict[int, str]:
-    rows = list(csv.DictReader(name_txt.open(encoding="utf-8-sig"), delimiter="\t", quoting=csv.QUOTE_NONE))
-    return {int(r["id"]): r.get("name", "") for r in rows if r.get("id", "").isdigit()}
+    with name_txt.open(encoding="utf-8-sig", errors="replace") as handle:
+        reader = csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_NONE)
+        return {int(r["id"]): r.get("name", "") for r in reader if r.get("id", "").isdigit()}
 
 
-def table(mobius: dict[int, tuple[str, str]], ids: list[int], names: dict[int, str]) -> list[str]:
-    rows: list[str] = []
-    for item_id in sorted(ids):
+def row_signature(row: dict[str, str]) -> tuple[tuple[str, str], ...]:
+    """Every `etcitemgrp` column of the row except the id and the dump's `tag` marker."""
+    return tuple(sorted((k, (v or "").strip()) for k, v in row.items() if k not in ROW_KEY_COLUMNS))
+
+
+def table(mobius: dict[int, tuple[str, str]], rows: dict[int, dict[str, str]],
+          names: dict[int, str]) -> list[str]:
+    by_signature: dict[tuple[tuple[str, str], ...], list[int]] = defaultdict(list)
+    for item_id, (_, _source) in mobius.items():
+        row = rows.get(item_id)
+        if row is not None:
+            by_signature[row_signature(row)].append(item_id)
+
+    out: list[str] = []
+    for item_id in sorted(rows):
         if item_id in mobius:
             kind, source = mobius[item_id]
-        elif item_id in CLIENT_ONLY_EXPLICIT:
-            kind, source = CLIENT_ONLY_EXPLICIT[item_id]
         else:
             name = names.get(item_id, "")
-            kind = next((k for pattern, k in CLIENT_ONLY_BY_NAME if pattern.search(name)), None)
-            if kind is None:
+            # Same `etcitemgrp` row in every column: the server describes this item, only under
+            # its original id. The kind comes from that row, never from the art, sound or name.
+            peers = sorted(by_signature.get(row_signature(rows[item_id]), []))
+            kinds = {mobius[p][0] for p in peers}
+            if not peers:
                 raise SystemExit(
-                    f"item {item_id} {name!r}: absent from the pinned CT 0 datapack and its name does not"
-                    " name a kind; extend CLIENT_ONLY_BY_NAME/CLIENT_ONLY_EXPLICIT with the evidence,"
-                    " do not default it")
-            source = "client"
-        rows.append(f"{item_id}\t{kind}\t{source}")
-    return rows
+                    f"item {item_id} {name!r}: absent from the pinned CT 0 datapack and no "
+                    "etcitemgrp row of the table is identical to it; the kind has no server "
+                    "source, so it is not defaulted — add the server row it duplicates")
+            if len(kinds) != 1:
+                raise SystemExit(
+                    f"item {item_id} {name!r}: the identical server rows {peers} disagree on the "
+                    f"kind ({sorted(kinds)}); the duplicate is not a single item")
+            kind = kinds.pop()
+            source = "client:row-identical-to:" + ",".join(str(p) for p in peers[:8])
+        out.append(f"{item_id}\t{kind}\t{source}")
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -126,7 +143,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="L2J_Mobius_CT_0_Interlude checkout (tools/mobius_pin.py refuses other chronicles)")
     ap.add_argument("--items", required=True, type=Path,
                     help="the client EtcItemgrp table the ids must be generated for")
+    ap.add_argument("--names", type=Path, default=REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Itemname-e_interlude.txt",
+                    help="client item names, used only to name an id in an error")
     ap.add_argument("--check", action="store_true", help="exit 1 when the committed table differs; write nothing")
+    ap.add_argument("--allow-unpinned", action="store_true",
+                    help="accept a CT 0 checkout that is not the pinned commit (still refuses other chronicles)")
     args = ap.parse_args(argv)
 
     items_dir = args.mobius / "dist/game/data/stats/items"
@@ -135,10 +156,11 @@ def main(argv: list[str] | None = None) -> int:
     if PIN.is_dir():
         sys.path.insert(0, str(PIN))
         import mobius_pin  # noqa: PLC0415
-        mobius_pin.require_pinned_ct0(items_dir, "dist/game/data/stats/items")
+        mobius_pin.require_pinned_ct0(items_dir, "dist/game/data/stats/items",
+                                      allow_unpinned=args.allow_unpinned)
 
     mobius = mobius_rows(items_dir)
-    rows = table(mobius, client_ids(args.items), item_names(NAME_TABLE))
+    rows = table(mobius, client_rows(args.items), item_names(args.names))
     text = "id\tkind\tsource\n" + "\n".join(rows) + "\n"
 
     if args.check:

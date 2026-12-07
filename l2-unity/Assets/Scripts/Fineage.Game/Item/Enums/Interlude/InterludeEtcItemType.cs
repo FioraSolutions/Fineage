@@ -16,16 +16,18 @@ using UnityEngine;
 /// id&lt;TAB&gt;kind&lt;TAB&gt;source
 /// 731 scrl_enchant_wp mobius
 /// 1835 soul_shot mobius:action:SOULSHOT
-/// 9210 scroll client:9210-9215 family=scroll, absent from CT 0 datapack
+/// 10021 bless_scrl_enchant_wp client:row-identical-to:6569
 /// </code>
 ///
 /// Shots are typed by the server's own shot rule (Mobius <c>default_action</c> SOULSHOT /
 /// SPIRITSHOT / FISHINGSHOT and the <c>*Shot(s)</c> handler) because Mobius does not put an
 /// <c>etcitem_type</c> on them; that is the same rule the zone uses.
 ///
-/// The only remaining client-side input is the table's own <c>family</c> column, and only for the
-/// 36 ids the pinned datapack does not describe at all (<c>source</c> starts with <c>client</c>).
-/// An id with no row is logged by id and reported as <see cref="Unknown"/>; nothing is defaulted.
+/// The 36 ids the pinned datapack does not describe (<c>source</c> starts with <c>client</c>)
+/// take the kind of the server row their whole client row duplicates — every <c>etcitemgrp</c>
+/// column identical — so blessed scrolls stay blessed. The kind is never read from the item's
+/// art, sound, icon or name. An id with no row is logged by id and reported as
+/// <see cref="Unknown"/>; nothing is defaulted.
 /// </summary>
 public static class InterludeEtcItemType
 {
