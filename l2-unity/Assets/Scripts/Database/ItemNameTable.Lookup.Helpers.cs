@@ -9,30 +9,16 @@ using UnityEngine;
 
 public partial class ItemNameTable
 {
-    private ItemSets CreateItems(int[] sets1 , string desctiprion)
+    private static ItemSets CreateItems(int[] sets1, string description)
     {
         if(sets1 != null && sets1.Length > 0)
         {
-            return new ItemSets(sets1, desctiprion);
+            return new ItemSets(sets1, description);
         }
         return null;
     }
 
-    private void  SetDescriptionText(ItemName itemData , string parts , string[] ids)
-    {
-        if (string.IsNullOrEmpty(parts))
-        {
-            var oldDescript = DatUtils.CleanupStringOldData(ids[3]);
-            itemData.Description = oldDescript;
-        }
-        else
-        {
-            string descript_parts = DatUtils.CleanupStringOldData(ids[6]);
-            itemData.Description = descript_parts;
-        }
-    }
-
-    private int[] GetSetsIds(string text)
+    private static int[] GetSetsIds(string text)
     {
         if (!string.IsNullOrEmpty(text))
         {
@@ -40,10 +26,9 @@ public partial class ItemNameTable
             string[] stringArray = text.Split(',');
 
             return stringArray
-                .Select(s => {
-                    int number;
-                    return (int.TryParse(s, out number) ? number : 0);
-                }).ToArray();
+                .Select(s => int.TryParse(s.Trim(), out int number) ? number : 0)
+                .Where(id => id > 0)
+                .ToArray();
         }
         else
         {

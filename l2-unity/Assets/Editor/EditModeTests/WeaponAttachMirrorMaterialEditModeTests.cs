@@ -53,7 +53,7 @@ public sealed class WeaponAttachMirrorMaterialEditModeTests
         if (mirrorKeys.Count == 0)
         {
             Assert.Inconclusive(
-                "Weapongrp table empty or missing StreamingAssets Data/Meta/Weapongrp_Classic.txt");
+                "Weapongrp table empty or missing StreamingAssets Data/Meta/Weapongrp_interlude.txt");
             return;
         }
         int audited = 0;

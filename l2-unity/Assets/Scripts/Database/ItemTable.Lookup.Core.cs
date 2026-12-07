@@ -20,9 +20,8 @@ public partial class ItemTable
 
             Armorgrp armorgrp = kvp.Value;
             ItemName itemName = TablePacketServices.ItemNames.GetItemName(kvp.Key);
-            ItemStatData itemStatData = TablePacketServices.ItemStats.GetItemStatData(kvp.Key);
 
-            Armor armor = new Armor(kvp.Key, itemName, itemStatData, armorgrp);
+            Armor armor = new Armor(kvp.Key, itemName, armorgrp);
             _armors.Add(kvp.Key, armor);
         }
     }
@@ -43,9 +42,8 @@ public partial class ItemTable
 
             EtcItemgrp itemgrp = kvp.Value;
             ItemName itemName = TablePacketServices.ItemNames.GetItemName(kvp.Key);
-            ItemStatData itemStatData = TablePacketServices.ItemStats.GetItemStatData(kvp.Key);
 
-            EtcItem item = new EtcItem(kvp.Key, itemName, itemStatData, itemgrp);
+            EtcItem item = new EtcItem(kvp.Key, itemName, itemgrp);
             _etcItems.Add(kvp.Key, item);
         }
     }

@@ -10,7 +10,6 @@ public sealed partial class AppLifetimeScope : LifetimeScope
         // Fresh instances — never TablePacketServices.* getters (they log empty MetaTable fallbacks pre-bind).
         builder.Register<ItemTable>(Lifetime.Singleton);
         builder.Register<ItemNameTable>(Lifetime.Singleton);
-        builder.Register<ItemStatDataTable>(Lifetime.Singleton);
         builder.Register<ArmorgrpTable>(Lifetime.Singleton);
         builder.Register<EtcItemgrpTable>(Lifetime.Singleton);
         builder.Register<WeapongrpTable>(Lifetime.Singleton);
