@@ -7,7 +7,8 @@ public partial class ModelTable : AbstractCache
     private void AddArmorMaterials(Armorgrp grp, int raceIndex, L2Armor l2Armor, ref int materialCount)
     {
         string texture = grp.FirstTexture[raceIndex];
-        if (l2Armor.materials.ContainsKey(texture))
+        bool noTexture = ArmorMaterialSlots.IsEmpty(texture);
+        if (!noTexture && l2Armor.materials.ContainsKey(texture))
             return;
 
         if (NeedsExtraArmorModels(l2Armor, grp.AllModels[raceIndex], grp.BodyPart))
@@ -19,6 +20,13 @@ public partial class ModelTable : AbstractCache
         // Every slot resolves on its own (ArmorMaterialSlots): a full body is several meshes with
         // one texture name each, and a slot with no material must not stop the others. A named
         // slot that does not resolve is reported with the item and the slot, never silently dropped.
+        // The Interlude armorgrp leaves the texture columns of some race slots empty while the
+        // mesh column names a model (quest items 990-1000, gloves slot). That is original data,
+        // not a missing asset: the piece keeps the materials the mesh prefab ships with, and
+        // nothing is cached under a key, because Dictionary rejects a null key.
+        if (noTexture)
+            return;
+
         ArmorMaterialSlots.SlotSet slots = ArmorMaterialSlots.Resolve(
             NameOf(l2Armor) + " (id " + grp.ObjectId + ", " + grp.BodyPart + ")",
             raceIndex,
@@ -27,17 +35,11 @@ public partial class ModelTable : AbstractCache
         for (int i = 0; i < slots.Errors.Count; i++)
             Debug.LogError(slots.Errors[i]);
 
-        Material material = slots.FirstBound ?? LoadArmorMaterial(texture);
+        // ArmorMaterialSlots already reported every named slot that did not resolve (item, race
+        // slot, texture slot); a second "first texture" error here doubled those lines.
+        Material material = slots.FirstBound;
         if (material == null)
-        {
-            if (!ArmorMaterialSlots.IsEmpty(texture))
-            {
-                Debug.LogError("[ModelTable] armor " + NameOf(l2Armor) + " (id " + grp.ObjectId + ", " + grp.BodyPart
-                    + ", race slot " + raceIndex + ") first texture '" + texture
-                    + "' has no material under Data/SysTextures; the item renders untextured.");
-            }
             return;
-        }
 
         if (grp.BodyPart == ItemSlot.fullarmor)
             l2Armor.allMaterials[texture] = slots.Materials;
