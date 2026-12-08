@@ -31,25 +31,6 @@ public static class L2MMagicSocialAnimImporter
     [MenuItem("Shnok/Characters/Import MMagic social animations (Magic.ukx)")]
     public static void Menu() { Debug.Log("[MMagicSocial] " + Run()); }
 
-    const string RootBone = "MMagic_M000_b.ao";
-
-    /// <summary>Committed MMagic locomotion clip already on the meter contract (rig reference).</summary>
-    static AnimationClip CommittedRigReference()
-    {
-        AnimationClip fallback = null;
-        foreach (var g in AssetDatabase.FindAssets("t:AnimationClip", new[] { ClipDir.TrimEnd('/') }))
-        {
-            string p = AssetDatabase.GUIDToAssetPath(g);
-            string seq = Seq(Path.GetFileNameWithoutExtension(p), "MMagic_M000_b.ao_", "_MMagic");
-            if (seq.StartsWith("Social_", StringComparison.OrdinalIgnoreCase)) continue;
-            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(p);
-            if (clip == null) continue;
-            if (seq.StartsWith("wait_", StringComparison.OrdinalIgnoreCase))
-                return clip;
-            if (fallback == null) fallback = clip;
-        }
-        return fallback;
-    }
 
     static string Seq(string clipName, string prefix, string suffix)
     {
@@ -79,7 +60,7 @@ public static class L2MMagicSocialAnimImporter
         foreach (var t in refGo.GetComponentsInChildren<Transform>(true))
             map[t.name.ToLowerInvariant()] = AnimationUtility.CalculateTransformPath(t, refGo.transform);
 
-        AnimationClip reference = CommittedRigReference();
+        AnimationClip reference = L2AnimClipPipeline.CommittedRigReference(ClipDir);
 
         var have = new HashSet<string>();
         foreach (var g in AssetDatabase.FindAssets("t:AnimationClip", new[] { ClipDir.TrimEnd('/') }))
@@ -102,19 +83,10 @@ public static class L2MMagicSocialAnimImporter
                 AnimationUtility.SetEditorCurve(dst, nb, AnimationUtility.GetEditorCurve(src, b));
             }
             L2AnimClipPipeline.StripRedundantEulerCurves(dst);
-            // Shared rig contract (issue #2065): bone-length ratio vs the committed rig, positions x factor,
-            // skeleton-root (.ao) x100 scale carrier -> 1; reject a clip that still misses the rig.
-            if (reference == null)
+            // One shared rig-contract step (issue #2065): positions x bone-length factor, skeleton-root
+            // (.ao) x100 scale carrier -> 1; a clip that still misses the rig is rejected, never written.
+            if (!L2AnimClipPipeline.ConformToRigContract(dst, reference, "[MMagicSocialImport]", seq).Ok)
             {
-                Debug.LogError("[MMagicSocialImport] no committed rig reference clip in " + ClipDir + "; refusing to write " + seq);
-                UnityEngine.Object.DestroyImmediate(dst);
-                continue;
-            }
-            L2AnimClipPipeline.NormalizeToReferenceRig(dst, reference, RootBone);
-            var problems = L2AnimClipPipeline.RigContractProblems(dst, reference, RootBone);
-            if (problems.Count > 0)
-            {
-                Debug.LogError("[MMagicSocialImport] " + seq + " rejected by rig contract: " + string.Join("; ", problems));
                 UnityEngine.Object.DestroyImmediate(dst);
                 continue;
             }
