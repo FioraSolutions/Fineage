@@ -8,6 +8,8 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
             return;
 
         LocalCastStop.OnServerMove();
+        // Same posture interrupt as remote moves (EntityActionMove.Enter).
+        EntityActionVisual.ClearSitPose(entity);
         if (PlayerStatePacketServices.PlayerState != null)
             PlayerStatePacketServices.PlayerState.ChangeIntention(Intention.INTENTION_MOVE_TO, dto);
     }

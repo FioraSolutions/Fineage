@@ -153,6 +153,20 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 
 ---
 
+## 11. Sit / stand posture (hero vs remote) and social id space
+
+| | |
+|---|---|
+| **What** | Applying server `ChangeWaitType` and `SocialAction` to a pawn |
+| **Path A** | Hero: `EntityActionMachine.ApplyLocalWaitType` → `InterludeChangeWaitTypeApply.ApplyLocalHero` (stand left Idle to the clip) |
+| **Path B** | Remote: `EntityActionMachine.ChangeWaitType` → `Set(Idle)` on WT_STANDING (instant wait CrossFade, stand clip lost on observers) |
+| **Social** | Client catalog keyed by *panel* RequestActionUse ids (34 Dance) while the wire carries `SocialAction` ids (12 Dance) |
+| **Keep** | One `EntityActionMachine.ChangeWaitType` for every pawn; `PostureTracker` (logical posture + transition + generation) is the only seat-pose store; Idle only via `CompletePostureTransition` from the stand clip end (`PlayerStateStand`). Catalog keyed by wire `SocialActionId` (Mobius `RequestActionUse` 529–598) |
+| **Guard** | `UnifiedPostureEditModeTests`, `PostureAndSocialCatalogEditModeTests`; backend `SocialActionAndSitLockTests` |
+| **Status** | `in flight` — agent1/unified-posture + backend agent1/social-action-ids |
+
+---
+
 ## Deliberate non-duplicates (record so they are not "unified" by mistake)
 
 - `Data/Textures` (world) vs `Data/SysTextures` (actor skins) vs `Data/StaticMeshes` (mesh props) — three
