@@ -5,6 +5,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Layer UV repeat / pan / rotation, checked against the shipped terrain materials.
@@ -73,6 +74,7 @@ public class L2TerrainLayerUvEditModeTests
     [Test]
     public void Talking_island_mountain_overlay_repeats_every_32_uu()
     {
+        TerrainDecoGapExpectations.ExpectMissingDecoMeshes("17_25");
         List<LayerRow> layers = ReadLayers("17_25");
         LayerRow rock = Find(layers, "T_sland.SL_S3");
         Assert.AreEqual(32f, rock.RepeatU, 1e-3f);
@@ -87,6 +89,7 @@ public class L2TerrainLayerUvEditModeTests
     [Test]
     public void Gludio_obase_repeats_every_32_uu()
     {
+        TerrainDecoGapExpectations.ExpectMissingDecoMeshes("19_21");
         List<LayerRow> layers = ReadLayers("19_21");
         LayerRow rock = Find(layers, "T_oren.Obase_1");
         Assert.AreEqual(32f, rock.RepeatU, 1e-3f);
@@ -100,19 +103,54 @@ public class L2TerrainLayerUvEditModeTests
     [Test]
     public void Every_shipped_terrain_mat_uses_the_official_repeat()
     {
+        // Two tiles cannot be read from the repo, and the strict loader is right to refuse them. Assert
+        // each exact failure here instead of skipping the tile or weakening the loader:
+        //   19_17  names T_themepark.17_16BG, a diffuse no client .utx carries (#2057);
+        //   l2_lobby layer 21 masks with Lobby_terrain_t.H_M_05, never committed (#2062).
+        // Both tiles throw on a layer before their DecoLayers lines are reached, so their deco gaps
+        // (#2016) never get logged here and are not expected. The strict loader only throws: the
+        // message carries tile, slot and path, and nothing logs the same failure twice.
+        var missingDiffuse = Assert.Throws<System.InvalidOperationException>(() => ReadLayers("19_17"));
+        StringAssert.Contains("T_themepark", missingDiffuse.Message);
+        StringAssert.Contains("17_16BG", missingDiffuse.Message);
+        StringAssert.Contains("19_17", missingDiffuse.Message);
+
+        var missingMask = Assert.Throws<System.InvalidOperationException>(() => ReadLayers("l2_lobby"));
+        StringAssert.Contains("H_M_05", missingMask.Message);
+        StringAssert.Contains("l2_lobby", missingMask.Message);
+        StringAssert.Contains("AlphaMap", missingMask.Message);
+
         string maps = Path.Combine(Application.dataPath, "Resources/Data/Maps");
         int tiles = 0;
         foreach (string info in Directory.GetFiles(maps, "TerrainInfo0.txt", SearchOption.AllDirectories))
         {
             string tile = new DirectoryInfo(Path.GetDirectoryName(info)).Parent.Name;
+            if (tile == "19_17" || tile == "l2_lobby")
+                continue; // asserted above; neither tile is rebuildable until its issue is fixed
+            TerrainDecoGapExpectations.ExpectMissingDecoMeshes(tile);
             List<LayerRow> layers = ReadLayers(tile);
             Assert.LessOrEqual(layers.Count, L2TerrainLayerUv.ShaderLayerCap, tile);
             AssertMat(tile, layers);
             tiles++;
         }
-        Assert.GreaterOrEqual(tiles, 40);
+        Assert.GreaterOrEqual(tiles, 39);
     }
 
+    static LayerRow Find(List<LayerRow> layers, string texture)
+    {
+        for (int i = 0; i < layers.Count; i++)
+        {
+            if (layers[i].Texture == texture)
+                return layers[i];
+        }
+        Assert.Fail("missing " + texture);
+        return null;
+    }
+
+    /// <summary>
+    /// The tile material must carry the official repeat/pan/rotation for every painted layer, in writer
+    /// order. A mismatch means the bake wrote a different channel than the dump says.
+    /// </summary>
     static void AssertMat(string tile, List<LayerRow> layers)
     {
         string matPath = Path.Combine(Application.dataPath, "Resources/Data/Maps", tile, tile + "_Mat.mat");
@@ -143,22 +181,6 @@ public class L2TerrainLayerUvEditModeTests
             float.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture));
     }
 
-    static LayerRow Find(List<LayerRow> layers, string texture)
-    {
-        for (int i = 0; i < layers.Count; i++)
-        {
-            if (layers[i].Texture == texture)
-                return layers[i];
-        }
-        Assert.Fail("missing " + texture);
-        return null;
-    }
-
-    /// <summary>
-    /// The layers the writer actually paints, in writer order: the parser's list with the slots that
-    /// carry no texture or no mask removed. The list position is the material slot, so this is exactly
-    /// what <c>_Layer_N_</c> must line up with.
-    /// </summary>
     static List<LayerRow> ReadLayers(string tile)
     {
         L2TerrainInfo info = L2TerrainInfoParser.ParseTerrainInfo0(tile);

@@ -66,11 +66,9 @@ public partial class L2TerrainInfoParser
             layer.diffuseTextureRef = "Texture=None";
         } else {
             if (!textureInfo.Contains("Texture")) {
-                string message =
+                throw new InvalidOperationException(
                     "Tile " + tile + " layer line " + layer.sourceIndex
-                    + " has neither a Texture reference nor Texture=None: " + line;
-                Debug.LogError(message);
-                throw new InvalidOperationException(message);
+                    + " has neither a Texture reference nor Texture=None: " + line);
             }
 
             layer.diffuseTextureRef = textureInfo;

@@ -70,6 +70,37 @@ class ActorIndex(unittest.TestCase):
             self.assertTrue(r[2] and r[3], "missing-mesh rows must name the mesh and package")
 
 
+class Rotators(unittest.TestCase):
+    """A re-export must not churn the index by writing the same yaw with the other sign."""
+
+    def test_yaw_is_normalised_to_one_turn(self):
+        for line in ("Rotation=(Pitch=0,Yaw=-26016,Roll=0)",
+                     "SwayRotationOrig=(Yaw=84992)",
+                     "Rotation=(Yaw=65536)"):
+            yaw = sma.rot(line)[1]
+            self.assertGreaterEqual(yaw, 0, line)
+            self.assertLess(yaw, sma.ROTATOR_UNITS, line)
+
+    def test_a_full_yaw_turn_is_the_same_pose(self):
+        self.assertEqual(sma.rot("SwayRotationOrig=(Yaw=-26016)"),
+                         sma.rot("SwayRotationOrig=(Yaw=39520)"))
+
+    def test_pitch_and_roll_are_left_exactly_as_dumped(self):
+        # L2StaticMeshSwayStep interpolates pitch/roll from Orig to an absolute target, so shifting
+        # them by a turn moves the pose; only yaw is reduced.
+        self.assertEqual((-100, 0, -2048), sma.rot("Rotation=(Pitch=-100,Yaw=-65536,Roll=-2048)"))
+
+    def test_committed_index_has_yaw_in_one_turn(self):
+        with open(sma.OUT, encoding="utf-8") as f:
+            for n, line in enumerate(f, 1):
+                if n == 1:
+                    continue
+                cells = line.rstrip("\n").split("\t")
+                if len(cells) != 13:
+                    continue
+                self.assertTrue(0 <= int(cells[9]) < sma.ROTATOR_UNITS, line)
+
+
 class Wind(unittest.TestCase):
     def test_env_int_direction(self):
         path = os.path.join(sma.WORLD, "env-wind.ini")

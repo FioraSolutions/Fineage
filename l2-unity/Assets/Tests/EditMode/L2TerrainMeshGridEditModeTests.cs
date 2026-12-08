@@ -23,7 +23,12 @@ public class L2TerrainMeshGridEditModeTests
 {
     static readonly string MapRoot = Path.Combine(Application.dataPath, "Resources/Data/Maps");
 
-    /// <summary>Shipped sheet meshes: every tile *_Mesh, the per-tile Safenet_Mesh and the lobby.</summary>
+    /// <summary>
+    /// Shipped terrain sheet meshes: the tile's own <c>&lt;tile&gt;_Mesh</c>, its <c>Safenet_Mesh</c>
+    /// and <c>l2_lobby_Mesh</c>. A bare <c>_Mesh</c> suffix is not enough: <c>Brushes_Mesh</c> and
+    /// <c>SkyBackdrop_Mesh</c> also end in <c>_Mesh</c> but are not terrain sheets (brush geometry
+    /// and the sky dome), so the index-format and triangle-grid laws do not apply to them.
+    /// </summary>
     static List<string> SheetMeshes()
     {
         Assert.IsTrue(Directory.Exists(MapRoot), "no tile root at " + MapRoot);
@@ -31,9 +36,8 @@ public class L2TerrainMeshGridEditModeTests
         foreach (string path in Directory.GetFiles(MapRoot, "*.asset", SearchOption.AllDirectories))
         {
             string name = Path.GetFileNameWithoutExtension(path);
-            if (!(name.EndsWith("_Mesh", StringComparison.Ordinal)
-                || name == "Safenet_Mesh"
-                || name == "l2_lobby_Mesh"))
+            string dir = Path.GetFileName(Path.GetDirectoryName(path));
+            if (!(name == dir + "_Mesh" || name == "Safenet_Mesh" || name == "l2_lobby_Mesh"))
                 continue;
             meshes.Add(path);
         }
@@ -44,15 +48,7 @@ public class L2TerrainMeshGridEditModeTests
 
     static List<string> TileMeshes()
     {
-        var tile = new List<string>();
-        foreach (string path in SheetMeshes())
-        {
-            string name = Path.GetFileNameWithoutExtension(path);
-            string dir = Path.GetFileName(Path.GetDirectoryName(path));
-            if (name == dir + "_Mesh" || name == "Safenet_Mesh" || name == "l2_lobby_Mesh")
-                tile.Add(path);
-        }
-        return tile;
+        return SheetMeshes();
     }
 
     // ---- raw YAML mesh reader -------------------------------------------------

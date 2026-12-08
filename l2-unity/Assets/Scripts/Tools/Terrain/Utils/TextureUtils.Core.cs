@@ -94,21 +94,17 @@ public partial class TextureUtils
         }
 
         if (fullPath == null || !File.Exists(fullPath)) {
-            string message =
+            throw new InvalidOperationException(
                 context + ": texture is not on disk (ref=" + (info ?? "(null)") + ", assetPath=" + (path ?? "(null)")
-                + "). Re-run the texture extract; the bake does not substitute a blank texture.";
-            Debug.LogError(message);
-            throw new InvalidOperationException(message);
+                + "). Re-run the texture extract; the bake does not substitute a blank texture.");
         }
 
         byte[] bytes = File.ReadAllBytes(fullPath);
         var loaded = new Texture2D(2, 2, TextureFormat.RGBA32, false);
         if (!loaded.LoadImage(bytes)) {
-            string message =
+            throw new InvalidOperationException(
                 context + ": texture bytes do not decode (ref=" + info + ", assetPath=" + path
-                + "). The bake stops instead of painting a blank texture.";
-            Debug.LogError(message);
-            throw new InvalidOperationException(message);
+                + "). The bake stops instead of painting a blank texture.");
         }
 
         // Kept apart from the asset on purpose: nothing names a layer after this, and nothing reads

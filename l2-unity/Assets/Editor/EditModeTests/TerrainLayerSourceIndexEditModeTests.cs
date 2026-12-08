@@ -15,43 +15,10 @@ using UnityEngine.TestTools;
 /// </summary>
 public class TerrainLayerSourceIndexEditModeTests
 {
-    /// <summary>
-    /// Parsing a tile also parses its deco layers, and 34 tiles name deco static meshes that were never
-    /// imported (tracked in #2016). That is a deco-asset gap, not a UV layer contract violation: declare
-    /// exactly that error line so any other unexpected log still fails the test. A blanket
-    /// <c>ignoreFailingMessages</c> would hide a real UV regression behind an unrelated deco message.
-    /// </summary>
-    static void ExpectKnownDecoMeshGaps(string tile)
-    {
-        string[] refs = KnownDecoMeshGaps
-            .Where(r => r.StartsWith(tile + ":", System.StringComparison.Ordinal))
-            .Select(r => r.Substring(tile.Length + 1))
-            .ToArray();
-        foreach (string reference in refs)
-        {
-            LogAssert.Expect(LogType.Error,
-                new System.Text.RegularExpressions.Regex(
-                    @"\[Interlude deco\] missing StaticMesh .*" + System.Text.RegularExpressions.Regex.Escape(reference) + ".*"));
-        }
-    }
-
-    /// <summary>
-    /// Tile → deco static mesh references that are not imported (#2016). Only what the tests below parse,
-    /// so the list stays a statement about these tiles and nothing else.
-    /// </summary>
-    static readonly string[] KnownDecoMeshGaps =
-    {
-        "22_22:field_deco_S.dion_giran_grass.dion_grass012",
-        "22_22:field_deco_S.Gludio_Grass.Gludio_General_grass004",
-        "22_22:field_deco_S.dion_giran_grass.Dion_flower_001",
-        "21_21:field_deco_S.dion_giran_grass.dion_grass012",
-        "21_21:field_deco_S.dion_giran_grass.dion_grass009",
-    };
-
     [Test]
     public void Parser_keeps_sparse_slots_for_giran_south()
     {
-        ExpectKnownDecoMeshGaps("22_22");
+        TerrainDecoGapExpectations.ExpectMissingDecoMeshes("22_22");
         L2TerrainInfo info = L2TerrainInfoParser.ParseTerrainInfo0("22_22");
         Assert.IsNotNull(info, "22_22 TerrainInfo");
 
@@ -63,7 +30,7 @@ public class TerrainLayerSourceIndexEditModeTests
     [Test]
     public void Parser_keeps_the_layer_the_old_writer_dropped()
     {
-        ExpectKnownDecoMeshGaps("21_21");
+        TerrainDecoGapExpectations.ExpectMissingDecoMeshes("21_21");
         L2TerrainInfo info = L2TerrainInfoParser.ParseTerrainInfo0("21_21");
         Assert.IsNotNull(info, "21_21 TerrainInfo");
 
@@ -103,7 +70,7 @@ public class TerrainLayerSourceIndexEditModeTests
         // Every tile where the dump skips a slot must show it in sourceIndex. If the parser had gone
         // back to positional numbering, those two values would be equal and the check would pass
         // vacuously, so assert the skip exists first.
-        ExpectKnownDecoMeshGaps("22_22");
+        TerrainDecoGapExpectations.ExpectMissingDecoMeshes("22_22");
         L2TerrainInfo info = L2TerrainInfoParser.ParseTerrainInfo0("22_22");
         Assert.IsNotNull(info, "22_22 TerrainInfo");
 
