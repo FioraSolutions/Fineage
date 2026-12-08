@@ -98,6 +98,7 @@ public static class L2MDarkElfAnimImporter
             var c = AssetDatabase.LoadAssetAtPath<AnimationClip>(AssetDatabase.GUIDToAssetPath(g));
             male[Seq(c.name, "FDarkElf_m000_b.ao_", "_FDarkElf")] = c;
         }
+        AnimationClip rigReference = L2AnimClipPipeline.CommittedRigReference(ClipDir);
         var existing = new Dictionary<string, string>();
         foreach (var g in AssetDatabase.FindAssets("t:AnimationClip", new[] { ClipDir.TrimEnd('/') }))
         {
@@ -140,6 +141,14 @@ public static class L2MDarkElfAnimImporter
                 }).ToArray();
                 AnimationUtility.SetAnimationEvents(dst, ev);
             }
+            // One shared rig-contract step (issue #2065, L2AnimClipPipeline.MeterScale): positions x bone-length
+            // factor vs the committed rig, skeleton-root (.ao) x100 scale carrier -> 1. Rejected clips are not written.
+            if (!L2AnimClipPipeline.ConformToRigContract(dst, rigReference, "[MDarkElfAnimImport]", seq).Ok)
+            {
+                UnityEngine.Object.DestroyImmediate(dst);
+                continue;
+            }
+
             string path = existing.TryGetValue(seq, out var ep) ? ep : ClipDir + "MDarkElf_m000_b.ao_" + raw + ".anim";
             var old = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
             if (old != null) { EditorUtility.CopySerialized(dst, old); old.name = Path.GetFileNameWithoutExtension(path); EditorUtility.SetDirty(old); felf[seq] = old; }

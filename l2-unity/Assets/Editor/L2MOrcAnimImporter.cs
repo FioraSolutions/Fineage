@@ -164,6 +164,7 @@ public static class L2MOrcAnimImporter
             donor[Seq(c.name, "MFighter_M000_b.ao_", "_MFighter")] = c;
         }
 
+        AnimationClip rigReference = L2AnimClipPipeline.CommittedRigReference(ClipDir);
         var existing = new Dictionary<string, string>();
         foreach (var g in AssetDatabase.FindAssets("t:AnimationClip", new[] { ClipDir.TrimEnd('/') }))
         {
@@ -234,6 +235,14 @@ public static class L2MOrcAnimImporter
                     objectReferenceParameter = e.objectReferenceParameter
                 }).ToArray();
                 AnimationUtility.SetAnimationEvents(dst, ev);
+            }
+
+            // One shared rig-contract step (issue #2065, L2AnimClipPipeline.MeterScale): positions x bone-length
+            // factor vs the committed rig, skeleton-root (.ao) x100 scale carrier -> 1. Rejected clips are not written.
+            if (!L2AnimClipPipeline.ConformToRigContract(dst, rigReference, "[MOrcAnimImport]", race + " " + seq).Ok)
+            {
+                UnityEngine.Object.DestroyImmediate(dst);
+                continue;
             }
 
             string path = existing.TryGetValue(seq, out var ep)

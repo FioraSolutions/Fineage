@@ -17,39 +17,10 @@ public sealed class SocialPostureClipRigContractEditModeTests
 
     static string ClipAssetPath(AnimationClip clip) => AssetDatabase.GetAssetPath(clip);
 
-    /// <summary>Committed locomotion clip of the race folder (same pick as the social importer's rig reference).</summary>
+    /// <summary>Committed locomotion clip of the race folder, via the one shared pick every clip importer uses.</summary>
     static AnimationClip RigReference(CharacterRaceAnimation race)
     {
-        string folder = "Assets/Resources/" + InterludeSocialAnimationCatalog.ClipResourcesFolder(race);
-        AnimationClip fallback = null;
-        foreach (string g in AssetDatabase.FindAssets("t:AnimationClip", new[] { folder }))
-        {
-            string p = AssetDatabase.GUIDToAssetPath(g);
-            string n = System.IO.Path.GetFileNameWithoutExtension(p);
-            if (n.IndexOf("_Social_", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                continue;
-            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(p);
-            if (clip == null)
-                continue;
-            if (n.IndexOf("_wait_", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                return clip;
-            if (fallback == null)
-                fallback = clip;
-        }
-        return fallback;
-    }
-
-    static string SkeletonRoot(AnimationClip clip)
-    {
-        foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
-        {
-            if (string.IsNullOrEmpty(b.path))
-                continue;
-            string first = b.path.Split('/')[0];
-            if (L2AnimClipPipeline.IsSkeletonRootPath(first))
-                return first;
-        }
-        return null;
+        return L2AnimClipPipeline.CommittedRigReference("Assets/Resources/" + InterludeSocialAnimationCatalog.ClipResourcesFolder(race));
     }
 
     [Test]
@@ -67,7 +38,7 @@ public sealed class SocialPostureClipRigContractEditModeTests
                              InterludeSocialAnimationCatalog.ClipResourcesFolder(raceRow.Race));
                 continue;
             }
-            string root = SkeletonRoot(reference);
+            string root = L2AnimClipPipeline.SkeletonRootPath(reference);
             if (root == null)
             {
                 failures.Add("race=" + raceRow.Race + ": rig reference " + reference.name + " has no '.ao' skeleton root path");

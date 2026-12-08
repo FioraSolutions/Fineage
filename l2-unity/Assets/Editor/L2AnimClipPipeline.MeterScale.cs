@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System;
+using System.IO;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -136,6 +137,87 @@ public static partial class L2AnimClipPipeline
                              " (positions are in wrong units)");
         }
         return problems;
+    }
+
+    /// <summary>
+    /// The one rig-reference pick for every character clip importer: the race's committed
+    /// locomotion <c>wait_*</c> clip (never a Social_* clip), else the first other committed clip
+    /// in the folder. Returned as a detached copy, so an importer that overwrites that committed
+    /// clip in place (CopySerialized) cannot change the reference it measures against.
+    /// Null when the folder has no committed non-social clip.
+    /// </summary>
+    public static AnimationClip CommittedRigReference(string clipDir)
+    {
+        string folder = clipDir.TrimEnd('/');
+        if (!AssetDatabase.IsValidFolder(folder))
+            return null;
+        AnimationClip fallback = null;
+        foreach (string g in AssetDatabase.FindAssets("t:AnimationClip", new[] { folder }))
+        {
+            string p = AssetDatabase.GUIDToAssetPath(g);
+            string n = Path.GetFileNameWithoutExtension(p);
+            if (n.IndexOf("_Social_", StringComparison.OrdinalIgnoreCase) >= 0)
+                continue;
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(p);
+            if (clip == null)
+                continue;
+            if (n.IndexOf("_wait_", StringComparison.OrdinalIgnoreCase) >= 0)
+                return UnityEngine.Object.Instantiate(clip);
+            if (fallback == null)
+                fallback = clip;
+        }
+        return fallback != null ? UnityEngine.Object.Instantiate(fallback) : null;
+    }
+
+    public readonly struct RigConformResult
+    {
+        public readonly float Factor;
+        public readonly List<string> Problems;
+        public bool Ok => Problems.Count == 0;
+
+        public RigConformResult(float factor, List<string> problems)
+        {
+            Factor = factor;
+            Problems = problems;
+        }
+    }
+
+    /// <summary>
+    /// The one rig-contract step every character clip importer runs on a freshly remapped clip:
+    /// normalise onto the reference rig (positions x bone-length factor, skeleton-root scale
+    /// carrier -> 1) and report what still misses the rig. A missing reference is a problem,
+    /// never a silent skip. Callers reject (do not write) a clip whose result is not Ok.
+    /// </summary>
+    public static RigConformResult ConformToRigContract(AnimationClip clip, AnimationClip reference, string logTag, string clipLabel)
+    {
+        if (reference == null)
+        {
+            var missing = new List<string> { "no committed non-social reference clip to measure the rig contract against" };
+            Debug.LogError(logTag + " " + clipLabel + " rejected by rig contract: " + missing[0]);
+            return new RigConformResult(float.NaN, missing);
+        }
+        string rootBone = SkeletonRootPath(reference) ?? SkeletonRootPath(clip);
+        float factor = NormalizeToReferenceRig(clip, reference, rootBone);
+        List<string> problems = RigContractProblems(clip, reference, rootBone);
+        if (problems.Count > 0)
+            Debug.LogError(logTag + " " + clipLabel + " rejected by rig contract: " + string.Join("; ", problems));
+        return new RigConformResult(factor, problems);
+    }
+
+    /// <summary>Skeleton root (.ao/.mo) node a clip's curves hang from, or null.</summary>
+    public static string SkeletonRootPath(AnimationClip clip)
+    {
+        if (clip == null)
+            return null;
+        foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
+        {
+            if (string.IsNullOrEmpty(b.path))
+                continue;
+            string first = b.path.Split('/')[0];
+            if (IsSkeletonRootPath(first))
+                return first;
+        }
+        return null;
     }
 
     public static Vector3? BoneLocalOffset(AnimationClip clip, string leaf, string rootBone)
