@@ -26,6 +26,9 @@ public sealed class ArmorMaterialSlotsEditModeTests
         }
     }
 
+    [SetUp]
+    public void ResetSession() => ArmorMaterialSlots.ResetReportedForTests();
+
     static Material Load(Dictionary<string, Material> available, string name)
     {
         return available.TryGetValue(name, out Material material) ? material : null;
@@ -81,5 +84,27 @@ public sealed class ArmorMaterialSlotsEditModeTests
         Assert.AreEqual(2, result.Errors.Count, "each named slot is named in an error");
         StringAssert.Contains("a_t00", result.Errors[0]);
         StringAssert.Contains("b_t00", result.Errors[1]);
+    }
+
+    [Test]
+    public void The_same_missing_texture_is_reported_once_per_session()
+    {
+        // One armour piece is cached for many armorgrp rows and race slots; the shared resolver
+        // must not repeat the same error for every row.
+        var textures = new List<string> { "pkg.gone_t00_u", "pkg.gone_t00_l" };
+        ArmorMaterialSlots.SlotSet first = ArmorMaterialSlots.Resolve("item A (id 1, chest)", 0, textures, _ => null);
+        ArmorMaterialSlots.SlotSet again = ArmorMaterialSlots.Resolve("item B (id 2, legs)", 5, textures, _ => null);
+        ArmorMaterialSlots.SlotSet upper = ArmorMaterialSlots.Resolve("item C (id 3, chest)", 1,
+            new List<string> { "PKG.GONE_T00_U" }, _ => null);
+
+        Assert.AreEqual(2, first.Errors.Count, "first sight reports every missing texture");
+        StringAssert.Contains("item A", first.Errors[0], "the report names the first item that asked");
+        Assert.AreEqual(0, again.Errors.Count, "a texture already reported stays quiet");
+        Assert.AreEqual(0, upper.Errors.Count, "texture names compare case-insensitively like UE2");
+        Assert.IsNull(again.FirstBound, "quiet is not a fallback: the slot still stays unbound");
+
+        ArmorMaterialSlots.ResetReportedForTests();
+        Assert.AreEqual(2, ArmorMaterialSlots.Resolve("item D (id 4, chest)", 0, textures, _ => null).Errors.Count,
+            "a new session reports again");
     }
 }

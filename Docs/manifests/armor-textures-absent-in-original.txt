@@ -1,0 +1,11 @@
+# Race-armour textures that Armorgrp_interlude.txt names but the ORIGINAL Interlude client does not contain.
+#
+# Checked against the original packages (systextures/MMagic.utx, MShaman.utx: the name is not in the
+# package at all, so neither umodel nor the retail client can bind it). The slot renders unbound in the
+# original too. Runtime reports each of these exactly once per session (ArmorMaterialSlots).
+#
+# Guard: scripts/check-armor-material-coverage.py. An entry here must still be absent: once a
+# material is imported for it, delete the line (the guard fails on stale entries).
+# Format: <package>.<asset>   # reason
+MMagic.MMagic_m006_t1006_l   # armorgrp row names it, MMagic.utx has only _b/_g/_u for m006_t1006
+MShaman.MShaman_m007_t83_b   # armorgrp row names it, MShaman.utx has only _g/_u for m007_t83
