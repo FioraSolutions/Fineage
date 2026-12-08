@@ -12,15 +12,49 @@ public sealed class UnifiedPostureEditModeTests
     UserEntity _remote;
     EntityActionMachine _machine;
     VContainer.IObjectResolver _savedGameContainer;
+    object[] _savedStatics;
+
+    const System.Reflection.BindingFlags StaticPrivate =
+        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+
+    // Static service slots earlier suites leave bound to destroyed scene objects. Swapped for the test, restored after.
+    static readonly System.Reflection.FieldInfo[] IsolatedStatics =
+    {
+        typeof(ControllerPacketServices).GetField("_moves", StaticPrivate),
+        typeof(ControllerPacketServices).GetField("_animations", StaticPrivate),
+        typeof(GamePacketServices).GetField("_animations", StaticPrivate),
+    };
+
+    /// <summary>Records cancels; replaces whatever roster an earlier suite left bound (often a destroyed scene one).</summary>
+    sealed class RecordingMoves : IMoveAllCharacters
+    {
+        public int Cancels;
+        public void AddMoveData(int id, MovementData data) { }
+        public void AddRotate(int id, RotateData data) { }
+        public void CancelMove(int objId) => Cancels++;
+        public void CancelRotate(int objId) { }
+        public MovementData GetMove(int objId) => null;
+        public bool IsMoving(int objId) => false;
+        public void Forget(int objId) { }
+        public void ReplayUserGait(int objId) { }
+    }
 
     [SetUp]
     public void SetUp()
     {
         LogAssert.ignoreFailingMessages = true;
-        // Other suites leave a disposed game scope behind (its MoveAllCharacters never ran Awake); this test
+        // Other suites leave a disposed game scope and a dead move roster bound; this test
         // exercises only the posture apply, so run it with no game scope.
         _savedGameContainer = App.GameContainer;
         App.GameContainer = null;
+        _savedStatics = new object[IsolatedStatics.Length];
+        for (int i = 0; i < IsolatedStatics.Length; i++)
+        {
+            Assert.IsNotNull(IsolatedStatics[i], "isolated static slot #" + i);
+            _savedStatics[i] = IsolatedStatics[i].GetValue(null);
+            IsolatedStatics[i].SetValue(null, null);
+        }
+        IsolatedStatics[0].SetValue(null, new RecordingMoves());
         PostureTracker.ClearAll();
         _go = new GameObject("posture-remote");
         _remote = _go.AddComponent<UserEntity>();
@@ -35,6 +69,10 @@ public sealed class UnifiedPostureEditModeTests
             Object.DestroyImmediate(_go);
         PostureTracker.ClearAll();
         App.GameContainer = _savedGameContainer;
+        if (_savedStatics != null)
+            for (int i = 0; i < IsolatedStatics.Length; i++)
+                if (IsolatedStatics[i] != null)
+                    IsolatedStatics[i].SetValue(null, _savedStatics[i]);
         LogAssert.ignoreFailingMessages = false;
     }
 
