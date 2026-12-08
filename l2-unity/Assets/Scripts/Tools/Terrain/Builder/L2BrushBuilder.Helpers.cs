@@ -67,9 +67,14 @@ public partial class L2BrushBuilder
                                        + " (tile " + tileAssetFolder + ")");
                     matCache[tex] = mat;
                 }
+                // UV divisor = the original texture's U/V size (source PNG = mip 0 of
+                // the .utx), not Unity's import size after maxTextureSize.
                 float tw = 256f, th = 256f;
                 var mt = mat != null && mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : mat != null ? mat.mainTexture : null;
-                if (mt != null) { tw = mt.width; th = mt.height; }
+                if (L2BrushTexCoords.TrySourceSize(mt, out int sourceW, out int sourceH, out string sizeError)) { tw = sourceW; th = sourceH; }
+                else if (mat != null && mat.name != "BrushFallbackGray")
+                    Debug.LogError("[Brushes] BSP texture " + tex + " on brush " + b.name + " (tile " + tileAssetFolder
+                                   + "): no original U/V size (" + sizeError + "); UVs use 256x256");
                 List<Vector3[]> pieces = L2BspCsgCarver.CarveFacePieces(b, pd, basePos, portals, subtracts);
                 if (pieces == null)
                     continue;
@@ -95,10 +100,9 @@ public partial class L2BrushBuilder
                     for (int side = 0; side < 2; side++) {
                         int s0 = verts.Count;
                         for (int i = 0; i < n; i++) {
-                            Vector3 d = local[i] - pd.origin;
                             verts.Add(w[i]);
                             norms.Add(side == 0 ? nrm : -nrm);
-                            uvs.Add(new Vector2(Vector3.Dot(d, pd.textureU) / tw, -Vector3.Dot(d, pd.textureV) / th));
+                            uvs.Add(L2BrushTexCoords.Project(local[i], pd.origin, pd.textureU, pd.textureV, tw, th));
                         }
                         for (int i = 1; i < n - 1; i++) {
                             if (side == 0) { tris.Add(s0); tris.Add(s0 + i); tris.Add(s0 + i + 1); }

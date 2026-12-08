@@ -54,7 +54,7 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
-    public void Oscillator_pan_uses_sin_of_rate_times_time()
+    public void Oscillator_pan_uses_sin_of_two_pi_rate_times_time()
     {
         var props = Props(
             "fire", "Diffuse = TexOscillator'osc'\n",
@@ -66,7 +66,8 @@ public class L2Ue2MaterialChainEditModeTests
             "UOffset = 0\nVOffset = 0\nMaterial = Texture'flame'\n");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("fire", props);
         Assert.AreEqual(0, eval.Errors.Count);
-        L2Ue2MaterialChain.UvSample uv = L2Ue2MaterialChain.SampleUv(eval.DiffuseUv, Mathf.PI * 0.25f);
+        // sin(2*pi*(0 + 2*t)) == 1 at t = 1/8.
+        L2Ue2MaterialChain.UvSample uv = L2Ue2MaterialChain.SampleUv(eval.DiffuseUv, 0.125f);
         Assert.AreEqual(0.25f, uv.OffsetU, 1e-4f);
         Assert.AreEqual("flame", eval.DiffuseTexture);
     }
@@ -81,7 +82,8 @@ public class L2Ue2MaterialChainEditModeTests
             "osc", "UOscillationRate = 0\nMaterial = Texture'flame'\n");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("fire", props);
         Assert.AreEqual(0, eval.Errors.Count);
-        L2Ue2MaterialChain.UvSample uv = L2Ue2MaterialChain.SampleUv(eval.DiffuseUv, Mathf.PI * 0.5f);
+        // V: sin(2*pi*t) == 1 at t = 0.25; U has rate 0 and phase 0.
+        L2Ue2MaterialChain.UvSample uv = L2Ue2MaterialChain.SampleUv(eval.DiffuseUv, 0.25f);
         Assert.AreEqual(0f, uv.OffsetU, 1e-4f);
         Assert.AreEqual(0.1f, uv.OffsetV, 1e-4f);
     }
@@ -100,10 +102,29 @@ public class L2Ue2MaterialChainEditModeTests
             "Material = Texture'wate'\n");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("water", props);
         Assert.AreEqual(0, eval.Errors.Count);
-        // sin(0.1 * t + 0.1) == 1 at t = 5*pi - 1.
-        L2Ue2MaterialChain.UvSample uv = L2Ue2MaterialChain.SampleUv(eval.DiffuseUv, 5f * Mathf.PI - 1f);
+        // sin(2*pi*(0.1 + 0.1*t)) == 1 at t = 1.5.
+        L2Ue2MaterialChain.UvSample uv = L2Ue2MaterialChain.SampleUv(eval.DiffuseUv, 1.5f);
         Assert.AreEqual(0.05f, uv.OffsetU, 1e-4f);
         Assert.AreEqual(0.05f, uv.OffsetV, 1e-4f);
+    }
+
+    [Test]
+    public void Oscillator_pan_matches_the_live_ocean_s_capture()
+    {
+        // Original FX_E_T ocean-s: V OT_Pan rate 0.05, phase 0.3, amplitude 0.05,
+        // VOffset 10. The live GetMatrix at t = 1 returned V translation 0.040451;
+        // VOffset is not part of an OT_Pan translation. L2_Ue2OscAxis (GPU) is
+        // the same formula.
+        float scale = 1f, offset = 0f;
+        L2Ue2MaterialChain.ApplyOsc(ref scale, ref offset, 0, 0.05f, 0.3f, 0.05f, 10f, 1f);
+        Assert.AreEqual(0.040451f, offset, 1e-5f);
+        Assert.AreEqual(1f, scale, 1e-6f);
+
+        // OT_StretchRepeat with amplitude 0 (ocean-s U) leaves the scale at 1.
+        scale = 1f; offset = 0f;
+        L2Ue2MaterialChain.ApplyOsc(ref scale, ref offset, 2, 0f, 0f, 0f, 10f, 1f);
+        Assert.AreEqual(1f, scale, 1e-6f);
+        Assert.AreEqual(0f, offset, 1e-6f);
     }
 
     [Test]
@@ -116,7 +137,8 @@ public class L2Ue2MaterialChainEditModeTests
             "tosc", "StopAfterPeriod = 5\nMaterial = Texture'wate'\n");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("water", props);
         Assert.AreEqual(0, eval.Errors.Count);
-        L2Ue2MaterialChain.UvSample uv = L2Ue2MaterialChain.SampleUv(eval.DiffuseUv, Mathf.PI * 0.5f);
+        // Defaults rate 1, phase 0: sin(2*pi*t) == 1 at t = 0.25.
+        L2Ue2MaterialChain.UvSample uv = L2Ue2MaterialChain.SampleUv(eval.DiffuseUv, 0.25f);
         Assert.AreEqual(0.1f, uv.OffsetU, 1e-4f);
         Assert.AreEqual(0.1f, uv.OffsetV, 1e-4f);
     }

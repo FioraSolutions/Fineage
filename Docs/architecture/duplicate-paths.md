@@ -138,6 +138,21 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 
 ---
 
+## 10. Brush / BSP texture projection and TexOscillator formula
+
+| | |
+|---|---|
+| **What** | Turning an original FPoly (Base, TextureU, TextureV) into mesh UVs; evaluating a UE2 `TexOscillator` |
+| **Path A** | `L2BrushBuilder.Helpers` (BSP): `dot / texture width`, Unity import width |
+| **Path B** | `L2BrushBuilder.Sky`: `dot / eval.DiffuseUSize`, V unflipped |
+| **Path C** | `L2InterludeWaterVolumes`: `dot` with **no** division (texel UVs, flat static sea) |
+| **Oscillator** | CPU `L2Ue2MaterialChain.ApplyOsc` used `sin(rate*t + phase)`; GPU water had that copy plus a hard-coded `TexOscillator0` with `sin(2*pi*(phase + rate*t))` |
+| **Keep** | `L2BrushTexCoords.ProjectUe/Project` for all three builders, divisor = original U/V size (`L2BrushTexCoords.TrySourceSize`, source PNG = mip 0). One oscillator formula: `ApplyOsc` (CPU) and `L2_Ue2OscAxis` (GPU), pinned to the live `ocean-s` capture |
+| **Guard** | `L2WaterVolumeUvEditModeTests` (committed meshes == builder), `check-water-materials.py` (no texel UVs in `*_Water.asset`), `L2Ue2MaterialChainEditModeTests.Oscillator_pan_matches_the_live_ocean_s_capture` |
+| **Status** | `in flight` — water PR (agent1/water-original). Open: Sky divisor still comes from props (`DiffuseUSize`), BSP from the source PNG; sky keeps unflipped V. `ocean-s`/`ocn_rot` and the 9 fps / 20-frame flipbook are constants in `L2WaterCommon.hlsl` because their props are not in the corpus (see `water.md`) |
+
+---
+
 ## Deliberate non-duplicates (record so they are not "unified" by mistake)
 
 - `Data/Textures` (world) vs `Data/SysTextures` (actor skins) vs `Data/StaticMeshes` (mesh props) — three
