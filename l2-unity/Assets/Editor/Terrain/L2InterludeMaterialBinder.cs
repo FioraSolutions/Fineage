@@ -330,14 +330,6 @@ public static class L2InterludeMaterialBinder
             m.SetFloat("_SpecularHighlights", 1f); m.DisableKeyword("_SPECULARHIGHLIGHTS_OFF");
             m.SetFloat("_EnvironmentReflections", 1f); m.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
 
-            // water diffuse alpha is ~0 in the UT2 dumps; drop it so opacity comes from _BaseColor.a
-            var t = m.GetTexture("_BaseMap");
-            if (t != null && UnityEditor.AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(t)) is TextureImporter ti &&
-                ti.alphaSource != TextureImporterAlphaSource.None)
-            {
-                ti.alphaSource = TextureImporterAlphaSource.None;
-                ti.SaveAndReimport();
-            }
             EditorUtility.SetDirty(m);
             n++;
         }
