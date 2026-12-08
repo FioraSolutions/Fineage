@@ -31,7 +31,7 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
     }
 
     public static void GenerateStaticMeshes(L2StaticMeshActor staticMeshActor) {
-        float ueToUnityUnitScale = 1 / 52.5f;
+        float ueToUnityUnitScale = L2WorldUnits.UuToUnity;
         Vector3 basePosition = new Vector3(staticMeshActor.y, staticMeshActor.z, staticMeshActor.x) * ueToUnityUnitScale;
         GameObject staticMeshesGo = new GameObject("StaticMeshes");
         GameObject container = new GameObject("StaticMeshes");

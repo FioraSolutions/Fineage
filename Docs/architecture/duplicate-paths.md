@@ -160,3 +160,15 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 - `L2HP`, `L2Grass`, `L2LeafLit` — different original shader families; only the *leaf* cluster was unified
   (#2040).
 - Action icons (`icon.actionNNN`) vs item icons (`etc_*`, `armor_*`, …) — different original sets.
+
+---
+
+## UU scale (1 m = 52.5 UU)
+
+| | |
+|---|---|
+| **What** | Converting L2/UE2 world units to Unity meters and back |
+| **Was** | `VectorUtils.L2UuToUnity = 1f / 52.5f` existed, but 30+ C# files hard-coded `52.5f` (npcgrp, water volumes, static meshes, terrain generator, deco, effects, Yebis capture, ambient sound, nameplates, pet summon, RescaleMeshes, tests) |
+| **Keep** | One definition: `L2WorldUnits.UuPerMeter = 52.5f` and `UuToUnity = 1f / UuPerMeter`, in `Fineage.Domain/World/L2DecoGenerator.cs` (engine-free, so `tools/client-domain.Tests` can link it; `VectorUtils` uses UnityEngine). `VectorUtils.L2UuToUnity` and the local aliases now reference it |
+| **Guard** | `scripts/check-uu-scale-single-definition.py` in `ci-client-guards.sh`: fails on a bare `52.5` literal in any `.cs` code line outside that definition (lines starting with `//` ignored) |
+| **Status** | `resolved` for C# (agent 1). Follow-up: HLSL/shader literals (`L2FxCoreGeometryTest.hlsl`, `L2FxBeamSegment.hlsl`, `L2WaterCommon.hlsl`, `L2StaticMeshModulate2X`, `L2TerrainLayerModulate2X`, `L2TerrainSplatModulate2X`) and python `tools/interlude-extract/build_login_vista.py` (`UU = 52.5`), `build_render_parity.py` (`UU_TO_M = 1.0 / 52.5`) |

@@ -6,7 +6,7 @@ using UnityEngine;
 /// </summary>
 public static partial class L2FxQuadSizeDiagnostic
 {
-    private const float UuToMeters = 1f / 52.5f;
+    private const float UuToMeters = L2WorldUnits.UuToUnity;
     private const float DefaultWorldCalibration = 1.8f;
     public const float LogIntervalSec = 0.25f;
 

@@ -19,7 +19,7 @@ public static partial class VectorUtils
 
 
 
-    public const float L2UuToUnity = 1f / 52.5f;
+    public const float L2UuToUnity = L2WorldUnits.UuToUnity;
 
 
     /// <summary>

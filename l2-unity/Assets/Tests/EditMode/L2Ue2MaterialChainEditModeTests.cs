@@ -567,7 +567,7 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.AreEqual(0.2f, vista.skyZone.actorDrawScaleNotGeometry, 1e-5f);
         Vector3 camera = new Vector3(4539f, -127f, -158f);
         Vector3 anchor = new Vector3(vista.skyZone.location.y,
-            vista.skyZone.location.z, vista.skyZone.location.x) / 52.5f;
+            vista.skyZone.location.z, vista.skyZone.location.x) / L2WorldUnits.UuPerMeter;
         Vector3 actual = L2SkyBackdropRuntime.SkyShellPosition(camera, anchor);
         Assert.AreEqual(anchor.magnitude, Vector3.Distance(camera, actual), 0.001f);
         // The full original SkyZone, not a shell pulled close by DrawScale=0.2.
