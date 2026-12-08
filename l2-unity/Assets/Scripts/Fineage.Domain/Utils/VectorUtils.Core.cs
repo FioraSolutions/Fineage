@@ -61,14 +61,6 @@ public static partial class VectorUtils
         return angle > 90f;
     }
 
-    public static bool IsFacingAttacker(Transform transform, Vector3 attackerPosition, float angleThreshold)
-    {
-        Vector3 directionToAttacker = (attackerPosition - transform.position).normalized;
-        Vector3 forwardDirection = transform.forward;
-        float angle = Vector3.Angle(forwardDirection, directionToAttacker);
-        return angle < angleThreshold;
-    }
-
     public static float InFaceProcent(Vector3 target, Transform transform, float maxAngle)
     {
         if (maxAngle <= 30) return 100;

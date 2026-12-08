@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
@@ -52,5 +52,5 @@ public sealed partial class CombatFacingService : MonoBehaviour
         }
     }
 
-    public bool HasFollow(int objectId) => _entries.ContainsKey(objectId);
+    public bool HasFollow(int objectId) => _tracker != null && _tracker.Has(objectId);
 }

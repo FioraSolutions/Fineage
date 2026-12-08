@@ -26,7 +26,6 @@ public partial class EntityActionSkill
             return;
         }
 
-        CombatPacketServices.Facing?.EndFollow(objectId, "non-bow-phys");
-        _pawnYaw.RequestLook(entity.transform, target.transform.position, L2PawnYaw.RotationRateYaw);
+        CombatPacketServices.EnsureFacing().TurnOnce(objectId, entity.transform, target.transform);
     }
 }

@@ -153,6 +153,20 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 
 ---
 
+## 11. Turning a pawn toward a target
+
+| | |
+|---|---|
+| **What** | Anything that writes a pawn's yaw toward another pawn as part of an action |
+| **Path A** | `PawnFacingTracker` behind `CombatFacingService`: `TurnOnce` (melee / non-bow skill, ends when aligned), `BeginFollow` (bow / magic, ends with the action). Ends on action end, `MagicSkillCanceled`, `AutoAttackStop`, actor or target death / despawn, local hero running |
+| **Path B (removed, #2067)** | `PlayerController._isRotateAttacker` + `RotateToAttacker` + `IsFacingAttacker`: set on every Attack packet, cleared only when a 3D angle to a position snapshot dropped below 3 degrees. The angle includes height, so against a mob standing even slightly above or below the hero it was never reached and the hero was turned toward that spot every time he stood still, mob dead or not |
+| **Path C (removed, #2067)** | Direct `_pawnYaw.RequestLook` from `EntityActionAttack` / `EntityActionSkill` (no end, no death check); unused `PlayerController.StartRotateFollow` / `UpdateFinalAngleToLookAt`, `UserEntity.FaceTowards`, `MoveAllCharacters.TurnTowardsAttacker` |
+| **Keep** | The tracker is the only writer for "face that pawn"; locomotion yaw (`StepLocalPawnYaw`, `MovementData.LookAlong`) stays its own path, it faces the walk direction, not a pawn. Heading itself is server-owned (Mobius `Creature.doAttack` / `doCast` / `moveToLocation` `setHeading`); the client never reports a heading back (`ValidatePosition` drops it) |
+| **Guard** | `check-single-facing-path.py` (removed names, `BeginFollow` / `TurnOnce` only from action owners, target selection files never write rotation), `PawnFacingTrackerEditModeTests` |
+| **Status** | `in flight` (#2067). Open: `RotateData` / `AddRotate` / `StepRotatesBurst` / `PawnRotateStepBurstJob` (a monster-only slerp) now have no caller; delete them with their profiler marker and burst test in a follow-up. `NpcWorldApply.OnNpcHtml` still snaps the dialog NPC toward the player with `LookRotation` (interaction, one frame) |
+
+---
+
 ## Deliberate non-duplicates (record so they are not "unified" by mistake)
 
 - `Data/Textures` (world) vs `Data/SysTextures` (actor skins) vs `Data/StaticMeshes` (mesh props) — three
