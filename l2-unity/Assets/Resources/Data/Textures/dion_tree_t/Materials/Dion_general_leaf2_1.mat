@@ -17,9 +17,9 @@ Material:
   m_LightmapFlags: 2
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2450
+  m_CustomRenderQueue: 3000
   stringTagMap:
-    RenderType: TransparentCutout
+    RenderType: Transparent
   disabledShaderPasses:
   - MOTIONVECTORS
   m_LockedProperties: 
@@ -39,11 +39,11 @@ Material:
     - _AlphaClip: 1
     - _Cull: 2
     - _Cutoff: 0.00392157
-    - _DstBlend: 0
+    - _DstBlend: 10
     - _L2TreatAsTwoSided: 1
     - _QueueControl: 1
     - _QueueOffset: 0
-    - _SrcBlend: 1
+    - _SrcBlend: 5
     - _SwayAmplitude: 2.5
     - _SwaySpeed: 15
     - _ZWrite: 1

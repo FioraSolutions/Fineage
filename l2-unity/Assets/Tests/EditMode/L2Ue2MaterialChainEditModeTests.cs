@@ -404,6 +404,46 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Opacity_plus_alpha_test_maps_to_alpha_blend_and_transparent_queue()
+    {
+        // The shape of every tree leaf in the dumps (speaking_tree_t/msdzleaf1_1): OB_Normal,
+        // Opacity = the diffuse texture, AlphaTest, AlphaRef 0, ZWrite, TwoSided.
+        var leaf = L2Ue2MaterialChain.Evaluate("leaf", Props("leaf",
+            "Diffuse = Texture'tree.msdzleaf1'\nOpacity = Texture'tree.msdzleaf1'\n"
+            + "OutputBlending = OB_Normal (0)\nTwoSided = true\nTreatAsTwoSided = true\n"
+            + "ZWrite = true\nAlphaTest = true\nAlphaRef = 0\n"));
+        Assert.AreEqual(5, leaf.SrcBlend, "SrcAlpha");
+        Assert.AreEqual(10, leaf.DstBlend, "OneMinusSrcAlpha");
+        Assert.IsTrue(L2Ue2MaterialApply.IsBlended(leaf));
+        Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, L2Ue2MaterialApply.RenderQueueFor(leaf));
+
+        Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
+        Assert.IsNotNull(leafShader, L2Ue2MaterialApply.TreeLeafShaderName + " missing");
+        var material = new Material(leafShader);
+        try
+        {
+            L2Ue2MaterialApply.Apply(material, leaf, 0f, _ => null);
+            Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f);
+            Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f);
+            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
+
+        // OB_Masked is a pure cutout; an Opacity without AlphaTest is not a cutout.
+        var masked = L2Ue2MaterialChain.Evaluate("m", Props("m",
+            "Diffuse = Texture'T.m'\nOpacity = Texture'T.m'\nOutputBlending = OB_Masked (1)\nAlphaRef = 128\n"));
+        Assert.AreEqual(1, masked.SrcBlend);
+        Assert.AreEqual(0, masked.DstBlend);
+        var opacityOnly = L2Ue2MaterialChain.Evaluate("o", Props("o",
+            "Diffuse = Texture'T.o'\nOpacity = Texture'T.o'\nOutputBlending = OB_Normal (0)\nAlphaTest = false\n"));
+        Assert.AreEqual(1, opacityOnly.SrcBlend);
+        Assert.AreEqual(0, opacityOnly.DstBlend);
+    }
+
+    [Test]
     public void Queue_follows_blend_then_alpha_test_then_opaque()
     {
         var blended = L2Ue2MaterialChain.Evaluate("b", Props("b",

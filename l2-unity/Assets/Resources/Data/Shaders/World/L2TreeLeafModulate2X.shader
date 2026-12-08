@@ -6,8 +6,13 @@
 // of a leaf quad with the normal that faces the camera. Without it both sides of one
 // quad bake to the same brightness and the crown reads as flat cardboard. It is a LIGHTING
 // flag: cull comes only from Shader.TwoSided via _Cull. ZWrite, blend and the alpha test
-// come from the material's props, so a leaf that is OB_Normal + ZWrite is an opaque cutout
-// whose inner quads occlude each other, and nothing here hardcodes either state.
+// come from the material's props (Shader.Opacity + AlphaTest maps to SrcAlpha/InvSrcAlpha in
+// L2Ue2MaterialChain.ApplyBlend); nothing here hardcodes either state.
+//
+// Passes: forward, DepthOnly and DepthNormalsOnly all take the alpha from the one shared
+// L2_TreeLeafCutoutAlpha (same UV, vertex colour, clip). A leaf material that lands in the
+// opaque range (queue <= 2500) would otherwise write no depth and fail the colour pass'
+// ZTest Equal under URP depth priming, so the crown vanished (bald trees, 2026-12-08).
 //
 // Sway is not in this shader: FWind::Sway turns the whole StaticMesh actor around its
 // pivot (L2StaticMeshSwaySystem), bark and leaves together, when the mesh has bSwayObject.
@@ -88,7 +93,7 @@ Shader "L2/World/TreeLeafModulate2X"
             {
                 Varyings OUT;
                 float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
-                OUT.positionCS = TransformWorldToHClip(positionWS);
+                OUT.positionCS = L2_TreeClipPos(positionWS);
                 OUT.uv = L2_TreeUv(IN.uv);
                 OUT.color = L2_TreeVertexColor(IN.color);
                 // The sun term needs the facing-corrected normal, and only the fragment
@@ -101,20 +106,112 @@ Shader "L2/World/TreeLeafModulate2X"
             half4 Frag(Varyings IN, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv);
-                float3 normalWS = IN.worldNormal;
-                // UE2 TreatAsTwoSided: light the backface with the normal turned toward the
-                // camera, not the one pointing away. Without the flip a leaf quad has one
-                // brightness on both sides and the crown collapses to flat cardboard.
-                bool isFrontFace = IS_FRONT_VFACE(facing, true, false);
-                if (_L2TreatAsTwoSided > 0.5 && !isFrontFace)
-                    normalWS = -normalWS;
+                // Same alpha + clip as the DepthOnly / DepthNormalsOnly passes.
+                float a = L2_TreeLeafCutoutAlpha(tex.a, IN.color.a);
+                float3 normalWS = L2_TreeLeafFacingNormal(
+                    IN.worldNormal, IS_FRONT_VFACE(facing, true, false));
                 float3 sun = L2_StaticMeshDirectSun(normalWS);
                 float3 rgb = L2_TreeColorRgb(tex.rgb, IN.color.rgb, sun, IN.viewAbsZ);
-                float a = saturate(tex.a * IN.color.a * _BaseColor.a);
-                // D3D9 AlphaFunc GREATER is strict: alpha == ref is discarded. The epsilon
-                // keeps `a == _Cutoff` out, which `clip(a - _Cutoff)` would let through.
-                clip(a - _Cutoff - 1e-5);
                 return half4(rgb, a);
+            }
+            ENDHLSL
+        }
+
+        // The prepass pair. Without them URP's opaque range (queue <= 2500) has no depth /
+        // normals for the leaf and every crown pixel fails the depth test. Alpha, clip,
+        // UV, vertex colour and projection come from L2TreeCommon.hlsl, same as forward.
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma target 2.0
+            #include "L2TreeCommon.hlsl"
+
+            struct DepthAttrs
+            {
+                float4 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
+                float4 color : COLOR;
+            };
+
+            struct DepthVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float vertexAlpha : TEXCOORD1;
+            };
+
+            DepthVaryings DepthVert(DepthAttrs IN)
+            {
+                DepthVaryings OUT;
+                OUT.positionCS = L2_TreeClipPos(TransformObjectToWorld(IN.positionOS.xyz));
+                OUT.uv = L2_TreeUv(IN.uv);
+                OUT.vertexAlpha = L2_TreeVertexColor(IN.color).a;
+                return OUT;
+            }
+
+            half DepthFrag(DepthVaryings IN) : SV_Target
+            {
+                half texAlpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).a;
+                L2_TreeLeafCutoutAlpha(texAlpha, IN.vertexAlpha);
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormalsOnly"
+            Tags { "LightMode" = "DepthNormalsOnly" }
+            ZWrite On
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma vertex DepthNormalsVert
+            #pragma fragment DepthNormalsFrag
+            #pragma target 2.0
+            #include "L2TreeCommon.hlsl"
+
+            struct DNAttrs
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+                float4 color : COLOR;
+            };
+
+            struct DNVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float vertexAlpha : TEXCOORD1;
+                float3 normalWS : TEXCOORD2;
+            };
+
+            DNVaryings DepthNormalsVert(DNAttrs IN)
+            {
+                DNVaryings OUT;
+                OUT.positionCS = L2_TreeClipPos(TransformObjectToWorld(IN.positionOS.xyz));
+                OUT.uv = L2_TreeUv(IN.uv);
+                OUT.vertexAlpha = L2_TreeVertexColor(IN.color).a;
+                OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
+                return OUT;
+            }
+
+            half4 DepthNormalsFrag(DNVaryings IN, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
+            {
+                half texAlpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).a;
+                L2_TreeLeafCutoutAlpha(texAlpha, IN.vertexAlpha);
+                float3 n = normalize(L2_TreeLeafFacingNormal(
+                    IN.normalWS, IS_FRONT_VFACE(facing, true, false)));
+                return half4(n * 0.5 + 0.5, 0);
             }
             ENDHLSL
         }
