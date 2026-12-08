@@ -21,6 +21,17 @@
 
 **Required status check name:** `build-and-test`
 
+### Workflow: `pr-sanity`
+
+**File:** `.github/workflows/pr-sanity.yml`
+
+The `dev` gate. `pr-sanity` is the required status check on `dev`, so the workflow is **not** path-filtered — a required check that never starts leaves the PR permanently `BLOCKED`. It always runs on a PR into `dev` and classifies the change set inside the job:
+
+- **docs-only** (every changed file matches `DOCS_ONLY_PATHS`: a `doc/`/`docs/` directory or any `*.md`): the guards and the .NET suite are skipped, the job still reports `pr-sanity` success.
+- **anything else:** the full gate — Backend checkout, workflow YAML parse, client guards (`scripts/ci-client-guards.sh`, shared with push `build-and-test`), then restore/build/test `tools/Fineage.Tools.sln`.
+
+History: `paths-ignore: **/*.md` on this workflow meant a docs-only PR never produced the required check and could not merge at all (#2044).
+
 ### Workflow: `format-check`
 
 Optional formatting verification using `dotnet format --verify-no-changes`.
