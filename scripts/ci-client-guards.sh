@@ -35,6 +35,7 @@ python3 tools/interlude-extract/terrain_map_ref.py check-manifest
 (cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays test_check_props_corpus test_import_ue2_props test_ue2_indexes)
 python3 scripts/check-ue2-material-single-path.py --self-test
 python3 scripts/check-ue2-material-single-path.py
+python3 scripts/check-texture-alpha-import.py
 unknown_arg_err="$(mktemp)"
 set +e
 bash scripts/login-lobby-rebuild.sh --not-a-real-flag >"$unknown_arg_err" 2>&1
@@ -57,12 +58,19 @@ python3 scripts/check-elven-bsp-csg-fixtures.py
 python3 scripts/check-terrain-layer-contract.py
 python3 scripts/audit-actor-alpha-materials.py
 python3 scripts/check-paperdoll-armor-shader.py
+python3 scripts/check-armor-material-coverage.py --self-test
+python3 scripts/check-armor-material-coverage.py
+python3 scripts/check-npc-material-coverage.py --self-test
+python3 scripts/check-npc-material-coverage.py
+python3 scripts/check-world-emitter-sources.py --self-test
+python3 scripts/check-world-emitter-sources.py
 python3 scripts/check-shader-depth-passes.py --self-test
 python3 scripts/check-shader-depth-passes.py
 python3 scripts/check-tree-wind-sway.py
 python3 scripts/staticmesh_sway_actors.py
 python3 scripts/test_staticmesh_sway.py
 python3 scripts/check-water-materials.py
+python3 scripts/check-uu-scale-single-definition.py
 python3 scripts/check-terrain-intensity.py
 python3 scripts/check-terrain-data-layout.py
 python3 scripts/check-terrain-mesh-grid.py

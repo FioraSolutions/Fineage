@@ -13,7 +13,7 @@ public sealed class L2TownMusic : MonoBehaviour
     const string Orc = "event:/Music/l2_lobby/ct_orc";
     const string Dwarf = "event:/Music/l2_lobby/ct_dwarf";
     const float CaveLipUnityY = 45f;
-    const float Uu = 52.5f;
+    const float Uu = L2WorldUnits.UuPerMeter;
 
     static readonly int[] ElfTown =
     {

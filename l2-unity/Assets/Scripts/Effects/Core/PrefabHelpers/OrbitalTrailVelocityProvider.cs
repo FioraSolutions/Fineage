@@ -45,7 +45,7 @@ public sealed partial class OrbitalTrailVelocityProvider : MonoBehaviour
     [SerializeField] private List<TrailBinding> _bindings = new();
 
     // UE2.5 macro-world: Unity meters * 52.5 = Unreal Units (L2Fx_UcPositionToUnityMeters).
-    private const float UnityMetersToUu = 52.5f;
+    private const float UnityMetersToUu = L2WorldUnits.UuPerMeter;
 
     private static readonly int UseDirectionAsID = Shader.PropertyToID("_UseDirectionAs");
     private static readonly int GetVelocityDirectionFromID = Shader.PropertyToID("_GetVelocityDirectionFrom");

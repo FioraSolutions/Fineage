@@ -26,7 +26,7 @@ using UnityEngine;
 public static class L2InterludeWaterVolumes
 {
     const string ChildName = "L2WaterVolumes";
-    const float UeToUnity = 1f / 52.5f;
+    const float UeToUnity = L2WorldUnits.UuToUnity;
     const string DumpRel = "docs/interlude-ref/world/maps";
     static readonly HashSet<string> ShaderClasses = new HashSet<string> { "Shader", "FinalBlend", "TexPanner", "TexEnvMap", "Combiner" };
     static readonly HashSet<string> ShaderNames = new HashSet<string>
@@ -68,63 +68,12 @@ public static class L2InterludeWaterVolumes
         var notes = new List<string>();
         foreach (var tile in list)
         {
-            string dumpPath = FindDump(tile);
-            if (dumpPath == null)
-            {
-                Debug.LogError("[Water] " + tile + ": official #1670 dump not found (looked in " + DumpRel + "/" + tile + ".unr.json.gz)");
-                notes.Add(tile + ": no dump");
-                continue;
-            }
-
-            JObject dump;
-            try { dump = LoadDump(dumpPath); }
-            catch (Exception e)
-            {
-                Debug.LogError("[Water] " + tile + ": failed to read official dump " + dumpPath + ": " + e.Message);
-                notes.Add(tile + ": dump parse error");
-                continue;
-            }
-
-            var volumes = new List<JObject>();
-            foreach (var token in dump["exports"] ?? new JArray())
-            {
-                if (token is JObject exp && (string)exp["class"] == "WaterVolume")
-                    volumes.Add(exp);
-            }
-            if (volumes.Count == 0)
-            {
-                Debug.LogError("[Water] " + tile + ": official dump has no WaterVolume actors");
-                notes.Add(tile + ": no WaterVolume in dump");
-                continue;
-            }
-
-            var shaderNames = OfficialWaterShaders(dump);
-            var mat = ResolveOfficialMaterial(tile, shaderNames);
-            if (mat == null)
-            {
-                notes.Add(tile + ": no official material");
-                continue;
-            }
-            if (!RequireWaterShader(tile, mat))
-            {
-                notes.Add(tile + ": material " + mat.name + " is not on " + L2WaterMaterial.ShaderPrefix + "*");
-                continue;
-            }
-
             var verts = new List<Vector3>();
             var uvs = new List<Vector2>();
             var tris = new List<int>();
-            foreach (var exp in volumes)
-            {
-                string name = (string)exp["name"] ?? "WaterVolume";
-                int added = AppendVolumeSurface(tile, name, exp, verts, uvs, tris);
-                if (added > 0)
-                {
-                    quads += added;
-                    float y = verts[verts.Count - 1].y;
-                    notes.Add(tile + "/" + name + " y=" + y.ToString("F2", CultureInfo.InvariantCulture));
-                }
-            }
+            if (!TryBuildTile(tile, verts, uvs, tris, notes, out Material mat, out int added))
+                continue;
+            quads += added;
 
             string prefab = "Assets/Resources/Data/Maps/" + tile + "/StaticMeshes.prefab";
             if (!File.Exists(prefab))
@@ -177,6 +126,81 @@ public static class L2InterludeWaterVolumes
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }
         return "water surfaces: " + quads + " top-face(s) in " + prefabs + " prefab(s)" + (notes.Count > 0 ? " [" + string.Join("; ", notes) + "]" : "");
+    }
+
+    /// <summary>
+    /// Everything the bake writes for one tile, without touching assets: the
+    /// official material and the top faces of every WaterVolume brush with their
+    /// original projection (<see cref="L2BrushTexCoords"/>) normalised by the
+    /// material's UE2 U/V size. The bake and the edit-mode guard that checks the
+    /// committed meshes both call this, so they cannot drift.
+    /// </summary>
+    public static bool TryBuildTile(string tile, List<Vector3> verts, List<Vector2> uvs, List<int> tris,
+        List<string> notes, out Material mat, out int faces)
+    {
+        mat = null;
+        faces = 0;
+        string dumpPath = FindDump(tile);
+        if (dumpPath == null)
+        {
+            Debug.LogError("[Water] " + tile + ": official #1670 dump not found (looked in " + DumpRel + "/" + tile + ".unr.json.gz)");
+            notes.Add(tile + ": no dump");
+            return false;
+        }
+
+        JObject dump;
+        try { dump = LoadDump(dumpPath); }
+        catch (Exception e)
+        {
+            Debug.LogError("[Water] " + tile + ": failed to read official dump " + dumpPath + ": " + e.Message);
+            notes.Add(tile + ": dump parse error");
+            return false;
+        }
+
+        var volumes = new List<JObject>();
+        foreach (var token in dump["exports"] ?? new JArray())
+        {
+            if (token is JObject exp && (string)exp["class"] == "WaterVolume")
+                volumes.Add(exp);
+        }
+        if (volumes.Count == 0)
+        {
+            Debug.LogError("[Water] " + tile + ": official dump has no WaterVolume actors");
+            notes.Add(tile + ": no WaterVolume in dump");
+            return false;
+        }
+
+        var shaderNames = OfficialWaterShaders(dump);
+        mat = ResolveOfficialMaterial(tile, shaderNames);
+        if (mat == null)
+        {
+            notes.Add(tile + ": no official material");
+            return false;
+        }
+        if (!RequireWaterShader(tile, mat))
+        {
+            notes.Add(tile + ": material " + mat.name + " is not on " + L2WaterMaterial.ShaderPrefix + "*");
+            return false;
+        }
+        if (!L2WaterMaterialCli.TryMaterialTexelSize(L2WaterMaterial.BaseName(mat.name), out int uSize, out int vSize, out string sizeError))
+        {
+            Debug.LogError("[Water] " + tile + ": cannot project WaterVolume UVs: " + sizeError);
+            notes.Add(tile + ": no material U/V size");
+            return false;
+        }
+
+        foreach (var exp in volumes)
+        {
+            string name = (string)exp["name"] ?? "WaterVolume";
+            int added = AppendVolumeSurface(tile, name, exp, uSize, vSize, verts, uvs, tris);
+            if (added > 0)
+            {
+                faces += added;
+                float y = verts[verts.Count - 1].y;
+                notes.Add(tile + "/" + name + " y=" + y.ToString("F2", CultureInfo.InvariantCulture));
+            }
+        }
+        return true;
     }
 
     static string FindDump(string tile)
@@ -291,7 +315,8 @@ public static class L2InterludeWaterVolumes
     }
 
     /// <returns>Number of top faces added for this volume (0 if skipped after LogError).</returns>
-    static int AppendVolumeSurface(string tile, string name, JObject exp, List<Vector3> verts, List<Vector2> uvs, List<int> tris)
+    static int AppendVolumeSurface(string tile, string name, JObject exp, int uSize, int vSize,
+        List<Vector3> verts, List<Vector2> uvs, List<int> tris)
     {
         var vol = exp["volume"] as JObject;
         var model = vol?["model"] as JObject;
@@ -329,10 +354,11 @@ public static class L2InterludeWaterVolumes
             if (!OfficialBrushTransform.IsTopFace(nrm))
                 continue;
 
-            // Original brush projection: U = (Vertex - Origin) . TextureU,
-            // V = -(Vertex - Origin) . TextureV. That is what the D3D9 FF stage
-            // samples, so the ocean tile size comes from the brush, not from a
-            // per-surface constant. A poly without a projection is not guessed.
+            // Original brush projection through the shared L2BrushTexCoords:
+            // texel = (Vertex - Base) . TextureU/V in brush space, divided by the
+            // material's UE2 U/V size (256 for WaterShader01). The ocean tile size
+            // comes from the brush and the material, not from a per-surface
+            // constant. A poly without a projection is not guessed.
             Vector3 origin = Vec(poly["base"]);
             Vector3 textureU = Vec(poly["texture_u"]);
             Vector3 textureV = Vec(poly["texture_v"]);
@@ -346,10 +372,7 @@ public static class L2InterludeWaterVolumes
             if (!OfficialBrushTransform.AppendPolygon(ToUnity(world), verts, tris))
                 continue;
             for (int i = i0; i < verts.Count; i++)
-            {
-                Vector3 d = world[i - i0] - origin;
-                uvs.Add(new Vector2(Vector3.Dot(d, textureU), -Vector3.Dot(d, textureV)));
-            }
+                uvs.Add(L2BrushTexCoords.Project(Vec(rawVerts[i - i0]), origin, textureU, textureV, uSize, vSize));
             faces++;
         }
 

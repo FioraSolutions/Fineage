@@ -10,7 +10,7 @@ public partial class NumberUtils
     public static float ScaleToUnityPlus(float value)
     {
         //back up 35
-        return value * (1f / 52.5f) + 0.25f;
+        return value * L2WorldUnits.UuToUnity + 0.25f;
     }
 
     public static float ScaleAnimSpeedToUnity(float value)

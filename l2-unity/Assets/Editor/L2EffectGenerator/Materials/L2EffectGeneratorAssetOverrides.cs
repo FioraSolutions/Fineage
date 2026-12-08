@@ -1346,7 +1346,7 @@ public static class L2EffectGeneratorAssetOverrides
     public const float M_u003_bLockedTrailTravelSeconds = 0.333f;
     public const float M_u003_bLockedTrailHeadLagPercent = 0.05f;
     public const float M_u003_bLockedTrailFadeOutStart = 0.155f;
-    public const float M_u003_bLockedTrailSparkSizeMeters = 2f / 52.5f;
+    public const float M_u003_bLockedTrailSparkSizeMeters = 2f / L2WorldUnits.UuPerMeter;
 
     public static bool IsM_u003_bHomeFlight(string classOrFolderName)
     {

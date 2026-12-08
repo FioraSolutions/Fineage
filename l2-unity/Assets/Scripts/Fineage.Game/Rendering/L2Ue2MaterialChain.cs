@@ -923,33 +923,52 @@ public static class L2Ue2MaterialChain
                 // the foliage uses both. Dropping the blend turns every texel with alpha > AlphaRef
                 // into a fully opaque one (solid rectangular crown cards). OB_Masked is a pure
                 // cutout and stays unblended; an Opacity without AlphaTest keeps One/Zero.
-                bool alphaBlendedCutout = eval.AlphaTest && output != "OB_Masked"
+                // An OB_Normal Shader with an Opacity slot that turns ZWrite off and does not
+                // alpha-test (login lobby ferns / broad-leaf bushes: field_deco_T dion_grass011_1,
+                // Aden_gardengrass006_1, Aden_mirror_grass01_1 ...) draws in the translucent pass:
+                // the Opacity alpha blends SrcAlpha / InvSrcAlpha and nothing is written to depth.
+                // Same Opacity channel, same factors as the AlphaTest foliage above.
+                bool opacityNoDepthWrite = !eval.AlphaTest && eval.HasZWrite && !eval.ZWrite;
+                bool alphaBlendedOpacity = (eval.AlphaTest || opacityNoDepthWrite) && output != "OB_Masked"
                     && !string.IsNullOrEmpty(eval.OpacityTexture);
-                eval.SrcBlend = alphaBlendedCutout ? 5 : 1;
-                eval.DstBlend = alphaBlendedCutout ? 10 : 0;
+                eval.SrcBlend = alphaBlendedOpacity ? 5 : 1;
+                eval.DstBlend = alphaBlendedOpacity ? 10 : 0;
                 break;
         }
     }
 
-    static void ApplyOsc(ref float scale, ref float offset, int type, float rate, float phase, float amp, float baseOffset, float time)
+    /// <summary>
+    /// One axis of UE2 <c>UTexOscillator::GetMatrix</c>. The GPU twin is
+    /// <c>L2_Ue2OscAxis</c> in <c>L2WaterCommon.hlsl</c>; both must stay equal.
+    ///
+    /// The sine argument is in cycles: <c>2*pi*(phase + rate*time)</c>. Pinned by
+    /// the live capture of the original FX_E_T <c>ocean-s</c> (V OT_Pan, rate 0.05,
+    /// phase 0.3, amplitude 0.05, VOffset 10): at t = 1 the returned matrix has
+    /// V translation 0.040451 = 0.05 * sin(2*pi*0.35). The same capture shows
+    /// U/VOffset are not added to an OT_Pan translation.
+    /// OT_StretchRepeat: <c>1 + amp*sin(2*pi*phase + pi*frac(rate*time))</c>.
+    /// OT_Stretch keeps <c>offset + amp*sin</c> as the scale (not verified by a
+    /// capture; the only committed user is Orc_Dgn_floor03_Oscil).
+    /// </summary>
+    public static void ApplyOsc(ref float scale, ref float offset, int type, float rate, float phase, float amp, float baseOffset, float time)
     {
-        float s = Mathf.Sin(time * rate + phase);
+        float s = Mathf.Sin(2f * Mathf.PI * (phase + time * rate));
         switch (type)
         {
             case 0: // OT_Pan
-                offset += baseOffset + amp * s;
+                offset += amp * s;
                 break;
             case 1: // OT_Stretch
                 scale *= baseOffset + amp * s;
                 break;
             case 2: // OT_StretchRepeat
-                scale *= Mathf.Abs(baseOffset + amp * s);
+                scale *= 1f + amp * Mathf.Sin(2f * Mathf.PI * phase + Mathf.PI * Frac(time * rate));
                 break;
             case 3: // OT_Jitter — UE2 uses appFrand. This path is deterministic for the same time.
-                offset += baseOffset + amp * (Frac(Mathf.Sin(time * rate + phase) * 43758.5453f) * 2f - 1f);
+                offset += amp * (Frac(s * 43758.5453f) * 2f - 1f);
                 break;
             default:
-                offset += baseOffset + amp * s;
+                offset += amp * s;
                 break;
         }
     }

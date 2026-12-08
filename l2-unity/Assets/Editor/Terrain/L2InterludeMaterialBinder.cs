@@ -324,20 +324,15 @@ public static class L2InterludeMaterialBinder
             m.SetOverrideTag("RenderType", "Transparent");
             m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             m.SetFloat("_Cull", 0f);
-            m.SetColor("_BaseColor", new Color(0.85f, 0.95f, 1f, 0.55f));
-            m.SetColor("_Color", new Color(0.85f, 0.95f, 1f, 0.55f));
+            // [agent 1] No tint here: the water tint/opacity belongs to the water material path
+            // (L2WaterMaterial, above). This generic translucent bind sets blend state and a
+            // neutral white colour, like the other generic binds in this file.
+            m.SetColor("_BaseColor", Color.white);
+            m.SetColor("_Color", Color.white);
             m.SetFloat("_Smoothness", 0.85f);
             m.SetFloat("_SpecularHighlights", 1f); m.DisableKeyword("_SPECULARHIGHLIGHTS_OFF");
             m.SetFloat("_EnvironmentReflections", 1f); m.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
 
-            // water diffuse alpha is ~0 in the UT2 dumps; drop it so opacity comes from _BaseColor.a
-            var t = m.GetTexture("_BaseMap");
-            if (t != null && UnityEditor.AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(t)) is TextureImporter ti &&
-                ti.alphaSource != TextureImporterAlphaSource.None)
-            {
-                ti.alphaSource = TextureImporterAlphaSource.None;
-                ti.SaveAndReimport();
-            }
             EditorUtility.SetDirty(m);
             n++;
         }

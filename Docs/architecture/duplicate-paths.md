@@ -213,6 +213,21 @@ as a set. Rebuilding those two files under the writer is a one-off, not a writer
 
 ---
 
+## 10. Brush / BSP texture projection and TexOscillator formula
+
+| | |
+|---|---|
+| **What** | Turning an original FPoly (Base, TextureU, TextureV) into mesh UVs; evaluating a UE2 `TexOscillator` |
+| **Path A** | `L2BrushBuilder.Helpers` (BSP): `dot / texture width`, Unity import width |
+| **Path B** | `L2BrushBuilder.Sky`: `dot / eval.DiffuseUSize`, V unflipped |
+| **Path C** | `L2InterludeWaterVolumes`: `dot` with **no** division (texel UVs, flat static sea) |
+| **Oscillator** | CPU `L2Ue2MaterialChain.ApplyOsc` used `sin(rate*t + phase)`; GPU water had that copy plus a hard-coded `TexOscillator0` with `sin(2*pi*(phase + rate*t))` |
+| **Keep** | `L2BrushTexCoords.ProjectUe/Project` for all three builders, divisor = original U/V size (`L2BrushTexCoords.TrySourceSize`, source PNG = mip 0). One oscillator formula: `ApplyOsc` (CPU) and `L2_Ue2OscAxis` (GPU), pinned to the live `ocean-s` capture |
+| **Guard** | `L2WaterVolumeUvEditModeTests` (committed meshes == builder), `check-water-materials.py` (no texel UVs in `*_Water.asset`), `L2Ue2MaterialChainEditModeTests.Oscillator_pan_matches_the_live_ocean_s_capture` |
+| **Status** | `in flight` — water PR (agent1/water-original). Open: Sky divisor still comes from props (`DiffuseUSize`), BSP from the source PNG; sky keeps unflipped V. `ocean-s`/`ocn_rot` and the 9 fps / 20-frame flipbook are constants in `L2WaterCommon.hlsl` because their props are not in the corpus (see `water.md`) |
+
+---
+
 ## Deliberate non-duplicates (record so they are not "unified" by mistake)
 
 - `Data/Textures` (world) vs `Data/SysTextures` (actor skins) vs `Data/StaticMeshes` (mesh props) — three
@@ -220,3 +235,15 @@ as a set. Rebuilding those two files under the writer is a one-off, not a writer
 - `L2HP`, `L2Grass`, `L2LeafLit` — different original shader families; only the *leaf* cluster was unified
   (#2040).
 - Action icons (`icon.actionNNN`) vs item icons (`etc_*`, `armor_*`, …) — different original sets.
+
+---
+
+## UU scale (1 m = 52.5 UU)
+
+| | |
+|---|---|
+| **What** | Converting L2/UE2 world units to Unity meters and back |
+| **Was** | `VectorUtils.L2UuToUnity = 1f / 52.5f` existed, but 30+ C# files hard-coded `52.5f` (npcgrp, water volumes, static meshes, terrain generator, deco, effects, Yebis capture, ambient sound, nameplates, pet summon, RescaleMeshes, tests) |
+| **Keep** | One definition: `L2WorldUnits.UuPerMeter = 52.5f` and `UuToUnity = 1f / UuPerMeter`, in `Fineage.Domain/World/L2DecoGenerator.cs` (engine-free, so `tools/client-domain.Tests` can link it; `VectorUtils` uses UnityEngine). `VectorUtils.L2UuToUnity` and the local aliases now reference it |
+| **Guard** | `scripts/check-uu-scale-single-definition.py` in `ci-client-guards.sh`: fails on a bare `52.5` literal in any `.cs` code line outside that definition (lines starting with `//` ignored) |
+| **Status** | `resolved` for C# (agent 1). Follow-up: HLSL/shader literals (`L2FxCoreGeometryTest.hlsl`, `L2FxBeamSegment.hlsl`, `L2WaterCommon.hlsl`, `L2StaticMeshModulate2X`, `L2TerrainLayerModulate2X`, `L2TerrainSplatModulate2X`) and python `tools/interlude-extract/build_login_vista.py` (`UU = 52.5`), `build_render_parity.py` (`UU_TO_M = 1.0 / 52.5`) |

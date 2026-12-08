@@ -9,7 +9,7 @@ public static partial class L2NameplateAnchor
 
         // Raw Interlude UU half-heights are typically ~3..40; converted meters are usually under ~1.
         if (collisionHeight > 2.5f)
-            return collisionHeight / 52.5f;
+            return collisionHeight / L2WorldUnits.UuPerMeter;
 
         return collisionHeight;
     }

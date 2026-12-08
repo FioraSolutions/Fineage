@@ -5,16 +5,22 @@
 // One family, two original chain shapes (both are Engine.u Shader/FinalBlend water):
 //
 //   _AtlasMode 1 (WaterShader01, FX_E_T.WaterSurfaceShaderSet):
-//     Diffuse = Combiner'reflection'(ocn_s, com(TexOscillator0(ocean011)))
+//     Diffuse = Combiner'reflection'(TexOscillator0, com(ocn_s, base1)),
+//     ocn_s = ocean-s(ocn_rot(ocean011)) * TexOscillator0(ocean011).
 //     Opacity = Texture'base1'
-//     _WaterMap = ocean_atlas (20 frames), _DetailMap = base1.
-//     Alpha comes from base1 (the Opacity slot).
+//     _WaterMap = ocean_atlas (20 frames at 9 fps), _DetailMap = base1.
+//     Alpha comes from base1 (the Opacity slot). TexOscillator0 runs from the
+//     material's _Osc* values (written from its props), ocean-s/ocn_rot from the
+//     constants in L2WaterCommon.hlsl (no props file exists for them).
 //
 //   _AtlasMode 0 (ssq_water_01sh, WaterShaderPan01, elf_water_01sh, z_water01...):
 //     Diffuse = the TexPanner/TexOscillator sheet itself.
 //     Opacity = that sheet or a separate mask.
 //     The pan/oscillator parameters below are written from the props dump by
 //     L2WaterMaterial, in exactly the same units as L2Ue2MaterialChain.SampleUv.
+//
+// Mesh UVs (WaterVolume surfaces) are the brush projection divided by the
+// material's UE2 U/V size (L2BrushTexCoords): one ocean tile per 256 UU.
 Shader "L2/World/WaterModulate2X"
 {
     Properties
@@ -70,7 +76,7 @@ Shader "L2/World/WaterModulate2X"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma target 2.0
+            #pragma target 3.0
             #include "L2WaterCommon.hlsl"
 
             struct Attributes
