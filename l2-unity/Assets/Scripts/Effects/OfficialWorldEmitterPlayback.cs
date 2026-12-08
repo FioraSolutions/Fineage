@@ -46,6 +46,7 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
 
     void OnEnable()
     {
+        MissingPrefabLogged = false;
         OfficialWorldEmitterTable.Load();
         OfficialWaveTable.Load();
         if (_root == null)
@@ -138,8 +139,7 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
         GameObject prefab = Resources.Load<GameObject>(path);
         if (prefab == null)
         {
-            LogOnce("prefab:" + path, "OfficialWorldEmitterPlayback: missing prefab Resources/" + path +
-                " for " + entry.map + ":" + entry.name);
+            NoteMissingPrefab();
             return;
         }
 
@@ -304,6 +304,34 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
         }
         _alive.Clear();
     }
+
+    // World emitter prefabs are generated only by the Unity batchmode L2EffectGenerator
+    // (GenerateWorldMapEmittersCli) from the committed .uc. Until they exist every visited tile would
+    // log one error per prefab class; instead the session prints one error that names the command
+    // that generates them.
+    static bool MissingPrefabLogged;
+
+    public static void ResetMissingPrefabLogForTests()
+    {
+        MissingPrefabLogged = false;
+    }
+
+    void NoteMissingPrefab()
+    {
+        if (MissingPrefabLogged)
+            return;
+        MissingPrefabLogged = true;
+        string message = MissingPrefabMessage;
+        OfficialWorldEmitterTable.ErrorLogged?.Invoke(message);
+        Debug.LogError(message);
+    }
+
+    public const string MissingPrefabMessage =
+        "OfficialWorldEmitterPlayback: world emitter prefabs are not generated yet "
+        + "(Resources/Data/Effects/world/we_<hash>/we_<hash>.prefab). Their official .uc definitions are committed; "
+        + "the prefabs are produced only by the Unity batchmode L2EffectGenerator. Generate them with: "
+        + "Unity -batchmode -nographics -quit -projectPath l2-unity -executeMethod "
+        + "L2EffectGeneratorWindow.GenerateWorldMapEmittersCli. Logged once per session.";
 
     void LogOnce(string key, string message)
     {
