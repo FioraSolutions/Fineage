@@ -83,10 +83,36 @@ target is reached. The blue arrow is not in `LineageDecos`; the likely source is
 - No ring mesh, no moving blue arrow, no appear/disappear animation, no target name label.
 - Extracted data needed: `float_m00` mesh + `float_anim` sequences (not in the repo), identification of the blue arrow effect.
 
+### Extraction result (2026-12-09, private pack `/workspace/interlude-ref-private/quests-2069/lineagedecos-export/`, not in git)
+
+- `LineageDecos.ukx` exported with `/workspace/umodel` **`-game=l2`** (without it umodel picks game 200000 and fails on L2 FlexTracks/LOD).
+  All SkeletalMesh -> `.psk`, all MeshAnimation -> `.psa`. Quest-related: `Q_mark_m00`, `e_mark_m00`, `float_m00`, `radar_back`, `radar_arrow`, `radar_center`,
+  `radar_n`, `radar_time`, `radar_dot_{enemy,party,target,tutorial1,tutorial2}`; `MeshAnimation/float_anim.psa` (2 bones, 8 sequences).
+- Previews (mesh + its texture, software raster): `psk-preview/q_e_float_front_side.png`, `psk-preview/radar_back_arrow_top.png`.
+- **`float_m00` is the fishing float (поплавок), not a quest ring.** Front/side preview: a golden spindle bobber with red/green stripes and a white tip.
+  `float_anim` sequences are exactly the defaults of the Engine.u class `L2Float` (fishing float actor: `WaitAnimName="Wait"`, `BattleAnimName="battle"`, `BattleWaitAnimName[0..5]="battlewait01..06"`).
+  So the earlier assumption "overhead arrow = float_m00 + float_t00" is **wrong**; `QuestOverheadDirectionArrow` uses a fishing-bobber texture, which explains the wrong picture.
+- **Ring with blue arrow = radar parts.** `radar_back` (flat quad 100x100, texture `L2UI_CH3.Radar.radar_back`: metal compass rose with spikes) and `radar_arrow`
+  (flat quad, texture `L2UI_CH3.Radar.radar_arrow`: a light-blue ring with a blue arrow on top). Seen from above they match Nikita's description
+  ("metal ring with spikes, blue arrow running round the ring"). These are the same parts the compass/radar uses (#2080).
+
+### How the blue arrow is rendered (native, no `.uc`)
+
+- UI script side: `QuestTreeWnd.uc` / `QuestListWnd.uc` call native `class'NWindow.QuestAPI'.static.SetQuestTargetInfo(QuestOn, ShowTargetInRadar, ShowArrow, TargetName, TargetPos, QuestID)`
+  (`nwindow.u`; `ShowArrow` is the switch for the overhead arrow, `ShowTargetInRadar` for the radar blip; `IsMinimapOnly` steps pass `ShowArrow=false`).
+- Native side (strings in the retail `nwindow.dll` / `engine.dll` on the Mac, `~/Downloads/L2_Interlude_Client/Lineage II/system/`):
+  `UQuestAPI::execSetQuestTargetInfo`; `NConsoleWnd::{SetShowArrow, IsShowArrow, Set3DArrowTargetPos, Get3DArrowTargetPos, ShowQuestMark}`;
+  `UCanvas::DrawQuestArrow()` next to `UCanvas::{DrawRadarBack, DrawRadarTarget, DrawRadarEtc}`; `APawn::{IsShowQuestMark, RefreshQuestMark}`; `UGameEngine::OnShowQuestMark`.
+- Conclusion: the arrow is a **native canvas/HUD draw** (`UCanvas::DrawQuestArrow`, with a 3D target position kept by `NConsoleWnd::Set3DArrowTargetPos`), not an UnrealScript emitter
+  and not `float_m00`. Which mesh/texture `DrawQuestArrow` binds is inside native code and was not disassembled; the only ring+blue-arrow asset in the packages is `radar_arrow`/`radar_back`.
+  `lineageeffect.u/Quest_NPC_001` (4 sprite emitters Flame/Core/Char/Blue, `bRotEmitter`) is an NPC glow, not the hero arrow.
+- Open: exact placement (above head vs. on the ground around the hero), scale, rotation rule and the appear/disappear animation. Needs either a disassembly of `DrawQuestArrow`
+  or frame-by-frame original screenshots/video from Nikita. **No visual PR until then.**
+
 ## 3. NPC quest marks
 
 **Original source.** Also meshes, not sprites: `LineageDecos.ukx` has `SkeletalMesh Q_mark_m00` ("?") and `SkeletalMesh e_mark_m00` ("!"), textures `Q_t00` (yellow), `e_t00` (blue), `e_t01` (orange) in `LineageDecosTex.utx`.
-The 128x256 textures are UV sheets (the "?" curve + dot + bars, the "!" body + dot + bars), so the glyph is a small 3D model. Animation uses the shared `float_anim` rig (2 bones).
+The 128x256 textures are UV sheets (the "?" curve + dot + bars, the "!" body + dot + bars), so the glyph is a small 3D model. (Earlier note said it uses the shared `float_anim` rig: wrong, `float_anim` is the fishing float animation, see section 2.)
 How the retail client decides which NPC gets a mark is native (not in `.uc`); not reverse-engineered here. Related effect class: `lineageeffect.u/Quest_NPC_001` (Emitter with `bRotEmitter`, `RotPerSecond Yaw=100000`, `DrawScale 0.001`, four SpriteEmitters Flame/Core/Char/Blue) is an older quest NPC glow, kept in the dump for reference.
 
 **Packets.** Our wire: `QuestNpcMarks {Marks[] {NpcId, Mark}}` (Available / InProgress / Return, from `QuestMachine.CollectNpcMarks`). Mobius has no dedicated mark packet.
@@ -95,6 +121,13 @@ How the retail client decides which NPC gets a mark is native (not in `.uc`); no
 `QuestNpcMarkTextureCatalog` maps Available and Return to the same `Q_t00`.
 
 **Gaps.** Not a world object: no sink/rise, spin, depth or occlusion; the two "frames" are different UV islands, not an animation; `e_t01` (orange) is imported but unused; mesh `Q_mark_m00` / `e_mark_m00` and `float_anim` timing are not extracted.
+
+**Extraction result (2026-12-09, private pack `quests-2069/lineagedecos-export/SkeletalMesh/`).** `Q_mark_m00.psk`: 86 vertices, 168 faces, one bone `Cylinder0155`,
+bbox x -3.1..3.1, y -0.7..0.7, z -6.1..6.1 (a thin extruded "?" ~12 units tall). `e_mark_m00.psk`: 56 vertices, 104 faces, one bone `Cylinder01`, z -6.3..6.3.
+Preview with `Q_t00` / `e_t00`: front view is a clean yellow "?" / blue "!"; side view is a flat slab (extrusion depth ~1.4). So the retail mark is a 3D glyph that reads from the front
+and is edge-on from the side. **Neither mesh has its own MeshAnimation**; `float_anim` belongs to the fishing float (see section 2), so spin/bob of the marks is native code, not an animation asset.
+Remaining: how the native client places, spins and bobs the mark (sink/rise), and the orange `e_t01` case; then FBX conversion through the existing
+`Assets/Editor/L2EffectGenerator/Blender/psk_psa_to_fbx.py` (mesh mode) and import with `.meta`.
 Note for the report that Nikita sees marks sinking and spinning: that is not in this code on dev (the mark is a flat GUI quad); it may come from his local build, to be checked with him.
 
 ## 4. Compass / radar (top right)
@@ -112,6 +145,12 @@ Events 1730 AddTarget, 1740 DeleteTarget, 1750 (clear), 110 zone change (`RadarW
 
 **Gaps.** Other targets (party `radar_party`, enemy, tutorial 1/2, bloodhood), `radar_center`/`radar_time` parts, zone-change colour fade and the moving zone caption (event 110), and the 3D-rendered look are missing;
 the target blip works only for the single tracked quest; no RadarControl add/delete semantic (list of targets).
+
+**Extraction result (2026-12-09, private pack `quests-2069/lineagedecos-export/SkeletalMesh/`).** All radar parts exported as `.psk`; they are **flat quads in the XY plane** (4 vertices, 2 faces; `radar_time` 32 v):
+`radar_back` 100x100 (texture `L2UI_CH3.Radar.radar_back`, metal compass rose with spikes), `radar_arrow` 100x100 (`radar_arrow`, light-blue ring + blue arrow), `radar_center` 15x15,
+`radar_n` ~15x14, `radar_dot_*` 5x5. Preview `psk-preview/radar_back_arrow_top.png`. Native drawing: `UCanvas::{DrawRadarBack, DrawRadarTarget, DrawRadarEtc}` (engine.dll) and `NCRadarWnd::OnPaint`
+(nwindow.dll); targets: `UIAPI_RADAR.{AddTarget, DeleteTarget, DeleteAllTarget}` + events 1730/1740/1750.
+Remaining for #2080: layering/rotation rules of the parts, zone colour fade + moving caption, multiple targets; original screenshot of the radar for comparison.
 
 ## 5. Quest items window
 
