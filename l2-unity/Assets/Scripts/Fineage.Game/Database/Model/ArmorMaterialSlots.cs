@@ -15,11 +15,24 @@ using UnityEngine;
 /// <item>each non-empty slot is resolved on its own; the others still bind;</item>
 /// <item>an empty name or the literal <c>None</c> is original data (no piece in that slot) and is
 /// not an error;</item>
-/// <item>a named slot that resolves to nothing is reported with the item, race slot and index.</item>
+/// <item>a named slot that resolves to nothing is reported with the item, race slot and index;</item>
+/// <item>that report is made once per texture per session: the same piece is cached for many
+/// armorgrp rows and race slots, and the same missing texture used to be reported once per row
+/// (hundreds of identical console errors that buried everything else).</item>
 /// </list>
 /// </summary>
 public static class ArmorMaterialSlots
 {
+    // Textures already reported this session, compared the way UE2 compares names.
+    static readonly HashSet<string> Reported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    // Domain reload may be off in Play Mode; a stale set would hide the report in the next session.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetSession() => Reported.Clear();
+
+    /// <summary>Forget what was reported, so a test starts from a clean session.</summary>
+    public static void ResetReportedForTests() => Reported.Clear();
+
     public readonly struct SlotSet
     {
         /// <summary>One entry per texture name; null where the slot is empty or did not resolve.</summary>
@@ -45,6 +58,14 @@ public static class ArmorMaterialSlots
                 return null;
             }
         }
+    }
+
+    // Where the importer puts a texture's material: the one place to look when this error shows up.
+    static string ExpectedPath(string texture)
+    {
+        return SysTextureKey.TrySplit(texture, out string package, out string asset)
+            ? " (expected Assets/Resources/Data/SysTextures/" + package + "/Materials/" + asset + ".mat)"
+            : string.Empty;
     }
 
     public static bool IsEmpty(string texture)
@@ -75,11 +96,11 @@ public static class ArmorMaterialSlots
 
             Material material = load(texture);
             materials[slot] = material;
-            if (material == null)
+            if (material == null && Reported.Add(texture))
             {
                 errors.Add("[ModelTable] armor " + context + " race slot " + raceSlot + " texture slot "
                     + slot + " asks for material '" + texture
-                    + "' and no .mat resolves for it under Data/SysTextures;"
+                    + "' and no .mat resolves for it under Data/SysTextures" + ExpectedPath(texture) + ";"
                     + " the slot stays unbound while the other slots of this item still bind.");
             }
         }
