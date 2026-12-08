@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// Rebuilds a tile's TerrainData from its own Meta/TerrainInfo0.txt — the same
 /// <see cref="L2TerrainGeneratorTool.GenerateTerrainForMap"/> path the normal bake uses, so the
-/// terrain size comes from <c>GeneratedSectorCounter × TerrainScale</c> and is never written by hand.
+/// terrain size comes from the heightmap size × <c>TerrainScale</c> and is never written by hand.
 ///
 /// Needed when a tile's committed TerrainData predates the terrain-size contract and still reports
 /// size (0, 0, 0): the converter and every height query must fail loudly on that, so the tile has to be
@@ -47,7 +47,7 @@ public static class L2TerrainDataRebuildCli
                 if (!(size.x > 0f && size.y > 0f && size.z > 0f))
                 {
                     Debug.LogError("[TerrainDataRebuild] " + id + ": regenerated TerrainData still has size "
-                        + size + "; check GeneratedSectorCounter/TerrainScale in Meta/TerrainInfo0.txt.");
+                        + size + "; check TerrainMap heightmap and TerrainScale in Meta/TerrainInfo0.txt.");
                     ok = false;
                     continue;
                 }

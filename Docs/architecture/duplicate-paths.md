@@ -152,6 +152,67 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 
 ---
 
+## 11. Writers of `Meta/TerrainInfo0.txt` and `Meta/<tile>.t3d`
+
+| | |
+|---|---|
+| **What** | Which tool owns which part of a tile's terrain metadata. Both files are line-oriented UE2 text: `TerrainInfo0.txt` is read when there is no `.t3d`, the `.t3d` `TerrainInfo0` actor otherwise (`L2T3DInfoParser.LoadMetadata`) |
+| **Symptom that started this** | A full Phase A re-import of a healthy tile (`17_21`) rewrote **33 lines**: every `Layers(n)` and `DecoLayers(n)` line plus six `QuadVisibilityBitmap(n)` words. The generator was writing a whole Phase A baseline over files three other tools had since corrected |
+| **Root cause** | `prepare_interlude_tile.py` regenerated the *whole* file from the L2TerrainExtractor dump. `Layers`, `DecoLayers` and the hole bitmap were later rebuilt from the #1670 map dump by other tools (#1685/#1686/#1687), so a re-import silently reverted them to the coarser Phase A values |
+| **Second root cause** | `L2T3DInfoParser` (`.t3d`, the preferred source) read `Location=` but never set `hasLocation` and never validated it. A `.t3d` without `Location` therefore built the terrain at the Unity origin with no error at all |
+
+Writers, one owner per section:
+
+| Section of the file | Owner | Read by |
+|---|---|---|
+| `TerrainMap=`, `TerrainScale=`, `Location=`, `DrawScale=` | `tools/interlude/prepare_interlude_tile.py` | both parsers |
+| `Layers(n)=` | `tools/interlude-extract/rebuild_terrain_layers.py` | both parsers |
+| `DecoLayers(n)=` | `tools/interlude-extract/rebuild_deco_layers.py` | both parsers |
+| `QuadVisibilityBitmap(n)=` (2048 words) | `tools/interlude-extract/apply_quad_visibility.py` | both parsers |
+| `Meta/watervolumes.json` (separate file) | `tools/interlude-extract/rebuild_water_volumes.py` | `L2InterludeWaterVolumes` |
+| `Meta/StaticMeshActorIndividuals.txt` | `tools/interlude/prepare_interlude_tile.py` | `L2TileFaceAudit`, bake tools |
+
+`StaticMeshActorIndividuals.txt` is written as `sorted(set(individuals))` — plain ASCII order, one canonical
+form. Two committed tiles (`16_24`, `17_25`) still carry the order the original Unreal dump happened to walk
+(uppercase packages first, then lowercase). That is not a second canon to preserve: the file is a set of
+individual names, order carries no meaning, and the C# readers (`L2TileFaceAudit`, the bake tools) consume it
+as a set. Rebuilding those two files under the writer is a one-off, not a writer change.
+
+| | |
+|---|---|
+| **Plan** | `prepare_interlude_tile.py` now patches only its five own fields in place (`patch_owned_fields`) and leaves every other line byte-for-byte; it writes nothing at all to `watervolumes.json`. The Phase A `WaterVolumeDump` call was removed from `run_mac_tile_bake.sh` for the same reason — `rebuild_water_volumes.py` is the only producer, and the second coarser dump broke the 17_25 water (#2050). Placement is validated once, in `L2TerrainPlacement.RequireLocation` (`Fineage.Domain`), for both metadata sources |
+| **Guard** | `L2TerrainPlacementEditModeTests` — a metadata file without `Location` throws with the tile id and path, and a `Location` off-grid throws; `scripts/check-terrain-data-layout.py` for the folder layout. A zero-diff re-import CI guard is the follow-up below |
+| **Status** | `partial` — placement + single-writer split done; the zero-diff `prepare_interlude_tile.py` re-import guard is still to come (needs the `#1670` dump, `.work/tex-export`, `.work/deco-export`, which do not exist on CI) |
+
+---
+
+## 12. Tile heightmap: the `.raw` dump source and the committed `.bmp`
+
+| | |
+|---|---|
+| **What** | `Textures/<tileTexPkg>/Height.<tile>.bmp` — the 16-bit 256×256 heightmap every terrain read uses. `TerrainInfo0.txt` names it as a UE2 texture ref (`TerrainMap=Texture'T_16_25_Classic.Height.16_25'`), so **the package name is part of the path**: most tiles live in `T_<tile>/`, the shoreline tiles in `T_<tile>_Classic/` |
+| **Single path (verified)** | `tools/interlude/prepare_interlude_tile.py` is the only writer: it reads `.work/interlude-extract/<tile>/<tile>_heightmap.raw` and writes the `.bmp`. Readers resolve the same file through `TextureUtils.GetHeightMapPath` → `L2MetaDataUtils.GetFolderAndFileFromInfo`, which takes the package folder from `TerrainMap=` and the file name from the texture name. There is **no second source** and no fallback |
+| **Why it looked like a duplicate** | The four shoreline tiles (`16_26`, `17_26`, `18_25`, `18_26`, imported in `#1673` / `e6a4e8f8`) have a committed `.bmp` but their `.work/interlude-extract/<tile>/` folder has only `_metadata.txt` + `staticmeshes.json` — no `_heightmap.raw`. A re-import therefore stops with "missing `<tile>_heightmap.raw`". The `.bmp` is the real heightmap, but it is a **hand-carried artifact**: the derive-from-raw step cannot be replayed |
+| **Consequence** | `prepare_interlude_tile.py` must not run on these four tiles until the raw is re-extracted. The `.bmp` is load-bearing, not derived, so it is committed and must not be deleted or regenerated from anything else. Everything else on these tiles (bake, mesh rebuild) reads the `.bmp` directly and is unaffected |
+| **Plan** | Re-extract `_heightmap.raw` for the four tiles from the original client (the same L2TerrainExtractor step the other 40 tiles went through, `#1673` follow-up) so the `.bmp` becomes derived again. Tracked as its own task, deliberately not part of the terrain-grid PR |
+| **Guard** | `scripts/check-terrain-data-layout.py` covers the folder layout; the zero-diff re-import guard above will also cover this, because it fails loudly instead of guessing a heightmap |
+
+---
+
+## 13. Terrain sheet mesh saving: one writer, no optimize, no delete
+
+| | |
+|---|---|
+| **What** | `Maps/<tile>/<tile>_Mesh.asset` and `Safenet_Mesh.asset` for every tile, plus `Maps/l2_lobby/l2_lobby_Mesh.asset` — 84 sheets in total |
+| **Symptom that started this** | A rebake left `<tile>_Mesh.asset` with **65,321 vertices instead of 65,536**, and one rebake of `16_24` left the mesh **deleted and not re-created**. Both are silent: the first breaks the "one heightmap pixel = one vertex" law, the second drops every prefab/scene reference |
+| **Root cause (vertices)** | `mesh.Optimize()` / `MeshUtility.Optimize` weld and reorder vertices and drop the ones only referenced by quads hidden in `QuadVisibilityBitmap`. A full 256x256 sheet therefore came out short, and vertex order no longer matched heightmap pixel order, which also breaks seam matching between neighbours |
+| **Root cause (GUID)** | The save path deleted the asset and created it again (`DeleteAsset` + `CreateAsset`). A re-created asset gets a **new `.meta` and a new GUID**, so prefabs and scenes that referenced the mesh silently lose it |
+| **Plan** | `MeshSaverEditor.SaveTerrainSheetMesh(path)` is the single writer for a sheet, and it never optimizes: the vertex buffer is complete by definition. An existing asset is overwritten in place with `EditorUtility.CopySerialized`, so the `.meta` and GUID survive. A failed save throws with the path instead of deleting, so the old asset is still there. Hole quads stay in the index buffer only, which the grid already emits |
+| **Guard** | `scripts/check-terrain-mesh-grid.py` (all 84 sheets, exact index format by vertex count) and `L2TerrainMeshGridEditModeTests`. GUID preservation is checked by `git status` on `*.asset.meta` after a rebake: no modified `.meta` means no new GUID |
+| **Domain reload** | A batch run over many tiles stops mid-list: the editor begins a script recompile during the run and the remaining tiles are dropped. Baking one tile per Unity process avoids it. This is a workaround, not a fix; the recompile trigger is still unidentified |
+
+---
+
 ## Deliberate non-duplicates (record so they are not "unified" by mistake)
 
 - `Data/Textures` (world) vs `Data/SysTextures` (actor skins) vs `Data/StaticMeshes` (mesh props) — three
