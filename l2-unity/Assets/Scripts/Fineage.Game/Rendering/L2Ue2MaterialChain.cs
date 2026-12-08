@@ -923,10 +923,16 @@ public static class L2Ue2MaterialChain
                 // the foliage uses both. Dropping the blend turns every texel with alpha > AlphaRef
                 // into a fully opaque one (solid rectangular crown cards). OB_Masked is a pure
                 // cutout and stays unblended; an Opacity without AlphaTest keeps One/Zero.
-                bool alphaBlendedCutout = eval.AlphaTest && output != "OB_Masked"
+                // An OB_Normal Shader with an Opacity slot that turns ZWrite off and does not
+                // alpha-test (login lobby ferns / broad-leaf bushes: field_deco_T dion_grass011_1,
+                // Aden_gardengrass006_1, Aden_mirror_grass01_1 ...) draws in the translucent pass:
+                // the Opacity alpha blends SrcAlpha / InvSrcAlpha and nothing is written to depth.
+                // Same Opacity channel, same factors as the AlphaTest foliage above.
+                bool opacityNoDepthWrite = !eval.AlphaTest && eval.HasZWrite && !eval.ZWrite;
+                bool alphaBlendedOpacity = (eval.AlphaTest || opacityNoDepthWrite) && output != "OB_Masked"
                     && !string.IsNullOrEmpty(eval.OpacityTexture);
-                eval.SrcBlend = alphaBlendedCutout ? 5 : 1;
-                eval.DstBlend = alphaBlendedCutout ? 10 : 0;
+                eval.SrcBlend = alphaBlendedOpacity ? 5 : 1;
+                eval.DstBlend = alphaBlendedOpacity ? 10 : 0;
                 break;
         }
     }

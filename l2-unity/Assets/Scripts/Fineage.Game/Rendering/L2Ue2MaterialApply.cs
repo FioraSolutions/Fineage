@@ -70,7 +70,7 @@ public static class L2Ue2MaterialApply
                 material.shader = shader;
             }
         }
-        else if (!chain && eval.AlphaTest)
+        else if (!chain && (eval.AlphaTest || IsBlended(eval)))
             EnsureTreeLeafShader(material, eval.MaterialName);
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);
@@ -116,6 +116,13 @@ public static class L2Ue2MaterialApply
             ApplyAlphaClipThreshold(material, cutoff, eval.MaterialName);
             if (!eval.HasAlphaRef)
                 Debug.LogError("[Ue2Material] material " + eval.MaterialName + " op Shader property AlphaRef missing");
+        }
+        else if (IsBlended(eval) && material.HasProperty("_Cutoff"))
+        {
+            // No D3D9 AlphaTest: the leaf shader clips with _Cutoff, so a stale serialized
+            // cutout threshold (0.5 on imported URP Lit) would cut the soft Opacity edges of a
+            // blended fern. Only alpha 0 is discarded (clip(a - 1e-5)).
+            material.SetFloat("_Cutoff", 0f);
         }
         // Cull comes only from Shader.TwoSided (true = Cull Off).
         L2TwoSidedMaterials.Apply(material, eval.TwoSided, eval.MaterialName);
