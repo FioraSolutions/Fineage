@@ -112,9 +112,9 @@ public sealed class L2TerrainPlacementEditModeTests
 
         Vector3 corner = L2Ue2Terrain.UnityCorner(location, sheet);
 
-        // UE -> Unity: X = UE Y, Y = UE Z, Z = UE X, divided by 52.5 UU per metre.
-        Assert.AreEqual((245760f - 16384f / 2f) / 52.5f, corner.x, 0.01f);
-        Assert.AreEqual((160.651276f - 32768f / 2f) / 52.5f, corner.y, 0.01f);
-        Assert.AreEqual((-16384f - 16384f / 2f) / 52.5f, corner.z, 0.01f);
+        // UE -> Unity: X = UE Y, Y = UE Z, Z = UE X, scaled by L2WorldUnits.UuToUnity.
+        Assert.AreEqual((245760f - 16384f / 2f) * L2WorldUnits.UuToUnity, corner.x, 0.01f);
+        Assert.AreEqual((160.651276f - 32768f / 2f) * L2WorldUnits.UuToUnity, corner.y, 0.01f);
+        Assert.AreEqual((-16384f - 16384f / 2f) * L2WorldUnits.UuToUnity, corner.z, 0.01f);
     }
 }
