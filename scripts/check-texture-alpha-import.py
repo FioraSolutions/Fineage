@@ -135,28 +135,71 @@ def alpha_usage(meta: Path):
     return m.group(1) if m else None
 
 
+Key = tuple  # (package, object name), both lower-case
+
+
+def _package_of(path: Path) -> str:
+    # Resources/Data/<root>/<package>/...: the package folder is the UE2 package.
+    # Files directly under Data/<package>/ (Clock, Effects) have one level less.
+    parts = path.relative_to(RES).parts
+    return (parts[2] if len(parts) >= 4 else parts[1]).lower()
+
+
 class PropsGraph:
+    """Props objects and texture files keyed by (package, name).
+
+    Object names repeat across packages (z_water01 in interior_B_t and interior_aa_t),
+    so a bare-name key silently dropped one of them. A reference is resolved like
+    L2Ue2MaterialApply.PickTexturePath: a package-qualified reference (Pkg.Name) picks
+    that package, an unqualified one prefers the referencing object's own package, and
+    only when neither exists does it fall back to every candidate with that name.
+    """
+
     def __init__(self) -> None:
-        self.objs: dict[str, tuple[Path, dict[str, str]]] = {}
-        self.parents: dict[str, list[str]] = collections.defaultdict(list)
-        self.tex_users: dict[str, list[tuple[str, str]]] = collections.defaultdict(list)
+        self.objs: dict[Key, tuple[Path, dict[str, str]]] = {}
+        self.by_name: dict[str, set[Key]] = collections.defaultdict(set)
+        self.tex_by_name: dict[str, set[tuple[str, Path]]] = collections.defaultdict(set)
+        self.parents: dict[Key, set[Key]] = collections.defaultdict(set)
+        self.tex_users: dict[Path, list[tuple[Key, str]]] = collections.defaultdict(list)
         for p in RES.rglob("*.props.txt"):
             if p.name.startswith("._"):
                 continue
-            d = dict(LINE.findall(p.read_text(encoding="utf-8", errors="replace")))
-            self.objs[p.name[: -len(".props.txt")].lower()] = (p, d)
-        for n, (_, d) in self.objs.items():
-            for k, v in d.items():
+            key = (_package_of(p), p.name[: -len(".props.txt")].lower())
+            self.objs[key] = (p, dict(LINE.findall(p.read_text(encoding="utf-8", errors="replace"))))
+            self.by_name[key[1]].add(key)
+        for p in RES.rglob("*"):
+            if p.suffix.lower() in IMAGE_EXT:
+                self.tex_by_name[p.stem.lower()].add((_package_of(p), p))
+        for key, (_, d) in self.objs.items():
+            for slot, v in d.items():
                 for cls, obj in REF.findall(v):
-                    cn = obj.split(".")[-1].lower()
+                    parts = obj.lower().split(".")
+                    qpkg = parts[0] if len(parts) > 1 else None
+                    name = parts[-1]
                     if cls.lower() == "texture":
-                        self.tex_users[cn].append((n, k))
+                        for _, tex in self._pick(self.tex_by_name.get(name, set()), qpkg, key[0]):
+                            self.tex_users[tex].append((key, slot))
                     else:
-                        self.parents[cn].append(n)
-        self._memo: dict[str, set[str]] = {}
+                        cands = {(c[0], c) for c in self.by_name.get(name, set())}
+                        for _, child in self._pick(cands, qpkg, key[0]):
+                            self.parents[child].add(key)
+        self._memo: dict[Key, set[str]] = {}
 
-    def _own(self, n: str) -> set[str]:
-        p, d = self.objs[n]
+    @staticmethod
+    def _pick(cands: set, qpkg, own_pkg: str) -> set:
+        if not cands:
+            return set()
+        if qpkg:
+            q = {c for c in cands if c[0] == qpkg}
+            if q:
+                return q
+        same = {c for c in cands if c[0] == own_pkg}
+        if same:
+            return same
+        return set(cands)
+
+    def _own(self, key: Key) -> set[str]:
+        p, d = self.objs[key]
         r: set[str] = set()
         ob = d.get("OutputBlending", "")
         fb = d.get("FrameBufferBlending", "")
@@ -174,23 +217,23 @@ class PropsGraph:
             r.add("ColorModifier.AlphaBlend")
         return r
 
-    def need(self, n: str, depth: int = 0) -> set[str]:
-        if n in self._memo:
-            return self._memo[n]
-        self._memo[n] = set()
-        r = self._own(n) if n in self.objs else set()
+    def need(self, key: Key, depth: int = 0) -> set[str]:
+        if key in self._memo:
+            return self._memo[key]
+        self._memo[key] = set()
+        r = self._own(key)
         if depth < 8:
-            for pn in self.parents.get(n, []):
-                r |= self.need(pn, depth + 1)
-        self._memo[n] = r
+            for pk in self.parents.get(key, ()):
+                r |= self.need(pk, depth + 1)
+        self._memo[key] = r
         return r
 
-    def texture_need(self, tex_name: str) -> tuple[set[str], list[str]]:
+    def texture_need(self, tex: Path) -> tuple[set[str], list[str]]:
         reasons: set[str] = set()
         users: list[str] = []
-        for u, slot in self.tex_users.get(tex_name.lower(), []):
-            reasons |= self.need(u)
-            users.append(f"{u}:{slot}")
+        for key, slot in self.tex_users.get(tex, []):
+            reasons |= self.need(key)
+            users.append(f"{key[0]}.{key[1]}:{slot}")
         return reasons, sorted(set(users))
 
 
@@ -205,7 +248,7 @@ def scan():
             continue
         if not file_has_alpha(img):
             continue
-        reasons, users = g.texture_need(img.stem)
+        reasons, users = g.texture_need(img)
         rel = img.relative_to(REPO).as_posix()
         if reasons:
             violations.append((rel, sorted(reasons), users))
