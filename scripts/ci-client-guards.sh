@@ -9,6 +9,7 @@ cd "$repo_root"
 python3 scripts/check-anim-rotation-hygiene.py
 python3 scripts/check-frozen-incoming-packet-actions.py
 python3 scripts/check-frozen-net-domain-maps.py
+python3 scripts/check-no-os-vault-login.py
 python3 scripts/check-net-zone-inbound-opcodes.py
 python3 scripts/gen_imported_mesh_folders.py --check
 python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
