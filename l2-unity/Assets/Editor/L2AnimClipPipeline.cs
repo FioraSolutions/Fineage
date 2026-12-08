@@ -8,7 +8,7 @@ using UnityEngine;
 /// Shared character animation clip post-steps for PSA / FBX → standalone .anim export.
 /// Importers and batch hygiene call this — no per-race one-offs.
 /// </summary>
-public static class L2AnimClipPipeline
+public static partial class L2AnimClipPipeline
 {
     /// <summary>
     /// PSA/FBX conversion often emits both quaternion and Euler rotation curves on the same bone.

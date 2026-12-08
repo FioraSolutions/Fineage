@@ -60,6 +60,25 @@ public static class L2SocialAnimImporter
     [MenuItem("Shnok/Characters/Import Social animations from L2ImportTmp")]
     public static void Menu() { Debug.Log("[SocialAnimImport] " + Run(null)); }
 
+    /// <summary>Committed clip of this race already on the meter contract (locomotion wait), used as rig reference.</summary>
+    static AnimationClip CommittedRigReference(string clipDir, Race race)
+    {
+        AnimationClip fallback = null;
+        foreach (var g in AssetDatabase.FindAssets("t:AnimationClip", new[] { clipDir.TrimEnd('/') }))
+        {
+            string p = AssetDatabase.GUIDToAssetPath(g);
+            string seq = Seq(Path.GetFileNameWithoutExtension(p), race.ClipPrefix, "_" + race.Name);
+            if (IsSocialSeq(seq)) continue;
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(p);
+            if (clip == null) continue;
+            if (seq.StartsWith("wait_", StringComparison.OrdinalIgnoreCase))
+                return clip;
+            if (fallback == null)
+                fallback = clip;
+        }
+        return fallback;
+    }
+
     static string Seq(string clipName, string prefix, string suffix)
     {
         string n = clipName;
@@ -182,6 +201,11 @@ public static class L2SocialAnimImporter
         int unmapped = 0;
         var seenSocial = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        AnimationClip reference = CommittedRigReference(clipDir, race);
+        if (reference == null)
+            return race.Name + " FAILED no committed non-social reference clip in " + clipDir +
+                   " to measure the rig contract (bone lengths) against";
+
         foreach (var src in AssetDatabase.LoadAllAssetsAtPath(srcPath).OfType<AnimationClip>())
         {
             if (src.name.StartsWith("__preview__")) continue;
@@ -221,13 +245,28 @@ public static class L2SocialAnimImporter
             }
 
             L2AnimClipPipeline.StripRedundantEulerCurves(dst);
+
+            // Same rig contract as L2RaceTakeGapImporter: bone-length ratio vs the committed rig,
+            // positions x factor, skeleton-root (.ao) x100 scale carrier -> 1. Reject on mismatch.
+            float meter = L2AnimClipPipeline.NormalizeToReferenceRig(dst, reference, race.RootBone);
+            var problems = L2AnimClipPipeline.RigContractProblems(dst, reference, race.RootBone);
+            if (problems.Count > 0)
+            {
+                string why = seq + " rejected by rig contract: " + string.Join("; ", problems);
+                failed.Add(why);
+                Debug.LogError("[SocialAnimImport] " + race.Name + " " + why);
+                UnityEngine.Object.DestroyImmediate(dst);
+                continue;
+            }
+
             bool loop = ffLoop.TryGetValue(seq, out var ff) && ff;
             L2AnimClipPipeline.ApplyStandardLoopSettings(dst, loop);
 
             string path = clipDir + race.ClipPrefix + raw + ".anim";
             dst.name = Path.GetFileNameWithoutExtension(path);
             AssetDatabase.CreateAsset(dst, path);
-            added.Add(raw + "(curves=" + hit + ",unmapped=" + miss + ",loop=" + loop + ")");
+            added.Add(raw + "(curves=" + hit + ",unmapped=" + miss + ",loop=" + loop +
+                      ",meter=" + meter.ToString("0.####") + ")");
         }
 
         string[] expected =
