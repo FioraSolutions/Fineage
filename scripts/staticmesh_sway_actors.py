@@ -51,6 +51,17 @@ def load_mesh_table(path=MESH_TABLE):
 ROT_RE = re.compile(r"(Pitch|Yaw|Roll)=(-?\d+)")
 VEC_RE = re.compile(r"([XYZ])=(-?[\d.]+)")
 
+# Two dumps of the same level round positions differently (Text floats print ~1e-4 relative) and
+# ue2 actor pivots sit on the same spot, so "same actor" is 1 uu, not exact equality.
+SOURCE_MATCH_UU = 1.0
+
+# UE rotators are ints with 65536 per full turn, and exporters disagree on the sign/wrap of that
+# representation: the 16_24/16_25 exports differ from the t3d by exactly one turn on 44/80 rows,
+# the same pose written twice. Reducing every rotator to [0, 65536) makes the coverage identical
+# whether a tile is read from the t3d or from the JSON, and keeps the index byte-stable across a
+# re-export that only changes representation.
+ROTATOR_UNITS = 65536
+
 
 def parse_t3d(path):
     actors = []
@@ -83,8 +94,20 @@ def parse_t3d(path):
 
 
 def rot(line):
+    """Rotator as written, with yaw reduced to one turn.
+
+    Only yaw may be reduced. `L2StaticMeshSwayStep` interpolates from `Orig` to an absolute target
+    for pitch and roll (`target.x = Vx·M·K`, `target.z = Vy·M·K`) and only preserves yaw relatively
+    (`target.y = Orig.Yaw + S2·M·K`). Adding a full turn to Orig.Yaw therefore changes the drawn
+    pose by exactly one turn - the same angle - while doing it to pitch or roll moves the
+    interpolation start and swings the actor by up to half a turn (measured: 148 deg instead of
+    0.5 deg). So pitch and roll keep whatever the dump wrote.
+    """
     v = dict(ROT_RE.findall(line))
-    return tuple(int(v.get(k, 0)) for k in ("Pitch", "Yaw", "Roll"))
+    pitch = int(v.get("Pitch", 0))
+    yaw = int(v.get("Yaw", 0)) % ROTATOR_UNITS
+    roll = int(v.get("Roll", 0))
+    return (pitch, yaw, roll)
 
 
 def parse_json(path):
@@ -102,6 +125,15 @@ def parse_json(path):
 
 
 def tile_actors(tile):
+    """StaticMeshActors of a tile from its `.t3d`, or from the JSON for a tile that ships none.
+
+    A tile can carry both dumps (16_24, 16_25, 17_25), and they are two exports of the same
+    UWorld rather than two inputs. Choosing between them is a residency question that belongs to
+    one Meta resolver with an explicit conflict error, not to this script: see #2064. Until that
+    resolver exists this reads the t3d first (the full level dump) and the JSON only when there
+    is no t3d, and rotators are normalised below so a re-export cannot turn an actor by a full
+    turn and silently churn the index.
+    """
     meta = os.path.join(MAPS, tile, "Meta")
     t3d = os.path.join(meta, tile + ".t3d")
     if os.path.isfile(t3d):
@@ -110,6 +142,7 @@ def tile_actors(tile):
     if os.path.isfile(js):
         return parse_json(js)
     return []
+
 
 
 def fmt(v):

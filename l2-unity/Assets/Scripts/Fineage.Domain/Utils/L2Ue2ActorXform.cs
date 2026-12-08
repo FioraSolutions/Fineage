@@ -112,6 +112,16 @@ public static class L2Ue2Terrain
         return locationZ + (sample - 32768f) * (terrainScaleZ / 256f);
     }
 
+    public static Vector3 UnityCorner(Vector3 locationUu, Vector3 sheetSizeUu)
+    {
+        // Sheet centre minus half the sheet extent. The size comes from TerrainGridSpec, which is
+        // heightmap pixels times scale — not quads times scale, and not a sector count.
+        return new Vector3(
+            locationUu.y - sheetSizeUu.y * 0.5f,
+            locationUu.z - sheetSizeUu.z * 0.5f,
+            locationUu.x - sheetSizeUu.x * 0.5f) * VectorUtils.L2UuToUnity;
+    }
+
     public static Vector3 UnityCorner(Vector3 locationUu, Vector3 terrainScaleUu, int sectors)
     {
         float tx = sectors * terrainScaleUu.y;

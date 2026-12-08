@@ -65,6 +65,18 @@ public sealed partial class L2TerrainLayerStack
             LogRepeatError(src.name + " _Layer_0_UV missing");
         }
 
+        if (src.HasProperty(SplatGridId))
+        {
+            Vector4 splatGrid = src.GetVector(SplatGridId);
+            if (splatGrid.x < 2f || splatGrid.y < 2f || splatGrid.z < 1f || splatGrid.w < 1f)
+                LogRepeatError(src.name + " _L2TerrainSplatGrid invalid (" + splatGrid
+                    + "); re-bake the tile so the splat mask mapping has a real grid");
+        }
+        else
+        {
+            LogRepeatError(src.name + " _L2TerrainSplatGrid missing; overlay masks cannot be mapped");
+        }
+
         Texture2DArray layerArray = src.HasProperty("_Layers") ? src.GetTexture("_Layers") as Texture2DArray : null;
         Texture2DArray splatArray = src.HasProperty("_Splatmaps") ? src.GetTexture("_Splatmaps") as Texture2DArray : null;
         // Base shader used to omit _Layers from Properties, so Unity dropped the
@@ -94,14 +106,26 @@ public sealed partial class L2TerrainLayerStack
 
         for (int layer = FirstOverlay; layer <= _lastOverlay; layer++)
         {
-            int slice = layer - 1;
-            bool on = !src.HasProperty("_Layer_" + layer + "_Enabled")
-                || src.GetFloat("_Layer_" + layer + "_Enabled") > 0.5f;
+            int slice = L2TerrainOverlayRule.SliceOf(layer);
+            bool declaresToggle = src.HasProperty("_Layer_" + layer + "_Enabled");
+            bool on = !declaresToggle || src.GetFloat("_Layer_" + layer + "_Enabled") > 0.5f;
             Texture tex2d = ReadTex(src, "_Layer_" + layer);
             Texture mask2d = ReadTex(src, "_LayerMask_" + layer);
-            bool useArrays = layerArray != null && splatArray != null
-                && slice < layerArray.depth && slice < splatArray.depth;
-            if (!on || (!useArrays && (tex2d == null || mask2d == null)))
+            bool useArrays = L2TerrainOverlayRule.IsEnabled(layerArray, splatArray, slice);
+            bool hasPair = L2TerrainOverlayRule.IsEnabled(tex2d, mask2d);
+            // The bake writes the flag with this same rule, so a layer that is flagged on
+            // but has nothing to draw is a stale material, not a layer to drop quietly.
+            if (on && !useArrays && !hasPair)
+            {
+                if (declaresToggle)
+                    LogRepeatError(src.name + " _Layer_" + layer
+                        + "_Enabled is 1 but layer " + layer
+                        + " has no texture/mask pair and no array slice;"
+                        + " re-bake the tile so the flag and the stack agree");
+                _active[layer] = false;
+                continue;
+            }
+            if (!on)
             {
                 _active[layer] = false;
                 continue;
@@ -152,6 +176,10 @@ public sealed partial class L2TerrainLayerStack
             mat.SetVector(LayerUvId, repeat);
             string xformName = "_Layer_" + layer + "_Xform";
             mat.SetVector(LayerXformId, src.HasProperty(xformName) ? src.GetVector(xformName) : Vector4.zero);
+            // The splat grid law lives on the base material (baked from TerrainGridSpec).
+            // Overlay draws must read the same numbers rather than a shader constant.
+            if (src.HasProperty(SplatGridId))
+                mat.SetVector(SplatGridId, src.GetVector(SplatGridId));
             mat.SetFloat(CullId, cull);
             mat.enableInstancing = false;
             _active[layer] = true;

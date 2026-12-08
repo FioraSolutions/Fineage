@@ -3,9 +3,12 @@
 
 // Color UV: projected world UU / (layer Scale * UScale). _Layer_UV.xy is that repeat.
 // .zw is UPan/VPan. Height (UE Z) is a separate interpolator so XZ/YZ cliffs project.
-// Splat UV: mesh UV0 rotated 90° around 0.5, then (i + 0.5) / 256.
-// GenerateTriangles writes mask UV as (globalVertex + 0.5) / mapSize. Map size is 256.
-// Stored UV is i/254, including the extra edge vertex i=255.
+// Splat UV: mesh UV0 rotated 90° around 0.5, then the grid law
+//   grid  = uv * (sheetSize - 1)          // the tile's quad span, 255 for a 256px heightmap
+//   texel = grid * maskSize / sheetSize    // alpha-map texel under that grid point
+//   uv    = (texel + 0.5) / maskSize       // texel centre, so both sheet edges sample inside
+// sheetSize and maskSize come from _L2TerrainSplatGrid, set by the bake from TerrainGridSpec
+// (xy = sheet width/height, zw = alpha-map width/height). There is no fixed 254/256 here.
 // Overlay alphamap: Texture2DArray slice i = official layer i+1, mask in .r.
 // Overlay count is the array depth, not a fixed slice cap.
 //
@@ -112,12 +115,30 @@ float2 L2_TerrainLayerUv(float2 worldUu, float heightUu, float4 repeatUv, float 
     return uv;
 }
 
-float2 L2_TerrainSplatUv(float2 meshUv)
+// Mesh UV0 is the grid coordinate normalised per axis (x / (W-1), z / (H-1)), and the
+// sheet's alpha-map mapping is one tile per axis (TerrainInfo ToMaskmap). The official
+// overlay UV is therefore
+//     grid  = uv * (sheetSize - 1)        // quad span of the tile, 255 for a 256px heightmap
+//     texel = grid * maskSize / sheetSize  // mask texel under that grid point
+//     uv    = (texel + 0.5) / maskSize     // texel centre, so both sheet edges sample inside
+// with texel clamped into the mask. For a mask the size of the heightmap this is exactly
+// (uv * (W-1) + 0.5) / maskSize. The mesh does not need to know the mask size and the
+// shader does not need a constant: both axes come from the material, from TerrainGridSpec.
+// splatGrid is _L2TerrainSplatGrid: xy = heightmap size (vertices), zw = alpha-map size (texels).
+float2 L2_TerrainSplatUv(float2 meshUv, float4 splatGrid)
 {
+    // Mesh UV0 -> official terrain axes. Unity X is UE Y and Unity Z is UE X, and the UE
+    // texture origin is the opposite corner, so the sheet is transposed and V-flipped.
     float2 uv = meshUv - 0.5;
     uv = float2(uv.y, -uv.x);
     uv += 0.5;
-    return (uv * 254.0 + 0.5) / 256.0;
+
+    float2 sheet = max(splatGrid.xy, float2(2.0, 2.0));
+    float2 mask = max(splatGrid.zw, float2(1.0, 1.0));
+
+    float2 grid = uv * (sheet - 1.0);
+    float2 texel = min(grid * mask / sheet, mask - 1.0);
+    return (texel + 0.5) / mask;
 }
 
 #endif

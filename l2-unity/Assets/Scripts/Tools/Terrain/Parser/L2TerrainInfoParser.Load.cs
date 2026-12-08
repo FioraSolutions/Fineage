@@ -34,7 +34,7 @@ public partial class L2TerrainInfoParser
                 } else if (TryParseQuadVisibilityLine(line, out int qi, out int qw)) {
                     quadWords[qi] = qw;
                 } else if (line.StartsWith("Layer")) {
-                    L2TerrainLayer layer = ParseL2TerrainLayer(line);
+                    L2TerrainLayer layer = ParseL2TerrainLayer(line, mapID);
                     if (layer != null) {
                         terrainInfo.uvLayers.Add(layer);
                     }

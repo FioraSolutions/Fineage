@@ -9,7 +9,24 @@ using System.Text.RegularExpressions;
 public partial class L2TerrainInfoParser
 {
     public static L2TerrainLayer ParseL2TerrainLayer(string line) {
+        return ParseL2TerrainLayer(line, null);
+    }
+
+    /// <summary>
+    /// Parses one <c>Layers(N)</c> line. <paramref name="mapId"/> is used only to name the tile in a
+    /// failure message; a texture that is missing or does not decode stops the bake by tile, slot and
+    /// path instead of being replaced with a blank texture.
+    /// </summary>
+    public static L2TerrainLayer ParseL2TerrainLayer(string line, string mapId) {
         L2TerrainLayer layer = new L2TerrainLayer();
+        string tile = string.IsNullOrEmpty(mapId) ? "(unknown tile)" : mapId;
+
+        // The index in Layers(N) is the layer identity, not its position in the parsed list. UE2
+        // declares Layers[32] and the indices are sparse (22_22 has 0..9 and 31), so a list that
+        // renumbers by insertion order shifts every alphamap channel after the first gap.
+        var idx = Regex.Match(line, @"^Layers\((\d+)\)");
+        if (idx.Success)
+            layer.sourceIndex = int.Parse(idx.Groups[1].Value, CultureInfo.InvariantCulture);
 
         int equalsIndex = line.IndexOf('=');
         string valueString = line.Substring(equalsIndex + 1, line.Length - equalsIndex - 2);
@@ -40,31 +57,32 @@ public partial class L2TerrainInfoParser
             }
         }
 
-        if (line.IndexOf("Texture=None", StringComparison.OrdinalIgnoreCase) >= 0
-            || line.IndexOf("Texture=none", StringComparison.OrdinalIgnoreCase) >= 0) {
-            return null;
-        }
+        // An empty slot keeps its identity and is still returned. Dropping it here would renumber
+        // every later slot in the parsed list; the bake decides what to paint, by slot.
+        bool emptyTexture =
+            line.IndexOf("Texture=None", StringComparison.OrdinalIgnoreCase) >= 0;
 
-        if (!textureInfo.Contains("Texture")) {
-            return null;
-        }
-
-        layer.diffuseTextureRef = textureInfo;
-        layer.texture = TextureUtils.LoadTexture2DFromInfo(textureInfo, L2TerrainGeneratorTool.UV_TEXTURE_SIZE);
-        if (layer.texture == null) {
-            string path = TextureUtils.GetTexturePath(textureInfo);
-            Debug.LogError(
-                "Terrain UV layer diffuse texture missing: ref=" + textureInfo.Trim()
-                + " assetPath=" + path);
-        }
-        if (alphaMapInfo != string.Empty) {
-            layer.alphaMap = TextureUtils.LoadTexture2DFromInfo(alphaMapInfo, L2TerrainGeneratorTool.UV_LAYER_ALPHAMAP_SIZE);
-            if (layer.alphaMap == null) {
-                string path = TextureUtils.GetTexturePath(alphaMapInfo);
-                Debug.LogError(
-                    "Terrain UV layer alphamap missing: ref=" + alphaMapInfo.Trim()
-                    + " assetPath=" + path);
+        if (emptyTexture) {
+            layer.diffuseTextureRef = "Texture=None";
+        } else {
+            if (!textureInfo.Contains("Texture")) {
+                throw new InvalidOperationException(
+                    "Tile " + tile + " layer line " + layer.sourceIndex
+                    + " has neither a Texture reference nor Texture=None: " + line);
             }
+
+            layer.diffuseTextureRef = textureInfo;
+            layer.texture = TextureUtils.LoadTexture2DStrict(
+                textureInfo, L2TerrainGeneratorTool.UV_TEXTURE_SIZE,
+                "Tile " + tile + " UV layer " + layer.sourceIndex + " diffuse");
+        }
+
+        // A mask on a slot with no diffuse is half a layer: the bake cannot paint it and must not
+        // invent the missing side, so name the tile and slot here rather than in the writer.
+        if (!emptyTexture && alphaMapInfo != string.Empty) {
+            layer.alphaMap = TextureUtils.LoadTexture2DStrict(
+                alphaMapInfo, L2TerrainGeneratorTool.UV_LAYER_ALPHAMAP_SIZE,
+                "Tile " + tile + " UV layer " + layer.sourceIndex + " AlphaMap");
         }
 
         // Parse uScale and vScale
@@ -241,9 +259,10 @@ public partial class L2TerrainInfoParser
     }
 
     /// <summary>
-    /// Official TerrainInfo layer 0 is the base and has no AlphaMap. Every later
-    /// used layer must name an AlphaMap; a missing field is an official-data gap
-    /// and must not be papered over with a generated mask.
+    /// Official TerrainInfo layer 0 is the base and carries the <c>layer0</c> mask. A later layer with
+    /// a texture but <c>AlphaMap=none</c> draws nothing (no mask, no weight) and the bake drops it at
+    /// the tail; one in the middle is refused there. This validation only names layers that claim a
+    /// texture without a mask, so it logs by slot and never drops or repaints anything.
     /// </summary>
     public static void ValidateOfficialUvLayers(string mapId, IList<L2TerrainLayer> layers)
     {
@@ -263,10 +282,10 @@ public partial class L2TerrainInfoParser
                 string texRef = layer.diffuseTextureRef;
                 if (!string.IsNullOrEmpty(texRef))
                     texRef = texRef.Trim().TrimStart('(');
-                Debug.LogError(
-                    "[Interlude terrain] " + map + " official layer " + i
+                Debug.LogWarning(
+                    "[Interlude terrain] " + map + " layer slot " + layer.sourceIndex
                     + " has " + (string.IsNullOrEmpty(texRef) ? "a Texture" : texRef)
-                    + " but no AlphaMap field; the layer cannot be painted without inventing a mask.");
+                    + " but no AlphaMap; it paints nothing and the bake drops it at the tail.");
             }
         }
     }

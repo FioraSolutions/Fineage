@@ -11,7 +11,7 @@ public partial class TerrainConverter
         GameObject destObject = new GameObject(terrainToConvert.gameObject.name);
         Vector3 initialPosition = map.transform.position;
         map.transform.position = Vector3.zero;
-        terrainToMesh.meshSubdivisions = meshSubdivisions;
+        terrainToMesh.grid = grid;
         terrainToMesh.quadVisibilityBitmap = applyHoles && currentTerrainInfo != null
             ? currentTerrainInfo.quadVisibilityBitmap
             : null;
