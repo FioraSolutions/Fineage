@@ -24,8 +24,10 @@ permissions:
 
 env:
   # Documentation paths: a PR that touches only these cannot change code, assets or CI.
-  # Keep in sync with the `paths-ignore` lists still used by build-and-test.yml.
-  DOCS_ONLY_PATHS: '(^|/)(docs?/|.*\.md$)'
+  # Exactly the set build-and-test.yml still ignores: any `*.md` anywhere, the root
+  # `docs/` tree and the client `l2-unity/docs/` tree. Reference data under
+  # `l2-unity/Docs/` (capital D) is NOT documentation for this purpose and runs the gate.
+  DOCS_ONLY_PATHS: '(^docs/|^l2-unity/docs/|\.md$)'
 
 jobs:
   pr-sanity:
@@ -37,7 +39,7 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const pattern = new RegExp(process.env.DOCS_ONLY_PATHS, 'i');
+            const pattern = new RegExp(process.env.DOCS_ONLY_PATHS);
             const files = await github.paginate(github.rest.pulls.listFiles, {
               owner: context.repo.owner,
               repo: context.repo.repo,
