@@ -22,15 +22,17 @@ public static partial class WorldPlacement
     public static bool TrySnapWalkable(Vector3 serverPos, LayerMask mask, out Vector3 snapped)
     {
         CollectWalkableYs(serverPos, mask, _scratchYs);
-        float y = WorldGrounding.PickHeight(serverPos.y, _scratchYs);
+        bool found = WorldGrounding.TryPick(serverPos.y, _scratchYs, out float y);
         snapped = new Vector3(serverPos.x, y, serverPos.z);
-        for (int i = 0; i < _scratchYs.Count; i++)
-        {
-            if (Mathf.Abs(_scratchYs[i] - serverPos.y) <= WorldGrounding.SnapToleranceMeters)
-                return true;
-        }
+        return found;
+    }
 
-        return false;
+    /// <summary>
+    /// Every walkable height under <paramref name="position"/> (the same probe spawn, teleport, move and gravity use).
+    /// </summary>
+    public static void ProbeWalkableYs(Vector3 position, System.Collections.Generic.List<float> ys)
+    {
+        CollectWalkableYs(position, WalkableMask(null), ys);
     }
 
     /// <summary>

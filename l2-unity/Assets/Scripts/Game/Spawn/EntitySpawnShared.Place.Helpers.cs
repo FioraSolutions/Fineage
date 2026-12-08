@@ -15,6 +15,12 @@ public static partial class EntitySpawnShared
     {
         if (go == null || identity == null)
             return false;
+        if (identity.EntityType == EntityType.User || identity.EntityType == EntityType.Player)
+        {
+            Debug.LogError("[EntitySpawnShared] user pawn id=" + identity.Id + " '" + identity.Name
+                + "' went through the NPC feet settle; users are placed only by PlaceUserPawn");
+            return false;
+        }
         if (PetSummonRise.IsRising(go))
             return false;
 

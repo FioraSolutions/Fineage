@@ -37,7 +37,10 @@ public sealed partial class UserSpawner
         if (go == null)
             return null;
 
-        EntitySpawnShared.Place(go, world.UsersContainer, identity.Position, identity.Heading, identity.Name);
+        // Root only: server XYZ onto the walk mesh. Nothing here depends on gear or the animator, so the order of
+        // visual init below cannot move the pawn (the old feet settle read bounds of a body that had no meshes yet).
+        EntitySpawnShared.AdoptPawn(go, world.UsersContainer, identity.Name);
+        EntitySpawnShared.PlaceUserPawnAtServer(go, identity, raceId, identity.Position, identity.Heading);
 
         UserEntity user = go.GetComponent<UserEntity>();
         if (user == null)
@@ -77,7 +80,6 @@ public sealed partial class UserSpawner
         EntitySpawnShared.DisableLegacyPositionSync(go);
         App.InjectGameObject(go);
         go.SetActive(true);
-        EntitySpawnShared.ReapplyGroundAfterActivate(go, identity);
 
         UserGear gear = go.GetComponent<UserGear>();
         if (gear != null)
@@ -97,10 +99,9 @@ public sealed partial class UserSpawner
         if (animation != null)
             EntitySpawnShared.RegisterAnimation(world, identity.Id, animation, user);
 
-        // Same world gravity settle as NPC/Monster — remotes do not run PlayerController.
-        IGravity gravity = GravityNpcPacketServices.Gravity;
-        if (gravity != null)
-            gravity.AddGravity(identity.Id, new GravityData(user));
+        // Gear and animator are up: verify the race's sole-at-root contract once. No gravity for remotes —
+        // the replicated root is placed, not simulated.
+        PawnFeetProfile.VerifyOnce(raceId, go.transform, out _);
 
         user.UpdateRunSpeed(info.Stats.RunRealSpeed);
         user.UpdateWalkSpeed(info.Stats.WalkRealSpeed);

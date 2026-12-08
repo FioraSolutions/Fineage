@@ -172,7 +172,21 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 | **Social** | Client catalog keyed by *panel* RequestActionUse ids (34 Dance) while the wire carries `SocialAction` ids (12 Dance) |
 | **Keep** | One `EntityActionMachine.ChangeWaitType` for every pawn; `PostureTracker` (logical posture + transition + generation) is the only seat-pose store; Idle only via `CompletePostureTransition` from the stand clip end (`PlayerStateStand`). Catalog keyed by wire `SocialActionId` (Mobius `RequestActionUse` 529–598) |
 | **Guard** | `UnifiedPostureEditModeTests`, `PostureAndSocialCatalogEditModeTests`; backend `SocialActionAndSitLockTests` |
-| **Status** | `in flight` — agent1/unified-posture + backend agent1/social-action-ids |
+| **Status** | `done` — client #2060 + backend Fineage-Backend#1198 (merged together; sit/stand 2.5 s lock and wire ids) |
+
+---
+
+## 12. Where a user pawn's root is set (hero vs remote)
+
+| | |
+|---|---|
+| **What** | Putting a hero or a remote player on the ground when it spawns, on CharInfo refresh and when its tile finishes loading |
+| **Path A** | Hero: `EntitySpawnShared.Place` → `WorldPlacement.Resolve(WalkValidate)` (server Y on a miss, silently) |
+| **Path B** | Remote: `Place` + `ReapplyGroundAfterActivate` → `SettleFeet` (lowest `SkinnedMeshRenderer.bounds.min.y`) **before** `UserGear.Initialize` / `EquipAllArmors`, + a `GravityNpc` entry that re-snapped the root every frame from the *first* spawn server Y |
+| **Cause** | `User_*` rigs carry one `SkinnedMeshRenderer` with `m_Mesh: 0`; body, armor and hair meshes arrive in gear init. At the first settle the only bounds were face/hair at head height, so "feet" were read at ~1.5 m and the root was lowered by that much (guard: sink < -4.2 m only). Three writers (spawn resolve, feet settle, gravity) disagreed on the reference height |
+| **Keep** | `PawnPlacement.Resolve` + `EntitySpawnShared.PlaceUserPawn` for hero and remote: root = server XZ at the walk mesh within `WorldGrounding.SnapToleranceMeters` (+ `PawnFeetProfile` per-race data offset, default 0); skeleton-only `PawnFeetProfile.VerifyOnce` after gear + animator init; no gravity for users; no ground = pending + one `LogError` naming tile / L2 coords / id after the tile load |
+| **Guard** | `PawnPlacementEditModeTests`, `UserGroundingEditModeTests` (incl. every `User_*`/`Player_*` rig's foot clearance, and `GravityData` returns no controller for users); `TryApplyGroundSnap` logs an error if a user reaches the NPC settle |
+| **Status** | `done` for users (hero + remote). Open: NPC/monster still use `SettleFeet` (their meshes are in the prefab, so the bounds are valid) and `GravityNpc` for two NPCs; movement/stop snaps (`GroundSnapHelper.SnapToGroundOrKeep`) still keep the height silently on a miss |
 
 ---
 

@@ -30,7 +30,8 @@ public sealed partial class PlayerSpawner
             return null;
 
         EntitySpawnShared.SanitizeCharacterControllerStepOffset(go);
-        EntitySpawnShared.Place(go, world.UsersContainer, identity.Position, identity.Heading, identity.Name);
+        EntitySpawnShared.AdoptPawn(go, world.UsersContainer, identity.Name);
+        EntitySpawnShared.PlaceUserPawnAtServer(go, identity, raceId, identity.Position, identity.Heading);
 
         PlayerEntity player = go.GetComponent<PlayerEntity>();
         player.Status = status;
