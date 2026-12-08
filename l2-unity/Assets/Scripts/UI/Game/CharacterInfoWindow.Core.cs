@@ -20,6 +20,7 @@ public partial class CharacterInfoWindow : L2PopupWindow, ICharacterInfoValues
 
     void OnDestroy()
     {
+        QuestJournalState.Changed -= RefreshQuestTab;
         _instance = null;
     }
 

@@ -734,6 +734,12 @@ NEEDED = {
     "MinimapWnd_Expand": ["MinimapWnd_Expand"],
     "TownMapWnd": ["TownMapWnd"],
     "AbnormalStatusWnd": ["AbnormalStatusWnd"],
+    # Quest journal (#2069): the tree window (5th MainWnd tab body), the Alt+quest list, the
+    # "new quest" flashing button, and the inventory (its QuestItem list is the quest items window).
+    "QuestTreeWnd": ["QuestTreeWnd"],
+    "QuestListWnd": ["QuestListWnd"],
+    "QuestBtnWnd": ["QuestBtnWnd"],
+    "InventoryWnd": ["InventoryWnd"],
 }
 
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Fineage.Net.Contract;
 using UnityEngine;
@@ -16,6 +17,38 @@ public static class QuestJournalState
     public static IReadOnlyDictionary<int, byte> NpcMarks => _npcMarks;
 
     public static int TrackedQuestId { get; set; }
+
+    /// <summary>Raised after every QuestList from the zone, once <see cref="Active"/>/<see cref="Completed"/> are replaced.</summary>
+    public static event Action Changed;
+
+    /// <summary>Drops the mirror (logout / tests). Raises <see cref="Changed"/> so the journal views empty out too.</summary>
+    public static void Reset()
+    {
+        _active.Clear();
+        _completed.Clear();
+        _npcMarks.Clear();
+        _direction = QuestDirectionTarget.Hidden;
+        TrackedQuestId = 0;
+        RaiseChanged();
+    }
+
+    static void RaiseChanged()
+    {
+        Action handlers = Changed;
+        if (handlers == null)
+            return;
+        foreach (Delegate d in handlers.GetInvocationList())
+        {
+            try
+            {
+                ((Action)d)();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
+        }
+    }
 
     public static void ApplyQuestList(QuestListNetMsg list)
     {
@@ -47,6 +80,7 @@ public static class QuestJournalState
             TrackedQuestId = _active[0].QuestID;
 
         QuestJournalRewardCatalog.Apply(list);
+        RaiseChanged();
     }
 
     public static void ApplyDirection(QuestDirectionNetMsg msg)
