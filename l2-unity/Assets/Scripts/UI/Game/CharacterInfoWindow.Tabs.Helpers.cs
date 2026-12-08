@@ -17,9 +17,7 @@ public partial class CharacterInfoWindow
     {
         SelectMainTab(5, updateTitle: true);
         ShowMainPanel(5);
-        QuestWindow quest = QuestPacketServices.Quest;
-        if (quest != null)
-            FillQuestPanel(quest.Journal());
+        RefreshQuestTab();
         if (ZoneCommands.IsConnected)
             ZoneCommands.Send(new RequestQuestListCommand());
     }
@@ -69,58 +67,44 @@ public partial class CharacterInfoWindow
         };
     }
 
-    public void FillQuestPanel(IReadOnlyList<QuestInstance> quests)
+    /// <summary>Quest tab content = <see cref="QuestJournalTabModel"/> over <see cref="QuestJournalState"/>; no dependency on the QuestWindow.</summary>
+    void RefreshQuestTab()
     {
         if (_questList == null)
             return;
         _questList.Clear();
-        if (quests == null || quests.Count == 0)
+        foreach (QuestJournalRow row in QuestJournalTabModel.Build())
+            _questList.Add(CreateQuestRow(row));
+    }
+
+    static Label CreateQuestRow(QuestJournalRow row)
+    {
+        var label = new Label(row.Text);
+        label.style.marginLeft = 8;
+        switch (row.Kind)
         {
-            var empty = new Label("No quests in progress.");
-            empty.style.fontSize = 11;
-            empty.style.color = new Color(149f / 255f, 149f / 255f, 149f / 255f);
-            empty.style.marginLeft = 8;
-            empty.style.marginTop = 6;
-            _questList.Add(empty);
-            return;
+            case QuestJournalRowKind.NoQuests:
+                label.style.fontSize = 11;
+                label.style.color = new Color(149f / 255f, 149f / 255f, 149f / 255f);
+                label.style.marginTop = 6;
+                break;
+            case QuestJournalRowKind.Active:
+                label.style.fontSize = 11;
+                label.style.color = new Color(223f / 255f, 222f / 255f, 222f / 255f);
+                label.style.height = 16;
+                label.style.whiteSpace = WhiteSpace.Normal;
+                break;
+            case QuestJournalRowKind.CompletedHeader:
+                label.style.fontSize = 10;
+                label.style.color = new Color(0.6f, 0.85f, 0.55f);
+                label.style.marginTop = 8;
+                break;
+            case QuestJournalRowKind.Completed:
+                label.style.fontSize = 11;
+                label.style.color = new Color(0.7f, 0.7f, 0.7f);
+                break;
         }
 
-        for (int i = 0; i < quests.Count; i++)
-        {
-            QuestInstance quest = quests[i];
-            string name = quest.QuestName();
-            if (string.IsNullOrEmpty(name))
-                name = "Quest " + quest.QuestID;
-            string line = string.IsNullOrEmpty(quest.QuestProgName()) ? name : $"{name} — {quest.QuestProgName()}";
-            var row = new Label(line);
-            row.style.fontSize = 11;
-            row.style.color = new Color(223f / 255f, 222f / 255f, 222f / 255f);
-            row.style.height = 16;
-            row.style.whiteSpace = WhiteSpace.Normal;
-            row.style.marginLeft = 8;
-            _questList.Add(row);
-        }
-
-        if (QuestJournalState.Completed.Count > 0)
-        {
-            var doneHeader = new Label("Completed");
-            doneHeader.style.fontSize = 10;
-            doneHeader.style.color = new Color(0.6f, 0.85f, 0.55f);
-            doneHeader.style.marginTop = 8;
-            doneHeader.style.marginLeft = 8;
-            _questList.Add(doneHeader);
-            foreach (int questId in QuestJournalState.Completed)
-            {
-                QuestName meta = QuestJournalResolver.ResolveCompletedTitle(questId);
-                string title = meta?.Main_name;
-                if (string.IsNullOrEmpty(title))
-                    title = "Quest " + questId;
-                var row = new Label(title);
-                row.style.fontSize = 11;
-                row.style.color = new Color(0.7f, 0.7f, 0.7f);
-                row.style.marginLeft = 8;
-                _questList.Add(row);
-            }
-        }
+        return label;
     }
 }
