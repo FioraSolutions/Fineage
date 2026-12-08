@@ -79,6 +79,17 @@ public readonly struct TerrainGridSpec
     }
 
     /// <summary>
+    /// Sheet extent in Unreal units (UE X, Y, Z): heightmap pixels times the per-pixel
+    /// <c>TerrainScale</c>, never quads times scale. A 256x256 heightmap at scale (64, 64, 128) is
+    /// 16384 x 16384 x 32768, not 16320 x 16320: a 255-based extent pulls every tile one quad short
+    /// and brings the seams back. <c>QuadsX</c>/<c>QuadsY</c> describe the mesh grid, not the sheet.
+    /// </summary>
+    public Vector3 SheetSizeUu(Vector3 terrainScaleUu)
+    {
+        return new Vector3(Width * terrainScaleUu.x, Height * terrainScaleUu.y, Width * terrainScaleUu.z);
+    }
+
+    /// <summary>
     /// Read the sheet size from the tile heightmap. The BMP header states the pixel size;
     /// the payload must hold exactly one 16-bit sample per pixel. Anything else names the
     /// tile and the path and throws — a sheet is never built from a guessed size.
