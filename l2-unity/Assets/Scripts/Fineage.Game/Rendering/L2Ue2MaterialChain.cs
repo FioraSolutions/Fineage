@@ -916,7 +916,18 @@ public static class L2Ue2MaterialChain
             case "OB_Brighten": eval.SrcBlend = 1; eval.DstBlend = 1; break;
             case "OB_Darken": eval.SrcBlend = 0; eval.DstBlend = 6; break;
             case "OB_Invisible": eval.SrcBlend = 0; eval.DstBlend = 1; break;
-            default: eval.SrcBlend = 1; eval.DstBlend = 0; break;
+            default:
+                // UE2 Shader.Opacity + AlphaTest on an OB_Normal shader is every tree, bush and
+                // deco leaf in the dumps: D3D9 AlphaTest (GREATER AlphaRef) and AlphaBlend
+                // (SrcAlpha / InvSrcAlpha from the Opacity channel) are independent states, and
+                // the foliage uses both. Dropping the blend turns every texel with alpha > AlphaRef
+                // into a fully opaque one (solid rectangular crown cards). OB_Masked is a pure
+                // cutout and stays unblended; an Opacity without AlphaTest keeps One/Zero.
+                bool alphaBlendedCutout = eval.AlphaTest && output != "OB_Masked"
+                    && !string.IsNullOrEmpty(eval.OpacityTexture);
+                eval.SrcBlend = alphaBlendedCutout ? 5 : 1;
+                eval.DstBlend = alphaBlendedCutout ? 10 : 0;
+                break;
         }
     }
 

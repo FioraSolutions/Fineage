@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -182,7 +183,7 @@ public sealed class TreeWindSwayEditModeTests
             "leaf blend must come from the material's OutputBlending, not a constant pair");
         StringAssert.DoesNotContain("Blend SrcAlpha OneMinusSrcAlpha", source,
             "no hardcoded blend in the leaf shader");
-        StringAssert.Contains("clip(a - _Cutoff - 1e-5)", source,
+        StringAssert.Contains("clip(a - _Cutoff - 1e-5)", File.ReadAllText(ShaderPath(Common)),
             "D3D9 AlphaFunc GREATER is strict: alpha == AlphaRef is discarded");
         StringAssert.Contains("ZWrite [_ZWrite]", source,
             "leaf depth write must come from the material's ZWrite, not a constant");
@@ -190,6 +191,29 @@ public sealed class TreeWindSwayEditModeTests
             "TreatAsTwoSided must flip the backface normal, or both sides of a leaf bake flat");
         StringAssert.Contains("FRONT_FACE_SEMANTIC", source,
             "the side of the quad is only known in the fragment shader");
+    }
+
+    [Test]
+    public void Leaf_and_chain_shaders_have_depth_and_depth_normals_passes()
+    {
+        // Under URP depth priming a queue <= 2500 shader without these passes writes no
+        // depth, so its colour pass fails ZTest Equal and the mesh disappears.
+        foreach (string name in new[] { L2Ue2MaterialApply.TreeLeafShaderName, "L2/World/Ue2Chain", "L2/World/TreeModulate2X" })
+        {
+            Shader shader = Shader.Find(name);
+            Assert.IsNotNull(shader, name + " missing");
+            var material = new Material(shader);
+            try
+            {
+                Assert.GreaterOrEqual(material.FindPass("DepthOnly"), 0, name + " has no DepthOnly pass");
+                Assert.GreaterOrEqual(material.FindPass("DepthNormalsOnly"), 0, name + " has no DepthNormalsOnly pass");
+                Assert.IsFalse(ShaderUtil.ShaderHasError(shader), name + " has shader compile errors");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(material);
+            }
+        }
     }
 
     [Test]

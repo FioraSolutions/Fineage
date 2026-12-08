@@ -114,6 +114,34 @@ Shader "L2/World/Ue2Chain"
         return c;
     }
 
+    // ONE alpha for every pass of this shader. URP draws an alpha-tested chain material in its
+    // opaque range against the DepthOnly / DepthNormalsOnly prepass, so forward and both
+    // prepass passes must clip on exactly the same alpha (diffuse * BaseColor, Combiner,
+    // opacity map), not on a raw texture sample.
+    float4 L2_ChainDiffuse(float2 uv)
+    {
+        float4 diff = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, TRANSFORM_TEX(uv, _BaseMap)) * _BaseColor;
+        if (_HasCombine > 0.5)
+        {
+            float4 b = SAMPLE_TEXTURE2D(_CombineMap, sampler_CombineMap, TRANSFORM_TEX(uv, _CombineMap));
+            float4 mask = _HasCombineMask > 0.5
+                ? SAMPLE_TEXTURE2D(_CombineMask, sampler_CombineMask, TRANSFORM_TEX(uv, _CombineMask))
+                : float4(1, 1, 1, 1);
+            diff = L2_Combine(diff, b, mask);
+        }
+        return diff;
+    }
+
+    float L2_ChainCutoutAlpha(float4 diff, float2 uv)
+    {
+        float alpha = diff.a;
+        if (_HasOpacity > 0.5)
+            alpha = SAMPLE_TEXTURE2D(_OpacityMap, sampler_OpacityMap, TRANSFORM_TEX(uv, _OpacityMap)).a;
+        if (_AlphaClip > 0.5)
+            clip(alpha - _Cutoff);
+        return alpha;
+    }
+
     float2 L2_EnvUv(float3 normalWS, float3 positionWS)
     {
         float3 n = normalize(normalWS);
@@ -201,16 +229,7 @@ Shader "L2/World/Ue2Chain"
             half4 Frag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                float2 uv = TRANSFORM_TEX(IN.uv, _BaseMap);
-                float4 diff = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv) * _BaseColor;
-                if (_HasCombine > 0.5)
-                {
-                    float4 b = SAMPLE_TEXTURE2D(_CombineMap, sampler_CombineMap, TRANSFORM_TEX(IN.uv, _CombineMap));
-                    float4 mask = _HasCombineMask > 0.5
-                        ? SAMPLE_TEXTURE2D(_CombineMask, sampler_CombineMask, TRANSFORM_TEX(IN.uv, _CombineMask))
-                        : float4(1, 1, 1, 1);
-                    diff = L2_Combine(diff, b, mask);
-                }
+                float4 diff = L2_ChainDiffuse(IN.uv);
                 if (_HasDetail > 0.5)
                 {
                     // TRANSFORM_TEX applies _DetailMap_ST.xy to .xy of its first argument: the scaled UVs must be a
@@ -220,11 +239,7 @@ Shader "L2/World/Ue2Chain"
                     diff.rgb *= SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, duv).rgb;
                 }
 
-                float alpha = diff.a;
-                if (_HasOpacity > 0.5)
-                    alpha = SAMPLE_TEXTURE2D(_OpacityMap, sampler_OpacityMap, TRANSFORM_TEX(IN.uv, _OpacityMap)).a;
-                if (_AlphaClip > 0.5)
-                    clip(alpha - _Cutoff);
+                float alpha = L2_ChainCutoutAlpha(diff, IN.uv);
 
                 float3 ambient = L2_OrWhite(_L2StaticMeshAmbient.rgb);
                 float3 color0 = saturate(IN.color.rgb * ambient * 0.5);
@@ -301,12 +316,57 @@ Shader "L2/World/Ue2Chain"
             half DepthFrag(DepthVaryings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                float alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, TRANSFORM_TEX(IN.uv, _BaseMap)).a;
-                if (_HasOpacity > 0.5)
-                    alpha = SAMPLE_TEXTURE2D(_OpacityMap, sampler_OpacityMap, TRANSFORM_TEX(IN.uv, _OpacityMap)).a;
-                if (_AlphaClip > 0.5)
-                    clip(alpha - _Cutoff);
+                L2_ChainCutoutAlpha(L2_ChainDiffuse(IN.uv), IN.uv);
                 return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormalsOnly"
+            Tags { "LightMode" = "DepthNormalsOnly" }
+            ZWrite On
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma vertex DepthNormalsVert
+            #pragma fragment DepthNormalsFrag
+            #pragma target 3.0
+            #pragma multi_compile_instancing
+
+            struct DNAttrs
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct DNVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float3 normalWS : TEXCOORD1;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            DNVaryings DepthNormalsVert(DNAttrs IN)
+            {
+                DNVaryings OUT;
+                UNITY_SETUP_INSTANCE_ID(IN);
+                UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
+                OUT.positionCS = GetVertexPositionInputs(IN.positionOS.xyz).positionCS;
+                OUT.uv = IN.uv;
+                OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
+                return OUT;
+            }
+
+            half4 DepthNormalsFrag(DNVaryings IN) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(IN);
+                L2_ChainCutoutAlpha(L2_ChainDiffuse(IN.uv), IN.uv);
+                return half4(normalize(IN.normalWS) * 0.5 + 0.5, 0);
             }
             ENDHLSL
         }
