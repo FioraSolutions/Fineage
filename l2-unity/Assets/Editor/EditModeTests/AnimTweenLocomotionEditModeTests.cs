@@ -25,7 +25,7 @@ public sealed class AnimTweenLocomotionEditModeTests
     {
         Assert.IsTrue(Table().TryResolveLocomotionSequence(meshAnim, slot, weapon, out string seq),
             meshAnim + " " + slot + " " + weapon);
-        Assert.AreEqual(expected, seq, true);
+        Assert.AreEqual(expected.ToLowerInvariant(), seq.ToLowerInvariant());
     }
 
     [TestCase("atk01", "atk01")]
