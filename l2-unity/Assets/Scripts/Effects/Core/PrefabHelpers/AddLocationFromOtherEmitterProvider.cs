@@ -4,7 +4,7 @@ using UnityEngine;
 
 public sealed partial class AddLocationFromOtherEmitterProvider : MonoBehaviour, IParticleSpawnLocationAddProvider
 {
-    private const float UuToUnityMeters = 1f / 52.5f;
+    private const float UuToUnityMeters = L2WorldUnits.UuToUnity;
 
     [Serializable]
     public sealed class Binding

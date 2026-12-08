@@ -9,7 +9,7 @@
 [DisallowMultipleComponent]
 public sealed partial class WeaponTransientChargeBinder : MonoBehaviour, IEffectPrePlayConfigurator
 {
-    public const float UnityMetersToUu = 52.5f;
+    public const float UnityMetersToUu = L2WorldUnits.UuPerMeter;
     public const float ExtraOverwriteThresholdUu = 12f;
     public const int MaxTravelingEmitters = 2;
     const string SwordTipName = "Sword_Tip";

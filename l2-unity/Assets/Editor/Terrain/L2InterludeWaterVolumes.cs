@@ -26,7 +26,7 @@ using UnityEngine;
 public static class L2InterludeWaterVolumes
 {
     const string ChildName = "L2WaterVolumes";
-    const float UeToUnity = 1f / 52.5f;
+    const float UeToUnity = L2WorldUnits.UuToUnity;
     const string DumpRel = "docs/interlude-ref/world/maps";
     static readonly HashSet<string> ShaderClasses = new HashSet<string> { "Shader", "FinalBlend", "TexPanner", "TexEnvMap", "Combiner" };
     static readonly HashSet<string> ShaderNames = new HashSet<string>

@@ -147,8 +147,8 @@ public class L2DecoLayerArchiveTests
         tile.QuadsX = 256;
         tile.QuadsY = 256;
         L2DecoGenerator.QuadToUnityMeters(tile, 0, 0, 0f, 0f, out float unityX, out float unityZ);
-        Assert.Equal(229248f / 52.5f, unityX, 3);
-        Assert.Equal(-98432f / 52.5f, unityZ, 3);
+        Assert.Equal(229248f / L2WorldUnits.UuPerMeter, unityX, 3);
+        Assert.Equal(-98432f / L2WorldUnits.UuPerMeter, unityZ, 3);
     }
 
     [Fact]

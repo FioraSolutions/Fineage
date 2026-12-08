@@ -8,7 +8,7 @@ public static partial class L2OverheadAnchor
     /// Gap above the skull to the bottom of the name stack.
     /// Interlude pawn NameOffset is 6 UU; Fineage keeps a little more hair clearance.
     /// </summary>
-    public const float NameOffsetMeters = 10f / 52.5f;
+    public const float NameOffsetMeters = 10f / L2WorldUnits.UuPerMeter;
 
     /// <summary>Entity objectId → live head bone (sampled each paint, not a cached Y).</summary>
     static readonly Dictionary<int, Transform> _headBoneByEntity = new Dictionary<int, Transform>(128);

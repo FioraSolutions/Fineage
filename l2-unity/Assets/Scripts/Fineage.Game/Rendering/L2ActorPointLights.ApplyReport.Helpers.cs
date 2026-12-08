@@ -85,7 +85,7 @@ public static partial class L2ActorPointLights
             sum += contrib;
             text.Append("  slot").Append(s).Append(' ').Append(light.name);
             text.Append(" d=").Append(Num(dist)).Append("m");
-            text.Append(" uu=").Append(Num(dist * 52.5f));
+            text.Append(" uu=").Append(Num(dist * L2WorldUnits.UuPerMeter));
             text.Append(" intensity=").Append(Num(light.Intensity));
             text.Append(" ready=").Append(Vec(ready));
             text.Append(" atten=").Append(Num(atten));

@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class L2ZoneRenderEditModeTests
 {
-    const float Uu = 1f / 52.5f;
+    const float Uu = L2WorldUnits.UuToUnity;
 
     [Test]
     public void Catalog_copies_match_and_parse()
