@@ -67,6 +67,31 @@ public static class WorldGrounding
     }
 
     /// <summary>
+    /// The one "is there ground here" rule: true when a walkable height lies within
+    /// <paramref name="tolerance"/> of the server height (then <paramref name="y"/> is that height).
+    /// False means no ground was found: the caller must report it, not invent a height.
+    /// </summary>
+    public static bool TryPick(
+        float serverY,
+        IList<float> walkableYs,
+        out float y,
+        float tolerance = SnapToleranceMeters)
+    {
+        y = serverY;
+        if (walkableYs == null)
+            return false;
+        for (int i = 0; i < walkableYs.Count; i++)
+        {
+            if (Mathf.Abs(walkableYs[i] - serverY) > tolerance)
+                continue;
+            y = PickHeight(serverY, walkableYs, tolerance);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Highest walkable Y at or below <paramref name="serverY"/> (loot must rest on floor,
     /// not at the mob's body height when the packet Y is above the deck).
     /// </summary>
