@@ -117,8 +117,20 @@ public sealed class LoginLobbyDumpEditModeTests
         var splatArray = splats as Texture2DArray;
         Assert.IsNotNull(layerArray);
         Assert.IsNotNull(splatArray);
-        Assert.AreEqual(21, layerArray.depth);
-        Assert.AreEqual(21, splatArray.depth);
+        // The lobby dump has a base layer and 21 overlays, so a complete bake carries 21 slices.
+        // Overlay 21 masks with Lobby_terrain_t.H_M_05, which was never committed (#2062), and the
+        // bake leaves an overlay without its AlphaMap out of the arrays instead of painting a blank
+        // mask, so the committed arrays end at overlay 20. The sibling
+        // Every_shipped_terrain_mat_uses_the_official_repeat asserts the same missing mask. Once
+        // H_M_05 lands, this guard fails and the expectation becomes the full 21.
+        const int overlaysInDump = 21;
+        string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        Assert.IsNull(
+            L2AssetPathCase.ResolveExisting(projectRoot, "Assets/Resources/Data/Textures/Lobby_terrain_t/H_M_05.png"),
+            "Lobby_terrain_t.H_M_05 is now committed (#2062): rebake l2_lobby and expect " + overlaysInDump + " slices");
+        const int expectedSlices = overlaysInDump - 1;
+        Assert.AreEqual(expectedSlices, layerArray.depth);
+        Assert.AreEqual(expectedSlices, splatArray.depth);
         Assert.IsNotNull(mat.GetTexture("_Layer_0"), "base SL_S6");
     }
 

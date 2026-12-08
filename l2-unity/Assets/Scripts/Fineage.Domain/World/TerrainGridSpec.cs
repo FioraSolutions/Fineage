@@ -161,28 +161,16 @@ public readonly struct TerrainGridSpec
 
     /// <summary>
     /// The heightmap path as written into TerrainInfo keeps the dump's package spelling
-    /// (<c>Height.16_24.bmp</c>), while Unity's asset folders are matched case-insensitively
-    /// by <c>TextureUtils.GetHeightMapPath</c>. Resolve the same way: try the literal path,
-    /// then the case-insensitive folder/file match. Returns null when nothing matches, so the
-    /// caller can name the tile and the path instead of guessing a size.
+    /// (<c>T_oren/Height.16_24.bmp</c>), while the committed folders and files are spelled
+    /// differently. <see cref="L2AssetPathCase"/> is the one resolver for that, the same one
+    /// <c>TextureUtils</c> uses. Returns null when nothing matches, so the caller can name the
+    /// tile and the path instead of guessing a size.
     /// </summary>
     static string ResolveExistingPath(string assetRelativePath)
     {
         string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-        string literal = Path.GetFullPath(Path.Combine(root, assetRelativePath));
-        if (File.Exists(literal))
-            return literal;
-
-        string directory = Path.GetDirectoryName(literal);
-        string fileName = Path.GetFileName(literal);
-        if (directory == null || !Directory.Exists(directory))
-            return null;
-        foreach (string candidate in Directory.GetFiles(directory, "*.bmp"))
-        {
-            if (string.Equals(Path.GetFileName(candidate), fileName, StringComparison.OrdinalIgnoreCase))
-                return candidate;
-        }
-        return null;
+        string resolved = L2AssetPathCase.ResolveExisting(root, assetRelativePath);
+        return resolved == null ? null : Path.GetFullPath(Path.Combine(root, resolved));
     }
 
     public override string ToString()
