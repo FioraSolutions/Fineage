@@ -11,11 +11,16 @@ public sealed class UnifiedPostureEditModeTests
     GameObject _go;
     UserEntity _remote;
     EntityActionMachine _machine;
+    VContainer.IObjectResolver _savedGameContainer;
 
     [SetUp]
     public void SetUp()
     {
         LogAssert.ignoreFailingMessages = true;
+        // Other suites leave a disposed game scope behind (its MoveAllCharacters never ran Awake); this test
+        // exercises only the posture apply, so run it with no game scope.
+        _savedGameContainer = App.GameContainer;
+        App.GameContainer = null;
         PostureTracker.ClearAll();
         _go = new GameObject("posture-remote");
         _remote = _go.AddComponent<UserEntity>();
@@ -29,6 +34,7 @@ public sealed class UnifiedPostureEditModeTests
         if (_go != null)
             Object.DestroyImmediate(_go);
         PostureTracker.ClearAll();
+        App.GameContainer = _savedGameContainer;
         LogAssert.ignoreFailingMessages = false;
     }
 
