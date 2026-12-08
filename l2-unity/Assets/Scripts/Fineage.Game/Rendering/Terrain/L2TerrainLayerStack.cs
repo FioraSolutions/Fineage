@@ -28,6 +28,7 @@ public sealed partial class L2TerrainLayerStack : MonoBehaviour
     static readonly int SplatSliceId = Shader.PropertyToID("_SplatSlice");
     static readonly int LayerIndexId = Shader.PropertyToID("_LayerIndex");
     static readonly int CullId = Shader.PropertyToID("_Cull");
+    static readonly int SplatGridId = Shader.PropertyToID("_L2TerrainSplatGrid");
     static readonly List<L2TerrainLayerStack> Active = new List<L2TerrainLayerStack>(8);
 
     MeshRenderer _renderer;

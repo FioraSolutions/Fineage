@@ -10,7 +10,6 @@ public sealed partial class L2TerrainLayerStack
         _renderer = GetComponent<MeshRenderer>();
         _filter = GetComponent<MeshFilter>();
         _layerShader = Shader.Find(LayerShaderName);
-        EnsureNativeVertexGrid();
         if (!Active.Contains(this))
             Active.Add(this);
     }

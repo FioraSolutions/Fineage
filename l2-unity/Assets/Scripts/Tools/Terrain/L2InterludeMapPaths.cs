@@ -47,16 +47,69 @@ public static class L2InterludeMapPaths
         return T3dAssetPath(tileId);
     }
 
-    public static string ResolveTerrainPrefabAssetFolder(string tileId)
+    /// <summary>
+    /// The one folder that holds a tile's Unity terrain artifacts: the terrain prefab,
+    /// the baked <see cref="TerrainData"/> asset and the per-layer assets. There is no
+    /// second location; a tile whose files sit anywhere else is a layout bug.
+    /// </summary>
+    public static string TerrainAssetFolder(string tileId) =>
+        Path.Combine(TileAssetFolder(tileId), "UnityTerrain").Replace("\\", "/");
+
+    public static string TerrainPrefabAssetPath(string tileId) =>
+        Path.Combine(TerrainAssetFolder(tileId), tileId + ".prefab");
+
+    public static string TerrainDataAssetPath(string tileId) =>
+        Path.Combine(TerrainAssetFolder(tileId), tileId + ".asset");
+
+    /// <summary>
+    /// Resolves the tile's terrain prefab. A missing prefab is never papered over:
+    /// the caller gets an exception naming the tile and the path it expected,
+    /// instead of an empty TerrainData whose size later reads as (0, 0, 0).
+    /// </summary>
+    public static GameObject LoadTerrainPrefab(string tileId)
     {
-        string unityTerrain = Path.Combine(TileAssetFolder(tileId), "UnityTerrain").Replace("\\", "/");
-        string unityPrefab = Path.Combine(unityTerrain, tileId + ".prefab");
-        if (File.Exists(Path.GetFullPath(Path.Combine(Application.dataPath, "..", unityPrefab))))
+        string assetPath = TerrainPrefabAssetPath(tileId);
+        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+        if (prefab == null)
         {
-            return unityTerrain;
+            throw new FileNotFoundException(
+                "Terrain prefab for tile '" + tileId + "' is missing at '" + assetPath + "'. "
+                + "Every tile keeps its terrain prefab, TerrainData asset and layer assets in '"
+                + TerrainAssetFolder(tileId) + "'.",
+                assetPath);
         }
 
-        return Path.Combine(TileAssetFolder(tileId), "TerrainData").Replace("\\", "/");
+        return prefab;
+    }
+
+    /// <summary>
+    /// Resolves the tile's baked TerrainData. Fails by name when the asset is absent or
+    /// is still the uninitialised size (0, 0, 0), which means the tile was never baked
+    /// after the terrain size contract landed.
+    /// </summary>
+    public static TerrainData LoadTerrainData(string tileId)
+    {
+        string assetPath = TerrainDataAssetPath(tileId);
+        TerrainData data = UnityEditor.AssetDatabase.LoadAssetAtPath<TerrainData>(assetPath);
+        if (data == null)
+        {
+            throw new FileNotFoundException(
+                "TerrainData for tile '" + tileId + "' is missing at '" + assetPath + "'. "
+                + "Every tile keeps its terrain prefab, TerrainData asset and layer assets in '"
+                + TerrainAssetFolder(tileId) + "'.",
+                assetPath);
+        }
+
+        Vector3 size = data.size;
+        if (size.x <= 0f || size.y <= 0f || size.z <= 0f)
+        {
+            throw new InvalidDataException(
+                "TerrainData for tile '" + tileId + "' at '" + assetPath + "' has size ("
+                + size.x + ", " + size.y + ", " + size.z + ") and was never baked. "
+                + "Rebake the tile so the terrain size is written.");
+        }
+
+        return data;
     }
 }
 #endif

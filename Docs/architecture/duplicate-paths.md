@@ -136,6 +136,20 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 | **Guard** | a guard that no C# code writes `*.props.txt` |
 | **Status** | `open` |
 
+## 10. Terrain assets: `TerrainData/` vs `UnityTerrain/`
+
+| | |
+|---|---|
+| **What** | Where a tile keeps its `TerrainData` (`<tile>.asset`), its terrain prefab and its per-layer `TerrainLayer` assets |
+| **Path A** | `Data/Maps/<tile>/UnityTerrain/<tile>.prefab` + `<tile>.asset` + `<tile>_layer_N_*.asset` |
+| **Path B** | `Data/Maps/<tile>/TerrainData/<tile>.asset` + `<tile>_layer_N_*.asset` — the terrain prefab still sat in `UnityTerrain/` |
+| **Count** | 670 files moved (38 tiles with a split, `17_24` entirely in `TerrainData/`, `l2_lobby` a duplicate prefab) |
+| **Who calls** | `L2InterludeMapPaths.TerrainAssetFolder` (the only resolver), `L2TerrainGeneratorTool.InstantiateTerrain` (writes), `TerrainConverter.ConvertTerrainToMeshForMap` (reads) |
+| **Keep** | `UnityTerrain/` — one folder per tile |
+| **Plan** | Done: every file moved with its `.meta` (GUIDs preserved) in one commit; `TerrainData/` folders deleted; the old `ResolveTerrainPrefabAssetFolder` fallback deleted. A missing prefab or a `TerrainData` still at size `(0, 0, 0)` now throws naming the tile and the expected path instead of failing later as `has size (0,0,0); SampleHeight would return NaN` |
+| **Guard** | `scripts/check-terrain-data-layout.py` (in `ci-client-guards.sh`): a `TerrainData/` folder, a terrain prefab at the tile root, or a terrain asset outside `UnityTerrain/` fails the build |
+| **Status** | `done` |
+
 ---
 
 ## Deliberate non-duplicates (record so they are not "unified" by mistake)

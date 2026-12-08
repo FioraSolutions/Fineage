@@ -64,6 +64,8 @@ python3 scripts/staticmesh_sway_actors.py
 python3 scripts/test_staticmesh_sway.py
 python3 scripts/check-water-materials.py
 python3 scripts/check-terrain-intensity.py
+python3 scripts/check-terrain-data-layout.py
+python3 scripts/check-terrain-mesh-grid.py
 
 backend_contract="${FINEAGE_BACKEND_CONTRACT:-$GITHUB_WORKSPACE/Fineage-Backend/src/Fineage.Net.Contract}"
 if [[ ! -d "$backend_contract" ]]; then

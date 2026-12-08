@@ -41,8 +41,17 @@ public partial class L2TerrainInfoParser
             && float.TryParse(m.Groups[2].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out max);
     }
 
+    /// <summary>Official QuadVisibilityBitmap is 2048 x uint32 = 65,536 bits.</summary>
     public const int QuadVisibilityWordCount = 2048;
+
+    /// <summary>Bits per bitmap side. This is the bitmap plane size, not the quad count.</summary>
     public const int QuadVisibilitySize = 256;
+
+    /// <summary>
+    /// Valid quads per bitmap axis: the last bit row and column are padding, so a 256x256-bit
+    /// plane holds 255x255 = 65,025 official quads. The sheet itself is 256x256 vertices.
+    /// </summary>
+    public const int QuadVisibilityQuadSide = QuadVisibilitySize - 1;
 
     public static bool TryParseQuadVisibilityLine(string line, out int index, out int word)
     {
