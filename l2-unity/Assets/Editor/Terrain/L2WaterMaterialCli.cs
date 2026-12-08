@@ -46,15 +46,7 @@ public static class L2WaterMaterialCli
             return "props index missing; no material rebound";
 
         var missing = new List<string>();
-        var tex = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        foreach (var g in AssetDatabase.FindAssets("t:Texture2D", Roots))
-        {
-            string p = AssetDatabase.GUIDToAssetPath(g);
-            string n = Path.GetFileNameWithoutExtension(p);
-            if (!tex.TryGetValue(n, out List<string> list))
-                tex[n] = list = new List<string>();
-            list.Add(p);
-        }
+        var tex = TextureIndex();
 
         int bound = 0;
         foreach (var g in AssetDatabase.FindAssets("t:Material", Roots))
@@ -82,6 +74,63 @@ public static class L2WaterMaterialCli
             Debug.LogError("[Water] material " + missing[i] + " is an original water material with no props chain");
         return "water materials rebound: " + bound
                + (missing.Count > 0 ? ", without props: " + missing.Count : "");
+    }
+
+    static Dictionary<string, List<string>> TextureIndex()
+    {
+        var tex = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in AssetDatabase.FindAssets("t:Texture2D", Roots))
+        {
+            string p = AssetDatabase.GUIDToAssetPath(g);
+            string n = Path.GetFileNameWithoutExtension(p);
+            if (!tex.TryGetValue(n, out List<string> list))
+                tex[n] = list = new List<string>();
+            list.Add(p);
+        }
+        return tex;
+    }
+
+    /// <summary>
+    /// UE2 MaterialUSize/MaterialVSize of an original water material: the source
+    /// size of the texture at the end of its Diffuse chain (Shader -> Diffuse,
+    /// Combiner -> Material1, TexModifier -> Material). For WaterShader01 that is
+    /// reflection -> TexOscillator0 -> ocean011, 256x256. The texture is found by
+    /// the same resolver <see cref="RebindAll"/> binds the material with, so the
+    /// UV divisor and the bound sheet cannot disagree. Every failure names the
+    /// material and what is missing.
+    /// </summary>
+    public static bool TryMaterialTexelSize(string materialName, out int uSize, out int vSize, out string error)
+    {
+        uSize = vSize = 0;
+        error = null;
+        var props = LoadProps();
+        if (props == null)
+        {
+            error = "props index missing";
+            return false;
+        }
+        if (!props.ContainsKey(materialName))
+        {
+            error = "material " + materialName + " has no props chain in " + L2TwoSidedMaterials.PropsIndexRelative;
+            return false;
+        }
+        var eval = L2Ue2MaterialChain.Evaluate(materialName, props);
+        // Chain errors are reported the same way RebindAll reports them; the
+        // divisor only needs the diffuse texture identity.
+        for (int i = 0; i < eval.Errors.Count; i++)
+            Debug.LogError("[Water] " + eval.Errors[i]);
+        if (string.IsNullOrEmpty(eval.DiffuseTexture))
+        {
+            error = "material " + materialName + " has no diffuse texture in its chain";
+            return false;
+        }
+        Texture texture = Load(eval.DiffuseTexture, TextureIndex(), materialName);
+        if (!L2BrushTexCoords.TrySourceSize(texture, out uSize, out vSize, out string sizeError))
+        {
+            error = "material " + materialName + " diffuse " + eval.DiffuseTexture + ": " + sizeError;
+            return false;
+        }
+        return true;
     }
 
     static Dictionary<string, string> LoadProps()
