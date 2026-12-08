@@ -16,14 +16,23 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 | | |
 |---|---|
 | **What** | Where a `*.props.txt` shader/material record lives and who reads it |
-| **Path A** | `Data/Textures/<pkg>/Shader/<Name>.props.txt` — 1018 files, still what the bulk of the world uses |
-| **Path B** | `Data/SysTextures/<pkg>/Materials/<Name>.props.txt` — 93 files, the actor skins (#2040) |
+| **Path A** | `Data/Textures/<pkg>/<Class>/<Name>.props.txt` (umodel class folders: `Shader/`, `TexPanner/`, `Combiner/`, `FinalBlend/`, …) — 1066 in `Shader/` |
+| **Path B** | `Data/SysTextures/<pkg>/Materials/<Name>.props.txt` — 95 files, the actor skins (#2040) |
 | **Path C** | `Data/StaticMeshes/<pkg>/…/*.props.txt` — 213 files, static meshes |
 | **Who calls** | Runtime/bake: `L2ActorMaterialSetup.CollectPropsIndex`, `L2Ue2MaterialRuntime`, `L2TwoSidedMaterials`, `L2T3DStaticMeshImporter`; writer: `tools/interlude-extract/import_ue2_props.py`; checker: `check_props_corpus.py`; index: `build_ue2_props_index.py` → `Data/Meta/Materials/ue2-props-index.tsv` |
-| **Keep** | One writer, one index, one reader. `Shader/` and `Materials/` under the same package hold **disjoint** names today (0 collisions), so the split is only historical |
-| **Plan** | Move the remaining `Shader/` props to `<pkg>/Materials/` package by package in one PR, regenerate the index, delete the `Shader/` lookup from every reader. `StaticMeshes` keeps its own root because its props describe meshes, not skins — record that as a separate, deliberate root |
-| **Guard** | `check_props_corpus.py` plus a guard that a props file under `Shader/` fails CI |
-| **Status** | `in flight` — #2040 put actors on `Materials/`; the world packages are still on `Shader/` |
+| **Keep** | One writer (`import_ue2_props.py`), one index, one reader. `Data/Textures` props stay in the umodel class folder (`Shader/` is the UE2 class name, not a second location). No props name exists under two folders of the same package (0 collisions) |
+| **Guard** | `scripts/check-ue2-material-single-path.py` (in `ci-client-guards.sh`): props layout per root, plus the `.mat` twin check below |
+| **Status** | `resolved` — the roots are distinct by asset kind (world texture-package props, actor skins, static-mesh props); nothing to move |
+
+### 1a. `.mat` in `Textures/<pkg>/Shader/` vs `Textures/<pkg>/Materials/`
+
+| | |
+|---|---|
+| **What** | Unity materials (`.mat`) of the same package and name stored in both folders (different content, different GUIDs) |
+| **Done** | 120 Shader/ twins removed (+ their `.meta`). Each had 0 GUID references (only its own `.meta`) and 0 `Shader/<name>.mat` path references in code/data; scenes/prefabs use the `Materials/` GUID. Canonical: `Textures/<pkg>/Materials/` (`TextureUtils.GetMaterialPath`, brush/material builders write there) |
+| **Remaining** | 406 `.mat` only in `Shader/` (no twin); 2 of them are GUID-referenced water materials (`FX_E_T/Shader/WaterShader01.mat`, `ssq_water_01sh.mat`). `L2InterludeWaterVolumes.LoadUeMaterial` still probes `Shader/` then `Materials/` |
+| **Guard** | `scripts/check-ue2-material-single-path.py`: fails if the same `.mat` name exists in both `Textures/<pkg>/Shader/` and `Textures/<pkg>/Materials/` (case-insensitive) |
+| **Status** | twins `resolved`; follow-up after the terrain PR: decide the 406 Shader/-only `.mat` and drop the `Shader/` probe from `LoadUeMaterial` |
 
 ## 2. Material property writes (cull / blend / zwrite / cutoff)
 
