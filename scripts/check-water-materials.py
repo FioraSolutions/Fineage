@@ -17,6 +17,7 @@ Run with --fix to rebind the water materials from their committed props via
 from __future__ import annotations
 
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -223,6 +224,44 @@ def check_volume_surfaces(shader_by_guid: dict[str, str]) -> list[str]:
     return problems
 
 
+UV_LIMIT = 1024.0
+VERTEX_COUNT = re.compile(r"m_VertexCount: (\d+)")
+TYPELESS = re.compile(r"_typelessdata: ([0-9a-f]*)")
+
+
+def check_volume_uvs() -> list[str]:
+    """WaterVolume meshes carry material tiles, never brush texels.
+
+    The builder once wrote (P - Base) . TextureU without dividing by the
+    material's U/V size: UVs up to ~250000, a 256-texel ocean tile every 2 cm,
+    smallest mip, flat static sea. Layout written by L2InterludeWaterVolumes:
+    position3, normal3, tangent4, uv2 (48 bytes per vertex).
+    """
+    problems = []
+    for asset in sorted((ASSETS / "Resources/Data/Maps").glob("*/*_Water.asset")):
+        text = asset.read_text(encoding="utf-8", errors="replace")
+        count = VERTEX_COUNT.search(text)
+        data = TYPELESS.search(text)
+        rel = asset.relative_to(ROOT)
+        if not count or not data:
+            problems.append(str(rel) + " has no vertex data")
+            continue
+        vertices = int(count.group(1))
+        raw = bytes.fromhex(data.group(1))
+        if vertices == 0 or len(raw) != vertices * 48:
+            problems.append(str(rel) + " vertex layout is not position/normal/tangent/uv (" + str(len(raw)) + " bytes for "
+                            + str(vertices) + " vertices); the guard cannot read its UVs")
+            continue
+        for i in range(vertices):
+            u, v = struct.unpack_from("<2f", raw, i * 48 + 40)
+            if max(abs(u), abs(v)) >= UV_LIMIT:
+                problems.append(str(rel) + " uv[" + str(i) + "] = (" + format(u, ".1f") + ", " + format(v, ".1f")
+                                + ") is a brush texel coordinate; UVs must be divided by the material U/V size "
+                                "(L2BrushTexCoords)")
+                break
+    return problems
+
+
 def main(argv: list[str]) -> int:
     if "--fix" in argv:
         return fail(["rebinding runs through L2WaterMaterialCli.RunCli in the Unity editor "
@@ -237,6 +276,7 @@ def main(argv: list[str]) -> int:
     material_problems, offenders = check_materials(shader_by_guid)
     problems += material_problems
     problems += check_volume_surfaces(shader_by_guid)
+    problems += check_volume_uvs()
     if problems:
         return fail(problems)
     print("water-materials: " + str(len(water_materials()))
