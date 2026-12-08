@@ -46,6 +46,7 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
 
     void OnEnable()
     {
+        MissingPrefabLogged = false;
         OfficialWorldEmitterTable.Load();
         OfficialWaveTable.Load();
         if (_root == null)
