@@ -17,10 +17,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "l2-unity" / "Assets" / "Scripts"
+# Editor tools and EditMode tests can hold the same dead code (a test double implemented AddRotate/CancelRotate).
+SCAN_ROOTS = (SCRIPTS, ROOT / "l2-unity" / "Assets" / "Editor", ROOT / "l2-unity" / "Assets" / "Tests")
 
 REMOVED = re.compile(
     r"\b(RotateToAttacker|TurnTowardsAttacker|IsFacingAttacker|_isRotateAttacker|_attackerPosition|"
-    r"StartRotateFollow|UpdateFinalAngleToLookAt|FaceTowards)\b"
+    r"StartRotateFollow|UpdateFinalAngleToLookAt|FaceTowards|"
+    # dead MoveAllCharacters rotate dict (monster slerp toward target), deleted after #2067
+    r"RotateData|_rotateDict|_removeListRotate|AddRotate|CancelRotate|StepRotatesBurst|RemoveFinishKeyRotate|"
+    r"PawnRotateStepBurstJob|PawnRotateStepResult|MoveBurstRotate)\b"
 )
 
 FACING_CALL = re.compile(r"\.(BeginFollow|TurnOnce)\(")
@@ -58,13 +63,22 @@ def code(line: str) -> str:
 
 def main() -> int:
     errors: list[str] = []
+    for root in SCAN_ROOTS:
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.cs")):
+            rel = path.relative_to(ROOT / "l2-unity" / "Assets").as_posix()
+            text = path.read_text(encoding="utf-8-sig", errors="replace")
+            for n, line in enumerate(text.splitlines(), 1):
+                c = code(line)
+                if REMOVED.search(c):
+                    errors.append(f"{rel}:{n}: removed second facing path resurfaced: {line.strip()}")
+
     for path in sorted(SCRIPTS.rglob("*.cs")):
         rel = path.relative_to(SCRIPTS).as_posix()
         text = path.read_text(encoding="utf-8-sig", errors="replace")
         for n, line in enumerate(text.splitlines(), 1):
             c = code(line)
-            if REMOVED.search(c):
-                errors.append(f"{rel}:{n}: removed second facing path resurfaced: {line.strip()}")
             if FACING_CALL.search(c) and rel not in FACING_OWNERS:
                 errors.append(
                     f"{rel}:{n}: BeginFollow/TurnOnce outside an action owner "

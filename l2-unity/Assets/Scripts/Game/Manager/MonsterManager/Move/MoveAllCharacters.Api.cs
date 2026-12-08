@@ -8,19 +8,6 @@ using UnityEngine.InputSystem;
 
 public partial class MoveAllCharacters
 {
-    public void AddRotate(int id, RotateData data)
-    {
-        if (!_rotateDict.ContainsKey(id))
-        {
-
-            _rotateDict.Add(id, data);
-        }
-        else
-        {
-            _rotateDict[id] = data;
-        }
-    }
-
     public void AddMoveData(int id, MovementData data)
     {
         MovementData prev;
@@ -38,19 +25,11 @@ public partial class MoveAllCharacters
         }
     }
 
-    public void CancelRotate(int objId)
-    {
-        if (_rotateDict.ContainsKey(objId))
-            _rotateDict.Remove(objId);
-    }
-
     public void Forget(int objId)
     {
         _moveDict.Remove(objId);
-        _rotateDict.Remove(objId);
         _stoppedMoveData.Remove(objId);
         _removeListMove.Remove(objId);
-        _removeListRotate.Remove(objId);
         _reconciledStoppedMoves.Remove(objId);
     }
 

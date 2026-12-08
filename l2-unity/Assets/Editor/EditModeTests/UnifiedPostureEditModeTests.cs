@@ -30,9 +30,7 @@ public sealed class UnifiedPostureEditModeTests
     {
         public int Cancels;
         public void AddMoveData(int id, MovementData data) { }
-        public void AddRotate(int id, RotateData data) { }
         public void CancelMove(int objId) => Cancels++;
-        public void CancelRotate(int objId) { }
         public MovementData GetMove(int objId) => null;
         public bool IsMoving(int objId) => false;
         public void Forget(int objId) { }

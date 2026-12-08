@@ -20,7 +20,5 @@ public partial class MoveAllCharacters : MonoBehaviour, IMoveAllCharacters
         IGravity gravity = GravityNpcPacketServices.Gravity;
         gravity?.StepGravity();
 
-        StepRotatesBurst();
-        RemoveFinishKeyRotate();
     }
 }
