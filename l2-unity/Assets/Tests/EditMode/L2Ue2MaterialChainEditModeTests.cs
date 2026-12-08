@@ -574,6 +574,59 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.Greater(Vector3.Distance(camera, actual), 4500f);
     }
 
+    [Test]
+    public void Login_fern_opacity_without_alpha_test_and_zwrite_off_maps_to_alpha_blend()
+    {
+        // Committed original dumps of the login lobby ferns (lobby-pack field_deco_T/Shader):
+        // OB_Normal, Opacity = the diffuse texture, AlphaTest false, ZWrite false, TwoSided.
+        foreach (string name in new[] { "dion_grass011_1", "Aden_gardengrass006_1", "Aden_mirror_grass01_1" })
+        {
+            string path = Path.Combine(Application.dataPath,
+                "Resources/Data/Textures/field_deco_T/Shader/" + name + ".props.txt");
+            Assert.IsTrue(File.Exists(path), "props missing: " + path);
+            var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { name, File.ReadAllText(path) },
+            };
+            L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
+            Assert.AreEqual(0, eval.Errors.Count, name + ": " + string.Join("; ", eval.Errors));
+            Assert.AreEqual("OB_Normal", eval.OutputBlending, name);
+            Assert.IsFalse(eval.AlphaTest, name);
+            Assert.IsTrue(eval.HasZWrite && !eval.ZWrite, name);
+            Assert.IsFalse(string.IsNullOrEmpty(eval.OpacityTexture), name);
+            Assert.AreEqual(5, eval.SrcBlend, name + " SrcAlpha");
+            Assert.AreEqual(10, eval.DstBlend, name + " OneMinusSrcAlpha");
+            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent,
+                L2Ue2MaterialApply.RenderQueueFor(eval), name);
+
+            Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
+            Assert.IsNotNull(leafShader, L2Ue2MaterialApply.TreeLeafShaderName + " missing");
+            var material = new Material(leafShader);
+            try
+            {
+                material.SetFloat("_Cutoff", 0.5f);
+                L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+                Assert.AreEqual(L2Ue2MaterialApply.TreeLeafShaderName, material.shader.name, name);
+                Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f, name);
+                Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f, name);
+                Assert.AreEqual(0f, material.GetFloat("_ZWrite"), 1e-5f, name);
+                Assert.AreEqual(0f, material.GetFloat("_Cutoff"), 1e-5f, name + " no AlphaTest: clip only alpha 0");
+                Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue, name);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(material);
+            }
+        }
+
+        // Same shape but ZWrite on (solid surface) stays One/Zero.
+        var solid = L2Ue2MaterialChain.Evaluate("s", Props("s",
+            "Diffuse = Texture'T.s'\nOpacity = Texture'T.s'\nOutputBlending = OB_Normal (0)\n"
+            + "ZWrite = true\nAlphaTest = false\n"));
+        Assert.AreEqual(1, solid.SrcBlend);
+        Assert.AreEqual(0, solid.DstBlend);
+    }
+
     static Dictionary<string, string> Props(params string[] pairs)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
