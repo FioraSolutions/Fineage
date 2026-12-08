@@ -27,6 +27,7 @@ python3 scripts/check-unity-meta-integrity.py
 python3 scripts/check-lobby-not-a-bake-fork.py --self-test
 python3 scripts/check-lobby-not-a-bake-fork.py
 python3 scripts/check-interlude-window-layout.py
+python3 scripts/check-single-facing-path.py
 python3 scripts/check-unity-editmode-guards.py
 bash scripts/check-interlude-javac.sh
 python3 tools/interlude-extract/lobby_mesh_resolve.py --check

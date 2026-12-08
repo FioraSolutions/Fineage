@@ -49,8 +49,10 @@ public partial class NewPhysicalSkillsIntention : IntentionBase
             }
             else if (targetEntity != null)
             {
-                CombatPacketServices.Facing?.EndFollow(objectId, "non-bow-phys");
-                ControllerPacketServices.Player.RotateToAttacker(targetEntity.transform.position);
+                CombatPacketServices.EnsureFacing().TurnOnce(
+                    objectId,
+                    ControllerPacketServices.Player.transform,
+                    targetEntity.transform);
             }
 
             IfUseSelf(objectId, useSkill);

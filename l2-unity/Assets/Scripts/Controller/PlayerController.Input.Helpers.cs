@@ -6,21 +6,6 @@ public partial class PlayerController : MonoBehaviour
 {
     public void Update()
     {
-        if (_isRotateAttacker & !_isMove)
-        {
-            if (!VectorUtils.IsFacingAttacker(transform , _attackerPosition , angleThreshold))
-            {
-               // Debug.Log("Rotate to object Attacker running : ");
-                TurnTowardsAttacker(_attackerPosition);
-            }
-            else
-            {
-               //Debug.Log("Rotate to object Attacker stop: ");
-                _isRotateAttacker = false;
-            }
-
-        }
-
         StepLocalMove();
     }
 

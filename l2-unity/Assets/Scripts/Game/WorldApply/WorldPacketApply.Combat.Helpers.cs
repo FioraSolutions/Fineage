@@ -62,6 +62,8 @@ public sealed partial class WorldPacketApply
     {
         if (dto == null)
             return;
+        // The cast is over for everybody: whoever was facing a target for it stops (one end point for local and remote).
+        CombatPacketServices.Facing?.EndFollow(dto.ObjectId, "skill-canceled");
         Entity entity = GetEntity(dto.ObjectId);
         EntityWorldApply apply;
         if (entity == null || !TryResolve(entity, out apply))

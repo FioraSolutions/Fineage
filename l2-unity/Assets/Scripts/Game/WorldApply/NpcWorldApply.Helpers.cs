@@ -30,8 +30,6 @@ public sealed partial class NpcWorldApply : EntityWorldApply
     {
         if (entity != null && entity.IsDead())
             return;
-        if (entity != null && entity.Identity != null)
-            CombatPacketServices.Facing?.EndFollow(entity.Identity.Id, "skill-canceled");
         _actions.Set(entity, EntityActionKind.Idle, null);
     }
 

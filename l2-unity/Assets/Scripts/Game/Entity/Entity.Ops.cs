@@ -2,8 +2,10 @@ using System;
 using UnityEngine;
 using static UnityEngine.EventSystems.EventTrigger;
 
-public partial class Entity : MonoBehaviour, IWorldEntity
+public partial class Entity : MonoBehaviour, IWorldEntity, IPawnLifeState
 {
+    bool IPawnLifeState.IsPawnDead => IsDead();
+
     public Transform[] GetSwordBasePoints()
     {
         if (_gear == null)

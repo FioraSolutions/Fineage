@@ -84,15 +84,4 @@ public partial class MoveAllCharacters
 
         data.SetLastPosition(transform.position);
     }
-
-    private void TurnTowardsAttacker(Vector3 attackerPosition, Transform mTranform)
-    {
-        Vector3 directionToAttacker = attackerPosition - mTranform.position;
-        directionToAttacker.y = 0f;
-        if (directionToAttacker.sqrMagnitude < 0.0001f)
-            return;
-        Quaternion lookRotation = Quaternion.LookRotation(directionToAttacker);
-        //default 25
-        mTranform.rotation = Quaternion.Slerp(mTranform.rotation, lookRotation, Time.deltaTime * 15f);
-    }
 }

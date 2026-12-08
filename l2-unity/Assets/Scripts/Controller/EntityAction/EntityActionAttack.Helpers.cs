@@ -34,10 +34,7 @@ public sealed partial class EntityActionAttack : IEntityActionProcess
             entity.ActionSlot.Target = target;
             // CharInfoMoveBudgetLog.Compare(entity, "ATK", target, attack.AttackerPos, true);
             L2PawnRange.TrySnapUserToPacket(entity, attack.AttackerPos, "Attack pos");
-            _pawnYaw.RequestLook(entity.transform, target.transform.position, L2PawnYaw.RotationRateYaw);
-            if (EntityActionVisual.UsesCreatureAnim(entity) &&
-                ControllerPacketServices.Moves != null)
-                ControllerPacketServices.Moves.AddRotate(entity.Identity.Id, new RotateData(target, entity));
+            CombatPacketServices.EnsureFacing().TurnOnce(entity.Identity.Id, entity.transform, target.transform);
             // EntityActionCombatLog.Watch(entity);
             // EntityActionCombatLog.LogCiPawn(entity,
                 // "Attack.Enter nick=" + EntityActionCombatLog.NameOf(entity) +
