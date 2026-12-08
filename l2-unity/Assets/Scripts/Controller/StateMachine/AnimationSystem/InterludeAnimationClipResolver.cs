@@ -225,6 +225,18 @@ public static class InterludeAnimationClipResolver
         if (table == null
             || !table.TryResolveLocomotionSequence(meshAnim, slotFamily, weaponSuffix, out string animTweenSequence))
         {
+            if (table != null && table.HasMeshAnimation(meshAnim) && !table.HasLocomotionForWeapon(meshAnim, weaponSuffix))
+            {
+                // The original table has no such stance for this mesh at all: one error per mesh and
+                // weapon, not one per slot.
+                LogMissing(
+                    "AnimTween has no " + (string.IsNullOrEmpty(weaponSuffix) ? "unarmed" : "'" + weaponSuffix + "'")
+                    + " locomotion rows for meshAnim=" + meshAnim
+                    + " (rows exist for: " + string.Join(", ", table.LocomotionWeaponSuffixes(meshAnim)) + ")",
+                    null);
+                return null;
+            }
+
             LogMissing(
                 "AnimTween locomotion meshAnim=" + meshAnim + " slot=" + slotFamily + " weapon=" + weaponSuffix,
                 null);
