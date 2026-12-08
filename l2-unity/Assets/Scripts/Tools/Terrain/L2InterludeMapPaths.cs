@@ -12,8 +12,25 @@ public static class L2InterludeMapPaths
     public static string MetaFolder(string tileId) =>
         Path.Combine(TileAssetFolder(tileId), "Meta").Replace("\\", "/");
 
+    /// <summary>
+    /// The tile's t3d, located by the one resolver that owns Meta placement dumps. No caller
+    /// builds this path itself: that is what let a second dump (the retired
+    /// <c>StaticMeshActor.json</c>) be read by some tools and not others (#2064).
+    /// </summary>
     public static string T3dAssetPath(string tileId) =>
-        Path.Combine(MetaFolder(tileId), tileId + ".t3d").Replace("\\", "/");
+        ToAssetPath(L2MetaDumpResolver.ResolveFromMetaFolder(AbsoluteMetaFolder(tileId), tileId).ExpectedT3dPath);
+
+    static string AbsoluteMetaFolder(string tileId) =>
+        Path.GetFullPath(Path.Combine(Application.dataPath, "..", MetaFolder(tileId)));
+
+    static string ToAssetPath(string absolutePath)
+    {
+        if (string.IsNullOrEmpty(absolutePath))
+            return null;
+        string relative = Path.GetRelativePath(
+            Path.GetFullPath(Path.Combine(Application.dataPath, "..")), absolutePath);
+        return relative.Replace("\\", "/");
+    }
 
     public static string TerrainInfo0AssetPath(string tileId) =>
         Path.Combine(MetaFolder(tileId), "TerrainInfo0.txt").Replace("\\", "/");
@@ -32,6 +49,11 @@ public static class L2InterludeMapPaths
 
     public static string StaticMeshListAssetPath(string tileId)
     {
+        // A tile that carries the t3d never reads an actor list: the t3d is the one placement
+        // dump, resolved by L2MetaDumpResolver, and the bake imports from it directly.
+        if (File.Exists(T3dAbsolutePath(tileId)))
+            return T3dAssetPath(tileId);
+
         string individuals = Path.Combine(MetaFolder(tileId), "StaticMeshActorIndividuals.txt");
         if (File.Exists(Path.GetFullPath(Path.Combine(Application.dataPath, "..", individuals))))
         {

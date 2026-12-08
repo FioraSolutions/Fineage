@@ -12,6 +12,8 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Same engine-free classifier the editor bake calls: the reports cannot drift from it. -->
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2MetaDumpResolver.cs"
+             Link="Domain\L2MetaDumpResolver.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2InterludeWorldPackage.cs"
              Link="Domain\L2InterludeWorldPackage.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2WorldExportClassifier.cs"

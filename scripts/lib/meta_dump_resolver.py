@@ -1,0 +1,323 @@
+"""The one answer to "which Meta placement dump does this tile carry".
+
+A tile describes its static mesh actors in ``Data/Maps/<tile>/Meta/<tile>.t3d``, the
+full level dump the shared bake parses (``L2T3DInfoParser``, brushes, the TerrainInfo
+actor). That is the only placement dump: this module is the one place a tool may build
+its path, and every consumer (the editor bake, ``world-export-report``, the sway TSV,
+the material binder, ``L2TileFaceAudit``) asks it here.
+
+Until #2064 three tiles (``16_24``, ``16_25``, ``17_25``) also carried the Phase A
+``StaticMeshActor.json`` sidecar (tile-relative positions, no DrawScale3D, an
+``eulerAngles`` field the client never bound). Different tools read different files, so
+the sway index and the world-export report described a level nobody placed: ``17_25``
+was 984 JSON rows against 981 t3d actors, and the four missing actors were the two
+``SI_CH_ALL`` torch posts and their flames.
+
+Both dumps are gone in favour of the t3d. A tile that still carries a sidecar raises
+:class:`MetaDumpConflict` naming the tile, both paths and the actor diff, so a second
+read path cannot silently come back (#2064). Nothing prefers one file over the other:
+a stray sidecar is broken data, not a fallback.
+
+Mirrors ``l2-unity/Assets/Scripts/Fineage.Domain/World/L2MetaDumpResolver.cs``;
+the two must agree (``scripts/test_meta_dump_resolver.py`` pins this side and the
+shared rules, ``tools/client-domain.Tests`` the C# side).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from dataclasses import dataclass, field
+from typing import Iterator, Sequence
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MAPS_ROOT = os.path.join(REPO_ROOT, "l2-unity", "Assets", "Resources", "Data", "Maps")
+
+T3D_SUFFIX = ".t3d"
+LEGACY_JSON = "StaticMeshActor.json"
+
+# Two exports of one UWorld round differently (text floats print ~1e-4 relative)
+# and the sidecar stores positions at 0.1 uu, so "same actor" is one world unit,
+# not exact equality.
+MATCH_TOLERANCE_UU = 1.0
+
+# UE rotators are ints with 65536 per full turn, and exporters disagree on the
+# sign/wrap of that representation; only yaw is compared, reduced to one turn.
+ROTATOR_UNITS = 65536
+
+# A rotator that round-tripped through degrees (Phase A wrote `yaw` in degrees)
+# is the same pose within ~3 units; beyond this the actor faces another way.
+YAW_TOLERANCE_UNITS = 4
+
+_T3D_ACTOR = "Begin Actor Class=StaticMeshActor Name="
+_ROT = re.compile(r"(Pitch|Yaw|Roll)=(-?\d+)")
+_VEC = re.compile(r"([XYZ])=(-?[\d.]+)")
+
+
+class MetaDumpConflict(RuntimeError):
+    """A tile carries two placement dumps that do not describe the same actors."""
+
+
+@dataclass(frozen=True)
+class Actor:
+    """One static mesh actor as a placement dump writes it."""
+
+    name: str
+    # Mesh reference exactly as the dump writes it (``Pkg.Mesh`` or ``Pkg.Group.Mesh``).
+    mesh_ref: str
+    x: float
+    y: float
+    z: float
+    # Rotation= / SwayRotationOrig= as written; (0, 0, 0) when the dump omits both.
+    rotation: tuple[int, int, int] = (0, 0, 0)
+    sway_rotation: tuple[int, int, int] | None = None
+
+    @property
+    def mesh(self) -> str:
+        """Canonical ``package.mesh``, lowercased: the package folder plus the leaf."""
+        return canonical_mesh(self.mesh_ref)
+
+    @property
+    def pose(self) -> tuple[int, int, int]:
+        """The rotator the bake poses the actor with: SwayRotationOrig, else Rotation."""
+        return self.sway_rotation if self.sway_rotation is not None else self.rotation
+
+    @property
+    def yaw(self) -> int:
+        return self.pose[1] % ROTATOR_UNITS
+
+    @property
+    def placement(self) -> str:
+        return "%s @(%s,%s,%s) yaw=%d" % (
+            self.mesh, _f(self.x), _f(self.y), _f(self.z), self.yaw)
+
+
+@dataclass
+class MetaDump:
+    """The resolved dump of one tile."""
+
+    tile: str
+    meta_dir: str
+    t3d_path: str | None
+    # Always None: the retired sidecar is refused, kept in the dataclass so a caller that
+    # still asks "which file is the legacy copy" gets a documented answer instead of a path.
+    json_path: str | None
+    # "t3d" or "none" -- the t3d is the only placement dump a tile may carry.
+    source: str
+    # The one file every consumer parses: the tile's t3d, or None when it has none.
+    dump_path: str | None
+    actors: list[Actor] = field(default_factory=list)
+
+    @property
+    def has_actors(self) -> bool:
+        return self.source != "none"
+
+    def meta_path(self, name: str) -> str:
+        return os.path.join(self.meta_dir, name)
+
+    def mesh_packages(self) -> set[str]:
+        """Packages the tile's actors reference, for a tile-scoped material bind."""
+        packages: set[str] = set()
+        for actor in self.actors:
+            package = actor.mesh.split(".", 1)[0]
+            if package:
+                packages.add(package)
+        return packages
+
+
+def canonical_mesh(reference: str | None) -> str:
+    """``Pkg[.Group].Mesh`` -> ``pkg.mesh`` (lowercase). Empty for an empty reference."""
+    if not reference:
+        return ""
+    parts = reference.split(".")
+    return (parts[0] + "." + parts[-1]).strip().lower()
+
+
+def _f(value: float) -> str:
+    return ("%.3f" % value).rstrip("0").rstrip(".")
+
+
+def _rot(line: str) -> tuple[int, int, int]:
+    values = dict(_ROT.findall(line))
+    return (int(values.get("Pitch", 0)), int(values.get("Yaw", 0)), int(values.get("Roll", 0)))
+
+
+def parse_t3d_actors(path: str) -> list[Actor]:
+    """Static mesh actors of a full level dump, in file order."""
+    actors: list[Actor] = []
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        lines = [line.strip() for line in handle]
+
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if not line.startswith(_T3D_ACTOR):
+            index += 1
+            continue
+
+        name = line[len(_T3D_ACTOR):].strip()
+        mesh: str | None = None
+        location = (0.0, 0.0, 0.0)
+        rotation = (0, 0, 0)
+        sway: tuple[int, int, int] | None = None
+        index += 1
+        while index < len(lines) and "End Actor" not in lines[index]:
+            entry = lines[index]
+            if entry.startswith("StaticMesh=StaticMesh'") and entry.endswith("'"):
+                mesh = entry[len("StaticMesh=StaticMesh'"):-1]
+            elif entry == "StaticMesh=None":
+                mesh = None
+            elif entry.startswith("SwayRotationOrig="):
+                sway = _rot(entry)
+            elif entry.startswith("Rotation="):
+                rotation = _rot(entry)
+            elif entry.startswith("Location="):
+                vector = dict(_VEC.findall(entry))
+                location = tuple(float(vector.get(axis, 0)) for axis in "XYZ")  # type: ignore[assignment]
+            index += 1
+
+        if mesh:
+            actors.append(Actor(name, mesh, location[0], location[1], location[2], rotation, sway))
+        index += 1
+
+    return actors
+
+
+def parse_json_actors(path: str) -> list[Actor]:
+    """Static mesh actors of the retired sidecar, only to report one that came back.
+
+    Nothing reads a sidecar as a bake input any more (see :func:`resolve_from_meta_dir`);
+    this parser exists so a lingering file is compared against the t3d and named in the
+    conflict message instead of being silently ignored.
+    """
+    with open(path, encoding="utf-8") as handle:
+        document = json.load(handle)
+
+    origin = (float(document.get("x", 0.0)), float(document.get("y", 0.0)),
+              float(document.get("z", 0.0)))
+    actors: list[Actor] = []
+    for index, entry in enumerate(document.get("staticMeshes") or []):
+        reference = entry.get("staticMesh")
+        if not reference:
+            continue
+        actors.append(
+            Actor(
+                entry.get("name") or "json#%d" % index,
+                reference,
+                float(entry.get("x", 0.0)) + origin[0],
+                float(entry.get("y", 0.0)) + origin[1],
+                float(entry.get("z", 0.0)) + origin[2],
+                (int(entry.get("pitch", 0)), int(entry.get("yaw", 0)), int(entry.get("roll", 0))),
+            )
+        )
+    return actors
+
+
+def yaw_close(left: int, right: int) -> bool:
+    """Two yaw values within :data:`YAW_TOLERANCE_UNITS` of one turn."""
+    delta = abs(left % ROTATOR_UNITS - right % ROTATOR_UNITS)
+    return min(delta, ROTATOR_UNITS - delta) <= YAW_TOLERANCE_UNITS
+
+
+def same_placement(left: Actor, right: Actor) -> bool:
+    """Same mesh, location within tolerance, and the same yaw.
+
+    Only yaw is compared: the bake poses an actor with ``SwayRotationOrig`` when
+    the dump has it and ``Rotation`` otherwise (the t3d reader's precedence), so
+    two dumps agree when their poses agree. Pitch and roll are not compared for
+    the same reason a rotator may have round-tripped through degrees.
+    """
+    if left.mesh.lower() != right.mesh.lower():
+        return False
+    if max(abs(a - b) for a, b in zip((left.x, left.y, left.z), (right.x, right.y, right.z))) > MATCH_TOLERANCE_UU:
+        return False
+    return yaw_close(left.pose[1], right.pose[1])
+
+
+def describe_actor_diff(left: Sequence[Actor], right: Sequence[Actor]) -> str | None:
+    """The actor diff between two dumps, or None when they describe the same placements."""
+    used = [False] * len(right)
+    unmatched_left: list[Actor] = []
+    for actor in left:
+        for position, other in enumerate(right):
+            if used[position] or not same_placement(actor, other):
+                continue
+            used[position] = True
+            break
+        else:
+            unmatched_left.append(actor)
+
+    unmatched_right = [actor for position, actor in enumerate(right) if not used[position]]
+    if not unmatched_left and not unmatched_right:
+        return None
+
+    lines = [
+        "%d vs %d actor(s): %d only on the left, %d only on the right"
+        % (len(left), len(right), len(unmatched_left), len(unmatched_right))
+    ]
+    lines += ["  left-only  %s: %s" % (actor.name, actor.placement) for actor in unmatched_left]
+    lines += ["  right-only %s: %s" % (actor.name, actor.placement) for actor in unmatched_right]
+    return "\n".join(lines)
+
+
+def resolve_from_meta_dir(meta_dir: str, tile: str) -> MetaDump:
+    """Resolve a tile's dump from its ``.../Data/Maps/<tile>/Meta`` folder.
+
+    Raises :class:`MetaDumpConflict` when the retired ``StaticMeshActor.json`` sidecar is
+    still committed: that is the second read path #2064 removed, and it must not come back
+    quietly next to the t3d.
+    """
+    if not meta_dir:
+        raise ValueError("Meta folder is empty")
+    if not tile:
+        raise ValueError("tile id is empty")
+
+    meta_dir = os.path.abspath(meta_dir)
+    t3d_path = os.path.join(meta_dir, tile + T3D_SUFFIX)
+    json_path = os.path.join(meta_dir, LEGACY_JSON)
+    has_t3d = os.path.isfile(t3d_path)
+    has_json = os.path.isfile(json_path)
+
+    if has_json:
+        from_json = parse_json_actors(json_path)
+        if has_t3d:
+            diff = describe_actor_diff(parse_t3d_actors(t3d_path), from_json)
+            detail = ("actor diff (t3d vs json): " + diff) if diff else (
+                "the sidecar describes the same actors as the t3d, so it is a redundant "
+                "second read path")
+        else:
+            detail = ("the sidecar has %d actor(s) but the tile has no t3d, so the bake "
+                      "input is missing" % len(from_json))
+        raise MetaDumpConflict(
+            "tile '%s' still carries the retired Meta placement sidecar. A tile keeps one "
+            "dump: the t3d the bake parses. Delete the JSON and regenerate the reports:\n"
+            "  t3d : %s\n  json: %s\n%s"
+            % (tile, t3d_path if has_t3d else "(missing)", json_path, detail))
+
+    if has_t3d:
+        return MetaDump(tile, meta_dir, t3d_path, None, "t3d", t3d_path,
+                        parse_t3d_actors(t3d_path))
+
+    return MetaDump(tile, meta_dir, None, None, "none", None, [])
+
+
+def resolve(tile: str, maps_root: str = MAPS_ROOT) -> MetaDump:
+    """Resolve a tile's dump from the committed Maps folder."""
+    return resolve_from_meta_dir(os.path.join(maps_root, tile, "Meta"), tile)
+
+
+def committed_tiles(maps_root: str = MAPS_ROOT) -> list[str]:
+    """Tile folders under ``Data/Maps`` (the container folder ``Meta`` is not a tile)."""
+    if not os.path.isdir(maps_root):
+        return []
+    return sorted(
+        name for name in os.listdir(maps_root)
+        if name != "Meta" and os.path.isdir(os.path.join(maps_root, name))
+    )
+
+
+def resolve_all(maps_root: str = MAPS_ROOT) -> Iterator[MetaDump]:
+    """Every committed tile's resolved dump; a divergent tile raises, never skips."""
+    for tile in committed_tiles(maps_root):
+        yield resolve(tile, maps_root)

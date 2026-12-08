@@ -73,6 +73,9 @@ python3 scripts/check-shader-depth-passes.py
 python3 scripts/check-tree-wind-sway.py
 python3 scripts/staticmesh_sway_actors.py
 python3 scripts/test_staticmesh_sway.py
+python3 scripts/test_meta_dump_resolver.py
+python3 scripts/check-meta-dump-resolver-usage.py --self-test
+python3 scripts/check-meta-dump-resolver-usage.py
 python3 scripts/check-water-materials.py
 python3 scripts/check-uu-scale-single-definition.py
 python3 scripts/check-terrain-intensity.py

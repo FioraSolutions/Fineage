@@ -8,9 +8,14 @@ Does not invent bits and does not keep the historic 64-word all-visible truncati
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "lib"))
+
+import meta_dump_resolver  # noqa: E402  -- the one Meta placement dump resolver
 
 WORD_COUNT = 2048
 QUAD_LINE = re.compile(r"^(\s*)QuadVisibilityBitmap\((\d+)\)=(-?\d+)\s*$")
@@ -119,7 +124,10 @@ def main() -> None:
         hid = hidden_count(words)
         meta = args.maps_dir / tile / "Meta"
         info0 = meta / INFO0_NAME
-        t3d = meta / f"{tile}.t3d"
+        # One resolver: the t3d it returns is the tile's placement dump, and a tile still
+        # carrying the retired StaticMeshActor.json fails here instead of being patched (#2064).
+        dump = meta_dump_resolver.resolve_from_meta_dir(str(meta), tile)
+        t3d = Path(dump.t3d_path) if dump.t3d_path else None
         if not info0.is_file():
             print(f"ERROR {tile}: missing {info0}", file=sys.stderr)
             failures += 1
@@ -129,7 +137,7 @@ def main() -> None:
         if not changed:
             msg += " (already official)"
         print(msg)
-        if t3d.is_file():
+        if t3d is not None:
             changed_t, old_t = patch_t3d(t3d, words)
             tmsg = f"{tile}: t3d {old_t}->{WORD_COUNT} words"
             if not changed_t:

@@ -32,7 +32,7 @@ public static class L2InterludeMaterialBinder
 
     /// <param name="exportRoots">umodel export dirs; null = all .work/umodel-export-*</param>
     /// <param name="tileScope">when set, only materials of packages this tile
-    /// references (its t3d/StaticMeshActor mesh packages + Brushes.json texture
+    /// references (its resolved t3d mesh packages + Brushes.json texture
     /// packages) are bound, and collider/water post-steps touch only this tile.
     /// A tile bake must not load other tiles' prefabs: a stale committed prefab
     /// with dead PPtr guids would fail this tile's bake, and other tiles' real
@@ -49,7 +49,7 @@ public static class L2InterludeMaterialBinder
             if (scope == null)
             {
                 Debug.LogError("[MatBinder] tile scope for " + tileScope + " has no Meta sources " +
-                               "(t3d / StaticMeshActor.json / Brushes.json); bind nothing");
+                               "(t3d / Brushes.json); bind nothing");
                 log.Add("ERROR: tile scope load failed for " + tileScope);
                 return;
             }
@@ -200,22 +200,30 @@ public static class L2InterludeMaterialBinder
 
     static HashSet<string> LoadTileScopePackages(string tile)
     {
-        string meta = Path.Combine("Assets", "Resources", "Data", "Maps", tile, "Meta");
+        // One resolver: the t3d it returns is the tile's placement dump. Brushes.json is a
+        // different artifact (BSP texture refs) and lives next to it in the same Meta folder.
         var scope = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        bool anySource = false;
-        foreach (string file in Directory.Exists(meta) ? Directory.GetFiles(meta) : new string[0])
+        L2MetaDump dump;
+        try
         {
-            string name = Path.GetFileName(file);
-            bool t3d = name.EndsWith(".t3d", StringComparison.OrdinalIgnoreCase);
-            bool json = name.Equals("Brushes.json", StringComparison.OrdinalIgnoreCase) ||
-                        name.Equals("StaticMeshActor.json", StringComparison.OrdinalIgnoreCase);
-            if (!t3d && !json) continue;
-            anySource = true;
-            string text = File.ReadAllText(file);
-            foreach (Match m in (t3d ? T3dMeshRe : JsonRefRe).Matches(text))
-                scope.Add(m.Groups[1].Value);
+            dump = L2MetaDumpResolver.Resolve(RepoRoot, tile);
         }
-        return anySource && scope.Count > 0 ? scope : null;
+        catch (InvalidDataException error)
+        {
+            Debug.LogError("[MatBinder] " + error.Message);
+            return null;
+        }
+
+        if (dump.DumpPath != null)
+            foreach (Match m in T3dMeshRe.Matches(File.ReadAllText(dump.DumpPath)))
+                scope.Add(m.Groups[1].Value);
+
+        string brushes = dump.SidecarPath("Brushes.json");
+        if (File.Exists(brushes))
+            foreach (Match m in JsonRefRe.Matches(File.ReadAllText(brushes)))
+                scope.Add(m.Groups[1].Value);
+
+        return scope.Count > 0 ? scope : null;
     }
 
     [MenuItem("Shnok/0.2. [Interlude] Fix water / translucent StaticMesh materials")]
