@@ -42,13 +42,16 @@ public sealed class PawnFacingTracker
     }
 
     readonly L2PawnYaw _yaw;
+    readonly System.Func<Transform, IPawnLifeState> _lifeOf;
     readonly Dictionary<int, Entry> _entries = new Dictionary<int, Entry>(8);
     readonly List<int> _ids = new List<int>(8);
     readonly List<KeyValuePair<int, string>> _ended = new List<KeyValuePair<int, string>>(8);
 
-    public PawnFacingTracker(L2PawnYaw yaw)
+    /// <param name="lifeOf">Death flag of a pawn transform; defaults to the <see cref="IPawnLifeState"/> component (Entity).</param>
+    public PawnFacingTracker(L2PawnYaw yaw, System.Func<Transform, IPawnLifeState> lifeOf = null)
     {
         _yaw = yaw ?? throw new System.ArgumentNullException(nameof(yaw));
+        _lifeOf = lifeOf ?? (t => t.GetComponent<IPawnLifeState>());
     }
 
     public int ActiveCount => _entries.Count;
@@ -82,8 +85,8 @@ public sealed class PawnFacingTracker
         {
             Actor = actor,
             Target = target,
-            ActorLife = actor.GetComponent<IPawnLifeState>(),
-            TargetLife = target.GetComponent<IPawnLifeState>(),
+            ActorLife = _lifeOf(actor),
+            TargetLife = _lifeOf(target),
             Rate = rate > 0 ? rate : L2PawnYaw.RotationRateYaw,
             OneShot = oneShot,
         };

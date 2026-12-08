@@ -8,16 +8,23 @@ using UnityEngine;
 /// </summary>
 public class PawnFacingTrackerEditModeTests
 {
+    sealed class FakeLife : IPawnLifeState
+    {
+        public bool Dead;
+        public bool IsPawnDead => Dead;
+    }
+
     const int HeroId = 100;
     const int MobId = 200;
 
     readonly List<GameObject> _spawned = new List<GameObject>();
+    readonly Dictionary<Transform, FakeLife> _life = new Dictionary<Transform, FakeLife>();
     PawnFacingTracker _tracker;
 
     [SetUp]
     public void SetUp()
     {
-        _tracker = new PawnFacingTracker(new L2PawnYaw());
+        _tracker = new PawnFacingTracker(new L2PawnYaw(), t => _life[t]);
     }
 
     [TearDown]
@@ -30,20 +37,21 @@ public class PawnFacingTrackerEditModeTests
         }
 
         _spawned.Clear();
+        _life.Clear();
     }
 
     Transform Spawn(string name, Vector3 position)
     {
         var go = new GameObject(name);
-        go.AddComponent<FacingTestPawnLife>();
         go.transform.position = position;
         _spawned.Add(go);
+        _life[go.transform] = new FakeLife();
         return go.transform;
     }
 
     static float Yaw(Transform t) => t.eulerAngles.y;
 
-    static void Kill(Transform t) => t.GetComponent<FacingTestPawnLife>().Dead = true;
+    void Kill(Transform t) => _life[t].Dead = true;
 
     [Test]
     public void Selecting_a_target_registers_no_facing_and_rotates_nobody()
