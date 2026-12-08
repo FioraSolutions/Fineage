@@ -6,7 +6,7 @@ the sources are named so they can be re-read from the retail client.
 
 How it was gathered (2026-12-08): UnrealScript of `Interface.u`/`nwindow.u`/`lineageeffect.u` (private pack on the box and the
 already committed `docs/interlude-ref/scripts`), `interface.xdat` re-extracted with `tools/ui-extract/extract_interface_xdat.py`
-(new: `QuestTreeWnd.json`, `QuestListWnd.json`, `QuestBtnWnd.json`, `InventoryWnd.json` next to this file),
+(new layouts `QuestTreeWnd/QuestListWnd/QuestBtnWnd/InventoryWnd` are extracted by `tools/ui-extract` into the private pack `interlude-ref-private/quests-2069/ui-original-json`; they join this folder in #2076 together with their textures, because the `textures-map.json` guard requires every texture to be imported),
 `L2UI_CH3.utx` textures exported with `tools/interlude/ExportNamedTextures.java`, the committed lossless package dumps in
 `docs/interlude-ref/{packages,world/anims}`, the L2J Mobius packets, and the Fineage-Backend quest code.
 
@@ -16,7 +16,7 @@ are not in the repo, so every "looks like" statement here is from the data, not 
 ## 1. Journal tab (Quest window)
 
 **Original source.** Interlude has no separate "journal tab" class: it is the **5th tab of MainWnd** and its body is
-`QuestTreeWnd` (`Interface.u/QuestTreeWnd.uc`, layout `ui-original/QuestTreeWnd.json`):
+`QuestTreeWnd` (`Interface.u/QuestTreeWnd.uc`, layout `QuestTreeWnd.json` (private pack, see top)):
 
 - Window 256x335 at (0,65), back texture `L2UI_CH3.QUESTWND.QuestWndBack` (256x512 source, draws the top-left 256x335).
 - `MainTree` TreeCtrl at (7,27) 242x274; `txt324` title at (11,12) = sysstring 324 "Accepted Quest"; `txtQuestNum` at (190,12)
@@ -115,7 +115,7 @@ the target blip works only for the single tracked quest; no RadarControl add/del
 
 ## 5. Quest items window
 
-**Original source.** There is no separate window: quest items are the **`QuestItem` ItemWindow of `InventoryWnd`** (`ui-original/InventoryWnd.json`: `QuestItem` at (9,188) 236x139, stacked on `InventoryItem`, switched by `InventoryTab` at (12,159) 189x23).
+**Original source.** There is no separate window: quest items are the **`QuestItem` ItemWindow of `InventoryWnd`** (`InventoryWnd.json` (private pack): `QuestItem` at (9,188) 236x139, stacked on `InventoryItem`, switched by `InventoryTab` at (12,159) 189x23).
 `InventoryWnd.IsQuestItem(Info)` = `Info.ItemType == 3`; items of type 3 go to `m_questItem` on add / update / delete (events for `InventoryWnd`), not to `m_invenItem`. Quest items cannot be used (sysmsg 148 "You cannot use quest items.").
 
 **Packets.** Mobius `ItemList` / `InventoryUpdate` with the item's type; quest items are normal inventory rows with etc-item type quest.
