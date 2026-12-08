@@ -61,6 +61,8 @@ python3 scripts/check-armor-material-coverage.py --self-test
 python3 scripts/check-armor-material-coverage.py
 python3 scripts/check-npc-material-coverage.py --self-test
 python3 scripts/check-npc-material-coverage.py
+python3 scripts/check-world-emitter-sources.py --self-test
+python3 scripts/check-world-emitter-sources.py
 python3 scripts/check-shader-depth-passes.py --self-test
 python3 scripts/check-shader-depth-passes.py
 python3 scripts/check-tree-wind-sway.py
