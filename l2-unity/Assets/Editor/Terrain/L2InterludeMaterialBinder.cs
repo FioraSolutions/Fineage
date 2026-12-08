@@ -324,8 +324,8 @@ public static class L2InterludeMaterialBinder
             m.SetOverrideTag("RenderType", "Transparent");
             m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             m.SetFloat("_Cull", 0f);
-            m.SetColor("_BaseColor", new Color(0.85f, 0.95f, 1f, 0.55f));
-            m.SetColor("_Color", new Color(0.85f, 0.95f, 1f, 0.55f));
+            // No tint here: the water tint/opacity belongs to the water material path
+            // (L2WaterMaterial, above). This generic translucent bind only sets blend state.
             m.SetFloat("_Smoothness", 0.85f);
             m.SetFloat("_SpecularHighlights", 1f); m.DisableKeyword("_SPECULARHIGHLIGHTS_OFF");
             m.SetFloat("_EnvironmentReflections", 1f); m.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
