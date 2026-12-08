@@ -58,6 +58,92 @@ public sealed class TreeWindSwayEditModeTests
     }
 
     [Test]
+    public void Shortest_arc_is_the_signed_distance_on_one_turn()
+    {
+        const int turn = L2StaticMeshSwayStep.RotatorUnitsPerTurn;
+        Assert.AreEqual(0, L2StaticMeshSwayStep.ShortestArc(0, 0));
+        Assert.AreEqual(0, L2StaticMeshSwayStep.ShortestArc(0, turn));
+        Assert.AreEqual(0, L2StaticMeshSwayStep.ShortestArc(turn, 0));
+        Assert.AreEqual(0, L2StaticMeshSwayStep.ShortestArc(-turn, turn));
+        Assert.AreEqual(100, L2StaticMeshSwayStep.ShortestArc(0, 100));
+        Assert.AreEqual(-100, L2StaticMeshSwayStep.ShortestArc(100, 0));
+        // A difference of one turn minus an angle is the small negative angle, not a near-full one.
+        Assert.AreEqual(-100, L2StaticMeshSwayStep.ShortestArc(0, turn - 100));
+        Assert.AreEqual(100, L2StaticMeshSwayStep.ShortestArc(0, -(turn - 100)));
+        // Every result stays inside half a turn, for any pair of rotators.
+        var rng = new System.Random(11);
+        for (int i = 0; i < 2000; i++)
+        {
+            int from = rng.Next(-3 * turn, 3 * turn);
+            int to = rng.Next(-3 * turn, 3 * turn);
+            int arc = L2StaticMeshSwayStep.ShortestArc(from, to);
+            Assert.GreaterOrEqual(arc, -L2StaticMeshSwayStep.HalfTurn, from + "->" + to);
+            Assert.LessOrEqual(arc, L2StaticMeshSwayStep.HalfTurn, from + "->" + to);
+            // and applying it lands on the same pose as `to`, modulo one turn
+            Assert.AreEqual(((to % turn) + turn) % turn, (((from + arc) % turn) + turn) % turn, from + "->" + to);
+        }
+    }
+
+    /// <summary>
+    /// The written form of a rotator must not change the motion. UE rotators repeat every 65536,
+    /// so <c>Orig</c>, <c>Orig + 65536</c> and <c>Orig − 65536</c> are the same starting pose and
+    /// every step has to draw the same one. Before #2066 the target was reached by plain
+    /// subtraction, so a dump written one turn away swung the prop almost the whole circle.
+    /// </summary>
+    [Test]
+    public void Rotators_one_turn_apart_draw_the_same_pose_at_every_step()
+    {
+        const int turn = L2StaticMeshSwayStep.RotatorUnitsPerTurn;
+        var rng = new System.Random(3);
+        Func<float> rand = () => (float)rng.NextDouble();
+        foreach (float m in new[] { 0.5f, 1f, 2.5f })
+        {
+            foreach (int yaw in new[] { 0, 16384, -26016, 40000 })
+            {
+                var origins = new[]
+                {
+                    new Vector3Int(-100, yaw, -2048),
+                    new Vector3Int(-100 + turn, yaw + turn, -2048 + turn),
+                    new Vector3Int(-100 - turn, yaw - turn, -2048 - turn),
+                };
+                var states = new[]
+                {
+                    default(L2StaticMeshSwayStep.State),
+                    default(L2StaticMeshSwayStep.State),
+                    default(L2StaticMeshSwayStep.State),
+                };
+                // Same random side and jitter for all three, or the comparison is meaningless.
+                foreach (float seed in new[] { 0.25f, 0.75f })
+                {
+                    for (int call = 0; call < 40 * 15; call++)
+                    {
+                        var drawn = new Vector3Int[3];
+                        for (int i = 0; i < 3; i++)
+                        {
+                            var local = states[i];
+                            drawn[i] = L2StaticMeshSwayStep.Step(origins[i], Wind, ref local, 15f, m, () => seed);
+                            states[i] = local;
+                        }
+                        for (int i = 1; i < 3; i++)
+                        {
+                            Assert.AreEqual(PoseOf(drawn[0]), PoseOf(drawn[i]), "M=" + m + " yaw=" + yaw
+                                + " call=" + call + ": orig and orig" + (i == 1 ? "+" : "-") + "65536 must draw one pose");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>Rotator reduced to the pose it draws: each axis mod one turn.</summary>
+    static Vector3Int PoseOf(Vector3Int rotator)
+    {
+        const int turn = L2StaticMeshSwayStep.RotatorUnitsPerTurn;
+        return new Vector3Int(((rotator.x % turn) + turn) % turn, ((rotator.y % turn) + turn) % turn,
+            ((rotator.z % turn) + turn) % turn);
+    }
+
+    [Test]
     public void Side_flips_after_each_half_wave_and_full_cycle_is_40F_calls()
     {
         foreach (float f in new[] { 1f, 5f, 10f, 15f, 18f })

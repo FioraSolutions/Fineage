@@ -44,6 +44,31 @@ public static class L2StaticMeshSwayStep
         public float S2;
     }
 
+    /// <summary>Rotator units in one full turn: UE rotators are <c>int</c> with 65536 per circle.</summary>
+    public const int RotatorUnitsPerTurn = 65536;
+
+    /// <summary>Half a turn, the largest distance the shortest arc can pick.</summary>
+    public const int HalfTurn = RotatorUnitsPerTurn / 2;
+
+    /// <summary>
+    /// Signed angular distance from <paramref name="from"/> to <paramref name="to"/> in rotator
+    /// units, always in <c>[-32768, 32767]</c>.
+    ///
+    /// A plain subtraction is not a distance between rotators: 0 and 65536 are the same angle, so
+    /// <c>to - from</c> would report a full turn where the two poses coincide. That matters here
+    /// because <see cref="Step"/> interpolates from the dumped <c>Orig</c> to an absolute target:
+    /// with a seeded random side, a dump written one turn away swung a prop ~148° instead of 0.5°
+    /// (#2066). Reducing the difference to the shortest arc makes the written form of the angle
+    /// irrelevant.
+    /// </summary>
+    public static int ShortestArc(int from, int to)
+    {
+        int delta = (to - from + HalfTurn) % RotatorUnitsPerTurn;
+        if (delta < 0)
+            delta += RotatorUnitsPerTurn;
+        return delta - HalfTurn;
+    }
+
     /// <summary>UE <c>FVector::Rotation()</c>: yaw/pitch from a direction, roll 0.</summary>
     public static Vector3Int DirectionRotation(Vector3 ueDirection)
     {
@@ -81,17 +106,23 @@ public static class L2StaticMeshSwayStep
         vy = vy / n * state.S0;
 
         double mk = maxSwayAngle * RotatorUnitsPerDegree;
-        // [I] target rotator, after Clayton.
+        // [I] target rotator, after Clayton. The yaw target is formed as a relative offset, not as
+        // `(int)(orig.y + S2·mk)`: integer truncation of a sum depends on which turn the dump
+        // happened to write (0 and 65536 truncate a negative fraction differently), so the arc
+        // below would start from a value off by one. Offsetting trivially is also what the
+        // reference says: R.Yaw = Orig.Yaw + S2·M·K.
         var target = new Vector3Int(
             (int)(vx * mk),
-            (int)(orig.y + state.S2 * mk),
+            orig.y + (int)(state.S2 * mk),
             (int)(vy * mk));
 
         float s = (float)Math.Sin(Math.PI * state.S1 / frequency);
+        // Rotators are angles, so the step from Orig to R is the shortest arc on each axis, not an
+        // arithmetic difference: Orig and Orig ± 65536 are the same pose and must stay that way.
         var result = new Vector3Int(
-            orig.x + (int)((target.x - orig.x) * s),
-            orig.y + (int)((target.y - orig.y) * s),
-            orig.z + (int)((target.z - orig.z) * s));
+            orig.x + (int)(ShortestArc(orig.x, target.x) * s),
+            orig.y + (int)(ShortestArc(orig.y, target.y) * s),
+            orig.z + (int)(ShortestArc(orig.z, target.z) * s));
 
         state.S1 = (float)(state.S1 + S1PerCall);
         // [I] half-wave switch and S2 jitter, after Clayton.
