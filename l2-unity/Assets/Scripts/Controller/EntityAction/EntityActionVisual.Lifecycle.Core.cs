@@ -11,7 +11,6 @@ public static partial class EntityActionVisual
         {
             MagicGaitTrace.Event(entity, "CancelMove", null);
             ControllerPacketServices.Moves.CancelMove(entity.Identity.Id);
-            ControllerPacketServices.Moves.CancelRotate(entity.Identity.Id);
         }
     }
 

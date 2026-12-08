@@ -20,7 +20,10 @@ SCRIPTS = ROOT / "l2-unity" / "Assets" / "Scripts"
 
 REMOVED = re.compile(
     r"\b(RotateToAttacker|TurnTowardsAttacker|IsFacingAttacker|_isRotateAttacker|_attackerPosition|"
-    r"StartRotateFollow|UpdateFinalAngleToLookAt|FaceTowards)\b"
+    r"StartRotateFollow|UpdateFinalAngleToLookAt|FaceTowards|"
+    # dead MoveAllCharacters rotate dict (monster slerp toward target), deleted after #2067
+    r"RotateData|_rotateDict|_removeListRotate|AddRotate|CancelRotate|StepRotatesBurst|RemoveFinishKeyRotate|"
+    r"PawnRotateStepBurstJob|PawnRotateStepResult|MoveBurstRotate)\b"
 )
 
 FACING_CALL = re.compile(r"\.(BeginFollow|TurnOnce)\(")
