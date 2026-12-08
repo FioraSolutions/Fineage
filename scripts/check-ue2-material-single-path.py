@@ -11,7 +11,11 @@
    Anything else under Assets/ fails, naming the file and the expected folder.
 2. One leaf shader. L2/World/TreeLeafModulate2X is the only leaf shader; the deleted
    L2LeafLit / L2LeafUnlit Shader Graphs (and their guids) must not come back.
-3. One writer. Foliage and actor apply code does not SetFloat cull / clip / blend / ZWrite
+3. One .mat per name. A Unity material under Data/Textures/<pkg>/Shader/ must not have a
+   same-name twin under Data/Textures/<pkg>/Materials/ (case-insensitive). Materials/ is the
+   canonical .mat folder (TextureUtils.GetMaterialPath writes there); 120 unreferenced Shader/
+   twins were removed. Shader/-only .mat (water etc.) are a separate follow-up.
+4. One writer. Foliage and actor apply code does not SetFloat cull / clip / blend / ZWrite
    itself; that goes through L2Ue2MaterialApply (+ L2TwoSidedMaterials for cull).
 """
 from __future__ import annotations
@@ -85,6 +89,25 @@ def state_write_errors(path: str, text: str) -> list[str]:
     return out
 
 
+MAT_TWIN = re.compile(r"^" + re.escape(RES) + r"Textures/([^/]+)/(Shader|Materials)/([^/]+)\.mat$")
+
+
+def mat_twin_errors(paths: list[str]) -> list[str]:
+    by_name: dict[tuple[str, str], dict[str, str]] = {}
+    for path in paths:
+        m = MAT_TWIN.match(path)
+        if not m:
+            continue
+        pkg, folder, name = m.groups()
+        by_name.setdefault((pkg.lower(), name.lower()), {})[folder] = path
+    errors = []
+    for locs in by_name.values():
+        if "Shader" in locs and "Materials" in locs:
+            errors.append(f"{locs['Shader']}: duplicate .mat; same name exists as {locs['Materials']} "
+                          "(canonical). Delete the Shader/ copy")
+    return sorted(errors)
+
+
 def git(*args: str) -> str:
     return subprocess.check_output(["git", *args], text=True)
 
@@ -95,6 +118,7 @@ def run() -> list[str]:
         e = props_layout_error(path)
         if e:
             errors.append(e)
+    errors.extend(mat_twin_errors(git("ls-files", "--", RES + "Textures").splitlines()))
     for path in git("ls-files", "--", "l2-unity/Assets/*.cs").splitlines():
         try:
             text = open(path, encoding="utf-8", errors="replace").read()
@@ -146,6 +170,16 @@ def self_test() -> None:
     assert not state_write_errors("l2-unity/Assets/Scripts/Fineage.Game/Rendering/L2WaterMaterial.cs", 'm.SetFloat("_Cull", 0f);')
     assert state_write_errors(ACTOR_FILE, 'mat.SetFloat("_Cutoff", c);')
     assert not state_write_errors(ACTOR_FILE, 'mat.SetFloat("_ZWrite", 1f);')
+    assert mat_twin_errors([
+        RES + "Textures/oren_tree_t/Shader/leaf.mat",
+        RES + "Textures/oren_tree_t/Materials/Leaf.mat",
+    ]), "same-name .mat in Shader/ and Materials/ must fail"
+    assert not mat_twin_errors([
+        RES + "Textures/oren_tree_t/Shader/leaf.mat",
+        RES + "Textures/dion_tree_t/Materials/leaf.mat",
+        RES + "Textures/oren_tree_t/Materials/other.mat",
+        RES + "Textures/oren_tree_t/Shader/leaf.props.txt",
+    ]), "different packages / names / props are not .mat twins"
     print("check-ue2-material-single-path: self-test ok")
 
 
