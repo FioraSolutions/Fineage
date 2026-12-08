@@ -92,15 +92,14 @@ public sealed class InterludeActionCatalogEditModeTests
     }
 
     [Test]
-    public void ActionWnd_social_slots_map_to_catalog_stems()
+    public void ActionWnd_social_slots_are_panel_ids_not_wire_ids()
     {
+        // The panel sends RequestActionUse ids (12…66); the zone translates them to wire SocialAction ids (2…15)
+        // that InterludeSocialAnimationCatalog is keyed by (PostureAndSocialCatalogEditModeTests).
         int[] socialIds = InterludeActionCatalog.SectionSlotActionIds(InterludeActionSection.Social);
+        Assert.IsNotEmpty(socialIds);
         foreach (int actionId in socialIds)
-        {
-            Assert.IsTrue(
-                InterludeSocialAnimationCatalog.TryGetClipStem(actionId, out _),
-                "clip stem for social id=" + actionId);
-        }
+            Assert.GreaterOrEqual(actionId, 12, "panel social id=" + actionId);
     }
 
     [Test]

@@ -1,17 +1,21 @@
 using UnityEngine;
 
 /// <summary>
-/// Player_Basic <c>stand</c> has no graph exit: when the stand-up clip ends, CrossFade back to the
-/// weapon wait pose (same hand-off as <see cref="PlayerStatePickup"/>). A fresh sit keeps the pose.
+/// Player_Basic <c>stand</c> has no graph exit: when the stand-up clip ends, hand the posture back to
+/// <see cref="EntityActionMachine.CompletePostureTransition"/> with the generation captured on enter, so a stale
+/// stand (superseded by a newer sit, a move, or death) never forces the wait pose. Same for hero and remotes.
 /// </summary>
 public class PlayerStateStand : PlayerStateBase
 {
     const float FinishNorm = 0.95f;
     bool _switched;
+    int _generation;
 
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         _switched = false;
+        int objectId = AnimatorUtils.GetObjectId(animator);
+        _generation = objectId != 0 ? PostureTracker.GenerationOf(objectId) : 0;
     }
 
     override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
@@ -20,12 +24,19 @@ public class PlayerStateStand : PlayerStateBase
             return;
 
         _switched = true;
-        int objectId = AnimatorUtils.GetObjectId(animator);
-        IAnimationManager animations = AnimationPacketServices.Animations;
-        if (animations == null || objectId == 0 || EntityActionVisual.IsSitPoseHeld(objectId))
+        Entity entity = animator.GetComponentInParent<Entity>();
+        if (entity == null)
+        {
+            Debug.LogError("[Posture] stand clip ended on animator " + animator.name + " with no Entity parent");
             return;
+        }
 
+        int generation = _generation;
         AnimationPacketServices.QueueOnMain(() =>
-            animations.PlayAnimation(objectId, AnimationNames.WAIT.ToString(), true));
+        {
+            EntityActionMachine actions = EntityActionPacketServices.Actions;
+            if (actions != null)
+                actions.CompletePostureTransition(entity, generation);
+        });
     }
 }
