@@ -310,52 +310,17 @@ public static class L2RaceTakeGapImporter
     }
 
     /// <summary>Committed / imported bone length of the reference take (meter contract, METER_SCALE_MIGRATION.md §5).</summary>
-    static float MeterFactor(AnimationClip probe, AnimationClip reference, Race race)
-    {
-        foreach (string bone in new[] { "Bip01_L_Calf", "Bip01_L_Forearm" })
-        {
-            Vector3? a = BoneOffset(probe, bone, race);
-            Vector3? b = BoneOffset(reference, bone, race);
-            if (!a.HasValue || !b.HasValue || a.Value.magnitude < 1e-5f || b.Value.magnitude < 1e-5f)
-                continue;
-            return b.Value.magnitude / a.Value.magnitude;
-        }
-        return float.NaN;
-    }
+    static float MeterFactor(AnimationClip probe, AnimationClip reference, Race race) =>
+        L2AnimClipPipeline.MeasureMeterFactor(probe, reference, race.RootBone);
 
     static int ToMeter(AnimationClip clip, float factor)
     {
+        // Shared rig-contract normalisation (positions x factor, skeleton-root scale carrier -> 1).
         int positions = 0;
         foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
-        {
-            AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, b);
-            if (curve == null || curve.length == 0) continue;
             if (b.propertyName.StartsWith("m_LocalPosition", StringComparison.Ordinal))
-            {
-                var keys = curve.keys;
-                for (int i = 0; i < keys.Length; i++)
-                {
-                    keys[i].value *= factor;
-                    keys[i].inTangent *= factor;
-                    keys[i].outTangent *= factor;
-                }
-                AnimationUtility.SetEditorCurve(clip, b, new AnimationCurve(keys));
                 positions++;
-            }
-            else if (b.propertyName.StartsWith("m_LocalScale", StringComparison.Ordinal) && IsSkeletonRootPath(b.path))
-            {
-                var keys = curve.keys;
-                for (int i = 0; i < keys.Length; i++)
-                {
-                    keys[i].value = 1f;
-                    keys[i].inTangent = 0f;
-                    keys[i].outTangent = 0f;
-                    keys[i].inWeight = 0f;
-                    keys[i].outWeight = 0f;
-                }
-                AnimationUtility.SetEditorCurve(clip, b, new AnimationCurve(keys));
-            }
-        }
+        L2AnimClipPipeline.ApplyMeterFactor(clip, factor);
         return positions;
     }
 
@@ -374,39 +339,8 @@ public static class L2RaceTakeGapImporter
         return "calf=" + actual.ToString("F4") + "/" + expect.ToString("F4");
     }
 
-    static Vector3? BoneOffset(AnimationClip clip, string leaf, Race race)
-    {
-        string path = null;
-        foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
-        {
-            if (string.IsNullOrEmpty(b.path) || !b.path.StartsWith(race.RootBone + "/", StringComparison.Ordinal))
-                continue;
-            if (b.path.Substring(b.path.LastIndexOf('/') + 1).Equals(leaf, StringComparison.OrdinalIgnoreCase))
-            {
-                path = b.path;
-                break;
-            }
-        }
-        if (path == null) return null;
-        var v = new float[3];
-        string[] props = { "m_LocalPosition.x", "m_LocalPosition.y", "m_LocalPosition.z" };
-        for (int i = 0; i < 3; i++)
-        {
-            AnimationCurve c = AnimationUtility.GetEditorCurve(clip, new EditorCurveBinding
-            {
-                path = path, propertyName = props[i], type = typeof(Transform)
-            });
-            if (c == null || c.length == 0) return null;
-            v[i] = c[0].value;
-        }
-        return new Vector3(v[0], v[1], v[2]);
-    }
+    static Vector3? BoneOffset(AnimationClip clip, string leaf, Race race) =>
+        L2AnimClipPipeline.BoneLocalOffset(clip, leaf, race.RootBone);
 
-    static bool IsSkeletonRootPath(string path)
-    {
-        return !string.IsNullOrEmpty(path) && !path.Contains("/") &&
-               (path.EndsWith(".ao", StringComparison.OrdinalIgnoreCase) ||
-                path.EndsWith(".mo", StringComparison.OrdinalIgnoreCase));
-    }
 }
 #endif
