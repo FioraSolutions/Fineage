@@ -18,20 +18,28 @@ public sealed class TradeApplyService
 
     public TradeWindow Trade => _trade != null ? _trade.Value : null;
 
+    /// <summary><c>TradeWnd.uc HandleStartTrade</c> via TradeStart.</summary>
     public void ApplyStart(TradeStartDto packet) =>
         QueueApplyIncomingPacketServices.Queue(() =>
         {
             TradeWindow trade = Trade;
             if (trade == null)
+            {
+                UnityEngine.Debug.LogError("[Trade] TradeStart dropped: TradeWindow is not bound.");
                 return;
+            }
 
-            trade.AddData(packet);
-            string partner = packet.PartnerName;
-            if (!string.IsNullOrEmpty(partner))
-                trade.ShowWindow(partner);
-            else
-                trade.ShowWindow("Partner");
+            trade.ShowWindow(packet != null ? packet.PartnerName : "");
         });
+
+    /// <summary>The zone answered our <c>RequestTrade</c>; a refusal is a message, not a window.</summary>
+    public void ApplyRequestResult(int response)
+    {
+        if (response == 1)
+            return;
+
+        UnityEngine.Debug.Log("[Trade] the request was refused by the zone (response=" + response + ").");
+    }
 
     public void ApplyPressOwnOk(bool confirmed) =>
         QueueApplyIncomingPacketServices.Queue(
@@ -49,10 +57,12 @@ public sealed class TradeApplyService
         QueueApplyIncomingPacketServices.Queue(
             () => Trade?.ApplyPartnerOfferItem(item));
 
-    public void ApplyDone()
-    {
-        TradeWindow trade = Trade;
-        if (trade != null)
-            trade.HideWindow();
-    }
+    public void ApplyOwnRemove(int objectId) =>
+        QueueApplyIncomingPacketServices.Queue(
+            () => Trade?.RemoveOfferItem(objectId));
+
+    /// <summary><c>TradeWnd.uc HandleTradeDone</c>: the plate closes.</summary>
+    public void ApplyDone() =>
+        QueueApplyIncomingPacketServices.Queue(
+            () => Trade?.ApplyTradeDone());
 }

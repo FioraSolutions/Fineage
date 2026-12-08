@@ -1,152 +1,183 @@
-
-
 using System;
-using System.Linq;
+using UnityEngine;
 using UnityEngine.UIElements;
 using static L2Slot;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using VContainer;
 
 public partial class TradeWindow
 {
-    public class ExchangeSlot : L2DraggableSlot
+    /// <summary>
+    /// One cell of an Interlude <c>ItemWindow</c>. The cell geometry is authored by
+    /// <see cref="InterludeItemGrid"/> (32×32 at the xdat pitch); this class paints the icon, the stack
+    /// count and the tooltip into it, tracks the list selection (<c>UIAPI_ITEMWINDOW.GetSelectedNum</c>)
+    /// and reports the double click the retail list sends as <c>OnDBClickItem</c>.
+    /// </summary>
+    public sealed class TradeListSlot : L2DraggableSlot
     {
+        private readonly string _listName;
+        private readonly Action<TradeListSlot> _onSelected;
+        private readonly Action<int, string> _onDoubleClick;
+        private ItemInstance _item;
+        private Label _countLabel;
+        private float _lastClickTime = -1f;
         private int _count;
-        private long _remainingTime;
-        private SlotClickSoundManipulator _slotClickSoundManipulator;
         private int _objectId;
-        private ItemCategory _itemCategory;
-        protected bool _empty = true;
 
-        private ItemInstance _itemInstance;
-        public ItemInstance ItemInstance { get { return _itemInstance; } }
-        public int Count { get { return _count; } }
-        public long RemainingTime { get { return _remainingTime; } }
-        public ItemCategory ItemCategory { get { return _itemCategory; } }
-        public int ObjectId { get { return _objectId; } }
-        public int ItemId { get { return _id; } }
-        public bool IsEmpty { get { return _empty; } }
-
-        public ExchangeSlot(int position, VisualElement slotElement, SlotType slotType)
-            : base(position, slotElement, slotType, true, false)
+        public TradeListSlot(
+            int index,
+            VisualElement cell,
+            string listName,
+            Action<TradeListSlot> onSelected,
+            Action<int, string> onDoubleClick)
+            : base(index, cell, SlotType.Trade, true, false)
         {
-            _empty = true;
-
-            if (_slotClickSoundManipulator == null)
-            {
-                _slotClickSoundManipulator = new SlotClickSoundManipulator(_slotElement);
-                _slotElement.AddManipulator(_slotClickSoundManipulator);
-            }
-        }
-
-        public void AssignEmpty()
-        {
-            _empty = true;
-            _id = 0;
-            _name = "Unknown";
-            _description = "Unknown item.";
-            _itemInstance = null;
-            _objectId = 0;
-            _enchantLevel = 0;
+            _listName = listName;
+            _onSelected = onSelected;
+            _onDoubleClick = onDoubleClick;
 
             if (_slotElement != null)
             {
-                L2SlotIconView.PaintEmptyInventorySlot(SlotBg, _slotElement);
-                if (_slotDragManipulator != null)
-                    _slotDragManipulator.enabled = false;
+                _slotElement.AddManipulator(new SlotClickSoundManipulator(_slotElement));
+                _slotElement.RegisterCallback<MouseDownEvent>(OnCellMouseDown, TrickleDown.TrickleDown);
             }
+        }
+
+        public ItemInstance Item => _item;
+
+        public bool IsEmpty => _item == null;
+
+        public string ListName => _listName;
+
+        public void AssignEmpty()
+        {
+            _item = null;
+            _id = 0;
+            _name = "";
+            _description = "";
+            _icon = "";
+            _count = 0;
+            _objectId = 0;
+            _enchantLevel = 0;
+
+            if (_slotElement == null)
+                return;
+
+            _slotElement.AddToClassList("empty");
+            _slotElement.RemoveFromClassList("item");
+            L2SlotIconView.Clear(_slotElement);
+            if (_countLabel != null)
+                _countLabel.AddToClassList("hidden");
+            if (_tooltipManipulator != null)
+                _tooltipManipulator.SetText("");
         }
 
         public void AssignItem(ItemInstance item)
         {
-            _slotElement.RemoveFromClassList("empty");
-
-            AddDataItem(item);
-            _itemInstance = item;
-            _count = item.Count;
-            _objectId = item.ObjectId;
-            _enchantLevel = item.EnchantLevel;
-            _id = item.ItemId;
-            _remainingTime = item.RemainingTime;
-            _empty = false;
-
-            if (_slotElement != null)
+            if (item == null)
             {
-                AddImage(this);
-                AddTooltip(item);
-                _slotDragManipulator.enabled = true;
+                AssignEmpty();
+                return;
             }
-        }
 
-        private void AddDataItem(ItemInstance item)
-        {
-            if (item.ItemData != null)
+            _item = item;
+            _id = item.ItemId;
+            _objectId = item.ObjectId;
+            _count = item.Count;
+            _enchantLevel = item.EnchantLevel;
+
+            AbstractItem data = item.ItemData;
+            if (data == null)
             {
-                _id = item.ItemData.Id;
-                _name = item.ItemData.ItemName.DisplayName;
-                _description = item.ItemData.ItemName.Description;
-                _icon = item.ItemData.Icon;
-                _objectId = item.ObjectId;
-                _itemCategory = item.Category;
+                Debug.LogError(
+                    "[Trade] item objectId " + item.ObjectId + " (itemId " + item.ItemId
+                    + ") has no ItemData — its cell cannot show a name or icon.");
+                _name = "";
+                _description = "";
+                _icon = "";
             }
             else
             {
-                // Debug.LogWarning($"Item data is null for item {item.ItemId}.");
-                _id = 0;
-                _name = "Unknown";
-                _description = "Unknown item.";
-                _icon = "";
-                _objectId = -1;
-                _itemCategory = ItemCategory.Item;
+                _name = data.ItemName != null
+                    ? NetEnchant.WithLevel(data.ItemName.DisplayName, item.EnchantLevel)
+                    : "";
+                _description = data.ItemName != null ? data.ItemName.Description : "";
+                _icon = data.Icon;
             }
+
+            if (_slotElement == null)
+                return;
+
+            _slotElement.RemoveFromClassList("empty");
+            _slotElement.AddToClassList("item");
+            L2SlotIconView.SetItemIcon(_slotElement, _id);
+
+            PaintCount(item);
+            PaintTooltip(item);
         }
 
-        private void AddImage(ExchangeSlot slot)
+        /// <summary>
+        /// Interlude lists print the stack count at the bottom-right of the icon, white with a dark edge;
+        /// a one-piece stack shows no number (NCItemWindow).
+        /// </summary>
+        private void PaintCount(ItemInstance item)
         {
-            L2SlotIconView.SetItemIcon(SlotBg, _id);
-        }
-
-        private void AddTooltip(ItemInstance item)
-        {
-            if (_tooltipManipulator != null)
-                _tooltipManipulator.SetText(L2ItemSlotTooltip.Format(_name, _count, item.Category));
-        }
-
-        public override void ClearManipulators()
-        {
-            base.ClearManipulators();
-
-            if (_slotClickSoundManipulator != null)
+            if (item.Count <= 1)
             {
-                _slotElement.RemoveManipulator(_slotClickSoundManipulator);
-                _slotClickSoundManipulator = null;
+                if (_countLabel != null)
+                    _countLabel.AddToClassList("hidden");
+                return;
             }
-        }
 
-        protected override void HandleLeftClick()
-        {
-            // При левом клике - удаляем предмет из обмена
-            if (!_empty)
+            if (_countLabel == null)
             {
-                TradePacketServices.Trade.RemoveExchangeItem(_objectId);
+                _countLabel = new Label { name = "count", pickingMode = PickingMode.Ignore };
+                _countLabel.style.position = UnityEngine.UIElements.Position.Absolute;
+                _countLabel.style.right = 1f;
+                _countLabel.style.bottom = -1f;
+                _countLabel.style.fontSize = 9f;
+                _countLabel.style.color = Color.white;
+                _countLabel.style.unityTextOutlineWidth = 1f;
+                _countLabel.style.unityTextOutlineColor = Color.black;
+                _slotElement.Add(_countLabel);
             }
+
+            _countLabel.text = item.Count.ToString();
+            _countLabel.RemoveFromClassList("hidden");
         }
 
-        protected override void HandleRightClick()
+        private void PaintTooltip(ItemInstance item)
         {
-            // То же самое для правого клика
-            if (!_empty)
+            string text = L2ItemSlotTooltip.Format(_name, _count, item.Category);
+            if (_tooltipManipulator == null)
             {
-                TradePacketServices.Trade.RemoveExchangeItem(_objectId);
+                _tooltipManipulator = new TooltipManipulator(_slotElement, text);
+                _slotElement.AddManipulator(_tooltipManipulator);
+                return;
             }
+
+            _tooltipManipulator.SetText(text);
         }
 
-        protected override void HandleMiddleClick()
+        private void OnCellMouseDown(MouseDownEvent evt)
         {
-            // Не используется в обмене
+            if (evt.button != 0 || IsEmpty)
+                return;
+
+            float now = Time.unscaledTime;
+            bool doubleClick = _lastClickTime >= 0f && now - _lastClickTime < DoubleClickThreshold;
+            _lastClickTime = doubleClick ? -1f : now;
+
+            if (doubleClick)
+            {
+                // TradeWnd.OnDBClickItem only reacts to InventoryList; the offer lists are driven by the
+                // packets the zone sends back, never by a client-side guess.
+                evt.StopPropagation();
+                _onDoubleClick?.Invoke(Position, _listName);
+                return;
+            }
+
+            _onSelected?.Invoke(this);
         }
+
+        private const float DoubleClickThreshold = 0.3f;
     }
-
 }

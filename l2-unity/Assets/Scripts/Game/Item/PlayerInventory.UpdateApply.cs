@@ -20,6 +20,7 @@ public partial class PlayerInventory
         Action paint = () =>
         {
             RefreshWindow();
+            InventoryChanged?.Invoke();
             if (show)
             {
                 InventoryWindow window = InventoryPacketServices.Window;

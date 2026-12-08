@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using VContainer;
 
 /// <summary>
 /// Trade apply facade (#142 batch slice 150; locator queue slice 255). Re-homes from <see cref="TradeStartIncomingPacketServices"/>.
@@ -13,11 +14,37 @@ public static class TradeStartApplyIncomingPacketServices
     public static void ApplyTradeStart(TradeStartDto packet) =>
         Queue(() =>
         {
-            LocatorApplyIncomingPacketServices.Trade.AddData(packet);
-            string partner = packet.PartnerName;
-            if (!string.IsNullOrEmpty(partner))
-                LocatorApplyIncomingPacketServices.Trade.ShowWindow(partner);
-            else
-                LocatorApplyIncomingPacketServices.Trade.ShowWindow("Partner");
+            if (packet == null)
+            {
+                LogMissing("TradeStart", "the packet body");
+                return;
+            }
+
+            TradeApplyService service = ResolveTradeApply();
+            if (service == null)
+            {
+                LogMissing("TradeStart", "TradeApplyService");
+                return;
+            }
+
+            service.ApplyStart(packet);
         });
+
+    static TradeApplyService ResolveTradeApply()
+    {
+        if (App.GameContainer == null)
+            return null;
+        try
+        {
+            return App.GameContainer.Resolve<TradeApplyService>();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    static void LogMissing(string packetName, string dependency) =>
+        UnityEngine.Debug.LogError(
+            "[Trade] " + packetName + " was dropped: " + dependency + " is not bound.");
 }

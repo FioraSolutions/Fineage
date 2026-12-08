@@ -42,15 +42,31 @@ _SKIP_FILES = {
 # That parks the colon and the clock on the left of the previous control,
 # outside the window. The line reads left to right: this box's left edge
 # sits on the previous box's right edge.
+#
+# The mirror case is a column: a control anchored TOP_LEFT on the TOP_LEFT of the
+# control above it (DialogBox number pad rows, TradeWnd offer rows). xdat stores the
+# same side on both points, so the +1 the .uc passes is a row pitch, not a side flip,
+# and the raw arithmetic parks each row on top of the previous one.
 _LEFT_TO_RIGHT = {
     "TOP_LEFT": "TOP_RIGHT",
     "CENTER_LEFT": "CENTER_RIGHT",
     "BOTTOM_LEFT": "BOTTOM_RIGHT",
 }
+_TOP_TO_BOTTOM = {
+    "TOP_LEFT": "BOTTOM_LEFT",
+    "TOP_CENTER": "BOTTOM_CENTER",
+    "TOP_RIGHT": "BOTTOM_RIGHT",
+}
 
 
 def _reading_order(parent_point: str, this_point: str) -> tuple[str, str]:
+    """Which point of the reference rect the anchor is measured against.
+
+    Horizontal and vertical runs are written in reading order; see the tables above.
+    """
     if _LEFT_TO_RIGHT.get(parent_point) == this_point:
+        return this_point, parent_point
+    if _TOP_TO_BOTTOM.get(parent_point) == this_point:
         return this_point, parent_point
     return parent_point, this_point
 
@@ -65,6 +81,8 @@ _TEXTURE_KEYS = (
     ("normalTex", "texture"),
     ("backTexture", "textureBack"),
     ("pushedTex", "texturePushed"),
+    # NCCalculate buttons carry a hover frame as well as the pressed one.
+    ("highlightTex", "textureHighlight"),
     ("warnTexture", "textureWarn"),
     ("regenTexture", "textureRegen"),
 )
@@ -400,6 +418,7 @@ def _emit_control(
         "texture": "",
         "textureBack": "",
         "texturePushed": "",
+        "textureHighlight": "",
         "textureWarn": "",
         "textureRegen": "",
     }
@@ -459,6 +478,7 @@ def _emit_control(
         "texture": slots["texture"],
         "textureBack": slots["textureBack"],
         "texturePushed": slots["texturePushed"],
+        "textureHighlight": slots["textureHighlight"],
         "textureWarn": slots["textureWarn"],
         "textureRegen": slots["textureRegen"],
         "text": text,
@@ -477,6 +497,14 @@ def _emit_control(
         emitted["uvH"] = _num(uv.get("vSize"), 0.0)
     if control.get("autosize") == 1:
         emitted["autosize"] = 1
+    if (control.get("type") or "") == "ItemWindow":
+        # NCItemWindow authors its cell grid; the client stamps col×row cells at this pitch.
+        emitted["col"] = int(_num(control.get("col"), 0))
+        emitted["row"] = int(_num(control.get("row"), 0))
+        emitted["iconWidth"] = int(_num(control.get("iconWidth"), 0))
+        emitted["iconHeight"] = int(_num(control.get("iconHeight"), 0))
+        emitted["gapX"] = int(_num(control.get("gapX"), 0))
+        emitted["gapY"] = int(_num(control.get("gapY"), 0))
     return emitted
 
 
@@ -497,6 +525,54 @@ def _positive_size(control: dict[str, Any], tex_map: dict[str, dict[str, Any]]) 
     if isinstance(tw, (int, float)) and isinstance(th, (int, float)) and tw > 0 and th > 0:
         return float(tw), float(th)
     return None
+
+
+def _percentage_windows(
+    controls: list[dict[str, Any]], tex_map: dict[str, dict[str, Any]]
+) -> None:
+    """Percent-sized xdat controls get their window-space rect baked in.
+
+    A control authored with <c>sizePercentWidth</c>/<c>sizePercentHeight</c> = 1.0 (TradeWnd.BackTexture,
+    DialogBox.BackTexture) fills its window, but carries the raw texture USize×VSize in the extract
+    (Trade_Back is 256×512 while the window body is 256×451). Keep the percent size but pin width/height
+    to the resolved window size so the runtime box is the visible face, not the padded sheet.
+    """
+    if not controls:
+        return
+    rects = _resolve_tree_safe(controls)
+    if rects is None:
+        return
+    for control in controls:
+        pct_w = control.get("sizePercentWidth")
+        pct_h = control.get("sizePercentHeight")
+        rect = rects.get(control.get("name"))
+        if rect is None:
+            continue
+        # A non-positive width/height is the "stretch with the parent" form: it already resolves to the
+        # right live size and its sentinel value is what the runtime reports when a control does not fit.
+        if isinstance(pct_w, (int, float)) and pct_w > 0 and rect[2] and control.get("width") == 0:
+            control["width"] = rect[2]
+        if isinstance(pct_h, (int, float)) and pct_h > 0 and rect[3] and control.get("height") == 0:
+            control["height"] = rect[3]
+
+
+def _resolve_tree_safe(
+    controls: list[dict[str, Any]],
+) -> dict[str, tuple[float, float, float | None, float | None]] | None:
+    try:
+        # Raw xdat docs name the anchors anchorThisPoint/anchorParentPoint; resolve_tree reads the
+        # normalized anchorThis/anchorParent keys, so map them for this measurement pass.
+        normalized = []
+        for control in controls:
+            item = dict(control)
+            item.setdefault("anchorThis", _clean(item.get("anchorThisPoint")) or "TOP_LEFT")
+            item.setdefault("anchorParent", _clean(item.get("anchorParentPoint")) or "TOP_LEFT")
+            item["anchorThis"] = item.get("anchorThis") or "TOP_LEFT"
+            item["anchorParent"] = item.get("anchorParent") or "TOP_LEFT"
+            normalized.append(item)
+        return resolve_tree({"name": normalized[0].get("name") or "", "controls": normalized})
+    except (ValueError, KeyError, TypeError, IndexError):
+        return None
 
 
 def _fill_missing_child_size(
@@ -534,6 +610,7 @@ def compile_docs(docs_dir: Path, texture_map_path: Path) -> dict[str, Any]:
         if not controls:
             continue
         _apply_extends(controls, errors, path.name)
+        _percentage_windows(controls, tex_map)
         for group in _window_groups(controls):
             root = group[0]
             name = root.get("name") or ""

@@ -258,6 +258,11 @@ public static class InterludeLayoutGeometry
     /// <summary>
     /// xdat stores the next text box as this=TOP_RIGHT on parent=TOP_LEFT, which
     /// parks it on the left of the previous control. The line reads left to right.
+    /// <para>
+    /// The mirror case is a column: TOP_LEFT this on TOP_LEFT parent repeats the same side on both
+    /// points, so the +1 the .uc passes is a row pitch and the raw arithmetic parks every row on top of
+    /// the one above it (DialogBox number pad, list rows).
+    /// </para>
     /// </summary>
     public static void ReadingOrder(string parentPoint, string thisPoint, out string parentAnchor, out string thisAnchor)
     {
@@ -265,7 +270,10 @@ public static class InterludeLayoutGeometry
         thisAnchor = thisPoint;
         if (parentPoint == "TOP_LEFT" && thisPoint == "TOP_RIGHT"
             || parentPoint == "CENTER_LEFT" && thisPoint == "CENTER_RIGHT"
-            || parentPoint == "BOTTOM_LEFT" && thisPoint == "BOTTOM_RIGHT")
+            || parentPoint == "BOTTOM_LEFT" && thisPoint == "BOTTOM_RIGHT"
+            || parentPoint == "TOP_LEFT" && thisPoint == "BOTTOM_LEFT"
+            || parentPoint == "TOP_CENTER" && thisPoint == "BOTTOM_CENTER"
+            || parentPoint == "TOP_RIGHT" && thisPoint == "BOTTOM_RIGHT")
         {
             parentAnchor = thisPoint;
             thisAnchor = parentPoint;
@@ -368,6 +376,8 @@ public class InterludeLayoutControl
     public string texture;
     public string textureBack;
     public string texturePushed;
+    /// <summary>Hover face for NCCalculate-style buttons (xdat highlightTex); empty when the control has none.</summary>
+    public string textureHighlight;
     public string textureWarn;
     public string textureRegen;
     public string text;
@@ -383,4 +393,11 @@ public class InterludeLayoutControl
     public float uvV;
     public float uvW;
     public float uvH;
+    /// <summary>ItemWindow grid from the xdat: columns, rows, cell size and pitch. Zero for non-ItemWindow controls.</summary>
+    public int col;
+    public int row;
+    public int iconWidth;
+    public int iconHeight;
+    public int gapX;
+    public int gapY;
 }

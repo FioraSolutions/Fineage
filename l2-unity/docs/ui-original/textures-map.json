@@ -1,7 +1,7 @@
 {
-  "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. Newly imported textures (imported=true) are the exact USize\u00d7VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
-  "count": 113,
-  "importedThisChange": 83,
+  "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. Newly imported textures (imported=true) are the exact USize×VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
+  "count": 158,
+  "importedThisChange": 128,
   "alreadyPresent": 30,
   "textures": [
     {
@@ -1059,6 +1059,456 @@
       ],
       "width": 16,
       "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.TradeWnd.Trade_Back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Trade/Interlude/Trade_Interlude_Trade_Back.png"
+      ],
+      "width": 256,
+      "height": 512,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "l2ui_ch3.button.downbutton",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Trade/Interlude/Trade_Interlude_DownButton.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate12_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate12_back.png"
+      ],
+      "width": 512,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_back.png"
+      ],
+      "width": 128,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.dialog.minibar_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_minibar_back.png"
+      ],
+      "width": 8,
+      "height": 8,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.dialog.minibar_time1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_minibar_time1.png"
+      ],
+      "width": 8,
+      "height": 8,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_0",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_4",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_5",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_6",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_7",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_8",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_9",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_all",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all.png"
+      ],
+      "width": 64,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_bs",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs.png"
+      ],
+      "width": 32,
+      "height": 64,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.Calculate1_c",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c.png"
+      ],
+      "width": 32,
+      "height": 64,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_0_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_0_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_0_over.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_1_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_1_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_1_over.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_2_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_2_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_2_over.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_3_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_3_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_3_over.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_4_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_4_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_4_over.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_5_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_5_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_5_over.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_6_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_6_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_6_over.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_7_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_7_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_7_over.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_8_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_8_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_8_over.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_9_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_9_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_9_over.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_all_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all_down.png"
+      ],
+      "width": 64,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_all_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all_over.png"
+      ],
+      "width": 64,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_bs_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs_down.png"
+      ],
+      "width": 32,
+      "height": 64,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_bs_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_bs_over.png"
+      ],
+      "width": 32,
+      "height": 64,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_c_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c_down.png"
+      ],
+      "width": 32,
+      "height": 64,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.Calculate.calculate1_c_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_c_over.png"
+      ],
+      "width": 32,
+      "height": 64,
       "imported": true,
       "importRule": "ui"
     }
