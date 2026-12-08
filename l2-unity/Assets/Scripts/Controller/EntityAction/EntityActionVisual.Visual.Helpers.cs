@@ -133,18 +133,21 @@ public static partial class EntityActionVisual
     /// </summary>
     static void PlaySitStand(Entity entity, WaitType waitType)
     {
+        if (entity.Identity == null)
+            return;
+
+        // One posture store for hero and remotes: logical posture from the zone, visual transition + generation.
+        PostureTracker.ApplyServer(entity.Identity.Id, waitType == WaitType.WT_SITTING);
+
         if (waitType == WaitType.WT_SITTING)
         {
             AnimChannel.Clear();
-            HoldSitPose(entity);
             PlaySitClip(entity);
             return;
         }
 
-        ClearSitPose(entity);
-
-        // Standing back up: Player_Basic / race override carry "stand" (then wait).
-        // Remotes used to skip straight to wait — same sit clip path must mirror stand.
+        // Standing back up: Player_Basic / race override carry "stand". The seat pose stays held until the stand
+        // clip ends (PlayerStateStand → EntityActionMachine.CompletePostureTransition), so no wait CrossFade cuts it.
         if ((entity is PlayerEntity || entity is UserEntity)
             && entity.Identity != null
             && ControllerPacketServices.Animations != null)

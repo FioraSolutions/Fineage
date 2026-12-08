@@ -16,14 +16,23 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 | | |
 |---|---|
 | **What** | Where a `*.props.txt` shader/material record lives and who reads it |
-| **Path A** | `Data/Textures/<pkg>/Shader/<Name>.props.txt` — 1018 files, still what the bulk of the world uses |
-| **Path B** | `Data/SysTextures/<pkg>/Materials/<Name>.props.txt` — 93 files, the actor skins (#2040) |
+| **Path A** | `Data/Textures/<pkg>/<Class>/<Name>.props.txt` (umodel class folders: `Shader/`, `TexPanner/`, `Combiner/`, `FinalBlend/`, …) — 1066 in `Shader/` |
+| **Path B** | `Data/SysTextures/<pkg>/Materials/<Name>.props.txt` — 95 files, the actor skins (#2040) |
 | **Path C** | `Data/StaticMeshes/<pkg>/…/*.props.txt` — 213 files, static meshes |
 | **Who calls** | Runtime/bake: `L2ActorMaterialSetup.CollectPropsIndex`, `L2Ue2MaterialRuntime`, `L2TwoSidedMaterials`, `L2T3DStaticMeshImporter`; writer: `tools/interlude-extract/import_ue2_props.py`; checker: `check_props_corpus.py`; index: `build_ue2_props_index.py` → `Data/Meta/Materials/ue2-props-index.tsv` |
-| **Keep** | One writer, one index, one reader. `Shader/` and `Materials/` under the same package hold **disjoint** names today (0 collisions), so the split is only historical |
-| **Plan** | Move the remaining `Shader/` props to `<pkg>/Materials/` package by package in one PR, regenerate the index, delete the `Shader/` lookup from every reader. `StaticMeshes` keeps its own root because its props describe meshes, not skins — record that as a separate, deliberate root |
-| **Guard** | `check_props_corpus.py` plus a guard that a props file under `Shader/` fails CI |
-| **Status** | `in flight` — #2040 put actors on `Materials/`; the world packages are still on `Shader/` |
+| **Keep** | One writer (`import_ue2_props.py`), one index, one reader. `Data/Textures` props stay in the umodel class folder (`Shader/` is the UE2 class name, not a second location). No props name exists under two folders of the same package (0 collisions) |
+| **Guard** | `scripts/check-ue2-material-single-path.py` (in `ci-client-guards.sh`): props layout per root, plus the `.mat` twin check below |
+| **Status** | `resolved` — the roots are distinct by asset kind (world texture-package props, actor skins, static-mesh props); nothing to move |
+
+### 1a. `.mat` in `Textures/<pkg>/Shader/` vs `Textures/<pkg>/Materials/`
+
+| | |
+|---|---|
+| **What** | Unity materials (`.mat`) of the same package and name stored in both folders (different content, different GUIDs) |
+| **Done** | 120 Shader/ twins removed (+ their `.meta`). Each had 0 GUID references (only its own `.meta`) and 0 `Shader/<name>.mat` path references in code/data; scenes/prefabs use the `Materials/` GUID. Canonical: `Textures/<pkg>/Materials/` (`TextureUtils.GetMaterialPath`, brush/material builders write there) |
+| **Remaining** | 406 `.mat` only in `Shader/` (no twin); 2 of them are GUID-referenced water materials (`FX_E_T/Shader/WaterShader01.mat`, `ssq_water_01sh.mat`). `L2InterludeWaterVolumes.LoadUeMaterial` still probes `Shader/` then `Materials/` |
+| **Guard** | `scripts/check-ue2-material-single-path.py`: fails if the same `.mat` name exists in both `Textures/<pkg>/Shader/` and `Textures/<pkg>/Materials/` (case-insensitive) |
+| **Status** | twins `resolved`; follow-up after the terrain PR: decide the 406 Shader/-only `.mat` and drop the `Shader/` probe from `LoadUeMaterial` |
 
 ## 2. Material property writes (cull / blend / zwrite / cutoff)
 
@@ -153,7 +162,35 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 
 ---
 
-## 11. Turning a pawn toward a target
+## 11. Sit / stand posture (hero vs remote) and social id space
+
+| | |
+|---|---|
+| **What** | Applying server `ChangeWaitType` and `SocialAction` to a pawn |
+| **Path A** | Hero: `EntityActionMachine.ApplyLocalWaitType` → `InterludeChangeWaitTypeApply.ApplyLocalHero` (stand left Idle to the clip) |
+| **Path B** | Remote: `EntityActionMachine.ChangeWaitType` → `Set(Idle)` on WT_STANDING (instant wait CrossFade, stand clip lost on observers) |
+| **Social** | Client catalog keyed by *panel* RequestActionUse ids (34 Dance) while the wire carries `SocialAction` ids (12 Dance) |
+| **Keep** | One `EntityActionMachine.ChangeWaitType` for every pawn; `PostureTracker` (logical posture + transition + generation) is the only seat-pose store; Idle only via `CompletePostureTransition` from the stand clip end (`PlayerStateStand`). Catalog keyed by wire `SocialActionId` (Mobius `RequestActionUse` 529–598) |
+| **Guard** | `UnifiedPostureEditModeTests`, `PostureAndSocialCatalogEditModeTests`; backend `SocialActionAndSitLockTests` |
+| **Status** | `done` — client #2060 + backend Fineage-Backend#1198 (merged together; sit/stand 2.5 s lock and wire ids) |
+
+---
+
+## 12. Where a user pawn's root is set (hero vs remote)
+
+| | |
+|---|---|
+| **What** | Putting a hero or a remote player on the ground when it spawns, on CharInfo refresh and when its tile finishes loading |
+| **Path A** | Hero: `EntitySpawnShared.Place` → `WorldPlacement.Resolve(WalkValidate)` (server Y on a miss, silently) |
+| **Path B** | Remote: `Place` + `ReapplyGroundAfterActivate` → `SettleFeet` (lowest `SkinnedMeshRenderer.bounds.min.y`) **before** `UserGear.Initialize` / `EquipAllArmors`, + a `GravityNpc` entry that re-snapped the root every frame from the *first* spawn server Y |
+| **Cause** | `User_*` rigs carry one `SkinnedMeshRenderer` with `m_Mesh: 0`; body, armor and hair meshes arrive in gear init. At the first settle the only bounds were face/hair at head height, so "feet" were read at ~1.5 m and the root was lowered by that much (guard: sink < -4.2 m only). Three writers (spawn resolve, feet settle, gravity) disagreed on the reference height |
+| **Keep** | `PawnPlacement.Resolve` + `EntitySpawnShared.PlaceUserPawn` for hero and remote: root = server XZ at the walk mesh within `WorldGrounding.SnapToleranceMeters` (+ `PawnFeetProfile` per-race data offset, default 0); skeleton-only `PawnFeetProfile.VerifyOnce` after gear + animator init; no gravity for users; no ground = pending + one `LogError` naming tile / L2 coords / id after the tile load |
+| **Guard** | `PawnPlacementEditModeTests`, `UserGroundingEditModeTests` (incl. every `User_*`/`Player_*` rig's foot clearance, and `GravityData` returns no controller for users); `TryApplyGroundSnap` logs an error if a user reaches the NPC settle |
+| **Status** | `done` for users (hero + remote). Open: NPC/monster still use `SettleFeet` (their meshes are in the prefab, so the bounds are valid) and `GravityNpc` for two NPCs; movement/stop snaps (`GroundSnapHelper.SnapToGroundOrKeep`) still keep the height silently on a miss |
+
+---
+
+## 13. Turning a pawn toward a target
 
 | | |
 |---|---|
@@ -174,3 +211,15 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 - `L2HP`, `L2Grass`, `L2LeafLit` — different original shader families; only the *leaf* cluster was unified
   (#2040).
 - Action icons (`icon.actionNNN`) vs item icons (`etc_*`, `armor_*`, …) — different original sets.
+
+---
+
+## UU scale (1 m = 52.5 UU)
+
+| | |
+|---|---|
+| **What** | Converting L2/UE2 world units to Unity meters and back |
+| **Was** | `VectorUtils.L2UuToUnity = 1f / 52.5f` existed, but 30+ C# files hard-coded `52.5f` (npcgrp, water volumes, static meshes, terrain generator, deco, effects, Yebis capture, ambient sound, nameplates, pet summon, RescaleMeshes, tests) |
+| **Keep** | One definition: `L2WorldUnits.UuPerMeter = 52.5f` and `UuToUnity = 1f / UuPerMeter`, in `Fineage.Domain/World/L2DecoGenerator.cs` (engine-free, so `tools/client-domain.Tests` can link it; `VectorUtils` uses UnityEngine). `VectorUtils.L2UuToUnity` and the local aliases now reference it |
+| **Guard** | `scripts/check-uu-scale-single-definition.py` in `ci-client-guards.sh`: fails on a bare `52.5` literal in any `.cs` code line outside that definition (lines starting with `//` ignored) |
+| **Status** | `resolved` for C# (agent 1). Follow-up: HLSL/shader literals (`L2FxCoreGeometryTest.hlsl`, `L2FxBeamSegment.hlsl`, `L2WaterCommon.hlsl`, `L2StaticMeshModulate2X`, `L2TerrainLayerModulate2X`, `L2TerrainSplatModulate2X`) and python `tools/interlude-extract/build_login_vista.py` (`UU = 52.5`), `build_render_parity.py` (`UU_TO_M = 1.0 / 52.5`) |

@@ -34,7 +34,7 @@ public sealed partial class PetSummonRise : MonoBehaviour
         var anchor = new GameObject("summon-ground");
         anchor.transform.SetPositionAndRotation(feet, rotation);
         float radius = entity.Appearance != null ? entity.Appearance.CollisionRadius : 0f;
-        float scale = radius * 52.5f / 10f;
+        float scale = radius * L2WorldUnits.UuPerMeter / 10f;
         BaseEffect instance = Object.Instantiate(prefab, feet, rotation, anchor.transform);
         if (scale > 0.01f)
             instance.transform.localScale = Vector3.one * scale;

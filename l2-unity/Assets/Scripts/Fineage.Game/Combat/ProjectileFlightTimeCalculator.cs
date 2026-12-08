@@ -5,7 +5,7 @@ public static partial class ProjectileFlightTimeCalculator
     // -------------------------------------------------------------------------
     // Shared L2 → Unity position scale (VectorUtils.ConvertPosToUnity): /52.5
     // -------------------------------------------------------------------------
-    public const float L2UuToUnity = 1f / 52.5f;
+    public const float L2UuToUnity = VectorUtils.L2UuToUnity;
 
     // -------------------------------------------------------------------------
     // ANProjectile (NArrow + skill bolt): dirMul=3000 from rest.

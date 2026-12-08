@@ -11,10 +11,10 @@ public sealed class L2ActorLocalLight : MonoBehaviour
     [Tooltip("c232.x. Not scaled.")]
     public float constantAttenuation = 0.431085169f;
 
-    [Tooltip("c232.y * 52.5. Distance in the shader is meters.")]
+    [Tooltip("c232.y * L2WorldUnits.UuPerMeter. Distance in the shader is meters.")]
     public float linearAttenuation = 0.021897854f;
 
-    [Tooltip("c232.z / 52.5. 1525 L2 units is 29.05 m.")]
+    [Tooltip("c232.z / L2WorldUnits.UuPerMeter. 1525 L2 units is 29.05 m.")]
     public float radius = 29.04762f;
 
     Light _light;

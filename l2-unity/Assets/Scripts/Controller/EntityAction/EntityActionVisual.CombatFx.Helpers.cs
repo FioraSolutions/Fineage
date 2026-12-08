@@ -8,33 +8,27 @@ public partial class EntityActionVisual
     /// until the zone sends <c>WT_STOP_FAKEDEATH</c>.
     /// </summary>
     static int _fakeDeathPoseEntityId;
-    /// <summary>Every pawn currently seated (hero and remote players), released on WT_STANDING.</summary>
-    static readonly System.Collections.Generic.HashSet<int> _sitPoseEntityIds = new System.Collections.Generic.HashSet<int>();
-
+    /// <summary>
+    /// Seat pose held (hero and remote players): logically seated, or the stand-up clip still playing.
+    /// Backed by the one <see cref="PostureTracker"/>.
+    /// </summary>
     public static bool IsSitPoseHeld(Entity entity)
     {
-        return entity != null && entity.Identity != null &&
-            _sitPoseEntityIds.Contains(entity.Identity.Id);
+        return entity != null && entity.Identity != null && PostureTracker.HoldsSeatPose(entity.Identity.Id);
     }
 
     public static bool IsSitPoseHeld(int objectId)
     {
-        return objectId > 0 && _sitPoseEntityIds.Contains(objectId);
+        return PostureTracker.HoldsSeatPose(objectId);
     }
 
-    public static void HoldSitPose(Entity entity)
-    {
-        if (entity == null || entity.Identity == null)
-            return;
-        _sitPoseEntityIds.Add(entity.Identity.Id);
-    }
-
+    /// <summary>Movement / death / revive / fake death: the pawn is standing now and any stand-up clip-end is stale.</summary>
     public static void ClearSitPose(Entity entity = null)
     {
         if (entity == null)
-            _sitPoseEntityIds.Clear();
+            PostureTracker.ClearAll();
         else if (entity.Identity != null)
-            _sitPoseEntityIds.Remove(entity.Identity.Id);
+            PostureTracker.Interrupt(entity.Identity.Id);
     }
 
     public static bool IsFakeDeathPoseHeld(Entity entity)
@@ -81,6 +75,8 @@ public partial class EntityActionVisual
         CastMoveLock.Clear();
         if (entity is PlayerEntity hero)
         {
+            // The local hero's own cast / move input stops with the pose (was the hero-only ChangeWaitType branch).
+            LocalCastStop.Halt();
             hero.IsAttack = false;
             hero.LastAtkAnimation = null;
         }

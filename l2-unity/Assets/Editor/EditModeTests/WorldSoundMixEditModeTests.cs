@@ -8,7 +8,7 @@ using NUnit.Framework;
 /// </summary>
 public sealed class WorldSoundMixEditModeTests
 {
-    const float UuPerMetre = 52.5f;
+    const float UuPerMetre = L2WorldUnits.UuPerMeter;
 
     // Written out here, not taken from Ue2SoundAudibility, so the test checks the formula and not itself.
     static float Ue2Gain(float distanceMeters, float radiusUu)

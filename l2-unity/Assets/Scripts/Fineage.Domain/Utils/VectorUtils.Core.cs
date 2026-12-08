@@ -4,12 +4,12 @@ public static partial class VectorUtils
 {
     public static Vector3 ConvertPosToUnity(Vector3 ueVector)
     {
-        return new Vector3(ueVector.y, ueVector.z, ueVector.x) * (1f / 52.5f);
+        return new Vector3(ueVector.y, ueVector.z, ueVector.x) * L2WorldUnits.UuToUnity;
     }
 
     public static Vector3 ConvertPosUnityToL2j(Vector3 ueVector)
     {
-        Vector3 convert = new Vector3(ueVector.y, ueVector.x, ueVector.z) / (1f / 52.5f);
+        Vector3 convert = new Vector3(ueVector.y, ueVector.x, ueVector.z) / L2WorldUnits.UuToUnity;
         return new Vector3(convert.z, convert.y, convert.x);
     }
 

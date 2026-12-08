@@ -65,8 +65,8 @@ public sealed class L2TownAmbience : MonoBehaviour
     void ScanAround(Vector3 ear)
     {
         // Tile roots are named 21_19 / 18_14 / 23_12. Scan each once.
-        int tx = Mathf.FloorToInt(ear.z * 52.5f / 32768f) + 20;
-        int ty = Mathf.FloorToInt(ear.x * 52.5f / 32768f) + 18;
+        int tx = Mathf.FloorToInt(ear.z * L2WorldUnits.UuPerMeter / 32768f) + 20;
+        int ty = Mathf.FloorToInt(ear.x * L2WorldUnits.UuPerMeter / 32768f) + 18;
         for (int dx = -1; dx <= 1; dx++)
         {
             for (int dy = -1; dy <= 1; dy++)
