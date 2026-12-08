@@ -16,10 +16,6 @@ public partial class LoginWindow : L2Window
     private TextField _userInput;
     private TextField _passwordInput;
     private Toggle _rememberToggle;
-    // Legacy plaintext keys. Read once so an older install can move into the OS vault, then deleted.
-    const string RememberKey = "fineage.login.remember";
-    const string RememberAccountKey = "fineage.login.account";
-    const string RememberPasswordKey = "fineage.login.password";
     private Label _labelError;
     private VisualElement _loginFrame;
     private Button _loginButton;
