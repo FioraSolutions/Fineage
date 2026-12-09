@@ -1,7 +1,8 @@
 name: build-and-test
 
 # Full suite on push to dev/main and on PR → main (the promotion gate).
-# PR → dev: seconds-long stub (legacy required check name). Real dev PR gate is pr-sanity.yml.
+# PR → dev: `dotnet-tools` job = the .NET tools suite only (moved out of required pr-sanity).
+# Real dev PR gate is pr-sanity.yml (client guards).
 on:
   pull_request:
     branches: [dev, main]
@@ -21,21 +22,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-test-pr-stub:
-    name: build-and-test
-    # dev PRs only: the real gate there is pr-sanity. A PR into main must run the full suite, because that is
-    # what main's protection requires before a promotion can merge.
+  # dev PRs: the .NET tools suite, moved out of the required pr-sanity so the merge gate only
+  # waits for the fast guards. Runs in parallel with pr-sanity. Not a required check.
+  # The old stub re-ran check-unity-editmode-guards.py, which pr-sanity already runs through
+  # scripts/ci-client-guards.sh — that duplicate is gone.
+  dotnet-tools-pr:
+    name: dotnet-tools
     if: github.event_name == 'pull_request' && github.base_ref == 'dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fineage.EditModeTests asmdef reachability (Unity compile parity)
-        run: python3 scripts/check-unity-editmode-guards.py
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: 'tools/**/*.csproj'
 
-      - run: |
-          echo "PR gate is pr-sanity; full build-and-test runs on push to dev/main and on PR → main."
-          echo "Kludge history: this stub keeps the 'build-and-test' check present on dev PRs."
+      - name: Restore
+        run: dotnet restore tools/Fineage.Tools.sln
+
+      - name: Build
+        run: dotnet build tools/Fineage.Tools.sln --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test tools/Fineage.Tools.sln --no-build --configuration Release --verbosity normal --logger "trx;LogFileName=results.trx"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-tools-test-results
+          path: '**/TestResults/*.trx'
+          retention-days: 14
 
   build-and-test:
     name: build-and-test
@@ -53,6 +73,18 @@ jobs:
           ref: dev
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('tools/ui-extract/requirements.txt') }}
+
+      - name: Cache CI downloads (lzo-core jar for the javac guard)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fineage-ci
+          key: fineage-ci-downloads-lzo-core-1.0.6
+
       - name: Install Python tooling dependencies
         run: |
           python3 -m pip install --quiet pyyaml
@@ -68,6 +100,8 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: 'tools/**/*.csproj'
 
       - name: Restore
         run: dotnet restore tools/Fineage.Tools.sln
