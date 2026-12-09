@@ -45,6 +45,7 @@ public partial class SceneLoader : MonoBehaviour
     {
         Manager.StartLoading();
         yield return LoadSceneAdditiveIfNeeded(_lobbyScene);
+        BindTileScene(L2WorldExportReport.LobbyTileId, SceneManager.GetSceneByName(_lobbyScene));
         // Present only after the baked lobby camera has switched on and its forest
         // renderers/materials have completed one frame. Otherwise the Menu UI is
         // shown over the unconfigured cyan camera while the additive scene loads.

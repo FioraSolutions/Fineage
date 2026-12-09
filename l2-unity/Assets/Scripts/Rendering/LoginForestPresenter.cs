@@ -17,16 +17,6 @@ public sealed class LoginForestPresenter : MonoBehaviour
     public const string RootName = "LoginForest";
     public const string ShotPathFile = "/tmp/fineage-login-forest.outpath";
 
-    const float JungleScroll = 0.0022f;
-    struct FoliageSway
-    {
-        public Transform Transform;
-        public Quaternion BaseLocal;
-        public float Phase;
-        public float AmpDeg;
-        public float Speed;
-    }
-
     static readonly string[] TextureRoots =
     {
         "Data/Textures/L2_Lobby_T",
@@ -71,7 +61,6 @@ public sealed class LoginForestPresenter : MonoBehaviour
     int _drawLayer;
     bool _live;
     readonly List<Renderer> _hiddenLobby = new List<Renderer>(64);
-    readonly List<FoliageSway> _sway = new List<FoliageSway>(256);
 
     public static void Present(Camera loginCamera)
     {
@@ -258,7 +247,6 @@ public sealed class LoginForestPresenter : MonoBehaviour
     {
         L2LoginVista.Restore();
         _live = false;
-        _sway.Clear();
         RestoreHiddenLobby();
 
         LoginJungleFillPass pass = _camera != null ? _camera.GetComponent<LoginJungleFillPass>() : null;
