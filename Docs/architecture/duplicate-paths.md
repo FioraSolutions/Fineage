@@ -318,3 +318,18 @@ as a set. Rebuilding those two files under the writer is a one-off, not a writer
 | **Keep** | One definition: `L2WorldUnits.UuPerMeter = 52.5f` and `UuToUnity = 1f / UuPerMeter`, in `Fineage.Domain/World/L2DecoGenerator.cs` (engine-free, so `tools/client-domain.Tests` can link it; `VectorUtils` uses UnityEngine). `VectorUtils.L2UuToUnity` and the local aliases now reference it |
 | **Guard** | `scripts/check-uu-scale-single-definition.py` in `ci-client-guards.sh`: fails on a bare `52.5` literal in any `.cs` code line outside that definition (lines starting with `//` ignored) |
 | **Status** | `resolved` for C# (agent 1). Follow-up: HLSL/shader literals (`L2FxCoreGeometryTest.hlsl`, `L2FxBeamSegment.hlsl`, `L2WaterCommon.hlsl`, `L2StaticMeshModulate2X`, `L2TerrainLayerModulate2X`, `L2TerrainSplatModulate2X`) and python `tools/interlude-extract/build_login_vista.py` (`UU = 52.5`), `build_render_parity.py` (`UU_TO_M = 1.0 / 52.5`) |
+
+---
+
+## Lobby / login scene (found while fixing the teal band, agent 1, 2026-12-09)
+
+| | |
+|---|---|
+| **What** | Second, hand-made paths for Lobby.unr content next to the baked tile |
+| **Resolved** | Hand-placed harbor `Water` / `Water (1)` planes in `Scenes/l2_lobby.unity` (`lobby_ocean.mat` + `L2LobbyHarborWater.shader`, PR #519) — not a Lobby.unr actor; removed. The original water is BSP `Brush14` (`FX_E_T.WaterSurfaceShaderSet.WaterShader01`) and goes through the brush builder. Dead `LoginJungleFillPass` + `Hidden/L2/LoginJungleFill` (second draw of Jungle03 next to `lobby_back`) removed |
+| **Guard** | `LobbySceneBakedOnlyEditModeTests`: no enabled renderer authored directly in `l2_lobby.unity` |
+| **Open: Jungle03 material twice** | `Data/StaticMeshes/L2_Lobby/Materials/Jungle03.mat` and `Data/Textures/L2_Lobby_T/Materials/Jungle03.mat` — one texture, two materials |
+| **Open: two terrains** | `Maps/l2_lobby/l2_lobby.prefab` (mesh + `L2TerrainSplatModulate2X`) and `Maps/l2_lobby/UnityTerrain/l2_lobby.prefab` (Unity Terrain, `m_MaterialTemplate` guid `594ea882…` resolves to nothing). Both are in the scene; each layer index also exists twice (`l2_lobby_layer_N_.asset` with no diffuse, `l2_lobby_layer_N_<TEX>.asset` with it) |
+| **Open: L2LobbySkyCard** | `Shaders/Lobby/L2LobbySkyCard.shader` + `Effects/l2_lobby_sky/*.mat` from #519 next to the baked SkyZone shell (`SkyBackdrop.prefab`) |
+| **Open: Temp login overrides** | `L2LoginVista`: fog forced off, sky shell renderers hidden, HeightFog/HazeRing off, black clear — all added while chasing the teal band; revert to the Lobby.unr ZoneInfo0/SkyZoneInfo0 values after a visual check |
+| **Status** | `in flight` |

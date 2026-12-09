@@ -261,10 +261,6 @@ public sealed class LoginForestPresenter : MonoBehaviour
         _sway.Clear();
         RestoreHiddenLobby();
 
-        LoginJungleFillPass pass = _camera != null ? _camera.GetComponent<LoginJungleFillPass>() : null;
-        if (pass != null)
-            Destroy(pass);
-
         if (_camera != null)
         {
             Transform card = _camera.transform.Find("LoginJungleCard");
