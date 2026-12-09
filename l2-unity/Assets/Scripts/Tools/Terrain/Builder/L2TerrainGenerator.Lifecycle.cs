@@ -73,7 +73,7 @@ public partial class L2TerrainGenerator
         float tx = terrainInfo.generatedSectorCounter * terrainInfo.terrainScale.y;
         float ty = terrainInfo.generatedSectorCounter * terrainInfo.terrainScale.z;
         float tz = terrainInfo.generatedSectorCounter * terrainInfo.terrainScale.x;
-        terrainData.size = new Vector3(tx, ty, tz) * ueToUnityUnitScale * L2TerrainGeneratorTool.MAP_SCALE;
+        terrainData.size = new Vector3(tx, ty, tz) * L2WorldUnits.UuToUnity;
 
         // Debug.Log("TerrainData Size:" + terrainData.size);
 
@@ -81,7 +81,6 @@ public partial class L2TerrainGenerator
             terrainInfo.location,
             terrainInfo.terrainScale,
             terrainInfo.generatedSectorCounter)
-            * L2TerrainGeneratorTool.MAP_SCALE
             * worldPositionOffset;
 
         terrain.transform.position = unityPos;

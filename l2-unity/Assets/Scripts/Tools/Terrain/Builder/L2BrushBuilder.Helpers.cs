@@ -89,7 +89,7 @@ public partial class L2BrushBuilder
                     int n = local.Length;
                     var w = new Vector3[n];
                     for (int i = 0; i < n; i++)
-                        w[i] = VectorUtils.ConvertPosToUnity(basePos + local[i]) * L2TerrainGeneratorTool.MAP_SCALE;
+                        w[i] = VectorUtils.ConvertPosToUnity(basePos + local[i]);
                     Vector3 nrm = Vector3.Cross(w[1] - w[0], w[2] - w[0]);
                     for (int i = 3; nrm.sqrMagnitude < 1e-10f && i < n; i++)
                         nrm = Vector3.Cross(w[1] - w[0], w[i] - w[0]);
