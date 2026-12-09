@@ -46,7 +46,9 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 | **Keep** | `L2Ue2MaterialApply` as the only writer of props-derived state; the ad-hoc writers may set *their own* presentation state but must not re-derive original props |
 | **Plan** | Route each of the B/C sites through `ApplyToMaterial`; where a site genuinely needs an override (UI arrow, stun stars), give it an explicit `Apply` overload so the exception is visible |
 | **Guard** | a `ci-client-guards` rule that a `SetFloat("_Cull"|"_ZWrite"|"_SrcBlend"|"_Cutoff")` outside `L2Ue2MaterialApply` fails unless the file is on a short, commented allowlist |
-| **Status** | `open` (allowlist exists in tests only) |
+| **Done (partial)** | Guard `scripts/check-render-state-writers.py` (in `ci-client-guards.sh`): every C# file that writes `_Cull/_ZWrite/_SrcBlend/_DstBlend/_Surface/_AlphaClip/_Cutoff/_AlphaThreshold/_AlphaClipThreshold/_BlendOp/_ZTest` is on a commented allowlist with a max count. 16 files are `OWN_STATE` (sky, water, cloud, stun stars, quest arrow, fade, drop tint, glow, mirror, nameplates, terrain layer stack: presentation state of their own material). 10 files are `TO_ROUTE` (known second path, ratchet: counts may only go down). A new writer or a higher count fails CI |
+| **Remaining** | Routing the `TO_ROUTE` files through `L2Ue2MaterialApply`: `L2InterludeMaterialBinder` (17 writes, incl. an `alphaRef > 0 ? … : 0.5f` default), `L2MaterialBuilder.Save.*` (8), `L2ActorMaterialSetup.Editor` (8, blend/ZWrite), `L2WeaponPrefabBuilder` (5), orc builders (4), modulate menus (4), `L2ActorRaceMaterials` (1). Needs a Unity bake to verify per-material equivalence, so not done blind |
+| **Status** | guard `resolved`; routing `open` |
 
 ## 3. Two-sided / alpha-test decisions
 

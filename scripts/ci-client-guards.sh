@@ -37,6 +37,8 @@ python3 tools/interlude-extract/terrain_map_ref.py check-manifest
 (cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays test_check_props_corpus test_import_ue2_props test_ue2_indexes)
 python3 scripts/check-ue2-material-single-path.py --self-test
 python3 scripts/check-ue2-material-single-path.py
+python3 scripts/check-render-state-writers.py --self-test
+python3 scripts/check-render-state-writers.py
 python3 scripts/check-texture-alpha-import.py
 unknown_arg_err="$(mktemp)"
 set +e
