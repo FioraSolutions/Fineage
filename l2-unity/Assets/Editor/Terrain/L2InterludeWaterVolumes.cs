@@ -14,7 +14,7 @@ using UnityEngine;
 /// (l2-unity/docs/interlude-ref/world/maps/&lt;tile&gt;.unr.json.gz). This step
 /// rebuilds child "L2WaterVolumes" (top faces of each volume brush) on
 /// Maps/XX_YY/StaticMeshes.prefab and assigns the official Unity material
-/// (typically FX_E_T/Shader/WaterShader01.mat). Missing dump, volumes, brush
+/// (typically FX_E_T/Materials/WaterShader01.mat). Missing dump, volumes, brush
 /// polys, or official material logs an error — no Meta json and no silent
 /// shared-tint fallback.
 /// UE -> Unity: (y, z, x) / 52.5, same as L2MapStaticMeshBuilder. Idempotent (child is rebuilt each run).
@@ -293,17 +293,12 @@ public static class L2InterludeWaterVolumes
         if (string.IsNullOrEmpty(ueName)) return null;
         var parts = ueName.Split('.');
         string file = parts[parts.Length - 1];
-        string pkg = parts[0];
-        string[] folders =
+        // The one .mat location of a package: Textures/<pkg>/Materials/ (TextureUtils.GetMaterialPath).
+        // The Shader/ folder holds only the umodel props; it is not probed any more (FIN-24 §1a).
+        if (parts.Length >= 2)
         {
-            "Assets/Resources/Data/Textures/" + pkg + "/Shader/" + file + ".mat",
-            "Assets/Resources/Data/Textures/" + pkg + "/Materials/" + file + ".mat",
-            "Assets/Resources/Data/Textures/" + pkg + "/" + file + ".mat",
-        };
-        foreach (var path in folders)
-        {
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (m != null) return m;
+            var canonical = AssetDatabase.LoadAssetAtPath<Material>(TextureUtils.GetMaterialPath(ueName));
+            if (canonical != null) return canonical;
         }
         foreach (var g in AssetDatabase.FindAssets(file + " t:Material", new[] { "Assets/Resources/Data/Textures" }))
         {

@@ -11,10 +11,13 @@
    Anything else under Assets/ fails, naming the file and the expected folder.
 2. One leaf shader. L2/World/TreeLeafModulate2X is the only leaf shader; the deleted
    L2LeafLit / L2LeafUnlit Shader Graphs (and their guids) must not come back.
-3. One .mat per name. A Unity material under Data/Textures/<pkg>/Shader/ must not have a
-   same-name twin under Data/Textures/<pkg>/Materials/ (case-insensitive). Materials/ is the
-   canonical .mat folder (TextureUtils.GetMaterialPath writes there); 120 unreferenced Shader/
-   twins were removed. Shader/-only .mat (water etc.) are a separate follow-up.
+3. One .mat folder. Data/Textures/<pkg>/Materials/ is the only place for a Unity material
+   (TextureUtils.GetMaterialPath writes there). A .mat under Data/Textures/<pkg>/Shader/ (or any
+   other umodel class folder) fails; Shader/ holds only the umodel *.props.txt. 120 twins were
+   deleted earlier, the 406 Shader/-only .mat (water, interiors, ...) were moved with their
+   .meta (guids kept). Editor code must not probe "/Shader/<name>.mat" either.
+   (46 .mat in group sub-folders <pkg>/<Group>/Materials/ are out of this rule; listed in
+   Docs/architecture/duplicate-paths.md as a follow-up.)
 4. One writer. Foliage and actor apply code does not SetFloat cull / clip / blend / ZWrite
    itself; that goes through L2Ue2MaterialApply (+ L2TwoSidedMaterials for cull).
 """
@@ -89,23 +92,31 @@ def state_write_errors(path: str, text: str) -> list[str]:
     return out
 
 
-MAT_TWIN = re.compile(r"^" + re.escape(RES) + r"Textures/([^/]+)/(Shader|Materials)/([^/]+)\.mat$")
+MAT_IN_CLASS_FOLDER = re.compile(r"^" + re.escape(RES) + r"Textures/([^/]+)/(?!Materials/)([^/]+)/([^/]+\.mat)$")
+MAT_PATH_PROBE = re.compile(r"/Shader/[^\"\n]*\.mat\b|/Shader/\"\s*\+[^;\n]*\.mat\"")
 
 
-def mat_twin_errors(paths: list[str]) -> list[str]:
-    by_name: dict[tuple[str, str], dict[str, str]] = {}
-    for path in paths:
-        m = MAT_TWIN.match(path)
-        if not m:
-            continue
-        pkg, folder, name = m.groups()
-        by_name.setdefault((pkg.lower(), name.lower()), {})[folder] = path
+def mat_location_errors(paths: list[str]) -> list[str]:
     errors = []
-    for locs in by_name.values():
-        if "Shader" in locs and "Materials" in locs:
-            errors.append(f"{locs['Shader']}: duplicate .mat; same name exists as {locs['Materials']} "
-                          "(canonical). Delete the Shader/ copy")
+    for path in paths:
+        m = MAT_IN_CLASS_FOLDER.match(path)
+        if m:
+            pkg, folder, name = m.groups()
+            errors.append(f"{path}: .mat in the {folder}/ class folder; the one .mat location is "
+                          f"Data/Textures/{pkg}/Materials/{name} ({folder}/ holds only *.props.txt). "
+                          "Move it with its .meta (git mv keeps the guid)")
     return sorted(errors)
+
+
+def mat_probe_errors(path: str, text: str) -> list[str]:
+    if not path.endswith(".cs"):
+        return []
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if MAT_PATH_PROBE.search(line):
+            out.append(f"{path}:{n}: refers to a .mat under Shader/; materials live in Textures/<pkg>/Materials/ "
+                       "(TextureUtils.GetMaterialPath)")
+    return out
 
 
 def git(*args: str) -> str:
@@ -118,13 +129,14 @@ def run() -> list[str]:
         e = props_layout_error(path)
         if e:
             errors.append(e)
-    errors.extend(mat_twin_errors(git("ls-files", "--", RES + "Textures").splitlines()))
+    errors.extend(mat_location_errors(git("ls-files", "--", RES + "Textures").splitlines()))
     for path in git("ls-files", "--", "l2-unity/Assets/*.cs").splitlines():
         try:
             text = open(path, encoding="utf-8", errors="replace").read()
         except FileNotFoundError:
             continue
         errors.extend(state_write_errors(path, text))
+        errors.extend(mat_probe_errors(path, text))
         if DELETED_LEAF_NAMES.search(text):
             errors.append(f"{path}: references a deleted leaf Shader Graph; the leaf shader is L2/World/TreeLeafModulate2X")
     for path in git("ls-files", "--", "l2-unity/Assets/Resources/Data/Shaders/*").splitlines():
@@ -170,16 +182,19 @@ def self_test() -> None:
     assert not state_write_errors("l2-unity/Assets/Scripts/Fineage.Game/Rendering/L2WaterMaterial.cs", 'm.SetFloat("_Cull", 0f);')
     assert state_write_errors(ACTOR_FILE, 'mat.SetFloat("_Cutoff", c);')
     assert not state_write_errors(ACTOR_FILE, 'mat.SetFloat("_ZWrite", 1f);')
-    assert mat_twin_errors([
-        RES + "Textures/oren_tree_t/Shader/leaf.mat",
-        RES + "Textures/oren_tree_t/Materials/Leaf.mat",
-    ]), "same-name .mat in Shader/ and Materials/ must fail"
-    assert not mat_twin_errors([
-        RES + "Textures/oren_tree_t/Shader/leaf.mat",
-        RES + "Textures/dion_tree_t/Materials/leaf.mat",
-        RES + "Textures/oren_tree_t/Materials/other.mat",
+    assert mat_location_errors([RES + "Textures/oren_tree_t/Shader/leaf.mat"]), "Shader/ .mat must fail"
+    assert mat_location_errors([RES + "Textures/FX_E_T/TexPanner/pan.mat"]), "any class-folder .mat must fail"
+    assert not mat_location_errors([
+        RES + "Textures/oren_tree_t/Materials/leaf.mat",
         RES + "Textures/oren_tree_t/Shader/leaf.props.txt",
-    ]), "different packages / names / props are not .mat twins"
+        RES + "Textures/oren_tree_t/Shader/leaf.props.txt.meta",
+        RES + "Textures/oren_tree_t/Materials.meta",
+    ]), "Materials/ .mat and props in Shader/ are fine"
+    probe = "l2-unity/Assets/Editor/X.cs"
+    assert mat_probe_errors(probe, 'string p = "Assets/Resources/Data/Textures/" + pkg + "/Shader/" + file + ".mat";')
+    assert mat_probe_errors(probe, 'Load("Assets/Resources/Data/Textures/FX_E_T/Shader/WaterShader01.mat");')
+    assert not mat_probe_errors(probe, 'string p = root + "/" + pkg + "/Materials/" + file + ".mat";')
+    assert not mat_probe_errors(probe, 'string p = root + "/Shader/" + file + ".props.txt";')
     print("check-ue2-material-single-path: self-test ok")
 
 

@@ -10,7 +10,7 @@ using UnityEngine;
 /// <see cref="L2WaterMaterial.ShaderName"/> from its committed UE2 props chain.
 ///
 /// The shipped water materials were left on UnityEngine's default shader for the
-/// imported texture (SpeedTree8 on <c>FX_E_T/Shader/WaterShader01.mat</c>, URP Lit
+/// imported texture (SpeedTree8 on <c>FX_E_T/Materials/WaterShader01.mat</c>, URP Lit
 /// on the per-atlas copies), so the sea drew as one flat colour even though the
 /// dedicated water shader existed. The binder fixes that during a bake; this
 /// entry point applies the same shared path without re-importing a whole tile.
