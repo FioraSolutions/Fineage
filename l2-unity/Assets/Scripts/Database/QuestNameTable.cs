@@ -8,7 +8,9 @@ using VContainer;
 public partial class QuestNameTable
 {
     private static QuestNameTable _instance;
-    private static Dictionary<int, List<QuestName>> _questNames;
+    // Instance state: the DI-registered table and the obsolete static Instance each own their rows.
+    // It used to be static and created only by the Instance getter, so the injected table never had a dictionary.
+    private readonly Dictionary<int, List<QuestName>> _questNames = new Dictionary<int, List<QuestName>>();
 
     private const int indexQuestId = 1;
     private const int indexQuestProg = 2;
@@ -44,7 +46,6 @@ public partial class QuestNameTable
             if (_instance == null)
             {
                 _instance = new QuestNameTable();
-                _questNames = new Dictionary<int, List<QuestName>>();
             }
 
             return _instance;

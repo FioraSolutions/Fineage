@@ -8,7 +8,7 @@ public partial class QuestNameTable
 {
     public QuestName GetQuestName(int questId, int questProg)
     {
-        if (_questNames != null && _questNames.TryGetValue(questId, out List<QuestName> steps))
+        if (_questNames.TryGetValue(questId, out List<QuestName> steps))
         {
             foreach (QuestName quest in steps)
             {
@@ -22,7 +22,7 @@ public partial class QuestNameTable
 
     public List<QuestName> GetQuestNames(int questId)
     {
-        if (_questNames != null && _questNames.TryGetValue(questId, out var list))
+        if (_questNames.TryGetValue(questId, out var list))
             return list;
         return null;
     }
@@ -40,19 +40,24 @@ public partial class QuestNameTable
         return quests;
     }
 
+    public const string DataFile = "Data/Meta/Questname-e_interlude.txt";
+
+    /// <summary>Loads the Interlude questname rows. A missing file or a bad row throws with the path; there is no empty-table fallback.</summary>
     public void Initialize()
     {
+        string dataPathE = Path.Combine(Application.streamingAssetsPath, DataFile);
+        if (!File.Exists(dataPathE))
+            throw new FileNotFoundException($"[QuestNameTable] missing {DataFile} (expected at {dataPathE}).", dataPathE);
+
+        _questNames.Clear();
         try
         {
-            string dataPathE = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Questname-e_interlude.txt");
-            //string dataPathR = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Questname-r_interlude.txt");
             ReadQuestNameInterlude(dataPathE);
-            //ReadArmorInterlude(dataPathR);
-            //DebugPrint();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Debug.LogError($"Failed to initialize QuestNameTable: {ex.Message}");
+            _questNames.Clear();
+            throw new InvalidDataException($"[QuestNameTable] failed to read {dataPathE}: {ex.Message}", ex);
         }
     }
 }
