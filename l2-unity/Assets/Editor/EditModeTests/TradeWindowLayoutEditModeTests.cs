@@ -135,10 +135,11 @@ public sealed class TradeWindowLayoutEditModeTests
     public void DialogBox_places_the_message_progress_and_buttons()
     {
         AssertControl("DialogBox", "DialogText", 41f, 9f, 258f, 50f);
-        AssertControl("DialogBox", "DialogProgress", 0f, 0f, 222f, 6f);
-        AssertControl("DialogBox", "OKButton", -40f, 100f, 76f, 23f);
-        AssertControl("DialogBox", "CancelButton", 40f, 100f, 76f, 23f);
-        AssertControl("DialogBox", "CenterOKButton", 0f, 100f, 76f, 23f);
+        // Progress is CENTER/CENTER in the 306×128 body: its own 222×6 centres on the body, not the origin.
+        AssertControl("DialogBox", "DialogProgress", 42f, 61f, 222f, 6f);
+        AssertControl("DialogBox", "OKButton", 75f, 100f, 76f, 23f);
+        AssertControl("DialogBox", "CancelButton", 155f, 100f, 76f, 23f);
+        AssertControl("DialogBox", "CenterOKButton", 115f, 100f, 76f, 23f);
     }
 
     [Test]
@@ -153,9 +154,13 @@ public sealed class TradeWindowLayoutEditModeTests
     {
         AssertControl("DialogBox", "NumberPad", 306f, 0f, 128f, 128f);
         AssertControl("DialogBox", "num1", 7f, 7f, 28f, 28f);
-        AssertControl("DialogBox", "numAll", 1f, 0f, 57f, 28f);
-        AssertControl("DialogBox", "numBS", 1f, 0f, 28f, 57f);
-        AssertControl("DialogBox", "numC", 1f, 0f, 28f, 57f);
+        // 3×3 digit block, 29 px pitch (28 + 1), then the bottom row under num7.
+        AssertControl("DialogBox", "num9", 65f, 65f, 28f, 28f);
+        AssertControl("DialogBox", "num0", 7f, 94f, 28f, 28f);
+        AssertControl("DialogBox", "numAll", 36f, 94f, 57f, 28f);
+        // numBS sits right of the block and stacks above numC; both are 28×57.
+        AssertControl("DialogBox", "numBS", 94f, 7f, 28f, 57f);
+        AssertControl("DialogBox", "numC", 94f, 65f, 28f, 57f);
         Assert.IsNotNull(Load("Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_back"));
         Assert.IsNotNull(Load("Data/UI/Dialog/Interlude/Dialog_Interlude_calculate1_all"));
     }
@@ -170,8 +175,17 @@ public sealed class TradeWindowLayoutEditModeTests
         // FrameBack strip. Everything on the host besides that wrapper is chrome the title pass owns.
         VisualElement tradeBody = trade.Q(InterludeWindowTitleChrome.BodyName);
         Assert.IsNotNull(tradeBody, "TradeWnd must host the xdat tree under its title chrome");
-        Assert.AreEqual(1, tradeBody.childCount, "TradeWnd body must only carry the xdat root");
         Assert.IsNotNull(tradeBody.Q("InventoryList"), "TradeWnd lists under the title strip");
+        // The body carries the xdat root's direct children and nothing else: each one is stamped by the
+        // placement pass (il-xdat), so an authored child would show up as an unstamped sibling.
+        Assert.AreEqual(10, tradeBody.childCount, "TradeWnd body must carry exactly the xdat root children");
+        for (int i = 0; i < tradeBody.childCount; i++)
+        {
+            VisualElement child = tradeBody[i];
+            Assert.IsTrue(
+                child.ClassListContains("il-xdat"),
+                "TradeWnd body carries an authored child: " + child.name);
+        }
         for (int i = 0; i < trade.childCount; i++)
         {
             VisualElement child = trade[i];
@@ -183,11 +197,12 @@ public sealed class TradeWindowLayoutEditModeTests
                 "TradeWnd host carries an authored child: " + child.name);
         }
 
-        // DialogBox has no xdat title, so it stays a bare xdat root on the host.
+        // DialogBox has no xdat title, so it stays a bare xdat root on the host: the host itself is the root
+        // and its three direct xdat children (BackTexture, DialogBody, NumberPad) hang under it.
         VisualElement dialog = new VisualElement();
         Assert.IsTrue(InterludeWindowLayout.Apply(dialog, "DialogBox"));
-        Assert.AreEqual(1, dialog.childCount, "DialogBox host must only carry the xdat root");
         Assert.IsNotNull(dialog.Q("DialogBody"), "DialogBox body");
+        Assert.IsNotNull(dialog.Q("NumberPad"), "DialogBox number pad");
     }
 
     static void AssertCellGrid(VisualElement host, string listName, int expectedCells)

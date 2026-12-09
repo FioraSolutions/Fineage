@@ -77,8 +77,10 @@ public sealed class TradeDialogBehaviorEditModeTests
     [Test]
     public void Both_spellings_of_a_slot_are_filled()
     {
-        // The table uses $s1 and $c1 interchangeably; a formatter that fills only one leaves a raw token.
-        Assert.AreEqual("A/B", InterludeSystemMsgTemplate.Fill("$s1/$c1", "A", "B"));
+        // The table uses $s1 and $c1 interchangeably for the same slot; both spellings must be filled with
+        // that slot's value. A formatter that handles only one spelling leaves a raw token on screen.
+        Assert.AreEqual("A/A", InterludeSystemMsgTemplate.Fill("$s1/$c1", "A"));
+        Assert.AreEqual("A/B", InterludeSystemMsgTemplate.Fill("$s1/$s2", "A", "B"));
     }
 
     [Test]
