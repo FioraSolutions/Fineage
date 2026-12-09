@@ -41,7 +41,8 @@ public partial class TradeWindow : L2PopupWindow
     /// </summary>
     public override void HideWindow()
     {
-        // ConsumePlayerClose is false only for a hide the zone ordered (ApplyTradeDone set the flag first).
+        // The session decides: a live exchange the player closed sends RequestTradeDone, a HUD-load hide and a
+        // close the zone ordered (ApplyTradeDone ran BeginServerClose first) send nothing.
         if (_session.ConsumePlayerClose())
             SendTradeDone(false);
         base.HideWindow();
@@ -115,13 +116,12 @@ public partial class TradeWindow : L2PopupWindow
                 null);
             if (!asked)
             {
-                // Another dialog owns the modal; the player gets no count question, so nothing is offered.
-                throw new InterludeDataMissingException(
-                    "dialog", "DialogBox", "TradeWnd.RequestAddTradeItem",
-                    "The stack count for objectId " + item.ObjectId + " (itemId " + item.ItemId
-                    + ") could not be asked: DialogBox is busy with another question.");
+                // Another dialog owns the modal. This is the retail DialogBox.uc "in use" branch, not missing
+                // data: log it and offer nothing, so the click never throws out of the input handler.
+                Debug.LogWarning(
+                    "[Trade] stack count for objectId " + item.ObjectId + " (itemId " + item.ItemId
+                    + ") was not asked: DialogBox is busy with another question.");
             }
-
             return;
         }
 

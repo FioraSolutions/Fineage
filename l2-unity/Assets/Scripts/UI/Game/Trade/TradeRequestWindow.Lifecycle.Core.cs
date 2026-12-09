@@ -66,40 +66,40 @@ public partial class TradeRequestWindow : L2PopupWindow
     public void ShowWindow()
     {
         DialogBoxWindow dialog = DialogBoxPacketServices.Ensure();
+        // The id travels in the callback, not in a field: a request from B that arrives while A's question is
+        // still up must not retarget A's OK at B. The gate keeps A's callbacks, so they keep A's id.
+        int senderId = _senderId;
+        string requesterName = _requesterName;
         bool shown = dialog.ShowConfirm(
             DialogBoxIds.TradeRequest,
-            InterludeSystemMsgFormat.Format(SysMsgTradeRequest, _requesterName),
+            InterludeSystemMsgFormat.Format(SysMsgTradeRequest, requesterName),
             TimeoutSeconds,
-            OnDialogAnswered,
-            OnDialogDeclined);
+            (id, answer) => OnDialogAnswered(senderId),
+            id => OnDialogDeclined(senderId));
         if (!shown)
         {
             // TradeWnd.uc HandleReceiveStartTrade only calls DialogShow; a modal already in use refuses the
             // question and the retail client answers nothing, so the offer simply expires on the asker's side.
             // Refusing here is parity, not a dropped request: the gate keeps the visible question intact.
             Debug.LogWarning(
-                "[TradeRequest] request from objectId " + _senderId
+                "[TradeRequest] request from objectId " + senderId
                 + " not shown: DialogBox is in use.");
         }
     }
 
     /// <summary><c>TradeWnd.uc HandleDialogOK</c> → <c>AnswerTradeRequest(true)</c>.</summary>
-    private void OnDialogAnswered(int id, string answer)
+    private void OnDialogAnswered(int senderId)
     {
-        ZoneCommands.Send(new AnswerTradeRequestCommand(1, _senderId));
+        ZoneCommands.Send(new AnswerTradeRequestCommand(1, senderId));
     }
 
     /// <summary>
     /// <c>TradeWnd.uc HandleDialogCancel</c> and <c>OnProgressTimeUp</c> → <c>AnswerTradeRequest(false)</c>.
     /// </summary>
-    private void OnDialogDeclined(int id)
+    private void OnDialogDeclined(int senderId)
     {
-        ZoneCommands.Send(new AnswerTradeRequestCommand(0, _senderId));
+        ZoneCommands.Send(new AnswerTradeRequestCommand(0, senderId));
     }
 
     /// <summary>A hidden request window is only a handle for the dialog; nothing is painted on it.</summary>
-    public override void HideWindow()
-    {
-        base.HideWindow();
-    }
 }

@@ -162,6 +162,7 @@ public sealed class TradeDialogBehaviorEditModeTests
     {
         // HandleTradeDone → HideWindow: the session is already over, RequestTradeDone must not follow.
         var session = new TradeSessionState();
+        session.Begin();
         session.BeginServerClose();
         Assert.IsFalse(session.ConsumePlayerClose(), "a server close is not a player close");
     }
@@ -170,30 +171,54 @@ public sealed class TradeDialogBehaviorEditModeTests
     public void Player_close_still_cancels_the_exchange()
     {
         var session = new TradeSessionState();
+        session.Begin();
         Assert.IsTrue(session.ConsumePlayerClose(), "walking away / closing the plate ends the exchange");
+    }
+
+    [Test]
+    public void A_hide_with_no_exchange_sends_nothing()
+    {
+        // L2GameUI.Load.Core.cs hides every plate while building the HUD; no exchange exists yet, so the
+        // session — not the window's visibility — is what keeps the stray TradeDone(false) off the wire.
+        var session = new TradeSessionState();
+        Assert.IsFalse(session.IsActive);
+        Assert.IsFalse(session.ConsumePlayerClose(), "a HUD-load hide must not send RequestTradeDone");
+    }
+
+    [Test]
+    public void A_second_hide_after_the_exchange_ended_sends_nothing()
+    {
+        var session = new TradeSessionState();
+        session.Begin();
+        Assert.IsTrue(session.ConsumePlayerClose());
+        Assert.IsFalse(session.ConsumePlayerClose(), "the exchange is over; a repeat hide sends nothing");
     }
 
     [Test]
     public void The_close_flag_is_consumed_by_the_next_close()
     {
         var session = new TradeSessionState();
+        session.Begin();
         session.BeginServerClose();
         Assert.IsFalse(session.ConsumePlayerClose());
-        Assert.IsTrue(session.ConsumePlayerClose(), "the next hide is a player hide again");
+        session.Begin();
+        Assert.IsTrue(session.ConsumePlayerClose(), "the next exchange's close is a player close again");
     }
 
     [Test]
     public void New_exchange_starts_unconfirmed_and_without_a_pending_server_close()
     {
         var session = new TradeSessionState();
+        session.Begin();
         session.ConfirmOwn();
         session.SetPartnerConfirmed(true);
         session.BeginServerClose();
 
         session.Reset();
 
+        Assert.IsFalse(session.IsActive, "the exchange is not live until the next TradeStart");
         Assert.IsFalse(session.OwnConfirmed, "OK is enabled again for the next trade");
         Assert.IsFalse(session.PartnerConfirmed);
-        Assert.IsTrue(session.ConsumePlayerClose(), "no stale server-close flag survives the reset");
+        Assert.IsFalse(session.ConsumePlayerClose(), "no stale server-close flag survives the reset");
     }
 }

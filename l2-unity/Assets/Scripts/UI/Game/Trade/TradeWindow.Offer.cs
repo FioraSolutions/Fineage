@@ -12,7 +12,13 @@ public partial class TradeWindow : L2PopupWindow
     /// </summary>
     public void ShowWindow(string partnerName)
     {
-        _partnerName = partnerName ?? "";
+        // The caller validates the packet name; a blank here would paint the header empty.
+        if (string.IsNullOrEmpty(partnerName))
+            throw new InterludeDataMissingException(
+                "player name", "TradeWnd.TargetName", "TradeWindow.ShowWindow",
+                "The exchange plate cannot be shown without the partner name.");
+
+        _partnerName = partnerName;
 
         HideReplacedWindows();
         base.ShowWindow();
@@ -23,6 +29,9 @@ public partial class TradeWindow : L2PopupWindow
 
         if (_targetNameLabel != null)
             _targetNameLabel.text = _partnerName;
+
+        // Clear() just reset the exchange state; the exchange is live from here until it ends.
+        _session.Begin();
 
         RefreshInventoryList();
         RefreshWeight();

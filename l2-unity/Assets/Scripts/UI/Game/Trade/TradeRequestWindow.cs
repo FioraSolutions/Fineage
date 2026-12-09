@@ -28,13 +28,6 @@ public partial class TradeRequestWindow : L2PopupWindow
     private string _requesterName = "";
     private int _senderId;
 
-    /// <summary>
-    /// True while <b>this</b> trade request is the question on screen. The dialog gate owns the state; the
-    /// window only asks it, so a dialog dismissed by its timeout cannot leave a stale "open" flag here.
-    /// </summary>
-    public bool IsDialogOpen =>
-        DialogBoxPacketServices.Dialog != null && DialogBoxPacketServices.Dialog.IsShowing(DialogBoxIds.TradeRequest);
-
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static TradeRequestWindow Instance => _instance;
 }

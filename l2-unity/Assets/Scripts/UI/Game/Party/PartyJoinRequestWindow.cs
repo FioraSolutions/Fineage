@@ -24,13 +24,6 @@ public partial class PartyInvitationWindow : L2PopupWindow
     private string _inviterName = "";
     private int _requestorObjectId;
 
-    /// <summary>
-    /// True while <b>this</b> invitation is the question on screen. The dialog gate owns the state; the window
-    /// only asks it, so a dialog dismissed by its timeout cannot leave a stale "open" flag here.
-    /// </summary>
-    public bool IsDialogOpen =>
-        DialogBoxPacketServices.Dialog != null && DialogBoxPacketServices.Dialog.IsShowing(DialogBoxIds.PartyInvitation);
-
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static PartyInvitationWindow Instance => _instance;
 }

@@ -30,7 +30,15 @@ public sealed class TradeApplyService
             }
 
             TradeWindow trade = RequireTrade("TradeStart");
-            trade.ShowWindow(packet.PartnerName ?? "");
+            if (string.IsNullOrEmpty(packet.PartnerName))
+            {
+                // TradeWnd.uc HandleStartTrade writes Info.Name into TargetName; an empty one paints the
+                // exchange header blank, so this is missing data, not a default.
+                throw new InterludeDataMissingException(
+                    "player name", "objectId " + packet.PlayerId, "TradeStart.PartnerName",
+                    "The exchange plate would open with no partner name.");
+            }
+            trade.ShowWindow(packet.PartnerName);
         });
 
     public void ApplyPressOwnOk(bool confirmed) =>

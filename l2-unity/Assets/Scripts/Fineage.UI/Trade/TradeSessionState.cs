@@ -11,6 +11,9 @@ using System;
 /// </summary>
 public sealed class TradeSessionState
 {
+    /// <summary>True while an exchange is open: from <c>HandleStartTrade</c> until it ends.</summary>
+    public bool IsActive { get; private set; }
+
     /// <summary>True after our OK; the original greys MyList and disables the button once.</summary>
     public bool OwnConfirmed { get; private set; }
 
@@ -18,6 +21,12 @@ public sealed class TradeSessionState
     public bool PartnerConfirmed { get; private set; }
 
     private bool _closingFromServer;
+
+    /// <summary>
+    /// <c>TradeWnd.uc HandleStartTrade</c>: the exchange is open, so a close from here on belongs to it.
+    /// A plate the HUD merely hides at load never reaches this, so it can never send a packet.
+    /// </summary>
+    public void Begin() => IsActive = true;
 
     /// <summary>
     /// <c>TradeWnd.uc OnClickButton OKButton</c>: a second press must not send a second confirm.
@@ -45,23 +54,23 @@ public sealed class TradeSessionState
     public void BeginServerClose() => _closingFromServer = true;
 
     /// <summary>
-    /// Called from <c>HideWindow</c>.
+    /// Called from <c>HideWindow</c>. The one place that decides whether <c>RequestTradeDone(false)</c> goes out:
+    /// only a live exchange the <b>player</b> closed sends it. A hide at HUD load has no session, and a close the
+    /// zone ordered has <see cref="BeginServerClose"/> set, so neither sends anything.
     /// </summary>
-    /// <returns>
-    /// <c>true</c> when the player closed the window and <c>RequestTradeDone(false)</c> must be sent;
-    /// <c>false</c> when the zone ordered the close. The flag is consumed either way, so the next close is a
-    /// player close again.
-    /// </returns>
+    /// <returns><c>true</c> when the packet must be sent.</returns>
     public bool ConsumePlayerClose()
     {
-        bool playerClosed = !_closingFromServer;
+        bool send = IsActive && !_closingFromServer;
+        IsActive = false;
         _closingFromServer = false;
-        return playerClosed;
+        return send;
     }
 
     /// <summary><c>TradeWnd.uc Clear</c>: a new exchange starts unconfirmed on both sides.</summary>
     public void Reset()
     {
+        IsActive = false;
         OwnConfirmed = false;
         PartnerConfirmed = false;
         _closingFromServer = false;
