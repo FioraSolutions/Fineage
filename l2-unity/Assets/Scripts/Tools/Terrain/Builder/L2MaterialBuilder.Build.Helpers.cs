@@ -114,15 +114,14 @@ public partial class L2MaterialBuilder
                 if (!isTransparent && !overwrite) {
                     continue;
                 }
-                // Debug.LogWarning("Delete " + texture);
-                AssetDatabase.DeleteAsset(materialPath);
+                // Rewritten in place below: the material keeps its guid, prefabs reference it by guid.
             }
 
             if (!Directory.Exists(Path.GetDirectoryName(materialPath))) {
                 Directory.CreateDirectory(Path.GetDirectoryName(materialPath));
             }
 
-            AssetDatabase.CreateAsset(material, materialPath);
+            L2BakedAssetWriter.WriteInPlace(material, materialPath);
         }
     }
 }

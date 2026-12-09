@@ -13,11 +13,9 @@ public partial class TerrainConverter
             filename = "Safenet_Mesh.asset";
         }
         string saveMeshPath = Path.Combine(saveFolder, filename).Replace("\\", "/");
-        if (AssetDatabase.LoadAssetAtPath<Mesh>(saveMeshPath) != null) {
-            AssetDatabase.DeleteAsset(saveMeshPath);
-        }
-        MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, true);
-        return AssetDatabase.LoadAssetAtPath<Mesh>(saveMeshPath);
+        // Overwritten in place so the mesh keeps its guid across rebakes; the prefab, MeshFilter and
+        // MeshCollider reference it by guid.
+        return MeshSaverEditor.SaveMeshToPath(convertedTerrainMesh, saveMeshPath, false, true);
     }
 
     private static Material GenerateMaterial(string saveFolder, L2TerrainInfo terrainInfo) {

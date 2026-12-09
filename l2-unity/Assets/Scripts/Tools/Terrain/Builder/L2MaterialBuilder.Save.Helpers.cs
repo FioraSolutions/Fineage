@@ -80,7 +80,7 @@ public partial class L2MaterialBuilder
 
             Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
             material.mainTexture = texture;
-            AssetDatabase.CreateAsset(material, materialPath);
+            L2BakedAssetWriter.WriteInPlace(material, materialPath);
         }
     }
 }
