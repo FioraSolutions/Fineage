@@ -136,7 +136,10 @@ public class L2InterludeAutoBakeWindow : EditorWindow
         bool hasUnr = File.Exists(Path.Combine(clientRoot, "maps", tile + ".unr"));
         if (!hasUnr && !File.Exists(L2InterludeMapPaths.T3dAbsolutePath(tile)))
         {
-            Log(tile + ": SKIP — no maps/" + tile + ".unr in client and no t3d");
+            // Neither the client export nor a committed dump: there is nothing to bake from. Say
+            // so as an error with the path, not a quiet skip that looks like a finished tile.
+            Log(tile + ": ERROR — no maps/" + tile + ".unr in the client and no Meta dump at "
+                + L2InterludeMapPaths.T3dAssetPath(tile));
             return false;
         }
 

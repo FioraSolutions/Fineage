@@ -82,14 +82,41 @@ public sealed class L2MetaDumpResolverTests : IDisposable
     }
 
     [Fact]
-    public void Tile_without_any_dump_places_nothing()
+    public void Tile_without_a_t3d_fails_naming_the_tile_and_the_expected_path()
     {
-        L2MetaDump dump = L2MetaDumpResolver.ResolveFromMetaFolder(MetaFolder("17_24"), "17_24");
+        // A baked tile keeps its dump. "No file" is a missing bake input, not an empty level:
+        // the resolver locates it as absent, and RequireT3dPath refuses it by name instead of
+        // letting a caller place nothing.
+        string meta = MetaFolder("17_24");
+        L2MetaDump dump = L2MetaDumpResolver.ResolveFromMetaFolder(meta, "17_24");
 
         Assert.Equal(L2MetaDumpSource.None, dump.DumpSource);
         Assert.Null(dump.DumpPath);
         Assert.False(dump.HasActors);
         Assert.Empty(dump.Actors);
+
+        FileNotFoundException error = Assert.Throws<FileNotFoundException>(
+            () => L2MetaDumpResolver.RequireT3dPath(dump));
+        Assert.Contains("17_24", error.Message);
+        Assert.Contains(Path.Combine(meta, "17_24.t3d"), error.Message);
+    }
+
+    [Fact]
+    public void Locate_reports_the_same_dump_without_reading_its_actors()
+    {
+        // The editor path helper walks every tile; parsing 3.4 MB per call is what #2087 review
+        // point 3 called out. Locate answers the path question with the same refusal rule.
+        string meta = MetaFolder("20_20");
+        string t3d = Path.Combine(meta, "20_20.t3d");
+        File.WriteAllText(t3d,
+            T3d(ActorBlock("StaticMeshActor1", "speaking1F_S.Cylinder01", 1f, 2f, 3f, 0)));
+
+        L2MetaDump located = L2MetaDumpResolver.Locate(meta, "20_20");
+
+        Assert.Equal(L2MetaDumpSource.T3d, located.DumpSource);
+        Assert.Equal(t3d, located.DumpPath);
+        Assert.Equal(t3d, located.T3dPath);
+        Assert.Empty(located.Actors);
     }
 
     [Fact]
@@ -167,6 +194,19 @@ public sealed class L2MetaDumpResolverTests : IDisposable
             Assert.False(File.Exists(dump.SidecarPath(L2MetaDumpResolver.LegacyJsonName)),
                 tile + " still carries the retired StaticMeshActor.json");
         }
+    }
+
+    [Fact]
+    public void Tile_17_25_keeps_its_983_live_actors_without_the_sidecar_duplicates()
+    {
+        // #2064: the sidecar said 984 (three bDeleteMe actors plus two foreign props and a
+        // renumbered actor) while the map has 983. Pinning the count and the two names that the
+        // sidecar duplicated is what stops the next Phase A write from quietly going back to 984.
+        L2MetaDump dump = L2MetaDumpResolver.Resolve(LobbyRepoRoot(), "17_25");
+
+        Assert.Equal(983, dump.Actors.Count);
+        Assert.DoesNotContain(dump.Actors, actor => actor.Name == "StaticMeshActor551");
+        Assert.DoesNotContain(dump.Actors, actor => actor.Name == "StaticMeshActor574");
     }
 
     static string LobbyRepoRoot()

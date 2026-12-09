@@ -47,7 +47,8 @@ RESOLVER_FILES = {
     ROOT / "scripts" / "lib" / "meta_dump_resolver.py",
 }
 
-# Builds a Meta dump path on purpose, for a job the resolver does not model.
+# Builds a Meta dump path on purpose, for a job the resolver does not model: only the writers
+# that create the t3d from the client export, before a dump exists to resolve.
 PATH_ALLOWED = {
     # The reconciliation tool repairs the t3d actor set a resolver handed out; it names the
     # file so a repair can be written back to exactly that path.
@@ -64,10 +65,6 @@ PATH_ALLOWED = {
     # The two resolvers themselves.
     ROOT / "l2-unity" / "Assets" / "Scripts" / "Fineage.Domain" / "World" / "L2MetaDumpResolver.cs",
     ROOT / "scripts" / "lib" / "meta_dump_resolver.py",
-    # Layer rebuild tools rewrite terrain/deco blocks inside the resolved t3d; they read the
-    # tile's own TerrainInfo0.txt next to it, not a placement dump.
-    ROOT / "tools" / "interlude-extract" / "rebuild_terrain_layers.py",
-    ROOT / "tools" / "interlude-extract" / "rebuild_deco_layers.py",
     # Placeholder-list diagnostics that count a fixed lobby tile's actors.
     ROOT / "tools" / "interlude-extract" / "check_lobby_camera_zone.py",
     # Vertex-light paint tool bound to one tile for a manual editor pass.
@@ -77,14 +74,9 @@ PATH_ALLOWED = {
     ROOT / "l2-unity" / "Assets" / "Scripts" / "Tools" / "Terrain" / "L2InterludeMapPaths.cs",
 }
 
-# Reports a missing dump's expected location; never reads a dump as a bake input.
-PATH_OK_WITH_COMMENT = {
-    # Emits the path in an error row when the resolver returned no t3d.
-    ROOT / "l2-unity" / "Assets" / "Scripts" / "Fineage.TerrainBsp" / "L2TileFaceAudit.cs",
-    # Logs where the t3d should be when the resolver returned none.
-    ROOT / "l2-unity" / "Assets" / "Editor" / "Terrain" / "L2InterludeBrushesCli.cs",
-    ROOT / "l2-unity" / "Assets" / "Scripts" / "Tools" / "Terrain" / "L2InterludeTileBakePipeline.Run.Helpers.cs",
-}
+# Every consumer asks the resolver for the path it needs. A file that spells a t3d name itself
+# is a second read path, which is the bug #2064 removed; there is no "OK with a comment"
+# exemption, because a comment is not checked and the next edit keeps the raw path.
 
 # A hand-written StaticMeshActor parser. The render-parity report keeps one to compare the
 # official dump with whatever t3d it is handed; it writes markdown, never a bake input.
@@ -173,8 +165,6 @@ def manual_path_sites(source: Path) -> list[str]:
         # The t3d name is only a read path when it sits next to a Meta path. A doc line or a
         # message string that merely mentions ".t3d" is not a way to open a file.
         if not META_SEGMENT.search(line) and "Meta" not in line:
-            continue
-        if source in PATH_OK_WITH_COMMENT:
             continue
         hits.append("%s:%d: %s" % (_label(source), number, line.strip()))
     return hits

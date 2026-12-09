@@ -132,6 +132,30 @@ class MetaDumpResolver(unittest.TestCase):
             self.assertFalse(os.path.isfile(os.path.join(dump.meta_dir, resolver.LEGACY_JSON)),
                              tile + " still carries the retired StaticMeshActor.json")
 
+    def test_17_25_keeps_its_983_live_actors(self):
+        # #2064: the sidecar said 984 (three bDeleteMe actors, two foreign props, one renumbered
+        # actor) while the map has 983. Pinning the count and the renumbered name keeps the next
+        # Phase A write from quietly going back to 984.
+        dump = resolver.resolve("17_25")
+        names = {actor.name for actor in dump.actors}
+
+        self.assertEqual(983, len(dump.actors))
+        self.assertNotIn("StaticMeshActor551", names)
+        self.assertNotIn("StaticMeshActor574", names)
+
+    def test_every_committed_tile_parses_to_the_same_actor_count(self):
+        # The bake, the resolver and this parser must not drift: they read the same file, so the
+        # actor count and the first/last actor name must agree. A fourth hand-written parser is
+        # what #2087 review point 6 asked to stop; this is the invariant that keeps them honest.
+        for tile in resolver.committed_tiles():
+            dump = resolver.resolve(tile)
+            path = dump.t3d_path
+            self.assertIsNotNone(path, tile + " has no t3d")
+            parsed = resolver.parse_t3d_actors(path)
+
+            self.assertEqual(len(dump.actors), len(parsed), tile + " actor count")
+            self.assertEqual([a.name for a in dump.actors], [a.name for a in parsed], tile + " actor order")
+
 
 if __name__ == "__main__":
     unittest.main()

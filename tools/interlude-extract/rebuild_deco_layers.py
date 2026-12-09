@@ -21,6 +21,10 @@ REPO = Path(__file__).resolve().parents[2]
 MAP_DUMPS = REPO / "l2-unity/docs/interlude-ref/world/maps"
 MAPS = REPO / "l2-unity/Assets/Resources/Data/Maps"
 TEX = REPO / "l2-unity/Assets/Resources/Data/Textures"
+
+sys.path.insert(0, str(REPO / "scripts" / "lib"))
+from meta_dump_resolver import resolve as resolve_meta_dump  # noqa: E402
+
 DECO_RE = re.compile(r"^(\s*)DecoLayers\((\d+)\)=.*$", re.M)
 DRAW = {0: "SORT_NoSort", 1: "SORT_BackToFront"}
 
@@ -391,8 +395,11 @@ def main() -> int:
             print(f"ERROR {tile}: TerrainInfo0.txt missing")
             return 1
         meta.write_text(replace_deco_blocks(meta.read_text(errors="replace"), formatted))
-        t3d = MAPS / tile / "Meta" / f"{tile}.t3d"
-        if t3d.exists() and formatted:
+        # The tile's placement dump comes from the one resolver; this tool only rewrites the
+        # deco block inside it.
+        t3d_path = resolve_meta_dump(tile).t3d_path
+        t3d = Path(t3d_path) if t3d_path else None
+        if t3d is not None and t3d.exists() and formatted:
             txt = t3d.read_text(errors="replace")
             # only rewrite if a TerrainInfo actor is present
             if "Class=TerrainInfo" in txt or "DecoLayers(" in txt or "QuadVisibilityBitmap(" in txt:

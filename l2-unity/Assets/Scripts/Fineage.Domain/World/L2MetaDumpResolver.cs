@@ -145,10 +145,13 @@ public static class L2MetaDumpResolver
     }
 
     /// <summary>
-    /// Resolves from an already-known <c>.../Data/Maps/&lt;tile&gt;/Meta</c> folder. The single entry
-    /// point for callers that work in asset paths (the editor) and for the tests.
+    /// Where the tile's dump is, without parsing it. Callers that only need the path (the editor
+    /// asset-path helper, a manifest, a "does this tile have a dump" test) ask this instead of
+    /// <see cref="ResolveFromMetaFolder"/>, which reads up to 3.4 MB of actors for a tile like
+    /// <c>20_20</c>; the auto-bake window walks every tile, so that cost was paid per tile several
+    /// times over. Still refuses a leftover sidecar, so a broken tile fails here too.
     /// </summary>
-    public static L2MetaDump ResolveFromMetaFolder(string metaFolder, string tileId)
+    public static L2MetaDump Locate(string metaFolder, string tileId)
     {
         if (string.IsNullOrEmpty(metaFolder))
             throw new ArgumentException("Meta folder is empty", nameof(metaFolder));
@@ -167,22 +170,45 @@ public static class L2MetaDumpResolver
             T3dPath = File.Exists(t3d) ? t3d : null,
         };
 
-        // The retired sidecar is refused wherever it exists, with or without a t3d: it is the
-        // second read path #2064 removed, so a tile that still carries it is broken data.
         if (File.Exists(json))
             ThrowSidecarStillPresent(dump, json);
 
+        dump.DumpSource = dump.T3dPath != null ? L2MetaDumpSource.T3d : L2MetaDumpSource.None;
+        dump.DumpPath = dump.T3dPath;
+        return dump;
+    }
+
+    /// <summary>
+    /// Resolves from an already-known <c>.../Data/Maps/&lt;tile&gt;/Meta</c> folder. The single entry
+    /// point for callers that work in asset paths (the editor) and for the tests.
+    /// </summary>
+    public static L2MetaDump ResolveFromMetaFolder(string metaFolder, string tileId)
+    {
+        L2MetaDump dump = Locate(metaFolder, tileId);
         if (dump.T3dPath != null)
-        {
-            dump.DumpSource = L2MetaDumpSource.T3d;
-            dump.DumpPath = dump.T3dPath;
             dump.Actors.AddRange(ReadT3dActors(dump.T3dPath));
-            return dump;
+        return dump;
+    }
+
+    /// <summary>
+    /// The tile's t3d path, or a throw naming the tile and the path it expected. A baked tile
+    /// always has its dump: "no file" is a missing bake input, never an empty level. Callers that
+    /// legitimately have no dump (a tile that places no actors) must say so in data, not by
+    /// omitting the file.
+    /// </summary>
+    public static string RequireT3dPath(L2MetaDump dump)
+    {
+        if (dump == null)
+            throw new ArgumentNullException(nameof(dump));
+        if (dump.T3dPath == null)
+        {
+            throw new FileNotFoundException(
+                "tile '" + dump.TileId + "' has no Meta placement dump at '" + dump.ExpectedT3dPath
+                + "'. Every baked tile keeps its actors in Meta/<tile>.t3d (#2064).",
+                dump.ExpectedT3dPath);
         }
 
-        dump.DumpSource = L2MetaDumpSource.None;
-        dump.DumpPath = null;
-        return dump;
+        return dump.T3dPath;
     }
 
     /// <summary>

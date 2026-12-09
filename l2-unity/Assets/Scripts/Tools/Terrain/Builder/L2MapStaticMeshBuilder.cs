@@ -26,10 +26,7 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
             // The t3d is the one placement dump: meta_dump_resolver refuses a tile that still
             // carries the retired StaticMeshActor.json, so the pick is read through it.
             string tile = Path.GetFileNameWithoutExtension(fileToProcess);
-            L2StaticMeshActor data = L2JSONStaticMeshActorImporter.GetL2StaticMeshActor(tile);
-            if (data == null) {
-                return;
-            }
+            L2StaticMeshActor data = L2T3dStaticMeshActorImporter.GetL2StaticMeshActor(tile);
             GenerateStaticMeshes(data);
         }
     }

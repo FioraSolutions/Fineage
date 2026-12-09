@@ -16,9 +16,20 @@ public static class L2InterludeMapPaths
     /// The tile's t3d, located by the one resolver that owns Meta placement dumps. No caller
     /// builds this path itself: that is what let a second dump (the retired
     /// <c>StaticMeshActor.json</c>) be read by some tools and not others (#2064).
+    ///
+    /// Locates without parsing: this runs once per tile per bake step, and a t3d is up to 3.4 MB.
+    /// A caller that needs the actors resolves the dump itself.
     /// </summary>
     public static string T3dAssetPath(string tileId) =>
-        ToAssetPath(L2MetaDumpResolver.ResolveFromMetaFolder(AbsoluteMetaFolder(tileId), tileId).ExpectedT3dPath);
+        ToAssetPath(L2MetaDumpResolver.Locate(AbsoluteMetaFolder(tileId), tileId).ExpectedT3dPath);
+
+    /// <summary>
+    /// The tile's t3d, or a throw naming the tile and the path it expected. A baked tile always
+    /// has its dump, so a missing file is a broken bake input, not an empty level: callers that
+    /// place or bake actors use this instead of checking <see cref="File.Exists"/> and skipping.
+    /// </summary>
+    public static string RequireT3dAbsolutePath(string tileId) =>
+        L2MetaDumpResolver.RequireT3dPath(L2MetaDumpResolver.Locate(AbsoluteMetaFolder(tileId), tileId));
 
     static string AbsoluteMetaFolder(string tileId) =>
         Path.GetFullPath(Path.Combine(Application.dataPath, "..", MetaFolder(tileId)));
@@ -47,27 +58,10 @@ public static class L2InterludeMapPaths
     public static string BrushesJsonAssetPath(string tileId) =>
         Path.Combine(MetaFolder(tileId), "Brushes.json").Replace("\\", "/");
 
-    public static string StaticMeshListAssetPath(string tileId)
-    {
-        // A tile that carries the t3d never reads an actor list: the t3d is the one placement
-        // dump, resolved by L2MetaDumpResolver, and the bake imports from it directly.
-        if (File.Exists(T3dAbsolutePath(tileId)))
-            return T3dAssetPath(tileId);
-
-        string individuals = Path.Combine(MetaFolder(tileId), "StaticMeshActorIndividuals.txt");
-        if (File.Exists(Path.GetFullPath(Path.Combine(Application.dataPath, "..", individuals))))
-        {
-            return individuals;
-        }
-
-        string typo = Path.Combine(MetaFolder(tileId), "StaticMeshActorInvidivuals.txt");
-        if (File.Exists(Path.GetFullPath(Path.Combine(Application.dataPath, "..", typo))))
-        {
-            return typo;
-        }
-
-        return T3dAssetPath(tileId);
-    }
+    // StaticMeshListAssetPath is gone with the actor-list fallback: a tile's placement dump is its
+    // t3d, and the bake reads that through T3dAbsolutePath. Keeping a helper that always answered
+    // "the t3d" (or, before #2087, the path of a file that did not exist) only invited a second
+    // read path back in.
 
     /// <summary>
     /// The one folder that holds a tile's Unity terrain artifacts: the terrain prefab,
