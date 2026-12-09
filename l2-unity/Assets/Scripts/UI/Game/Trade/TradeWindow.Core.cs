@@ -41,8 +41,11 @@ public partial class TradeWindow : L2PopupWindow
         _boundInventory = inventory;
         if (_boundInventory == null)
         {
-            Debug.LogError("[Trade] PlayerInventory is not bound — InventoryList will not refresh.");
-            return;
+            // Start can run before the bag component exists; a list that never refreshes is a bug the
+            // moment a trade opens, and TradeWnd then has no InventoryList source at all.
+            throw new InterludeDataMissingException(
+                "inventory", "PlayerInventory", "InventoryPacketServices",
+                "TradeWnd.InventoryList has no bag to mirror, so the list would never refresh.");
         }
 
         _boundInventory.InventoryChanged += RefreshInventoryList;

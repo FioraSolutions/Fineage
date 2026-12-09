@@ -8,45 +8,64 @@ public partial class DialogBoxWindow : L2PopupWindow
     /// <summary>
     /// <c>DialogBox.uc OnLoad</c> runs once per process: the modal is a single element reused by every
     /// caller, exactly like the original (a second <c>ShowDialog</c> while one is up logs "DialogBox in Use").
+    /// <para>
+    /// The gate itself is <see cref="InterludeModalGate"/>: it is claimed before any id or callback is
+    /// written, so a refused caller leaves the visible question untouched.
+    /// </para>
     /// </summary>
-    public bool InUse { get; private set; }
+    private readonly InterludeModalGate _gate = new InterludeModalGate();
+
+    /// <summary>
+    /// <c>DialogBox.uc ShowDialog</c> gate, checked by the public entry points before they write the id and
+    /// callbacks.
+    /// </summary>
+    public bool InUse => _gate.InUse;
+
+    /// <summary>
+    /// True while the question raised with <paramref name="id"/> is the one on screen. The request windows ask
+    /// this instead of keeping their own "my dialog is open" flag — the gate already holds the id, and a second
+    /// copy drifted from it whenever the dialog was dismissed by a timeout.
+    /// </summary>
+    public bool IsShowing(int id) => _gate.InUse && _gate.Id == id;
 
     /// <summary><c>DialogSetID</c> — identifies the request the answer belongs to.</summary>
-    public void SetId(int id) => _id = id;
+    public void SetId(int id) => _pendingId = id;
 
     /// <summary><c>DialogSetParamInt</c> — style 7 timeout, style 6 "all" count.</summary>
     public void SetParamInt(int param) => _paramInt = param;
 
-    /// <summary><c>DialogSetReservedInt</c> — the object the answer applies to (trade item / requestor).</summary>
-    public void SetReservedInt(int value) => _reservedInt = value;
-
     /// <summary>
     /// <c>DialogShow(Style, Message)</c>. <paramref name="message"/> is the fully substituted sysstring;
-    /// callers use <see cref="FormatSystemMessage"/> so the <c>$s1</c> placeholders are never shown.
+    /// callers use <see cref="InterludeSystemMsgFormat.Format"/> so the <c>$s1</c>/<c>$c1</c> placeholders are
+    /// never shown.
     /// </summary>
     public void ShowDialog(DialogBoxStyle style, string message)
     {
-        if (InUse)
+        if (!_gate.TryBegin(_pendingId, (int)style))
         {
-            Debug.LogError(
-                "[DialogBox] ShowDialog while id " + _id + " (" + _style + ") is still open — the original "
-                + "logs 'DialogBox in Use' and refuses the second dialog. Raise it after the first answers.");
+            // DialogBox.uc ShowDialog: "Error!! DialogBox in Use" and return — the second dialog is refused,
+            // never stacked, and the visible question keeps its id, style and callbacks. A busy modal is a
+            // normal retail branch (a trade ask arriving over a stack count), not missing data, so it is
+            // reported and refused rather than raised into the packet handler.
+            Debug.LogWarning(
+                "[DialogBox] Error!! DialogBox in Use: id " + _gate.Id + " (style " + _gate.Style
+                + ") is still open, refusing style " + (int)style + ".");
             return;
         }
 
         if (_windowEle == null)
         {
-            Debug.LogError("[DialogBox] cannot show style " + style + ": the window was never built.");
-            return;
+            _gate.End();
+            throw new InterludeDataMissingException(
+                "window", DialogBoxWindow.LayoutName, "DialogBoxWindow",
+                "Style " + (int)style + " cannot be shown: the window was never built.");
         }
 
-        _style = style;
         SetStyle(style);
         ApplyMessage(message);
 
         base.ShowWindow();
         _windowEle.BringToFront();
-        InUse = true;
 
         if (style == DialogBoxStyle.Progress)
             StartCountdown(_paramInt);
@@ -63,6 +82,7 @@ public partial class DialogBoxWindow : L2PopupWindow
         HideControl(_centerOkButton);
         HideControl(_progress);
         HideControl(_readingText);
+        HideControl(_numberPad);
 
         float width = _body != null ? _body.resolvedStyle.width : 0f;
         if (width <= 0f)
@@ -88,6 +108,9 @@ public partial class DialogBoxWindow : L2PopupWindow
             case DialogBoxStyle.NumberPad:
                 ShowControl(_okButton);
                 ShowControl(_cancelButton);
+                // DialogBox.uc SetWindowStyle case 6 shows DialogBox.NumberPad; HideAll() above hid it, so
+                // every other style must leave it hidden or the pad hangs off the right of the dialog.
+                ShowControl(_numberPad);
                 break;
         }
 
@@ -99,6 +122,48 @@ public partial class DialogBoxWindow : L2PopupWindow
         float rootWidth = style == DialogBoxStyle.NumberPad ? width + NumberPadWidth : width;
         if (_windowEle != null)
             _windowEle.style.width = rootWidth;
+
+        ApplyAnchor(style);
+    }
+
+    /// <summary>
+    /// <c>DialogBox.uc SetWindowStyle</c> ends with <c>SetAnchor</c>: style 7 (the timed question) sits on the
+    /// <c>BottomCenter</c> of the screen, every other style is centred. Anchoring style 7 in the middle put
+    /// the trade / party question over the character instead of along the bottom edge.
+    /// </summary>
+    private void ApplyAnchor(DialogBoxStyle style)
+    {
+        if (_windowEle == null)
+            return;
+
+        VisualElement root = _root;
+        if (root == null)
+        {
+            throw new InterludeDataMissingException(
+                "hud root", "DialogBox", "DialogBoxWindow",
+                "Style " + (int)style + " cannot be anchored without the HUD root.");
+        }
+
+        _windowEle.style.left = StyleKeyword.Auto;
+        _windowEle.style.top = StyleKeyword.Auto;
+        _windowEle.style.right = StyleKeyword.Auto;
+        _windowEle.style.bottom = StyleKeyword.Auto;
+        _windowEle.style.translate = new Translate(0f, 0f);
+
+        if (style == DialogBoxStyle.Progress)
+        {
+            _windowEle.style.left = Length.Percent(50f);
+            _windowEle.style.bottom = 0f;
+            _windowEle.style.translate = new Translate(
+                new Length(-_windowEle.resolvedStyle.width * 0.5f, LengthUnit.Pixel), 0f);
+            return;
+        }
+
+        _windowEle.style.left = Length.Percent(50f);
+        _windowEle.style.top = Length.Percent(50f);
+        _windowEle.style.translate = new Translate(
+            new Length(-_windowEle.resolvedStyle.width * 0.5f, LengthUnit.Pixel),
+            new Length(-_windowEle.resolvedStyle.height * 0.5f, LengthUnit.Pixel));
     }
 
     private const float NumberPadWidth = 128f;
@@ -143,7 +208,7 @@ public partial class DialogBoxWindow : L2PopupWindow
         if (!InUse)
             return;
 
-        int id = _id;
+        int id = _gate.Id;
         Action<int, string> ok = _onOk;
         Action<int, int> count = _onCount;
         string answer = CurrentEditText();
@@ -159,7 +224,7 @@ public partial class DialogBoxWindow : L2PopupWindow
         if (!InUse)
             return;
 
-        int id = _id;
+        int id = _gate.Id;
         Action<int> cancel = _onCancel;
 
         Dismiss();
@@ -169,7 +234,7 @@ public partial class DialogBoxWindow : L2PopupWindow
     /// <summary><c>DialogBox.uc OnProgressTimeUp</c>: the minibar ran out and the dialog cancels itself.</summary>
     private void HandleTimeout()
     {
-        if (!InUse || _style != DialogBoxStyle.Progress)
+        if (!InUse || _gate.Style != (int)DialogBoxStyle.Progress)
             return;
 
         HandleCancel();
@@ -178,7 +243,7 @@ public partial class DialogBoxWindow : L2PopupWindow
     private void Dismiss()
     {
         StopCountdown();
-        InUse = false;
+        _gate.End();
         _onOk = null;
         _onCancel = null;
         _onCount = null;
@@ -188,7 +253,7 @@ public partial class DialogBoxWindow : L2PopupWindow
     private string CurrentEditText()
     {
         // Style 6 keeps its digits in the number pad buffer; every other style has no editable answer.
-        return _style == DialogBoxStyle.NumberPad ? _editValue.ToString() : "";
+        return _gate.Style == (int)DialogBoxStyle.NumberPad ? _editValue.ToString() : "";
     }
 
     private static int ParseCount(string text) =>
@@ -200,11 +265,9 @@ public partial class DialogBoxWindow : L2PopupWindow
 
         if (milliseconds <= 0)
         {
-            Debug.LogError(
-                "[DialogBox] style 7 needs a timeout in DialogSetParamInt; the caller passed " + milliseconds
-                + " ms.");
-            ResetProgress();
-            return;
+            throw new InterludeDataMissingException(
+                "dialog parameter", "DialogSetParamInt", "DialogBox style 7",
+                "Style 7 needs a timeout in DialogSetParamInt; the caller passed " + milliseconds + " ms.");
         }
 
         _totalSeconds = milliseconds / 1000f;
@@ -252,7 +315,7 @@ public partial class DialogBoxWindow : L2PopupWindow
     public override void HideWindow()
     {
         StopCountdown();
-        InUse = false;
+        _gate.End();
         base.HideWindow();
     }
 }

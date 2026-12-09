@@ -8,60 +8,61 @@ public partial class DialogBoxWindow : L2PopupWindow
     /// Style 7 question with an OK / Cancel answer: <c>DialogShow(7, msg)</c> plus the caller's callbacks.
     /// <paramref name="timeoutSeconds"/> is <c>DialogSetParamInt(timeout * 1000)</c>.
     /// </summary>
-    public void ShowConfirm(
+    /// <returns>
+    /// <c>false</c> when the modal is already showing another question, so the caller does not record the
+    /// request as open. The original <c>DialogShow</c> logs "DialogBox in Use" and refuses the second dialog;
+    /// it never lets the newcomer's callbacks replace the visible one's.
+    /// </returns>
+    public bool ShowConfirm(
         int id,
         string message,
         int timeoutSeconds,
         Action<int, string> onOk,
         Action<int> onCancel)
     {
+        if (!CanShow("ShowConfirm id " + id))
+            return false;
+
         _onOk = onOk;
         _onCancel = onCancel;
         _onCount = null;
         SetId(id);
         SetParamInt(timeoutSeconds * 1000);
         ShowDialog(DialogBoxStyle.Progress, message);
+        // CanShow passed, so ShowDialog claimed the gate: the question is on screen and owns the callbacks.
+        return true;
     }
 
     /// <summary>Style 1 / 5: one OK, no timeout (<c>DialogShow(1 | 5, msg)</c>).</summary>
-    public void ShowAlert(DialogBoxStyle style, string message, Action<int, string> onOk)
+    public bool ShowAlert(DialogBoxStyle style, string message, Action<int, string> onOk)
     {
+        if (!CanShow("ShowAlert style " + (int)style))
+            return false;
+
         _onOk = onOk;
         _onCancel = null;
         _onCount = null;
         SetParamInt(0);
         ShowDialog(style, message);
+        // CanShow passed, so ShowDialog claimed the gate: the alert is on screen.
+        return true;
     }
 
     /// <summary>
-    /// <c>MakeFullSystemMsg(GetSystemMessage(id), name, "")</c>: the sysstring with its <c>$s1</c> filled in
-    /// and the remaining placeholders dropped, so no raw token is ever painted.
+    /// The <c>m_bInUse</c> gate from <c>DialogBox.uc ShowDialog</c>. Checked by every public entry point
+    /// <b>before</b> it writes the id and callbacks: writing them first meant a second caller silently stole
+    /// the visible question, so the player's OK answered for the wrong request.
     /// </summary>
-    public static string FormatSystemMessage(int sysstringId, string s1, string s2 = "")
+    private bool CanShow(string what)
     {
-        SystemMessageTable table = TablePacketServices.SystemMessages;
-        if (table == null)
-        {
-            Debug.LogError("[DialogBox] SystemMessageTable missing — sysstring " + sysstringId + " cannot render.");
-            return "";
-        }
+        if (!_gate.InUse)
+            return true;
 
-        SystemMessageDat message = table.GetSystemMessage(sysstringId);
-        if (message == null || string.IsNullOrEmpty(message.Message))
-        {
-            Debug.LogError("[DialogBox] sysstring " + sysstringId + " is not in the message table.");
-            return "";
-        }
-
-        string text = message.Message;
-        text = text.Replace("$s1", s1 ?? "");
-        text = text.Replace("$s2", s2 ?? "");
-        // MakeFullSystemMsg passes "" for the unused slots; an unfilled numeric token would print as "$s3".
-        for (int i = 3; i <= 9; i++)
-            text = text.Replace("$s" + i, "");
-
-        text = text.Replace("$c1", "");
-        text = text.Replace("$c2", "");
-        return text;
+        // The original logs "DialogBox in Use" and refuses the second dialog. Callers that can live with the
+        // refusal (a trade request while a stack count is open) branch on the false return; the visible
+        // dialog keeps its own id and callbacks because nothing was written yet.
+        Debug.LogWarning(
+            "[DialogBox] " + what + " refused: id " + _gate.Id + " (style " + _gate.Style + ") is still open.");
+        return false;
     }
 }

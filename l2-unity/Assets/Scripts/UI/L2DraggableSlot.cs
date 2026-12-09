@@ -29,6 +29,15 @@ public class L2DraggableSlot : L2ClickableSlot
         CreateDragManipulator(ref _slotDragManipulator, ref slotElement , isDragged);
     }
 
+    /// <summary>
+    /// Which slot types can be picked up with the mouse.
+    /// <para>
+    /// Merchant PriceBuy/PriceSell cells are cart click/double-click, not drag: leaving drag on paints the
+    /// floating DragIcon ghost that "flies out" of the shop. Trade cells are decided per list instead
+    /// (<c>TradeWnd.uc</c> only lets InventoryList rows be dragged, onto MyList), so the generic rule keeps
+    /// them out and <c>TradeListSlot</c> opts its InventoryList cells in explicitly.
+    /// </para>
+    /// </summary>
     static bool AllowsSlotDrag(SlotType slotType) =>
         slotType != SlotType.PriceBuy
         && slotType != SlotType.PriceSell

@@ -23,12 +23,12 @@ public partial class TradeWindow : L2PopupWindow
     private static TradeWindow _instance;
 
     /// <summary>Interlude <c>TradeWnd</c> window name in interface.xdat / WindowLayouts.json.</summary>
-    private const string LayoutName = "TradeWnd";
+    public const string LayoutName = "TradeWnd";
 
     /// <summary><c>TradeWnd.uc</c> list control names; they address <c>TradeWnd.&lt;name&gt;</c>.</summary>
-    private const string InventoryListName = "InventoryList";
-    private const string MyListName = "MyList";
-    private const string OtherListName = "OtherList";
+    public const string InventoryListName = "InventoryList";
+    public const string MyListName = "MyList";
+    public const string OtherListName = "OtherList";
 
     private Label _targetNameLabel;
     private Label _invenWeightLabel;
@@ -62,12 +62,11 @@ public partial class TradeWindow : L2PopupWindow
     private long _partnerOfferWeight;
     private int _loadPercent;
 
-    private bool _ownConfirmed;
-    private bool _partnerConfirmed;
-
-    [Inject] private World _world;
-
-    private World Worlds => _world != null ? _world : WorldApplyPacketServices.GameWorld;
+    /// <summary>
+    /// Confirm flags and the "the zone is closing me" flag. Split out so the close rule is testable: only a
+    /// player close sends <c>RequestTradeDone</c>.
+    /// </summary>
+    private readonly TradeSessionState _session = new TradeSessionState();
 
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static TradeWindow Instance => _instance;

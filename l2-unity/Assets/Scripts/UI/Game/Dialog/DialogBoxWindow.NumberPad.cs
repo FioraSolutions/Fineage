@@ -12,19 +12,21 @@ public partial class DialogBoxWindow : L2PopupWindow
     /// Style 6 (<c>DIALOG_NumberPad</c>): "How many of your X(s) do you wish to move?" (sysstring 72) over
     /// the 128×128 Calculate1 pad. The ok answer is the count; <c>numAll</c> fills the stack size.
     /// </summary>
-    public void ShowNumberPad(
+    public bool ShowNumberPad(
         int id,
         int maxCount,
         string message,
         Action<int, int> onCount,
         Action<int> onCancel)
     {
+        if (!CanShow("ShowNumberPad id " + id))
+            return false;
+
         _onOk = null;
         _onCount = onCount;
         _onCancel = onCancel;
         SetId(id);
         SetParamInt(maxCount);
-        SetReservedInt(maxCount);
 
         _editValue.Clear();
         ShowDialog(DialogBoxStyle.NumberPad, message);
@@ -33,6 +35,8 @@ public partial class DialogBoxWindow : L2PopupWindow
             SetEditValue(maxCount.ToString());
 
         WireNumberPad();
+        // CanShow passed, so ShowDialog claimed the gate: the count question is on screen.
+        return true;
     }
 
     /// <summary><c>DialogBox.uc OnClickButton</c> number pad cases → <c>HandleNumberClick</c>.</summary>
@@ -44,8 +48,9 @@ public partial class DialogBoxWindow : L2PopupWindow
             Button button = GetElementById(name) as Button;
             if (button == null)
             {
-                Debug.LogError("[DialogBox] " + name + " is missing after the layout pass — style 6 is unusable.");
-                continue;
+                throw new InterludeDataMissingException(
+                    "control", name, "DialogBox layout",
+                    "The number pad is incomplete, so style 6 cannot be answered.");
             }
 
             if (button.userData as string == NumberPadWired)
@@ -68,8 +73,9 @@ public partial class DialogBoxWindow : L2PopupWindow
         Button button = GetElementById(name) as Button;
         if (button == null)
         {
-            Debug.LogError("[DialogBox] " + name + " is missing after the layout pass.");
-            return;
+            throw new InterludeDataMissingException(
+                "control", name, "DialogBox layout",
+                "The number pad is incomplete, so style 6 cannot be answered.");
         }
 
         if (button.userData as string == NumberPadWired)
@@ -136,8 +142,9 @@ public partial class DialogBoxWindow : L2PopupWindow
             VisualElement edit = GetElementById("DialogBoxEdit");
             if (edit == null)
             {
-                Debug.LogError("[DialogBox] DialogBoxEdit is missing — the number pad has nowhere to print.");
-                return;
+                throw new InterludeDataMissingException(
+                    "control", "DialogBoxEdit", "DialogBox layout",
+                    "The number pad has nowhere to print the typed count.");
             }
 
             float height = edit.resolvedStyle.height > 0f ? edit.resolvedStyle.height : 17f;

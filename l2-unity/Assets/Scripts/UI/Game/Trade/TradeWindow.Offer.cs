@@ -17,10 +17,13 @@ public partial class TradeWindow : L2PopupWindow
         HideReplacedWindows();
         base.ShowWindow();
 
+        // Clear() is the TradeWnd.uc Clear reset and blanks TargetName, so the partner name is written after
+        // it — setting it first left the exchange header empty for the whole trade.
+        Clear();
+
         if (_targetNameLabel != null)
             _targetNameLabel.text = _partnerName;
 
-        Clear();
         RefreshInventoryList();
         RefreshWeight();
     }
@@ -47,13 +50,18 @@ public partial class TradeWindow : L2PopupWindow
     {
         ClearOffer(_ownOfferSlots);
         ClearOffer(_partnerOfferSlots);
-        SetListFaded(_myList, false);
-        SetListFaded(_otherList, false);
+        InterludeItemGrid.SetFaded(_myList, false);
+        InterludeItemGrid.SetFaded(_otherList, false);
 
-        _ownConfirmed = false;
-        _partnerConfirmed = false;
+        // Confirm flags and the server-close flag belong to one exchange: a leftover true would keep the
+        // next trade's OK disabled or swallow the next player cancel.
+        _session.Reset();
         _ownOfferWeight = 0;
+        // Both counters belong to one exchange: leaving the partner's weight behind carried it into the next
+        // trade and the load readout never came back to the real bag weight.
+        _partnerOfferWeight = 0;
 
+        // Clear() is the "new exchange" reset, so it wipes the label; the partner name is written after it.
         if (_targetNameLabel != null)
             _targetNameLabel.text = "";
 
@@ -82,15 +90,15 @@ public partial class TradeWindow : L2PopupWindow
     private void ApplyOffer(List<TradeListSlot> slots, ItemInstance item, bool ownSide)
     {
         if (item == null)
-            return;
-
-        if (ownSide)
         {
-            // The item left the bag: its InventoryList cell goes away. The zone also pushes
-            // TradeUpdateInventoryItem delete; removing it here keeps the list right when that is late.
-            RemoveInventoryItem(item.ObjectId);
+            throw new InterludeDataMissingException(
+                "item", "null", ownSide ? "TradeWnd.MyList" : "TradeWnd.OtherList",
+                "The offer packet carried no item, so the list cannot be updated.");
         }
 
+        // The bag is the zone's: TradeWnd.uc never removes an item from InventoryList when it enters MyList,
+        // it waits for HandleTradeUpdateInventoryItem "delete". Removing it here made the item disappear from
+        // the bag the moment it was offered and then reappear on the next InventoryChanged refresh.
         int index = FindByObjectId(slots, item.ObjectId);
         long before = 0;
         if (index >= 0)
@@ -104,42 +112,23 @@ public partial class TradeWindow : L2PopupWindow
             TradeListSlot empty = FirstEmpty(slots);
             if (empty == null)
             {
-                Debug.LogError(
-                    "[Trade] " + (ownSide ? "MyList" : "OtherList") + " is full and objectId "
-                    + item.ObjectId + " (itemId " + item.ItemId + ") has no cell — the exchange plate "
-                    + "is out of space.");
-                return;
+                throw new InterludeDataMissingException(
+                    "list cell", ownSide ? "MyList" : "OtherList", "TradeWnd layout",
+                    "The list is full and objectId " + item.ObjectId + " (itemId " + item.ItemId
+                    + ") has no cell.");
             }
 
             empty.AssignItem(item);
         }
 
+        // TradeWnd.uc HandleTradeAddItem moves ItemNum * Weight: a stack of 50 weighs fifty pieces, not one.
         ApplyOfferDelta(ItemWeight(item) - before, ownSide);
-    }
-
-    /// <summary><c>TradeOwnAdd</c> removal: the zone may retract or shrink an offered stack.</summary>
-    public void RemoveOfferItem(int objectId)
-    {
-        int index = FindByObjectId(_ownOfferSlots, objectId);
-        if (index >= 0)
-        {
-            long before = ItemWeight(_ownOfferSlots[index].Item);
-            _ownOfferSlots[index].AssignEmpty();
-            ApplyOfferDelta(-before, ownSide: true);
-        }
-
-        int partnerIndex = FindByObjectId(_partnerOfferSlots, objectId);
-        if (partnerIndex >= 0)
-        {
-            long before = ItemWeight(_partnerOfferSlots[partnerIndex].Item);
-            _partnerOfferSlots[partnerIndex].AssignEmpty();
-            ApplyOfferDelta(-before, ownSide: false);
-        }
     }
 
     /// <summary>
     /// <c>TradeWnd.uc HandleTradeAddItem</c>: MyList <c>ReduceWeight</c> (our item leaves the bag) and
-    /// OtherList <c>AddWeight</c> (their item comes in) both move the same InvenWeight readout.
+    /// OtherList <c>AddWeight</c> (their item comes in) both move the same InvenWeight readout. The delta is
+    /// the weight of the offered pieces, so a stack update moves it by the difference, not by a whole stack.
     /// </summary>
     private void ApplyOfferDelta(long weight, bool ownSide)
     {
@@ -154,6 +143,8 @@ public partial class TradeWindow : L2PopupWindow
     /// <summary><c>TradeWnd.uc HandleTradeDone</c>: the exchange is over, the plate closes.</summary>
     public void ApplyTradeDone()
     {
+        // The zone ended the session; HideWindow must not send RequestTradeDone back for it.
+        _session.BeginServerClose();
         HideWindow();
     }
 
@@ -162,15 +153,15 @@ public partial class TradeWindow : L2PopupWindow
     /// </summary>
     public void SetPartnerConfirmState(bool confirmed)
     {
-        _partnerConfirmed = confirmed;
-        SetListFaded(_otherList, confirmed);
+        _session.SetPartnerConfirmed(confirmed);
+        InterludeItemGrid.SetFaded(_otherList, confirmed);
     }
 
     /// <summary><c>TradeWnd.uc OnClickButton OKButton</c>: MyList greys out and the confirm is sent.</summary>
     public void SetOwnConfirmState(bool confirmed)
     {
-        _ownConfirmed = confirmed;
-        SetListFaded(_myList, confirmed);
+        _session.SetOwnConfirmed(confirmed);
+        InterludeItemGrid.SetFaded(_myList, confirmed);
         if (_okButton != null)
             _okButton.SetEnabled(!confirmed);
     }
@@ -198,11 +189,27 @@ public partial class TradeWindow : L2PopupWindow
         return null;
     }
 
+    /// <summary>
+    /// <c>TradeWnd.uc HandleTradeAddItem</c> weight of one row: <c>ItemNum * Weight</c>. The old code returned
+    /// the template weight alone, so a stack of 50 pieces counted as one.
+    /// </summary>
     private static long ItemWeight(ItemInstance item)
     {
-        if (item == null || item.ItemData == null || item.ItemData.Itemgrp == null)
-            return 0L;
-        return item.ItemData.Itemgrp.Weight;
+        if (item == null)
+        {
+            throw new InterludeDataMissingException(
+                "item", "null", "TradeWnd.InvenWeight",
+                "There is no item to weigh.");
+        }
+
+        if (item.ItemData == null || item.ItemData.Itemgrp == null)
+        {
+            throw new InterludeDataMissingException(
+                "item template", "itemId " + item.ItemId, "ItemTable",
+                "objectId " + item.ObjectId + " has no weight template, so the load counter cannot move.");
+        }
+
+        return TradeLoad.ItemWeight(item.Count, item.ItemData.Itemgrp.Weight);
     }
 
     /// <summary>
@@ -215,25 +222,13 @@ public partial class TradeWindow : L2PopupWindow
         PlayerInventory inventory = InventoryPacketServices.Inventory;
         if (inventory == null)
         {
-            Debug.LogError("[Trade] PlayerInventory is not bound — InventoryList stays empty.");
-            return;
+            throw new InterludeDataMissingException(
+                "inventory", "PlayerInventory", "InventoryPacketServices",
+                "InventoryList has no source, so the bag would stay empty.");
         }
 
         List<ItemInstance> items = inventory.GetPlayerInvetoryToList();
         for (int i = 0; i < _inventorySlots.Count; i++)
             _inventorySlots[i].AssignItem(i < items.Count ? items[i] : null);
-    }
-
-    private void RemoveInventoryItem(int objectId)
-    {
-        for (int i = 0; i < _inventorySlots.Count; i++)
-        {
-            ItemInstance item = _inventorySlots[i].Item;
-            if (item != null && item.ObjectId == objectId)
-            {
-                _inventorySlots[i].AssignEmpty();
-                return;
-            }
-        }
     }
 }

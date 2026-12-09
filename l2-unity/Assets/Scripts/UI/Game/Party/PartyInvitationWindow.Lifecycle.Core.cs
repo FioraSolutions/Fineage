@@ -35,17 +35,23 @@ public partial class PartyInvitationWindow : L2PopupWindow
     /// </summary>
     public void AddData(AskJoinPartyDto request)
     {
-        _requestorObjectId = request != null ? request.RequestorObjectId : 0;
-        string name = request != null ? request.RequestorName : "";
-        if (string.IsNullOrEmpty(name))
+        if (request == null)
         {
-            Debug.LogError(
-                "[Party] AskJoinParty without a requestor name (objectId " + _requestorObjectId
-                + ") — the invitation would be anonymous.");
-            name = "";
+            throw new InterludeDataMissingException(
+                "packet", "AskJoinParty", "PartyApplyService",
+                "The invitation arrived with no body, so there is no inviter to name or answer.");
         }
 
-        _inviterName = name;
+        _requestorObjectId = request.RequestorObjectId;
+        if (string.IsNullOrEmpty(request.RequestorName))
+        {
+            // Interlude names the inviter from the packet: an empty one paints "$c1 is inviting you" blank.
+            throw new InterludeDataMissingException(
+                "player name", "objectId " + _requestorObjectId, "AskJoinParty.RequestorName",
+                "The invitation would read ' is inviting you to join a party' with no inviter.");
+        }
+
+        _inviterName = request.RequestorName;
     }
 
     /// <summary>
@@ -55,32 +61,29 @@ public partial class PartyInvitationWindow : L2PopupWindow
     public void ShowWindow()
     {
         DialogBoxWindow dialog = DialogBoxPacketServices.Ensure();
-        if (dialog == null)
-        {
-            Debug.LogError(
-                "[Party] DialogBox is unavailable — the invitation from objectId " + _requestorObjectId
-                + " cannot be shown; the zone will time it out.");
-            return;
-        }
-
-        _dialogOpen = true;
-        dialog.ShowConfirm(
+        bool shown = dialog.ShowConfirm(
             DialogBoxIds.PartyInvitation,
-            DialogBoxWindow.FormatSystemMessage(SysMsgPartyInvitation, _inviterName),
+            InterludeSystemMsgFormat.Format(SysMsgPartyInvitation, _inviterName),
             TimeoutSeconds,
             OnDialogAnswered,
             OnDialogDeclined);
+        if (!shown)
+        {
+            // The party invitation is raised the same way as the trade ask; a busy modal refuses it and the
+            // original client answers nothing, letting the inviter's request expire. Not a data error.
+            Debug.LogWarning(
+                "[PartyInvitation] invitation from objectId " + _requestorObjectId
+                + " not shown: DialogBox is in use.");
+        }
     }
 
     private void OnDialogAnswered(int id, string answer)
     {
-        _dialogOpen = false;
         SendAnswer(1);
     }
 
     private void OnDialogDeclined(int id)
     {
-        _dialogOpen = false;
         SendAnswer(0);
     }
 
@@ -91,7 +94,6 @@ public partial class PartyInvitationWindow : L2PopupWindow
 
     public override void HideWindow()
     {
-        _dialogOpen = false;
         base.HideWindow();
     }
 }

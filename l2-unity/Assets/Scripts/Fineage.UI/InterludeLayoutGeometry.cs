@@ -49,6 +49,15 @@ public static class InterludeLayoutGeometry
         /// </summary>
         public Dictionary<string, Size> ByName;
 
+        /// <summary>
+        /// Bare name → rect, for every control whose name occurs <b>exactly once</b> in the whole window,
+        /// at any depth. A nested name that is unique (DialogBox's <c>DialogText</c> under <c>DialogBody</c>,
+        /// the number pad's <c>num1</c> under <c>NumberPad</c>) is unambiguous, so it is addressable without
+        /// spelling the path; a repeated name (a party row's <c>barHP</c>) never enters this map and still
+        /// resolves only by path.
+        /// </summary>
+        public Dictionary<string, Size> ByUniqueName;
+
         public bool TryGet(int index, out Size size)
         {
             size = default;
@@ -60,8 +69,9 @@ public static class InterludeLayoutGeometry
 
         /// <summary>
         /// Resolves <paramref name="controlName"/>: an exact path first, then a bare name that belongs to
-        /// exactly one control (a root child). A repeated child name (a party gauge) resolves only by its
-        /// path — callers that address a row must pass <c>PartyStatusWnd3/barHP</c>.
+        /// exactly one control (a root child, or a nested name that occurs once in the window). A repeated
+        /// child name (a party gauge) resolves only by its path — callers that address a row must pass
+        /// <c>PartyStatusWnd3/barHP</c>.
         /// </summary>
         public bool TryGet(string controlName, out Size size)
         {
@@ -71,6 +81,8 @@ public static class InterludeLayoutGeometry
             if (ByPath != null && ByPath.TryGetValue(controlName, out size))
                 return true;
             if (ByName != null && ByName.TryGetValue(controlName, out size))
+                return true;
+            if (ByUniqueName != null && ByUniqueName.TryGetValue(controlName, out size))
                 return true;
             return false;
         }
@@ -98,7 +110,8 @@ public static class InterludeLayoutGeometry
             Paths = new string[controls.Length],
             ParentIndex = new int[controls.Length],
             ByPath = new Dictionary<string, Size>(controls.Length, StringComparer.Ordinal),
-            ByName = new Dictionary<string, Size>(controls.Length, StringComparer.Ordinal)
+            ByName = new Dictionary<string, Size>(controls.Length, StringComparer.Ordinal),
+            ByUniqueName = new Dictionary<string, Size>(controls.Length, StringComparer.Ordinal)
         };
 
         InterludeLayoutControl root = controls[0];
@@ -235,6 +248,24 @@ public static class InterludeLayoutGeometry
             if (parentIndex == 0 && !resolved.ByName.ContainsKey(control.name))
                 resolved.ByName[control.name] = size;
             lastIndexByName[control.name] = i;
+        }
+
+        // Second pass: a nested name that occurs exactly once in the whole window is still unambiguous, so
+        // it can be addressed without spelling the path (DialogBox.DialogText under DialogBody, num1 under
+        // NumberPad). A repeated nested name (a party row's barHP) stays path-only.
+        var nameCounts = new Dictionary<string, int>(controls.Length, StringComparer.Ordinal);
+        for (int i = 1; i < controls.Length; i++)
+        {
+            string name = controls[i].name;
+            nameCounts.TryGetValue(name, out int count);
+            nameCounts[name] = count + 1;
+        }
+
+        for (int i = 1; i < controls.Length; i++)
+        {
+            string name = controls[i].name;
+            if (nameCounts[name] == 1 && !resolved.ByName.ContainsKey(name))
+                resolved.ByUniqueName[name] = resolved.ByIndex[i];
         }
 
         result = resolved;

@@ -32,7 +32,11 @@ public sealed class TradeWindowLayoutEditModeTests
 
         VisualElement host = new VisualElement();
         Assert.IsTrue(InterludeWindowLayout.Apply(host, "TradeWnd"));
-        Assert.IsNotNull(host.Q("TradeWnd"), "TradeWnd root");
+        // The xdat tree is the content host: when the window carries a title strip it is wrapped in
+        // InterludeWindowBody, so the extracted root is the body, not a child named "TradeWnd".
+        VisualElement root = host.Q(InterludeWindowTitleChrome.BodyName) ?? host;
+        Assert.IsNotNull(root, "TradeWnd root");
+        Assert.IsNotNull(root.Q("InventoryList"), "TradeWnd content under the title strip");
     }
 
     [Test]
@@ -162,11 +166,28 @@ public sealed class TradeWindowLayoutEditModeTests
         // The entire tree comes from WindowLayouts.json; an authored child would fight the placement pass.
         VisualElement trade = new VisualElement();
         Assert.IsTrue(InterludeWindowLayout.Apply(trade, "TradeWnd"));
-        Assert.AreEqual(1, trade.childCount, "TradeWnd host must only carry the xdat root");
+        // TradeWnd has an xdat title, so the placement pass wraps the tree in InterludeWindowBody under the
+        // FrameBack strip. Everything on the host besides that wrapper is chrome the title pass owns.
+        VisualElement tradeBody = trade.Q(InterludeWindowTitleChrome.BodyName);
+        Assert.IsNotNull(tradeBody, "TradeWnd must host the xdat tree under its title chrome");
+        Assert.AreEqual(1, tradeBody.childCount, "TradeWnd body must only carry the xdat root");
+        Assert.IsNotNull(tradeBody.Q("InventoryList"), "TradeWnd lists under the title strip");
+        for (int i = 0; i < trade.childCount; i++)
+        {
+            VisualElement child = trade[i];
+            Assert.IsTrue(
+                child == tradeBody
+                || child.name == InterludeWindowTitleChrome.TitleBarName
+                || child.name == InterludeWindowTitleChrome.ChromeFillName
+                || child.name == InterludeWindowTitleChrome.FooterFillName,
+                "TradeWnd host carries an authored child: " + child.name);
+        }
 
+        // DialogBox has no xdat title, so it stays a bare xdat root on the host.
         VisualElement dialog = new VisualElement();
         Assert.IsTrue(InterludeWindowLayout.Apply(dialog, "DialogBox"));
         Assert.AreEqual(1, dialog.childCount, "DialogBox host must only carry the xdat root");
+        Assert.IsNotNull(dialog.Q("DialogBody"), "DialogBox body");
     }
 
     static void AssertCellGrid(VisualElement host, string listName, int expectedCells)

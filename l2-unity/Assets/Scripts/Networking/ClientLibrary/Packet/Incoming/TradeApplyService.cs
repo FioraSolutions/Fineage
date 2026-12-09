@@ -1,5 +1,5 @@
+using System;
 using VContainer;
-using System.Collections.Generic;
 
 /// <summary>
 /// Trade window apply set (start / confirm / offer / done), constructed by the container
@@ -22,47 +22,53 @@ public sealed class TradeApplyService
     public void ApplyStart(TradeStartDto packet) =>
         QueueApplyIncomingPacketServices.Queue(() =>
         {
-            TradeWindow trade = Trade;
-            if (trade == null)
+            if (packet == null)
             {
-                UnityEngine.Debug.LogError("[Trade] TradeStart dropped: TradeWindow is not bound.");
-                return;
+                throw new InterludeDataMissingException(
+                    "packet", "TradeStart", "TradeStartApplyIncomingPacketServices",
+                    "The zone sent TradeStart with no body, so the exchange cannot be opened.");
             }
 
-            trade.ShowWindow(packet != null ? packet.PartnerName : "");
+            TradeWindow trade = RequireTrade("TradeStart");
+            trade.ShowWindow(packet.PartnerName ?? "");
         });
-
-    /// <summary>The zone answered our <c>RequestTrade</c>; a refusal is a message, not a window.</summary>
-    public void ApplyRequestResult(int response)
-    {
-        if (response == 1)
-            return;
-
-        UnityEngine.Debug.Log("[Trade] the request was refused by the zone (response=" + response + ").");
-    }
 
     public void ApplyPressOwnOk(bool confirmed) =>
         QueueApplyIncomingPacketServices.Queue(
-            () => Trade?.SetOwnConfirmState(confirmed));
+            () => RequireTrade("TradeConfirmState (own)").SetOwnConfirmState(confirmed));
 
     public void ApplyPressOtherOk(bool confirmed) =>
         QueueApplyIncomingPacketServices.Queue(
-            () => Trade?.SetPartnerConfirmState(confirmed));
+            () => RequireTrade("TradeConfirmState (partner)").SetPartnerConfirmState(confirmed));
 
     public void ApplyOwnAdd(ItemInstance item) =>
         QueueApplyIncomingPacketServices.Queue(
-            () => Trade?.ApplyOwnOfferItem(item));
+            () => RequireTrade("TradeOwnAdd").ApplyOwnOfferItem(item));
 
     public void ApplyOtherAdd(ItemInstance item) =>
         QueueApplyIncomingPacketServices.Queue(
-            () => Trade?.ApplyPartnerOfferItem(item));
-
-    public void ApplyOwnRemove(int objectId) =>
-        QueueApplyIncomingPacketServices.Queue(
-            () => Trade?.RemoveOfferItem(objectId));
+            () => RequireTrade("TradeOtherAdd").ApplyPartnerOfferItem(item));
 
     /// <summary><c>TradeWnd.uc HandleTradeDone</c>: the plate closes.</summary>
     public void ApplyDone() =>
         QueueApplyIncomingPacketServices.Queue(
-            () => Trade?.ApplyTradeDone());
+            () => RequireTrade("TradeFinished").ApplyTradeDone());
+
+    /// <summary>
+    /// The window the packet needs. A packet that arrives with no bound window means the HUD did not build
+    /// TradeWnd; swallowing it left the exchange half-applied (a confirm the player never sees, an offer
+    /// that vanishes) with only a log line behind it.
+    /// </summary>
+    private TradeWindow RequireTrade(string packetName)
+    {
+        TradeWindow trade = Trade;
+        if (trade == null)
+        {
+            throw new InterludeDataMissingException(
+                "window", TradeWindow.LayoutName, "TradeApplyService",
+                packetName + " cannot be applied: TradeWindow is not bound to the game container.");
+        }
+
+        return trade;
+    }
 }

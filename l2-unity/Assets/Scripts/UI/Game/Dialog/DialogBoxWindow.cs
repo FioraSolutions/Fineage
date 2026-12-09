@@ -1,8 +1,5 @@
 using System;
-using System.Collections;
-using UnityEngine;
 using UnityEngine.UIElements;
-using VContainer;
 
 /// <summary>
 /// Interlude <c>DialogBox</c> (interface.xdat 434×128, body 306×128 on <c>Calculate12_back</c>).
@@ -24,10 +21,6 @@ public partial class DialogBoxWindow : L2PopupWindow
 
     /// <summary>xdat window name, shared by every style.</summary>
     public const string LayoutName = "DialogBox";
-
-    [Inject] private World _world;
-
-    private World Worlds => _world != null ? _world : WorldApplyPacketServices.GameWorld;
 
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static DialogBoxWindow Instance => _instance;

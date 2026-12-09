@@ -478,7 +478,6 @@ def _emit_control(
         "texture": slots["texture"],
         "textureBack": slots["textureBack"],
         "texturePushed": slots["texturePushed"],
-        "textureHighlight": slots["textureHighlight"],
         "textureWarn": slots["textureWarn"],
         "textureRegen": slots["textureRegen"],
         "text": text,
@@ -487,6 +486,10 @@ def _emit_control(
         "fontType": int(_num(control.get("fontType"), UNSPECIFIED)),
         "maxLength": _max_length(control.get("maxLength")),
     }
+    # Emitted only where the xdat authors a hover frame: an always-present empty key rewrote every
+    # control of every window in WindowLayouts.json for no behavioural change.
+    if slots["textureHighlight"]:
+        emitted["textureHighlight"] = slots["textureHighlight"]
     uv = textures.get("uv") if isinstance(textures.get("uv"), dict) else None
     if uv and slots["texture"]:
         # TextureCtrl source rectangle (pixels of the texture) and draw mode from the xdat: Stretch / Tile / Normal.
@@ -527,54 +530,6 @@ def _positive_size(control: dict[str, Any], tex_map: dict[str, dict[str, Any]]) 
     return None
 
 
-def _percentage_windows(
-    controls: list[dict[str, Any]], tex_map: dict[str, dict[str, Any]]
-) -> None:
-    """Percent-sized xdat controls get their window-space rect baked in.
-
-    A control authored with <c>sizePercentWidth</c>/<c>sizePercentHeight</c> = 1.0 (TradeWnd.BackTexture,
-    DialogBox.BackTexture) fills its window, but carries the raw texture USize×VSize in the extract
-    (Trade_Back is 256×512 while the window body is 256×451). Keep the percent size but pin width/height
-    to the resolved window size so the runtime box is the visible face, not the padded sheet.
-    """
-    if not controls:
-        return
-    rects = _resolve_tree_safe(controls)
-    if rects is None:
-        return
-    for control in controls:
-        pct_w = control.get("sizePercentWidth")
-        pct_h = control.get("sizePercentHeight")
-        rect = rects.get(control.get("name"))
-        if rect is None:
-            continue
-        # A non-positive width/height is the "stretch with the parent" form: it already resolves to the
-        # right live size and its sentinel value is what the runtime reports when a control does not fit.
-        if isinstance(pct_w, (int, float)) and pct_w > 0 and rect[2] and control.get("width") == 0:
-            control["width"] = rect[2]
-        if isinstance(pct_h, (int, float)) and pct_h > 0 and rect[3] and control.get("height") == 0:
-            control["height"] = rect[3]
-
-
-def _resolve_tree_safe(
-    controls: list[dict[str, Any]],
-) -> dict[str, tuple[float, float, float | None, float | None]] | None:
-    try:
-        # Raw xdat docs name the anchors anchorThisPoint/anchorParentPoint; resolve_tree reads the
-        # normalized anchorThis/anchorParent keys, so map them for this measurement pass.
-        normalized = []
-        for control in controls:
-            item = dict(control)
-            item.setdefault("anchorThis", _clean(item.get("anchorThisPoint")) or "TOP_LEFT")
-            item.setdefault("anchorParent", _clean(item.get("anchorParentPoint")) or "TOP_LEFT")
-            item["anchorThis"] = item.get("anchorThis") or "TOP_LEFT"
-            item["anchorParent"] = item.get("anchorParent") or "TOP_LEFT"
-            normalized.append(item)
-        return resolve_tree({"name": normalized[0].get("name") or "", "controls": normalized})
-    except (ValueError, KeyError, TypeError, IndexError):
-        return None
-
-
 def _fill_missing_child_size(
     control: dict[str, Any],
     tex_map: dict[str, dict[str, Any]],
@@ -610,7 +565,6 @@ def compile_docs(docs_dir: Path, texture_map_path: Path) -> dict[str, Any]:
         if not controls:
             continue
         _apply_extends(controls, errors, path.name)
-        _percentage_windows(controls, tex_map)
         for group in _window_groups(controls):
             root = group[0]
             name = root.get("name") or ""

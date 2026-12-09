@@ -6,9 +6,6 @@ using UnityEngine.UIElements;
 
 public partial class DialogBoxWindow : L2PopupWindow
 {
-    private const int SysMsgDialogOk = 1337;
-    private const int SysMsgDialogCancel = 1342;
-
     private VisualElement _body;
     private Label _text;
     private Label _readingText;
@@ -17,11 +14,13 @@ public partial class DialogBoxWindow : L2PopupWindow
     private Button _okButton;
     private Button _cancelButton;
     private Button _centerOkButton;
+    private VisualElement _numberPad;
 
-    private DialogBoxStyle _style = DialogBoxStyle.Confirm;
-    private int _id;
+    // DialogSetID / DialogSetParamInt write the request the caller is about to raise; ShowDialog hands them to
+    // InterludeModalGate, and from then on the gate is the only holder of the id and style (a second copy in
+    // this window drifted from it every time the dialog ended without the caller noticing).
+    private int _pendingId;
     private int _paramInt;
-    private int _reservedInt;
     private Action<int, string> _onOk;
     private Action<int> _onCancel;
     private Action<int, int> _onCount;
@@ -58,7 +57,9 @@ public partial class DialogBoxWindow : L2PopupWindow
     {
         InitWindow(root);
         yield return new WaitForEndOfFrame();
-        OnCenterScreen(root);
+        // Placement comes from the extracted wndDefPos (CENTER) through InterludeWindowLayout.Apply; the
+        // style-specific anchor (style 7 sits on BottomCenter) is applied by SetStyle→ApplyAnchor when a caller
+        // actually shows a question. Anchoring here would need a style the modal does not have yet.
     }
 
     protected override void InitWindow(VisualElement root)
@@ -67,10 +68,9 @@ public partial class DialogBoxWindow : L2PopupWindow
 
         if (!InterludeWindowLayout.Apply(_windowEle, LayoutName))
         {
-            Debug.LogError(
-                "[DialogBox] Interlude window '" + LayoutName + "' is not in WindowLayouts.json — no modal "
-                + "can be shown.");
-            return;
+            throw new InterludeDataMissingException(
+                "window layout", LayoutName, "Resources/Data/UI/Interlude/WindowLayouts.json",
+                "No modal can be shown without the extracted DialogBox tree.");
         }
 
         var dragArea = GetElementByClass("drag-area");
@@ -85,12 +85,13 @@ public partial class DialogBoxWindow : L2PopupWindow
         _okButton = GetElementById("OKButton") as Button;
         _cancelButton = GetElementById("CancelButton") as Button;
         _centerOkButton = GetElementById("CenterOKButton") as Button;
+        _numberPad = GetElementById("NumberPad");
 
         if (_body == null || _text == null)
         {
-            Debug.LogError(
-                "[DialogBox] DialogBody/DialogText missing after the layout pass — every dialog would be blank.");
-            return;
+            throw new InterludeDataMissingException(
+                "control", "DialogBody/DialogText", "DialogBox layout",
+                "Every dialog would be blank without the message box.");
         }
 
         // DialogText / DialogReadingText are TextBoxes: the xdat leaves their texture empty, so any glyph
@@ -101,7 +102,11 @@ public partial class DialogBoxWindow : L2PopupWindow
 
         _progressFill = _progress != null ? _progress.Q<VisualElement>("DialogProgress__fill") : null;
         if (_progress == null)
-            Debug.LogError("[DialogBox] DialogProgress missing after the layout pass — style 7 cannot run.");
+        {
+            throw new InterludeDataMissingException(
+                "control", "DialogProgress", "DialogBox layout",
+                "Style 7 (the trade and party question) cannot run without its minibar.");
+        }
 
         WireButton(_okButton, "OKButton", HandleOk);
         WireButton(_cancelButton, "CancelButton", HandleCancel);
@@ -114,8 +119,9 @@ public partial class DialogBoxWindow : L2PopupWindow
     {
         if (button == null)
         {
-            Debug.LogError("[DialogBox] " + controlName + " is missing after the layout pass.");
-            return;
+            throw new InterludeDataMissingException(
+                "control", controlName, "DialogBox layout",
+                "The button is missing after the layout pass, so its style can never be answered.");
         }
 
         button.AddManipulator(new ButtonClickSoundManipulator(button));
@@ -124,48 +130,13 @@ public partial class DialogBoxWindow : L2PopupWindow
 
     /// <summary>
     /// <c>DialogBox.uc OnLoad</c>: <c>SetButtonName(1337, 1342)</c> — the Interlude face carries no text,
-    /// NCCalculate paints the sysstring over <c>btn1_normal</c>.
+    /// NCCalculate paints the sysstring over <c>btn1_normal</c>. 1337 / 1342 are sysstrings, not system
+    /// messages; see <see cref="InterludeButtonLabel"/>.
     /// </summary>
     private void ApplyButtonLabels()
     {
-        SystemMessageTable table = TablePacketServices.SystemMessages;
-        if (table == null)
-        {
-            Debug.LogError("[DialogBox] SystemMessageTable is missing — OK / Cancel stay unlabelled.");
-            return;
-        }
-
-        SetButtonLabel(_okButton, table.GetSystemMessage(SysMsgDialogOk));
-        SetButtonLabel(_centerOkButton, table.GetSystemMessage(SysMsgDialogOk));
-        SetButtonLabel(_cancelButton, table.GetSystemMessage(SysMsgDialogCancel));
-    }
-
-    private static void SetButtonLabel(Button button, SystemMessageDat message)
-    {
-        if (button == null)
-            return;
-
-        string text = message != null ? message.Message : "";
-        if (string.IsNullOrEmpty(text))
-        {
-            Debug.LogError("[DialogBox] dialog button sysstring is missing from the message table.");
-            return;
-        }
-
-        Label label = button.Q<Label>("ButtonLabel");
-        if (label == null)
-        {
-            label = new Label { name = "ButtonLabel" };
-            label.pickingMode = PickingMode.Ignore;
-            label.style.position = Position.Absolute;
-            label.style.left = 0f;
-            label.style.top = 0f;
-            label.style.right = 0f;
-            label.style.bottom = 0f;
-            label.style.unityTextAlign = TextAnchor.MiddleCenter;
-            button.Add(label);
-        }
-
-        label.text = text;
+        InterludeButtonLabel.Apply(_okButton, InterludeButtonLabel.SysStringOk, "DialogBox");
+        InterludeButtonLabel.Apply(_centerOkButton, InterludeButtonLabel.SysStringOk, "DialogBox");
+        InterludeButtonLabel.Apply(_cancelButton, InterludeButtonLabel.SysStringCancel, "DialogBox");
     }
 }

@@ -30,11 +30,12 @@ public sealed class PartyApplyService
 
             if (invite == null)
             {
-                Debug.LogError(
-                    "[Party] AskJoinParty dropped: PartyInvitationWindow not bound"
-                    + " requestor=" + (packet != null ? packet.RequestorName : "?")
-                    + " objectId=" + (packet != null ? packet.RequestorObjectId : 0));
-                return;
+                // No bound window means the invitation cannot be drawn while the zone waits for the answer.
+                throw new InterludeDataMissingException(
+                    "window", PartyInvitationWindow.LayoutName, "PartyApplyService",
+                    "AskJoinParty requestor='" + (packet != null ? packet.RequestorName : "?")
+                    + "' objectId=" + (packet != null ? packet.RequestorObjectId : 0)
+                    + " cannot be shown: PartyInvitationWindow is not bound.");
             }
 
             L2GameUI.AttachPartyInvitationWindow(invite);

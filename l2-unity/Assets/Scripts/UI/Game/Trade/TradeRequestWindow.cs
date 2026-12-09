@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
-using VContainer;
 
 /// <summary>
 /// Incoming trade request (Interlude <c>TradeWnd.HandleReceiveStartTrade</c>): the question is the shared
@@ -13,6 +12,9 @@ using VContainer;
 public partial class TradeRequestWindow : L2PopupWindow
 {
     private static TradeRequestWindow _instance;
+
+    /// <summary>Error text names this window; the question itself is drawn by DialogBox.</summary>
+    public const string LayoutName = "TradeRequestWindow";
 
     /// <summary>TradeWnd.uc <c>DialogSetParamInt(10 * 1000)</c>: the original gives the player 10 seconds.</summary>
     private const int TimeoutSeconds = 10;
@@ -25,14 +27,13 @@ public partial class TradeRequestWindow : L2PopupWindow
 
     private string _requesterName = "";
     private int _senderId;
-    private bool _dialogOpen;
 
-    [Inject] private World _world;
-
-    private World Worlds => _world != null ? _world : WorldApplyPacketServices.GameWorld;
-
-    /// <summary>True while the question is on screen; tests assert the modal owns it.</summary>
-    public bool IsDialogOpen => _dialogOpen;
+    /// <summary>
+    /// True while <b>this</b> trade request is the question on screen. The dialog gate owns the state; the
+    /// window only asks it, so a dialog dismissed by its timeout cannot leave a stale "open" flag here.
+    /// </summary>
+    public bool IsDialogOpen =>
+        DialogBoxPacketServices.Dialog != null && DialogBoxPacketServices.Dialog.IsShowing(DialogBoxIds.TradeRequest);
 
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static TradeRequestWindow Instance => _instance;

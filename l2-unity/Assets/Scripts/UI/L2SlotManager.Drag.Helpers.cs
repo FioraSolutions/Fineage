@@ -56,6 +56,12 @@ public partial class L2SlotManager
             case SlotType.Enchant:
                 AddItemToEnchant();
                 break;
+            case SlotType.Trade:
+                // The bag window's own cell dropped on TradeWnd.MyList. The offer goes through the same
+                // RequestAddTradeItem the Move button and the double click use, so the stack count question
+                // is not duplicated.
+                OfferToTrade(inventorySlot);
+                break;
             default:
                 if (!SystemUIPacketServices.Ui.MouseOverUI)
                 {
@@ -63,6 +69,62 @@ public partial class L2SlotManager
                 }
                 break;
         }
+    }
+
+    /// <summary>
+    /// <c>TradeWnd.uc OnDropItem</c>: a row dragged from <c>TradeWnd.InventoryList</c> onto
+    /// <c>TradeWnd.MyList</c>. The offer goes through the window's own
+    /// <c>RequestAddTradeItem</c>, so a drag asks the same stack-count question as the Move button and the
+    /// double click, and sends the same <c>AddTradeItem</c>. A drop anywhere else does nothing — the original
+    /// only matches that one pair of control names.
+    /// </summary>
+    private void HandleTradeDrag()
+    {
+        TradeWindow.TradeListSlot source = _draggedSlot as TradeWindow.TradeListSlot;
+        TradeWindow.TradeListSlot target = _hoverSlot as TradeWindow.TradeListSlot;
+        if (source == null || target == null)
+            return;
+
+        if (source.ListName != TradeWindow.InventoryListName)
+            return;
+        if (target.ListName != TradeWindow.MyListName)
+            return;
+
+        TradeWindow trade = TradePacketServices.Trade;
+        if (trade == null || !trade.IsWindowVisible)
+        {
+            throw new InterludeDataMissingException(
+                "window", TradeWindow.LayoutName, "TradeWnd.OnDropItem",
+                "A row was dropped on " + target.ListName + " but TradeWnd is not open.");
+        }
+
+        trade.RequestAddTradeItem(source.Item);
+    }
+
+    /// <summary>
+    /// <c>TradeWnd.uc OnDropItem</c> for a bag cell dragged onto <c>TradeWnd.MyList</c>: the offer goes through
+    /// the window's own <c>RequestAddTradeItem</c>, so a drag asks the same stack-count question (DialogBox
+    /// style 6) as the Move button and the double click, and sends the same <c>AddTradeItem</c>.
+    /// </summary>
+    private static void OfferToTrade(InventorySlot inventorySlot)
+    {
+        if (inventorySlot == null || inventorySlot.ItemInstance == null)
+        {
+            throw new InterludeDataMissingException(
+                "item", "null", "TradeWnd.OnDropItem",
+                "The dragged inventory cell has no item to offer.");
+        }
+
+        TradeWindow trade = TradePacketServices.Trade;
+        if (trade == null || !trade.IsWindowVisible)
+        {
+            throw new InterludeDataMissingException(
+                "window", TradeWindow.LayoutName, "TradeWnd.OnDropItem",
+                "objectId " + inventorySlot.ItemInstance.ObjectId
+                + " was dropped on a trade cell but TradeWnd is not open.");
+        }
+
+        trade.RequestAddTradeItem(inventorySlot.ItemInstance);
     }
 
     private void HandleSkillWindowDrag()

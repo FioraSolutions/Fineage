@@ -28,7 +28,9 @@ public partial class TradeWindow
             string listName,
             Action<TradeListSlot> onSelected,
             Action<int, string> onDoubleClick)
-            : base(index, cell, SlotType.Trade, true, false)
+            // TradeWnd.uc OnDropItem only accepts a row dragged *from* InventoryList: MyList rows are what
+            // the zone has already acknowledged, and OtherList is the partner's. Only the bag rows drag.
+            : base(index, cell, SlotType.Trade, listName == TradeWindow.InventoryListName)
         {
             _listName = listName;
             _onSelected = onSelected;
@@ -87,21 +89,21 @@ public partial class TradeWindow
             AbstractItem data = item.ItemData;
             if (data == null)
             {
-                Debug.LogError(
-                    "[Trade] item objectId " + item.ObjectId + " (itemId " + item.ItemId
-                    + ") has no ItemData — its cell cannot show a name or icon.");
-                _name = "";
-                _description = "";
-                _icon = "";
+                throw new InterludeDataMissingException(
+                    "item template", "itemId " + item.ItemId, "ItemTable",
+                    "objectId " + item.ObjectId + " has no ItemData, so its cell cannot show a name or icon.");
             }
-            else
+
+            if (data.ItemName == null)
             {
-                _name = data.ItemName != null
-                    ? NetEnchant.WithLevel(data.ItemName.DisplayName, item.EnchantLevel)
-                    : "";
-                _description = data.ItemName != null ? data.ItemName.Description : "";
-                _icon = data.Icon;
+                throw new InterludeDataMissingException(
+                    "item name", "itemId " + item.ItemId, "ItemNameTable",
+                    "objectId " + item.ObjectId + " has no ItemName, so its cell would be nameless.");
             }
+
+            _name = NetEnchant.WithLevel(data.ItemName.DisplayName, item.EnchantLevel);
+            _description = data.ItemName.Description;
+            _icon = data.Icon;
 
             if (_slotElement == null)
                 return;

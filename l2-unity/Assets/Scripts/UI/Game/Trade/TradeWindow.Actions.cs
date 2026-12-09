@@ -12,7 +12,8 @@ public partial class TradeWindow : L2PopupWindow
     /// </summary>
     private void OnOkClicked()
     {
-        if (_ownConfirmed)
+        // TradeWnd.uc OnClickButton OKButton: one confirm per exchange, the button then disables.
+        if (!_session.ConfirmOwn())
             return;
 
         SetOwnConfirmState(true);
@@ -29,20 +30,27 @@ public partial class TradeWindow : L2PopupWindow
     }
 
     /// <summary>
-    /// <c>TradeWnd.uc OnSendPacketWhenHiding</c>: a closing plate still ends the exchange on the zone, so a
-    /// walk-away / teleport / death cannot leave the partner waiting.
+    /// <c>TradeWnd.uc OnSendPacketWhenHiding</c>: a plate the <b>player</b> closes still ends the exchange on
+    /// the zone, so a walk-away / teleport / death cannot leave the partner waiting.
+    /// <para>
+    /// A close the zone itself ordered (<c>HandleTradeDone</c> → <c>UIAPI_WINDOW.HideWindow</c>) must not send
+    /// <c>RequestTradeDone</c> back: <see cref="ApplyTradeDone"/> clears the flag first, so the session that is
+    /// already over is not cancelled a second time (the zone had no session left to cancel, and the packet
+    /// raced the next trade).
+    /// </para>
     /// </summary>
     public override void HideWindow()
     {
-        SendTradeDone(false);
+        // ConsumePlayerClose is false only for a hide the zone ordered (ApplyTradeDone set the flag first).
+        if (_session.ConsumePlayerClose())
+            SendTradeDone(false);
         base.HideWindow();
     }
 
-    private static void SendTradeDone(bool confirm)
+    private void SendTradeDone(bool confirm)
     {
         ZoneCommands.Send(new TradeDoneCommand(confirm ? 1 : 0));
     }
-
     /// <summary>
     /// <c>TradeWnd.uc HandleMoveButton</c>: the single selected InventoryList row goes to MyList.
     /// </summary>
@@ -82,27 +90,38 @@ public partial class TradeWindow : L2PopupWindow
     /// <summary>
     /// <c>TradeWnd.uc RequestAddTradeItem</c> with the count step from OnDBClickItem / HandleMoveButton:
     /// one piece goes straight away, a stack asks for the count on the shared DialogBox (style 6).
+    /// <para>
+    /// Also the drop path (<c>TradeWnd.uc OnDropItem</c>): <see cref="L2SlotManager"/> hands a bag row here
+    /// so the Move button, the double click and the drag all ask the same question and send the same packet.
+    /// </para>
     /// </summary>
-    private void RequestAddTradeItem(ItemInstance item)
+    internal void RequestAddTradeItem(ItemInstance item)
     {
         if (item == null)
-            return;
+        {
+            throw new InterludeDataMissingException(
+                "item", "null", "TradeWnd.RequestAddTradeItem",
+                "There is no item to offer.");
+        }
 
         if (item.Count > 1)
         {
             DialogBoxWindow dialog = DialogBoxPacketServices.Ensure();
-            if (dialog == null)
-            {
-                Debug.LogError("[Trade] DialogBox is unavailable — the stack count cannot be asked.");
-                return;
-            }
-
-            dialog.ShowNumberPad(
+            bool asked = dialog.ShowNumberPad(
                 DialogBoxIds.TradeItemCount,
                 item.Count,
-                DialogBoxWindow.FormatSystemMessage(SysMsgMoveQuantity, ItemDisplayName(item)),
+                InterludeSystemMsgFormat.Format(SysMsgMoveQuantity, ItemDisplayName(item)),
                 (count, value) => SendAddTradeItem(item, value),
                 null);
+            if (!asked)
+            {
+                // Another dialog owns the modal; the player gets no count question, so nothing is offered.
+                throw new InterludeDataMissingException(
+                    "dialog", "DialogBox", "TradeWnd.RequestAddTradeItem",
+                    "The stack count for objectId " + item.ObjectId + " (itemId " + item.ItemId
+                    + ") could not be asked: DialogBox is busy with another question.");
+            }
+
             return;
         }
 
@@ -112,14 +131,35 @@ public partial class TradeWindow : L2PopupWindow
     /// <summary><c>RequestAddTradeItem(ServerID, Num)</c>; the zone clamps the count to the stack it holds.</summary>
     private static void SendAddTradeItem(ItemInstance item, int count)
     {
-        int requestCount = count > 0 ? count : 1;
-        ZoneCommands.Send(new AddTradeItemCommand(0, item.ObjectId, requestCount));
+        if (item == null)
+        {
+            throw new InterludeDataMissingException(
+                "item", "null", "TradeWnd.RequestAddTradeItem",
+                "There is no item to offer, so no AddTradeItem can be sent.");
+        }
+
+        if (count <= 0)
+        {
+            // TradeWnd.uc never sends a zero: the number pad clamps to the stack and numC writes "0" only
+            // inside the edit box.
+            throw new InterludeDataMissingException(
+                "count", count.ToString(), "TradeWnd.RequestAddTradeItem",
+                "Refusing to offer objectId " + item.ObjectId + " (itemId " + item.ItemId
+                + "): a trade row needs at least one piece.");
+        }
+
+        ZoneCommands.Send(new AddTradeItemCommand(0, item.ObjectId, count));
     }
 
     private static string ItemDisplayName(ItemInstance item)
     {
         if (item?.ItemData?.ItemName == null)
-            return "";
+        {
+            throw new InterludeDataMissingException(
+                "item name", item != null ? "itemId " + item.ItemId : "null", "ItemNameTable",
+                "The count question cannot name the item it is asking about.");
+        }
+
         return NetEnchant.WithLevel(item.ItemData.ItemName.DisplayName, item.EnchantLevel);
     }
 

@@ -1,7 +1,6 @@
 ﻿using System;
 using UnityEngine;
 using UnityEngine.UIElements;
-using VContainer;
 
 /// <summary>
 /// Party invitation (Interlude <c>AskJoinParty</c>). The question is the shared
@@ -13,6 +12,9 @@ public partial class PartyInvitationWindow : L2PopupWindow
 {
     private static PartyInvitationWindow _instance;
 
+    /// <summary>Error text names this window; the question itself is drawn by DialogBox.</summary>
+    public const string LayoutName = "PartyInvitationWindow";
+
     /// <summary>Mobius CT0 <c>Player.REQUEST_TIMEOUT = 15</c> seconds for a pending invite.</summary>
     private const int TimeoutSeconds = 15;
 
@@ -21,14 +23,13 @@ public partial class PartyInvitationWindow : L2PopupWindow
 
     private string _inviterName = "";
     private int _requestorObjectId;
-    private bool _dialogOpen;
 
-    [Inject] private World _world;
-
-    private World Worlds => _world != null ? _world : WorldApplyPacketServices.GameWorld;
-
-    /// <summary>True while the question is on screen; tests assert the modal owns it.</summary>
-    public bool IsDialogOpen => _dialogOpen;
+    /// <summary>
+    /// True while <b>this</b> invitation is the question on screen. The dialog gate owns the state; the window
+    /// only asks it, so a dialog dismissed by its timeout cannot leave a stale "open" flag here.
+    /// </summary>
+    public bool IsDialogOpen =>
+        DialogBoxPacketServices.Dialog != null && DialogBoxPacketServices.Dialog.IsShowing(DialogBoxIds.PartyInvitation);
 
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static PartyInvitationWindow Instance => _instance;
