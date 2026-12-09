@@ -99,18 +99,28 @@ def _object_path(imports, index):
     return ".".join(chain)
 
 
+# Tile id -> original package, mirroring L2InterludeWorldTileCatalog (C#): a grid tile
+# `21_19` is `maps/21_19.unr`; the login lobby `l2_lobby` is `env/Lobby.unr`, the only name
+# that differs. No default package and no guess.
+TILE_PACKAGES = {"l2_lobby": ("env", "Lobby")}
+
+
+def dump_candidates(tile: str) -> list[str]:
+    sub, package = TILE_PACKAGES.get(tile, ("maps", tile))
+    return [os.path.join(WORLD, sub, package + suffix) for suffix in (".unr.json.gz", ".unr.json")]
+
+
 def load_dump(tile: str) -> dict:
-    for sub in ("maps", "env"):
-        for suffix in (".unr.json.gz", ".unr.json"):
-            path = os.path.join(WORLD, sub, tile + suffix)
-            if not os.path.isfile(path):
-                continue
-            if path.endswith(".gz"):
-                with gzip.open(path, "rt", encoding="utf-8") as handle:
-                    return json.load(handle)
-            with open(path, encoding="utf-8") as handle:
+    for path in dump_candidates(tile):
+        if not os.path.isfile(path):
+            continue
+        if path.endswith(".gz"):
+            with gzip.open(path, "rt", encoding="utf-8") as handle:
                 return json.load(handle)
-    raise SystemExit("ERROR no lossless dump for tile %s under %s" % (tile, WORLD))
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    raise SystemExit("ERROR no lossless dump for tile %s; looked for %s"
+                     % (tile, ", ".join(dump_candidates(tile))))
 
 
 def _is_deleted(properties) -> bool:

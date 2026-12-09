@@ -302,6 +302,20 @@ def resolve_from_meta_dir(meta_dir: str, tile: str) -> MetaDump:
     return MetaDump(tile, meta_dir, None, None, "none", None, [])
 
 
+def require_t3d_path(dump: MetaDump) -> str:
+    """The tile's t3d path, or an error naming the tile and the path it expected.
+
+    Mirrors ``L2MetaDumpResolver.RequireT3dPath`` (C#): a baked tile always has its dump, so
+    "no file" is a missing bake input, never an empty level.
+    """
+    if dump.t3d_path is None:
+        raise FileNotFoundError(
+            "tile '%s' has no Meta placement dump at '%s'. Every baked tile keeps its actors "
+            "in Meta/<tile>.t3d (#2064)."
+            % (dump.tile, os.path.join(dump.meta_dir, dump.tile + T3D_SUFFIX)))
+    return dump.t3d_path
+
+
 def resolve(tile: str, maps_root: str = MAPS_ROOT) -> MetaDump:
     """Resolve a tile's dump from the committed Maps folder."""
     return resolve_from_meta_dir(os.path.join(maps_root, tile, "Meta"), tile)

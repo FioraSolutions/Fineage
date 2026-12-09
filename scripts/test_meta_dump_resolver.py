@@ -7,6 +7,7 @@ the actor diff, instead of one dump silently winning. These assertions mirror
 ``tools/client-domain.Tests/L2MetaDumpResolverTests.cs``; the two resolvers must agree.
 """
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -65,13 +66,17 @@ class MetaDumpResolver(unittest.TestCase):
         self.assertTrue(dump.has_actors)
         self.assertEqual(["speaking1f_s.cylinder01"], [a.mesh for a in dump.actors])
 
-    def test_no_dump_places_nothing(self):
-        dump = resolver.resolve_from_meta_dir(self.meta("17_24"), "17_24")
+    def test_no_dump_fails_naming_the_tile_and_the_expected_path(self):
+        meta = self.meta("17_24")
+        dump = resolver.resolve_from_meta_dir(meta, "17_24")
 
         self.assertEqual("none", dump.source)
         self.assertIsNone(dump.dump_path)
-        self.assertFalse(dump.has_actors)
-        self.assertEqual([], dump.actors)
+
+        with self.assertRaises(FileNotFoundError) as raised:
+            resolver.require_t3d_path(dump)
+        self.assertIn("17_24", str(raised.exception))
+        self.assertIn(os.path.join(meta, "17_24.t3d"), str(raised.exception))
 
     def test_lingering_sidecar_fails_with_tile_paths_and_diff(self):
         meta = self.meta("17_25")
@@ -155,6 +160,22 @@ class MetaDumpResolver(unittest.TestCase):
 
             self.assertEqual(len(dump.actors), len(parsed), tile + " actor count")
             self.assertEqual([a.name for a in dump.actors], [a.name for a in parsed], tile + " actor order")
+
+    def test_resolver_matches_an_independent_block_scan_of_every_t3d(self):
+        # Independent of resolver.parse_t3d_actors: split the file on actor blocks with a regex
+        # and count the StaticMeshActor blocks that place a mesh (StaticMesh=None places nothing
+        # and is skipped by the resolver and by the bake). A parser that silently drops or
+        # duplicates actors shows up here.
+        block_re = re.compile(r"Begin Actor Class=StaticMeshActor Name=(\S+)(.*?)End Actor", re.S)
+        for tile in resolver.committed_tiles():
+            dump = resolver.resolve(tile)
+            text = open(dump.t3d_path, encoding="utf-8", errors="replace").read()
+            scanned = [
+                name for name, body in block_re.findall(text)
+                if re.search(r"^\s*StaticMesh=", body, re.M)
+                and not re.search(r"^\s*StaticMesh=None\s*$", body, re.M)
+            ]
+            self.assertEqual(scanned, [a.name for a in dump.actors], tile + " actor names")
 
 
 if __name__ == "__main__":
