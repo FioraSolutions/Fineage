@@ -63,7 +63,6 @@ public static class InterludeWindowTitleChrome
         if (body == null)
         {
             body = new VisualElement { name = BodyName };
-            body.AddToClassList(BodyClass);
             windowHost.Add(body);
             for (int i = windowHost.childCount - 1; i >= 0; i--)
             {
