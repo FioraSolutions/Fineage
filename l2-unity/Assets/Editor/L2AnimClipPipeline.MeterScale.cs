@@ -54,11 +54,31 @@ public static partial class L2AnimClipPipeline
         return factor;
     }
 
-    /// <summary>Position curves x <paramref name="factor"/>; skeleton-root (.ao/.mo) localScale curves -> 1.</summary>
-    public static void ApplyMeterFactor(AnimationClip clip, float factor)
+    /// <summary>What <see cref="ApplyMeterFactor"/> rewrote: position curves scaled, skeleton-root scale carriers reset.</summary>
+    public readonly struct MeterApplyStats
     {
+        public readonly int PositionCurves;
+        public readonly int ScaleCurves;
+        public bool Changed => PositionCurves > 0 || ScaleCurves > 0;
+
+        public MeterApplyStats(int positionCurves, int scaleCurves)
+        {
+            PositionCurves = positionCurves;
+            ScaleCurves = scaleCurves;
+        }
+    }
+
+    /// <summary>
+    /// Position curves x <paramref name="factor"/>; skeleton-root (.ao/.mo) localScale curves -> 1.
+    /// The one writer of that conversion: importers pass a factor measured against the committed rig
+    /// (<see cref="NormalizeToReferenceRig"/>), the rig migration passes the known legacy factor.
+    /// </summary>
+    public static MeterApplyStats ApplyMeterFactor(AnimationClip clip, float factor)
+    {
+        int positionCurves = 0;
+        int scaleCurves = 0;
         if (clip == null || float.IsNaN(factor))
-            return;
+            return new MeterApplyStats(0, 0);
         foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
         {
             AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, b);
@@ -76,6 +96,7 @@ public static partial class L2AnimClipPipeline
                     keys[i].outTangent *= factor;
                 }
                 AnimationUtility.SetEditorCurve(clip, b, new AnimationCurve(keys));
+                positionCurves++;
             }
             else if (b.propertyName.StartsWith("m_LocalScale", StringComparison.Ordinal) && IsSkeletonRootPath(b.path))
             {
@@ -92,9 +113,13 @@ public static partial class L2AnimClipPipeline
                     }
                 }
                 if (changed)
+                {
                     AnimationUtility.SetEditorCurve(clip, b, new AnimationCurve(keys));
+                    scaleCurves++;
+                }
             }
         }
+        return new MeterApplyStats(positionCurves, scaleCurves);
     }
 
     /// <summary>
