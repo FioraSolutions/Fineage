@@ -6,9 +6,21 @@ public static partial class NetNpcWindows
 {
     static void ShowQuests(NetQuestList list)
     {
+        // The 5th status tab renders QuestJournalState directly; this feeds the separate QuestWindow only.
         QuestWindow window = QuestPacketServices.Quest;
-        if (window == null || list.Active == null)
+        if (list.Active == null)
+        {
+            Debug.LogError("[Net] quest list: Active array is null (zone QuestList packet without journal rows).");
             return;
+        }
+
+        if (window == null)
+        {
+            Debug.LogError(
+                $"[Net] quest list: QuestWindow is not bound in QuestPacketServices; {list.Active.Length} quests will not be shown in the quest window.");
+            return;
+        }
+
         var quests = new List<QuestInstance>(list.Active.Length);
         for (int i = 0; i < list.Active.Length; i++)
         {
@@ -33,7 +45,7 @@ public static partial class NetNpcWindows
         }
         catch (Exception ex)
         {
-            Debug.LogWarning("[Net] quest list: " + ex.Message);
+            Debug.LogError($"[Net] quest list: QuestWindow.AddData failed for {quests.Count} quests: {ex}");
         }
     }
 

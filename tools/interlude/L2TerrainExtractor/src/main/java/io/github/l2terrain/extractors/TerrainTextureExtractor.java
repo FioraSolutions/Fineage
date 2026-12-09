@@ -1,7 +1,7 @@
 package io.github.l2terrain.extractors;
 
 import io.github.l2terrain.crypto.L2Decryptor;
-import io.github.l2terrain.utils.TextureUtils;
+import io.github.l2terrain.utils.TextureDecoder;
 import io.github.l2terrain.utils.UnrealPackageUtils;
 import net.shrimpworks.unreal.packages.Package;
 import net.shrimpworks.unreal.packages.PackageReader;
@@ -203,23 +203,11 @@ public class TerrainTextureExtractor {
       if (!(texObj instanceof Texture tex)) {
         return null;
       }
-      TextureBase.Format format = tex.format();
-      int width = 256, height = 256;
-      for (Property prop : tex.properties) {
-        if (prop.name.name.equals("USize") && prop instanceof IntegerProperty ip) {
-          width = ip.value;
-        } else if (prop.name.name.equals("VSize") && prop instanceof IntegerProperty ip) {
-          height = ip.value;
-        }
-      }
       byte[] exportData = UnrealPackageUtils.readExportData(tex, obj);
-      BufferedImage image = extractTextureByFormat(exportData, format, width, height);
-      if (image == null) {
-        return null;
-      }
-      return new TextureInfo(texName, pkgFile, image, width, height);
-    } catch (Exception e) {
-      return null;
+      BufferedImage image = TextureDecoder.decode(pkgFile, texName, tex, exportData);
+      return new TextureInfo(texName, pkgFile, image, image.getWidth(), image.getHeight());
+    } catch (IOException | RuntimeException e) {
+      throw new IllegalStateException("terrain texture " + texName + " in package " + pkgFile + ": " + e.getMessage(), e);
     }
   }
 
@@ -301,16 +289,5 @@ public class TerrainTextureExtractor {
       names.add(ref.key());
     }
     return names;
-  }
-
-  private BufferedImage extractTextureByFormat(byte[] exportData, TextureBase.Format format, int width, int height) {
-    return switch (format) {
-      case DXT1 -> TextureUtils.extractDXT1(exportData, width, height);
-      case DXT3 -> TextureUtils.extractDXT3(exportData, width, height);
-      case DXT5 -> TextureUtils.extractDXT5(exportData, width, height);
-      case RGBA8 -> TextureUtils.extractRGBA8(exportData, width, height);
-      case PALETTE_8_BIT -> TextureUtils.extractP8(exportData, width, height);
-      default -> null;
-    };
   }
 }

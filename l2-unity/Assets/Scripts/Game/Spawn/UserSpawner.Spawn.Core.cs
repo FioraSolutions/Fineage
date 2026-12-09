@@ -63,8 +63,8 @@ public sealed partial class UserSpawner
                 // " skipM=" + skipM.ToString("F2") +
                 // " fromL2=" + fromL2.x.ToString("F0") + "," + fromL2.y.ToString("F0") + "," + fromL2.z.ToString("F0") +
                 // " toL2=" + toL2.x.ToString("F0") + "," + toL2.y.ToString("F0") + "," + toL2.z.ToString("F0"));
-            EntitySpawnShared.ApplyGroundedTransform(user.gameObject, identity.Position, identity.Heading);
-            EntitySpawnShared.ReapplyGroundAfterActivate(user.gameObject, user.Identity);
+            EntitySpawnShared.PlaceUserPawnAtServer(
+                user.gameObject, user.Identity, user.RaceId, identity.Position, identity.Heading);
         }
         else
         {

@@ -152,13 +152,6 @@ public static class L2RaceTakeGapImporter
             .OfType<AnimationClip>()
             .Where(c => !c.name.StartsWith("__preview__", StringComparison.Ordinal))
             .ToArray();
-        AnimationClip refSrc = takes.FirstOrDefault(t => TakeName(t).Equals(refTake, StringComparison.OrdinalIgnoreCase));
-        if (refSrc == null)
-            return race.Name + " FAILED staged FBX has no reference take " + refTake;
-        float factor = MeterFactor(Remap(refSrc, map, race, out _), reference, race);
-        if (float.IsNaN(factor))
-            return race.Name + " FAILED cannot measure meter factor on " + refTake;
-
         foreach (AnimationClip src in takes)
         {
             string take = TakeName(src);
@@ -172,14 +165,16 @@ public static class L2RaceTakeGapImporter
                 continue;
 
             AnimationClip dst = Remap(src, map, race, out int unmapped);
-            int positions = ToMeter(dst, factor);
-            string calf = CalfCheck(dst, reference, race, out bool calfOk);
-            if (!calfOk)
+            // One shared rig-contract step (issue #2065, L2AnimClipPipeline.MeterScale): per-clip bone-length
+            // factor vs the committed rig, positions x factor, skeleton-root scale carrier -> 1; reject on mismatch.
+            var conform = L2AnimClipPipeline.ConformToRigContract(dst, reference, "[RaceTakeGap]", race.Name + " " + take);
+            if (!conform.Ok)
             {
-                failed.Add(take + "(" + calf + ")");
-                Debug.LogError("[RaceTakeGap] " + race.Name + " " + take + " rejected: " + calf);
+                failed.Add(take + "(" + string.Join("; ", conform.Problems) + ")");
+                UnityEngine.Object.DestroyImmediate(dst);
                 continue;
             }
+            float factor = conform.Factor;
 
             bool loop = loops.TryGetValue(seq, out bool l) && l;
             L2AnimClipPipeline.ApplyStandardLoopSettings(dst, loop);
@@ -190,8 +185,8 @@ public static class L2RaceTakeGapImporter
             AssetDatabase.CreateAsset(dst, path);
             if (marker.All(m => !m.Trim().TrimEnd(',').Trim('"').Equals(path, StringComparison.Ordinal)))
                 marker.Add(path);
-            added.Add(take + "(len=" + dst.length.ToString("F3") + ",pos=" + positions + ",unmapped=" + unmapped +
-                      ",loop=" + loop + "," + calf + ")");
+            added.Add(take + "(len=" + dst.length.ToString("F3") + ",unmapped=" + unmapped +
+                      ",loop=" + loop + ",meter=" + factor.ToString("0.####") + ")");
         }
 
         File.WriteAllLines(race.Ledger, marker.OrderBy(p => p, StringComparer.Ordinal));
@@ -199,7 +194,6 @@ public static class L2RaceTakeGapImporter
         AssetDatabase.SaveAssets();
 
         return race.Name + (failed.Count > 0 ? " FAILED " : " ok ") +
-               "factor=" + factor.ToString("F5") +
                " added=" + added.Count + " [" + string.Join(", ", added) + "]" +
                " failed=" + failed.Count + " [" + string.Join(", ", failed) + "]" +
                " ignoredNonRaceTakes=[" + string.Join(", ", ignored) + "]";
@@ -307,106 +301,6 @@ public static class L2RaceTakeGapImporter
         }
         L2AnimClipPipeline.StripRedundantEulerCurves(dst);
         return dst;
-    }
-
-    /// <summary>Committed / imported bone length of the reference take (meter contract, METER_SCALE_MIGRATION.md §5).</summary>
-    static float MeterFactor(AnimationClip probe, AnimationClip reference, Race race)
-    {
-        foreach (string bone in new[] { "Bip01_L_Calf", "Bip01_L_Forearm" })
-        {
-            Vector3? a = BoneOffset(probe, bone, race);
-            Vector3? b = BoneOffset(reference, bone, race);
-            if (!a.HasValue || !b.HasValue || a.Value.magnitude < 1e-5f || b.Value.magnitude < 1e-5f)
-                continue;
-            return b.Value.magnitude / a.Value.magnitude;
-        }
-        return float.NaN;
-    }
-
-    static int ToMeter(AnimationClip clip, float factor)
-    {
-        int positions = 0;
-        foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
-        {
-            AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, b);
-            if (curve == null || curve.length == 0) continue;
-            if (b.propertyName.StartsWith("m_LocalPosition", StringComparison.Ordinal))
-            {
-                var keys = curve.keys;
-                for (int i = 0; i < keys.Length; i++)
-                {
-                    keys[i].value *= factor;
-                    keys[i].inTangent *= factor;
-                    keys[i].outTangent *= factor;
-                }
-                AnimationUtility.SetEditorCurve(clip, b, new AnimationCurve(keys));
-                positions++;
-            }
-            else if (b.propertyName.StartsWith("m_LocalScale", StringComparison.Ordinal) && IsSkeletonRootPath(b.path))
-            {
-                var keys = curve.keys;
-                for (int i = 0; i < keys.Length; i++)
-                {
-                    keys[i].value = 1f;
-                    keys[i].inTangent = 0f;
-                    keys[i].outTangent = 0f;
-                    keys[i].inWeight = 0f;
-                    keys[i].outWeight = 0f;
-                }
-                AnimationUtility.SetEditorCurve(clip, b, new AnimationCurve(keys));
-            }
-        }
-        return positions;
-    }
-
-    static string CalfCheck(AnimationClip clip, AnimationClip reference, Race race, out bool ok)
-    {
-        Vector3? mine = BoneOffset(clip, "Bip01_L_Calf", race);
-        Vector3? reff = BoneOffset(reference, "Bip01_L_Calf", race);
-        if (!mine.HasValue || !reff.HasValue)
-        {
-            ok = false;
-            return "calf=n/a";
-        }
-        float expect = reff.Value.magnitude;
-        float actual = mine.Value.magnitude;
-        ok = Mathf.Abs(actual - expect) <= expect * 0.02f;
-        return "calf=" + actual.ToString("F4") + "/" + expect.ToString("F4");
-    }
-
-    static Vector3? BoneOffset(AnimationClip clip, string leaf, Race race)
-    {
-        string path = null;
-        foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
-        {
-            if (string.IsNullOrEmpty(b.path) || !b.path.StartsWith(race.RootBone + "/", StringComparison.Ordinal))
-                continue;
-            if (b.path.Substring(b.path.LastIndexOf('/') + 1).Equals(leaf, StringComparison.OrdinalIgnoreCase))
-            {
-                path = b.path;
-                break;
-            }
-        }
-        if (path == null) return null;
-        var v = new float[3];
-        string[] props = { "m_LocalPosition.x", "m_LocalPosition.y", "m_LocalPosition.z" };
-        for (int i = 0; i < 3; i++)
-        {
-            AnimationCurve c = AnimationUtility.GetEditorCurve(clip, new EditorCurveBinding
-            {
-                path = path, propertyName = props[i], type = typeof(Transform)
-            });
-            if (c == null || c.length == 0) return null;
-            v[i] = c[0].value;
-        }
-        return new Vector3(v[0], v[1], v[2]);
-    }
-
-    static bool IsSkeletonRootPath(string path)
-    {
-        return !string.IsNullOrEmpty(path) && !path.Contains("/") &&
-               (path.EndsWith(".ao", StringComparison.OrdinalIgnoreCase) ||
-                path.EndsWith(".mo", StringComparison.OrdinalIgnoreCase));
     }
 }
 #endif

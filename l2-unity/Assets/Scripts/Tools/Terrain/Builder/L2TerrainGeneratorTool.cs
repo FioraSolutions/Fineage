@@ -11,13 +11,11 @@ public partial class L2TerrainGeneratorTool : MonoBehaviour
     public static int UV_LAYER_ALPHAMAP_SIZE = 1024;
     public static int DECO_LAYER_ALPHAMAP_SIZE = 512;
     public static float UV_TILE_SIZE = 5f;
-    public static float MAP_SCALE = 1f;
 
     public int uvTextureSize = 256;
     public int uvLayerAlphaMapSize = 1024;
     public int decoLayerAlphaMapSize = 512;
     public float uvTileSize = 5f;
-    public float mapScale = 1f;
 
     public bool generateMap = true;
     public static List<L2TerrainInfo> terrainInfos;

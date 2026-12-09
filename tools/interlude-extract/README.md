@@ -15,7 +15,7 @@ Committed output is text only (`l2-unity/Docs/interlude-ref`). Decrypted package
 |--------|------|
 | `extract_all.py` | Entry point: DAT decrypt/parse, package decrypt/index, PE inspect, skill visuals, README |
 | `export_skill_effects.sh` | Dump Interlude `skill.usk` skill-effect table via Cruma 1.2.0 `listVisuals()` |
-| `ExportSkillEffects.java` | Helper used by that script (prebuilt `.class` is Java 26, matching Cruma 1.2.0) |
+| `ExportSkillEffects.java` | Helper used by that script; the script compiles it into a temp dir against Cruma, no `.class` in git |
 | `ddf_parser.py` | l2asm DDF reader (ASCF/CNTR, UNICODE, MTX/MAT, ENBBY) |
 | `decrypt.py` | Lineage2Ver413 DAT via l2encdec; Ver111/121 XOR packages |
 | `package_index.py` | UE2 name/import/export index |
@@ -66,3 +66,17 @@ Prefabs are written next to each `.uc`. `OfficialWorldEmitterPlayback` instances
 
 Regenerate a height BMP: `java -cp L2TerrainExtractor-all.jar tools/interlude/ExportLevelHeight.java "$CLIENT" "$CLIENT/maps/<map>.unr" <out>` then `terrain_map_ref.py apply --owner <out>/owner.json --bmp <Height.bmp>` and `verify --manifest`.
 
+
+## Sources of truth (one per kind of data)
+
+| Data | Single source | Single reader/writer | Check |
+|------|---------------|----------------------|-------|
+| `*.props.txt` (material props) | original packages, as umodel/Cruma print them | never edited by hand | `check_props_corpus.py --src <umodel export>` (every committed file against its original, field by field; 757/757 equal at #2023) |
+| Package properties as JSON | Cruma | `ExportPackageProperties.java` | `export_package_properties.sh` |
+| Texture PNG | original `.utx` | `tools/interlude/ExportNamedTextures.java` via `TextureDecoder` (the only mip lookup is `TextureUtils.findMip`) | `TextureTailSelfTest` in `scripts/check-interlude-javac.sh` |
+| Package decrypt (Python) | l2encdec / XOR | `decrypt.py` | `extract_all.py` |
+| UE2 indexes | the committed tree | `Data/Meta/Materials/ue2-*.tsv` | `test_ue2_indexes.py` (rows exist, kind folder matches, no duplicates) |
+
+Umodel export layout for the props check: `<export>/<pkg>/<Class>/<Name>.props.txt` (Class = Shader, Texture, FinalBlend, ...). The corpus keeps `Materials/` for many of the same files, so the check matches by package and name. The check covers `Data/Textures`; StaticMesh and SysTextures props are not covered yet.
+
+Known leftovers: Primitive_FieldOBJ_T has 60 assets committed both as `.png` and `.tga` (the indexes list them once now); `Materials/` vs `Shader/` placement of props is decided by the writer rewrite, not here.

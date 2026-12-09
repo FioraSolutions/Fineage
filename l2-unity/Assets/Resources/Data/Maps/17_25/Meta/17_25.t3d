@@ -15230,7 +15230,7 @@ Begin Actor Class=Light Name=Light30
     SwayRotationOrig=(Yaw=22528)
     TexModifyInfo=(Color=(B=255,G=255,R=255,A=255),AlphaOp=1,ColorOp=1)
 End Actor
-Begin Actor Class=StaticMeshActor Name=StaticMeshActor551
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor495
     StaticMesh=StaticMesh'SI_V_S.SI_Wall_A'
     bDynamicActorFilterState=True
     bUpdateShadow=False
@@ -31960,22 +31960,6 @@ Begin Actor Class=Brush Name=Brush75
     PrePivot=(X=2276.000000,Y=5136.000000)
     TexModifyInfo=(Color=(B=255,G=255,R=255,A=255),AlphaOp=1,ColorOp=1)
 End Actor
-Begin Actor Class=StaticMeshActor Name=StaticMeshActor26
-    StaticMesh=StaticMesh'Statues_S.statue_MagicGirl_A'
-    bDynamicActorFilterState=True
-    Level=LevelInfo'myLevel.LevelInfo0'
-    Region=(Zone=ZoneInfo'myLevel.ZoneInfo1',iLeaf=77,ZoneNumber=1)
-    Tag="StaticMeshActor"
-    bSunAffect=True
-    Touching(0)=MusicVolume'myLevel.MusicVolume11'
-    PhysicsVolume=PhysicsVolume'myLevel.PhysicsVolume2'
-    Location=(X=-88900.000000,Y=249440.000000,Z=-3329.000000)
-    Rotation=(Yaw=26624)
-    StaticMeshInstance=StaticMeshInstance'myLevel.StaticMeshInstance1278'
-    SwayRotationOrig=(Yaw=26624)
-    ColLocation=(X=-88900.000000,Y=249440.000000,Z=-3329.000000)
-    TexModifyInfo=(Color=(B=255,G=255,R=255,A=255),AlphaOp=1,ColorOp=1)
-End Actor
 Begin Actor Class=Emitter Name=Emitter4
     Begin Object Class=SpriteEmitter Name=SpriteEmitter13
         ColorScale(0)=(Color=(B=255,G=255,R=255,A=255))
@@ -34480,18 +34464,66 @@ Begin Actor Class=Brush Name=Brush213
     PrePivot=(X=-109.271484,Y=125.640625,Z=3.980713)
     TexModifyInfo=(Color=(B=255,G=255,R=255,A=255),AlphaOp=1,ColorOp=1)
 End Actor
-Begin Actor Class=StaticMeshActor Name=StaticMeshActor2015
-    StaticMesh=StaticMesh'Giran_Village_S.Giran_Platform01'
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor41
+    StaticMesh=StaticMesh'FX_E_S.Flameset.Default_Flame01'
     bDynamicActorFilterState=True
-    bLightChanged=True
     Level=LevelInfo'myLevel.LevelInfo0'
-    Region=(Zone=ZoneInfo'myLevel.ZoneInfo1',iLeaf=252,ZoneNumber=1)
+    Region=(Zone=ZoneInfo'myLevel.ZoneInfo0',iLeaf=21,ZoneNumber=2)
     Tag="StaticMeshActor"
-    bSunAffect=True
+    Group="None,SI_CH_ALL"
     PhysicsVolume=PhysicsVolume'myLevel.PhysicsVolume2'
-    Location=(X=-84108.000000,Y=244604.000000,Z=-3756.006592)
-    StaticMeshInstance=StaticMeshInstance'myLevel.StaticMeshInstance1306'
-    ColLocation=(X=-84108.000000,Y=244604.000000,Z=-3756.006592)
+    Location=(X=-84937.492200,Y=245269.125000,Z=-3681.899900)
+    Rotation=(Yaw=-90112)
+    DrawScale=0.300000
+    SwayRotationOrig=(Yaw=-90112)
+    bUnlit=True
+    ColLocation=(X=-84937.492200,Y=245269.125000,Z=-3681.899900)
+    TexModifyInfo=(Color=(B=255,G=255,R=255,A=255),AlphaOp=1,ColorOp=1)
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor38
+    StaticMesh=StaticMesh'FX_E_S.Flameset.Default_Flame01'
+    bDynamicActorFilterState=True
+    Level=LevelInfo'myLevel.LevelInfo0'
+    Region=(Zone=ZoneInfo'myLevel.ZoneInfo0',iLeaf=21,ZoneNumber=2)
+    Tag="StaticMeshActor"
+    Group="None,SI_CH_ALL"
+    PhysicsVolume=PhysicsVolume'myLevel.PhysicsVolume2'
+    Location=(X=-85085.562500,Y=245120.688000,Z=-3681.899900)
+    Rotation=(Yaw=-90112)
+    DrawScale=0.300000
+    SwayRotationOrig=(Yaw=-90112)
+    bUnlit=True
+    ColLocation=(X=-85085.562500,Y=245120.688000,Z=-3681.899900)
+    TexModifyInfo=(Color=(B=255,G=255,R=255,A=255),AlphaOp=1,ColorOp=1)
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor33
+    StaticMesh=StaticMesh'speaking1F_S.Cylinder01'
+    bDynamicActorFilterState=True
+    Level=LevelInfo'myLevel.LevelInfo0'
+    Region=(Zone=ZoneInfo'myLevel.ZoneInfo0',iLeaf=21,ZoneNumber=2)
+    Tag="StaticMeshActor"
+    Group="None,SI_CH_ALL"
+    PhysicsVolume=PhysicsVolume'myLevel.PhysicsVolume2'
+    Location=(X=-85087.710900,Y=245122.922000,Z=-3687.899900)
+    Rotation=(Yaw=-122880)
+    DrawScale=0.400000
+    SwayRotationOrig=(Yaw=-122880)
+    ColLocation=(X=-85087.710900,Y=245122.922000,Z=-3687.899900)
+    TexModifyInfo=(Color=(B=255,G=255,R=255,A=255),AlphaOp=1,ColorOp=1)
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor39
+    StaticMesh=StaticMesh'speaking1F_S.Cylinder01'
+    bDynamicActorFilterState=True
+    Level=LevelInfo'myLevel.LevelInfo0'
+    Region=(Zone=ZoneInfo'myLevel.ZoneInfo0',iLeaf=21,ZoneNumber=2)
+    Tag="StaticMeshActor"
+    Group="None,SI_CH_ALL"
+    PhysicsVolume=PhysicsVolume'myLevel.PhysicsVolume2'
+    Location=(X=-84939.601600,Y=245271.375000,Z=-3687.899900)
+    Rotation=(Yaw=-122880)
+    DrawScale=0.400000
+    SwayRotationOrig=(Yaw=-122880)
+    ColLocation=(X=-84939.601600,Y=245271.375000,Z=-3687.899900)
     TexModifyInfo=(Color=(B=255,G=255,R=255,A=255),AlphaOp=1,ColorOp=1)
 End Actor
 Begin Actor Class=u_npc_id_b Name=u_npc_id_b0

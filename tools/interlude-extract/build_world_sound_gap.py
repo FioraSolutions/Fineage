@@ -21,6 +21,9 @@ SOUNDS = DOCS / "sounds"
 ASSETS = ROOT / "l2-unity" / "Assets"
 CLIENT_HINT = "official Interlude client (dumps under docs/interlude-ref/world and sounds)"
 
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+import meta_dump_resolver  # noqa: E402  -- the one Meta placement dump resolver
+
 STARTING_ZONES = [
     ("Talking Island", ("16_24", "16_25", "16_26", "17_24", "17_25", "17_26", "18_25", "18_26")),
     ("Elven Village", ("21_19", "21_18", "21_20", "20_19")),
@@ -215,7 +218,8 @@ def scan_fineage():
                     info["music_prefabs"].add(p.name)
                 meta = p / "Meta"
                 if meta.is_dir():
-                    if (meta / f"{p.name}.t3d").exists():
+                    # One resolver answers "does this tile carry a placement dump".
+                    if meta_dump_resolver.resolve_from_meta_dir(str(meta), p.name).t3d_path:
                         info["t3d_tiles"].add(p.name)
                     jp = meta / f"{p.name}_AmbientSounds.json"
                     if jp.exists():

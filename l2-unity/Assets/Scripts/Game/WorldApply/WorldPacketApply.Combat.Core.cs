@@ -91,6 +91,8 @@ public sealed partial class WorldPacketApply
     {
         if (dto == null)
             return;
+        // Stance over: no swing is left to face a target for.
+        CombatPacketServices.Facing?.EndFollow(dto.EntityId, "auto-attack-stop");
         Entity entity = GetEntity(dto.EntityId);
         EntityWorldApply apply;
         if (entity == null || !TryResolve(entity, out apply))

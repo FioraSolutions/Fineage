@@ -26,10 +26,9 @@ public class GravityData
         if (_entity == null)
             return null;
 
-        // Same feet settle for every pawn with a CharacterController — remotes used to
-        // be skipped (UserEntity), so CharInfo spawns stayed half-buried after a bad snap.
-        if (_entity is UserEntity user)
-            return user.GetCharacterController();
+        // Users (hero and remote) are never simulated: their root is placed by EntitySpawnShared.PlaceUserPawn.
+        if (_entity is UserEntity || _entity is PlayerEntity)
+            return null;
         if (_entity is MonsterEntity monster)
             return monster.GetCharacterController();
         if (_entity is NpcEntity npc)

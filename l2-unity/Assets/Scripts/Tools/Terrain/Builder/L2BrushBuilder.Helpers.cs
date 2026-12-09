@@ -67,9 +67,14 @@ public partial class L2BrushBuilder
                                        + " (tile " + tileAssetFolder + ")");
                     matCache[tex] = mat;
                 }
+                // UV divisor = the original texture's U/V size (source PNG = mip 0 of
+                // the .utx), not Unity's import size after maxTextureSize.
                 float tw = 256f, th = 256f;
                 var mt = mat != null && mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : mat != null ? mat.mainTexture : null;
-                if (mt != null) { tw = mt.width; th = mt.height; }
+                if (L2BrushTexCoords.TrySourceSize(mt, out int sourceW, out int sourceH, out string sizeError)) { tw = sourceW; th = sourceH; }
+                else if (mat != null && mat.name != "BrushFallbackGray")
+                    Debug.LogError("[Brushes] BSP texture " + tex + " on brush " + b.name + " (tile " + tileAssetFolder
+                                   + "): no original U/V size (" + sizeError + "); UVs use 256x256");
                 List<Vector3[]> pieces = L2BspCsgCarver.CarveFacePieces(b, pd, basePos, portals, subtracts);
                 if (pieces == null)
                     continue;
@@ -84,7 +89,7 @@ public partial class L2BrushBuilder
                     int n = local.Length;
                     var w = new Vector3[n];
                     for (int i = 0; i < n; i++)
-                        w[i] = VectorUtils.ConvertPosToUnity(basePos + local[i]) * L2TerrainGeneratorTool.MAP_SCALE;
+                        w[i] = VectorUtils.ConvertPosToUnity(basePos + local[i]);
                     Vector3 nrm = Vector3.Cross(w[1] - w[0], w[2] - w[0]);
                     for (int i = 3; nrm.sqrMagnitude < 1e-10f && i < n; i++)
                         nrm = Vector3.Cross(w[1] - w[0], w[i] - w[0]);
@@ -95,10 +100,9 @@ public partial class L2BrushBuilder
                     for (int side = 0; side < 2; side++) {
                         int s0 = verts.Count;
                         for (int i = 0; i < n; i++) {
-                            Vector3 d = local[i] - pd.origin;
                             verts.Add(w[i]);
                             norms.Add(side == 0 ? nrm : -nrm);
-                            uvs.Add(new Vector2(Vector3.Dot(d, pd.textureU) / tw, -Vector3.Dot(d, pd.textureV) / th));
+                            uvs.Add(L2BrushTexCoords.Project(local[i], pd.origin, pd.textureU, pd.textureV, tw, th));
                         }
                         for (int i = 1; i < n - 1; i++) {
                             if (side == 0) { tris.Add(s0); tris.Add(s0 + i); tris.Add(s0 + i + 1); }
@@ -140,9 +144,12 @@ public partial class L2BrushBuilder
 
         if (!string.IsNullOrEmpty(tileAssetFolder)) {
             string meshPath = tileAssetFolder + "/Brushes_Mesh.asset";
-            if (AssetDatabase.LoadAssetAtPath<Mesh>(meshPath) != null) AssetDatabase.DeleteAsset(meshPath);
-            AssetDatabase.CreateAsset(mesh, meshPath);
-            AssetDatabase.SaveAssets();
+            Mesh transientMesh = mesh;
+            mesh = L2BakedAssetWriter.WriteInPlace(mesh, meshPath);
+            // The collider shares the render mesh when the tile has no separate solid subset; it must
+            // follow the stored asset, not the transient object the in-place write copied from.
+            if (ReferenceEquals(colliderMesh, transientMesh))
+                colliderMesh = mesh;
         }
 
         var go = new GameObject("BSP");

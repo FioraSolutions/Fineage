@@ -42,15 +42,31 @@ _SKIP_FILES = {
 # That parks the colon and the clock on the left of the previous control,
 # outside the window. The line reads left to right: this box's left edge
 # sits on the previous box's right edge.
+#
+# The mirror case is a column: a control anchored TOP_LEFT on the TOP_LEFT of the
+# control above it (DialogBox number pad rows, TradeWnd offer rows). xdat stores the
+# same side on both points, so the +1 the .uc passes is a row pitch, not a side flip,
+# and the raw arithmetic parks each row on top of the previous one.
 _LEFT_TO_RIGHT = {
     "TOP_LEFT": "TOP_RIGHT",
     "CENTER_LEFT": "CENTER_RIGHT",
     "BOTTOM_LEFT": "BOTTOM_RIGHT",
 }
+_TOP_TO_BOTTOM = {
+    "TOP_LEFT": "BOTTOM_LEFT",
+    "TOP_CENTER": "BOTTOM_CENTER",
+    "TOP_RIGHT": "BOTTOM_RIGHT",
+}
 
 
 def _reading_order(parent_point: str, this_point: str) -> tuple[str, str]:
+    """Which point of the reference rect the anchor is measured against.
+
+    Horizontal and vertical runs are written in reading order; see the tables above.
+    """
     if _LEFT_TO_RIGHT.get(parent_point) == this_point:
+        return this_point, parent_point
+    if _TOP_TO_BOTTOM.get(parent_point) == this_point:
         return this_point, parent_point
     return parent_point, this_point
 
@@ -65,6 +81,8 @@ _TEXTURE_KEYS = (
     ("normalTex", "texture"),
     ("backTexture", "textureBack"),
     ("pushedTex", "texturePushed"),
+    # NCCalculate buttons carry a hover frame as well as the pressed one.
+    ("highlightTex", "textureHighlight"),
     ("warnTexture", "textureWarn"),
     ("regenTexture", "textureRegen"),
 )
@@ -400,6 +418,7 @@ def _emit_control(
         "texture": "",
         "textureBack": "",
         "texturePushed": "",
+        "textureHighlight": "",
         "textureWarn": "",
         "textureRegen": "",
     }
@@ -467,6 +486,10 @@ def _emit_control(
         "fontType": int(_num(control.get("fontType"), UNSPECIFIED)),
         "maxLength": _max_length(control.get("maxLength")),
     }
+    # Emitted only where the xdat authors a hover frame: an always-present empty key rewrote every
+    # control of every window in WindowLayouts.json for no behavioural change.
+    if slots["textureHighlight"]:
+        emitted["textureHighlight"] = slots["textureHighlight"]
     uv = textures.get("uv") if isinstance(textures.get("uv"), dict) else None
     if uv and slots["texture"]:
         # TextureCtrl source rectangle (pixels of the texture) and draw mode from the xdat: Stretch / Tile / Normal.
@@ -477,6 +500,14 @@ def _emit_control(
         emitted["uvH"] = _num(uv.get("vSize"), 0.0)
     if control.get("autosize") == 1:
         emitted["autosize"] = 1
+    if (control.get("type") or "") == "ItemWindow":
+        # NCItemWindow authors its cell grid; the client stamps col×row cells at this pitch.
+        emitted["col"] = int(_num(control.get("col"), 0))
+        emitted["row"] = int(_num(control.get("row"), 0))
+        emitted["iconWidth"] = int(_num(control.get("iconWidth"), 0))
+        emitted["iconHeight"] = int(_num(control.get("iconHeight"), 0))
+        emitted["gapX"] = int(_num(control.get("gapX"), 0))
+        emitted["gapY"] = int(_num(control.get("gapY"), 0))
     return emitted
 
 

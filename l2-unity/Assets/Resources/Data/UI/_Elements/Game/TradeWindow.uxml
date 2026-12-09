@@ -1,39 +1,9 @@
 ﻿<engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <!-- Geometry from docs/ui-original/TradeWnd.json (Interlude interface.xdat). Window 256×471. -->
-    <engine:Template name="WindowTemplate" src="project://database/Assets/Resources/Data/UI/_Elements/Template/WindowTemplate.uxml?fileID=9197481963319205126&amp;guid=57919e48a99c2de4787ca2b8810527ea&amp;type=3#WindowTemplate" />
-    <engine:Instance name="WindowTemplate" template="WindowTemplate" style="overflow: hidden; width: 256px; height: 471px; position: absolute; max-width: 256px; max-height: 471px;">
-        <AttributeOverrides element-name="windows-name-label" text="Exchange" />
-        <engine:VisualElement name="TradeWnd" style="position: absolute; left: 0; top: 0; width: 256px; height: 471px; overflow: hidden;">
-            <!-- InventoryList 9,35 239×139 -->
-            <engine:ScrollView name="InventoryScrollView" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" class="l2-scroll-windows" style="position: absolute; left: 9px; top: 35px; width: 239px; height: 139px;">
-                <engine:GroupBox name="InventoryContent" class="inventory-content" style="width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; align-items: flex-start; justify-content: flex-start; margin: 0; padding: 0;" />
-            </engine:ScrollView>
-
-            <!-- TradeNameTextConst 11,184 — sysstring 1435 My Exchange List -->
-            <engine:Label name="TradeNameTextConst" text="My Exchange List" class="html_normal_text" style="position: absolute; left: 11px; top: 184px; width: 120px; height: 19px; margin: 0; padding: 0; color: rgb(220, 220, 220); font-size: 12px; -unity-text-align: middle-left;" />
-
-            <!-- MyList 9,202 239×108 -->
-            <engine:VisualElement name="MyList" class="offer-grid" style="position: absolute; left: 9px; top: 202px; width: 239px; height: 108px; background-color: rgba(40, 40, 40, 0.3);">
-                <engine:GroupBox name="PlayerOfferContent" class="offer-content" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 4px; flex-direction: row; flex-wrap: wrap; align-items: flex-start;" />
-            </engine:VisualElement>
-
-            <!-- TargetName 11,313 -->
-            <engine:Label name="TargetName" text="" class="html_normal_text" style="position: absolute; left: 11px; top: 313px; width: 230px; height: 19px; margin: 0; padding: 0; color: rgb(220, 220, 220); font-size: 12px; -unity-text-align: middle-left;" />
-
-            <!-- OtherList 9,329 239×108 -->
-            <engine:VisualElement name="OtherList" class="offer-grid" style="position: absolute; left: 9px; top: 329px; width: 239px; height: 108px; background-color: rgba(40, 40, 40, 0.3);">
-                <engine:GroupBox name="OtherPlayerOfferContent" class="offer-content" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 4px; flex-direction: row; flex-wrap: wrap; align-items: flex-start;" />
-            </engine:VisualElement>
-
-            <!-- OKButton 51,442 76×23 / CancelButton 131,442 76×23 -->
-            <engine:Button name="OKButton" class="l2-button" style="position: absolute; left: 51px; top: 442px; width: 76px; height: 23px; margin: 0; padding: 0; background-color: rgba(0, 0, 0, 0);">
-                <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                <engine:Label text="OK" name="ButtonLabel" picking-mode="Ignore" class="button-label" />
-            </engine:Button>
-            <engine:Button name="CancelButton" class="l2-button" style="position: absolute; left: 131px; top: 442px; width: 76px; height: 23px; margin: 0; padding: 0; background-color: rgba(0, 0, 0, 0);">
-                <engine:VisualElement name="ButtonBg" class="l2-button-bg" />
-                <engine:Label text="Cancel" name="ButtonLabel" picking-mode="Ignore" class="button-label" />
-            </engine:Button>
-        </engine:VisualElement>
-    </engine:Instance>
+    <!--
+        Hosts the retail TradeWnd. The plate (Trade_Back 256×471), the three ItemWindows
+        (InventoryList 6×4, MyList 6×3, OtherList 6×3), InvenWeight, MoveButton, TargetName and the
+        OK / Cancel buttons are all placed by InterludeWindowLayout from docs/ui-original/TradeWnd.json.
+        Nothing is authored here: a second tree would fight the xdat placement (two layouts, one window).
+    -->
+    <engine:VisualElement name="TradeWnd" picking-mode="Position" />
 </engine:UXML>

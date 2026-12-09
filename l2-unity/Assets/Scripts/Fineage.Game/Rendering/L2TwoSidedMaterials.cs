@@ -8,8 +8,8 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 
 /// <summary>
-/// One rule for world brushes, static meshes, and weapons: UE2 TwoSided / TreatAsTwoSided
-/// is Cull Off, anything else is Cull Back. Props are keyed by package + name, the same
+/// One rule for world brushes, static meshes, and weapons: UE2 Shader.TwoSided is Cull Off,
+/// anything else is Cull Back. TreatAsTwoSided is a lighting flag and never affects cull. Props are keyed by package + name, the same
 /// way <see cref="L2Ue2MaterialChain"/> qualifies textures. A material with no props is
 /// not guessed. Cross-package copies of one basename are different assets, not a clash to
 /// drop. Unresolvable lookups fail loudly with the material id and every source path.
@@ -273,7 +273,7 @@ public static class L2TwoSidedMaterials
 
     /// <summary>
     /// Shaders whose face culling is baked in and not exposed as a material property. Both are two-sided:
-    /// <c>L2/World/FlameAdd</c> has a hard <c>Cull Off</c>; the L2Grass / L2LeafLit Shader Graphs have
+    /// <c>L2/World/FlameAdd</c> has a hard <c>Cull Off</c>; the L2Grass Shader Graph has
     /// <c>m_RenderFace: 0</c> (Both) and <c>m_AllowMaterialOverride: false</c>, so no <c>_Cull</c> is generated.
     /// An original TwoSided material is already honored by them; an original one-sided material is not.
     /// </summary>
@@ -281,7 +281,6 @@ public static class L2TwoSidedMaterials
     {
         "L2/World/FlameAdd",
         "Shader Graphs/L2Grass",
-        "Shader Graphs/L2LeafLit",
     };
 
     /// <summary>
@@ -350,7 +349,7 @@ public static class L2TwoSidedMaterials
         }
     }
 
-    /// <summary>Original TwoSided / TreatAsTwoSided, including a shader referenced by a FinalBlend.</summary>
+    /// <summary>Original Shader.TwoSided (cull), including a shader referenced by a FinalBlend.</summary>
     public static bool TryResolve(string materialName, out bool twoSided)
     {
         EnsureLoaded();
@@ -665,7 +664,7 @@ public static class L2TwoSidedMaterials
     {
         if (string.IsNullOrEmpty(body))
             return false;
-        return Regex.IsMatch(body, @"^\s*(TwoSided|TreatAsTwoSided)\s*=\s*true", RegexOptions.Multiline);
+        return Regex.IsMatch(body, @"^\s*TwoSided\s*=\s*true", RegexOptions.Multiline);
     }
 
     static void LogOnce(string key, string message)

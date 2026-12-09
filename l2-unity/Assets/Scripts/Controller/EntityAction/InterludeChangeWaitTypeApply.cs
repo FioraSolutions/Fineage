@@ -1,31 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// Shared <c>ChangeWaitType</c> apply for the local hero: Mobius carries the settled L2 position,
-/// then sit/stand/fake-death pose through <see cref="EntityActionVisual"/>.
+/// <c>ChangeWaitType</c> position settle (Mobius carries the settled L2 position). The posture itself is applied by
+/// the one <see cref="EntityActionMachine.ChangeWaitType"/> path for hero and remotes alike.
 /// </summary>
 public static class InterludeChangeWaitTypeApply
 {
-    public static void ApplyLocalHero(Entity entity, ChangeWaitTypeDto dto)
-    {
-        if (entity == null || dto == null)
-            return;
-
-        SettlePosition(entity, dto);
-
-        if (dto.WaitType == WaitType.WT_START_FAKEDEATH)
-        {
-            LocalCastStop.Halt();
-            CastMoveLock.Clear();
-            EntityActionVisual.CancelMove(entity);
-            EntityActionVisual.PlayWaitType(entity, dto.WaitType);
-            return;
-        }
-
-        EntityActionVisual.CancelMove(entity);
-        EntityActionVisual.PlayWaitType(entity, dto.WaitType);
-    }
-
     public static void SettlePosition(Entity entity, ChangeWaitTypeDto dto)
     {
         if (entity.Identity == null)

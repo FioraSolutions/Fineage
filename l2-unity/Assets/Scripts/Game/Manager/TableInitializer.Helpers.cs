@@ -7,7 +7,6 @@ public sealed partial class TableInitializer
         TablePacketServices.Bind(
             items: _items,
             itemNames: _itemNames,
-            itemStats: _itemStats,
             armorGrps: _armorGrps,
             etcItemGrps: _etcItemGrps,
             weaponGrps: _weaponGrps,

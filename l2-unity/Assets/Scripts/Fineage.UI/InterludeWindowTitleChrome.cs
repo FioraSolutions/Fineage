@@ -18,6 +18,7 @@ public static class InterludeWindowTitleChrome
     public const string TitleBarName = "InterludeTitleBar";
     public const string ChromeFillName = "InterludeTitleChromeFill";
     public const string FooterFillName = "InterludeMapBackFooterFill";
+    /// <summary>Name of the wrapper that holds the xdat tree under the title strip.</summary>
     public const string BodyName = "InterludeWindowBody";
     public const string TitleLabelName = "windows-name-label";
     public const string CloseButtonName = "Close-Window-Button";

@@ -9,96 +9,75 @@ using UnityEngine;
 
 public partial class ItemNameTable
 {
+    /// <summary>
+    /// Reads the Interlude itemname table, the only item-text source. The header is skipped and
+    /// every data row is a real item; <c>id</c>, <c>name</c>, <c>add_name</c>, <c>description</c>
+    /// and the two set blocks are taken from their named columns.
+    /// </summary>
     public void ReadItemNameInterlude()
     {
-        //_actionsInterlude = new Dictionary<int, ActionData>();
+        _itemNames = new Dictionary<int, ItemName>();
         string dataPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Itemname-e_interlude.txt");
+        if (!File.Exists(dataPath))
+        {
+            MetaTableBootstrapLog.LogMissingDatFile(nameof(ItemNameTable), dataPath);
+            return;
+        }
 
         try
         {
             using (StreamReader reader = new StreamReader(dataPath))
             {
+                reader.ReadLine(); // header row
                 string line;
                 while ((line = reader.ReadLine()) != null)
                 {
-                    if (line.IndexOf(".\\0") > -1 | line.IndexOf("a,") > -1)
+                    if (string.IsNullOrWhiteSpace(line))
+                        continue;
+
+                    string[] ids = line.Split('\t');
+                    if (ids.Length < 9 || !int.TryParse(ids[0], out int id))
                     {
-                        ItemName itemData = new ItemName();
-
-                        string[] ids = line.Split('\t');
-                        //int s1 = line.IndexOf("a,") + 2;
-                        //int s2 = line.IndexOf(".\\0");
-
-
-
-                        string parts1 = DatUtils.CleanupStringOldData(ids[5]);
-                        string desctiptionSet1 = DatUtils.CleanupStringOldData(ids[6]);
-
-                        string parts2 = DatUtils.CleanupStringOldData(ids[7]);
-                        string desctiptionSet2 = DatUtils.CleanupStringOldData(ids[8]);
-
-
-                        itemData.Id = Int32.Parse(ids[0]);
-                        itemData.Name = ids[1];
-                        // Interlude SoT col 2: SA / special ability name (Focus, Guidance, …).
-                        if (ids.Length > 2)
-                            itemData.AdditionalName = (ids[2] ?? string.Empty).Trim();
-                        // Interlude SoT: Classic-eu often carries later-chronicle text
-                        // (e.g. Queen Ant 6660 "P./M. Atk. +4%") that disagrees with Mobius CT0.
-                        // Always take the item body text from column 3 — set-bonus text lives in ids[6]/[8].
-                        if (ids.Length > 3)
-                            itemData.Description = DatUtils.CleanupStringOldData(ids[3]);
-
-
-                        int[] sets1 = GetSetsIds(parts1);
-                        ItemSets itemSets1 = CreateItems(sets1, desctiptionSet1);
-
-                        int[] sets2 = GetSetsIds(parts2);
-                        ItemSets itemSet2 = CreateItems(sets2, desctiptionSet2);
-
-
-                        if (_itemNames.ContainsKey(itemData.Id))
-                        {
-                            ItemName existing = _itemNames[itemData.Id];
-                            if (!string.IsNullOrEmpty(itemData.Name))
-                                existing.Name = itemData.Name;
-                            existing.AdditionalName = itemData.AdditionalName ?? string.Empty;
-                            if (!string.IsNullOrEmpty(itemData.Description))
-                                existing.Description = itemData.Description;
-                            AddSets(itemData, itemSets1, itemSet2);
-                        }
-                        else
-                        {
-                            ItemName itemName = new ItemName();
-                            itemName.Id = itemData.Id;
-                            itemName.Name = itemData.Name;
-                            itemName.AdditionalName = itemData.AdditionalName;
-                            itemName.Description = itemData.Description;
-                            _itemNames.Add(itemData.Id, itemName);
-                        }
+                        Debug.LogError("[ItemNameTable] " + dataPath + ": cannot read item row '"
+                            + line.Substring(0, Math.Min(60, line.Length))
+                            + "'; expected id/name/add_name/description and the two set columns.");
+                        continue;
                     }
 
+                    ItemSets set1 = CreateItems(GetSetsIds(DatUtils.CleanupStringOldData(ids[5])),
+                        DatUtils.CleanupStringOldData(ids[6]));
+                    ItemSets set2 = CreateItems(GetSetsIds(DatUtils.CleanupStringOldData(ids[7])),
+                        DatUtils.CleanupStringOldData(ids[8]));
+
+                    if (!_itemNames.TryGetValue(id, out ItemName entry))
+                    {
+                        entry = new ItemName { Id = id };
+                        _itemNames.Add(id, entry);
+                    }
+
+                    // Col 1 name, col 2 SA / special ability (Focus, Guidance, …), col 3 body text;
+                    // the set-bonus text lives in cols 6/8. An empty cell never wipes a row.
+                    if (!string.IsNullOrEmpty(ids[1]))
+                        entry.Name = ids[1];
+                    entry.AdditionalName = (ids[2] ?? string.Empty).Trim();
+                    if (!string.IsNullOrEmpty(ids[3]))
+                        entry.Description = DatUtils.CleanupStringOldData(ids[3]);
+                    AddSets(entry, set1, set2);
                 }
 
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Debug.LogError("ItemNametable error parce itemName " + ex.Message);
+            Debug.LogError("[ItemNameTable] " + dataPath + ": reading item names failed: " + ex.Message);
         }
-        
-
     }
 
-    private void AddSets(ItemName itemData , ItemSets itemSets1, ItemSets itemSet2)
+    private static void AddSets(ItemName item, ItemSets set1, ItemSets set2)
     {
-        if (itemSets1 != null & itemSet2 != null)
-        {
-            _itemNames[itemData.Id].SetSets(new ItemSets[2] { itemSets1, itemSet2 });
-        }
-        else if (itemSets1 != null)
-        {
-            _itemNames[itemData.Id].SetSets(new ItemSets[1] { itemSets1 });
-        }
+        if (set1 != null && set2 != null)
+            item.SetSets(new[] { set1, set2 });
+        else if (set1 != null)
+            item.SetSets(new[] { set1 });
     }
 }

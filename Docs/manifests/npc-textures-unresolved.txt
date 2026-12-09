@@ -1,0 +1,15 @@
+# NPC textures that npcgrp names (first row of a loadable mesh, what ModelTable.CacheNpcs resolves) and
+# that have no actor material. Each is reported once per session by ArmorMaterialSlots; the prefab keeps
+# its own materials. scripts/check-npc-material-coverage.py fails on a missing texture that is not here
+# and on a line here that has a material now. Fix the cause, then delete the line.
+#
+# Absent in the ORIGINAL client: LineageMonstersTex.utx holds angel_t00 (Shader) and angel_t01 (FinalBlend)
+# only; the npcgrp name angel.angel_t00_a / angel.angel_t01_a is not an object of the package (and no alias
+# table maps it), so the retail client cannot bind it either.
+LineageMonstersTex.angel.angel_t00_a
+LineageMonstersTex.angel.angel_t01_a
+#
+# Present in the original but not a plain skin: LineageNpcsTex.heart_of_warding_t00 is a TexEnvMap
+# (EM_CameraSpace cubemap reflection, Cubemap 'Heart_of_Wading.d_vally_cube'). The actor material has no
+# environment-map path yet; needs a material-chain decision, not a texture import.
+LineageNPCsTex.heart_of_warding_t00

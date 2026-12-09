@@ -16,8 +16,6 @@ public interface IPlayerPawn
 
     void StopMove();
 
-    void RotateToAttacker(Vector3 attackerPosition);
-
     void UpdateRunSpeed(float unityMetersPerSecond);
 
     void UpdateWalkSpeed(float unityMetersPerSecond);

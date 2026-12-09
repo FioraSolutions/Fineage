@@ -7,7 +7,7 @@ using UnityEngine;
 public partial class L2TerrainGenerator
 {
     public Terrain InstantiateTerrain(MapGenerationData generationData, L2TerrainInfo terrainInfo) {
-        string directoryPath = Path.Combine("Assets", "Resources", "Data", "Maps", generationData.mapName, "TerrainData");
+        string directoryPath = L2InterludeMapPaths.TerrainAssetFolder(generationData.mapName);
         // Create the directory if it doesn't exist
         if (!Directory.Exists(directoryPath)) {
             Directory.CreateDirectory(directoryPath);
@@ -21,6 +21,10 @@ public partial class L2TerrainGenerator
         if (!generationData.generateDecoLayers && !generationData.generateUVLayers && !generationData.generateHeightmaps) {
             return null;
         }
+
+        // The sheet size is the heightmap size. Resolve it once and hand it to every
+        // stage; a tile whose heightmap cannot be read fails here by name.
+        TerrainGridSpec grid = TerrainGridSpec.ReadHeightmap(terrainInfo.terrainMapPath, terrainInfo.mapName);
 
         // Create the terrain object
         GameObject terrainObj = Terrain.CreateTerrainGameObject(new TerrainData());
@@ -55,11 +59,11 @@ public partial class L2TerrainGenerator
             // Debug.Log(terrainInfo.mapName);
             // Debug.Log(terrainData);
             // Debug.Log(terrainInfo);
-            GenerateUVLayers(terrainInfo.mapName, terrainData, terrainInfo);
+            GenerateUVLayers(terrainInfo.mapName, terrainData, terrainInfo, grid);
         }
 
         if (generationData.generateHeightmaps) {
-            GenerateHeightmaps(terrainData, terrainInfo);
+            GenerateHeightmaps(terrainData, terrainInfo, grid);
         }
 
         if (generationData.generateDecoLayers) {
@@ -69,7 +73,7 @@ public partial class L2TerrainGenerator
         float tx = terrainInfo.generatedSectorCounter * terrainInfo.terrainScale.y;
         float ty = terrainInfo.generatedSectorCounter * terrainInfo.terrainScale.z;
         float tz = terrainInfo.generatedSectorCounter * terrainInfo.terrainScale.x;
-        terrainData.size = new Vector3(tx, ty, tz) * ueToUnityUnitScale * L2TerrainGeneratorTool.MAP_SCALE;
+        terrainData.size = new Vector3(tx, ty, tz) * L2WorldUnits.UuToUnity;
 
         // Debug.Log("TerrainData Size:" + terrainData.size);
 
@@ -77,7 +81,6 @@ public partial class L2TerrainGenerator
             terrainInfo.location,
             terrainInfo.terrainScale,
             terrainInfo.generatedSectorCounter)
-            * L2TerrainGeneratorTool.MAP_SCALE
             * worldPositionOffset;
 
         terrain.transform.position = unityPos;

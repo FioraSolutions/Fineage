@@ -88,8 +88,9 @@ public sealed class LobbyWorldExportClassificationTests
         Assert.Equal("StaticMeshActor", lobbyBack.ObjectClass);
 
         // Reconstructed means the tile t3d carries it: the bake parses that file, not a warning.
-        string t3d = File.ReadAllText(Path.Combine(
-            RepoRoot(), "l2-unity", "Assets", "Resources", "Data", "Maps", LobbyTile, "Meta", LobbyTile + ".t3d"));
+        L2MetaDump dump = L2MetaDumpResolver.Resolve(RepoRoot(), LobbyTile);
+        Assert.Equal(L2MetaDumpSource.T3d, dump.DumpSource);
+        string t3d = File.ReadAllText(dump.T3dPath);
         Assert.Contains("Begin Actor Class=StaticMeshActor Name=StaticMeshActor73", t3d);
         Assert.Contains("StaticMesh=StaticMesh'L2_Lobby.lobby_back'", t3d);
     }

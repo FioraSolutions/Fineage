@@ -12,27 +12,25 @@ public partial class TextureUtils
         return texture;
     }
 
+    const string TextureRoot = "Assets/Resources/Data/Textures";
+
+    /// <summary>
+    /// The single resolver for every texture-package asset path: the dump spells the package
+    /// (<c>T_oren</c>), the repository folder may spell it differently (<c>t_oren</c>), and
+    /// <see cref="L2AssetPathCase"/> picks the real one. A path that is not on disk comes back
+    /// as written so the caller can name it in its error; nothing is guessed here.
+    /// </summary>
+    static string ResolveTextureAsset(string assetPath) {
+        string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        return L2AssetPathCase.Resolve(projectRoot, assetPath, out _);
+    }
+
     public static string GetTexturePath(string value) {
         if (string.IsNullOrEmpty(value)) {
             return null;
         }
         string[] folderTexture = L2MetaDataUtils.GetFolderAndFileFromInfo(value);
-        string folder = folderTexture[0];
-        string fileStem = folderTexture[1];
-        string canonical = Path.Combine("Assets", "Resources", "Data", "Textures", folder, fileStem + ".png")
-            .Replace('\\', '/');
-        string fullFolder = Path.GetFullPath(
-            Path.Combine(Application.dataPath, "Resources", "Data", "Textures", folder));
-        if (Directory.Exists(fullFolder)) {
-            foreach (string candidate in Directory.GetFiles(fullFolder, "*.png")) {
-                string name = Path.GetFileNameWithoutExtension(candidate);
-                if (string.Equals(name, fileStem, StringComparison.OrdinalIgnoreCase)) {
-                    return Path.Combine("Assets", "Resources", "Data", "Textures", folder, name + ".png")
-                        .Replace('\\', '/');
-                }
-            }
-        }
-        return canonical;
+        return ResolveTextureAsset(TextureRoot + "/" + folderTexture[0] + "/" + folderTexture[1] + ".png");
     }
 
     public static string GetMaterialPath(string value) {
@@ -41,7 +39,7 @@ public partial class TextureUtils
         }
 
         string[] folderTexture = L2MetaDataUtils.GetFolderAndFileFromInfo(value);
-        return Path.Combine("Assets/Resources/Data/Textures", folderTexture[0], "Materials", folderTexture[1] + ".mat");
+        return ResolveTextureAsset(TextureRoot + "/" + folderTexture[0] + "/Materials/" + folderTexture[1] + ".mat");
     }
 
     public static string GetHeightMapPath(string value) {
@@ -49,7 +47,7 @@ public partial class TextureUtils
             return null;
         }
         string[] folderTexture = L2MetaDataUtils.GetFolderAndFileFromInfo(value);
-        return Path.Combine("Assets/Resources/Data/Textures", folderTexture[0], "Height." + folderTexture[1] + ".bmp");
+        return ResolveTextureAsset(TextureRoot + "/" + folderTexture[0] + "/Height." + folderTexture[1] + ".bmp");
     }
 }
 #endif

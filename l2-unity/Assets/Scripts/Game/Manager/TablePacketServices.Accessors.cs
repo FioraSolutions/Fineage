@@ -28,9 +28,6 @@ public static partial class TablePacketServices
         }
     }
 
-    public static ItemStatDataTable ItemStats =>
-        _itemStats != null ? _itemStats : ItemStatDataTable.Instance;
-
     public static ArmorgrpTable ArmorGrps =>
         _armorGrps != null ? _armorGrps : ArmorgrpTable.Instance;
 

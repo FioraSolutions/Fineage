@@ -62,6 +62,12 @@ public partial class CharacterInfoWindow
         _clanHost = GetElementById("ClanHost");
         _questHost = GetElementById("QuestHost");
         _questList = _windowEle.Q<ScrollView>("QuestList");
+        if (_questList == null)
+            Debug.LogError("[CharacterInfoWindow] ScrollView 'QuestList' is missing in Data/UI/_Elements/Game/CharacterInfoWindow.uxml; quest tab cannot render.");
+        // QuestList can arrive before this window is built (enter-world prefill): render the mirror now, then follow every change.
+        QuestJournalState.Changed -= RefreshQuestTab;
+        QuestJournalState.Changed += RefreshQuestTab;
+        RefreshQuestTab();
 
         // Interlude MainWnd tabs: Status / Skills / Actions / Clan / Quest.
         // MenuWnd only has Char/Inventory/Map/System — these tabs are the entry points.

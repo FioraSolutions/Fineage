@@ -36,10 +36,11 @@ public partial class NewAttackIntention : IntentionBase
                     // "playerTarget=" +
                     // (DomainPacketServices.LocalPlayer != null && DomainPacketServices.LocalPlayer.Target != null));
 
-                // Bow: live follow until OnAnimationShoot. Melee: one-shot snapshot only.
+                // Bow: live follow until OnAnimationShoot. Melee: turn once at swing start.
+                // Both go through CombatFacingService, which ends them when the swing ends or either pawn dies.
+                int localId = DomainPacketServices.LocalPlayer.Identity.Id;
                 if (CombatFacingService.IsPlayerUsingBow(DomainPacketServices.LocalPlayer))
                 {
-                    int localId = DomainPacketServices.LocalPlayer.Identity.Id;
                     CombatPacketServices.EnsureFacing().BeginFollow(
                         localId,
                         ControllerPacketServices.Player.transform,
@@ -47,8 +48,10 @@ public partial class NewAttackIntention : IntentionBase
                 }
                 else
                 {
-                    CombatPacketServices.Facing?.EndFollowLocal("melee-snapshot");
-                    ControllerPacketServices.Player.RotateToAttacker(targetEntity.transform.position);
+                    CombatPacketServices.EnsureFacing().TurnOnce(
+                        localId,
+                        ControllerPacketServices.Player.transform,
+                        targetEntity.transform);
                 }
             }
 

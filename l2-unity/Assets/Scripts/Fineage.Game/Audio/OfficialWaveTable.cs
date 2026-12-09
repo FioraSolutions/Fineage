@@ -68,7 +68,7 @@ public static class OfficialWaveTable
         "OfficialWaveTable: parse error path=\"" + path + "\" line=" + line + " " + detail;
 
     public static string FormatMissingWaveError(string package, string name, string extra) =>
-        "OfficialWaveTable: missing wave package=\"" + (package ?? "")
+        "OfficialWaveTable: missing wave package=\"" + (string.IsNullOrEmpty(package) ? "(unqualified name)" : package)
         + "\" name=\"" + (name ?? "") + "\""
         + (string.IsNullOrEmpty(extra) ? "" : " " + extra);
 

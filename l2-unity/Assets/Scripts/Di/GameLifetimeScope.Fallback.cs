@@ -20,6 +20,8 @@ public sealed partial class GameLifetimeScope
             return TradePacketServices.TradeRequest as T;
         if (typeof(T) == typeof(PartyInvitationWindow))
             return PartyPacketServices.PartyInvite as T;
+        if (typeof(T) == typeof(DialogBoxWindow))
+            return DialogBoxPacketServices.Dialog as T;
         if (typeof(T) == typeof(SkillListWindow))
             return SkillLearnPacketServices.SkillList as T;
         if (typeof(T) == typeof(BufferPanel))

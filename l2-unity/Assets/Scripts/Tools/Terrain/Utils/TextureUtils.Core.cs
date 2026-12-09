@@ -1,4 +1,5 @@
 ﻿#if (UNITY_EDITOR) 
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -72,6 +73,44 @@ public partial class TextureUtils
         var loaded = new Texture2D(2, 2, TextureFormat.RGBA32, false);
         if (!loaded.LoadImage(File.ReadAllBytes(fullPath)))
             return texture;
+        return loaded;
+    }
+
+    /// <summary>
+    /// Loads a texture for a bake and refuses to substitute anything. Returns the importable asset
+    /// when it is readable, or a texture decoded from the file bytes; in both cases the pixels are
+    /// real. A missing file, a missing asset, or bytes that do not decode throw with the caller's
+    /// context (tile, layer slot, expected path) instead of handing back a blank texture that would
+    /// paint the ground grey with no error in the log.
+    /// </summary>
+    public static Texture2D LoadTexture2DStrict(string info, int size, string context) {
+        string path = GetTexturePath(info);
+        string fullPath = path == null ? null : Path.GetFullPath(Path.Combine(Application.dataPath, "..", path));
+
+        Texture2D texture = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (texture != null && texture.isReadable) {
+            texture.filterMode = FilterMode.Bilinear;
+            return texture;
+        }
+
+        if (fullPath == null || !File.Exists(fullPath)) {
+            throw new InvalidOperationException(
+                context + ": texture is not on disk (ref=" + (info ?? "(null)") + ", assetPath=" + (path ?? "(null)")
+                + "). Re-run the texture extract; the bake does not substitute a blank texture.");
+        }
+
+        byte[] bytes = File.ReadAllBytes(fullPath);
+        var loaded = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        if (!loaded.LoadImage(bytes)) {
+            throw new InvalidOperationException(
+                context + ": texture bytes do not decode (ref=" + info + ", assetPath=" + path
+                + "). The bake stops instead of painting a blank texture.");
+        }
+
+        // Kept apart from the asset on purpose: nothing names a layer after this, and nothing reads
+        // Texture2D.name as data. The name exists only so debug tools can say which texture it is.
+        loaded.name = Path.GetFileNameWithoutExtension(fullPath);
+        loaded.filterMode = FilterMode.Bilinear;
         return loaded;
     }
 

@@ -13,8 +13,8 @@ public static partial class L2YebisLiveCapture
     static float Intensity01(Vector3 world, Vector4 origin, Texture2D intensityTex)
     {
         float cell = Mathf.Max(origin.z, 1f);
-        float worldUuX = world.x * 52.5f;
-        float worldUuY = world.z * 52.5f;
+        float worldUuX = world.x * L2WorldUnits.UuPerMeter;
+        float worldUuY = world.z * L2WorldUnits.UuPerMeter;
         int ix = Mathf.FloorToInt((worldUuY - origin.x) / cell);
         int iy = Mathf.FloorToInt((worldUuX - origin.y) / cell);
         if (intensityTex != null && ix >= 0 && iy >= 0 && ix < intensityTex.width && iy < intensityTex.height)

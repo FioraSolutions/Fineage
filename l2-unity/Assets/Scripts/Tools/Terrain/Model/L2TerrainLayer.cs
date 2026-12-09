@@ -4,6 +4,13 @@ using System;
 
 [System.Serializable]
 public class L2TerrainLayer {
+    /// <summary>
+    /// Index of this layer in the original <c>Layers(N)</c> array of TerrainInfo, not its position
+    /// in the parsed list. UE2 declares <c>Layers[32]</c> and the indices are sparse: 22_22 carries
+    /// 0..9 plus 31, and unused slots sit in between. Renumbering by list position shifts every
+    /// alphamap channel after the first skipped slot and paints the wrong texture on the ground.
+    /// </summary>
+    public int sourceIndex { get; set; }
     /// <summary>Unreal Texture='Package.Name' reference from TerrainInfo (for bake error messages).</summary>
     public string diffuseTextureRef { get; set; }
     public Texture2D texture { get; set; }

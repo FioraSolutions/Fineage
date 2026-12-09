@@ -19,11 +19,9 @@ public class Weapongrp : Abstractgrp
     [SerializeField] private int _patkspeed;
     [SerializeField] private int _matk;
     [SerializeField] private int _critRate;
-    [SerializeField] private int _isMagicWeapon;
     private int _shield_pdef;
     private int _shield_rate;
     private int _dex;
-    public int IsMagicWeapon { get { return _isMagicWeapon; } set { _isMagicWeapon = value; } }
 
     public ItemSlot BodyPart { get { return _bodyPart; } set { _bodyPart = value; } }
     public WeaponType WeaponType { get { return _weaponType; } set { _weaponType = value; } }

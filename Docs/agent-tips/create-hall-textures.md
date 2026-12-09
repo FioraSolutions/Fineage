@@ -46,11 +46,11 @@ Working shaders already in the project:
 | Object | `Dion_SV_S.DS_Windmill_propeller` in `StaticMeshes.prefab` |
 | Material | `Textures/dion_sv_t/Materials/di_s_windmillcolth_a.mat` (guid `1a9fa02031826ee4abd4a2a3f2e2bead`) |
 | PNG | `Textures/dion_sv_t/di_windmillcloth.png` (guid `90083394725d594479bf4835ad845ec8`) |
-| Props | `Textures/dion_sv_t/Materials/di_s_windmillcolth_a.props.txt` — `Diffuse = di_windmillcloth`, `Opacity = None`, `OB_Masked`, `TwoSided` |
+| Props | `Textures/dion_sv_t/Shader/di_s_windmillcolth_a.props.txt` — `Diffuse = di_windmillcloth`, `Opacity = None`, `OB_Masked`, `TwoSided` |
 
 The PNG RGB is the beige cloth. Its alpha is almost all 0, so alpha-clip hides the sails. Assign **opaque** URP Lit, `_Cull` 0, `_BaseMap` + `_MainTex` = that PNG. `di_windmillcloth.mat` is the same shader but was not the propeller slot, and it culls backfaces.
 
-There is a second file `Textures/dion_sv_t/Shader/di_s_windmillcolth_a.mat`. The prefab uses the `Materials/` guid, not the `Shader/` copy.
+(The former `Shader/` twin `.mat` was deleted; `Shader/` holds only props. The CI guard `check-ue2-material-single-path.py` forbids a `.mat` there.)
 
 ### 2. Jagged cyan on the ground / pond
 

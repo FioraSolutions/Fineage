@@ -84,6 +84,7 @@ public partial class World
         _visibility.Unregister(id);
 
         _moveRoster.Forget(id);
+        EntitySpawnShared.ForgetUserGround(id);
         _entities.Unregister(id);
         _entityWait.Fail(id);
         _entityActions.Remove(entity);

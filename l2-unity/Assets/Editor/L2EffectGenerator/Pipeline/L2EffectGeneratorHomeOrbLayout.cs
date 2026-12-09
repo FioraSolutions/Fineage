@@ -8,7 +8,7 @@ using System.Collections.Generic;
 /// </summary>
 public static class L2EffectGeneratorHomeOrbLayout
 {
-    public const float UnrealUnitsToMeters = 1f / 52.5f;
+    public const float UnrealUnitsToMeters = L2WorldUnits.UuToUnity;
 
     public static bool IsSpriteEmitter(UcEmitterDefinition emitter)
     {

@@ -13,17 +13,14 @@ CBUFFER_START(UnityPerMaterial)
     float _Cull;
     float _Cutoff;
     float _L2HasSunMask;
-    // Original: UStaticMesh.bSwayObject + Frequency=15.0 on every tree package.
-    // Amplitude in degrees around the mesh pivot; 0 = planted (bark, stumps).
-    float _SwayAmplitude;
-    // Cycles per second at wind speed 1.0.
-    float _SwaySpeed;
+    // UE2 TreatAsTwoSided / ZWrite / OutputBlending live in the leaf material props. Declared here so the
+    // bark and leaf shaders keep one UnityPerMaterial layout (a mismatch breaks the SRP
+    // batcher); bark simply never flips its normal.
+    float _L2TreatAsTwoSided;
+    float _ZWrite;
+    float _SrcBlend;
+    float _DstBlend;
 CBUFFER_END
-
-// One wind for the whole world (L2WorldWind). xy = direction, z = strength, w = speed.
-// Declared outside UnityPerMaterial because it is a Shader.SetGlobalVector value.
-float4 _L2WindDirection;
-float4 _L2WindVector;
 
 float2 L2_TreeUv(float2 uv)
 {
@@ -52,38 +49,32 @@ float3 L2_TreeColorRgb(float3 texRgb, float3 vertexRgb, float3 sun, float viewAb
     return L2_LinearFog(L2_Modulate2X(texRgb * _BaseColor.rgb, color0), viewAbsZ);
 }
 
-// UE2 sways a StaticMesh by rotating the actor around its pivot (AActor.SwayRotationOrig),
-// gated by UStaticMesh.bSwayObject. A rotation has no painted mask: the weight of a vertex
-// IS its distance from the pivot, so the trunk foot stays planted and the crown travels.
-// Both passes of a tree use this one function, so shadows and occlusion cannot drift away
-// from the visible crown.
-float3 L2_TreeSwayWorld(float3 positionWS, float3 pivotWS)
+// ---- Leaf cutout: ONE definition shared by every pass of L2/World/TreeLeafModulate2X ----
+// URP draws the alpha-tested leaf (queue 2450) in its opaque range. With depth priming or
+// SSAO/decals that range is tested against the DepthOnly / DepthNormalsOnly prepass, so a
+// leaf pass-set without those prepass passes loses every crown pixel (the bald trees).
+// The forward, DepthOnly and DepthNormalsOnly passes therefore compute the SAME alpha with
+// the SAME clip, and project vertices through the SAME function, from here.
+float4 L2_TreeClipPos(float3 positionWS)
 {
-    // No branch: a zero amplitude/strength collapses the angle to 0 and the offset with it.
-    float2 dir = _L2WindDirection.xy;
-    float dirLen = length(dir);
-    dir = dirLen > 0.0001 ? dir / dirLen : float2(1.0, 0.0);
+    return TransformWorldToHClip(positionWS);
+}
 
-    // Per-object phase from the pivot so neighbouring trees never swing in lockstep.
-    float phase = dot(pivotWS.xz, float2(0.061, 0.037)) * 6.2831853;
+// D3D9 AlphaFunc GREATER AlphaRef: texels with alpha <= _Cutoff are discarded. The epsilon
+// keeps `a == _Cutoff` out, which `clip(a - _Cutoff)` would let through.
+// vertexAlpha is L2_TreeVertexColor(...).a.
+float L2_TreeLeafCutoutAlpha(half texAlpha, float vertexAlpha)
+{
+    float a = saturate(texAlpha * vertexAlpha * _BaseColor.a);
+    clip(a - _Cutoff - 1e-5);
+    return a;
+}
 
-    // UStaticMesh.Frequency is cycles per second at a full gust.
-    float hertz = max(_SwaySpeed, 0.0001) * max(_L2WindDirection.w, 0.0001);
-    float t = _Time.y * hertz * 6.2831853 + phase;
-
-    // Two out-of-phase lobes: a slow lean plus a smaller secondary wobble.
-    float sway = sin(t) * 0.75 + sin(t * 2.17 + 1.3) * 0.25;
-    float lean = sin(t * 0.61 + 0.7) * 0.5;
-
-    float height = max(positionWS.y - pivotWS.y, 0.0);
-    float angle = radians(max(_SwayAmplitude, 0.0) * max(_L2WindDirection.z, 0.0));
-
-    float2 offset = dir * (height * angle * sway)
-                    + float2(-dir.y, dir.x) * (height * angle * lean * 0.45);
-    positionWS.xz += offset;
-    // Tilting by `angle` shortens the vertical leg; keep the crown from stretching upward.
-    positionWS.y -= height * angle * angle * 0.5 * (sway * sway);
-    return positionWS;
+// UE2 TreatAsTwoSided: light (and depth-normal) the backface with the normal turned toward
+// the camera. Lighting flag only, cull comes from _Cull.
+float3 L2_TreeLeafFacingNormal(float3 normalWS, bool isFrontFace)
+{
+    return (_L2TreatAsTwoSided > 0.5 && !isFrontFace) ? -normalWS : normalWS;
 }
 
 #endif

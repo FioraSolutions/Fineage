@@ -35,6 +35,16 @@ public static class L2NpcImportBatch
         public string[] textures;
         public bool skip_mesh;
         public bool humanoid = true;
+
+        /// <summary>
+        /// Static prop (event object, decoration) rather than a body. Materials are bound from the
+        /// slots the FBX actually carries, resolved through the original UE2 props, instead of the
+        /// humanoid <see cref="Suffixes"/> table, which would collapse distinct slots into one.
+        /// </summary>
+        public bool static_prop;
+
+        /// <summary>Texture package the material slots live in, e.g. LineageNpcsTexEV.</summary>
+        public string tex_package;
     }
 
     [MenuItem("L2/NPCs/Import Batch Manifest")]
@@ -127,8 +137,19 @@ public static class L2NpcImportBatch
             }
         }
 
-        Dictionary<string, Material> mats = BindMaterials(item, shader);
-        AssignMaterials(instance, mats);
+        Dictionary<string, Material> mats;
+        if (item.static_prop)
+        {
+            // A static prop's slots are bound individually below; the humanoid suffix table
+            // would create unrelated materials and collapse distinct slots into one.
+            mats = new Dictionary<string, Material>();
+            AssignSlotMaterials(instance, item, shader);
+        }
+        else
+        {
+            mats = BindMaterials(item, shader);
+            AssignMaterials(instance, mats);
+        }
         L2ActorMeshPolicy.DisableSkeletonPlaceholders(instance.transform);
         L2ActorMeshPolicy.DisableAlphaOverlays(instance.transform);
         EnsureNpcComponents(instance, item.humanoid);
@@ -303,6 +324,150 @@ public static class L2NpcImportBatch
         if (File.Exists(Abs(tga)))
             return tga;
         return null;
+    }
+
+    /// <summary>
+    /// Binds each FBX material slot to the texture the original UE2 material actually uses.
+    /// A slot name is a UE2 object; a Shader is followed through its props to the Diffuse texture,
+    /// a Texture is used as is. Nothing is guessed from the mesh name and no material property is
+    /// written here: cull / blend / zwrite / cutoff come from
+    /// <see cref="L2ActorMaterialSetupEditor.ApplyToMaterial"/> so the one apply point stays the
+    /// only writer (see L2Ue2MaterialApply). An unresolvable slot is an error naming the mesh,
+    /// the slot, the texture package and the path.
+    /// </summary>
+    /// <summary>
+    /// Material slot names in FBX order. The FBX importer runs with materialImportMode 0 like every
+    /// other actor mesh in the repo, so Unity does not expose the names; they are carried in the
+    /// manifest, transcribed from the original package by the export step. The count is checked
+    /// against the mesh, so a reordered export fails loudly instead of binding the wrong texture.
+    /// </summary>
+    static string[] SlotNames(GameObject root, Item item)
+    {
+        int slotCount = 0;
+        foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer.sharedMaterials != null)
+                slotCount += renderer.sharedMaterials.Length;
+        }
+        string[] names = item.textures ?? new string[0];
+        if (names.Length == slotCount)
+            return names;
+
+        Debug.LogError("[NpcImport] mesh " + item.package + "." + item.asset + ": manifest lists "
+            + names.Length + " material slots but the FBX has " + slotCount
+            + "; refusing to bind by position because the order is not established");
+        return new string[0];
+    }
+
+    static void AssignSlotMaterials(GameObject root, Item item, Shader shader)
+    {
+        string texFolder = "Assets/Resources/Data/SysTextures/" + item.tex_package;
+        // One props lookup for the whole repo: the same call every other builder makes. It is not
+        // given a SysTextures root here on purpose — that is a second discovery path, and the
+        // canonical one is being extended inside L2Ue2MaterialApply. Until that lands, a shader
+        // slot in a SysTextures package reports the concrete error below instead of being guessed.
+        var props = L2ActorMaterialSetup.CollectPropsIndex(null);
+        string[] slotNames = SlotNames(root, item);
+        int slot = 0;
+        int bound = 0;
+        foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] slots = renderer.sharedMaterials;
+            if (slots == null || slots.Length == 0)
+                continue;
+            for (int i = 0; i < slots.Length; i++, slot++)
+            {
+                string slotName = slot < slotNames.Length ? slotNames[slot] : null;
+                if (string.IsNullOrEmpty(slotName))
+                {
+                    Debug.LogError("[NpcImport] mesh " + item.package + "." + item.asset
+                        + " renderer " + renderer.name + " slot " + slot + " has no material name");
+                    continue;
+                }
+
+                string textureName = ResolveDiffuse(slotName, props, item, renderer.name, slot);
+                if (textureName == null)
+                    continue;
+
+                string texPath = texFolder + "/" + textureName + ".png";
+                Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+                if (tex == null)
+                {
+                    Debug.LogError("[NpcImport] mesh " + item.package + "." + item.asset
+                        + " renderer " + renderer.name + " slot " + slot + " material " + slotName
+                        + ": diffuse texture " + textureName + " has no asset at " + texPath
+                        + " (package " + item.tex_package + ")");
+                    continue;
+                }
+
+                string matDir = texFolder + "/Materials";
+                Directory.CreateDirectory(Abs(matDir));
+                string matPath = matDir + "/" + slotName + ".mat";
+                Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                if (mat == null)
+                {
+                    mat = L2ActorMaterialSetupEditor.CreateActorMaterial(
+                        shader, tex, slotName, props, logMissingTexture: false);
+                    if (mat == null)
+                    {
+                        Debug.LogError("[NpcImport] mesh " + item.package + "." + item.asset
+                            + " material " + slotName + ": actor shader missing");
+                        continue;
+                    }
+                    AssetDatabase.CreateAsset(mat, matPath);
+                }
+                else
+                {
+                    L2ActorMaterialSetupEditor.ApplyToMaterial(mat, shader, tex, slotName, props, false);
+                }
+                slots[i] = mat;
+                bound++;
+            }
+            renderer.sharedMaterials = slots;
+        }
+
+        if (bound == 0)
+            Debug.LogError("[NpcImport] mesh " + item.package + "." + item.asset
+                + ": no material slot resolved to a texture in " + texFolder);
+    }
+
+    static bool TextureExists(Item item, string name)
+    {
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(
+            "Assets/Resources/Data/SysTextures/" + item.tex_package + "/" + name + ".png") != null;
+    }
+
+    /// <summary>
+    /// UE2 leaf name for a slot: a Shader is followed to the Diffuse it names (the shader object
+    /// carries no pixels), a Texture is itself. Returns null, after logging, when the chain breaks.
+    /// </summary>
+    static string ResolveDiffuse(string slotName, Dictionary<string, string> props, Item item, string rendererName, int slot)
+    {
+        // A shader or modifier object carries no pixels: it is only resolvable through its props.
+        // A plain Texture name is itself the albedo, so no props are required for it.
+        if (!props.TryGetValue(slotName, out string propsPath))
+        {
+            if (TextureExists(item, slotName))
+                return slotName;
+            Debug.LogError("[NpcImport] mesh " + item.package + "." + item.asset + " renderer "
+                + rendererName + " slot " + slot + " material " + slotName
+                + ": no *.props.txt for it and no " + slotName + ".png under SysTextures/"
+                + item.tex_package + " (it is neither a texture nor a documented shader)");
+            return null;
+        }
+
+        string text = File.ReadAllText(propsPath);
+        var match = System.Text.RegularExpressions.Regex.Match(text, @"^\s*Diffuse\s*=\s*Texture'([^']+)'", System.Text.RegularExpressions.RegexOptions.Multiline);
+        if (!match.Success)
+        {
+            Debug.LogError("[NpcImport] mesh " + item.package + "." + item.asset + " material "
+                + slotName + ": props " + propsPath + " has no Diffuse Texture'...' to follow");
+            return null;
+        }
+
+        string reference = match.Groups[1].Value;
+        int dot = reference.LastIndexOf('.');
+        return dot >= 0 ? reference.Substring(dot + 1) : reference;
     }
 
     static void AssignMaterials(GameObject root, Dictionary<string, Material> mats)

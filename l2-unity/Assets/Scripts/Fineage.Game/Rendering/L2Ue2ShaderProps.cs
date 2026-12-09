@@ -47,7 +47,7 @@ public static class L2Ue2ShaderProps
         info.alphaTest = Regex.IsMatch(txt, @"^\s*AlphaTest\s*=\s*true", RegexOptions.Multiline)
             || Regex.IsMatch(txt, @"^\s*bAlphaTest\s*=\s*true", RegexOptions.Multiline);
         info.alphaRef = ParseInt(txt, @"^\s*AlphaRef\s*=\s*(\d+)", 128);
-        info.twoSided = Regex.IsMatch(txt, @"^\s*(TwoSided|TreatAsTwoSided)\s*=\s*true", RegexOptions.Multiline);
+        info.twoSided = Regex.IsMatch(txt, @"^\s*TwoSided\s*=\s*true", RegexOptions.Multiline);
         info.zWrite = !Regex.IsMatch(txt, @"^\s*ZWrite\s*=\s*false", RegexOptions.Multiline);
         info.hasOpacityMap = Regex.IsMatch(txt, @"^\s*Opacity\s*=\s*\w+'", RegexOptions.Multiline);
 

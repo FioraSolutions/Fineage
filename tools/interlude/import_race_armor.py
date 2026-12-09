@@ -9,7 +9,7 @@ Usage:
       --fbx-dir .work/race-import/DarkElf/FBX \
       --tex-root .work/race-import/tex \
       --names .work/race-import/m_DarkElf_missing_meshes.txt \
-      --armorgrp l2-unity/Assets/StreamingAssets/Data/Meta/Armorgrp_Classic.txt
+      --armorgrp l2-unity/Assets/StreamingAssets/Data/Meta/Armorgrp_interlude.txt
 
 Never overwrites existing assets unless --overwrite-prefabs.
 """
@@ -19,10 +19,12 @@ import argparse
 import re
 import shutil
 import subprocess
+import sys
 import uuid
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "scripts" / "lib"))
 ANIM_ROOT = REPO / "l2-unity/Assets/Resources/Data/Animations"
 TEX_ROOT = REPO / "l2-unity/Assets/Resources/Data/SysTextures"
 
@@ -83,6 +85,23 @@ def normalize_asset(asset: str, race: str) -> str:
         return asset
     _, rest = asset.split("_", 1)
     return f"{race}_{rest}"
+
+
+def pick_material_templates(race: str) -> tuple[Path, Path, Path]:
+    """(.mat, .mat.meta, .png.meta) of an existing body-armour piece of the race.
+
+    Head/face rows (``..._m00_ah``) are alpha-tested; an armour piece must not inherit that, so
+    only ``<race>_mNNN_tNN_<u|l|b|g>`` body pieces qualify. Needs the race's SysTextures folder.
+    """
+    tex = TEX_ROOT / RACE_META[race][1]
+    body = re.compile(rf"^{race}_m\d+_t\d+_[ulbg]\.mat$")
+    mats = sorted(p for p in (tex / "Materials").glob(f"{race}_*.mat") if body.match(p.name)) if (tex / "Materials").exists() else []
+    mats.sort(key=lambda p: "_m001_" not in p.name)
+    for mat in mats:
+        png_meta = tex / f"{mat.stem}.png.meta"
+        if png_meta.exists():
+            return mat, mat.with_suffix(".mat.meta"), png_meta
+    raise FileNotFoundError(f"no body-armour material template for {race} under {tex}")
 
 
 def pick_templates(race: str) -> tuple[Path, Path, Path, Path]:
@@ -291,7 +310,49 @@ def find_texture(tex_root: Path, name: str) -> Path | None:
     return None
 
 
-def import_texture(tex_root: Path, asset: str, tex_pkg: str, png_meta_template: Path) -> str | None:
+def shader_diffuse(shader_root: Path | None, asset: str) -> str | None:
+    """Texture object the original material <asset> samples as Diffuse.
+
+    umodel exports every UE2 material next to its textures (``Shader/<asset>.mat`` with a
+    ``Diffuse=<texture>`` line). When it exists it is the authority: the texture often has a
+    suffix the armorgrp name does not carry (``_sh``, ``-sp``, a lowercased race prefix).
+    """
+    if shader_root is None:
+        return None
+    lower = asset.lower()
+    for p in shader_root.rglob("*.mat"):
+        if p.stem.lower() != lower:
+            continue
+        for line in p.read_text(errors="replace").splitlines():
+            if line.startswith("Diffuse="):
+                return line.split("=", 1)[1].strip() or None
+    return None
+
+
+def to_png(src: Path, dst: Path) -> None:
+    """TGA/PNG -> PNG. ImageMagick like the rest of the pipeline; Pillow when it is not installed."""
+    if shutil.which("magick"):
+        subprocess.run(["magick", str(src), str(dst)], check=True)
+        return
+    from PIL import Image  # noqa: PLC0415 - optional dependency, only on boxes without ImageMagick
+
+    with Image.open(src) as im:
+        im.convert("RGBA").save(dst)
+
+
+def resolve_texture_source(tex_root: Path, shader_root: Path | None, asset: str) -> Path | None:
+    """The exported texture file for an armour material: its Shader Diffuse, else the naming variants."""
+    diffuse = shader_diffuse(shader_root, asset)
+    if diffuse:
+        for p in sorted(tex_root.iterdir()):
+            if p.suffix.lower() in {".tga", ".png"} and p.stem.lower() == diffuse.lower():
+                return p
+    # try lowercase asset too (umodel dump)
+    return find_texture(tex_root, asset) or find_texture(tex_root, asset.lower())
+
+
+def import_texture(tex_root: Path, asset: str, tex_pkg: str, png_meta_template: Path,
+                   shader_root: Path | None = None) -> str | None:
     out_dir = TEX_ROOT / tex_pkg
     out_png = out_dir / f"{asset}.png"
     if out_png.exists():
@@ -300,19 +361,23 @@ def import_texture(tex_root: Path, asset: str, tex_pkg: str, png_meta_template: 
             m = re.search(r"^guid: ([0-9a-f]{32})$", meta.read_text(), re.M)
             if m:
                 return m.group(1)
-    src = find_texture(tex_root, asset)
-    if src is None:
-        # try lowercase asset (umodel dump)
-        src = find_texture(tex_root, asset.lower())
+    src = resolve_texture_source(tex_root, shader_root, asset)
     if src is None:
         return None
     out_dir.mkdir(parents=True, exist_ok=True)
     if src.suffix.lower() == ".png":
         shutil.copy2(src, out_png)
     else:
-        subprocess.run(["magick", str(src), str(out_png)], check=True)
+        to_png(src, out_png)
     g = guid()
-    (out_png.parent / f"{out_png.name}.meta").write_text(strip_guid(png_meta_template.read_text(), g))
+    meta_text = strip_guid(png_meta_template.read_text(), g)
+    # New texture metas must satisfy ImportPolicy from birth (check-asset-import-policy.py).
+    from asset_import_policy import L2_UNITY, apply_texture_meta, build_texture_expectation, load_rules  # noqa: PLC0415
+
+    expectation = build_texture_expectation(out_png.relative_to(L2_UNITY).as_posix(), load_rules(), out_png)
+    if expectation is not None:
+        meta_text = apply_texture_meta(meta_text, expectation)
+    (out_png.parent / f"{out_png.name}.meta").write_text(meta_text, newline="\n")
     return g
 
 
@@ -330,8 +395,12 @@ def import_material(asset: str, tex_pkg: str, png_guid: str, mat_template: Path,
     return True
 
 
-def parse_armorgrp(path: Path, race_filter: set[str] | None = None) -> dict[str, list[tuple[str | None, str]]]:
-    """asset -> [(texture, mesh_package), ...] from Classic key=value armorgrp."""
+def parse_armorgrp_keyvalue(path: Path, race_filter: set[str] | None = None) -> dict[str, list[tuple[str | None, str]]]:
+    """asset -> [(texture, mesh_package), ...] from a key=value armorgrp dump.
+
+    Not used for Interlude: the original table is TSV and goes through
+    parse_armorgrp_interlude_tsv. Kept for already-imported key=value dumps.
+    """
     mapping: dict[str, list[tuple[str | None, str]]] = {}
     data = path.read_text(encoding="utf-8", errors="replace")
     for field, races in CLASSIC_FIELDS.items():
@@ -389,16 +458,112 @@ def parse_armorgrp_interlude_tsv(path: Path, race_filter: set[str] | None = None
     return mapping
 
 
+def missing_armor_materials(armorgrp_path: Path) -> dict[str, str]:
+    """armorgrp race-armour textures with no ``Materials/<asset>.mat`` yet -> race prefix.
+
+    File names on disk are not consistently cased (``melf_m005_t70_b``, ``Mfighter_m001_t07_u``)
+    and the original names are case-insensitive, so the comparison is too.
+    """
+    stems: dict[str, set[str]] = {}
+    missing: dict[str, str] = {}
+    for asset, race in sorted(armor_texture_refs(armorgrp_path).items()):
+        pkg = RACE_META[race][1]
+        if pkg not in stems:
+            mats = TEX_ROOT / pkg / "Materials"
+            stems[pkg] = {p.stem.lower() for p in mats.glob("*.mat")} if mats.exists() else set()
+        if asset.lower() not in stems[pkg]:
+            missing[asset] = race
+    return missing
+
+
+def armor_texture_refs(armorgrp_path: Path) -> dict[str, str]:
+    """Every race-armour texture the Interlude armorgrp names -> its race prefix.
+
+    The single definition of "which materials armour needs": runtime asks the same question
+    (ArmorMaterialSlots resolves ``<package>.<asset>`` per texture column), the importer fills
+    the gaps and scripts/check-armor-material-coverage.py enforces it. Columns are every
+    ``*_t[n]`` / ``*_add_t[n]``; rows whose package is not a race texture package (accessories,
+    weapons, NPCs) are other pipelines and are skipped here.
+    """
+    lines = armorgrp_path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    header = lines[0].split("\t")
+    cols = [i for i, h in enumerate(header) if re.search(r"_t\[\d+\]$", h)]
+    refs: dict[str, str] = {}
+    for line in lines[1:]:
+        cells = line.split("\t")
+        for i in cols:
+            if i >= len(cells):
+                continue
+            ref = cells[i].strip()
+            if not ref or ref.lower() == "none" or "." not in ref:
+                continue
+            package, asset = ref.split(".", 1)[0], ref.rsplit(".", 1)[-1]
+            race = race_from_asset(asset)
+            if race is None or RACE_META[race][1].lower() != package.lower():
+                continue
+            refs[normalize_asset(asset, race)] = race
+    return refs
+
+
+def import_missing_materials(armorgrp_path: Path, tex_root: Path, shader_root: Path | None,
+                             dry_run: bool) -> int:
+    """Texture + material for every armorgrp texture that has no .mat yet. Never overwrites."""
+    refs = missing_armor_materials(armorgrp_path)
+    templates: dict[str, tuple] = {}
+    template_guids: dict[str, str] = {}
+    stats = {"png": 0, "mat": 0}
+    absent: list[str] = []
+    todo = sorted(refs)
+    print(f"{len(armor_texture_refs(armorgrp_path))} armour textures in armorgrp, {len(todo)} without a material")
+    for asset in todo:
+        race = refs[asset]
+        tex_pkg = RACE_META[race][1]
+        if race not in templates:
+            mat_t, mat_meta_t, png_meta_t = pick_material_templates(race)
+            templates[race] = (mat_t, mat_meta_t, png_meta_t)
+            template_guids[race] = re.search(r"^guid: ([0-9a-f]{32})$", png_meta_t.read_text(), re.M).group(1)
+        mat_t, mat_meta_t, png_meta_t = templates[race]
+        if dry_run:
+            src = resolve_texture_source(tex_root, shader_root, asset)
+            print(("OK     " if src else "ABSENT ") + f"{tex_pkg}.{asset}" + (f" <- {src.name}" if src else ""))
+            if src is None:
+                absent.append(f"{tex_pkg}.{asset}")
+            continue
+        g = import_texture(tex_root, asset, tex_pkg, png_meta_t, shader_root)
+        if g is None:
+            absent.append(f"{tex_pkg}.{asset}")
+            continue
+        stats["png"] += 1
+        if import_material(asset, tex_pkg, g, mat_t, mat_meta_t, template_guids[race]):
+            stats["mat"] += 1
+    print("stats:", stats)
+    if absent:
+        print(f"{len(absent)} not in the original client (list them in Docs/manifests/armor-textures-absent-in-original.txt):")
+        for name in absent:
+            print("  " + name)
+    return 0
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--race", help="Limit to one race prefix, e.g. MDarkElf")
-    ap.add_argument("--fbx-dir", required=True)
+    ap.add_argument("--fbx-dir")
     ap.add_argument("--tex-root", required=True)
-    ap.add_argument("--names", required=True, help="File with asset names (one per line), with or without package.")
+    ap.add_argument("--names", help="File with asset names (one per line), with or without package.")
     ap.add_argument("--armorgrp", required=True)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--overwrite-prefabs", action="store_true")
+    ap.add_argument("--missing-materials", action="store_true",
+                    help="Import texture + material for every armorgrp texture that has none yet "
+                         "(no meshes). --fbx-dir/--names are not used in this mode.")
+    ap.add_argument("--shader-root", help="Dir with the umodel Shader/*.mat exports (Diffuse= names the texture).")
     args = ap.parse_args()
+
+    if args.missing_materials:
+        sys.exit(import_missing_materials(Path(args.armorgrp), Path(args.tex_root),
+                                          Path(args.shader_root) if args.shader_root else None, args.dry_run))
+    if not args.fbx_dir or not args.names:
+        ap.error("--fbx-dir and --names are required unless --missing-materials is given")
 
     race_filter = {args.race} if args.race else None
     fbx_dir = Path(args.fbx_dir)
@@ -415,10 +580,13 @@ def main() -> None:
         names.append(normalize_asset(asset, race))
 
     agr_path = Path(args.armorgrp)
-    if agr_path.name.lower().endswith("interlude.txt") or "\tm_Elf_m[0]\t" in agr_path.read_text(encoding="utf-8-sig", errors="replace")[:4000]:
+    # Interlude is TSV; key=value dumps are a legacy input shape. Detect by the header rather
+    # than the file name so a renamed dump still parses correctly.
+    head = agr_path.read_text(encoding="utf-8-sig", errors="replace")[:4000]
+    if "\tm_Elf_m[0]\t" in head or agr_path.name.lower().endswith("interlude.txt"):
         armorgrp = parse_armorgrp_interlude_tsv(agr_path, race_filter)
     else:
-        armorgrp = parse_armorgrp(agr_path, race_filter)
+        armorgrp = parse_armorgrp_keyvalue(agr_path, race_filter)
 
     # templates cached per race
     templates: dict[str, tuple] = {}

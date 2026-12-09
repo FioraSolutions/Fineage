@@ -1,27 +1,68 @@
-# PR gate into dev — same Python/net guards as push build-and-test (minus push-only dotnet is included below).
+# PR gate into dev.
+#
+# `pr-sanity` is a required status check on `dev`. A required check that never runs
+# leaves a PR permanently `BLOCKED`, so this workflow is NOT path-filtered: it always
+# starts on a dev PR and decides inside the job.
+#
+# A docs-only PR (every changed file matches `DOCS_ONLY_PATHS` below) skips the
+# guards and the .NET suite, but the job still reports `pr-sanity` success, so a
+# documentation PR can pass branch protection. Anything else runs the full gate.
 
 name: pr-sanity
 
 on:
   pull_request:
     branches: [dev]
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - "l2-unity/docs/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  # Documentation paths: a PR that touches only these cannot change code, assets or CI.
+  # Exactly the set build-and-test.yml still ignores: any `*.md` anywhere, the root
+  # `docs/` tree and the client `l2-unity/docs/` tree. Reference data under
+  # `l2-unity/Docs/` (capital D) is NOT documentation for this purpose and runs the gate.
+  DOCS_ONLY_PATHS: '(^docs/|^l2-unity/docs/|\.md$)'
 
 jobs:
   pr-sanity:
     name: pr-sanity
     runs-on: ubuntu-latest
     steps:
+      - name: Classify the change set
+        id: scope
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pattern = new RegExp(process.env.DOCS_ONLY_PATHS);
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+              per_page: 100,
+            });
+            const changed = files.map((f) => f.filename);
+            const other = changed.filter((name) => !pattern.test(name));
+            const docsOnly = changed.length > 0 && other.length === 0;
+            core.info(`${changed.length} changed file(s), ${other.length} outside ${process.env.DOCS_ONLY_PATHS}`);
+            if (other.length) core.info(`code paths: ${other.slice(0, 20).join(', ')}`);
+            core.setOutput('docs_only', docsOnly ? 'true' : 'false');
+
+      - name: Docs-only PR — every changed file is documentation
+        if: steps.scope.outputs.docs_only == 'true'
+        run: |
+          echo "::notice::docs-only PR: the guards and .NET suite do not run; pr-sanity reports success."
+
       - uses: actions/checkout@v4
+        if: steps.scope.outputs.docs_only != 'true'
 
       - name: Check out Backend (Net contract source of truth)
+        if: steps.scope.outputs.docs_only != 'true'
         uses: actions/checkout@v4
         with:
           repository: FioraSolutions/Fineage-Backend
@@ -30,11 +71,13 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install Python tooling dependencies
+        if: steps.scope.outputs.docs_only != 'true'
         run: |
           python3 -m pip install --quiet pyyaml
           python3 -m pip install --quiet -r tools/ui-extract/requirements.txt
 
       - name: Parse workflow YAML files
+        if: steps.scope.outputs.docs_only != 'true'
         run: |
           python3 <<'PY'
           import sys
@@ -52,21 +95,27 @@ jobs:
           PY
 
       - name: Install ffprobe for audio import policy duration checks
+        if: steps.scope.outputs.docs_only != 'true'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Client guards (parity with push build-and-test)
+        if: steps.scope.outputs.docs_only != 'true'
         run: bash scripts/ci-client-guards.sh
 
       - name: Setup .NET
+        if: steps.scope.outputs.docs_only != 'true'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
       - name: Restore
+        if: steps.scope.outputs.docs_only != 'true'
         run: dotnet restore tools/Fineage.Tools.sln
 
       - name: Build
+        if: steps.scope.outputs.docs_only != 'true'
         run: dotnet build tools/Fineage.Tools.sln --no-restore --configuration Release
 
       - name: Test
+        if: steps.scope.outputs.docs_only != 'true'
         run: dotnet test tools/Fineage.Tools.sln --no-build --configuration Release --verbosity normal --logger "trx;LogFileName=results.trx"

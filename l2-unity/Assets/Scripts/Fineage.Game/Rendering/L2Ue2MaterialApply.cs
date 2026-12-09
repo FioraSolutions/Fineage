@@ -9,7 +9,48 @@ using UnityEngine;
 /// </summary>
 public static class L2Ue2MaterialApply
 {
+    /// <summary>The one leaf shader. Bark is L2/World/TreeModulate2X, deco grass Shader Graphs/L2Grass.</summary>
     public const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
+
+    /// <summary>
+    /// Properties a bound shader may use as the D3D9 AlphaRef. Apply writes the same
+    /// AlphaRef/255 to every one the material exposes, so the clip, the mip coverage
+    /// reference and the props cannot drift. <c>_AlphaClip</c> is the 0/1 toggle, not a threshold.
+    /// </summary>
+    static readonly string[] AlphaClipThresholdProperties =
+    {
+        "_Cutoff",             // L2TreeLeafModulate2X, URP Lit
+        "_AlphaThreshold",     // L2Grass
+        "_AlphaClipThreshold", // leftover URP / SpeedTree name
+    };
+    // UE2 TreatAsTwoSided on the tree family. Named with the L2 prefix on purpose: plain
+    // `_TwoSided` is URP SpeedTree8's cull enum, which is a different flag.
+    public const string TreatAsTwoSidedProperty = "_L2TreatAsTwoSided";
+
+    /// <summary>True when the resolved D3D9 blend state is anything but One/Zero.</summary>
+    public static bool IsBlended(L2Ue2MaterialChain.Eval eval) => eval.SrcBlend != 1 || eval.DstBlend != 0;
+
+    /// <summary>
+    /// The one queue rule. It follows the real D3D9 state of the material, not its shader
+    /// family: a blended material sorts back to front (Transparent); an alpha-tested material
+    /// that does not blend is an opaque cutout, drawn front to back in AlphaTest and writing
+    /// depth; everything else is plain opaque Geometry. ZWrite is not part of this choice.
+    /// </summary>
+    public static int RenderQueueFor(L2Ue2MaterialChain.Eval eval)
+    {
+        if (IsBlended(eval))
+            return (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        return eval.AlphaTest
+            ? (int)UnityEngine.Rendering.RenderQueue.AlphaTest
+            : (int)UnityEngine.Rendering.RenderQueue.Geometry;
+    }
+
+    public static string RenderTypeFor(L2Ue2MaterialChain.Eval eval)
+    {
+        if (IsBlended(eval))
+            return "Transparent";
+        return eval.AlphaTest ? "TransparentCutout" : "Opaque";
+    }
 
     public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures)
     {
@@ -29,7 +70,7 @@ public static class L2Ue2MaterialApply
                 material.shader = shader;
             }
         }
-        else if (!chain && eval.AlphaTest)
+        else if (!chain && (eval.AlphaTest || IsBlended(eval)))
             EnsureTreeLeafShader(material, eval.MaterialName);
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);
@@ -68,31 +109,36 @@ public static class L2Ue2MaterialApply
             material.DisableKeyword("_ALPHATEST_ON");
         if (eval.AlphaTest)
         {
-            // TreeLeafModulate2X matches D3D9 AlphaTest GREATER AlphaRef.
+            // D3D9 AlphaFunc GREATER AlphaRef. One value, written onto every clip
+            // property this shader exposes (_Cutoff on the leaf shader, _AlphaThreshold on
+            // L2Grass), and the importer preserves mip coverage against the same byte.
             float cutoff = eval.HasAlphaRef ? eval.AlphaRef / 255f : 0f;
-            SetFloat(material, "_Cutoff", cutoff);
+            ApplyAlphaClipThreshold(material, cutoff, eval.MaterialName);
             if (!eval.HasAlphaRef)
                 Debug.LogError("[Ue2Material] material " + eval.MaterialName + " op Shader property AlphaRef missing");
         }
+        else if (IsBlended(eval) && material.HasProperty("_Cutoff"))
+        {
+            // No D3D9 AlphaTest: the leaf shader clips with _Cutoff, so a stale serialized
+            // cutout threshold (0.5 on imported URP Lit) would cut the soft Opacity edges of a
+            // blended fern. Only alpha 0 is discarded (clip(a - 1e-5)).
+            material.SetFloat("_Cutoff", 0f);
+        }
+        // Cull comes only from Shader.TwoSided (true = Cull Off).
         L2TwoSidedMaterials.Apply(material, eval.TwoSided, eval.MaterialName);
-        if (eval.HasZWrite)
-            SetFloat(material, "_ZWrite", eval.ZWrite ? 1f : 0f);
+        // ZWrite always comes from the evaluator (UE2 default true when the dump has no
+        // ZWrite). Written unconditionally on purpose: a stale serialized _ZWrite in a .mat
+        // must not survive a rebuild, otherwise build and runtime disagree on one material.
+        SetFloat(material, "_ZWrite", eval.ZWrite ? 1f : 0f);
+        // TreatAsTwoSided is the lighting flag, never the cull mode: the leaf shader flips
+        // the shading normal on backfaces. It only exists on the tree family.
+        if (material.HasProperty(TreatAsTwoSidedProperty))
+            SetFloat(material, TreatAsTwoSidedProperty, eval.TreatAsTwoSided ? 1f : 0f);
         SetFloat(material, "_SrcBlend", eval.SrcBlend);
         SetFloat(material, "_DstBlend", eval.DstBlend);
 
-        bool treeLeaf = material.shader != null
-            && material.shader.name == TreeLeafShaderName;
-        bool transparent = eval.SrcBlend != 1 || eval.DstBlend != 0 || treeLeaf;
-        if (transparent)
-        {
-            material.SetOverrideTag("RenderType", "Transparent");
-            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-        }
-        else if (eval.AlphaTest)
-        {
-            material.SetOverrideTag("RenderType", "TransparentCutout");
-            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
-        }
+        material.SetOverrideTag("RenderType", RenderTypeFor(eval));
+        material.renderQueue = RenderQueueFor(eval);
 
         if (material.HasProperty("_BaseColor"))
             material.SetColor("_BaseColor", eval.HasColor ? eval.Color : Color.white);
@@ -250,7 +296,7 @@ public static class L2Ue2MaterialApply
 
     /// <summary>
     /// Imported URP Lit / SpeedTree foliage keeps opaque quads: Interlude leaves
-    /// use TreeLeafModulate2X (SrcAlpha + alphatest). Swap only stock imports.
+    /// use TreeLeafModulate2X (alphatest; blend and ZWrite from the props). Swap only stock imports.
     /// </summary>
     static void EnsureTreeLeafShader(Material material, string materialName)
     {
@@ -270,6 +316,56 @@ public static class L2Ue2MaterialApply
             return;
         }
         material.shader = leaf;
+    }
+
+    public static bool IsLeafShader(Shader shader)
+    {
+        if (shader == null)
+            return false;
+        return shader.name == TreeLeafShaderName;
+    }
+
+    /// <summary>The 0..1 clip threshold the bound shader actually tests, or false if it has none.</summary>
+    public static bool TryGetAlphaClipThreshold(Material material, out float threshold)
+    {
+        threshold = 0f;
+        if (material == null)
+            return false;
+        string shader = material.shader != null ? material.shader.name : "";
+        if (shader == TreeLeafShaderName && material.HasProperty("_Cutoff"))
+        {
+            threshold = material.GetFloat("_Cutoff");
+            return true;
+        }
+        for (int i = 0; i < AlphaClipThresholdProperties.Length; i++)
+        {
+            string name = AlphaClipThresholdProperties[i];
+            if (!material.HasProperty(name))
+                continue;
+            threshold = material.GetFloat(name);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Writes AlphaRef/255 onto every clip-threshold property the material exposes.</summary>
+    public static void ApplyAlphaClipThreshold(Material material, float cutoff, string materialName)
+    {
+        bool wrote = false;
+        for (int i = 0; i < AlphaClipThresholdProperties.Length; i++)
+        {
+            string name = AlphaClipThresholdProperties[i];
+            if (!material.HasProperty(name))
+                continue;
+            material.SetFloat(name, cutoff);
+            wrote = true;
+        }
+        if (!wrote)
+        {
+            string shader = material.shader != null ? material.shader.name : "<null>";
+            Debug.LogError("[Ue2Material] material " + materialName + " shader \"" + shader
+                + "\" has AlphaTest but no clip-threshold property (_Cutoff/_AlphaThreshold/_AlphaClipThreshold)");
+        }
     }
 
     static void SetTex(Material material, L2Ue2MaterialChain.Eval eval, string prop, string reference, Func<string, Texture> textures)

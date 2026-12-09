@@ -18,6 +18,9 @@ DOCS = ROOT / "l2-unity" / "docs" / "interlude-ref"
 WORLD = DOCS / "world"
 MAPS = WORLD / "maps"
 ASSETS = ROOT / "l2-unity" / "Assets"
+
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+import meta_dump_resolver  # noqa: E402  -- the one Meta placement dump resolver
 FINE_MAPS = ASSETS / "Resources" / "Data" / "Maps"
 
 # Play-first tiles from #1673 (TI, Gludio, Elven Village / Mother Tree, Dion, Giran harbour).
@@ -321,38 +324,38 @@ def parse_fineage_terrain_txt(tile: str) -> dict:
 
 
 def parse_fineage_sma(tile: str) -> dict:
-    p = FINE_MAPS / tile / "Meta" / "StaticMeshActor.json"
-    t3d = FINE_MAPS / tile / "Meta" / f"{tile}.t3d"
-    out = {"json_present": p.exists(), "json_count": 0, "json_scale": 0, "json_scale_xyz": 0,
-           "t3d_present": t3d.exists(), "t3d_sma": 0, "t3d_drawscale": 0, "t3d_ds3d": 0}
-    if p.exists():
-        data = json.loads(p.read_text(encoding="utf-8"))
-        meshes = data.get("staticMeshes") or []
-        out["json_count"] = len(meshes)
-        out["json_scale"] = sum(1 for m in meshes if m.get("scale") not in (None, 0, 1, 1.0))
-        out["json_scale_xyz"] = sum(1 for m in meshes if any(m.get(k) not in (None, 0, 1, 1.0) for k in ("scaleX", "scaleY", "scaleZ")))
-        out["json_has_euler"] = sum(1 for m in meshes if "eulerAngles" in m)
-        out["json_has_yaw"] = sum(1 for m in meshes if "yaw" in m)
-    if t3d.exists():
-        text = t3d.read_text(encoding="utf-8", errors="replace")
-        parts = re.split(r"Begin Actor ", text)
-        for part in parts:
+    """The tile's static mesh actors, read through the one resolver.
+
+    `source` is the dump the resolver handed out (`t3d` or `none`). A tile that still carried
+    the retired `StaticMeshActor.json` sidecar raises there, so this report can never describe
+    one dump while the bake placed another (#2064).
+    """
+    dump = meta_dump_resolver.resolve(tile, str(ASSETS / "Resources" / "Data" / "Maps"))
+    actors = dump.actors
+    out = {"source": dump.source, "actor_count": len(actors), "drawscale": 0, "ds3d": 0}
+    if dump.t3d_path:
+        text = Path(dump.t3d_path).read_text(encoding="utf-8", errors="replace")
+        for part in re.split(r"Begin Actor ", text):
             if part.startswith("Class=StaticMeshActor"):
-                out["t3d_sma"] += 1
                 if re.search(r"^DrawScale=", part, re.M):
-                    out["t3d_drawscale"] += 1
+                    out["drawscale"] += 1
                 if re.search(r"^DrawScale3D=", part, re.M):
-                    out["t3d_ds3d"] += 1
+                    out["ds3d"] += 1
     return out
 
 
 def fineage_flags(tile: str) -> dict:
     d = FINE_MAPS / tile
+    # One resolver answers "does this tile carry a placement dump"; the flag is not a path.
+    try:
+        dump = meta_dump_resolver.resolve(tile, str(FINE_MAPS))
+        has_t3d = dump.t3d_path is not None
+    except meta_dump_resolver.MetaDumpConflict as conflict:
+        raise SystemExit("ERROR %s" % conflict)
     return {
         "tile": d.is_dir(),
         "terrain_txt": (d / "Meta" / "TerrainInfo0.txt").exists(),
-        "t3d": (d / "Meta" / f"{tile}.t3d").exists(),
-        "sma_json": (d / "Meta" / "StaticMeshActor.json").exists(),
+        "t3d": has_t3d,
         "sun_masks": (d / "Meta" / "StaticMeshSunMasks.json").exists() or (d / "Meta" / "StaticMeshSunMasksRemapped.json").exists(),
         "vertices": (d / "Meta" / "StaticMeshVertices.json").exists(),
         "deco_prefab": (d / f"{tile}_DecoLayer.prefab").exists(),
@@ -446,9 +449,9 @@ def write_tables(official, fine_t, fine_s, flags):
                 "fineage_meta_hidden_quads": t.get("quad_hidden", ""),
                 "fineage_parser_reads_holes": "no",
                 "official_sma": sma["count"],
-                "fineage_sma_json": s.get("json_count", ""),
-                "fineage_sma_t3d": s.get("t3d_sma", ""),
-                "sma_delta_json": (s.get("json_count") or 0) - sma["count"] if s.get("json_present") else "",
+                "fineage_sma": s.get("actor_count", ""),
+                "fineage_sma_source": s.get("source", "none"),
+                "sma_delta": (s.get("actor_count") or 0) - sma["count"] if s.get("source") == "t3d" else "",
                 "official_drawscale": sma["drawscale"],
                 "official_ds3d": sma["drawscale3d"],
                 "official_mirrors": sma["mirrors"],
@@ -534,7 +537,7 @@ def write_report(official, fine_t, fine_s, flags, rows, perf):
     w("")
     w("Issue: [#1673](https://github.com/FioraSolutions/Fineage/issues/1673).")
     w("Built on the lossless map dump from #1670 (`world/maps/*.unr.json.gz`).")
-    w("Compared against Fineage Meta (`TerrainInfo0.txt`, `StaticMeshActor.json`, `.t3d`),")
+    w("Compared against Fineage Meta (`TerrainInfo0.txt`, the `.t3d` the resolver returns),")
     w("importers/bakers under `Assets/Scripts/Tools/Terrain` and `Assets/Editor/Terrain`,")
     w("and shipped tile assets. **No Unity session and no batchmode were run.**")
     w("UE2 property semantics come from the official actors and from Cruma's typed")
@@ -555,10 +558,11 @@ def write_report(official, fine_t, fine_s, flags, rows, perf):
     w("| Terrain heightmap scale | `TerrainInfo.TerrainScale` tagged value is the UU size of one heightmap vertex (all play-first tiles: `(128, 128, 76)`). Heightmap is 256×256 (`GeneratedSectorCounter`=256). Fineage sizes the Unity terrain as `counter * TerrainScale` (height range 256×76 UU ≈ 370.6 m). Cruma's typed `getScale().z` is `76/256=0.296875` (internal per-unit). | Parser reads `TerrainMap`, `TerrainScale`, and `Location`. On shipped tiles the tagged scale vectors match. `GeneratedSectorCounter` is hard-coded to 256 (correct here, not parsed). | **Scale matches on shipped tiles.** Confirm imported height amplitude in a later Unity pass. | Keep dump-backed scale/location. Parse `GeneratedSectorCounter`. |")
     w("| Terrain layers | Each `TerrainLayer` has Texture, AlphaMap, U/VScale, U/VPan, `TextureRotation`, `LayerRotation`, `TextureMapAxis`, `bUseAlpha`, layer `Scale`, and `TerrainMatrix`. Play-first tiles: LayerRotation is 0; one non-zero TextureRotation on `22_23` (65066 UU); TextureMapAxis ≠ 0 on `22_22` and `22_21`. | Parser keeps Texture, AlphaMap, UScale, VScale, and WPlane X/Y as UV offset; drops rotation, axis, `bUseAlpha`, and layer Scale. **Meta drops real textures** vs the official actor (e.g. Gludio `19_21` missing Obase_1; Giran `22_22` missing INNS_05/INNS_06; `22_21` missing GUS05, GIS01, 22_21_map; Dion `20_22` missing DI_S4). Empty `none` slots are also omitted. | **Partial, and Meta is incomplete outside TI.** UV scale/offset imported; missing splat textures and dropped axis/rotation are visible bugs. | Rebuild layers from the official dump (every slot, including axis/rotation), not the thinned Meta text. |")
     w("| Terrain holes | Official `QuadVisibilityBitmap` is a 256×256 (65536-bit) mask of hidden quads. Cruma typed read (payload missing from the #1670 JSON, which only has `array_size=2048`): `19_21` 1191 hidden, `22_22` 3814, `20_22` 261, `21_22` 118, `16_25` 7, `21_21`/`21_23` 49, `19_19` 25. `EdgeTurnBitmap` flips triangulation (thousands of true bits; not holes). | Parser never reads either bitmap. TI Meta has the full 2048 words (and matches official hidden counts). **Meta outside TI only stores 64 words and 0 hidden** — the bitmaps were truncated. Unity terrain is a continuous surface. | **Missing, and Meta is unusable for holes outside TI.** Giran town and Gludio should show large cutouts (moat/water/buildings) and do not. | Import the official 65536-bit mask (Cruma `UBitSet` / re-dump) and apply Unity terrain holes; do not trust the 64-word Meta. |")
-    w("| DecoLayers (grass/bushes) | Each layer has StaticMesh, DensityMap, optional ColorMap/ScaleMap, `ShowOnTerrain`, `FadeoutRadius` Min/Max (UU), `DensityMultiplier` Min/Max, `MaxPerQuad`, `Seed`, `AlignToTerrain`, `RandomYaw`, `ScaleMultiplier`, lighting flags. Example on `17_25`: Grass009 fade 300–1500 UU (5.7–28.6 m), MaxPerQuad=20, density 10–50. | Parser keeps ShowOnTerrain, DensityMap, StaticMesh, and ScaleMultiplier only. `GenerateDecoLayers` writes Unity detail layers with **raw density-texture R (0–255) and no MaxPerQuad / DensityMultiplier / FadeoutRadius**. GPU instancing is used for Unity terrain details; baked `*_DecoInstances.asset` exists only on `17_25` (and the lobby). Other shipped tiles have a `*_DecoLayer.prefab` only. | **Wrong density and draw distance.** Fade and per-quad caps are ignored; density mapping is not the official multiplier. | Drive deco placement and fade from the dump; cap at MaxPerQuad; instance every shipped tile the same way. |")
+    w("| DecoLayers (grass/bushes) | Each layer has StaticMesh, DensityMap, optional ColorMap/ScaleMap, `ShowOnTerrain`, `FadeoutRadius` Min/Max (UU), `DensityMultiplier` Min/Max, `MaxPerQuad`, `Seed`, `AlignToTerrain`, `RandomYaw`, `ScaleMultiplier`, lighting flags. Example on `17_25`: Grass009 fade 300–1500 UU (5.7–28.6 m), MaxPerQuad=20, density 10–50. Instances are not in the `.unr`. | Parser keeps the official ranges, maps, seed, and flags. The bake writes `XX_YY_Deco.bytes` (`L2DC` generator inputs, RLE alpha). Runtime `L2DecoGenerator` + `L2DecoInstancedRenderer` culls at `FadeoutRadius`, not a fixed 30 m. Old `*_DecoLayer.prefab` / `*_DecoInstances.asset` stay until the Mac rebake; the loader prefers the bytes when they exist. Lighting flags and per-instance ColorMap tint are stored and not yet drawn. | **Inputs match. Shipped tiles still have the expanded prefab until rebake.** | Run `FINEAGE_DECO_LAYER=1` `L2TerrainMeshCli.RunCli` for the 41 tiles. Do not write YAML matrices. |")
     w("| Trees / SpeedTree | No `SpeedTree` (or similar) actors in these tiles. Trees/grass are DecoLayers plus StaticMeshActors (e.g. Mother Tree). | No SpeedTree importer (correct). Tree-scale meshes go through the SMA path. | **N/A for SpeedTree.** Tree meshes follow the SMA gaps below. | — |")
-    w("| StaticMeshActors — counts | Every `.unr` has a concrete SMA count (see the per-tile table). `17_25` official **986**. | `StaticMeshActor.json` **984** (−2). The `.t3d` has **981**. Other tiles similarly drift. | **Count mismatch** on shipped tiles. Missing actors are a visibility bug. | Rebuild the placement table from the #1670 dump (every SMA, no t3d/JSON thinning). |")
-    w("| StaticMeshActors — transform | Official: `Location`, `Rotation`/`SwayRotationOrig`, `DrawScale` (only when ≠ 1; 258 on `17_25`), `DrawScale3D` (19 on `17_25`, including X=−1 mirrors). | Interlude bake reads `.t3d` (`SwayRotationOrig`, `DrawScale`, `DrawScale3D`). JSON used by the older builder has `yaw/pitch/roll` but `L2StaticMesh` deserializes `eulerAngles` — those fields do not bind. JSON also lacks `hasDrawScale3D`, so mirrors would take the wrong axis path if that importer is used. | **Transforms mostly present in t3d Meta, fragile in JSON.** Mirrors and any actor without `SwayRotationOrig` are at risk. | One dump-backed placement path; keep DrawScale / DrawScale3D / Rotation together. |")
+    w("| Terrain sun grid (`TIntMap`) | `TerrainInfo.TIntMap` is 8 baked slices (`Time` 1.5 … 22.5, each `257×257` bytes at `TerrainScale.x` = 128 UU, origin `Location − 16384`). `UTerrainSector::UpdateShadow` blends the two nearest slices with trunc. Every one of the 153 `.unr` packages carries it. | Previously only three TI tiles (`16_24`, `16_25`, `17_25`) had a grid, behind **one hard-coded world origin** `(-98304, 229376)`; every other tile missed the coverage test, clamped to a border texel and painted the whole tile a single flat shade ([#2015](https://github.com/FioraSolutions/Fineage/issues/2015)). The #1670 dump reports `TIntMap` as `{\"type\":\"Array\",\"array_size\":8}` and drops the payload. | **Was broken outside TI; now official for all 41 shipped tiles.** `extract_terrain_intensity.py` decodes all 8 slices per tile byte-for-byte into `Data/Maps/<tile>/<tile>_Intensity.bytes` (`L2IG` v3 with the tile's own origin); `L2EnvWorldLut` builds a mosaic over the streamed tiles; `_L2TerrainIntensityValid` makes \"no grid\" distinct from \"byte 0\" instead of clamping. | Keep `check-terrain-intensity.py` in `ci-client-guards.sh` so a tile without a grid or with a drifted origin fails CI. |")
+    w("| StaticMeshActors — counts | Every `.unr` has a concrete SMA count (see the per-tile table). `17_25` official **986**, of which 3 are editor-deleted (`bDeleteMe`), so **983 live**. | The tile's `.t3d` is the one placement dump (`meta_dump_resolver`); `17_25` carries **983**, matching its live set. The Phase A `StaticMeshActor.json` sidecar is retired (#2064): it held 984 rows (3 deleted actors, 2 foreign phantoms, 1 misnamed) and every tile now reads the t3d. Seven tiles still carry editor-deleted `bDeleteMe` actors in the t3d (Giran `21_21` 33, harbour `21_23` 15, `21_19`/`20_22`/`21_22` 2 each, `19_21`/`22_23` 1 each) — reported by `reconcile_sma_actors.py`, not yet dropped. | **Counts match the official live set on `17_25`; the seven tiles above still place deleted actors.** A tile that still carries the sidecar fails the resolver instead of being read. | Keep the t3d the only placement dump; the guard (`check-meta-dump-resolver-usage.py`) rejects a new second read path, and `reconcile_sma_actors.py --write` drops the deleted actors tile by tile. |")
+    w("| StaticMeshActors — transform | Official: `Location`, `Rotation`/`SwayRotationOrig`, `DrawScale` (only when ≠ 1; 258 on `17_25`), `DrawScale3D` (19 on `17_25`, including X=−1 mirrors). | Interlude bake reads the `.t3d` (`SwayRotationOrig`, `DrawScale`, `DrawScale3D`). The retired JSON had `yaw/pitch/roll` that `L2StaticMesh` did not bind, and no `hasDrawScale3D`, so mirrors would have taken the wrong axis path. | **Transforms present from the one dump.** Mirrors and actors without `SwayRotationOrig` follow one precedence (`SwayRotationOrig`, else `Rotation`). | One dump-backed placement path; keep DrawScale / DrawScale3D / Rotation together. |")
     w("| StaticMeshActors — lighting & materials | 835/986 SMA on `17_25` reference a `StaticMeshInstance` (baked vertex / light color). `bUnlit`, `bShadowCast`, `bStaticLighting` are authored. Skins/CullDistance are rarely overridden on these starting tiles (0 on `17_25`). 207 actors have `StepSound_*`. | `StaticMeshSunMasks.json` exists only for `16_24`, `16_25`, `17_25`. Other starting-zone tiles have no sun-mask data in the tree. SMA materials are bound by `L2InterludeMaterialBinder` to URP Lit via a shortened UE2 shader chain. Unlit / shadow / static-lighting flags are not first-class on `L2StaticMesh`. | **Vertex lighting incomplete outside three TI tiles.** Material flags are flattened. | Import `StaticMeshInstance` color streams (or sun masks) for every tile; honour bUnlit / shadow flags from the dump. |")
     w("| StaticMeshActors — LOD / cull | Lineage-specific `L2LodViewDuration` + `L2CurrentLod` on 149 actors on `17_25`; `bIgnoredRange` on 15; `LODBias` rare. `CullDistance` is not authored on these tiles (engine default). | Those properties are not parsed or applied. Visibility work (#1591, #1609, #1652) is a separate frustum/far-object path, not the official per-actor LOD. | **Official LOD is unused.** | One visibility/LOD system driven by L2Lod* / bIgnoredRange / any future CullDistance, per #1652. |")
     w("| Water | `WaterVolume` brushes (TI village 1, Gludio `19_21` 9, Elven `21_19` 3, Dion `20_22` 2, Giran town `22_22` 8, Giran south `22_23` 13, harbour `21_23` 5). Materials, panning, envmap, and shorelines live on the volume — not as StaticMeshes. | `L2InterludeWaterVolumes` builds **one flat quad at max Z** per volume, shared `L2WaterSurface.mat` (URP Lit transparent, hard-coded tint, UV / 6 m). TI tiles ship `*_Mat_Water.mat`; some towns ship `*_Water.asset`. **No water asset on Giran harbour `21_23` (5 volumes), `22_23` (13), Dion `20_22` (2), `21_21` (9), `21_22` (3), `19_19` (4).** | **Approximated where present; missing on the harbour and several town tiles.** | Build water from dump bounds and official materials; ship a volume for every official WaterVolume. |")
@@ -567,12 +571,12 @@ def write_report(official, fine_t, fine_s, flags, rows, perf):
     w("")
     w("## Per-tile comparison (play-first zones)")
     w("")
-    w("Columns: official SMA / Fineage JSON (Δ) / t3d; terrain layers official→Meta; deco official→Meta; official hidden quads → Meta bitmap words; WaterVolume → shipped asset/mat; sun masks.")
+    w("Columns: official SMA / Fineage t3d (Δ); terrain layers official→Meta; deco official→Meta; official hidden quads → Meta bitmap words; WaterVolume → shipped asset/mat; sun masks.")
     w("")
     for zone, tiles in ZONES:
         w(f"### {zone}")
         w("")
-        w("| Tile | In Fineage | TerrainScale match | Layers (off→Meta) | Deco (off→Meta) | Hidden quads off→Meta words | SMA off→JSON (Δ) / t3d | Water off→shipped | Sun masks | L2 LOD / unlit / instances |")
+        w("| Tile | In Fineage | TerrainScale match | Layers (off→Meta) | Deco (off→Meta) | Hidden quads off→Meta words | SMA off→t3d (Δ) | Water off→shipped | Sun masks | L2 LOD / unlit / instances |")
         w("|---|---|---|---|---|---|---|---|---|---|")
         for tile in tiles:
             o, t, s, f = official[tile], fine_t[tile], fine_s[tile], flags[tile]
@@ -584,15 +588,14 @@ def write_report(official, fine_t, fine_s, flags, rows, perf):
             deco = f"{len(o['deco'])}→{t.get('deco') if t.get('present') else '—'}"
             hid = o.get("official_hidden_quads")
             holes = f"{hid if hid is not None else '—'}→{t.get('quad_words') or 0} words ({t.get('quad_hidden') or 0} hidden)"
-            if s.get("json_present"):
-                delta = (s.get("json_count") or 0) - o["sma"]["count"]
+            if s.get("source") == "t3d":
+                delta = (s.get("actor_count") or 0) - o["sma"]["count"]
                 delta_s = f"{delta:+d}"
             else:
                 delta_s = "n/a"
-            json_n = s.get("json_count") if s.get("json_present") else "—"
-            t3d_n = s.get("t3d_sma") if s.get("t3d_present") else "—"
-            if f["tile"] and (s.get("json_present") or s.get("t3d_present")):
-                sma = f"{o['sma']['count']}→{json_n} ({delta_s}) / {t3d_n}"
+            actor_n = s.get("actor_count") if s.get("source") == "t3d" else "—"
+            if f["tile"] and s.get("source") == "t3d":
+                sma = f"{o['sma']['count']}→{actor_n} ({delta_s})"
             elif f["tile"]:
                 sma = f"{o['sma']['count']}→no SMA meta"
             else:

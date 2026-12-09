@@ -156,8 +156,8 @@ Columns: **Location** · **Falls back to** · **Should log** · **Original data*
 |----------|---------------|------------|----------|
 | `Database/WeapongrpTable.cs:18–24` | Empty table after `catch` | `LogError` DI fail + empty `_weaponGrps` | **Import/init** — retail `Weapongrp_*` |
 | `Database/NpcgrpTable.cs:19–23` | Same pattern | Same | **Import/init** |
-| `Database/ArmorgrpTable.cs`, `EtcItemgrpTable.cs`, `ItemNameTable.cs`, `NpcNameTable.cs`, `LogongrpTable.cs`, `ItemStatDataTable.cs` | Same `catch` → `new *Table()` | Same per table name | **Import/init** |
-| `Database/WeapongrpTable.Lookup.Helpers.cs:13–15` | Missing file → empty dict, return | `LogWarning` path `Weapongrp_Classic.txt` | **Import** |
+| `Database/ArmorgrpTable.cs`, `EtcItemgrpTable.cs`, `ItemNameTable.cs`, `NpcNameTable.cs`, `LogongrpTable.cs` | Same `catch` → `new *Table()` | Same per table name | **Import/init** |
+| `Database/WeapongrpTable.Lookup.cs` (`ReadWeaponInterlude`) | Missing file → empty dict, return | `MetaTableBootstrapLog` with the `Weapongrp_interlude.txt` path | **Import** |
 | `Database/AnimTweenTable.Lookup.cs:9–13` | `30f` rate | `LogWarning` key once | Mixed — some NPCs lack row |
 | `Database/Model/Abstract/AbstractGetCache.Load.Helpers.cs:50–52` | `null` prefab | `LogWarning` model path + item id | **Import** |
 | `Database/Model/Abstract/AbstractGetCache.Npc.Helpers.cs:92–93` | Materials on largest SMR | `LogWarning` npc + wanted mesh | **Import** |

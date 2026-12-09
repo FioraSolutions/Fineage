@@ -25,12 +25,13 @@ public class StaticMeshUtils {
         return Path.Combine("Assets/Resources/Data/StaticMeshes", folderTexture[0], folderTexture[1] + ".fbx");
     }
 
-    public static string GetJsonPath(string mapName) {
-        return Path.Combine("Assets/Resources/Data/Maps/", mapName, "Meta", "StaticMeshActor.json");
-    }
-
+    /// <summary>
+    /// The tile's t3d. Located by <see cref="L2MetaDumpResolver"/>, which owns the question "which
+    /// Meta placement dump does this tile have"; the retired <c>Meta/StaticMeshActor.json</c>
+    /// sidecar has no accessor here because nothing may read it (#2064).
+    /// </summary>
     public static string GetT3DPath(string mapName) {
-        return Path.Combine("Assets/Resources/Data/Maps/", mapName, "Meta", mapName + ".t3d");
+        return L2InterludeMapPaths.T3dAssetPath(mapName);
     }
 }
 #endif

@@ -14,25 +14,25 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
     /// </summary>
     public static float MeshLocalYawFix = 0f;
 
-    [MenuItem("Shnok/[StaticMeshes] (JSON) Build static meshes")]
+    [MenuItem("Shnok/[StaticMeshes] Build static meshes from a tile t3d")]
     static void BuildSoundsMenu() {
-        string title = "Select ambient sound list";
-        string directory = Path.Combine(Application.dataPath, "Data/Maps");
-        string extension = "json";
+        string title = "Select a tile Meta folder or t3d";
+        string directory = Path.Combine(Application.dataPath, "Resources/Data/Maps");
+        string extension = "t3d";
 
         string fileToProcess = EditorUtility.OpenFilePanel(title, directory, extension);
 
         if (!string.IsNullOrEmpty(fileToProcess)) {
-            // Debug.Log("Selected file: " + fileToProcess);
-            L2JSONStaticMeshActorImporter meshActorParser = new L2JSONStaticMeshActorImporter();
-            L2StaticMeshActor data = meshActorParser.GetL2StaticMeshActorFromFile(fileToProcess);
+            // The t3d is the one placement dump: meta_dump_resolver refuses a tile that still
+            // carries the retired StaticMeshActor.json, so the pick is read through it.
+            string tile = Path.GetFileNameWithoutExtension(fileToProcess);
+            L2StaticMeshActor data = L2T3dStaticMeshActorImporter.GetL2StaticMeshActor(tile);
             GenerateStaticMeshes(data);
         }
     }
 
     public static void GenerateStaticMeshes(L2StaticMeshActor staticMeshActor) {
-        float ueToUnityUnitScale = 1 / 52.5f;
-        Vector3 basePosition = new Vector3(staticMeshActor.y, staticMeshActor.z, staticMeshActor.x) * ueToUnityUnitScale;
+        Vector3 basePosition = new Vector3(staticMeshActor.y, staticMeshActor.z, staticMeshActor.x) * L2WorldUnits.UuToUnity;
         GameObject staticMeshesGo = new GameObject("StaticMeshes");
         GameObject container = new GameObject("StaticMeshes");
         staticMeshesGo.transform.parent = container.transform;
@@ -72,13 +72,12 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
             go.transform.rotation,
             go.transform.localScale,
             staticMesh.staticMesh);
-        float mapScale = L2TerrainGeneratorTool.MAP_SCALE;
         GameObject instantiated = GameObject.Instantiate(
             go,
-            pose.position * mapScale,
+            pose.position,
             pose.rotation);
         instantiated.name = staticMesh.staticMesh;
-        instantiated.transform.localScale = pose.localScale * mapScale;
+        instantiated.transform.localScale = pose.localScale;
         instantiated.transform.parent = container.transform;
         AssignMissingMaterials(instantiated, meshPath, staticMesh.staticMesh);
     }

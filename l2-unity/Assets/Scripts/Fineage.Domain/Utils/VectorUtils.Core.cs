@@ -4,12 +4,12 @@ public static partial class VectorUtils
 {
     public static Vector3 ConvertPosToUnity(Vector3 ueVector)
     {
-        return new Vector3(ueVector.y, ueVector.z, ueVector.x) * (1f / 52.5f);
+        return new Vector3(ueVector.y, ueVector.z, ueVector.x) * L2WorldUnits.UuToUnity;
     }
 
     public static Vector3 ConvertPosUnityToL2j(Vector3 ueVector)
     {
-        Vector3 convert = new Vector3(ueVector.y, ueVector.x, ueVector.z) / (1f / 52.5f);
+        Vector3 convert = new Vector3(ueVector.y, ueVector.x, ueVector.z) / L2WorldUnits.UuToUnity;
         return new Vector3(convert.z, convert.y, convert.x);
     }
 
@@ -59,14 +59,6 @@ public static partial class VectorUtils
         Vector3 toTarget = (targetPosition - playerTransform.position).normalized;
         float angle = Vector3.Angle(playerForward, toTarget);
         return angle > 90f;
-    }
-
-    public static bool IsFacingAttacker(Transform transform, Vector3 attackerPosition, float angleThreshold)
-    {
-        Vector3 directionToAttacker = (attackerPosition - transform.position).normalized;
-        Vector3 forwardDirection = transform.forward;
-        float angle = Vector3.Angle(forwardDirection, directionToAttacker);
-        return angle < angleThreshold;
     }
 
     public static float InFaceProcent(Vector3 target, Transform transform, float maxAngle)

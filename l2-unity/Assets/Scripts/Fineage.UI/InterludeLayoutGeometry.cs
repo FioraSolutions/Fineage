@@ -49,6 +49,15 @@ public static class InterludeLayoutGeometry
         /// </summary>
         public Dictionary<string, Size> ByName;
 
+        /// <summary>
+        /// Bare name → rect, for every control whose name occurs <b>exactly once</b> in the whole window,
+        /// at any depth. A nested name that is unique (DialogBox's <c>DialogText</c> under <c>DialogBody</c>,
+        /// the number pad's <c>num1</c> under <c>NumberPad</c>) is unambiguous, so it is addressable without
+        /// spelling the path; a repeated name (a party row's <c>barHP</c>) never enters this map and still
+        /// resolves only by path.
+        /// </summary>
+        public Dictionary<string, Size> ByUniqueName;
+
         public bool TryGet(int index, out Size size)
         {
             size = default;
@@ -60,8 +69,9 @@ public static class InterludeLayoutGeometry
 
         /// <summary>
         /// Resolves <paramref name="controlName"/>: an exact path first, then a bare name that belongs to
-        /// exactly one control (a root child). A repeated child name (a party gauge) resolves only by its
-        /// path — callers that address a row must pass <c>PartyStatusWnd3/barHP</c>.
+        /// exactly one control (a root child, or a nested name that occurs once in the window). A repeated
+        /// child name (a party gauge) resolves only by its path — callers that address a row must pass
+        /// <c>PartyStatusWnd3/barHP</c>.
         /// </summary>
         public bool TryGet(string controlName, out Size size)
         {
@@ -71,6 +81,8 @@ public static class InterludeLayoutGeometry
             if (ByPath != null && ByPath.TryGetValue(controlName, out size))
                 return true;
             if (ByName != null && ByName.TryGetValue(controlName, out size))
+                return true;
+            if (ByUniqueName != null && ByUniqueName.TryGetValue(controlName, out size))
                 return true;
             return false;
         }
@@ -98,7 +110,8 @@ public static class InterludeLayoutGeometry
             Paths = new string[controls.Length],
             ParentIndex = new int[controls.Length],
             ByPath = new Dictionary<string, Size>(controls.Length, StringComparer.Ordinal),
-            ByName = new Dictionary<string, Size>(controls.Length, StringComparer.Ordinal)
+            ByName = new Dictionary<string, Size>(controls.Length, StringComparer.Ordinal),
+            ByUniqueName = new Dictionary<string, Size>(controls.Length, StringComparer.Ordinal)
         };
 
         InterludeLayoutControl root = controls[0];
@@ -237,6 +250,24 @@ public static class InterludeLayoutGeometry
             lastIndexByName[control.name] = i;
         }
 
+        // Second pass: a nested name that occurs exactly once in the whole window is still unambiguous, so
+        // it can be addressed without spelling the path (DialogBox.DialogText under DialogBody, num1 under
+        // NumberPad). A repeated nested name (a party row's barHP) stays path-only.
+        var nameCounts = new Dictionary<string, int>(controls.Length, StringComparer.Ordinal);
+        for (int i = 1; i < controls.Length; i++)
+        {
+            string name = controls[i].name;
+            nameCounts.TryGetValue(name, out int count);
+            nameCounts[name] = count + 1;
+        }
+
+        for (int i = 1; i < controls.Length; i++)
+        {
+            string name = controls[i].name;
+            if (nameCounts[name] == 1 && !resolved.ByName.ContainsKey(name))
+                resolved.ByUniqueName[name] = resolved.ByIndex[i];
+        }
+
         result = resolved;
         return true;
     }
@@ -258,6 +289,11 @@ public static class InterludeLayoutGeometry
     /// <summary>
     /// xdat stores the next text box as this=TOP_RIGHT on parent=TOP_LEFT, which
     /// parks it on the left of the previous control. The line reads left to right.
+    /// <para>
+    /// The mirror case is a column: TOP_LEFT this on TOP_LEFT parent repeats the same side on both
+    /// points, so the +1 the .uc passes is a row pitch and the raw arithmetic parks every row on top of
+    /// the one above it (DialogBox number pad, list rows).
+    /// </para>
     /// </summary>
     public static void ReadingOrder(string parentPoint, string thisPoint, out string parentAnchor, out string thisAnchor)
     {
@@ -265,7 +301,10 @@ public static class InterludeLayoutGeometry
         thisAnchor = thisPoint;
         if (parentPoint == "TOP_LEFT" && thisPoint == "TOP_RIGHT"
             || parentPoint == "CENTER_LEFT" && thisPoint == "CENTER_RIGHT"
-            || parentPoint == "BOTTOM_LEFT" && thisPoint == "BOTTOM_RIGHT")
+            || parentPoint == "BOTTOM_LEFT" && thisPoint == "BOTTOM_RIGHT"
+            || parentPoint == "TOP_LEFT" && thisPoint == "BOTTOM_LEFT"
+            || parentPoint == "TOP_CENTER" && thisPoint == "BOTTOM_CENTER"
+            || parentPoint == "TOP_RIGHT" && thisPoint == "BOTTOM_RIGHT")
         {
             parentAnchor = thisPoint;
             thisAnchor = parentPoint;
@@ -368,6 +407,8 @@ public class InterludeLayoutControl
     public string texture;
     public string textureBack;
     public string texturePushed;
+    /// <summary>Hover face for NCCalculate-style buttons (xdat highlightTex); empty when the control has none.</summary>
+    public string textureHighlight;
     public string textureWarn;
     public string textureRegen;
     public string text;
@@ -383,4 +424,11 @@ public class InterludeLayoutControl
     public float uvV;
     public float uvW;
     public float uvH;
+    /// <summary>ItemWindow grid from the xdat: columns, rows, cell size and pitch. Zero for non-ItemWindow controls.</summary>
+    public int col;
+    public int row;
+    public int iconWidth;
+    public int iconHeight;
+    public int gapX;
+    public int gapY;
 }

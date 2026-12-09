@@ -13,19 +13,12 @@ public static partial class L2InterludeTileBakePipeline
 
         try
         {
-            string t3dAbs = L2InterludeMapPaths.T3dAbsolutePath(tileId);
-            bool hasT3d = File.Exists(t3dAbs);
+            // A baked tile always has its dump: the t3d is the only placement input, and every
+            // committed tile carries one. A missing file is a broken bake input, not an empty
+            // level, so this throws naming the tile and the path it expected instead of logging a
+            // skip and carrying on (#2087 review point 5).
+            string t3dAbs = L2InterludeMapPaths.RequireT3dAbsolutePath(tileId);
             string t3dAsset = L2InterludeMapPaths.T3dAssetPath(tileId);
-
-            if ((steps & (L2InterludeBakeStep.BuildBrushes |
-                          L2InterludeBakeStep.ImportAmbientSounds |
-                          L2InterludeBakeStep.BuildAmbientSounds |
-                          L2InterludeBakeStep.BuildCameras |
-                          L2InterludeBakeStep.GenerateStaticMeshScene |
-                          L2InterludeBakeStep.GenerateTerrain)) != 0 && !hasT3d)
-            {
-                result.log.Add("Skip: missing Meta/" + tileId + ".t3d (export map from client with UModel first).");
-            }
 
             if ((steps & L2InterludeBakeStep.ImportBrushTextures) != 0)
             {
@@ -43,25 +36,11 @@ public static partial class L2InterludeTileBakePipeline
 
             if ((steps & L2InterludeBakeStep.ImportStaticMeshes) != 0)
             {
-                if (hasT3d)
-                {
-                    L2T3DStaticMeshImporter.ImportFromT3d(t3dAbs, false);
-                    result.log.Add("Import static mesh FBX/textures from t3d list");
-                }
-                else
-                {
-                    string listAsset = L2InterludeMapPaths.StaticMeshListAssetPath(tileId);
-                    string listAbs = Path.GetFullPath(Path.Combine(Application.dataPath, "..", listAsset));
-                    if (File.Exists(listAbs))
-                    {
-                        L2T3DStaticMeshImporter.ImportFromListFile(listAbs, false);
-                        result.log.Add("Import static meshes from list " + Path.GetFileName(listAsset));
-                    }
-                    else
-                    {
-                        result.log.Add("Skip static mesh import: no t3d or actor list");
-                    }
-                }
+                // One bake input: the t3d the resolver located. The old actor-list fallback
+                // (StaticMeshActorIndividuals.txt, and its misspelled copy) is gone with the
+                // second dump path, and a tile without a t3d threw above.
+                L2T3DStaticMeshImporter.ImportFromT3d(t3dAbs, false);
+                result.log.Add("Import static mesh FBX/textures from t3d list");
             }
 
             if ((steps & L2InterludeBakeStep.GenerateMaterials) != 0)
@@ -70,7 +49,7 @@ public static partial class L2InterludeTileBakePipeline
                 result.log.Add("Shnok/2 materials");
             }
 
-            if ((steps & L2InterludeBakeStep.GenerateStaticMeshScene) != 0 && hasT3d)
+            if ((steps & L2InterludeBakeStep.GenerateStaticMeshScene) != 0)
             {
                 L2MapStaticMeshBuilder.MeshLocalYawFix = 90f; // +90 confirmed correct by visual check (bridge/ring)
                 try { L2TerrainGeneratorTool.GenerateStaticMeshesForMap(tileId); }
@@ -79,7 +58,7 @@ public static partial class L2InterludeTileBakePipeline
                 result.log.Add("Shnok/3 static mesh scene");
             }
 
-            if ((steps & L2InterludeBakeStep.GenerateTerrain) != 0 && hasT3d)
+            if ((steps & L2InterludeBakeStep.GenerateTerrain) != 0)
             {
                 Terrain terrain = L2TerrainGeneratorTool.GenerateTerrainForMap(tileId);
                 if (terrain != null)
@@ -93,7 +72,7 @@ public static partial class L2InterludeTileBakePipeline
                 }
             }
 
-            if ((steps & L2InterludeBakeStep.BuildBrushes) != 0 && hasT3d)
+            if ((steps & L2InterludeBakeStep.BuildBrushes) != 0)
             {
                 GameObject brushes = L2BrushBuilder.BuildBrushesFromT3d(t3dAbs);
                 if (brushes != null)
@@ -104,7 +83,7 @@ public static partial class L2InterludeTileBakePipeline
                 }
             }
 
-            if ((steps & L2InterludeBakeStep.BuildSkyBackdrop) != 0 && hasT3d)
+            if ((steps & L2InterludeBakeStep.BuildSkyBackdrop) != 0)
             {
                 GameObject sky = L2BrushBuilder.BuildSkyFromT3d(t3dAbs);
                 SaveScenePrefab(tileId, sky, "SkyBackdrop.prefab");
@@ -112,13 +91,13 @@ public static partial class L2InterludeTileBakePipeline
                 result.log.Add("UE2 PF_FakeBackdrop sky shell");
             }
 
-            if ((steps & L2InterludeBakeStep.ImportAmbientSounds) != 0 && hasT3d)
+            if ((steps & L2InterludeBakeStep.ImportAmbientSounds) != 0)
             {
                 L2JSONAmbientSoundImporter.ImportFromT3d(t3dAbs);
                 result.log.Add("Shnok/9 ambient sound file copy");
             }
 
-            if ((steps & L2InterludeBakeStep.BuildAmbientSounds) != 0 && hasT3d)
+            if ((steps & L2InterludeBakeStep.BuildAmbientSounds) != 0)
             {
                 GameObject sounds = L2AmbientSoundBuilder.BuildAmbientSoundsFromT3d(t3dAbs);
                 if (sounds != null)
@@ -153,7 +132,7 @@ public static partial class L2InterludeTileBakePipeline
                 }
             }
 
-            if ((steps & L2InterludeBakeStep.BuildCameras) != 0 && hasT3d)
+            if ((steps & L2InterludeBakeStep.BuildCameras) != 0)
             {
                 GameObject cameras = L2CameraBuilder.BuildCamerasFromT3d(t3dAbs);
                 if (cameras != null)

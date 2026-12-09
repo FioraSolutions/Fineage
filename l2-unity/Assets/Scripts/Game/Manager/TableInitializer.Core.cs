@@ -4,7 +4,6 @@ public sealed partial class TableInitializer
 {
     [Inject] ItemTable _items;
     [Inject] ItemNameTable _itemNames;
-    [Inject] ItemStatDataTable _itemStats;
     [Inject] ArmorgrpTable _armorGrps;
     [Inject] EtcItemgrpTable _etcItemGrps;
     [Inject] WeapongrpTable _weaponGrps;
@@ -34,7 +33,6 @@ public sealed partial class TableInitializer
         ItemTable items = TablePacketServices.Items;
         items.Initialize();
         TablePacketServices.ItemNames.Initialize();
-        TablePacketServices.ItemStats.Initialize();
         TablePacketServices.ArmorGrps.Initialize();
         TablePacketServices.EtcItemGrps.Initialize();
         TablePacketServices.WeaponGrps.Initialize();

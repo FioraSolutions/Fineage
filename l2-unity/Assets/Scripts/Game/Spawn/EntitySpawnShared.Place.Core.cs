@@ -59,14 +59,13 @@ public static partial class EntitySpawnShared
         return npcGo;
     }
 
-    public static void Place(GameObject go, Transform parent, Vector3 position, Quaternion rotation, string name)
+    /// <summary>Parent + name only; the pose comes from the placement rule of the pawn kind.</summary>
+    public static void AdoptPawn(GameObject go, Transform parent, string name)
     {
         if (go == null)
             return;
         if (parent != null)
             go.transform.SetParent(parent);
-        Vector3 grounded = WorldPlacement.Resolve(WorldPlacement.PlacementKind.WalkValidate, position);
-        WorldPlacement.ApplyPose(go, grounded, rotation);
         if (!string.IsNullOrEmpty(name))
             go.transform.name = name;
     }

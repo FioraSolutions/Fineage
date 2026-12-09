@@ -1,0 +1,8 @@
+<engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <!--
+        Hosts the retail DialogBox. The plate (Calculate12_back 512×128), the 306×128 DialogBody, the message
+        box, the minibar progress and the OK / Cancel / CenterOK buttons plus the 128×128 number pad are all
+        placed by InterludeWindowLayout from docs/ui-original/DialogBox.json. Nothing is authored here.
+    -->
+    <engine:VisualElement name="DialogBox" picking-mode="Position" />
+</engine:UXML>

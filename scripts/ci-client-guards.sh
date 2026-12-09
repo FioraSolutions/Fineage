@@ -9,7 +9,10 @@ cd "$repo_root"
 python3 scripts/check-anim-rotation-hygiene.py
 python3 scripts/check-frozen-incoming-packet-actions.py
 python3 scripts/check-frozen-net-domain-maps.py
+python3 scripts/check-no-os-vault-login.py
 python3 scripts/check-net-zone-inbound-opcodes.py
+python3 scripts/gen_imported_mesh_folders.py --check
+python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
 
 python3 scripts/check-release-secrets.py --self-test
 python3 scripts/bake-playtest-endpoint.py --self-test
@@ -20,15 +23,23 @@ python3 scripts/pack-client.py --self-test
 python3 scripts/check-client-asmdef-layout.py
 python3 scripts/check-deco-archive-fixture.py
 python3 scripts/check-unity-meta-guids.py
+python3 scripts/check-unity-meta-integrity.py
 python3 scripts/check-lobby-not-a-bake-fork.py --self-test
 python3 scripts/check-lobby-not-a-bake-fork.py
 python3 scripts/check-interlude-window-layout.py
+python3 scripts/check-single-facing-path.py
+python3 scripts/check-clip-rig-contract-single-path.py
 python3 scripts/check-unity-editmode-guards.py
 bash scripts/check-interlude-javac.sh
 python3 tools/interlude-extract/lobby_mesh_resolve.py --check
 python3 tools/interlude-extract/check_lobby_camera_zone.py
 python3 tools/interlude-extract/terrain_map_ref.py check-manifest
-(cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays)
+(cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays test_check_props_corpus test_import_ue2_props test_ue2_indexes)
+python3 scripts/check-ue2-material-single-path.py --self-test
+python3 scripts/check-ue2-material-single-path.py
+python3 scripts/check-render-state-writers.py --self-test
+python3 scripts/check-render-state-writers.py
+python3 scripts/check-texture-alpha-import.py
 unknown_arg_err="$(mktemp)"
 set +e
 bash scripts/login-lobby-rebuild.sh --not-a-real-flag >"$unknown_arg_err" 2>&1
@@ -49,9 +60,32 @@ python3 scripts/check-npc-monster-meter-contract.py
 python3 scripts/check-weapon-mesh-topology.py
 python3 scripts/check-elven-bsp-csg-fixtures.py
 python3 scripts/check-terrain-layer-contract.py
+python3 scripts/check-bake-asset-write-in-place.py --self-test
+python3 scripts/check-bake-asset-write-in-place.py
 python3 scripts/audit-actor-alpha-materials.py
 python3 scripts/check-paperdoll-armor-shader.py
+python3 scripts/check-armor-material-coverage.py --self-test
+python3 scripts/check-armor-material-coverage.py
+python3 scripts/check-npc-material-coverage.py --self-test
+python3 scripts/check-npc-material-coverage.py
+python3 scripts/check-world-emitter-sources.py --self-test
+python3 scripts/check-world-emitter-sources.py
+python3 scripts/check-shader-depth-passes.py --self-test
+python3 scripts/check-shader-depth-passes.py
 python3 scripts/check-tree-wind-sway.py
+python3 scripts/staticmesh_sway_actors.py
+python3 scripts/test_staticmesh_sway.py
+python3 scripts/test_meta_dump_resolver.py
+python3 scripts/check-meta-dump-resolver-usage.py --self-test
+python3 scripts/check-meta-dump-resolver-usage.py
+# The t3d actor set must equal the live actors of the official level dump. Without this the
+# phantom bDeleteMe actors #2064 removed would drift back in with the next Phase A write.
+python3 tools/interlude-extract/reconcile_sma_actors.py --check
+python3 scripts/check-water-materials.py
+python3 scripts/check-uu-scale-single-definition.py
+python3 scripts/check-terrain-intensity.py
+python3 scripts/check-terrain-data-layout.py
+python3 scripts/check-terrain-mesh-grid.py
 
 backend_contract="${FINEAGE_BACKEND_CONTRACT:-$GITHUB_WORKSPACE/Fineage-Backend/src/Fineage.Net.Contract}"
 if [[ ! -d "$backend_contract" ]]; then

@@ -9,11 +9,6 @@ public class ItemName
     [SerializeField] string _name;
     [SerializeField] string _additionalName;
     [SerializeField] string _description;
-    [SerializeField] string _defaultAction;
-    [SerializeField] bool _tradeable;
-    [SerializeField] bool _destructible;
-    [SerializeField] bool _droppable;
-    [SerializeField] bool _sellable;
 
     // Runtime set data — not Unity-serialized (ItemSets↔ItemName cycle blew depth limit 10).
     [System.NonSerialized] ItemSets[] _setsThings;
@@ -37,12 +32,6 @@ public class ItemName
             return _name + " " + _additionalName.Trim();
         }
     }
-    public string DefaultAction { get => _defaultAction; set => _defaultAction = value; }
-    public bool Tradeable { get => _tradeable; set => _tradeable = value; }
-    public bool Destructible { get => _destructible; set => _destructible = value; }
-    public bool Droppable { get => _droppable; set => _droppable = value; }
-    public bool Sellable { get => _sellable; set => _sellable = value; }
-
     public ItemName[] GetSetsName()
     {
         _setNameScratch.Clear();

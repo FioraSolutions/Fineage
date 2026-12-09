@@ -58,6 +58,8 @@ public partial class IconManager
 
     private Texture2D GetNoImageIcon()
     {
-        return Resources.Load<Texture2D>(_iconFolder + "\\" + "NOIMAGE");
+        return ItemIconResolver.Resolve(0, "NOIMAGE",
+            path => Resources.Load<Texture2D>(path), null,
+            message => FineageLog.Error(FineageLogCategory.World, message));
     }
 }

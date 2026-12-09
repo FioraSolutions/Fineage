@@ -8,7 +8,8 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Tree Modulate2X: bark/stump Blend Off, leaves SrcAlpha + alphatest &gt; 0.
+/// Tree Modulate2X: bark/stump Blend Off; leaves take blend, ZWrite, cull and AlphaRef from
+/// their UE2 props through <see cref="L2FoliageMaterialRebake"/>.
 /// </summary>
 public static class L2TreeModulate2XMenus
 {
@@ -16,12 +17,6 @@ public static class L2TreeModulate2XMenus
     const string LeafShaderName = "L2/World/TreeLeafModulate2X";
     const string SpeakingTreeMaterials =
         "Assets/Resources/Data/Textures/speaking_tree_t/Materials";
-
-    // UStaticMesh.Frequency on every shipped Interlude tree package (speaking_tree_s, oren_tree_s, ...).
-    internal const float LeafSwayFrequency = 15f;
-    // Amplitude has no field in the package (the mesh stores only bSwayObject + Frequency),
-    // so the lean is authored: ~2.5° at the crown on a full gust.
-    internal const float LeafSwayDegrees = 2.5f;
 
     [MenuItem("L2/World/Trees/Apply Modulate2X to speaking_tree_t")]
     public static void ApplySpeakingTreeFolder()
@@ -129,20 +124,18 @@ public static class L2TreeModulate2XMenus
             if (mat.HasProperty("_BaseColor"))
                 mat.SetColor("_BaseColor", baseColor);
 
-            if (mat.HasProperty("_Cull"))
-                mat.SetFloat("_Cull", isLeaf ? 0f : 2f);
-            if (mat.HasProperty("_Cutoff"))
-                mat.SetFloat("_Cutoff", 0f);
-
-            // Original UStaticMesh.bSwayObject + Frequency: only foliage meshes sway, and
-            // every tree package ships 15.0. Bark stays planted (amplitude 0).
-            if (mat.HasProperty(L2TreeSway.AmplitudeProperty))
-                mat.SetFloat(L2TreeSway.AmplitudeProperty, isLeaf ? LeafSwayDegrees : 0f);
-            if (mat.HasProperty(L2TreeSway.SpeedProperty))
-                mat.SetFloat(L2TreeSway.SpeedProperty, isLeaf ? LeafSwayFrequency : 1f);
-
-            mat.renderQueue = isLeaf ? (int)RenderQueue.Transparent : (int)RenderQueue.Geometry;
-            mat.SetOverrideTag("RenderType", isLeaf ? "Transparent" : "Opaque");
+            // No hand-set cull, cutoff, blend, ZWrite or queue here: a leaf takes them from
+            // its UE2 props, bark is a bare UTexture (one-sided opaque). Both go through
+            // L2Ue2MaterialApply, the one writer of that state.
+            if (isLeaf)
+            {
+                if (!L2FoliageMaterialRebake.TryApply(mat, out string rebakeError))
+                    Debug.LogError(rebakeError);
+            }
+            else
+            {
+                L2Ue2MaterialApply.Apply(mat, L2Ue2MaterialChain.BareTexture(mat.name), 0f, _ => null);
+            }
             mat.enableInstancing = false;
             EditorUtility.SetDirty(mat);
             count++;

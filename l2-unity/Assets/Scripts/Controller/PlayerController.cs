@@ -6,8 +6,6 @@ public partial class PlayerController : MonoBehaviour, IPlayerPawn
 {
     /* Components */
     private CharacterController _controller;
-    /*Rotate*/
-    private float _finalAngle;
 
     /* Movement */
      private Vector3 _moveDirection;
@@ -38,10 +36,7 @@ public partial class PlayerController : MonoBehaviour, IPlayerPawn
     [System.Obsolete("Use [Inject] instead")]
     public static PlayerController Instance { get { return _instance; } }
 
-    private Entity _monster;
-    private bool _isRotate = false;
     private bool _isFinish = true;
-    private bool _turnsAround = true;
 
     private float _moveTimer = 0f;
     // Time.time of the last StopMove. A chase repath arrives within a few frames
@@ -51,9 +46,6 @@ public partial class PlayerController : MonoBehaviour, IPlayerPawn
     private bool _isFirst = false;
 
     private bool _switchWalkToRun = false;
-    private bool _isRotateAttacker = false;
-    private Vector3 _attackerPosition;
-    public float angleThreshold = 3f;
 
     private PlayerPositionSender _pp_sender;
     private ICalcSpeed _calcSpeed;

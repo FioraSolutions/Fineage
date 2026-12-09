@@ -34,7 +34,7 @@ public partial class L2AmbientSoundBuilder : MonoBehaviour
 
         // collider
         SphereCollider collider = go.AddComponent<SphereCollider>();
-        float soundRadius = ambientSound.soundRadius / 52.5f * 14f;
+        float soundRadius = ambientSound.soundRadius / L2WorldUnits.UuPerMeter * 14f;
         collider.radius = soundRadius;
         collider.isTrigger = true;
 

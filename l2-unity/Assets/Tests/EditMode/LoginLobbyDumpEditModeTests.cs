@@ -21,9 +21,9 @@ public sealed class LoginLobbyDumpEditModeTests
             Vector3.one,
             "StaticMeshActor73");
 
-        Assert.AreEqual(238363f / 52.5f, pose.position.x, 0.02f);
-        Assert.AreEqual(-6520f / 52.5f, pose.position.y, 0.02f);
-        Assert.AreEqual(-9790f / 52.5f, pose.position.z, 0.02f);
+        Assert.AreEqual(238363f / L2WorldUnits.UuPerMeter, pose.position.x, 0.02f);
+        Assert.AreEqual(-6520f / L2WorldUnits.UuPerMeter, pose.position.y, 0.02f);
+        Assert.AreEqual(-9790f / L2WorldUnits.UuPerMeter, pose.position.z, 0.02f);
         Assert.AreEqual(5.2f, pose.localScale.x, 0.001f);
         Assert.AreEqual(5.4f, pose.localScale.y, 0.001f);
         Assert.AreEqual(4.0f, pose.localScale.z, 0.001f);
@@ -55,7 +55,7 @@ public sealed class LoginLobbyDumpEditModeTests
         L2Ue2ActorXform.Pose pose = L2Ue2ActorXform.Evaluate(
             Vector3.zero,
             Vector3.zero,
-            new Vector3(52.5f, 0f, 0f),
+            new Vector3(L2WorldUnits.UuPerMeter, 0f, 0f),
             1f,
             Vector3.one,
             false,
@@ -117,8 +117,29 @@ public sealed class LoginLobbyDumpEditModeTests
         var splatArray = splats as Texture2DArray;
         Assert.IsNotNull(layerArray);
         Assert.IsNotNull(splatArray);
-        Assert.AreEqual(21, layerArray.depth);
-        Assert.AreEqual(21, splatArray.depth);
+        // The slice count is the number of overlays the lobby dump paints (a diffuse and an AlphaMap
+        // each), not a constant: every one of them must have its slice in both baked arrays.
+        string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        string[] dumpLines = File.ReadAllLines(Path.Combine(Application.dataPath, "Resources/Data/Maps/l2_lobby/Meta/TerrainInfo0.txt"));
+        int overlaysInDump = 0;
+        foreach (string line in dumpLines)
+        {
+            Match layer = Regex.Match(line, @"^Layers\((\d+)\)=\(Texture=Texture'[^']+',AlphaMap=Texture'([^']+)'");
+            if (!layer.Success || layer.Groups[1].Value == "0")
+                continue;
+            overlaysInDump++;
+            // A mask the dump names must be committed. A missing one must fail here with its
+            // layer and expected path instead of leaving a shorter array that bakes "fine".
+            string mask = layer.Groups[2].Value;
+            string expected = "Assets/Resources/Data/Textures/" + mask.Substring(0, mask.IndexOf('.'))
+                + "/" + mask.Substring(mask.LastIndexOf('.') + 1) + ".png";
+            Assert.IsNotNull(
+                L2AssetPathCase.ResolveExisting(projectRoot, expected),
+                "l2_lobby layer " + layer.Groups[1].Value + " AlphaMap " + mask + " is not committed; expected " + expected);
+        }
+        Assert.AreEqual(21, overlaysInDump, "TerrainInfo0.txt of l2_lobby carries 21 painted overlays");
+        Assert.AreEqual(overlaysInDump, layerArray.depth);
+        Assert.AreEqual(overlaysInDump, splatArray.depth);
         Assert.IsNotNull(mat.GetTexture("_Layer_0"), "base SL_S6");
     }
 
@@ -158,9 +179,9 @@ public sealed class LoginLobbyDumpEditModeTests
         StringAssert.Contains("\"name\": \"ZoneInfo0\"", dump);
 
         L2Ue2ActorXform.Pose pose = L2LoginVistaPose.CameraPose(file);
-        Assert.AreEqual(file.location.y / 52.5f, pose.position.x, 0.01f);
-        Assert.AreEqual(file.location.z / 52.5f, pose.position.y, 0.01f);
-        Assert.AreEqual(file.location.x / 52.5f, pose.position.z, 0.01f);
+        Assert.AreEqual(file.location.y / L2WorldUnits.UuPerMeter, pose.position.x, 0.01f);
+        Assert.AreEqual(file.location.z / L2WorldUnits.UuPerMeter, pose.position.y, 0.01f);
+        Assert.AreEqual(file.location.x / L2WorldUnits.UuPerMeter, pose.position.z, 0.01f);
         Assert.AreEqual(35.065f, L2LoginVistaPose.VerticalFov(file, 16f / 9f), 0.02f);
 
         string presenter = File.ReadAllText(Path.Combine(assets, "Scripts/Rendering/LoginForestPresenter.cs"));
@@ -191,8 +212,8 @@ public sealed class LoginLobbyDumpEditModeTests
 
         Vector3 corner = L2Ue2Terrain.UnityCorner(location, scale, file.terrain.sectors);
         float half = 256f * 64f * 0.5f;
-        Assert.AreEqual((location.y - half) / 52.5f, corner.x, 0.01f);
-        Assert.AreEqual((location.x - half) / 52.5f, corner.z, 0.01f);
+        Assert.AreEqual((location.y - half) / L2WorldUnits.UuPerMeter, corner.x, 0.01f);
+        Assert.AreEqual((location.x - half) / L2WorldUnits.UuPerMeter, corner.z, 0.01f);
     }
 
     static ushort[] ReadHeightBmp(string path)
