@@ -180,6 +180,10 @@ public sealed class LoginForestPresenter : MonoBehaviour
                 && n.IndexOf("INDeco", StringComparison.OrdinalIgnoreCase) < 0
                 && n.IndexOf("grass", StringComparison.OrdinalIgnoreCase) < 0)
                 continue;
+            // A material without a UE2 Shader dump is a raw texture in the original (e.g.
+            // Primitive_INDecotree_01, an RGB trunk): it has no Opacity/AlphaTest state to apply.
+            if (!L2TwoSidedMaterials.Props.ContainsKey(L2TwoSidedMaterials.BaseName(n)))
+                continue;
             checkedN++;
             Material m = r.sharedMaterial;
             string shaderName = m.shader != null ? m.shader.name : "null";
