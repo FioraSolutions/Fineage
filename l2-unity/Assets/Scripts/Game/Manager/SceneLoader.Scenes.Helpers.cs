@@ -54,6 +54,7 @@ public partial class SceneLoader
         SetSceneRootsActive(_menuScene, false);
 
         yield return UnloadSceneCompleted(_lobbyScene);
+        OfficialWorldEmitterPlayback.ClearEnv();
         yield return UnloadSceneCompleted(_menuScene);
 
         if (selector != null)
