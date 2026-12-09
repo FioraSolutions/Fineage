@@ -115,21 +115,6 @@ public static class QuestMarkResolver
         return id >= 0 && id < CompletedMaskBytes * 8 ? id : -1;
     }
 
-    public static byte[] BuildCompletedMask(IReadOnlyList<int> completedQuestIds)
-    {
-        var mask = new byte[CompletedMaskBytes];
-        if (completedQuestIds == null)
-            return mask;
-        for (int i = 0; i < completedQuestIds.Count; i++)
-        {
-            int bit = CompletedBitIndex(completedQuestIds[i]);
-            if (bit < 0)
-                throw new ArgumentOutOfRangeException(nameof(completedQuestIds), $"[QuestMark] completed quest id={completedQuestIds[i]} has no OneTimeQuest bit (retail mask is {CompletedMaskBytes * 8} bits).");
-            mask[bit >> 3] |= (byte)(1 << (bit & 7));
-        }
-        return mask;
-    }
-
     public static bool IsBitSet(byte[] mask, int questId)
     {
         int bit = CompletedBitIndex(questId);

@@ -15,7 +15,18 @@ public sealed class QuestMarkResolverEditModeTests
         public bool IsActive(int questId) => Active.Contains(questId);
         public bool IsCleared(int questId) => QuestMarkResolver.IsBitSet(Mask, questId);
         public bool HasItem(int itemId) => Items.Contains(itemId);
-        public void Clear(params int[] ids) => Mask = QuestMarkResolver.BuildCompletedMask(ids);
+        public void Clear(params int[] ids) => Mask = Mask(ids);
+    }
+
+    static byte[] Mask(params int[] ids)
+    {
+        var mask = new byte[QuestMarkResolver.CompletedMaskBytes];
+        foreach (int id in ids)
+        {
+            int bit = QuestMarkResolver.CompletedBitIndex(id);
+            mask[bit >> 3] |= (byte)(1 << (bit & 7));
+        }
+        return mask;
     }
 
     static QuestName Row(int id, int min = 1, int max = 0, int markType = 0, int[] classes = null, int[] items = null, int cleared = 0, int orAnd = 0)
@@ -125,12 +136,12 @@ public sealed class QuestMarkResolverEditModeTests
     }
 
     [Test]
-    public void Completed_mask_sets_folded_bit()
+    public void Completed_mask_reads_folded_bit()
     {
-        byte[] mask = QuestMarkResolver.BuildCompletedMask(new[] { 10257 });
+        byte[] mask = Mask(10257);
         Assert.AreEqual(1 << 1, mask[257 >> 3]);
         Assert.IsTrue(QuestMarkResolver.IsBitSet(mask, 257));
         Assert.IsTrue(QuestMarkResolver.IsBitSet(mask, 10257));
-        Assert.Throws<ArgumentOutOfRangeException>(() => QuestMarkResolver.BuildCompletedMask(new[] { 5000 }));
+        Assert.IsFalse(QuestMarkResolver.IsBitSet(mask, 5000));
     }
 }

@@ -64,6 +64,10 @@ public static class QuestJournalState
 
     public static void ApplyQuestList(QuestListNetMsg list)
     {
+        // The zone sends the retail OneTimeQuest bitmap itself (backend QuestMachine.SetCompletedBit, same fold).
+        byte[] mask = list?.CompletedMask;
+        if (mask == null || mask.Length != QuestMarkResolver.CompletedMaskBytes)
+            throw new System.IO.InvalidDataException($"[QuestJournal] QuestList CompletedMask has {mask?.Length ?? 0} bytes, expected {QuestMarkResolver.CompletedMaskBytes} (retail OneTimeQuest bitmap).");
         _active.Clear();
         _completed.Clear();
 
@@ -78,6 +82,8 @@ public static class QuestJournalState
             }
         }
 
+        _completedMask = mask;
+
         int[] done = list?.CompletedQuestIds;
         if (done != null)
         {
@@ -88,7 +94,6 @@ public static class QuestJournalState
             }
         }
 
-        _completedMask = QuestMarkResolver.BuildCompletedMask(_completed);
 
         if (TrackedQuestId <= 0 && _active.Count > 0)
             TrackedQuestId = _active[0].QuestID;
