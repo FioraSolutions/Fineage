@@ -50,7 +50,7 @@ Working shaders already in the project:
 
 The PNG RGB is the beige cloth. Its alpha is almost all 0, so alpha-clip hides the sails. Assign **opaque** URP Lit, `_Cull` 0, `_BaseMap` + `_MainTex` = that PNG. `di_windmillcloth.mat` is the same shader but was not the propeller slot, and it culls backfaces.
 
-There is a second file `Textures/dion_sv_t/Shader/di_s_windmillcolth_a.mat`. The prefab uses the `Materials/` guid, not the `Shader/` copy.
+(The former `Shader/` twin `.mat` was deleted; `Shader/` holds only props. The CI guard `check-ue2-material-single-path.py` forbids a `.mat` there.)
 
 ### 2. Jagged cyan on the ground / pond
 

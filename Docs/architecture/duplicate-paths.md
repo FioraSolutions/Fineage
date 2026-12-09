@@ -30,9 +30,10 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 |---|---|
 | **What** | Unity materials (`.mat`) of the same package and name stored in both folders (different content, different GUIDs) |
 | **Done** | 120 Shader/ twins removed (+ their `.meta`). Each had 0 GUID references (only its own `.meta`) and 0 `Shader/<name>.mat` path references in code/data; scenes/prefabs use the `Materials/` GUID. Canonical: `Textures/<pkg>/Materials/` (`TextureUtils.GetMaterialPath`, brush/material builders write there) |
-| **Remaining** | 406 `.mat` only in `Shader/` (no twin); 2 of them are GUID-referenced water materials (`FX_E_T/Shader/WaterShader01.mat`, `ssq_water_01sh.mat`). `L2InterludeWaterVolumes.LoadUeMaterial` still probes `Shader/` then `Materials/` |
-| **Guard** | `scripts/check-ue2-material-single-path.py`: fails if the same `.mat` name exists in both `Textures/<pkg>/Shader/` and `Textures/<pkg>/Materials/` (case-insensitive) |
-| **Status** | twins `resolved`; follow-up after the terrain PR: decide the 406 Shader/-only `.mat` and drop the `Shader/` probe from `LoadUeMaterial` |
+| **Done (2)** | The 406 `.mat` that lived only in `Shader/` (50 packages; no twin, so no props/values to reconcile) were moved to `Textures/<pkg>/Materials/` together with their `.meta` (pure renames, content and guid unchanged; the 2 GUID-referenced water materials `WaterShader01`, `ssq_water_01sh` keep resolving by guid). `L2InterludeWaterVolumes.LoadUeMaterial` resolves only through `TextureUtils.GetMaterialPath` (+ the old name search as last resort) |
+| **Remaining** | 46 `.mat` in group sub-folders `<pkg>/<Group>/Materials/` (FX_E_T/WaterSurfaceSet 22, T_sland 12, entrance_LOD_t 1 8, L2_ETC_Textures 3, T_texture 1); `L2TileFaceAudit.AuditPackageMaterials` still lists the empty `Textures/<pkg>/Shader` dir (file is in agent2 PR #2087) |
+| **Guard** | `scripts/check-ue2-material-single-path.py`: fails on any `.mat` directly in a `Textures/<pkg>/<Class>/` folder (Shader/, TexPanner/, ...) and on Editor C# that builds a `/Shader/....mat` path |
+| **Status** | `resolved` for `<pkg>/Shader/`; group sub-folder `.mat` open |
 
 ## 2. Material property writes (cull / blend / zwrite / cutoff)
 
