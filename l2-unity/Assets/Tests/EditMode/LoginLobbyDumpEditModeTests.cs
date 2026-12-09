@@ -117,20 +117,29 @@ public sealed class LoginLobbyDumpEditModeTests
         var splatArray = splats as Texture2DArray;
         Assert.IsNotNull(layerArray);
         Assert.IsNotNull(splatArray);
-        // The lobby dump has a base layer and 21 overlays, so a complete bake carries 21 slices.
-        // Overlay 21 masks with Lobby_terrain_t.H_M_05, which was never committed (#2062), and the
-        // bake leaves an overlay without its AlphaMap out of the arrays instead of painting a blank
-        // mask, so the committed arrays end at overlay 20. The sibling
-        // Every_shipped_terrain_mat_uses_the_official_repeat asserts the same missing mask. Once
-        // H_M_05 lands, this guard fails and the expectation becomes the full 21.
-        const int overlaysInDump = 21;
+        // The slice count is the number of overlays the lobby dump paints (a diffuse and an AlphaMap
+        // each), not a constant: every one of them must have its slice in both baked arrays.
         string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-        Assert.IsNull(
-            L2AssetPathCase.ResolveExisting(projectRoot, "Assets/Resources/Data/Textures/Lobby_terrain_t/H_M_05.png"),
-            "Lobby_terrain_t.H_M_05 is now committed (#2062): rebake l2_lobby and expect " + overlaysInDump + " slices");
-        const int expectedSlices = overlaysInDump - 1;
-        Assert.AreEqual(expectedSlices, layerArray.depth);
-        Assert.AreEqual(expectedSlices, splatArray.depth);
+        string[] dumpLines = File.ReadAllLines(Path.Combine(Application.dataPath, "Resources/Data/Maps/l2_lobby/Meta/TerrainInfo0.txt"));
+        int overlaysInDump = 0;
+        foreach (string line in dumpLines)
+        {
+            Match layer = Regex.Match(line, @"^Layers\((\d+)\)=\(Texture=Texture'[^']+',AlphaMap=Texture'([^']+)'");
+            if (!layer.Success || layer.Groups[1].Value == "0")
+                continue;
+            overlaysInDump++;
+            // A mask the dump names must be committed. A missing one must fail here with its
+            // layer and expected path instead of leaving a shorter array that bakes "fine".
+            string mask = layer.Groups[2].Value;
+            string expected = "Assets/Resources/Data/Textures/" + mask.Substring(0, mask.IndexOf('.'))
+                + "/" + mask.Substring(mask.LastIndexOf('.') + 1) + ".png";
+            Assert.IsNotNull(
+                L2AssetPathCase.ResolveExisting(projectRoot, expected),
+                "l2_lobby layer " + layer.Groups[1].Value + " AlphaMap " + mask + " is not committed; expected " + expected);
+        }
+        Assert.AreEqual(21, overlaysInDump, "TerrainInfo0.txt of l2_lobby carries 21 painted overlays");
+        Assert.AreEqual(overlaysInDump, layerArray.depth);
+        Assert.AreEqual(overlaysInDump, splatArray.depth);
         Assert.IsNotNull(mat.GetTexture("_Layer_0"), "base SL_S6");
     }
 
