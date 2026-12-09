@@ -20,6 +20,10 @@ REPO = Path(__file__).resolve().parents[2]
 MAP_DUMPS = REPO / "l2-unity/docs/interlude-ref/world/maps"
 MAPS = REPO / "l2-unity/Assets/Resources/Data/Maps"
 TEX = REPO / "l2-unity/Assets/Resources/Data/Textures"
+
+sys.path.insert(0, str(REPO / "scripts" / "lib"))
+from meta_dump_resolver import resolve as resolve_meta_dump  # noqa: E402
+
 LAYER_RE = re.compile(r"^(\s*)Layers\((\d+)\)=")
 AXIS_NAME = {0: "TEXMAPAXIS_XY", 1: "TEXMAPAXIS_XZ", 2: "TEXMAPAXIS_YZ"}
 
@@ -368,9 +372,11 @@ def main() -> None:
                 if not ensure_png(folder, name, template):
                     print(f"  MISSING png {folder}/{name}.png for {tile} {key}", file=sys.stderr)
         changed = patch_info0(info0, new_lines)
-        t3d = MAPS / tile / "Meta" / f"{tile}.t3d"
+        # The tile's placement dump comes from the one resolver; this tool only rewrites the
+        # terrain block inside it.
+        t3d = Path(resolve_meta_dump(tile).t3d_path) if resolve_meta_dump(tile).t3d_path else None
         tmsg = ""
-        if t3d.exists():
+        if t3d is not None and t3d.exists():
             tchanged = patch_t3d(t3d, new_lines)
             tmsg = f" t3d={'updated' if tchanged else 'ok'}"
         print(f"{tile}: official {len(layers)} slots ({used} used) pkg={tile_pkg} info0={'updated' if changed else 'ok'}{tmsg}")

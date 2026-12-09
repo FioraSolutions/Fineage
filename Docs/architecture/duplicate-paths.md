@@ -225,6 +225,22 @@ as a set. Rebuilding those two files under the writer is a one-off, not a writer
 
 ---
 
+## 14. Meta placement dump: `Meta/<tile>.t3d` vs `Meta/StaticMeshActor.json`
+
+| | |
+|---|---|
+| **What** | Which file says where a tile's static mesh actors are |
+| **Path A** | `Meta/<tile>.t3d` — the full level dump the shared bake parses (`L2T3DInfoParser`, brushes, the `TerrainInfo` actor) |
+| **Path B** | `Meta/StaticMeshActor.json` — the Phase A sidecar (`16_24`, `16_25`, `17_25`): tile-relative positions, no `DrawScale3D`, `yaw/pitch/roll` in degrees |
+| **Who called which** | `L2JSONStaticMeshActorImporter` / `L2MapStaticMeshBuilder` and `staticmesh_sway_actors.py` read the JSON; `L2InterludeTileBakePipeline`, `L2TileFaceAudit`, `L2InterludeMaterialBinder` and `build_render_parity.py` read the t3d. The sway index, `world-export-report` and the Unity bake could therefore describe three different levels of one tile |
+| **Symptom that started this** | `17_25`: 984 JSON rows against 981 t3d actors. The JSON also carried the 3 editor-deleted actors (`bDeleteMe`) the t3d correctly dropped, plus 2 actors whose meshes are not in that map (`Statues_S.statue_MagicGirl_A`, `Giran_Village_S.Giran_Platform01`) and one actor renumbered (`495` written as `551`); both files were missing the four live `SI_CH_ALL` torch actors |
+| **Keep** | The `.t3d`, only. `L2MetaDumpResolver` (C#, `Fineage.Domain`) and `scripts/lib/meta_dump_resolver.py` answer "which dump does this tile carry" for every consumer; no other code builds a path to a tile dump. The sidecars are deleted from all tiles |
+| **Repair** | `tools/interlude-extract/reconcile_sma_actors.py` owns the t3d actor set against the official `*.unr.json.gz` dump (missing-from-t3d / foreign / deleted-in-dump / renamed, with `--write`); it reported `17_25` clean after the four inserts, two drops and one rename |
+| **Guard** | `scripts/check-meta-dump-resolver-usage.py` (in `ci-client-guards.sh`): a committed sidecar, a hand-built `Meta/<tile>.t3d` path outside the resolvers, or an ad-hoc `Begin Actor Class=StaticMeshActor` parser fails. `scripts/staticmesh_sway_actors.py` also fails when an actor references a mesh with no bake-table row instead of logging and exiting 0. A tile that still carries a sidecar makes the resolver throw with the tile, both paths and the actor diff (`L2MetaDumpResolverTests` / `test_meta_dump_resolver.py` pin it) |
+| **Status** | `resolved` — one dump per tile; `world-export-report`, the sway TSV and the render-parity tables regenerated from it |
+
+---
+
 ## 10. Brush / BSP texture projection and TexOscillator formula
 
 | | |

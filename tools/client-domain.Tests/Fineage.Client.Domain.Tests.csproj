@@ -97,5 +97,7 @@
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2WorldExportReport.cs" Link="Client\L2WorldExportReport.cs" />
     <!-- One case-resolving asset path rule: TextureUtils and TerrainGridSpec call it in the editor. -->
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2AssetPathCase.cs" Link="Client\L2AssetPathCase.cs" />
+    <!-- The one Meta placement dump resolver: the bake input, the report CLI and the guard share it. -->
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2MetaDumpResolver.cs" Link="Client\L2MetaDumpResolver.cs" />
   </ItemGroup>
 </Project>

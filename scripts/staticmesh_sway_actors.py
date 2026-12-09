@@ -4,22 +4,27 @@
 Sources (all already in the repo, no original binaries):
   * Data/Meta/World/ue2-staticmesh-sway.tsv  -- per-mesh bSwayObject / Frequency /
     MaxSwayAngle, baked from the client .usx by tools/interlude-extract/ExportStaticMeshSway.java.
-  * Data/Maps/<tile>/Meta/<tile>.t3d          -- StaticMeshActor Location + SwayRotationOrig
-    (Rotation when no SwayRotationOrig), same precedence as L2T3DInfoParser.
-  * Data/Maps/<tile>/Meta/StaticMeshActor.json -- tiles that only ship the JSON (16_24, 16_25),
-    positions relative to the tile origin, as L2JSONStaticMeshActorImporter feeds the builder.
+  * the tile's Meta placement dump, resolved by scripts/lib/meta_dump_resolver.py -- one
+    parser for the whole repo: `Meta/<tile>.t3d` Location + SwayRotationOrig (Rotation when
+    no SwayRotationOrig), same precedence as L2T3DInfoParser. The retired
+    `Meta/StaticMeshActor.json` sidecar is gone and the resolver refuses a tile that
+    still carries one, so this script has exactly one read path (#2064).
 
 Output: Data/Meta/World/staticmesh-sway-actors.tsv, one row per actor whose mesh has
-bSwayObject, plus one `missing-mesh` row per actor whose mesh has no row in the mesh table
-(the runtime logs those with the mesh id and package instead of guessing).
+bSwayObject, plus one `missing-mesh` row per actor whose mesh has no row in the mesh table.
+A missing mesh is an ERROR: it means the level references geometry the repo cannot draw,
+so it fails the guard even when the committed TSV happens to match what this run produced.
 
-  scripts/staticmesh_sway_actors.py          # check: exit 1 if the committed file is stale
+  scripts/staticmesh_sway_actors.py          # check: exit 1 if stale or a mesh is missing
   scripts/staticmesh_sway_actors.py --write  # regenerate
 """
-import json
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "lib"))
+
+import meta_dump_resolver  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UNITY = os.path.join(ROOT, "l2-unity", "Assets")
@@ -49,48 +54,12 @@ def load_mesh_table(path=MESH_TABLE):
 
 
 ROT_RE = re.compile(r"(Pitch|Yaw|Roll)=(-?\d+)")
-VEC_RE = re.compile(r"([XYZ])=(-?[\d.]+)")
-
-# Two dumps of the same level round positions differently (Text floats print ~1e-4 relative) and
-# ue2 actor pivots sit on the same spot, so "same actor" is 1 uu, not exact equality.
-SOURCE_MATCH_UU = 1.0
 
 # UE rotators are ints with 65536 per full turn, and exporters disagree on the sign/wrap of that
 # representation: the 16_24/16_25 exports differ from the t3d by exactly one turn on 44/80 rows,
 # the same pose written twice. Reducing every rotator to [0, 65536) makes the coverage identical
-# whether a tile is read from the t3d or from the JSON, and keeps the index byte-stable across a
-# re-export that only changes representation.
-ROTATOR_UNITS = 65536
-
-
-def parse_t3d(path):
-    actors = []
-    with open(path, encoding="utf-8", errors="replace") as f:
-        lines = [l.strip() for l in f]
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        if line.startswith("Begin Actor Class=StaticMeshActor Name="):
-            a = {"actor": line[len("Begin Actor Class=StaticMeshActor Name="):].strip(),
-                 "mesh": None, "loc": (0.0, 0.0, 0.0), "rot": None, "sway": None}
-            i += 1
-            while i < len(lines) and "End Actor" not in lines[i]:
-                l = lines[i]
-                if l.startswith("StaticMesh=StaticMesh'") and l.endswith("'"):
-                    a["mesh"] = l[len("StaticMesh=StaticMesh'"):-1]
-                elif l.startswith("SwayRotationOrig="):
-                    a["sway"] = rot(l)
-                elif l.startswith("Rotation="):
-                    a["rot"] = rot(l)
-                elif l.startswith("Location="):
-                    v = dict(VEC_RE.findall(l))
-                    a["loc"] = tuple(float(v.get(k, 0)) for k in "XYZ")
-                i += 1
-            if a["mesh"]:
-                r = a["sway"] if a["sway"] is not None else (a["rot"] or (0, 0, 0))
-                actors.append((a["actor"], a["mesh"], a["loc"], r))
-        i += 1
-    return actors
+# across a re-export and keeps the index byte-stable when only the representation changes.
+ROTATOR_UNITS = meta_dump_resolver.ROTATOR_UNITS
 
 
 def rot(line):
@@ -110,39 +79,20 @@ def rot(line):
     return (pitch, yaw, roll)
 
 
-def parse_json(path):
-    with open(path, encoding="utf-8") as f:
-        d = json.load(f)
-    ox, oy, oz = d.get("x", 0.0), d.get("y", 0.0), d.get("z", 0.0)
-    out = []
-    for n, s in enumerate(d.get("staticMeshes", [])):
-        if not s.get("staticMesh"):
-            continue
-        loc = (s["x"] + ox, s["y"] + oy, s["z"] + oz)
-        out.append(("json#" + str(n), s["staticMesh"], loc,
-                    (int(s.get("pitch", 0)), int(s.get("yaw", 0)), int(s.get("roll", 0)))))
-    return out
-
-
 def tile_actors(tile):
-    """StaticMeshActors of a tile from its `.t3d`, or from the JSON for a tile that ships none.
+    """StaticMeshActors of a tile from its resolved Meta dump.
 
-    A tile can carry both dumps (16_24, 16_25, 17_25), and they are two exports of the same
-    UWorld rather than two inputs. Choosing between them is a residency question that belongs to
-    one Meta resolver with an explicit conflict error, not to this script: see #2064. Until that
-    resolver exists this reads the t3d first (the full level dump) and the JSON only when there
-    is no t3d, and rotators are normalised below so a re-export cannot turn an actor by a full
-    turn and silently churn the index.
+    Which file that is -- and refusing a tile that still carries the retired sidecar --
+    belongs to ``meta_dump_resolver``: a tile with a lingering sidecar raises there instead
+    of this script quietly picking one (#2064). Yaw is normalised to one turn so a re-export
+    cannot turn an actor by a full turn and churn the index.
     """
-    meta = os.path.join(MAPS, tile, "Meta")
-    t3d = os.path.join(meta, tile + ".t3d")
-    if os.path.isfile(t3d):
-        return parse_t3d(t3d)
-    js = os.path.join(meta, "StaticMeshActor.json")
-    if os.path.isfile(js):
-        return parse_json(js)
-    return []
-
+    actors = []
+    for actor in meta_dump_resolver.resolve(tile, MAPS).actors:
+        pitch, yaw, roll_angle = actor.pose
+        actors.append((actor.name, actor.mesh_ref, (actor.x, actor.y, actor.z),
+                       (pitch, yaw % ROTATOR_UNITS, roll_angle)))
+    return actors
 
 
 def fmt(v):
@@ -177,21 +127,33 @@ def main():
     for e in errors:
         print("ERROR " + e, file=sys.stderr)
     sway = sum(1 for r in rows if r[4] == "sway")
+    wrote = False
     if "--write" in sys.argv:
         with open(OUT, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
+        wrote = True
         print("wrote " + OUT + ": " + str(sway) + " swaying actors, " + str(len(errors)) + " missing-mesh")
-        return 0
-    try:
-        with open(OUT, encoding="utf-8") as f:
-            current = f.read()
-    except FileNotFoundError:
-        print("missing " + OUT + "; run with --write", file=sys.stderr)
+
+    if not wrote:
+        try:
+            with open(OUT, encoding="utf-8") as f:
+                current = f.read()
+        except FileNotFoundError:
+            print("missing " + OUT + "; run with --write", file=sys.stderr)
+            return 1
+        if current != text:
+            print(OUT + " is stale; run scripts/staticmesh_sway_actors.py --write", file=sys.stderr)
+            return 1
+
+    # A missing mesh is a level the repo cannot draw, not a formatting detail: the committed
+    # TSV matching this run does not make the tile correct, so it fails the guard (#2064).
+    if errors:
+        print("staticmesh_sway_actors: " + str(len(errors)) + " actor(s) reference a mesh with no "
+              "bake-table row; add the mesh or remove the actor", file=sys.stderr)
         return 1
-    if current != text:
-        print(OUT + " is stale; run scripts/staticmesh_sway_actors.py --write", file=sys.stderr)
-        return 1
-    print("ok: " + str(sway) + " swaying actors, " + str(len(errors)) + " missing-mesh rows")
+
+    if not wrote:
+        print("ok: " + str(sway) + " swaying actors, 0 missing-mesh rows")
     return 0
 
 

@@ -216,9 +216,11 @@ public sealed class L2WorldBakeInputs
     public static L2WorldBakeInputs ForTile(string repoRoot, string tileId)
     {
         string root = Path.GetFullPath(repoRoot);
-        string meta = Path.Combine(root, "l2-unity", "Assets", "Resources", "Data", "Maps", tileId, "Meta");
+        // The t3d path comes from the resolver, the one place a Meta placement dump is located.
+        L2MetaDump dump = L2MetaDumpResolver.Resolve(root, tileId);
+        string meta = dump.MetaFolder;
         L2WorldBakeInputs inputs = Load(
-            Path.GetFullPath(Path.Combine(meta, tileId + ".t3d")),
+            dump.T3dPath,
             Path.GetFullPath(Path.Combine(meta, "TerrainInfo0.txt")));
         inputs.RepoRoot = root;
 
