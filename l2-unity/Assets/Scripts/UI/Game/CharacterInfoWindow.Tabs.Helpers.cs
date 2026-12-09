@@ -13,13 +13,25 @@ public partial class CharacterInfoWindow
         RefreshClanTab();
     }
 
+    /// <summary>Alt+U: MainWnd on the quest tab (QuestTreeWnd); a second press while the quest tab is open hides MainWnd.</summary>
+    public void ToggleQuestJournal()
+    {
+        if (IsWindowVisible && _mainTab == 5)
+        {
+            HideWindow();
+            return;
+        }
+
+        if (!IsWindowVisible)
+            ShowWindow();
+        OpenQuestTab();
+    }
+
     void OpenQuestTab()
     {
         SelectMainTab(5, updateTitle: true);
         ShowMainPanel(5);
-        RefreshQuestTab();
-        if (ZoneCommands.IsConnected)
-            ZoneCommands.Send(new RequestQuestListCommand());
+        _questTree.OnShow();
     }
 
     void ShowMainPanel(int index)
@@ -65,46 +77,5 @@ public partial class CharacterInfoWindow
             5 => "Quest",
             _ => "Status"
         };
-    }
-
-    /// <summary>Quest tab content = <see cref="QuestJournalTabModel"/> over <see cref="QuestJournalState"/>; no dependency on the QuestWindow.</summary>
-    void RefreshQuestTab()
-    {
-        if (_questList == null)
-            return;
-        _questList.Clear();
-        foreach (QuestJournalRow row in QuestJournalTabModel.Build())
-            _questList.Add(CreateQuestRow(row));
-    }
-
-    static Label CreateQuestRow(QuestJournalRow row)
-    {
-        var label = new Label(row.Text);
-        label.style.marginLeft = 8;
-        switch (row.Kind)
-        {
-            case QuestJournalRowKind.NoQuests:
-                label.style.fontSize = 11;
-                label.style.color = new Color(149f / 255f, 149f / 255f, 149f / 255f);
-                label.style.marginTop = 6;
-                break;
-            case QuestJournalRowKind.Active:
-                label.style.fontSize = 11;
-                label.style.color = new Color(223f / 255f, 222f / 255f, 222f / 255f);
-                label.style.height = 16;
-                label.style.whiteSpace = WhiteSpace.Normal;
-                break;
-            case QuestJournalRowKind.CompletedHeader:
-                label.style.fontSize = 10;
-                label.style.color = new Color(0.6f, 0.85f, 0.55f);
-                label.style.marginTop = 8;
-                break;
-            case QuestJournalRowKind.Completed:
-                label.style.fontSize = 11;
-                label.style.color = new Color(0.7f, 0.7f, 0.7f);
-                break;
-        }
-
-        return label;
     }
 }

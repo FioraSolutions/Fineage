@@ -31,7 +31,7 @@ public readonly struct QuestTarget
 /// Two retail sources, nothing else writes targets:
 /// <list type="bullet">
 /// <item>journal: QuestTreeWnd.UpdateTargetInfo → QuestAPI.SetQuestTargetInfo(on, showInRadar, showArrow, pos, questId)
-/// (Location box + selected step; until the #2076 tree lands the tracked quest's questname step target with the Tracking box);</item>
+/// (<see cref="QuestTreeView"/>: chkNpcPosBox + first expanded quest's last step);</item>
 /// <item>server: Mobius RadarControl (our QuestDirection opcode 0x0344) — UIAPI_RADAR.AddTarget / DeleteTarget list.</item>
 /// </list>
 /// Arrow (Engine.dll UCanvas::DrawQuestArrow 0x10544600): the journal target when it asks for the arrow, otherwise the first
@@ -60,35 +60,6 @@ public static class QuestTargetService
 
     /// <summary>QuestAPI.SetQuestTargetInfo; null = "off".</summary>
     public static void SetJournalTarget(QuestTarget? target) => _journal = target;
-
-    /// <summary>
-    /// Journal source until the QuestTreeWnd tree (#2076): tracked quest's current questname step target, gated by the
-    /// journal's Tracking box. Steps without a world target send "off".
-    /// </summary>
-    public static void RefreshJournalTarget()
-    {
-        if (!QuestPacketServices.IsTrackingEnabled())
-        {
-            _journal = null;
-            return;
-        }
-
-        QuestInstance quest = QuestJournalState.TrackedQuest();
-        if (quest == null)
-        {
-            _journal = null;
-            return;
-        }
-
-        QuestName row = QuestJournalResolver.ResolveStep(quest);
-        if (row == null || !row.HasWorldTarget)
-        {
-            _journal = null;
-            return;
-        }
-
-        _journal = new QuestTarget(quest.QuestID, row.QuestWorldX, row.QuestWorldY, row.QuestWorldZ, showInRadar: true, showArrow: true);
-    }
 
     /// <summary>RadarControl: show adds the point (once), hide deletes it; hide at (0,0,0) deletes every server target.</summary>
     public static void ApplyRadarControl(QuestDirectionNetMsg msg)

@@ -1,6 +1,6 @@
 {
   "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. Newly imported textures (imported=true) are the exact USize×VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
-  "count": 158,
+  "count": 176,
   "importedThisChange": 128,
   "alreadyPresent": 30,
   "textures": [
@@ -1511,6 +1511,204 @@
       "height": 64,
       "imported": true,
       "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndBack",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndBack.png"
+      ],
+      "width": 256,
+      "height": 512,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndToolTipBtn",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndToolTipBtn.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndPlusBtn",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndPlusBtn.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndPlusBtn_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndPlusBtn_over.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndMinusBtn",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndMinusBtn.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndMinusBtn_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndMinusBtn_over.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndUpBtn",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndUpBtn.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndUpBtn_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndUpBtn_over.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndDownBtn",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndDownBtn.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndDownBtn_over",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndDownBtn_over.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndInfoIcon_1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndInfoIcon_1.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndInfoIcon_2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndInfoIcon_2.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndInfoIcon_3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndInfoIcon_3.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndInfoIcon_4",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndInfoIcon_4.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.QUESTWND.QuestWndInfoIcon_5",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/QuestWndInfoIcon_5.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.ListCtrl.TextSelect",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/TextSelect.png"
+      ],
+      "width": 16,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.ListCtrl.TextSelect2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/TextSelect2.png"
+      ],
+      "width": 32,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_CH3.Etc.menu_outline",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Quest/Interlude/menu_outline.png"
+      ],
+      "width": 64,
+      "height": 64,
+      "imported": true,
+      "importRule": "ui",
+      "note": "QuestTreeWnd (#2076)"
     }
   ]
 }

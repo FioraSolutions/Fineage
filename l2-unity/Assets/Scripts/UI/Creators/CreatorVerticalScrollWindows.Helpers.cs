@@ -22,9 +22,6 @@ public partial class CreatorVerticalScrollWindows : ICreatorVerticalScroll
                         slotElement.RegisterCallback<MouseDownEvent>(evt => HandleClickDown(evt, acquireData), TrickleDown.TrickleDown);
                         break;
 
-                    case ModelQuestJournalReward questData:
-                        _dataProvider.AddRewardItem(questData.NameReward, questData.DecReward, questData.Icon, slotElement);
-                        break;
                     default:
                         // Debug.LogWarning($"Unknown model type: {model?.GetType().Name}");
                         break;

@@ -31,7 +31,6 @@ public static class GameRuntimeBindApplyIncomingPacketServices
             skillLearn: runtime.SkillLearn,
             skillDesc: runtime.SkillDesc,
             skillList: runtime.SkillList,
-            quest: runtime.Quest,
             clan: runtime.Clan,
             showList: runtime.ShowList,
             seedInfo: runtime.SeedInfo,

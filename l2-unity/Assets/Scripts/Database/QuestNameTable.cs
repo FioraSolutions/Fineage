@@ -45,8 +45,12 @@ public partial class QuestNameTable
     private const int haveItemSlots = 5;
     private const int indexClearedQuest = 129;     // req_quest_complete
     private const int indexOrAnd = 130;            // UNK_3 (or_and)
-    private const int indexItem0 = 7;
-    private const int indexNumItem0 = 22;
+    private const int indexItemCount = 6;          // cnt1
+    private const int indexItem0 = 7;              // items[0..13]
+    private const int indexNumItemCount = 21;      // cnt2
+    private const int indexNumItem0 = 22;          // num_items[0..13]
+    private const int itemSlots = 14;
+    private const int indexGetItemInQuest = 43;    // get_item_in_quest = UIDATA_QUEST.IsMinimapOnly
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static QuestNameTable Instance
     {
