@@ -25,8 +25,9 @@ public partial class TradeWindow : L2PopupWindow
     /// </summary>
     private void OnCancelClicked()
     {
-        SendTradeDone(false);
-        base.HideWindow();
+        // Cancel is a player close: the override HideWindow is the one place that sends
+        // RequestTradeDone(false), and only while the exchange is live (TradeSessionState).
+        HideWindow();
     }
 
     /// <summary>

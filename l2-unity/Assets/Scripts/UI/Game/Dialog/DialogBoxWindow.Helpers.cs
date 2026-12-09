@@ -108,25 +108,13 @@ public partial class DialogBoxWindow : L2PopupWindow
                 "Style 7 (the trade and party question) cannot run without its minibar.");
         }
 
-        WireButton(_okButton, "OKButton", HandleOk);
-        WireButton(_cancelButton, "CancelButton", HandleCancel);
-        WireButton(_centerOkButton, "CenterOKButton", HandleOk);
+        InterludeButtonLabel.Wire(_okButton, "OKButton", "DialogBox", HandleOk);
+        InterludeButtonLabel.Wire(_cancelButton, "CancelButton", "DialogBox", HandleCancel);
+        InterludeButtonLabel.Wire(_centerOkButton, "CenterOKButton", "DialogBox", HandleOk);
 
         ApplyButtonLabels();
     }
 
-    private static void WireButton(Button button, string controlName, Action onClick)
-    {
-        if (button == null)
-        {
-            throw new InterludeDataMissingException(
-                "control", controlName, "DialogBox layout",
-                "The button is missing after the layout pass, so its style can never be answered.");
-        }
-
-        button.AddManipulator(new ButtonClickSoundManipulator(button));
-        button.clicked += onClick;
-    }
 
     /// <summary>
     /// <c>DialogBox.uc OnLoad</c>: <c>SetButtonName(1337, 1342)</c> — the Interlude face carries no text,

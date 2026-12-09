@@ -60,7 +60,7 @@ public partial class L2SlotManager
                 // The bag window's own cell dropped on TradeWnd.MyList. The offer goes through the same
                 // RequestAddTradeItem the Move button and the double click use, so the stack count question
                 // is not duplicated.
-                OfferToTrade(inventorySlot);
+                OfferToTrade(inventorySlot, _hoverSlot);
                 break;
             default:
                 if (!SystemUIPacketServices.Ui.MouseOverUI)
@@ -106,8 +106,13 @@ public partial class L2SlotManager
     /// the window's own <c>RequestAddTradeItem</c>, so a drag asks the same stack-count question (DialogBox
     /// style 6) as the Move button and the double click, and sends the same <c>AddTradeItem</c>.
     /// </summary>
-    private static void OfferToTrade(InventorySlot inventorySlot)
+    private static void OfferToTrade(InventorySlot inventorySlot, L2Slot hoverSlot)
     {
+        // TradeWnd.uc OnDropItem only accepts the pair InventoryList -> MyList: a bag cell dropped on
+        // OtherList or on InventoryList itself offers nothing, exactly like a drop on empty space does nothing.
+        if (!(hoverSlot is TradeWindow.TradeListSlot target) || target.ListName != TradeWindow.MyListName)
+            return;
+
         if (inventorySlot == null || inventorySlot.ItemInstance == null)
         {
             throw new InterludeDataMissingException(

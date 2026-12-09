@@ -76,9 +76,9 @@ public partial class TradeWindow : L2PopupWindow
         }
 
         BuildWeightText();
-        WireButton(_okButton, "OKButton", OnOkClicked);
-        WireButton(_cancelButton, "CancelButton", OnCancelClicked);
-        WireButton(_moveButton, "MoveButton", OnMoveClicked);
+        InterludeButtonLabel.Wire(_okButton, "OKButton", "TradeWnd", OnOkClicked);
+        InterludeButtonLabel.Wire(_cancelButton, "CancelButton", "TradeWnd", OnCancelClicked);
+        InterludeButtonLabel.Wire(_moveButton, "MoveButton", "TradeWnd", OnMoveClicked);
         ApplyButtonLabels();
     }
 
@@ -122,18 +122,6 @@ public partial class TradeWindow : L2PopupWindow
         _selectedInventoryIndex = slot.Position;
     }
 
-    private static void WireButton(Button button, string controlName, Action onClick)
-    {
-        if (button == null)
-        {
-            throw new InterludeDataMissingException(
-                "control", controlName, "TradeWnd layout",
-                "The button is missing after the layout pass, so its action can never fire.");
-        }
-
-        button.AddManipulator(new ButtonClickSoundManipulator(button));
-        button.clicked += onClick;
-    }
 
     /// <summary>
     /// Interlude button faces carry no text: <c>DialogBox.uc OnLoad</c> calls

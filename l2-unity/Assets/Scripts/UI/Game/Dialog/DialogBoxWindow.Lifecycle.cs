@@ -84,9 +84,15 @@ public partial class DialogBoxWindow : L2PopupWindow
         HideControl(_readingText);
         HideControl(_numberPad);
 
-        float width = _body != null ? _body.resolvedStyle.width : 0f;
-        if (width <= 0f)
-            width = 306f;
+        // Width comes from the extracted DialogBody rect, not from resolvedStyle (which is NaN until the
+        // first layout pass) and not from a hard-coded 306.
+        if (!InterludeWindowLayout.TryControlRect(
+                LayoutName, "DialogBody", out _, out _, out float width, out _))
+        {
+            throw new InterludeDataMissingException(
+                "control", "DialogBody", "Resources/Data/UI/Interlude/WindowLayouts.json: " + LayoutName,
+                "Style " + (int)style + " cannot size the dialog without the extracted DialogBody rect.");
+        }
 
         switch (style)
         {

@@ -71,4 +71,22 @@ public static class InterludeButtonLabel
 
         label.text = text;
     }
+
+    /// <summary>
+    /// The one way a retail button of DialogBox / TradeWnd is wired: a missing button is missing data (named
+    /// with the window and control), a present one gets the click sound and the handler. Both windows used to
+    /// carry their own copy of this.
+    /// </summary>
+    public static void Wire(Button button, string controlName, string windowName, Action onClick)
+    {
+        if (button == null)
+        {
+            throw new InterludeDataMissingException(
+                "control", controlName, windowName + " layout",
+                "The button is missing after the layout pass, so it can never be answered.");
+        }
+
+        button.AddManipulator(new ButtonClickSoundManipulator(button));
+        button.clicked += onClick;
+    }
 }
