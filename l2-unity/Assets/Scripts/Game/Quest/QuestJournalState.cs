@@ -3,17 +3,15 @@ using System.Collections.Generic;
 using Fineage.Net.Contract;
 using UnityEngine;
 
-/// <summary>Player quest journal mirror + tracked quest for the shared HUD direction marker.</summary>
+/// <summary>Player quest journal mirror + tracked quest (targets live in <see cref="QuestTargetService"/>).</summary>
 public static class QuestJournalState
 {
     static readonly List<QuestInstance> _active = new();
     static readonly List<int> _completed = new();
-    static QuestDirectionTarget _direction = QuestDirectionTarget.Hidden;
     static byte[] _completedMask = new byte[QuestMarkResolver.CompletedMaskBytes];
 
     public static IReadOnlyList<QuestInstance> Active => _active;
     public static IReadOnlyList<int> Completed => _completed;
-    public static QuestDirectionTarget Direction => _direction;
 
     public static int TrackedQuestId { get; set; }
 
@@ -39,7 +37,7 @@ public static class QuestJournalState
         _active.Clear();
         _completed.Clear();
         _completedMask = new byte[QuestMarkResolver.CompletedMaskBytes];
-        _direction = QuestDirectionTarget.Hidden;
+        QuestTargetService.Reset();
         TrackedQuestId = 0;
         RaiseChanged();
     }
@@ -102,17 +100,6 @@ public static class QuestJournalState
         RaiseChanged();
     }
 
-    public static void ApplyDirection(QuestDirectionNetMsg msg)
-    {
-        if (msg == null || !msg.Show)
-        {
-            _direction = QuestDirectionTarget.Hidden;
-            return;
-        }
-
-        _direction = new QuestDirectionTarget(msg.QuestId, msg.X, msg.Y, msg.Z);
-    }
-
     /// <summary>Raised when the server names the current quest (ExShowQuestMark → retail QuestTreeWnd event 730).</summary>
     public static event Action<int> CurrentQuestSelected;
 
@@ -135,43 +122,4 @@ public static class QuestJournalState
 
         return _active.Count > 0 ? _active[0] : null;
     }
-
-    public static void RefreshDirectionFromMetadata()
-    {
-        QuestInstance quest = TrackedQuest();
-        if (quest == null)
-        {
-            _direction = QuestDirectionTarget.Hidden;
-            return;
-        }
-
-        QuestName row = QuestJournalResolver.ResolveStep(quest);
-        if (row == null || !row.HasWorldTarget)
-        {
-            _direction = QuestDirectionTarget.Hidden;
-            return;
-        }
-
-        _direction = new QuestDirectionTarget(quest.QuestID, row.QuestWorldX, row.QuestWorldY, row.QuestWorldZ);
-    }
-}
-
-public readonly struct QuestDirectionTarget
-{
-    public static readonly QuestDirectionTarget Hidden = new(0, 0, 0, 0, false);
-
-    public QuestDirectionTarget(int questId, int x, int y, int z, bool show = true)
-    {
-        QuestId = questId;
-        X = x;
-        Y = y;
-        Z = z;
-        Show = show;
-    }
-
-    public int QuestId { get; }
-    public int X { get; }
-    public int Y { get; }
-    public int Z { get; }
-    public bool Show { get; }
 }

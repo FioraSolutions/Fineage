@@ -61,7 +61,7 @@ public sealed partial class NetSession
             MaxActive = list.MaxActive
         };
         QuestJournalState.ApplyQuestList(list);
-        QuestJournalState.RefreshDirectionFromMetadata();
+        QuestTargetService.RefreshJournalTarget();
         NetNpcWindows.ApplyQuestList(domain);
     }
 
