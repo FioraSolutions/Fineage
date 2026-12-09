@@ -144,9 +144,12 @@ public partial class L2BrushBuilder
 
         if (!string.IsNullOrEmpty(tileAssetFolder)) {
             string meshPath = tileAssetFolder + "/Brushes_Mesh.asset";
-            if (AssetDatabase.LoadAssetAtPath<Mesh>(meshPath) != null) AssetDatabase.DeleteAsset(meshPath);
-            AssetDatabase.CreateAsset(mesh, meshPath);
-            AssetDatabase.SaveAssets();
+            Mesh transientMesh = mesh;
+            mesh = L2BakedAssetWriter.WriteInPlace(mesh, meshPath);
+            // The collider shares the render mesh when the tile has no separate solid subset; it must
+            // follow the stored asset, not the transient object the in-place write copied from.
+            if (ReferenceEquals(colliderMesh, transientMesh))
+                colliderMesh = mesh;
         }
 
         var go = new GameObject("BSP");

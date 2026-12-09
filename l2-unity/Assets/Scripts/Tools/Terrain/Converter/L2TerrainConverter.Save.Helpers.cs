@@ -11,8 +11,7 @@ public partial class TerrainConverter
         string materialPath = Path.Combine(saveFolder, mapToConvert + "_Mat.mat");
 
         // Save the material as an asset
-        AssetDatabase.CreateAsset(terrainMat, materialPath);
-        AssetDatabase.SaveAssets();
+        L2BakedAssetWriter.WriteInPlace(terrainMat, materialPath);
         AssetDatabase.Refresh();
     }
 

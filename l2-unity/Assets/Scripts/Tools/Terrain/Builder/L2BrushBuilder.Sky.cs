@@ -130,15 +130,13 @@ public partial class L2BrushBuilder
             if (tileFolder != null && tileFolder.StartsWith("Assets/", StringComparison.Ordinal))
             {
                 string meshPath = tileFolder + "/SkyBackdrop_Mesh.asset";
-                AssetDatabase.DeleteAsset(meshPath);
-                AssetDatabase.CreateAsset(mesh, meshPath);
+                mesh = L2BakedAssetWriter.WriteInPlace(mesh, meshPath);
                 string matFolder = tileFolder + "/Materials";
                 Directory.CreateDirectory(matFolder);
                 for (int i = 0; i < mats.Count; i++)
                 {
                     string matPath = matFolder + "/" + mats[i].name + ".mat";
-                    AssetDatabase.DeleteAsset(matPath);
-                    AssetDatabase.CreateAsset(mats[i], matPath);
+                    mats[i] = L2BakedAssetWriter.WriteInPlace(mats[i], matPath);
                 }
                 AssetDatabase.SaveAssets();
             }
