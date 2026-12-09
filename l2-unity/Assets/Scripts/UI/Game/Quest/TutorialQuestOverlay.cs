@@ -50,9 +50,13 @@ public sealed class TutorialQuestOverlay : MonoBehaviour
         _questionMark.style.position = Position.Absolute;
         _questionMark.style.left = Length.Percent(50);
         _questionMark.style.top = 120;
-        var markTex = QuestNpcMarkTextureCatalog.Load(QuestNpcMarkKind.Available);
-        if (markTex != null)
-            _questionMark.style.backgroundImage = new StyleBackground(markTex);
+        // KNOWN PATCH: retail shows TutorialBtnWnd (32x32 EffectButton under ChatWnd, L2UI_ch3.ConsoleBtn.TutorialBtn*),
+        // which is not imported yet; until then this overlay borrows the LineageDecos Q_t00 sheet.
+        const string markPath = "Data/SysTextures/LineageDecos/Q_t00";
+        var markTex = Resources.Load<Texture2D>(markPath);
+        if (markTex == null)
+            throw new System.InvalidOperationException($"[Tutorial] missing question-mark texture Resources/{markPath}.");
+        _questionMark.style.backgroundImage = new StyleBackground(markTex);
         _questionMark.style.display = DisplayStyle.None;
         _root.Add(_questionMark);
 

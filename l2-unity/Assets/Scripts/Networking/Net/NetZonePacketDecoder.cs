@@ -51,7 +51,7 @@ public static partial class NetZonePacketDecoder
             NetOpcode.WarehouseWithdrawList => NetCodec.DecodeWarehouseWithdrawList(payload),
             NetOpcode.QuestList => NetCodec.DecodeQuestList(payload),
             NetOpcode.QuestDirection => NetCodec.DecodeQuestDirection(payload),
-            NetOpcode.QuestNpcMarks => NetCodec.DecodeQuestNpcMarks(payload),
+            NetOpcode.ShowQuestMark => NetCodec.DecodeShowQuestMark(payload),
             NetOpcode.TutorialUi => NetCodec.DecodeTutorialUi(payload),
             NetOpcode.AcquireSkillList => NetCodec.DecodeAcquireSkillList(payload),
             NetOpcode.AcquireSkillInfo => NetCodec.DecodeAcquireSkillInfo(payload),

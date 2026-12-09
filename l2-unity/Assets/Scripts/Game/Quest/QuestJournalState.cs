@@ -9,12 +9,10 @@ public static class QuestJournalState
     static readonly List<QuestInstance> _active = new();
     static readonly List<int> _completed = new();
     static QuestDirectionTarget _direction = QuestDirectionTarget.Hidden;
-    static readonly Dictionary<int, byte> _npcMarks = new();
 
     public static IReadOnlyList<QuestInstance> Active => _active;
     public static IReadOnlyList<int> Completed => _completed;
     public static QuestDirectionTarget Direction => _direction;
-    public static IReadOnlyDictionary<int, byte> NpcMarks => _npcMarks;
 
     public static int TrackedQuestId { get; set; }
 
@@ -26,7 +24,6 @@ public static class QuestJournalState
     {
         _active.Clear();
         _completed.Clear();
-        _npcMarks.Clear();
         _direction = QuestDirectionTarget.Hidden;
         TrackedQuestId = 0;
         RaiseChanged();
@@ -94,23 +91,14 @@ public static class QuestJournalState
         _direction = new QuestDirectionTarget(msg.QuestId, msg.X, msg.Y, msg.Z);
     }
 
-    public static void ApplyNpcMarks(QuestNpcMarksNetMsg msg)
-    {
-        _npcMarks.Clear();
-        var rows = msg?.Marks;
-        if (rows == null)
-            return;
-        for (int i = 0; i < rows.Length; i++)
-        {
-            QuestNpcMarkNet row = rows[i];
-            if (row.NpcId <= 0 || row.Mark == 0)
-                continue;
-            _npcMarks[row.NpcId] = row.Mark;
-        }
-    }
+    /// <summary>Raised when the server names the current quest (ExShowQuestMark → retail QuestTreeWnd event 730).</summary>
+    public static event Action<int> CurrentQuestSelected;
 
-    public static byte NpcMarkForTemplate(int npcTemplateId) =>
-        npcTemplateId > 0 && _npcMarks.TryGetValue(npcTemplateId, out byte mark) ? mark : (byte)0;
+    public static void SelectCurrent(int questId)
+    {
+        TrackedQuestId = questId;
+        CurrentQuestSelected?.Invoke(questId);
+    }
 
     public static QuestInstance TrackedQuest()
     {
