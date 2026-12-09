@@ -40,6 +40,7 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
     private NameplateTextDrawer _textDrawer;
     private NameplateBubbleDrawer _bubbleDrawer;
     private NameplateCastBarDrawer _castBarDrawer;
+    private NameplateQuestMarkDrawer _questMarkDrawer;
 
     private Transform _playerTransform;
     private bool _subscribed;

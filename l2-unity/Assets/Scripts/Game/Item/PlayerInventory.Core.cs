@@ -107,6 +107,16 @@ public partial class PlayerInventory : MonoBehaviour
         return found;
     }
 
+    /// <summary>True when any inventory or equipped slot holds <paramref name="itemId"/> (quest mark have_item).</summary>
+    public bool HasItemId(int itemId)
+    {
+        ItemInstance found = null;
+        int matches = 0;
+        CountItemId(_playerInventory, itemId, ref found, ref matches);
+        CountItemId(_playerEquipInventory, itemId, ref found, ref matches);
+        return matches > 0;
+    }
+
     public bool TryResolveShortcut(int objectId, int itemIdHint, out ItemInstance item, out string error)
     {
         item = null;

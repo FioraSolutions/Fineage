@@ -51,6 +51,25 @@ public sealed partial class L2NameplateScreenBatch
         _indices.Add(baseIndex + 3);
     }
 
+    /// <summary>One textured triangle in canvas top-down pixels (screen-space mesh draws such as the quest mark).</summary>
+    public void AppendTriangle(
+        Vector2 c0, Vector2 uv0,
+        Vector2 c1, Vector2 uv1,
+        Vector2 c2, Vector2 uv2,
+        float depth,
+        float screenH,
+        Color color)
+    {
+        uint packed = PackColor(color);
+        int baseIndex = _glyphs.Count;
+        AddQuadVert(c0.x, c0.y, uv0.x, uv0.y, depth, screenH, packed);
+        AddQuadVert(c1.x, c1.y, uv1.x, uv1.y, depth, screenH, packed);
+        AddQuadVert(c2.x, c2.y, uv2.x, uv2.y, depth, screenH, packed);
+        _indices.Add(baseIndex);
+        _indices.Add(baseIndex + 1);
+        _indices.Add(baseIndex + 2);
+    }
+
     private void AddQuadVert(
         float canvasX,
         float canvasY,

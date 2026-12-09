@@ -13,6 +13,8 @@ python3 scripts/check-no-os-vault-login.py
 python3 scripts/check-net-zone-inbound-opcodes.py
 python3 scripts/gen_imported_mesh_folders.py --check
 python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
+python3 scripts/gen-npc-quest-list.py --check
+python3 scripts/check-single-psk-importer.py
 
 python3 scripts/check-release-secrets.py --self-test
 python3 scripts/bake-playtest-endpoint.py --self-test
