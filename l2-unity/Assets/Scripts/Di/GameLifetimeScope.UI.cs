@@ -17,6 +17,7 @@ public sealed partial class GameLifetimeScope
         RegisterLateBound<TradeWindow>(builder);
         RegisterLateBound<TradeRequestWindow>(builder);
         RegisterLateBound<PartyInvitationWindow>(builder);
+        RegisterLateBound<DialogBoxWindow>(builder);
         RegisterIfFound<PartyMemberListWindow>(builder);
         RegisterIfFound<EnchantWindow>(builder);
         RegisterIfFound<RecipeBookWindow>(builder);

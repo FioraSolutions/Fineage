@@ -5746,3 +5746,10 @@
     overflow: hidden;
     -unity-text-align: middle-left;
 }
+
+/* Interlude ItemWindow.SetFaded (TradeWnd.uc OnClickButton / HandleTradeOtherOK): the confirmed list
+   greys out. The class is set by InterludeItemGrid.SetFaded; without an opacity rule the confirm was
+   invisible. */
+.il-itemwindow-faded {
+    opacity: 0.45;
+}

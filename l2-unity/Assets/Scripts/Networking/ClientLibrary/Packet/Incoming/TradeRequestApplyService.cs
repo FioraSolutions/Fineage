@@ -1,5 +1,4 @@
 using VContainer;
-using System.Collections.Generic;
 
 /// <summary>
 /// Trade request window apply, constructed by the container instead of reached through the
@@ -21,7 +20,13 @@ public sealed class TradeRequestApplyService
         {
             TradeRequestWindow window = _tradeRequest != null ? _tradeRequest.Value : null;
             if (window == null)
-                return;
+            {
+                // No bound window means the HUD did not build TradeRequestWindow: the question would be
+                // lost while the zone waits for an answer that never comes.
+                throw new InterludeDataMissingException(
+                    "window", TradeRequestWindow.LayoutName, "TradeRequestApplyService",
+                    "TradeAsk cannot be shown: TradeRequestWindow is not bound to the game container.");
+            }
 
             window.AddData(packet);
             window.ShowWindow();

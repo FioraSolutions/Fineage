@@ -30,6 +30,9 @@ public partial class L2SlotManager
             case SlotType.Recipe:
                 DestroyRecipe();
                 break;
+            case SlotType.Trade:
+                HandleTradeDrag();
+                break;
             default:
                 break;
         }

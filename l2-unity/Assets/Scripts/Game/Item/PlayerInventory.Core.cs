@@ -6,6 +6,11 @@ using VContainer;
 
 public partial class PlayerInventory : MonoBehaviour
 {
+    /// <summary>
+    /// Raised after the bag has been repainted from the model, on the main thread. Windows that mirror the
+    /// bag (InventoryWindow, TradeWnd.InventoryList) subscribe to this instead of polling.
+    /// </summary>
+    public event Action InventoryChanged;
     public List<ItemInstance> FilterInventory(List<ItemCategory> filteredCategories)
     {
         var list = new List<ItemInstance>();
