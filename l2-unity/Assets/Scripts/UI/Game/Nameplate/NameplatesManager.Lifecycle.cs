@@ -69,9 +69,4 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
     {
         _entityMask = mask;
     }
-
-    private void OnGUI()
-    {
-        _questMarkDrawer?.Draw(_paintList);
-    }
 }

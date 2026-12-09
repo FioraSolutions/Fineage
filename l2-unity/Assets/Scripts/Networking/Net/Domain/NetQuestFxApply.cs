@@ -12,7 +12,17 @@ public static class NetQuestFxApply
             Debug.LogError($"[QuestRadar] show flag without coordinates quest id={msg.QuestId}.");
     }
 
-    public static void ApplyNpcMarks(QuestNpcMarksNetMsg msg) => QuestJournalState.ApplyNpcMarks(msg);
+    /// <summary>Mobius <c>ExShowQuestMark</c>: the quest whose step just changed becomes the journal's current quest (retail QuestTreeWnd event 730).</summary>
+    public static void ApplyShowQuestMark(ShowQuestMarkNetMsg msg)
+    {
+        if (msg == null || msg.QuestId <= 0)
+        {
+            Debug.LogError($"[Quest] ShowQuestMark without a quest id (id={msg?.QuestId}).");
+            return;
+        }
+
+        QuestJournalState.SelectCurrent(msg.QuestId);
+    }
 
     public static void ApplyPlaySound(PlaySoundNetMsg msg)
     {

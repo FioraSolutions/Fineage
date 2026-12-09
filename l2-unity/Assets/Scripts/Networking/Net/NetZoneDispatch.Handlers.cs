@@ -400,8 +400,8 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.QuestDirection:
                 NetQuestFxApply.ApplyQuestDirection((QuestDirectionNetMsg)packet.Body);
                 break;
-            case NetOpcode.QuestNpcMarks:
-                NetQuestFxApply.ApplyNpcMarks((QuestNpcMarksNetMsg)packet.Body);
+            case NetOpcode.ShowQuestMark:
+                NetQuestFxApply.ApplyShowQuestMark((ShowQuestMarkNetMsg)packet.Body);
                 break;
             case NetOpcode.TutorialUi:
                 NetQuestFxApply.ApplyTutorial((TutorialUiNetMsg)packet.Body);
