@@ -396,17 +396,30 @@ public static class L2LoginVista
         }
     }
 
+    /// <summary>
+    /// The terrain sheet is the baked l2_lobby mesh (layer Terrain, MeshCollider), the
+    /// same sheet the streamed tiles use; there is no Unity Terrain in the scene.
+    /// </summary>
     static void WarnIfUnderSheet(Camera cam)
     {
-        Terrain terrain = Terrain.activeTerrain;
-        if (terrain == null)
+        int terrainLayer = LayerMask.NameToLayer("Terrain");
+        if (terrainLayer < 0)
         {
-            Debug.LogError("[LoginVista] no Terrain in the login scene; TerrainInfo0 was not baked");
+            Debug.LogError("[LoginVista] physics layer 'Terrain' is missing");
             return;
         }
 
-        float sheet = terrain.SampleHeight(cam.transform.position) + terrain.transform.position.y;
-        float under = sheet - cam.transform.position.y;
+        Vector3 p = cam.transform.position;
+        const float probe = 1000f;
+        if (!Physics.Raycast(new Vector3(p.x, p.y + probe, p.z), Vector3.down, out RaycastHit hit,
+                2f * probe, 1 << terrainLayer, QueryTriggerInteraction.Ignore))
+        {
+            Debug.LogError("[LoginVista] no l2_lobby terrain sheet under " + cam.name
+                + " (Assets/Resources/Data/Maps/l2_lobby/l2_lobby.prefab, layer Terrain)");
+            return;
+        }
+
+        float under = hit.point.y - p.y;
         if (under > 0.05f)
         {
             Debug.LogError("[LoginVista] " + cam.name + " is " + (under / VectorUtils.L2UuToUnity).ToString("F1")
