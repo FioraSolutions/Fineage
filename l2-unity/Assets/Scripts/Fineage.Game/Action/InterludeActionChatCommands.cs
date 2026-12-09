@@ -12,7 +12,7 @@ using UnityEngine;
 /// </summary>
 public static class InterludeActionChatCommands
 {
-    static readonly Regex SlashCommand = new Regex(@"\(/([A-Za-z0-9_]+)", RegexOptions.Compiled);
+    static readonly Regex SlashCommand = new Regex(@"(?<![A-Za-z0-9_])/([A-Za-z0-9_]+)", RegexOptions.Compiled);
 
     static Dictionary<string, int> _byCommand = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     static bool _loaded;
