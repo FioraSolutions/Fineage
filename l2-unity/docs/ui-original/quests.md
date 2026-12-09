@@ -92,9 +92,7 @@ target is reached. The blue arrow is not in `LineageDecos`; the likely source is
 - **`float_m00` is the fishing float (поплавок), not a quest ring.** Front/side preview: a golden spindle bobber with red/green stripes and a white tip.
   `float_anim` sequences are exactly the defaults of the Engine.u class `L2Float` (fishing float actor: `WaitAnimName="Wait"`, `BattleAnimName="battle"`, `BattleWaitAnimName[0..5]="battlewait01..06"`).
   So the earlier assumption "overhead arrow = float_m00 + float_t00" is **wrong**; `QuestOverheadDirectionArrow` uses a fishing-bobber texture, which explains the wrong picture.
-- **Ring with blue arrow = radar parts.** `radar_back` (flat quad 100x100, texture `L2UI_CH3.Radar.radar_back`: metal compass rose with spikes) and `radar_arrow`
-  (flat quad, texture `L2UI_CH3.Radar.radar_arrow`: a light-blue ring with a blue arrow on top). Seen from above they match Nikita's description
-  ("metal ring with spikes, blue arrow running round the ring"). These are the same parts the compass/radar uses (#2080).
+- **Correction (2026-12-09):** the ring with the blue arrow is **not** `radar_back` + `radar_arrow`. The engine draws the emitter `LineageEffect.e_u088_a` (questguide meshes) and `e_u088_b` on switch-off; see `docs/interlude-ref/binaries/quest-marks-engine.md` §3. `radar_back`/`radar_arrow` are the compass parts only (#2080).
 
 ### How the blue arrow is rendered (native, no `.uc`)
 
