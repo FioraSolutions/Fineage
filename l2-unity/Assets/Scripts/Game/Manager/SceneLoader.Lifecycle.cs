@@ -45,7 +45,7 @@ public partial class SceneLoader : MonoBehaviour
     {
         Manager.StartLoading();
         yield return LoadSceneAdditiveIfNeeded(_lobbyScene);
-        BindTileScene(L2WorldExportReport.LobbyTileId, SceneManager.GetSceneByName(_lobbyScene));
+        BindTileScene(L2InterludeWorldTileCatalog.LobbyTileId, SceneManager.GetSceneByName(_lobbyScene));
         // Lobby.unr emitters (login moths, character-select torches) belong to the
         // scene, not to the login vista.
         OfficialWorldEmitterPlayback.EnsureEnv(L2LoginVista.EnvMap);
