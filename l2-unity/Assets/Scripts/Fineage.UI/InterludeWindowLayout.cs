@@ -1122,6 +1122,13 @@ public static class InterludeWindowLayout
         element.style.backgroundImage = new StyleBackground(texture);
         element.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
         element.style.backgroundColor = Color.clear;
+        // An xdat texture is one quad over the control rect (Stretch/Tile/Normal are handled by
+        // ApplyTextureRegion). A stylesheet 9-slice on the same element (.l2-button: 15 px on every
+        // edge) cut a 23 px BigButton into 15+15 caps and drew the lobby faces outside their frames.
+        element.style.unitySliceLeft = 0;
+        element.style.unitySliceRight = 0;
+        element.style.unitySliceTop = 0;
+        element.style.unitySliceBottom = 0;
     }
 
     /// <summary>
