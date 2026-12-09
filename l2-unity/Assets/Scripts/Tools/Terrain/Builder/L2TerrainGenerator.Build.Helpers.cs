@@ -199,7 +199,7 @@ public partial class L2TerrainGenerator
         terrainLayer.smoothness = 0;
         terrainLayer.tileOffset = Vector2.zero;
         terrainLayer.tileSize = new Vector2(uvLayer.uScale, uvLayer.vScale)
-            * L2TerrainGeneratorTool.MAP_SCALE * L2TerrainGeneratorTool.UV_TILE_SIZE;
+            * L2TerrainGeneratorTool.UV_TILE_SIZE;
 
         if (isNew)
             AssetDatabase.CreateAsset(terrainLayer, savePath);

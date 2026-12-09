@@ -89,7 +89,7 @@ public partial class L2BrushBuilder
                 for (int i = 0; i < poly.vertices.Length; i++)
                 {
                     Vector3 point = basePos + poly.vertices[i];
-                    vertices.Add(VectorUtils.ConvertPosToUnity(point) * L2TerrainGeneratorTool.MAP_SCALE);
+                    vertices.Add(VectorUtils.ConvertPosToUnity(point));
                     normals.Add(-new Vector3(poly.normal.y, poly.normal.z, poly.normal.x));
                     // Shared projection. The sky dome keeps the unflipped UE2 v it
                     // shipped with (BSP and water flip v for the PNG row order).
