@@ -917,20 +917,16 @@ public static class L2Ue2MaterialChain
             case "OB_Darken": eval.SrcBlend = 0; eval.DstBlend = 6; break;
             case "OB_Invisible": eval.SrcBlend = 0; eval.DstBlend = 1; break;
             default:
-                // UE2 Shader.Opacity + AlphaTest on an OB_Normal shader is every tree, bush and
-                // deco leaf in the dumps: D3D9 AlphaTest (GREATER AlphaRef) and AlphaBlend
-                // (SrcAlpha / InvSrcAlpha from the Opacity channel) are independent states, and
-                // the foliage uses both. Dropping the blend turns every texel with alpha > AlphaRef
-                // into a fully opaque one (solid rectangular crown cards). OB_Masked is a pure
-                // cutout and stays unblended; an Opacity without AlphaTest keeps One/Zero.
-                // An OB_Normal Shader with an Opacity slot that turns ZWrite off and does not
-                // alpha-test (login lobby ferns / broad-leaf bushes: field_deco_T dion_grass011_1,
-                // Aden_gardengrass006_1, Aden_mirror_grass01_1 ...) draws in the translucent pass:
-                // the Opacity alpha blends SrcAlpha / InvSrcAlpha and nothing is written to depth.
-                // Same Opacity channel, same factors as the AlphaTest foliage above.
-                bool opacityNoDepthWrite = !eval.AlphaTest && eval.HasZWrite && !eval.ZWrite;
-                bool alphaBlendedOpacity = (eval.AlphaTest || opacityNoDepthWrite) && output != "OB_Masked"
-                    && !string.IsNullOrEmpty(eval.OpacityTexture);
+                // UE2 Shader.Opacity on an OB_Normal shader is alpha-blended: the Opacity alpha
+                // replaces the Diffuse alpha and the shader draws SrcAlpha / InvSrcAlpha (UDN
+                // MaterialsShaders "Opacity", Unreal Wiki Shader/EOutputBlending OB_Normal). AlphaTest
+                // (D3D9 GREATER AlphaRef) and ZWrite are independent states on top of that; neither
+                // decides whether the Opacity blends. OB_Masked is a pure cutout and stays unblended.
+                // Keying the blend on AlphaTest or ZWrite=false left every Opacity shader with
+                // AlphaTest=false + ZWrite=true as opaque quads (login Primitive_INDecotree_02_1:
+                // solid rectangular leaf cards). Corpus: 257 AlphaTest + 242 ZWrite=false + 8 of
+                // this shape, all Opacity-bearing OB_Normal.
+                bool alphaBlendedOpacity = output != "OB_Masked" && !string.IsNullOrEmpty(eval.OpacityTexture);
                 eval.SrcBlend = alphaBlendedOpacity ? 5 : 1;
                 eval.DstBlend = alphaBlendedOpacity ? 10 : 0;
                 break;

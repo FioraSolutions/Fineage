@@ -17,7 +17,7 @@ public sealed class QuestJournalTabModelEditModeTests
     public void TearDown() => QuestJournalState.Reset();
 
     static QuestListNetMsg List(int[] done, params QuestJournalEntryNet[] active) =>
-        new QuestListNetMsg { Active = active, CompletedQuestIds = done };
+        new QuestListNetMsg { Active = active, CompletedQuestIds = done, CompletedMask = new byte[QuestMarkResolver.CompletedMaskBytes] };
 
     static QuestJournalEntryNet Entry(int id, string name) =>
         new QuestJournalEntryNet { QuestId = id, Name = name, Cond = 1, JournalWord = 1, State = 1 };

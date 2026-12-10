@@ -32,6 +32,19 @@ public sealed class OfficialWorldEmitterPlayback : MonoBehaviour
     /// </summary>
     public static string ActiveEnvMap;
 
+    /// <summary>
+    /// The env scene (l2_lobby → Lobby) is loaded: its emitters play for login and
+    /// character select alike, until <see cref="ClearEnv"/> on scene unload.
+    /// </summary>
+    public static void EnsureEnv(string envMap)
+    {
+        ActiveEnvMap = envMap;
+        if (FindAnyObjectByType<OfficialWorldEmitterPlayback>() == null)
+            new GameObject("OfficialWorldEmittersHost").AddComponent<OfficialWorldEmitterPlayback>();
+    }
+
+    public static void ClearEnv() => ActiveEnvMap = null;
+
     Transform _root;
     float _nextPoll;
     int _lastTileX = int.MinValue;

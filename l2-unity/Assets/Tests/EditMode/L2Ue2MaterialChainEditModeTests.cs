@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -454,15 +455,16 @@ public class L2Ue2MaterialChainEditModeTests
             UnityEngine.Object.DestroyImmediate(material);
         }
 
-        // OB_Masked is a pure cutout; an Opacity without AlphaTest is not a cutout.
+        // OB_Masked is a pure cutout and stays unblended.
         var masked = L2Ue2MaterialChain.Evaluate("m", Props("m",
             "Diffuse = Texture'T.m'\nOpacity = Texture'T.m'\nOutputBlending = OB_Masked (1)\nAlphaRef = 128\n"));
         Assert.AreEqual(1, masked.SrcBlend);
         Assert.AreEqual(0, masked.DstBlend);
+        // An Opacity on OB_Normal blends with or without AlphaTest (UDN Shader "Opacity").
         var opacityOnly = L2Ue2MaterialChain.Evaluate("o", Props("o",
             "Diffuse = Texture'T.o'\nOpacity = Texture'T.o'\nOutputBlending = OB_Normal (0)\nAlphaTest = false\n"));
-        Assert.AreEqual(1, opacityOnly.SrcBlend);
-        Assert.AreEqual(0, opacityOnly.DstBlend);
+        Assert.AreEqual(5, opacityOnly.SrcBlend);
+        Assert.AreEqual(10, opacityOnly.DstBlend);
     }
 
     [Test]
@@ -619,12 +621,71 @@ public class L2Ue2MaterialChainEditModeTests
             }
         }
 
-        // Same shape but ZWrite on (solid surface) stays One/Zero.
+        // Same shape with ZWrite on blends the same way: ZWrite is depth state, not the blend switch.
         var solid = L2Ue2MaterialChain.Evaluate("s", Props("s",
             "Diffuse = Texture'T.s'\nOpacity = Texture'T.s'\nOutputBlending = OB_Normal (0)\n"
             + "ZWrite = true\nAlphaTest = false\n"));
-        Assert.AreEqual(1, solid.SrcBlend);
-        Assert.AreEqual(0, solid.DstBlend);
+        Assert.AreEqual(5, solid.SrcBlend);
+        Assert.AreEqual(10, solid.DstBlend);
+        // No Opacity slot: nothing to blend.
+        var plain = L2Ue2MaterialChain.Evaluate("p", Props("p",
+            "Diffuse = Texture'T.p'\nOutputBlending = OB_Normal (0)\nZWrite = true\nAlphaTest = false\n"));
+        Assert.AreEqual(1, plain.SrcBlend);
+        Assert.AreEqual(0, plain.DstBlend);
+    }
+
+    [Test]
+    public void Login_indecotree_leaf_card_with_zwrite_and_no_alpha_test_is_alpha_blended()
+    {
+        // Primitive_INDecotree_02_1 (login forest InDecotree002/003 leaf cards): OB_Normal, Opacity = the
+        // diffuse (74% of its texels have alpha < 10), AlphaTest false, ZWrite true. It drew as an
+        // opaque rectangle while the blend was keyed on AlphaTest / ZWrite=false.
+        const string name = "Primitive_INDecotree_02_1";
+        string path = Path.Combine(Application.dataPath,
+            "Resources/Data/Textures/Primitive_FieldOBJ_T/Shader/" + name + ".props.txt");
+        Assert.IsTrue(File.Exists(path), "props missing: " + path);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, Props(name, File.ReadAllText(path)));
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
+        Assert.IsFalse(eval.AlphaTest);
+        Assert.IsTrue(eval.HasZWrite && eval.ZWrite);
+        Assert.AreEqual(5, eval.SrcBlend);
+        Assert.AreEqual(10, eval.DstBlend);
+        Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, L2Ue2MaterialApply.RenderQueueFor(eval));
+    }
+
+    [Test]
+    public void Every_self_contained_opacity_shader_in_the_corpus_is_alpha_blended_unless_masked()
+    {
+        // Guard over every committed Shader dump that carries its own Opacity slot: the blend follows
+        // Opacity + OutputBlending only. A second rule keyed on ZWrite / AlphaTest fails here by name.
+        string root = Path.Combine(Application.dataPath, "Resources/Data/Textures");
+        int checkedShaders = 0;
+        // This guard is about the blend only. The chain logs (and records in Eval.Errors) every modifier whose props are
+        // missing from the corpus, e.g. aden_fall01sh TexPanner 'fallwater.elf_water_01'; that data gap is not a blend bug.
+        bool previousIgnore = LogAssert.ignoreFailingMessages;
+        LogAssert.ignoreFailingMessages = true;
+        try
+        {
+        foreach (string file in Directory.GetFiles(root, "*.props.txt", SearchOption.AllDirectories))
+        {
+            string text = File.ReadAllText(file);
+            if (!Regex.IsMatch(text, @"^Opacity = Texture'", RegexOptions.Multiline)
+                || !Regex.IsMatch(text, @"^OutputBlending = OB_Normal", RegexOptions.Multiline)
+                || !Regex.IsMatch(text, @"^Diffuse = Texture'", RegexOptions.Multiline))
+                continue;
+            string name = Path.GetFileName(file);
+            name = name.Substring(0, name.Length - ".props.txt".Length);
+            L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, Props(name, text));
+            Assert.AreEqual(5, eval.SrcBlend, name + " (" + file + "): Opacity on OB_Normal must be SrcAlpha");
+            Assert.AreEqual(10, eval.DstBlend, name + " (" + file + "): Opacity on OB_Normal must be OneMinusSrcAlpha");
+            checkedShaders++;
+        }
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = previousIgnore;
+        }
+        Assert.Greater(checkedShaders, 400, "expected the ~500 Opacity shaders of the corpus under " + root);
     }
 
     static Dictionary<string, string> Props(params string[] pairs)
