@@ -206,7 +206,7 @@ public static class L2EffectGeneratorMaterialConfigurator
         SetFloat(material, "_Opacity", emitter.Opacity);
         SetFloat(material, "_ColorScaleRepeats", emitter.ColorScaleRepeats);
         SetFloat(material, "_ColorScaleParam", emitter.ColorScaleRepeats);
-        SetColorMultiplier(material, emitter.ColorMultiplierRange);
+        SetColorMultiplier(material, emitter, effectClassName);
         ConfigureColorKeys(material, emitter);
         ConfigureSizeKeys(material, emitter);
     }
@@ -1117,13 +1117,49 @@ public static class L2EffectGeneratorMaterialConfigurator
 
     static void SetColorMultiplier(
         Material material,
-        UcVectorRange range)
+        UcEmitterDefinition emitter,
+        string effectClassName)
     {
+        UcVectorRange range = emitter.ColorMultiplierRange;
+        // UE2 UMeshEmitter::RenderParticles: a mesh emitter whose UseMeshBlendMode is set draws
+        // with the mesh's own material and ignores per-particle colour unless UseParticleColor
+        // opts back in. White keeps the authored material brightness; the authored range would
+        // dim it (e_u088_a authors 0.2 and would render the quest arrow near-black).
+        if (IsMeshEmitter(emitter.ClassName) &&
+            !MeshEmitterParticleColorPolicy.AppliesParticleColor(
+                emitter.UseMeshBlendMode,
+                emitter.UseParticleColor))
+        {
+            range = UcVectorRange.Uniform(1f);
+            Debug.Log(
+                "[L2EffectGenerator] " + (effectClassName ?? "?") + "/" + emitter.EmitterName +
+                ": UseMeshBlendMode=" + UcEmitterFlagValue(
+                    emitter.HasUseMeshBlendMode, emitter.UseMeshBlendMode) +
+                ", UseParticleColor=" + UcEmitterFlagValue(
+                    emitter.HasUseParticleColor, emitter.UseParticleColor) +
+                " -> particle color off (UE2), ColorMultiplierRange " +
+                FormatVectorRange(emitter.ColorMultiplierRange) + " written as 1.");
+        }
+
         Vector4 min = new Vector4(range.X.Min, range.Y.Min, range.Z.Min, 0f);
         Vector4 max = new Vector4(range.X.Max, range.Y.Max, range.Z.Max, 0f);
         SetVector(material, "_ColorMulMin", min);
         SetVector(material, "_ColorMulMax", max);
         SetVector(material, "_ColorMultiplier", min);
+    }
+
+    /// <summary>Authored flag value, or "unset" when the UC line was absent (UE2 default applies).</summary>
+    static string UcEmitterFlagValue(bool authored, bool value)
+    {
+        return authored ? value.ToString().ToLowerInvariant() : "unset";
+    }
+
+    static string FormatVectorRange(UcVectorRange range)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        return "(" + range.X.Min.ToString("0.###", culture) + "," +
+               range.Y.Min.ToString("0.###", culture) + "," +
+               range.Z.Min.ToString("0.###", culture) + ")";
     }
 
     static void SetFloat(Material material, string property, float value)
