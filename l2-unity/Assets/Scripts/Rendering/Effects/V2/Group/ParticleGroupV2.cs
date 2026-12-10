@@ -33,6 +33,14 @@ public sealed partial class ParticleGroupV2 : EffectPart, IParticleEmitterV2
     [SerializeField] bool _stretchParticleLifeToWindow;
     [Tooltip("NSkillProjectile / NPC deco: keep emitting until the host GO is destroyed.")]
     [SerializeField] bool _hostOwnedEmission;
+    [Tooltip("Host-owned flight trail: recycle dead slots for the whole host trip (UC lifetime is shorter than the trip).")]
+    [SerializeField] bool _hostOwnedSlotsRecycle;
+    /// <summary>
+    /// Serialized host-owned flag, captured in Awake before any runtime binding. Prefabs baked
+    /// as NSkillProjectile flight trails predate <see cref="_hostOwnedSlotsRecycle"/> and must
+    /// keep recycling their short UC lifetimes.
+    /// </summary>
+    bool _hostOwnedAtPrefab;
     [Tooltip("Write HE-style EffectLog snapshot to Logs/ParticleGroupV2Compare.txt")]
     [SerializeField] bool _compareLogEnabled;
 

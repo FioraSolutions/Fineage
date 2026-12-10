@@ -95,6 +95,8 @@ Drawing (`DrawTargetName` → `UCanvas::DrawActor(x, y, alarm, 0.87)`):
 - Arrival: when `|ArrowTarget − player| <= 128` UU the engine clears `bShowArrow` and tells the console (vtable `+0x67c(0)`, `+0x15c(2, ...)`). On switching off it destroys `e_u088_a` and spawns **`LineageEffect.e_u088_b`** (the disappear burst). **high**
 - `e_u088_a` (from the lossless `lineageeffect.u` dump): mesh emitters `etc_questguide00` (Ar00), `etc_questguide01` (Ar01), `etc_questguide02` (ArRing) plus `_I` intro copies,
   sprites `fx_m_t0143` (Core/CoreGl), `fx_m_t0005` (XtalGl), `fx_m_t0068` (Ini), `fx_m_t0061` (RingGl), `fx_m_t0085` (BeamRes), mesh `etc_spawn00` (Beam). `e_u088_b`: Ini, CoreGlow `fx_m_t0138`, RingGl, BeamRes. **high**
+- The arrow is a **host-lifetime** emitter, not a cast: the engine spawns `e_u088_a` once and keeps it emitting until the 128 UU arrival/off clears `bShowArrow`. Its UC `LifetimeRange` (0.3-2s, `Ar00`/`Ar01`/`CoreGl`/`XtalGl` = 2s) is the **particle** life, not the emitter life, so a client that stops emission after `Duration` fades the arrow out while the player is still far from the target. Fineage binds exactly that
+  (`BaseEffect.BindLifetimeToHost` → `IParticleEmitterV2.BindHostOwnedEmission`, emission window = +inf, `RespawnDeadParticles` stays authored). The one-shot streams (`Ini`, `RingGl`, `Beam`, `BeamRes`, `_I` copies) still play exactly once; only the looping ones recycle. **high**
 - `LineageDecos.float_m00` is referenced only next to the monster race / fishing code (`0x104ba610`), never by `DrawQuestArrow`. **high**
 - Correction to `docs/ui-original/quests.md` §2: the ring with the blue arrow is **not** `radar_back` + `radar_arrow`; it is the `e_u088_a` effect (questguide meshes). The radar parts are only the compass (#2080).
 
@@ -107,4 +109,5 @@ Drawing (`DrawTargetName` → `UCanvas::DrawActor(x, y, alarm, 0.87)`):
 | Mesh | flat IMGUI quad from `Q_t00`/`e_t00`, UV halves flipping (`NameplateQuestMarkDrawer`) | 3D `e_mark_m00`, `e_t01` orange or `e_t00` cyan, camera-facing, static |
 | Anchor | nameplate anchor | 34 px above the name text, centred; scale 900.1/dist + 0.87 |
 | Arrow source | server `QuestDirection` for the last started quest (`ZoneWorldQuests.Members.cs:133-162`) | client journal step (`target_loc`) when `chkNpcPosBox` is on, or `ExShowQuestMark` |
-| Arrow visual | world quad with `float_t00` (fishing float texture), `QuestOverheadDirectionArrow` | emitter `e_u088_a`, `e_u088_b` on arrival/off, arrival radius 128 UU |
+| Arrow visual | emitter `e_u088_a` (host lifetime), `e_u088_b` on arrival/off, arrival radius 128 UU measured from the pawn | emitter `e_u088_a`, `e_u088_b` on arrival/off, arrival radius 128 UU |
+| Arrow emission | host-owned: emission window +inf until the target is cleared; `RespawnDeadParticles` stays authored, so the looping streams (`Ar00`, `Ar01`, `CoreGl`, `XtalGl`) keep running and the one-shots (`Ini`, `RingGl`, `Beam`, `BeamRes`, `_I`) play once | `e_u088_a` lives until `bShowArrow` clears — the UC `LifetimeRange` is per-particle, never the emitter life |

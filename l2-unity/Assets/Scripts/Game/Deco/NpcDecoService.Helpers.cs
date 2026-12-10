@@ -29,7 +29,9 @@ public sealed partial class NpcDecoService
         instance.gameObject.name = "NpcDeco_" + piece.Label + "_" + piece.Attach;
         instance.gameObject.SetActive(true);
         instance.BindLifetimeToHost();
-        BindHostOwnedEmitters(instance);
+        // NPC deco lives as long as the NPC: its short UC emitter lifetimes are trails meant to
+        // recycle, not one-shot bursts (same rule as the NSkillProjectile flight trails).
+        ParticleEmitterV2.BindHostOwnedSlotRecycle(instance.transform);
         instance.Setup(_hostSettings, null, parent);
         instance.Play();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -47,15 +49,5 @@ public sealed partial class NpcDecoService
             npcgrp = monster.NpcData.Npcgrp;
 
         return npcgrp != null ? npcgrp.Deco : null;
-    }
-
-    static void BindHostOwnedEmitters(BaseEffect instance)
-    {
-        ParticleGroupV2[] groups = instance.GetComponentsInChildren<ParticleGroupV2>(true);
-        for (int i = 0; i < groups.Length; i++)
-        {
-            if (groups[i] != null)
-                groups[i].BindHostOwnedEmission();
-        }
     }
 }

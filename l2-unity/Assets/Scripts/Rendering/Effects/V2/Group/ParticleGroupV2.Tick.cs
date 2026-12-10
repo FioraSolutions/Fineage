@@ -3,6 +3,14 @@ using System.Collections.Generic;
 
 public partial class ParticleGroupV2
 {
+    void Awake()
+    {
+        // Capture the serialized host-owned flag before any runtime binding, so a prefab baked
+        // as an NSkillProjectile flight trail (short UC lifetimes) keeps recycling even though
+        // it predates _hostOwnedSlotsRecycle.
+        _hostOwnedAtPrefab = _hostOwnedEmission;
+    }
+
     void Update()
     {
         if (!_streamVisible)

@@ -47,8 +47,9 @@ public sealed class QuestArrowEffect : MonoBehaviour
 
         Vector3 targetWorld = VectorUtils.ConvertPosToUnity(new Vector3(target.X, target.Y, target.Z));
         Vector3 anchor = Anchor(player);
+        // DrawQuestArrow tests |ArrowTarget − pawn| (pawn Location), not the raised draw point.
         Vector3 toTarget = targetWorld - anchor;
-        if (toTarget.magnitude / L2WorldUnits.UuToUnity <= QuestTargetService.ArriveUu)
+        if ((targetWorld - player.transform.position).magnitude / L2WorldUnits.UuToUnity <= QuestTargetService.ArriveUu)
         {
             QuestTargetService.ArriveArrow(target);
             Hide();

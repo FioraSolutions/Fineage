@@ -12,7 +12,7 @@ public sealed partial class HomeFlightPart : CompositePart
         // recycles those slots for the whole FNMover trip. Fixed-duration
         // burst would spawn once and vanish in a frame (SpriteEmitter2's
         // 0.33s trail still reads; the core does not).
-        ParticleEmitterV2.BindHostOwnedEmission(instance);
+        ParticleEmitterV2.BindHostOwnedSlotRecycle(instance);
     }
 
     public override string Describe()
