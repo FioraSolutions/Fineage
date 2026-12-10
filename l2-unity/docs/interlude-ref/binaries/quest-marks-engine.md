@@ -92,6 +92,8 @@ Drawing (`DrawTargetName` → `UCanvas::DrawActor(x, y, alarm, 0.87)`):
 - Engine: `UCanvas::DrawQuestArrow` `0x10544600`. When the player pawn has `bShowArrow` (`Pawn.uc:523`, `+0x1684` bit 0) (or console arrow mode with `GIsArrowMode`, default 1 in Core.dll):
   spawns emitter **`LineageEffect.e_u088_a`** once, and every frame places it at the player's location with `Z += 0.75 × CollisionHeight`, rotation = yaw towards `ArrowTarget`
   (`Pawn.uc:524`, `+0x1688`, pitch and roll zeroed) and renders it. **high**
+  Fineage applies that yaw with the shared UE X-forward → Unity Z-forward conversion (`VectorUtils.UeXForwardYaw`, −90°),
+  because `etc_questguide00/01/02` point along local **+X** — measured width profile: widest barbs at −X (≈0.81), thin tip at +X (≈0.02).
 - Arrival: when `|ArrowTarget − player| <= 128` UU the engine clears `bShowArrow` and tells the console (vtable `+0x67c(0)`, `+0x15c(2, ...)`). On switching off it destroys `e_u088_a` and spawns **`LineageEffect.e_u088_b`** (the disappear burst). **high**
 - `e_u088_a` (from the lossless `lineageeffect.u` dump): mesh emitters `etc_questguide00` (Ar00), `etc_questguide01` (Ar01), `etc_questguide02` (ArRing) plus `_I` intro copies,
   sprites `fx_m_t0143` (Core/CoreGl), `fx_m_t0005` (XtalGl), `fx_m_t0068` (Ini), `fx_m_t0061` (RingGl), `fx_m_t0085` (BeamRes), mesh `etc_spawn00` (Beam). `e_u088_b`: Ini, CoreGlow `fx_m_t0138`, RingGl, BeamRes. **high**
