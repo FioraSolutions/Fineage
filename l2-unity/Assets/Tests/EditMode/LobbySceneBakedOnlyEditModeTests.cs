@@ -56,4 +56,32 @@ public sealed class LobbySceneBakedOnlyEditModeTests
         if (failures.Count > 0)
             Assert.Fail(string.Join("\n", failures));
     }
+
+    [Test]
+    public void LobbySceneHasOneTerrainSheet()
+    {
+        // The sheet is the baked mesh (Maps/l2_lobby/l2_lobby.prefab), as for streamed
+        // tiles. A Unity Terrain copy of it at the same place z-fights the mesh (path
+        // with gaps, layers missing) and draws with a material template that does not exist.
+        string path = Path.Combine(Application.dataPath, ScenePath);
+        string text = File.ReadAllText(path);
+        var failures = new List<string>();
+        if (Regex.IsMatch(text, @"^--- !u!218 ", RegexOptions.Multiline))
+            failures.Add("Terrain component authored in Assets/" + ScenePath);
+
+        string unityTerrain = Path.Combine(Application.dataPath, "Resources/Data/Maps/l2_lobby/UnityTerrain");
+        if (Directory.Exists(unityTerrain))
+        {
+            foreach (string meta in Directory.EnumerateFiles(unityTerrain, "*.prefab.meta"))
+            {
+                Match guid = Regex.Match(File.ReadAllText(meta), @"^guid: (\w+)", RegexOptions.Multiline);
+                if (guid.Success && text.Contains("guid: " + guid.Groups[1].Value))
+                    failures.Add("Assets/" + ScenePath + " instantiates " + meta.Substring(Application.dataPath.Length)
+                        .Replace(".meta", "") + "; the terrain sheet is Maps/l2_lobby/l2_lobby.prefab");
+            }
+        }
+
+        if (failures.Count > 0)
+            Assert.Fail(string.Join("\n", failures));
+    }
 }
