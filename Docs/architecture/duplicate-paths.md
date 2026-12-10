@@ -42,7 +42,7 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 | **What** | Code that writes render state into a material |
 | **Path A** | `L2Ue2MaterialApply` — the single apply point for UE2 materials (`_Cull`, `_SrcBlend`, `_ZWrite`, `_AlphaClip`) |
 | **Path B** | `L2MaterialBuilder.Save.Core/Helpers` — the terrain/brush builder writes `_Cull`, `_AlphaClip`, `_AlphaClipThreshold` itself |
-| **Path C** | `L2SkyBackdropMaterial`, `L2WaterMaterial`, `EntityStunStars`, `QuestOverheadDirectionArrow`, `L2ActorFade`, `ItemDropMaterialService`, `WeaponAttachMirrorMaterials` — each writes a subset directly |
+| **Path C** | `L2SkyBackdropMaterial`, `L2WaterMaterial`, `EntityStunStars`, `L2ActorFade`, `ItemDropMaterialService`, `WeaponAttachMirrorMaterials` — each writes a subset directly |
 | **Who calls** | Runtime and bake, no shared entry |
 | **Keep** | `L2Ue2MaterialApply` as the only writer of props-derived state; the ad-hoc writers may set *their own* presentation state but must not re-derive original props |
 | **Plan** | Route each of the B/C sites through `ApplyToMaterial`; where a site genuinely needs an override (UI arrow, stun stars), give it an explicit `Apply` overload so the exception is visible |

@@ -7,9 +7,7 @@ public static class NetQuestFxApply
     {
         if (msg == null)
             return;
-        QuestJournalState.ApplyDirection(msg);
-        if (msg.Show && msg.X == 0 && msg.Y == 0)
-            Debug.LogError($"[QuestRadar] show flag without coordinates quest id={msg.QuestId}.");
+        QuestTargetService.ApplyRadarControl(msg);
     }
 
     /// <summary>Mobius <c>ExShowQuestMark</c>: the quest whose step just changed becomes the journal's current quest (retail QuestTreeWnd event 730).</summary>
