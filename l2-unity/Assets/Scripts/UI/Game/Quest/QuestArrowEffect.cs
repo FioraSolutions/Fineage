@@ -4,7 +4,9 @@ using UnityEngine;
 /// Retail quest arrow above the local player (Engine.dll UCanvas::DrawQuestArrow 0x10544600).
 /// <list type="bullet">
 /// <item>Emitter <c>LineageEffect.e_u088_a</c> spawned once, kept at pawn Location + (CollisionHeight − 0.25·CollisionHeight) Z,
-/// i.e. feet + 1.75·CollisionHeight, rotation = yaw of (target − pawn) with pitch/roll 0.</item>
+/// i.e. feet + 1.75·CollisionHeight, rotation = yaw of (target − pawn) with pitch/roll 0.
+/// The questguide meshes point along their local <b>+X</b> (barbs at −X, thin tip at +X), so that yaw is applied as
+/// <see cref="VectorUtils.UeXForwardYaw"/> — the shared UE X-forward → Unity Z-forward conversion (−90°).</item>
 /// <item>|target − pawn| ≤ 128 UU (3D, DAT_108adda0): the arrow target is dropped (<see cref="QuestTargetService.ArriveArrow"/>),
 /// the arrow emitter is removed and <c>e_u088_b</c> plays once at the same spot.</item>
 /// <item>No arrow target: emitter removed.</item>
@@ -64,10 +66,7 @@ public sealed class QuestArrowEffect : MonoBehaviour
             Play(_arrow, oneShot: false);
         }
 
-        Vector3 planar = new Vector3(toTarget.x, 0f, toTarget.z);
-        _arrow.transform.SetPositionAndRotation(
-            anchor,
-            planar.sqrMagnitude > 1e-8f ? Quaternion.LookRotation(planar, Vector3.up) : Quaternion.identity);
+        _arrow.transform.SetPositionAndRotation(anchor, VectorUtils.UeXForwardYaw(toTarget));
     }
 
     static Vector3 Anchor(PlayerEntity player)
