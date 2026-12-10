@@ -660,6 +660,12 @@ public class L2Ue2MaterialChainEditModeTests
         // Opacity + OutputBlending only. A second rule keyed on ZWrite / AlphaTest fails here by name.
         string root = Path.Combine(Application.dataPath, "Resources/Data/Textures");
         int checkedShaders = 0;
+        // This guard is about the blend only. The chain logs (and records in Eval.Errors) every modifier whose props are
+        // missing from the corpus, e.g. aden_fall01sh TexPanner 'fallwater.elf_water_01'; that data gap is not a blend bug.
+        bool previousIgnore = LogAssert.ignoreFailingMessages;
+        LogAssert.ignoreFailingMessages = true;
+        try
+        {
         foreach (string file in Directory.GetFiles(root, "*.props.txt", SearchOption.AllDirectories))
         {
             string text = File.ReadAllText(file);
@@ -673,6 +679,11 @@ public class L2Ue2MaterialChainEditModeTests
             Assert.AreEqual(5, eval.SrcBlend, name + " (" + file + "): Opacity on OB_Normal must be SrcAlpha");
             Assert.AreEqual(10, eval.DstBlend, name + " (" + file + "): Opacity on OB_Normal must be OneMinusSrcAlpha");
             checkedShaders++;
+        }
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = previousIgnore;
         }
         Assert.Greater(checkedShaders, 400, "expected the ~500 Opacity shaders of the corpus under " + root);
     }
