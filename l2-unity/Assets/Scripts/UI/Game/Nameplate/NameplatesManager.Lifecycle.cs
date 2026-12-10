@@ -24,6 +24,7 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
         _textDrawer = new NameplateTextDrawer();
         _bubbleDrawer = new NameplateBubbleDrawer();
         _castBarDrawer = new NameplateCastBarDrawer();
+        _questMarkDrawer = new NameplateQuestMarkDrawer();
 
         ApplySettingsToSubsystems();
         EnsureResources();
@@ -58,6 +59,7 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
         _textDrawer?.Dispose();
         _bubbleDrawer?.Dispose();
         _castBarDrawer?.Dispose();
+        _questMarkDrawer?.Dispose();
 
         if (_instance == this)
         {

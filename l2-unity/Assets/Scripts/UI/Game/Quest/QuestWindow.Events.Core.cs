@@ -66,7 +66,7 @@ public partial class QuestWindow
             _imageBoxTracking.style.backgroundImage = new StyleBackground(texture);
             if (_selectQuest != null)
                 QuestJournalState.TrackedQuestId = _selectQuest.QuestID;
-            QuestJournalState.RefreshDirectionFromMetadata();
+            QuestTargetService.RefreshJournalTarget();
         }
     }
 

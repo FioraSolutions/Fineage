@@ -7,6 +7,7 @@ using UnityEngine.UIElements;
 /// </summary>
 public sealed class QuestRadarHud : MonoBehaviour
 {
+    readonly System.Collections.Generic.List<QuestTarget> _targets = new();
     const string ArrowPath = "Data/UI/Map/Radar/radar_arrow";
     const string NorthPath = "Data/UI/Map/Radar/radar_n";
     const string SelfPath = "Data/UI/Map/Radar/radar_myself";
@@ -51,22 +52,27 @@ public sealed class QuestRadarHud : MonoBehaviour
         float faceAng = Mathf.Atan2(fwd.z, fwd.x);
         AnchorNorthFixed();
 
-        if (!QuestDirectionSight.TryActive(out QuestDirectionTarget target, out _, out Vector3 playerL2, out float planarUu))
+        QuestTargetService.CollectRadarTargets(_targets);
+        if (_targets.Count == 0)
         {
             _arrow.style.display = DisplayStyle.None;
             _target.style.display = DisplayStyle.None;
             return;
         }
 
+        // Step 4 (#2080) draws every target; until then the first one (journal before server RadarControl).
+        QuestTarget target = _targets[0];
+        Vector3 playerL2 = QuestTargetService.PlayerL2();
+        float planarUu = QuestTargetService.PlanarUu(playerL2.x, playerL2.y, target.X, target.Y);
         float toAng = Mathf.Atan2(target.X - playerL2.x, target.Y - playerL2.y);
         float rel = toAng - faceAng;
 
         _arrow.style.display = DisplayStyle.Flex;
         _arrow.transform.rotation = Quaternion.Euler(0f, 0f, -rel * Mathf.Rad2Deg);
 
-        if (planarUu < QuestDirectionSight.RadarRadiusUu)
+        if (planarUu < QuestTargetService.RadarRadiusUu)
         {
-            float r = (planarUu / QuestDirectionSight.RadarRadiusUu) * RimRadiusPx;
+            float r = (planarUu / QuestTargetService.RadarRadiusUu) * RimRadiusPx;
             float cx = (_sizePx * 0.5f) + Mathf.Sin(rel) * r;
             float cy = (_sizePx * 0.5f) - Mathf.Cos(rel) * r;
             _target.style.display = DisplayStyle.Flex;

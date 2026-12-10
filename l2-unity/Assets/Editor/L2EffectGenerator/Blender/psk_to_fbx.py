@@ -1,7 +1,8 @@
 # PSK/PSKX -> FBX for L2 static meshes.
 # Effects (default): bScaleDown *0.01, origin to geometry.
-# Sky: blender -b -P psk_to_fbx.py -- <psk> <fbx> <addon.py> sky
+# Sky / UE units: blender -b -P psk_to_fbx.py -- <psk> <fbx> <addon.py> sky|ue_units
 #   keeps UE vertex units (same as RenderDoc CSV), package pivot, X-90 only.
+#   ue_units is the same mode for screen-space decos drawn in UU (quest mark e_mark_m00).
 import bpy
 import math
 import os
@@ -27,7 +28,7 @@ def main():
     if len(args) < 3:
         raise SystemExit("need <psk> <fbx> <addon.py> [sky]")
     psk_path, fbx_path, addon_path = args[0], args[1], args[2]
-    sky = len(args) >= 4 and args[3].lower() == "sky"
+    sky = len(args) >= 4 and args[3].lower() in ("sky", "ue_units")
     os.makedirs(os.path.dirname(fbx_path) or ".", exist_ok=True)
 
     bpy.ops.object.select_all(action="SELECT")

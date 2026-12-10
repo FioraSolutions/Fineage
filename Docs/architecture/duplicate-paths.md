@@ -42,7 +42,7 @@ Status legend: `open` — nothing started; `in flight` — covered by a PR liste
 | **What** | Code that writes render state into a material |
 | **Path A** | `L2Ue2MaterialApply` — the single apply point for UE2 materials (`_Cull`, `_SrcBlend`, `_ZWrite`, `_AlphaClip`) |
 | **Path B** | `L2MaterialBuilder.Save.Core/Helpers` — the terrain/brush builder writes `_Cull`, `_AlphaClip`, `_AlphaClipThreshold` itself |
-| **Path C** | `L2SkyBackdropMaterial`, `L2WaterMaterial`, `EntityStunStars`, `QuestOverheadDirectionArrow`, `L2ActorFade`, `ItemDropMaterialService`, `WeaponAttachMirrorMaterials` — each writes a subset directly |
+| **Path C** | `L2SkyBackdropMaterial`, `L2WaterMaterial`, `EntityStunStars`, `L2ActorFade`, `ItemDropMaterialService`, `WeaponAttachMirrorMaterials` — each writes a subset directly |
 | **Who calls** | Runtime and bake, no shared entry |
 | **Keep** | `L2Ue2MaterialApply` as the only writer of props-derived state; the ad-hoc writers may set *their own* presentation state but must not re-derive original props |
 | **Plan** | Route each of the B/C sites through `ApplyToMaterial`; where a site genuinely needs an override (UI arrow, stun stars), give it an explicit `Apply` overload so the exception is visible |
@@ -295,7 +295,7 @@ as a set. Rebuilding those two files under the writer is a one-off, not a writer
 | **Path C (removed, #2067)** | Direct `_pawnYaw.RequestLook` from `EntityActionAttack` / `EntityActionSkill` (no end, no death check); unused `PlayerController.StartRotateFollow` / `UpdateFinalAngleToLookAt`, `UserEntity.FaceTowards`, `MoveAllCharacters.TurnTowardsAttacker` |
 | **Keep** | The tracker is the only writer for "face that pawn"; locomotion yaw (`StepLocalPawnYaw`, `MovementData.LookAlong`) stays its own path, it faces the walk direction, not a pawn. Heading itself is server-owned (Mobius `Creature.doAttack` / `doCast` / `moveToLocation` `setHeading`); the client never reports a heading back (`ValidatePosition` drops it) |
 | **Guard** | `check-single-facing-path.py` (removed names, `BeginFollow` / `TurnOnce` only from action owners, target selection files never write rotation), `PawnFacingTrackerEditModeTests` |
-| **Status** | `#2067` merged. Deleted in the follow-up: `RotateData`, `AddRotate` / `CancelRotate` (interface + impl), `_rotateDict` / `_removeListRotate` / `RemoveFinishKeyRotate`, `StepRotatesBurst` with its burst buffers, `PawnRotateStepBurstJob` / `PawnRotateStepResult`, the `Fineage.Move.BurstRotate` profiler marker and the burst test; nothing ever called `AddRotate`, so the dict was always empty. The guard bans these names. Open: `NpcWorldApply.OnNpcHtml` still snaps the dialog NPC toward the player with `LookRotation` (interaction, one frame) |
+| **Status** | `#2067` merged. Deleted in the follow-up: `RotateData`, `AddRotate` / `CancelRotate` (interface + impl), `_rotateDict` / `_removeListRotate` / `RemoveFinishKeyRotate`, `StepRotatesBurst` with its burst buffers, `PawnRotateStepBurstJob` / `PawnRotateStepResult`, the `Fineage.Move.BurstRotate` profiler marker and the burst test; nothing ever called `AddRotate`, so the dict was always empty. The guard bans these names. Dialog (#2109): the server owns the talk turn. Zone `FaceTalkersToEachOther` -> `ApplyHeadingTurn` sets player and NPC heading toward each other and broadcasts StopRotation (PositionCorrection with heading); the client applies it in `EntityWorldApply.SnapTransform`. Removed the two client-only dialog turns: `NetSession.FaceNpcToTalker` (BeginFollow of the NPC on NpcHtml; it never turned the player, and being a follow it kept the NPC glued to the player) and the `NpcWorldApply.OnNpcHtml` `LookRotation` snap (legacy path, no caller). `EndFollow` on `NetNpcWindows.Close` is now a no-op for dialogs. Remaining: server-heading turns snap in one frame, while tracker turns rotate at RotationRate.Yaw; routing SnapTransform heading through the yaw drive would make both smooth |
 
 ---
 
@@ -319,6 +319,8 @@ as a set. Rebuilding those two files under the writer is a one-off, not a writer
 | **Guard** | `scripts/check-uu-scale-single-definition.py` in `ci-client-guards.sh`: fails on a bare `52.5` literal in any `.cs` code line outside that definition (lines starting with `//` ignored) |
 | **Status** | `resolved` for C# (agent 1). Follow-up: HLSL/shader literals (`L2FxCoreGeometryTest.hlsl`, `L2FxBeamSegment.hlsl`, `L2WaterCommon.hlsl`, `L2StaticMeshModulate2X`, `L2TerrainLayerModulate2X`, `L2TerrainSplatModulate2X`) and python `tools/interlude-extract/build_login_vista.py` (`UU = 52.5`), `build_render_parity.py` (`UU_TO_M = 1.0 / 52.5`) |
 
+---
+
 ## Lobby xdat buttons (two faces per button)
 
 | | |
@@ -328,3 +330,18 @@ as a set. Rebuilding those two files under the writer is a one-off, not a writer
 | **Keep** | Only the xdat path: `InterludeWindowLayout` rect + stamp + pushed swap; `Stamp` clears stylesheet 9-slice (an xdat texture is one quad) |
 | **Guard** | `LobbyButtonsXdatOnlyEditModeTests` (no ButtonBg / UXML margin on these buttons, no USS face rule) |
 | **Status** | `resolved` (agent 1); visual check pending, no original-vs-Fineage screenshot rendered from the box |
+
+---
+
+## Lobby / login scene (found while fixing the teal band, agent 1, 2026-12-09)
+
+| | |
+|---|---|
+| **What** | Second, hand-made paths for Lobby.unr content next to the baked tile |
+| **Resolved** | Hand-placed harbor `Water` / `Water (1)` planes in `Scenes/l2_lobby.unity` (`lobby_ocean.mat` + `L2LobbyHarborWater.shader`, PR #519) — not a Lobby.unr actor; removed. The original water is BSP `Brush14` (`FX_E_T.WaterSurfaceShaderSet.WaterShader01`) and goes through the brush builder. Dead `LoginJungleFillPass` + `Hidden/L2/LoginJungleFill` (second draw of Jungle03 next to `lobby_back`) removed |
+| **Guard** | `LobbySceneBakedOnlyEditModeTests`: no enabled renderer authored directly in `l2_lobby.unity` |
+| **Open: Jungle03 material twice** | `Data/StaticMeshes/L2_Lobby/Materials/Jungle03.mat` and `Data/Textures/L2_Lobby_T/Materials/Jungle03.mat` — one texture, two materials |
+| **Open: two terrains** | `Maps/l2_lobby/l2_lobby.prefab` (mesh + `L2TerrainSplatModulate2X`) and `Maps/l2_lobby/UnityTerrain/l2_lobby.prefab` (Unity Terrain, `m_MaterialTemplate` guid `594ea882…` resolves to nothing). Both are in the scene; each layer index also exists twice (`l2_lobby_layer_N_.asset` with no diffuse, `l2_lobby_layer_N_<TEX>.asset` with it) |
+| **Open: L2LobbySkyCard** | `Shaders/Lobby/L2LobbySkyCard.shader` + `Effects/l2_lobby_sky/*.mat` from #519 next to the baked SkyZone shell (`SkyBackdrop.prefab`) |
+| **Open: Temp login overrides** | `L2LoginVista`: fog forced off, sky shell renderers hidden, HeightFog/HazeRing off, black clear — all added while chasing the teal band; revert to the Lobby.unr ZoneInfo0/SkyZoneInfo0 values after a visual check |
+| **Status** | `in flight` |

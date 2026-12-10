@@ -1,0 +1,41 @@
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+
+/// <summary>
+/// Baked tile parts are bound (two-sided materials, StaticMesh sway) by one method,
+/// SceneLoader.BindMapTilePart, for streamed tiles and the additive l2_lobby scene.
+/// The lobby used to skip it, so none of its 822 swaying actors moved; a login-only
+/// FoliageSway list sat unused next to it.
+/// </summary>
+public sealed class TileBindSinglePathEditModeTests
+{
+    const string Owner = "SceneLoader.StreamingUnload.Helpers.cs";
+
+    [Test]
+    public void SwayBindHasOneCaller()
+    {
+        string scripts = Path.Combine(Application.dataPath, "Scripts");
+        var failures = new List<string>();
+        foreach (string file in Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories))
+        {
+            string name = Path.GetFileName(file);
+            if (name == Owner || name.StartsWith("L2StaticMeshSway"))
+                continue;
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].TrimStart();
+                if (line.StartsWith("//") || line.StartsWith("///"))
+                    continue;
+                if (line.Contains("L2StaticMeshSwaySystem.BindTile("))
+                    failures.Add(file.Substring(Application.dataPath.Length) + ":" + (i + 1)
+                        + " binds sway outside SceneLoader.BindMapTilePart");
+            }
+        }
+
+        if (failures.Count > 0)
+            Assert.Fail(string.Join("\n", failures));
+    }
+}

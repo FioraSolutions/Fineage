@@ -15,9 +15,19 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-lzo_jar="$work/lzo-core-1.0.6.jar"
-curl -fsSL -o "$lzo_jar" \
-  https://repo1.maven.org/maven2/org/anarres/lzo/lzo-core/1.0.6/lzo-core-1.0.6.jar
+# lzo-core is a pinned third-party jar. Download it once into a cache that CI restores
+# (actions/cache) and verify its SHA-256, so a transient Maven Central 429 cannot fail the
+# guards (it did on 2026-12-09) and a changed upstream file cannot slip in.
+lzo_sha256="c3f785ae6e7980bcbeb0cdd4bb2abc537d954c8192d5b14ecac1e617a0bb1b02"
+lzo_cache="${FINEAGE_CI_DOWNLOAD_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/fineage-ci}"
+mkdir -p "$lzo_cache"
+lzo_jar="$lzo_cache/lzo-core-1.0.6.jar"
+if [[ ! -f "$lzo_jar" ]] || ! echo "$lzo_sha256  $lzo_jar" | sha256sum -c --quiet - 2>/dev/null; then
+  bash "$repo_root/scripts/ci-retry.sh" curl -fsSL -o "$lzo_jar.part" \
+    https://repo1.maven.org/maven2/org/anarres/lzo/lzo-core/1.0.6/lzo-core-1.0.6.jar
+  mv "$lzo_jar.part" "$lzo_jar"
+  echo "$lzo_sha256  $lzo_jar" | sha256sum -c --quiet -
+fi
 
 lib_sources=()
 while IFS= read -r src; do

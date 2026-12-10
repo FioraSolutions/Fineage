@@ -55,8 +55,8 @@ public partial class QuestWindow : L2TwoPanels
         if (_instance == null)
         {
             _instance = this;
-            if (GetComponent<QuestOverheadDirectionArrow>() == null)
-                gameObject.AddComponent<QuestOverheadDirectionArrow>();
+            if (GetComponent<QuestArrowEffect>() == null)
+                gameObject.AddComponent<QuestArrowEffect>();
             if (GetComponent<QuestRadarHud>() == null)
                 gameObject.AddComponent<QuestRadarHud>();
             if (GetComponent<TutorialQuestOverlay>() == null)

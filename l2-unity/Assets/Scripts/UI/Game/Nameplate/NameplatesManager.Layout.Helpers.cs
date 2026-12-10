@@ -118,6 +118,7 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
 
         _textDrawer.Draw(cam, _paintList, _pixelSnap);
         _castBarDrawer?.Draw(cam, _paintList);
+        _questMarkDrawer?.Draw(cam, _paintList);
         _bubbleDrawer.Draw(cam, _paintList);
     }
 }
