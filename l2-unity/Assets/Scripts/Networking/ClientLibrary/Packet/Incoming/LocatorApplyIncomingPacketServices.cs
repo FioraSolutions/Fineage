@@ -30,7 +30,6 @@ public static class LocatorApplyIncomingPacketServices
     private static SkillLearnWindow _skillLearn;
     private static DescriptionSkillWindow _skillDesc;
     private static SkillListWindow _skillList;
-    private static QuestWindow _quest;
     private static ClanWindow _clan;
     private static ShowListWindow _showList;
     private static SeedInfoWindow _seedInfo;
@@ -64,7 +63,6 @@ public static class LocatorApplyIncomingPacketServices
         SkillLearnWindow skillLearn = null,
         DescriptionSkillWindow skillDesc = null,
         SkillListWindow skillList = null,
-        QuestWindow quest = null,
         ClanWindow clan = null,
         ShowListWindow showList = null,
         SeedInfoWindow seedInfo = null,
@@ -123,8 +121,6 @@ public static class LocatorApplyIncomingPacketServices
             _skillDesc = skillDesc;
         if (skillList != null)
             _skillList = skillList;
-        if (quest != null)
-            _quest = quest;
         if (clan != null)
             _clan = clan;
         if (showList != null)
@@ -225,9 +221,6 @@ public static class LocatorApplyIncomingPacketServices
 
     public static SkillListWindow SkillList =>
         _skillList != null ? _skillList : SkillLearnPacketServices.SkillList;
-
-    public static QuestWindow Quest =>
-        _quest != null ? _quest : QuestPacketServices.Quest;
 
     public static ClanWindow Clan =>
         _clan != null ? _clan : ClanPacketServices.Clan;

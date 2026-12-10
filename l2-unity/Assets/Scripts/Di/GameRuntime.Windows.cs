@@ -17,7 +17,6 @@ public sealed partial class GameRuntime
     private SkillLearnWindow _skillLearn;
     private DescriptionSkillWindow _skillDesc;
     private SkillListWindow _skillList;
-    private QuestWindow _quest;
     private ClanWindow _clan;
     private ShowListWindow _showList;
     private SeedInfoWindow _seedInfo;
@@ -43,7 +42,6 @@ public sealed partial class GameRuntime
     public SkillLearnWindow SkillLearn { get { return Live(ref _skillLearn, SkillLearnPacketServices.SkillLearn); } }
     public DescriptionSkillWindow SkillDesc { get { return Live(ref _skillDesc, SkillLearnPacketServices.SkillDesc); } }
     public SkillListWindow SkillList { get { return Live(ref _skillList, SkillLearnPacketServices.SkillList); } }
-    public QuestWindow Quest { get { return Live(ref _quest, QuestPacketServices.Quest); } }
     public ClanWindow Clan { get { return Live(ref _clan, ClanPacketServices.Clan); } }
     public ShowListWindow ShowList { get { return Live(ref _showList, GameWindowPacketServices.ShowList); } }
     public SeedInfoWindow SeedInfo { get { return Live(ref _seedInfo, AuxiliaryGameUIPacketServices.SeedInfo); } }
