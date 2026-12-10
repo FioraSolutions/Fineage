@@ -227,7 +227,8 @@ public partial class L2GameUI
         EnsureInterludeRadarHud();
     }
 
-    /// <summary>Quest HUD pieces with no window of their own: radar, overhead arrow (e_u088), tutorial overlay.</summary>
+    /// <summary>Quest HUD pieces with no window of their own: radar, overhead arrow (e_u088), tutorial overlay,
+    /// and the TutorialBtnWnd / QuestBtnWnd notification buttons docked above ChatWnd.</summary>
     void EnsureInterludeRadarHud()
     {
         if (GetComponent<QuestRadarHud>() == null)
@@ -236,5 +237,6 @@ public partial class L2GameUI
             gameObject.AddComponent<QuestArrowEffect>();
         if (GetComponent<TutorialQuestOverlay>() == null)
             gameObject.AddComponent<TutorialQuestOverlay>();
+        HudNotificationButtons.Ensure().Attach(_rootVisualContainer);
     }
 }

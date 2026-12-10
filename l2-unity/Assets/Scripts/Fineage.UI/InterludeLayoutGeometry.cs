@@ -411,6 +411,10 @@ public class InterludeLayoutControl
     public string textureHighlight;
     public string textureWarn;
     public string textureRegen;
+    /// <summary>NCEffectButton glow quads (l2ui_ch3.etc.glowbtn1/2) and the native click/effect switch.</summary>
+    public string textureEffect1;
+    public string textureEffect2;
+    public int effectType;
     public string text;
     public string textAlign;
     public string fontColor;
