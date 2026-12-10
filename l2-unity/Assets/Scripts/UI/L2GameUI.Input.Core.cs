@@ -80,7 +80,11 @@ public partial class L2GameUI
 
         if (input.OpenQuestJournal)
         {
-            QuestPacketServices.Quest?.OpenJournalFromHotkey();
+            CharacterInfoWindow main = HudCorePacketServices.CharacterInfo;
+            if (main == null)
+                Debug.LogError("[L2GameUI] OpenQuestJournal: CharacterInfoWindow (MainWnd) is not bound; quest tab cannot open.");
+            else
+                main.ToggleQuestJournal();
         }
 
         if (input.CloseWindow)

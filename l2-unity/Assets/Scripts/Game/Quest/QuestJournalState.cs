@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Fineage.Net.Contract;
 using UnityEngine;
 
-/// <summary>Player quest journal mirror + tracked quest (targets live in <see cref="QuestTargetService"/>).</summary>
+/// <summary>Player quest journal mirror (targets live in <see cref="QuestTargetService"/>).</summary>
 public static class QuestJournalState
 {
     static readonly List<QuestInstance> _active = new();
@@ -12,8 +12,6 @@ public static class QuestJournalState
 
     public static IReadOnlyList<QuestInstance> Active => _active;
     public static IReadOnlyList<int> Completed => _completed;
-
-    public static int TrackedQuestId { get; set; }
 
     /// <summary>Retail OneTimeQuest bitmap (128 bytes, Engine.dll 0x1060faf0 fold) rebuilt from every QuestList.</summary>
     public static bool IsCleared(int questId) => QuestMarkResolver.IsBitSet(_completedMask, questId);
@@ -38,7 +36,6 @@ public static class QuestJournalState
         _completed.Clear();
         _completedMask = new byte[QuestMarkResolver.CompletedMaskBytes];
         QuestTargetService.Reset();
-        TrackedQuestId = 0;
         RaiseChanged();
     }
 
@@ -92,11 +89,6 @@ public static class QuestJournalState
             }
         }
 
-
-        if (TrackedQuestId <= 0 && _active.Count > 0)
-            TrackedQuestId = _active[0].QuestID;
-
-        QuestJournalRewardCatalog.Apply(list);
         RaiseChanged();
     }
 
@@ -105,21 +97,6 @@ public static class QuestJournalState
 
     public static void SelectCurrent(int questId)
     {
-        TrackedQuestId = questId;
         CurrentQuestSelected?.Invoke(questId);
-    }
-
-    public static QuestInstance TrackedQuest()
-    {
-        if (TrackedQuestId > 0)
-        {
-            for (int i = 0; i < _active.Count; i++)
-            {
-                if (_active[i].QuestID == TrackedQuestId)
-                    return _active[i];
-            }
-        }
-
-        return _active.Count > 0 ? _active[0] : null;
     }
 }

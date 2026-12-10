@@ -42,6 +42,12 @@ are not in the repo, so every "looks like" statement here is from the data, not 
 - Alt list window (`QuestListWnd`, 600x326, `lstQuest` ListCtrl, `btnLoc`): events 2840 / 2850; per quest: name, requirement, level, type icon, start NPC, description. Not part of the 5th tab.
 - `QuestBtnWnd` (32x32 at (42,-5)): flashing quest button, event 1520 (`QuestBtn`, `QuestBtn_down`, `QuestBtn_light`, `glowbtn1|2` effects).
 
+**Status (#2076).** Done: the 5th tab body is `QuestTreeView` (QuestTreeWnd layout + `AddQuestInfo`/`UpdateTargetInfo`/`HandleQuestCancel` port,
+rules in `Fineage.Domain/Model/QuestTreeJournal.cs`), Alt+U opens MainWnd on that tab. The non-original `QuestWindow` (tabs, DetailedInfo, reward table),
+`QuestJournalTabModel`, `QuestWndTabFilter`, `QuestJournalRewardCatalog` and the Tracking-box target writer are deleted. `IsMinimapOnly` = questname
+`get_item_in_quest` (nwindow.dll `execIsMinimapOnly` reads FL2QuestData+0x74, right after `entity_name`). Still unmapped: `IsShowableJournalQuest`
+(FL2QuestData+0x24) and `IsShowableItemNumQuest` (+0x4c), so the sys898 "Complete" labels are not drawn yet.
+
 **Packets (Mobius `QuestList`, opcode 0x80).** `short count`, then per active quest `int questId`, `int` (cond, or `__compltdStateFlags` when non-zero).
 The client builds every row from its own `questname-e.dat` (title, step text, description, target name/location, level range, quest_type, items,
 `get_item_in_quest`, `quest_x/y/z`, contact NPC). `RequestQuestList` = opcode 0x63, `RequestQuestAbort` = 0x64.
