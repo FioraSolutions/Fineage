@@ -321,6 +321,18 @@ as a set. Rebuilding those two files under the writer is a one-off, not a writer
 
 ---
 
+## Lobby xdat buttons (two faces per button)
+
+| | |
+|---|---|
+| **What** | Face texture of NCLobbyStartWnd.btnStart and NCLobbyFunctionWnd.btnCreate/btnDelete/btnReLogin |
+| **Was** | `InterludeWindowLayout` stamped BigButton/BigButton2 (+ `_down`) on the Button at its CharacterSelect.json rect, and CharSelectWindow.uxml also had a `ButtonBg` child painted by L2StyleSheet.uss (`.l2-button-bg`: min-height 32, 9-slice 15, bigbutton2 128x32 stretched into 116x31, invented `bigbutton_over` hover). The `.l2-button` 9-slice 15 also cut the stamped 23 px face |
+| **Keep** | Only the xdat path: `InterludeWindowLayout` rect + stamp + pushed swap; `Stamp` clears stylesheet 9-slice (an xdat texture is one quad) |
+| **Guard** | `LobbyButtonsXdatOnlyEditModeTests` (no ButtonBg / UXML margin on these buttons, no USS face rule) |
+| **Status** | `resolved` (agent 1); visual check pending, no original-vs-Fineage screenshot rendered from the box |
+
+---
+
 ## Lobby / login scene (found while fixing the teal band, agent 1, 2026-12-09)
 
 | | |
