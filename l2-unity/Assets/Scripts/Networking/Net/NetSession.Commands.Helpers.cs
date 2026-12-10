@@ -48,6 +48,12 @@ public sealed partial class NetSession
     public Task SendRequestTutorialQuestionMark(int number) =>
         _commandSender.SendRequestTutorialQuestionMarkAsync(number);
 
+    public Task SendRequestTutorialLinkHtml(string text) =>
+        _commandSender.SendRequestTutorialLinkHtmlAsync(text);
+
+    public Task SendRequestTutorialPassCmdToServer(string text) =>
+        _commandSender.SendRequestTutorialPassCmdToServerAsync(text);
+
     public Task SendPartyInviteRequest(int targetObjectId, int itemDistribution = 0) =>
         _commandSender.SendPartyInviteRequestAsync(targetObjectId, itemDistribution);
 
