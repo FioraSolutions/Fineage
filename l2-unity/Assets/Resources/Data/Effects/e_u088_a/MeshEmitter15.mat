@@ -12,7 +12,11 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _EXPANDSHADERBOUNDS_ON
+  - _SPINPARTICLES_ON
+  - _USEVELOCITYSCALE_ON
+  - _ZWRITE_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -103,9 +107,9 @@ Material:
     - _ColorKey3: {r: 1, g: 1, b: 1, a: 1}
     - _ColorKey4: {r: 1, g: 1, b: 1, a: 1}
     - _ColorKey5: {r: 1, g: 1, b: 1, a: 1}
-    - _ColorMulMax: {r: 0.2, g: 0.2, b: 0.2, a: 0}
-    - _ColorMulMin: {r: 0.2, g: 0.2, b: 0.2, a: 0}
-    - _ColorMultiplier: {r: 0.2, g: 0.2, b: 0.2, a: 0}
+    - _ColorMulMax: {r: 1, g: 1, b: 1, a: 0}
+    - _ColorMulMin: {r: 1, g: 1, b: 1, a: 0}
+    - _ColorMultiplier: {r: 1, g: 1, b: 1, a: 0}
     - _InitialDelayRange: {r: 0, g: 0, b: 0, a: 0}
     - _LifetimeRange: {r: 1, g: 1, b: 0, a: 0}
     - _MaxAbsVelocityUc: {r: 10000, g: 10000, b: 10000, a: 0}
