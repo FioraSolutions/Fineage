@@ -74,8 +74,9 @@ public sealed class TutorialQuestOverlay : MonoBehaviour
                     Debug.LogError("[Tutorial] HtmlWindow is not bound.");
                     return;
                 }
-                html.InjectToWindow(msg.Html);
-                html.ShowWindow();
+                // TutorialShowHtml: the window must remember the page source so link clicks go to
+                // RequestTutorialLinkHtml, not to the NPC bypass path.
+                html.ShowTutorial(msg.Html);
                 break;
             case TutorialUiKind.CloseHtml:
                 GameWindowPacketServices.Html?.HideWindow();

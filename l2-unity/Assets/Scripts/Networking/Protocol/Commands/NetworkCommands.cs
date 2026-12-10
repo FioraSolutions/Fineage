@@ -271,5 +271,27 @@ public sealed class RequestTutorialQuestionMarkCommand : INetworkCommand
     }
 }
 
+/// <summary>Mobius RequestTutorialLinkHtml (retail 0x7B): a link on a TutorialShowHtml page.</summary>
+public sealed class RequestTutorialLinkHtmlCommand : INetworkCommand
+{
+    public string Text;
+
+    public RequestTutorialLinkHtmlCommand(string text)
+    {
+        Text = text;
+    }
+}
+
+/// <summary>Mobius RequestTutorialPassCmdToServer (retail 0x7C): a tutorial command.</summary>
+public sealed class RequestTutorialPassCmdToServerCommand : INetworkCommand
+{
+    public string Text;
+
+    public RequestTutorialPassCmdToServerCommand(string text)
+    {
+        Text = text;
+    }
+}
+
 /// <summary>Fineage Net TX opcode 32. Body key 0 is the clan name.</summary>
 

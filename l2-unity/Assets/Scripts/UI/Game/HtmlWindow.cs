@@ -26,6 +26,15 @@ public partial class HtmlWindow : L2PopupWindow
     private string _normalHtml = "";
     private string _communityHtml = "";
 
+    /// <summary>
+    /// Retail link routing (NWindow): links on a <c>TutorialShowHtml</c> page go to
+    /// <c>RequestTutorialLinkHtml</c> (0x7B) / <c>RequestTutorialPassCmdToServer</c> (0x7C), links on an
+    /// NPC or community page go to <c>RequestBypassToServer</c>. The page source is set by whoever
+    /// fills the window: tutorial pages via <see cref="ShowTutorial"/>, NPC pages via <see cref="ShowNpcDialog"/>.
+    /// </summary>
+    public enum HtmlPageKind { Npc, Tutorial, Community }
+    private HtmlPageKind _pageKind = HtmlPageKind.Npc;
+
 
 
 
