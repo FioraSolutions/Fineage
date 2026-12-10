@@ -45,6 +45,10 @@ public partial class SceneLoader : MonoBehaviour
     {
         Manager.StartLoading();
         yield return LoadSceneAdditiveIfNeeded(_lobbyScene);
+        BindTileScene(L2InterludeWorldTileCatalog.LobbyTileId, SceneManager.GetSceneByName(_lobbyScene));
+        // Lobby.unr emitters (login moths, character-select torches) belong to the
+        // scene, not to the login vista.
+        OfficialWorldEmitterPlayback.EnsureEnv(L2LoginVista.EnvMap);
         // Present only after the baked lobby camera has switched on and its forest
         // renderers/materials have completed one frame. Otherwise the Menu UI is
         // shown over the unconfigured cyan camera while the additive scene loads.

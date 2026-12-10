@@ -10,7 +10,8 @@ using UnityEngine.Rendering;
 /// </summary>
 public static class L2LoginVista
 {
-    const string EnvMap = "Lobby";
+    /// <summary>Lobby.unr env package of the l2_lobby scene.</summary>
+    public const string EnvMap = "Lobby";
 
     static bool _saved;
     static bool _savedFog;
@@ -74,7 +75,6 @@ public static class L2LoginVista
         ApplyFog(file);
         ApplyAmbient(file);
         ApplySun(file);
-        ApplyEmitters();
         WarnIfUnderSheet(cam);
         WarnIfArchMissing();
 
@@ -244,7 +244,6 @@ public static class L2LoginVista
 
     public static void Restore()
     {
-        OfficialWorldEmitterPlayback.ActiveEnvMap = null;
         if (_skyboxSaved)
         {
             RenderSettings.skybox = _savedSkybox;
@@ -384,16 +383,6 @@ public static class L2LoginVista
         sun.color = L2StaticMeshVertexLight.LightPlane(file.sun.hue, file.sun.saturation, 255f);
         // Engine.u/Light.uc defaultproperties LightBrightness=64 is Unity intensity 1.
         sun.intensity = file.sun.brightness / 64f;
-    }
-
-    static void ApplyEmitters()
-    {
-        OfficialWorldEmitterPlayback.ActiveEnvMap = EnvMap;
-        if (Object.FindAnyObjectByType<OfficialWorldEmitterPlayback>() == null)
-        {
-            var host = new GameObject("OfficialWorldEmittersHost");
-            host.AddComponent<OfficialWorldEmitterPlayback>();
-        }
     }
 
     static void WarnIfUnderSheet(Camera cam)
