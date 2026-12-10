@@ -78,4 +78,15 @@ public sealed partial class NetCommandSender
             _nextSeq());
     }
 
+    /// <summary>Mobius <c>RequestTutorialQuestionMark(number)</c>: the TutorialBtnWnd "?" click.</summary>
+    public Task SendRequestTutorialQuestionMarkAsync(int number)
+    {
+        if (!TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.RequestTutorialQuestionMark,
+            NetCodec.EncodeRequestTutorialNumber(new RequestTutorialNumberNetMsg { Number = number }),
+            _nextSeq());
+    }
+
 }

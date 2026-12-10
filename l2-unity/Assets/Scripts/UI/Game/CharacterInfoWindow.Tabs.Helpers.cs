@@ -27,6 +27,17 @@ public partial class CharacterInfoWindow
         OpenQuestTab();
     }
 
+    /// <summary>
+    /// MainWnd opened directly on its 5th tab (QuestTreeWnd): the QuestBtnWnd click path
+    /// (Interface QuestBtnWnd.OnClickButton → MainWnd tab 5 + event 730), never a toggle.
+    /// </summary>
+    public void OpenQuestJournal()
+    {
+        if (!IsWindowVisible)
+            ShowWindow();
+        OpenQuestTab();
+    }
+
     void OpenQuestTab()
     {
         SelectMainTab(5, updateTitle: true);

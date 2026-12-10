@@ -65,6 +65,9 @@ public partial class ChatWindow : L2Window
         sysMsg.AddWindow(root);
         sysMsg.DockAboveChat(_windowEle);
 
+        // TutorialBtnWnd / QuestBtnWnd anchor to ChatWnd (and to SystemMsgWnd while it is shown).
+        HudNotificationButtons.Ensure().DockAboveChat(_windowEle);
+
         CreateTabs();
 
         yield return new WaitForEndOfFrame();

@@ -260,5 +260,16 @@ public sealed class RequestQuestAbortCommand : INetworkCommand
     }
 }
 
+/// <summary>Mobius RequestTutorialQuestionMark (Net <c>nQuestionMark</c> 0x03FE): the TutorialBtnWnd "?" click.</summary>
+public sealed class RequestTutorialQuestionMarkCommand : INetworkCommand
+{
+    public int Number;
+
+    public RequestTutorialQuestionMarkCommand(int number)
+    {
+        Number = number;
+    }
+}
+
 /// <summary>Fineage Net TX opcode 32. Body key 0 is the clan name.</summary>
 

@@ -45,6 +45,9 @@ public sealed partial class NetSession
     public Task SendRequestQuestAbort(int questId) =>
         _commandSender.SendRequestQuestAbortAsync(questId);
 
+    public Task SendRequestTutorialQuestionMark(int number) =>
+        _commandSender.SendRequestTutorialQuestionMarkAsync(number);
+
     public Task SendPartyInviteRequest(int targetObjectId, int itemDistribution = 0) =>
         _commandSender.SendPartyInviteRequestAsync(targetObjectId, itemDistribution);
 
