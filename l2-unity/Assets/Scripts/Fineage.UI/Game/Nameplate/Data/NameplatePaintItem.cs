@@ -25,4 +25,8 @@ public struct NameplatePaintItem
     public float YNameTop;
     /// <summary>Canvas Y of the name line bottom (top-down). Cast gauge starts below this.</summary>
     public float YNameBottom;
+    /// <summary>Retail IsShowQuestMark result for NPCs (QuestMarkService); None for everything else.</summary>
+    public QuestMarkKind QuestMark;
+    /// <summary>Unity world position of the retail overhead alarm (pawn centre + 50 UU), used for its DrawScale.</summary>
+    public Vector3 QuestMarkWorld;
 }

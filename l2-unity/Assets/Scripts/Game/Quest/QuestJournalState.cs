@@ -9,12 +9,26 @@ public static class QuestJournalState
     static readonly List<QuestInstance> _active = new();
     static readonly List<int> _completed = new();
     static QuestDirectionTarget _direction = QuestDirectionTarget.Hidden;
+    static byte[] _completedMask = new byte[QuestMarkResolver.CompletedMaskBytes];
 
     public static IReadOnlyList<QuestInstance> Active => _active;
     public static IReadOnlyList<int> Completed => _completed;
     public static QuestDirectionTarget Direction => _direction;
 
     public static int TrackedQuestId { get; set; }
+
+    /// <summary>Retail OneTimeQuest bitmap (128 bytes, Engine.dll 0x1060faf0 fold) rebuilt from every QuestList.</summary>
+    public static bool IsCleared(int questId) => QuestMarkResolver.IsBitSet(_completedMask, questId);
+
+    public static bool IsActive(int questId)
+    {
+        for (int i = 0; i < _active.Count; i++)
+        {
+            if (_active[i].QuestID == questId)
+                return true;
+        }
+        return false;
+    }
 
     /// <summary>Raised after every QuestList from the zone, once <see cref="Active"/>/<see cref="Completed"/> are replaced.</summary>
     public static event Action Changed;
@@ -24,6 +38,7 @@ public static class QuestJournalState
     {
         _active.Clear();
         _completed.Clear();
+        _completedMask = new byte[QuestMarkResolver.CompletedMaskBytes];
         _direction = QuestDirectionTarget.Hidden;
         TrackedQuestId = 0;
         RaiseChanged();
@@ -49,6 +64,10 @@ public static class QuestJournalState
 
     public static void ApplyQuestList(QuestListNetMsg list)
     {
+        // The zone sends the retail OneTimeQuest bitmap itself (backend QuestMachine.SetCompletedBit, same fold).
+        byte[] mask = list?.CompletedMask;
+        if (mask == null || mask.Length != QuestMarkResolver.CompletedMaskBytes)
+            throw new System.IO.InvalidDataException($"[QuestJournal] QuestList CompletedMask has {mask?.Length ?? 0} bytes, expected {QuestMarkResolver.CompletedMaskBytes} (retail OneTimeQuest bitmap).");
         _active.Clear();
         _completed.Clear();
 
@@ -63,6 +82,8 @@ public static class QuestJournalState
             }
         }
 
+        _completedMask = mask;
+
         int[] done = list?.CompletedQuestIds;
         if (done != null)
         {
@@ -72,6 +93,7 @@ public static class QuestJournalState
                     _completed.Add(done[i]);
             }
         }
+
 
         if (TrackedQuestId <= 0 && _active.Count > 0)
             TrackedQuestId = _active[0].QuestID;

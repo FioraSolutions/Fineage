@@ -49,6 +49,11 @@ public partial class QuestNameTable
             quest.AddRequiredItem(itemId, need);
         }
 
+        quest.SetClassLimit(ParseCountedIds(ids, indexClassLimitCount, indexClassLimit0, classLimitSlots, quest_id, "req_class"));
+        quest.SetHaveItems(ParseCountedIds(ids, indexHaveItemCount, indexHaveItem0, haveItemSlots, quest_id, "req_item"));
+        quest.ClearedQuest = int.Parse(ids[indexClearedQuest]);
+        quest.OrAnd = int.Parse(ids[indexOrAnd]);
+
         quest.Quest_id = quest_id;
         quest.QuestProg = questProg;
         quest.Main_name = mainName;
@@ -66,6 +71,18 @@ public partial class QuestNameTable
             quest.ClanPetQuest = clanPet;
 
         return quest;
+    }
+
+    /// <summary>cnt column followed by fixed slots; the first cnt slots must be ints, the rest empty.</summary>
+    private static int[] ParseCountedIds(string[] ids, int countCol, int firstCol, int slots, int questId, string name)
+    {
+        int count = int.Parse(ids[countCol]);
+        if (count < 0 || count > slots)
+            throw new InvalidDataException($"[QuestNameTable] quest {questId}: {name} count {count} outside 0..{slots}.");
+        var result = new int[count];
+        for (int i = 0; i < count; i++)
+            result[i] = int.Parse(ids[firstCol + i]);
+        return result;
     }
 
     private void DebugPrint()
