@@ -35,6 +35,9 @@ python3 scripts/check-lobby-not-a-bake-fork.py
 python3 scripts/check-interlude-window-layout.py
 python3 scripts/check-single-facing-path.py
 python3 scripts/check-clip-rig-contract-single-path.py
+# One URP Global Settings asset: a duplicate under Plugins/ silently won the GraphicsSettings pointer and
+# turned Compatibility Mode on, which the URP prebuild validator refuses (red release build, #2126).
+python3 scripts/check-single-urp-global-settings.py
 python3 scripts/check-unity-editmode-guards.py
 bash scripts/check-interlude-javac.sh
 python3 tools/interlude-extract/lobby_mesh_resolve.py --check
