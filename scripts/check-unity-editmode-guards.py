@@ -96,6 +96,20 @@ def _code_fragment(line: str) -> str:
     return re.sub(r'"[^"\\]*(?:\\.[^"\\]*)*"', '""', line)
 
 
+IDENT = re.compile(r"\w+")
+
+
+def _candidate_names(foreign: set[str], code: str) -> list[str]:
+    r"""Foreign type names that occur as an identifier token in `code`.
+
+    Every regex in `_uses_type_name` requires `\b<name>\b`, and `\w` is exactly the
+    `\b` word class, so a name that is not a whole token of `code` can never match.
+    Intersecting with the token set first keeps the per-name regexes off the thousands
+    of names a file never mentions; the result is identical to scanning all of `foreign`.
+    """
+    return sorted((foreign - BUILTIN_ALLOW) & set(IDENT.findall(code)))
+
+
 def _type_defined_in_file(text: str, name: str) -> bool:
     return bool(
         re.search(
@@ -214,9 +228,8 @@ def check_editmode_asmdef_types() -> list[str]:
         code = "\n".join(fragments)
         used = sorted(
             name
-            for name in ac_types
-            if name not in BUILTIN_ALLOW
-            and not _type_defined_in_file(text, name)
+            for name in _candidate_names(ac_types, code)
+            if not _type_defined_in_file(text, name)
             and not _method_defined_in_file(code, name)
             and _uses_type_name(code, name)
         )
@@ -244,9 +257,8 @@ def check_asmdef_references_assembly_csharp() -> list[str]:
             code = "\n".join(fragments)
             used = sorted(
                 name
-                for name in foreign
-                if name not in BUILTIN_ALLOW
-                and not _type_defined_in_file(text, name)
+                for name in _candidate_names(foreign, code)
+                if not _type_defined_in_file(text, name)
                 and _uses_type_name(code, name)
             )
             if not used:
@@ -272,9 +284,8 @@ def check_asmdef_references_editor_scripts() -> list[str]:
             code = "\n".join(fragments)
             used = sorted(
                 name
-                for name in foreign_editor
-                if name not in BUILTIN_ALLOW
-                and not _type_defined_in_file(text, name)
+                for name in _candidate_names(foreign_editor, code)
+                if not _type_defined_in_file(text, name)
                 and _uses_type_name(code, name)
             )
             if not used:

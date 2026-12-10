@@ -7,20 +7,37 @@ using VContainer;
 
 public partial class ChatWindow
 {
-    static bool TryRunSitStandFromChat(PlayerCommand command)
+    /// <summary>
+    /// Retail: a slash command that is the slash form of an ActionWnd action (/sit, /stand, /socialhello …) is the
+    /// same action as the ActionWnd button and leaves as <c>RequestActionUse</c>. Only rows whose ActionWnd wire kind
+    /// is the sit/stand toggle or a social gesture are taken here; other player commands (party, /loc …) keep going
+    /// to the server as user commands.
+    /// </summary>
+    static bool TryRunActionUseFromChat(PlayerCommandData command)
     {
-        if (command != PlayerCommand.SIT &&
-            command != PlayerCommand.STAND &&
-            command != PlayerCommand.SITSTAND)
-        {
+        if (command == null)
             return false;
-        }
+
+        if (!InterludeActionChatCommands.TryResolveActionId(command.Command, out int actionId))
+            return false;
+
+        if (!InterludeActionCatalog.TryGet(actionId, out InterludeActionCatalog.Entry entry))
+            return false;
+
+        bool isSitStand = actionId == (int)ActionType.Sit;
+        if (!isSitStand && entry.WireKind != InterludeActionWireKind.Social)
+            return false;
 
         PlayerActions actions = ShortcutPacketServices.Actions;
         if (actions == null)
-            return false;
+        {
+            Debug.LogError(
+                "[Chat] " + command.Command + " → RequestActionUse actionId=" + actionId +
+                " not sent: PlayerActions not bound.");
+            return true;
+        }
 
-        actions.UseAction(ActionType.Sit);
+        actions.UseAction((ActionType)actionId);
         return true;
     }
 
