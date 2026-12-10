@@ -62,7 +62,7 @@ public partial class CharacterInfoWindow : L2PopupWindow, ICharacterInfoValues
     VisualElement _actionsHost;
     VisualElement _clanHost;
     VisualElement _questHost;
-    ScrollView _questList;
+    QuestTreeView _questTree;
     int _mainTab = 1;
 
     static CharacterInfoWindow _instance;

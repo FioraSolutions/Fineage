@@ -1,9 +1,9 @@
 using NUnit.Framework;
 
 /// <summary>
-/// Interlude EtcItemgrp columns must feed ConsumeType / etcitem_type so shop stackables
-/// (Mana Potion 728, which is missing from the Classic table) open the quantity dialog
-/// and UseItem does not NRE on a null EtcItemType.
+/// Interlude EtcItemgrp columns must feed ConsumeType so shop stackables
+/// (Mana Potion 728) open the quantity dialog, and the etc-item kind must come from the
+/// generated server table so UseItem never NREs on an untyped item.
 /// </summary>
 public sealed class InterludeEtcItemConsumeEditModeTests
 {
@@ -14,16 +14,6 @@ public sealed class InterludeEtcItemConsumeEditModeTests
         Assert.AreEqual(ConsumeCategory.Stackable, ConsumeType.FromInterludeStackable(2));
         Assert.AreEqual(ConsumeCategory.Asset, ConsumeType.FromInterludeStackable(3));
         Assert.AreEqual(ConsumeCategory.Normal, ConsumeType.FromInterludeStackable(99));
-    }
-
-    [Test]
-    public void EtcItemTypeFromInterludeFamily_MapsPotionArrowAndNeverReturnsNull()
-    {
-        Assert.AreEqual("potion", ConsumeType.EtcItemTypeFromInterludeFamily(3));
-        Assert.AreEqual("arrow", ConsumeType.EtcItemTypeFromInterludeFamily(2));
-        Assert.AreEqual("none", ConsumeType.EtcItemTypeFromInterludeFamily(0));
-        Assert.AreEqual("none", ConsumeType.EtcItemTypeFromInterludeFamily(-1));
-        Assert.IsNotNull(ConsumeType.EtcItemTypeFromInterludeFamily(0));
     }
 
     [Test]

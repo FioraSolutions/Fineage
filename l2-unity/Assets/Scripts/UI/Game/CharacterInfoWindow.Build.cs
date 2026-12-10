@@ -61,7 +61,13 @@ public partial class CharacterInfoWindow
         _actionsHost = GetElementById("ActionsHost");
         _clanHost = GetElementById("ClanHost");
         _questHost = GetElementById("QuestHost");
-        _questList = _windowEle.Q<ScrollView>("QuestList");
+        if (_questHost == null)
+            throw new System.IO.InvalidDataException("[CharacterInfoWindow] 'QuestHost' is missing in Data/UI/_Elements/Game/CharacterInfoWindow.uxml; the 5th MainWnd tab hosts QuestTreeWnd.");
+        // 5th MainWnd tab body = QuestTreeWnd; it follows QuestJournalState itself (QuestList can arrive before this window is built).
+        _questTree?.Dispose();
+        var questTreeWnd = new VisualElement { name = "QuestTreeWnd" };
+        _questHost.Add(questTreeWnd);
+        _questTree = new QuestTreeView(questTreeWnd);
 
         // Interlude MainWnd tabs: Status / Skills / Actions / Clan / Quest.
         // MenuWnd only has Char/Inventory/Map/System — these tabs are the entry points.

@@ -5,22 +5,6 @@ using System.Collections.Generic;
 
 public partial class DataProviderWindows :AbstractDataProvider
 {
-    public void AddRewardItem(string demoIconName, string demoDescName, string demoNameTexture, VisualElement container)
-    {
-        //set icon
-        VisualElement groupBoxIcon = container.Q<VisualElement>("GrowIcon");
-        VisualElement icon = container.Q<VisualElement>("icon");
-        AddNamedIconIfPresent(groupBoxIcon, icon, demoNameTexture);
-
-        VisualElement groupDesc = container.Q<VisualElement>("GrowDesc");
-        Label descLabel = container.Q<Label>("descLabel");
-        AddElementIfNotEmpty(groupDesc, descLabel, demoIconName);
-
-        VisualElement groupName = container.Q<VisualElement>("GrowName");
-        Label nameLabel = container.Q<Label>("nameLabel");
-        AddElementIfNotEmpty(groupName, nameLabel, demoDescName);
-    }
-
     public void AddDescriptionSkill(int skillId, int correctCost, int level, VisualElement container)
     {
         Skillgrp skill = TablePacketServices.SkillGrps.GetSkill(skillId, level);

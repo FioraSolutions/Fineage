@@ -2,6 +2,7 @@ Begin Map
 Begin Actor Class=TerrainInfo Name=TerrainInfo0
     TerrainMap=Texture'T_20_22.Height.20_22'
     TerrainScale=(X=128.000000,Y=128.000000,Z=76.000000)
+    Location=(X=16384.000000,Y=147456.000000,Z=160.651300)
     Layers(0)=(Texture=Texture'T_texture.Texture.Base',AlphaMap=Texture'T_texture.Texture.layer0',UScale=1.000000,VScale=1.000000,TextureRotation=0.000000,TextureMapAxis=TEXMAPAXIS_XY,bUseAlpha=False,Scale=(X=128.000000,Y=128.000000,Z=76.000000),ToWorld(0)=(X=0.000000,Y=-1024.000000,Z=32225.859400),ToWorld(1)=(X=128.000000,Y=0.000000,Z=0.000000),ToWorld(2)=(X=0.000000,Y=128.000000,Z=0.000000),ToWorld(3)=(X=0.000000,Y=0.000000,Z=0.296875),ToMaskmap(0)=(X=-0.000000,Y=131072.000000,Z=-9567.051760),ToMaskmap(1)=(X=0.007812,Y=0.000000,Z=0.000000),ToMaskmap(2)=(X=0.000000,Y=0.007812,Z=0.000000),ToMaskmap(3)=(X=0.000000,Y=0.000000,Z=3.368421),KFriction=131072.000000,KRestitution=-9739.703130)
     Layers(1)=(Texture=Texture'T_Dion.DI_S4',AlphaMap=Texture'T_20_22.Height.20_22_S1',UScale=1.000000,VScale=1.000000,TextureRotation=0.000000,TextureMapAxis=TEXMAPAXIS_XY,bUseAlpha=False,Scale=(X=32.000000,Y=32.000000,Z=76.000000),ToWorld(0)=(X=0.000000,Y=-4096.000000,Z=32225.859400),ToWorld(1)=(X=32.000000,Y=0.000000,Z=0.000000),ToWorld(2)=(X=0.000000,Y=32.000000,Z=0.000000),ToWorld(3)=(X=0.000000,Y=0.000000,Z=0.296875),ToMaskmap(0)=(X=-0.000000,Y=131072.000000,Z=-9567.051760),ToMaskmap(1)=(X=0.031250,Y=0.000000,Z=0.000000),ToMaskmap(2)=(X=0.000000,Y=0.031250,Z=0.000000),ToMaskmap(3)=(X=0.000000,Y=0.000000,Z=3.368421),KFriction=131072.000000,KRestitution=-9739.703130)
     Layers(2)=(Texture=Texture'T_Dion.DI_S10',AlphaMap=Texture'T_20_22.Height.20_22_S2',UScale=1.000000,VScale=1.000000,TextureRotation=0.000000,TextureMapAxis=TEXMAPAXIS_XY,bUseAlpha=False,Scale=(X=32.000000,Y=32.000000,Z=76.000000),ToWorld(0)=(X=0.000000,Y=-4096.000000,Z=32225.859400),ToWorld(1)=(X=32.000000,Y=0.000000,Z=0.000000),ToWorld(2)=(X=0.000000,Y=32.000000,Z=0.000000),ToWorld(3)=(X=0.000000,Y=0.000000,Z=0.296875),ToMaskmap(0)=(X=-0.000000,Y=131072.000000,Z=-9567.051760),ToMaskmap(1)=(X=0.031250,Y=0.000000,Z=0.000000),ToMaskmap(2)=(X=0.000000,Y=0.031250,Z=0.000000),ToMaskmap(3)=(X=0.000000,Y=0.000000,Z=3.368421),KFriction=131072.000000,KRestitution=-9739.703130)
@@ -14011,17 +14012,5 @@ Begin Actor Class=StaticMeshActor Name=StaticMeshActor74
     Location=(X=16331.330100,Y=144392.390600,Z=-3034.250000)
     SwayRotationOrig=(Yaw=6712)
     DrawScale=1.900000
-End Actor
-Begin Actor Class=StaticMeshActor Name=StaticMeshActor800
-    StaticMesh=StaticMesh'Castle_Kent_s.Front_Tower'
-    Location=(X=22081.003900,Y=159314.000000,Z=-2094.000000)
-    SwayRotationOrig=(Yaw=0)
-    DrawScale=1.000000
-End Actor
-Begin Actor Class=StaticMeshActor Name=StaticMeshActor2682
-    StaticMesh=StaticMesh'orcguild_obj_s.Orcguild_obj001'
-    Location=(X=19803.720700,Y=143450.515600,Z=-3016.000000)
-    SwayRotationOrig=(Yaw=-2048)
-    DrawScale=1.000000
 End Actor
 End Map

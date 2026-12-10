@@ -21,7 +21,7 @@ namespace Fineage.TerrainBsp
         }
 
         static readonly Regex TwoSidedLine = new Regex(
-            @"^\s*(TwoSided|TreatAsTwoSided)\s*=\s*true",
+            @"^\s*TwoSided\s*=\s*true",
             RegexOptions.Multiline);
         static readonly Regex CullLine = new Regex(@"- _Cull:\s*([0-9.]+)");
 
@@ -34,11 +34,24 @@ namespace Fineage.TerrainBsp
                 return list;
             }
 
-            string t3d = Path.Combine(dataRoot, "Maps", tileId, "Meta", tileId + ".t3d");
-            if (!File.Exists(t3d))
-                list.Add(Row(tileId, "missing-t3d", t3d, "tile t3d missing"));
+            L2MetaDump dump;
+            try
+            {
+                // One resolver owns "which Meta placement dump does this tile have": the
+                // retired StaticMeshActor.json sidecar is refused there, not read here (#2064).
+                dump = L2MetaDumpResolver.ResolveFromMetaFolder(
+                    Path.Combine(dataRoot, "Maps", tileId, "Meta"), tileId);
+            }
+            catch (InvalidDataException error)
+            {
+                list.Add(Row(tileId, "invalid-meta-dump", tileId, error.Message));
+                return list;
+            }
+
+            if (dump.T3dPath == null)
+                list.Add(Row(tileId, "missing-t3d", dump.ExpectedT3dPath, "tile t3d missing"));
             else
-                AuditBrushes(tileId, L2T3DBrushParser.ParseFile(t3d), list);
+                AuditBrushes(tileId, L2T3DBrushParser.ParseFile(dump.T3dPath), list);
 
             string individuals = Path.Combine(dataRoot, "Maps", tileId, "Meta", "StaticMeshActorIndividuals.txt");
             if (!File.Exists(individuals))

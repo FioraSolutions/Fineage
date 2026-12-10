@@ -182,6 +182,11 @@ public static class L2SocialAnimImporter
         int unmapped = 0;
         var seenSocial = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        AnimationClip reference = L2AnimClipPipeline.CommittedRigReference(clipDir);
+        if (reference == null)
+            return race.Name + " FAILED no committed non-social reference clip in " + clipDir +
+                   " to measure the rig contract (bone lengths) against";
+
         foreach (var src in AssetDatabase.LoadAllAssetsAtPath(srcPath).OfType<AnimationClip>())
         {
             if (src.name.StartsWith("__preview__")) continue;
@@ -221,13 +226,26 @@ public static class L2SocialAnimImporter
             }
 
             L2AnimClipPipeline.StripRedundantEulerCurves(dst);
+
+            // One shared rig-contract step (positions x bone-length factor, skeleton-root (.ao) x100
+            // scale carrier -> 1); a clip that still misses the rig is rejected, never written.
+            var conform = L2AnimClipPipeline.ConformToRigContract(dst, reference, "[SocialAnimImport]", race.Name + " " + seq);
+            if (!conform.Ok)
+            {
+                failed.Add(seq + " rejected by rig contract: " + string.Join("; ", conform.Problems));
+                UnityEngine.Object.DestroyImmediate(dst);
+                continue;
+            }
+            float meter = conform.Factor;
+
             bool loop = ffLoop.TryGetValue(seq, out var ff) && ff;
             L2AnimClipPipeline.ApplyStandardLoopSettings(dst, loop);
 
             string path = clipDir + race.ClipPrefix + raw + ".anim";
             dst.name = Path.GetFileNameWithoutExtension(path);
             AssetDatabase.CreateAsset(dst, path);
-            added.Add(raw + "(curves=" + hit + ",unmapped=" + miss + ",loop=" + loop + ")");
+            added.Add(raw + "(curves=" + hit + ",unmapped=" + miss + ",loop=" + loop +
+                      ",meter=" + meter.ToString("0.####") + ")");
         }
 
         string[] expected =

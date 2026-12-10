@@ -136,8 +136,15 @@ public class L2InterludeAutoBakeWindow : EditorWindow
         bool hasUnr = File.Exists(Path.Combine(clientRoot, "maps", tile + ".unr"));
         if (!hasUnr && !File.Exists(L2InterludeMapPaths.T3dAbsolutePath(tile)))
         {
-            Log(tile + ": SKIP — no maps/" + tile + ".unr in client and no t3d");
-            return false;
+            // Neither the client export nor a committed dump: there is nothing to bake from. Say
+            // so as an error with the path, not a quiet skip that looks like a finished tile.
+            // The caller only aggregates a bool, so logging and returning false would let the
+            // run finish as if the tile were baked. Throw, naming the tile and both inputs.
+            throw new FileNotFoundException(
+                "tile '" + tile + "' has no Meta placement dump at '"
+                + L2InterludeMapPaths.T3dAssetPath(tile) + "' and no maps/" + tile
+                + ".unr in the client, so there is nothing to bake it from (#2087).",
+                L2InterludeMapPaths.T3dAssetPath(tile));
         }
 
         if (runPhaseA && (forceShell || !File.Exists(L2InterludeMapPaths.T3dAbsolutePath(tile)) || !File.Exists(staticJson)))

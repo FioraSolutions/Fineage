@@ -20,6 +20,8 @@ public partial class CharacterInfoWindow : L2PopupWindow, ICharacterInfoValues
 
     void OnDestroy()
     {
+        _questTree?.Dispose();
+        _questTree = null;
         _instance = null;
     }
 

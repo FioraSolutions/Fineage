@@ -22,11 +22,15 @@ on:
         description: >-
           full — Win + macOS in parallel, release after both finish (default).
           macos-only — rebuild Fineage-macOS.zip and attach to an existing release (no Windows).
+          r2-check — do not build; upload a throwaway manifest to R2 and stop.
+          r2-seed — do not build; copy an existing release's zips into R2.
         required: false
         type: choice
         options:
           - full
           - macos-only
+          - r2-check
+          - r2-seed
         default: full
       release_tag:
         description: >-
@@ -142,6 +146,189 @@ jobs:
             dist/CHANGELOG.md
             dist/version.json
           retention-days: 90
+
+  # Credential probe for the R2 path. Uploading a real release needs a Unity
+  # build, which is hours; a bucket/key mistake would otherwise only surface
+  # after one. This job writes a manifest no player follows (its own key, not
+  # latest.json) and reads it back, so a wrong token, endpoint or bucket fails
+  # here in a minute instead.
+  r2-check:
+    name: R2 credentials
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.mode == 'r2-check'
+    runs-on: ubuntu-latest
+    env:
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+      R2_BASE_URL: ${{ vars.R2_BASE_URL }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require the R2 settings
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in R2_BUCKET R2_ENDPOINT R2_BASE_URL R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing R2 settings::Set these in the repository and re-run:$missing"
+            exit 1
+          fi
+
+      - name: Upload and read back a throwaway manifest
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet boto3
+          probe="probe-$(date -u +%Y%m%dT%H%M%SZ)"
+
+          # A manifest naming no zips: it can never be mistaken for a release.
+          python3 - "$probe" <<'PY'
+          import json, sys, pathlib
+          probe = sys.argv[1]
+          pathlib.Path("manifest").mkdir(exist_ok=True)
+          pathlib.Path("manifest/probe.json").write_text(json.dumps({
+              "tag_name": probe,
+              "name": "Fineage R2 probe",
+              "published_at": "1970-01-01T00:00:00Z",
+              "prerelease": True,
+              "draft": False,
+              "html_url": "",
+              "body": "Credential probe. Not a release.",
+              "assets": [],
+          }, indent=2) + "\n")
+          PY
+
+          python3 scripts/publish-r2.py \
+            --endpoint "$R2_ENDPOINT" \
+            --bucket "$R2_BUCKET" \
+            --tag "$probe" \
+            --manifest manifest/probe.json \
+            --latest-key "$probe/latest.json" \
+            manifest/probe.json
+
+      - name: Fetch it through the public domain
+        run: |
+          set -euo pipefail
+          file="manifest/probe.json"
+          probe=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag_name"])' "$file")
+          url="${R2_BASE_URL%/}/$probe/latest.json"
+          echo "GET $url"
+
+          # The custom domain needs a moment to see the new object.
+          for attempt in $(seq 1 10); do
+            if body=$(curl -fsS -m 20 "$url"); then
+              if echo "$body" | python3 -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null; then
+                echo "$body"
+                echo "::notice title=R2 works::$url answered with valid JSON"
+                exit 0
+              fi
+              echo "attempt $attempt: body is not JSON yet"
+            else
+              echo "attempt $attempt: not served yet"
+            fi
+            sleep 6
+          done
+          echo "::error title=R2 public URL failed::$url never returned JSON. The bucket, token or custom domain is wrong."
+          exit 1
+
+  # Bootstrap the bucket from a release that already exists on GitHub. Building
+  # both platforms to populate R2 would cost hours and produce the same bytes;
+  # this copies them and writes the manifest the landing page reads, so the
+  # self-hosted path can go live before the next build.
+  r2-seed:
+    name: Seed R2 from a release
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.mode == 'r2-seed'
+    runs-on: ubuntu-latest
+    env:
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+      R2_BASE_URL: ${{ vars.R2_BASE_URL }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SEED_TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require the R2 settings
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in R2_BUCKET R2_ENDPOINT R2_BASE_URL R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing R2 settings::Set these in the repository and re-run:$missing"
+            exit 1
+          fi
+
+      - name: Copy the release into the bucket
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet boto3
+
+          # An explicit tag wins; otherwise seed the newest playtest release,
+          # which is what the landing page shows today.
+          tag="$SEED_TAG"
+          if [ -z "$tag" ]; then
+            tag=$(gh release list --limit 30 --json tagName --jq \
+              '[.[].tagName | select(startswith("playtest-"))][0] // empty')
+          fi
+          if [ -z "$tag" ]; then
+            echo "::error title=No release to seed::Pass release_tag, or publish a playtest release first."
+            exit 1
+          fi
+          echo "seeding from $tag"
+
+          mkdir -p seed
+          gh release download "$tag" --dir seed \
+            --pattern 'Fineage-*.zip' --pattern 'version.json' --pattern 'CHANGELOG.md'
+
+          version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' seed/version.json)
+          commit=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"])' seed/version.json)
+          prerelease=$(python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["prerelease"]).lower())' seed/version.json)
+
+          args=(--base-url "$R2_BASE_URL" --tag "$tag" --version "$version" --commit "$commit"
+                --changelog seed/CHANGELOG.md --output seed/release.json)
+          if [ "$prerelease" = "true" ]; then args+=(--prerelease); fi
+          python3 scripts/host-client-assets.py "${args[@]}" seed/Fineage-*.zip
+
+          python3 scripts/publish-r2.py \
+            --endpoint "$R2_ENDPOINT" \
+            --bucket "$R2_BUCKET" \
+            --tag "$tag" \
+            --manifest seed/release.json \
+            seed/Fineage-*.zip
+
+      - name: Confirm the landing manifest is live
+        run: |
+          set -euo pipefail
+          url="${R2_BASE_URL%/}/latest.json"
+          for attempt in $(seq 1 10); do
+            if curl -fsS -m 20 "$url" -o live.json; then
+              python3 - <<'PY'
+          import json
+          data = json.load(open("live.json"))
+          assets = data.get("assets") or []
+          print("version:", data.get("tag_name"), "assets:", [a["name"] for a in assets])
+          if not assets:
+              raise SystemExit("manifest lists no assets")
+          PY
+              echo "::notice title=R2 seeded::$url now serves the manifest"
+              exit 0
+            fi
+            echo "attempt $attempt: $url not serving yet"
+            sleep 6
+          done
+          echo "::error title=R2 seed failed::$url never returned the new manifest."
+          exit 1
 
   # Primary attempts and their retries both call release-client-platform.yml,
   # which holds the single build body. A retry is a new job on a new runner
@@ -397,6 +584,54 @@ jobs:
             printf '%s\n' "${missing[@]}" | sed '/^$/d'
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
+
+      # GitHub Release assets stop at 2 GiB. The zips go to R2 as well so a
+      # client that outgrows that ceiling still has a download; the landing page
+      # switches to it by pointing FINEAGE_RELEASE_API_URL at latest.json. This
+      # step is skipped, not failed, until the R2 secrets exist: the GitHub
+      # release above is already complete and must not be held hostage to a
+      # storage backend that is not configured yet.
+      - name: Publish to R2
+        if: vars.R2_BUCKET != '' && vars.R2_ENDPOINT != '' && vars.R2_BASE_URL != ''
+        env:
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          R2_BASE_URL: ${{ vars.R2_BASE_URL }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob globstar
+
+          # Only the zips GitHub accepted are published. A platform that failed
+          # to build has no bytes here, and the manifest must not name it.
+          zips=()
+          for path in artifacts/**/*Fineage-*.zip; do
+            zips+=("$path")
+          done
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "::error title=Nothing to publish::No client zip in artifacts."
+            exit 1
+          fi
+
+          python3 -m pip install --quiet boto3
+          python3 scripts/host-client-assets.py \
+            --base-url "$R2_BASE_URL" \
+            --tag "$TAG" \
+            --version "$VERSION" \
+            --commit "$GITHUB_SHA" \
+            --changelog artifacts/notes/CHANGELOG.md \
+            --output artifacts/notes/release.json \
+            "${zips[@]}"
+          python3 scripts/publish-r2.py \
+            --endpoint "$R2_ENDPOINT" \
+            --bucket "$R2_BUCKET" \
+            --tag "$TAG" \
+            --manifest artifacts/notes/release.json \
+            "${zips[@]}"
+          echo "manifest: ${R2_BASE_URL%/}/latest.json"
 
       - name: Fail loudly on an incomplete release
         if: steps.publish.outputs.missing != ''

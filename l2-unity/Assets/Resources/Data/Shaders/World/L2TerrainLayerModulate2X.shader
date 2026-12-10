@@ -19,6 +19,9 @@ Shader "L2/World/TerrainLayerModulate2X"
         _LayerUV ("Layer repeat UU (Scale * UScale)", Vector) = (0, 0, 0, 0)
         _LayerXform ("Layer rotation/axis", Vector) = (0, 0, 0, 0)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        // xy = heightmap size (vertices), zw = alpha-map size (texels). Written by the bake
+        // from TerrainGridSpec; L2_TerrainSplatUv turns these into mask texel centres.
+        _L2TerrainSplatGrid ("Splat grid (sheet xy, mask zw)", Vector) = (0, 0, 0, 0)
     }
 
     HLSLINCLUDE
@@ -38,6 +41,7 @@ Shader "L2/World/TerrainLayerModulate2X"
         float4 _LayerTex_ST;
         float4 _LayerUV;
         float4 _LayerXform;
+        float4 _L2TerrainSplatGrid;
         float _LayerIndex;
         float _SplatSlice;
         float _UseSplatArrays;
@@ -118,7 +122,7 @@ Shader "L2/World/TerrainLayerModulate2X"
                 if (_L2TerrainLightDebug > 0.5)
                     return half4(L2_TerrainLightDebugColor(IN.worldUu), 1);
                 float2 colorUv = L2_TerrainLayerUv(IN.worldUu, IN.heightUu, _LayerUV, _LayerXform.x, _LayerXform.y);
-                float2 maskUv = L2_TerrainSplatUv(IN.meshUv);
+                float2 maskUv = L2_TerrainSplatUv(IN.meshUv, _L2TerrainSplatGrid);
                 half3 albedo;
                 half alpha;
                 if (_UseSplatArrays > 0.5)

@@ -26,7 +26,7 @@ public struct L2DecoInstance
 
 public static class L2DecoGenerator
 {
-    public const float UnrealUnitsPerMeter = 52.5f;
+    public const float UnrealUnitsPerMeter = L2WorldUnits.UuPerMeter;
     public const uint AppRandMultiplier = 214013u;
     public const uint AppRandIncrement = 2531011u;
 
@@ -204,4 +204,17 @@ public static class L2DecoGenerator
             return texels - 1;
         return t;
     }
+}
+
+/// <summary>
+/// The single definition of the L2 world-unit scale: 52.5 Unreal units = 1 Unity meter.
+/// Engine-free on purpose: tools/client-domain.Tests links this file (and L2DecoGenerator) without UnityEngine,
+/// while VectorUtils uses UnityEngine types. Every C# UU-to-meters and meters-to-UU conversion goes through these two constants
+/// (directly or via <see cref="VectorUtils.L2UuToUnity"/>); scripts/check-uu-scale-single-definition.py fails CI
+/// on a bare 52.5 literal anywhere else.
+/// </summary>
+public static class L2WorldUnits
+{
+    public const float UuPerMeter = 52.5f;
+    public const float UuToUnity = 1f / UuPerMeter;
 }

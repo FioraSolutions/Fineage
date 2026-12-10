@@ -7,6 +7,59 @@ using VContainer;
 
 public partial class SceneLoader
 {
+    /// <summary>
+    /// The one runtime bind for a baked tile part (two-sided materials, StaticMesh sway).
+    /// Streamed tiles and the additive l2_lobby scene both go through it.
+    /// </summary>
+    static void BindMapTilePart(string tile, string part, GameObject go)
+    {
+        L2TwoSidedMaterials.BindHierarchy(go, logIfPropsMissing: false, "map tile " + tile);
+        if (part == "StaticMeshes")
+            L2StaticMeshSwaySystem.BindTile(tile, go);
+    }
+
+    static readonly HashSet<int> BoundTileScenes = new HashSet<int>();
+
+    /// <summary>
+    /// Binds the baked prefab roots of an additive tile scene (l2_lobby) through
+    /// <see cref="BindMapTilePart"/>. A missing StaticMeshes root is an error.
+    /// </summary>
+    static void BindTileScene(string tile, Scene scene)
+    {
+        if (!scene.IsValid() || !scene.isLoaded)
+        {
+            FineageLog.Error(FineageLogCategory.World, "[TileBind] scene " + tile + " is not loaded");
+            return;
+        }
+        // Re-entry (Re-Login) finds the scene already loaded and bound; binding again
+        // would re-read the swayed pose as the placed pose.
+        if (!BoundTileScenes.Add(scene.handle))
+            return;
+
+        // Same part names as InstantiateMapTilePrefabsCoreAsync; the scene keeps the
+        // baked prefab names without the tile prefix.
+        var parts = new HashSet<string>(StringComparer.Ordinal)
+        {
+            tile, tile + "_DecoLayer", "DecoLayer", "StaticMeshes", "Brushes", tile + "_AmbientSounds", "AmbientSounds"
+        };
+        bool staticMeshes = false;
+        GameObject[] roots = scene.GetRootGameObjects();
+        for (int i = 0; i < roots.Length; i++)
+        {
+            GameObject root = roots[i];
+            if (!parts.Contains(root.name))
+                continue;
+            staticMeshes |= root.name == "StaticMeshes";
+            BindMapTilePart(tile, root.name, root);
+        }
+
+        if (!staticMeshes)
+        {
+            FineageLog.Error(FineageLogCategory.World, "[TileBind] scene " + tile
+                + " has no StaticMeshes root (Assets/Resources/Data/Maps/" + tile + "/StaticMeshes.prefab)");
+        }
+    }
+
     IEnumerator InstantiateMapTilePrefabsAsync(string tile)
     {
         if (_prefabTiles.ContainsKey(tile))
@@ -86,7 +139,7 @@ public partial class SceneLoader
             GameObject go = UnityEngine.Object.Instantiate(prefab, root.transform);
             go.name = prefab.name;
             go.transform.SetPositionAndRotation(prefab.transform.position, prefab.transform.rotation);
-            L2TwoSidedMaterials.BindHierarchy(go, logIfPropsMissing: false, "map tile " + tile);
+            BindMapTilePart(tile, parts[i], go);
             placed++;
         }
 

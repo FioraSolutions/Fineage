@@ -3,6 +3,9 @@ using UnityEngine.UIElements;
 
 public abstract partial class L2UI : MonoBehaviour
 {
+    /// <summary>The HUD content container popup windows are added to.</summary>
+    public VisualElement UiRoot => _rootVisualContainer;
+
     protected virtual void LoadUI()
     {
         _rootVisualContainer = _rootElement.Q<VisualElement>("UIContainer");

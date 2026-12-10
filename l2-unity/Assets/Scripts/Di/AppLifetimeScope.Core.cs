@@ -40,7 +40,6 @@ public sealed partial class AppLifetimeScope : LifetimeScope
             LogongrpTable.Bind(container.Resolve<LogongrpTable>());
             ItemNameTable.Bind(container.Resolve<ItemNameTable>());
             SkillgrpTable.Bind(container.Resolve<SkillgrpTable>());
-            ItemStatDataTable.Bind(container.Resolve<ItemStatDataTable>());
             ArmorgrpTable.Bind(container.Resolve<ArmorgrpTable>());
             EtcItemgrpTable.Bind(container.Resolve<EtcItemgrpTable>());
             WeapongrpTable.Bind(container.Resolve<WeapongrpTable>());

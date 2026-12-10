@@ -3,59 +3,70 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Maps SocialAction / RequestActionUse social ids → PSA clip take stem per race (shared table, no per-race ifs in callers).
-/// Clip files live under <c>Assets/Resources/Data/Animations/&lt;family&gt;/&lt;Race&gt;/Clips/</c>.
-/// SocialAction id equals RequestActionUse id (Fineage-Backend fan-out 1:1).
+/// Maps the wire <c>SocialAction</c> id → PSA clip take stem per race (shared table, no per-race ifs in callers).
+/// Keys are the Interlude wire ids the zone sends (L2J Mobius CT_0_Interlude <c>RequestActionUse</c> lines 529–598:
+/// panel 12→2 Greeting … 66→15 Shyness), never the ActionWnd / <c>RequestActionUse</c> panel ids — the server
+/// translates those. Clip files live under <c>Assets/Resources/Data/Animations/&lt;family&gt;/&lt;Race&gt;/Clips/</c>.
 /// </summary>
 public static class InterludeSocialAnimationCatalog
 {
-    /// <summary>PSA take suffix (e.g. Social_nod). Animator plays via social01 override.</summary>
     /// <summary>Override slot / template motion name (runtime swaps per social id).</summary>
     public const string SocialAnimatorStateName = "social01";
 
     public const string PlaceholderClipNameFragment = "ao_social01";
 
-    static readonly int[] MappedSocialActionIds =
+    /// <summary>Wire SocialAction id → clip stem, in wire-id order.</summary>
+    static readonly (int WireId, string ClipStem)[] Rows =
     {
-        12, 13, 14, 24, 25, 26, 29, 30, 31, 33, 34, 35, 62, 66,
+        (2, "Social_nod"),          // Greeting (panel 12)
+        (3, "Social_victory"),      // Victory (panel 13; also noblesse / chest open)
+        (4, "Social_Atk"),          // Advance (panel 14)
+        (5, "Social_no"),           // No (panel 25)
+        (6, "Social_yes"),          // Yes (panel 24)
+        (7, "Social_bow"),          // Bow (panel 26; also duel loser kneel)
+        (8, "Social_unaware"),      // Unaware (panel 29)
+        (9, "Social_waiting_a"),    // Social Waiting (panel 30)
+        (10, "Social_laugh"),       // Laugh (panel 31)
+        (11, "Social_clap"),        // Applaud (panel 33)
+        (12, "Social_dance"),       // Dance (panel 34)
+        (13, "Social_sad"),         // Sorrow (panel 35; also failed chest open)
+        (14, "Social_SpWait01"),    // Charm (panel 62)
+        (15, "Social_SpWait02"),    // Shyness (panel 66) — same wire id as SocialAction.LEVEL_UP
     };
 
-    static readonly string[] MappedClipStems =
+    public static IReadOnlyList<int> AllMappedSocialActionIds()
     {
-        "Social_nod", "Social_victory", "Social_Atk", "Social_yes", "Social_no", "Social_bow",
-        "Social_unaware", "Social_waiting_a", "Social_laugh", "Social_clap", "Social_dance", "Social_sad",
-        "Social_SpWait01", "Social_SpWait02",
-    };
+        var ids = new int[Rows.Length];
+        for (int i = 0; i < Rows.Length; i++)
+            ids[i] = Rows[i].WireId;
+        return ids;
+    }
 
-    public static IReadOnlyList<int> AllMappedSocialActionIds() => MappedSocialActionIds;
+    public static IReadOnlyList<string> AllClipStems()
+    {
+        var stems = new string[Rows.Length];
+        for (int i = 0; i < Rows.Length; i++)
+            stems[i] = Rows[i].ClipStem;
+        return stems;
+    }
 
-    public static IReadOnlyList<string> AllClipStems() => MappedClipStems;
-
+    /// <summary>Wire SocialAction id → clip stem. Unknown id logs an error naming it; no fallback clip.</summary>
     public static bool TryGetClipStem(int socialActionId, out string clipStem)
     {
-        clipStem = null;
-        switch (socialActionId)
+        for (int i = 0; i < Rows.Length; i++)
         {
-            case 12: clipStem = "Social_nod"; return true;
-            case 13: clipStem = "Social_victory"; return true;
-            case 14: clipStem = "Social_Atk"; return true;
-            case 24: clipStem = "Social_yes"; return true;
-            case 25: clipStem = "Social_no"; return true;
-            case 26: clipStem = "Social_bow"; return true;
-            case 29: clipStem = "Social_unaware"; return true;
-            case 30: clipStem = "Social_waiting_a"; return true;
-            case 31: clipStem = "Social_laugh"; return true;
-            case 33: clipStem = "Social_clap"; return true;
-            case 34: clipStem = "Social_dance"; return true;
-            case 35: clipStem = "Social_sad"; return true;
-            case 62: clipStem = "Social_SpWait01"; return true;
-            case 66: clipStem = "Social_SpWait02"; return true;
-            default:
-                Debug.LogError(
-                    "[SocialAnim] unknown SocialAction / RequestActionUse id=" + socialActionId +
-                    " (no clip mapping in InterludeSocialAnimationCatalog).");
-                return false;
+            if (Rows[i].WireId == socialActionId)
+            {
+                clipStem = Rows[i].ClipStem;
+                return true;
+            }
         }
+
+        clipStem = null;
+        Debug.LogError(
+            "[SocialAnim] unknown wire SocialAction id=" + socialActionId +
+            " (no clip mapping in InterludeSocialAnimationCatalog; keys are wire ids 2–15, not RequestActionUse panel ids).");
+        return false;
     }
 
     static readonly (CharacterRaceAnimation Race, string FamilyFolder, string ClipRaceSuffix)[] RaceLayout =

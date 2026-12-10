@@ -33,7 +33,7 @@ public static partial class L2NameplateOverlayQueue
         }
 
         float zTest = (float)(int)(depthTest
-            ? CompareFunction.LessEqual
+            ? L2NameplateScreenBatch.DepthCompareFunction
             : CompareFunction.Always);
         for (int i = 0; i < s_Items.Count; i++)
         {

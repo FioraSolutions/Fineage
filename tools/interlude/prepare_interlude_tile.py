@@ -64,14 +64,18 @@ def find_ground_texture(extract_dir: Path, ground: str) -> Path | None:
 def parse_metadata(meta_path: Path) -> dict:
     splats: list[tuple[int, str, str]] = []
     loc = (0.0, 0.0, 0.0)
+    has_location = False
     for line in meta_path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line.startswith("location_x="):
             loc = (float(line.split("=", 1)[1]), loc[1], loc[2])
+            has_location = True
         elif line.startswith("location_y="):
             loc = (loc[0], float(line.split("=", 1)[1]), loc[2])
+            has_location = True
         elif line.startswith("location_z="):
             loc = (loc[0], loc[1], float(line.split("=", 1)[1]))
+            has_location = True
         m = re.match(r"splatmap_(\d+)=[^,]+,(\S+)", line)
         if m:
             ground_ref = m.group(2)
@@ -79,7 +83,32 @@ def parse_metadata(meta_path: Path) -> dict:
             ground_name = ground_ref.split(".", 1)[-1] if "." in ground_ref else ground_ref
             splats.append((int(m.group(1)), ground_name, ""))
     splats.sort(key=lambda x: x[0])
-    return {"location": loc, "splats": splats}
+    return {"location": loc, "has_location": has_location, "splats": splats}
+
+
+TILE_SIZE_UU = 32768.0
+ORIGIN_TILE = (20, 18)
+ORIGIN_UU = 16384.0
+
+
+def grid_location(tile_id: str) -> tuple[float, float, float]:
+    """Tile id -> the X/Y the world grid requires; Z is 0 because the id cannot carry height."""
+    tx, ty = (int(p) for p in tile_id.split("_", 1))
+    return (
+        ORIGIN_UU + (tx - ORIGIN_TILE[0]) * TILE_SIZE_UU,
+        ORIGIN_UU + (ty - ORIGIN_TILE[1]) * TILE_SIZE_UU,
+        0.0,
+    )
+
+
+def check_grid_location(tile_id: str, loc: tuple[float, float, float]) -> None:
+    """Refuse a dumped Location whose X/Y disagree with the tile id. Z is measured, not derived."""
+    gx, gy, _ = grid_location(tile_id)
+    if abs(loc[0] - gx) > 0.5 or abs(loc[1] - gy) > 0.5:
+        raise SystemExit(
+            f"ERROR {tile_id}: dumped location ({loc[0]}, {loc[1]}, {loc[2]}) disagrees with the "
+            f"world grid ({gx}, {gy}); the dump is wrong, re-export the tile"
+        )
 
 
 
@@ -150,8 +179,12 @@ def build_terrain_info0(tile_id: str, meta: dict, tile_tex_pkg: str) -> str:
     # If Phase A wrote quadvisibility.txt (one signed int per line), use those words.
     lines.extend(_quad_visibility_lines(meta))
     # World placement: without these the Unity terrain bakes at origin (#559 / Elven Village).
+    if not meta.get("has_location"):
+        raise SystemExit(
+            f"ERROR {tile_id}: extract metadata has no location_x/y/z; the tile cannot be placed"
+        )
+    check_grid_location(tile_id, meta["location"])
     lx, ly, lz = meta["location"]
-    lines.append("GeneratedSectorCounter=256")
     lines.append(f"Location=(X={lx:.6f},Y={ly:.6f},Z={lz:.6f})")
     lines.append("DrawScale=10.000000")
     return "\n".join(lines) + "\n"
@@ -166,7 +199,6 @@ def build_t3d(tile_id: str, terrain_info0: str, static_meshes: list[dict]) -> tu
             "DecoLayers(",
             "QuadVisibilityBitmap(",
             "EdgeTurnBitmap(",
-            "GeneratedSectorCounter=",
             "Location=",
             "DrawScale=",
         )):
@@ -207,6 +239,99 @@ def build_t3d(tile_id: str, terrain_info0: str, static_meshes: list[dict]) -> tu
         individuals.append(mesh_path)
     out.append("End Map")
     return "\n".join(out) + "\n", individuals
+
+
+# TerrainInfo0 fields this importer owns (Phase A baseline). Layers, DecoLayers and the
+# QuadVisibilityBitmap belong to tools/interlude-extract/rebuild_*.py and apply_quad_visibility.py;
+# GeneratedSectorCounter is not owned here either — it is the original map's UE2 regenerate counter
+# (16_25 = 2816, 17_24 = 512), and the Phase A extract carries no value for it.
+OWNED_FIELDS = (
+    "TerrainMap=",
+    "TerrainScale=",
+    "Location=",
+    "DrawScale=",
+)
+
+# Of the owned fields, only these are ever inserted into a file that already exists: the bake
+# cannot build a tile without them. DrawScale is part of the original dump but no parser reads it
+# (only StaticMeshActor's DrawScale is read), so adding it to an existing tile would be churn.
+REQUIRED_FIELDS = (
+    "TerrainMap=",
+    "TerrainScale=",
+    "Location=",
+)
+
+
+def _owned_key(stripped: str) -> str | None:
+    for key in OWNED_FIELDS:
+        if stripped.startswith(key):
+            return key
+    return None
+
+
+def owned_values(terrain_info0: str) -> dict[str, str]:
+    values: dict[str, str] = {}
+    for line in terrain_info0.splitlines():
+        key = _owned_key(line.strip())
+        if key is not None:
+            values[key] = line.strip()
+    return values
+
+
+def fill_missing_fields(lines: list[str], terrain_info0: str, indent: str = "") -> list[str]:
+    """Insert only the owned fields a block is missing; never rewrite an existing value.
+
+    Everything else — `Layers(`, `DecoLayers(`, `QuadVisibilityBitmap(`, brushes, static-mesh actors,
+    and any owned field already present — is left byte-for-byte as it was, because another writer or
+    an earlier, more precise step owns it. The indentation already on the block is kept so a `.t3d`
+    actor stays valid.
+    """
+    values = owned_values(terrain_info0)
+    present = {_owned_key(line.strip()) for line in lines}
+    missing = [values[key] for key in REQUIRED_FIELDS if key in values and key not in present]
+    if not missing:
+        return list(lines)
+
+    out = list(lines)
+    last_owned = -1
+    for i, line in enumerate(out):
+        if _owned_key(line.strip()) is not None:
+            last_owned = i
+    insert_at = last_owned + 1 if last_owned >= 0 else 0
+    out[insert_at:insert_at] = [indent + line for line in missing]
+    return out
+
+
+def patch_t3d_terrain_actor(text: str, terrain_info0: str) -> str:
+    lines = text.splitlines()
+    start = end = None
+    for i, line in enumerate(lines):
+        if line.strip().startswith("Begin Actor Class=TerrainInfo Name=TerrainInfo0"):
+            start = i
+            for j in range(i + 1, len(lines)):
+                if lines[j].strip().startswith("End Actor"):
+                    end = j
+                    break
+            break
+    if start is None or end is None:
+        raise SystemExit("ERROR no TerrainInfo0 actor block to patch; re-dump the tile t3d")
+    patched = fill_missing_fields(lines[start + 1 : end], terrain_info0, "    ")
+    nl = "\r\n" if text.endswith("\r\n") else "\n"
+    body = nl.join(lines[: start + 1] + patched + lines[end:])
+    return body + (nl if text.endswith(("\n", "\r\n")) else "")
+
+
+def merge_terrain_info0(existing: str, generated: str) -> str:
+    """Fill only the owned fields an existing TerrainInfo0.txt is missing.
+
+    This importer is the Phase A baseline generator, not the owner of a shipped tile: once a tile
+    exists, its `TerrainMap` (e.g. the shoreline `T_16_25_Classic` packages), its exact `Location`
+    and its counters came from the original dump or a later, more precise step. Overwriting them
+    would silently revert those choices, so an existing value always wins and only a gap is filled
+    — reported by name, never guessed.
+    """
+    trailing = "\n" if existing.endswith("\n") else ""
+    return "\n".join(fill_missing_fields(existing.splitlines(), generated)) + trailing
 
 
 def main() -> None:
@@ -285,8 +410,18 @@ def main() -> None:
                 f"{args.extract_dir / 'terraintextures'} and no {ground_png}"
             )
 
+    # In an existing tile only this importer's own fields are rewritten: Layers, DecoLayers and the
+    # QuadVisibilityBitmap belong to tools/interlude-extract/rebuild_*.py and apply_quad_visibility.py.
+    # Regenerating them here from the Phase A extract silently dropped official values (#1686/#1687/#1685).
     terrain_info0 = build_terrain_info0(tile_id, meta, tile_tex)
-    (meta_dir / "TerrainInfo0.txt").write_text(terrain_info0, encoding="utf-8")
+    info0_path = meta_dir / "TerrainInfo0.txt"
+    if info0_path.is_file():
+        existing = info0_path.read_text(encoding="utf-8")
+        merged = merge_terrain_info0(existing, terrain_info0)
+        if merged != existing:
+            info0_path.write_text(merged, encoding="utf-8")
+            print(f"{tile_id}: updated placement/scale fields in {info0_path.name}")
+        terrain_info0 = merged
 
     t3d_body, individuals = build_t3d(tile_id, terrain_info0, static_meshes)
     # BSP brushes (tools/interlude/BrushDump.java -> <extract>/<tile>/brushes.t3d): walk decks/floors that are not
@@ -297,18 +432,25 @@ def main() -> None:
         print(f"{tile_id}: appended BSP brushes from {brushes_t3d}")
     else:
         print(f"WARN {tile_id}: no {brushes_t3d} (BSP decks/floors will be missing)")
-    (meta_dir / f"{tile_id}.t3d").write_text(t3d_body, encoding="utf-8")
     uniq_individuals = sorted(set(individuals))
+    t3d_path = meta_dir / f"{tile_id}.t3d"
+    if t3d_path.is_file():
+        # Same rule as TerrainInfo0: only the placement/scale fields of the TerrainInfo actor are
+        # rewritten. Static-mesh actors and BSP brushes already in the file stay as they are.
+        existing = t3d_path.read_text(encoding="utf-8")
+        merged = patch_t3d_terrain_actor(existing, terrain_info0)
+        if merged != existing:
+            t3d_path.write_text(merged, encoding="utf-8")
+            print(f"{tile_id}: updated placement/scale fields in {t3d_path.name}")
+    else:
+        t3d_path.write_text(t3d_body, encoding="utf-8")
     (meta_dir / "StaticMeshActorIndividuals.txt").write_text(
         "\n".join(uniq_individuals) + "\n", encoding="utf-8"
     )
-    water_src = src / "watervolumes.json"
-    water_dst = meta_dir / "watervolumes.json"
-    if water_src.is_file():
-        shutil.copy2(water_src, water_dst)
-        print(f"{tile_id}: copied {water_src.name} into Meta")
-    else:
-        print(f"WARN {tile_id}: no {water_src} (WaterVolumes will be missing until dumped)")
+    # watervolumes.json is owned by tools/interlude-extract/rebuild_water_volumes.py (official brush
+    # bounds + the map's water shader from the #1670 dump). This importer does not write it at all:
+    # a Phase A extract carries coarser volumes, and replacing them broke the water on 17_25 (#2050).
+
 
     print(f"Wrote meta for {tile_id}: {len(static_meshes)} actors, {len(uniq_individuals)} unique meshes")
 

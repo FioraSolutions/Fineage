@@ -180,38 +180,53 @@ public static partial class L2ActorMaterialSetup
     }
 
     /// <summary>
-    /// Enumerate *.props.txt under export roots and shipped texture shader folders.
+    /// Basename -> props path for actor materials. Committed props come from the one index
+    /// (<see cref="L2TwoSidedMaterials.PropsIndexRelative"/>, written by
+    /// tools/interlude-extract/build_ue2_props_index.py), SysTextures rows first because
+    /// actor skins live there (<c>Data/SysTextures/&lt;pkg&gt;/Materials/</c>), then Textures.
+    /// <paramref name="extraRoots"/> are raw umodel export folders (tools only) and win.
     /// </summary>
     public static Dictionary<string, string> CollectPropsIndex(IEnumerable<string> extraRoots)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        void AddDir(string dir)
+        if (extraRoots != null)
         {
-            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
-                return;
-            try
+            foreach (string root in extraRoots)
             {
-                foreach (string f in Directory.GetFiles(dir, "*.props.txt", SearchOption.AllDirectories))
+                if (string.IsNullOrEmpty(root) || !Directory.Exists(root))
+                {
+                    Debug.LogError("[ActorMaterial] props export root missing: " + root);
+                    continue;
+                }
+                foreach (string f in Directory.GetFiles(root, "*.props.txt", SearchOption.AllDirectories))
                 {
                     string leaf = Path.GetFileName(f).Replace(".props.txt", "");
                     if (!map.ContainsKey(leaf))
                         map[leaf] = f;
                 }
             }
-            catch
+        }
+
+        string indexPath = Path.Combine(Application.streamingAssetsPath, L2TwoSidedMaterials.PropsIndexRelative);
+        if (!File.Exists(indexPath))
+        {
+            Debug.LogError("[ActorMaterial] props index missing " + indexPath);
+            return map;
+        }
+        string[] lines = File.ReadAllLines(indexPath);
+        foreach (string wantRoot in new[] { "SysTextures", "Textures" })
+        {
+            for (int i = 1; i < lines.Length; i++)
             {
-                // unreadable export dir — caller may log separately
+                // package  name  kind  root  resourcePath (Resources path without .txt)
+                string[] cells = lines[i].Split('\t');
+                if (cells.Length < 5 || !string.Equals(cells[3], wantRoot, StringComparison.Ordinal))
+                    continue;
+                if (map.ContainsKey(cells[1]))
+                    continue;
+                map[cells[1]] = Path.Combine(Application.dataPath, "Resources", cells[4] + ".txt");
             }
         }
-
-        if (extraRoots != null)
-        {
-            foreach (string root in extraRoots)
-                AddDir(root);
-        }
-
-        string dataRoot = Path.Combine(Application.dataPath, "Resources/Data/Textures");
-        AddDir(dataRoot);
         return map;
     }
 

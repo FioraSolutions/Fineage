@@ -58,13 +58,13 @@ public partial class NpcgrpTable
                             npcgrp.AttackEffect = DatUtils.CleanupString(value);
                             break;
                         case "npc_speed": //{[LineageNPCsTex.e_warehouse_keeper_FDwarf_m00_t00_b00];[LineageNPCsTex.e_warehouse_keeper_FDwarf_m00_t00_b01];...}
-                            npcgrp.Speed = float.Parse(value, CultureInfo.InvariantCulture.NumberFormat) / 52.5f;
+                            npcgrp.Speed = float.Parse(value, CultureInfo.InvariantCulture.NumberFormat) / L2WorldUnits.UuPerMeter;
                             break;
                         case "collision_height":
-                            npcgrp.CollisionHeight = float.Parse(value, CultureInfo.InvariantCulture.NumberFormat) / 52.5f;
+                            npcgrp.CollisionHeight = float.Parse(value, CultureInfo.InvariantCulture.NumberFormat) / L2WorldUnits.UuPerMeter;
                             break;
                         case "collision_radius":
-                            npcgrp.CollisionRadius = float.Parse(value, CultureInfo.InvariantCulture.NumberFormat) / 52.5f;
+                            npcgrp.CollisionRadius = float.Parse(value, CultureInfo.InvariantCulture.NumberFormat) / L2WorldUnits.UuPerMeter;
                             break;
                         case "social":
                             npcgrp.Friendly = (value == "1");

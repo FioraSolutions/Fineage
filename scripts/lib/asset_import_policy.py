@@ -411,6 +411,9 @@ def apply_texture_meta(text: str, expectation: TextureExpectation) -> str:
     )
     if expectation.mipmaps:
         preserve = 1 if expectation.mip_maps_preserve_coverage else 0
+        if preserve and mip_alpha_reference(text) == 0.0:
+            # AlphaRef 0: no coverage to preserve (see degenerate_mip_coverage).
+            preserve = 0
         text = _set_yaml_scalar(text, "mipMapsPreserveCoverage", preserve, parent_indent="    ")
     if expectation.filter_mode is not None:
         text = _set_yaml_scalar(text, "filterMode", expectation.filter_mode, parent_indent="    ")
@@ -468,6 +471,27 @@ def read_audio_meta_values(text: str) -> dict[str, Any]:
     }
 
 
+def mip_alpha_reference(text: str) -> float | None:
+    m = re.search(r"^    alphaTestReferenceValue: ([-\d.eE]+)\s*$", text, re.MULTILINE)
+    return float(m.group(1)) if m else None
+
+
+def degenerate_mip_coverage(text: str) -> bool:
+    """Coverage preserved against reference 0 (UE2 AlphaRef 0, AlphaFunc GREATER 0).
+
+    "alpha > 0" does not change with any alpha scale, so Unity's coverage search ends at its
+    minimum scale and every mip below mip0 quantizes to alpha 0: the crown vanishes past the
+    first mip (Talking Island msleaf1 / msforestleaf1 / msdzleaf1 after #2024). Such a
+    texture keeps plain mips; the importer (FineageAssetImportRules) turns coverage off.
+    """
+    mip_cov = re.search(r"^    mipMapsPreserveCoverage: (\d+)\s*$", text, re.MULTILINE)
+    enabled = re.search(r"^    enableMipMap: (\d+)\s*$", text, re.MULTILINE)
+    if not mip_cov or int(mip_cov.group(1)) != 1 or (enabled and int(enabled.group(1)) != 1):
+        return False
+    ref = mip_alpha_reference(text)
+    return ref is not None and ref <= 0.0
+
+
 def texture_meta_matches(text: str, expectation: TextureExpectation) -> bool:
     current = read_texture_meta_values(text)
     if current["isReadable"] != (1 if expectation.readable else 0):
@@ -476,10 +500,12 @@ def texture_meta_matches(text: str, expectation: TextureExpectation) -> bool:
         return False
     if current["enableMipMap"] != (1 if expectation.mipmaps else 0):
         return False
-    if expectation.mip_maps_preserve_coverage:
+    if expectation.mip_maps_preserve_coverage and mip_alpha_reference(text) != 0.0:
         mip_cov = re.search(r"^    mipMapsPreserveCoverage: (\d+)\s*$", text, re.MULTILINE)
         if not mip_cov or int(mip_cov.group(1)) != 1:
             return False
+    if degenerate_mip_coverage(text):
+        return False
     for target, settings in expectation.platforms.items():
         plat = _lookup_platform_settings(current["platforms"], target)
         if plat is None:

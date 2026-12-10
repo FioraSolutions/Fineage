@@ -40,7 +40,6 @@ public partial class WeapongrpTable
         string glowPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/EnchantGlow_interlude.txt");
         if (!EnchantGlow.TryLoadFile(glowPath))
             EnchantGlow.LoadText(EnchantGlow.DefaultLevels);
-        ReadWeaponGrpDat();
         ReadWeaponInterlude();
     }
 }

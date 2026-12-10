@@ -74,13 +74,13 @@ public class WeaponClassifier
         {
             weaponType = WeaponType.bigword;
         }
-        else if (
-              handness == 1 & weaponGrp.Material == ItemMaterial.paper
-            | handness == 1 & weaponGrp.Material == ItemMaterial.steel & weaponGrp.IsMagicWeapon == 1)
+        else if (weaponGrp.Material == ItemMaterial.paper)
         {
+            // Paper "swords" are spellbooks; Interlude marks them by material, since the
+            // weapongrp table has no magic-weapon flag (only the Classic one did).
             weaponType = WeaponType.mbook;
         }
-        else if (weaponGrp.Material == ItemMaterial.steel & weaponGrp.IsMagicWeapon == 0)
+        else if (weaponGrp.Material == ItemMaterial.steel)
         {
             weaponType = WeaponType.sword;
         }

@@ -34,36 +34,8 @@ public sealed partial class NetSession
         });
     }
 
-    internal void ApplyQuestList(QuestListNetMsg list)
-    {
-        QuestJournalEntryNet[] active = list.Active ?? System.Array.Empty<QuestJournalEntryNet>();
-        var rows = new NetQuestJournal[active.Length];
-        for (int i = 0; i < active.Length; i++)
-        {
-            QuestJournalEntryNet row = active[i] ?? new QuestJournalEntryNet();
-            rows[i] = new NetQuestJournal
-            {
-                QuestId = row.QuestId,
-                Name = row.Name ?? "",
-                State = row.State,
-                Cond = row.Cond,
-                ProgressFlags = row.ProgressFlags,
-                JournalWord = row.JournalWord,
-                Repeatable = row.Repeatable
-            };
-        }
-
-        var domain = new NetQuestList
-        {
-            Active = rows,
-            CompletedMask = list.CompletedMask ?? System.Array.Empty<byte>(),
-            CompletedQuestIds = list.CompletedQuestIds ?? System.Array.Empty<int>(),
-            MaxActive = list.MaxActive
-        };
-        QuestJournalState.ApplyQuestList(list);
-        QuestJournalState.RefreshDirectionFromMetadata();
-        NetNpcWindows.ApplyQuestList(domain);
-    }
+    /// <summary>QuestList → the one journal store; QuestTreeWnd and the quest marks follow <see cref="QuestJournalState.Changed"/>.</summary>
+    internal void ApplyQuestList(QuestListNetMsg list) => QuestJournalState.ApplyQuestList(list);
 
     internal void ApplyAcquireSkillList(AcquireSkillListNetMsg list)
     {

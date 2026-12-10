@@ -27,20 +27,15 @@ public sealed partial class EntityActionMachine
         EntityActionVisual.PlaySocial(entity, dto.ActionId);
     }
 
+    /// <summary>
+    /// The one <c>ChangeWaitType</c> apply for every pawn (local hero and remote players): settle to the packet
+    /// position, stop, play the posture visual. Sit/stand go through <see cref="PostureTracker"/>; the stand never
+    /// jumps to Idle here — <see cref="CompletePostureTransition"/> does that when the stand clip ends.
+    /// Server-confirmed only: the client never predicts a posture.
+    /// </summary>
     public void ChangeWaitType(Entity entity, ChangeWaitTypeDto dto)
     {
         if (entity == null || dto == null)
-            return;
-
-        // The local hero is a PlayerEntity: the action machine skips it (IsAllowed) but the zone still sends it
-        // the same wait types (its fan-out includes the actor), so sit/stand and fake death pose it here.
-        if (entity is PlayerEntity)
-        {
-            EntityActionMachine.ApplyLocalWaitType(entity, dto);
-            return;
-        }
-
-        if (!IsAllowed(entity))
             return;
         if (entity.IsDead() && dto.WaitType != WaitType.WT_STOP_FAKEDEATH)
             return;
@@ -48,9 +43,13 @@ public sealed partial class EntityActionMachine
         InterludeChangeWaitTypeApply.SettlePosition(entity, dto);
         EntityActionVisual.CancelMove(entity);
         EntityActionVisual.PlayWaitType(entity, dto.WaitType);
-        if (dto.WaitType == WaitType.WT_STANDING || dto.WaitType == WaitType.WT_STOP_FAKEDEATH)
+
+        // Action-slot bookkeeping exists only for machine-driven pawns (IsAllowed); the hero has its own state machine.
+        if (!IsAllowed(entity))
+            return;
+        if (dto.WaitType == WaitType.WT_STOP_FAKEDEATH)
             Set(entity, EntityActionKind.Idle, null);
-        else
+        else if (dto.WaitType != WaitType.WT_STANDING)
         {
             entity.ActionSlot.Write(EntityActionKind.Stop, dto, entity.ActionSlot.Target, entity.ActionSlot.Destination);
             Track(entity, EntityActionKind.Stop);
@@ -58,11 +57,28 @@ public sealed partial class EntityActionMachine
     }
 
     /// <summary>
-    /// Local hero wait-type apply: stop the pawn, then let the state machine settle idling/standing so a queued
-    /// click-move does not walk away from the pose. Fake death is terminal until the zone sends the stop wait type.
+    /// Stand-up clip ended (<c>PlayerStateStand</c>) for the transition started at <paramref name="generation"/>.
+    /// A stale generation (a newer sit, a move, death) is ignored. Otherwise every pawn returns to its wait pose and a
+    /// machine-driven pawn's slot goes Idle.
     /// </summary>
-    static void ApplyLocalWaitType(Entity entity, ChangeWaitTypeDto dto) =>
-        InterludeChangeWaitTypeApply.ApplyLocalHero(entity, dto);
+    public void CompletePostureTransition(Entity entity, int generation)
+    {
+        if (entity == null || entity.Identity == null || entity.IsDead())
+            return;
+        int id = entity.Identity.Id;
+        if (!PostureTracker.TryCompleteTransition(id, generation, out PostureTransition completed))
+            return;
+        if (completed != PostureTransition.StandingUp)
+            return;
+
+        if (ControllerPacketServices.Animations != null)
+            ControllerPacketServices.Animations.PlayAnimation(id, AnimationNames.WAIT.ToString(), true);
+        if (IsAllowed(entity))
+        {
+            entity.ActionSlot.Write(EntityActionKind.Idle, null, null, Vector3.zero);
+            Track(entity, EntityActionKind.Idle);
+        }
+    }
 
     public void NotifyArrived(Entity entity)
     {

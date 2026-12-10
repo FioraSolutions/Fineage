@@ -85,6 +85,9 @@ Shader "L2/World/TerrainBaseModulate2X"
         _Layer_21_Xform ("Layer 21 rotation/axis", Vector) = (0, 0, 0, 0)
         _Layer_22_Xform ("Layer 22 rotation/axis", Vector) = (0, 0, 0, 0)
         _L2WorldUvPerTileUu ("Unused legacy tile UU", Float) = 128
+        // xy = heightmap size (vertices), zw = alpha-map size (texels). Written by the bake
+        // from TerrainGridSpec; L2_TerrainSplatUv turns these into mask texel centres.
+        _L2TerrainSplatGrid ("Splat grid (sheet xy, mask zw)", Vector) = (0, 0, 0, 0)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         [HideInInspector] _BaseMap ("BaseMap", 2D) = "white" {}
     }
@@ -181,6 +184,7 @@ Shader "L2/World/TerrainBaseModulate2X"
         float _Layer_7_Enabled;
         float _Layer_8_Enabled;
         float _Layer_9_Enabled;
+        float4 _L2TerrainSplatGrid;
         float _L2WorldUvPerTileUu;
         float _Cull;
     CBUFFER_END
@@ -380,7 +384,8 @@ Shader "L2/World/TerrainBaseModulate2X"
                 c += SAMPLE_TEXTURE2D(_LayerMask_8, sampler_Layer_0, uv);
                 c += SAMPLE_TEXTURE2D(_LayerMask_9, sampler_Layer_0, uv);
                 // Keep per-layer repeat/xform in the compiled cbuffer so the overlay stack can read them.
-                float4 keep = _L2WorldUvPerTileUu;
+                float4 keep = _L2TerrainSplatGrid;
+                keep += _L2WorldUvPerTileUu;
                 keep += _Layer_0_UV + _Layer_1_UV + _Layer_2_UV + _Layer_3_UV + _Layer_4_UV;
                 keep += _Layer_5_UV + _Layer_6_UV + _Layer_7_UV + _Layer_8_UV + _Layer_9_UV;
                 keep += _Layer_10_UV + _Layer_11_UV + _Layer_12_UV + _Layer_13_UV + _Layer_14_UV;

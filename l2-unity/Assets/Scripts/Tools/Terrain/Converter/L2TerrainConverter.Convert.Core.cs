@@ -8,10 +8,10 @@ public partial class TerrainConverter
     static bool ConvertTerrainToMesh(L2TerrainInfo terrainInfo) {
         currentTerrainInfo = terrainInfo;
         terrainToConvert = null;
-        if (terrainInfo != null && terrainInfo.quadVisibilityBitmap != null
-            && terrainInfo.quadVisibilityBitmap.Length == L2TerrainInfoParser.QuadVisibilityWordCount) {
-            meshSubdivisions = L2TerrainInfoParser.QuadVisibilitySize;
-        }
+        // The sheet size is the tile heightmap size, resolved once per bake. A tile whose
+        // heightmap is unreadable fails here by name; no constant stands in for it.
+        grid = TerrainGridSpec.ReadHeightmap(
+            terrainInfo == null ? null : terrainInfo.terrainMapPath, mapToConvert);
         terrainToMesh = new TerrainToMesh();
         texture2DArrayGenerator = new Texture2DArrayGenerator();
 
@@ -25,18 +25,12 @@ public partial class TerrainConverter
         bool terrainOk = true;
         bool needTerrainPrefab = convertTerrain || createMapSafenet;
         if (needTerrainPrefab) {
-            string mapFolder = L2InterludeMapPaths.ResolveTerrainPrefabAssetFolder(mapToConvert);
-            GameObject map = AssetDatabase.LoadAssetAtPath<GameObject>(Path.Combine(mapFolder, mapToConvert + ".prefab"));
-            if (map == null) {
-                Debug.LogError("[Interlude terrain] " + mapToConvert + ": terrain prefab missing");
+            GameObject map = L2InterludeMapPaths.LoadTerrainPrefab(mapToConvert);
+            map = Instantiate(map);
+            terrainToConvert = map.GetComponent<Terrain>();
+            if (terrainToConvert == null) {
+                Debug.LogError("[Interlude terrain] " + mapToConvert + ": prefab has no Terrain");
                 terrainOk = false;
-            } else {
-                map = Instantiate(map);
-                terrainToConvert = map.GetComponent<Terrain>();
-                if (terrainToConvert == null) {
-                    Debug.LogError("[Interlude terrain] " + mapToConvert + ": prefab has no Terrain");
-                    terrainOk = false;
-                }
             }
         }
 

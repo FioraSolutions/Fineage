@@ -320,18 +320,29 @@ public static class FineageAssetImportRules
         importer.streamingMipmaps = expectation.StreamingMipmaps;
         if (expectation.MipMapsPreserveCoverage && expectation.Mipmaps)
         {
-            var serialized = new SerializedObject(importer);
-            SerializedProperty mipmaps = serialized.FindProperty("mipmapSettings");
-            if (mipmaps != null)
+            // Coverage is preserved against the AlphaRef the cutout materials of this texture
+            // test with (Shader.AlphaRef / 255), not a global 0.5. AlphaRef 0 (AlphaFunc
+            // GREATER 0) has no coverage to preserve: the scale search cannot move it and ends
+            // at its minimum, so every mip below mip0 quantizes to alpha 0 and the crown
+            // vanishes past the first mip. Those textures keep plain mips, like the original.
+            bool hasReference = L2AlphaTestReferenceIndex.TryGet(importer.assetPath, out float reference);
+            if (hasReference && !L2AlphaTestReferenceIndex.PreservesCoverage(reference))
             {
-                SerializedProperty preserve = mipmaps.FindPropertyRelative("mipMapsPreserveCoverage");
-                if (preserve != null)
-                    preserve.boolValue = true;
-                SerializedProperty alphaRef = mipmaps.FindPropertyRelative("alphaTestReferenceValue");
-                if (alphaRef != null)
-                    alphaRef.floatValue = 0.5f;
-                serialized.ApplyModifiedPropertiesWithoutUndo();
+                importer.mipMapsPreserveCoverage = false;
+                importer.alphaTestReferenceValue = reference;
             }
+            else
+            {
+                importer.mipMapsPreserveCoverage = true;
+                if (hasReference)
+                    importer.alphaTestReferenceValue = reference;
+            }
+        }
+        if (importer.mipmapEnabled && importer.mipMapsPreserveCoverage && importer.alphaTestReferenceValue <= 0f)
+        {
+            Debug.LogError("[AlphaRef] texture " + importer.assetPath
+                + ": mip coverage preserved against reference 0 zeroes the alpha of every mip below mip0 "
+                + "(foliage vanishes past the first mip); turn coverage off or set the material AlphaRef");
         }
         if (expectation.FilterMode.HasValue)
             importer.filterMode = expectation.FilterMode.Value;

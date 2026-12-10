@@ -24,7 +24,9 @@ Per new tile `XX_YY` (repeat for each map square you add):
 1. Export **`maps/XX_YY.unr`** to T3D (actors + terrain info) into  
    `Assets/Resources/Data/Maps/XX_YY/Meta/XX_YY.t3d`.
 2. Export height/splat textures from **`textures/t_XX_YY.utx`** (and shared packages referenced in `TerrainInfo0.txt`) into the UModel export tree used by Shnok importers (FBX/PNG + `.props.txt`).
-3. Generate/commit meta sidecars already used on TI: `TerrainInfo0.txt`, `StaticMeshActor.json`, `Brushes.json`, `XX_YY_AmbientSounds.json`, height `.bin` / normals as applicable (existing TI folders are the template).
+3. Generate/commit meta sidecars already used on TI: `TerrainInfo0.txt`, `Brushes.json`, `XX_YY_AmbientSounds.json`, height `.bin` / normals as applicable (existing TI folders are the template).
+
+The **placement dump is the `.t3d` only**. The Phase A `Meta/StaticMeshActor.json` sidecar is retired ([#2064](https://github.com/FioraSolutions/Fineage/issues/2064)): a tile that still carries one fails `L2MetaDumpResolver` / `meta_dump_resolver`, naming the tile, both paths and the actor diff, instead of one tool reading the JSON while another reads the t3d. Do not regenerate it.
 
 Tools: UModel (see `L2EffectUModelClient` / `L2EffectPackageRoots` for package discovery patterns). This phase is **local-only**; cloud agents do not run it.
 

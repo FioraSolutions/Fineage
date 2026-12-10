@@ -1,27 +1,86 @@
-# PR gate into dev — same Python/net guards as push build-and-test (minus push-only dotnet is included below).
+# PR gate into dev.
+#
+# `pr-sanity` is a required status check on `dev`. A required check that never runs
+# leaves a PR permanently `BLOCKED`, so this workflow is NOT path-filtered: it always
+# starts on a dev PR and decides inside the job.
+#
+# A docs-only PR (every changed file matches `DOCS_ONLY_PATHS` below) skips the
+# guards, but the job still reports `pr-sanity` success, so a documentation PR can pass
+# branch protection. Anything else runs the client guards.
+#
+# The .NET tools build + test suite (tools/Fineage.Tools.sln) is NOT here any more: it runs
+# in build-and-test.yml on every dev PR in parallel (check name `dotnet-tools`), so the
+# required gate only waits for the guards.
 
 name: pr-sanity
 
 on:
   pull_request:
     branches: [dev]
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - "l2-unity/docs/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  # Documentation paths: a PR that touches only these cannot change code, assets or CI.
+  # Exactly the set build-and-test.yml still ignores: any `*.md` anywhere, the root
+  # `docs/` tree and the client `l2-unity/docs/` tree. Reference data under
+  # `l2-unity/Docs/` (capital D) is NOT documentation for this purpose and runs the gate.
+  DOCS_ONLY_PATHS: '(^docs/|^l2-unity/docs/|\.md$)'
 
 jobs:
   pr-sanity:
     name: pr-sanity
     runs-on: ubuntu-latest
     steps:
+      - name: Classify the change set
+        id: scope
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pattern = new RegExp(process.env.DOCS_ONLY_PATHS);
+            // Retry transient GitHub API failures (429 rate limit, 5xx) with backoff.
+            const transient = (e) => e && (e.status === 429 || (e.status >= 500 && e.status <= 599));
+            const listFiles = async () => {
+              for (let attempt = 1; ; attempt++) {
+                try {
+                  return await github.paginate(github.rest.pulls.listFiles, {
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    pull_number: context.issue.number,
+                    per_page: 100,
+                  });
+                } catch (e) {
+                  if (!transient(e) || attempt >= 6) throw e;
+                  const wait = Math.min(60, 5 * 2 ** (attempt - 1));
+                  core.warning(`listFiles failed with ${e.status}; retry ${attempt}/6 in ${wait}s`);
+                  await new Promise((r) => setTimeout(r, wait * 1000));
+                }
+              }
+            };
+            const files = await listFiles();
+            const changed = files.map((f) => f.filename);
+            const other = changed.filter((name) => !pattern.test(name));
+            const docsOnly = changed.length > 0 && other.length === 0;
+            core.info(`${changed.length} changed file(s), ${other.length} outside ${process.env.DOCS_ONLY_PATHS}`);
+            if (other.length) core.info(`code paths: ${other.slice(0, 20).join(', ')}`);
+            core.setOutput('docs_only', docsOnly ? 'true' : 'false');
+
+      - name: Docs-only PR — every changed file is documentation
+        if: steps.scope.outputs.docs_only == 'true'
+        run: |
+          echo "::notice::docs-only PR: the guards do not run; pr-sanity reports success."
+
       - uses: actions/checkout@v4
+        if: steps.scope.outputs.docs_only != 'true'
 
       - name: Check out Backend (Net contract source of truth)
+        if: steps.scope.outputs.docs_only != 'true'
         uses: actions/checkout@v4
         with:
           repository: FioraSolutions/Fineage-Backend
@@ -29,12 +88,28 @@ jobs:
           ref: dev
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Cache pip
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('tools/ui-extract/requirements.txt') }}
+
+      - name: Cache CI downloads (lzo-core jar for the javac guard)
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fineage-ci
+          key: fineage-ci-downloads-lzo-core-1.0.6
+
       - name: Install Python tooling dependencies
+        if: steps.scope.outputs.docs_only != 'true'
         run: |
           python3 -m pip install --quiet pyyaml
           python3 -m pip install --quiet -r tools/ui-extract/requirements.txt
 
       - name: Parse workflow YAML files
+        if: steps.scope.outputs.docs_only != 'true'
         run: |
           python3 <<'PY'
           import sys
@@ -52,21 +127,9 @@ jobs:
           PY
 
       - name: Install ffprobe for audio import policy duration checks
+        if: steps.scope.outputs.docs_only != 'true'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Client guards (parity with push build-and-test)
+        if: steps.scope.outputs.docs_only != 'true'
         run: bash scripts/ci-client-guards.sh
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Restore
-        run: dotnet restore tools/Fineage.Tools.sln
-
-      - name: Build
-        run: dotnet build tools/Fineage.Tools.sln --no-restore --configuration Release
-
-      - name: Test
-        run: dotnet test tools/Fineage.Tools.sln --no-build --configuration Release --verbosity normal --logger "trx;LogFileName=results.trx"

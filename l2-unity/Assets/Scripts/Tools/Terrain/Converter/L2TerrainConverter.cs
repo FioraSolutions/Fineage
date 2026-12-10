@@ -6,8 +6,13 @@ using UnityEngine;
 
 public partial class TerrainConverter : MonoBehaviour {
     public static string mapToConvert;
-    public static int meshSubdivisions = 128;
-    public static float uvScale = 150;
+
+    /// <summary>
+    /// The tile sheet for the current bake: heightmap size, vertex/quad counts, index
+    /// format and the splat-mask mapping all come from it.
+    /// </summary>
+    public static TerrainGridSpec grid;
+
     private static bool saveAssets = true;
     private static bool optimizeMesh = true;
     private static bool convertTerrain = true;

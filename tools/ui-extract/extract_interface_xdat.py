@@ -687,6 +687,40 @@ def flatten_controls(
     if typ == "MinimapCtrl":
         for k in ("showTime", "showTown", "showGrid", "showMyLocMark", "showMyLocText", "showSSQText"):
             entry[k] = node.get(k)
+    if typ == "ItemWindow":
+        # The cell grid half of NCItemWindow. ItemWindow has no children in the xdat: the client
+        # stamps col×row cells at iconWidth/iconHeight + gapX/gapY. Keep the full set so derived
+        # views (InterludeItemGrid) do not have to re-read the binary.
+        for key in (
+            "col",
+            "row",
+            "maxItemNum",
+            "iconWidth",
+            "iconHeight",
+            "gapX",
+            "gapY",
+            "offsetX",
+            "offsetY",
+            "backgroundItemWidth",
+            "backgroundItemHeight",
+            "backgroundItemTex",
+            "selectedItemWidth",
+            "selectedItemHeight",
+            "selectedItemTex",
+            "unselectedItemWidth",
+            "unselectedItemHeight",
+            "unselectedItemTex",
+            "noSelectItem",
+            "noItemDrag",
+            "buttonClick",
+            "useCoolTime",
+            "noScroll",
+            "outLineUp",
+            "outLineDown",
+        ):
+            value = _omit_undefined(node.get(key))
+            if value is not None:
+                entry[key] = value
     if typ == "Window":
         entry["script"] = _omit_undefined(node.get("script"))
         entry["state"] = _omit_undefined(node.get("state"))
@@ -734,6 +768,12 @@ NEEDED = {
     "MinimapWnd_Expand": ["MinimapWnd_Expand"],
     "TownMapWnd": ["TownMapWnd"],
     "AbnormalStatusWnd": ["AbnormalStatusWnd"],
+    # Quest journal (#2069): the tree window (5th MainWnd tab body), the Alt+quest list, the
+    # "new quest" flashing button, and the inventory (its QuestItem list is the quest items window).
+    "QuestTreeWnd": ["QuestTreeWnd"],
+    "QuestListWnd": ["QuestListWnd"],
+    "QuestBtnWnd": ["QuestBtnWnd"],
+    "InventoryWnd": ["InventoryWnd"],
 }
 
 

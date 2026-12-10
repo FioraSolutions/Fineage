@@ -6,6 +6,11 @@ using VContainer;
 
 public partial class PlayerInventory : MonoBehaviour
 {
+    /// <summary>
+    /// Raised after the bag has been repainted from the model, on the main thread. Windows that mirror the
+    /// bag (InventoryWindow, TradeWnd.InventoryList) subscribe to this instead of polling.
+    /// </summary>
+    public event Action InventoryChanged;
     public List<ItemInstance> FilterInventory(List<ItemCategory> filteredCategories)
     {
         var list = new List<ItemInstance>();
@@ -100,6 +105,16 @@ public partial class PlayerInventory : MonoBehaviour
             return null;
         }
         return found;
+    }
+
+    /// <summary>True when any inventory or equipped slot holds <paramref name="itemId"/> (quest mark have_item).</summary>
+    public bool HasItemId(int itemId)
+    {
+        ItemInstance found = null;
+        int matches = 0;
+        CountItemId(_playerInventory, itemId, ref found, ref matches);
+        CountItemId(_playerEquipInventory, itemId, ref found, ref matches);
+        return matches > 0;
     }
 
     public bool TryResolveShortcut(int objectId, int itemIdHint, out ItemInstance item, out string error)

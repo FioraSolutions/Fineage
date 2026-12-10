@@ -86,4 +86,24 @@ public class L2ActorMaterialSetupEditModeTests
             "audit-actor-alpha-materials.py");
         Assert.IsTrue(System.IO.File.Exists(script), "audit-actor-alpha-materials.py must exist");
     }
+
+    /// <summary>
+    /// Actor skins resolve props from Data/SysTextures/&lt;pkg&gt;/Materials/ (the canonical place,
+    /// written by import_ue2_props.py), not only from Textures. Uses a committed file on dev.
+    /// </summary>
+    [Test]
+    public void CollectPropsIndex_finds_SysTextures_props_in_pkg_Materials()
+    {
+        const string name = "FDarkElf_m000_t00_m00_ah";
+        string expected = System.IO.Path.Combine(Application.dataPath, "Resources",
+            "Data/SysTextures/FDarkElf/Materials/" + name + ".props.txt");
+        Assert.IsTrue(System.IO.File.Exists(expected), "fixture missing: " + expected);
+
+        Dictionary<string, string> props = L2ActorMaterialSetup.CollectPropsIndex(null);
+        Assert.IsTrue(props.TryGetValue(name, out string path),
+            "CollectPropsIndex(null) does not see SysTextures props " + name);
+        Assert.AreEqual(System.IO.Path.GetFullPath(expected), System.IO.Path.GetFullPath(path),
+            "SysTextures props must resolve to Data/SysTextures/FDarkElf/Materials/");
+        Assert.IsTrue(System.IO.File.Exists(path), "resolved props path does not exist: " + path);
+    }
 }

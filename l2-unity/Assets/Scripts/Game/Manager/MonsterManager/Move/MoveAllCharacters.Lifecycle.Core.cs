@@ -14,9 +14,7 @@ public partial class MoveAllCharacters : MonoBehaviour, IMoveAllCharacters
         {
             _instance = this;
             _moveDict = new Dictionary<int, MovementData>();
-            _rotateDict = new Dictionary<int, RotateData>();
             _removeListMove = new List<int>();
-            _removeListRotate = new List<int>();
             _stoppedMoveData = new Dictionary<int, MovementData>();
             _reconciledStoppedMoves = new List<int>();
             MoveAllCharactersPacketServices.Bind(moves: this);

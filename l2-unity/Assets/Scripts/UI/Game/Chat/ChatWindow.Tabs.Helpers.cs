@@ -53,7 +53,7 @@ public partial class ChatWindow
                         var commands = PlayerCommands.FindByText(text);
                         if (commands != null)
                         {
-                            if (!TryRunSitStandFromChat(commands.Type))
+                            if (!TryRunActionUseFromChat(commands))
                                 ZoneCommands.Send(new RequestUserCommandCommand(commands.Id));
                             // Debug.Log("ChatWindow: requested player command :" + commands  + " id: " + commands.Id);
                         }

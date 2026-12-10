@@ -190,6 +190,7 @@ public static class L2FemaleAnimImporter
             if (c != null) male[Seq(c.name, race.MaleClipPrefix, race.MaleClipSuffix)] = c;
         }
 
+        AnimationClip rigReference = L2AnimClipPipeline.CommittedRigReference(race.ClipDir);
         var existing = new Dictionary<string, string>();
         foreach (var g in AssetDatabase.FindAssets("t:AnimationClip", new[] { race.ClipDir.TrimEnd('/') }))
         {
@@ -237,6 +238,14 @@ public static class L2FemaleAnimImporter
                 }).ToArray();
                 AnimationUtility.SetAnimationEvents(dst, ev);
             }
+            // One shared rig-contract step (issue #2065, L2AnimClipPipeline.MeterScale): positions x bone-length
+            // factor vs the committed rig, skeleton-root (.ao) x100 scale carrier -> 1. Rejected clips are not written.
+            if (!L2AnimClipPipeline.ConformToRigContract(dst, rigReference, "[FemaleAnimImport]", race.Name + " " + seq).Ok)
+            {
+                UnityEngine.Object.DestroyImmediate(dst);
+                continue;
+            }
+
             string path = existing.TryGetValue(seq, out var ep) ? ep : race.ClipDir + rootName + "_" + raw + ".anim";
             var old = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
             if (old != null)

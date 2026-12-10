@@ -46,6 +46,14 @@ public static class ExtractMFighterSummonClip
         EditorUtility.CopySerialized(source, copy);
         copy.name = "MFighter_m000_b.ao_MagicThrow_MFighter";
 
+        // One shared rig-contract step (issue #2065, L2AnimClipPipeline.MeterScale): the FBX take can carry the
+        // skeleton-root (.ao) x100 scale carrier / raw-unit positions; normalise and refuse to write on mismatch.
+        AnimationClip rigReference = L2AnimClipPipeline.CommittedRigReference(
+            "Assets/Resources/Data/Animations/Fighter/MFighter/Clips/");
+        var conform = L2AnimClipPipeline.ConformToRigContract(copy, rigReference, "[SUMMON_CLIP]", copy.name);
+        if (!conform.Ok)
+            return false;
+
         AnimationClip existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(DestPath);
         if (existing != null)
             AssetDatabase.DeleteAsset(DestPath);

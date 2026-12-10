@@ -52,11 +52,9 @@ phase_a() {
   else
     (cd "$EXTRACTOR" && ./gradlew run --args="--client-root $CLIENT --map $TILE --output $EXTRACT/$TILE --static-meshes")
   fi
-  # WaterVolume brushes (pools/sea are not StaticMeshes) -> watervolumes.json for Unity L2InterludeWaterVolumes.
-  if [[ -n "$jar" && ! -f "$EXTRACT/$TILE/watervolumes.json" ]]; then
-    java -cp "$jar" "$REPO/tools/interlude/WaterVolumeDump.java" "$unr" "$EXTRACT/$TILE/watervolumes.json" \
-      || echo "WARN: WaterVolumeDump failed for $TILE (no water surfaces)" >&2
-  fi
+  # watervolumes.json is NOT produced here: tools/interlude-extract/rebuild_water_volumes.py owns it
+  # (official bounds + the map's water shader from the #1670 dump). A second coarser dump here
+  # overwrote the official file and broke the water on 17_25 (#2050).
   # BSP brushes (bridge decks, floors) -> brushes.t3d, appended to the tile t3d by prepare_interlude_tile.py.
   if [[ -n "$jar" ]]; then
     java -cp "$jar" "$REPO/tools/interlude/BrushDump.java" "$unr" "$EXTRACT/$TILE/brushes.t3d" \

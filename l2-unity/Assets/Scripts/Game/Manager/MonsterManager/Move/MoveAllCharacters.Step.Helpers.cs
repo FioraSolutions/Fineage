@@ -48,16 +48,4 @@ public partial class MoveAllCharacters
         _reconciledStoppedMoves.Clear();
     }
 
-    private void RemoveFinishKeyRotate()
-    {
-        foreach (int key in _removeListRotate)
-        {
-            if (_rotateDict.ContainsKey(key))
-            {
-                _rotateDict.Remove(key);
-            }
-        }
-
-        _removeListRotate.Clear();
-    }
 }

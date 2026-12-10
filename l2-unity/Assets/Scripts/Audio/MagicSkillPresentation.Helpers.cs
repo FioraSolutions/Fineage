@@ -106,6 +106,7 @@ public static partial class MagicSkillPresentation
     {
         CastBarOverlay.Cancel();
         CombatPacketServices.Hits?.CancelSkillSwing(DomainPacketServices.LocalPlayer);
+        CombatPacketServices.Facing?.EndFollowLocal("cast-aborted");
         EndCastChannel();
         if (PlayerStatePacketServices.PlayerState != null)
             PlayerStatePacketServices.PlayerState.NotifyEvent(Event.CANCEL);

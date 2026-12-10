@@ -12,6 +12,8 @@ public sealed partial class EntityActionMove : IEntityActionProcess
     {
         if (entity == null || entity.IsDead() || ControllerPacketServices.Moves == null)
             return;
+        // A move supersedes any stand-up clip still playing (stale clip-end must not force wait over run).
+        EntityActionVisual.ClearSitPose(entity);
 
         if (payload is CharMoveToLocationDto moveDto)
         {

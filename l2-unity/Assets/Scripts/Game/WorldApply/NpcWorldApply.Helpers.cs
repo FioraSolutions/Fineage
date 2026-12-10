@@ -30,20 +30,13 @@ public sealed partial class NpcWorldApply : EntityWorldApply
     {
         if (entity != null && entity.IsDead())
             return;
-        if (entity != null && entity.Identity != null)
-            CombatPacketServices.Facing?.EndFollow(entity.Identity.Id, "skill-canceled");
         _actions.Set(entity, EntityActionKind.Idle, null);
     }
 
     public override void OnNpcHtml(Entity entity, NpcHtmlMessageDto dto)
     {
-        PlayerEntity player = DomainPacketServices.LocalPlayer;
-        if (player != null && entity != null)
-        {
-            Vector3 direction = player.transform.position - entity.transform.position;
-            entity.transform.rotation = Quaternion.LookRotation(direction);
-        }
-
+        // Turning belongs to the server heading (StopRotation on PositionCorrection, Zone ApplyHeadingTurn), applied in
+        // EntityWorldApply.SnapTransform. The old LookRotation snap here was a second, client-only dialog turn (#2109).
         if (_html == null || dto == null)
             return;
 

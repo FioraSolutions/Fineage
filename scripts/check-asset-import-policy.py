@@ -25,6 +25,7 @@ from asset_import_policy import (  # noqa: E402
     posix_path,
     resolve_texture_rule,
     texture_meta_matches,
+    degenerate_mip_coverage,
 )
 
 
@@ -87,6 +88,10 @@ def main() -> int:
             if updated != text:
                 meta_path.write_text(updated, encoding="utf-8", newline="\n")
                 touched_textures += 1
+        elif degenerate_mip_coverage(text):
+            errors.append(f"{rel}: mipMapsPreserveCoverage 1 with alphaTestReferenceValue 0 zeroes every mip "
+                          "below mip0 (foliage vanishes past the first mip); AlphaRef 0 keeps plain mips "
+                          "(run with --apply)")
         elif not texture_meta_matches(text, expectation):
             errors.append(f"texture meta drift: {rel} (rule {expectation.rule_id})")
 

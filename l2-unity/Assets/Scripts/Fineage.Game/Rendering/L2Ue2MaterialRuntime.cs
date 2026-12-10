@@ -112,7 +112,9 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 // stay opaque and lose their back faces on the login vista.
                 if (!L2Ue2MaterialChain.NeedsChainShader(eval))
                 {
-                    if (eval.AlphaTest)
+                    // Alpha-blended Opacity without AlphaTest (ZWrite=false ferns) is the same
+                    // case: the blend factors and ZWrite must reach the imported URP material.
+                    if (eval.AlphaTest || L2Ue2MaterialApply.IsBlended(eval))
                     {
                         Material cutout = Instance(source);
                         // Always re-apply: a prior Rebuild may have instanced

@@ -32,7 +32,7 @@ public static class L2InterludeMaterialBinder
 
     /// <param name="exportRoots">umodel export dirs; null = all .work/umodel-export-*</param>
     /// <param name="tileScope">when set, only materials of packages this tile
-    /// references (its t3d/StaticMeshActor mesh packages + Brushes.json texture
+    /// references (its resolved t3d mesh packages + Brushes.json texture
     /// packages) are bound, and collider/water post-steps touch only this tile.
     /// A tile bake must not load other tiles' prefabs: a stale committed prefab
     /// with dead PPtr guids would fail this tile's bake, and other tiles' real
@@ -49,7 +49,7 @@ public static class L2InterludeMaterialBinder
             if (scope == null)
             {
                 Debug.LogError("[MatBinder] tile scope for " + tileScope + " has no Meta sources " +
-                               "(t3d / StaticMeshActor.json / Brushes.json); bind nothing");
+                               "(t3d / Brushes.json); bind nothing");
                 log.Add("ERROR: tile scope load failed for " + tileScope);
                 return;
             }
@@ -200,22 +200,30 @@ public static class L2InterludeMaterialBinder
 
     static HashSet<string> LoadTileScopePackages(string tile)
     {
-        string meta = Path.Combine("Assets", "Resources", "Data", "Maps", tile, "Meta");
+        // One resolver: the t3d it returns is the tile's placement dump. Brushes.json is a
+        // different artifact (BSP texture refs) and lives next to it in the same Meta folder.
         var scope = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        bool anySource = false;
-        foreach (string file in Directory.Exists(meta) ? Directory.GetFiles(meta) : new string[0])
+        L2MetaDump dump;
+        try
         {
-            string name = Path.GetFileName(file);
-            bool t3d = name.EndsWith(".t3d", StringComparison.OrdinalIgnoreCase);
-            bool json = name.Equals("Brushes.json", StringComparison.OrdinalIgnoreCase) ||
-                        name.Equals("StaticMeshActor.json", StringComparison.OrdinalIgnoreCase);
-            if (!t3d && !json) continue;
-            anySource = true;
-            string text = File.ReadAllText(file);
-            foreach (Match m in (t3d ? T3dMeshRe : JsonRefRe).Matches(text))
-                scope.Add(m.Groups[1].Value);
+            dump = L2MetaDumpResolver.Resolve(RepoRoot, tile);
         }
-        return anySource && scope.Count > 0 ? scope : null;
+        catch (InvalidDataException error)
+        {
+            Debug.LogError("[MatBinder] " + error.Message);
+            return null;
+        }
+
+        if (dump.DumpPath != null)
+            foreach (Match m in T3dMeshRe.Matches(File.ReadAllText(dump.DumpPath)))
+                scope.Add(m.Groups[1].Value);
+
+        string brushes = dump.SidecarPath("Brushes.json");
+        if (File.Exists(brushes))
+            foreach (Match m in JsonRefRe.Matches(File.ReadAllText(brushes)))
+                scope.Add(m.Groups[1].Value);
+
+        return scope.Count > 0 ? scope : null;
     }
 
     [MenuItem("Shnok/0.2. [Interlude] Fix water / translucent StaticMesh materials")]
@@ -233,50 +241,74 @@ public static class L2InterludeMaterialBinder
     }
 
     /// <summary>
-    /// L2 water (Oren_HEV_S WaterShader01 / WaterShaderPan01, FX_E_S elf_water_01sh...) is a Shader with
-    /// Opacity texture + ZWrite=false + AlphaTest=false, i.e. alpha-blended. The generic bind treated
-    /// "Opacity=" as cutout (clip 0.5) and the water diffuse alpha is low => whole surface clipped => no water.
-    /// Here: URP Lit Transparent, alpha from _BaseColor (texture alpha ignored), two-sided, glossy.
+    /// L2 water (WaterShader01 / WaterShaderPan01 / ssq_water_01sh / elf_water_01sh /
+    /// z_water01) is a Shader with an Opacity slot + ZWrite=false + AlphaTest=false,
+    /// i.e. alpha-blended. The generic bind treated "Opacity=" as cutout (clip 0.5)
+    /// and the water diffuse alpha is low, so the whole surface was clipped.
+    ///
+    /// The original chain parameters are not a hard-coded tint: the pan/oscillator
+    /// come from the props dump through <see cref="L2WaterMaterial"/>, which also
+    /// selects the <c>L2/World/Water*</c> family. Materials named
+    /// <c>*water*</c> whose props are not an original water shader (waterfall
+    /// decoration on a custom graph) keep the generic translucent Lit bind.
     /// </summary>
     static int FixTranslucent(Dictionary<string, string> props)
     {
         int n = 0;
         Shader lit = Shader.Find("Universal Render Pipeline/Lit");
         Dictionary<string, List<string>> tex = null;
-        foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot }))
+        foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
         {
             string mp = AssetDatabase.GUIDToAssetPath(g);
             var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
             if (m == null || m.shader == null) continue;
             if (!props.TryGetValue(m.name, out var pf)) continue;
             bool isLit = m.shader.name == "Universal Render Pipeline/Lit";
-            // O_E_Water's FBX slot is "waterfall001_shader" -> pre-existing field_deco_S mat on custom
-            // TextureAnimAlpha shadergraph with empty _FramesArray => invisible. Convert such water mats to Lit.
-            bool emptyCustom = !isLit && Regex.IsMatch(m.name, "water", RegexOptions.IgnoreCase)
-                && (!m.HasProperty("_FramesArray") || m.GetTexture("_FramesArray") == null)
-                && (!m.HasProperty("_BaseMap") || m.GetTexture("_BaseMap") == null);
-            if (!isLit && !emptyCustom) continue;
             string txt = File.ReadAllText(pf);
             bool noZ = Regex.IsMatch(txt, @"^\s*ZWrite\s*=\s*false", RegexOptions.Multiline);
             bool alphaTest = Regex.IsMatch(txt, @"^\s*AlphaTest\s*=\s*true", RegexOptions.Multiline);
             bool opacity = Regex.IsMatch(txt, @"^\s*Opacity\s*=\s*\w+'", RegexOptions.Multiline);
             bool water = Regex.IsMatch(m.name, "water", RegexOptions.IgnoreCase);
             if (!(noZ && opacity && !alphaTest) && !(water && !alphaTest && (opacity || noZ))) continue;
+
+            if (tex == null)
+            {
+                tex = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                foreach (var tg in AssetDatabase.FindAssets("t:Texture2D", new[] { TexRoot }))
+                {
+                    string tp = AssetDatabase.GUIDToAssetPath(tg);
+                    string tn = Path.GetFileNameWithoutExtension(tp);
+                    if (!tex.TryGetValue(tn, out var tl)) tex[tn] = tl = new List<string>();
+                    tl.Add(tp);
+                }
+            }
+
+            // Original water materials: one binding path shared with the volume
+            // builder, the CI guard and the edit-mode tests. It runs before the
+            // Lit/SpeedTree checks because the shipped water materials were left
+            // on SpeedTree8, and a non-water shader is never accepted here.
+            if (L2WaterMaterial.IsWaterMaterialName(m.name))
+            {
+                var eval = L2Ue2MaterialChain.Evaluate(m.name, props);
+                for (int e = 0; e < eval.Errors.Count; e++)
+                    Debug.LogError("[Water] " + eval.Errors[e]);
+                L2WaterMaterial.Bind(m, eval, reference => LoadChainTexture(reference, tex, m.name),
+                    "binder " + Path.GetFileName(mp), uvFromMesh: true);
+                EditorUtility.SetDirty(m);
+                n++;
+                continue;
+            }
+
+            // O_E_Water's FBX slot is "waterfall001_shader" -> pre-existing field_deco_S mat on custom
+            // TextureAnimAlpha shadergraph with empty _FramesArray => invisible. Convert such water mats to Lit.
+            bool emptyCustom = !isLit && Regex.IsMatch(m.name, "water", RegexOptions.IgnoreCase)
+                && (!m.HasProperty("_FramesArray") || m.GetTexture("_FramesArray") == null)
+                && (!m.HasProperty("_BaseMap") || m.GetTexture("_BaseMap") == null);
+            if (!isLit && !emptyCustom) continue;
             if (isLit && m.GetFloat("_Surface") == 1f && m.renderQueue == (int)UnityEngine.Rendering.RenderQueue.Transparent) continue;
             if (!isLit)
             {
                 if (lit == null) continue;
-                if (tex == null)
-                {
-                    tex = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var tg in AssetDatabase.FindAssets("t:Texture2D", new[] { TexRoot }))
-                    {
-                        string tp = AssetDatabase.GUIDToAssetPath(tg);
-                        string tn = Path.GetFileNameWithoutExtension(tp);
-                        if (!tex.TryGetValue(tn, out var tl)) tex[tn] = tl = new List<string>();
-                        tl.Add(tp);
-                    }
-                }
                 string texPath = Pick(Resolve(m.name, props, tex, 0).tex, tex, mp);
                 m.shader = lit;
                 if (texPath != null)
@@ -300,20 +332,15 @@ public static class L2InterludeMaterialBinder
             m.SetOverrideTag("RenderType", "Transparent");
             m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             m.SetFloat("_Cull", 0f);
-            m.SetColor("_BaseColor", new Color(0.85f, 0.95f, 1f, 0.55f));
-            m.SetColor("_Color", new Color(0.85f, 0.95f, 1f, 0.55f));
+            // [agent 1] No tint here: the water tint/opacity belongs to the water material path
+            // (L2WaterMaterial, above). This generic translucent bind sets blend state and a
+            // neutral white colour, like the other generic binds in this file.
+            m.SetColor("_BaseColor", Color.white);
+            m.SetColor("_Color", Color.white);
             m.SetFloat("_Smoothness", 0.85f);
             m.SetFloat("_SpecularHighlights", 1f); m.DisableKeyword("_SPECULARHIGHLIGHTS_OFF");
             m.SetFloat("_EnvironmentReflections", 1f); m.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
 
-            // water diffuse alpha is ~0 in the UT2 dumps; drop it so opacity comes from _BaseColor.a
-            var t = m.GetTexture("_BaseMap");
-            if (t != null && UnityEditor.AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(t)) is TextureImporter ti &&
-                ti.alphaSource != TextureImporterAlphaSource.None)
-            {
-                ti.alphaSource = TextureImporterAlphaSource.None;
-                ti.SaveAndReimport();
-            }
             EditorUtility.SetDirty(m);
             n++;
         }
@@ -410,7 +437,7 @@ public static class L2InterludeMaterialBinder
             m.SetFloat("_AlphaClip", 0f); m.DisableKeyword("_ALPHATEST_ON");
             m.SetOverrideTag("RenderType", "Opaque");
             m.renderQueue = -1;
-            bool two = Regex.IsMatch(txt, @"^\s*(TwoSided|TreatAsTwoSided)\s*=\s*true", RegexOptions.Multiline);
+            bool two = Regex.IsMatch(txt, @"^\s*TwoSided\s*=\s*true", RegexOptions.Multiline);
             m.SetFloat("_Cull", two ? 0f : 2f);
             m.doubleSidedGI = two;
             EditorUtility.SetDirty(m);
@@ -518,7 +545,7 @@ public static class L2InterludeMaterialBinder
             info.cutout = Regex.IsMatch(txt, @"^\s*AlphaTest\s*=\s*true", RegexOptions.Multiline)
                           || Regex.IsMatch(txt, @"^\s*Opacity\s*=\s*\w+'", RegexOptions.Multiline)
                           || Regex.IsMatch(txt, @"^\s*bAlphaTest\s*=\s*true", RegexOptions.Multiline);
-            info.twoSided = Regex.IsMatch(txt, @"^\s*(TwoSided|TreatAsTwoSided)\s*=\s*true", RegexOptions.Multiline);
+            info.twoSided = Regex.IsMatch(txt, @"^\s*TwoSided\s*=\s*true", RegexOptions.Multiline);
             foreach (Match mm in Ref.Matches(txt))
             {
                 string r = mm.Groups[2].Value;

@@ -110,8 +110,10 @@ def main() -> None:
     if not T3D.is_file():
         die(f"missing {T3D}")
     t3d = T3D.read_text(encoding="utf-8")
-    if "Begin Actor Class=StaticMeshActor Name=StaticMeshActor487\n    StaticMesh=None\n" not in t3d:
-        die("l2_lobby.t3d does not record StaticMesh=None on StaticMeshActor487")
+    # The t3d keeps only the live actors of the official dump: reconcile_sma_actors.py --check
+    # (CI) fails on any deleted-in-dump block, so the deleted StaticMeshActor487 must be absent.
+    if "Begin Actor Class=StaticMeshActor Name=StaticMeshActor487\n" in t3d:
+        die("l2_lobby.t3d still carries the editor-deleted StaticMeshActor487")
 
     print(
         "lobby camera zone: InterpolationPoint5 Region.Zone=ZoneInfo0; "

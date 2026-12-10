@@ -89,11 +89,12 @@ public partial class L2BrushBuilder
                 for (int i = 0; i < poly.vertices.Length; i++)
                 {
                     Vector3 point = basePos + poly.vertices[i];
-                    vertices.Add(VectorUtils.ConvertPosToUnity(point) * L2TerrainGeneratorTool.MAP_SCALE);
+                    vertices.Add(VectorUtils.ConvertPosToUnity(point));
                     normals.Add(-new Vector3(poly.normal.y, poly.normal.z, poly.normal.x));
-                    Vector3 local = poly.vertices[i] - poly.origin;
-                    uvs.Add(new Vector2(Vector3.Dot(local, poly.textureU) / eval.DiffuseUSize,
-                        Vector3.Dot(local, poly.textureV) / eval.DiffuseVSize));
+                    // Shared projection. The sky dome keeps the unflipped UE2 v it
+                    // shipped with (BSP and water flip v for the PNG row order).
+                    uvs.Add(L2BrushTexCoords.ProjectUe(poly.vertices[i], poly.origin, poly.textureU, poly.textureV,
+                        eval.DiffuseUSize, eval.DiffuseVSize));
                 }
                 for (int i = 1; i < poly.vertices.Length - 1; i++)
                 {
@@ -129,15 +130,13 @@ public partial class L2BrushBuilder
             if (tileFolder != null && tileFolder.StartsWith("Assets/", StringComparison.Ordinal))
             {
                 string meshPath = tileFolder + "/SkyBackdrop_Mesh.asset";
-                AssetDatabase.DeleteAsset(meshPath);
-                AssetDatabase.CreateAsset(mesh, meshPath);
+                mesh = L2BakedAssetWriter.WriteInPlace(mesh, meshPath);
                 string matFolder = tileFolder + "/Materials";
                 Directory.CreateDirectory(matFolder);
                 for (int i = 0; i < mats.Count; i++)
                 {
                     string matPath = matFolder + "/" + mats[i].name + ".mat";
-                    AssetDatabase.DeleteAsset(matPath);
-                    AssetDatabase.CreateAsset(mats[i], matPath);
+                    mats[i] = L2BakedAssetWriter.WriteInPlace(mats[i], matPath);
                 }
                 AssetDatabase.SaveAssets();
             }

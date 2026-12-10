@@ -8,7 +8,8 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Tree Modulate2X: bark/stump Blend Off, leaves SrcAlpha + alphatest &gt; 0.
+/// Tree Modulate2X: bark/stump Blend Off; leaves take blend, ZWrite, cull and AlphaRef from
+/// their UE2 props through <see cref="L2FoliageMaterialRebake"/>.
 /// </summary>
 public static class L2TreeModulate2XMenus
 {
@@ -123,13 +124,18 @@ public static class L2TreeModulate2XMenus
             if (mat.HasProperty("_BaseColor"))
                 mat.SetColor("_BaseColor", baseColor);
 
-            if (mat.HasProperty("_Cull"))
-                mat.SetFloat("_Cull", isLeaf ? 0f : 2f);
-            if (mat.HasProperty("_Cutoff"))
-                mat.SetFloat("_Cutoff", 0f);
-
-            mat.renderQueue = isLeaf ? (int)RenderQueue.Transparent : (int)RenderQueue.Geometry;
-            mat.SetOverrideTag("RenderType", isLeaf ? "Transparent" : "Opaque");
+            // No hand-set cull, cutoff, blend, ZWrite or queue here: a leaf takes them from
+            // its UE2 props, bark is a bare UTexture (one-sided opaque). Both go through
+            // L2Ue2MaterialApply, the one writer of that state.
+            if (isLeaf)
+            {
+                if (!L2FoliageMaterialRebake.TryApply(mat, out string rebakeError))
+                    Debug.LogError(rebakeError);
+            }
+            else
+            {
+                L2Ue2MaterialApply.Apply(mat, L2Ue2MaterialChain.BareTexture(mat.name), 0f, _ => null);
+            }
             mat.enableInstancing = false;
             EditorUtility.SetDirty(mat);
             count++;

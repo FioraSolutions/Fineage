@@ -7,7 +7,6 @@ public static partial class TablePacketServices
 {
     private static ItemTable _items;
     private static ItemNameTable _itemNames;
-    private static ItemStatDataTable _itemStats;
     private static ArmorgrpTable _armorGrps;
     private static EtcItemgrpTable _etcItemGrps;
     private static WeapongrpTable _weaponGrps;

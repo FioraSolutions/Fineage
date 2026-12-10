@@ -247,31 +247,23 @@ public static class L2MeterMigration
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
             if (clip == null)
                 continue;
-            bool dirty = false;
-            foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip))
-            {
-                if (binding.propertyName.StartsWith("m_LocalPosition", StringComparison.Ordinal))
-                {
-                    AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, binding);
-                    if (curve == null || curve.length == 0)
-                        continue;
-                    AnimationUtility.SetEditorCurve(clip, binding, Scaled(curve, PositionFactor));
-                    positionCurves++;
-                    dirty = true;
-                }
-                else if (binding.propertyName.StartsWith("m_LocalScale", StringComparison.Ordinal)
-                         && IsSkeletonRootPath(binding.path))
-                {
-                    AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, binding);
-                    if (curve == null || curve.length == 0)
-                        continue;
-                    AnimationUtility.SetEditorCurve(clip, binding, UnitScaleCurve(curve));
-                    scaleCurves++;
-                    dirty = true;
-                }
-            }
-            if (!dirty)
+            // The shared meter writer (L2AnimClipPipeline.MeterScale): the same position x factor and
+            // skeleton-root scale-carrier reset the character clip importers run, here with the
+            // known legacy factor instead of one measured against a reference clip.
+            L2AnimClipPipeline.MeterApplyStats stats = L2AnimClipPipeline.ApplyMeterFactor(clip, PositionFactor);
+            if (!stats.Changed)
                 continue;
+            positionCurves += stats.PositionCurves;
+            scaleCurves += stats.ScaleCurves;
+            // The shared contract check: no bone may keep a scale curve off 1 after the migration.
+            List<string> problems = L2AnimClipPipeline.RigContractProblems(clip, null, null);
+            if (problems.Count > 0)
+            {
+                string message = $"{_rig.Id}: {path} still off the rig contract after the meter migration: "
+                                 + string.Join("; ", problems);
+                Debug.LogError("[MeterMigration] " + message);
+                log.Add("ERROR " + message);
+            }
             EditorUtility.SetDirty(clip);
             already.Add(path);
             converted++;
@@ -283,47 +275,6 @@ public static class L2MeterMigration
         AssetDatabase.ImportAsset(_rig.ConvertedClipsPath);
         log.Add($"{_rig.Id}: clips={converted} skipped={skipped} positionCurves={positionCurves} scaleCurves={scaleCurves}");
         return converted;
-    }
-
-    static AnimationCurve Scaled(AnimationCurve curve, float factor)
-    {
-        var keys = new Keyframe[curve.length];
-        for (int i = 0; i < curve.length; i++)
-        {
-            // Keyframe is a struct that also carries tangentMode/weightedMode, so copying it
-            // and scaling value+slopes keeps the curve shape identical at 100× amplitude.
-            Keyframe key = curve[i];
-            key.value *= factor;
-            key.inTangent *= factor;
-            key.outTangent *= factor;
-            keys[i] = key;
-        }
-        return new AnimationCurve(keys);
-    }
-
-    static AnimationCurve UnitScaleCurve(AnimationCurve curve)
-    {
-        var keys = new Keyframe[curve.length];
-        for (int i = 0; i < curve.length; i++)
-        {
-            Keyframe key = curve[i];
-            key.value = 1f;
-            key.inTangent = 0f;
-            key.outTangent = 0f;
-            key.inWeight = 0f;
-            key.outWeight = 0f;
-            keys[i] = key;
-        }
-        return new AnimationCurve(keys);
-    }
-
-    /// <summary>Bare `.ao` / `.mo` node path — the legacy ×100 carrier.</summary>
-    static bool IsSkeletonRootPath(string path)
-    {
-        if (string.IsNullOrEmpty(path) || path.Contains("/"))
-            return false;
-        return path.EndsWith(".ao", StringComparison.OrdinalIgnoreCase)
-               || path.EndsWith(".mo", StringComparison.OrdinalIgnoreCase);
     }
 
     // ---------------------------------------------------------------------- §6 prefabs

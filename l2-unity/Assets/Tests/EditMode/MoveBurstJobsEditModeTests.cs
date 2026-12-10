@@ -74,38 +74,4 @@ public sealed class MoveBurstJobsEditModeTests
     results.Dispose();
   }
 
-  [Test]
-  public void PawnRotateStepBurstJob_detects_facing_threshold()
-  {
-    var monster = new NativeArray<float3>(1, Allocator.Temp);
-    var target = new NativeArray<float3>(1, Allocator.Temp);
-    var current = new NativeArray<quaternion>(1, Allocator.Temp);
-    var thresholds = new NativeArray<float>(1, Allocator.Temp);
-    var results = new NativeArray<PawnRotateStepResult>(1, Allocator.Temp);
-
-    monster[0] = float3.zero;
-    target[0] = new float3(0f, 0f, 10f);
-    current[0] = quaternion.LookRotation(new float3(0f, 0f, 1f), math.up());
-    thresholds[0] = 15f;
-
-    var job = new PawnRotateStepBurstJob
-    {
-        MonsterPositions = monster,
-        TargetPositions = target,
-        CurrentRotations = current,
-        AngleThresholds = thresholds,
-        SlerpFactor = 1f,
-        Results = results,
-    };
-    job.Execute(0);
-
-    Assert.IsTrue(results[0].HasStep);
-    Assert.IsTrue(results[0].Facing);
-
-    monster.Dispose();
-    target.Dispose();
-    current.Dispose();
-    thresholds.Dispose();
-    results.Dispose();
-  }
 }

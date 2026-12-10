@@ -75,7 +75,12 @@ public static class L2Ue2MaterialChain
         public bool AlphaTest;
         public bool HasAlphaRef;
         public int AlphaRef;
+        // Shader.TwoSided is the rasterizer cull state: true = Cull Off, false = Cull Back.
         public bool TwoSided;
+        // Shader.TreatAsTwoSided is a LIGHTING flag only (light the far side of a quad with
+        // the camera-facing normal). It never changes cull. They are separate properties in
+        // the original and stay separate here.
+        public bool TreatAsTwoSided;
         public bool HasZWrite;
         public bool ZWrite = true;
         public string OutputBlending;
@@ -135,6 +140,17 @@ public static class L2Ue2MaterialChain
         "Color", "RenderTwoSided", "AlphaBlend", "Material",
     };
 
+    /// <summary>
+    /// TexModifier fields shared by TexPanner, TexOscillator, TexScaler and TexRotator
+    /// (Engine.u: <c>ETexCoordSource</c>, <c>ETexCoordCount</c>, <c>bool TexCoordProjected</c>).
+    /// A lossless dump writes them on every TexModifier, so the chain reads them from one place;
+    /// see <see cref="ReadTexModifier"/> for the values the renderer does not execute.
+    /// </summary>
+    static readonly HashSet<string> TexModifierProps = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "TexCoordSource", "TexCoordCount", "TexCoordProjected",
+    };
+
     static readonly HashSet<string> PannerProps = new HashSet<string>(StringComparer.Ordinal)
     {
             "Material", "PanDirection", "PanRate", "USize", "VSize", "UClamp", "VClamp",
@@ -155,7 +171,18 @@ public static class L2Ue2MaterialChain
     static readonly HashSet<string> ScalerProps = new HashSet<string>(StringComparer.Ordinal)
     {
         "Material", "UScale", "VScale", "UOffset", "VOffset",
+        "TexCoordSource", "TexCoordCount", "TexCoordProjected",
     };
+
+    /// <summary>
+    /// A UE2 UTexture drawn directly on a mesh (no Shader object, so no props): one-sided,
+    /// opaque, writes depth, no alpha test. Bark and stumps are this; the D3D9 state goes
+    /// through the same <see cref="L2Ue2MaterialApply.Apply"/> as any Shader.
+    /// </summary>
+    public static Eval BareTexture(string materialName)
+    {
+        return new Eval { MaterialName = materialName ?? "", HasZWrite = true, ZWrite = true };
+    }
 
     public static Eval Evaluate(string materialName, IReadOnlyDictionary<string, string> propsByName)
     {
@@ -509,6 +536,7 @@ public static class L2Ue2MaterialChain
         ctx.CurrentQualified = name;
         Dictionary<string, string> props = ParseProps(body, ctx.Eval, name, op);
         RejectUnknown(ctx.Eval, op, props);
+        ReadTexModifier(ctx, op, props);
         switch (op)
         {
             case "TexPanner":
@@ -559,6 +587,30 @@ public static class L2Ue2MaterialChain
         ctx.CurrentQualified = previousQualified;
         ctx.Seen.Remove(name);
         return slot;
+    }
+
+    /// <summary>
+    /// Engine.u <c>TexModifier</c> fields every TexPanner/TexOscillator/TexScaler carries in a
+    /// lossless dump. <c>TexCoordProjected</c> is read but not executed: the renderer samples the
+    /// material's own UV stream, so a projected source is a real divergence and is reported.
+    /// <c>TCS_NoChange</c> (13) is the only source the chain reproduces.
+    /// </summary>
+    static void ReadTexModifier(Ctx ctx, string op, Dictionary<string, string> props)
+    {
+        if (props.TryGetValue("TexCoordSource", out string source)
+            && TryEnum(source, "TCS_", out _, out string sourceName)
+            && sourceName != "TCS_NoChange")
+        {
+            Error(ctx.Eval, ctx.Root, op, "property TexCoordSource '" + sourceName + "' is set and not executed");
+        }
+        if (props.TryGetValue("TexCoordCount", out string count)
+            && TryEnum(count, "TCN_", out _, out string countName)
+            && countName != "TCN_2DCoords")
+        {
+            Error(ctx.Eval, ctx.Root, op, "property TexCoordCount '" + countName + "' is set and not executed");
+        }
+        if (Bool(props, "TexCoordProjected"))
+            Error(ctx.Eval, ctx.Root, op, "property TexCoordProjected is set and not executed");
     }
 
     static Slot ResolvePanner(Ctx ctx, Dictionary<string, string> props)
@@ -704,7 +756,8 @@ public static class L2Ue2MaterialChain
         }
         else if (eval.AlphaTest)
             Error(eval, eval.MaterialName, "Shader", "property AlphaRef missing");
-        eval.TwoSided = Bool(props, "TwoSided") || Bool(props, "TreatAsTwoSided");
+        eval.TwoSided = Bool(props, "TwoSided");
+        eval.TreatAsTwoSided = Bool(props, "TreatAsTwoSided");
         if (props.ContainsKey("ZWrite"))
         {
             eval.HasZWrite = true;
@@ -787,6 +840,8 @@ public static class L2Ue2MaterialChain
         }
         if (Bool(props, "TwoSided"))
             eval.TwoSided = true;
+        if (Bool(props, "TreatAsTwoSided"))
+            eval.TreatAsTwoSided = true;
         if (props.ContainsKey("ZWrite"))
         {
             eval.HasZWrite = true;
@@ -861,29 +916,55 @@ public static class L2Ue2MaterialChain
             case "OB_Brighten": eval.SrcBlend = 1; eval.DstBlend = 1; break;
             case "OB_Darken": eval.SrcBlend = 0; eval.DstBlend = 6; break;
             case "OB_Invisible": eval.SrcBlend = 0; eval.DstBlend = 1; break;
-            default: eval.SrcBlend = 1; eval.DstBlend = 0; break;
+            default:
+                // UE2 Shader.Opacity on an OB_Normal shader is alpha-blended: the Opacity alpha
+                // replaces the Diffuse alpha and the shader draws SrcAlpha / InvSrcAlpha (UDN
+                // MaterialsShaders "Opacity", Unreal Wiki Shader/EOutputBlending OB_Normal). AlphaTest
+                // (D3D9 GREATER AlphaRef) and ZWrite are independent states on top of that; neither
+                // decides whether the Opacity blends. OB_Masked is a pure cutout and stays unblended.
+                // Keying the blend on AlphaTest or ZWrite=false left every Opacity shader with
+                // AlphaTest=false + ZWrite=true as opaque quads (login Primitive_INDecotree_02_1:
+                // solid rectangular leaf cards). Corpus: 257 AlphaTest + 242 ZWrite=false + 8 of
+                // this shape, all Opacity-bearing OB_Normal.
+                bool alphaBlendedOpacity = output != "OB_Masked" && !string.IsNullOrEmpty(eval.OpacityTexture);
+                eval.SrcBlend = alphaBlendedOpacity ? 5 : 1;
+                eval.DstBlend = alphaBlendedOpacity ? 10 : 0;
+                break;
         }
     }
 
-    static void ApplyOsc(ref float scale, ref float offset, int type, float rate, float phase, float amp, float baseOffset, float time)
+    /// <summary>
+    /// One axis of UE2 <c>UTexOscillator::GetMatrix</c>. The GPU twin is
+    /// <c>L2_Ue2OscAxis</c> in <c>L2WaterCommon.hlsl</c>; both must stay equal.
+    ///
+    /// The sine argument is in cycles: <c>2*pi*(phase + rate*time)</c>. Pinned by
+    /// the live capture of the original FX_E_T <c>ocean-s</c> (V OT_Pan, rate 0.05,
+    /// phase 0.3, amplitude 0.05, VOffset 10): at t = 1 the returned matrix has
+    /// V translation 0.040451 = 0.05 * sin(2*pi*0.35). The same capture shows
+    /// U/VOffset are not added to an OT_Pan translation.
+    /// OT_StretchRepeat: <c>1 + amp*sin(2*pi*phase + pi*frac(rate*time))</c>.
+    /// OT_Stretch keeps <c>offset + amp*sin</c> as the scale (not verified by a
+    /// capture; the only committed user is Orc_Dgn_floor03_Oscil).
+    /// </summary>
+    public static void ApplyOsc(ref float scale, ref float offset, int type, float rate, float phase, float amp, float baseOffset, float time)
     {
-        float s = Mathf.Sin(time * rate + phase);
+        float s = Mathf.Sin(2f * Mathf.PI * (phase + time * rate));
         switch (type)
         {
             case 0: // OT_Pan
-                offset += baseOffset + amp * s;
+                offset += amp * s;
                 break;
             case 1: // OT_Stretch
                 scale *= baseOffset + amp * s;
                 break;
             case 2: // OT_StretchRepeat
-                scale *= Mathf.Abs(baseOffset + amp * s);
+                scale *= 1f + amp * Mathf.Sin(2f * Mathf.PI * phase + Mathf.PI * Frac(time * rate));
                 break;
             case 3: // OT_Jitter — UE2 uses appFrand. This path is deterministic for the same time.
-                offset += baseOffset + amp * (Frac(Mathf.Sin(time * rate + phase) * 43758.5453f) * 2f - 1f);
+                offset += amp * (Frac(s * 43758.5453f) * 2f - 1f);
                 break;
             default:
-                offset += baseOffset + amp * s;
+                offset += amp * s;
                 break;
         }
     }
@@ -957,6 +1038,7 @@ public static class L2Ue2MaterialChain
         yield return OscProps;
         yield return EnvProps;
         yield return ScalerProps;
+        yield return TexModifierProps;
     }
 
     /// <summary>

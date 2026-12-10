@@ -62,7 +62,7 @@ public partial class MapWindow
     /// </summary>
     void OnClickTargetLoc()
     {
-        if (!QuestDirectionSight.TryActive(out QuestDirectionTarget target, out _, out _, out _))
+        if (!QuestTargetService.TryPrimary(out QuestTarget target))
             return;
         SnapToWorldPoint(target.X, target.Y, zoomToTown: false);
     }
@@ -214,7 +214,7 @@ public partial class MapWindow
             _worldQuestPin.name = "world-quest-pin";
         }
 
-        if (QuestDirectionSight.TryActive(out QuestDirectionTarget target, out _, out _, out _))
+        if (QuestTargetService.TryPrimary(out QuestTarget target))
         {
             Vector2 q = DetailedMapProjection.ProjectWorldMapPixel(target.X, target.Y);
             _worldQuestPin.style.left = q.x - 6f;

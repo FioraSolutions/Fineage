@@ -27,15 +27,15 @@ public static class MeshSaverEditor {
 
     }
 
-    public static void SaveMeshToPath(Mesh mesh, string path, bool makeNewInstance, bool optimizeMesh) {
+    public static Mesh SaveMeshToPath(Mesh mesh, string path, bool makeNewInstance, bool optimizeMesh) {
 
         Mesh meshToSave = (makeNewInstance) ? Object.Instantiate(mesh) as Mesh : mesh;
 
         if(optimizeMesh)
             MeshUtility.Optimize(meshToSave);
 
-        AssetDatabase.CreateAsset(meshToSave, path);
-        AssetDatabase.SaveAssets();
+        // In place: an existing mesh asset keeps its guid (see L2BakedAssetWriter).
+        return L2BakedAssetWriter.WriteInPlace(meshToSave, path);
     }
 
 }

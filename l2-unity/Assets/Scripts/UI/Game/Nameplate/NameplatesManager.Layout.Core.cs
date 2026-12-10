@@ -33,6 +33,7 @@ public partial class NameplatesManager : MonoBehaviour, INameplateRoster
         _textDrawer.EnsureResources();
         _bubbleDrawer.EnsureResources();
         _castBarDrawer?.EnsureResources();
+        _questMarkDrawer?.EnsureResources();
     }
 
     /// <summary>

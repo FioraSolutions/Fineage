@@ -90,37 +90,11 @@ public static partial class EntitySpawnShared
         ("a_guard_FDarkElf_m00", "a_guard_MHuman_m00"),
     };
 
-    static readonly string[] NpcPackages = { "LineageNPCs", "LineageNPCs4", "LineageNpcs" };
-
     static bool TryLoadNpcBody(ModelTable models, string package, string asset, out GameObject prefab, out string usedMesh)
     {
         prefab = models.GetOrLoadNpc(package + "." + asset);
-        if (prefab != null)
-        {
-            usedMesh = package + "." + asset;
-            return true;
-        }
-
-        if (package.IndexOf("LineageNPC", System.StringComparison.OrdinalIgnoreCase) < 0)
-        {
-            usedMesh = null;
-            return false;
-        }
-
-        for (int i = 0; i < NpcPackages.Length; i++)
-        {
-            if (string.Equals(NpcPackages[i], package, System.StringComparison.OrdinalIgnoreCase))
-                continue;
-            prefab = models.GetOrLoadNpc(NpcPackages[i] + "." + asset);
-            if (prefab != null)
-            {
-                usedMesh = NpcPackages[i] + "." + asset;
-                return true;
-            }
-        }
-
-        usedMesh = null;
-        return false;
+        usedMesh = prefab != null ? package + "." + asset : null;
+        return prefab != null;
     }
 
     static readonly (string From, string To)[] OutfitLetterFallbacks =

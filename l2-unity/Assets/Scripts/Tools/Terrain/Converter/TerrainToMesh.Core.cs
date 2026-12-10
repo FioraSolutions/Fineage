@@ -4,17 +4,28 @@ using UnityEngine;
 
 public partial class TerrainToMesh : MonoBehaviour
 {
-    void Start() {
-        // BuildMeshBase();
-        // ConvertTerrain();
-        // AssetDatabase.ExportPackage("Assets/Data/Maps/17_25/TerrainData", "TerrainPackage.unitypackage");
-    }
+    public Terrain terrain;
+    public GameObject dest;
+
+    /// <summary>
+    /// The tile sheet this mesh covers. Its size comes from the tile heightmap, never
+    /// from a constant: the vertex/triangle/UV counts and the index format are all
+    /// derived from it.
+    /// </summary>
+    public TerrainGridSpec grid;
+    public int[] quadVisibilityBitmap;
+    public bool applyQuadVisibilityHoles;
+
+    // Start is called before the first frame update
 
     public void BuildMeshBase() {
         Mesh planeMesh = new Mesh();
-        SetVertices(planeMesh, meshSubdivisions);
-        SetTriangles(planeMesh, meshSubdivisions);
-        SetUVs(planeMesh, meshSubdivisions);
+        // Unity defaults a new mesh to 16-bit indices. A 256x256 sheet addresses
+        // vertex 65,535, so the format has to be set before any vertex or index lands.
+        planeMesh.indexFormat = grid.IndexFormat;
+        SetVertices(planeMesh, grid);
+        SetTriangles(planeMesh, grid);
+        SetUVs(planeMesh, grid);
 
         var meshFilter = dest.AddComponent<MeshFilter>();
         meshFilter.sharedMesh = planeMesh;
@@ -27,12 +38,17 @@ public partial class TerrainToMesh : MonoBehaviour
         dest.transform.position = terrain.transform.position;
     }
 
-    private void SetVertices(Mesh mesh, int subdivisions) {
-        Vector3[] vertices = new Vector3[(subdivisions + 1) * (subdivisions + 1)];
-        float step = 1f / subdivisions;
-        for(int i = 0, z = 0; z <= subdivisions; z++) {
-            for(int x = 0; x <= subdivisions; x++) {
-                vertices[i] = new Vector3(x * step, 0, z * step);
+    private void SetVertices(Mesh mesh, TerrainGridSpec spec) {
+        Vector3[] vertices = new Vector3[spec.VertexCount];
+        // TerrainInfo ToWorld basis is Scale on the quad axes; the sheet is the unit
+        // square here and the tile transform (prefab scale/position) places it in the
+        // world, so one tile step is exactly 1 grid unit.
+        float stepX = 1f / spec.QuadsX;
+        float stepZ = 1f / spec.QuadsY;
+        int i = 0;
+        for (int z = 0; z < spec.Height; z++) {
+            for (int x = 0; x < spec.Width; x++) {
+                vertices[i] = new Vector3(x * stepX, 0, z * stepZ);
                 i++;
             }
         }

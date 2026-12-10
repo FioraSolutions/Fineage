@@ -31,6 +31,7 @@ public static class L2MMagicSocialAnimImporter
     [MenuItem("Shnok/Characters/Import MMagic social animations (Magic.ukx)")]
     public static void Menu() { Debug.Log("[MMagicSocial] " + Run()); }
 
+
     static string Seq(string clipName, string prefix, string suffix)
     {
         string n = clipName;
@@ -59,6 +60,8 @@ public static class L2MMagicSocialAnimImporter
         foreach (var t in refGo.GetComponentsInChildren<Transform>(true))
             map[t.name.ToLowerInvariant()] = AnimationUtility.CalculateTransformPath(t, refGo.transform);
 
+        AnimationClip reference = L2AnimClipPipeline.CommittedRigReference(ClipDir);
+
         var have = new HashSet<string>();
         foreach (var g in AssetDatabase.FindAssets("t:AnimationClip", new[] { ClipDir.TrimEnd('/') }))
             have.Add(Seq(Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(g)), "MMagic_M000_b.ao_", "_MMagic"));
@@ -80,6 +83,13 @@ public static class L2MMagicSocialAnimImporter
                 AnimationUtility.SetEditorCurve(dst, nb, AnimationUtility.GetEditorCurve(src, b));
             }
             L2AnimClipPipeline.StripRedundantEulerCurves(dst);
+            // One shared rig-contract step (issue #2065): positions x bone-length factor, skeleton-root
+            // (.ao) x100 scale carrier -> 1; a clip that still misses the rig is rejected, never written.
+            if (!L2AnimClipPipeline.ConformToRigContract(dst, reference, "[MMagicSocialImport]", seq).Ok)
+            {
+                UnityEngine.Object.DestroyImmediate(dst);
+                continue;
+            }
             bool loop = seq.Contains("wait") || seq.StartsWith("swim");
             var st = AnimationUtility.GetAnimationClipSettings(dst);
             st.loopTime = loop; st.loopBlend = false;

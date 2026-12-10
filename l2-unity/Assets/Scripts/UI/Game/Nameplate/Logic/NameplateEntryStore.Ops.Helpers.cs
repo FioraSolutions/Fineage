@@ -110,9 +110,14 @@ public sealed partial class NameplateEntryStore
             Color nameColor = NameplateColorsEntity.Resolve(e.Entity, Color.white);
             e.NameColor = nameColor;
 
-            byte questMark = 0;
-            if (e.Entity?.Identity != null)
-                questMark = QuestJournalState.NpcMarkForTemplate(e.Entity.Identity.NpcId);
+            QuestMarkKind questMark = QuestMarkKind.None;
+            Vector3 questMarkWorld = Vector3.zero;
+            if (!isLocal && e.Entity != null && e.Entity.Identity != null && e.Entity.Identity.NpcId > 0)
+            {
+                questMark = QuestMarkService.Resolve(e.Entity.Identity.NpcId);
+                if (questMark != QuestMarkKind.None)
+                    questMarkWorld = QuestMarkAlarmWorld(e.Entity, e.Target);
+            }
 
             paintList.Add(new NameplatePaintItem
             {
@@ -125,9 +130,20 @@ public sealed partial class NameplateEntryStore
                 IsLocalPlayer = isLocal,
                 BubbleType = bubbleType,
                 CastRemaining01 = castRem,
-                QuestMark = questMark
+                QuestMark = questMark,
+                QuestMarkWorld = questMarkWorld
             });
         }
+    }
+
+    /// <summary>
+    /// Retail CreateOverHeadAlarm (Engine.dll 0x10625d70) parks the alarm at pawn Location + 50 UU Z. UE pawn Location is
+    /// the collision centre, i.e. feet + CollisionHeight.
+    /// </summary>
+    static Vector3 QuestMarkAlarmWorld(Entity entity, Transform root)
+    {
+        float centre = L2NameplateAnchor.CollisionHeightToUnityMeters(entity.Appearance != null ? entity.Appearance.CollisionHeight : 0f);
+        return root.position + Vector3.up * (centre + 50f * L2WorldUnits.UuToUnity);
     }
 
     private bool IsNameplateVisible(

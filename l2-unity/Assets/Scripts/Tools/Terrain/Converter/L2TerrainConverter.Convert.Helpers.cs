@@ -11,7 +11,7 @@ public partial class TerrainConverter
         GameObject destObject = new GameObject(terrainToConvert.gameObject.name);
         Vector3 initialPosition = map.transform.position;
         map.transform.position = Vector3.zero;
-        terrainToMesh.meshSubdivisions = meshSubdivisions;
+        terrainToMesh.grid = grid;
         terrainToMesh.quadVisibilityBitmap = applyHoles && currentTerrainInfo != null
             ? currentTerrainInfo.quadVisibilityBitmap
             : null;
@@ -27,6 +27,8 @@ public partial class TerrainConverter
         // Move terrain to original position
         destObject.transform.position = initialPosition;
         destObject.isStatic = true;
+        // The bake owns the layer: a tile that lands on Default is invisible to every layer-based ground query.
+        L2TerrainLayerContract.Apply(destObject, mapToConvert);
 
 
         // Apply material to terrain

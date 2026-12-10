@@ -47,7 +47,6 @@ public sealed partial class AppLifetimeScope : LifetimeScope
         LogongrpTable.Unbind();
         ItemNameTable.Unbind();
         SkillgrpTable.Unbind();
-        ItemStatDataTable.Unbind();
         ArmorgrpTable.Unbind();
         EtcItemgrpTable.Unbind();
         WeapongrpTable.Unbind();

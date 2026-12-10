@@ -41,7 +41,7 @@ public partial class World
                 && user.Identity != null
                 && user.gameObject != null)
             {
-                EntitySpawnShared.ReapplyGroundAfterActivate(user.gameObject, user.Identity);
+                EntitySpawnShared.ReapplyUserGround(user, true);
             }
             else if (entity is ItemEntity item)
             {

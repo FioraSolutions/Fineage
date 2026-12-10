@@ -9,13 +9,24 @@ public partial class ArmorgrpTable
 {
     static void ApplyRaceMeshTextures(Armorgrp armorgrp, CharacterRaceAnimation race, string value)
     {
-        byte raceIndex = (byte)race;
         List<List<string>> multi = DatUtils.ParseMultiArray(value);
         if (multi == null || multi.Count < 2)
             return;
 
         List<string> models = multi[0];
         List<string> textures = multi[1];
+        ApplyRaceMeshTextureLists(armorgrp, race, models, textures);
+    }
+
+    /// <summary>
+    /// Stores one race's model/texture slots from the Interlude columns. <c>AllModels</c> keeps the
+    /// raw "None" holes (a one-piece robe's legs slot), <c>FirstModel</c>/<c>FirstTexture</c>
+    /// skip them.
+    /// </summary>
+    static void ApplyRaceMeshTextureLists(Armorgrp armorgrp, CharacterRaceAnimation race,
+        List<string> models, List<string> textures)
+    {
+        byte raceIndex = (byte)race;
         armorgrp.AllModels[raceIndex] = models;
         armorgrp.AllTextures[raceIndex] = textures;
 

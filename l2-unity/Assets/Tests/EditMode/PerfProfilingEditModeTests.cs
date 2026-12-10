@@ -22,7 +22,6 @@ public sealed class PerfProfilingEditModeTests
                 "Fineage.Fx.Budget",
                 "Fineage.Gravity.Step",
                 "Fineage.Move.BurstPlan",
-                "Fineage.Move.BurstRotate",
                 "Fineage.Gravity.RaycastBatch",
                 "Fineage.Move.NpcStep",
                 "Fineage.Move.PawnYaw",

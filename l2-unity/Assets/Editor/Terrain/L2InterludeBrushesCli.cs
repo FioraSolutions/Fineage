@@ -36,8 +36,21 @@ public static class L2InterludeBrushesCli
             string tile = raw.Trim();
             if (tile.Length == 0) continue;
             string folder = "Assets/Resources/Data/Maps/" + tile;
-            string t3d = Path.GetFullPath(folder + "/Meta/" + tile + ".t3d");
-            if (!File.Exists(t3d)) { Debug.LogError("[BrushesCli] missing " + t3d); ok = false; continue; }
+            // The resolver owns the tile's placement dump; a lingering sidecar fails the bake.
+            L2MetaDump dump;
+            try
+            {
+                dump = L2MetaDumpResolver.ResolveFromMetaFolder(
+                    Path.GetFullPath(folder + "/Meta"), tile);
+            }
+            catch (System.IO.InvalidDataException error)
+            {
+                Debug.LogError("[BrushesCli] " + error.Message);
+                ok = false;
+                continue;
+            }
+            if (dump.T3dPath == null) { Debug.LogError("[BrushesCli] missing " + dump.ExpectedT3dPath); ok = false; continue; }
+            string t3d = dump.T3dPath;
             GameObject root = L2BrushBuilder.BuildBrushesFromT3d(t3d);
             string prefab = folder + "/Brushes.prefab";
             if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(prefab) != null) AssetDatabase.DeleteAsset(prefab);

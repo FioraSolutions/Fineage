@@ -309,6 +309,22 @@ public static class InterludeWindowLayout
             element.style.backgroundImage = new StyleBackground(texture);
     }
 
+    /// <summary>
+    /// TextureCtrl draw-mode check used by the renderer: true when the control paints its whole texture
+    /// stretched into a different box. Those need <see cref="SetBackground"/> clipping instead, because UTX
+    /// art is often a padded sheet (TradeWnd.Trade_Back 256×512 carrying a 256×451 window face,
+    /// Calculate.Calculate12_back 512×128 carrying a 306×128 body) and ScaleAndCrop would cut the art edge.
+    /// </summary>
+    public static bool IsFullTextureStretch(string windowName, string controlName)
+    {
+        InterludeLayoutControl control = FindControl(windowName, controlName);
+        if (control == null || control.texType != "Stretch")
+            return false;
+        if (control.uvU != 0f || control.uvV != 0f)
+            return false;
+        return control.uvW <= 0f && control.uvH <= 0f;
+    }
+
 #if UNITY_EDITOR
     public static void ResetForEditModeTests()
     {
@@ -571,6 +587,10 @@ public static class InterludeWindowLayout
                 ApplyRect(window.name, control, element, size);
                 BindTexturesOnce(window.name, control, element);
                 ApplyTextureRegion(window.name, control, element, size);
+                // An ItemWindow (TradeWnd.InventoryList/MyList/OtherList, NWindow.NCItemWindow) carries its
+                // own cell grid in the xdat; the client stamps the cells, the xdat authors none.
+                if (InterludeItemGrid.IsItemWindow(control))
+                    InterludeItemGrid.Build(element, control);
             }
 
             // The plate is the background layer, so it must sit under the window content however the
@@ -994,8 +1014,23 @@ public static class InterludeWindowLayout
         {
             Texture2D normal = LoadTexture(control.texture, windowName, control.name, "texture");
             Texture2D pushed = LoadTexture(control.texturePushed, windowName, control.name, "pushedTex");
+            Texture2D highlight = string.IsNullOrEmpty(control.textureHighlight)
+                ? null
+                : LoadTexture(control.textureHighlight, windowName, control.name, "highlightTex");
             if (normal != null && pushed != null)
             {
+                if (highlight != null)
+                {
+                    element.RegisterCallback<PointerEnterEvent>(_ =>
+                    {
+                        element.style.backgroundImage = new StyleBackground(highlight);
+                    });
+                    element.RegisterCallback<PointerLeaveEvent>(_ =>
+                    {
+                        element.style.backgroundImage = new StyleBackground(normal);
+                    });
+                }
+
                 element.RegisterCallback<PointerDownEvent>(_ =>
                 {
                     element.style.backgroundImage = new StyleBackground(pushed);
@@ -1087,6 +1122,13 @@ public static class InterludeWindowLayout
         element.style.backgroundImage = new StyleBackground(texture);
         element.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
         element.style.backgroundColor = Color.clear;
+        // An xdat texture is one quad over the control rect (Stretch/Tile/Normal are handled by
+        // ApplyTextureRegion). A stylesheet 9-slice on the same element (.l2-button: 15 px on every
+        // edge) cut a 23 px BigButton into 15+15 caps and drew the lobby faces outside their frames.
+        element.style.unitySliceLeft = 0;
+        element.style.unitySliceRight = 0;
+        element.style.unitySliceTop = 0;
+        element.style.unitySliceBottom = 0;
     }
 
     /// <summary>
@@ -1163,7 +1205,14 @@ public static class InterludeWindowLayout
         if (control.texType == "Stretch")
         {
             if (fullTexture)
+            {
+                // xdat Stretch of the whole texture fits it to the control box and crops the overflow.
+                // StretchToFill (the Stamp default) squashes padded UTX art instead (Trade_Back
+                // 256×512 into a 256×451 face, Calculate12_back 512×128 into a 306×128 body).
+                float fit = width / texW;
+                SetBackground(element, texW * fit, texH * fit, 0f, 0f, false, false);
                 return;
+            }
             float sx = width / regionW;
             float sy = height / regionH;
             SetBackground(element, texW * sx, texH * sy, -control.uvU * sx, -control.uvV * sy, false, false);
