@@ -10,6 +10,18 @@ namespace Fineage.Client.Domain.Tests;
 public class NetBypassTests
 {
     [Fact]
+    public void Unexpanded_html_placeholder_is_detected()
+    {
+        // #2128: the zone sent quest pages with the raw template, and the client forwarded it.
+        Assert.Equal("%objectId%", NetBypass.FindUnexpandedPlaceholder("bypass -h npc_%objectId%_Quest"));
+        Assert.Equal("%objectId%", NetBypass.FindUnexpandedPlaceholder("npc_%objectId%_Chat 1"));
+        Assert.Equal("%npcname%", NetBypass.FindUnexpandedPlaceholder("npc_%npcname%_Buy"));
+        Assert.Null(NetBypass.FindUnexpandedPlaceholder("npc_60042_Quest"));
+        Assert.Null(NetBypass.FindUnexpandedPlaceholder("100%"));
+        Assert.Null(NetBypass.FindUnexpandedPlaceholder(null));
+    }
+
+    [Fact]
     public void Normalize_strips_the_bypass_prefix_and_the_npc_id()
     {
         Assert.Equal("Chat 1", NetBypass.Normalize("bypass -h npc_61000_Chat 1"));
