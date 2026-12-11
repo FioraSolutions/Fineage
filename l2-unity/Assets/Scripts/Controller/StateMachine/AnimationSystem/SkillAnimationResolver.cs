@@ -14,6 +14,12 @@ public static partial class SkillAnimationResolver
 
     static readonly HashSet<string> MixMissLogged = new HashSet<string>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Drop the one-shot miss keys so the miss is reported again on the next resolution
+    /// (<see cref="LogMissingCombatClip"/> reports once per skill/body/take). Tests only.
+    /// </summary>
+    public static void ClearLoggedMissesForTests() => MixMissLogged.Clear();
+
     /// <summary>Skill currently resolving a clip. Callers set this before GetOverrideClip.</summary>
     public static int ActiveSkillId { get; private set; }
 

@@ -18,6 +18,19 @@ public partial class AnimationManager
             oldTcs.TrySetResult(false);
         }
 
+        if (phase.HasValue && phase.Value.IsUnplayable)
+        {
+            // The original client authored no take for this body/weapon (Mix04/Mix05 without a Dual
+            // take). The failure is explicit on the same result object (Status=MissingClip, miss
+            // logged with skillId / phase / race / expected clip), nothing is played or substituted,
+            // no await is registered, and the cast channel is released right here. Returning true
+            // only says "this phase is done": the runner must not abort the chain on it, because a
+            // false return skips onComplete and would leave the skill state waiting forever. No
+            // timeout is involved, nothing waits for a finish event that cannot arrive.
+            ReleaseUnplayablePhase(phase.Value);
+            return true;
+        }
+
         string expectedFinishName = phase.HasValue
             ? phase.Value.StateName
             : GetFinalNameAnim(objectId, triggerName);

@@ -1,0 +1,162 @@
+using System;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+/// <summary>
+/// #2150, second half: a phase the original client never authored for that body/weapon
+/// (Mix04/Mix05 without a Dual take) is an explicit failure, not a silent skip and not a hang.
+/// The play side reports it on the same resolution object, one <c>LogError</c> names the skill,
+/// phase, race and expected clip, and the await side does not wait at all — it returns at once and
+/// releases the cast channel it had opened. No timeout is involved.
+/// </summary>
+[NonParallelizable]
+public sealed class SkillAnimationUnplayablePhaseEditModeTests
+{
+    const int ObjectId = 900001;
+
+    [OneTimeSetUp]
+    public void LoadAnimCatalog()
+    {
+        AnimTweenTable.Instance.Initialize();
+        InterludeAnimResourceTakeTable.EnsureLoaded();
+        LineageWarriorAnimAlias.EnsureLoaded();
+        SkillAnimationResolver.ClearLoggedMissesForTests();
+    }
+
+    [TearDown]
+    public void ClearChannel()
+    {
+        AnimChannel.Clear();
+        CastMoveLock.Clear();
+        SkillAnimationResolver.ClearLoggedMissesForTests();
+    }
+
+    /// <summary>
+    /// The resolver names the miss with full context and leaves the phase name untouched: the take
+    /// is never renamed to a playable one and no clip is borrowed.
+    /// </summary>
+    [Test]
+    public void Missing_mix_take_is_reported_with_skill_phase_race_and_expected_clip()
+    {
+        // Unique skill id keeps the one-shot miss log for this key independent of other tests.
+        const int skillId = 424242;
+        LogAssert.Expect(
+            LogType.Error,
+            new Regex("clip missing skillId=424242.*body=MFighter.*weapon=1HS.*expectedClip=SpAtk08_1HS.*path=Resources/"));
+
+        CombatPhaseResolution phase = SkillAnimationResolver.ResolveCombatPhase(
+            "SpAtk08_1HS", "MFighter", skillId, null);
+
+        Assert.AreEqual(CombatPhaseStatus.MissingClip, phase.Status);
+        Assert.IsTrue(phase.IsUnplayable);
+        Assert.IsFalse(phase.IsPlayable);
+        Assert.AreEqual("SpAtk08_1HS", phase.StateName, "a missing take keeps its own name");
+        Assert.IsNull(phase.Clip, "a missing take must not borrow a clip");
+        Assert.AreEqual(skillId, phase.SkillId);
+        Assert.AreEqual("MFighter", phase.RaceName);
+        Assert.IsFalse(string.IsNullOrEmpty(phase.ExpectedClipPath), "the miss must name the expected clip");
+
+        // The explicit report is the same error, deduplicated: still exactly one LogError.
+        SkillAnimationResolver.LogUnplayablePhase(phase);
+    }
+
+    /// <summary>
+    /// The await side of an unplayable Mix phase does not wait: the returned task is already
+    /// completed, nothing is played, and the cast channel is released on the spot.
+    /// </summary>
+    [Test]
+    public void Unplayable_mix_phase_returns_without_waiting_and_releases_the_cast_channel()
+    {
+        // SpAtk13 is the second phase of Mix05 and has no non-Dual take in this tree.
+        LogAssert.Expect(
+            LogType.Error,
+            new Regex("clip missing skillId=0.*body=MFighter.*weapon=1HS.*expectedClip=SpAtk13_1HS"));
+
+        var manager = new AnimationManager();
+        var controller = new FakeAnimationController("MFighter");
+        var actor = new FakeLocomotionActor("1HS");
+        manager.RegisterController(ObjectId, controller, actor);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast);
+        CastMoveLock.Begin(5000);
+        Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "precondition: cast channel held");
+        Assert.IsTrue(CastMoveLock.IsLocked, "precondition: cast move lock taken");
+
+        // Runner trigger shape: the phase stem plus the trailing weapon marker.
+        Task<bool> task = manager.AsyncPlayAnimationTrigger(ObjectId, "SpAtk13_");
+
+        Assert.IsTrue(task.IsCompleted, "an unplayable phase must not await a finish event");
+        Assert.IsTrue(
+            task.Result,
+            "the phase is done (nothing to wait for): the runner must advance, not abort the chain");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the cast channel must be released");
+        Assert.IsFalse(CastMoveLock.IsLocked, "the cast move lock must be released");
+
+        manager.UnregisterController(ObjectId);
+    }
+
+    /// <summary>Minimal controller: no animator state, no clips, race token only.</summary>
+    sealed class FakeAnimationController : IAnimationController
+    {
+        readonly string _animatorName;
+
+        public FakeAnimationController(string animatorName)
+        {
+            _animatorName = animatorName;
+        }
+
+        public string GetAnimatorName() => _animatorName;
+        public Animator GetAnimator() => null;
+        public void SetBool(string name, bool value, string entityName = "") { }
+        public void SetInt(string name, int value) { }
+        public void ToggleAnimationTrigger(string name) { }
+        public void ResetAnimationTrigger(string name) { }
+        public void ToggleAnimationCrossFade(string name, float duration = 0.3f) { }
+        public void CrossFadeInFixedTime(string stateName, float fixedDuration, int layer = 0) { }
+        public void CrossFadeRestartInFixedTime(string stateName, float fixedDuration, int layer = 0) { }
+        public float GetEventTimeByName(AnimationClip clip, string eventName) => 0f;
+        public void ReplaceAnimClip(string animName, string overrideAnimName) { }
+        public bool GetBool(string name) => false;
+        public int GetInt(string name) => 0;
+        public void SetAnimatorSpeed(float value) { }
+        public void SetEnabled(bool value) { }
+        public void SetPAtkSpeed(float newAtkSpd) { }
+
+        public event Action<string> OnAnimationFinished { add { } remove { } }
+        public event Action<string> OnAnimationStartShoot { add { } remove { } }
+        public event Action<string> OnAnimationStartHit { add { } remove { } }
+        public event Action<string> OnAnimationFinishedHit { add { } remove { } }
+    }
+
+    /// <summary>Minimal actor: carries the weapon token the final name is built from.</summary>
+    sealed class FakeLocomotionActor : ILocomotionActor
+    {
+        readonly string _weaponToken;
+
+        public FakeLocomotionActor(string weaponToken)
+        {
+            _weaponToken = weaponToken;
+        }
+
+        public int LocomotionObjectId => ObjectId;
+        public PlayerLocomotionPlayback.Subject LocomotionSubject => default;
+        public IAnimationController LocomotionController => null;
+        public string LocomotionWeaponToken => _weaponToken;
+        public bool UsesNpcLocomotionClipNames => false;
+
+        public bool TryResolveSpeeds(
+            bool walk,
+            Animator animator,
+            string clipName,
+            out float currentMetersPerSecond,
+            out float authoredMetersPerSecond)
+        {
+            currentMetersPerSecond = 0f;
+            authoredMetersPerSecond = 0f;
+            return false;
+        }
+    }
+}

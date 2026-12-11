@@ -162,3 +162,15 @@ The regression is `SkillAnimationPhaseNameMatrixEditModeTests` (C#, EditMode): t
 Death cases. It was RED before the fix (the 63 skills / 672 levels / 47 040 runs above) and is GREEN
 after. `scripts/skill-visual-audit/resolve-matrix.py` stays an offline report generator over the
 pre-fix code shape; it is not a CI gate.
+
+## Mix04/Mix05 without a Dual take
+
+The second defect on the same runner: a Mix phase whose take the original client only authored for
+`dual` (SpAtk07/12/21, SpAtk08/13/22). The resolver reports it as `CombatPhaseStatus.MissingClip` —
+the state name is not rewritten and no clip is borrowed. `AsyncPlayAnimationTrigger` settles the phase at once for it: one `LogError` naming skill, phase,
+race and expected clip path (the same error the resolver emits, deduplicated to one line per
+skill/body/take), no playback, no substitution, no await registered at all, and the cast channel
+this phase had open is released in the same call. The returned task is already complete, so the
+runner advances through the remaining phases and calls `onComplete` instead of leaving the skill
+state waiting. Nothing waits, so no timeout exists anywhere on this path
+(`SkillAnimationUnplayablePhaseEditModeTests`).

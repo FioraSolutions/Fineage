@@ -245,4 +245,18 @@ public static partial class SkillAnimationResolver
 
         return ResolveCombatPhase(stateName, raceName, skillId, hasState);
     }
+
+    /// <summary>
+    /// Report an unplayable phase as a concrete failure, not a silent skip. Delegates to
+    /// <see cref="LogMissingCombatClip"/>, so a phase the resolver already reported still yields
+    /// exactly one <c>LogError</c> naming skillId, phase, race (and sex) and the expected clip;
+    /// calling it again for the same (skill, body, phase) is deduplicated.
+    /// </summary>
+    public static void LogUnplayablePhase(CombatPhaseResolution phase)
+    {
+        if (!phase.IsUnplayable)
+            return;
+
+        LogMissingCombatClip(phase.SkillId, phase.RaceName, phase.StateName);
+    }
 }

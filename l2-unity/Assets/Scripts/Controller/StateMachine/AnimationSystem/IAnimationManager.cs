@@ -13,7 +13,11 @@ public interface IAnimationManager : IAnimationRoster
     void PlayAnimation(int objectId , string animationName , bool disableTriggerAfterStart);
     public void PlayAnimationTrigger(int objectId , string triggerName);
 
-    /// <returns>true = clip finished; false = superseded by a newer cast (do not IDLE/WAIT_RETURN).</returns>
+    /// <returns>
+    /// true = this phase is done (clip finished, or a take the original client never authored for
+    /// this body/weapon: the miss is logged and the cast channel is released at once, nothing is
+    /// awaited); false = superseded by a newer cast (do not IDLE/WAIT_RETURN).
+    /// </returns>
     Task<bool> AsyncPlayAnimationTrigger(int objectId, string animationName);
     /// <returns>true = clip finished; false = superseded by a newer cast (do not IDLE/WAIT_RETURN).</returns>
     Task<bool> AsyncPlayAnimationRaceOverrides(int objectId, string tiggerName , string overrideAnimationName);
