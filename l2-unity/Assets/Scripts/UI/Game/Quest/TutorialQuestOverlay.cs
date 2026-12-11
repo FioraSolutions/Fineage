@@ -88,6 +88,7 @@ public sealed class TutorialQuestOverlay : MonoBehaviour
                     Debug.LogError("[Tutorial] HtmlWindow is not bound.");
                     return;
                 }
+                NetNpcSession.OpenNpcLessPage();
                 html.InjectToWindow(msg.Html);
                 html.ShowWindow();
                 break;

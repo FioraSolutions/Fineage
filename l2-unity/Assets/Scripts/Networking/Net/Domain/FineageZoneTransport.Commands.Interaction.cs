@@ -62,19 +62,22 @@ public sealed partial class FineageZoneTransport
         if (netBypass != null)
         {
             string bypass = netBypass.Bypass ?? "";
-            // Mobius admin_* (//gmshop, //give, HTML admin_buy): no NPC — zone gates by KuK + FINEAGE_ZONE_ADMIN.
-            if (IsAdminBypass(bypass))
+            // //give → admin_give; zone also accepts admin_create_item.
+            if (IsAdminBypass(bypass) && NetGiveCommand.TryParse(bypass, out int giveItemId, out int giveCount))
+                bypass = "admin_create_item " + giveItemId + " " + giveCount;
+
+            NetBypassTarget.Resolution target = NetBypassTarget.Resolve(bypass, NetNpcSession.ActiveNpcObjectId);
+            if (target.Kind == NetBypassTarget.Kind.Send)
             {
-                // //give → admin_give; zone also accepts admin_create_item.
-                if (NetGiveCommand.TryParse(bypass, out int giveItemId, out int giveCount))
-                    bypass = "admin_create_item " + giveItemId + " " + giveCount;
-                Session.SendNpcLink(0, bypass);
-                return true;
+                Session.SendNpcLink(target.NpcObjectId, bypass);
+            }
+            else
+            {
+                Debug.LogError(
+                    $"[npc-link] bypass '{bypass}' not sent: it needs the NPC of the open page, but no NPC page is open " +
+                    $"(ActiveNpcObjectId={NetNpcSession.ActiveNpcObjectId}, WindowsOpen={NetNpcSession.WindowsOpen}).");
             }
 
-            int npcId = NetNpcSession.ActiveNpcObjectId;
-            if (npcId > 0)
-                Session.SendNpcLink(npcId, bypass);
             return true;
         }
 
