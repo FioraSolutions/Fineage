@@ -12,7 +12,6 @@ using UnityEngine.TestTools;
 /// phase, race and expected clip, and the await side does not wait at all — it returns at once and
 /// releases the cast channel it had opened. No timeout is involved.
 /// </summary>
-[NonParallelizable]
 public sealed class SkillAnimationUnplayablePhaseEditModeTests
 {
     const int ObjectId = 900001;
