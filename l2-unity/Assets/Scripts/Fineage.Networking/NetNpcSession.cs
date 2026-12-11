@@ -103,17 +103,25 @@ public static class NetNpcSession
         }
     }
 
+    /// <summary>
+    /// The page now shown owns the dialog, including a page that has no NPC (NpcObjectId 0: a book item, the GM shop,
+    /// the tutorial). Keeping the previous NPC there sent that page's links to an NPC the player was no longer talking to.
+    /// </summary>
     public static void OpenDialog(int npcObjectId)
     {
-        if (npcObjectId > 0)
-            ActiveNpcObjectId = npcObjectId;
+        ActiveNpcObjectId = npcObjectId > 0 ? npcObjectId : 0;
         WindowsOpen = true;
+    }
+
+    /// <summary>A page shown without going through an NPC dialog (tutorial, community board): its links have no NPC.</summary>
+    public static void OpenNpcLessPage()
+    {
+        OpenDialog(0);
     }
 
     public static void OpenShop(int npcObjectId, int listId)
     {
-        if (npcObjectId > 0)
-            ActiveNpcObjectId = npcObjectId;
+        ActiveNpcObjectId = npcObjectId > 0 ? npcObjectId : 0;
         // Always assign — GM admin_buy uses NpcObjectId 0; leaving a stale merchant id
         // made RequestBuyItem miss the admin path and reject the purchase.
         ShopNpcObjectId = npcObjectId;
