@@ -27,7 +27,25 @@ public abstract partial class BaseAnimationManager
         _animationControllers.Remove(objectId);
         _recentAnimationNames.Remove(objectId);
         _recentMonsterAnimationNames.Remove(objectId);
+
+        // Despawn must end the run awaiting this pawn's phase, not drop the task on the floor: a
+        // dropped await leaves the run and its cast channel alive for an entity that is gone.
+        _tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> pending);
         _tcsMap.Remove(objectId);
+
+        // Bookkeeping goes first: the continuation of the cancelled await may run here and must not
+        // find the despawned pawn's expected finish name or subscription still registered.
+        ForgetAwaitState(objectId);
+
+        pending?.TrySetResult(PhaseAwaitResult.Cancelled);
+    }
+
+    /// <summary>
+    /// Drops the per-object await bookkeeping a subclass keeps (expected finish name, event
+    /// subscription) when the pawn despawns, so a later pawn with the same objectId starts clean.
+    /// </summary>
+    protected virtual void ForgetAwaitState(int objectId)
+    {
     }
 
     public bool IsPlayerController(int objectId)

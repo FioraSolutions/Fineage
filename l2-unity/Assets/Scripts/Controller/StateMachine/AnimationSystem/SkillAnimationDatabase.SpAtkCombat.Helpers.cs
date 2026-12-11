@@ -183,6 +183,26 @@ public partial class SkillAnimationDatabase
     }
 
     /// <summary>
+    /// True when Interlude routes this weapon token and the bare hand onto the same original take
+    /// (LineageWarriorAnimAlias collapses slot 6), i.e. the requested state is the shared gesture.
+    /// Compares the resolved Resources takes, so no skill id, race or phase is hardcoded.
+    /// </summary>
+    public static bool SpAtkWeaponTakeCollapsesToHand(string stateName, string handState, string raceName)
+    {
+        if (string.IsNullOrEmpty(stateName) || string.IsNullOrEmpty(handState))
+            return false;
+        if (!TrySplitSpAtkState(stateName, out _, out string weaponToken))
+            return false;
+        if (string.Equals(weaponToken, "hand", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (!TryGetSpAtkCombatResourcePath(stateName, raceName, out string weaponTake))
+            return false;
+        if (!TryGetSpAtkCombatResourcePath(handState, raceName, out string handTake))
+            return false;
+        return string.Equals(weaponTake, handTake, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// AttackShot time in seconds from the lossless notify table
     /// (normalized time × the loaded clip length). 0 when the sequence has no AttackShot.
     /// SpAtk swings resolve <c>SpAtkNN_Weapon_Race</c>; every other override clip

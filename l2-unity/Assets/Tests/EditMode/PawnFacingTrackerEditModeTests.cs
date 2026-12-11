@@ -229,8 +229,43 @@ public class PawnFacingTrackerEditModeTests
         StringAssert.Contains(HeroId.ToString(), noTarget.Message);
         Assert.Throws<System.ArgumentException>(
             () => _tracker.BeginFollow(0, hero, Spawn("mob", Vector3.one), L2PawnYaw.RotationRateYaw));
-        Assert.Throws<System.ArgumentException>(
-            () => _tracker.BeginFollow(HeroId, hero, hero, L2PawnYaw.RotationRateYaw));
         Assert.AreEqual(0, _tracker.ActiveCount);
+    }
+
+    /// <summary>
+    /// Mobius beginCast: <c>if (target != this) setHeading(calculateHeadingFrom(this, target))</c>. A player casting
+    /// on himself (Sonic Focus, a buff, a toggle) has nobody to face, so the action owns no facing instead of
+    /// failing the cast. The exception used to escape <c>NewPhysicalSkillsIntention.Enter</c> before
+    /// <c>IfUseSelf</c>, which dropped the whole self-cast: no state change, no animation, no VFX.
+    /// </summary>
+    [Test]
+    public void Casting_on_yourself_registers_no_facing_and_does_not_throw()
+    {
+        Transform hero = Spawn("hero", Vector3.zero);
+
+        _tracker.TurnOnce(HeroId, hero, hero, L2PawnYaw.RotationRateYaw);
+        Assert.AreEqual(0, _tracker.ActiveCount, "a self cast has no other pawn to face");
+
+        _tracker.BeginFollow(HeroId, hero, hero, L2PawnYaw.MagicRotationRateYaw);
+        Assert.AreEqual(0, _tracker.ActiveCount);
+        Assert.AreEqual(0f, Yaw(hero), 0.001f);
+    }
+
+    [Test]
+    public void Casting_on_yourself_ends_the_follow_left_by_the_previous_action()
+    {
+        Transform hero = Spawn("hero", Vector3.zero);
+        Transform mob = Spawn("mob", new Vector3(5f, 0f, 0f));
+
+        _tracker.BeginFollow(HeroId, hero, mob, L2PawnYaw.MagicRotationRateYaw);
+        Assert.IsTrue(_tracker.Has(HeroId));
+
+        // The next cast targets the hero himself: nobody owns his yaw from here on.
+        _tracker.TurnOnce(HeroId, hero, hero, L2PawnYaw.RotationRateYaw);
+        Assert.IsFalse(_tracker.Has(HeroId));
+
+        mob.position = new Vector3(0f, 0f, -5f);
+        _tracker.Step(1f, HeroId, false);
+        Assert.AreEqual(0f, Yaw(hero), 0.001f, "a self cast must not keep turning the hero");
     }
 }

@@ -41,6 +41,7 @@ public sealed partial class CastClipPlayable
         }
 
         bool finishedShot = _finalShot;
+        string finishedName = _finishName;
         _finished = true;
         if (_clipPlayable.IsValid())
         {
@@ -48,27 +49,32 @@ public sealed partial class CastClipPlayable
         }
 
         MagicGaitTrace.EventId(_objectId, "CastClip.phaseDone",
-            "finishName=" + _finishName +
+            "finishName=" + finishedName +
             " finalShot=" + finishedShot +
             " norm=" + norm.ToString("F3") +
             " wallDone=" + wallDone);
 
-        if (Animations != null)
-        {
-            Animations.NotifyMagicPhaseFinished(_objectId, _finishName);
-        }
-
+        // Finish this phase's own state first: nothing below may depend on what the notification does.
+        // The notification resumes the runner synchronously, and that continuation can start the next
+        // phase on this object (overwriting _clipPlayable/_active/_spAtkCombat), so the notification
+        // is the last statement of this tick: the reorder alone is the fix, no token is needed.
         if (finishedShot)
         {
             SwitchToIdle();
-            Stop();
         }
-        else if (_spAtkCombat)
+        else if (_spAtkCombat && Animations != null)
         {
-            if (Animations != null)
-                Animations.SetPAtkSpeed(_objectId, 1f);
-            _spAtkCombat = false;
-            Stop();
+            Animations.SetPAtkSpeed(_objectId, 1f);
+        }
+
+        _spAtkCombat = false;
+        Stop();
+
+        if (Animations != null)
+        {
+            // Last statement on purpose: the continuation may start the next phase on this playable,
+            // and this tick has already closed its own state above, so nothing here can touch it.
+            Animations.NotifyMagicPhaseFinished(_objectId, finishedName);
         }
     }
 

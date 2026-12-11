@@ -384,6 +384,37 @@ def check_anim_keyreduce_probe_registration() -> list[str]:
     return errors
 
 
+FOR_TESTS_DECL = re.compile(r"\b(?:public|internal)\b[^;=(\n]*?\b(\w+ForTests)\s*[({=;]")
+FOR_TESTS_BASELINE = REPO / "scripts/for-tests-hooks-baseline.txt"
+
+
+def check_no_new_for_tests_hooks() -> list[str]:
+    """Ratchet: no NEW public/internal *ForTests member in production scripts (AGENTS.md rule).
+
+    Existing ones are frozen in scripts/for-tests-hooks-baseline.txt (file|name); the list may
+    only shrink. Tests reset state through real owners (fresh instances), not test hooks.
+    """
+    baseline = set()
+    if FOR_TESTS_BASELINE.exists():
+        for line in FOR_TESTS_BASELINE.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                baseline.add(line)
+    errors: list[str] = []
+    for path in sorted(SCRIPTS.rglob("*.cs")):
+        rel = path.relative_to(REPO).as_posix()
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for line_no, line in enumerate(text.splitlines(), 1):
+            for m in FOR_TESTS_DECL.finditer(line):
+                key = f"{rel}|{m.group(1)}"
+                if key not in baseline:
+                    errors.append(
+                        f"{rel}:{line_no}: new test-only hook `{m.group(1)}` in production code "
+                        "(own the state in an instance the test can create fresh)"
+                    )
+    return errors
+
+
 def main() -> int:
     errors = (
         check_editmode_asmdef_types()
@@ -393,6 +424,7 @@ def main() -> int:
         + check_cs9_syntax()
         + check_ambiguous_system_object()
         + check_anim_keyreduce_probe_registration()
+        + check_no_new_for_tests_hooks()
     )
     if errors:
         print("Unity EditMode guard failed:", file=sys.stderr)

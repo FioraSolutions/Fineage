@@ -46,7 +46,7 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
                         " combo=" + (readyCombo != null) +
                         " executor=" + (SkillExecutorPacketServices.Executor != null) +
                         " animator=" + animatorName);
-                    MagicSkillPresentation.EndCastChannel();
+                    MagicSkillPresentation.CancelCastChannel(objectId, "ready-to-act-no-combo");
                     break;
                 }
 
@@ -74,7 +74,7 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
                 break;
             }
             case Event.CANCEL:
-                MagicSkillPresentation.EndCastChannel();
+                MagicSkillPresentation.CancelCastChannel(objectId, "state-cancel");
                 break;
             case Event.APPLY_SELF_SKILL:
             {

@@ -7,12 +7,13 @@ using UnityEngine;
 /// Data-driven physical skill animation resolution from skillgrp + AnimationCombo_Interlude.
 /// Centralizes SpAtk phase naming and refuses silent SpAtk01/1HS substitution for SpAtk03+.
 /// </summary>
-public static class SkillAnimationResolver
+public static partial class SkillAnimationResolver
 {
     /// <summary>Mobius/Interlude tray icon for EtcStatusUpdate charge count (force / sonic momentum).</summary>
     public const int ForceChargeTraySkillId = 4271;
 
-    static readonly HashSet<string> MixMissLogged = new HashSet<string>(StringComparer.Ordinal);
+    /// <summary>Once per skill/level: <see cref="LogMissingMixCombo"/> (skillgrp row has no combo).</summary>
+    static readonly HashSet<string> MixComboMissLogged = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Skill currently resolving a clip. Callers set this before GetOverrideClip.</summary>
     public static int ActiveSkillId { get; private set; }
@@ -121,54 +122,24 @@ public static class SkillAnimationResolver
 
     /// <summary>
     /// Resolves animator state for combat cross-fade. SpAtk03+ never borrow SpAtk01_1HS; missing clips are logged.
+    /// Thin delegate to <see cref="ResolveCombatPhase"/> so play and await share one mapping.
     /// </summary>
     public static string ResolvePlayableCombatState(
         IAnimationController controller,
         string stateName,
         string raceName,
         int skillId,
-        Func<string, bool> hasState)
+        Func<string, bool> hasState,
+        SkillAnimationMissLog misses)
     {
-        if (string.IsNullOrEmpty(stateName) || hasState(stateName))
-            return stateName;
-
-        int split = stateName.LastIndexOf('_');
-        if (split <= 0)
-            return stateName;
-
-        string stem = stateName.Substring(0, split + 1);
-        if (stateName.EndsWith("_hand", StringComparison.Ordinal))
-            return stateName;
-
-        if (stateName.IndexOf("SpAtk06_", StringComparison.Ordinal) == 0 &&
-            SkillAnimationDatabase.GetSpAtkCombatClip(AnimationManager.SpAtk06HandState, raceName) != null)
-        {
-            LogSpAtk06Hand(skillId, raceName, stateName, AnimationManager.SpAtk06HandState);
-            return AnimationManager.SpAtk06HandState;
-        }
-
-        int spatk = SpAtkIndex(stateName);
-        if (spatk > 0)
-        {
-            if (SkillAnimationDatabase.GetSpAtkCombatClip(stateName, raceName) != null)
-                return stateName;
-
-            LogMissingCombatClip(skillId, raceName, stateName);
-            return stateName;
-        }
-
-        string oneHs = stem + "1HS";
-        if (!string.Equals(oneHs, stateName, StringComparison.Ordinal) && hasState(oneHs))
-        {
-            LogWeaponStateFallback(skillId, raceName, stateName, oneHs);
-            return oneHs;
-        }
-
-        return stateName;
+        return ResolveCombatPhase(stateName, raceName, skillId, hasState, misses).StateName;
     }
 
-    public static void LogMissingCombatClip(int skillId, string raceName, string stateName)
+    public static void LogMissingCombatClip(SkillAnimationMissLog misses, int skillId, string raceName, string stateName)
     {
+        if (misses == null)
+            throw new ArgumentNullException(nameof(misses), "miss log owner is required for skillId=" + skillId + " state=" + stateName);
+
         string weapon = stateName.Contains("_")
             ? stateName.Substring(stateName.LastIndexOf('_') + 1)
             : "?";
@@ -177,7 +148,7 @@ public static class SkillAnimationResolver
             : stateName;
         string clipStem = stem + "_" + CanonicalWeaponForClip(weapon);
         string key = skillId + "|" + raceName + "|" + clipStem;
-        if (!MixMissLogged.Add(key))
+        if (!misses.FirstReport(key))
             return;
 
         string path = "(unresolved)";
@@ -200,10 +171,12 @@ public static class SkillAnimationResolver
             " (InterludeAnimResourceTake.tsv → Resources; no substitute swing).");
     }
 
-    static void LogWeaponStateFallback(int skillId, string raceName, string requested, string used)
+    static void LogWeaponStateFallback(SkillAnimationMissLog misses, int skillId, string raceName, string requested, string used)
     {
+        if (misses == null)
+            throw new ArgumentNullException(nameof(misses), "miss log owner is required for skillId=" + skillId + " state=" + requested);
         string key = skillId + "|" + (raceName ?? "") + "|" + requested + ">" + used;
-        if (!MixMissLogged.Add(key))
+        if (!misses.FirstReport(key))
             return;
 
         DescribeBody(raceName, out string race, out string sex);
@@ -217,17 +190,22 @@ public static class SkillAnimationResolver
             " (animator has no requested state).");
     }
 
-    static readonly HashSet<string> SpAtk06HandLogged = new HashSet<string>(StringComparer.Ordinal);
+    static readonly HashSet<string> SharedGestureLogged = new HashSet<string>(StringComparer.Ordinal);
 
-    static void LogSpAtk06Hand(int skillId, string raceName, string from, string to)
+    /// <summary>
+    /// A weapon-agnostic slot (Interlude 6 is one): every weapon token and the bare hand alias to the
+    /// same original take, so the phase plays and finishes as the hand gesture.
+    /// </summary>
+    static void LogSharedGesture(int skillId, string raceName, string stem, string from, string to)
     {
         string key = skillId + "|" + raceName + "|" + from;
-        if (!SpAtk06HandLogged.Add(key))
+        if (!SharedGestureLogged.Add(key))
             return;
 
         Debug.Log(
-            "[SkillAnimation] SpAtk06 maps to the shared hand gesture skillId=" + skillId +
+            "[SkillAnimation] weapon-agnostic phase plays the shared hand gesture skillId=" + skillId +
             " race=" + raceName +
+            " slot=" + stem +
             " from=" + from +
             " to=" + to);
     }
@@ -235,7 +213,7 @@ public static class SkillAnimationResolver
     public static void LogMissingMixCombo(int skillId, int skillLevel, string animTag)
     {
         string key = skillId + "@" + skillLevel;
-        if (!MixMissLogged.Add(key))
+        if (!MixComboMissLogged.Add(key))
             return;
 
         Debug.LogError(

@@ -1,0 +1,693 @@
+using System;
+using System.Collections;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.TestTools;
+
+/// <summary>
+/// #2148: a three-phase Mix skill (Triple Slash, skill 1 → SpAtk08/13/22 on a Dual weapon).
+///
+/// The phase finish resumes the skill runner synchronously inside the playable's own tick, and that
+/// continuation starts the next phase on the same playable. On the old code the tick then kept
+/// running with the already-overwritten state, stopped the phase it had just not started, and the
+/// runner waited for a finish event that could never arrive: the cast channel stayed held until
+/// Escape was pressed.
+///
+/// These tests use the real <see cref="AnimationManager"/>, the real <see cref="SkillAnimationRunner"/>
+/// and the real <see cref="CastClipPlayable"/> on a real PlayableGraph, stepped through the
+/// production path <see cref="CastClipPlayable.Evaluate(float)"/> (graph evaluation + tick), so
+/// nothing depends on Play mode or on the player loop.
+/// </summary>
+public sealed class SkillRunLifecycleEditModeTests
+{
+    const int ObjectId = 900001;
+    const string Race = "MFighter";
+
+    GameObject _pawn;
+    Animator _animator;
+    string _controllerPath;
+    AnimationManager _manager;
+    IAnimationManager _previousRelease;
+    GameObject _playerGo;
+    PlayerEntity _player;
+    PlayerEntity _previousPlayer;
+
+    [OneTimeSetUp]
+    public void LoadTables()
+    {
+        AnimTweenTable.Instance.Initialize();
+        InterludeAnimResourceTakeTable.EnsureLoaded();
+        LineageWarriorAnimAlias.EnsureLoaded();
+    }
+
+    [SetUp]
+    public void BuildPawn()
+    {
+        _pawn = new GameObject("SkillRunPawn");
+        _pawn.SetActive(false);
+
+        Transform bone = new GameObject("Bone").transform;
+        bone.SetParent(_pawn.transform, false);
+
+        _animator = _pawn.AddComponent<Animator>();
+        Avatar avatar = AvatarBuilder.BuildGenericAvatar(_pawn, "");
+        Assert.IsNotNull(avatar, "generic avatar was not built");
+        Assert.IsTrue(avatar.isValid, "generic avatar is invalid");
+        _animator.avatar = avatar;
+
+        // The body token the clip resolver keys on comes from the controller asset name.
+        _controllerPath = "Assets/Editor/EditModeTests/__tmp_skillrun_" + Race + "_" +
+                          Guid.NewGuid().ToString("N") + ".controller";
+        UnityEditor.Animations.AnimatorController controller =
+            UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(_controllerPath);
+        controller.AddParameter(AnimatorUtils.OBJECT_ID, AnimatorControllerParameterType.Int);
+        controller.AddMotion(new AnimationClip { name = "idle", frameRate = 30f, legacy = false });
+        _animator.runtimeAnimatorController = controller;
+        _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+        BaseAnimationController body = _pawn.AddComponent<BaseAnimationController>();
+        _pawn.SetActive(true);
+        body.SetInt(AnimatorUtils.OBJECT_ID, ObjectId);
+
+        _manager = new AnimationManager();
+        _manager.RegisterController(ObjectId, body, new SilentActor("dual"));
+
+        // The playable reads its finish callback from the service locator, exactly like production.
+        _previousRelease = AnimationPacketServices.Animations;
+        AnimationPacketServices.Bind(animations: _manager);
+
+        // CancelCastChannel (the authoritative cancel the zone/Escape uses) ends the awaited phase of
+        // the local player, so the fixture needs one. It is bound and unbound, never leaked.
+        _previousPlayer = DomainPacketServices.LocalPlayer;
+        _playerGo = new GameObject("SkillRunLocalPlayer");
+        _player = _playerGo.AddComponent<PlayerEntity>();
+        _player.Identity = new EntityIdentity { Id = ObjectId };
+        DomainPacketServices.Bind(_player);
+    }
+
+    /// <summary>
+    /// A bare playable in a test world has no SetupDuration, and production logs that as a definite
+    /// error. These tests assert the run lifecycle, not the cast-timing data path, so each phase
+    /// playback expects exactly that one error — it is never silently swallowed.
+    /// </summary>
+    void ExpectMissingCastTiming(string phase, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            LogAssert.Expect(
+                LogType.Error,
+                new System.Text.RegularExpressions.Regex(
+                    "\\[CastSync\\] SpAtk playback missing cast timing objectId=" + ObjectId +
+                    " phase=" + phase));
+        }
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (_manager != null)
+            _manager.UnregisterController(ObjectId);
+        _manager = null;
+
+        // Restore the locators so a later fixture does not see this fixture's manager or player.
+        AnimationPacketServices.Bind(animations: _previousRelease);
+        _previousRelease = null;
+        DomainPacketServices.Bind(_previousPlayer);
+        _previousPlayer = null;
+
+        if (_playerGo != null)
+            UnityEngine.Object.DestroyImmediate(_playerGo);
+        _playerGo = null;
+        _player = null;
+
+        LogAssert.ignoreFailingMessages = false;
+        AnimChannel.Clear();
+        CastMoveLock.Clear();
+
+        if (_pawn != null)
+            UnityEngine.Object.DestroyImmediate(_pawn);
+        _pawn = null;
+        _animator = null;
+
+        if (!string.IsNullOrEmpty(_controllerPath))
+        {
+            UnityEditor.AssetDatabase.DeleteAsset(_controllerPath);
+            _controllerPath = null;
+        }
+    }
+
+    BaseAnimationController Body => (BaseAnimationController)_manager.GetRegisteredController(ObjectId);
+
+    /// <summary>
+    /// Advances the cast graph and runs its frame step. <see cref="CastClipPlayable.Evaluate"/> is the
+    /// production path (graph evaluation + tick); no test hook is involved.
+    /// </summary>
+    void Advance(float graphSeconds)
+    {
+        Body.EvaluateMotionGraph(graphSeconds);
+    }
+
+    /// <summary>
+    /// Phase awaits resume their run asynchronously (RunContinuationsAsynchronously): the
+    /// continuation is queued on the editor's synchronization context and runs on its next update.
+    /// An EditMode [UnityTest] yields a frame to let it run; a blocking wait would never let it run.
+    /// </summary>
+    static IEnumerator Settle(Task task, string what = "run")
+    {
+        float deadline = Time.realtimeSinceStartup + 5f;
+        while (!task.IsCompleted && Time.realtimeSinceStartup < deadline)
+            yield return null;
+
+        Assert.IsTrue(task.IsCompleted, what + " did not exit within 5 s of editor updates");
+    }
+
+    /// <summary>
+    /// (a) Triple Slash Dual plays all three phases through the real playable tick. No phase is
+    /// closed by a stale tick tail, the run reports completion exactly once, and the cast channel is
+    /// free without pressing Escape.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Triple_slash_dual_plays_all_phases_and_releases_the_cast_channel()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk22_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastMoveLock.Begin(1456);
+
+        var runner = new SkillAnimationRunner();
+        int completions = 0;
+        Task run = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => completions++);
+
+        for (int phase = 0; phase < 3; phase++)
+        {
+            Assert.IsFalse(run.IsCompleted, "phase " + phase + " must be awaited before it finishes");
+            Assert.IsTrue(Body.IsCastClipActive, "phase " + phase + " must play on the cast graph");
+
+            Advance(phase + 1f);
+            // The next phase is started by the run's continuation, queued by the async await.
+            yield return null;
+        }
+
+        yield return Settle(run);
+        Assert.IsTrue(run.IsCompleted, "the three-phase run must not hang");
+        Assert.AreEqual(1, completions, "the run must finish exactly once");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
+            "the cast channel must be released by the finished run, not by Escape");
+        Assert.IsFalse(CastMoveLock.IsLocked, "the cast move lock must be released with the channel");
+    }
+
+    /// <summary>
+    /// (b) A second cast arriving mid-run preempts the first: the old run ends through its own exit,
+    /// the channel the newer cast opened stays held while the newer run plays, and it is released at
+    /// the end of that run. The preempted run must not close it.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Second_cast_preempts_the_first_and_only_the_new_run_completes()
+    {
+        // The first run plays SpAtk08 then starts SpAtk13 before it is preempted; the newer run
+        // plays the full chain again. LogAssert matches expectations in arrival order.
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk22_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastMoveLock.Begin(1456);
+
+        var runner = new SkillAnimationRunner();
+
+        int firstCompletions = 0;
+        Task firstRun = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => firstCompletions++);
+
+        // Phase 1 plays and finishes; the first run is now waiting on phase 2.
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(firstRun.IsCompleted, "precondition: the first run is mid-chain");
+
+        // A new MagicSkillUse re-opens the channel (PlayerWorldApply → PresentLocal) and takes the track.
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+
+        int secondCompletions = 0;
+        Task secondRun = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => secondCompletions++);
+
+        yield return Settle(firstRun, "preempted run");
+        Assert.IsTrue(firstRun.IsCompleted,
+            "the preempted run must end through its own exit, not hang on a finish that will never come");
+        Assert.AreEqual(1, firstCompletions, "the preempted run still reports its exit exactly once");
+        Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
+            "the preempted run must not close the channel the newer cast just opened");
+
+        for (int phase = 0; phase < 3; phase++)
+        {
+            Advance(phase + 2f);
+            yield return null;
+        }
+
+        yield return Settle(secondRun, "new run");
+        Assert.IsTrue(secondRun.IsCompleted, "the new run must play to completion");
+        Assert.AreEqual(1, secondCompletions, "the new run completes exactly once");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
+            "the channel is released at the end of the run that owns it, and exactly once");
+    }
+
+    /// <summary>
+    /// (c) An authoritative cancel mid-run (Escape, stun, death, <c>MagicSkillCanceled</c>) drops the
+    /// channel once; the run's own exit then finds its hold stale and is a no-op, and the caller is
+    /// still told exactly once. No outcome can leave the channel held or complete the run twice.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Cancelled_run_exits_once_and_its_release_is_a_noop()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastMoveLock.Begin(1456);
+
+        var runner = new SkillAnimationRunner();
+        int completions = 0;
+        Task run = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => completions++);
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "precondition: the run is mid-chain");
+
+        // The cast is cancelled: drop the channel and end the awaited phase so the run exits once.
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-cancel");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "cancel drops the channel");
+        Assert.IsFalse(CastMoveLock.IsLocked, "cancel releases the move lock");
+
+        yield return Settle(run);
+        Assert.IsTrue(run.IsCompleted, "the run must not hang after a cancel");
+        Assert.AreEqual(1, completions, "a cancelled run still reports its exit exactly once");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
+            "the channel stays free: a stale release is a no-op, not a second end");
+    }
+
+    /// <summary>
+    /// (d) A cancel addressed to another entity's objectId must not touch this pawn's channel or run:
+    /// <c>MagicSkillCanceled</c> reaches a watcher for any caster in view, and cancelling the local
+    /// cast because someone else's cast ended would cut a live cast. The cancel is per owner.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Cancel_for_a_foreign_object_id_leaves_the_local_run_alone()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk22_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastMoveLock.Begin(1456);
+
+        var runner = new SkillAnimationRunner();
+        int completions = 0;
+        Task run = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => completions++);
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "precondition: the run is mid-chain");
+        Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "precondition: the channel is held");
+
+        // A remote caster's MagicSkillCanceled: a different objectId entirely.
+        const int ForeignObjectId = 900777;
+        MagicSkillPresentation.CancelCastChannel(ForeignObjectId, "foreign-cancel");
+
+        Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
+            "a foreign cancel must not drop the local cast channel");
+        Assert.IsFalse(run.IsCompleted, "a foreign cancel must not end the local run");
+
+        for (int phase = 0; phase < 3; phase++)
+        {
+            Advance(phase + 2f);
+            yield return null;
+        }
+
+        yield return Settle(run);
+        Assert.IsTrue(run.IsCompleted, "the local run still plays to completion");
+        Assert.AreEqual(1, completions, "and reports its exit exactly once");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the owner releases the channel at the end");
+    }
+
+    /// <summary>
+    /// (e) Despawning the owner ends its run as Cancelled at once — the await gets a result instead of
+    /// being dropped with the controller, and the channel hold is released once.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Despawn_of_the_owner_ends_its_run_as_cancelled()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastMoveLock.Begin(1456);
+
+        var runner = new SkillAnimationRunner();
+        int completions = 0;
+        Task run = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => completions++);
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "precondition: the run is mid-chain");
+
+        // Despawn: the entity leaves the world, so its await must resolve, not linger.
+        _manager.UnregisterController(ObjectId);
+
+        yield return Settle(run);
+        Assert.IsTrue(run.IsCompleted, "a despawned owner must not leave its run awaiting a finish");
+        Assert.AreEqual(1, completions, "the run reports its exit exactly once");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
+            "the run's own exit releases the channel hold");
+    }
+
+    /// <summary>
+    /// (f) A preempted run reports <see cref="SkillRunEnd.Preempted"/> and its end reaction
+    /// (<see cref="SkillAnimationRunner.RestorePawnSpeedAfterRun"/>, what the attack state runs) must
+    /// not reset the animator speed the newer cast already set. The old run's exit runs inline while
+    /// the newer run starts its first phase, so a reset here would cut the newer cast.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Preempted_run_does_not_reset_the_new_casts_animator_speed()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk22_dual", 1);
+
+        const float NewCastSpeed = 1.75f;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var runner = new SkillAnimationRunner();
+
+        var firstEnds = new System.Collections.Generic.List<SkillRunEnd>();
+        float speedAfterFirstExit = -1f;
+        Task firstRun = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, ownsTrack) =>
+            {
+                firstEnds.Add(end);
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
+                speedAfterFirstExit = _animator.speed;
+            });
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(firstRun.IsCompleted, "precondition: the first run is mid-chain");
+
+        // The newer cast sets its own speed, then takes the track.
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
+        var secondEnds = new System.Collections.Generic.List<SkillRunEnd>();
+        Task secondRun = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, ownsTrack) =>
+            {
+                secondEnds.Add(end);
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
+            });
+
+        yield return Settle(firstRun, "preempted run");
+        Assert.IsTrue(firstRun.IsCompleted, "the preempted run ends through its own exit");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Preempted }, firstEnds, "the old run is told Preempted, once");
+        Assert.AreEqual(NewCastSpeed, speedAfterFirstExit, 1e-4f,
+            "a preempted run must not reset the newer cast's animator speed");
+
+        for (int phase = 0; phase < 3; phase++)
+        {
+            Advance(phase + 2f);
+            yield return null;
+        }
+
+        yield return Settle(secondRun, "newer run");
+        Assert.IsTrue(secondRun.IsCompleted, "the newer run plays to completion");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, secondEnds, "the newer run is told Completed, once");
+        Assert.AreEqual(1f, _animator.speed, 1e-4f, "the run's own end restores the speed");
+    }
+
+    /// <summary>
+    /// (g) An exception inside a phase (here: a pawn with no registered controller) must not leak the
+    /// run: the single finally releases this run's hold once and reports Broken once, with the
+    /// exception logged — not swallowed, not left as a faulted fire-and-forget task.
+    /// </summary>
+    [Test]
+    public void Exception_in_a_phase_ends_the_run_as_broken_and_releases_its_hold()
+    {
+        const int Unregistered = 900555;
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("Exception"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + Unregistered + ".*threw"));
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, Unregistered);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08" }, Unregistered, _manager, (end, _) => ends.Add(end));
+
+        Assert.IsTrue(run.IsCompleted, "the run must end, not hang");
+        Assert.IsFalse(run.IsFaulted, "the exception is handled by the run's single exit");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "reported once, as Broken");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run's own hold is released");
+    }
+
+    /// <summary>
+    /// (h) StartRun without an animation manager takes the same Broken path as StartRunOverride
+    /// (one lifecycle): LogError naming the miss, hold released once, caller told once.
+    /// </summary>
+    [Test]
+    public void Run_without_an_animation_manager_is_broken_not_a_null_reference()
+    {
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*no animation manager"));
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08" }, ObjectId, null, (end, _) => ends.Add(end));
+
+        Assert.IsTrue(run.IsCompleted);
+        Assert.IsFalse(run.IsFaulted, "no NullReferenceException out of the run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the hold is released");
+    }
+
+    /// <summary>
+    /// (i) A remote player sitting (<c>ChangeWaitType WT_SITTING</c>) ends that entity's own cast only.
+    /// The slot is global, so the old <c>AnimChannel.Clear()</c> there dropped the local cast.
+    /// </summary>
+    [Test]
+    public void Foreign_entity_sitting_does_not_drop_the_local_cast_channel()
+    {
+        const int ForeignObjectId = 900778;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastMoveLock.Begin(1456);
+
+        var foreignGo = new GameObject("ForeignSitter");
+        try
+        {
+            Entity foreign = foreignGo.AddComponent<Entity>();
+            foreign.Identity = new EntityIdentity { Id = ForeignObjectId };
+
+            EntityActionVisual.PlayWaitType(foreign, WaitType.WT_SITTING);
+
+            Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId),
+                "a foreign entity sitting must not drop the local cast channel");
+            Assert.IsTrue(CastMoveLock.IsLocked, "nor the local cast move lock");
+        }
+        finally
+        {
+            PostureTracker.ClearAll();
+            UnityEngine.Object.DestroyImmediate(foreignGo);
+        }
+    }
+
+    /// <summary>
+    /// (j) An authoritative cancel of the owner ends the cast bar with the channel. The cancel used to
+    /// end the awaited phase first; the run's exit then released the hold inline, and the cancel found
+    /// the slot no longer held by the owner, so it skipped <c>CastBarOverlay.Cancel()</c> and the bar hung.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Cancel_of_the_owner_also_cancels_the_cast_bar()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastMoveLock.Begin(1456);
+        // CastBarOverlay.Begin needs play mode (DontDestroyOnLoad), so the bar itself cannot be driven
+        // here. The cancel logs its channel line in the same block that cancels bar and move lock, so
+        // that line proves the block ran for the owner.
+        LogAssert.Expect(LogType.Log, new System.Text.RegularExpressions.Regex(
+            "\\[CastSync\\] CAST\\.cancel channel objectId=" + ObjectId + " reason=test-cancel"));
+
+        var runner = new SkillAnimationRunner();
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, _) => ends.Add(end));
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "precondition: the run is mid-chain");
+
+        Assert.IsTrue(MagicSkillPresentation.CancelCastChannel(ObjectId, "test-cancel"), "the owner held the channel");
+        yield return Settle(run);
+
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "the run exits once, as Cancelled");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the channel is free");
+        Assert.IsFalse(CastMoveLock.IsLocked, "the move lock is free");
+    }
+
+    /// <summary>
+    /// (k) Run A is cancelled while it is mid-chain. Its exit continuation is queued (asynchronous),
+    /// and before it runs a newer cast B starts and sets its own animator speed. A's Cancelled end
+    /// must not reset B's speed: Cancelled does not prove A still owned the track.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Late_cancelled_exit_does_not_reset_a_newer_runs_animator_speed()
+    {
+        // A plays phase 1 and 2 before the cancel; B plays its phase 1 afterwards.
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        const float NewCastSpeed = 1.75f;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var runner = new SkillAnimationRunner();
+
+        var firstEnds = new System.Collections.Generic.List<SkillRunEnd>();
+        float speedAfterFirstExit = -1f;
+        Task firstRun = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, ownsTrack) =>
+            {
+                firstEnds.Add(end);
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
+                speedAfterFirstExit = _animator.speed;
+            });
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(firstRun.IsCompleted, "precondition: the first run is mid-chain");
+
+        // Cancel A. Its exit continuation is queued, not run inline.
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-cancel");
+
+        // Before A's continuation runs, the newer cast B opens the channel, sets its speed and starts.
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
+        Task secondRun = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => { });
+
+        yield return Settle(firstRun, "cancelled run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, firstEnds, "A ends Cancelled, once");
+        Assert.AreEqual(NewCastSpeed, speedAfterFirstExit, 1e-4f,
+            "a cancelled run whose exit runs after a newer cast took the track must not reset that cast's speed");
+        Assert.IsFalse(secondRun.IsCompleted, "B is still playing");
+    }
+
+    /// <summary>
+    /// (l) A subscriber that throws from onComplete must not fault the run task, and the run's own
+    /// release must already have happened.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Throwing_onComplete_does_not_fault_the_run_or_skip_release()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk22_dual", 1);
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] onComplete subscriber threw objectId=" + ObjectId));
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("subscriber defect"));
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, _) => throw new InvalidOperationException("subscriber defect"));
+
+        for (int phase = 0; phase < 3; phase++)
+        {
+            Advance(phase + 1f);
+            yield return null;
+        }
+
+        yield return Settle(run);
+        Assert.IsFalse(run.IsFaulted, "a throwing subscriber must not fault the run");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run released its hold before notifying");
+    }
+
+    /// <summary>
+    /// (m) Contract: an empty cycle (null, or only none/empty entries) is a Completed no-op even
+    /// without an animation manager; a cycle with phases and no manager is Broken.
+    /// </summary>
+    [Test]
+    public void Empty_cycle_is_a_completed_noop_even_without_an_animation_manager()
+    {
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task nullCycle = new SkillAnimationRunner().StartRun(null, ObjectId, null, (end, _) => ends.Add(end));
+        Task noneCycle = new SkillAnimationRunner().StartRun(new[] { "none", "" }, ObjectId, null, (end, _) => ends.Add(end));
+
+        Assert.IsTrue(nullCycle.IsCompleted && noneCycle.IsCompleted);
+        Assert.IsFalse(nullCycle.IsFaulted || noneCycle.IsFaulted);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed, SkillRunEnd.Completed }, ends);
+    }
+
+    sealed class SilentActor : ILocomotionActor
+    {
+        readonly string _weapon;
+        public SilentActor(string weapon) { _weapon = weapon; }
+        public int LocomotionObjectId => ObjectId;
+        public PlayerLocomotionPlayback.Subject LocomotionSubject => default;
+        public IAnimationController LocomotionController => null;
+        public string LocomotionWeaponToken => _weapon;
+        public bool UsesNpcLocomotionClipNames => false;
+        public bool TryResolveSpeeds(
+            bool walk, Animator animator, string clipName,
+            out float currentMetersPerSecond, out float authoredMetersPerSecond)
+        {
+            currentMetersPerSecond = 0f;
+            authoredMetersPerSecond = 0f;
+            return false;
+        }
+    }
+}

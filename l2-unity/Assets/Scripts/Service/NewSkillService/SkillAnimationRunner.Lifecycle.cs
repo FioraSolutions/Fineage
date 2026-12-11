@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using UnityEngine;
+
+/// <summary>How a skill run ended. Only <see cref="Completed"/> means the whole chain played.</summary>
+public enum SkillRunEnd
+{
+    /// <summary>Every phase of the chain played.</summary>
+    Completed = 0,
+
+    /// <summary>
+    /// A newer cast/attack of the same pawn took the track. A normal result, not an error: the newer
+    /// run owns the pawn now, so this run must not touch its pawn state (speed, channel, pose).
+    /// </summary>
+    Preempted = 1,
+
+    /// <summary>Stun, death, Escape, <c>MagicSkillCanceled</c>, or a despawn of this pawn.</summary>
+    Cancelled = 2,
+
+    /// <summary>The chain could not run (no animation manager, an exception in a phase): a defect, logged.</summary>
+    Broken = 3,
+}
+
+public partial class SkillAnimationRunner
+{
+    /// <summary>One phase of a run: what to log and how to play + await it.</summary>
+    private readonly struct RunPhase
+    {
+        public readonly string Label;
+        public readonly Func<IAnimationManager, int, Task<PhaseAwaitResult>> Play;
+
+        public RunPhase(string label, Func<IAnimationManager, int, Task<PhaseAwaitResult>> play)
+        {
+            Label = label;
+            Play = play;
+        }
+    }
+
+    /// <summary>
+    /// The cast channel this run plays under. <see cref="MagicSkillPresentation.PresentLocal"/> opens
+    /// it on <c>MagicSkillUse</c>, so the run captures the hold that is already there and releases
+    /// exactly that one. A run on a pawn with no local cast channel (a remote body) captures nothing
+    /// and releases nothing.
+    /// </summary>
+    private static AnimChannel.Handle TakeCastHandle(int objectId)
+    {
+        return AnimChannel.Capture(AnimChannel.Kind.Cast, objectId);
+    }
+
+    /// <summary>
+    /// The one lifecycle of a skill run (<see cref="StartRun"/> and <see cref="StartRunOverride"/>
+    /// only build the phase list). Every path — Completed, Preempted, Cancelled, Broken, and an
+    /// exception thrown by any phase — leaves through the single <c>finally</c>, so the run's own
+    /// channel hold is released exactly once and the caller is told the result exactly once.
+    /// </summary>
+    private static async Task RunLifecycle(
+        List<RunPhase> phases,
+        int objectId,
+        IAnimationManager animationManager,
+        Action<SkillRunEnd, bool> onComplete)
+    {
+        AnimChannel.Handle handle = TakeCastHandle(objectId);
+        SkillRunEnd end = SkillRunEnd.Broken;
+        int phaseIndex = -1;
+        string detail = "<not started>";
+        try
+        {
+            // Contract: no cycle data, or a cycle with no playable phase, is an empty cycle — a
+            // Completed no-op that needs no animation manager. A cycle with phases and no animation
+            // manager cannot run: Broken.
+            if (phases == null || phases.Count == 0)
+            {
+                detail = "<no cycle>";
+                end = SkillRunEnd.Completed;
+                return;
+            }
+
+            if (animationManager == null)
+            {
+                detail = "<no animation manager>";
+                end = SkillRunEnd.Broken;
+                return;
+            }
+
+            float chainStartTime = Time.time;
+            for (phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
+            {
+                RunPhase phase = phases[phaseIndex];
+                detail = phase.Label;
+                PhaseAwaitResult phaseResult = await phase.Play(animationManager, objectId);
+                if (Trace)
+                {
+                    Debug.Log(
+                        "[SUMMON_ANIM] phase objectId=" + objectId +
+                        " phase=" + phase.Label +
+                        " result=" + phaseResult +
+                        " t=" + (Time.time - chainStartTime).ToString("F3"));
+                }
+
+                if (phaseResult != PhaseAwaitResult.Completed)
+                {
+                    end = phaseResult == PhaseAwaitResult.Cancelled ? SkillRunEnd.Cancelled : SkillRunEnd.Preempted;
+                    return;
+                }
+            }
+
+            detail = "<chain complete>";
+            end = SkillRunEnd.Completed;
+        }
+        catch (Exception exception)
+        {
+            end = SkillRunEnd.Broken;
+            detail = detail + " threw " + exception.GetType().Name + ": " + exception.Message;
+            Debug.LogException(exception);
+        }
+        finally
+        {
+            // The run still owns the pawn's track when no await is registered for it now: its own
+            // await is already settled and removed, so a registered one belongs to a newer run.
+            bool ownsTrack = animationManager == null || !animationManager.HasPendingPhaseAwait(objectId);
+            FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
+        }
+    }
+
+    /// <summary>
+    /// The single exit of a run. Releasing is idempotent by construction —
+    /// <see cref="MagicSkillPresentation.EndCastChannel(in AnimChannel.Handle)"/> releases only while
+    /// this hold is current, so a stale handle (preempted, or already dropped by
+    /// <see cref="MagicSkillPresentation.CancelCastChannel(int, string)"/>) is a no-op.
+    /// </summary>
+    private static void FinishRun(
+        SkillRunEnd end,
+        in AnimChannel.Handle handle,
+        int objectId,
+        int phaseIndex,
+        string detail,
+        bool ownsTrack,
+        Action<SkillRunEnd, bool> onComplete)
+    {
+        bool released = MagicSkillPresentation.EndCastChannel(handle);
+        if (released && end != SkillRunEnd.Completed)
+        {
+            Debug.Log(
+                "[SkillRun] run " + end +
+                " objectId=" + objectId +
+                " phaseIndex=" + phaseIndex +
+                " phase=" + detail +
+                " channel=released_by_owner");
+        }
+
+        if (end == SkillRunEnd.Broken)
+        {
+            // An unplanned chain is a defect, never a silent skip: name what was missing.
+            Debug.LogError(
+                "[SkillRun] run broken objectId=" + objectId +
+                " phaseIndex=" + phaseIndex +
+                " phase=" + detail +
+                " — the chain could not run; the run ends here and its channel hold is released.");
+        }
+
+        if (Trace && end != SkillRunEnd.Preempted)
+            Trace = false;
+
+        // A throwing subscriber is a defect of that subscriber, logged, never a faulted run task and
+        // never a skipped release (the release already happened above).
+        try
+        {
+            onComplete?.Invoke(end, ownsTrack);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError(
+                "[SkillRun] onComplete subscriber threw objectId=" + objectId + " end=" + end +
+                " ownsTrack=" + ownsTrack + ": " + exception.GetType().Name + ": " + exception.Message);
+            Debug.LogException(exception);
+        }
+    }
+
+    /// <summary>
+    /// The pawn-state reaction to a run's end, shared by every subscriber: the animator speed is
+    /// <summary>
+    /// The pawn-state reaction to a run's end, shared by every subscriber: the animator speed is
+    /// restored only when this run still owned the pawn's track at its end. Neither Preempted nor a
+    /// Cancelled end proves that — a newer run may already have set the speed for its own cast — so a
+    /// run that no longer owns the track leaves the speed alone. Step 2 replaces this check with the run's track lease.
+    /// </summary>
+    public static void RestorePawnSpeedAfterRun(
+        IAnimationManager animations, int objectId, SkillRunEnd end, bool ownsTrack)
+    {
+        if (end == SkillRunEnd.Preempted || !ownsTrack)
+            return;
+
+        if (animations == null)
+        {
+            Debug.LogError("[SkillRun] no animation manager to restore the speed of objectId=" + objectId + " end=" + end);
+            return;
+        }
+
+        animations.ResetPlayerAnimatorSpeed(objectId);
+    }
+}

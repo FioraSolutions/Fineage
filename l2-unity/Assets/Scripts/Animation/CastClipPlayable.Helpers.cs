@@ -21,9 +21,18 @@ public sealed partial class CastClipPlayable
         _scaleLock = null;
     }
 
+    /// <summary>
+    /// Advances the motion graph by <paramref name="seconds"/> and then runs this playable's own
+    /// frame step. Production reaches it every frame through <see cref="BaseAnimationController.Update"/>
+    /// (the graph also auto-evaluates in GameTime mode); a caller that drives the graph by hand — a
+    /// test, or a tool — gets exactly the same step through this one call.
+    /// </summary>
     public void Evaluate(float seconds)
     {
-        if (_graph.IsValid())
-            _graph.Evaluate(seconds);
+        if (!_graph.IsValid())
+            return;
+
+        _graph.Evaluate(seconds);
+        Tick();
     }
 }
