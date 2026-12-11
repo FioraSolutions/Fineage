@@ -141,3 +141,24 @@ One resolver returns `{ clip, finishName }`; play (`TryPlayCombatCrossFade`) and
 delegate. The `_hand` substitution lives in exactly one place. Missing clip → `LogError` with
 `skillId`, phase, body token and the expected clip name/path. Mix04/Mix05 without a Dual take is a
 separate commit: explicit error, no playback, no substitution, no hang.
+
+## Status after the fix
+
+`SkillAnimationResolver.ResolveCombatPhase` is that one resolver. It returns a
+`CombatPhaseResolution` carrying the state to play, the clip that carries it, the expected clip
+path, and the resolution status; `StateName` is both what the play side cross-fades / plays and
+what the await side stores as the expected finish name, so the two cannot diverge.
+`ResolvePlayableCombatState` is a thin delegate to it and `ResolveAwaitFinishName` is gone —
+`AnimationManager.ResolveCombatPhaseForObject` resolves once and passes the same object down
+(`preparedCombatPhase`) to the play side.
+
+The `SpAtk06_*` → `SpAtk06_hand` collapse is no longer keyed on the phase name:
+`SkillAnimationDatabase.SpAtkWeaponTakeCollapsesToHand` compares the resolved Resources takes of
+the weapon token and the bare-hand token, so every slot the original client authored that way
+collapses automatically.
+
+The regression is `SkillAnimationPhaseNameMatrixEditModeTests` (C#, EditMode): the full matrix
+(skill × weapon × body) through the real production entry points, plus the Sonic Focus / Touch of
+Death cases. It was RED before the fix (the 63 skills / 672 levels / 47 040 runs above) and is GREEN
+after. `scripts/skill-visual-audit/resolve-matrix.py` stays an offline report generator over the
+pre-fix code shape; it is not a CI gate.

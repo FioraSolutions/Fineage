@@ -8,12 +8,19 @@ public partial class AnimationManager
     public async Task<bool> AsyncPlayAnimationTrigger(int objectId, string triggerName)
     {
         float startedAt = Time.time;
-        string expectedFinishName = ResolveAwaitFinishName(objectId, triggerName);
+
+        // The phase is resolved once here and handed to the play side, so the state that is played
+        // and the finish name awaited below are the same object (#2150).
+        CombatPhaseResolution? phase = ResolveCombatPhaseForObject(objectId, triggerName);
 
         if (_tcsMap.TryGetValue(objectId, out var oldTcs))
         {
             oldTcs.TrySetResult(false);
         }
+
+        string expectedFinishName = phase.HasValue
+            ? phase.Value.StateName
+            : GetFinalNameAnim(objectId, triggerName);
 
         var tcs = new TaskCompletionSource<bool>();
         _tcsMap[objectId] = tcs;
@@ -24,7 +31,7 @@ public partial class AnimationManager
         EnsureAwaitSubscribed(objectId, model);
 
         // Debug.Log($"[AnimAwait] START objectId={objectId} trigger='{triggerName}' mode=default now={Time.time:F3}");
-        PlayerAnimationTrigger(objectId, triggerName);
+        PlayerAnimationTrigger(objectId, triggerName, useFinalName: true, preparedCombatPhase: phase);
 
         bool completed = await tcs.Task;
         FinishOverrideAwait(objectId, tcs, expectedFinishName, completed);
