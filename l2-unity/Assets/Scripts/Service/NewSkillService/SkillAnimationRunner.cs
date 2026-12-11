@@ -16,44 +16,32 @@ public partial class SkillAnimationRunner
     /// <summary>Wolf Collar 2046: log why the cast clips do not start.</summary>
     public static bool Trace;
 
-    public async Task StartRun(
+    /// <summary>
+    /// Plays a cycle as plain triggers (physical skills). Same single lifecycle as
+    /// <see cref="StartRunOverride"/>: <see cref="RunLifecycle"/>.
+    /// </summary>
+    public Task StartRun(
         string[] cycle,
         int objectId,
         IAnimationManager animationManager,
-        Action onComplete = null)
+        Action<SkillRunEnd> onComplete = null)
     {
-        AnimChannel.Handle handle = TakeCastHandle(objectId);
-
-        if (cycle == null)
+        List<RunPhase> phases = null;
+        if (cycle != null)
         {
-            // Debug.LogWarning($"[SkillRun] cycle is null objectId={objectId}");
-            FinishRun(RunEnd.Completed, handle, objectId, -1, "<no cycle>", onComplete);
-            return;
-        }
-
-        for (int i = 0; i < cycle.Length; i++)
-        {
-            string animName = cycle[i];
-            if (ShouldSkipAnimation(animName))
+            phases = new List<RunPhase>(cycle.Length);
+            for (int i = 0; i < cycle.Length; i++)
             {
-                // Debug.Log($"[SkillRun] SKIP objectId={objectId} idx={i} rawAnim='{animName}' reason=none_or_empty");
-                continue;
-            }
+                if (ShouldSkipAnimation(cycle[i]))
+                    continue;
 
-            string sanitizedAnimName = animName.Trim();
-            string triggerToPlay = sanitizedAnimName + "_";
-
-            PhaseAwaitResult phaseResult =
-                await animationManager.AsyncPlayAnimationTrigger(objectId, triggerToPlay);
-            if (phaseResult != PhaseAwaitResult.Completed)
-            {
-                FinishRun(
-                    phaseResult == PhaseAwaitResult.Cancelled ? RunEnd.Cancelled : RunEnd.Preempted,
-                    handle, objectId, i, triggerToPlay, onComplete);
-                return;
+                string trigger = cycle[i].Trim() + "_";
+                phases.Add(new RunPhase(
+                    trigger,
+                    (animations, id) => animations.AsyncPlayAnimationTrigger(id, trigger)));
             }
         }
 
-        FinishRun(RunEnd.Completed, handle, objectId, cycle.Length, "<chain complete>", onComplete);
+        return RunLifecycle(phases, objectId, animationManager, onComplete);
     }
 }

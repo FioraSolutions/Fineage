@@ -35,6 +35,16 @@ public abstract partial class BaseAnimationManager
             _tcsMap.Remove(objectId);
             pending.TrySetResult(PhaseAwaitResult.Cancelled);
         }
+
+        ForgetAwaitState(objectId);
+    }
+
+    /// <summary>
+    /// Drops the per-object await bookkeeping a subclass keeps (expected finish name, event
+    /// subscription) when the pawn despawns, so a later pawn with the same objectId starts clean.
+    /// </summary>
+    protected virtual void ForgetAwaitState(int objectId)
+    {
     }
 
     public bool IsPlayerController(int objectId)

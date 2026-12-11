@@ -29,6 +29,9 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 {
+    /// <summary>One miss-log owner per fixture: each missing take is reported once here, not per row.</summary>
+    readonly SkillAnimationMissLog _misses = new SkillAnimationMissLog();
+
     const string PlayerBasicControllerPath =
         "Assets/Resources/Data/Animations/Animator/_Template/Player_Basic.controller";
 
@@ -122,11 +125,11 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         {
             // Production play entry point (AnimationManager.TryPlayCombatCrossFade calls this).
             string playState = SkillAnimationResolver.ResolvePlayableCombatState(
-                null, row.FinalName, row.Race, row.SkillId, TemplateHasState);
+                null, row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses);
 
             // Production await entry point (AnimationManager.ResolveCombatPhaseForObject → this).
             CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
-                row.FinalName, row.Race, row.SkillId, TemplateHasState);
+                row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses);
             string awaitFinishName = phase.HasValue ? phase.Value.StateName : row.FinalName;
 
             if (!string.Equals(playState, awaitFinishName, StringComparison.Ordinal))
@@ -158,7 +161,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         foreach (MatrixCase row in _matrix)
         {
             CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
-                row.FinalName, row.Race, row.SkillId, TemplateHasState);
+                row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses);
             if (!phase.HasValue)
                 continue;
 
@@ -189,7 +192,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         foreach (string race in SkillAnimationDatabase.AllSpAtkRaceTokens())
         {
             CombatPhaseResolution? hand = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
-                handState, race, 0, TemplateHasState);
+                handState, race, 0, TemplateHasState, _misses);
             Assert.IsTrue(hand.HasValue, "hand gesture body=" + race);
 
             if (!hand.Value.IsPlayable)
@@ -201,7 +204,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 
             Assert.AreEqual(
                 handState,
-                SkillAnimationResolver.ResolvePlayableCombatState(null, handState, race, 0, TemplateHasState),
+                SkillAnimationResolver.ResolvePlayableCombatState(null, handState, race, 0, TemplateHasState, _misses),
                 "play side hand gesture body=" + race);
 
             foreach (PlayerAnimWeapon weapon in Weapons)
@@ -211,7 +214,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 
                 string raw = "SpAtk06_" + PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
                 CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
-                    raw, race, 0, TemplateHasState);
+                    raw, race, 0, TemplateHasState, _misses);
                 Assert.IsTrue(phase.HasValue, "shared gesture body=" + race + " raw=" + raw);
                 Assert.AreEqual(
                     handState, phase.Value.StateName,
@@ -235,7 +238,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         foreach (MatrixCase row in _matrix)
         {
             CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
-                row.FinalName, row.Race, row.SkillId, TemplateHasState);
+                row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses);
             if (!phase.HasValue || phase.Value.Status != CombatPhaseStatus.MissingClip)
                 continue;
 
@@ -246,7 +249,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             Assert.AreEqual(
                 row.FinalName,
                 SkillAnimationResolver.ResolvePlayableCombatState(
-                    null, row.FinalName, row.Race, row.SkillId, TemplateHasState),
+                    null, row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses),
                 "play side must not rename a missing take: " + context);
             Assert.IsNull(value.Clip, "a missing take must not borrow a clip: " + context);
             Assert.IsFalse(value.IsPlayable, "a missing take must not be playable: " + context);
@@ -267,14 +270,14 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     public void Sonic_focus_with_a_sword_plays_and_awaits_the_shared_gesture()
     {
         CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
-            "SpAtk06_1HS", "MFighter", 8, TemplateHasState);
+            "SpAtk06_1HS", "MFighter", 8, TemplateHasState, _misses);
         Assert.IsTrue(phase.HasValue, "Sonic Focus sword phase must resolve");
         Assert.AreEqual("SpAtk06_hand", phase.Value.StateName, "Sonic Focus sword phase name");
         Assert.IsTrue(phase.Value.IsPlayable, "Sonic Focus sword phase must play: " + phase.Value);
         Assert.AreEqual(
             phase.Value.StateName,
             SkillAnimationResolver.ResolvePlayableCombatState(
-                null, "SpAtk06_1HS", "MFighter", 8, TemplateHasState),
+                null, "SpAtk06_1HS", "MFighter", 8, TemplateHasState, _misses),
             "play side must agree with the await side");
     }
 
@@ -296,9 +299,9 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
                 string weaponToken = PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
                 string finalName = SkillAnimationResolver.ToTriggerPrefix(stem) + weaponToken;
                 string play = SkillAnimationResolver.ResolvePlayableCombatState(
-                    null, finalName, "MFighter", 342, TemplateHasState);
+                    null, finalName, "MFighter", 342, TemplateHasState, _misses);
                 CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
-                    finalName, "MFighter", 342, TemplateHasState);
+                    finalName, "MFighter", 342, TemplateHasState, _misses);
 
                 if (!phase.HasValue)
                 {

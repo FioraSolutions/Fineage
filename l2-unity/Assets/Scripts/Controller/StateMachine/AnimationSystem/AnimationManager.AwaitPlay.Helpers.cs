@@ -43,16 +43,20 @@ public partial class AnimationManager
     }
 
     /// <summary>
-    /// An unplayable phase — the original client authored no take for this body/weapon, e.g.
-    /// Mix04/Mix05 without a Dual take — is an explicit failure, not a silent skip: the miss is a
-    /// concrete <c>LogError</c> naming the skill, phase, race and expected clip; no clip is
-    /// substituted and no await is registered. The phase reports "done" so the chain advances. This
-    /// method releases nothing: the cast channel belongs to the run that took it, and only that run's
-    /// exit (<see cref="SkillAnimationRunner"/>) releases it.
+    /// Reports an unplayable phase — the original client authored no take for this body/weapon,
+    /// e.g. Mix04/Mix05 without a Dual take — as a concrete <c>LogError</c> naming the skill, phase,
+    /// race and expected clip (once per this manager's miss log). No clip is substituted and no await
+    /// is registered; the cast channel belongs to the run and only the run's exit releases it.
     /// </summary>
-    private static void ReleaseUnplayablePhase(CombatPhaseResolution phase)
+    private void ReportUnplayablePhase(CombatPhaseResolution phase)
     {
-        SkillAnimationResolver.LogUnplayablePhase(phase);
+        SkillAnimationResolver.LogUnplayablePhase(_skillAnimationMisses, phase);
+    }
+
+    protected override void ForgetAwaitState(int objectId)
+    {
+        _expectedFinishNameByObjectId.Remove(objectId);
+        _awaitSubscribedObjectIds.Remove(objectId);
     }
 
     private void EnsureAwaitSubscribed(int objectId, AnimationModel model)

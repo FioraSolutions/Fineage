@@ -18,7 +18,8 @@ public partial class SkillExecutor : MonoBehaviour
         _effects != null ? _effects : ServicePacketServices.Effects;
 
     public event Action OnSkillSequenceFinished;
-    public event Action<AnimationEventsBase> OnAllAnimationFinished;
+    /// <summary>A skill run of this executor ended; the <see cref="SkillRunEnd"/> says how.</summary>
+    public event Action<AnimationEventsBase, SkillRunEnd> OnAllAnimationFinished;
     [Obsolete("Use [Inject] / PacketServices instead")]
     public static SkillExecutor Instance { get; private set; }
 

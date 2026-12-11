@@ -22,7 +22,6 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         AnimTweenTable.Instance.Initialize();
         InterludeAnimResourceTakeTable.EnsureLoaded();
         LineageWarriorAnimAlias.EnsureLoaded();
-        SkillAnimationResolver.ClearLoggedMissesForTests();
     }
 
     [TearDown]
@@ -30,7 +29,6 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     {
         AnimChannel.Clear();
         CastMoveLock.Clear();
-        SkillAnimationResolver.ClearLoggedMissesForTests();
     }
 
     /// <summary>
@@ -46,8 +44,10 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
             LogType.Error,
             new Regex("clip missing skillId=424242.*body=MFighter.*weapon=1HS.*expectedClip=SpAtk08_1HS.*path=Resources/"));
 
+        // A fresh miss log is a fresh owner: the one-shot dedup cannot leak in from another test.
+        var misses = new SkillAnimationMissLog();
         CombatPhaseResolution phase = SkillAnimationResolver.ResolveCombatPhase(
-            "SpAtk08_1HS", "MFighter", skillId, null);
+            "SpAtk08_1HS", "MFighter", skillId, null, misses);
 
         Assert.AreEqual(CombatPhaseStatus.MissingClip, phase.Status);
         Assert.IsTrue(phase.IsUnplayable);
@@ -59,7 +59,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         Assert.IsFalse(string.IsNullOrEmpty(phase.ExpectedClipPath), "the miss must name the expected clip");
 
         // The explicit report is the same error, deduplicated: still exactly one LogError.
-        SkillAnimationResolver.LogUnplayablePhase(phase);
+        SkillAnimationResolver.LogUnplayablePhase(misses, phase);
     }
 
     /// <summary>

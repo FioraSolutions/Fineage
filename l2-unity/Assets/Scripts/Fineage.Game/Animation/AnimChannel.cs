@@ -44,10 +44,10 @@ public static class AnimChannel
     static int _ownerObjectId;
     static int _generation;
 
-    public static Kind Held => _held;
+    internal static Kind Held => _held;
 
     /// <summary>The entity that owns the held channel, or 0 when nothing is held.</summary>
-    public static int OwnerObjectId => _ownerObjectId;
+    internal static int OwnerObjectId => _ownerObjectId;
 
     public static bool IsHeld(Kind kind) => _held == kind;
 

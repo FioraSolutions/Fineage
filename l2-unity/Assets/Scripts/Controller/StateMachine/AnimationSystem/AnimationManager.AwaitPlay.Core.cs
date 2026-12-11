@@ -22,12 +22,10 @@ public partial class AnimationManager
         {
             // The original client authored no take for this body/weapon (Mix04/Mix05 without a Dual
             // take). The failure is explicit on the same result object (Status=MissingClip, miss
-            // logged with skillId / phase / race / expected clip), nothing is played or substituted,
-            // no await is registered, and the cast channel is released right here. Completed only
-            // says "this phase is done": the runner must not abort the chain on it, because any
-            // other result skips onComplete and would leave the skill state waiting forever. No
-            // timeout is involved, nothing waits for a finish event that cannot arrive.
-            ReleaseUnplayablePhase(phase.Value);
+            // logged with skillId / phase / race / expected clip); nothing is played or substituted
+            // and no await is registered. Completed only says "this phase is done, advance the
+            // chain"; the cast channel is the run's and is released by the run's own exit.
+            ReportUnplayablePhase(phase.Value);
             return PhaseAwaitResult.Completed;
         }
 

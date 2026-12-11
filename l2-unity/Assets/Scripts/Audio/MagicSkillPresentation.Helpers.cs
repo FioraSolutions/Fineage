@@ -87,15 +87,9 @@ public static partial class MagicSkillPresentation
     }
 
     /// <summary>
-    /// Ends the cast hold this caller took. The cast slot is global: a newer cast can have taken it
-    /// while this one was still ending, and releasing by kind would then close the newer cast's
-    /// channel. Only the holder whose stamp is still current releases; any other handle is a no-op.
-    /// </summary>
-    /// <returns>true when this call released the slot.</returns>
-    /// <summary>
-    /// Releases the hold this run took, and the cast bar with it. Only the current holder releases:
-    /// a stale handle means a newer cast owns the channel, so clearing the move lock and the bar
-    /// here would cut that newer cast.
+    /// Releases the hold this run took, and the move lock and cast bar with it. The cast slot is
+    /// global: only the holder whose stamp is still current releases; a stale handle means a newer
+    /// cast owns the channel, so it is a no-op.
     /// </summary>
     /// <returns>true when this call released the slot.</returns>
     public static bool EndCastChannel(in AnimChannel.Handle handle)

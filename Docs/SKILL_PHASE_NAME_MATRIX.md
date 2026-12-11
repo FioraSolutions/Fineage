@@ -35,7 +35,7 @@ released on state exit (`AbstractAttackEvents.Helpers.cs:9-10`).
 
 ## Numbers
 
-Reproduce with `python3 scripts/skill-visual-audit/resolve-matrix.py` (582 792 runs: every `skillgrp`
+Measured (pre-fix) with an offline Python replica of the resolver, since removed (582 792 runs: every `skillgrp`
 row with an `AnimationCombo_Interlude` tag × its phases × 6 weapon tokens × 14 body tokens).
 
 | item | value |
@@ -160,8 +160,8 @@ collapses automatically.
 The regression is `SkillAnimationPhaseNameMatrixEditModeTests` (C#, EditMode): the full matrix
 (skill × weapon × body) through the real production entry points, plus the Sonic Focus / Touch of
 Death cases. It was RED before the fix (the 63 skills / 672 levels / 47 040 runs above) and is GREEN
-after. `scripts/skill-visual-audit/resolve-matrix.py` stays an offline report generator over the
-pre-fix code shape; it is not a CI gate.
+after. The offline Python replica (`scripts/skill-visual-audit/resolve-matrix.py`) replicated the
+removed await-side resolver and was deleted (#2152 Part 3): a second copy of the mapping would drift.
 
 ## Mix04/Mix05 without a Dual take
 

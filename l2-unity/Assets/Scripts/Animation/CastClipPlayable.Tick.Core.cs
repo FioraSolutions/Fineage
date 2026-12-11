@@ -41,7 +41,6 @@ public sealed partial class CastClipPlayable
         }
 
         bool finishedShot = _finalShot;
-        int phaseToken = _phaseToken;
         string finishedName = _finishName;
         _finished = true;
         if (_clipPlayable.IsValid())
@@ -57,8 +56,8 @@ public sealed partial class CastClipPlayable
 
         // Finish this phase's own state first: nothing below may depend on what the notification does.
         // The notification resumes the runner synchronously, and that continuation can start the next
-        // phase on this object (overwriting _clipPlayable/_active/_spAtkCombat). Once it has run, the
-        // only safe thing left to do is check whether we are still the phase that finished.
+        // phase on this object (overwriting _clipPlayable/_active/_spAtkCombat), so the notification
+        // is the last statement of this tick: the reorder alone is the fix, no token is needed.
         if (finishedShot)
         {
             SwitchToIdle();
@@ -73,13 +72,9 @@ public sealed partial class CastClipPlayable
 
         if (Animations != null)
         {
+            // Last statement on purpose: the continuation may start the next phase on this playable,
+            // and this tick has already closed its own state above, so nothing here can touch it.
             Animations.NotifyMagicPhaseFinished(_objectId, finishedName);
-        }
-
-        if (_phaseToken != phaseToken)
-        {
-            // The continuation already started the next phase here: this tick must not touch it.
-            return;
         }
     }
 

@@ -100,6 +100,7 @@ public static partial class SkillAnimationResolver
         string raceName,
         int skillId,
         Func<string, bool> hasState,
+        SkillAnimationMissLog misses,
         Func<string, AnimationClip> clipLookup = null)
     {
         clipLookup = clipLookup ?? (s => SkillAnimationDatabase.GetSpAtkCombatClip(s, raceName));
@@ -148,7 +149,7 @@ public static partial class SkillAnimationResolver
             }
 
             string expected = ExpectedSpAtkClipPath(stateName, raceName);
-            LogMissingCombatClip(skillId, raceName, stateName);
+            LogMissingCombatClip(misses, skillId, raceName, stateName);
             return new CombatPhaseResolution(
                 stateName, null, false, expected, CombatPhaseStatus.MissingClip, skillId, raceName);
         }
@@ -157,7 +158,7 @@ public static partial class SkillAnimationResolver
         if (!string.Equals(oneHs, stateName, StringComparison.Ordinal) &&
             hasState != null && hasState(oneHs))
         {
-            LogWeaponStateFallback(skillId, raceName, stateName, oneHs);
+            LogWeaponStateFallback(misses, skillId, raceName, stateName, oneHs);
             return new CombatPhaseResolution(
                 oneHs, null, true, null, CombatPhaseStatus.AnimatorState, skillId, raceName);
         }
@@ -236,14 +237,15 @@ public static partial class SkillAnimationResolver
         string finalName,
         string raceName,
         int skillId,
-        Func<string, bool> hasState)
+        Func<string, bool> hasState,
+        SkillAnimationMissLog misses)
     {
         string stateName;
         if (!PlayerBasicAttackAnim.TryResolve(finalName, out stateName) &&
             !PlayerSpAtkAnim.TryResolve(finalName, out stateName))
             return null;
 
-        return ResolveCombatPhase(stateName, raceName, skillId, hasState);
+        return ResolveCombatPhase(stateName, raceName, skillId, hasState, misses);
     }
 
     /// <summary>
@@ -252,11 +254,11 @@ public static partial class SkillAnimationResolver
     /// exactly one <c>LogError</c> naming skillId, phase, race (and sex) and the expected clip;
     /// calling it again for the same (skill, body, phase) is deduplicated.
     /// </summary>
-    public static void LogUnplayablePhase(CombatPhaseResolution phase)
+    public static void LogUnplayablePhase(SkillAnimationMissLog misses, CombatPhaseResolution phase)
     {
         if (!phase.IsUnplayable)
             return;
 
-        LogMissingCombatClip(phase.SkillId, phase.RaceName, phase.StateName);
+        LogMissingCombatClip(misses, phase.SkillId, phase.RaceName, phase.StateName);
     }
 }

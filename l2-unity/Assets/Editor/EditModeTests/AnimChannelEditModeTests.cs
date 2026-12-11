@@ -25,8 +25,9 @@ public sealed class AnimChannelEditModeTests
     {
         AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
         AnimChannel.Clear();
-        Assert.AreEqual(AnimChannel.Kind.None, AnimChannel.Held);
-        Assert.AreEqual(0, AnimChannel.OwnerObjectId);
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast));
+        Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Owner));
+        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social));
     }
 
     /// <summary>

@@ -104,7 +104,8 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
                 stateName,
                 raceName,
                 skillId,
-                s => HasCombatState(controller, s));
+                s => HasCombatState(controller, s),
+                _skillAnimationMisses);
         }
 
         if (phase.IsUnplayable)
@@ -175,7 +176,8 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             finalName,
             controller.GetAnimatorName(),
             skillId,
-            s => HasCombatState(controller, s));
+            s => HasCombatState(controller, s),
+            _skillAnimationMisses);
     }
 
     static bool HasCombatState(IAnimationController controller, string stateName)

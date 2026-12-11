@@ -12,13 +12,8 @@ public static partial class SkillAnimationResolver
     /// <summary>Mobius/Interlude tray icon for EtcStatusUpdate charge count (force / sonic momentum).</summary>
     public const int ForceChargeTraySkillId = 4271;
 
-    static readonly HashSet<string> MixMissLogged = new HashSet<string>(StringComparer.Ordinal);
-
-    /// <summary>
-    /// Drop the one-shot miss keys so the miss is reported again on the next resolution
-    /// (<see cref="LogMissingCombatClip"/> reports once per skill/body/take). Tests only.
-    /// </summary>
-    public static void ClearLoggedMissesForTests() => MixMissLogged.Clear();
+    /// <summary>Once per skill/level: <see cref="LogMissingMixCombo"/> (skillgrp row has no combo).</summary>
+    static readonly HashSet<string> MixComboMissLogged = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Skill currently resolving a clip. Callers set this before GetOverrideClip.</summary>
     public static int ActiveSkillId { get; private set; }
@@ -134,13 +129,17 @@ public static partial class SkillAnimationResolver
         string stateName,
         string raceName,
         int skillId,
-        Func<string, bool> hasState)
+        Func<string, bool> hasState,
+        SkillAnimationMissLog misses)
     {
-        return ResolveCombatPhase(stateName, raceName, skillId, hasState).StateName;
+        return ResolveCombatPhase(stateName, raceName, skillId, hasState, misses).StateName;
     }
 
-    public static void LogMissingCombatClip(int skillId, string raceName, string stateName)
+    public static void LogMissingCombatClip(SkillAnimationMissLog misses, int skillId, string raceName, string stateName)
     {
+        if (misses == null)
+            throw new ArgumentNullException(nameof(misses), "miss log owner is required for skillId=" + skillId + " state=" + stateName);
+
         string weapon = stateName.Contains("_")
             ? stateName.Substring(stateName.LastIndexOf('_') + 1)
             : "?";
@@ -149,7 +148,7 @@ public static partial class SkillAnimationResolver
             : stateName;
         string clipStem = stem + "_" + CanonicalWeaponForClip(weapon);
         string key = skillId + "|" + raceName + "|" + clipStem;
-        if (!MixMissLogged.Add(key))
+        if (!misses.FirstReport(key))
             return;
 
         string path = "(unresolved)";
@@ -172,10 +171,12 @@ public static partial class SkillAnimationResolver
             " (InterludeAnimResourceTake.tsv → Resources; no substitute swing).");
     }
 
-    static void LogWeaponStateFallback(int skillId, string raceName, string requested, string used)
+    static void LogWeaponStateFallback(SkillAnimationMissLog misses, int skillId, string raceName, string requested, string used)
     {
+        if (misses == null)
+            throw new ArgumentNullException(nameof(misses), "miss log owner is required for skillId=" + skillId + " state=" + requested);
         string key = skillId + "|" + (raceName ?? "") + "|" + requested + ">" + used;
-        if (!MixMissLogged.Add(key))
+        if (!misses.FirstReport(key))
             return;
 
         DescribeBody(raceName, out string race, out string sex);
@@ -212,7 +213,7 @@ public static partial class SkillAnimationResolver
     public static void LogMissingMixCombo(int skillId, int skillLevel, string animTag)
     {
         string key = skillId + "@" + skillLevel;
-        if (!MixMissLogged.Add(key))
+        if (!MixComboMissLogged.Add(key))
             return;
 
         Debug.LogError(

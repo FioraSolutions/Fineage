@@ -124,7 +124,6 @@ public sealed class SkillRunLifecycleEditModeTests
         LogAssert.ignoreFailingMessages = false;
         AnimChannel.Clear();
         CastMoveLock.Clear();
-        SkillAnimationResolver.ClearLoggedMissesForTests();
 
         if (_pawn != null)
             UnityEngine.Object.DestroyImmediate(_pawn);
@@ -170,7 +169,7 @@ public sealed class SkillRunLifecycleEditModeTests
             new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
             ObjectId,
             _manager,
-            () => completions++);
+            _ => completions++);
 
         for (int phase = 0; phase < 3; phase++)
         {
@@ -213,7 +212,7 @@ public sealed class SkillRunLifecycleEditModeTests
             new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
             ObjectId,
             _manager,
-            () => firstCompletions++);
+            _ => firstCompletions++);
 
         // Phase 1 plays and finishes; the first run is now waiting on phase 2.
         Advance(1f);
@@ -227,7 +226,7 @@ public sealed class SkillRunLifecycleEditModeTests
             new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
             ObjectId,
             _manager,
-            () => secondCompletions++);
+            _ => secondCompletions++);
 
         Assert.IsTrue(firstRun.IsCompleted,
             "the preempted run must end through its own exit, not hang on a finish that will never come");
@@ -264,7 +263,7 @@ public sealed class SkillRunLifecycleEditModeTests
             new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
             ObjectId,
             _manager,
-            () => completions++);
+            _ => completions++);
 
         Advance(1f);
         Assert.IsFalse(run.IsCompleted, "precondition: the run is mid-chain");
@@ -301,7 +300,7 @@ public sealed class SkillRunLifecycleEditModeTests
             new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
             ObjectId,
             _manager,
-            () => completions++);
+            _ => completions++);
 
         Advance(1f);
         Assert.IsFalse(run.IsCompleted, "precondition: the run is mid-chain");
@@ -342,7 +341,7 @@ public sealed class SkillRunLifecycleEditModeTests
             new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
             ObjectId,
             _manager,
-            () => completions++);
+            _ => completions++);
 
         Advance(1f);
         Assert.IsFalse(run.IsCompleted, "precondition: the run is mid-chain");
@@ -354,6 +353,143 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual(1, completions, "the run reports its exit exactly once");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
             "the run's own exit releases the channel hold");
+    }
+
+    /// <summary>
+    /// (f) A preempted run reports <see cref="SkillRunEnd.Preempted"/> and its end reaction
+    /// (<see cref="SkillAnimationRunner.RestorePawnSpeedAfterRun"/>, what the attack state runs) must
+    /// not reset the animator speed the newer cast already set. The old run's exit runs inline while
+    /// the newer run starts its first phase, so a reset here would cut the newer cast.
+    /// </summary>
+    [Test]
+    public void Preempted_run_does_not_reset_the_new_casts_animator_speed()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk22_dual", 1);
+
+        const float NewCastSpeed = 1.75f;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var runner = new SkillAnimationRunner();
+
+        var firstEnds = new System.Collections.Generic.List<SkillRunEnd>();
+        float speedAfterFirstExit = -1f;
+        Task firstRun = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            end =>
+            {
+                firstEnds.Add(end);
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end);
+                speedAfterFirstExit = _animator.speed;
+            });
+
+        Advance(1f);
+        Assert.IsFalse(firstRun.IsCompleted, "precondition: the first run is mid-chain");
+
+        // The newer cast sets its own speed, then takes the track.
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
+        var secondEnds = new System.Collections.Generic.List<SkillRunEnd>();
+        Task secondRun = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            end =>
+            {
+                secondEnds.Add(end);
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end);
+            });
+
+        Assert.IsTrue(firstRun.IsCompleted, "the preempted run ends through its own exit");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Preempted }, firstEnds, "the old run is told Preempted, once");
+        Assert.AreEqual(NewCastSpeed, speedAfterFirstExit, 1e-4f,
+            "a preempted run must not reset the newer cast's animator speed");
+
+        for (int phase = 0; phase < 3; phase++)
+            Advance(phase + 2f);
+
+        Assert.IsTrue(secondRun.IsCompleted, "the newer run plays to completion");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, secondEnds, "the newer run is told Completed, once");
+        Assert.AreEqual(1f, _animator.speed, 1e-4f, "the run's own end restores the speed");
+    }
+
+    /// <summary>
+    /// (g) An exception inside a phase (here: a pawn with no registered controller) must not leak the
+    /// run: the single finally releases this run's hold once and reports Broken once, with the
+    /// exception logged — not swallowed, not left as a faulted fire-and-forget task.
+    /// </summary>
+    [Test]
+    public void Exception_in_a_phase_ends_the_run_as_broken_and_releases_its_hold()
+    {
+        const int Unregistered = 900555;
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("Exception"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + Unregistered + ".*threw"));
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, Unregistered);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08" }, Unregistered, _manager, end => ends.Add(end));
+
+        Assert.IsTrue(run.IsCompleted, "the run must end, not hang");
+        Assert.IsFalse(run.IsFaulted, "the exception is handled by the run's single exit");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "reported once, as Broken");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run's own hold is released");
+    }
+
+    /// <summary>
+    /// (h) StartRun without an animation manager takes the same Broken path as StartRunOverride
+    /// (one lifecycle): LogError naming the miss, hold released once, caller told once.
+    /// </summary>
+    [Test]
+    public void Run_without_an_animation_manager_is_broken_not_a_null_reference()
+    {
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*no animation manager"));
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08" }, ObjectId, null, end => ends.Add(end));
+
+        Assert.IsTrue(run.IsCompleted);
+        Assert.IsFalse(run.IsFaulted, "no NullReferenceException out of the run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the hold is released");
+    }
+
+    /// <summary>
+    /// (i) A remote player sitting (<c>ChangeWaitType WT_SITTING</c>) ends that entity's own cast only.
+    /// The slot is global, so the old <c>AnimChannel.Clear()</c> there dropped the local cast.
+    /// </summary>
+    [Test]
+    public void Foreign_entity_sitting_does_not_drop_the_local_cast_channel()
+    {
+        const int ForeignObjectId = 900778;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastMoveLock.Begin(1456);
+
+        var foreignGo = new GameObject("ForeignSitter");
+        try
+        {
+            Entity foreign = foreignGo.AddComponent<Entity>();
+            foreign.Identity = new EntityIdentity { Id = ForeignObjectId };
+
+            EntityActionVisual.PlayWaitType(foreign, WaitType.WT_SITTING);
+
+            Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId),
+                "a foreign entity sitting must not drop the local cast channel");
+            Assert.IsTrue(CastMoveLock.IsLocked, "nor the local cast move lock");
+        }
+        finally
+        {
+            PostureTracker.ClearAll();
+            UnityEngine.Object.DestroyImmediate(foreignGo);
+        }
     }
 
     sealed class SilentActor : ILocomotionActor

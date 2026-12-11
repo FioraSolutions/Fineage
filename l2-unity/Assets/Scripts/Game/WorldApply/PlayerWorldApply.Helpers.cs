@@ -89,7 +89,15 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
     public override void OnMagicSkillCanceled(Entity entity, MagicSkillCanceledDto dto)
     {
         // Per caster: a watcher sees this for any entity in view, so only that entity's run ends.
-        int objectId = entity?.Identity != null ? entity.Identity.Id : 0;
+        if (entity?.Identity == null)
+        {
+            Debug.LogError(
+                "[MagicSkillCanceled] caster objectId=" + (dto != null ? dto.ObjectId.ToString() : "<no dto>") +
+                " is not a known entity in view; nothing to cancel");
+            return;
+        }
+
+        int objectId = entity.Identity.Id;
         MagicSkillPresentation.CancelCastChannel(objectId, "magic-skill-canceled");
         if (PlayerStatePacketServices.PlayerState != null
             && DomainPacketServices.LocalPlayer?.Identity != null

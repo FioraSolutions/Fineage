@@ -16,7 +16,7 @@ public partial class SkillExecutor : MonoBehaviour
         // _emitter.SetupActions(actions);
 
         string[] cycle = animationCombo.GetAnimCycle();
-        await _animRunner.StartRun(cycle, objectId, Animations, () => OnAllAnimationFinish(actions));
+        await _animRunner.StartRun(cycle, objectId, Animations, end => OnAllAnimationFinish(actions, end));
     }
 
     public async Task ExecuteSkillOverride(Skillgrp skill, Entity entity, AnimationCombo animationCombo, AnimationEventsBase actions)
@@ -49,11 +49,11 @@ public partial class SkillExecutor : MonoBehaviour
                 " runner=" + (_animRunner != null) +
                 " animations=" + (Animations != null));
         }
-        await _animRunner.StartRunOverride(cycle, objectId, Animations, () => OnAllAnimationFinish(actions));
+        await _animRunner.StartRunOverride(cycle, objectId, Animations, end => OnAllAnimationFinish(actions, end));
     }
 
-    private void OnAllAnimationFinish(AnimationEventsBase actions)
+    private void OnAllAnimationFinish(AnimationEventsBase actions, SkillRunEnd end)
     {
-        OnAllAnimationFinished?.Invoke(actions);
+        OnAllAnimationFinished?.Invoke(actions, end);
     }
 }
