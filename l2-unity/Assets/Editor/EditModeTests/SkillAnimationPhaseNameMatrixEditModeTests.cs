@@ -1,0 +1,398 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+/// <summary>
+/// Regression for #2150: the play side and the await side must name a combat phase through the
+/// same resolution, so the finish name the runner waits for is by construction the state that
+/// played.
+///
+/// Before the fix the two call sites disagreed: the play entry point
+/// (<see cref="SkillAnimationResolver.ResolvePlayableCombatState"/>) rewrote SpAtk06_* to
+/// SpAtk06_hand, while the await side kept the raw tag — LineageWarriorAnimAlias makes the raw tag
+/// look playable, so the old early return fired. The literal compare in AwaitFinish then dropped
+/// the SMB finish event and AnimChannel.Cast stayed held. Measured over the Interlude matrix:
+/// 63 skills / 672 skill-levels / 47 040 runs broken.
+///
+/// This test drives BOTH production entry points over every skillgrp row with an AnimationCombo
+/// tag, all six weapon tokens and all fourteen player bodies:
+///   play  = <see cref="SkillAnimationResolver.ResolvePlayableCombatState"/>
+///   await = <see cref="SkillAnimationResolver.ResolveCombatPhaseForTrigger"/> (what
+///           AnimationManager.ResolveCombatPhaseForObject now uses)
+/// and asserts they name one and the same state, that the state is playable, and that a phase the
+/// original client never authored is an explicit, non-substituted failure.
+/// </summary>
+public sealed class SkillAnimationPhaseNameMatrixEditModeTests
+{
+    const string PlayerBasicControllerPath =
+        "Assets/Resources/Data/Animations/Animator/_Template/Player_Basic.controller";
+
+    static readonly PlayerAnimWeapon[] Weapons =
+    {
+        PlayerAnimWeapon.Hand,
+        PlayerAnimWeapon.OneHS,
+        PlayerAnimWeapon.TwoHS,
+        PlayerAnimWeapon.Pole,
+        PlayerAnimWeapon.Dual,
+        PlayerAnimWeapon.Bow,
+    };
+
+    /// <summary>One matrix row: a skill phase played by one body with one weapon.</summary>
+    sealed class MatrixCase
+    {
+        public int SkillId;
+        public int Level;
+        public string Phase;
+        public string WeaponToken;
+        public string Race;
+
+        /// <summary>State name after GetFinalNameAnim (the phase stem plus the weapon suffix).</summary>
+        public string FinalName;
+    }
+
+    static SkillgrpTable _skills;
+    static AnimatorController _template;
+    static HashSet<string> _templateStates;
+    static List<MatrixCase> _matrix;
+
+    static readonly Dictionary<string, bool> _templateHasStateCache =
+        new Dictionary<string, bool>(StringComparer.Ordinal);
+
+    [OneTimeSetUp]
+    public void LoadTables()
+    {
+        AnimTweenTable.Instance.Initialize();
+        InterludeAnimResourceTakeTable.EnsureLoaded();
+        LineageWarriorAnimAlias.EnsureLoaded();
+
+        _skills = new SkillgrpTable();
+        _skills.Initialize();
+        SkillgrpTable.Bind(_skills);
+
+        _template = AssetDatabase.LoadAssetAtPath<AnimatorController>(PlayerBasicControllerPath);
+        Assert.NotNull(_template, PlayerBasicControllerPath);
+        _templateStates = new HashSet<string>(
+            _template.layers[0].stateMachine.states
+                .Where(child => child.state != null)
+                .Select(child => child.state.name),
+            StringComparer.Ordinal);
+        Assert.Greater(_templateStates.Count, 0, "Player_Basic has no states");
+
+        _templateHasStateCache.Clear();
+        _matrix = BuildMatrix();
+        Assert.Greater(_matrix.Count, 0, "matrix is empty — skillgrp / AnimationCombo not loaded");
+    }
+
+    [OneTimeTearDown]
+    public void UnbindTables()
+    {
+        SkillgrpTable.Unbind();
+        _templateHasStateCache.Clear();
+        _matrix = null;
+    }
+
+    /// <summary>
+    /// A miss is the expected, asserted outcome for combos the original client never authored, and
+    /// the resolver reports it as an error on purpose. The assertions check that status, so the
+    /// console noise is not a test failure.
+    /// </summary>
+    [SetUp]
+    public void SilenceExpectedMissLogs() => LogAssert.ignoreFailingMessages = true;
+
+    [TearDown]
+    public void RestoreLogAssert() => LogAssert.ignoreFailingMessages = false;
+
+    /// <summary>
+    /// The core invariant over the full matrix: the name the play side plays must be the name the
+    /// await side waits for. RED before the fix (SpAtk06_dual played as SpAtk06_hand but awaited as
+    /// SpAtk06_dual), GREEN after.
+    /// </summary>
+    [Test]
+    public void Play_state_and_await_finish_name_never_diverge_across_the_full_matrix()
+    {
+        var diverged = new List<string>();
+        int playableRows = 0;
+
+        foreach (MatrixCase row in _matrix)
+        {
+            // Production play entry point (AnimationManager.TryPlayCombatCrossFade calls this).
+            string playState = SkillAnimationResolver.ResolvePlayableCombatState(
+                null, row.FinalName, row.Race, row.SkillId, TemplateHasState);
+
+            // Production await entry point (AnimationManager.ResolveCombatPhaseForObject → this).
+            CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
+                row.FinalName, row.Race, row.SkillId, TemplateHasState);
+            string awaitFinishName = phase.HasValue ? phase.Value.StateName : row.FinalName;
+
+            if (!string.Equals(playState, awaitFinishName, StringComparison.Ordinal))
+                diverged.Add(Describe(row, playState, awaitFinishName));
+
+            if (phase.HasValue && phase.Value.IsPlayable)
+                playableRows++;
+        }
+
+        Assert.AreEqual(
+            0,
+            diverged.Count,
+            "play state and await finish name diverged on " + diverged.Count + " of "
+            + _matrix.Count + " matrix runs; first 20:" + Environment.NewLine
+            + string.Join(Environment.NewLine, diverged.Take(20)));
+
+        Assert.Greater(playableRows, 0, "no playable phase in the whole matrix");
+    }
+
+    /// <summary>
+    /// A name the runner is told to wait for must actually be playable for that body: the animator
+    /// template owns the state or the original clip is on disk. Naming a state nobody can play
+    /// hands the runner a finish event it will never receive — the hang this issue is about.
+    /// </summary>
+    [Test]
+    public void Played_state_is_always_playable_or_explicitly_missing()
+    {
+        var broken = new List<string>();
+        foreach (MatrixCase row in _matrix)
+        {
+            CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
+                row.FinalName, row.Race, row.SkillId, TemplateHasState);
+            if (!phase.HasValue)
+                continue;
+
+            CombatPhaseResolution value = phase.Value;
+            if (value.Status == CombatPhaseStatus.Unresolved)
+                continue;
+
+            if (!value.IsPlayable && !value.IsUnplayable)
+                broken.Add(Describe(row, value.StateName, value.ToString()) + " status=" + value.Status);
+        }
+
+        Assert.AreEqual(
+            0,
+            broken.Count,
+            "phases that are neither playable nor an explicit miss: " + broken.Count + "; first 20:"
+            + Environment.NewLine + string.Join(Environment.NewLine, broken.Take(20)));
+    }
+
+    /// <summary>
+    /// Interlude slot 6 is one weapon-agnostic gesture: LineageWarriorAnimAlias maps every weapon
+    /// token and the bare hand onto SpAtk06_Hand_&lt;Race&gt;. Both entry points must name the hand
+    /// state for every body, never the raw tag.
+    /// </summary>
+    [Test]
+    public void Shared_gesture_slot_plays_and_awaits_the_hand_state_on_every_body()
+    {
+        const string handState = "SpAtk06_hand";
+        foreach (string race in SkillAnimationDatabase.AllSpAtkRaceTokens())
+        {
+            CombatPhaseResolution? hand = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
+                handState, race, 0, TemplateHasState);
+            Assert.IsTrue(hand.HasValue, "hand gesture body=" + race);
+
+            if (!hand.Value.IsPlayable)
+            {
+                // No imported take for this body: a real miss, reported as one.
+                Assert.AreEqual(CombatPhaseStatus.MissingClip, hand.Value.Status, "hand gesture body=" + race);
+                continue;
+            }
+
+            Assert.AreEqual(
+                handState,
+                SkillAnimationResolver.ResolvePlayableCombatState(null, handState, race, 0, TemplateHasState),
+                "play side hand gesture body=" + race);
+
+            foreach (PlayerAnimWeapon weapon in Weapons)
+            {
+                if (weapon == PlayerAnimWeapon.Hand)
+                    continue;
+
+                string raw = "SpAtk06_" + PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
+                CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
+                    raw, race, 0, TemplateHasState);
+                Assert.IsTrue(phase.HasValue, "shared gesture body=" + race + " raw=" + raw);
+                Assert.AreEqual(
+                    handState, phase.Value.StateName,
+                    "shared gesture must resolve to the hand state body=" + race + " raw=" + raw);
+                Assert.AreEqual(
+                    hand.Value.Clip, phase.Value.Clip,
+                    "shared gesture clip body=" + race + " raw=" + raw);
+            }
+        }
+    }
+
+    /// <summary>
+    /// An authored-but-unavailable take is an explicit <see cref="CombatPhaseStatus.MissingClip"/>:
+    /// its name is not rewritten to another state and no clip is borrowed, so the await side can
+    /// skip instead of waiting forever. This is the Mix04/Mix05-without-Dual shape.
+    /// </summary>
+    [Test]
+    public void Missing_take_is_explicit_and_never_substituted()
+    {
+        bool sawMissing = false;
+        foreach (MatrixCase row in _matrix)
+        {
+            CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
+                row.FinalName, row.Race, row.SkillId, TemplateHasState);
+            if (!phase.HasValue || phase.Value.Status != CombatPhaseStatus.MissingClip)
+                continue;
+
+            sawMissing = true;
+            CombatPhaseResolution value = phase.Value;
+            string context = Describe(row, value.StateName, value.ToString());
+            Assert.AreEqual(row.FinalName, value.StateName, "a missing take keeps its own name: " + context);
+            Assert.AreEqual(
+                row.FinalName,
+                SkillAnimationResolver.ResolvePlayableCombatState(
+                    null, row.FinalName, row.Race, row.SkillId, TemplateHasState),
+                "play side must not rename a missing take: " + context);
+            Assert.IsNull(value.Clip, "a missing take must not borrow a clip: " + context);
+            Assert.IsFalse(value.IsPlayable, "a missing take must not be playable: " + context);
+            Assert.IsTrue(value.IsUnplayable, "a missing take must be flagged unplayable: " + context);
+            Assert.IsFalse(
+                string.IsNullOrEmpty(value.ExpectedClipPath),
+                "a missing take must name the expected clip path: " + context);
+        }
+
+        Assert.IsTrue(sawMissing, "expected at least one MissingClip in the Interlude matrix");
+    }
+
+    /// <summary>
+    /// The reported bug: Sonic Focus (skill 8, SpAtk06) with a sword must play and finish as the
+    /// shared hand gesture.
+    /// </summary>
+    [Test]
+    public void Sonic_focus_with_a_sword_plays_and_awaits_the_shared_gesture()
+    {
+        CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
+            "SpAtk06_1HS", "MFighter", 8, TemplateHasState);
+        Assert.IsTrue(phase.HasValue, "Sonic Focus sword phase must resolve");
+        Assert.AreEqual("SpAtk06_hand", phase.Value.StateName, "Sonic Focus sword phase name");
+        Assert.IsTrue(phase.Value.IsPlayable, "Sonic Focus sword phase must play: " + phase.Value);
+        Assert.AreEqual(
+            phase.Value.StateName,
+            SkillAnimationResolver.ResolvePlayableCombatState(
+                null, "SpAtk06_1HS", "MFighter", 8, TemplateHasState),
+            "play side must agree with the await side");
+    }
+
+    /// <summary>
+    /// Touch of Death (skill 342) is the targeted X-path case from the report: it must resolve to
+    /// the same shared gesture on the play and the await side.
+    /// </summary>
+    [Test]
+    public void Touch_of_death_target_phase_agrees_on_both_sides()
+    {
+        string[] stems = SkillAnimationResolver.GetSpAtkPhaseStems(342, 1);
+        Assert.IsNotNull(stems, "skill 342 has no SpAtk phase");
+        Assert.Greater(stems.Length, 0, "skill 342 has no SpAtk phase");
+
+        foreach (string stem in stems)
+        {
+            foreach (PlayerAnimWeapon weapon in new[] { PlayerAnimWeapon.OneHS, PlayerAnimWeapon.TwoHS })
+            {
+                string weaponToken = PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
+                string finalName = SkillAnimationResolver.ToTriggerPrefix(stem) + weaponToken;
+                string play = SkillAnimationResolver.ResolvePlayableCombatState(
+                    null, finalName, "MFighter", 342, TemplateHasState);
+                CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
+                    finalName, "MFighter", 342, TemplateHasState);
+
+                if (!phase.HasValue)
+                {
+                    // Not a combat state at all: both sides keep the raw trigger name.
+                    Assert.AreEqual(finalName, play, "raw trigger skill=342 " + finalName);
+                    continue;
+                }
+
+                Assert.AreEqual(phase.Value.StateName, play, "skill=342 " + finalName);
+            }
+        }
+    }
+
+    static List<MatrixCase> BuildMatrix()
+    {
+        var rows = new List<MatrixCase>();
+        Assert.NotNull(_skills.Skills, "skillgrp table not loaded");
+
+        foreach (KeyValuePair<int, Dictionary<int, Skillgrp>> skill in _skills.Skills)
+        {
+            foreach (KeyValuePair<int, Skillgrp> byLevel in skill.Value)
+            {
+                AnimationCombo combo = _skills.GetAnimComboBySkillId(skill.Key, byLevel.Key);
+                if (combo == null)
+                    continue;
+
+                foreach (string phaseToken in SkillAnimationDatabase.GetOrderedSpAtkPhases(combo))
+                {
+                    if (!TryReadSpAtkStem(phaseToken, out string stem))
+                        continue;
+
+                    foreach (string race in SkillAnimationDatabase.AllSpAtkRaceTokens())
+                    {
+                        foreach (PlayerAnimWeapon weapon in Weapons)
+                        {
+                            string weaponToken = PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
+                            rows.Add(new MatrixCase
+                            {
+                                SkillId = skill.Key,
+                                Level = byLevel.Key,
+                                Phase = stem,
+                                WeaponToken = weaponToken,
+                                Race = race,
+                                FinalName = stem + "_" + weaponToken,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        return rows;
+    }
+
+    static bool TemplateHasState(string stateName)
+    {
+        if (string.IsNullOrEmpty(stateName))
+            return false;
+        if (_templateHasStateCache.TryGetValue(stateName, out bool cached))
+            return cached;
+
+        // Player_Basic is the shared template every race override replaces clips inside, so its
+        // state set is the state set a player animator has.
+        bool has = _templateStates.Contains(stateName);
+        _templateHasStateCache[stateName] = has;
+        return has;
+    }
+
+    static bool TryReadSpAtkStem(string phaseToken, out string stem)
+    {
+        stem = null;
+        if (string.IsNullOrEmpty(phaseToken))
+            return false;
+
+        string probe = phaseToken.Trim();
+        if (probe.IndexOf("AnimName", StringComparison.OrdinalIgnoreCase) >= 0)
+            probe = probe.Replace("AnimName", string.Empty, StringComparison.OrdinalIgnoreCase);
+        if (probe.IndexOf("SpAtk", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+        if (!PlayerSpAtkAnim.TryParse(probe + "_hand", out _, out _, out string stateName))
+            return false;
+
+        int split = stateName.LastIndexOf('_');
+        if (split <= 0)
+            return false;
+
+        stem = stateName.Substring(0, split);
+        return true;
+    }
+
+    static string Describe(MatrixCase row, string playState, string awaitName)
+    {
+        return "skill=" + row.SkillId + " lv=" + row.Level
+            + " phase=" + row.Phase + " weapon=" + row.WeaponToken + " body=" + row.Race
+            + " play=" + (playState ?? "<null>") + " await=" + (awaitName ?? "<null>");
+    }
+}

@@ -137,7 +137,7 @@ public sealed class PhysMixCastTimingEditModeTests
 
         LogAssert.Expect(
             LogType.Log,
-            new Regex("SpAtk06 maps to the shared hand gesture skillId=8"));
+            new Regex("shared hand gesture skillId=8.*from=SpAtk06_dual.*to=SpAtk06_hand"));
         string resolved = SkillAnimationResolver.ResolvePlayableCombatState(
             null,
             "SpAtk06_dual",

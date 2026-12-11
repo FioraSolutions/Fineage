@@ -8,12 +8,32 @@ public partial class AnimationManager
     public async Task<bool> AsyncPlayAnimationTrigger(int objectId, string triggerName)
     {
         float startedAt = Time.time;
-        string expectedFinishName = ResolveAwaitFinishName(objectId, triggerName);
+
+        // The phase is resolved once here and handed to the play side, so the state that is played
+        // and the finish name awaited below are the same object (#2150).
+        CombatPhaseResolution? phase = ResolveCombatPhaseForObject(objectId, triggerName);
 
         if (_tcsMap.TryGetValue(objectId, out var oldTcs))
         {
             oldTcs.TrySetResult(false);
         }
+
+        if (phase.HasValue && phase.Value.IsUnplayable)
+        {
+            // The original client authored no take for this body/weapon (Mix04/Mix05 without a Dual
+            // take). The failure is explicit on the same result object (Status=MissingClip, miss
+            // logged with skillId / phase / race / expected clip), nothing is played or substituted,
+            // no await is registered, and the cast channel is released right here. Returning true
+            // only says "this phase is done": the runner must not abort the chain on it, because a
+            // false return skips onComplete and would leave the skill state waiting forever. No
+            // timeout is involved, nothing waits for a finish event that cannot arrive.
+            ReleaseUnplayablePhase(phase.Value);
+            return true;
+        }
+
+        string expectedFinishName = phase.HasValue
+            ? phase.Value.StateName
+            : GetFinalNameAnim(objectId, triggerName);
 
         var tcs = new TaskCompletionSource<bool>();
         _tcsMap[objectId] = tcs;
@@ -24,7 +44,7 @@ public partial class AnimationManager
         EnsureAwaitSubscribed(objectId, model);
 
         // Debug.Log($"[AnimAwait] START objectId={objectId} trigger='{triggerName}' mode=default now={Time.time:F3}");
-        PlayerAnimationTrigger(objectId, triggerName);
+        PlayerAnimationTrigger(objectId, triggerName, useFinalName: true, preparedCombatPhase: phase);
 
         bool completed = await tcs.Task;
         FinishOverrideAwait(objectId, tcs, expectedFinishName, completed);

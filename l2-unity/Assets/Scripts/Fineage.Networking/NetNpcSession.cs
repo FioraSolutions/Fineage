@@ -172,6 +172,29 @@ public static class NetBypass
         return s;
     }
 
+    /// <summary>
+    /// The zone expands html template tokens (<c>%objectId%</c> and the other Mobius tokens) before the page is
+    /// sent, so a bypass that still carries <c>%name%</c> means the page reached the client unexpanded.
+    /// Returns the first such placeholder, or null.
+    /// </summary>
+    public static string FindUnexpandedPlaceholder(string command)
+    {
+        if (string.IsNullOrEmpty(command))
+            return null;
+        int start = command.IndexOf('%');
+        while (start >= 0)
+        {
+            int end = start + 1;
+            while (end < command.Length && (char.IsLetterOrDigit(command[end]) || command[end] == '_'))
+                end++;
+            if (end > start + 1 && end < command.Length && command[end] == '%')
+                return command.Substring(start, end - start + 1);
+            start = command.IndexOf('%', start + 1);
+        }
+
+        return null;
+    }
+
     public static int Classify(string command, out string listName, out int locationId)
     {
         listName = "NORMAL";

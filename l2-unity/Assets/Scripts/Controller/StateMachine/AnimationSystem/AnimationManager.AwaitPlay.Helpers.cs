@@ -42,6 +42,24 @@ public partial class AnimationManager
         }
     }
 
+    /// <summary>
+    /// An unplayable phase — the original client authored no take for this body/weapon, e.g.
+    /// Mix04/Mix05 without a Dual take — is an explicit failure, not a silent skip: the miss is a
+    /// concrete <c>LogError</c> naming the skill, phase, race and expected clip; no clip is
+    /// substituted, no await is registered, and the cast channel is released immediately so the cast
+    /// cannot stay held and no timeout is ever needed.
+    /// </summary>
+    private void ReleaseUnplayablePhase(CombatPhaseResolution phase)
+    {
+        SkillAnimationResolver.LogUnplayablePhase(phase);
+
+        // No take plays and no SMB finish event can arrive for this phase, so nothing else on the
+        // normal path would close the cast. Close it now, exactly as a finished cast does, and only
+        // when this cast is the held channel (mirrors AbstractAttackEvents.Exit).
+        if (AnimChannel.IsHeld(AnimChannel.Kind.Cast))
+            MagicSkillPresentation.EndCastChannel();
+    }
+
     private void EnsureAwaitSubscribed(int objectId, AnimationModel model)
     {
         if (_awaitSubscribedObjectIds.Contains(objectId))
