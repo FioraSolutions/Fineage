@@ -101,14 +101,22 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 
     /// <summary>
     /// A miss is the expected, asserted outcome for combos the original client never authored, and
-    /// the resolver reports it as an error on purpose. The assertions check that status, so the
-    /// console noise is not a test failure.
+    /// the resolver reports it as an error on purpose (one LogError per miss, deduplicated per
+    /// owner). The assertions check that status, so the console noise is not a test failure. The
+    /// flag is set inside each test body for its whole duration and restored on dispose: a
+    /// <c>[SetUp]</c> flag did not survive into the test log scope, and the first test that
+    /// reported a miss failed with "Unhandled log message" depending on run order (#2154).
     /// </summary>
-    [SetUp]
-    public void SilenceExpectedMissLogs() => LogAssert.ignoreFailingMessages = true;
+    static IDisposable SilenceExpectedMissLogs() => new MissLogSilencer();
 
-    [TearDown]
-    public void RestoreLogAssert() => LogAssert.ignoreFailingMessages = false;
+    sealed class MissLogSilencer : IDisposable
+    {
+        readonly bool _previous = LogAssert.ignoreFailingMessages;
+
+        public MissLogSilencer() => LogAssert.ignoreFailingMessages = true;
+
+        public void Dispose() => LogAssert.ignoreFailingMessages = _previous;
+    }
 
     /// <summary>
     /// The core invariant over the full matrix: the name the play side plays must be the name the
@@ -118,6 +126,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     [Test]
     public void Play_state_and_await_finish_name_never_diverge_across_the_full_matrix()
     {
+        using var silence = SilenceExpectedMissLogs();
         var diverged = new List<string>();
         int playableRows = 0;
 
@@ -157,6 +166,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     [Test]
     public void Played_state_is_always_playable_or_explicitly_missing()
     {
+        using var silence = SilenceExpectedMissLogs();
         var broken = new List<string>();
         foreach (MatrixCase row in _matrix)
         {
@@ -188,6 +198,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     [Test]
     public void Shared_gesture_slot_plays_and_awaits_the_hand_state_on_every_body()
     {
+        using var silence = SilenceExpectedMissLogs();
         const string handState = "SpAtk06_hand";
         foreach (string race in SkillAnimationDatabase.AllSpAtkRaceTokens())
         {
@@ -234,6 +245,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     [Test]
     public void Missing_take_is_explicit_and_never_substituted()
     {
+        using var silence = SilenceExpectedMissLogs();
         bool sawMissing = false;
         foreach (MatrixCase row in _matrix)
         {
@@ -269,6 +281,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     [Test]
     public void Sonic_focus_with_a_sword_plays_and_awaits_the_shared_gesture()
     {
+        using var silence = SilenceExpectedMissLogs();
         CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
             "SpAtk06_1HS", "MFighter", 8, TemplateHasState, _misses);
         Assert.IsTrue(phase.HasValue, "Sonic Focus sword phase must resolve");
@@ -288,6 +301,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     [Test]
     public void Touch_of_death_target_phase_agrees_on_both_sides()
     {
+        using var silence = SilenceExpectedMissLogs();
         string[] stems = SkillAnimationResolver.GetSpAtkPhaseStems(342, 1);
         Assert.IsNotNull(stems, "skill 342 has no SpAtk phase");
         Assert.Greater(stems.Length, 0, "skill 342 has no SpAtk phase");

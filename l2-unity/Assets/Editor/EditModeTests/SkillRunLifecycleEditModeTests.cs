@@ -461,8 +461,8 @@ public sealed class SkillRunLifecycleEditModeTests
     /// run: the single finally releases this run's hold once and reports Broken once, with the
     /// exception logged — not swallowed, not left as a faulted fire-and-forget task.
     /// </summary>
-    [UnityTest]
-    public IEnumerator Exception_in_a_phase_ends_the_run_as_broken_and_releases_its_hold()
+    [Test]
+    public void Exception_in_a_phase_ends_the_run_as_broken_and_releases_its_hold()
     {
         const int Unregistered = 900555;
         LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("Exception"));
@@ -484,8 +484,8 @@ public sealed class SkillRunLifecycleEditModeTests
     /// (h) StartRun without an animation manager takes the same Broken path as StartRunOverride
     /// (one lifecycle): LogError naming the miss, hold released once, caller told once.
     /// </summary>
-    [UnityTest]
-    public IEnumerator Run_without_an_animation_manager_is_broken_not_a_null_reference()
+    [Test]
+    public void Run_without_an_animation_manager_is_broken_not_a_null_reference()
     {
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*no animation manager"));
@@ -505,8 +505,8 @@ public sealed class SkillRunLifecycleEditModeTests
     /// (i) A remote player sitting (<c>ChangeWaitType WT_SITTING</c>) ends that entity's own cast only.
     /// The slot is global, so the old <c>AnimChannel.Clear()</c> there dropped the local cast.
     /// </summary>
-    [UnityTest]
-    public IEnumerator Foreign_entity_sitting_does_not_drop_the_local_cast_channel()
+    [Test]
+    public void Foreign_entity_sitting_does_not_drop_the_local_cast_channel()
     {
         const int ForeignObjectId = 900778;
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
@@ -661,8 +661,8 @@ public sealed class SkillRunLifecycleEditModeTests
     /// (m) Contract: an empty cycle (null, or only none/empty entries) is a Completed no-op even
     /// without an animation manager; a cycle with phases and no manager is Broken.
     /// </summary>
-    [UnityTest]
-    public IEnumerator Empty_cycle_is_a_completed_noop_even_without_an_animation_manager()
+    [Test]
+    public void Empty_cycle_is_a_completed_noop_even_without_an_animation_manager()
     {
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
         Task nullCycle = new SkillAnimationRunner().StartRun(null, ObjectId, null, (end, _) => ends.Add(end));
