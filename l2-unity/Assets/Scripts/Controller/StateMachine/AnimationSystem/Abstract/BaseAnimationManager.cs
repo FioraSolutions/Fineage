@@ -10,7 +10,8 @@ public abstract partial class BaseAnimationManager
     protected Dictionary<int, AnimationModel> _animationControllers;
     protected Dictionary<int, string[]> _recentAnimationNames;
     protected Dictionary<int, string[]> _recentMonsterAnimationNames;
-    protected Dictionary<int, TaskCompletionSource<PhaseAwaitResult>> _tcsMap;
+    /// <summary>Single owner of each pawn's animation track (lease per phase, generation per pawn).</summary>
+    protected readonly TrackOwnerRegistry _tracks = new TrackOwnerRegistry();
 
 
 

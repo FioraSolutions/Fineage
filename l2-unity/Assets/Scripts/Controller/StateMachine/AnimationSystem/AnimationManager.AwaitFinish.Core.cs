@@ -16,20 +16,19 @@ public partial class AnimationManager
         TryCompleteAwaitFromPhaseFinish(objectId, phaseName, "smb_phase");
     }
 
-    /// <summary>
-    /// Ends the phase this pawn is awaiting as <see cref="PhaseAwaitResult.Cancelled"/>: the cast is
-    /// over for another reason (stun, death, Escape, <c>MagicSkillCanceled</c>), so the runner leaves
-    /// its chain instead of waiting for a clip finish that will never arrive. Per pawn, addressed by
-    /// the run's owner objectId — a cancel for one entity never touches another's await.
-    /// </summary>
-    public void CancelPendingPhase(int objectId, string reason)
-    {
-        if (!_tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> tcs))
-            return;
+    public bool TryGetEntityHandle(int objectId, out EntityHandle handle) =>
+        _tracks.TryGetHandle(objectId, out handle);
 
-        _tcsMap.Remove(objectId);
-        _expectedFinishNameByObjectId.Remove(objectId);
-        MagicGaitTrace.EventId(objectId, "CancelPendingPhase", "reason=" + reason);
-        tcs.TrySetResult(PhaseAwaitResult.Cancelled);
+    /// <summary>
+    /// Ends the phase this pawn generation holds as Cancelled. A stale handle (despawned pawn, or
+    /// an older generation of a respawned one) or an empty track is a no-op.
+    /// </summary>
+    public bool CancelAnimationTrack(EntityHandle entity, string reason)
+    {
+        if (!_tracks.TryGetLive(entity, out TrackLease lease))
+            return false;
+
+        MagicGaitTrace.EventId(entity.ObjectId, "CancelPendingPhase", "reason=" + reason + " " + lease);
+        return _tracks.Cancel(lease);
     }
 }

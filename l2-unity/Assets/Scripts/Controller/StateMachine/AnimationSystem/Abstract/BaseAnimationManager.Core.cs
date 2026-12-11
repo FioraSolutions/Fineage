@@ -12,12 +12,12 @@ public abstract partial class BaseAnimationManager
         _animationControllers = new Dictionary<int, AnimationModel>();
         _recentAnimationNames = new Dictionary<int, string[]>();
         _recentMonsterAnimationNames = new Dictionary<int, string[]>();
-        _tcsMap = new();
     }
 
     public void RegisterController(int objectId, IAnimationController controller , ILocomotionActor actor)
     {
         _animationControllers[objectId] = new AnimationModel(controller , actor);
+        _tracks.Register(objectId);
         controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
         AnimationEventForwarder.BindAnimator(controller);
     }
@@ -30,23 +30,11 @@ public abstract partial class BaseAnimationManager
 
         // Despawn must end the run awaiting this pawn's phase, not drop the task on the floor: a
         // dropped await leaves the run and its cast channel alive for an entity that is gone.
-        _tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> pending);
-        _tcsMap.Remove(objectId);
-
-        // Bookkeeping goes first: the continuation of the cancelled await may run here and must not
-        // find the despawned pawn's expected finish name or subscription still registered.
-        ForgetAwaitState(objectId);
-
-        pending?.TrySetResult(PhaseAwaitResult.Cancelled);
+        // The registry drops the live lease and ends this generation before the awaiting run
+        // resumes (continuations are asynchronous), so its exit never sees stale state.
+        _tracks.Unregister(objectId);
     }
 
-    /// <summary>
-    /// Drops the per-object await bookkeeping a subclass keeps (expected finish name, event
-    /// subscription) when the pawn despawns, so a later pawn with the same objectId starts clean.
-    /// </summary>
-    protected virtual void ForgetAwaitState(int objectId)
-    {
-    }
 
     public bool IsPlayerController(int objectId)
     {

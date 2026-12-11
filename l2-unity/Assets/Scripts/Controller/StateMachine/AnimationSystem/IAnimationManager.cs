@@ -21,11 +21,11 @@ public interface IAnimationManager : IAnimationRoster
     /// missing take is reported as Completed — the miss is logged on the resolution itself and the
     /// original client had nothing to play, so it is not a cancel and not a supersede.
     /// </summary>
-    Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(int objectId, string animationName);
+    Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(int objectId, string animationName, long runId, int phaseId);
     /// <returns>Completed = clip finished; Preempted = a newer cast took the track; Cancelled = this pawn's cast was cancelled.</returns>
-    Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(int objectId, string tiggerName , string overrideAnimationName);
+    Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(int objectId, string tiggerName , string overrideAnimationName, long runId, int phaseId);
     /// <returns>Completed = finish event received; Preempted / Cancelled as above.</returns>
-    Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(int objectId, string expectedFinishName);
+    Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(int objectId, string expectedFinishName, long runId, int phaseId);
 
     /// <summary>
     /// SMB magic phase end — completes runner await without clip OnAnimationComplete.
@@ -33,12 +33,16 @@ public interface IAnimationManager : IAnimationRoster
     void NotifyMagicPhaseFinished(int objectId, string phaseName);
 
     /// <summary>
-    /// Authoritative cancel of whatever phase this pawn is awaiting (stun, death, Escape,
-    /// <c>MagicSkillCanceled</c>, despawn). The await returns
-    /// <see cref="PhaseAwaitResult.Cancelled"/>, so the run exits through its single exit as a
-    /// cancelled cast instead of waiting for a finish event that will never come.
+    /// Authoritative end of this pawn generation's awaited phase (zone <c>MagicSkillCanceled</c>,
+    /// Escape, pose/stun/death, despawn). The await returns <see cref="PhaseAwaitResult.Cancelled"/>,
+    /// so the run exits through its single exit as a cancelled cast. A stale handle (despawned pawn
+    /// or an older generation of a respawned one) or an empty track is a no-op and returns false.
     /// </summary>
-    void CancelPendingPhase(int objectId, string reason);
+    bool CancelAnimationTrack(EntityHandle entity, string reason);
+
+    /// <summary>The pawn's current generation handle; false when it is not registered.</summary>
+    bool TryGetEntityHandle(int objectId, out EntityHandle handle);
+
     /// <summary>
     /// True while this pawn has a phase await registered. A run asks at its end: its own await is
     /// already settled and removed by then, so a registered await belongs to a newer run that took

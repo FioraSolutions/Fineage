@@ -28,14 +28,21 @@ public partial class SkillAnimationRunner
     private readonly struct RunPhase
     {
         public readonly string Label;
-        public readonly Func<IAnimationManager, int, Task<PhaseAwaitResult>> Play;
+        /// <summary>(manager, objectId, runId, phaseId) → the phase's await. The run's own ids go into
+        /// the track lease, so a late callback of this run can never end another run's phase.</summary>
+        public readonly Func<IAnimationManager, int, long, int, Task<PhaseAwaitResult>> Play;
 
-        public RunPhase(string label, Func<IAnimationManager, int, Task<PhaseAwaitResult>> play)
+        public RunPhase(string label, Func<IAnimationManager, int, long, int, Task<PhaseAwaitResult>> play)
         {
             Label = label;
             Play = play;
         }
     }
+
+    static long _lastRunId;
+
+    /// <summary>Process-unique id of one run, carried by every lease the run takes.</summary>
+    private static long NextRunId() => System.Threading.Interlocked.Increment(ref _lastRunId);
 
     /// <summary>
     /// The cast channel this run plays under. <see cref="MagicSkillPresentation.PresentLocal"/> opens
@@ -61,6 +68,7 @@ public partial class SkillAnimationRunner
         Action<SkillRunEnd, bool> onComplete)
     {
         AnimChannel.Handle handle = TakeCastHandle(objectId);
+        long runId = NextRunId();
         SkillRunEnd end = SkillRunEnd.Broken;
         int phaseIndex = -1;
         string detail = "<not started>";
@@ -88,7 +96,7 @@ public partial class SkillAnimationRunner
             {
                 RunPhase phase = phases[phaseIndex];
                 detail = phase.Label;
-                PhaseAwaitResult phaseResult = await phase.Play(animationManager, objectId);
+                PhaseAwaitResult phaseResult = await phase.Play(animationManager, objectId, runId, phaseIndex);
                 if (Trace)
                 {
                     Debug.Log(
@@ -125,7 +133,7 @@ public partial class SkillAnimationRunner
 
     /// <summary>
     /// The single exit of a run. Releasing is idempotent by construction —
-    /// <see cref="MagicSkillPresentation.EndCastChannel(in AnimChannel.Handle)"/> releases only while
+    /// <see cref="MagicSkillPresentation.ReleaseCastChannel(in AnimChannel.Handle)"/> releases only while
     /// this hold is current, so a stale handle (preempted, or already dropped by
     /// <see cref="MagicSkillPresentation.CancelCastChannel(int, string)"/>) is a no-op.
     /// </summary>
@@ -138,7 +146,7 @@ public partial class SkillAnimationRunner
         bool ownsTrack,
         Action<SkillRunEnd, bool> onComplete)
     {
-        bool released = MagicSkillPresentation.EndCastChannel(handle);
+        bool released = MagicSkillPresentation.ReleaseCastChannel(handle);
         if (released && end != SkillRunEnd.Completed)
         {
             Debug.Log(

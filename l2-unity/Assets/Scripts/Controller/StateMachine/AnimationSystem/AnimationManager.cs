@@ -9,8 +9,6 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
 {
    
     private static AnimationManager _instance;
-    private readonly HashSet<int> _awaitSubscribedObjectIds = new HashSet<int>();
-    private readonly Dictionary<int, string> _expectedFinishNameByObjectId = new Dictionary<int, string>();
     /// <summary>One-shot miss reports of the phases this manager resolves (play and await side).</summary>
     private readonly SkillAnimationMissLog _skillAnimationMisses = new SkillAnimationMissLog();
     private const string SP_TIME_ATK = "sptimeatk";

@@ -21,7 +21,12 @@ public partial class AnimationManager
             return false;
         }
 
-        if (_expectedFinishNameByObjectId.TryGetValue(objectId, out string expectedName))
+        if (!_tracks.TryGetHandle(objectId, out EntityHandle entity) ||
+            !_tracks.TryGetLive(entity, out TrackLease lease))
+            return false;
+
+        string expectedName = lease.ExpectedFinishName;
+        if (expectedName != null)
         {
             if (string.Equals(source, "clip_complete", StringComparison.Ordinal) &&
                 IsSmbOwnedCombatOrMagicPhase(expectedName))
@@ -42,14 +47,7 @@ public partial class AnimationManager
             }
         }
 
-        if (_tcsMap.TryGetValue(objectId, out var tcs))
-        {
-            _tcsMap.Remove(objectId);
-            tcs.TrySetResult(PhaseAwaitResult.Completed);
-            return true;
-        }
-
-        return false;
+        return _tracks.Complete(lease);
     }
 
     private static bool IsSmbOwnedCombatOrMagicPhase(string name)

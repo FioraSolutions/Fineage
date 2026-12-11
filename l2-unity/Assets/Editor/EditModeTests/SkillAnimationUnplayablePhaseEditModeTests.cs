@@ -88,7 +88,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         Assert.IsTrue(CastMoveLock.IsLocked, "precondition: cast move lock taken");
 
         // Runner trigger shape: the phase stem plus the trailing weapon marker.
-        Task<PhaseAwaitResult> task = manager.AsyncPlayAnimationTrigger(ObjectId, "SpAtk13_");
+        Task<PhaseAwaitResult> task = manager.AsyncPlayAnimationTrigger(ObjectId, "SpAtk13_", runId: 1, phaseId: 0);
 
         Assert.IsTrue(task.IsCompleted, "an unplayable phase must not await a finish event");
         Assert.AreEqual(

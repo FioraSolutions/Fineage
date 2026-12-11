@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 public partial class AnimationManager
 {
-    public async Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(int objectId, string triggerName)
+    public async Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(int objectId, string triggerName, long runId, int phaseId)
     {
         float startedAt = Time.time;
 
@@ -32,36 +32,32 @@ public partial class AnimationManager
             ? phase.Value.StateName
             : GetFinalNameAnim(objectId, triggerName);
 
-        var tcs = NewPhaseAwait();
-        // Publish the new await first, then end the superseded one: its continuation (possibly
-        // inline) already sees the newer await registered, never a half-swapped map.
-        TaskCompletionSource<PhaseAwaitResult> superseded = PublishAwait(objectId, tcs, expectedFinishName);
-        superseded?.TrySetResult(PhaseAwaitResult.Preempted);
+        // Acquire publishes the new lease before it ends the previous holder as Preempted.
+        EntityHandle entity = RequireHandle(objectId, "play " + triggerName);
+        TrackLease lease = _tracks.Acquire(entity, runId, phaseId, expectedFinishName);
 
         AnimationModel model = GetModel(objectId);
 
-        EnsureAwaitSubscribed(objectId, model);
+        EnsureAwaitSubscribed(entity, model);
 
         // Debug.Log($"[AnimAwait] START objectId={objectId} trigger='{triggerName}' mode=default now={Time.time:F3}");
         PlayerAnimationTrigger(objectId, triggerName, useFinalName: true, preparedCombatPhase: phase);
 
-        PhaseAwaitResult result = await tcs.Task;
-        FinishOverrideAwait(objectId, tcs, expectedFinishName, result);
+        PhaseAwaitResult result = await lease.Task;
+        FinishOverrideAwait(lease);
         // Debug.Log(
             // $"[AnimAwait] {result} objectId={objectId} trigger='{triggerName}' " +
             // $"mode=default elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
         return result;
     }
 
-    public async Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(int objectId, string triggerName , string overrideAnimationName)
+    public async Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(int objectId, string triggerName , string overrideAnimationName, long runId, int phaseId)
     {
         float startedAt = Time.time;
         string expectedFinishName = SkillAnimationDatabase.ResolveOverrideCompletionEventName(triggerName);
-        var tcs = NewPhaseAwait();
-        // Publish the new await first, then end the superseded one: its continuation (possibly
-        // inline) already sees the newer await registered, never a half-swapped map.
-        TaskCompletionSource<PhaseAwaitResult> superseded = PublishAwait(objectId, tcs, expectedFinishName);
-        superseded?.TrySetResult(PhaseAwaitResult.Preempted);
+        // Acquire publishes the new lease before it ends the previous holder as Preempted.
+        EntityHandle entity = RequireHandle(objectId, "play override " + triggerName);
+        TrackLease lease = _tracks.Acquire(entity, runId, phaseId, expectedFinishName);
         AnimationModel model = GetModel(objectId);
         BaseAnimationController castBody = model.GetController() as BaseAnimationController;
         bool playedOnGraph = false;
@@ -91,13 +87,13 @@ public partial class AnimationManager
                 model.GetController().ReplaceAnimClip(animName, overrideAnimationName);
         }
 
-        EnsureAwaitSubscribed(objectId, model);
+        EnsureAwaitSubscribed(entity, model);
 
         // Debug.Log(
             // $"[AnimAwait] START objectId={objectId} trigger='{triggerName}' override='{overrideAnimationName}' " +
             // $"expectedFinish='{expectedFinishName}' mode=override now={Time.time:F3}");
 
-        _ = WarnIfAwaitStuck(objectId, triggerName, expectedFinishName, startedAt);
+        _ = WarnIfAwaitStuck(lease, triggerName, startedAt);
 
         if (!playedOnGraph)
         {
@@ -105,15 +101,15 @@ public partial class AnimationManager
                 PlayerAnimationTrigger(objectId, triggerName, false);
         }
 
-        PhaseAwaitResult result = await tcs.Task;
-        FinishOverrideAwait(objectId, tcs, expectedFinishName, result);
+        PhaseAwaitResult result = await lease.Task;
+        FinishOverrideAwait(lease);
         // Debug.Log(
             // $"[AnimAwait] {result} objectId={objectId} trigger='{triggerName}' " +
             // $"mode=override elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
         return result;
     }
 
-    public async Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(int objectId, string expectedFinishNameOrTrigger)
+    public async Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(int objectId, string expectedFinishNameOrTrigger, long runId, int phaseId)
     {
         float startedAt = Time.time;
         string sanitizedExpected = SkillAnimationDatabase.ResolveOverrideCompletionEventName(
@@ -121,22 +117,20 @@ public partial class AnimationManager
                 ? string.Empty
                 : expectedFinishNameOrTrigger.Trim());
 
-        var tcs = NewPhaseAwait();
-        // Publish the new await first, then end the superseded one: its continuation (possibly
-        // inline) already sees the newer await registered, never a half-swapped map.
-        TaskCompletionSource<PhaseAwaitResult> superseded = PublishAwait(objectId, tcs, sanitizedExpected);
-        superseded?.TrySetResult(PhaseAwaitResult.Preempted);
+        // Acquire publishes the new lease before it ends the previous holder as Preempted.
+        EntityHandle entity = RequireHandle(objectId, "await " + sanitizedExpected);
+        TrackLease lease = _tracks.Acquire(entity, runId, phaseId, sanitizedExpected);
 
         AnimationModel model = GetModel(objectId);
-        EnsureAwaitSubscribed(objectId, model);
+        EnsureAwaitSubscribed(entity, model);
 
         // Debug.Log(
             // $"[AnimAwait] START objectId={objectId} expectedFinish='{sanitizedExpected}' mode=await_finish now={Time.time:F3}");
 
-        _ = WarnIfAwaitStuck(objectId, "await_finish", sanitizedExpected, startedAt);
+        _ = WarnIfAwaitStuck(lease, "await_finish", startedAt);
 
-        PhaseAwaitResult result = await tcs.Task;
-        FinishOverrideAwait(objectId, tcs, sanitizedExpected, result);
+        PhaseAwaitResult result = await lease.Task;
+        FinishOverrideAwait(lease);
 
         // Debug.Log(
             // $"[AnimAwait] {result} objectId={objectId} expectedFinish='{sanitizedExpected}' " +
