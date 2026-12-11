@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using static UnityEngine.EventSystems.EventTrigger;
 
@@ -82,26 +81,23 @@ public partial class Entity
         }
     }
 
+    /// <summary>
+    /// Bind the equipped weapon's clip set. The visible pose is not touched here: these callbacks fire once per
+    /// item, so acting on them would pose the pawn for the intermediate state of a swap (sword already off, the
+    /// replacement not on yet) and then again for the final one — two crossfades in one frame, of which Unity drops
+    /// the second. <see cref="PlayerInventory"/> publishes one pose per applied batch, from the batch's final gear.
+    /// </summary>
     private void OnWeaponEquipped(int weaponId, Weapon weapon)
     {
         CreatureWeaponAnimApply.Bind(this);
-        if(weapon != null)
-        {
-            if(this.GetType() == typeof(PlayerEntity))
-            {
-                PlayerEntity playerEntity = (PlayerEntity)this;
-                playerEntity.RefreshRunSpeed();
-                PlayerStatePacketServices.PlayerState.NotifyEvent(Event.CHANGE_EQUIP);
-                
-            }
-        }
+        if (weapon == null)
+            return;
+
+        if (this is PlayerEntity playerEntity)
+            playerEntity.RefreshRunSpeed();
     }
 
     private void OnWeaponUnequipped(string lastWeaponAnim)
     {
-       if (this.GetType() == typeof(PlayerEntity))
-       {
-          PlayerStatePacketServices.PlayerState.NotifyEvent(Event.CHANGE_EQUIP);
-       }
     }
 }
