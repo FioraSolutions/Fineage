@@ -578,11 +578,10 @@ public sealed class SkillRunLifecycleEditModeTests
     [UnityTest]
     public IEnumerator Late_cancelled_exit_does_not_reset_a_newer_runs_animator_speed()
     {
+        // A plays phase 1 and 2 before the cancel; B plays its phase 1 afterwards.
         ExpectMissingCastTiming("SpAtk08_dual", 1);
         ExpectMissingCastTiming("SpAtk13_dual", 1);
         ExpectMissingCastTiming("SpAtk08_dual", 1);
-        ExpectMissingCastTiming("SpAtk13_dual", 1);
-        ExpectMissingCastTiming("SpAtk22_dual", 1);
 
         const float NewCastSpeed = 1.75f;
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
