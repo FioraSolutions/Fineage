@@ -147,12 +147,18 @@ public partial class ParticleGroupV2
             duration = _duration,
             hasFixedDuration = _hasFixedDuration || _forceAuthoredTiming,
             instantKillAtCastEnd = _instantKillAtCastEnd,
-            // Cast-window: UC RespawnDeadParticles (serialized). Fixed-duration
-            // parts keep the old no-respawn rule so existing projectile prefabs
-            // without this field do not start looping.
-            respawnDeadParticles =
-                _hostOwnedEmission ||
-                (!_forceAuthoredTiming && !_hasFixedDuration && _respawnDeadParticles),
+            // UC RespawnDeadParticles. Cast-window parts recycle only inside their window
+            // (fixed-duration bursts never respawn). Host-owned parts have no window:
+            //   - host lifetime bound by BaseEffect.BindLifetimeToHost (quest arrow, click
+            //     locator, world emitters, NPC deco) keeps the authored UC value, so a looping
+            //     emitter loops and a one-shot burst plays once;
+            //   - flight trails recycle slots explicitly, because their 0.01s authored
+            //     lifetime would otherwise die after MaxParticles.
+            respawnDeadParticles = _hostOwnedEmission
+                ? EmitterLifetimePolicy.RespawnsInHostOwnedEmission(
+                    _respawnDeadParticles, _hostOwnedAtPrefab, _hostOwnedSlotsRecycle)
+                : (!_forceAuthoredTiming &&
+                   EmitterLifetimePolicy.RespawnsInCastWindow(_hasFixedDuration, _respawnDeadParticles)),
             hostOwnedEmission = _hostOwnedEmission,
             stretchParticleLifeToWindow =
                 !_forceAuthoredTiming && _stretchParticleLifeToWindow

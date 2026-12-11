@@ -9,7 +9,6 @@ using static UnityEngine.Rendering.DebugUI;
 
 public partial class Gear : AbstractMeshManager 
 {
-    protected NetworkAnimationController _networkAnimationReceive;
     protected int _ownerId;
     protected CharacterRaceAnimation _raceId;
     public const string etcName = "etc_";
@@ -62,7 +61,6 @@ public partial class Gear : AbstractMeshManager
     public Transform ShieldAttachPoint => GetShieldBone();
 
     public virtual void Initialize(int ownderId, CharacterRaceAnimation raceId) {
-        TryGetComponent(out _networkAnimationReceive);
         _ownerId = ownderId;
         _raceId = raceId;
         ApplyCombatStyleProfile(CombatStyleProfileResolver.ResolveBareHand());

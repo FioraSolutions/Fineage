@@ -36,21 +36,24 @@ public partial class QuestNameTable
             quest.ContactNpcY = (int)cy;
         if (ids.Length > indexContactNpcZ && float.TryParse(ids[indexContactNpcZ], out float cz))
             quest.ContactNpcZ = (int)cz;
-        for (int slot = 0; slot < 14; slot++)
-        {
-            int itemCol = indexItem0 + slot;
-            int countCol = indexNumItem0 + slot;
-            if (ids.Length <= countCol)
-                break;
-            if (!int.TryParse(ids[itemCol], out int itemId) || itemId <= 0)
-                continue;
-            if (!int.TryParse(ids[countCol], out int need) || need <= 0)
-                continue;
-            quest.AddRequiredItem(itemId, need);
-        }
-
         quest.Quest_id = quest_id;
         quest.QuestProg = questProg;
+        // UIDATA_QUEST.GetQuestItem: cnt1 items[] + cnt2 num_items[] (same count), every listed item is a journal row.
+        int[] itemIds = ParseCountedIds(ids, indexItemCount, indexItem0, itemSlots, quest_id, "items");
+        int[] itemNums = ParseCountedIds(ids, indexNumItemCount, indexNumItem0, itemSlots, quest_id, "num_items");
+        if (itemIds.Length != itemNums.Length)
+            throw new InvalidDataException($"[QuestNameTable] quest {quest_id} step {questProg}: cnt1 {itemIds.Length} != cnt2 {itemNums.Length}.");
+        for (int slot = 0; slot < itemIds.Length; slot++)
+            quest.AddRequiredItem(itemIds[slot], itemNums[slot]);
+        if (!int.TryParse(ids[indexGetItemInQuest], out int minimapOnly) || minimapOnly < 0 || minimapOnly > 1)
+            throw new InvalidDataException($"[QuestNameTable] quest {quest_id} step {questProg}: get_item_in_quest '{ids[indexGetItemInQuest]}' is not 0/1.");
+        quest.MinimapOnly = minimapOnly == 1;
+
+        quest.SetClassLimit(ParseCountedIds(ids, indexClassLimitCount, indexClassLimit0, classLimitSlots, quest_id, "req_class"));
+        quest.SetHaveItems(ParseCountedIds(ids, indexHaveItemCount, indexHaveItem0, haveItemSlots, quest_id, "req_item"));
+        quest.ClearedQuest = int.Parse(ids[indexClearedQuest]);
+        quest.OrAnd = int.Parse(ids[indexOrAnd]);
+
         quest.Main_name = mainName;
         quest.ProgName = progName;
         quest.Description = DatUtils.CleanupStringNewN(description);
@@ -66,6 +69,18 @@ public partial class QuestNameTable
             quest.ClanPetQuest = clanPet;
 
         return quest;
+    }
+
+    /// <summary>cnt column followed by fixed slots; the first cnt slots must be ints, the rest empty.</summary>
+    private static int[] ParseCountedIds(string[] ids, int countCol, int firstCol, int slots, int questId, string name)
+    {
+        int count = int.Parse(ids[countCol]);
+        if (count < 0 || count > slots)
+            throw new InvalidDataException($"[QuestNameTable] quest {questId}: {name} count {count} outside 0..{slots}.");
+        var result = new int[count];
+        for (int i = 0; i < count; i++)
+            result[i] = int.Parse(ids[firstCol + i]);
+        return result;
     }
 
     private void DebugPrint()

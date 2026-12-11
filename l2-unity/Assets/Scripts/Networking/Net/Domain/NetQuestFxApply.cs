@@ -7,12 +7,14 @@ public static class NetQuestFxApply
     {
         if (msg == null)
             return;
-        QuestJournalState.ApplyDirection(msg);
-        if (msg.Show && msg.X == 0 && msg.Y == 0)
-            Debug.LogError($"[QuestRadar] show flag without coordinates quest id={msg.QuestId}.");
+        QuestTargetService.ApplyRadarControl(msg);
     }
 
-    /// <summary>Mobius <c>ExShowQuestMark</c>: the quest whose step just changed becomes the journal's current quest (retail QuestTreeWnd event 730).</summary>
+    /// <summary>
+    /// Mobius <c>ExShowQuestMark</c> → Interface event 1520: flash the HUD <c>QuestBtnWnd</c>. The journal's current
+    /// quest (QuestTreeWnd event 730) is set by the button's click, exactly as retail does it — selecting it here as
+    /// well would be a second, parallel path through the same packet.
+    /// </summary>
     public static void ApplyShowQuestMark(ShowQuestMarkNetMsg msg)
     {
         if (msg == null || msg.QuestId <= 0)
@@ -21,7 +23,13 @@ public static class NetQuestFxApply
             return;
         }
 
-        QuestJournalState.SelectCurrent(msg.QuestId);
+        HudNotificationButtons buttons = TutorialPacketServices.Buttons;
+        if (buttons == null)
+        {
+            Debug.LogError("[Quest] ShowQuestMark but HudNotificationButtons is not bound.");
+            return;
+        }
+        buttons.ShowQuestMark(msg.QuestId);
     }
 
     public static void ApplyPlaySound(PlaySoundNetMsg msg)

@@ -141,11 +141,6 @@ public partial class L2GameUI
             GameWindowPacketServices.ShowList.AddWindow(_rootVisualContainer);
             GameWindowPacketServices.ShowList.HideWindow();
         }
-        if (QuestPacketServices.Quest != null)
-        {
-            QuestPacketServices.Quest.AddWindow(_rootVisualContainer);
-            QuestPacketServices.Quest.HideWindow();
-        }
         if (ClanPacketServices.Clan != null)
         {
             ClanPacketServices.Clan.AddWindow(_rootVisualContainer);
@@ -232,9 +227,16 @@ public partial class L2GameUI
         EnsureInterludeRadarHud();
     }
 
+    /// <summary>Quest HUD pieces with no window of their own: radar, overhead arrow (e_u088), tutorial overlay,
+    /// and the TutorialBtnWnd / QuestBtnWnd notification buttons docked above ChatWnd.</summary>
     void EnsureInterludeRadarHud()
     {
         if (GetComponent<QuestRadarHud>() == null)
             gameObject.AddComponent<QuestRadarHud>();
+        if (GetComponent<QuestArrowEffect>() == null)
+            gameObject.AddComponent<QuestArrowEffect>();
+        if (GetComponent<TutorialQuestOverlay>() == null)
+            gameObject.AddComponent<TutorialQuestOverlay>();
+        HudNotificationButtons.Ensure().Attach(_rootVisualContainer);
     }
 }

@@ -5,8 +5,12 @@
 # starts on a dev PR and decides inside the job.
 #
 # A docs-only PR (every changed file matches `DOCS_ONLY_PATHS` below) skips the
-# guards and the .NET suite, but the job still reports `pr-sanity` success, so a
-# documentation PR can pass branch protection. Anything else runs the full gate.
+# guards, but the job still reports `pr-sanity` success, so a documentation PR can pass
+# branch protection. Anything else runs the client guards.
+#
+# The .NET tools build + test suite (tools/Fineage.Tools.sln) is NOT here any more: it runs
+# in build-and-test.yml on every dev PR in parallel (check name `dotnet-tools`), so the
+# required gate only waits for the guards.
 
 name: pr-sanity
 
@@ -40,12 +44,26 @@ jobs:
         with:
           script: |
             const pattern = new RegExp(process.env.DOCS_ONLY_PATHS);
-            const files = await github.paginate(github.rest.pulls.listFiles, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: context.issue.number,
-              per_page: 100,
-            });
+            // Retry transient GitHub API failures (429 rate limit, 5xx) with backoff.
+            const transient = (e) => e && (e.status === 429 || (e.status >= 500 && e.status <= 599));
+            const listFiles = async () => {
+              for (let attempt = 1; ; attempt++) {
+                try {
+                  return await github.paginate(github.rest.pulls.listFiles, {
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    pull_number: context.issue.number,
+                    per_page: 100,
+                  });
+                } catch (e) {
+                  if (!transient(e) || attempt >= 6) throw e;
+                  const wait = Math.min(60, 5 * 2 ** (attempt - 1));
+                  core.warning(`listFiles failed with ${e.status}; retry ${attempt}/6 in ${wait}s`);
+                  await new Promise((r) => setTimeout(r, wait * 1000));
+                }
+              }
+            };
+            const files = await listFiles();
             const changed = files.map((f) => f.filename);
             const other = changed.filter((name) => !pattern.test(name));
             const docsOnly = changed.length > 0 && other.length === 0;
@@ -56,7 +74,7 @@ jobs:
       - name: Docs-only PR — every changed file is documentation
         if: steps.scope.outputs.docs_only == 'true'
         run: |
-          echo "::notice::docs-only PR: the guards and .NET suite do not run; pr-sanity reports success."
+          echo "::notice::docs-only PR: the guards do not run; pr-sanity reports success."
 
       - uses: actions/checkout@v4
         if: steps.scope.outputs.docs_only != 'true'
@@ -69,6 +87,20 @@ jobs:
           path: Fineage-Backend
           ref: dev
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache pip
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('tools/ui-extract/requirements.txt') }}
+
+      - name: Cache CI downloads (lzo-core jar for the javac guard)
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fineage-ci
+          key: fineage-ci-downloads-lzo-core-1.0.6
 
       - name: Install Python tooling dependencies
         if: steps.scope.outputs.docs_only != 'true'
@@ -101,21 +133,3 @@ jobs:
       - name: Client guards (parity with push build-and-test)
         if: steps.scope.outputs.docs_only != 'true'
         run: bash scripts/ci-client-guards.sh
-
-      - name: Setup .NET
-        if: steps.scope.outputs.docs_only != 'true'
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Restore
-        if: steps.scope.outputs.docs_only != 'true'
-        run: dotnet restore tools/Fineage.Tools.sln
-
-      - name: Build
-        if: steps.scope.outputs.docs_only != 'true'
-        run: dotnet build tools/Fineage.Tools.sln --no-restore --configuration Release
-
-      - name: Test
-        if: steps.scope.outputs.docs_only != 'true'
-        run: dotnet test tools/Fineage.Tools.sln --no-build --configuration Release --verbosity normal --logger "trx;LogFileName=results.trx"

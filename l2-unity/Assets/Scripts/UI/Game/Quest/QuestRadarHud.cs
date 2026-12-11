@@ -2,21 +2,20 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Compass drawn inside the extracted RadarContainerWnd (102x102, top-right).
-/// The radar has no map texture. Heading, north, self, and the quest blip are the compass marks.
+/// Compass drawn inside the extracted RadarContainerWnd (102x102, top-right), in the original
+/// back-to-front order declared by <see cref="QuestRadarLayout"/>: the <c>radar_back</c> metal disc
+/// at the bottom, the rotating <c>radar_arrow</c> heading, the fixed <c>radar_n</c> north mark, the
+/// <c>radar_myself</c> centre blip, then the <c>radar_target</c> quest blip.
+/// The radar draws no map image under the parts; the disc is <c>radar_back</c>, and it must stay the
+/// bottom layer, otherwise the marks float on whatever the world renders behind them.
 /// </summary>
 public sealed class QuestRadarHud : MonoBehaviour
 {
-    const string ArrowPath = "Data/UI/Map/Radar/radar_arrow";
-    const string NorthPath = "Data/UI/Map/Radar/radar_n";
-    const string SelfPath = "Data/UI/Map/Radar/radar_myself";
-    const string TargetPath = "Data/UI/Map/Radar/radar_target";
-    const float NorthSizePx = 16f;
-    const float SelfSizePx = 16f;
-    const float TargetSizePx = 8f;
+    readonly System.Collections.Generic.List<QuestTarget> _targets = new();
 
     VisualElement _host;
     VisualElement _compass;
+    VisualElement _back;
     VisualElement _arrow;
     VisualElement _north;
     VisualElement _target;
@@ -25,7 +24,7 @@ public sealed class QuestRadarHud : MonoBehaviour
     bool _assetsFailed;
     bool _ready;
 
-    float RimRadiusPx => _sizePx * 0.5f - NorthSizePx * 0.5f - 2f;
+    float RimRadiusPx => QuestRadarLayout.RimRadiusPx;
 
     void OnDestroy()
     {
@@ -51,27 +50,33 @@ public sealed class QuestRadarHud : MonoBehaviour
         float faceAng = Mathf.Atan2(fwd.z, fwd.x);
         AnchorNorthFixed();
 
-        if (!QuestDirectionSight.TryActive(out QuestDirectionTarget target, out _, out Vector3 playerL2, out float planarUu))
+        QuestTargetService.CollectRadarTargets(_targets);
+        if (_targets.Count == 0)
         {
             _arrow.style.display = DisplayStyle.None;
             _target.style.display = DisplayStyle.None;
             return;
         }
 
+        // Step 4 (#2080) draws every target; until then the first one (journal before server RadarControl).
+        QuestTarget target = _targets[0];
+        Vector3 playerL2 = QuestTargetService.PlayerL2();
+        float planarUu = QuestTargetService.PlanarUu(playerL2.x, playerL2.y, target.X, target.Y);
         float toAng = Mathf.Atan2(target.X - playerL2.x, target.Y - playerL2.y);
         float rel = toAng - faceAng;
 
         _arrow.style.display = DisplayStyle.Flex;
         _arrow.transform.rotation = Quaternion.Euler(0f, 0f, -rel * Mathf.Rad2Deg);
 
-        if (planarUu < QuestDirectionSight.RadarRadiusUu)
+        if (planarUu < QuestTargetService.RadarRadiusUu)
         {
-            float r = (planarUu / QuestDirectionSight.RadarRadiusUu) * RimRadiusPx;
+            float r = (planarUu / QuestTargetService.RadarRadiusUu) * RimRadiusPx;
             float cx = (_sizePx * 0.5f) + Mathf.Sin(rel) * r;
             float cy = (_sizePx * 0.5f) - Mathf.Cos(rel) * r;
+            float half = QuestRadarLayout.TargetPx * 0.5f;
             _target.style.display = DisplayStyle.Flex;
-            _target.style.left = cx - TargetSizePx * 0.5f;
-            _target.style.top = cy - TargetSizePx * 0.5f;
+            _target.style.left = cx - half;
+            _target.style.top = cy - half;
         }
         else
         {
@@ -83,9 +88,10 @@ public sealed class QuestRadarHud : MonoBehaviour
     {
         if (_north == null)
             return;
-        float top = (_sizePx - NorthSizePx) * 0.5f - RimRadiusPx;
-        _north.style.left = (_sizePx - NorthSizePx) * 0.5f;
-        _north.style.top = Mathf.Max(0f, top);
+        // The north mark sits on the rim, centred horizontally: the centred quad offset minus the rim radius.
+        QuestRadarLayout.PartRect(QuestRadarLayout.Part.North, _sizePx, out float left, out _, out _);
+        _north.style.left = left;
+        _north.style.top = Mathf.Max(0f, left - RimRadiusPx);
         _north.style.unityBackgroundImageTintColor = Color.white;
     }
 
@@ -104,14 +110,26 @@ public sealed class QuestRadarHud : MonoBehaviour
         if (root == null)
             return false;
 
-        Texture2D arrow = Load(ArrowPath);
-        Texture2D north = Load(NorthPath);
-        Texture2D self = Load(SelfPath);
-        Texture2D target = Load(TargetPath);
-        if (arrow == null || north == null || self == null || target == null)
+        // Load and add every part from the one table, in table order: the backdrop is loaded and added
+        // first (bottom layer) and the target blip last. A part without a path or texture fails loudly.
+        var textures = new Texture2D[QuestRadarLayout.DrawOrder.Length];
+        for (int i = 0; i < QuestRadarLayout.DrawOrder.Length; i++)
         {
-            _assetsFailed = true;
-            return false;
+            QuestRadarLayout.Part part = QuestRadarLayout.DrawOrder[i];
+            string path = QuestRadarLayout.ResourcePath(part);
+            if (string.IsNullOrEmpty(path))
+            {
+                Debug.LogError("[QuestRadar] part='" + part + "' has no resource path in QuestRadarLayout.");
+                _assetsFailed = true;
+                return false;
+            }
+
+            textures[(int)part] = Load(path);
+            if (textures[(int)part] == null)
+            {
+                _assetsFailed = true;
+                return false;
+            }
         }
 
         _host = new VisualElement { name = "RadarContainerWnd" };
@@ -141,22 +159,39 @@ public sealed class QuestRadarHud : MonoBehaviour
             return false;
         }
 
-        _self = Image(self, SelfSizePx, (_sizePx - SelfSizePx) * 0.5f, (_sizePx - SelfSizePx) * 0.5f);
-        _compass.Add(_self);
+        // Parts are added in QuestRadarLayout.DrawOrder, so the backdrop is the bottom layer and the
+        // target blip the top one; adding out of table order is what let the disc go missing.
+        for (int i = 0; i < QuestRadarLayout.DrawOrder.Length; i++)
+        {
+            QuestRadarLayout.Part part = QuestRadarLayout.DrawOrder[i];
+            QuestRadarLayout.PartRect(part, _sizePx, out float left, out float top, out float size);
+            VisualElement element = Image(textures[(int)part], size, left, top);
+            _compass.Add(element);
+            switch (part)
+            {
+                case QuestRadarLayout.Part.Back: _back = element; break;
+                case QuestRadarLayout.Part.Arrow: _arrow = element; break;
+                case QuestRadarLayout.Part.North: _north = element; break;
+                case QuestRadarLayout.Part.Self: _self = element; break;
+                case QuestRadarLayout.Part.Target: _target = element; break;
+                default:
+                    Debug.LogError("[QuestRadar] unhandled radar part='" + part + "'.");
+                    break;
+            }
+        }
 
-        _arrow = Image(arrow, _sizePx, 0f, 0f);
+        if (_back == null || _arrow == null || _north == null || _self == null || _target == null)
+        {
+            Debug.LogError("[QuestRadar] the part table produced a radar without one of its drawn parts.");
+            _assetsFailed = true;
+            return false;
+        }
+
         _arrow.style.display = DisplayStyle.None;
         _arrow.style.transformOrigin = new StyleTransformOrigin(
             new TransformOrigin(Length.Percent(50), Length.Percent(50)));
-        _compass.Add(_arrow);
-
-        _north = Image(north, NorthSizePx, 0f, 0f);
-        _compass.Add(_north);
-        AnchorNorthFixed();
-
-        _target = Image(target, TargetSizePx, 0f, 0f);
         _target.style.display = DisplayStyle.None;
-        _compass.Add(_target);
+        AnchorNorthFixed();
 
         VisualElement icons = new VisualElement { name = "RadarWnd" };
         icons.pickingMode = PickingMode.Ignore;

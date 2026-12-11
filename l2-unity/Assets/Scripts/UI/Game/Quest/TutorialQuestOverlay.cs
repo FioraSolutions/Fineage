@@ -2,14 +2,17 @@ using Fineage.Net.Contract;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-/// <summary>Mobius tutorial packets: HTML panel + screen question mark.</summary>
+/// <summary>
+/// Mobius tutorial packets. HTML pages go to <see cref="HtmlWindow"/>; the question mark is the retail HUD
+/// button <c>TutorialBtnWnd</c> owned by <see cref="HudNotificationButtons"/> (the old 48x48 centre-screen
+/// LineageDecos Q_t00 quad was a placeholder, not an Interlude window, and is removed).
+/// </summary>
 public sealed class TutorialQuestOverlay : MonoBehaviour
 {
     private static TutorialQuestOverlay _instance;
     private UIDocument _document;
     private VisualElement _root;
     private VisualElement _htmlHost;
-  private VisualElement _questionMark;
 
     private void Awake()
     {
@@ -44,22 +47,6 @@ public sealed class TutorialQuestOverlay : MonoBehaviour
         _root.pickingMode = PickingMode.Ignore;
         _document.rootVisualElement.Add(_root);
 
-        _questionMark = new VisualElement { name = "TutorialQuestionMark" };
-        _questionMark.style.width = 48;
-        _questionMark.style.height = 48;
-        _questionMark.style.position = Position.Absolute;
-        _questionMark.style.left = Length.Percent(50);
-        _questionMark.style.top = 120;
-        // KNOWN PATCH: retail shows TutorialBtnWnd (32x32 EffectButton under ChatWnd, L2UI_ch3.ConsoleBtn.TutorialBtn*),
-        // which is not imported yet; until then this overlay borrows the LineageDecos Q_t00 sheet.
-        const string markPath = "Data/SysTextures/LineageDecos/Q_t00";
-        var markTex = Resources.Load<Texture2D>(markPath);
-        if (markTex == null)
-            throw new System.InvalidOperationException($"[Tutorial] missing question-mark texture Resources/{markPath}.");
-        _questionMark.style.backgroundImage = new StyleBackground(markTex);
-        _questionMark.style.display = DisplayStyle.None;
-        _root.Add(_questionMark);
-
         _htmlHost = new VisualElement { name = "TutorialHtml" };
         _htmlHost.style.display = DisplayStyle.None;
         _htmlHost.style.width = 320;
@@ -68,7 +55,6 @@ public sealed class TutorialQuestOverlay : MonoBehaviour
         _htmlHost.style.left = Length.Percent(50);
         _htmlHost.style.top = 180;
         _root.Add(_htmlHost);
-
     }
 
     public void Apply(TutorialUiNetMsg msg)
@@ -88,15 +74,22 @@ public sealed class TutorialQuestOverlay : MonoBehaviour
                     Debug.LogError("[Tutorial] HtmlWindow is not bound.");
                     return;
                 }
-                NetNpcSession.OpenNpcLessPage();
-                html.InjectToWindow(msg.Html);
-                html.ShowWindow();
+                // TutorialShowHtml: the window must remember the page source so link clicks go to
+                // RequestTutorialLinkHtml, not to the NPC bypass path.
+                html.ShowTutorial(msg.Html);
                 break;
             case TutorialUiKind.CloseHtml:
                 GameWindowPacketServices.Html?.HideWindow();
                 break;
             case TutorialUiKind.QuestionMark:
-                _questionMark.style.display = msg.On ? DisplayStyle.Flex : DisplayStyle.None;
+                if (msg.On)
+                {
+                    HudNotificationButtons buttons = TutorialPacketServices.Buttons;
+                    if (buttons == null)
+                        Debug.LogError("[Tutorial] TutorialShowQuestionMark but HudNotificationButtons is not bound.");
+                    else
+                        buttons.ShowQuestionMark(msg.EventId);
+                }
                 break;
             case TutorialUiKind.EnableClientEvent:
                 // Client flags hook for RequestTutorialClientEvent — stored for input bridge.

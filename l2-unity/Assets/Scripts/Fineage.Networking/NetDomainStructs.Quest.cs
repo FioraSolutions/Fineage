@@ -20,25 +20,6 @@ public struct NetNpcHtml
     public int ItemId;
 }
 
-public struct NetQuestJournal
-{
-    public int QuestId;
-    public string Name;
-    public int State;
-    public int Cond;
-    public int ProgressFlags;
-    public int JournalWord;
-    public bool Repeatable;
-}
-
-public struct NetQuestList
-{
-    public NetQuestJournal[] Active;
-    public byte[] CompletedMask;
-    public int[] CompletedQuestIds;
-    public int MaxActive;
-}
-
 public struct NetQuestDialog
 {
     public int NpcObjectId;

@@ -11,10 +11,10 @@ public partial class PartyMemberListWindow : L2Window
     const string OptionLayoutName = "PartyWndOption";
 
     /// <summary>Interlude <c>l2ui.Control.CheckBox_Checked</c> — NCCheckBox's ticked frame.</summary>
-    const string CheckedTexturePath = "Data/UI/Common/Interlude/Interlude_CheckBox_Checked";
+    const string CheckedTexturePath = InterludeCheckBox.CheckedTexturePath;
 
     /// <summary>Interlude <c>l2ui.Control.CheckBox</c> — NCCheckBox's empty frame.</summary>
-    const string UncheckedTexturePath = "Data/UI/Common/Interlude/Interlude_CheckBox";
+    const string UncheckedTexturePath = InterludeCheckBox.UncheckedTexturePath;
 
     private readonly System.Collections.Generic.Dictionary<Button, TooltipManipulator> _tooltips =
         new System.Collections.Generic.Dictionary<Button, TooltipManipulator>();

@@ -45,6 +45,12 @@ public static class InterludeWindowLayout
         if (window == null)
             return false;
 
+        // xdat windows anchored to another window (TutorialBtnWnd / QuestBtnWnd / MailBtnWnd above ChatWnd,
+        // SystemMsgWnd above ChatWnd) carry no screen placement: their host is positioned by its owner,
+        // exactly like the summon plates that share one slot. PlaceOnParent would log a placement error.
+        if (window.placementKnown == 0)
+            return ApplyAtOrigin(host, windowName);
+
         bool placed = host.ClassListContains(PlacedClass);
         float rootWidth;
         float rootHeight;
@@ -846,6 +852,15 @@ public static class InterludeWindowLayout
             return button;
         }
 
+        if (type == "EffectButton")
+        {
+            // NCEffectButton: one clickable face, the glow/strobe is drawn by HudNotificationButtons.
+            Button effect = new Button();
+            ClearChrome(effect);
+            effect.style.overflow = Overflow.Visible;
+            return effect;
+        }
+
         if (type == "TextBox" || type == "Text" || type == "NameCtrl" || type == "TextOrEdit")
         {
             Label label = new Label();
@@ -956,6 +971,14 @@ public static class InterludeWindowLayout
         // pushes buttons outside the window and overlaps their labels.
         element.style.minWidth = 0f;
         element.style.minHeight = 0f;
+        if ((control.type ?? "") == "EffectButton")
+        {
+            // NCEffectButton draws its glow outside the 32x32 face; a Hidden overflow would crop it.
+            element.style.overflow = Overflow.Visible;
+            element.style.maxWidth = StyleKeyword.Null;
+            element.style.maxHeight = StyleKeyword.Null;
+            return;
+        }
         // xdat autosize=1: text may use the full measured box; maxWidth + Hidden + Label
         // padding was clipping "Quest Status" → "Quest Statu:".
         bool autosize = control.autosize == 1;
@@ -977,6 +1000,14 @@ public static class InterludeWindowLayout
         element.AddToClassList(TextureBoundClass);
 
         string type = control.type ?? "";
+        if (type == "EffectButton")
+        {
+            // Hover highlight is the NCEffectButton strobe, not a pointer hover: only the pressed face is bound here.
+            Stamp(element, control.texture, windowName, control.name, "normalTex");
+            element.style.unityBackgroundScaleMode = ScaleMode.ScaleToFit;
+            return;
+        }
+
         bool bar = IsGaugeControl(type);
         if (bar)
         {
@@ -1122,6 +1153,13 @@ public static class InterludeWindowLayout
         element.style.backgroundImage = new StyleBackground(texture);
         element.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
         element.style.backgroundColor = Color.clear;
+        // An xdat texture is one quad over the control rect (Stretch/Tile/Normal are handled by
+        // ApplyTextureRegion). A stylesheet 9-slice on the same element (.l2-button: 15 px on every
+        // edge) cut a 23 px BigButton into 15+15 caps and drew the lobby faces outside their frames.
+        element.style.unitySliceLeft = 0;
+        element.style.unitySliceRight = 0;
+        element.style.unitySliceTop = 0;
+        element.style.unitySliceBottom = 0;
     }
 
     /// <summary>

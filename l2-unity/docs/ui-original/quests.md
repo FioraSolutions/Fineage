@@ -42,6 +42,12 @@ are not in the repo, so every "looks like" statement here is from the data, not 
 - Alt list window (`QuestListWnd`, 600x326, `lstQuest` ListCtrl, `btnLoc`): events 2840 / 2850; per quest: name, requirement, level, type icon, start NPC, description. Not part of the 5th tab.
 - `QuestBtnWnd` (32x32 at (42,-5)): flashing quest button, event 1520 (`QuestBtn`, `QuestBtn_down`, `QuestBtn_light`, `glowbtn1|2` effects).
 
+**Status (#2076).** Done: the 5th tab body is `QuestTreeView` (QuestTreeWnd layout + `AddQuestInfo`/`UpdateTargetInfo`/`HandleQuestCancel` port,
+rules in `Fineage.Domain/Model/QuestTreeJournal.cs`), Alt+U opens MainWnd on that tab. The non-original `QuestWindow` (tabs, DetailedInfo, reward table),
+`QuestJournalTabModel`, `QuestWndTabFilter`, `QuestJournalRewardCatalog` and the Tracking-box target writer are deleted. `IsMinimapOnly` = questname
+`get_item_in_quest` (nwindow.dll `execIsMinimapOnly` reads FL2QuestData+0x74, right after `entity_name`). Still unmapped: `IsShowableJournalQuest`
+(FL2QuestData+0x24) and `IsShowableItemNumQuest` (+0x4c), so the sys898 "Complete" labels are not drawn yet.
+
 **Packets (Mobius `QuestList`, opcode 0x80).** `short count`, then per active quest `int questId`, `int` (cond, or `__compltdStateFlags` when non-zero).
 The client builds every row from its own `questname-e.dat` (title, step text, description, target name/location, level range, quest_type, items,
 `get_item_in_quest`, `quest_x/y/z`, contact NPC). `RequestQuestList` = opcode 0x63, `RequestQuestAbort` = 0x64.
@@ -138,10 +144,10 @@ Events 1730 AddTarget, 1740 DeleteTarget, 1750 (clear), 110 zone change (`RadarW
 
 **Packets.** Mobius `RadarControl(0|1, type, x, y, z)` and `ShowRadar`; sent by quest scripts and the Tutorial. Our wire: `QuestDirection`.
 
-**What Fineage has.** `QuestRadarHud` (UI Toolkit, inside the extracted 102x102 container): compass ring, fixed north, rotating arrow and target blip fed by `QuestDirectionSight`;
+**What Fineage has.** `QuestRadarHud` (UI Toolkit, inside the extracted 102x102 container): the `radar_back` disc, the fixed north mark, the rotating arrow and the target blip fed by `QuestDirectionSight`;
 `radar_back/arrow/n/myself/target` PNGs and icon1..9 are in `Data/UI/Map/Radar`.
 
-**Gaps.** Other targets (party `radar_party`, enemy, tutorial 1/2, bloodhood), `radar_center`/`radar_time` parts, zone-change colour fade and the moving zone caption (event 110), and the 3D-rendered look are missing;
+**Gaps.** Other targets (party `radar_party`, enemy, tutorial 1/2, bloodhood), `radar_time`, the `radar_dot_*` parts and `ln`, zone-change colour fade and the moving zone caption (event 110), and the 3D-rendered look are missing;
 the target blip works only for the single tracked quest; no RadarControl add/delete semantic (list of targets).
 
 **Extraction result (2026-12-09, private pack `quests-2069/lineagedecos-export/SkeletalMesh/`).** All radar parts exported as `.psk`; they are **flat quads in the XY plane** (4 vertices, 2 faces; `radar_time` 32 v):
@@ -149,6 +155,31 @@ the target blip works only for the single tracked quest; no RadarControl add/del
 `radar_n` ~15x14, `radar_dot_*` 5x5. Preview `psk-preview/radar_back_arrow_top.png`. Native drawing: `UCanvas::{DrawRadarBack, DrawRadarTarget, DrawRadarEtc}` (engine.dll) and `NCRadarWnd::OnPaint`
 (nwindow.dll); targets: `UIAPI_RADAR.{AddTarget, DeleteTarget, DeleteAllTarget}` + events 1730/1740/1750.
 Remaining for #2080: layering/rotation rules of the parts, zone colour fade + moving caption, multiple targets; original screenshot of the radar for comparison.
+
+### Part table, draw order and the backdrop fix (2026-12-10)
+
+- The compass parts, their original quad sizes and the back-to-front draw order live in one place in the client,
+  `Assets/Scripts/Fineage.Game/Rendering/UI/QuestRadarLayout.cs`; `QuestRadarHud` and `InterludeHudWindowCatalog.RadarWnd` both read it.
+
+  | part | texture | quad in `RadarContainerWnd` (102x102) | layer |
+  | --- | --- | --- | --- |
+  | `radar_back` | 128x128 `L2UI_CH3.Radar.radar_back` | 100x100 centred at (1,1) | 0 (bottom) |
+  | `radar_arrow` | 128x128 `L2UI_CH3.Radar.radar_arrow` | 100x100 centred at (1,1) | 1 (rotates) |
+  | `radar_n` | 16x16 `L2UI_CH3.Radar.radar_n` | 16x16 on the rim, 40 px from the centre | 2 |
+  | `radar_myself` | 16x16 `L2UI_CH3.Radar.radar_myself` | 16x16 at the centre | 3 |
+  | `radar_target` | 8x8 `L2UI_CH3.Radar.radar_target` | 8x8, rim position of the tracked target | 4 (top) |
+
+- **Fixed:** `radar_back` was absent from the `QuestRadarHud` part list, so the HUD drew the arrow, north mark, self and the
+  quest blip straight onto the world — the "no radar backdrop, only the arrow on a lilac background" report. The disc is now
+  loaded and added as the bottom layer; a missing texture still logs `[QuestRadar] missing texture path=...` and blocks the HUD.
+  Blips moved 1 px inward because the rim is now derived from the 100 px disc quad (40) instead of the 102 px window (41).
+- Still not drawn (declared in `QuestRadarLayout.UndrawnParts`, not silently skipped): `radar_time` (clock ring, 32 vertices,
+  size not measured), `radar_dot_enemy`, `radar_dot_party`, `radar_dot_tutorial1`, `radar_dot_tutorial2` (5x5 quads), and the
+  `ln` part (named by the original draw list; it is absent from the `LineageDecos.ukx` export index, so its geometry is not extracted).
+- `radar_center` is a quad name, not a missing texture: the engine draws it with `radar_myself`, which the HUD already draws at the centre.
+- Reference composite: `tools/ui-extract/compose_radar_reference.py` renders the committed original textures at that geometry into
+  `shots/Radar-original-vs-fineage.png` (left = with `radar_back`, right = the pre-fix part list). It is **not** a retail-client
+  screenshot — the Fineage side of the comparison has to be captured in playtest.
 
 ## 5. Quest items window
 

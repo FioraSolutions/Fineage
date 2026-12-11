@@ -27,7 +27,6 @@ public sealed partial class GameLifetimeScope
         RegisterIfFound<SkillLearnWindow>(builder);
         RegisterIfFound<DescriptionSkillWindow>(builder);
         RegisterLateBound<SkillListWindow>(builder);
-        RegisterIfFound<QuestWindow>(builder);
         RegisterIfFound<ClanWindow>(builder);
         RegisterIfFound<ShowListWindow>(builder);
         RegisterIfFound<SeedInfoWindow>(builder);

@@ -33,7 +33,6 @@ OWN_STATE = {
     "Scripts/Fineage.Game/Rendering/L2WaterMaterial.cs": (2, "water shader material (L2/World/Water*)"),
     "Scripts/Rendering/Sky/L2CloudSimple.cs": (2, "cloud layer material"),
     "Scripts/Fineage.Game/Rendering/EntityStunStars.cs": (3, "stun-star FX billboard"),
-    "Scripts/UI/Game/Quest/QuestOverheadDirectionArrow.cs": (5, "quest arrow (UI overlay)"),
     "Scripts/Game/Manager/MonsterManager/Dead/L2ActorFade.cs": (3, "death fade of a live actor"),
     "Scripts/Game/Manager/MonsterManager/Dead/L2ActorFade.Apply.Helpers.cs": (1, "death fade of a live actor"),
     "Scripts/Game/Manager/MonsterManager/DeadMonster.Core.cs": (1, "death fade of a live actor"),

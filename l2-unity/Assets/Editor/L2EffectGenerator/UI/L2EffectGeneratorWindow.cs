@@ -60,6 +60,30 @@ public sealed class L2EffectGeneratorWindow : EditorWindow
     }
 
     /// <summary>
+    /// Batch entry: Unity.exe -executeMethod L2EffectGeneratorWindow.GenerateQuestArrowCli
+    /// Quest arrow (e_u088_a) and its arrival burst (e_u088_b) for QuestArrowEffect (DrawQuestArrow 0x10544600).
+    /// </summary>
+    public static void GenerateQuestArrowCli()
+    {
+        AssetDatabase.Refresh();
+        foreach (string name in new[] { "e_u088_a", "e_u088_b" })
+        {
+            L2EffectGeneratorFolderBuilder.BuildResult result =
+                L2EffectGeneratorFolderBuilder.CreateDecoFromFolder("Assets/Resources/Data/Effects/" + name, name);
+            for (int i = 0; i < result.LogLines.Count; i++)
+                Debug.Log("[L2EffectGenerator] " + result.LogLines[i]);
+            if (!result.Success)
+            {
+                Debug.LogError("[L2EffectGenerator] " + name + ": " + result.ErrorMessage);
+                EditorApplication.Exit(1);
+                return;
+            }
+        }
+
+        EditorApplication.Exit(0);
+    }
+
+    /// <summary>
     /// Batch entry: Unity.exe -executeMethod L2EffectGeneratorWindow.GenerateWindStrikeCli
     /// </summary>
     public static void GenerateWindStrikeCli()

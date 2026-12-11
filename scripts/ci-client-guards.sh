@@ -7,12 +7,18 @@ repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
 python3 scripts/check-anim-rotation-hygiene.py
+# effect-prefabs.txt must list every imported effect prefab. The EditMode test asserts the same thing,
+# but unity-editmode is not a PR gate, so a new prefab without a re-run of build_skill_visual_runtime.py
+# used to land red on dev (#2106 did).
+python3 scripts/check-effect-prefab-index.py
 python3 scripts/check-frozen-incoming-packet-actions.py
 python3 scripts/check-frozen-net-domain-maps.py
 python3 scripts/check-no-os-vault-login.py
 python3 scripts/check-net-zone-inbound-opcodes.py
 python3 scripts/gen_imported_mesh_folders.py --check
 python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
+python3 scripts/gen-npc-quest-list.py --check
+python3 scripts/check-single-psk-importer.py
 
 python3 scripts/check-release-secrets.py --self-test
 python3 scripts/bake-playtest-endpoint.py --self-test
@@ -29,6 +35,9 @@ python3 scripts/check-lobby-not-a-bake-fork.py
 python3 scripts/check-interlude-window-layout.py
 python3 scripts/check-single-facing-path.py
 python3 scripts/check-clip-rig-contract-single-path.py
+# One URP Global Settings asset: a duplicate under Plugins/ silently won the GraphicsSettings pointer and
+# turned Compatibility Mode on, which the URP prebuild validator refuses (red release build, #2126).
+python3 scripts/check-single-urp-global-settings.py
 python3 scripts/check-unity-editmode-guards.py
 bash scripts/check-interlude-javac.sh
 python3 tools/interlude-extract/lobby_mesh_resolve.py --check

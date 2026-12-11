@@ -10,6 +10,7 @@ public sealed partial class ParticleStreamDriver : EffectPart, IParticleEmitterV
     bool _streamVisible = true;
     bool _destroying;
     bool _hasExternalEmissionWindow;
+    bool _hostOwnedEmission;
 
     public bool IsGpuDraw => _runtime != null && _runtime.IsGpuDraw;
     public ParticleLifetimePolicy LifetimePolicy => _lifetimePolicy;
