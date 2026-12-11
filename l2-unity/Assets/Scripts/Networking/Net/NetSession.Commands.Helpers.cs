@@ -8,6 +8,16 @@ public sealed partial class NetSession
 {
     public void SendNpcLink(int npcObjectId, string command)
     {
+        string placeholder = NetBypass.FindUnexpandedPlaceholder(command);
+        if (placeholder != null)
+        {
+            // Never forward a raw template to the zone: name the placeholder, the npc and the link.
+            Debug.LogError("[Net] bypass '" + command + "' to npc " + npcObjectId +
+                " not sent: unexpanded placeholder " + placeholder +
+                " (the zone must expand html template tokens before sending the page).");
+            return;
+        }
+
         string list;
         int location;
         switch (NetBypass.Classify(command, out list, out location))
