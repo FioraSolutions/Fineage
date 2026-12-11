@@ -10,7 +10,7 @@ public partial class SkillAnimationRunner
     /// Plays an override chain (magic casts, summon animations) through the race override slots.
     /// Same single lifecycle as <see cref="StartRun"/>: <see cref="RunLifecycle"/>.
     /// </summary>
-    public Task StartRunOverride(string[] cycle, int objectId, IAnimationManager animationManager, Action<SkillRunEnd> onComplete = null)
+    public Task StartRunOverride(string[] cycle, int objectId, IAnimationManager animationManager, Action<SkillRunEnd, bool> onComplete = null)
     {
         List<RunPhase> phases = null;
         if (cycle != null)

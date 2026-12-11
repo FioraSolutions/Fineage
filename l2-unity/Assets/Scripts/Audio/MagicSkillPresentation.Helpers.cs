@@ -118,21 +118,26 @@ public static partial class MagicSkillPresentation
     /// <returns>true when this call dropped the channel (this entity owned it).</returns>
     public static bool CancelCastChannel(int objectId, string reason)
     {
+        // Ownership is read BEFORE the awaited phase is ended: ending it resumes the run, which exits
+        // and releases its own hold, so afterwards the slot no longer says who owned it and the cast
+        // bar / move lock of this cast would never be cancelled.
+        bool ownsChannel = AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, objectId);
+        if (ownsChannel)
+        {
+            Debug.Log(
+                "[CastSync] CAST.cancel channel objectId=" + objectId +
+                " reason=" + reason +
+                " t=" + Time.realtimeSinceStartup.ToString("F3"));
+            AnimChannel.Clear();
+            CastMoveLock.Clear();
+            CastBarOverlay.Cancel();
+        }
+
         // The run awaiting this pawn's phase leaves its chain either way; leaving it awaiting would
-        // hang it forever. The await returns Cancelled, the run exits once as a cancelled cast.
+        // hang it forever. The await returns Cancelled, the run exits once as a cancelled cast; its
+        // own release is a no-op on the slot already dropped above.
         AnimationPacketServices.Animations?.CancelPendingPhase(objectId, reason);
-
-        if (!AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, objectId))
-            return false;
-
-        Debug.Log(
-            "[CastSync] CAST.cancel channel objectId=" + objectId +
-            " reason=" + reason +
-            " t=" + Time.realtimeSinceStartup.ToString("F3"));
-        AnimChannel.Clear();
-        CastMoveLock.Clear();
-        CastBarOverlay.Cancel();
-        return true;
+        return ownsChannel;
     }
 
     static void LogEnd(bool released)

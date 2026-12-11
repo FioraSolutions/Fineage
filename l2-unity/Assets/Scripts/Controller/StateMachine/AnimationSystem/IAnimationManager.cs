@@ -39,6 +39,12 @@ public interface IAnimationManager : IAnimationRoster
     /// cancelled cast instead of waiting for a finish event that will never come.
     /// </summary>
     void CancelPendingPhase(int objectId, string reason);
+    /// <summary>
+    /// True while this pawn has a phase await registered. A run asks at its end: its own await is
+    /// already settled and removed by then, so a registered await belongs to a newer run that took
+    /// the track.
+    /// </summary>
+    bool HasPendingPhaseAwait(int objectId);
 
     public float[] GetOverrideClipsDurations(int objectId, string[] cycle);
     public float GetOverrideEventTimeByName(int objectId, string[] cycle , string eventName);

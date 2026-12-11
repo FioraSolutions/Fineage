@@ -58,7 +58,7 @@ public partial class SkillAnimationRunner
         List<RunPhase> phases,
         int objectId,
         IAnimationManager animationManager,
-        Action<SkillRunEnd> onComplete)
+        Action<SkillRunEnd, bool> onComplete)
     {
         AnimChannel.Handle handle = TakeCastHandle(objectId);
         SkillRunEnd end = SkillRunEnd.Broken;
@@ -66,9 +66,11 @@ public partial class SkillAnimationRunner
         string detail = "<not started>";
         try
         {
-            if (phases == null)
+            // Contract: no cycle data, or a cycle with no playable phase, is an empty cycle — a
+            // Completed no-op that needs no animation manager. A cycle with phases and no animation
+            // manager cannot run: Broken.
+            if (phases == null || phases.Count == 0)
             {
-                // No cycle data: the skill has nothing to play (pre-existing contract), not a defect.
                 detail = "<no cycle>";
                 end = SkillRunEnd.Completed;
                 return;
@@ -114,7 +116,10 @@ public partial class SkillAnimationRunner
         }
         finally
         {
-            FinishRun(end, handle, objectId, phaseIndex, detail, onComplete);
+            // The run still owns the pawn's track when no await is registered for it now: its own
+            // await is already settled and removed, so a registered one belongs to a newer run.
+            bool ownsTrack = animationManager == null || !animationManager.HasPendingPhaseAwait(objectId);
+            FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
         }
     }
 
@@ -130,7 +135,8 @@ public partial class SkillAnimationRunner
         int objectId,
         int phaseIndex,
         string detail,
-        Action<SkillRunEnd> onComplete)
+        bool ownsTrack,
+        Action<SkillRunEnd, bool> onComplete)
     {
         bool released = MagicSkillPresentation.EndCastChannel(handle);
         if (released && end != SkillRunEnd.Completed)
@@ -156,17 +162,33 @@ public partial class SkillAnimationRunner
         if (Trace && end != SkillRunEnd.Preempted)
             Trace = false;
 
-        onComplete?.Invoke(end);
+        // A throwing subscriber is a defect of that subscriber, logged, never a faulted run task and
+        // never a skipped release (the release already happened above).
+        try
+        {
+            onComplete?.Invoke(end, ownsTrack);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError(
+                "[SkillRun] onComplete subscriber threw objectId=" + objectId + " end=" + end +
+                " ownsTrack=" + ownsTrack + ": " + exception.GetType().Name + ": " + exception.Message);
+            Debug.LogException(exception);
+        }
     }
 
     /// <summary>
     /// The pawn-state reaction to a run's end, shared by every subscriber: the animator speed is
-    /// restored only when this run still owned the pawn at its end. A preempted run must not reset
-    /// it — the newer run that took the track has already set the speed for its own cast.
+    /// <summary>
+    /// The pawn-state reaction to a run's end, shared by every subscriber: the animator speed is
+    /// restored only when this run still owned the pawn's track at its end. Neither Preempted nor a
+    /// Cancelled end proves that — a newer run may already have set the speed for its own cast — so a
+    /// run that no longer owns the track leaves the speed alone. Step 2 replaces this check with the run's track lease.
     /// </summary>
-    public static void RestorePawnSpeedAfterRun(IAnimationManager animations, int objectId, SkillRunEnd end)
+    public static void RestorePawnSpeedAfterRun(
+        IAnimationManager animations, int objectId, SkillRunEnd end, bool ownsTrack)
     {
-        if (end == SkillRunEnd.Preempted)
+        if (end == SkillRunEnd.Preempted || !ownsTrack)
             return;
 
         if (animations == null)

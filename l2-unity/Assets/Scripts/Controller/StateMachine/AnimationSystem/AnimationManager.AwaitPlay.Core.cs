@@ -13,11 +13,6 @@ public partial class AnimationManager
         // and the finish name awaited below are the same object (#2150).
         CombatPhaseResolution? phase = ResolveCombatPhaseForObject(objectId, triggerName);
 
-        if (_tcsMap.TryGetValue(objectId, out var oldTcs))
-        {
-            oldTcs.TrySetResult(PhaseAwaitResult.Preempted);
-        }
-
         if (phase.HasValue && phase.Value.IsUnplayable)
         {
             // The original client authored no take for this body/weapon (Mix04/Mix05 without a Dual
@@ -25,6 +20,10 @@ public partial class AnimationManager
             // logged with skillId / phase / race / expected clip); nothing is played or substituted
             // and no await is registered. Completed only says "this phase is done, advance the
             // chain"; the cast channel is the run's and is released by the run's own exit.
+            // Nothing new is awaited, but the phase that was awaited for this pawn is superseded by
+            // this newer cast: drop it from the map first, then end it as Preempted, so no completed
+            // await stays registered and a finish event cannot land on it.
+            PreemptAwaitWithoutSuccessor(objectId);
             ReportUnplayablePhase(phase.Value);
             return PhaseAwaitResult.Completed;
         }
@@ -33,9 +32,11 @@ public partial class AnimationManager
             ? phase.Value.StateName
             : GetFinalNameAnim(objectId, triggerName);
 
-        var tcs = new TaskCompletionSource<PhaseAwaitResult>();
-        _tcsMap[objectId] = tcs;
-        _expectedFinishNameByObjectId[objectId] = expectedFinishName;
+        var tcs = NewPhaseAwait();
+        // Publish the new await first, then end the superseded one: its continuation (possibly
+        // inline) already sees the newer await registered, never a half-swapped map.
+        TaskCompletionSource<PhaseAwaitResult> superseded = PublishAwait(objectId, tcs, expectedFinishName);
+        superseded?.TrySetResult(PhaseAwaitResult.Preempted);
 
         AnimationModel model = GetModel(objectId);
 
@@ -56,17 +57,11 @@ public partial class AnimationManager
     {
         float startedAt = Time.time;
         string expectedFinishName = SkillAnimationDatabase.ResolveOverrideCompletionEventName(triggerName);
-        if (_tcsMap.TryGetValue(objectId, out var oldTcs))
-        {
-            // Debug.Log(
-                // $"[AnimAwait] SUPERSEDE objectId={objectId} newTrigger='{triggerName}' " +
-                // $"override='{overrideAnimationName}' (prev await → Preempted, no WAIT_RETURN)");
-            oldTcs.TrySetResult(PhaseAwaitResult.Preempted);
-        }
-
-        var tcs = new TaskCompletionSource<PhaseAwaitResult>();
-        _tcsMap[objectId] = tcs;
-        _expectedFinishNameByObjectId[objectId] = expectedFinishName;
+        var tcs = NewPhaseAwait();
+        // Publish the new await first, then end the superseded one: its continuation (possibly
+        // inline) already sees the newer await registered, never a half-swapped map.
+        TaskCompletionSource<PhaseAwaitResult> superseded = PublishAwait(objectId, tcs, expectedFinishName);
+        superseded?.TrySetResult(PhaseAwaitResult.Preempted);
         AnimationModel model = GetModel(objectId);
         BaseAnimationController castBody = model.GetController() as BaseAnimationController;
         bool playedOnGraph = false;
@@ -126,14 +121,11 @@ public partial class AnimationManager
                 ? string.Empty
                 : expectedFinishNameOrTrigger.Trim());
 
-        if (_tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> oldTcs))
-        {
-            oldTcs.TrySetResult(PhaseAwaitResult.Preempted);
-        }
-
-        var tcs = new TaskCompletionSource<PhaseAwaitResult>();
-        _tcsMap[objectId] = tcs;
-        _expectedFinishNameByObjectId[objectId] = sanitizedExpected;
+        var tcs = NewPhaseAwait();
+        // Publish the new await first, then end the superseded one: its continuation (possibly
+        // inline) already sees the newer await registered, never a half-swapped map.
+        TaskCompletionSource<PhaseAwaitResult> superseded = PublishAwait(objectId, tcs, sanitizedExpected);
+        superseded?.TrySetResult(PhaseAwaitResult.Preempted);
 
         AnimationModel model = GetModel(objectId);
         EnsureAwaitSubscribed(objectId, model);

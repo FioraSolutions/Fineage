@@ -24,7 +24,7 @@ public partial class SkillAnimationRunner
         string[] cycle,
         int objectId,
         IAnimationManager animationManager,
-        Action<SkillRunEnd> onComplete = null)
+        Action<SkillRunEnd, bool> onComplete = null)
     {
         List<RunPhase> phases = null;
         if (cycle != null)

@@ -70,4 +70,51 @@ public partial class AnimationManager
         model.OnAnimationFinishedWithId += OnAnimationFinished;
         _awaitSubscribedObjectIds.Add(objectId);
     }
+
+    /// <summary>
+    /// A phase await whose continuation never runs inline on the thread that completes it: the run
+    /// that waited resumes after the map is in its final state, not in the middle of a tick, a
+    /// cancel or a swap.
+    /// </summary>
+    private static TaskCompletionSource<PhaseAwaitResult> NewPhaseAwait()
+    {
+        return new TaskCompletionSource<PhaseAwaitResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    /// <summary>
+    /// Registers <paramref name="tcs"/> as the await of <paramref name="objectId"/> together with its
+    /// expected finish name, and returns the await it replaced (null when none). The caller ends the
+    /// replaced await as Preempted only after this returns, so the new await is already published.
+    /// </summary>
+    private TaskCompletionSource<PhaseAwaitResult> PublishAwait(
+        int objectId,
+        TaskCompletionSource<PhaseAwaitResult> tcs,
+        string expectedFinishName)
+    {
+        _tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> previous);
+        _tcsMap[objectId] = tcs;
+        _expectedFinishNameByObjectId[objectId] = expectedFinishName;
+        return previous;
+    }
+
+    /// <summary>
+    /// A newer cast's phase cannot be played (unplayable take) and registers no await, yet it still
+    /// supersedes the phase this pawn was awaiting: remove that await and its expected name, then end
+    /// it as Preempted. Nothing stays registered.
+    /// </summary>
+    private void PreemptAwaitWithoutSuccessor(int objectId)
+    {
+        if (!_tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> previous))
+            return;
+
+        _tcsMap.Remove(objectId);
+        _expectedFinishNameByObjectId.Remove(objectId);
+        previous.TrySetResult(PhaseAwaitResult.Preempted);
+    }
+
+    /// <summary>See <see cref="IAnimationManager.HasPendingPhaseAwait"/>.</summary>
+    public bool HasPendingPhaseAwait(int objectId)
+    {
+        return _tcsMap.ContainsKey(objectId);
+    }
 }
