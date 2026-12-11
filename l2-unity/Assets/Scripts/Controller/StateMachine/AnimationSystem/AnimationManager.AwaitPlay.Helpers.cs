@@ -7,17 +7,17 @@ public partial class AnimationManager
 {
     private void FinishOverrideAwait(
         int objectId,
-        TaskCompletionSource<bool> tcs,
+        TaskCompletionSource<PhaseAwaitResult> tcs,
         string expectedFinishName,
-        bool completed)
+        PhaseAwaitResult result)
     {
-        if (_tcsMap.TryGetValue(objectId, out TaskCompletionSource<bool> live) &&
+        if (_tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> live) &&
             ReferenceEquals(live, tcs))
         {
             _tcsMap.Remove(objectId);
         }
 
-        if (!completed)
+        if (result != PhaseAwaitResult.Completed)
         {
             return;
         }
@@ -46,18 +46,13 @@ public partial class AnimationManager
     /// An unplayable phase — the original client authored no take for this body/weapon, e.g.
     /// Mix04/Mix05 without a Dual take — is an explicit failure, not a silent skip: the miss is a
     /// concrete <c>LogError</c> naming the skill, phase, race and expected clip; no clip is
-    /// substituted, no await is registered, and the cast channel is released immediately so the cast
-    /// cannot stay held and no timeout is ever needed.
+    /// substituted and no await is registered. The phase reports "done" so the chain advances. This
+    /// method releases nothing: the cast channel belongs to the run that took it, and only that run's
+    /// exit (<see cref="SkillAnimationRunner"/>) releases it.
     /// </summary>
-    private void ReleaseUnplayablePhase(CombatPhaseResolution phase)
+    private static void ReleaseUnplayablePhase(CombatPhaseResolution phase)
     {
         SkillAnimationResolver.LogUnplayablePhase(phase);
-
-        // No take plays and no SMB finish event can arrive for this phase, so nothing else on the
-        // normal path would close the cast. Close it now, exactly as a finished cast does, and only
-        // when this cast is the held channel (mirrors AbstractAttackEvents.Exit).
-        if (AnimChannel.IsHeld(AnimChannel.Kind.Cast))
-            MagicSkillPresentation.EndCastChannel();
     }
 
     private void EnsureAwaitSubscribed(int objectId, AnimationModel model)

@@ -53,6 +53,7 @@ public sealed partial class CastClipPlayable
         _finished = false;
         _spAtkCombat = false;
         _finishName = SkillAnimationDatabase.ResolveOverrideCompletionEventName(phaseTriggerName);
+        _phaseToken = ++_nextPhaseToken;
         _events = clip.events;
         _eventFired = _events != null && _events.Length > 0 ? new bool[_events.Length] : null;
 

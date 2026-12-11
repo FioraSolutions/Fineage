@@ -35,7 +35,7 @@ public static partial class MagicSkillPresentation
             return;
         }
 
-        AnimChannel.Begin(AnimChannel.Kind.Cast);
+        AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId);
 
         CastMoveLock.Begin(dto.HitTime);
         LocalCastStop.HaltForCast();
@@ -86,14 +86,68 @@ public static partial class MagicSkillPresentation
         hits.BeginSkillSwing(entity, target, dto.SkillId);
     }
 
-    public static void EndCastChannel()
+    /// <summary>
+    /// Ends the cast hold this caller took. The cast slot is global: a newer cast can have taken it
+    /// while this one was still ending, and releasing by kind would then close the newer cast's
+    /// channel. Only the holder whose stamp is still current releases; any other handle is a no-op.
+    /// </summary>
+    /// <returns>true when this call released the slot.</returns>
+    /// <summary>
+    /// Releases the hold this run took, and the cast bar with it. Only the current holder releases:
+    /// a stale handle means a newer cast owns the channel, so clearing the move lock and the bar
+    /// here would cut that newer cast.
+    /// </summary>
+    /// <returns>true when this call released the slot.</returns>
+    public static bool EndCastChannel(in AnimChannel.Handle handle)
+    {
+        bool released = AnimChannel.End(handle);
+        if (!released)
+            return false;
+
+        LogEnd(true);
+        CastMoveLock.Clear();
+        return true;
+    }
+
+    /// <summary>
+    /// Authoritative cancel of <paramref name="objectId"/>'s cast, not a run exit: the zone said
+    /// <c>MagicSkillCanceled</c>, Escape asked to drop the cast, a pose/stun/death interrupted it, or
+    /// the owner despawned. The cancel is addressed by the run's <b>owner objectId</b>, never "the
+    /// local player": a watcher receives <c>MagicSkillCanceled</c> for any caster in view, and cutting
+    /// the local cast because someone else's cast ended would break a live skill. It takes no entity
+    /// lookup — the channel records its owner, so a cancel for another entity is simply not ours.
+    ///
+    /// The owner's awaited phase ends as <see cref="PhaseAwaitResult.Cancelled"/>; its run then exits
+    /// once through its single exit, and the hold release there is a no-op on the already-dropped
+    /// slot. Never use this from a run that may have been replaced — that is a hold release.
+    /// </summary>
+    /// <returns>true when this call dropped the channel (this entity owned it).</returns>
+    public static bool CancelCastChannel(int objectId, string reason)
+    {
+        // The run awaiting this pawn's phase leaves its chain either way; leaving it awaiting would
+        // hang it forever. The await returns Cancelled, the run exits once as a cancelled cast.
+        AnimationPacketServices.Animations?.CancelPendingPhase(objectId, reason);
+
+        if (!AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, objectId))
+            return false;
+
+        Debug.Log(
+            "[CastSync] CAST.cancel channel objectId=" + objectId +
+            " reason=" + reason +
+            " t=" + Time.realtimeSinceStartup.ToString("F3"));
+        AnimChannel.Clear();
+        CastMoveLock.Clear();
+        CastBarOverlay.Cancel();
+        return true;
+    }
+
+    static void LogEnd(bool released)
     {
         float barRem = CastBarOverlay.Remaining01;
         Debug.Log(
             "[CastSync] CAST.end channel t=" + Time.realtimeSinceStartup.ToString("F3") +
-            " barRemainPct=" + (barRem < 0f ? -1f : barRem * 100f).ToString("F0"));
-        AnimChannel.End(AnimChannel.Kind.Cast);
-        CastMoveLock.Clear();
+            " barRemainPct=" + (barRem < 0f ? -1f : barRem * 100f).ToString("F0") +
+            " released=" + released);
     }
 
     /// <summary>
@@ -107,7 +161,9 @@ public static partial class MagicSkillPresentation
         CastBarOverlay.Cancel();
         CombatPacketServices.Hits?.CancelSkillSwing(DomainPacketServices.LocalPlayer);
         CombatPacketServices.Facing?.EndFollowLocal("cast-aborted");
-        EndCastChannel();
+        Entity local = DomainPacketServices.LocalPlayer;
+        if (local?.Identity != null)
+            CancelCastChannel(local.Identity.Id, "abort-local");
         if (PlayerStatePacketServices.PlayerState != null)
             PlayerStatePacketServices.PlayerState.NotifyEvent(Event.CANCEL);
     }

@@ -45,7 +45,7 @@ public partial class AnimationManager
         if (_tcsMap.TryGetValue(objectId, out var tcs))
         {
             _tcsMap.Remove(objectId);
-            tcs.TrySetResult(true);
+            tcs.TrySetResult(PhaseAwaitResult.Completed);
             return true;
         }
 

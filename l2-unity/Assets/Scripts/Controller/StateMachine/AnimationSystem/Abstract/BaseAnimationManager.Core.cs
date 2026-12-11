@@ -27,7 +27,14 @@ public abstract partial class BaseAnimationManager
         _animationControllers.Remove(objectId);
         _recentAnimationNames.Remove(objectId);
         _recentMonsterAnimationNames.Remove(objectId);
-        _tcsMap.Remove(objectId);
+
+        // Despawn must end the run awaiting this pawn's phase, not drop the task on the floor: a
+        // dropped await leaves the run and its cast channel alive for an entity that is gone.
+        if (_tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> pending))
+        {
+            _tcsMap.Remove(objectId);
+            pending.TrySetResult(PhaseAwaitResult.Cancelled);
+        }
     }
 
     public bool IsPlayerController(int objectId)

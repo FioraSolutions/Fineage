@@ -16,16 +16,20 @@ public partial class SkillAnimationRunner
     /// <summary>Wolf Collar 2046: log why the cast clips do not start.</summary>
     public static bool Trace;
 
-   public async Task StartRun(string[] cycle , int objectId , IAnimationManager animationManager , Action onComplete = null)
+    public async Task StartRun(
+        string[] cycle,
+        int objectId,
+        IAnimationManager animationManager,
+        Action onComplete = null)
     {
+        AnimChannel.Handle handle = TakeCastHandle(objectId);
+
         if (cycle == null)
         {
             // Debug.LogWarning($"[SkillRun] cycle is null objectId={objectId}");
-            onComplete?.Invoke();
+            FinishRun(RunEnd.Completed, handle, objectId, -1, "<no cycle>", onComplete);
             return;
         }
-
-        // Debug.Log($"[SkillRun] START objectId={objectId} cycleLength={cycle.Length}");
 
         for (int i = 0; i < cycle.Length; i++)
         {
@@ -39,19 +43,17 @@ public partial class SkillAnimationRunner
             string sanitizedAnimName = animName.Trim();
             string triggerToPlay = sanitizedAnimName + "_";
 
-            bool phaseOk = await animationManager.AsyncPlayAnimationTrigger(objectId, triggerToPlay);
-            if (!phaseOk)
+            PhaseAwaitResult phaseResult =
+                await animationManager.AsyncPlayAnimationTrigger(objectId, triggerToPlay);
+            if (phaseResult != PhaseAwaitResult.Completed)
             {
-                // Debug.Log(
-                    // $"[SkillRun] ABORT superseded objectId={objectId} idx={i} trigger='{triggerToPlay}' " +
-                    // $"(no onComplete / WAIT_RETURN)");
+                FinishRun(
+                    phaseResult == PhaseAwaitResult.Cancelled ? RunEnd.Cancelled : RunEnd.Preempted,
+                    handle, objectId, i, triggerToPlay, onComplete);
                 return;
             }
         }
 
-        onComplete?.Invoke();
+        FinishRun(RunEnd.Completed, handle, objectId, cycle.Length, "<chain complete>", onComplete);
     }
-
-
-
 }

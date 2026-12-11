@@ -64,10 +64,13 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
 
     /// <summary>
     /// The await side of an unplayable Mix phase does not wait: the returned task is already
-    /// completed, nothing is played, and the cast channel is released on the spot.
+    /// completed and nothing is played. It does not release the cast channel either — the channel is
+    /// owned by the skill run, whose single exit releases exactly the hold it took (see
+    /// <see cref="SkillRunLifecycleEditModeTests"/>). Releasing by kind here would close a newer
+    /// cast's channel.
     /// </summary>
     [Test]
-    public void Unplayable_mix_phase_returns_without_waiting_and_releases_the_cast_channel()
+    public void Unplayable_mix_phase_returns_without_waiting_and_leaves_the_channel_to_the_run()
     {
         // SpAtk13 is the second phase of Mix05 and has no non-Dual take in this tree.
         LogAssert.Expect(
@@ -79,20 +82,25 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         var actor = new FakeLocomotionActor("1HS");
         manager.RegisterController(ObjectId, controller, actor);
 
-        AnimChannel.Begin(AnimChannel.Kind.Cast);
+        AnimChannel.Handle runHold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         CastMoveLock.Begin(5000);
         Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "precondition: cast channel held");
         Assert.IsTrue(CastMoveLock.IsLocked, "precondition: cast move lock taken");
 
         // Runner trigger shape: the phase stem plus the trailing weapon marker.
-        Task<bool> task = manager.AsyncPlayAnimationTrigger(ObjectId, "SpAtk13_");
+        Task<PhaseAwaitResult> task = manager.AsyncPlayAnimationTrigger(ObjectId, "SpAtk13_");
 
         Assert.IsTrue(task.IsCompleted, "an unplayable phase must not await a finish event");
-        Assert.IsTrue(
+        Assert.AreEqual(
+            PhaseAwaitResult.Completed,
             task.Result,
             "the phase is done (nothing to wait for): the runner must advance, not abort the chain");
-        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the cast channel must be released");
-        Assert.IsFalse(CastMoveLock.IsLocked, "the cast move lock must be released");
+        Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
+            "the await side must not release a channel the run still owns");
+        Assert.IsTrue(AnimChannel.IsCurrent(runHold), "the run keeps its own hold");
+
+        Assert.IsTrue(AnimChannel.End(runHold), "the run's own exit releases the channel");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the cast channel is released");
 
         manager.UnregisterController(ObjectId);
     }

@@ -6,11 +6,19 @@ using static UnityEngine.EventSystems.EventTrigger;
 
 public partial class SkillAnimationRunner
 {
+    /// <summary>
+    /// Plays an override chain (physical skills, summon animations) under the cast channel this run
+    /// takes. Every exit goes through <see cref="FinishRun"/> exactly once, so the channel hold is
+    /// released once and the caller is told the run is over once — on Completed, Preempted,
+    /// Cancelled and Broken alike.
+    /// </summary>
     public async Task StartRunOverride(string[] cycle, int objectId, IAnimationManager animationManager, Action onComplete = null)
     {
+        AnimChannel.Handle handle = TakeCastHandle(objectId);
+
         if (cycle == null)
         {
-            onComplete?.Invoke();
+            FinishRun(RunEnd.Completed, handle, objectId, -1, "<no cycle>", onComplete);
             return;
         }
 
@@ -47,12 +55,10 @@ public partial class SkillAnimationRunner
                 Debug.Log("[SUMMON_ANIM] abort animations=null objectId=" + objectId);
                 Trace = false;
             }
-            onComplete?.Invoke();
+            FinishRun(RunEnd.Broken, handle, objectId, -1, "<no animation manager>", onComplete);
             return;
         }
 
-        try
-        {
         for (int logicalIndex = 0; logicalIndex < validAnimations.Count; logicalIndex++)
         {
             string overrideAnimName = validAnimations[logicalIndex];
@@ -72,25 +78,35 @@ public partial class SkillAnimationRunner
                 " idx=" + logicalIndex +
                 " trigger=" + triggerName +
                 " override=" + overrideAnimName);
-            bool phaseOk = await animationManager.AsyncPlayAnimationRaceOverrides(objectId, triggerName, overrideAnimName);
+            PhaseAwaitResult phaseResult =
+                await animationManager.AsyncPlayAnimationRaceOverrides(objectId, triggerName, overrideAnimName);
             Debug.Log(
                 "[CastSync] ANIM.phaseDone t=" + (Time.time - chainStartTime).ToString("F3") +
                 " trigger=" + triggerName +
-                " ok=" + phaseOk);
+                " result=" + phaseResult);
             if (Trace)
             {
                 Debug.Log(
                     "[SUMMON_ANIM] phase objectId=" + objectId +
                     " trigger=" + triggerName +
                     " override=" + overrideAnimName +
-                    " ok=" + phaseOk);
+                    " result=" + phaseResult);
             }
-            if (!phaseOk)
+
+            if (phaseResult == PhaseAwaitResult.Completed)
             {
-                if (Trace)
-                    Trace = false;
-                return;
+                continue;
             }
+
+            if (Trace)
+            {
+                Trace = false;
+            }
+
+            FinishRun(
+                phaseResult == PhaseAwaitResult.Cancelled ? RunEnd.Cancelled : RunEnd.Preempted,
+                handle, objectId, logicalIndex, triggerName, onComplete);
+            return;
         }
 
         if (Trace)
@@ -98,10 +114,7 @@ public partial class SkillAnimationRunner
             Debug.Log("[SUMMON_ANIM] chain complete objectId=" + objectId);
             Trace = false;
         }
-        }
-        finally
-        {
-            onComplete?.Invoke();
-        }
+
+        FinishRun(RunEnd.Completed, handle, objectId, validAnimations.Count, "<chain complete>", onComplete);
     }
 }

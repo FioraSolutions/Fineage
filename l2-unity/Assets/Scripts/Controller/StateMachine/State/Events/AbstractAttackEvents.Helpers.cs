@@ -6,8 +6,10 @@ public abstract partial class AbstractAttackEvents : StateBase
     public override void Exit()
     {
         base.Exit();
-        if (AnimChannel.IsHeld(AnimChannel.Kind.Cast))
-            MagicSkillPresentation.EndCastChannel();
+        // The cast channel is owned by the skill run: it releases its own hold in
+        // SkillAnimationRunner.FinishRun on every outcome, and an abort/stun/death goes through
+        // MagicSkillPresentation.CancelCastChannel. Releasing by kind here would also fire for a
+        // state that is leaving after a newer cast already took the channel.
         CombatPacketServices.Facing?.EndFollow(ResolveFacingObjectId(), "state-exit");
         if (!_isSubscribed) return;
         _isSubscribed = false;
@@ -52,7 +54,9 @@ public abstract partial class AbstractAttackEvents : StateBase
             ControllerPacketServices.Animations.ResetPlayerAnimatorSpeed(objectId);
         }
 
-        MagicSkillPresentation.EndCastChannel();
+        // The cast channel is owned by the skill run and released by the run's own exit
+        // (SkillAnimationRunner.FinishRun). Releasing it here by kind would also fire for a run that
+        // was preempted, closing the channel the newer cast just opened.
         // Pose return is owned by combat SMB (SpAtk / Magic / jatk SwitchToIdle).
     }
 }

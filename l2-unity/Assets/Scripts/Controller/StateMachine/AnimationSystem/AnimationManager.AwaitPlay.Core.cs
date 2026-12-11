@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 public partial class AnimationManager
 {
-    public async Task<bool> AsyncPlayAnimationTrigger(int objectId, string triggerName)
+    public async Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(int objectId, string triggerName)
     {
         float startedAt = Time.time;
 
@@ -15,7 +15,7 @@ public partial class AnimationManager
 
         if (_tcsMap.TryGetValue(objectId, out var oldTcs))
         {
-            oldTcs.TrySetResult(false);
+            oldTcs.TrySetResult(PhaseAwaitResult.Preempted);
         }
 
         if (phase.HasValue && phase.Value.IsUnplayable)
@@ -23,19 +23,19 @@ public partial class AnimationManager
             // The original client authored no take for this body/weapon (Mix04/Mix05 without a Dual
             // take). The failure is explicit on the same result object (Status=MissingClip, miss
             // logged with skillId / phase / race / expected clip), nothing is played or substituted,
-            // no await is registered, and the cast channel is released right here. Returning true
-            // only says "this phase is done": the runner must not abort the chain on it, because a
-            // false return skips onComplete and would leave the skill state waiting forever. No
+            // no await is registered, and the cast channel is released right here. Completed only
+            // says "this phase is done": the runner must not abort the chain on it, because any
+            // other result skips onComplete and would leave the skill state waiting forever. No
             // timeout is involved, nothing waits for a finish event that cannot arrive.
             ReleaseUnplayablePhase(phase.Value);
-            return true;
+            return PhaseAwaitResult.Completed;
         }
 
         string expectedFinishName = phase.HasValue
             ? phase.Value.StateName
             : GetFinalNameAnim(objectId, triggerName);
 
-        var tcs = new TaskCompletionSource<bool>();
+        var tcs = new TaskCompletionSource<PhaseAwaitResult>();
         _tcsMap[objectId] = tcs;
         _expectedFinishNameByObjectId[objectId] = expectedFinishName;
 
@@ -46,15 +46,15 @@ public partial class AnimationManager
         // Debug.Log($"[AnimAwait] START objectId={objectId} trigger='{triggerName}' mode=default now={Time.time:F3}");
         PlayerAnimationTrigger(objectId, triggerName, useFinalName: true, preparedCombatPhase: phase);
 
-        bool completed = await tcs.Task;
-        FinishOverrideAwait(objectId, tcs, expectedFinishName, completed);
+        PhaseAwaitResult result = await tcs.Task;
+        FinishOverrideAwait(objectId, tcs, expectedFinishName, result);
         // Debug.Log(
-            // $"[AnimAwait] {(completed ? "END" : "CANCELLED")} objectId={objectId} trigger='{triggerName}' " +
+            // $"[AnimAwait] {result} objectId={objectId} trigger='{triggerName}' " +
             // $"mode=default elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
-        return completed;
+        return result;
     }
 
-    public async Task<bool> AsyncPlayAnimationRaceOverrides(int objectId, string triggerName , string overrideAnimationName)
+    public async Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(int objectId, string triggerName , string overrideAnimationName)
     {
         float startedAt = Time.time;
         string expectedFinishName = SkillAnimationDatabase.ResolveOverrideCompletionEventName(triggerName);
@@ -62,11 +62,11 @@ public partial class AnimationManager
         {
             // Debug.Log(
                 // $"[AnimAwait] SUPERSEDE objectId={objectId} newTrigger='{triggerName}' " +
-                // $"override='{overrideAnimationName}' (prev await → false, no WAIT_RETURN)");
-            oldTcs.TrySetResult(false);
+                // $"override='{overrideAnimationName}' (prev await → Preempted, no WAIT_RETURN)");
+            oldTcs.TrySetResult(PhaseAwaitResult.Preempted);
         }
 
-        var tcs = new TaskCompletionSource<bool>();
+        var tcs = new TaskCompletionSource<PhaseAwaitResult>();
         _tcsMap[objectId] = tcs;
         _expectedFinishNameByObjectId[objectId] = expectedFinishName;
         AnimationModel model = GetModel(objectId);
@@ -112,15 +112,15 @@ public partial class AnimationManager
                 PlayerAnimationTrigger(objectId, triggerName, false);
         }
 
-        bool completed = await tcs.Task;
-        FinishOverrideAwait(objectId, tcs, expectedFinishName, completed);
+        PhaseAwaitResult result = await tcs.Task;
+        FinishOverrideAwait(objectId, tcs, expectedFinishName, result);
         // Debug.Log(
-            // $"[AnimAwait] {(completed ? "END" : "CANCELLED")} objectId={objectId} trigger='{triggerName}' " +
-            // $"override='{overrideAnimationName}' mode=override elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
-        return completed;
+            // $"[AnimAwait] {result} objectId={objectId} trigger='{triggerName}' " +
+            // $"mode=override elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
+        return result;
     }
 
-    public async Task<bool> AsyncAwaitOverrideAnimationFinish(int objectId, string expectedFinishNameOrTrigger)
+    public async Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(int objectId, string expectedFinishNameOrTrigger)
     {
         float startedAt = Time.time;
         string sanitizedExpected = SkillAnimationDatabase.ResolveOverrideCompletionEventName(
@@ -128,12 +128,12 @@ public partial class AnimationManager
                 ? string.Empty
                 : expectedFinishNameOrTrigger.Trim());
 
-        if (_tcsMap.TryGetValue(objectId, out TaskCompletionSource<bool> oldTcs))
+        if (_tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> oldTcs))
         {
-            oldTcs.TrySetResult(false);
+            oldTcs.TrySetResult(PhaseAwaitResult.Preempted);
         }
 
-        var tcs = new TaskCompletionSource<bool>();
+        var tcs = new TaskCompletionSource<PhaseAwaitResult>();
         _tcsMap[objectId] = tcs;
         _expectedFinishNameByObjectId[objectId] = sanitizedExpected;
 
@@ -145,12 +145,12 @@ public partial class AnimationManager
 
         _ = WarnIfAwaitStuck(objectId, "await_finish", sanitizedExpected, startedAt);
 
-        bool completed = await tcs.Task;
-        FinishOverrideAwait(objectId, tcs, sanitizedExpected, completed);
+        PhaseAwaitResult result = await tcs.Task;
+        FinishOverrideAwait(objectId, tcs, sanitizedExpected, result);
 
         // Debug.Log(
-            // $"[AnimAwait] {(completed ? "END" : "CANCELLED")} objectId={objectId} expectedFinish='{sanitizedExpected}' " +
+            // $"[AnimAwait] {result} objectId={objectId} expectedFinish='{sanitizedExpected}' " +
             // $"mode=await_finish elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
-        return completed;
+        return result;
     }
 }

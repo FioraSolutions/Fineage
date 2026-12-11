@@ -13,21 +13,32 @@ public interface IAnimationManager : IAnimationRoster
     void PlayAnimation(int objectId , string animationName , bool disableTriggerAfterStart);
     public void PlayAnimationTrigger(int objectId , string triggerName);
 
-    /// <returns>
-    /// true = this phase is done (clip finished, or a take the original client never authored for
-    /// this body/weapon: the miss is logged and the cast channel is released at once, nothing is
-    /// awaited); false = superseded by a newer cast (do not IDLE/WAIT_RETURN).
-    /// </returns>
-    Task<bool> AsyncPlayAnimationTrigger(int objectId, string animationName);
-    /// <returns>true = clip finished; false = superseded by a newer cast (do not IDLE/WAIT_RETURN).</returns>
-    Task<bool> AsyncPlayAnimationRaceOverrides(int objectId, string tiggerName , string overrideAnimationName);
-    /// <returns>true = finish event received; false = superseded by a newer cast.</returns>
-    Task<bool> AsyncAwaitOverrideAnimationFinish(int objectId, string expectedFinishName);
+    /// <summary>
+    /// Plays one phase and awaits its end. The result says why it ended:
+    /// <see cref="PhaseAwaitResult.Completed"/> (the chain advances),
+    /// <see cref="PhaseAwaitResult.Preempted"/> (a newer cast took the track) or
+    /// <see cref="PhaseAwaitResult.Cancelled"/> (this pawn's cast was cancelled). An authored-but-
+    /// missing take is reported as Completed — the miss is logged on the resolution itself and the
+    /// original client had nothing to play, so it is not a cancel and not a supersede.
+    /// </summary>
+    Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(int objectId, string animationName);
+    /// <returns>Completed = clip finished; Preempted = a newer cast took the track; Cancelled = this pawn's cast was cancelled.</returns>
+    Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(int objectId, string tiggerName , string overrideAnimationName);
+    /// <returns>Completed = finish event received; Preempted / Cancelled as above.</returns>
+    Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(int objectId, string expectedFinishName);
 
     /// <summary>
     /// SMB magic phase end — completes runner await without clip OnAnimationComplete.
     /// </summary>
     void NotifyMagicPhaseFinished(int objectId, string phaseName);
+
+    /// <summary>
+    /// Authoritative cancel of whatever phase this pawn is awaiting (stun, death, Escape,
+    /// <c>MagicSkillCanceled</c>, despawn). The await returns
+    /// <see cref="PhaseAwaitResult.Cancelled"/>, so the run exits through its single exit as a
+    /// cancelled cast instead of waiting for a finish event that will never come.
+    /// </summary>
+    void CancelPendingPhase(int objectId, string reason);
 
     public float[] GetOverrideClipsDurations(int objectId, string[] cycle);
     public float GetOverrideEventTimeByName(int objectId, string[] cycle , string eventName);

@@ -41,6 +41,8 @@ public sealed partial class CastClipPlayable
         }
 
         bool finishedShot = _finalShot;
+        int phaseToken = _phaseToken;
+        string finishedName = _finishName;
         _finished = true;
         if (_clipPlayable.IsValid())
         {
@@ -48,27 +50,36 @@ public sealed partial class CastClipPlayable
         }
 
         MagicGaitTrace.EventId(_objectId, "CastClip.phaseDone",
-            "finishName=" + _finishName +
+            "finishName=" + finishedName +
             " finalShot=" + finishedShot +
             " norm=" + norm.ToString("F3") +
             " wallDone=" + wallDone);
 
-        if (Animations != null)
-        {
-            Animations.NotifyMagicPhaseFinished(_objectId, _finishName);
-        }
-
+        // Finish this phase's own state first: nothing below may depend on what the notification does.
+        // The notification resumes the runner synchronously, and that continuation can start the next
+        // phase on this object (overwriting _clipPlayable/_active/_spAtkCombat). Once it has run, the
+        // only safe thing left to do is check whether we are still the phase that finished.
         if (finishedShot)
         {
             SwitchToIdle();
-            Stop();
         }
-        else if (_spAtkCombat)
+        else if (_spAtkCombat && Animations != null)
         {
-            if (Animations != null)
-                Animations.SetPAtkSpeed(_objectId, 1f);
-            _spAtkCombat = false;
-            Stop();
+            Animations.SetPAtkSpeed(_objectId, 1f);
+        }
+
+        _spAtkCombat = false;
+        Stop();
+
+        if (Animations != null)
+        {
+            Animations.NotifyMagicPhaseFinished(_objectId, finishedName);
+        }
+
+        if (_phaseToken != phaseToken)
+        {
+            // The continuation already started the next phase here: this tick must not touch it.
+            return;
         }
     }
 

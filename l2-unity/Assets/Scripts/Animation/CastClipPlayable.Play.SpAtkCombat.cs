@@ -21,6 +21,7 @@ public sealed partial class CastClipPlayable
 
         _objectId = _animator.GetInteger(AnimatorUtils.OBJECT_ID);
         _finishName = phaseStateName;
+        _phaseToken = ++_nextPhaseToken;
         _finalShot = false;
         _oneShot = false;
         _spAtkCombat = true;
