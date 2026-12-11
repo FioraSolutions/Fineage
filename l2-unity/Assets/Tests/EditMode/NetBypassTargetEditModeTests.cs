@@ -31,11 +31,22 @@ public sealed class NetBypassTargetEditModeTests
     }
 
     [Test]
-    public void Npc_link_without_an_open_npc_page_is_reported_not_dropped()
+    public void Link_of_a_page_without_an_npc_is_still_sent_with_npc_zero()
+    {
+        // The tutorial help book (item 5588) is shown with NpcObjectId 0; its links are "player_help ...".
+        NetNpcSession.OpenDialog(4242);
+        NetNpcSession.OpenDialog(0);
+        NetBypassTarget.Resolution r = NetBypassTarget.Resolve("player_help tutorial/5588-1.htm#5588", NetNpcSession.ActiveNpcObjectId);
+        Assert.AreEqual(NetBypassTarget.Kind.SendWithoutNpc, r.Kind);
+        Assert.AreEqual(0, r.NpcObjectId);
+    }
+
+    [Test]
+    public void Link_that_names_its_npc_is_sent_even_without_an_open_npc_page()
     {
         NetNpcSession.OpenNpcLessPage();
-        NetBypassTarget.Resolution r = NetBypassTarget.Resolve("teleport 1", NetNpcSession.ActiveNpcObjectId);
-        Assert.AreEqual(NetBypassTarget.Kind.NoNpc, r.Kind);
+        NetBypassTarget.Resolution r = NetBypassTarget.Resolve("npc_4242_Chat 1", NetNpcSession.ActiveNpcObjectId);
+        Assert.AreEqual(NetBypassTarget.Kind.Send, r.Kind);
     }
 
     [Test]
