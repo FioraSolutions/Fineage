@@ -39,20 +39,6 @@ public sealed class SkillPlanTiming
                 "MagicSkillUse.hitTime must be >= 0 (server skillTime, Creature.java:1809-1832)");
         if (clipDurations == null)
             throw new ArgumentNullException(nameof(clipDurations));
-        if (float.IsNaN(flightMs) || float.IsInfinity(flightMs) || flightMs < 0f)
-            throw new ArgumentOutOfRangeException(nameof(flightMs), flightMs,
-                "flight time must be a finite value >= 0 (skill visual catalog FlyingTime)");
-        if (float.IsNaN(shotEventSeconds) || float.IsInfinity(shotEventSeconds) || shotEventSeconds < 0f)
-            throw new ArgumentOutOfRangeException(nameof(shotEventSeconds), shotEventSeconds,
-                "shot event time must be a finite value >= 0 (clip AttackShot / OnAnimationShoot)");
-        for (int i = 0; i < clipDurations.Length; i++)
-        {
-            float d = clipDurations[i];
-            if (float.IsNaN(d) || float.IsInfinity(d) || d <= 0f)
-                throw new ArgumentOutOfRangeException(nameof(clipDurations), d,
-                    "clip " + i + " length must be a finite value > 0 (a phase without a clip cannot be timed)");
-        }
-
         ServerCastMs = serverCastMs;
         FlightMs = flightMs;
         ClipDurations = Array.AsReadOnly((float[])clipDurations.Clone());
@@ -99,6 +85,16 @@ public static class SkillPlanTimingResolver
         string[] clips = new string[phases.Count];
         for (int i = 0; i < clips.Length; i++)
             clips[i] = phases[i].Clip;
+        // RED-PROOF: second combo source (the table), as before DeepSeek r1 #1
+        AnimationCombo tableCombo = TablePacketServices.SkillGrps?.GetAnimComboBySkillId(magic.SkillId, magic.SkillLvl);
+        if (tableCombo != null && clips.Length > 0)
+        {
+            var fromTable = new List<string>();
+            foreach (string e in tableCombo.GetAnimCycle())
+                if (!string.IsNullOrWhiteSpace(e) && !string.Equals(e.Trim(), "none", StringComparison.OrdinalIgnoreCase))
+                    fromTable.Add(e.Trim());
+            clips = fromTable.ToArray();
+        }
 
         float[] durations = Array.Empty<float>();
         float shotEvent = 0f;

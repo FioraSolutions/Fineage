@@ -30,6 +30,12 @@ public partial class SkillExecutor : MonoBehaviour
         }
 
         int objectId = entity.Identity.Id;
+        // RED-PROOF: the silent return of 4a (DeepSeek r1 #6)
+        if (magic == null || phaseCombo == null)
+        {
+            run = Task.CompletedTask;
+            return null;
+        }
         SkillExecutionPlan plan = BuildPlanOrReportBroken(
             () =>
             {
