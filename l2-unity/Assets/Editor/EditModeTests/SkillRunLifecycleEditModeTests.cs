@@ -951,4 +951,62 @@ public sealed class SkillRunLifecycleEditModeTests
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
         yield return Settle(newRun, "new pawn's run");
     }
+
+    /// <summary>
+    /// #2156 review (+): an empty cycle registers no run lease, so it is not responsible for the pawn's
+    /// speed: a speed set by someone else (1.5) stays.
+    /// </summary>
+    [Test]
+    public void Empty_cycle_is_not_responsible_for_the_pawn_speed()
+    {
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        bool? owned = null;
+        Task run = new SkillAnimationRunner().StartRun(
+            new string[0],
+            ObjectId,
+            _manager,
+            (end, ownsTrack) =>
+            {
+                owned = ownsTrack;
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
+            });
+
+        Assert.IsTrue(run.IsCompleted, "an empty cycle completes at once");
+        Assert.AreEqual(false, owned, "an empty run owns no track");
+        Assert.AreEqual(1.5f, _animator.speed, 1e-4f, "and leaves the speed alone");
+    }
+
+    /// <summary>
+    /// #2156 review P1.4, integration: a second RegisterController for the same objectId is a new
+    /// generation with its own subscription; a run on it completes its phase exactly once and advances
+    /// exactly one phase (the retired model's handler is gone, so nothing finishes twice).
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Re_register_then_finish_completes_the_phase_exactly_once()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        Assert.IsTrue(_manager.TryGetEntityHandle(ObjectId, out EntityHandle first));
+        _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
+        Assert.IsTrue(_manager.TryGetEntityHandle(ObjectId, out EntityHandle second));
+        Assert.AreEqual(first.Generation + 1, second.Generation, "a new model is a new generation");
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        PhaseToken phase0 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase0.IsValid && phase0.Entity.Equals(second));
+
+        Advance(1f);
+        yield return null;
+        PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase1.IsValid && phase1.LeaseId != phase0.LeaseId, "phase 0 completed once, phase 1 awaits");
+        yield return null;
+        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId, "and nothing finished it twice");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run);
+    }
 }
