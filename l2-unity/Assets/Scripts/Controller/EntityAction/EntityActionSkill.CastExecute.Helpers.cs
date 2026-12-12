@@ -38,19 +38,8 @@ public partial class EntityActionSkill
             // " raceId=" + raceName +
             // " hitTime=" + magic.HitTime);
 
-        int objectId = entity.Identity.Id;
-        string[] orderedCycle = SetupDurationHelper.BuildOrderedCycleForOverrideTiming(combo.GetAnimCycle());
-        float[] durations = ControllerPacketServices.Animations != null
-            ? ControllerPacketServices.Animations.GetOverrideClipsDurations(objectId, orderedCycle)
-            : System.Array.Empty<float>();
-        float shotEventTime = ControllerPacketServices.Animations != null
-            ? SetupDurationHelper.ResolveShotEventTime(objectId, orderedCycle)
-            : 0f;
-        Transform targetTransform = target != null ? target.transform : entity.AttackTarget;
-        float flightTimeMs = SetupDurationHelper.ResolveMagicFlightTimeMs(entity, magic.SkillId, magic.SkillLvl, targetTransform);
-        entity.SetupTotalCastDuration(magic.HitTime, flightTimeMs, durations, shotEventTime, magic.TargetId, SetupDurationHelper.CastStyleOf(magic), SetupDurationHelper.MixComboOf(magic), magic.SkillId);
-
-        _ = SkillExecutorPacketServices.Executor.ExecuteSkillOverride(magic.SkillGrp, entity, combo, ResolveEvents(entity));
+        _ = SkillExecutorPacketServices.Executor.ExecuteCast(
+            magic, entity, SkillPlanKind.Magic, combo, ResolveEvents(entity));
     }
 
     static void ExecuteSelfSkill(Entity entity, MagicSkillUseDto magic)
@@ -67,10 +56,8 @@ public partial class EntityActionSkill
             AnimationCombo combo = GetCombo(magic);
             if (combo != null && SkillExecutorPacketServices.Executor != null)
             {
-                int objectId = entity.Identity.Id;
-                SetupDurationHelper.SetupDurationIfHitTimeNot0(magic, objectId, entity, combo);
-                _ = SkillExecutorPacketServices.Executor.ExecuteSkillOverride(
-                    magic.SkillGrp, entity, combo, ResolveEvents(entity));
+                _ = SkillExecutorPacketServices.Executor.ExecuteCast(
+                    magic, entity, SkillPlanKind.Magic, combo, ResolveEvents(entity));
                 return;
             }
         }
@@ -78,9 +65,6 @@ public partial class EntityActionSkill
         // Songs/dances (is_magic=3, anim W=SpAtk05) and physical self skills (Sonic Focus X=SpAtk06)
         // play the skillgrp SpAtk phases. A one-clip override would map that gesture to CastEnd.
         AnimationCombo selfCombo = GetCombo(magic);
-        if (selfCombo != null)
-            SetupDurationHelper.SetupDurationIfHitTimeNot0(
-                magic, entity.Identity.Id, entity, selfCombo);
         PhysicalSkillPresentation.TryPlay(entity, magic, ResolveEvents(entity));
         SkillVisualEffectDispatch.PlayIfKnown(entity, magic, selfCombo);
     }
@@ -128,21 +112,9 @@ public partial class EntityActionSkill
         if (!IsWorldNpcOrMonster(entity) || !IsSkillAnimationNone(magic))
             return false;
 
-        Entity target = ResolveEntity(magic.TargetId);
-        float flightTimeMs = SetupDurationHelper.ResolveMagicFlightTimeMs(
-            entity,
-            magic.SkillId,
-            magic.SkillLvl,
-            target != null ? target.transform : entity.AttackTarget);
-        entity.SetupTotalCastDuration(
-            magic.HitTime,
-            flightTimeMs,
-            Array.Empty<float>(),
-            0f,
-            magic.TargetId,
-            SetupDurationHelper.CastStyleOf(magic),
-            SetupDurationHelper.MixComboOf(magic),
-            magic.SkillId);
+        // No body animation ("none"), but the same plan timing as every other cast: one builder, one writer.
+        entity.ApplyCastTiming(
+            magic.SkillId, SkillPlanTimingResolver.Build(magic, entity, ControllerPacketServices.Animations));
 
         MagicCastData cast = entity.GetMagicCastData();
         int npcId = entity.Identity != null ? entity.Identity.NpcId : 0;

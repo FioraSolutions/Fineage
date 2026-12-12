@@ -76,9 +76,14 @@ public sealed class SkillExecutionPlan
     /// <summary>The animation channel the run holds and releases (the cast channel opened by MagicSkillUse).</summary>
     public readonly AnimChannel.Kind Channel;
 
+    /// <summary>Launch/end timing: the server's hit time + the body's clip lengths. The only input of MagicCastData.</summary>
+    public readonly SkillPlanTiming Timing;
+
     internal SkillExecutionPlan(
-        int skillId, int level, SkillPlanKind kind, SkillPlanPhase[] phases, AnimChannel.Kind channel)
+        int skillId, int level, SkillPlanKind kind, SkillPlanPhase[] phases, AnimChannel.Kind channel,
+        SkillPlanTiming timing)
     {
+        Timing = timing;
         SkillId = skillId;
         Level = level;
         Kind = kind;

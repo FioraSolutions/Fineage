@@ -9,12 +9,16 @@ public readonly struct SkillPlanRequest
     public readonly SkillPlanKind Kind;
     public readonly string[] Cycle;
 
-    public SkillPlanRequest(int skillId, int level, SkillPlanKind kind, string[] cycle)
+    /// <summary>Launch/end timing of this cast (<see cref="SkillPlanTimingResolver"/>). Required.</summary>
+    public readonly SkillPlanTiming Timing;
+
+    public SkillPlanRequest(int skillId, int level, SkillPlanKind kind, string[] cycle, SkillPlanTiming timing)
     {
         SkillId = skillId;
         Level = level;
         Kind = kind;
         Cycle = cycle;
+        Timing = timing;
     }
 }
 
@@ -49,6 +53,13 @@ public static class SkillExecutionPlanResolver
         {
             throw new InvalidOperationException(
                 "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " unknown plan kind " + (int)request.Kind);
+        }
+
+        if (request.Timing == null)
+        {
+            throw new ArgumentException(
+                "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " kind=" + request.Kind +
+                " has no cast timing (MagicSkillUse.hitTime → SkillPlanTimingResolver)");
         }
 
         // No cycle at all is missing data. A cycle whose entries are all "none" is the skill's authored
@@ -93,7 +104,7 @@ public static class SkillExecutionPlanResolver
             }
         }
 
-        return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, phases, CastChannel);
+        return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, phases, CastChannel, request.Timing);
     }
 
     /// <summary>

@@ -15,7 +15,14 @@ public sealed class SkillExecutionPlanEditModeTests
     const int ObjectId = 900077;
 
     static SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
+
+    static MagicSkillUseDto Use(int skillId, int targetId, int hitTimeMs)
+    {
+        var use = new MagicSkillUseDto();
+        use.InitFromNet(ObjectId, targetId, skillId, 1, hitTimeMs, 0);
+        return use;
+    }
 
     [TearDown]
     public void ClearChannels()
@@ -132,7 +139,7 @@ public sealed class SkillExecutionPlanEditModeTests
     }
 
     /// <summary>
-    /// Through the production entry points (SkillExecutor.ExecuteSkillOverride / ExecuteSkill): a cast
+    /// Through the one production entry point (SkillExecutor.ExecuteCast, magic and physical): a cast
     /// whose plan cannot be built (missing skillgrp row) ends Broken exactly once through the awaited
     /// single exit, releases the cast channel MagicSkillUse opened and throws nothing at the caller.
     /// The executor catches every exception of the resolver (not only ArgumentException); the other
@@ -150,16 +157,16 @@ public sealed class SkillExecutionPlanEditModeTests
             // 1. magic cast without a skillgrp row (ArgumentException)
             AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*no skillgrp row"));
-            Task magic = executor.ExecuteSkillOverride(null, entity, combo, null);
+            Task magic = executor.ExecuteCast(Use(0, 0, 1200), entity, SkillPlanKind.Magic, combo, null);
             Assert.IsTrue(magic.IsCompleted && !magic.IsFaulted, "awaited to completion, nothing thrown");
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
             Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "channel released");
 
-            // 2. physical cast with no skill id (the other production entry point)
+            // 2. physical cast with no skill id
             ends.Clear();
             AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*no skillgrp row"));
-            Task physical = executor.ExecuteSkill(entity, 0, 0, combo, null);
+            Task physical = executor.ExecuteCast(Use(0, 0, 900), entity, SkillPlanKind.Physical, combo, null);
             Assert.IsTrue(physical.IsCompleted && !physical.IsFaulted);
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
             Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "channel released");

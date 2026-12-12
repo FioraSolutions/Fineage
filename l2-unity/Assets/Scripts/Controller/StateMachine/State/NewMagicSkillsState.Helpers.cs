@@ -50,27 +50,16 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
                     break;
                 }
 
-                string[] orderedReadyCycle = SetupDurationHelper.BuildOrderedCycleForOverrideTiming(readyCombo.GetAnimCycle());
-                float[] durations = ControllerPacketServices.Animations.GetOverrideClipsDurations(objectId, orderedReadyCycle);
-                string durDump = durations != null ? string.Join(",", durations) : "-";
-                float shotEventTime = SetupDurationHelper.ResolveShotEventTime(objectId, orderedReadyCycle);
-                float flightTimeMs = SetupDurationHelper.ResolveMagicFlightTimeMs(
-                    entity, useSkill.SkillId, useSkill.SkillLvl, entity != null ? entity.Target : null);
                 Debug.Log(
                     "[CastSync] READY_TO_ACT skill=" + useSkill.SkillId +
                     " lv=" + useSkill.SkillLvl +
                     " hitMs=" + useSkill.HitTime +
-                    " flightMs=" + flightTimeMs.ToString("F0") +
-                    " shotEvt=" + shotEventTime.ToString("F3") +
                     " anim=[" + animTag + "]" +
                     " cycle=" + cycleDump +
-                    " ordered=" + string.Join(",", orderedReadyCycle ?? System.Array.Empty<string>()) +
-                    " durations=" + durDump +
                     " animator=" + animatorName);
 
-                entity.SetupTotalCastDuration(useSkill.HitTime, flightTimeMs, durations, shotEventTime, useSkill.TargetId, SetupDurationHelper.CastStyleOf(useSkill), SetupDurationHelper.MixComboOf(useSkill), useSkill.SkillId);
-
-                _ = SkillExecutorPacketServices.Executor.ExecuteSkillOverride(readyGrp, entity, readyCombo, _events);
+                _ = SkillExecutorPacketServices.Executor.ExecuteCast(
+                    useSkill, entity, SkillPlanKind.Magic, readyCombo, _events);
                 break;
             }
             case Event.CANCEL:
@@ -84,8 +73,6 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
                     break;
                 }
 
-                Skillgrp selfGrp = useSkill.SkillGrp
-                    ?? TablePacketServices.SkillGrps?.GetSkill(useSkill.SkillId, useSkill.SkillLvl);
                 AnimationCombo selfCombo = TablePacketServices.SkillGrps != null
                     ? TablePacketServices.SkillGrps.GetAnimComboBySkillId(useSkill.SkillId, useSkill.SkillLvl)
                     : null;
@@ -97,8 +84,8 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
                     break;
                 }
 
-                SetupDurationHelper.SetupDurationIfHitTimeNot0(useSkill, objectId, entity, selfCombo);
-                _ = SkillExecutorPacketServices.Executor.ExecuteSkillOverride(selfGrp, entity, selfCombo, _events);
+                _ = SkillExecutorPacketServices.Executor.ExecuteCast(
+                    useSkill, entity, SkillPlanKind.Magic, selfCombo, _events);
                 break;
             }
 

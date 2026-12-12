@@ -7,56 +7,43 @@ using VContainer;
 
 public partial class SkillExecutor : MonoBehaviour
 {
-    /// <summary>Physical skill: its plan (SpAtk combat phases) built from skillgrp data, then executed.</summary>
-    public async Task ExecuteSkill(Entity entity, int skillId, int level, AnimationCombo animationCombo, AnimationEventsBase actions)
+    /// <summary>
+    /// The one entry of every skill cast (skill-flow step 4): magic, self buffs and physical SpAtk skills.
+    /// The plan (phases + launch/end timing from the server's MagicSkillUse) is built once; its timing is the only
+    /// input of the pawn's <see cref="MagicCastData"/>; the runner executes the phases. A cast that cannot be
+    /// planned (missing skillgrp row, combo, clip data, animation manager) ends Broken with the skill id and path.
+    /// </summary>
+    public async Task ExecuteCast(MagicSkillUseDto magic, Entity entity, SkillPlanKind kind, AnimationCombo phaseCombo, AnimationEventsBase actions)
     {
-        if (entity == null || animationCombo == null) return;
+        if (entity == null || entity.Identity == null || magic == null || phaseCombo == null) return;
         int objectId = entity.Identity.Id;
 
+        string[] cycle = phaseCombo.GetAnimCycle();
         SkillExecutionPlan plan = await BuildPlanOrReportBroken(
-            new SkillPlanRequest(skillId, level, SkillPlanKind.Physical, animationCombo.GetAnimCycle()),
+            () => new SkillPlanRequest(
+                magic.SkillId, magic.SkillLvl, kind, cycle,
+                SkillPlanTimingResolver.Build(magic, entity, Animations)),
             objectId, actions);
         if (plan == null)
             return;
-        await _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
-    }
 
-    public async Task ExecuteSkillOverride(Skillgrp skill, Entity entity, AnimationCombo animationCombo, AnimationEventsBase actions)
-    {
-        if (entity == null || animationCombo == null) return;
-        int objectId = entity.Identity.Id;
+        entity.ApplyCastTiming(plan.SkillId, plan.Timing);
+        SkillAnimationRunner.Trace = plan.SkillId == 2046;
+        if (SkillAnimationRunner.Trace)
+            Debug.Log("[SUMMON_ANIM] ExecuteCast objectId=" + objectId + " plan=" + plan + " timing=" + plan.Timing);
 
-        if (skill != null)
+        if (plan.Kind == SkillPlanKind.Magic)
         {
+            Skillgrp skill = magic.SkillGrp ?? TablePacketServices.SkillGrps?.GetSkill(magic.SkillId, magic.SkillLvl);
             MagicCastData cast = entity.GetMagicCastData();
             ShotOrbDebug.Log(
-                "[ShotOrb] ExecuteOverride PlayEffect skill=" + skill.Id +
+                "[ShotOrb] ExecuteCast PlayEffect skill=" + plan.SkillId +
                 " entity=" + entity.name +
-                " cast=" + (cast != null) +
-                " shoot=" + (cast != null ? cast.serverTimeToShoot.ToString("0.###") : "-") +
-                " targetId=" + (cast != null ? cast.TargetObjectId.ToString() : "-"));
-            SkillVisualEffectDispatch.PlayFromSkill(entity, skill, cast, animationCombo);
+                " shoot=" + cast.serverTimeToShoot.ToString("0.###") +
+                " targetId=" + cast.TargetObjectId);
+            SkillVisualEffectDispatch.PlayFromSkill(entity, skill, cast, phaseCombo);
         }
 
-        string[] cycle = animationCombo.GetAnimCycle();
-        SkillAnimationRunner.Trace = skill != null && skill.Id == 2046;
-        if (SkillAnimationRunner.Trace)
-        {
-            Debug.Log(
-                "[SUMMON_ANIM] ExecuteOverride objectId=" + objectId +
-                " anim=" + skill.Animation +
-                " isMagic=" + skill.IsMagic +
-                " hitGrp=" + skill.HitTime +
-                " cycle=" + (cycle == null ? "null" : string.Join(",", cycle)) +
-                " runner=" + (_animRunner != null) +
-                " animations=" + (Animations != null));
-        }
-        SkillExecutionPlan plan = await BuildPlanOrReportBroken(
-            new SkillPlanRequest(
-                skill != null ? skill.Id : 0, skill != null ? skill.Level : 0, SkillPlanKind.Magic, cycle),
-            objectId, actions);
-        if (plan == null)
-            return;
         await _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
     }
 
@@ -66,12 +53,12 @@ public partial class SkillExecutor : MonoBehaviour
     /// through the runner's single exit — awaited, so nothing is dropped: it logs the error (skill id +
     /// data path), releases the cast channel MagicSkillUse opened and tells the subscribers once.
     /// </summary>
-    private async Task<SkillExecutionPlan> BuildPlanOrReportBroken(SkillPlanRequest request, int objectId, AnimationEventsBase actions)
+    private async Task<SkillExecutionPlan> BuildPlanOrReportBroken(Func<SkillPlanRequest> request, int objectId, AnimationEventsBase actions)
     {
         SkillExecutionPlan plan;
         try
         {
-            plan = SkillExecutionPlanResolver.Build(request);
+            plan = SkillExecutionPlanResolver.Build(request());
         }
         catch (Exception failure)
         {

@@ -85,13 +85,7 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
     void PlayMixCast(MagicSkillUseDto useSkill)
     {
         Entity entity = _stateMachine.Player;
-        AnimationCombo combo = null;
-        if (entity != null && entity.Identity != null &&
-            SetupDurationHelper.TryGetPlayableCombo(useSkill, out combo))
-        {
-            SetupDurationHelper.SetupDurationIfHitTimeNot0(
-                useSkill, entity.Identity.Id, entity, combo);
-        }
+        SetupDurationHelper.TryGetPlayableCombo(useSkill, out AnimationCombo combo);
 
         PhysicalSkillPresentation.TryPlay(entity, useSkill, _events);
         SkillVisualEffectDispatch.PlayIfKnown(entity, useSkill, combo);
