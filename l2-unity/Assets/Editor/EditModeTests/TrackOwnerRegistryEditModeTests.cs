@@ -279,24 +279,6 @@ public sealed class TrackOwnerRegistryEditModeTests
         Assert.IsFalse(_tracks.HasLive(Local));
     }
 
-    [Test]
-    public void Run_finish_and_callback_are_exactly_once()
-    {
-        TrackLease lease = Acquire(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
-        int callbacks = 0;
-        lease.Task.ContinueWith(_ => System.Threading.Interlocked.Increment(ref callbacks),
-            System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously);
-
-        Assert.IsTrue(_tracks.Complete(lease), "first finish completes");
-        Assert.IsFalse(_tracks.Complete(lease), "second finish is a no-op");
-        Assert.IsFalse(_tracks.Cancel(lease), "a cancel after finish is a no-op");
-        _tracks.Unregister(_local);
-
-        Assert.AreEqual(PhaseAwaitResult.Completed, lease.Task.Result, "the result stays Completed");
-        lease.Task.ContinueWith(_ => { }).Wait(1000);
-        System.Threading.SpinWait.SpinUntil(() => System.Threading.Volatile.Read(ref callbacks) > 0, 1000);
-        Assert.AreEqual(1, System.Threading.Volatile.Read(ref callbacks), "the continuation runs once");
-        Assert.AreEqual(1, lease.RunId);
-        Assert.AreEqual(0, lease.PhaseId);
-    }
+    // Run_finish_and_callback_are_exactly_once moved to the production path:
+    // SkillRunLifecycleEditModeTests.Run_finish_and_callback_are_exactly_once_through_production_entry_points (#2156 P2.9).
 }

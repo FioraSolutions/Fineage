@@ -1082,4 +1082,42 @@ public sealed class SkillRunLifecycleEditModeTests
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
         yield return Settle(run);
     }
+
+    /// <summary>
+    /// #2156 review P2.9: exactly-once through the production entry points — StartRun →
+    /// CastClipPlayable → NotifyMagicPhaseFinished → the run's single exit → onComplete. Late
+    /// duplicates of every phase's finish and a cancel after the end change nothing.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Run_finish_and_callback_are_exactly_once_through_production_entry_points()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk22_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        var tokens = new System.Collections.Generic.List<PhaseToken>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (end, _) => ends.Add(end));
+
+        for (int phase = 0; phase < 3; phase++)
+        {
+            tokens.Add(_manager.CapturePlaybackToken(ObjectId));
+            Advance(phase + 1f);
+            yield return null;
+        }
+
+        yield return Settle(run);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "one Completed end");
+
+        foreach (PhaseToken token in tokens)
+            _manager.NotifyMagicPhaseFinished(token, "SpAtk22_dual");
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "late-cancel");
+        yield return null;
+        yield return null;
+
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "late finishes and a late cancel change nothing");
+        Assert.IsFalse(_manager.CapturePlaybackToken(ObjectId).IsValid, "no lease left on the track");
+    }
 }
