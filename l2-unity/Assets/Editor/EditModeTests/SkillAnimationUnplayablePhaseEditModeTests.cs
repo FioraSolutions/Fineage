@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -105,6 +106,40 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         manager.UnregisterController(pawn);
     }
 
+    /// <summary>
+    /// #2156 review P1.5: the override phase throws after it took its lease (the controller rejects a
+    /// broken override clip in ReplaceAnimClip). The lease must not outlive the phase and the run ends
+    /// Broken exactly once. Before the try/finally the thrown phase left its lease live on the track
+    /// (AnimationManager.AwaitPlay.Core.cs: Acquire, then ReplaceAnimClip, then await — no release on throw).
+    /// </summary>
+    [Test]
+    public void Throw_after_acquire_leaves_no_live_lease_and_the_run_is_broken_once()
+    {
+        LogAssert.Expect(LogType.Exception, new Regex("broken override clip"));
+        LogAssert.Expect(LogType.Error, new Regex(@"\[SkillRun\] run broken"));
+
+        var manager = new AnimationManager();
+        var controller = new FakeAnimationController("MFighter")
+        {
+            ReplaceFails = new InvalidOperationException("broken override clip"),
+        };
+        EntityHandle pawn = manager.RegisterController(ObjectId, controller, new FakeLocomotionActor("1HS"));
+        try
+        {
+            var ends = new List<SkillRunEnd>();
+            Task run = new SkillAnimationRunner().StartRunOverride(
+                new[] { "CastStart" }, ObjectId, manager, (end, _) => ends.Add(end));
+
+            Assert.IsTrue(run.IsCompleted, "the run exits on the throw");
+            CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "Broken, exactly once");
+            Assert.IsFalse(manager.CapturePlaybackToken(ObjectId).IsValid, "no live lease is left on the track");
+        }
+        finally
+        {
+            manager.UnregisterController(pawn);
+        }
+    }
+
     /// <summary>Minimal controller: no animator state, no clips, race token only.</summary>
     sealed class FakeAnimationController : IAnimationController
     {
@@ -125,7 +160,14 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         public void CrossFadeInFixedTime(string stateName, float fixedDuration, int layer = 0) { }
         public void CrossFadeRestartInFixedTime(string stateName, float fixedDuration, int layer = 0) { }
         public float GetEventTimeByName(AnimationClip clip, string eventName) => 0f;
-        public void ReplaceAnimClip(string animName, string overrideAnimName) { }
+        /// <summary>A broken override clip: the controller refuses the swap (set per test).</summary>
+        public Exception ReplaceFails;
+
+        public void ReplaceAnimClip(string animName, string overrideAnimName)
+        {
+            if (ReplaceFails != null)
+                throw ReplaceFails;
+        }
         public bool GetBool(string name) => false;
         public int GetInt(string name) => 0;
         public void SetAnimatorSpeed(float value) { }
