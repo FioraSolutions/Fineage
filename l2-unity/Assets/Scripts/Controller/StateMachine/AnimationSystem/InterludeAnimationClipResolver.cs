@@ -139,8 +139,12 @@ public static class InterludeAnimationClipResolver
         int spAtkNumber,
         string weaponToken,
         string normalizedState,
+        out bool definitiveMiss,
         bool logMissing = true)
     {
+        // A null result is "definitive" only when the AnimTween catalog for this mesh is loaded, so a
+        // lookup made before the tables are ready is never remembered as absent.
+        definitiveMiss = false;
         SkillAnimationDatabase.RaceClipProfile profile = SkillAnimationDatabase.ResolveRaceProfile(raceName);
         if (profile == null)
             return null;
@@ -166,6 +170,7 @@ public static class InterludeAnimationClipResolver
         AnimTweenTable table = TablePacketServices.AnimTweens;
         if (table == null || !table.TryResolveExactSequence(meshAnim, query, out string animTweenSequence))
         {
+            definitiveMiss = table != null && table.HasMeshAnimation(meshAnim);
             if (logMissing)
             {
                 LogMissing(
@@ -176,6 +181,7 @@ public static class InterludeAnimationClipResolver
             return null;
         }
 
+        definitiveMiss = true;
         string take = InterludeAnimResourceTakeTable.ResourcesTakeName(meshAnim, animTweenSequence);
         string[] meshStems = SkillAnimationDatabase.MeshStemsForRaceProfile(profile);
         for (int i = 0; i < meshStems.Length; i++)

@@ -18,6 +18,13 @@ public partial class SkillAnimationDatabase
     static readonly Dictionary<string, AnimationClip> SpAtkClipCache =
         new Dictionary<string, AnimationClip>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Clips the catalog proved absent (AnimTween mesh loaded, take or Resources asset not there),
+    /// remembered by clip name like the found ones. The miss is still reported by the caller's miss
+    /// log on every resolution; only the repeated catalog + Resources lookup is skipped.
+    /// </summary>
+    static readonly HashSet<string> SpAtkClipMissCache = new HashSet<string>(StringComparer.Ordinal);
+
     static readonly HashSet<string> SpAtkProfileMissLogged = new HashSet<string>(StringComparer.Ordinal);
 
     public static IReadOnlyList<string> AllSpAtkRaceTokens() => AllRaceTokens;
@@ -167,18 +174,24 @@ public partial class SkillAnimationDatabase
         string cacheKey = clipStateStem + "_" + profile.Race;
         if (SpAtkClipCache.TryGetValue(cacheKey, out AnimationClip cached))
             return cached;
+        if (SpAtkClipMissCache.Contains(cacheKey))
+            return null;
 
         // Catalog only: AnimTween sequence → InterludeAnimResourceTake.tsv → Resources.
-        // A miss stays uncached so a later call after the tables load can still resolve.
+        // A miss is remembered only when the catalog was loaded (definitive); a lookup made before the
+        // tables are ready stays uncached so a later call can still resolve.
         AnimationClip loaded = InterludeAnimationClipResolver.TryLoadPlayerSpAtkCombat(
             raceName,
             spAtkNumber,
             weaponToken,
             normalizedState,
+            out bool definitiveMiss,
             logMissing: false);
 
         if (loaded != null)
             SpAtkClipCache[cacheKey] = loaded;
+        else if (definitiveMiss)
+            SpAtkClipMissCache.Add(cacheKey);
         return loaded;
     }
 
