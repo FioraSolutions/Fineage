@@ -65,11 +65,7 @@ public sealed partial class CastClipPlayable
     /// </summary>
     float ResolveSpAtkSpeed(string phaseStateName)
     {
-        if (!RunPhaseSpeedLookup.TryReadPhase(
-                Animations, _objectId, RunPhaseSpeedReader.Playback, "CastClip.TryPlaySpAtkCombat " + phaseStateName,
-                out SkillPlanPhase phase))
-            return AnimPlayback.AuthoredRate;
-
+        SkillPlanPhase phase = default; // RED-PROOF R1: no run check
         _stateIndex = phase.StateIndex;
         World world = WorldApplyPacketServices.GameWorld;
         if (world == null)
