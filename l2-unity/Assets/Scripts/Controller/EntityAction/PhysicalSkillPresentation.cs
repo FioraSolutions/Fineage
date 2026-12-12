@@ -31,7 +31,7 @@ public static class PhysicalSkillPresentation
         }
 
         var combo = new AnimationCombo(animTag ?? string.Empty, stems, string.Empty);
-        _ = executor.ExecuteSkill(entity, combo, events);
+        _ = executor.ExecuteSkill(entity, magic.SkillId, magic.SkillLvl, magic.HitTime, combo, events);
         return true;
     }
 }

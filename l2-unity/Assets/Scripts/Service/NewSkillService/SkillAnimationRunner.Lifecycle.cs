@@ -24,21 +24,6 @@ public enum SkillRunEnd
 
 public partial class SkillAnimationRunner
 {
-    /// <summary>One phase of a run: what to log and how to play + await it.</summary>
-    private readonly struct RunPhase
-    {
-        public readonly string Label;
-        /// <summary>(manager, run, phaseId) → the phase's await. The run lease goes into the track
-        /// lease, so a late callback of this run can never end another run's phase.</summary>
-        public readonly Func<IAnimationManager, RunLease, int, Task<PhaseAwaitResult>> Play;
-
-        public RunPhase(string label, Func<IAnimationManager, RunLease, int, Task<PhaseAwaitResult>> play)
-        {
-            Label = label;
-            Play = play;
-        }
-    }
-
     static long _lastRunId;
 
     /// <summary>Process-unique id of one run, carried by every lease the run takes.</summary>
@@ -50,37 +35,47 @@ public partial class SkillAnimationRunner
     /// exactly that one. A run on a pawn with no local cast channel (a remote body) captures nothing
     /// and releases nothing.
     /// </summary>
-    private static AnimChannel.Handle TakeCastHandle(int objectId, long runId)
+    private static AnimChannel.Handle TakeCastHandle(AnimChannel.Kind channel, int objectId, long runId)
     {
-        return AnimChannel.Capture(AnimChannel.Kind.Cast, objectId, runId);
+        return AnimChannel.Capture(channel, objectId, runId);
     }
 
     /// <summary>
-    /// The one lifecycle of a skill run (<see cref="StartRun"/> and <see cref="StartRunOverride"/>
-    /// only build the phase list). Every path — Completed, Preempted, Cancelled, Broken, and an
+    /// The one lifecycle of a skill run: executes the phases of its <see cref="SkillExecutionPlan"/>
+    /// in order and decides nothing about the skill. Every path — Completed, Preempted, Cancelled, Broken, and an
     /// exception thrown by any phase — leaves through the single <c>finally</c>, so the run's own
     /// channel hold is released exactly once and the caller is told the result exactly once.
     /// </summary>
     private static async Task RunLifecycle(
-        List<RunPhase> phases,
+        SkillExecutionPlan plan,
         int objectId,
         IAnimationManager animationManager,
-        Action<SkillRunEnd, bool> onComplete)
+        Action<SkillRunEnd, bool> onComplete,
+        string unplannableReason = null)
     {
         long runId = NextRunId();
-        AnimChannel.Handle handle = TakeCastHandle(objectId, runId);
+        // An unplannable cast still releases the channel its MagicSkillUse opened (the cast channel).
+        AnimChannel.Handle handle = TakeCastHandle(plan != null ? plan.Channel : AnimChannel.Kind.Cast, objectId, runId);
+        IReadOnlyList<SkillPlanPhase> phases = plan?.Phases;
         RunLease run = null;
         SkillRunEnd end = SkillRunEnd.Broken;
         int phaseIndex = -1;
         string detail = "<not started>";
         try
         {
-            // Contract: no cycle data, or a cycle with no playable phase, is an empty cycle — a
-            // Completed no-op that needs no animation manager. A cycle with phases and no animation
-            // manager cannot run: Broken.
-            if (phases == null || phases.Count == 0)
+            // Contract: missing skill data (no plan) is Broken with the resolver's error. A plan with no
+            // phase (the skill authors "none") is a Completed no-op that needs no animation manager.
+            // A plan with phases and no animation manager cannot run: Broken.
+            if (plan == null)
             {
-                detail = "<no cycle>";
+                detail = "<no plan: " + unplannableReason + ">";
+                end = SkillRunEnd.Broken;
+                return;
+            }
+
+            if (phases.Count == 0)
+            {
+                detail = "<plan without phases>";
                 end = SkillRunEnd.Completed;
                 return;
             }
@@ -99,14 +94,14 @@ public partial class SkillAnimationRunner
             float chainStartTime = Time.time;
             for (phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
             {
-                RunPhase phase = phases[phaseIndex];
+                SkillPlanPhase phase = phases[phaseIndex];
                 detail = phase.Label;
                 if (!run.IsLive)
                 {
                     end = ToRunEnd(run.EndedBy);
                     return;
                 }
-                PhaseAwaitResult phaseResult = await phase.Play(animationManager, run, phaseIndex);
+                PhaseAwaitResult phaseResult = await animationManager.AsyncPlayPlannedPhase(run, phase);
                 if (Trace)
                 {
                     Debug.Log(

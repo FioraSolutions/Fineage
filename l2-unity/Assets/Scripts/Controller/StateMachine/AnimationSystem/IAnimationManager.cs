@@ -22,8 +22,11 @@ public interface IAnimationManager : IAnimationRoster
     /// original client had nothing to play, so it is not a cancel and not a supersede.
     /// </summary>
     Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(RunLease run, string animationName, int phaseId);
-    /// <returns>Completed = clip finished; Preempted = a newer cast took the track; Cancelled = this pawn's cast was cancelled.</returns>
-    Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(RunLease run, string tiggerName , string overrideAnimationName, int phaseId);
+    /// <summary>
+    /// Plays one phase of a <see cref="SkillExecutionPlan"/> (combat state or cast override slot, as the
+    /// plan says) under <paramref name="run"/>'s lease and awaits its end; phase id = the plan index.
+    /// </summary>
+    Task<PhaseAwaitResult> AsyncPlayPlannedPhase(RunLease run, SkillPlanPhase phase);
     /// <returns>Completed = finish event received; Preempted / Cancelled as above.</returns>
     Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(RunLease run, string expectedFinishName, int phaseId);
 

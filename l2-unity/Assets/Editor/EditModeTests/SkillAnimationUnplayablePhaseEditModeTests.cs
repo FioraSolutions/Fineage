@@ -15,6 +15,9 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class SkillAnimationUnplayablePhaseEditModeTests
 {
+    static SkillExecutionPlan MagicPlan(string[] cycle) =>
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, 1000));
+
     const int ObjectId = 900001;
 
     [OneTimeSetUp]
@@ -127,8 +130,8 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         try
         {
             var ends = new List<SkillRunEnd>();
-            Task run = new SkillAnimationRunner().StartRunOverride(
-                new[] { "CastStart" }, ObjectId, manager, (end, _) => ends.Add(end));
+            Task run = new SkillAnimationRunner().Run(
+                MagicPlan(new[] { "CastStart" }), ObjectId, manager, (end, _) => ends.Add(end));
 
             Assert.IsTrue(run.IsCompleted, "the run exits on the throw");
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "Broken, exactly once");
