@@ -23,7 +23,7 @@ public partial class AnimationManager
             // Nothing new is awaited, but the phase that was awaited for this pawn is superseded by
             // this newer cast: drop it from the map first, then end it as Preempted, so no completed
             // await stays registered and a finish event cannot land on it.
-            PreemptAwaitWithoutSuccessor(objectId);
+            ClaimTrackWithoutPhase(objectId, runId);
             ReportUnplayablePhase(phase.Value);
             return PhaseAwaitResult.Completed;
         }

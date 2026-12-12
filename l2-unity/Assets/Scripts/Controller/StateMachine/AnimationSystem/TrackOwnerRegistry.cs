@@ -67,6 +67,7 @@ public sealed class TrackOwnerRegistry
     readonly Dictionary<int, int> _generation = new Dictionary<int, int>();
     readonly Dictionary<int, TrackLease> _live = new Dictionary<int, TrackLease>();
     readonly HashSet<EntityHandle> _subscribed = new HashSet<EntityHandle>();
+    readonly Dictionary<EntityHandle, long> _ownerRun = new Dictionary<EntityHandle, long>();
     long _nextLeaseId;
 
     /// <summary>
@@ -116,6 +117,7 @@ public sealed class TrackOwnerRegistry
         var lease = new TrackLease(entity, runId, phaseId, ++_nextLeaseId, expectedFinishName);
         _live.TryGetValue(entity.ObjectId, out TrackLease previous);
         _live[entity.ObjectId] = lease;
+        _ownerRun[entity] = runId;
         previous?.Tcs.TrySetResult(PhaseAwaitResult.Preempted);
         return lease;
     }
@@ -131,6 +133,37 @@ public sealed class TrackOwnerRegistry
     }
 
     public bool HasLive(int objectId) => _live.ContainsKey(objectId);
+
+    /// <summary>
+    /// Run <paramref name="runId"/> takes the track for a phase that plays nothing (an unplayable
+    /// take): the phase it supersedes ends Preempted and the run becomes the track's owner without a
+    /// lease. Stale handle: throws, like <see cref="Acquire"/>.
+    /// </summary>
+    public void ClaimWithoutLease(EntityHandle entity, long runId)
+    {
+        if (!IsCurrent(entity))
+        {
+            throw new InvalidOperationException(
+                "[TrackOwner] claim on a stale or unregistered pawn " + entity + " run=" + runId);
+        }
+
+        _live.TryGetValue(entity.ObjectId, out TrackLease previous);
+        _live.Remove(entity.ObjectId);
+        _ownerRun[entity] = runId;
+        previous?.Tcs.TrySetResult(PhaseAwaitResult.Preempted);
+    }
+
+    /// <summary>
+    /// True when run <paramref name="runId"/> was the last to take this pawn's track (lease or claim)
+    /// and the pawn is still the same generation. A newer run that took the track, or a despawn,
+    /// makes it false — the one fact a run's exit asks before it resets the pawn's speed.
+    /// </summary>
+    public bool IsTrackOwnedBy(int objectId, long runId)
+    {
+        return TryGetHandle(objectId, out EntityHandle entity) &&
+               _ownerRun.TryGetValue(entity, out long owner) &&
+               owner == runId;
+    }
 
     /// <summary>Finishes <paramref name="lease"/> as Completed. A lease that is not live is a no-op (false).</summary>
     public bool Complete(TrackLease lease) => End(lease, PhaseAwaitResult.Completed);
@@ -172,6 +205,8 @@ public sealed class TrackOwnerRegistry
         _live.TryGetValue(objectId, out TrackLease pending);
         _live.Remove(objectId);
         _subscribed.RemoveWhere(h => h.ObjectId == objectId);
+        if (_generation.TryGetValue(objectId, out int liveGen) && liveGen > 0)
+            _ownerRun.Remove(new EntityHandle(objectId, liveGen));
         if (_generation.TryGetValue(objectId, out int gen))
             _generation[objectId] = -gen; // keeps the counter; negative = not registered
         pending?.Tcs.TrySetResult(PhaseAwaitResult.Cancelled);

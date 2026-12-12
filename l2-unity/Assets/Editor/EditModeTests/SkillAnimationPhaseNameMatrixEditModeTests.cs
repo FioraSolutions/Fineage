@@ -107,6 +107,13 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     /// </summary>
     SkillAnimationMissLog _misses;
 
+    /// <summary>
+    /// The full-matrix tests resolve every skillgrp row × 14 bodies × 6 weapons and expect each miss
+    /// log explicitly; they take 140–250 s depending on the CI runner, past NUnit's 180 s default.
+    /// The budget is a runtime ceiling, not an assertion.
+    /// </summary>
+    const int MatrixTimeoutMs = 600000;
+
     [SetUp]
     public void FreshMissLog() => _misses = new SkillAnimationMissLog();
 
@@ -200,6 +207,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     /// SpAtk06_dual), GREEN after.
     /// </summary>
     [Test]
+    [Timeout(MatrixTimeoutMs)]
     public void Play_state_and_await_finish_name_never_diverge_across_the_full_matrix()
     {
         ExpectMissingTakeLogs(MatrixCalls());
@@ -240,6 +248,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     /// hands the runner a finish event it will never receive — the hang this issue is about.
     /// </summary>
     [Test]
+    [Timeout(MatrixTimeoutMs)]
     public void Played_state_is_always_playable_or_explicitly_missing()
     {
         ExpectMissingTakeLogs(MatrixCalls());
@@ -336,6 +345,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     /// skip instead of waiting forever. This is the Mix04/Mix05-without-Dual shape.
     /// </summary>
     [Test]
+    [Timeout(MatrixTimeoutMs)]
     public void Missing_take_is_explicit_and_never_substituted()
     {
         ExpectMissingTakeLogs(MatrixCalls());

@@ -44,11 +44,10 @@ public interface IAnimationManager : IAnimationRoster
     bool TryGetEntityHandle(int objectId, out EntityHandle handle);
 
     /// <summary>
-    /// True while this pawn has a phase await registered. A run asks at its end: its own await is
-    /// already settled and removed by then, so a registered await belongs to a newer run that took
-    /// the track.
+    /// True when run <paramref name="runId"/> was the last to take this pawn's track and the pawn is
+    /// the same generation. A run's exit asks this (and only this) before it resets the pawn's speed.
     /// </summary>
-    bool HasPendingPhaseAwait(int objectId);
+    bool IsTrackOwnedByRun(int objectId, long runId);
 
     public float[] GetOverrideClipsDurations(int objectId, string[] cycle);
     public float GetOverrideEventTimeByName(int objectId, string[] cycle , string eventName);

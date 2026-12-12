@@ -64,19 +64,17 @@ public partial class AnimationManager
     }
 
     /// <summary>
-    /// A newer cast's phase cannot be played (unplayable take) and takes no lease, yet it still
-    /// supersedes the phase this pawn was awaiting: end that lease as Preempted. Nothing stays live.
+    /// A newer cast's phase cannot be played (unplayable take) and takes no lease, yet it still takes
+    /// the track: the phase it supersedes ends Preempted and this run becomes the track's owner.
     /// </summary>
-    private void PreemptAwaitWithoutSuccessor(int objectId)
+    private void ClaimTrackWithoutPhase(int objectId, long runId)
     {
-        if (_tracks.TryGetHandle(objectId, out EntityHandle entity) &&
-            _tracks.TryGetLive(entity, out TrackLease live))
-            _tracks.Preempt(live);
+        _tracks.ClaimWithoutLease(RequireHandle(objectId, "unplayable phase"), runId);
     }
 
-    /// <summary>See <see cref="IAnimationManager.HasPendingPhaseAwait"/>.</summary>
-    public bool HasPendingPhaseAwait(int objectId)
+    /// <summary>See <see cref="IAnimationManager.IsTrackOwnedByRun"/>.</summary>
+    public bool IsTrackOwnedByRun(int objectId, long runId)
     {
-        return _tracks.HasLive(objectId);
+        return _tracks.IsTrackOwnedBy(objectId, runId);
     }
 }

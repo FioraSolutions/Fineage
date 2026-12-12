@@ -50,9 +50,9 @@ public partial class SkillAnimationRunner
     /// exactly that one. A run on a pawn with no local cast channel (a remote body) captures nothing
     /// and releases nothing.
     /// </summary>
-    private static AnimChannel.Handle TakeCastHandle(int objectId)
+    private static AnimChannel.Handle TakeCastHandle(int objectId, long runId)
     {
-        return AnimChannel.Capture(AnimChannel.Kind.Cast, objectId);
+        return AnimChannel.Capture(AnimChannel.Kind.Cast, objectId, runId);
     }
 
     /// <summary>
@@ -67,8 +67,8 @@ public partial class SkillAnimationRunner
         IAnimationManager animationManager,
         Action<SkillRunEnd, bool> onComplete)
     {
-        AnimChannel.Handle handle = TakeCastHandle(objectId);
         long runId = NextRunId();
+        AnimChannel.Handle handle = TakeCastHandle(objectId, runId);
         SkillRunEnd end = SkillRunEnd.Broken;
         int phaseIndex = -1;
         string detail = "<not started>";
@@ -124,9 +124,9 @@ public partial class SkillAnimationRunner
         }
         finally
         {
-            // The run still owns the pawn's track when no await is registered for it now: its own
-            // await is already settled and removed, so a registered one belongs to a newer run.
-            bool ownsTrack = animationManager == null || !animationManager.HasPendingPhaseAwait(objectId);
+            // One fact from the track registry: this run was the last to take the pawn's track and the
+            // pawn is the same generation. A newer run or a despawn/respawn makes it false.
+            bool ownsTrack = animationManager != null && animationManager.IsTrackOwnedByRun(objectId, runId);
             FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
         }
     }

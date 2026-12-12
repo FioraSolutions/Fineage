@@ -672,6 +672,139 @@ public sealed class SkillRunLifecycleEditModeTests
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed, SkillRunEnd.Completed }, ends);
     }
 
+    /// <summary>
+    /// (n) Track step 2, integration (a): the pawn despawns and a new pawn with the same objectId
+    /// registers while run A is mid-chain, before A's exit runs. A ends Cancelled and must not reset
+    /// the new pawn's animator speed. On dev 98421b9 the exit asked "is any await registered for this
+    /// objectId?" (SkillAnimationRunner.Lifecycle.cs:121); the new pawn has none yet, so A believed it
+    /// owned the track and reset the new pawn's speed.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Despawn_respawn_mid_chain_old_run_does_not_touch_the_new_pawn()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        const float NewPawnSpeed = 1.5f;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task oldRun = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, ownsTrack) =>
+            {
+                ends.Add(end);
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
+            });
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(oldRun.IsCompleted, "precondition: the old pawn's run is mid-chain");
+
+        // Despawn and respawn with the same objectId before the old run's exit continuation runs.
+        BaseAnimationController body = Body;
+        _manager.UnregisterController(ObjectId);
+        _manager.RegisterController(ObjectId, body, new SilentActor("dual"));
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewPawnSpeed);
+
+        yield return Settle(oldRun, "old pawn's run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "the despawn cancels the old run, once");
+        Assert.AreEqual(NewPawnSpeed, _animator.speed, 1e-4f,
+            "the old pawn's run must not reset the respawned pawn's animator speed");
+    }
+
+    /// <summary>
+    /// (o) Track step 2, integration (b): run B of the same entity starts under the same cast hold
+    /// (no new Begin) while run A is mid-phase. A ends Preempted and must neither release the channel
+    /// B now plays under nor reset B's speed. On dev 98421b9 both runs captured the same hold
+    /// (AnimChannel.Capture: kind + objectId + generation, AnimChannel.cs:83-88) and A's exit
+    /// released it (MagicSkillPresentation.EndCastChannel → AnimChannel.End, Helpers.cs:95-97).
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Preempt_mid_phase_old_run_does_not_release_the_new_runs_channel()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        const float NewCastSpeed = 1.75f;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var runner = new SkillAnimationRunner();
+        var aEnds = new System.Collections.Generic.List<SkillRunEnd>();
+        float speedAfterA = -1f;
+        Task runA = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, ownsTrack) =>
+            {
+                aEnds.Add(end);
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
+                speedAfterA = _animator.speed;
+            });
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(runA.IsCompleted, "precondition: A is mid-chain");
+
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
+        Task runB = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => { });
+
+        yield return Settle(runA, "preempted run A");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Preempted }, aEnds, "A is told Preempted, once");
+        Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId),
+            "A's exit must not release the cast channel B plays under");
+        Assert.AreEqual(NewCastSpeed, speedAfterA, 1e-4f, "A must not reset B's animator speed");
+        Assert.IsFalse(runB.IsCompleted, "B is still playing");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(runB, "run B");
+    }
+
+    /// <summary>
+    /// (p) Track step 2, integration (c): a remote pawn sits while the local run plays. Only the
+    /// remote pawn's track is cancelled; the local run keeps its phase and its cast channel.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Remote_sit_cancels_only_the_remote_track()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        const int RemoteObjectId = 900779;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => { });
+        yield return null;
+
+        var remoteGo = new GameObject("RemoteSitter");
+        try
+        {
+            Entity remote = remoteGo.AddComponent<Entity>();
+            remote.Identity = new EntityIdentity { Id = RemoteObjectId };
+            EntityActionVisual.PlayWaitType(remote, WaitType.WT_SITTING);
+        }
+        finally
+        {
+            PostureTracker.ClearAll();
+            UnityEngine.Object.DestroyImmediate(remoteGo);
+        }
+
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "a remote pawn sitting must not end the local run");
+        Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId), "nor drop the local cast channel");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run, "local run");
+    }
+
     sealed class SilentActor : ILocomotionActor
     {
         readonly string _weapon;
