@@ -38,7 +38,7 @@ public partial class SkillAnimationRunner
                 string trigger = cycle[i].Trim() + "_";
                 phases.Add(new RunPhase(
                     trigger,
-                    (animations, id, runId, phaseId) => animations.AsyncPlayAnimationTrigger(id, trigger, runId, phaseId)));
+                    (animations, run, phaseId) => animations.AsyncPlayAnimationTrigger(run, trigger, phaseId)));
             }
         }
 

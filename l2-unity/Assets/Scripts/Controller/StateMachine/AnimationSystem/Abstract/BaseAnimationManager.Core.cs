@@ -16,6 +16,11 @@ public abstract partial class BaseAnimationManager
 
     public void RegisterController(int objectId, IAnimationController controller , ILocomotionActor actor)
     {
+        // One contract: a new model is a new pawn generation. Re-registering a live objectId retires
+        // the old generation first (its run/phase end Cancelled, its model stops delivering finish
+        // events), then the new model is registered as the next generation and subscribes afresh.
+        if (_animationControllers.TryGetValue(objectId, out AnimationModel retired) && retired != null)
+            UnsubscribeRetiredModel(retired);
         _animationControllers[objectId] = new AnimationModel(controller , actor);
         _tracks.Register(objectId);
         controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
@@ -24,6 +29,8 @@ public abstract partial class BaseAnimationManager
 
     public void UnregisterController(int objectId)
     {
+        if (_animationControllers.TryGetValue(objectId, out AnimationModel retired) && retired != null)
+            UnsubscribeRetiredModel(retired);
         _animationControllers.Remove(objectId);
         _recentAnimationNames.Remove(objectId);
         _recentMonsterAnimationNames.Remove(objectId);
@@ -32,7 +39,14 @@ public abstract partial class BaseAnimationManager
         // dropped await leaves the run and its cast channel alive for an entity that is gone.
         // The registry drops the live lease and ends this generation before the awaiting run
         // resumes (continuations are asynchronous), so its exit never sees stale state.
-        _tracks.Unregister(objectId);
+        // Idempotent: a second teardown (or one for a pawn never registered) is a no-op.
+        if (_tracks.TryGetHandle(objectId, out EntityHandle current))
+            _tracks.Unregister(current);
+    }
+
+    /// <summary>A retired model (despawn or replacement) must stop delivering finish events.</summary>
+    protected virtual void UnsubscribeRetiredModel(AnimationModel model)
+    {
     }
 
 

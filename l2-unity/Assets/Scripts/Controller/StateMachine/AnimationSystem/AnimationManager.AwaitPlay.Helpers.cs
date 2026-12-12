@@ -38,43 +38,40 @@ public partial class AnimationManager
     }
 
     /// <summary>
-    /// Subscribes this pawn generation's model to finish events once. A respawned pawn (new
-    /// generation, new model) subscribes again.
+    /// Subscribes this pawn generation's model to finish events once, and records it only after the
+    /// subscription was actually made. A replaced model or a respawned pawn is a new generation and
+    /// subscribes again; the old model is unsubscribed when its generation is retired.
     /// </summary>
     private void EnsureAwaitSubscribed(EntityHandle entity, AnimationModel model)
     {
-        if (!_tracks.MarkSubscribed(entity))
+        if (_tracks.IsSubscribed(entity))
             return;
+
+        if (model == null)
+            throw new InvalidOperationException("[TrackOwner] no animation model to subscribe for " + entity);
 
         model.SubscribeToInternalEvents();
         model.OnAnimationFinishedWithId += OnAnimationFinished;
+        _tracks.MarkSubscribed(entity);
     }
 
-    /// <summary>
-    /// The pawn's current handle. A phase for a pawn that is not registered is a caller bug and
-    /// throws naming the objectId; the run's single exit reports it as Broken.
-    /// </summary>
-    private EntityHandle RequireHandle(int objectId, string what)
+    /// <summary>The old model of a retired generation stops delivering finish events.</summary>
+    protected override void UnsubscribeRetiredModel(AnimationModel model)
     {
-        if (_tracks.TryGetHandle(objectId, out EntityHandle handle))
-            return handle;
-
-        throw new InvalidOperationException(
-            "[TrackOwner] " + what + " on unregistered pawn objectId=" + objectId);
+        model.OnAnimationFinishedWithId -= OnAnimationFinished;
     }
 
-    /// <summary>
-    /// A newer cast's phase cannot be played (unplayable take) and takes no lease, yet it still takes
-    /// the track: the phase it supersedes ends Preempted and this run becomes the track's owner.
-    /// </summary>
-    private void ClaimTrackWithoutPhase(int objectId, long runId)
+    /// <summary>See <see cref="IAnimationManager.BeginRun"/>.</summary>
+    public RunLease BeginRun(int objectId, long runId)
     {
-        _tracks.ClaimWithoutLease(RequireHandle(objectId, "unplayable phase"), runId);
+        if (!_tracks.TryGetHandle(objectId, out EntityHandle entity))
+            throw new InvalidOperationException("[TrackOwner] run=" + runId + " on unregistered pawn objectId=" + objectId);
+        return _tracks.BeginRun(entity, runId);
     }
+
+    /// <summary>See <see cref="IAnimationManager.EndRun"/>.</summary>
+    public void EndRun(RunLease run) => _tracks.EndRun(run);
 
     /// <summary>See <see cref="IAnimationManager.IsTrackOwnedByRun"/>.</summary>
-    public bool IsTrackOwnedByRun(int objectId, long runId)
-    {
-        return _tracks.IsTrackOwnedBy(objectId, runId);
-    }
+    public bool IsTrackOwnedByRun(RunLease run) => _tracks.IsTrackOwnedBy(run);
 }

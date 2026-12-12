@@ -5,8 +5,9 @@ using System.Collections.Generic;
 
 public partial class AnimationManager
 {
-    public async Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(int objectId, string triggerName, long runId, int phaseId)
+    public async Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(RunLease run, string triggerName, int phaseId)
     {
+        int objectId = run.Entity.ObjectId;
         float startedAt = Time.time;
 
         // The phase is resolved once here and handed to the play side, so the state that is played
@@ -23,7 +24,7 @@ public partial class AnimationManager
             // Nothing new is awaited, but the phase that was awaited for this pawn is superseded by
             // this newer cast: drop it from the map first, then end it as Preempted, so no completed
             // await stays registered and a finish event cannot land on it.
-            ClaimTrackWithoutPhase(objectId, runId);
+            _tracks.ClaimWithoutLease(run);
             ReportUnplayablePhase(phase.Value);
             return PhaseAwaitResult.Completed;
         }
@@ -33,32 +34,39 @@ public partial class AnimationManager
             : GetFinalNameAnim(objectId, triggerName);
 
         // Acquire publishes the new lease before it ends the previous holder as Preempted.
-        EntityHandle entity = RequireHandle(objectId, "play " + triggerName);
-        TrackLease lease = _tracks.Acquire(entity, runId, phaseId, expectedFinishName);
-
-        AnimationModel model = GetModel(objectId);
-
-        EnsureAwaitSubscribed(entity, model);
-
-        // Debug.Log($"[AnimAwait] START objectId={objectId} trigger='{triggerName}' mode=default now={Time.time:F3}");
-        PlayerAnimationTrigger(objectId, triggerName, useFinalName: true, preparedCombatPhase: phase);
-
-        PhaseAwaitResult result = await lease.Task;
-        FinishOverrideAwait(lease);
+        TrackLease lease = _tracks.Acquire(run, phaseId, expectedFinishName);
+        PhaseAwaitResult result;
+        try
+        {
+            // Subscribe before anything plays, so an immediate finish cannot be missed.
+            EnsureAwaitSubscribed(run.Entity, GetModel(objectId));
+            PlayerAnimationTrigger(objectId, triggerName, useFinalName: true, preparedCombatPhase: phase);
+            result = await lease.Task;
+        }
+        finally
+        {
+            // Also when preparation threw: the lease never outlives its phase (the run reports Broken).
+            FinishOverrideAwait(lease);
+        }
         // Debug.Log(
             // $"[AnimAwait] {result} objectId={objectId} trigger='{triggerName}' " +
             // $"mode=default elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
         return result;
     }
 
-    public async Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(int objectId, string triggerName , string overrideAnimationName, long runId, int phaseId)
+    public async Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(RunLease run, string triggerName , string overrideAnimationName, int phaseId)
     {
+        int objectId = run.Entity.ObjectId;
         float startedAt = Time.time;
         string expectedFinishName = SkillAnimationDatabase.ResolveOverrideCompletionEventName(triggerName);
         // Acquire publishes the new lease before it ends the previous holder as Preempted.
-        EntityHandle entity = RequireHandle(objectId, "play override " + triggerName);
-        TrackLease lease = _tracks.Acquire(entity, runId, phaseId, expectedFinishName);
+        TrackLease lease = _tracks.Acquire(run, phaseId, expectedFinishName);
+        PhaseAwaitResult result;
+        try
+        {
         AnimationModel model = GetModel(objectId);
+        // Subscribe before anything plays (TryPlayCastPhase can finish at once).
+        EnsureAwaitSubscribed(run.Entity, model);
         BaseAnimationController castBody = model.GetController() as BaseAnimationController;
         bool playedOnGraph = false;
         if (castBody != null)
@@ -87,8 +95,6 @@ public partial class AnimationManager
                 model.GetController().ReplaceAnimClip(animName, overrideAnimationName);
         }
 
-        EnsureAwaitSubscribed(entity, model);
-
         // Debug.Log(
             // $"[AnimAwait] START objectId={objectId} trigger='{triggerName}' override='{overrideAnimationName}' " +
             // $"expectedFinish='{expectedFinishName}' mode=override now={Time.time:F3}");
@@ -101,16 +107,21 @@ public partial class AnimationManager
                 PlayerAnimationTrigger(objectId, triggerName, false);
         }
 
-        PhaseAwaitResult result = await lease.Task;
-        FinishOverrideAwait(lease);
+        result = await lease.Task;
+        }
+        finally
+        {
+            FinishOverrideAwait(lease);
+        }
         // Debug.Log(
             // $"[AnimAwait] {result} objectId={objectId} trigger='{triggerName}' " +
             // $"mode=override elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
         return result;
     }
 
-    public async Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(int objectId, string expectedFinishNameOrTrigger, long runId, int phaseId)
+    public async Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(RunLease run, string expectedFinishNameOrTrigger, int phaseId)
     {
+        int objectId = run.Entity.ObjectId;
         float startedAt = Time.time;
         string sanitizedExpected = SkillAnimationDatabase.ResolveOverrideCompletionEventName(
             string.IsNullOrWhiteSpace(expectedFinishNameOrTrigger)
@@ -118,19 +129,23 @@ public partial class AnimationManager
                 : expectedFinishNameOrTrigger.Trim());
 
         // Acquire publishes the new lease before it ends the previous holder as Preempted.
-        EntityHandle entity = RequireHandle(objectId, "await " + sanitizedExpected);
-        TrackLease lease = _tracks.Acquire(entity, runId, phaseId, sanitizedExpected);
-
-        AnimationModel model = GetModel(objectId);
-        EnsureAwaitSubscribed(entity, model);
+        TrackLease lease = _tracks.Acquire(run, phaseId, sanitizedExpected);
+        PhaseAwaitResult result;
+        try
+        {
+        EnsureAwaitSubscribed(run.Entity, GetModel(objectId));
 
         // Debug.Log(
             // $"[AnimAwait] START objectId={objectId} expectedFinish='{sanitizedExpected}' mode=await_finish now={Time.time:F3}");
 
         _ = WarnIfAwaitStuck(lease, "await_finish", startedAt);
 
-        PhaseAwaitResult result = await lease.Task;
-        FinishOverrideAwait(lease);
+        result = await lease.Task;
+        }
+        finally
+        {
+            FinishOverrideAwait(lease);
+        }
 
         // Debug.Log(
             // $"[AnimAwait] {result} objectId={objectId} expectedFinish='{sanitizedExpected}' " +

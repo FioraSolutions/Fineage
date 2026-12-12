@@ -823,4 +823,58 @@ public sealed class SkillRunLifecycleEditModeTests
             return false;
         }
     }
+
+    /// <summary>
+    /// #2156 review P1.1, integration: phase 0 finishes through the real clip playable
+    /// (CastClipPlayable → NotifyMagicPhaseFinished) and the cancel lands before the run's
+    /// continuation starts phase 1. Before the run lease the cancel found no live phase
+    /// (TrackOwnerRegistry.Cancel(EntityHandle) → TryGetLive=false after End removed the lease), so
+    /// phase 1 started anyway. Now the run itself is cancelled: phase 1 never starts, end = Cancelled.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Cancel_between_phase0_and_phase1_stops_the_chain()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, _) => ends.Add(end));
+        yield return null;
+
+        Advance(1f); // phase 0 finishes; its continuation has not run yet
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-cancel-between-phases");
+
+        yield return Settle(run, "cancelled run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "the run ends Cancelled, once");
+        Assert.AreNotEqual("SpAtk13_dual", _manager.GetCurrentAnimationName(ObjectId), "phase 1 never started");
+    }
+
+    /// <summary>
+    /// #2156 review P1.1, integration: despawn in the same window. Before the run lease phase 1 hit
+    /// RequireHandle on an unregistered pawn and threw → Broken. Now the despawn ends the run: Cancelled.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Despawn_between_phase0_and_phase1_ends_the_run_cancelled()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, _) => ends.Add(end));
+        yield return null;
+
+        Advance(1f);
+        _manager.UnregisterController(ObjectId);
+
+        yield return Settle(run, "despawned run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "Cancelled, not Broken");
+    }
 }

@@ -25,10 +25,7 @@ public partial class AnimationManager
     /// </summary>
     public bool CancelAnimationTrack(EntityHandle entity, string reason)
     {
-        if (!_tracks.TryGetLive(entity, out TrackLease lease))
-            return false;
-
-        MagicGaitTrace.EventId(entity.ObjectId, "CancelPendingPhase", "reason=" + reason + " " + lease);
-        return _tracks.Cancel(lease);
+        MagicGaitTrace.EventId(entity.ObjectId, "CancelAnimationTrack", "reason=" + reason + " " + entity);
+        return _tracks.Cancel(entity);
     }
 }

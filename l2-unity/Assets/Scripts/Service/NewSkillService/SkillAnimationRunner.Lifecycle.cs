@@ -28,11 +28,11 @@ public partial class SkillAnimationRunner
     private readonly struct RunPhase
     {
         public readonly string Label;
-        /// <summary>(manager, objectId, runId, phaseId) → the phase's await. The run's own ids go into
-        /// the track lease, so a late callback of this run can never end another run's phase.</summary>
-        public readonly Func<IAnimationManager, int, long, int, Task<PhaseAwaitResult>> Play;
+        /// <summary>(manager, run, phaseId) → the phase's await. The run lease goes into the track
+        /// lease, so a late callback of this run can never end another run's phase.</summary>
+        public readonly Func<IAnimationManager, RunLease, int, Task<PhaseAwaitResult>> Play;
 
-        public RunPhase(string label, Func<IAnimationManager, int, long, int, Task<PhaseAwaitResult>> play)
+        public RunPhase(string label, Func<IAnimationManager, RunLease, int, Task<PhaseAwaitResult>> play)
         {
             Label = label;
             Play = play;
@@ -69,6 +69,7 @@ public partial class SkillAnimationRunner
     {
         long runId = NextRunId();
         AnimChannel.Handle handle = TakeCastHandle(objectId, runId);
+        RunLease run = null;
         SkillRunEnd end = SkillRunEnd.Broken;
         int phaseIndex = -1;
         string detail = "<not started>";
@@ -91,12 +92,21 @@ public partial class SkillAnimationRunner
                 return;
             }
 
+            // The run is registered once, before its first phase: a cancel or despawn that lands
+            // between two phases (no phase lease live) still ends it.
+            run = animationManager.BeginRun(objectId, runId);
+
             float chainStartTime = Time.time;
             for (phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
             {
                 RunPhase phase = phases[phaseIndex];
                 detail = phase.Label;
-                PhaseAwaitResult phaseResult = await phase.Play(animationManager, objectId, runId, phaseIndex);
+                if (!run.IsLive)
+                {
+                    end = ToRunEnd(run.EndedBy);
+                    return;
+                }
+                PhaseAwaitResult phaseResult = await phase.Play(animationManager, run, phaseIndex);
                 if (Trace)
                 {
                     Debug.Log(
@@ -108,9 +118,16 @@ public partial class SkillAnimationRunner
 
                 if (phaseResult != PhaseAwaitResult.Completed)
                 {
-                    end = phaseResult == PhaseAwaitResult.Cancelled ? SkillRunEnd.Cancelled : SkillRunEnd.Preempted;
+                    end = ToRunEnd(phaseResult);
                     return;
                 }
+            }
+
+            // A cancel/despawn after the last phase's finish but before this exit still wins.
+            if (!run.IsLive)
+            {
+                end = ToRunEnd(run.EndedBy);
+                return;
             }
 
             detail = "<chain complete>";
@@ -126,8 +143,22 @@ public partial class SkillAnimationRunner
         {
             // One fact from the track registry: this run was the last to take the pawn's track and the
             // pawn is the same generation. A newer run or a despawn/respawn makes it false.
-            bool ownsTrack = animationManager != null && animationManager.IsTrackOwnedByRun(objectId, runId);
+            // An empty cycle registers no run and owns nothing: it is not responsible for the speed.
+            bool ownsTrack = run != null && animationManager.IsTrackOwnedByRun(run);
+            if (run != null)
+                animationManager.EndRun(run);
             FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
+        }
+    }
+
+    private static SkillRunEnd ToRunEnd(PhaseAwaitResult? outsideEnd)
+    {
+        switch (outsideEnd)
+        {
+            case PhaseAwaitResult.Cancelled: return SkillRunEnd.Cancelled;
+            case PhaseAwaitResult.Preempted: return SkillRunEnd.Preempted;
+            default:
+                throw new InvalidOperationException("[SkillRun] no outside end to map: " + (outsideEnd?.ToString() ?? "null"));
         }
     }
 

@@ -57,6 +57,50 @@ public sealed class TrackLease
 }
 
 /// <summary>
+/// One skill run on one pawn generation, registered once before its first phase
+/// (<see cref="TrackOwnerRegistry.BeginRun"/>). Cancel / despawn / a newer run end the run itself,
+/// not only the phase that happens to be playing, so a cancel that lands between two phases (no live
+/// phase lease) still stops the chain: every next phase asks <see cref="IsLive"/> first.
+/// </summary>
+public sealed class RunLease
+{
+    public readonly EntityHandle Entity;
+    public readonly long RunId;
+
+    internal RunLease(EntityHandle entity, long runId)
+    {
+        Entity = entity;
+        RunId = runId;
+    }
+
+    /// <summary>Null while the run may play its next phase; otherwise how the run was ended from outside.</summary>
+    public PhaseAwaitResult? EndedBy { get; private set; }
+
+    /// <summary>True after the run's own exit (<see cref="TrackOwnerRegistry.EndRun"/>).</summary>
+    public bool Finished { get; private set; }
+
+    public bool IsLive => EndedBy == null && !Finished;
+
+    internal bool TryEnd(PhaseAwaitResult result)
+    {
+        if (!IsLive)
+            return false;
+        EndedBy = result;
+        return true;
+    }
+
+    internal bool TryFinish()
+    {
+        if (Finished)
+            return false;
+        Finished = true;
+        return true;
+    }
+
+    public override string ToString() => "run=" + RunId + " " + Entity + " endedBy=" + (EndedBy?.ToString() ?? "-");
+}
+
+/// <summary>
 /// Single owner of "who holds a pawn's animation track". Replaces the per-objectId TCS map, the
 /// expected-finish-name map and the subscribed set that used to live apart in the animation managers.
 /// Every mutation names a lease or an <see cref="EntityHandle"/>; stale ones are no-ops, so a
@@ -64,32 +108,43 @@ public sealed class TrackLease
 /// </summary>
 public sealed class TrackOwnerRegistry
 {
-    readonly Dictionary<int, int> _generation = new Dictionary<int, int>();
+    /// <summary>Per objectId: the last generation handed out and whether it is registered now.</summary>
+    struct GenerationState
+    {
+        public int Generation;
+        public bool IsRegistered;
+    }
+
+    readonly Dictionary<int, GenerationState> _generation = new Dictionary<int, GenerationState>();
     readonly Dictionary<int, TrackLease> _live = new Dictionary<int, TrackLease>();
+    readonly Dictionary<int, RunLease> _runs = new Dictionary<int, RunLease>();
     readonly HashSet<EntityHandle> _subscribed = new HashSet<EntityHandle>();
-    readonly Dictionary<EntityHandle, long> _ownerRun = new Dictionary<EntityHandle, long>();
     long _nextLeaseId;
 
     /// <summary>
-    /// Registers the pawn. A pawn that is already registered keeps its generation (controller
-    /// re-bind on the same pawn); after <see cref="Unregister"/> the next register is a new generation.
+    /// Registers a pawn and returns its new generation. Registering an objectId that is already
+    /// registered replaces the pawn (a new body/model): the old generation is retired first exactly as
+    /// by <see cref="Unregister"/> (its run and phase end Cancelled, its subscription is dropped), so
+    /// nothing of the old model can reach the new one. Generations start at 1; 0 is never valid.
     /// </summary>
     public EntityHandle Register(int objectId)
     {
-        _generation.TryGetValue(objectId, out int gen);
-        if (gen > 0)
-            return new EntityHandle(objectId, gen);
-        gen = -gen + 1;
-        _generation[objectId] = gen;
-        return new EntityHandle(objectId, gen);
+        if (TryGetHandle(objectId, out EntityHandle current))
+            Unregister(current);
+
+        _generation.TryGetValue(objectId, out GenerationState state);
+        state.Generation++;
+        state.IsRegistered = true;
+        _generation[objectId] = state;
+        return new EntityHandle(objectId, state.Generation);
     }
 
     /// <summary>The current pawn generation, or false when the objectId is not registered.</summary>
     public bool TryGetHandle(int objectId, out EntityHandle handle)
     {
-        if (_generation.TryGetValue(objectId, out int gen) && gen > 0)
+        if (_generation.TryGetValue(objectId, out GenerationState state) && state.IsRegistered)
         {
-            handle = new EntityHandle(objectId, gen);
+            handle = new EntityHandle(objectId, state.Generation);
             return true;
         }
 
@@ -97,27 +152,55 @@ public sealed class TrackOwnerRegistry
         return false;
     }
 
+    /// <summary>True only for the registered generation of a registered pawn (never for default / gen 0).</summary>
     public bool IsCurrent(EntityHandle handle) =>
-        _generation.TryGetValue(handle.ObjectId, out int gen) && gen == handle.Generation;
+        handle.Generation > 0 &&
+        _generation.TryGetValue(handle.ObjectId, out GenerationState state) &&
+        state.IsRegistered &&
+        state.Generation == handle.Generation;
 
     /// <summary>
-    /// Takes the track for a new phase. The new lease is published before the previous holder is
-    /// told <see cref="PhaseAwaitResult.Preempted"/>, so a preempted run's exit already sees the
-    /// newer owner. Throws for a stale handle: playing on a pawn that is gone is a caller bug.
+    /// Registers run <paramref name="runId"/> as the pawn's current run, before its first phase. The
+    /// previous run of the pawn (if still live) ends Preempted together with its phase. Stale or
+    /// unregistered handle: throws (a run on a pawn that is gone is a caller bug).
     /// </summary>
-    public TrackLease Acquire(EntityHandle entity, long runId, int phaseId, string expectedFinishName)
+    public RunLease BeginRun(EntityHandle entity, long runId)
     {
-        if (!IsCurrent(entity))
-        {
-            throw new InvalidOperationException(
-                "[TrackOwner] acquire on a stale or unregistered pawn " + entity +
-                " run=" + runId + " phase=" + phaseId + " expect=" + expectedFinishName);
-        }
+        RequireCurrent(entity, "begin run=" + runId);
+        var run = new RunLease(entity, runId);
+        _runs.TryGetValue(entity.ObjectId, out RunLease previous);
+        _runs[entity.ObjectId] = run;
+        if (previous != null && previous.TryEnd(PhaseAwaitResult.Preempted))
+            EndLiveLease(entity.ObjectId, PhaseAwaitResult.Preempted);
+        return run;
+    }
 
-        var lease = new TrackLease(entity, runId, phaseId, ++_nextLeaseId, expectedFinishName);
-        _live.TryGetValue(entity.ObjectId, out TrackLease previous);
-        _live[entity.ObjectId] = lease;
-        _ownerRun[entity] = runId;
+    /// <summary>The pawn's current (last begun) run, live or not.</summary>
+    public bool TryGetRun(EntityHandle entity, out RunLease run)
+    {
+        if (IsCurrent(entity) && _runs.TryGetValue(entity.ObjectId, out run) && run.Entity.Equals(entity))
+            return true;
+        run = null;
+        return false;
+    }
+
+    /// <summary>
+    /// The run's own exit. Idempotent. A run that ended without an outside end is now finished, so a
+    /// later cancel of the pawn does not report it.
+    /// </summary>
+    public bool EndRun(RunLease run) => run != null && run.TryFinish();
+
+    /// <summary>
+    /// Takes the track for a phase of <paramref name="run"/>. The run must be the pawn's current live
+    /// run of the current generation; anything else is a caller bug and throws (the runner checks
+    /// <see cref="RunLease.IsLive"/> before every phase, synchronously before this call).
+    /// </summary>
+    public TrackLease Acquire(RunLease run, int phaseId, string expectedFinishName)
+    {
+        RequireLiveRun(run, "acquire phase=" + phaseId + " expect=" + expectedFinishName);
+        var lease = new TrackLease(run.Entity, run.RunId, phaseId, ++_nextLeaseId, expectedFinishName);
+        _live.TryGetValue(run.Entity.ObjectId, out TrackLease previous);
+        _live[run.Entity.ObjectId] = lease;
         previous?.Tcs.TrySetResult(PhaseAwaitResult.Preempted);
         return lease;
     }
@@ -135,34 +218,24 @@ public sealed class TrackOwnerRegistry
     public bool HasLive(int objectId) => _live.ContainsKey(objectId);
 
     /// <summary>
-    /// Run <paramref name="runId"/> takes the track for a phase that plays nothing (an unplayable
-    /// take): the phase it supersedes ends Preempted and the run becomes the track's owner without a
-    /// lease. Stale handle: throws, like <see cref="Acquire"/>.
+    /// A phase of <paramref name="run"/> that plays nothing (an unplayable take): any phase still on
+    /// the track ends Preempted; the run stays the owner and stays cancellable through its
+    /// <see cref="RunLease"/>. Same preconditions as <see cref="Acquire"/>.
     /// </summary>
-    public void ClaimWithoutLease(EntityHandle entity, long runId)
+    public void ClaimWithoutLease(RunLease run)
     {
-        if (!IsCurrent(entity))
-        {
-            throw new InvalidOperationException(
-                "[TrackOwner] claim on a stale or unregistered pawn " + entity + " run=" + runId);
-        }
-
-        _live.TryGetValue(entity.ObjectId, out TrackLease previous);
-        _live.Remove(entity.ObjectId);
-        _ownerRun[entity] = runId;
-        previous?.Tcs.TrySetResult(PhaseAwaitResult.Preempted);
+        RequireLiveRun(run, "claim without lease");
+        EndLiveLease(run.Entity.ObjectId, PhaseAwaitResult.Preempted);
     }
 
     /// <summary>
-    /// True when run <paramref name="runId"/> was the last to take this pawn's track (lease or claim)
-    /// and the pawn is still the same generation. A newer run that took the track, or a despawn,
-    /// makes it false — the one fact a run's exit asks before it resets the pawn's speed.
+    /// True when <paramref name="run"/> is still the pawn's current run of the current generation:
+    /// a newer run or a despawn/respawn makes it false. The one fact a run's exit asks before it
+    /// resets the pawn's speed. A run that was cancelled (stun, sit) still owns the track.
     /// </summary>
-    public bool IsTrackOwnedBy(int objectId, long runId)
+    public bool IsTrackOwnedBy(RunLease run)
     {
-        return TryGetHandle(objectId, out EntityHandle entity) &&
-               _ownerRun.TryGetValue(entity, out long owner) &&
-               owner == runId;
+        return run != null && TryGetRun(run.Entity, out RunLease current) && ReferenceEquals(current, run);
     }
 
     /// <summary>Finishes <paramref name="lease"/> as Completed. A lease that is not live is a no-op (false).</summary>
@@ -171,21 +244,27 @@ public sealed class TrackOwnerRegistry
     /// <summary>Ends <paramref name="lease"/> as Cancelled. A lease that is not live is a no-op (false).</summary>
     public bool Cancel(TrackLease lease) => End(lease, PhaseAwaitResult.Cancelled);
 
-    /// <summary>Cancels whatever phase the pawn generation holds. Stale handle or empty track: no-op (false).</summary>
+    /// <summary>
+    /// Cancels the pawn generation's current run — whether a phase is playing or the run is between
+    /// phases — and the phase on its track. Stale handle, or nothing live: no-op (false).
+    /// </summary>
     public bool Cancel(EntityHandle entity)
     {
-        return TryGetLive(entity, out TrackLease lease) && End(lease, PhaseAwaitResult.Cancelled);
+        if (!IsCurrent(entity))
+            return false;
+        bool runEnded = _runs.TryGetValue(entity.ObjectId, out RunLease run) &&
+                        run.Entity.Equals(entity) &&
+                        run.TryEnd(PhaseAwaitResult.Cancelled);
+        bool phaseEnded = EndLiveLease(entity.ObjectId, PhaseAwaitResult.Cancelled);
+        return runEnded || phaseEnded;
     }
 
-    /// <summary>
-    /// Ends <paramref name="lease"/> as Preempted without a successor (an unplayable phase took the
-    /// track and plays nothing). Not live: no-op (false).
-    /// </summary>
+    /// <summary>Ends <paramref name="lease"/> as Preempted. Not live: no-op (false).</summary>
     public bool Preempt(TrackLease lease) => End(lease, PhaseAwaitResult.Preempted);
 
     /// <summary>
-    /// The lease holder gives the track back after its await settled. Idempotent: a lease that is
-    /// no longer live (already completed, preempted, cancelled, or released) is a no-op.
+    /// The lease holder gives the track back after its await settled (or its preparation threw).
+    /// Idempotent: a lease that is no longer live is a no-op.
     /// </summary>
     public bool Release(TrackLease lease)
     {
@@ -197,23 +276,61 @@ public sealed class TrackOwnerRegistry
     }
 
     /// <summary>
-    /// The pawn is gone: its live phase ends Cancelled and its generation can no longer acquire.
+    /// The pawn generation <paramref name="expected"/> is gone: its run and live phase end Cancelled
+    /// and it can no longer acquire. Idempotent; a stale handle (late teardown of an older generation
+    /// after a newer Register) or an unregistered/never-registered pawn is a no-op (false).
     /// State is dropped before the awaiting run resumes.
     /// </summary>
-    public void Unregister(int objectId)
+    public bool Unregister(EntityHandle expected)
     {
-        _live.TryGetValue(objectId, out TrackLease pending);
-        _live.Remove(objectId);
-        _subscribed.RemoveWhere(h => h.ObjectId == objectId);
-        if (_generation.TryGetValue(objectId, out int liveGen) && liveGen > 0)
-            _ownerRun.Remove(new EntityHandle(objectId, liveGen));
-        if (_generation.TryGetValue(objectId, out int gen))
-            _generation[objectId] = -gen; // keeps the counter; negative = not registered
-        pending?.Tcs.TrySetResult(PhaseAwaitResult.Cancelled);
+        if (!IsCurrent(expected))
+            return false;
+
+        int objectId = expected.ObjectId;
+        GenerationState state = _generation[objectId];
+        state.IsRegistered = false;
+        _generation[objectId] = state;
+
+        _subscribed.Remove(expected);
+        if (_runs.TryGetValue(objectId, out RunLease run))
+        {
+            _runs.Remove(objectId);
+            run.TryEnd(PhaseAwaitResult.Cancelled);
+        }
+
+        EndLiveLease(objectId, PhaseAwaitResult.Cancelled);
+        return true;
     }
 
-    /// <summary>True the first time a pawn generation is marked subscribed to finish events.</summary>
-    public bool MarkSubscribed(EntityHandle entity) => _subscribed.Add(entity);
+    /// <summary>True when this pawn generation's model is already subscribed to finish events.</summary>
+    public bool IsSubscribed(EntityHandle entity) => _subscribed.Contains(entity);
+
+    /// <summary>Records a subscription that has actually been made (call after subscribing).</summary>
+    public void MarkSubscribed(EntityHandle entity)
+    {
+        RequireCurrent(entity, "mark subscribed");
+        _subscribed.Add(entity);
+    }
+
+    void RequireCurrent(EntityHandle entity, string what)
+    {
+        if (!IsCurrent(entity))
+            throw new InvalidOperationException("[TrackOwner] " + what + " on a stale or unregistered pawn " + entity);
+    }
+
+    void RequireLiveRun(RunLease run, string what)
+    {
+        if (run == null)
+            throw new ArgumentNullException(nameof(run), "[TrackOwner] " + what + " without a run");
+        RequireCurrent(run.Entity, what + " " + run);
+        if (!run.IsLive || !_runs.TryGetValue(run.Entity.ObjectId, out RunLease current) || !ReferenceEquals(current, run))
+            throw new InvalidOperationException("[TrackOwner] " + what + " on a run that is not live: " + run);
+    }
+
+    bool EndLiveLease(int objectId, PhaseAwaitResult result)
+    {
+        return _live.TryGetValue(objectId, out TrackLease lease) && End(lease, result);
+    }
 
     bool IsLiveLease(TrackLease lease)
     {
