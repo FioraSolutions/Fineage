@@ -39,13 +39,7 @@ public sealed class CastPhaseSpeeds
     {
         if (phases[i].Playback == SkillPlanPlayback.CastOverride)
             return StateIndexOfSlot(phases[i].Trigger);
-        int ordinal = 0;
-        for (int k = 0; k < i; k++)
-        {
-            if (phases[k].Playback == SkillPlanPlayback.CombatTrigger)
-                ordinal++;
-        }
-        return ordinal;
+        return i; // RED-PROOF R2c: plan index, not the swing ordinal
     }
 
     /// <summary>

@@ -237,8 +237,7 @@ public sealed class TrackOwnerRegistry
         RequireLiveRun(run, "set plan");
         if (plan == null)
             throw new ArgumentNullException(nameof(plan), "[TrackOwner] run=" + run.RunId + " plan");
-        if (run.Plan != null)
-            throw new InvalidOperationException("[TrackOwner] run=" + run.RunId + " already has its plan: " + run.Plan);
+        // RED-PROOF R2b: no guard
         run.Plan = plan;
     }
 

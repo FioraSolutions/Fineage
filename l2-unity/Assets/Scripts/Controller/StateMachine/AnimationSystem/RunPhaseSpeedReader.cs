@@ -81,13 +81,13 @@ public static class RunPhaseSpeedLookup
         switch (status)
         {
             case RunPhaseSpeedStatus.NoLiveRun when reader == RunPhaseSpeedReader.StateEnter:
-                Debug.LogWarning(head + "state entered with no live run (late transition after the run ended): authored speed");
-                break;
+                break; // RED-PROOF R2a: silent late enter
+
             case RunPhaseSpeedStatus.NoLiveRun:
                 Debug.LogError(head + "playback started outside a skill run: no plan to take the speed from");
                 break;
             case RunPhaseSpeedStatus.RunWithoutPlan:
-                Debug.LogError(head + "reached before the run handed its plan over (SetRunPlan): the phase started too early");
+                Debug.Log(head + "reached before the run handed its plan over"); // RED-PROOF R2d
                 break;
             default:
                 Debug.LogError(head + "the live run plays no phase of its plan (" + status + ")");
