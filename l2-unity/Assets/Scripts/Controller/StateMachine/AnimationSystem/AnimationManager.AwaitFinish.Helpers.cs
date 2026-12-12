@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 public partial class AnimationManager
 {
-    private bool TryCompleteAwaitFromPhaseFinish(int objectId, string name, string source)
+    private bool TryCompleteAwaitFromPhaseFinish(TrackLease lease, string name, string source)
     {
         // Debug.Log(
             // $"[AnimFinishedEvent] objectId={objectId} finishedName='{name}' source={source} now={Time.time:F3}");
@@ -21,7 +21,9 @@ public partial class AnimationManager
             return false;
         }
 
-        if (_expectedFinishNameByObjectId.TryGetValue(objectId, out string expectedName))
+
+        string expectedName = lease.ExpectedFinishName;
+        if (expectedName != null)
         {
             if (string.Equals(source, "clip_complete", StringComparison.Ordinal) &&
                 IsSmbOwnedCombatOrMagicPhase(expectedName))
@@ -32,8 +34,7 @@ public partial class AnimationManager
                 return false;
             }
 
-            if (!string.Equals(name, expectedName, StringComparison.Ordinal) &&
-                !string.Equals(SkillAnimationDatabase.ResolveOverrideCompletionEventName(name), expectedName, StringComparison.Ordinal))
+            if (!TrackOwnerRegistry.FinishNameMatches(name, expectedName))
             {
                 // Debug.Log(
                     // $"[AnimFinishedEvent] IGNORE objectId={objectId} finishedName='{name}' expected='{expectedName}' " +
@@ -42,14 +43,7 @@ public partial class AnimationManager
             }
         }
 
-        if (_tcsMap.TryGetValue(objectId, out var tcs))
-        {
-            _tcsMap.Remove(objectId);
-            tcs.TrySetResult(PhaseAwaitResult.Completed);
-            return true;
-        }
-
-        return false;
+        return _tracks.Complete(lease);
     }
 
     private static bool IsSmbOwnedCombatOrMagicPhase(string name)

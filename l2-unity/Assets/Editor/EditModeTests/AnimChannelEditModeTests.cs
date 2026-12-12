@@ -62,7 +62,7 @@ public sealed class AnimChannelEditModeTests
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Owner));
         Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Other));
 
-        AnimChannel.Handle foreignCapture = AnimChannel.Capture(AnimChannel.Kind.Cast, Other);
+        AnimChannel.Handle foreignCapture = AnimChannel.Capture(AnimChannel.Kind.Cast, Other, runId: 7);
         Assert.IsFalse(foreignCapture.HasOwner, "another entity does not capture the owner's hold");
         Assert.IsFalse(AnimChannel.End(foreignCapture), "and cannot release it");
 

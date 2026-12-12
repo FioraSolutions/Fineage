@@ -28,14 +28,21 @@ public partial class SkillAnimationRunner
     private readonly struct RunPhase
     {
         public readonly string Label;
-        public readonly Func<IAnimationManager, int, Task<PhaseAwaitResult>> Play;
+        /// <summary>(manager, run, phaseId) → the phase's await. The run lease goes into the track
+        /// lease, so a late callback of this run can never end another run's phase.</summary>
+        public readonly Func<IAnimationManager, RunLease, int, Task<PhaseAwaitResult>> Play;
 
-        public RunPhase(string label, Func<IAnimationManager, int, Task<PhaseAwaitResult>> play)
+        public RunPhase(string label, Func<IAnimationManager, RunLease, int, Task<PhaseAwaitResult>> play)
         {
             Label = label;
             Play = play;
         }
     }
+
+    static long _lastRunId;
+
+    /// <summary>Process-unique id of one run, carried by every lease the run takes.</summary>
+    private static long NextRunId() => System.Threading.Interlocked.Increment(ref _lastRunId);
 
     /// <summary>
     /// The cast channel this run plays under. <see cref="MagicSkillPresentation.PresentLocal"/> opens
@@ -43,9 +50,9 @@ public partial class SkillAnimationRunner
     /// exactly that one. A run on a pawn with no local cast channel (a remote body) captures nothing
     /// and releases nothing.
     /// </summary>
-    private static AnimChannel.Handle TakeCastHandle(int objectId)
+    private static AnimChannel.Handle TakeCastHandle(int objectId, long runId)
     {
-        return AnimChannel.Capture(AnimChannel.Kind.Cast, objectId);
+        return AnimChannel.Capture(AnimChannel.Kind.Cast, objectId, runId);
     }
 
     /// <summary>
@@ -60,7 +67,9 @@ public partial class SkillAnimationRunner
         IAnimationManager animationManager,
         Action<SkillRunEnd, bool> onComplete)
     {
-        AnimChannel.Handle handle = TakeCastHandle(objectId);
+        long runId = NextRunId();
+        AnimChannel.Handle handle = TakeCastHandle(objectId, runId);
+        RunLease run = null;
         SkillRunEnd end = SkillRunEnd.Broken;
         int phaseIndex = -1;
         string detail = "<not started>";
@@ -83,12 +92,21 @@ public partial class SkillAnimationRunner
                 return;
             }
 
+            // The run is registered once, before its first phase: a cancel or despawn that lands
+            // between two phases (no phase lease live) still ends it.
+            run = animationManager.BeginRun(objectId, runId);
+
             float chainStartTime = Time.time;
             for (phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
             {
                 RunPhase phase = phases[phaseIndex];
                 detail = phase.Label;
-                PhaseAwaitResult phaseResult = await phase.Play(animationManager, objectId);
+                if (!run.IsLive)
+                {
+                    end = ToRunEnd(run.EndedBy);
+                    return;
+                }
+                PhaseAwaitResult phaseResult = await phase.Play(animationManager, run, phaseIndex);
                 if (Trace)
                 {
                     Debug.Log(
@@ -100,9 +118,16 @@ public partial class SkillAnimationRunner
 
                 if (phaseResult != PhaseAwaitResult.Completed)
                 {
-                    end = phaseResult == PhaseAwaitResult.Cancelled ? SkillRunEnd.Cancelled : SkillRunEnd.Preempted;
+                    end = ToRunEnd(phaseResult);
                     return;
                 }
+            }
+
+            // A cancel/despawn after the last phase's finish but before this exit still wins.
+            if (!run.IsLive)
+            {
+                end = ToRunEnd(run.EndedBy);
+                return;
             }
 
             detail = "<chain complete>";
@@ -116,16 +141,30 @@ public partial class SkillAnimationRunner
         }
         finally
         {
-            // The run still owns the pawn's track when no await is registered for it now: its own
-            // await is already settled and removed, so a registered one belongs to a newer run.
-            bool ownsTrack = animationManager == null || !animationManager.HasPendingPhaseAwait(objectId);
+            // One fact from the track registry: this run was the last to take the pawn's track and the
+            // pawn is the same generation. A newer run or a despawn/respawn makes it false.
+            // An empty cycle registers no run and owns nothing: it is not responsible for the speed.
+            bool ownsTrack = run != null && animationManager.IsTrackOwnedByRun(run);
+            if (run != null)
+                animationManager.EndRun(run);
             FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
+        }
+    }
+
+    private static SkillRunEnd ToRunEnd(PhaseAwaitResult? outsideEnd)
+    {
+        switch (outsideEnd)
+        {
+            case PhaseAwaitResult.Cancelled: return SkillRunEnd.Cancelled;
+            case PhaseAwaitResult.Preempted: return SkillRunEnd.Preempted;
+            default:
+                throw new InvalidOperationException("[SkillRun] no outside end to map: " + (outsideEnd?.ToString() ?? "null"));
         }
     }
 
     /// <summary>
     /// The single exit of a run. Releasing is idempotent by construction —
-    /// <see cref="MagicSkillPresentation.EndCastChannel(in AnimChannel.Handle)"/> releases only while
+    /// <see cref="MagicSkillPresentation.ReleaseCastChannel(in AnimChannel.Handle)"/> releases only while
     /// this hold is current, so a stale handle (preempted, or already dropped by
     /// <see cref="MagicSkillPresentation.CancelCastChannel(int, string)"/>) is a no-op.
     /// </summary>
@@ -138,7 +177,7 @@ public partial class SkillAnimationRunner
         bool ownsTrack,
         Action<SkillRunEnd, bool> onComplete)
     {
-        bool released = MagicSkillPresentation.EndCastChannel(handle);
+        bool released = MagicSkillPresentation.ReleaseCastChannel(handle);
         if (released && end != SkillRunEnd.Completed)
         {
             Debug.Log(

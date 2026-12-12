@@ -5,5 +5,9 @@
 /// </summary>
 public interface IAnimationRoster
 {
-    void UnregisterController(int objectId);
+    /// <summary>
+    /// Drops the pawn generation <paramref name="expected"/> (the handle RegisterController returned).
+    /// A late teardown of an older generation after a newer registration of the same objectId is a no-op.
+    /// </summary>
+    void UnregisterController(EntityHandle expected);
 }

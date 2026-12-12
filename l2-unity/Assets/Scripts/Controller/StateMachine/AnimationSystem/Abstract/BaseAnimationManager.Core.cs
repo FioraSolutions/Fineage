@@ -12,41 +12,49 @@ public abstract partial class BaseAnimationManager
         _animationControllers = new Dictionary<int, AnimationModel>();
         _recentAnimationNames = new Dictionary<int, string[]>();
         _recentMonsterAnimationNames = new Dictionary<int, string[]>();
-        _tcsMap = new();
     }
 
-    public void RegisterController(int objectId, IAnimationController controller , ILocomotionActor actor)
+    public EntityHandle RegisterController(int objectId, IAnimationController controller , ILocomotionActor actor)
     {
+        // One contract: a new model is a new pawn generation. Re-registering a live objectId retires
+        // the old generation first (its run/phase end Cancelled, its model stops delivering finish
+        // events), then the new model is registered as the next generation and subscribes afresh.
+        if (_animationControllers.TryGetValue(objectId, out AnimationModel retired) && retired != null)
+            UnsubscribeRetiredModel(retired);
         _animationControllers[objectId] = new AnimationModel(controller , actor);
+        EntityHandle handle = _tracks.Register(objectId);
         controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
         AnimationEventForwarder.BindAnimator(controller);
+        return handle;
     }
 
-    public void UnregisterController(int objectId)
+    public void UnregisterController(EntityHandle expected)
     {
+        // Only the generation the caller registered: a late teardown of an older model after a newer
+        // RegisterController of the same objectId touches nothing.
+        if (!_tracks.IsCurrent(expected))
+            return;
+
+        int objectId = expected.ObjectId;
+        if (_animationControllers.TryGetValue(objectId, out AnimationModel retired) && retired != null)
+            UnsubscribeRetiredModel(retired);
         _animationControllers.Remove(objectId);
         _recentAnimationNames.Remove(objectId);
         _recentMonsterAnimationNames.Remove(objectId);
 
         // Despawn must end the run awaiting this pawn's phase, not drop the task on the floor: a
         // dropped await leaves the run and its cast channel alive for an entity that is gone.
-        _tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> pending);
-        _tcsMap.Remove(objectId);
-
-        // Bookkeeping goes first: the continuation of the cancelled await may run here and must not
-        // find the despawned pawn's expected finish name or subscription still registered.
-        ForgetAwaitState(objectId);
-
-        pending?.TrySetResult(PhaseAwaitResult.Cancelled);
+        // The registry drops the live lease and ends this generation before the awaiting run
+        // resumes (continuations are asynchronous), so its exit never sees stale state.
+        // Idempotent: a second teardown (or one for a pawn never registered) is a no-op.
+        _tracks.Unregister(expected);
     }
 
-    /// <summary>
-    /// Drops the per-object await bookkeeping a subclass keeps (expected finish name, event
-    /// subscription) when the pawn despawns, so a later pawn with the same objectId starts clean.
-    /// </summary>
-    protected virtual void ForgetAwaitState(int objectId)
+    /// <summary>A retired model (despawn or replacement) must stop delivering finish events.</summary>
+    protected virtual void UnsubscribeRetiredModel(AnimationModel model)
     {
     }
+
 
     public bool IsPlayerController(int objectId)
     {

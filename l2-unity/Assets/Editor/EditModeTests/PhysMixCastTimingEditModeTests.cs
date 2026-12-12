@@ -115,7 +115,7 @@ public sealed class PhysMixCastTimingEditModeTests
             state,
             race,
             1801,
-            hasState => hasState.EndsWith("_1HS", StringComparison.Ordinal), new SkillAnimationMissLog());
+            hasState => hasState.EndsWith("_1HS", StringComparison.Ordinal), new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
         Assert.AreEqual(state, resolved);
         Assert.IsFalse(resolved.EndsWith("_1HS", StringComparison.Ordinal));
@@ -143,7 +143,7 @@ public sealed class PhysMixCastTimingEditModeTests
             "SpAtk06_dual",
             "MFighter",
             8,
-            _ => false, new SkillAnimationMissLog());
+            _ => false, new SkillAnimationMissLog(new UnityConsoleMissSink()));
         Assert.AreEqual("SpAtk06_hand", resolved);
     }
 

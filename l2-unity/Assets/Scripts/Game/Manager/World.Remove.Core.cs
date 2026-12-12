@@ -92,7 +92,11 @@ public partial class World
         if (_gravityNpc != null)
             _gravityNpc.DeleteGravity(id);
 
-        _animationRoster.UnregisterController(id);
+        if (_animationHandles.TryGetValue(id, out EntityHandle animationHandle))
+        {
+            _animationHandles.Remove(id);
+            _animationRoster.UnregisterController(animationHandle);
+        }
     }
 
     void BeginActorDisappear(int id, Entity entity, Action<GameObject> onFinished)

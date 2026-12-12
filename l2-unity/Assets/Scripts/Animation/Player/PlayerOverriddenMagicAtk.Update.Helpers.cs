@@ -61,7 +61,7 @@ public partial class PlayerOverriddenMagicAtk
 
         if (Animations != null)
         {
-            Animations.NotifyMagicPhaseFinished(objectId, parameterName);
+            Animations.NotifyMagicPhaseFinished(_phaseToken, parameterName);
         }
 
         if (isFinalShotState)

@@ -148,27 +148,26 @@ public static partial class SkillAnimationResolver
             : stateName;
         string clipStem = stem + "_" + CanonicalWeaponForClip(weapon);
         string key = skillId + "|" + raceName + "|" + clipStem;
-        if (!misses.FirstReport(key))
-            return;
-
-        string path = "(unresolved)";
-        if (SkillAnimationDatabase.TryGetSpAtkCombatResourcePath(stateName, raceName, out string resourcesPath)
-            && !string.IsNullOrEmpty(resourcesPath))
+        misses.Report(key, () =>
         {
-            path = "Resources/" + resourcesPath;
-        }
+            string path = "(unresolved)";
+            if (SkillAnimationDatabase.TryGetSpAtkCombatResourcePath(stateName, raceName, out string resourcesPath)
+                && !string.IsNullOrEmpty(resourcesPath))
+            {
+                path = "Resources/" + resourcesPath;
+            }
 
-        DescribeBody(raceName, out string race, out string sex);
-        Debug.LogError(
-            "[SkillAnimation] clip missing skillId=" + skillId +
-            " race=" + race +
-            " sex=" + sex +
-            " body=" + raceName +
-            " weapon=" + weapon +
-            " expectedClip=" + clipStem +
-            " path=" + path +
-            " animatorState=" + stateName +
-            " (InterludeAnimResourceTake.tsv → Resources; no substitute swing).");
+            DescribeBody(raceName, out string race, out string sex);
+            return "[SkillAnimation] clip missing skillId=" + skillId +
+                   " race=" + race +
+                   " sex=" + sex +
+                   " body=" + raceName +
+                   " weapon=" + weapon +
+                   " expectedClip=" + clipStem +
+                   " path=" + path +
+                   " animatorState=" + stateName +
+                   " (InterludeAnimResourceTake.tsv → Resources; no substitute swing).";
+        });
     }
 
     static void LogWeaponStateFallback(SkillAnimationMissLog misses, int skillId, string raceName, string requested, string used)
@@ -176,18 +175,17 @@ public static partial class SkillAnimationResolver
         if (misses == null)
             throw new ArgumentNullException(nameof(misses), "miss log owner is required for skillId=" + skillId + " state=" + requested);
         string key = skillId + "|" + (raceName ?? "") + "|" + requested + ">" + used;
-        if (!misses.FirstReport(key))
-            return;
-
-        DescribeBody(raceName, out string race, out string sex);
-        Debug.LogError(
-            "[SkillAnimation] weapon-state fallback skillId=" + skillId +
-            " race=" + race +
-            " sex=" + sex +
-            " body=" + raceName +
-            " expected=" + requested +
-            " used=" + used +
-            " (animator has no requested state).");
+        misses.Report(key, () =>
+        {
+            DescribeBody(raceName, out string race, out string sex);
+            return "[SkillAnimation] weapon-state fallback skillId=" + skillId +
+                   " race=" + race +
+                   " sex=" + sex +
+                   " body=" + raceName +
+                   " expected=" + requested +
+                   " used=" + used +
+                   " (animator has no requested state).";
+        });
     }
 
     static readonly HashSet<string> SharedGestureLogged = new HashSet<string>(StringComparer.Ordinal);

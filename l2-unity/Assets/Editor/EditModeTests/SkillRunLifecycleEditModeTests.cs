@@ -108,7 +108,7 @@ public sealed class SkillRunLifecycleEditModeTests
     public void TearDown()
     {
         if (_manager != null)
-            _manager.UnregisterController(ObjectId);
+            _manager.UnregisterController(CurrentHandle());
         _manager = null;
 
         // Restore the locators so a later fixture does not see this fixture's manager or player.
@@ -144,6 +144,12 @@ public sealed class SkillRunLifecycleEditModeTests
     /// Advances the cast graph and runs its frame step. <see cref="CastClipPlayable.Evaluate"/> is the
     /// production path (graph evaluation + tick); no test hook is involved.
     /// </summary>
+    EntityHandle CurrentHandle()
+    {
+        _manager.TryGetEntityHandle(ObjectId, out EntityHandle handle);
+        return handle;
+    }
+
     void Advance(float graphSeconds)
     {
         Body.EvaluateMotionGraph(graphSeconds);
@@ -379,7 +385,7 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.IsFalse(run.IsCompleted, "precondition: the run is mid-chain");
 
         // Despawn: the entity leaves the world, so its await must resolve, not linger.
-        _manager.UnregisterController(ObjectId);
+        _manager.UnregisterController(CurrentHandle());
 
         yield return Settle(run);
         Assert.IsTrue(run.IsCompleted, "a despawned owner must not leave its run awaiting a finish");
@@ -672,6 +678,139 @@ public sealed class SkillRunLifecycleEditModeTests
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed, SkillRunEnd.Completed }, ends);
     }
 
+    /// <summary>
+    /// (n) Track step 2, integration (a): the pawn despawns and a new pawn with the same objectId
+    /// registers while run A is mid-chain, before A's exit runs. A ends Cancelled and must not reset
+    /// the new pawn's animator speed. On dev 98421b9 the exit asked "is any await registered for this
+    /// objectId?" (SkillAnimationRunner.Lifecycle.cs:121); the new pawn has none yet, so A believed it
+    /// owned the track and reset the new pawn's speed.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Despawn_respawn_mid_chain_old_run_does_not_touch_the_new_pawn()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        const float NewPawnSpeed = 1.5f;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task oldRun = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, ownsTrack) =>
+            {
+                ends.Add(end);
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
+            });
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(oldRun.IsCompleted, "precondition: the old pawn's run is mid-chain");
+
+        // Despawn and respawn with the same objectId before the old run's exit continuation runs.
+        BaseAnimationController body = Body;
+        _manager.UnregisterController(CurrentHandle());
+        _manager.RegisterController(ObjectId, body, new SilentActor("dual"));
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewPawnSpeed);
+
+        yield return Settle(oldRun, "old pawn's run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "the despawn cancels the old run, once");
+        Assert.AreEqual(NewPawnSpeed, _animator.speed, 1e-4f,
+            "the old pawn's run must not reset the respawned pawn's animator speed");
+    }
+
+    /// <summary>
+    /// (o) Track step 2, integration (b): run B of the same entity starts under the same cast hold
+    /// (no new Begin) while run A is mid-phase. A ends Preempted and must neither release the channel
+    /// B now plays under nor reset B's speed. On dev 98421b9 both runs captured the same hold
+    /// (AnimChannel.Capture: kind + objectId + generation, AnimChannel.cs:83-88) and A's exit
+    /// released it (MagicSkillPresentation.EndCastChannel → AnimChannel.End, Helpers.cs:95-97).
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Preempt_mid_phase_old_run_does_not_release_the_new_runs_channel()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        const float NewCastSpeed = 1.75f;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var runner = new SkillAnimationRunner();
+        var aEnds = new System.Collections.Generic.List<SkillRunEnd>();
+        float speedAfterA = -1f;
+        Task runA = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, ownsTrack) =>
+            {
+                aEnds.Add(end);
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
+                speedAfterA = _animator.speed;
+            });
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(runA.IsCompleted, "precondition: A is mid-chain");
+
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
+        Task runB = runner.StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => { });
+
+        yield return Settle(runA, "preempted run A");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Preempted }, aEnds, "A is told Preempted, once");
+        Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId),
+            "A's exit must not release the cast channel B plays under");
+        Assert.AreEqual(NewCastSpeed, speedAfterA, 1e-4f, "A must not reset B's animator speed");
+        Assert.IsFalse(runB.IsCompleted, "B is still playing");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(runB, "run B");
+    }
+
+    /// <summary>
+    /// (p) Track step 2, integration (c): a remote pawn sits while the local run plays. Only the
+    /// remote pawn's track is cancelled; the local run keeps its phase and its cast channel.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Remote_sit_cancels_only_the_remote_track()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        const int RemoteObjectId = 900779;
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => { });
+        yield return null;
+
+        var remoteGo = new GameObject("RemoteSitter");
+        try
+        {
+            Entity remote = remoteGo.AddComponent<Entity>();
+            remote.Identity = new EntityIdentity { Id = RemoteObjectId };
+            EntityActionVisual.PlayWaitType(remote, WaitType.WT_SITTING);
+        }
+        finally
+        {
+            PostureTracker.ClearAll();
+            UnityEngine.Object.DestroyImmediate(remoteGo);
+        }
+
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "a remote pawn sitting must not end the local run");
+        Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId), "nor drop the local cast channel");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run, "local run");
+    }
+
     sealed class SilentActor : ILocomotionActor
     {
         readonly string _weapon;
@@ -689,5 +828,401 @@ public sealed class SkillRunLifecycleEditModeTests
             authoredMetersPerSecond = 0f;
             return false;
         }
+    }
+
+    /// <summary>
+    /// #2156 review P1.1, integration: phase 0 finishes through the real clip playable
+    /// (CastClipPlayable → NotifyMagicPhaseFinished) and the cancel lands before the run's
+    /// continuation starts phase 1. Before the run lease the cancel found no live phase
+    /// (TrackOwnerRegistry.Cancel(EntityHandle) → TryGetLive=false after End removed the lease), so
+    /// phase 1 started anyway. Now the run itself is cancelled: phase 1 never starts, end = Cancelled.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Cancel_between_phase0_and_phase1_stops_the_chain()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, _) => ends.Add(end));
+        yield return null;
+
+        Advance(1f); // phase 0 finishes; its continuation has not run yet
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-cancel-between-phases");
+
+        yield return Settle(run, "cancelled run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "the run ends Cancelled, once");
+        Assert.AreNotEqual("SpAtk13_dual", _manager.GetCurrentAnimationName(ObjectId), "phase 1 never started");
+    }
+
+    /// <summary>
+    /// #2156 review P1.1, integration: despawn in the same window. Before the run lease phase 1 hit
+    /// RequireHandle on an unregistered pawn and threw → Broken. Now the despawn ends the run: Cancelled.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Despawn_between_phase0_and_phase1_ends_the_run_cancelled()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (end, _) => ends.Add(end));
+        yield return null;
+
+        Advance(1f);
+        _manager.UnregisterController(CurrentHandle());
+
+        yield return Settle(run, "despawned run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "Cancelled, not Broken");
+    }
+
+    /// <summary>
+    /// #2156 review P1.2, integration: a late duplicate finish of phase 0 that carries phase 1's state
+    /// name (the SpAtk08→SpAtk08 case) must not complete phase 1. The finish is bound to the playback
+    /// token captured when phase 0 started. Before the fix NotifyMagicPhaseFinished(objectId, name)
+    /// resolved "whatever lease is live on this objectId" (AnimationManager.AwaitFinish.Helpers.cs:24-25
+    /// at 6196481a74) and completed phase 1.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Duplicate_finish_of_phase0_does_not_complete_phase1()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => { });
+        yield return null;
+        PhaseToken phase0 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase0.IsValid, "precondition: phase 0 is awaited");
+
+        Advance(1f);
+        yield return null;
+        PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase1.IsValid && phase1.LeaseId != phase0.LeaseId, "precondition: phase 1 is awaited");
+
+        _manager.NotifyMagicPhaseFinished(phase0, "SpAtk13_dual");
+        yield return null;
+        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+            "phase 0's late finish must not complete phase 1");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run);
+    }
+
+    /// <summary>
+    /// #2156 review P1.2, integration: a finish from the despawned pawn's playback (older generation)
+    /// must not complete the respawned pawn's phase of the same objectId.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Finish_from_the_old_pawn_after_respawn_does_not_complete_the_new_pawns_phase()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 2); // the old pawn's run and the new pawn's run each start SpAtk08
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task oldRun = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        PhaseToken oldToken = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(oldToken.IsValid, "precondition: the old pawn's phase is awaited");
+
+        BaseAnimationController body = Body;
+        _manager.UnregisterController(CurrentHandle());
+        _manager.RegisterController(ObjectId, body, new SilentActor("dual"));
+        yield return Settle(oldRun, "old pawn's run");
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task newRun = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        PhaseToken newToken = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(newToken.IsValid, "precondition: the new pawn's phase is awaited");
+
+        _manager.NotifyMagicPhaseFinished(oldToken, "SpAtk08_dual");
+        yield return null;
+        Assert.AreEqual(newToken.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+            "the old pawn's finish must not complete the new pawn's phase");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(newRun, "new pawn's run");
+    }
+
+    /// <summary>
+    /// #2156 review (+): an empty cycle registers no run lease, so it is not responsible for the pawn's
+    /// speed: a speed set by someone else (1.5) stays.
+    /// </summary>
+    [Test]
+    public void Empty_cycle_is_not_responsible_for_the_pawn_speed()
+    {
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        bool? owned = null;
+        Task run = new SkillAnimationRunner().StartRun(
+            new string[0],
+            ObjectId,
+            _manager,
+            (end, ownsTrack) =>
+            {
+                owned = ownsTrack;
+                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
+            });
+
+        Assert.IsTrue(run.IsCompleted, "an empty cycle completes at once");
+        Assert.AreEqual(false, owned, "an empty run owns no track");
+        Assert.AreEqual(1.5f, _animator.speed, 1e-4f, "and leaves the speed alone");
+    }
+
+    /// <summary>
+    /// #2156 review P1.4, integration: a second RegisterController for the same objectId is a new
+    /// generation with its own subscription; a run on it completes its phase exactly once and advances
+    /// exactly one phase (the retired model's handler is gone, so nothing finishes twice).
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Re_register_then_finish_completes_the_phase_exactly_once()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        Assert.IsTrue(_manager.TryGetEntityHandle(ObjectId, out EntityHandle first));
+        _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
+        Assert.IsTrue(_manager.TryGetEntityHandle(ObjectId, out EntityHandle second));
+        Assert.AreEqual(first.Generation + 1, second.Generation, "a new model is a new generation");
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        PhaseToken phase0 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase0.IsValid && phase0.Entity.Equals(second));
+
+        Advance(1f);
+        yield return null;
+        PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase1.IsValid && phase1.LeaseId != phase0.LeaseId, "phase 0 completed once, phase 1 awaits");
+        yield return null;
+        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId, "and nothing finished it twice");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run);
+    }
+
+    /// <summary>
+    /// #2156 review P1.3: the old model's late teardown (its own handle) after a newer RegisterController
+    /// of the same objectId does nothing — the new pawn stays registered and its run keeps playing.
+    /// Before, UnregisterController(int objectId) dropped whatever generation was current.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Late_teardown_of_the_old_model_after_a_new_registration_is_a_noop()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        EntityHandle oldModel = CurrentHandle();
+        EntityHandle newModel = _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (end, _) => ends.Add(end));
+        yield return null;
+
+        _manager.UnregisterController(oldModel);
+        yield return null;
+
+        Assert.AreEqual(newModel, CurrentHandle(), "the new pawn stays registered");
+        Assert.IsFalse(run.IsCompleted, "the new pawn's run keeps playing");
+        Assert.IsEmpty(ends);
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run);
+    }
+
+    /// <summary>
+    /// #2156 review P1.2, state-behaviour path: the SMB of phase 0 recorded its enter
+    /// (<see cref="IAnimationManager.RecordStateEnter"/>, as OnStateEnter does) and later sends a
+    /// duplicate finish carrying phase 1's state name while phase 1 is live. The enter ordinal is
+    /// bound to phase 0, so the duplicate completes nothing. Red mechanism: at 6196481a74 the SMB
+    /// finish was NotifyMagicPhaseFinished(objectId, name) and resolved "the lease live on this
+    /// objectId" (AnimationManager.AwaitFinish.Helpers.cs:24-25), completing phase 1; at 2c508e8a8d the
+    /// SMB token named only the generation (same effect within one pawn).
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Duplicate_smb_finish_of_phase0_does_not_complete_phase1()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        PhaseToken phase0Enter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
+        Assert.IsTrue(phase0Enter.IsValid, "precondition: phase 0's state enter is recorded");
+        PhaseToken phase0 = _manager.CapturePlaybackToken(ObjectId);
+
+        Advance(1f);
+        yield return null;
+        PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase1.IsValid && phase1.LeaseId != phase0.LeaseId, "precondition: phase 1 is awaited");
+
+        _manager.NotifyMagicPhaseFinished(phase0Enter, "SpAtk13_dual");
+        yield return null;
+        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+            "phase 0's state-behaviour duplicate must not complete phase 1");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run);
+    }
+
+    /// <summary>
+    /// #2156 review P2.9: exactly-once through the production entry points — StartRun →
+    /// CastClipPlayable → NotifyMagicPhaseFinished → the run's single exit → onComplete. Late
+    /// duplicates of every phase's finish and a cancel after the end change nothing.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Run_finish_and_callback_are_exactly_once_through_production_entry_points()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk22_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        var tokens = new System.Collections.Generic.List<PhaseToken>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (end, _) => ends.Add(end));
+
+        for (int phase = 0; phase < 3; phase++)
+        {
+            tokens.Add(_manager.CapturePlaybackToken(ObjectId));
+            Advance(phase + 1f);
+            yield return null;
+        }
+
+        yield return Settle(run);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "one Completed end");
+
+        foreach (PhaseToken token in tokens)
+            _manager.NotifyMagicPhaseFinished(token, "SpAtk22_dual");
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "late-cancel");
+        yield return null;
+        yield return null;
+
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "late finishes and a late cancel change nothing");
+        Assert.IsFalse(_manager.CapturePlaybackToken(ObjectId).IsValid, "no lease left on the track");
+    }
+
+    /// <summary>
+    /// #2156 review P1.2 (SMB re-enter): the state of phase 0 is entered twice within phase 0. The
+    /// second enter rebinds phase 0 (it does not wait as "unclaimed" for phase 1). Phase 1's own enter
+    /// then binds phase 1: its finish completes phase 1, the stale enter's duplicate does not.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Re_enter_within_a_phase_rebinds_it_and_the_next_phase_finishes_by_its_own_enter()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk22_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        PhaseToken firstEnter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
+        PhaseToken reEnter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
+        Assert.IsTrue(firstEnter.IsValid && reEnter.IsValid);
+
+        Advance(1f); // phase 0 finishes on the playable
+        yield return null;
+        PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase1.IsValid, "precondition: phase 1 is awaited");
+        PhaseToken phase1Enter = _manager.RecordStateEnter(ObjectId, "SpAtk13_dual");
+
+        _manager.NotifyMagicPhaseFinished(reEnter, "SpAtk13_dual");
+        yield return null;
+        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+            "the re-enter of phase 0 did not leak into phase 1");
+
+        _manager.NotifyMagicPhaseFinished(phase1Enter, "SpAtk13_dual");
+        yield return null;
+        Assert.AreNotEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+            "phase 1's own enter completes it");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run);
+    }
+
+    /// <summary>
+    /// #2156 review P2.6: a phase whose real clip finishes inside the very first graph step right after
+    /// play (the graph is driven by hand, dt far past the clip length, in the same synchronous frame
+    /// the run started) still completes its lease: the lease and the finish binding exist before the
+    /// playback starts, so an immediate finish has something to land on.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Phase_that_finishes_in_the_first_evaluate_after_play_completes_the_run()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08" }, ObjectId, _manager, (end, _) => ends.Add(end));
+
+        PhaseToken token = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(token.IsValid, "the phase lease (finish binding) exists as soon as play returns");
+        Assert.IsTrue(Body.IsCastClipActive, "the phase plays its real clip on the cast graph");
+
+        // Same frame, no yield: one manual step far past the clip's end.
+        Advance(30f);
+
+        yield return Settle(run);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "the immediate finish completed the run once");
+        Assert.IsFalse(_manager.CapturePlaybackToken(ObjectId).IsValid, "the lease was completed and released");
+    }
+
+    /// <summary>
+    /// #2156 DeepSeek remark 4 through the production entry points: phase 1's state is entered ahead of
+    /// phase 0's finish (exit-time transition) and then another state is entered too. Phase 1 still
+    /// binds its own enter and its own SMB finish completes it; the other state's enter is reported.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Another_states_enter_ahead_of_the_phase_does_not_cost_the_phase_its_finish()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13" }, ObjectId, _manager, (end, _) => ends.Add(end));
+        yield return null;
+        PhaseToken phase0Enter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
+        Assert.IsTrue(phase0Enter.IsValid);
+
+        PhaseToken phase1Enter = _manager.RecordStateEnter(ObjectId, "SpAtk13_dual");
+        _manager.RecordStateEnter(ObjectId, "SpAtk22_dual");
+        LogAssert.Expect(
+            LogType.Warning,
+            new System.Text.RegularExpressions.Regex(
+                "^\\[TrackOwner\\] state enter discarded: objectId=" + ObjectId +
+                " state=SpAtk22_dual enter=\\d+ reason=not the state of the acquired phase"));
+
+        Advance(1f); // phase 0 finishes on the playable; phase 1 is acquired
+        yield return null;
+        PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase1.IsValid, "precondition: phase 1 is awaited");
+
+        _manager.NotifyMagicPhaseFinished(phase1Enter, "SpAtk13_dual");
+        yield return Settle(run);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "phase 1 finished by its own enter");
     }
 }

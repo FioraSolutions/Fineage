@@ -22,11 +22,12 @@ public static class AnimChannel
     /// </summary>
     public readonly struct Handle
     {
-        internal Handle(Kind kind, int objectId, int generation)
+        internal Handle(Kind kind, int objectId, int generation, long runId)
         {
             Kind = kind;
             ObjectId = objectId;
             Generation = generation;
+            RunId = runId;
         }
 
         public Kind Kind { get; }
@@ -38,11 +39,19 @@ public static class AnimChannel
         public bool HasOwner => Generation >= 1;
 
         internal int Generation { get; }
+
+        /// <summary>
+        /// The skill run that claimed this hold (<see cref="Capture"/>), 0 for the presentation hold
+        /// from <see cref="Begin"/>. Two runs of one entity under one hold are told apart by it: only
+        /// the latest claimant's handle is current.
+        /// </summary>
+        public long RunId { get; }
     }
 
     static Kind _held = Kind.None;
     static int _ownerObjectId;
     static int _generation;
+    static long _runId;
 
     internal static Kind Held => _held;
 
@@ -66,25 +75,29 @@ public static class AnimChannel
         if ((int)kind < (int)_held)
         {
             // A lower channel did not take the slot: hand out a handle that owns nothing.
-            return new Handle(kind, objectId, 0);
+            return new Handle(kind, objectId, 0, 0);
         }
 
         _held = kind;
         _ownerObjectId = objectId;
         _generation++;
-        return new Handle(kind, objectId, _generation);
+        _runId = 0;
+        return new Handle(kind, objectId, _generation, 0);
     }
 
     /// <summary>
-    /// The hold that <paramref name="objectId"/> owns right now — what a run takes so it can release
-    /// exactly that hold later, without touching a newer one. Owns nothing when the kind is free or
-    /// belongs to another entity.
+    /// Run <paramref name="runId"/> claims the hold that <paramref name="objectId"/> owns right now, so
+    /// it can release exactly that hold later. A later claim by a newer run of the same entity makes
+    /// this handle stale, so a preempted run can never release the newer run's channel. Owns nothing
+    /// when the kind is free or belongs to another entity.
     /// </summary>
-    public static Handle Capture(Kind kind, int objectId)
+    public static Handle Capture(Kind kind, int objectId, long runId)
     {
-        return IsHeldBy(kind, objectId)
-            ? new Handle(kind, objectId, _generation)
-            : new Handle(Kind.None, objectId, 0);
+        if (!IsHeldBy(kind, objectId))
+            return new Handle(Kind.None, objectId, 0, runId);
+
+        _runId = runId;
+        return new Handle(kind, objectId, _generation, runId);
     }
 
     /// <summary>True while this exact hold still owns the slot.</summary>
@@ -93,7 +106,8 @@ public static class AnimChannel
         return handle.HasOwner
             && _held == handle.Kind
             && _ownerObjectId == handle.ObjectId
-            && _generation == handle.Generation;
+            && _generation == handle.Generation
+            && _runId == handle.RunId;
     }
 
     /// <summary>
@@ -119,6 +133,7 @@ public static class AnimChannel
     {
         _held = Kind.None;
         _ownerObjectId = 0;
+        _runId = 0;
         _generation++;
     }
 }

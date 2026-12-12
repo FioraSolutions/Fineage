@@ -97,7 +97,7 @@ public partial class L2GameUI
     /// <list type="number">
     /// <item>close the chat input / the topmost window — Escape never cancels a cast behind an open window;</item>
     /// <item>a cast in flight is aborted (<c>player.abortCast()</c>): cast bar, cast clip and the server's pending hit
-    /// all end together in <see cref="MagicSkillPresentation.EndCastChannel"/>;</item>
+    /// all end together in <see cref="MagicSkillPresentation.ReleaseCastChannel"/>;</item>
     /// <item>otherwise a selected target is dropped (<c>player.setTarget(null)</c>);</item>
     /// <item>with nothing left to cancel, the system menu toggles.</item>
     /// </list>

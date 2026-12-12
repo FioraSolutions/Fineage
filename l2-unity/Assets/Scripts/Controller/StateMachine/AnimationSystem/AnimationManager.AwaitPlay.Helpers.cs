@@ -5,36 +5,20 @@ using System.Collections.Generic;
 
 public partial class AnimationManager
 {
-    private void FinishOverrideAwait(
-        int objectId,
-        TaskCompletionSource<PhaseAwaitResult> tcs,
-        string expectedFinishName,
-        PhaseAwaitResult result)
+    /// <summary>
+    /// The lease holder gives the track back once its await settled. Only the lease itself is
+    /// released: a newer lease that took the track meanwhile is untouched (stale release = no-op).
+    /// </summary>
+    private void FinishOverrideAwait(TrackLease lease)
     {
-        if (_tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> live) &&
-            ReferenceEquals(live, tcs))
-        {
-            _tcsMap.Remove(objectId);
-        }
-
-        if (result != PhaseAwaitResult.Completed)
-        {
-            return;
-        }
-
-        if (_expectedFinishNameByObjectId.TryGetValue(objectId, out string exp) &&
-            string.Equals(exp, expectedFinishName, StringComparison.Ordinal))
-        {
-            _expectedFinishNameByObjectId.Remove(objectId);
-        }
+        _tracks.Release(lease);
     }
 
-    private async Task WarnIfAwaitStuck(int objectId, string triggerName, string expectedFinishName, float startedAt)
+    private async Task WarnIfAwaitStuck(TrackLease lease, string triggerName, float startedAt)
     {
         await Task.Delay(OVERRIDE_AWAIT_WARN_TIMEOUT_MS);
 
-        if (_expectedFinishNameByObjectId.TryGetValue(objectId, out string currentExpected) &&
-            string.Equals(currentExpected, expectedFinishName, StringComparison.Ordinal))
+        if (_tracks.TryGetLive(lease.Entity, out TrackLease live) && ReferenceEquals(live, lease))
         {
             // Debug.LogWarning(
                 // $"[AnimAwait] STUCK? objectId={objectId} trigger='{triggerName}' expectedFinish='{expectedFinishName}' " +
@@ -53,68 +37,51 @@ public partial class AnimationManager
         SkillAnimationResolver.LogUnplayablePhase(_skillAnimationMisses, phase);
     }
 
-    protected override void ForgetAwaitState(int objectId)
+    /// <summary>
+    /// Subscribes this pawn generation's model to finish events once, and records it only after the
+    /// subscription was actually made. A replaced model or a respawned pawn is a new generation and
+    /// subscribes again; the old model is unsubscribed when its generation is retired.
+    /// </summary>
+    private void EnsureAwaitSubscribed(EntityHandle entity, AnimationModel model)
     {
-        _expectedFinishNameByObjectId.Remove(objectId);
-        _awaitSubscribedObjectIds.Remove(objectId);
-    }
-
-    private void EnsureAwaitSubscribed(int objectId, AnimationModel model)
-    {
-        if (_awaitSubscribedObjectIds.Contains(objectId))
-        {
+        if (_tracks.IsSubscribed(entity))
             return;
-        }
+
+        if (model == null)
+            throw new InvalidOperationException("[TrackOwner] no animation model to subscribe for " + entity);
 
         model.SubscribeToInternalEvents();
-        model.OnAnimationFinishedWithId += OnAnimationFinished;
-        _awaitSubscribedObjectIds.Add(objectId);
+        // The handler carries this generation: its finishes can only reach this pawn's leases.
+        Action<string, int> handler = (name, _) => OnModelAnimationFinished(entity, name);
+        model.OnAnimationFinishedWithId += handler;
+        _finishHandlers[model] = handler;
+        _tracks.MarkSubscribed(entity);
     }
 
-    /// <summary>
-    /// A phase await whose continuation never runs inline on the thread that completes it: the run
-    /// that waited resumes after the map is in its final state, not in the middle of a tick, a
-    /// cancel or a swap.
-    /// </summary>
-    private static TaskCompletionSource<PhaseAwaitResult> NewPhaseAwait()
+    /// <summary>The old model of a retired generation stops delivering finish events.</summary>
+    protected override void UnsubscribeRetiredModel(AnimationModel model)
     {
-        return new TaskCompletionSource<PhaseAwaitResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (_finishHandlers.TryGetValue(model, out Action<string, int> handler))
+        {
+            model.OnAnimationFinishedWithId -= handler;
+            _finishHandlers.Remove(model);
+        }
     }
 
-    /// <summary>
-    /// Registers <paramref name="tcs"/> as the await of <paramref name="objectId"/> together with its
-    /// expected finish name, and returns the await it replaced (null when none). The caller ends the
-    /// replaced await as Preempted only after this returns, so the new await is already published.
-    /// </summary>
-    private TaskCompletionSource<PhaseAwaitResult> PublishAwait(
-        int objectId,
-        TaskCompletionSource<PhaseAwaitResult> tcs,
-        string expectedFinishName)
+    private readonly Dictionary<AnimationModel, Action<string, int>> _finishHandlers =
+        new Dictionary<AnimationModel, Action<string, int>>();
+
+    /// <summary>See <see cref="IAnimationManager.BeginRun"/>.</summary>
+    public RunLease BeginRun(int objectId, long runId)
     {
-        _tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> previous);
-        _tcsMap[objectId] = tcs;
-        _expectedFinishNameByObjectId[objectId] = expectedFinishName;
-        return previous;
+        if (!_tracks.TryGetHandle(objectId, out EntityHandle entity))
+            throw new InvalidOperationException("[TrackOwner] run=" + runId + " on unregistered pawn objectId=" + objectId);
+        return _tracks.BeginRun(entity, runId);
     }
 
-    /// <summary>
-    /// A newer cast's phase cannot be played (unplayable take) and registers no await, yet it still
-    /// supersedes the phase this pawn was awaiting: remove that await and its expected name, then end
-    /// it as Preempted. Nothing stays registered.
-    /// </summary>
-    private void PreemptAwaitWithoutSuccessor(int objectId)
-    {
-        if (!_tcsMap.TryGetValue(objectId, out TaskCompletionSource<PhaseAwaitResult> previous))
-            return;
+    /// <summary>See <see cref="IAnimationManager.EndRun"/>.</summary>
+    public void EndRun(RunLease run) => _tracks.EndRun(run);
 
-        _tcsMap.Remove(objectId);
-        _expectedFinishNameByObjectId.Remove(objectId);
-        previous.TrySetResult(PhaseAwaitResult.Preempted);
-    }
-
-    /// <summary>See <see cref="IAnimationManager.HasPendingPhaseAwait"/>.</summary>
-    public bool HasPendingPhaseAwait(int objectId)
-    {
-        return _tcsMap.ContainsKey(objectId);
-    }
+    /// <summary>See <see cref="IAnimationManager.IsTrackOwnedByRun"/>.</summary>
+    public bool IsTrackOwnedByRun(RunLease run) => _tracks.IsTrackOwnedBy(run);
 }

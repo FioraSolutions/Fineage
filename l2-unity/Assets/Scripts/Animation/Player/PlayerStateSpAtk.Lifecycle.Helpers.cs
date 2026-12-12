@@ -82,6 +82,17 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
 
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
+        if (Animations != null)
+        {
+            // The same name the finish reports (SwitchToIdle): the played state, else this state's motion.
+            int enterId = AnimatorUtils.GetObjectId(animator);
+            string entered = Animations.GetCurrentAnimationName(enterId);
+            _phaseToken = Animations.RecordStateEnter(enterId, string.IsNullOrEmpty(entered) ? motionName : entered);
+        }
+        else
+        {
+            _phaseToken = default;
+        }
         _isSwitchIdle = false;
         _hitExecuted = false;
         _startTime = Time.time;

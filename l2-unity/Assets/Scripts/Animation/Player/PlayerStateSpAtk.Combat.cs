@@ -2,6 +2,9 @@
 
 public partial class PlayerStateSpAtk : StateMachineBehaviour
 {
+    /// <summary>This state enter (generation + ordinal); its finish can complete only the phase this enter is bound to.</summary>
+    PhaseToken _phaseToken;
+
     public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         int objectId = AnimatorUtils.GetObjectId(animator);
@@ -31,7 +34,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         if (string.IsNullOrEmpty(phaseName))
             phaseName = motionName;
 
-        Animations?.NotifyMagicPhaseFinished(objectId, phaseName);
+        Animations?.NotifyMagicPhaseFinished(_phaseToken, phaseName);
 
         if (!AnimatorUtils.IsLocalPlayerAnimator(animator))
             return;

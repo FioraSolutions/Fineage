@@ -35,7 +35,8 @@ public partial class SkillAnimationRunner
                 string triggerName = triggerPlan[i];
                 phases.Add(new RunPhase(
                     triggerName + "/" + overrideAnimName,
-                    (animations, id) => animations.AsyncPlayAnimationRaceOverrides(id, triggerName, overrideAnimName)));
+                    (animations, run, phaseId) =>
+                        animations.AsyncPlayAnimationRaceOverrides(run, triggerName, overrideAnimName, phaseId)));
             }
         }
 

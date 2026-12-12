@@ -92,7 +92,7 @@ public static partial class MagicSkillPresentation
     /// cast owns the channel, so it is a no-op.
     /// </summary>
     /// <returns>true when this call released the slot.</returns>
-    public static bool EndCastChannel(in AnimChannel.Handle handle)
+    public static bool ReleaseCastChannel(in AnimChannel.Handle handle)
     {
         bool released = AnimChannel.End(handle);
         if (!released)
@@ -136,7 +136,11 @@ public static partial class MagicSkillPresentation
         // The run awaiting this pawn's phase leaves its chain either way; leaving it awaiting would
         // hang it forever. The await returns Cancelled, the run exits once as a cancelled cast; its
         // own release is a no-op on the slot already dropped above.
-        AnimationPacketServices.Animations?.CancelPendingPhase(objectId, reason);
+        // The cancel is addressed to this pawn's current generation only (CancelAnimationTrack): a
+        // late cancel for a despawned pawn cannot end the phase of a respawned one with the same id.
+        IAnimationManager animations = AnimationPacketServices.Animations;
+        if (animations != null && animations.TryGetEntityHandle(objectId, out EntityHandle entity))
+            animations.CancelAnimationTrack(entity, reason);
         return ownsChannel;
     }
 

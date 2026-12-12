@@ -29,6 +29,9 @@ public partial class SelectableCharacterEntity : MonoBehaviour
     /// <summary>Key of this pawn's controller in the animation registry (runtime instance ids are negative, server ids are not).</summary>
     public int AnimationObjectId => -Mathf.Abs(gameObject.GetInstanceID());
 
+    /// <summary>The animation generation this pawn registered (set by CharacterCreator).</summary>
+    public EntityHandle AnimationHandle { get; set; }
+
     public string WeaponAnim { get { return _weaponAnim; } set { _weaponAnim = value; } }
 
     const float LobbyTurnDegPerSec = 360f;
