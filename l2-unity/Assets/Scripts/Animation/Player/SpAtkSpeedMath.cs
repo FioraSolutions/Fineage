@@ -17,7 +17,7 @@ public static class SpAtkSpeedMath
     {
         return Mathf.Max(
             PlayerStateSpAtk.MinServerHitSeconds,
-            (serverCastMs / 1000f) - PlayerStateSpAtk.HitTimeCompensationSeconds);
+            (serverCastMs / 1000f));
     }
 
     /// <summary>
