@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 public partial class AnimationManager
 {
-    private bool TryCompleteAwaitFromPhaseFinish(int objectId, string name, string source)
+    private bool TryCompleteAwaitFromPhaseFinish(TrackLease lease, string name, string source)
     {
         // Debug.Log(
             // $"[AnimFinishedEvent] objectId={objectId} finishedName='{name}' source={source} now={Time.time:F3}");
@@ -21,9 +21,6 @@ public partial class AnimationManager
             return false;
         }
 
-        if (!_tracks.TryGetHandle(objectId, out EntityHandle entity) ||
-            !_tracks.TryGetLive(entity, out TrackLease lease))
-            return false;
 
         string expectedName = lease.ExpectedFinishName;
         if (expectedName != null)

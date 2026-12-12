@@ -2,8 +2,12 @@
 
 public partial class PlayerStateSpAtkBow : StateMachineBehaviour
 {
+    /// <summary>The phase lease this state was entered under; its finish names exactly that lease.</summary>
+    PhaseToken _phaseToken;
+
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
+        _phaseToken = Animations != null ? Animations.CapturePlaybackToken(AnimatorUtils.GetObjectId(animator)) : default;
         _isSwitchIdle = false;
         _startTime = Time.time;
 

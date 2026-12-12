@@ -74,7 +74,7 @@ public sealed partial class CastClipPlayable
         {
             // Last statement on purpose: the continuation may start the next phase on this playable,
             // and this tick has already closed its own state above, so nothing here can touch it.
-            Animations.NotifyMagicPhaseFinished(_objectId, finishedName);
+            Animations.NotifyMagicPhaseFinished(_phaseToken, finishedName);
         }
     }
 

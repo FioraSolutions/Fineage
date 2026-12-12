@@ -82,6 +82,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
 
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
+        _phaseToken = Animations != null ? Animations.CapturePlaybackToken(AnimatorUtils.GetObjectId(animator)) : default;
         _isSwitchIdle = false;
         _hitExecuted = false;
         _startTime = Time.time;

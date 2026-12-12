@@ -2,6 +2,9 @@
 
 public partial class PlayerStateSpAtk : StateMachineBehaviour
 {
+    /// <summary>The phase lease this state was entered under; its finish names exactly that lease.</summary>
+    PhaseToken _phaseToken;
+
     public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         int objectId = AnimatorUtils.GetObjectId(animator);
@@ -31,7 +34,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         if (string.IsNullOrEmpty(phaseName))
             phaseName = motionName;
 
-        Animations?.NotifyMagicPhaseFinished(objectId, phaseName);
+        Animations?.NotifyMagicPhaseFinished(_phaseToken, phaseName);
 
         if (!AnimatorUtils.IsLocalPlayerAnimator(animator))
             return;

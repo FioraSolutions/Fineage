@@ -25,6 +25,29 @@ public readonly struct EntityHandle : IEquatable<EntityHandle>
 }
 
 /// <summary>
+/// Identity of one playback: the pawn generation plus the lease it was started under. A playable /
+/// state machine behaviour captures it when the phase starts and hands it back with its finish, so a
+/// duplicate finish of an earlier phase (even with the same clip name) or a finish from an older
+/// generation's model can only match the lease it was started for.
+/// </summary>
+public readonly struct PhaseToken
+{
+    public readonly EntityHandle Entity;
+    public readonly long LeaseId;
+
+    public PhaseToken(EntityHandle entity, long leaseId)
+    {
+        Entity = entity;
+        LeaseId = leaseId;
+    }
+
+    /// <summary>False for default: a playback started with no phase lease finishes nothing.</summary>
+    public bool IsValid => LeaseId > 0;
+
+    public override string ToString() => Entity + " lease=" + LeaseId;
+}
+
+/// <summary>
 /// The right to finish one phase on one pawn's track. Issued by <see cref="TrackOwnerRegistry.Acquire"/>;
 /// every completion, cancel or release names its lease, and a lease that is no longer the track's
 /// current one (preempted, cancelled, released, or from an older pawn generation) is a no-op.
@@ -51,6 +74,8 @@ public sealed class TrackLease
     }
 
     public Task<PhaseAwaitResult> Task => Tcs.Task;
+
+    public PhaseToken Token => new PhaseToken(Entity, LeaseId);
 
     public override string ToString() =>
         "lease=" + LeaseId + " run=" + RunId + " phase=" + PhaseId + " " + Entity + " expect=" + ExpectedFinishName;
@@ -211,6 +236,15 @@ public sealed class TrackOwnerRegistry
         if (_live.TryGetValue(entity.ObjectId, out lease) && lease.Entity.Equals(entity))
             return true;
 
+        lease = null;
+        return false;
+    }
+
+    /// <summary>The live lease exactly matching a playback token (same generation and lease id).</summary>
+    public bool TryGetLive(PhaseToken token, out TrackLease lease)
+    {
+        if (token.IsValid && TryGetLive(token.Entity, out lease) && lease.LeaseId == token.LeaseId)
+            return true;
         lease = null;
         return false;
     }

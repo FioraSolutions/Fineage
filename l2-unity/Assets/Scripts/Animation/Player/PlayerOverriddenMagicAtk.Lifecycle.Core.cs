@@ -2,8 +2,12 @@ using UnityEngine;
 
 public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
 {
+    /// <summary>The phase lease this state was entered under; its finish names exactly that lease.</summary>
+    PhaseToken _phaseToken;
+
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
+        _phaseToken = Animations != null ? Animations.CapturePlaybackToken(animator.GetInteger(AnimatorUtils.OBJECT_ID)) : default;
         _isSwitchIdle = false;
         _phaseFinished = false;
         _forcedShotTriggered = false;

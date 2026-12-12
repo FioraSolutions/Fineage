@@ -877,4 +877,78 @@ public sealed class SkillRunLifecycleEditModeTests
         yield return Settle(run, "despawned run");
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "Cancelled, not Broken");
     }
+
+    /// <summary>
+    /// #2156 review P1.2, integration: a late duplicate finish of phase 0 that carries phase 1's state
+    /// name (the SpAtk08→SpAtk08 case) must not complete phase 1. The finish is bound to the playback
+    /// token captured when phase 0 started. Before the fix NotifyMagicPhaseFinished(objectId, name)
+    /// resolved "whatever lease is live on this objectId" (AnimationManager.AwaitFinish.Helpers.cs:24-25
+    /// at 6196481a74) and completed phase 1.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Duplicate_finish_of_phase0_does_not_complete_phase1()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+            ObjectId,
+            _manager,
+            (_, __) => { });
+        yield return null;
+        PhaseToken phase0 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase0.IsValid, "precondition: phase 0 is awaited");
+
+        Advance(1f);
+        yield return null;
+        PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase1.IsValid && phase1.LeaseId != phase0.LeaseId, "precondition: phase 1 is awaited");
+
+        _manager.NotifyMagicPhaseFinished(phase0, "SpAtk13_dual");
+        yield return null;
+        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+            "phase 0's late finish must not complete phase 1");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run);
+    }
+
+    /// <summary>
+    /// #2156 review P1.2, integration: a finish from the despawned pawn's playback (older generation)
+    /// must not complete the respawned pawn's phase of the same objectId.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Finish_from_the_old_pawn_after_respawn_does_not_complete_the_new_pawns_phase()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task oldRun = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        PhaseToken oldToken = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(oldToken.IsValid, "precondition: the old pawn's phase is awaited");
+
+        BaseAnimationController body = Body;
+        _manager.UnregisterController(ObjectId);
+        _manager.RegisterController(ObjectId, body, new SilentActor("dual"));
+        yield return Settle(oldRun, "old pawn's run");
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task newRun = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        PhaseToken newToken = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(newToken.IsValid, "precondition: the new pawn's phase is awaited");
+
+        _manager.NotifyMagicPhaseFinished(oldToken, "SpAtk08_dual");
+        yield return null;
+        Assert.AreEqual(newToken.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+            "the old pawn's finish must not complete the new pawn's phase");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(newRun, "new pawn's run");
+    }
 }

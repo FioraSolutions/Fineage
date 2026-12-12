@@ -30,7 +30,13 @@ public interface IAnimationManager : IAnimationRoster
     /// <summary>
     /// SMB magic phase end — completes runner await without clip OnAnimationComplete.
     /// </summary>
-    void NotifyMagicPhaseFinished(int objectId, string phaseName);
+    void NotifyMagicPhaseFinished(PhaseToken token, string phaseName);
+
+    /// <summary>
+    /// The token of the phase lease live on this pawn right now, captured by a playable / SMB when its
+    /// playback starts and handed back with its finish. Default when no phase is awaited.
+    /// </summary>
+    PhaseToken CapturePlaybackToken(int objectId);
 
     /// <summary>
     /// Authoritative end of this pawn generation's current run and its awaited phase (also between

@@ -51,15 +51,25 @@ public partial class AnimationManager
             throw new InvalidOperationException("[TrackOwner] no animation model to subscribe for " + entity);
 
         model.SubscribeToInternalEvents();
-        model.OnAnimationFinishedWithId += OnAnimationFinished;
+        // The handler carries this generation: its finishes can only reach this pawn's leases.
+        Action<string, int> handler = (name, _) => OnModelAnimationFinished(entity, name);
+        model.OnAnimationFinishedWithId += handler;
+        _finishHandlers[model] = handler;
         _tracks.MarkSubscribed(entity);
     }
 
     /// <summary>The old model of a retired generation stops delivering finish events.</summary>
     protected override void UnsubscribeRetiredModel(AnimationModel model)
     {
-        model.OnAnimationFinishedWithId -= OnAnimationFinished;
+        if (_finishHandlers.TryGetValue(model, out Action<string, int> handler))
+        {
+            model.OnAnimationFinishedWithId -= handler;
+            _finishHandlers.Remove(model);
+        }
     }
+
+    private readonly Dictionary<AnimationModel, Action<string, int>> _finishHandlers =
+        new Dictionary<AnimationModel, Action<string, int>>();
 
     /// <summary>See <see cref="IAnimationManager.BeginRun"/>.</summary>
     public RunLease BeginRun(int objectId, long runId)

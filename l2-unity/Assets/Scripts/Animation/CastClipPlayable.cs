@@ -6,6 +6,9 @@ public sealed partial class CastClipPlayable
 {
     static IAnimationManager Animations => AnimationPacketServices.Animations;
 
+    /// <summary>The phase lease this playback was started under (captured in TryPlay*).</summary>
+    PhaseToken _phaseToken;
+
     private const float PhaseDoneNormalizedTime = 1f;
 
     private BaseAnimationController _owner;
