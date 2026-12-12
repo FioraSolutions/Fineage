@@ -26,17 +26,11 @@ public static class TargetSelectionRoute
 {
     public static void Selected(TargetSelectedNetMsg msg, ITargetSelectionSink sink)
     {
-        if (msg.SelectorObjectId == 0)
-            sink.OwnSelected(MyTargetSelectDto.FromNet(msg.TargetObjectId, msg.ColorHint));
-        else
-            sink.PeerSelected(msg.SelectorObjectId, msg.TargetObjectId);
+        sink.OwnSelected(MyTargetSelectDto.FromNet(msg.TargetObjectId, msg.ColorHint));
     }
 
     public static void Unselected(TargetUnselectedNetMsg msg, ITargetSelectionSink sink)
     {
-        if (msg.SelectorObjectId == 0)
-            sink.OwnCleared();
-        else
-            sink.PeerCleared(msg.SelectorObjectId);
+        sink.OwnCleared();
     }
 }
