@@ -114,7 +114,7 @@ public static class CastPhaseTimingMath
     private const float WallPenaltySecondsMax = 0.15f;
     private const float ClientFramesPerSecond = 30f;
     private const float UnityClipFramesPerSecond = 24f;
-    private const float ClientChainSlackSeconds = 0.2f;
+    private const float ClientChainSlackSeconds = 0.25f;
     private const float ClientFirstClipFactorSeconds = 0.15f;
 
     private sealed class State
