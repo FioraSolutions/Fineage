@@ -980,9 +980,14 @@ public sealed class SkillRunLifecycleEditModeTests
             _manager,
             (end, _) => ends.Add(end));
 
-        Advance(1f);
+        // No Advance here: a finished phase stops its cast clip, and CastClipPlayable.Stop sets animator.speed = 1
+        // itself, which would hide a missing restore in the run exit (red-proof #2180 run 48978907139 was green).
         yield return null;
         Assert.IsFalse(run.IsCompleted, "precondition: mid-chain");
+        Assert.IsTrue(Body.IsCastClipActive, "precondition: the phase clip is still playing, nothing stopped it");
+        // The phase itself does not set animator.speed on this fixture; set it mid-phase.
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        Assert.AreEqual(1.5f, _animator.speed, 1e-4f, "precondition: the pawn carries a non-default speed");
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-cancel");
         yield return Settle(run, "owned run");
