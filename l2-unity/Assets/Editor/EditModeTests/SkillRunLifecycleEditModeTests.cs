@@ -969,7 +969,7 @@ public sealed class SkillRunLifecycleEditModeTests
     public IEnumerator Owned_run_restores_the_pawn_speed_without_any_subscriber()
     {
         ExpectMissingCastTiming("SpAtk08_dual", 1);
-        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        // No second phase starts: the run is cancelled while SpAtk08 is still playing.
 
         _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
