@@ -34,7 +34,7 @@ public static class SkillExecutionPlanResolver
     private const string NoAnimation = "none";
 
     /// <summary>The channel every skill run holds: the cast channel <c>MagicSkillUse</c> opens. One source for plans and unplannable casts.</summary>
-    public const AnimChannel.Kind CastChannel = AnimChannel.Kind.Cast;
+    public static readonly AnimChannel.Kind CastChannel = AnimChannel.Kind.Cast;
 
     public static SkillExecutionPlan Build(in SkillPlanRequest request)
     {
@@ -45,15 +45,15 @@ public static class SkillExecutionPlanResolver
                 " kind=" + request.Kind + "): a plan is built from skillgrp data only");
         }
 
-        // No cycle at all is missing data. A cycle whose entries are all "none" is the skill's authored
-        // "no body animation" (data: Database/SkillgrpTable.Lookup.cs always yields the 3 combo slots);
-        // that, and only that, is an empty plan.
         if (request.Kind != SkillPlanKind.Physical && request.Kind != SkillPlanKind.Magic)
         {
             throw new InvalidOperationException(
                 "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " unknown plan kind " + (int)request.Kind);
         }
 
+        // No cycle at all is missing data. A cycle whose entries are all "none" is the skill's authored
+        // "no body animation" (data: Database/SkillgrpTable.Lookup.cs always yields the 3 combo slots);
+        // that, and only that, is an empty plan.
         if (request.Cycle == null || request.Cycle.Length == 0)
         {
             throw new ArgumentException(
