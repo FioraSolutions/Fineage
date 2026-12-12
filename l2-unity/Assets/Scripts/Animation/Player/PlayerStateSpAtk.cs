@@ -5,9 +5,6 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
 {
 
     static IAnimationManager Animations => AnimationPacketServices.Animations;
-    public const float HitTimeCompensationSeconds = 0.08f;
-    public const float MinServerHitSeconds = 0.1f;
-    public const float SwitchToIdleNormalizedTime = 0.95f;
 
     private float _startTime;
     private float _eventHitTimeInClip;

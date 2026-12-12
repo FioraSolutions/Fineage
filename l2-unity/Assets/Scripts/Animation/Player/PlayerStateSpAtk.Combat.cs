@@ -14,7 +14,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         if (elapsed >= _serverHitTime && !_hitExecuted)
             _hitExecuted = true;
 
-        if (stateInfo.normalizedTime >= SwitchToIdleNormalizedTime)
+        if (stateInfo.normalizedTime >= SpAtkSpeedMath.SwitchToIdleNormalizedTime)
             SwitchToIdle(animator);
     }
 

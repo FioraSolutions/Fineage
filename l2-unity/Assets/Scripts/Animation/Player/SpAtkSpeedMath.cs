@@ -12,39 +12,54 @@ using UnityEngine;
 /// </summary>
 public static class SpAtkSpeedMath
 {
-    /// <summary>Server cast seconds minus the network/animator compensation, never below the minimum.</summary>
+    /// <summary>Network/animator compensation taken off the server cast time (the single source).</summary>
+    public const float HitTimeCompensationSeconds = 0.08f;
+
+    /// <summary>Shortest hit time a SpAtk clip is fitted to (the single source).</summary>
+    public const float MinServerHitSeconds = 0.1f;
+
+    /// <summary>Normalized clip time at which the SpAtk state hands over to idle (the single source).</summary>
+    public const float SwitchToIdleNormalizedTime = 0.95f;
+
+    /// <summary>Server cast seconds minus the compensation, never below <see cref="MinServerHitSeconds"/>.</summary>
     public static float HitSeconds(int serverCastMs)
     {
-        return Mathf.Max(
-            PlayerStateSpAtk.MinServerHitSeconds,
-            (serverCastMs / 1000f) - PlayerStateSpAtk.HitTimeCompensationSeconds);
+        return Mathf.Max(MinServerHitSeconds, (serverCastMs / 1000f) - HitTimeCompensationSeconds);
     }
 
     /// <summary>
-    /// Self-buff gesture (SpAtk06): the whole clip ends with the server cast. false = the cast is too short to fit a
-    /// gesture (below <see cref="PlayerStateSpAtk.MinServerHitSeconds"/> after compensation).
+    /// Self-buff gesture (SpAtk06): the whole clip (to SwitchToIdle) ends with the server cast. One Try, so the
+    /// speed cannot be computed without the precondition: false = the cast is too short to fit a gesture
+    /// (below <see cref="MinServerHitSeconds"/> after compensation) or the clip has no length; nothing is clamped.
     /// </summary>
-    public static bool TryGestureSeconds(int serverCastMs, out float gestureSeconds)
+    public static bool TryGesture(int serverCastMs, float clipLength, out float gestureSeconds, out float linearSpeed)
     {
-        gestureSeconds = (serverCastMs / 1000f) - PlayerStateSpAtk.HitTimeCompensationSeconds;
-        return gestureSeconds >= PlayerStateSpAtk.MinServerHitSeconds;
+        gestureSeconds = (serverCastMs / 1000f) - HitTimeCompensationSeconds;
+        linearSpeed = 0f;
+        if (gestureSeconds < MinServerHitSeconds || !(clipLength > 0f))
+            return false;
+
+        linearSpeed = (SwitchToIdleNormalizedTime * clipLength) / gestureSeconds;
+        return true;
     }
 
-    /// <summary>One linear speed for the whole clip: the hit window centre lands on the server hit time.</summary>
+    /// <summary>One linear speed for the whole clip: the hit window centre lands on the compensated server hit time.</summary>
     public static float HitWindowSpeed(float hitWindowCenterInClip, int serverCastMs)
     {
         return hitWindowCenterInClip / HitSeconds(serverCastMs);
     }
 
-    /// <summary>Linear speed that fits the clip up to SwitchToIdle into <paramref name="gestureSeconds"/>.</summary>
-    public static float GestureSpeed(float clipLength, float gestureSeconds)
+    /// <summary>
+    /// Wall time until SwitchToIdle at <paramref name="linearSpeed"/>. A speed or clip length that is not a positive
+    /// number is a data error, reported by the caller — never floored to a fake value.
+    /// </summary>
+    public static bool TryWallSeconds(float clipLength, float linearSpeed, out float wallSeconds)
     {
-        return (PlayerStateSpAtk.SwitchToIdleNormalizedTime * clipLength) / gestureSeconds;
-    }
+        wallSeconds = 0f;
+        if (!(clipLength > 0f) || !(linearSpeed > 0f) || float.IsInfinity(linearSpeed))
+            return false;
 
-    /// <summary>Wall time until SwitchToIdle at <paramref name="linearSpeed"/>.</summary>
-    public static float WallSeconds(float clipLength, float linearSpeed)
-    {
-        return (PlayerStateSpAtk.SwitchToIdleNormalizedTime * clipLength) / Mathf.Max(0.01f, linearSpeed);
+        wallSeconds = (SwitchToIdleNormalizedTime * clipLength) / linearSpeed;
+        return true;
     }
 }

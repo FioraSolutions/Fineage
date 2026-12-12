@@ -29,7 +29,15 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         // FX lifetime follows the gesture that is actually on screen.
         if (IsSpAtk06Gesture(behaviour.motionName))
         {
-            if (!SpAtkSpeedMath.TryGestureSeconds(serverHitTimeMs, out float gestureSeconds))
+            if (!(clipLength > 0f))
+            {
+                Debug.LogError(
+                    "[SpAtkSpeed] gesture '" + behaviour.motionName + "' spatk='" + spatkAnimName +
+                    "' has no clip length (AnimationDataCache.GetOverrideLength=" + clipLength + ")");
+                return false;
+            }
+
+            if (!SpAtkSpeedMath.TryGesture(serverHitTimeMs, clipLength, out float gestureSeconds, out _))
             {
                 return false;
             }
@@ -47,7 +55,16 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         }
 
         float linearSpeed = SpAtkSpeedMath.HitWindowSpeed(hitWindowCenter, serverHitTimeMs);
-        wallDurationSeconds = SpAtkSpeedMath.WallSeconds(clipLength, linearSpeed);
-        return wallDurationSeconds > 0f;
+        if (!SpAtkSpeedMath.TryWallSeconds(clipLength, linearSpeed, out wallDurationSeconds))
+        {
+            wallDurationSeconds = -1f;
+            Debug.LogError(
+                "[SpAtkSpeed] no wall time for motion '" + behaviour.motionName + "' spatk='" + spatkAnimName +
+                "' clipLength=" + clipLength + " linearSpeed=" + linearSpeed + " serverHitMs=" + serverHitTimeMs +
+                " (clip length from AnimationDataCache.GetOverrideLength must be > 0)");
+            return false;
+        }
+
+        return true;
     }
 }

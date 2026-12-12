@@ -115,11 +115,11 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         if (IsAuthoredTimingGesture())
         {
             int gestureCycleMs = serverTimeMs > 0 ? serverTimeMs : 0;
-            if (SpAtkSpeedMath.TryGestureSeconds(gestureCycleMs, out float gestureSeconds))
+            if (SpAtkSpeedMath.TryGesture(gestureCycleMs, clipLength, out float gestureSeconds, out float gestureSpeed))
             {
                 _serverHitTime = gestureSeconds;
                 // Whole clip (to the SwitchToIdle mark) has to land on the server cast end.
-                _linearPatkSpd = SpAtkSpeedMath.GestureSpeed(clipLength, gestureSeconds);
+                _linearPatkSpd = gestureSpeed;
             }
             else
             {
@@ -141,7 +141,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
             _linearPatkSpd = Animations.ApplyLinearMeleePAtkSpeed(
                 objectId, motionName, clipLength);
             float cycleMs = AttackTimingHelper.ResolveAttackCycleMs(entity, motionName);
-            _serverHitTime = Mathf.Max(MinServerHitSeconds, cycleMs / 2000f);
+            _serverHitTime = Mathf.Max(SpAtkSpeedMath.MinServerHitSeconds, cycleMs / 2000f);
         }
 
         // The cast playable graph owns this Animator. Update from OnStateEnter
