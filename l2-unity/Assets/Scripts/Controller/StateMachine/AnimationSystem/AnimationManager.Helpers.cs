@@ -75,56 +75,67 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
         int objectId,
         IAnimationController controller,
         Entity entity,
-        string resolvedStateName)
+        string resolvedStateName,
+        CombatPhaseResolution? preparedPhase = null)
     {
-        string stateName = null;
-        if (!PlayerBasicAttackAnim.TryResolve(resolvedStateName, out stateName) &&
-            !PlayerSpAtkAnim.TryResolve(resolvedStateName, out stateName))
-        {
-            return false;
-        }
-
-        string requestedState = stateName;
-        string raceName = controller != null ? controller.GetAnimatorName() : null;
+        CombatPhaseResolution phase;
         int skillId = entity != null && entity.GetMagicCastData() != null
             ? entity.GetMagicCastData().SkillId
             : 0;
         SkillAnimationResolver.SetActiveSkill(skillId);
 
-        // Resolve before the miss log so SpAtk06 can map onto the shared hand gesture
-        // instead of reporting the weapon take as missing and then playing it.
-        stateName = SkillAnimationResolver.ResolvePlayableCombatState(
-            controller,
-            requestedState,
-            raceName,
-            skillId,
-            s => HasCombatState(controller, s));
-        if (TryPlaySpAtkOverrideClip(objectId, controller, entity, stateName))
-            return true;
-
-        bool isSpAtk = stateName != null &&
-                       stateName.IndexOf("SpAtk", StringComparison.Ordinal) == 0;
-        if (isSpAtk &&
-            SkillAnimationDatabase.GetSpAtkCombatClip(stateName, raceName) == null)
+        if (preparedPhase.HasValue)
         {
+            // The await side already resolved this phase; play exactly that object so the state
+            // and the finish name cannot come from two different resolutions (#2150).
+            phase = preparedPhase.Value;
+        }
+        else
+        {
+            string stateName = null;
+            if (!PlayerBasicAttackAnim.TryResolve(resolvedStateName, out stateName) &&
+                !PlayerSpAtkAnim.TryResolve(resolvedStateName, out stateName))
+            {
+                return false;
+            }
+
+            string raceName = controller != null ? controller.GetAnimatorName() : null;
+            phase = SkillAnimationResolver.ResolveCombatPhase(
+                stateName,
+                raceName,
+                skillId,
+                s => HasCombatState(controller, s),
+                _skillAnimationMisses);
+        }
+
+        if (phase.IsUnplayable)
+        {
+            // The original client authored no take for this body/weapon. ResolveCombatPhase already
+            // logged skillId / phase / race / expected clip: play nothing, substitute nothing, and
+            // never fall through to the Player_Basic default swing.
             return false;
         }
 
-        SetRecentName(objectId, stateName);
+        // Unresolved means no collapse applies (a state the template already owns, a bare trigger, or
+        // a name the resolver does not own): keep the state as resolved and let the normal path run.
+        if (TryPlaySpAtkOverrideClip(objectId, controller, phase))
+            return true;
+
+        SetRecentName(objectId, phase.StateName);
         float fade = LocomotionCrossFadeSettings.FixedDuration;
-        PlayerBasicAttackCrossFade.TryPlay(controller, stateName, fade);
+        PlayerBasicAttackCrossFade.TryPlay(controller, phase.StateName, fade);
         // Debug.Log(
             // $"AnimationManager> start crossfade {family} player {entity.name} " +
-            // $"state={stateName} duration={fade:F3}s");
+            // $"state={phase.StateName} duration={fade:F3}s");
         return true;
     }
 
     bool TryPlaySpAtkOverrideClip(
         int objectId,
         IAnimationController controller,
-        Entity entity,
-        string phaseStateName)
+        CombatPhaseResolution phase)
     {
+        string phaseStateName = phase.StateName;
         if (controller == null ||
             string.IsNullOrEmpty(phaseStateName) ||
             phaseStateName.IndexOf("SpAtk", System.StringComparison.Ordinal) != 0)
@@ -132,19 +143,11 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             return false;
         }
 
-        string raceName = controller.GetAnimatorName();
-        AnimationClip clip = SkillAnimationDatabase.GetSpAtkCombatClip(phaseStateName, raceName);
-        if (clip == null)
-        {
-                int skillId = entity != null && entity.GetMagicCastData() != null
-                ? entity.GetMagicCastData().SkillId
-                : 0;
-            SkillAnimationResolver.LogMissingCombatClip(skillId, raceName, phaseStateName);
+        if (phase.Clip == null)
             return false;
-        }
 
         BaseAnimationController castBody = controller as BaseAnimationController;
-        if (castBody == null || !castBody.TryPlaySpAtkCombat(clip, phaseStateName))
+        if (castBody == null || !castBody.TryPlaySpAtkCombat(phase.Clip, phaseStateName))
             return false;
 
         SetRecentName(objectId, phaseStateName);
@@ -152,43 +155,30 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
     }
 
     /// <summary>
-    /// Finish event name the SMB will report for <paramref name="triggerName"/>. Physical self skills such
-    /// as Ultimate Evasion (X → SpAtk06) resolve to the shared <c>SpAtk06_hand</c> buff gesture, whose SMB
-    /// reports that state name. Awaiting the raw tag would leave the runner stuck and keep the cast
-    /// channel held.
+    /// The phase this object plays for <paramref name="triggerName"/>, resolved once by
+    /// <see cref="SkillAnimationResolver.ResolveCombatPhase"/>. Null when the name is not a combat
+    /// state (both the play and the await side then keep the raw trigger name). The play side and the
+    /// await side never invent a name of their own — that was the #2150 divergence.
     /// </summary>
-    private string ResolveAwaitFinishName(int objectId, string triggerName)
+    internal CombatPhaseResolution? ResolveCombatPhaseForObject(int objectId, string triggerName)
     {
         string finalName = GetFinalNameAnim(objectId, triggerName);
         IAnimationController controller = GetRegisteredController(objectId);
         if (controller == null)
-            return finalName;
+            return null;
 
-        string stateName;
-        if (!PlayerBasicAttackAnim.TryResolve(finalName, out stateName) &&
-            !PlayerSpAtkAnim.TryResolve(finalName, out stateName))
-            return finalName;
-
-        if (controller != null &&
-            !HasCombatState(controller, stateName) &&
-            SkillAnimationDatabase.GetSpAtkCombatClip(stateName, controller.GetAnimatorName()) != null)
-            return stateName;
-
-        string raceName = controller != null ? controller.GetAnimatorName() : null;
         Entity entity = GetEntity(objectId);
         int skillId = entity != null && entity.GetMagicCastData() != null
             ? entity.GetMagicCastData().SkillId
             : 0;
-        return SkillAnimationResolver.ResolvePlayableCombatState(
-            controller,
-            stateName,
-            raceName,
-            skillId,
-            s => HasCombatState(controller, s));
-    }
 
-    /// <summary>Retail self-buff gesture state shared by every race's controller.</summary>
-    internal const string SpAtk06HandState = "SpAtk06_hand";
+        return SkillAnimationResolver.ResolveCombatPhaseForTrigger(
+            finalName,
+            controller.GetAnimatorName(),
+            skillId,
+            s => HasCombatState(controller, s),
+            _skillAnimationMisses);
+    }
 
     static bool HasCombatState(IAnimationController controller, string stateName)
     {

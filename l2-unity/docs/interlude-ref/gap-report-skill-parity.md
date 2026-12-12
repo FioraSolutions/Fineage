@@ -15,11 +15,19 @@ dump contains it (interlude ukx MeshAnimation sequences). Cape, cloak, and helme
 - Original ukx has no take and no verified int alias: **8**
 - SpAtk phase×weapon rows resolved through LineageWarrior.int (clip already shipped, literal sequence absent): **1080**
 - Missing effect: **0**
+- Effect source: fallback to `none_retail` (the original has no VFX) **291**, `desc` **310**, `skill_usk` **21**, `unresolved` **0**, `missing` **0**
 - Missing sound: **0** (2734 skillsoundgrp tokens, 512 skills have a row)
+
+`Missing effect` counts broken bindings only: a class is named but its prefab is not imported.
+It is **not** the number of skills that draw nothing. `skill-matrix.tsv` reports `effect_source`
+per skill so "the original has no VFX" (`none_retail`, parity) is not read as "we lost it".
+Before this column existed the headline read `Missing effect: 0` while 185 active skills drew
+nothing, because a skill with an empty `desc` and no own `skill.usk` row was counted as `effect_ok`.
 
 Skill trees: Fineage-Backend data/skill-trees.json (Mobius CT0 class trees). Slim copy: `skills/player-skill-trees.json`.
 
 Full rows: `skill-parity.csv`, `skill-parity.json`, `skill-parity-motions.tsv`.
+Per-skill three-element matrix: `skill-matrix.tsv` (`motion`, `effect`, `sound`, `effect_source`).
 EditMode allowlist: `skill-parity-known-gaps.txt`.
 
 ## Per class

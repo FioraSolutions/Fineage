@@ -16,8 +16,17 @@ public partial class HtmlWindow
         RenderHtml(_normalHtml, "");
     }
 
+    /// <summary>TutorialShowHtml page: its links are tutorial events, not NPC bypasses.</summary>
+    public void ShowTutorial(string html)
+    {
+        _pageKind = HtmlPageKind.Tutorial;
+        InjectToWindow(html);
+        Show();
+    }
+
     public void ShowNpcDialog(int npcObjectId, int npcId, string html)
     {
+        _pageKind = HtmlPageKind.Npc;
         NetNpcSession.OpenDialog(npcObjectId);
         string titled = html ?? "";
         if (string.IsNullOrEmpty(ExtractTitle(titled)))

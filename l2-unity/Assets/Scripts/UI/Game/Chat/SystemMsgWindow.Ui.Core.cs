@@ -34,6 +34,10 @@ public partial class SystemMsgWindow : L2Window
         if (_windowEle == null || _chatAnchor == null || _windowEle.parent == null)
             return;
 
+        // SystemMsgWnd.uc OnShow/OnHide → ChangeAnchorEffectButton: the notification buttons follow this window
+        // while it has lines, and fall back to ChatWnd when it is empty (height 0).
+        TutorialPacketServices.Buttons?.SetSystemMsgAnchor(_windowEle);
+
         Rect chat = _chatAnchor.worldBound;
         Rect parent = _windowEle.parent.worldBound;
         float height = _windowEle.resolvedStyle.height;

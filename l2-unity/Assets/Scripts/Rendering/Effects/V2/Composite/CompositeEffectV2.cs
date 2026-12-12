@@ -7,7 +7,7 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
     // L2 emitter is X-forward (bDirectional). Unity LookRotation is Z-forward.
     // Keep this on the whole directional actor: Mesh PTRS_Actor and sprite
     // PTDU_Normal ProjectionNormal=(1,0,0) both read owner +X as hit.
-    const float HitDirectionYawOffsetDegrees = -90f;
+    const float HitDirectionYawOffsetDegrees = VectorUtils.UeXForwardYawOffsetDegrees;
     const float ProjectileImpactLifetimeSafetySeconds = 0.15f;
 
     [SerializeField]

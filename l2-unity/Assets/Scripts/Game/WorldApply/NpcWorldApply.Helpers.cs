@@ -40,7 +40,7 @@ public sealed partial class NpcWorldApply : EntityWorldApply
         if (_html == null || dto == null)
             return;
 
-        _html.InjectToWindow(dto.Html);
+        _html.ShowNpcDialog(dto.GetNpcId(), dto.GetNpcId(), dto.Html);
         _html.ShowWindowToCenter();
     }
 }

@@ -655,6 +655,10 @@ def flatten_controls(
         entry["buttonName"] = node.get("buttonName")
         entry["buttonText"] = _sys_label(node.get("buttonName"), sysstr)
         entry["noHighlight"] = node.get("noHighlight")
+    if typ == "EffectButton":
+        # Native NCEffectButton click switch: 0 tutorial (RequestTutorialQuestionMark),
+        # 1 quest (event 730), 2 mail. Same field BeginEffect stores at +0x348.
+        entry["effectType"] = node.get("effectType")
     if typ == "Tab":
         tabs = []
         for tab in node.get("tabs") or []:

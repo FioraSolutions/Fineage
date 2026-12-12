@@ -8,6 +8,16 @@ public sealed partial class NetSession
 {
     public void SendNpcLink(int npcObjectId, string command)
     {
+        string placeholder = NetBypass.FindUnexpandedPlaceholder(command);
+        if (placeholder != null)
+        {
+            // Never forward a raw template to the zone: name the placeholder, the npc and the link.
+            Debug.LogError("[Net] bypass '" + command + "' to npc " + npcObjectId +
+                " not sent: unexpanded placeholder " + placeholder +
+                " (the zone must expand html template tokens before sending the page).");
+            return;
+        }
+
         string list;
         int location;
         switch (NetBypass.Classify(command, out list, out location))
@@ -44,6 +54,15 @@ public sealed partial class NetSession
 
     public Task SendRequestQuestAbort(int questId) =>
         _commandSender.SendRequestQuestAbortAsync(questId);
+
+    public Task SendRequestTutorialQuestionMark(int number) =>
+        _commandSender.SendRequestTutorialQuestionMarkAsync(number);
+
+    public Task SendRequestTutorialLinkHtml(string text) =>
+        _commandSender.SendRequestTutorialLinkHtmlAsync(text);
+
+    public Task SendRequestTutorialPassCmdToServer(string text) =>
+        _commandSender.SendRequestTutorialPassCmdToServerAsync(text);
 
     public Task SendPartyInviteRequest(int targetObjectId, int itemDistribution = 0) =>
         _commandSender.SendPartyInviteRequestAsync(targetObjectId, itemDistribution);

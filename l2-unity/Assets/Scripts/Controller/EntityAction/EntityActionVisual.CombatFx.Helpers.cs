@@ -70,9 +70,9 @@ public partial class EntityActionVisual
         if (entity is UserEntity user)
             user.ClearAttackVisual();
         ClearSitPose(entity);
-        // The pose interrupts a cast/social channel; drop the hero's swing latch too.
-        AnimChannel.Clear();
-        CastMoveLock.Clear();
+        // The pose interrupts this entity's own cast (owner-scoped: a remote fake death must not drop
+        // the local cast channel, move lock or cast bar); drop the hero's swing latch too.
+        MagicSkillPresentation.CancelCastChannel(entity.Identity.Id, "fake-death-pose");
         if (entity is PlayerEntity hero)
         {
             // The local hero's own cast / move input stops with the pose (was the hero-only ChangeWaitType branch).

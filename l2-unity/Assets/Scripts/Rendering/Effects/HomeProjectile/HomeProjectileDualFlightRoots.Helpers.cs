@@ -65,7 +65,7 @@ public sealed partial class HomeProjectileDualFlightRoots
 
         rightAnchor.profile = ParticleGroupHomeFlightProfile.MirroredAnchor;
 
-        ParticleEmitterV2.BindHostOwnedEmission(rightObject.transform);
+        ParticleEmitterV2.BindHostOwnedSlotRecycle(rightObject.transform);
         EffectPart[] cloneParts = rightObject.GetComponentsInChildren<EffectPart>(true);
         for (int i = 0; i < cloneParts.Length; i++)
         {

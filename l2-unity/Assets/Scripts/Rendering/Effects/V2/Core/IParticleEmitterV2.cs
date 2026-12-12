@@ -11,6 +11,8 @@ public interface IParticleEmitterV2
     float AuthoredDuration { get; }
     void SetEmissionWindow(float windowSeconds, EmitterStopMode stopMode);
     void SetStreamVisible(bool visible);
+    /// <summary>Host owns the lifetime: emit until the host stops or destroys the GO.</summary>
+    void BindHostOwnedEmission();
 }
 
 public static class ParticleEmitterV2
@@ -93,10 +95,29 @@ public static class ParticleEmitterV2
             return;
         }
 
+        IParticleEmitterV2[] emitters = InChildren(root);
+        for (int i = 0; i < emitters.Length; i++)
+        {
+            emitters[i]?.BindHostOwnedEmission();
+        }
+    }
+
+    /// <summary>
+    /// Host-owned flight trail: the composite host outlives the authored UC lifetime, so its
+    /// dead slots are recycled for the whole trip (NSkillProjectile _fl/_ra/_pr, home flight).
+    /// </summary>
+    public static void BindHostOwnedSlotRecycle(Component root)
+    {
+        if (root == null)
+        {
+            return;
+        }
+
+        BindHostOwnedEmission(root);
         ParticleGroupV2[] groups = root.GetComponentsInChildren<ParticleGroupV2>(true);
         for (int i = 0; i < groups.Length; i++)
         {
-            groups[i]?.BindHostOwnedEmission();
+            groups[i]?.BindHostOwnedSlotRecycle();
         }
     }
 

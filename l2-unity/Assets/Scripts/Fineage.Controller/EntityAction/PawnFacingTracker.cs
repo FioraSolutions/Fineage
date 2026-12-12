@@ -78,8 +78,16 @@ public sealed class PawnFacingTracker
             throw new System.ArgumentNullException(nameof(actor), "facing actor missing for object " + objectId);
         if (target == null)
             throw new System.ArgumentNullException(nameof(target), "facing target missing for object " + objectId);
+
+        // Mobius beginCast: "Make sure that char is facing selected target" — `if (target != this) setHeading(...)`
+        // (Creature.java). Casting on yourself is a normal action (Sonic Focus, buffs, toggles), not a wrong target:
+        // there is no other pawn to face, so the action owns no facing. A follow left by the previous action ends
+        // here, because this action never turns the pawn.
         if (actor == target)
-            throw new System.ArgumentException("pawn " + objectId + " cannot face itself", nameof(target));
+        {
+            _entries.Remove(objectId);
+            return;
+        }
 
         _entries[objectId] = new Entry
         {

@@ -31,6 +31,11 @@ public partial class PlayerInventory
                 GamePacketServices.Bus?.UnEquipped(unequipped[i], userId);
             for (int i = 0; i < equipped.Count; i++)
                 GamePacketServices.Bus?.Equipped(equipped[i], userId);
+            // One batch, one pose. The diff is fully applied by now, so the stance is final; re-pose from what the
+            // Animator is actually playing instead of letting each item force its own transition (see
+            // PlayerLocomotionPoseSync — a swap's intermediate bare-hand clip must never become visible).
+            World world = ControllerPacketServices.GameWorld;
+            PlayerLocomotionPoseSync.SyncFromPlayingClip(world != null ? world.GetEntityNoLockSync(userId) : null);
             SkillbarWindow bar = SkillbarPacketServices.Skillbar;
             if (bar != null)
                 bar.UpdateAllShortcuts();

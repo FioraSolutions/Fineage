@@ -23,7 +23,7 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
         if (string.IsNullOrEmpty(phaseName))
             phaseName = !string.IsNullOrEmpty(parameterName) ? parameterName : motionName;
 
-        Animations?.NotifyMagicPhaseFinished(objectId, phaseName);
+        Animations?.NotifyMagicPhaseFinished(_phaseToken, phaseName);
 
         if (PlayerStatePacketServices.PlayerState != null && PlayerStatePacketServices.PlayerState.ShouldKeepLocomotion())
             return;

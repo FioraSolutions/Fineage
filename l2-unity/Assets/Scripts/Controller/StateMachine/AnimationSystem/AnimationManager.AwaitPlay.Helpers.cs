@@ -5,36 +5,20 @@ using System.Collections.Generic;
 
 public partial class AnimationManager
 {
-    private void FinishOverrideAwait(
-        int objectId,
-        TaskCompletionSource<bool> tcs,
-        string expectedFinishName,
-        bool completed)
+    /// <summary>
+    /// The lease holder gives the track back once its await settled. Only the lease itself is
+    /// released: a newer lease that took the track meanwhile is untouched (stale release = no-op).
+    /// </summary>
+    private void FinishOverrideAwait(TrackLease lease)
     {
-        if (_tcsMap.TryGetValue(objectId, out TaskCompletionSource<bool> live) &&
-            ReferenceEquals(live, tcs))
-        {
-            _tcsMap.Remove(objectId);
-        }
-
-        if (!completed)
-        {
-            return;
-        }
-
-        if (_expectedFinishNameByObjectId.TryGetValue(objectId, out string exp) &&
-            string.Equals(exp, expectedFinishName, StringComparison.Ordinal))
-        {
-            _expectedFinishNameByObjectId.Remove(objectId);
-        }
+        _tracks.Release(lease);
     }
 
-    private async Task WarnIfAwaitStuck(int objectId, string triggerName, string expectedFinishName, float startedAt)
+    private async Task WarnIfAwaitStuck(TrackLease lease, string triggerName, float startedAt)
     {
         await Task.Delay(OVERRIDE_AWAIT_WARN_TIMEOUT_MS);
 
-        if (_expectedFinishNameByObjectId.TryGetValue(objectId, out string currentExpected) &&
-            string.Equals(currentExpected, expectedFinishName, StringComparison.Ordinal))
+        if (_tracks.TryGetLive(lease.Entity, out TrackLease live) && ReferenceEquals(live, lease))
         {
             // Debug.LogWarning(
                 // $"[AnimAwait] STUCK? objectId={objectId} trigger='{triggerName}' expectedFinish='{expectedFinishName}' " +
@@ -42,15 +26,62 @@ public partial class AnimationManager
         }
     }
 
-    private void EnsureAwaitSubscribed(int objectId, AnimationModel model)
+    /// <summary>
+    /// Reports an unplayable phase — the original client authored no take for this body/weapon,
+    /// e.g. Mix04/Mix05 without a Dual take — as a concrete <c>LogError</c> naming the skill, phase,
+    /// race and expected clip (once per this manager's miss log). No clip is substituted and no await
+    /// is registered; the cast channel belongs to the run and only the run's exit releases it.
+    /// </summary>
+    private void ReportUnplayablePhase(CombatPhaseResolution phase)
     {
-        if (_awaitSubscribedObjectIds.Contains(objectId))
-        {
+        SkillAnimationResolver.LogUnplayablePhase(_skillAnimationMisses, phase);
+    }
+
+    /// <summary>
+    /// Subscribes this pawn generation's model to finish events once, and records it only after the
+    /// subscription was actually made. A replaced model or a respawned pawn is a new generation and
+    /// subscribes again; the old model is unsubscribed when its generation is retired.
+    /// </summary>
+    private void EnsureAwaitSubscribed(EntityHandle entity, AnimationModel model)
+    {
+        if (_tracks.IsSubscribed(entity))
             return;
-        }
+
+        if (model == null)
+            throw new InvalidOperationException("[TrackOwner] no animation model to subscribe for " + entity);
 
         model.SubscribeToInternalEvents();
-        model.OnAnimationFinishedWithId += OnAnimationFinished;
-        _awaitSubscribedObjectIds.Add(objectId);
+        // The handler carries this generation: its finishes can only reach this pawn's leases.
+        Action<string, int> handler = (name, _) => OnModelAnimationFinished(entity, name);
+        model.OnAnimationFinishedWithId += handler;
+        _finishHandlers[model] = handler;
+        _tracks.MarkSubscribed(entity);
     }
+
+    /// <summary>The old model of a retired generation stops delivering finish events.</summary>
+    protected override void UnsubscribeRetiredModel(AnimationModel model)
+    {
+        if (_finishHandlers.TryGetValue(model, out Action<string, int> handler))
+        {
+            model.OnAnimationFinishedWithId -= handler;
+            _finishHandlers.Remove(model);
+        }
+    }
+
+    private readonly Dictionary<AnimationModel, Action<string, int>> _finishHandlers =
+        new Dictionary<AnimationModel, Action<string, int>>();
+
+    /// <summary>See <see cref="IAnimationManager.BeginRun"/>.</summary>
+    public RunLease BeginRun(int objectId, long runId)
+    {
+        if (!_tracks.TryGetHandle(objectId, out EntityHandle entity))
+            throw new InvalidOperationException("[TrackOwner] run=" + runId + " on unregistered pawn objectId=" + objectId);
+        return _tracks.BeginRun(entity, runId);
+    }
+
+    /// <summary>See <see cref="IAnimationManager.EndRun"/>.</summary>
+    public void EndRun(RunLease run) => _tracks.EndRun(run);
+
+    /// <summary>See <see cref="IAnimationManager.IsTrackOwnedByRun"/>.</summary>
+    public bool IsTrackOwnedByRun(RunLease run) => _tracks.IsTrackOwnedBy(run);
 }

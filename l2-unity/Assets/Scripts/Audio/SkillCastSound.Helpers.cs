@@ -124,6 +124,19 @@ public static partial class SkillCastSound
         return clip != null ? clip.length : 0f;
     }
 
+    /// <summary>
+    /// Self cast for the sound's flight time, identical to dev: the packet names the caster, or the resolved target
+    /// (packet target, else the caster's current target when the packet names none) is the caster's own transform.
+    /// </summary>
+    public static bool IsSelfCastTarget(Entity caster, int targetId, Transform resolvedTarget)
+    {
+        if (caster == null)
+            return false;
+        if (caster.Identity != null && targetId > 0 && targetId == caster.Identity.Id)
+            return true;
+        return ReferenceEquals(resolvedTarget, caster.transform);
+    }
+
     static Transform ResolveTargetTransform(Entity caster, int targetId)
     {
         if (targetId > 0)

@@ -1,5 +1,4 @@
-﻿
-public class NewRunningState : StateBase
+﻿public class NewRunningState : StateBase
 {
     public NewRunningState(PlayerStateMachine stateMachine) : base(stateMachine)
     {
@@ -24,9 +23,6 @@ public class NewRunningState : StateBase
                 ControllerPacketServices.Animations.PlayAnimation(_stateMachine.GetObjectId() , ForRide(AnimationNames.RUN).ToString(), true);
                 break;
 
-            case Event.CHANGE_EQUIP:
-                ControllerPacketServices.Animations.PlayAnimation(_stateMachine.GetObjectId() , ForRide(AnimationNames.RUN).ToString(), true);
-                break;
             case Event.RIDE:
                 ControllerPacketServices.Animations.PlayAnimation(_stateMachine.GetObjectId() , ForRide(AnimationNames.RUN).ToString(), true);
                 break;

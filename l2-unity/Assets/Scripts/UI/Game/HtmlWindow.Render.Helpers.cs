@@ -30,7 +30,24 @@ public partial class HtmlWindow
         if (string.IsNullOrEmpty(action))
             return;
 
-        ZoneCommands.Send(new RequestBypassToServerCommand(action));
+        // Retail routing by page kind: tutorial pages send tutorial packets, everything else is a bypass.
+        // "close" on a tutorial page is TutorialCloseHtml (Mobius RequestTutorialLinkHtml).
+        switch (_pageKind)
+        {
+            case HtmlPageKind.Tutorial:
+                if (action.Equals("close", StringComparison.OrdinalIgnoreCase))
+                {
+                    GameWindowPacketServices.Html?.HideWindow();
+                    return;
+                }
+                ZoneCommands.Send(new RequestTutorialLinkHtmlCommand(action));
+                return;
+            case HtmlPageKind.Community:
+            case HtmlPageKind.Npc:
+            default:
+                ZoneCommands.Send(new RequestBypassToServerCommand(action));
+                return;
+        }
     }
 
     public void UseActionCommand(string command)

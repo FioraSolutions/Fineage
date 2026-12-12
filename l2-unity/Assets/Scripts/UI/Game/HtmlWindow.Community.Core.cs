@@ -34,6 +34,7 @@ public partial class HtmlWindow
 
     public void InjectToCommunityWindow(string html)
     {
+        NetNpcSession.OpenNpcLessPage();
         _communityHtml = html ?? "";
 
         ApplyCommunityBoardMode();

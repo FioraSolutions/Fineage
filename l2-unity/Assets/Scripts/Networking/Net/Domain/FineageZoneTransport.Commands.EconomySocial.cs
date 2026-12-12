@@ -69,6 +69,27 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        RequestTutorialQuestionMarkCommand netQuestionMark = command as RequestTutorialQuestionMarkCommand;
+        if (netQuestionMark != null)
+        {
+            Session.SendRequestTutorialQuestionMark(netQuestionMark.Number);
+            return true;
+        }
+
+        RequestTutorialLinkHtmlCommand netTutorialLink = command as RequestTutorialLinkHtmlCommand;
+        if (netTutorialLink != null)
+        {
+            Session.SendRequestTutorialLinkHtml(netTutorialLink.Text);
+            return true;
+        }
+
+        RequestTutorialPassCmdToServerCommand netTutorialCmd = command as RequestTutorialPassCmdToServerCommand;
+        if (netTutorialCmd != null)
+        {
+            Session.SendRequestTutorialPassCmdToServer(netTutorialCmd.Text);
+            return true;
+        }
+
         RequestJoinPartyCommand netJoinParty = command as RequestJoinPartyCommand;
         if (netJoinParty != null)
         {

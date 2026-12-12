@@ -103,17 +103,25 @@ public static class NetNpcSession
         }
     }
 
+    /// <summary>
+    /// The page now shown owns the dialog, including a page that has no NPC (NpcObjectId 0: a book item, the GM shop,
+    /// the tutorial). Keeping the previous NPC there sent that page's links to an NPC the player was no longer talking to.
+    /// </summary>
     public static void OpenDialog(int npcObjectId)
     {
-        if (npcObjectId > 0)
-            ActiveNpcObjectId = npcObjectId;
+        ActiveNpcObjectId = npcObjectId > 0 ? npcObjectId : 0;
         WindowsOpen = true;
+    }
+
+    /// <summary>A page shown without going through an NPC dialog (tutorial, community board): its links have no NPC.</summary>
+    public static void OpenNpcLessPage()
+    {
+        OpenDialog(0);
     }
 
     public static void OpenShop(int npcObjectId, int listId)
     {
-        if (npcObjectId > 0)
-            ActiveNpcObjectId = npcObjectId;
+        ActiveNpcObjectId = npcObjectId > 0 ? npcObjectId : 0;
         // Always assign — GM admin_buy uses NpcObjectId 0; leaving a stale merchant id
         // made RequestBuyItem miss the admin path and reject the purchase.
         ShopNpcObjectId = npcObjectId;
@@ -170,6 +178,29 @@ public static class NetBypass
         }
 
         return s;
+    }
+
+    /// <summary>
+    /// The zone expands html template tokens (<c>%objectId%</c> and the other Mobius tokens) before the page is
+    /// sent, so a bypass that still carries <c>%name%</c> means the page reached the client unexpanded.
+    /// Returns the first such placeholder, or null.
+    /// </summary>
+    public static string FindUnexpandedPlaceholder(string command)
+    {
+        if (string.IsNullOrEmpty(command))
+            return null;
+        int start = command.IndexOf('%');
+        while (start >= 0)
+        {
+            int end = start + 1;
+            while (end < command.Length && (char.IsLetterOrDigit(command[end]) || command[end] == '_'))
+                end++;
+            if (end > start + 1 && end < command.Length && command[end] == '%')
+                return command.Substring(start, end - start + 1);
+            start = command.IndexOf('%', start + 1);
+        }
+
+        return null;
     }
 
     public static int Classify(string command, out string listName, out int locationId)

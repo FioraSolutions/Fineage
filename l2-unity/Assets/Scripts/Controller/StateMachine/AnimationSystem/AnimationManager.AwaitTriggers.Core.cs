@@ -5,7 +5,11 @@ using System.Collections.Generic;
 
 public partial class AnimationManager
 {
-    public void PlayerAnimationTrigger(int objectId , string animationName , bool useFinalName = true)
+    public void PlayerAnimationTrigger(
+        int objectId,
+        string animationName,
+        bool useFinalName = true,
+        CombatPhaseResolution? preparedCombatPhase = null)
     {
         IAnimationController controller = GetRegisteredController(objectId);
         if (controller == null)
@@ -47,7 +51,8 @@ public partial class AnimationManager
         }
 
         // Skill runner / async path — same CrossFade for jatk / SpAtk as PlayAnimationTrigger.
-        if (TryPlayCombatCrossFade(objectId, controller, entity, animationName))
+        // When the await side already resolved this phase, play that exact object (#2150).
+        if (TryPlayCombatCrossFade(objectId, controller, entity, animationName, preparedCombatPhase))
         {
             return;
         }

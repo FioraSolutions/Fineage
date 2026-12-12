@@ -175,7 +175,7 @@ public partial class AnimationManager
             int skillId = entity != null && entity.GetMagicCastData() != null
                 ? entity.GetMagicCastData().SkillId
                 : 0;
-            SkillAnimationResolver.LogMissingCombatClip(skillId, race, stateName);
+            SkillAnimationResolver.LogMissingCombatClip(_skillAnimationMisses, skillId, race, stateName);
         }
 
         return clip;

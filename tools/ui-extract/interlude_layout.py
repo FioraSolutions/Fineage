@@ -85,6 +85,10 @@ _TEXTURE_KEYS = (
     ("highlightTex", "textureHighlight"),
     ("warnTexture", "textureWarn"),
     ("regenTexture", "textureRegen"),
+    # NCEffectButton (TutorialBtnWnd / QuestBtnWnd / MailBtnWnd): the two glow quads OnPaint draws
+    # over the normal face. effectType is the native switch between them (0 tutorial, 1 quest, 2 mail).
+    ("effectTex1", "textureEffect1"),
+    ("effectTex2", "textureEffect2"),
 )
 
 
@@ -388,7 +392,11 @@ def _window_groups(controls: list[dict[str, Any]]) -> list[list[dict[str, Any]]]
 
 
 def _placement(doc: dict[str, Any], root: dict[str, Any]) -> tuple[int, str, float, float]:
-    """Screen anchor. Native lobby windows leave this unset (computed at runtime)."""
+    """Screen anchor. Native lobby windows leave this unset (computed at runtime).
+
+    A window whose root anchor names ANOTHER window (relativeTo="ChatWnd", relativeTo="SystemMsgWnd")
+    is not screen-placed: InterludeWindowLayout attaches it to that host instead of PlaceOnParent.
+    """
     wnd_def = doc.get("wndDefPos")
     if isinstance(wnd_def, dict) and wnd_def.get("wnd") == root.get("name"):
         return (
@@ -397,6 +405,8 @@ def _placement(doc: dict[str, Any], root: dict[str, Any]) -> tuple[int, str, flo
             _num(wnd_def.get("x"), 0.0),
             _num(wnd_def.get("y"), 0.0),
         )
+    if _clean(root.get("relativeTo")):
+        return 0, "", 0.0, 0.0
     parent = root.get("parent")
     anchor = _clean(root.get("anchorParentPoint"))
     if anchor and parent in (None, "", "undefined"):
@@ -421,6 +431,8 @@ def _emit_control(
         "textureHighlight": "",
         "textureWarn": "",
         "textureRegen": "",
+        "textureEffect1": "",
+        "textureEffect2": "",
     }
     for source_key, slot in _TEXTURE_KEYS:
         unreal = _clean(textures.get(source_key))
@@ -480,16 +492,23 @@ def _emit_control(
         "texturePushed": slots["texturePushed"],
         "textureWarn": slots["textureWarn"],
         "textureRegen": slots["textureRegen"],
+        "textureEffect1": slots["textureEffect1"],
+        "textureEffect2": slots["textureEffect2"],
+        "effectType": int(_num(control.get("effectType"), 0)),
         "text": text,
         "textAlign": _clean(control.get("textAlign")),
         "fontColor": _clean(control.get("fontColor")),
         "fontType": int(_num(control.get("fontType"), UNSPECIFIED)),
         "maxLength": _max_length(control.get("maxLength")),
     }
-    # Emitted only where the xdat authors a hover frame: an always-present empty key rewrote every
+    # Emitted only where the xdat authors them: an always-present empty key rewrote every
     # control of every window in WindowLayouts.json for no behavioural change.
     if slots["textureHighlight"]:
         emitted["textureHighlight"] = slots["textureHighlight"]
+    if not slots["textureEffect1"] and not slots["textureEffect2"]:
+        emitted.pop("textureEffect1")
+        emitted.pop("textureEffect2")
+        emitted.pop("effectType")
     uv = textures.get("uv") if isinstance(textures.get("uv"), dict) else None
     if uv and slots["texture"]:
         # TextureCtrl source rectangle (pixels of the texture) and draw mode from the xdat: Stretch / Tile / Normal.

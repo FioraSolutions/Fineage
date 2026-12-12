@@ -33,8 +33,12 @@ public sealed partial class ParticleStreamDriver : EffectPart, IParticleEmitterV
 
         _authoring.authoredParticleLife = authoredLife;
         _authoring.targetParticleLife = particleLife;
+        _authoring.hostOwnedEmission |= _hostOwnedEmission;
         _runtime.Bind(_authoring);
-        _runtime.Start(Now(), Mathf.Max(_emissionWindow, particleLife), particleLife);
+        float emitWindow = _hostOwnedEmission
+            ? float.PositiveInfinity
+            : Mathf.Max(_emissionWindow, particleLife);
+        _runtime.Start(Now(), emitWindow, particleLife);
     }
 
     public void SetEmissionWindow(float windowSeconds, EmitterStopMode stopMode)

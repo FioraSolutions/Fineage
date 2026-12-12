@@ -33,6 +33,9 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
     [Inject] private ICameraCollisionMask _camera;
     [Inject] private IAnimationManager _animations;
     [Inject] private IAnimationRoster _animationRoster;
+    /// <summary>The animation generation each spawned objectId registered; its despawn drops exactly that one.</summary>
+    private readonly System.Collections.Generic.Dictionary<int, EntityHandle> _animationHandles =
+        new System.Collections.Generic.Dictionary<int, EntityHandle>();
     [Inject] private IVisibilityRoster _visibility;
     [Inject] private IEntityActionRoster _entityActions;
     [Inject] private IMoveRoster _moveRoster;
@@ -86,7 +89,7 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
                 "[World] IAnimationManager missing — AppLifetimeScope did not register AnimationManager, so the spawned animation was not registered.");
         }
 
-        _animations.RegisterController(objectId, controller, (Entity)entity);
+        _animationHandles[objectId] = _animations.RegisterController(objectId, controller, (Entity)entity);
     }
 
     public Transform UsersContainer

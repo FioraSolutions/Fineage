@@ -1,5 +1,4 @@
-﻿
-using UnityEngine;
+﻿using UnityEngine;
 
 public partial class NewIdleState : StateBase
 {
@@ -13,9 +12,6 @@ public partial class NewIdleState : StateBase
         {
             case Event.ENTER_WORLD:
                 HandleEnterWorld();
-                break;
-            case Event.CHANGE_EQUIP:
-                HandleEquipChange();
                 break;
             case Event.ARRIVED:
                 HandleArrival();
@@ -34,15 +30,11 @@ public partial class NewIdleState : StateBase
         PlayAnimation(ForRide(AnimationNames.WAIT));
     }
 
-    private void HandleEquipChange()
-    {
-        var animation = _stateMachine.Player.isAutoAttack
-            ? AnimationNames.ATK_WAIT
-            : AnimationNames.WAIT;
-        PlayAnimation(ForRide(animation));
-
-    }
-
+    /// <summary>
+    /// Equipment changed while standing is not an event in Interlude: the stand pose is resolved from the final
+    /// equipment when the inventory batch is applied (<see cref="PlayerLocomotionPoseSync"/>), so there is exactly
+    /// one place that can pose the pawn after a swap.
+    /// </summary>
     private void HandleArrival()
     {
         bool useAtkWait = _stateMachine.Player != null && _stateMachine.Player.isAutoAttack;

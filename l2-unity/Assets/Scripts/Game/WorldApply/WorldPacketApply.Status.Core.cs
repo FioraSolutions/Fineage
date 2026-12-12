@@ -61,7 +61,9 @@ public sealed partial class WorldPacketApply
     {
         if (dto.GetNpcId() == 0 && _html != null)
         {
-            _html.InjectToWindow(dto.Html);
+            // NpcHtmlMessage without an npc id is a server-pushed page (e.g. gatekeeper /Tutorial.html):
+            // its links are bypasses, not tutorial events — keep the Npc page kind.
+            _html.ShowNpcDialog(0, 0, dto.Html);
             _html.ShowWindowToCenterAndBringToFront();
         }
 

@@ -3,9 +3,23 @@ using System.Collections.Generic;
 
 public partial class ParticleGroupV2
 {
+    /// <summary>
+    /// Host lifetime, no authored-window drain: emit until the host stops or destroys the GO.
+    /// Keeps the authored UC RespawnDeadParticles, so a one-shot burst stays one-shot.
+    /// </summary>
     public void BindHostOwnedEmission()
     {
         _hostOwnedEmission = true;
+    }
+
+    /// <summary>
+    /// Host-owned flight trail: the host lives longer than the UC lifetime, so dead slots are
+    /// recycled for the whole trip (NSkillProjectile _fl/_ra/_pr, home-flight core).
+    /// </summary>
+    public void BindHostOwnedSlotRecycle()
+    {
+        _hostOwnedEmission = true;
+        _hostOwnedSlotsRecycle = true;
     }
 
     public void BindAuthoredTiming()

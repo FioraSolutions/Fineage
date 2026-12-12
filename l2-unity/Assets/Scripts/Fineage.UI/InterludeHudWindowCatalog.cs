@@ -61,15 +61,9 @@ public static class InterludeHudWindowCatalog
 
     public static readonly InterludeHudWindowEntry RadarWnd = new InterludeHudWindowEntry(
         "RadarContainerWnd",
-        102f,
-        102f,
-        new[]
-        {
-            "Data/UI/Map/Radar/radar_arrow",
-            "Data/UI/Map/Radar/radar_n",
-            "Data/UI/Map/Radar/radar_myself",
-            "Data/UI/Map/Radar/radar_target",
-        });
+        QuestRadarLayout.ContainerPx,
+        QuestRadarLayout.ContainerPx,
+        QuestRadarLayout.ResourcePaths());
 
     /// <summary>Interlude BuffWnd / SkillTray abnormal row beside StatusWnd.</summary>
     public static readonly InterludeHudWindowEntry BuffWnd = new InterludeHudWindowEntry(

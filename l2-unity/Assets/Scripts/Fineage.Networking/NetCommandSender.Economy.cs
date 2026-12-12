@@ -78,4 +78,37 @@ public sealed partial class NetCommandSender
             _nextSeq());
     }
 
+    /// <summary>Mobius <c>RequestTutorialQuestionMark(number)</c>: the TutorialBtnWnd "?" click.</summary>
+    public Task SendRequestTutorialQuestionMarkAsync(int number)
+    {
+        if (!TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.RequestTutorialQuestionMark,
+            NetCodec.EncodeRequestTutorialNumber(new RequestTutorialNumberNetMsg { Number = number }),
+            _nextSeq());
+    }
+
+    /// <summary>Mobius <c>RequestTutorialLinkHtml(text)</c>: a link on a TutorialShowHtml page.</summary>
+    public Task SendRequestTutorialLinkHtmlAsync(string text)
+    {
+        if (!TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.RequestTutorialLinkHtml,
+            NetCodec.EncodeRequestTutorialText(new RequestTutorialTextNetMsg { Text = text ?? "" }),
+            _nextSeq());
+    }
+
+    /// <summary>Mobius <c>RequestTutorialPassCmdToServer(text)</c>: a tutorial command.</summary>
+    public Task SendRequestTutorialPassCmdToServerAsync(string text)
+    {
+        if (!TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.RequestTutorialPassCmdToServer,
+            NetCodec.EncodeRequestTutorialText(new RequestTutorialTextNetMsg { Text = text ?? "" }),
+            _nextSeq());
+    }
+
 }

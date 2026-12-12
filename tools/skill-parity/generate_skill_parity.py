@@ -579,8 +579,11 @@ def main() -> int:
             ],
         })
     TREES_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    # tree_source is an absolute path on whichever checkout ran the generator. Committing that
+    # makes the file churn per machine (/tmp/fineage-data/... vs a Backend checkout), so the
+    # cached copy names the source by role instead of by path.
     TREES_CACHE.write_text(json.dumps({
-        "source": tree_source,
+        "source": "Fineage-Backend data/skill-trees.json (Mobius CT0 class trees)",
         "note": "Class skill trees transcribed from Mobius CT0 Interlude. id, level, class only.",
         "classes": slim_classes,
         "trees": slim_trees,
@@ -588,6 +591,7 @@ def main() -> int:
 
     gaps = []
     motion_rows = []
+    matrix_rows = []
     class_stats = {}
     for c in slim_classes:
         class_stats[c["classId"]] = {
@@ -610,6 +614,7 @@ def main() -> int:
     int_aliased = 0
     skills_with_sound_row = 0
     sound_tokens_checked = 0
+    effect_sources = {"desc": 0, "skill_usk": 0, "none_retail": 0, "unresolved": 0, "missing": 0}
 
     player_ids = sorted(learned)
     for sid in player_ids:
@@ -642,11 +647,28 @@ def main() -> int:
 
         # Effect: skill.usk phases (cast / flying / target). A numeric extra_eff flag is not a class.
         # skillgrp desc skill.<group>.<id> follows that skill's phases.
+        #
+        # effect_source says WHY there is or is not a VFX, because "no effect" has two very
+        # different causes and conflating them is what let the report read "Missing effect: 0"
+        # while 185 active skills drew nothing:
+        #   desc        - skillgrp desc names a SkillVisualEffect, its classes are imported
+        #   skill_usk   - no desc, but the skill has its own skill.usk row, classes imported
+        #   none_retail - the original has no desc and no own skill.usk row: retail plays motion
+        #                 and sound only, so absence is parity, not a gap (Power Strike, Triple
+        #                 Slash, Double Sonic Slash, Sonic Blaster, Triple Sonic Slash, ...)
+        #   unresolved  - desc / own usk row exists but binds no class: a real data gap
+        #   missing     - classes are bound but the prefab is not imported: a real asset gap
         effect_gap = False
         follow = sid
         desc_match = re.search(r"skill\.[A-Za-z]+\.(\d+)", desc or "")
         if desc_match:
             follow = int(desc_match.group(1))
+        own_usk_classes = [
+            (prow.get("effect_class") or "").strip()
+            for prow in placement.get(sid, [])
+            if (prow.get("effect_class") or "").strip()
+            and not (prow.get("effect_class") or "").strip().isdigit()
+        ]
         named = []
         for prow in placement.get(follow, []):
             phase = (prow.get("phase") or "").lower()
@@ -681,6 +703,31 @@ def main() -> int:
                 "name": names.get(sid, ""), "body": "", "race": "", "sex": "",
                 "expected": eclass,
                 "detail": f"{label}; follow={follow}; prefab={'unlisted' if present is None else 'file missing'}",
+                "classes": ",".join(str(c) for c in sorted(class_ids)),
+            })
+            missing_effect += 1
+            effect_gap = True
+
+        # Classify the effect source. Distinct from the gap counting above: a gap counts broken
+        # bindings, this records which of the four cases the skill is in so the matrix can show
+        # "no VFX in retail" separately from "we lost the VFX".
+        if named:
+            effect_source = "missing" if effect_gap else ("desc" if desc_match else "skill_usk")
+        elif desc_match:
+            effect_source = "unresolved"
+        elif own_usk_classes:
+            effect_source = "missing" if effect_gap else "skill_usk"
+        else:
+            effect_source = "none_retail"
+
+        # "unresolved" is a real gap: the original names a visual but binds no class. It used to be
+        # invisible because effect_gap stayed False whenever no class was found at all.
+        if effect_source == "unresolved":
+            gaps.append({
+                "category": "effect", "kind": "unresolved_effect", "skillId": sid, "level": level,
+                "name": names.get(sid, ""), "body": "", "race": "", "sex": "",
+                "expected": desc,
+                "detail": f"follow={follow}; desc names no effect class and own skill.usk row is empty",
                 "classes": ",".join(str(c) for c in sorted(class_ids)),
             })
             missing_effect += 1
@@ -796,6 +843,19 @@ def main() -> int:
             if not sound_gap:
                 stat["sound_ok"] += 1
 
+        effect_sources[effect_source] += 1
+        matrix_rows.append({
+            "skill_id": sid,
+            "level": level,
+            "name": names.get(sid, ""),
+            "ani_char": tag or "",
+            "motion": "yes" if tag and tag.lower() != "none" else "none",
+            "effect_source": effect_source,
+            "effect": "yes" if effect_source in ("desc", "skill_usk") else "none",
+            "sound": "yes" if sounds.get(sid) else "none",
+            "classes": ",".join(str(c) for c in sorted(class_ids)),
+        })
+
     # Allowlist: motion rows the test must not fail on (current known gaps).
     allow = []
     for gap in gaps:
@@ -816,6 +876,15 @@ def main() -> int:
         encoding="utf-8",
     )
 
+    # One row per learnable skill: the three elements the playtest asked about, joined in one
+    # place so a missing motion / VFX / SFX is visible without cross-reading four reports.
+    matrix_fields = ["skill_id", "level", "name", "ani_char", "motion", "effect_source", "effect", "sound", "classes"]
+    with (OUT / "skill-matrix.tsv").open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=matrix_fields, delimiter="\t")
+        writer.writeheader()
+        for mrow in matrix_rows:
+            writer.writerow(mrow)
+
     def pct(ok: int, total: int) -> str:
         if total <= 0:
             return "100.0"
@@ -831,11 +900,14 @@ def main() -> int:
         "intAliased": int_aliased,
         "missingEffect": missing_effect,
         "missingSound": missing_sound,
+        "effectSources": effect_sources,
         "soundTokensChecked": sound_tokens_checked,
         "skillsWithSoundRow": skills_with_sound_row,
         "classes": len(slim_classes),
         "treeSource": "Fineage-Backend data/skill-trees.json (Mobius CT0 class trees)"
-        if tree_source.startswith("/tmp/") or tree_source.endswith("player-skill-trees.json")
+        if tree_source.startswith("/tmp/")
+        or tree_source.endswith("player-skill-trees.json")
+        or tree_source.endswith("skill-trees.json")
         else tree_source,
         "sequenceSource": tween_source,
     }
@@ -867,11 +939,21 @@ def main() -> int:
         f"- Original ukx has no take and no verified int alias: **{headline['noOriginalTake']}**",
         f"- SpAtk phase×weapon rows resolved through LineageWarrior.int (clip already shipped, literal sequence absent): **{headline['intAliased']}**",
         f"- Missing effect: **{headline['missingEffect']}**",
+        f"- Effect source: fallback to `none_retail` (the original has no VFX) **{effect_sources['none_retail']}**, "
+        f"`desc` **{effect_sources['desc']}**, `skill_usk` **{effect_sources['skill_usk']}**, "
+        f"`unresolved` **{effect_sources['unresolved']}**, `missing` **{effect_sources['missing']}**",
         f"- Missing sound: **{headline['missingSound']}** ({headline['soundTokensChecked']} skillsoundgrp tokens, {headline['skillsWithSoundRow']} skills have a row)",
+        "",
+        "`Missing effect` counts broken bindings only: a class is named but its prefab is not imported.",
+        "It is **not** the number of skills that draw nothing. `skill-matrix.tsv` reports `effect_source`",
+        "per skill so \"the original has no VFX\" (`none_retail`, parity) is not read as \"we lost it\".",
+        "Before this column existed the headline read `Missing effect: 0` while 185 active skills drew",
+        "nothing, because a skill with an empty `desc` and no own `skill.usk` row was counted as `effect_ok`.",
         "",
         f"Skill trees: {headline['treeSource']}. Slim copy: `skills/player-skill-trees.json`.",
         "",
         "Full rows: `skill-parity.csv`, `skill-parity.json`, `skill-parity-motions.tsv`.",
+        "Per-skill three-element matrix: `skill-matrix.tsv` (`motion`, `effect`, `sound`, `effect_source`).",
         "EditMode allowlist: `skill-parity-known-gaps.txt`.",
         "",
         "## Per class",

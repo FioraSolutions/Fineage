@@ -1,57 +1,38 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.Threading.Tasks;
-using UnityEngine;
-using static UnityEngine.EventSystems.EventTrigger;
 
 public partial class SkillAnimationRunner
 {
-    private const string CAST_TRIGGER_MID_OVERRIDE = "CastMid";
-    private const string CAST_TRIGGER_END_OVERRIDE = "CastEnd";
-    private const string CAST_TRIGGER_SHOT_OVERRIDE = "MagicShot";
-    private const string CAST_TRIGGER_END_2P = "CastEnd2P";
-    private const string CAST_TRIGGER_SHOT_2P = "MagicShot2P";
-    private const string NONE_ANIMATION_NAME = "none";
-
     /// <summary>Wolf Collar 2046: log why the cast clips do not start.</summary>
     public static bool Trace;
 
-   public async Task StartRun(string[] cycle , int objectId , IAnimationManager animationManager , Action onComplete = null)
+    /// <summary>
+    /// Executes one cast's <see cref="SkillExecutionPlan"/> (built by
+    /// <see cref="SkillExecutionPlanResolver"/>): every phase through
+    /// <see cref="IAnimationManager.AsyncPlayPlannedPhase"/> under the run's track lease, one exit
+    /// (<see cref="RunLifecycle"/>). The runner makes no decision about the skill.
+    /// </summary>
+    public Task Run(
+        SkillExecutionPlan plan,
+        int objectId,
+        IAnimationManager animationManager,
+        Action<SkillRunEnd, bool> onComplete = null)
     {
-        if (cycle == null)
-        {
-            // Debug.LogWarning($"[SkillRun] cycle is null objectId={objectId}");
-            onComplete?.Invoke();
-            return;
-        }
+        if (plan == null)
+            throw new ArgumentNullException(nameof(plan), "[SkillRun] no execution plan for objectId=" + objectId);
 
-        // Debug.Log($"[SkillRun] START objectId={objectId} cycleLength={cycle.Length}");
-
-        for (int i = 0; i < cycle.Length; i++)
-        {
-            string animName = cycle[i];
-            if (ShouldSkipAnimation(animName))
-            {
-                // Debug.Log($"[SkillRun] SKIP objectId={objectId} idx={i} rawAnim='{animName}' reason=none_or_empty");
-                continue;
-            }
-
-            string sanitizedAnimName = animName.Trim();
-            string triggerToPlay = sanitizedAnimName + "_";
-
-            bool phaseOk = await animationManager.AsyncPlayAnimationTrigger(objectId, triggerToPlay);
-            if (!phaseOk)
-            {
-                // Debug.Log(
-                    // $"[SkillRun] ABORT superseded objectId={objectId} idx={i} trigger='{triggerToPlay}' " +
-                    // $"(no onComplete / WAIT_RETURN)");
-                return;
-            }
-        }
-
-        onComplete?.Invoke();
+        if (Trace)
+            UnityEngine.Debug.Log("[CastSync] ANIM.runStart objectId=" + objectId + " " + plan);
+        return RunLifecycle(plan, objectId, animationManager, onComplete);
     }
 
-
-
+    /// <summary>
+    /// A cast whose skill data could not be planned (<paramref name="reason"/> = the resolver's error
+    /// with skill id and data path). It leaves through the same single exit as a run: Broken, logged,
+    /// the cast channel hold MagicSkillUse opened released, the subscriber told once.
+    /// </summary>
+    public Task RunUnplannable(int objectId, string reason, Action<SkillRunEnd, bool> onComplete = null)
+    {
+        return RunUnplannableLifecycle(objectId, reason, onComplete);
+    }
 }

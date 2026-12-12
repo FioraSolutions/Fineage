@@ -69,9 +69,10 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     void Update()
     {
-        if (_castPlayable == null || !_castPlayable.IsActive)
-            return;
-        _castPlayable.Tick();
+        // The graph self-evaluates in GameTime mode; this is the playable's per-frame step (phase
+        // done, event dispatch). A caller that drives the graph by hand gets both through
+        // CastClipPlayable.Evaluate, which is the same production step.
+        _castPlayable?.Tick();
     }
 
     protected void OnDestroy()

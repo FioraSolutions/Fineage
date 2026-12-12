@@ -1,7 +1,7 @@
 {
   "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. Newly imported textures (imported=true) are the exact USize×VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
-  "count": 176,
-  "importedThisChange": 128,
+  "count": 184,
+  "importedThisChange": 136,
   "alreadyPresent": 30,
   "textures": [
     {
@@ -1709,6 +1709,94 @@
       "imported": true,
       "importRule": "ui",
       "note": "QuestTreeWnd (#2076)"
+    },
+    {
+      "unreal": "L2UI_ch3.ConsoleBtn.TutorialBtn",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/TutorialBtn.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui",
+      "note": "TutorialBtnWnd / QuestBtnWnd flashing HUD notification buttons (NCEffectButton)"
+    },
+    {
+      "unreal": "L2UI_ch3.ConsoleBtn.TutorialBtn_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/TutorialBtn_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui",
+      "note": "TutorialBtnWnd / QuestBtnWnd flashing HUD notification buttons (NCEffectButton)"
+    },
+    {
+      "unreal": "L2UI_ch3.ConsoleBtn.TutorialBtn_light",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/TutorialBtn_light.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui",
+      "note": "TutorialBtnWnd / QuestBtnWnd flashing HUD notification buttons (NCEffectButton)"
+    },
+    {
+      "unreal": "L2UI_ch3.ConsoleBtn.QuestBtn",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/QuestBtn.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui",
+      "note": "TutorialBtnWnd / QuestBtnWnd flashing HUD notification buttons (NCEffectButton)"
+    },
+    {
+      "unreal": "L2UI_ch3.ConsoleBtn.QuestBtn_down",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/QuestBtn_down.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui",
+      "note": "TutorialBtnWnd / QuestBtnWnd flashing HUD notification buttons (NCEffectButton)"
+    },
+    {
+      "unreal": "L2UI_ch3.ConsoleBtn.QuestBtn_light",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/QuestBtn_light.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui",
+      "note": "TutorialBtnWnd / QuestBtnWnd flashing HUD notification buttons (NCEffectButton)"
+    },
+    {
+      "unreal": "l2ui_ch3.etc.glowbtn1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/glowbtn1.png"
+      ],
+      "width": 128,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui",
+      "note": "TutorialBtnWnd / QuestBtnWnd flashing HUD notification buttons (NCEffectButton)"
+    },
+    {
+      "unreal": "l2ui_ch3.etc.glowbtn2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Console/glowbtn2.png"
+      ],
+      "width": 128,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui",
+      "note": "TutorialBtnWnd / QuestBtnWnd flashing HUD notification buttons (NCEffectButton)"
     }
   ]
 }

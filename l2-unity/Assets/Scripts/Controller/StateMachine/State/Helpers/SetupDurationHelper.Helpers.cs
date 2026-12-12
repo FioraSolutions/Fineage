@@ -30,79 +30,7 @@ public partial class SetupDurationHelper
         stateMachine.NotifyEvent(Event.WAIT_RETURN);
     }
 
-    /// <summary>
-    /// One InitSkillProcess setup for every skill with a hit time: self casts and targeted
-    /// PHYS Mix combos. Clip lengths are override slots or SpAtk combat takes. Flight comes
-    /// from the skill visual catalog (0 when the cast target is the caster).
-    /// </summary>
-    public static void SetupDurationIfHitTimeNot0(MagicSkillUseDto useSkill, int objectId, Entity entity, AnimationCombo selfCombo)
-    {
-        if (useSkill == null || entity == null || selfCombo == null || useSkill.HitTime <= 0)
-            return;
-
-        // Stamp the skill before the clip lookup. A catalog miss logs this id,
-        // not 0, and the same MagicCastData is what Setup fills next.
-        MagicCastData cast = entity.GetMagicCastData();
-        if (cast != null && useSkill.SkillId > 0)
-            cast.SkillId = useSkill.SkillId;
-
-        string[] orderedSelfCycle = BuildOrderedCycleForOverrideTiming(selfCombo.GetAnimCycle());
-        float[] durations = System.Array.Empty<float>();
-        float shotEventTime = 0f;
-        if (ControllerPacketServices.Animations != null && orderedSelfCycle.Length > 0)
-        {
-            durations = ControllerPacketServices.Animations.GetOverrideClipsDurations(objectId, orderedSelfCycle);
-            shotEventTime = ResolveShotEventTime(objectId, orderedSelfCycle);
-        }
-
-        bool selfCast = entity.Identity == null || useSkill.TargetId == entity.Identity.Id;
-        Transform flightTarget = selfCast ? entity.transform : null;
-        float flightMs = ResolveMagicFlightTimeMs(entity, useSkill.SkillId, useSkill.SkillLvl, flightTarget);
-        entity.SetupTotalCastDuration(
-            useSkill.HitTime,
-            flightMs,
-            durations,
-            shotEventTime,
-            useSkill.TargetId,
-            CastStyleOf(useSkill),
-            MixComboOf(useSkill),
-            useSkill.SkillId);
-    }
-
-    public static string[] BuildOrderedCycleForOverrideTiming(string[] rawCycle)
-    {
-        if (rawCycle == null || rawCycle.Length == 0)
-        {
-            return Array.Empty<string>();
-        }
-
-        List<string> valid = new List<string>();
-        for (int i = 0; i < rawCycle.Length; i++)
-        {
-            string clipName = rawCycle[i];
-            if (string.IsNullOrWhiteSpace(clipName))
-            {
-                continue;
-            }
-
-            if (string.Equals(clipName.Trim(), "none", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            valid.Add(clipName.Trim());
-        }
-
-        // Keep timing order consistent with SkillAnimationRunner trigger plan.
-        if (valid.Count == 2)
-        {
-            return new[] { valid[0], valid[1] };
-        }
-
-        return valid.ToArray();
-    }
-
-    public static float ResolveShotEventTime(int objectId, string[] orderedCycle)
+    public static float ResolveShotEventTime(IAnimationManager animations, int objectId, string[] orderedCycle)
     {
         if (orderedCycle == null || orderedCycle.Length == 0)
         {
@@ -111,7 +39,7 @@ public partial class SetupDurationHelper
 
         // For two-clip execution (CastEnd -> MagicShot), shoot event belongs to the second clip.
         string[] shotClips = orderedCycle.Length == 2 ? new[] { orderedCycle[1] } : orderedCycle;
-        float shotEvent = ControllerPacketServices.Animations.GetOverrideEventTimeByName(objectId, shotClips, "OnAnimationShoot");
+        float shotEvent = animations.GetOverrideEventTimeByName(objectId, shotClips, "OnAnimationShoot");
         if (shotEvent <= 0f)
         {
             // MagicCastData then plans the release at the END of the last clip, so the body animation
@@ -124,11 +52,13 @@ public partial class SetupDurationHelper
         return shotEvent;
     }
 
-    public static float ResolveMagicFlightTimeMs(Entity entity, int skillId, int skillLevel, Transform target)
+    /// <summary>
+    /// Flight of the skill's bolt (ms). A self cast has nothing flying; otherwise the authored usk flying time —
+    /// the target's position is not an input (it never was: the old Transform argument only fed the self check).
+    /// </summary>
+    public static float ResolveMagicFlightTimeMs(int skillId, int skillLevel, bool selfCast)
     {
-        // Self skills have nothing flying. The authored usk flying time is for a bolt
-        // between two pawns, not a distance guess and not a GlobalEffect flag.
-        if (entity != null && ReferenceEquals(target, entity.transform))
+        if (selfCast)
             return 0f;
 
         return SkillVisualRuntime.FlightSeconds(skillId, skillLevel) * 1000f;

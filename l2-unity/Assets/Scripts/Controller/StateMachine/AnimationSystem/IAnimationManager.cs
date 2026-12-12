@@ -6,24 +6,73 @@ using UnityEngine;
 
 public interface IAnimationManager : IAnimationRoster
 {
-    public void RegisterController(int objectId, IAnimationController controller, ILocomotionActor actor);
-    public void UnregisterController(int objectId);
+    /// <returns>The new pawn generation; the owner keeps it and hands it back to UnregisterController.</returns>
+    public EntityHandle RegisterController(int objectId, IAnimationController controller, ILocomotionActor actor);
     IAnimationController GetRegisteredController(int objectId);
 
     void PlayAnimation(int objectId , string animationName , bool disableTriggerAfterStart);
     public void PlayAnimationTrigger(int objectId , string triggerName);
 
-    /// <returns>true = clip finished; false = superseded by a newer cast (do not IDLE/WAIT_RETURN).</returns>
-    Task<bool> AsyncPlayAnimationTrigger(int objectId, string animationName);
-    /// <returns>true = clip finished; false = superseded by a newer cast (do not IDLE/WAIT_RETURN).</returns>
-    Task<bool> AsyncPlayAnimationRaceOverrides(int objectId, string tiggerName , string overrideAnimationName);
-    /// <returns>true = finish event received; false = superseded by a newer cast.</returns>
-    Task<bool> AsyncAwaitOverrideAnimationFinish(int objectId, string expectedFinishName);
+    /// <summary>
+    /// Plays one phase and awaits its end. The result says why it ended:
+    /// <see cref="PhaseAwaitResult.Completed"/> (the chain advances),
+    /// <see cref="PhaseAwaitResult.Preempted"/> (a newer cast took the track) or
+    /// <see cref="PhaseAwaitResult.Cancelled"/> (this pawn's cast was cancelled). An authored-but-
+    /// missing take is reported as Completed — the miss is logged on the resolution itself and the
+    /// original client had nothing to play, so it is not a cancel and not a supersede.
+    /// </summary>
+    Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(RunLease run, string animationName, int phaseId);
+    /// <summary>
+    /// Plays one phase of a <see cref="SkillExecutionPlan"/> (combat state or cast override slot, as the
+    /// plan says) under <paramref name="run"/>'s lease and awaits its end; phase id = the plan index.
+    /// </summary>
+    Task<PhaseAwaitResult> AsyncPlayPlannedPhase(RunLease run, SkillPlanPhase phase);
+    /// <returns>Completed = finish event received; Preempted / Cancelled as above.</returns>
+    Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(RunLease run, string expectedFinishName, int phaseId);
 
     /// <summary>
     /// SMB magic phase end — completes runner await without clip OnAnimationComplete.
     /// </summary>
-    void NotifyMagicPhaseFinished(int objectId, string phaseName);
+    void NotifyMagicPhaseFinished(PhaseToken token, string phaseName);
+
+    /// <summary>
+    /// The token of the phase lease live on this pawn right now, captured by a playable / SMB when its
+    /// playback starts and handed back with its finish. Default when no phase is awaited.
+    /// </summary>
+    PhaseToken CapturePlaybackToken(int objectId);
+
+    /// <summary>
+    /// OnStateEnter of a phase state behaviour: records the enter (ordinal) and binds it to the phase it
+    /// plays for (the live one, or the next Acquire if the enter came first). Default when unregistered.
+    /// </summary>
+    PhaseToken RecordStateEnter(int objectId, string stateName);
+
+    /// <summary>
+    /// Authoritative end of this pawn generation's current run and its awaited phase (also between
+    /// phases) (zone <c>MagicSkillCanceled</c>,
+    /// Escape, pose/stun/death, despawn). The await returns <see cref="PhaseAwaitResult.Cancelled"/>,
+    /// so the run exits through its single exit as a cancelled cast. A stale handle (despawned pawn
+    /// or an older generation of a respawned one) or an empty track is a no-op and returns false.
+    /// </summary>
+    bool CancelAnimationTrack(EntityHandle entity, string reason);
+
+    /// <summary>The pawn's current generation handle; false when it is not registered.</summary>
+    bool TryGetEntityHandle(int objectId, out EntityHandle handle);
+
+    /// <summary>
+    /// Registers run <paramref name="runId"/> on the pawn's current generation before its first phase
+    /// (a previous live run of the pawn ends Preempted). Unregistered pawn: throws.
+    /// </summary>
+    RunLease BeginRun(int objectId, long runId);
+
+    /// <summary>The run's own exit (idempotent).</summary>
+    void EndRun(RunLease run);
+
+    /// <summary>
+    /// True when <paramref name="run"/> is still the pawn's current run of the same generation. A
+    /// run's exit asks this (and only this) before it resets the pawn's speed.
+    /// </summary>
+    bool IsTrackOwnedByRun(RunLease run);
 
     public float[] GetOverrideClipsDurations(int objectId, string[] cycle);
     public float GetOverrideEventTimeByName(int objectId, string[] cycle , string eventName);

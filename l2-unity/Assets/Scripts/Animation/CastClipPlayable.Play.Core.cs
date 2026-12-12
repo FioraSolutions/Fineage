@@ -29,6 +29,7 @@ public sealed partial class CastClipPlayable
             ? _animator.runtimeAnimatorController.name
             : null;
         _objectId = _animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.ResolveCastData(_objectId);
         SkillAnimationResolver.SetActiveSkill(_castData != null ? _castData.SkillId : 0);
         AnimationClip clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName, raceName);

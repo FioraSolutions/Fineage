@@ -64,10 +64,8 @@ public static partial class SkillCastSound
         // throw voice belong on the packet HitTime, not on a fake flight that lands a shout seconds
         // after the animation already ended.
         Transform targetTf = ResolveTargetTransform(caster, dto.TargetId);
-        bool selfCast = caster.Identity != null && dto.TargetId > 0 && dto.TargetId == caster.Identity.Id;
-        float flightMs = selfCast
-            ? 0f
-            : SetupDurationHelper.ResolveMagicFlightTimeMs(caster, dto.SkillId, dto.SkillLvl, targetTf);
+        bool selfCast = IsSelfCastTarget(caster, dto.TargetId, targetTf);
+        float flightMs = SetupDurationHelper.ResolveMagicFlightTimeMs(dto.SkillId, dto.SkillLvl, selfCast);
         float shotDelay = Mathf.Max(0f, (dto.HitTime - flightMs) / 1000f);
 
         float castLen = ClipLengthSec(SfxRoot, castClip);

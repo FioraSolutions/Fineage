@@ -414,6 +414,12 @@ public static class L2EffectUcEmitterParser
             case "HighFrequencyPoints": return TryAssignInt(value, out emitter.HighFrequencyPoints);
             case "LowFrequencyPoints": return TryAssignInt(value, out emitter.LowFrequencyPoints);
             case "RenderTwoSided": return TryAssignBool(value, out emitter.RenderTwoSided);
+            case "UseMeshBlendMode":
+                emitter.HasUseMeshBlendMode = true;
+                return TryAssignBool(value, out emitter.UseMeshBlendMode);
+            case "UseParticleColor":
+                emitter.HasUseParticleColor = true;
+                return TryAssignBool(value, out emitter.UseParticleColor);
             case "SpinParticles": return TryAssignBool(value, out emitter.SpinParticles);
             case "UniformSize": return TryAssignBool(value, out emitter.UniformSize);
             case "UseSizeScale": return TryAssignBool(value, out emitter.UseSizeScale);

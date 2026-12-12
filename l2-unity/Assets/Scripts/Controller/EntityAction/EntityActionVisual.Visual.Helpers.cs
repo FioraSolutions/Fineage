@@ -141,7 +141,9 @@ public static partial class EntityActionVisual
 
         if (waitType == WaitType.WT_SITTING)
         {
-            AnimChannel.Clear();
+            // Sitting ends this entity's own cast only: a remote player sitting must not drop the
+            // local cast channel (the slot is global; the cancel is owner-scoped).
+            MagicSkillPresentation.CancelCastChannel(entity.Identity.Id, "sit");
             PlaySitClip(entity);
             return;
         }

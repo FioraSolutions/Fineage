@@ -4,26 +4,6 @@ using UnityEngine;
 
 public partial class SetupDurationHelper
 {
-    public static int CastStyleOf(MagicSkillUseDto useSkill)
-    {
-        if (useSkill == null || useSkill.SkillGrp == null)
-        {
-            return 1;
-        }
-
-        return useSkill.SkillGrp.CastStyle;
-    }
-
-    public static bool MixComboOf(MagicSkillUseDto useSkill)
-    {
-        if (useSkill == null || useSkill.SkillGrp == null || string.IsNullOrEmpty(useSkill.SkillGrp.Animation))
-        {
-            return false;
-        }
-
-        return useSkill.SkillGrp.Animation.IndexOf("Mix", StringComparison.OrdinalIgnoreCase) >= 0;
-    }
-
     public static bool IsUsePotion(MagicSkillUseDto useSkill)
     {
         return useSkill != null && PotionSkillIds.Contains(useSkill.SkillId);
