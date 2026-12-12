@@ -65,5 +65,4 @@ public partial class MagicCastData
     public float DurEnd;
     public float DurShot;
 
-    int _spatkPhase;
 }

@@ -18,7 +18,6 @@ public partial class MagicCastData
         FlightTime = cast.FlightTime;
         TargetObjectId = timing.TargetObjectId;
         SpawnShotVisualsImmediately = false;
-        _spatkPhase = 0;
 
         serverTimeToShoot = cast.ServerTimeToShoot;
         AnimatorWallPenaltySeconds = cast.AnimatorWallPenaltySeconds;

@@ -17,11 +17,14 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
 
         _objectId = animator.GetInteger(AnimatorUtils.OBJECT_ID);
         _castData = EntityActionSkill.ResolveCastData(_objectId);
-        // The speed of this state comes from the plan of the run that plays it (#2178). A state entered with no live run
-        // (a late exit-time transition after the run ended) is not a cast phase any more: authored speed.
+        // The speed of this state comes from the plan of the run that plays it (#2178); the loud rule (a late enter after
+        // the run, or an enter before the runner handed the plan over) is RunPhaseSpeedLookup's. Without a speed the
+        // state keeps the neutral animator speed 1.
         float targetSpeed = 1.0f;
-        if (stateIndex >= 0 && stateIndex <= 2 && Animations != null &&
-            Animations.TryGetRunPhaseSpeed(_objectId, stateIndex, out float planSpeed))
+        if (stateIndex >= 0 && stateIndex <= 2 &&
+            RunPhaseSpeedLookup.TryReadState(
+                Animations, _objectId, stateIndex, RunPhaseSpeedReader.StateEnter, "PlayerOverriddenMagicAtk " + parameterName,
+                out float planSpeed))
             targetSpeed = planSpeed;
 
         animator.speed = targetSpeed;

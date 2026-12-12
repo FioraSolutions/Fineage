@@ -82,8 +82,8 @@ public partial class SkillAnimationRunner
             // The run is registered once, before its first phase: a cancel or despawn that lands
             // between two phases (no phase lease live) still ends it.
             run = animationManager.BeginRun(objectId, runId);
-            // The plan's phase speeds are the only phase speeds the animation layer reads (#2178).
-            animationManager.SetRunPhaseSpeeds(run, plan.PhaseSpeeds);
+            // The plan's phases are the only phase speeds the animation layer reads (#2178).
+            animationManager.SetRunPlan(run, plan);
 
             float chainStartTime = Time.time;
             for (phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)

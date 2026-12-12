@@ -68,14 +68,20 @@ public interface IAnimationManager : IAnimationRoster
     /// <summary>The run's own exit (idempotent).</summary>
     void EndRun(RunLease run);
 
-    /// <summary>Hands the run its plan's phase speeds (the runner, once, before the first phase).</summary>
-    void SetRunPhaseSpeeds(RunLease run, CastPhaseSpeeds speeds);
+    /// <summary>Hands the run its plan (the runner, once, right after <see cref="BeginRun"/>).</summary>
+    void SetRunPlan(RunLease run, SkillExecutionPlan plan);
 
     /// <summary>
-    /// The animator/clip speed of cast state <paramref name="stateIndex"/> from the pawn's live run (its plan). The only
-    /// source of a phase speed for the cast playable and the state behaviours; false when no live run carries speeds.
+    /// The plan phase the pawn's live run is playing now: its speed and state index. The source for playbacks the runner
+    /// starts (cast playable). Read through <see cref="RunPhaseSpeedLookup"/>, which owns the "missing" rule.
     /// </summary>
-    bool TryGetRunPhaseSpeed(int objectId, int stateIndex, out float speed);
+    RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase);
+
+    /// <summary>
+    /// The speed of cast state <paramref name="stateIndex"/> in the plan of the pawn's live run: for state behaviours,
+    /// which know their own state, not the run's phase. Read through <see cref="RunPhaseSpeedLookup"/>.
+    /// </summary>
+    RunPhaseSpeedStatus TryGetRunStateSpeed(int objectId, int stateIndex, out float speed);
 
     /// <summary>
     /// True when <paramref name="run"/> is still the pawn's current run of the same generation. A

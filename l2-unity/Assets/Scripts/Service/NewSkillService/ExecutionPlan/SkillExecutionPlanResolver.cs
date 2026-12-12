@@ -124,7 +124,10 @@ public static class SkillExecutionPlanResolver
         }
 
         for (int i = 0; i < phases.Length; i++)
-            phases[i] = phases[i].WithSpeed(timing.Cast.Speeds.ForState(phases[i].StateIndex));
+        {
+            int state = CastPhaseSpeeds.StateIndexOf(phases, i);
+            phases[i] = phases[i].WithState(state, timing.Cast.Speeds.ForState(state));
+        }
 
         return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, phases, CastChannel, timing);
     }

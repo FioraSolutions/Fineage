@@ -32,6 +32,23 @@ public sealed class CastPhaseSpeeds
     }
 
     /// <summary>
+    /// The state index of phase <paramref name="i"/> of a plan: a cast slot by its name, a combat swing by its ordinal among
+    /// the combat swings before it (so a plan that mixes cast slots and swings still starts its swings at Mid).
+    /// </summary>
+    public static int StateIndexOf(System.Collections.Generic.IReadOnlyList<SkillPlanPhase> phases, int i)
+    {
+        if (phases[i].Playback == SkillPlanPlayback.CastOverride)
+            return StateIndexOfSlot(phases[i].Trigger);
+        int ordinal = 0;
+        for (int k = 0; k < i; k++)
+        {
+            if (phases[k].Playback == SkillPlanPlayback.CombatTrigger)
+                ordinal++;
+        }
+        return ordinal;
+    }
+
+    /// <summary>
     /// The state index of a cast phase by its slot name (CastMid → 0, MagicShot / MagicShot2P → 2, CastEnd / CastEnd2P → 1),
     /// the same mapping the cast playable uses.
     /// </summary>
@@ -63,7 +80,7 @@ public readonly struct CastTimingLog
 /// <summary>Everything the cast timing math derives from <see cref="SkillPlanTiming"/>. Immutable result.</summary>
 public sealed class CastPhaseTiming
 {
-    public CastPhaseSpeeds Speeds;
+    public CastPhaseSpeeds Speeds { get; internal set; }
     public float HitTime;
     public float FlightTime;
     public float ServerTimeToShoot;

@@ -45,7 +45,17 @@ public static partial class MagicGaitTrace
             .Append(" isMoving=").Append(
                 MoveAllCharactersPacketServices.Moves != null && MoveAllCharactersPacketServices.Moves.IsMoving(id));
 
-        // Phase speeds live in the run's plan (#2178), see the CastClip.TryPlay events.
+        // Phase speeds live in the run's plan (#2178): read them from there, never from the cast data.
+        IAnimationManager animations = AnimationPacketServices.Animations;
+        if (animations != null &&
+            animations.TryGetRunStateSpeed(id, 0, out float speedMid) == RunPhaseSpeedStatus.Found &&
+            animations.TryGetRunStateSpeed(id, 1, out float speedEnd) == RunPhaseSpeedStatus.Found &&
+            animations.TryGetRunStateSpeed(id, 2, out float speedShot) == RunPhaseSpeedStatus.Found)
+        {
+            Sb.Append(" speedShot=").Append(speedShot.ToString("F3"))
+                .Append(" speedMid=").Append(speedMid.ToString("F3"))
+                .Append(" speedEnd=").Append(speedEnd.ToString("F3"));
+        }
         if (!string.IsNullOrEmpty(detail))
             Sb.Append(" | ").Append(detail);
 

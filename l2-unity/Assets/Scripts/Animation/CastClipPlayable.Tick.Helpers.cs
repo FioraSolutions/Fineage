@@ -53,19 +53,4 @@ public sealed partial class CastClipPlayable
 
         return 1;
     }
-
-    /// <summary>
-    /// The speed of cast state <paramref name="stateIndex"/> from the run that plays it (its plan, #2178). A phase played
-    /// with no live run carrying speeds is a defect: it is reported, never defaulted silently.
-    /// </summary>
-    private float PhaseSpeed(int stateIndex)
-    {
-        if (Animations != null && Animations.TryGetRunPhaseSpeed(_objectId, stateIndex, out float speed))
-            return speed;
-
-        Debug.LogError(
-            "[CastSync] cast phase has no run speed objectId=" + _objectId + " stateIndex=" + stateIndex +
-            " — the phase was started outside a skill run");
-        return AnimPlayback.AuthoredRate;
-    }
 }

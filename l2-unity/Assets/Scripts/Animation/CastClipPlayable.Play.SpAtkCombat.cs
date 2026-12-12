@@ -27,8 +27,7 @@ public sealed partial class CastClipPlayable
         _spAtkCombat = true;
         _events = clip.events;
         _eventFired = _events != null && _events.Length > 0 ? new bool[_events.Length] : null;
-        bool castTimed = TryPeekCastPhaseSpeed(out float castSpeed);
-        _speed = castTimed ? castSpeed : MissingCastTimingSpeed(_objectId, phaseStateName);
+        _speed = ResolveSpAtkSpeed(phaseStateName);
         _clipLength = clip.length;
         _enterTime = Time.time;
         _lastSample = 0f;
@@ -51,9 +50,6 @@ public sealed partial class CastClipPlayable
         if (Animations != null)
             Animations.SetPAtkSpeed(_objectId, _speed);
 
-        if (castTimed && _castData != null)
-            _castData.CommitSpAtkPhase();
-
         MagicGaitTrace.EventId(_objectId, "CastClip.TryPlaySpAtkCombat",
             "phase=" + phaseStateName +
             " clip=" + clip.name +
@@ -62,21 +58,29 @@ public sealed partial class CastClipPlayable
         return true;
     }
 
-    bool TryPeekCastPhaseSpeed(out float speed)
+    /// <summary>
+    /// The speed of this swing: the plan phase the run is playing (#2178). The phase index is the plan's
+    /// (<see cref="SkillPlanPhase.StateIndex"/>), not a count kept here. Outside a run the loud rule of
+    /// <see cref="RunPhaseSpeedLookup"/> reports it; a cast with no timing data is reported as before.
+    /// </summary>
+    float ResolveSpAtkSpeed(string phaseStateName)
     {
-        speed = 0f;
+        if (!RunPhaseSpeedLookup.TryReadPhase(
+                Animations, _objectId, RunPhaseSpeedReader.Playback, "CastClip.TryPlaySpAtkCombat " + phaseStateName,
+                out SkillPlanPhase phase))
+            return AnimPlayback.AuthoredRate;
+
+        _stateIndex = phase.StateIndex;
         World world = WorldApplyPacketServices.GameWorld;
         if (world == null)
             world = ControllerPacketServices.GameWorld;
         Entity entity = world != null ? world.GetEntityNoLockSync(_objectId) : null;
         MagicCastData cast = entity != null ? entity.GetMagicCastData() : null;
         if (cast == null || cast.SkillId <= 0 || cast.HitTime <= 0.01f)
-            return false;
+            return MissingCastTimingSpeed(_objectId, phaseStateName);
 
-        int phase = cast.PeekSpAtkPhase();
-        _stateIndex = phase;
         _castData = cast;
-        return Animations != null && Animations.TryGetRunPhaseSpeed(_objectId, phase, out speed) && speed > 0.0001f;
+        return phase.Speed;
     }
 
     float MissingCastTimingSpeed(int objectId, string phaseStateName)

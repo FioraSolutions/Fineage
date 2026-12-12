@@ -34,9 +34,6 @@ public sealed class PhysMixCastTimingEditModeTests
         Assert.AreEqual(1.596f, cast.AnimationShotAtSeconds, 0.05f);
         Assert.Greater(timing.Cast.Speeds.Mid, 0f);
         Assert.AreEqual(timing.Cast.Speeds.Mid, timing.Cast.Speeds.ForState(0), 0.0001f);
-        Assert.AreEqual(0, cast.PeekSpAtkPhase());
-        cast.CommitSpAtkPhase();
-        Assert.AreEqual(1, cast.PeekSpAtkPhase());
     }
 
     [Test]
