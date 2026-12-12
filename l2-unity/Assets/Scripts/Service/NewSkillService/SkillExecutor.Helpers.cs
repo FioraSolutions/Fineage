@@ -8,13 +8,13 @@ using VContainer;
 public partial class SkillExecutor : MonoBehaviour
 {
     /// <summary>Physical skill: its plan (SpAtk combat phases) built from skillgrp data, then executed.</summary>
-    public async Task ExecuteSkill(Entity entity, int skillId, int level, double hitTimeMs, AnimationCombo animationCombo, AnimationEventsBase actions)
+    public async Task ExecuteSkill(Entity entity, int skillId, int level, AnimationCombo animationCombo, AnimationEventsBase actions)
     {
         if (entity == null || animationCombo == null) return;
         int objectId = entity.Identity.Id;
 
-        SkillExecutionPlan plan = BuildPlanOrReportBroken(
-            new SkillPlanRequest(skillId, level, SkillPlanKind.Physical, animationCombo.GetAnimCycle(), hitTimeMs),
+        SkillExecutionPlan plan = await BuildPlanOrReportBroken(
+            new SkillPlanRequest(skillId, level, SkillPlanKind.Physical, animationCombo.GetAnimCycle()),
             objectId, actions);
         if (plan == null)
             return;
@@ -51,10 +51,9 @@ public partial class SkillExecutor : MonoBehaviour
                 " runner=" + (_animRunner != null) +
                 " animations=" + (Animations != null));
         }
-        SkillExecutionPlan plan = BuildPlanOrReportBroken(
+        SkillExecutionPlan plan = await BuildPlanOrReportBroken(
             new SkillPlanRequest(
-                skill != null ? skill.Id : 0, skill != null ? skill.Level : 0, SkillPlanKind.Magic, cycle,
-                skill != null ? skill.HitTime * 1000.0 : 0.0),
+                skill != null ? skill.Id : 0, skill != null ? skill.Level : 0, SkillPlanKind.Magic, cycle),
             objectId, actions);
         if (plan == null)
             return;
@@ -62,22 +61,28 @@ public partial class SkillExecutor : MonoBehaviour
     }
 
     /// <summary>
-    /// The plan of this cast, or null when the skill data is missing: the cast then ends Broken through
-    /// the runner's single exit, which logs the resolver's error (skill id + data path).
+    /// The plan of this cast, or null when it cannot be built. ANY failure of the resolver (missing
+    /// skill data, a slot without a completion event, an unexpected exception) ends the cast Broken
+    /// through the runner's single exit — awaited, so nothing is dropped: it logs the error (skill id +
+    /// data path), releases the cast channel MagicSkillUse opened and tells the subscribers once.
     /// </summary>
-    private SkillExecutionPlan BuildPlanOrReportBroken(in SkillPlanRequest request, int objectId, AnimationEventsBase actions)
+    private async Task<SkillExecutionPlan> BuildPlanOrReportBroken(SkillPlanRequest request, int objectId, AnimationEventsBase actions)
     {
+        SkillExecutionPlan plan;
         try
         {
-            return SkillExecutionPlanResolver.Build(request);
+            plan = SkillExecutionPlanResolver.Build(request);
         }
-        catch (ArgumentException missing)
+        catch (Exception failure)
         {
-            // Same single exit as every run: Broken, logged with the resolver's message, the cast
-            // channel MagicSkillUse opened is released, subscribers are told once.
-            _ = _animRunner.RunUnplannable(objectId, missing.Message, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+            await _animRunner.RunUnplannable(
+                objectId,
+                failure.GetType().Name + ": " + failure.Message,
+                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
             return null;
         }
+
+        return plan;
     }
 
     private void OnAllAnimationFinish(AnimationEventsBase actions, SkillRunEnd end, bool ownsTrack)

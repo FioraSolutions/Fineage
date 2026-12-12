@@ -14,8 +14,8 @@ public sealed class SkillExecutionPlanEditModeTests
 {
     const int ObjectId = 900077;
 
-    static SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle, double hitMs = 1080) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, hitMs));
+    static SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle) =>
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle));
 
     [TearDown]
     public void ClearChannels()
@@ -31,7 +31,6 @@ public sealed class SkillExecutionPlanEditModeTests
 
         Assert.AreEqual(1, plan.SkillId);
         Assert.AreEqual(SkillPlanKind.Physical, plan.Kind);
-        Assert.AreEqual(1.08f, plan.HitSeconds, 1e-4f);
         Assert.AreEqual(AnimChannel.Kind.Cast, plan.Channel);
         CollectionAssert.AreEqual(
             new[] { "SpAtk08_", "SpAtk13_", "SpAtk22_" },
@@ -97,9 +96,81 @@ public sealed class SkillExecutionPlanEditModeTests
     }
 
     /// <summary>
-    /// An unplannable cast ends Broken (not Completed) through the run's single exit: logged with the
-    /// resolver's message, its cast channel released, the subscriber told once.
+    /// Null (and zero-length) cycle = missing data: an explicit error. A cycle whose entries are all
+    /// "none" = the skill's authored "no body animation": an empty plan that completes. The two differ.
     /// </summary>
+    [Test]
+    public void Null_and_zero_length_cycle_are_errors_but_all_none_is_an_authored_empty_plan()
+    {
+        Assert.Throws<ArgumentException>(() => Build(56, SkillPlanKind.Physical, null));
+        Assert.Throws<ArgumentException>(() => Build(56, SkillPlanKind.Physical, new string[0]));
+        Assert.Throws<ArgumentException>(() => Build(56, SkillPlanKind.Magic, new string[0]));
+
+        SkillExecutionPlan none = Build(56, SkillPlanKind.Physical, new[] { "none", "", "none" });
+        Assert.AreEqual(0, none.Phases.Count, "authored none: nothing to play");
+        Assert.AreEqual(0, Build(56, SkillPlanKind.Magic, new[] { "none", "none", "none" }).Phases.Count);
+    }
+
+    [Test]
+    public void Unknown_plan_kind_and_missing_skill_row_name_what_is_missing()
+    {
+        var kind = Assert.Throws<InvalidOperationException>(() => Build(56, (SkillPlanKind)99, new[] { "SpAtk08" }));
+        StringAssert.Contains("skill=56", kind.Message);
+        var row = Assert.Throws<ArgumentException>(() => Build(0, SkillPlanKind.Magic, new[] { "clip" }));
+        StringAssert.Contains("no skillgrp row", row.Message);
+    }
+
+    static (SkillExecutor Executor, PlayerEntity Entity, GameObject Root, List<SkillRunEnd> Ends) NewExecutor()
+    {
+        var root = new GameObject("PlanExecutor");
+        SkillExecutor executor = root.AddComponent<SkillExecutor>();
+        PlayerEntity entity = root.AddComponent<PlayerEntity>();
+        entity.Identity = new EntityIdentity { Id = ObjectId };
+        var ends = new List<SkillRunEnd>();
+        executor.OnAllAnimationFinished += (_, end, __) => ends.Add(end);
+        return (executor, entity, root, ends);
+    }
+
+    /// <summary>
+    /// Through the production entry points (SkillExecutor.ExecuteSkillOverride / ExecuteSkill): a cast
+    /// whose plan cannot be built (missing skillgrp row) ends Broken exactly once through the awaited
+    /// single exit, releases the cast channel MagicSkillUse opened and throws nothing at the caller.
+    /// The executor catches every exception of the resolver (not only ArgumentException); the other
+    /// exception type (unknown plan kind) is pinned at the resolver level above, since no production
+    /// entry point can produce it.
+    /// </summary>
+    [Test]
+    public void Executor_ends_an_unplannable_cast_broken_once_and_releases_its_channel()
+    {
+        (SkillExecutor executor, PlayerEntity entity, GameObject root, List<SkillRunEnd> ends) = NewExecutor();
+        try
+        {
+            var combo = new AnimationCombo("tag", new[] { "SpAtk08", "none", "none" }, string.Empty);
+
+            // 1. magic cast without a skillgrp row (ArgumentException)
+            AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+            LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*no skillgrp row"));
+            Task magic = executor.ExecuteSkillOverride(null, entity, combo, null);
+            Assert.IsTrue(magic.IsCompleted && !magic.IsFaulted, "awaited to completion, nothing thrown");
+            CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
+            Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "channel released");
+
+            // 2. physical cast with no skill id (the other production entry point)
+            ends.Clear();
+            AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+            LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*no skillgrp row"));
+            Task physical = executor.ExecuteSkill(entity, 0, 0, combo, null);
+            Assert.IsTrue(physical.IsCompleted && !physical.IsFaulted);
+            CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
+            Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "channel released");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(root);
+        }
+    }
+
+    /// <summary>The runner's own unplannable exit (used by the executor): Broken once, channel released.</summary>
     [Test]
     public void Unplannable_cast_ends_broken_once_and_releases_its_channel()
     {

@@ -56,7 +56,8 @@ public partial class AnimationManager
 
     /// <summary>
     /// Plays one phase of a <see cref="SkillExecutionPlan"/> and awaits its end. Dispatches on the
-    /// playback the plan chose; the slot, clip and finish event come from the plan, not from here.
+    /// playback the plan chose; the slot, clip and finish event come from the plan (validated by the
+    /// resolver), not from here.
     /// </summary>
     public Task<PhaseAwaitResult> AsyncPlayPlannedPhase(RunLease run, SkillPlanPhase phase)
     {
@@ -76,9 +77,6 @@ public partial class AnimationManager
     {
         int objectId = run.Entity.ObjectId;
         float startedAt = Time.time;
-        if (string.IsNullOrEmpty(expectedFinishName))
-            throw new InvalidOperationException(
-                "[SkillRun] cast phase without a finish event trigger=" + triggerName + " clip=" + overrideAnimationName);
         // Acquire publishes the new lease before it ends the previous holder as Preempted.
         TrackLease lease = _tracks.Acquire(run, phaseId, expectedFinishName);
         PhaseAwaitResult result;

@@ -50,29 +50,21 @@ public partial class SkillAnimationRunner
         SkillExecutionPlan plan,
         int objectId,
         IAnimationManager animationManager,
-        Action<SkillRunEnd, bool> onComplete,
-        string unplannableReason = null)
+        Action<SkillRunEnd, bool> onComplete)
     {
         long runId = NextRunId();
-        // An unplannable cast still releases the channel its MagicSkillUse opened (the cast channel).
-        AnimChannel.Handle handle = TakeCastHandle(plan != null ? plan.Channel : AnimChannel.Kind.Cast, objectId, runId);
-        IReadOnlyList<SkillPlanPhase> phases = plan?.Phases;
+        AnimChannel.Handle handle = TakeCastHandle(plan.Channel, objectId, runId);
+        IReadOnlyList<SkillPlanPhase> phases = plan.Phases;
         RunLease run = null;
         SkillRunEnd end = SkillRunEnd.Broken;
         int phaseIndex = -1;
         string detail = "<not started>";
         try
         {
-            // Contract: missing skill data (no plan) is Broken with the resolver's error. A plan with no
-            // phase (the skill authors "none") is a Completed no-op that needs no animation manager.
-            // A plan with phases and no animation manager cannot run: Broken.
-            if (plan == null)
-            {
-                detail = "<no plan: " + unplannableReason + ">";
-                end = SkillRunEnd.Broken;
-                return;
-            }
-
+            // Contract: a plan with no phase (the skill authors only "none") is a Completed no-op that
+            // needs no animation manager. A plan with phases and no animation manager cannot run:
+            // Broken, explicitly here. Missing skill data never reaches this method (no plan:
+            // RunUnplannableLifecycle).
             if (phases.Count == 0)
             {
                 detail = "<plan without phases>";
@@ -144,6 +136,17 @@ public partial class SkillAnimationRunner
                 animationManager.EndRun(run);
             FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
         }
+    }
+
+    /// <summary>
+    /// A cast whose plan could not be built leaves through the same single exit (<see cref="FinishRun"/>):
+    /// Broken, logged with <paramref name="reason"/>, the cast channel hold released, the subscriber told once.
+    /// </summary>
+    private static Task RunUnplannableLifecycle(int objectId, string reason, Action<SkillRunEnd, bool> onComplete)
+    {
+        AnimChannel.Handle handle = TakeCastHandle(SkillExecutionPlanResolver.CastChannel, objectId, NextRunId());
+        FinishRun(SkillRunEnd.Broken, handle, objectId, -1, "<no plan: " + reason + ">", false, onComplete);
+        return Task.CompletedTask;
     }
 
     private static SkillRunEnd ToRunEnd(PhaseAwaitResult? outsideEnd)

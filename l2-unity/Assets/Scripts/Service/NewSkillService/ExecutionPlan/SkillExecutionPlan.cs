@@ -73,24 +73,20 @@ public sealed class SkillExecutionPlan
     /// <summary>Phases in play order. Empty = the skill authors no body animation ("none"): a Completed no-op.</summary>
     public readonly IReadOnlyList<SkillPlanPhase> Phases;
 
-    /// <summary>skillgrp/server hit time of the cast, seconds (0 = the skill has none).</summary>
-    public readonly float HitSeconds;
-
     /// <summary>The animation channel the run holds and releases (the cast channel opened by MagicSkillUse).</summary>
     public readonly AnimChannel.Kind Channel;
 
     internal SkillExecutionPlan(
-        int skillId, int level, SkillPlanKind kind, SkillPlanPhase[] phases, float hitSeconds, AnimChannel.Kind channel)
+        int skillId, int level, SkillPlanKind kind, SkillPlanPhase[] phases, AnimChannel.Kind channel)
     {
         SkillId = skillId;
         Level = level;
         Kind = kind;
         Phases = Array.AsReadOnly(phases);
-        HitSeconds = hitSeconds;
         Channel = channel;
     }
 
     public override string ToString() =>
-        "skill=" + SkillId + " lv=" + Level + " kind=" + Kind + " hit=" + HitSeconds.ToString("0.###") +
+        "skill=" + SkillId + " lv=" + Level + " kind=" + Kind +
         " channel=" + Channel + " phases=[" + string.Join(", ", Phases) + "]";
 }

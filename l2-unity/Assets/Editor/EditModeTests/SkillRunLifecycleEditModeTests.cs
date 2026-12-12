@@ -28,10 +28,10 @@ public sealed class SkillRunLifecycleEditModeTests
 
     /// <summary>Triple Slash (skill 1): the plan the production resolver builds for this cycle.</summary>
     static SkillExecutionPlan PhysicalPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle, 1000));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle));
 
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, 1000));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle));
 
     GameObject _pawn;
     Animator _animator;
@@ -976,7 +976,7 @@ public sealed class SkillRunLifecycleEditModeTests
         _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
         bool? owned = null;
         Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new string[0]),
+            PhysicalPlan(new[] { "none" }),
             ObjectId,
             _manager,
             (end, ownsTrack) =>

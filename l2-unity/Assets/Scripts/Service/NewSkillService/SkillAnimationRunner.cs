@@ -21,7 +21,8 @@ public partial class SkillAnimationRunner
         if (plan == null)
             throw new ArgumentNullException(nameof(plan), "[SkillRun] no execution plan for objectId=" + objectId);
 
-        UnityEngine.Debug.Log("[CastSync] ANIM.runStart objectId=" + objectId + " " + plan);
+        if (Trace)
+            UnityEngine.Debug.Log("[CastSync] ANIM.runStart objectId=" + objectId + " " + plan);
         return RunLifecycle(plan, objectId, animationManager, onComplete);
     }
 
@@ -32,6 +33,6 @@ public partial class SkillAnimationRunner
     /// </summary>
     public Task RunUnplannable(int objectId, string reason, Action<SkillRunEnd, bool> onComplete = null)
     {
-        return RunLifecycle(null, objectId, null, onComplete, reason);
+        return RunUnplannableLifecycle(objectId, reason, onComplete);
     }
 }

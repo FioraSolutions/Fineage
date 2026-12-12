@@ -1,22 +1,20 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary>The skill data a plan is built from: skillgrp id/level/hit time + its AnimationCombo cycle.</summary>
+/// <summary>The skill data a plan is built from: skillgrp id/level + its AnimationCombo cycle.</summary>
 public readonly struct SkillPlanRequest
 {
     public readonly int SkillId;
     public readonly int Level;
     public readonly SkillPlanKind Kind;
     public readonly string[] Cycle;
-    public readonly double HitTimeMs;
 
-    public SkillPlanRequest(int skillId, int level, SkillPlanKind kind, string[] cycle, double hitTimeMs)
+    public SkillPlanRequest(int skillId, int level, SkillPlanKind kind, string[] cycle)
     {
         SkillId = skillId;
         Level = level;
         Kind = kind;
         Cycle = cycle;
-        HitTimeMs = hitTimeMs;
     }
 }
 
@@ -35,16 +33,28 @@ public static class SkillExecutionPlanResolver
     private const string MagicShot2P = "MagicShot2P";
     private const string NoAnimation = "none";
 
+    /// <summary>The channel every skill run holds: the cast channel <c>MagicSkillUse</c> opens. One source for plans and unplannable casts.</summary>
+    public const AnimChannel.Kind CastChannel = AnimChannel.Kind.Cast;
+
     public static SkillExecutionPlan Build(in SkillPlanRequest request)
     {
         if (request.SkillId <= 0)
         {
             throw new ArgumentException(
-                "[SkillPlan] no skill id (skillId=" + request.SkillId + " level=" + request.Level +
+                "[SkillPlan] no skillgrp row / skill id for this cast (skillId=" + request.SkillId + " level=" + request.Level +
                 " kind=" + request.Kind + "): a plan is built from skillgrp data only");
         }
 
-        if (request.Cycle == null)
+        // No cycle at all is missing data. A cycle whose entries are all "none" is the skill's authored
+        // "no body animation" (data: Database/SkillgrpTable.Lookup.cs always yields the 3 combo slots);
+        // that, and only that, is an empty plan.
+        if (request.Kind != SkillPlanKind.Physical && request.Kind != SkillPlanKind.Magic)
+        {
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " unknown plan kind " + (int)request.Kind);
+        }
+
+        if (request.Cycle == null || request.Cycle.Length == 0)
         {
             throw new ArgumentException(
                 "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " kind=" + request.Kind +
@@ -65,16 +75,25 @@ public static class SkillExecutionPlanResolver
         string[] slots = request.Kind == SkillPlanKind.Magic ? CastSlots(played.Count) : null;
         for (int i = 0; i < played.Count; i++)
         {
-            phases[i] = request.Kind == SkillPlanKind.Magic
-                ? new SkillPlanPhase(
-                    i, SkillPlanPlayback.CastOverride, slots[i], played[i],
-                    SkillAnimationDatabase.ResolveOverrideCompletionEventName(slots[i]))
-                : new SkillPlanPhase(i, SkillPlanPlayback.CombatTrigger, played[i] + "_", null, null);
+            if (request.Kind == SkillPlanKind.Magic)
+            {
+                string finish = SkillAnimationDatabase.ResolveOverrideCompletionEventName(slots[i]);
+                if (string.IsNullOrEmpty(finish))
+                {
+                    throw new ArgumentException(
+                        "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " phase=" + i +
+                        " cast slot '" + slots[i] + "' has no completion event (SkillAnimationDatabase.ResolveOverrideCompletionEventName); clip=" + played[i]);
+                }
+
+                phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CastOverride, slots[i], played[i], finish);
+            }
+            else
+            {
+                phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CombatTrigger, played[i] + "_", null, null);
+            }
         }
 
-        float hitSeconds = request.HitTimeMs > 0 ? (float)(request.HitTimeMs / 1000.0) : 0f;
-        return new SkillExecutionPlan(
-            request.SkillId, request.Level, request.Kind, phases, hitSeconds, AnimChannel.Kind.Cast);
+        return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, phases, CastChannel);
     }
 
     /// <summary>
