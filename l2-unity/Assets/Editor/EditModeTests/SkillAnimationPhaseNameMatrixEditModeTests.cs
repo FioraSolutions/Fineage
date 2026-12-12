@@ -92,6 +92,9 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 
         // The expected miss report of every row, computed once from the catalog (not from the code
         // under test), then shared by the matrix tests.
+        BuildClipInventory();
+        DiagnoseOracleVsResolver(); // TEMP (#2156 P2.8): one CI run, then removed
+
         _rowKeys = new string[_matrix.Count];
         _matrixExpected = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < _matrix.Count; i++)
@@ -611,5 +614,88 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         return "skill=" + row.SkillId + " lv=" + row.Level
             + " phase=" + row.Phase + " weapon=" + row.WeaponToken + " body=" + row.Race
             + " play=" + (playState ?? "<null>") + " await=" + (awaitName ?? "<null>");
+    }
+
+    // ---- #2156 review P2.8: independent oracle (AnimTween + take mapping + Resources inventory) ----
+
+    /// <summary>Race folder token (a path segment, e.g. MFighter) → Resources take names present.</summary>
+    static Dictionary<string, HashSet<string>> _clipInventory;
+
+    static void BuildClipInventory()
+    {
+        _clipInventory = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (string guid in AssetDatabase.FindAssets("t:AnimationClip", new[] { "Assets/Resources/Data/Animations" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            string file = System.IO.Path.GetFileNameWithoutExtension(path);
+            int ao = file.IndexOf(".ao_", StringComparison.Ordinal);
+            if (ao < 0)
+                continue;
+            string take = file.Substring(ao + 4);
+            foreach (string segment in path.Split('/'))
+            {
+                if (!_clipInventory.TryGetValue(segment, out HashSet<string> takes))
+                {
+                    takes = new HashSet<string>(StringComparer.Ordinal);
+                    _clipInventory[segment] = takes;
+                }
+
+                takes.Add(take);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether the original catalog has an imported SpAtk take for this state and body, from the data
+    /// alone: AnimTween sequence (with the LineageWarrior alias), the take mapping table, and the clip
+    /// files under Resources. Does not call SkillAnimationDatabase.
+    /// </summary>
+    static bool OracleClipExists(string stateName, string race)
+    {
+        if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalized) ||
+            !PlayerSpAtkAnim.TryParse(normalized, out int number, out PlayerAnimWeapon weapon, out _))
+            return false;
+
+        string weaponToken = PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
+        string weaponLower = string.IsNullOrEmpty(weaponToken) ? "hand" : weaponToken.TrimStart('_').ToLowerInvariant();
+        string meshAnim = race + "_anim";
+        string query = "spatk" + number.ToString("00", System.Globalization.CultureInfo.InvariantCulture)
+                       + "_" + weaponLower + "_" + race;
+        if (LineageWarriorAnimAlias.TryGet(race, number, weaponToken, out string aliased))
+            query = aliased;
+
+        AnimTweenTable table = TablePacketServices.AnimTweens;
+        if (table == null || !table.TryResolveExactSequence(meshAnim, query, out string sequence))
+            return false;
+
+        string take = InterludeAnimResourceTakeTable.ResourcesTakeName(meshAnim, sequence);
+        return _clipInventory.TryGetValue(race, out HashSet<string> takes) && takes.Contains(take);
+    }
+
+    /// <summary>TEMP (#2156 P2.8): oracle vs resolver over every distinct (SpAtk state, body) of the matrix.</summary>
+    static void DiagnoseOracleVsResolver()
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var diffs = new List<string>();
+        int compared = 0;
+        foreach (MatrixCase row in _matrix)
+        {
+            if (!PlayerSpAtkAnim.TryResolve(row.FinalName, out string state))
+                continue;
+            if (!seen.Add(state + "|" + row.Race))
+                continue;
+            compared++;
+            bool oracle = OracleClipExists(state, row.Race);
+            bool resolver = SkillAnimationDatabase.GetSpAtkCombatClip(state, row.Race) != null;
+            if (oracle != resolver)
+                diffs.Add(state + " body=" + row.Race + " oracle=" + oracle + " resolver=" + resolver);
+        }
+
+        int inventoryTakes = 0;
+        foreach (HashSet<string> takes in _clipInventory.Values)
+            inventoryTakes = Math.Max(inventoryTakes, takes.Count);
+        Debug.Log("[OracleDiag] compared=" + compared + " diffs=" + diffs.Count + " inventorySegments="
+                  + _clipInventory.Count + " maxTakes=" + inventoryTakes + Environment.NewLine
+                  + string.Join(Environment.NewLine, diffs.Take(50)));
     }
 }
