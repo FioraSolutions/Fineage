@@ -60,6 +60,13 @@ public partial class Entity
             timing.TargetObjectId, timing.CastStyle, timing.MixCombo);
     }
 
+    // RED-PROOF ONLY: the removed parallel timing entry, back.
+    public void SetupTotalCastDuration(float serverHitTimeMs, float flightTimeMs, float[] clipsDurations, float shotEventTime)
+    {
+        if (_castData == null) _castData = new MagicCastData();
+        _castData.Setup(serverHitTimeMs, flightTimeMs, clipsDurations, shotEventTime);
+    }
+
     public MagicCastData GetMagicCastData()
     {
         return _castData;
