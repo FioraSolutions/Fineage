@@ -928,7 +928,7 @@ public sealed class SkillRunLifecycleEditModeTests
     [UnityTest]
     public IEnumerator Finish_from_the_old_pawn_after_respawn_does_not_complete_the_new_pawns_phase()
     {
-        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk08_dual", 2); // the old pawn's run and the new pawn's run each start SpAtk08
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         Task oldRun = new SkillAnimationRunner().StartRun(
