@@ -7,17 +7,37 @@ using System.Collections.Generic;
 
 public sealed partial class NetSession
 {
-    internal void ApplyTargetSelected(TargetSelectedNetMsg msg)
-    {
-        MyTargetSelectDto dto = MyTargetSelectDto.FromNet(msg.TargetObjectId, msg.ColorHint);
-        if (_combatTarget != null) _combatTarget.ApplyMyTargetSelected(dto);
-        else MyTargetSelectedApplyIncomingPacketServices.ApplyMyTargetSelected(dto);
-    }
+    internal void ApplyTargetSelected(TargetSelectedNetMsg msg) =>
+        TargetSelectionRoute.Selected(msg, _targetSelectionSink ??= new TargetSelectionSink(this));
 
-    internal void ApplyTargetUnselected(TargetUnselectedNetMsg msg)
+    internal void ApplyTargetUnselected(TargetUnselectedNetMsg msg) =>
+        TargetSelectionRoute.Unselected(msg, _targetSelectionSink ??= new TargetSelectionSink(this));
+
+    TargetSelectionSink _targetSelectionSink;
+
+    /// <summary>Own selection → target window; a peer's selection → that pawn's aim in the world (#2191).</summary>
+    sealed class TargetSelectionSink : ITargetSelectionSink
     {
-        if (_combatTarget != null) _combatTarget.ClearTargetFromZone();
-        else TargetPacketServices.Targets?.ClearTargetSilently();
+        readonly NetSession _session;
+        public TargetSelectionSink(NetSession session) { _session = session; }
+
+        public void OwnSelected(MyTargetSelectDto dto)
+        {
+            if (_session._combatTarget != null) _session._combatTarget.ApplyMyTargetSelected(dto);
+            else MyTargetSelectedApplyIncomingPacketServices.ApplyMyTargetSelected(dto);
+        }
+
+        public void OwnCleared()
+        {
+            if (_session._combatTarget != null) _session._combatTarget.ClearTargetFromZone();
+            else TargetPacketServices.Targets?.ClearTargetSilently();
+        }
+
+        public void PeerSelected(int selectorObjectId, int targetObjectId) =>
+            QueueApplyIncomingPacketServices.QueueWorld(apply => apply.PeerTargetSelected(selectorObjectId, targetObjectId));
+
+        public void PeerCleared(int selectorObjectId) =>
+            QueueApplyIncomingPacketServices.QueueWorld(apply => apply.PeerTargetSelected(selectorObjectId, 0));
     }
 
     internal void ApplyAttackState(AttackStateMsg attack)
