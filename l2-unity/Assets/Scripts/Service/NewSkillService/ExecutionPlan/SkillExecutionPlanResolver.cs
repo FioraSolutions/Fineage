@@ -44,7 +44,9 @@ public static class SkillExecutionPlanResolver
                 " kind=" + request.Kind + "): a plan is built from skillgrp data only");
         }
 
-        if (request.Cycle == null)
+        if (request.Cycle == null) // RED PROOF: old runner behaviour — no cycle is an empty Completed run
+            return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, new SkillPlanPhase[0], 0f, AnimChannel.Kind.Cast);
+        if (false)
         {
             throw new ArgumentException(
                 "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " kind=" + request.Kind +
