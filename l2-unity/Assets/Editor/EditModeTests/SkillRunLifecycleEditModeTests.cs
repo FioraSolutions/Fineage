@@ -1188,4 +1188,41 @@ public sealed class SkillRunLifecycleEditModeTests
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "the immediate finish completed the run once");
         Assert.IsFalse(_manager.CapturePlaybackToken(ObjectId).IsValid, "the lease was completed and released");
     }
+
+    /// <summary>
+    /// #2156 DeepSeek remark 4 through the production entry points: phase 1's state is entered ahead of
+    /// phase 0's finish (exit-time transition) and then another state is entered too. Phase 1 still
+    /// binds its own enter and its own SMB finish completes it; the other state's enter is reported.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Another_states_enter_ahead_of_the_phase_does_not_cost_the_phase_its_finish()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13" }, ObjectId, _manager, (end, _) => ends.Add(end));
+        yield return null;
+        PhaseToken phase0Enter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
+        Assert.IsTrue(phase0Enter.IsValid);
+
+        PhaseToken phase1Enter = _manager.RecordStateEnter(ObjectId, "SpAtk13_dual");
+        _manager.RecordStateEnter(ObjectId, "SpAtk22_dual");
+        LogAssert.Expect(
+            LogType.Warning,
+            new System.Text.RegularExpressions.Regex(
+                "^\\[TrackOwner\\] state enter discarded: objectId=" + ObjectId +
+                " state=SpAtk22_dual enter=\\d+ reason=not the state of the acquired phase"));
+
+        Advance(1f); // phase 0 finishes on the playable; phase 1 is acquired
+        yield return null;
+        PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase1.IsValid, "precondition: phase 1 is awaited");
+
+        _manager.NotifyMagicPhaseFinished(phase1Enter, "SpAtk13_dual");
+        yield return Settle(run);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "phase 1 finished by its own enter");
+    }
 }

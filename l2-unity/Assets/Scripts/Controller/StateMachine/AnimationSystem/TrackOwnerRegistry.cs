@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using UnityEngine;
 
 /// <summary>
 /// Identity of one playback: the pawn generation plus the lease it was started under. A playable /
@@ -133,11 +134,36 @@ public sealed class TrackOwnerRegistry
     long _nextLeaseId;
     long _nextEnterOrdinal;
     /// <summary>
-    /// Per objectId: the newest state enter no phase has claimed yet. Only the newest is kept: an enter
-    /// that arrives before its phase's Acquire (exit-time transition) is the latest one by construction.
+    /// Per objectId: state enters no phase has claimed yet (an enter that arrives before its phase's
+    /// Acquire — exit-time transition — or whose state no live phase expects). One entry per state name
+    /// (the newest enter of that state), so an enter of another state never replaces it and the set is
+    /// bounded by the number of SpAtk states. Every entry that leaves this set without binding to a
+    /// phase is reported (<see cref="DiscardUnclaimed"/>): an enter is never dropped silently.
     /// </summary>
-    readonly Dictionary<int, (long Ordinal, string StateName)> _unclaimedEnter =
-        new Dictionary<int, (long Ordinal, string StateName)>();
+    readonly Dictionary<int, List<(long Ordinal, string StateName)>> _unclaimedEnter =
+        new Dictionary<int, List<(long Ordinal, string StateName)>>();
+
+    /// <summary>
+    /// Reports and forgets unclaimed enters of <paramref name="objectId"/>. Used for the enters that
+    /// cannot belong to the phase/run being started (they are stale: their pawn's earlier run ended or
+    /// was preempted) and for a pawn that is gone. <paramref name="keepOrdinal"/> (0 = none) is the
+    /// entry that was bound and is not reported.
+    /// </summary>
+    void DiscardUnclaimed(int objectId, string reason, string context, long keepOrdinal = 0)
+    {
+        if (!_unclaimedEnter.TryGetValue(objectId, out var entries))
+            return;
+
+        _unclaimedEnter.Remove(objectId);
+        foreach (var entry in entries)
+        {
+            if (entry.Ordinal == keepOrdinal)
+                continue;
+            Debug.LogWarning(
+                "[TrackOwner] state enter discarded: objectId=" + objectId + " state=" + entry.StateName +
+                " enter=" + entry.Ordinal + " reason=" + reason + " " + context);
+        }
+    }
 
     /// <summary>
     /// Registers a pawn and returns its new generation. Registering an objectId that is already
@@ -186,8 +212,12 @@ public sealed class TrackOwnerRegistry
     {
         RequireCurrent(entity, "begin run=" + runId);
         var run = new RunLease(entity, runId);
-        // A run's first phase is triggered after its Acquire, so no earlier enter can belong to it.
-        _unclaimedEnter.Remove(entity.ObjectId);
+        // A run's first phase is triggered after its own Acquire, and BeginRun → Acquire is one
+        // synchronous step (the runner plays the first phase without an await before Acquire), so no
+        // animator update can enter this run's first state before it. An enter still waiting here
+        // belongs to an earlier run of this pawn (its exit-time transition after that run ended or was
+        // cancelled): it is stale, and is reported, not dropped silently.
+        DiscardUnclaimed(entity.ObjectId, "stale at begin of run", "run=" + runId + " " + entity);
         _runs.TryGetValue(entity.ObjectId, out RunLease previous);
         _runs[entity.ObjectId] = run;
         if (previous != null && previous.TryEnd(PhaseAwaitResult.Preempted))
@@ -223,11 +253,22 @@ public sealed class TrackOwnerRegistry
         _live[run.Entity.ObjectId] = lease;
         // The state may already have been entered (exit-time transition) before this Acquire.
         // Only an enter of this phase's own state (name match) is taken; any other is stale.
-        if (_unclaimedEnter.TryGetValue(run.Entity.ObjectId, out var enteredFirst))
+        // Of those, the newest enter of this phase's own state (name match) binds; every other one
+        // (another state, or an older enter of the same state) is stale and reported. An enter of a
+        // different state never hides the matching one: they are kept side by side.
+        if (_unclaimedEnter.TryGetValue(run.Entity.ObjectId, out var waiting))
         {
-            if (FinishNameMatches(enteredFirst.StateName, expectedFinishName))
-                lease.EnterOrdinal = enteredFirst.Ordinal;
-            _unclaimedEnter.Remove(run.Entity.ObjectId);
+            long bound = 0;
+            foreach (var entry in waiting)
+            {
+                if (entry.Ordinal > bound && FinishNameMatches(entry.StateName, expectedFinishName))
+                    bound = entry.Ordinal;
+            }
+
+            lease.EnterOrdinal = bound;
+            DiscardUnclaimed(
+                run.Entity.ObjectId, "not the state of the acquired phase (expected " + expectedFinishName + ")",
+                "run=" + run.RunId + " phase=" + phaseId + " " + run.Entity, bound);
         }
         previous?.Tcs.TrySetResult(PhaseAwaitResult.Preempted);
         return lease;
@@ -275,15 +316,39 @@ public sealed class TrackOwnerRegistry
         long ordinal = ++_nextEnterOrdinal;
         if (TryGetLive(entity, out TrackLease live) && FinishNameMatches(stateName, live.ExpectedFinishName))
         {
+            // Enters waiting for the NEXT phase (exit-time transition ahead of this phase's finish)
+            // stay waiting: binding the live phase must not cost them their claim.
             live.EnterOrdinal = ordinal;
-            _unclaimedEnter.Remove(entity.ObjectId);
         }
         else
         {
-            _unclaimedEnter[entity.ObjectId] = (ordinal, stateName);
+            AddUnclaimed(entity, ordinal, stateName);
         }
 
         return new PhaseToken(entity, 0, ordinal);
+    }
+
+    void AddUnclaimed(EntityHandle entity, long ordinal, string stateName)
+    {
+        if (!_unclaimedEnter.TryGetValue(entity.ObjectId, out var entries))
+        {
+            entries = new List<(long Ordinal, string StateName)>();
+            _unclaimedEnter[entity.ObjectId] = entries;
+        }
+
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (!string.Equals(entries[i].StateName, stateName, StringComparison.Ordinal))
+                continue;
+            Debug.LogWarning(
+                "[TrackOwner] state enter discarded: objectId=" + entity.ObjectId + " state=" + stateName +
+                " enter=" + entries[i].Ordinal + " reason=superseded by a newer enter of the same state (enter=" +
+                ordinal + ") " + entity);
+            entries[i] = (ordinal, stateName);
+            return;
+        }
+
+        entries.Add((ordinal, stateName));
     }
 
     /// <summary>
@@ -375,7 +440,7 @@ public sealed class TrackOwnerRegistry
         _generation[objectId] = state;
 
         _subscribed.Remove(expected);
-        _unclaimedEnter.Remove(objectId);
+        DiscardUnclaimed(objectId, "pawn unregistered", expected.ToString());
         if (_runs.TryGetValue(objectId, out RunLease run))
         {
             _runs.Remove(objectId);
