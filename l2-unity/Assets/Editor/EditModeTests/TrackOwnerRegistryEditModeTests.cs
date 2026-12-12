@@ -1,5 +1,8 @@
 using System;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Step 2 of the skill flow (#2152 follow-up): one <see cref="TrackOwnerRegistry"/> owns every pawn's
@@ -281,4 +284,96 @@ public sealed class TrackOwnerRegistryEditModeTests
 
     // Run_finish_and_callback_are_exactly_once moved to the production path:
     // SkillRunLifecycleEditModeTests.Run_finish_and_callback_are_exactly_once_through_production_entry_points (#2156 P2.9).
+
+    // ---- #2156 DeepSeek round 2 (remarks 3, 4): an unclaimed state enter is never lost or dropped silently ----
+
+    static void ExpectDiscard(int objectId, string state, string reasonPart)
+    {
+        LogAssert.Expect(
+            LogType.Warning,
+            new Regex("^\\[TrackOwner\\] state enter discarded: objectId=" + objectId + " state=" + Regex.Escape(state)
+                      + " enter=\\d+ reason=" + Regex.Escape(reasonPart)));
+    }
+
+    /// <summary>
+    /// Remark 4: two enters wait for the next phase — the phase's own state and another state. The old
+    /// single slot kept only the newest, so the other state's enter replaced the right one and the
+    /// phase never got its binding. Both are kept; the right one binds, the other is reported.
+    /// </summary>
+    [Test]
+    public void Another_states_enter_does_not_hide_the_enter_of_the_acquired_phase()
+    {
+        RunLease run = Run(_local, 1);
+        PhaseToken right = _tracks.RecordStateEnter(_local, "SpAtk13_dual");
+        _tracks.RecordStateEnter(_local, "SpAtk22_dual");
+
+        ExpectDiscard(Local, "SpAtk22_dual", "not the state of the acquired phase (expected SpAtk13_dual)");
+        TrackLease lease = _tracks.Acquire(run, 1, "SpAtk13_dual");
+
+        Assert.AreEqual(right.EnterOrdinal, lease.EnterOrdinal, "the phase's own enter is bound");
+        Assert.IsTrue(_tracks.TryGetLive(right, out TrackLease live) && live == lease);
+    }
+
+    [Test]
+    public void An_enter_of_another_state_alone_is_reported_at_acquire_and_the_later_right_enter_still_binds()
+    {
+        RunLease run = Run(_local, 1);
+        _tracks.RecordStateEnter(_local, "SpAtk22_dual");
+        ExpectDiscard(Local, "SpAtk22_dual", "not the state of the acquired phase (expected SpAtk13_dual)");
+        TrackLease lease = _tracks.Acquire(run, 1, "SpAtk13_dual");
+        Assert.AreEqual(0, lease.EnterOrdinal, "no enter of the phase's state yet");
+
+        PhaseToken right = _tracks.RecordStateEnter(_local, "SpAtk13_dual");
+        Assert.AreEqual(right.EnterOrdinal, lease.EnterOrdinal, "the right enter that comes later binds directly");
+    }
+
+    /// <summary>
+    /// Binding the live phase's own re-enter must not cost the next phase its waiting enter (the old
+    /// code cleared the whole slot there).
+    /// </summary>
+    [Test]
+    public void Re_enter_of_the_live_phase_keeps_the_enter_waiting_for_the_next_phase()
+    {
+        TrackLease phase0 = Acquire(_local, 1, 0, "SpAtk08_dual");
+        PhaseToken next = _tracks.RecordStateEnter(_local, "SpAtk13_dual"); // exit-time transition ahead of the finish
+        PhaseToken reEnter = _tracks.RecordStateEnter(_local, "SpAtk08_dual");
+        Assert.AreEqual(reEnter.EnterOrdinal, phase0.EnterOrdinal);
+
+        TrackLease phase1 = _tracks.Acquire(Run(_local, 1), 1, "SpAtk13_dual");
+        Assert.AreEqual(next.EnterOrdinal, phase1.EnterOrdinal, "the waiting enter binds to the next phase");
+    }
+
+    /// <summary>Remark 3: an enter still waiting when a new run begins is stale; it is reported with entity, state and run.</summary>
+    [Test]
+    public void Stale_enter_at_begin_of_run_is_reported_with_entity_state_and_run()
+    {
+        _tracks.RecordStateEnter(_local, "SpAtk13_dual");
+        LogAssert.Expect(
+            LogType.Warning,
+            new Regex("^\\[TrackOwner\\] state enter discarded: objectId=" + Local + " state=SpAtk13_dual enter=\\d+ "
+                      + "reason=stale at begin of run run=7 "));
+        _tracks.BeginRun(_local, 7);
+        TrackLease lease = Acquire(_local, 7, 0, "SpAtk13_dual");
+        Assert.AreEqual(0, lease.EnterOrdinal, "the stale enter does not bind the new run's phase");
+    }
+
+    [Test]
+    public void Repeated_enter_of_a_waiting_state_reports_the_superseded_one_and_keeps_the_newest()
+    {
+        RunLease run = Run(_local, 1);
+        _tracks.RecordStateEnter(_local, "SpAtk13_dual");
+        ExpectDiscard(Local, "SpAtk13_dual", "superseded by a newer enter of the same state");
+        PhaseToken newest = _tracks.RecordStateEnter(_local, "SpAtk13_dual");
+
+        TrackLease lease = _tracks.Acquire(run, 1, "SpAtk13_dual");
+        Assert.AreEqual(newest.EnterOrdinal, lease.EnterOrdinal);
+    }
+
+    [Test]
+    public void Unregister_reports_the_enters_it_drops()
+    {
+        _tracks.RecordStateEnter(_local, "SpAtk13_dual");
+        ExpectDiscard(Local, "SpAtk13_dual", "pawn unregistered");
+        _tracks.Unregister(_local);
+    }
 }
