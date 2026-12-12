@@ -23,6 +23,10 @@ public sealed partial class CastClipPlayable
             _clipPlayable.SetSpeed(0f);
         }
 
+        if (_animator != null)
+        {
+            _animator.speed = 1f;
+        }
         // The animator speed is not touched here: only the plan's phases and the run's exit change it (#2178).
         // Stop used to set animator.speed = 1 itself — a second restore path next to the run exit.
 
