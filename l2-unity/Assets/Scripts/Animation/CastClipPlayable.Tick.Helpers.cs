@@ -53,24 +53,4 @@ public sealed partial class CastClipPlayable
 
         return 1;
     }
-
-    private static float PhaseSpeed(MagicCastData castData, int stateIndex)
-    {
-        if (castData == null)
-        {
-            return 1f;
-        }
-
-        if (stateIndex == 0)
-        {
-            return castData.SpeedMid;
-        }
-
-        if (stateIndex == 1)
-        {
-            return castData.SpeedEnd;
-        }
-
-        return castData.SpeedShot;
-    }
 }

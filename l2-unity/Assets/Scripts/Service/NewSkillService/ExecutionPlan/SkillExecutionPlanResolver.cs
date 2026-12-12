@@ -123,6 +123,12 @@ public static class SkillExecutionPlanResolver
                 " timing builder returned no timing (MagicSkillUse.hitTime → SkillPlanTimingResolver)");
         }
 
+        for (int i = 0; i < phases.Length; i++)
+        {
+            int state = CastPhaseSpeeds.StateIndexOf(phases, i);
+            phases[i] = phases[i].WithState(state, timing.Cast.Speeds.ForState(state));
+        }
+
         return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, phases, CastChannel, timing);
     }
 

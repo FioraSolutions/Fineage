@@ -47,7 +47,11 @@ public sealed partial class CastClipPlayable
 
         _stateIndex = StateIndex(phaseTriggerName);
         _finalShot = _stateIndex == 2;
-        _speed = PhaseSpeed(_castData, _stateIndex);
+        // The phase's own speed from the plan of the run that plays it (#2178); the loud rule is RunPhaseSpeedLookup's.
+        _speed = RunPhaseSpeedLookup.TryReadPhase(
+            Animations, _objectId, RunPhaseSpeedReader.Playback, "CastClip.TryPlay " + phaseTriggerName, out SkillPlanPhase plannedPhase)
+            ? plannedPhase.Speed
+            : AnimPlayback.AuthoredRate;
         _clipLength = clip.length;
         _enterTime = Time.time;
         _lastSample = 0f;

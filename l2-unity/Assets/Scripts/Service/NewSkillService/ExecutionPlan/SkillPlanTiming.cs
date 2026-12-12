@@ -30,6 +30,12 @@ public sealed class SkillPlanTiming
     public readonly bool MixCombo;
     public readonly int TargetObjectId;
 
+    /// <summary>
+    /// The client timing derived from this server timing, computed once with the plan: the speed of every cast phase,
+    /// the phase walls and the AttackShot moment (<see cref="CastPhaseTimingMath"/>).
+    /// </summary>
+    public readonly CastPhaseTiming Cast;
+
     public SkillPlanTiming(
         int serverCastMs, float flightMs, float[] clipDurations, float shotEventSeconds,
         int castStyle, bool mixCombo, int targetObjectId)
@@ -60,6 +66,7 @@ public sealed class SkillPlanTiming
         CastStyle = castStyle;
         MixCombo = mixCombo;
         TargetObjectId = targetObjectId;
+        Cast = CastPhaseTimingMath.Compute(serverCastMs, flightMs, ClipDurations, shotEventSeconds, castStyle, mixCombo);
     }
 
     public override string ToString() =>
