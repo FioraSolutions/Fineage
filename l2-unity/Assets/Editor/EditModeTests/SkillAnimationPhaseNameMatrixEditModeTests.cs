@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 using UnityEngine.TestTools;
-using Debug = UnityEngine.Debug;
 
 /// <summary>
 /// Regression for #2150: the play side and the await side must name a combat phase through the
@@ -94,7 +92,6 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 
         // The expected miss report of every row, computed once from the catalog (not from the code
         // under test), then shared by the matrix tests.
-        var sw = Stopwatch.StartNew();
         _rowKeys = new string[_matrix.Count];
         _matrixExpected = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < _matrix.Count; i++)
@@ -106,8 +103,6 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
                 _matrixExpected.Add(key);
         }
 
-        Debug.Log("[MatrixTiming] expected-misses precompute rows=" + _matrix.Count + " misses="
-                  + _matrixExpected.Count + " ms=" + sw.ElapsedMilliseconds);
     }
 
     [OneTimeTearDown]
@@ -280,7 +275,6 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     [Test]
     public void Play_state_and_await_finish_name_never_diverge_across_the_full_matrix()
     {
-        var timing = Stopwatch.StartNew();
         HashSet<string> expectedMisses = _matrixExpected;
         var diverged = new List<string>();
         int playableRows = 0;
@@ -312,9 +306,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 
         Assert.Greater(playableRows, 0, "no playable phase in the whole matrix");
 
-        long resolveMs = timing.ElapsedMilliseconds;
         AssertReportedMissesAre(expectedMisses);
-        Debug.Log("[MatrixTiming] Play_state_and_await_finish_name_never_diverge_across_the_full_matrix resolveAndAssertMs=" + resolveMs + " verifyMs=" + (timing.ElapsedMilliseconds - resolveMs));
     }
 
     /// <summary>
@@ -325,7 +317,6 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     [Test]
     public void Played_state_is_always_playable_or_explicitly_missing()
     {
-        var timing = Stopwatch.StartNew();
         HashSet<string> expectedMisses = _matrixExpected;
         var broken = new List<string>();
         foreach (MatrixCase row in _matrix)
@@ -349,9 +340,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             "phases that are neither playable nor an explicit miss: " + broken.Count + "; first 20:"
             + Environment.NewLine + string.Join(Environment.NewLine, broken.Take(20)));
 
-        long resolveMs = timing.ElapsedMilliseconds;
         AssertReportedMissesAre(expectedMisses);
-        Debug.Log("[MatrixTiming] Played_state_is_always_playable_or_explicitly_missing resolveAndAssertMs=" + resolveMs + " verifyMs=" + (timing.ElapsedMilliseconds - resolveMs));
     }
 
     /// <summary>
@@ -428,7 +417,6 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     [Test]
     public void Missing_take_is_explicit_and_never_substituted()
     {
-        var timing = Stopwatch.StartNew();
         HashSet<string> expectedMisses = _matrixExpected;
         var missingRowKeys = new HashSet<string>(StringComparer.Ordinal);
         bool sawMissing = false;
@@ -466,11 +454,9 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 
         Assert.IsTrue(sawMissing, "expected at least one MissingClip in the Interlude matrix");
 
-        long resolveMs = timing.ElapsedMilliseconds;
         HashSet<string> reported = AssertReportedMissesAre(expectedMisses);
         foreach (string key in missingRowKeys)
             Assert.IsTrue(reported.Contains(key), "MissingClip row was not reported with id+path: " + key);
-        Debug.Log("[MatrixTiming] Missing_take_is_explicit_and_never_substituted resolveAndAssertMs=" + resolveMs + " verifyMs=" + (timing.ElapsedMilliseconds - resolveMs));
     }
 
     /// <summary>
