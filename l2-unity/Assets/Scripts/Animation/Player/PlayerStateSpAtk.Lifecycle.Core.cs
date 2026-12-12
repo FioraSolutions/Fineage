@@ -29,8 +29,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         // FX lifetime follows the gesture that is actually on screen.
         if (IsSpAtk06Gesture(behaviour.motionName))
         {
-            float gestureSeconds = (serverHitTimeMs / 1000f) - HitTimeCompensationSeconds;
-            if (gestureSeconds < MinServerHitSeconds)
+            if (!SpAtkSpeedMath.TryGestureSeconds(serverHitTimeMs, out float gestureSeconds))
             {
                 return false;
             }
@@ -47,14 +46,8 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
             return false;
         }
 
-        float serverHitTime = (serverHitTimeMs / 1000f) - HitTimeCompensationSeconds;
-        if (serverHitTime < MinServerHitSeconds)
-        {
-            serverHitTime = MinServerHitSeconds;
-        }
-
-        float linearSpeed = hitWindowCenter / serverHitTime;
-        wallDurationSeconds = (SwitchToIdleNormalizedTime * clipLength) / Mathf.Max(0.01f, linearSpeed);
+        float linearSpeed = SpAtkSpeedMath.HitWindowSpeed(hitWindowCenter, serverHitTimeMs);
+        wallDurationSeconds = SpAtkSpeedMath.WallSeconds(clipLength, linearSpeed);
         return wallDurationSeconds > 0f;
     }
 }

@@ -115,12 +115,11 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         if (IsAuthoredTimingGesture())
         {
             int gestureCycleMs = serverTimeMs > 0 ? serverTimeMs : 0;
-            float gestureSeconds = (gestureCycleMs / 1000f) - HitTimeCompensationSeconds;
-            if (gestureSeconds >= MinServerHitSeconds)
+            if (SpAtkSpeedMath.TryGestureSeconds(gestureCycleMs, out float gestureSeconds))
             {
                 _serverHitTime = gestureSeconds;
                 // Whole clip (to the SwitchToIdle mark) has to land on the server cast end.
-                _linearPatkSpd = (SwitchToIdleNormalizedTime * clipLength) / gestureSeconds;
+                _linearPatkSpd = SpAtkSpeedMath.GestureSpeed(clipLength, gestureSeconds);
             }
             else
             {
@@ -131,10 +130,8 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         }
         else if (serverTimeMs > 0 && _eventHitTimeInClip > 0.01f)
         {
-            _serverHitTime = (serverTimeMs / 1000f) - HitTimeCompensationSeconds;
-            if (_serverHitTime < MinServerHitSeconds)
-                _serverHitTime = MinServerHitSeconds;
-            _linearPatkSpd = _eventHitTimeInClip / _serverHitTime;
+            _serverHitTime = SpAtkSpeedMath.HitSeconds(serverTimeMs);
+            _linearPatkSpd = SpAtkSpeedMath.HitWindowSpeed(_eventHitTimeInClip, serverTimeMs);
             Animations.SetPAtkSpeed(objectId, _linearPatkSpd);
         }
         else
