@@ -25,6 +25,14 @@ public sealed class SkillRunLifecycleEditModeTests
     const int ObjectId = 900001;
     const string Race = "MFighter";
 
+
+    /// <summary>Triple Slash (skill 1): the plan the production resolver builds for this cycle.</summary>
+    static SkillExecutionPlan PhysicalPlan(string[] cycle) =>
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle));
+
+    static SkillExecutionPlan MagicPlan(string[] cycle) =>
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle));
+
     GameObject _pawn;
     Animator _animator;
     string _controllerPath;
@@ -186,8 +194,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
-        Task run = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task run = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (_, __) => completions++);
@@ -232,8 +240,8 @@ public sealed class SkillRunLifecycleEditModeTests
         var runner = new SkillAnimationRunner();
 
         int firstCompletions = 0;
-        Task firstRun = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task firstRun = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (_, __) => firstCompletions++);
@@ -247,8 +255,8 @@ public sealed class SkillRunLifecycleEditModeTests
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
 
         int secondCompletions = 0;
-        Task secondRun = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task secondRun = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (_, __) => secondCompletions++);
@@ -289,8 +297,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
-        Task run = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task run = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (_, __) => completions++);
@@ -328,8 +336,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
-        Task run = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task run = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (_, __) => completions++);
@@ -374,8 +382,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
-        Task run = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task run = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (_, __) => completions++);
@@ -415,8 +423,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var firstEnds = new System.Collections.Generic.List<SkillRunEnd>();
         float speedAfterFirstExit = -1f;
-        Task firstRun = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task firstRun = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (end, ownsTrack) =>
@@ -434,8 +442,8 @@ public sealed class SkillRunLifecycleEditModeTests
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
         var secondEnds = new System.Collections.Generic.List<SkillRunEnd>();
-        Task secondRun = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task secondRun = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (end, ownsTrack) =>
@@ -477,8 +485,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, Unregistered);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08" }, Unregistered, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08" }), Unregistered, _manager, (end, _) => ends.Add(end));
 
         Assert.IsTrue(run.IsCompleted, "the run must end, not hang");
         Assert.IsFalse(run.IsFaulted, "the exception is handled by the run's single exit");
@@ -498,8 +506,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08" }, ObjectId, null, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08" }), ObjectId, null, (end, _) => ends.Add(end));
 
         Assert.IsTrue(run.IsCompleted);
         Assert.IsFalse(run.IsFaulted, "no NullReferenceException out of the run");
@@ -558,8 +566,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var runner = new SkillAnimationRunner();
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task run = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (end, _) => ends.Add(end));
@@ -595,8 +603,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var firstEnds = new System.Collections.Generic.List<SkillRunEnd>();
         float speedAfterFirstExit = -1f;
-        Task firstRun = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task firstRun = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (end, ownsTrack) =>
@@ -616,8 +624,8 @@ public sealed class SkillRunLifecycleEditModeTests
         // Before A's continuation runs, the newer cast B opens the channel, sets its speed and starts.
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
-        Task secondRun = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task secondRun = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (_, __) => { });
@@ -645,8 +653,8 @@ public sealed class SkillRunLifecycleEditModeTests
         LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("subscriber defect"));
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (end, _) => throw new InvalidOperationException("subscriber defect"));
@@ -663,19 +671,19 @@ public sealed class SkillRunLifecycleEditModeTests
     }
 
     /// <summary>
-    /// (m) Contract: an empty cycle (null, or only none/empty entries) is a Completed no-op even
-    /// without an animation manager; a cycle with phases and no manager is Broken.
+    /// (m) Contract: a plan with no phase (the skill authors only none/empty entries) is a Completed
+    /// no-op even without an animation manager. A missing cycle is not a plan at all (step 3:
+    /// SkillExecutionPlanEditModeTests).
     /// </summary>
     [Test]
     public void Empty_cycle_is_a_completed_noop_even_without_an_animation_manager()
     {
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task nullCycle = new SkillAnimationRunner().StartRun(null, ObjectId, null, (end, _) => ends.Add(end));
-        Task noneCycle = new SkillAnimationRunner().StartRun(new[] { "none", "" }, ObjectId, null, (end, _) => ends.Add(end));
+        Task noneCycle = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "none", "" }), ObjectId, null, (end, _) => ends.Add(end));
 
-        Assert.IsTrue(nullCycle.IsCompleted && noneCycle.IsCompleted);
-        Assert.IsFalse(nullCycle.IsFaulted || noneCycle.IsFaulted);
-        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed, SkillRunEnd.Completed }, ends);
+        Assert.IsTrue(noneCycle.IsCompleted);
+        Assert.IsFalse(noneCycle.IsFaulted);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends);
     }
 
     /// <summary>
@@ -694,8 +702,8 @@ public sealed class SkillRunLifecycleEditModeTests
         const float NewPawnSpeed = 1.5f;
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task oldRun = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task oldRun = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (end, ownsTrack) =>
@@ -739,8 +747,8 @@ public sealed class SkillRunLifecycleEditModeTests
         var runner = new SkillAnimationRunner();
         var aEnds = new System.Collections.Generic.List<SkillRunEnd>();
         float speedAfterA = -1f;
-        Task runA = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task runA = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (end, ownsTrack) =>
@@ -755,8 +763,8 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.IsFalse(runA.IsCompleted, "precondition: A is mid-chain");
 
         _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
-        Task runB = runner.StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task runB = runner.Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (_, __) => { });
@@ -783,8 +791,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         const int RemoteObjectId = 900779;
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (_, __) => { });
@@ -844,8 +852,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (end, _) => ends.Add(end));
@@ -870,8 +878,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (end, _) => ends.Add(end));
@@ -898,8 +906,8 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
             ObjectId,
             _manager,
             (_, __) => { });
@@ -931,8 +939,8 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk08_dual", 2); // the old pawn's run and the new pawn's run each start SpAtk08
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task oldRun = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        Task oldRun = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken oldToken = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(oldToken.IsValid, "precondition: the old pawn's phase is awaited");
@@ -943,8 +951,8 @@ public sealed class SkillRunLifecycleEditModeTests
         yield return Settle(oldRun, "old pawn's run");
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task newRun = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        Task newRun = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken newToken = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(newToken.IsValid, "precondition: the new pawn's phase is awaited");
@@ -967,8 +975,8 @@ public sealed class SkillRunLifecycleEditModeTests
     {
         _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
         bool? owned = null;
-        Task run = new SkillAnimationRunner().StartRun(
-            new string[0],
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "none" }),
             ObjectId,
             _manager,
             (end, ownsTrack) =>
@@ -999,8 +1007,8 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual(first.Generation + 1, second.Generation, "a new model is a new generation");
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken phase0 = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(phase0.IsValid && phase0.Entity.Equals(second));
@@ -1031,8 +1039,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _manager, (end, _) => ends.Add(end));
         yield return null;
 
         _manager.UnregisterController(oldModel);
@@ -1062,8 +1070,8 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken phase0Enter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
         Assert.IsTrue(phase0Enter.IsValid, "precondition: phase 0's state enter is recorded");
@@ -1098,8 +1106,8 @@ public sealed class SkillRunLifecycleEditModeTests
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
         var tokens = new System.Collections.Generic.List<PhaseToken>();
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _manager, (end, _) => ends.Add(end));
 
         for (int phase = 0; phase < 3; phase++)
         {
@@ -1134,8 +1142,8 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk22_dual", 1);
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken firstEnter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
         PhaseToken reEnter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
@@ -1174,8 +1182,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08" }, ObjectId, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08" }), ObjectId, _manager, (end, _) => ends.Add(end));
 
         PhaseToken token = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(token.IsValid, "the phase lease (finish binding) exists as soon as play returns");
@@ -1202,8 +1210,8 @@ public sealed class SkillRunLifecycleEditModeTests
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().StartRun(
-            new[] { "SpAtk08", "SpAtk13" }, ObjectId, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13" }), ObjectId, _manager, (end, _) => ends.Add(end));
         yield return null;
         PhaseToken phase0Enter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
         Assert.IsTrue(phase0Enter.IsValid);

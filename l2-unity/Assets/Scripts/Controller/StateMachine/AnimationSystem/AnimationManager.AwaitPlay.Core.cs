@@ -54,11 +54,29 @@ public partial class AnimationManager
         return result;
     }
 
-    public async Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(RunLease run, string triggerName , string overrideAnimationName, int phaseId)
+    /// <summary>
+    /// Plays one phase of a <see cref="SkillExecutionPlan"/> and awaits its end. Dispatches on the
+    /// playback the plan chose; the slot, clip and finish event come from the plan (validated by the
+    /// resolver), not from here.
+    /// </summary>
+    public Task<PhaseAwaitResult> AsyncPlayPlannedPhase(RunLease run, SkillPlanPhase phase)
+    {
+        switch (phase.Playback)
+        {
+            case SkillPlanPlayback.CombatTrigger:
+                return AsyncPlayAnimationTrigger(run, phase.Trigger, phase.Index);
+            case SkillPlanPlayback.CastOverride:
+                return AsyncPlayAnimationRaceOverrides(run, phase.Trigger, phase.OverrideClip, phase.FinishEvent, phase.Index);
+            default:
+                throw new InvalidOperationException("[SkillRun] unknown plan playback " + phase);
+        }
+    }
+
+    private async Task<PhaseAwaitResult> AsyncPlayAnimationRaceOverrides(
+        RunLease run, string triggerName, string overrideAnimationName, string expectedFinishName, int phaseId)
     {
         int objectId = run.Entity.ObjectId;
         float startedAt = Time.time;
-        string expectedFinishName = SkillAnimationDatabase.ResolveOverrideCompletionEventName(triggerName);
         // Acquire publishes the new lease before it ends the previous holder as Preempted.
         TrackLease lease = _tracks.Acquire(run, phaseId, expectedFinishName);
         PhaseAwaitResult result;

@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+
+/// <summary>What kind of skill a plan was built for. Data, not a branch: the resolver reads it once.</summary>
+public enum SkillPlanKind
+{
+    /// <summary>skillgrp SpAtk phases played as combat states of the body (melee/bow physical skills).</summary>
+    Physical = 0,
+
+    /// <summary>skillgrp cast clips played through the race cast override slots (magic, summons, self buffs).</summary>
+    Magic = 1,
+}
+
+/// <summary>How a phase is played. Chosen by the resolver; the manager only dispatches on it.</summary>
+public enum SkillPlanPlayback
+{
+    /// <summary>Combat state of the body (<c>SpAtkNN_</c> + the body's weapon suffix).</summary>
+    CombatTrigger = 0,
+
+    /// <summary>Cast override slot (<c>CastMid/CastEnd/MagicShot/…2P</c>) with the skill's clip.</summary>
+    CastOverride = 1,
+}
+
+/// <summary>One phase of a <see cref="SkillExecutionPlan"/>. Immutable.</summary>
+public readonly struct SkillPlanPhase
+{
+    /// <summary>0-based position in the plan; also the phase id of its track lease.</summary>
+    public readonly int Index;
+    public readonly SkillPlanPlayback Playback;
+
+    /// <summary>
+    /// CombatTrigger: the SpAtk stem with its trailing underscore (<c>SpAtk08_</c>); the body appends
+    /// its weapon suffix. CastOverride: the cast slot trigger (<c>CastEnd</c>, <c>MagicShot2P</c>…).
+    /// </summary>
+    public readonly string Trigger;
+
+    /// <summary>CastOverride: the skill clip played in the slot. CombatTrigger: null.</summary>
+    public readonly string OverrideClip;
+
+    /// <summary>
+    /// CastOverride: the finish event the phase awaits (<see cref="SkillAnimationDatabase.ResolveOverrideCompletionEventName"/>
+    /// of the slot trigger). CombatTrigger: null — the awaited state is the body's combat phase
+    /// (<see cref="SkillAnimationResolver.ResolveCombatPhaseForTrigger"/>: race + weapon of the pawn at play time).
+    /// </summary>
+    public readonly string FinishEvent;
+
+    public SkillPlanPhase(int index, SkillPlanPlayback playback, string trigger, string overrideClip, string finishEvent)
+    {
+        Index = index;
+        Playback = playback;
+        Trigger = trigger;
+        OverrideClip = overrideClip;
+        FinishEvent = finishEvent;
+    }
+
+    public string Label => Playback == SkillPlanPlayback.CastOverride ? Trigger + "/" + OverrideClip : Trigger;
+
+    public override string ToString() =>
+        "#" + Index + " " + Playback + " " + Label + (FinishEvent != null ? " finish=" + FinishEvent : string.Empty);
+}
+
+/// <summary>
+/// The one immutable execution plan of a skill cast (#2156 skill-flow step 3). Built only by
+/// <see cref="SkillExecutionPlanResolver"/> from the skill's data; <see cref="SkillAnimationRunner"/>
+/// only executes it (through the track registry of step 2) and decides nothing about the skill.
+/// </summary>
+public sealed class SkillExecutionPlan
+{
+    public readonly int SkillId;
+    public readonly int Level;
+    public readonly SkillPlanKind Kind;
+
+    /// <summary>Phases in play order. Empty = the skill authors no body animation ("none"): a Completed no-op.</summary>
+    public readonly IReadOnlyList<SkillPlanPhase> Phases;
+
+    /// <summary>The animation channel the run holds and releases (the cast channel opened by MagicSkillUse).</summary>
+    public readonly AnimChannel.Kind Channel;
+
+    internal SkillExecutionPlan(
+        int skillId, int level, SkillPlanKind kind, SkillPlanPhase[] phases, AnimChannel.Kind channel)
+    {
+        SkillId = skillId;
+        Level = level;
+        Kind = kind;
+        Phases = Array.AsReadOnly(phases);
+        Channel = channel;
+    }
+
+    public override string ToString() =>
+        "skill=" + SkillId + " lv=" + Level + " kind=" + Kind +
+        " channel=" + Channel + " phases=[" + string.Join(", ", Phases) + "]";
+}

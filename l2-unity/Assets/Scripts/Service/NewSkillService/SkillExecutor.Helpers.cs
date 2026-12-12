@@ -7,16 +7,18 @@ using VContainer;
 
 public partial class SkillExecutor : MonoBehaviour
 {
-    public async Task ExecuteSkill(Entity entity , AnimationCombo animationCombo , AnimationEventsBase actions)
+    /// <summary>Physical skill: its plan (SpAtk combat phases) built from skillgrp data, then executed.</summary>
+    public async Task ExecuteSkill(Entity entity, int skillId, int level, AnimationCombo animationCombo, AnimationEventsBase actions)
     {
         if (entity == null || animationCombo == null) return;
         int objectId = entity.Identity.Id;
 
-
-        // _emitter.SetupActions(actions);
-
-        string[] cycle = animationCombo.GetAnimCycle();
-        await _animRunner.StartRun(cycle, objectId, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+        SkillExecutionPlan plan = await BuildPlanOrReportBroken(
+            new SkillPlanRequest(skillId, level, SkillPlanKind.Physical, animationCombo.GetAnimCycle()),
+            objectId, actions);
+        if (plan == null)
+            return;
+        await _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
     }
 
     public async Task ExecuteSkillOverride(Skillgrp skill, Entity entity, AnimationCombo animationCombo, AnimationEventsBase actions)
@@ -49,7 +51,38 @@ public partial class SkillExecutor : MonoBehaviour
                 " runner=" + (_animRunner != null) +
                 " animations=" + (Animations != null));
         }
-        await _animRunner.StartRunOverride(cycle, objectId, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+        SkillExecutionPlan plan = await BuildPlanOrReportBroken(
+            new SkillPlanRequest(
+                skill != null ? skill.Id : 0, skill != null ? skill.Level : 0, SkillPlanKind.Magic, cycle),
+            objectId, actions);
+        if (plan == null)
+            return;
+        await _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+    }
+
+    /// <summary>
+    /// The plan of this cast, or null when it cannot be built. ANY failure of the resolver (missing
+    /// skill data, a slot without a completion event, an unexpected exception) ends the cast Broken
+    /// through the runner's single exit — awaited, so nothing is dropped: it logs the error (skill id +
+    /// data path), releases the cast channel MagicSkillUse opened and tells the subscribers once.
+    /// </summary>
+    private async Task<SkillExecutionPlan> BuildPlanOrReportBroken(SkillPlanRequest request, int objectId, AnimationEventsBase actions)
+    {
+        SkillExecutionPlan plan;
+        try
+        {
+            plan = SkillExecutionPlanResolver.Build(request);
+        }
+        catch (Exception failure)
+        {
+            await _animRunner.RunUnplannable(
+                objectId,
+                failure.GetType().Name + ": " + failure.Message,
+                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+            return null;
+        }
+
+        return plan;
     }
 
     private void OnAllAnimationFinish(AnimationEventsBase actions, SkillRunEnd end, bool ownsTrack)
