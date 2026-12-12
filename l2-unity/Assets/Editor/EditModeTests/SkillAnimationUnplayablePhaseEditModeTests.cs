@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 public sealed class SkillAnimationUnplayablePhaseEditModeTests
 {
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
 
     const int ObjectId = 900001;
 

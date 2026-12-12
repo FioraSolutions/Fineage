@@ -42,12 +42,22 @@ public partial class Entity
         return _status.GetRemainingHp();
     }
 
-    public void SetupTotalCastDuration(float serverHitTimeMs, float flightTimeMs, float[] clipsDurations, float shotEventTime, int targetObjectId = 0, int castStyle = 1, bool mixCombo = false, int skillId = 0)
+    /// <summary>
+    /// The only writer of this pawn's <see cref="MagicCastData"/>: the timing of the cast plan
+    /// (<see cref="SkillPlanTimingResolver"/>). Applied for every cast, so no stale data of a previous cast survives.
+    /// </summary>
+    public void ApplyCastTiming(int skillId, SkillPlanTiming timing)
     {
+        if (timing == null)
+            throw new System.ArgumentNullException(nameof(timing), "cast timing of skill " + skillId);
         if (_castData == null) _castData = new MagicCastData();
 
+        float[] clips = new float[timing.ClipDurations.Count];
+        for (int i = 0; i < clips.Length; i++)
+            clips[i] = timing.ClipDurations[i];
         _castData.SkillId = skillId;
-        _castData.Setup(serverHitTimeMs, flightTimeMs, clipsDurations, shotEventTime, targetObjectId, castStyle, mixCombo);
+        _castData.Setup(timing.ServerCastMs, timing.FlightMs, clips, timing.ShotEventSeconds,
+            timing.TargetObjectId, timing.CastStyle, timing.MixCombo);
     }
 
     public MagicCastData GetMagicCastData()

@@ -44,8 +44,20 @@ public readonly struct SkillPlanPhase
     /// </summary>
     public readonly string FinishEvent;
 
-    public SkillPlanPhase(int index, SkillPlanPlayback playback, string trigger, string overrideClip, string finishEvent)
+    /// <summary>
+    /// The skillgrp cycle entry this phase plays; the one name the plan timing reads its clip length and shot event
+    /// from (<see cref="SkillPlanTimingResolver"/>), so timing and phases come from the same cycle.
+    /// CastOverride: the clip played in the slot (<c>CastEnd_MMagic</c>) — same as <see cref="OverrideClip"/>.
+    /// CombatTrigger: the SpAtk STEM of the phase (<c>SpAtk08</c>, no weapon suffix, no trailing underscore), not the
+    /// final clip: the body's race/weapon clip is resolved at play time (<see cref="FinishEvent"/> note, step 4c #2168).
+    /// Timing of a CombatTrigger phase therefore uses the stem's timing clip
+    /// (<c>AnimationManager.ResolveTimingClip</c>), exactly as the cycle-based timing did before step 4.
+    /// </summary>
+    public readonly string Clip;
+
+    public SkillPlanPhase(int index, SkillPlanPlayback playback, string trigger, string overrideClip, string finishEvent, string clip)
     {
+        Clip = clip;
         Index = index;
         Playback = playback;
         Trigger = trigger;
@@ -76,9 +88,14 @@ public sealed class SkillExecutionPlan
     /// <summary>The animation channel the run holds and releases (the cast channel opened by MagicSkillUse).</summary>
     public readonly AnimChannel.Kind Channel;
 
+    /// <summary>Launch/end timing built from this plan's phases: the server's hit time + the lengths of the phase clips. The only input of MagicCastData.</summary>
+    public readonly SkillPlanTiming Timing;
+
     internal SkillExecutionPlan(
-        int skillId, int level, SkillPlanKind kind, SkillPlanPhase[] phases, AnimChannel.Kind channel)
+        int skillId, int level, SkillPlanKind kind, SkillPlanPhase[] phases, AnimChannel.Kind channel,
+        SkillPlanTiming timing)
     {
+        Timing = timing;
         SkillId = skillId;
         Level = level;
         Kind = kind;

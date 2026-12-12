@@ -9,12 +9,20 @@ public readonly struct SkillPlanRequest
     public readonly SkillPlanKind Kind;
     public readonly string[] Cycle;
 
-    public SkillPlanRequest(int skillId, int level, SkillPlanKind kind, string[] cycle)
+    /// <summary>
+    /// Builds the launch/end timing from the resolved phases (production: <see cref="SkillPlanTimingResolver"/>).
+    /// Called by the resolver once the phases exist, so timing and phases share one cycle. Required.
+    /// </summary>
+    public readonly Func<IReadOnlyList<SkillPlanPhase>, SkillPlanTiming> TimingOf;
+
+    public SkillPlanRequest(int skillId, int level, SkillPlanKind kind, string[] cycle,
+        Func<IReadOnlyList<SkillPlanPhase>, SkillPlanTiming> timingOf)
     {
         SkillId = skillId;
         Level = level;
         Kind = kind;
         Cycle = cycle;
+        TimingOf = timingOf;
     }
 }
 
@@ -33,6 +41,13 @@ public static class SkillExecutionPlanResolver
     private const string MagicShot2P = "MagicShot2P";
     private const string NoAnimation = "none";
 
+    /// <summary>
+    /// The cycle of a skill whose skillgrp.animation authors no body animation ("None"): an empty plan whose
+    /// timing still comes from <see cref="SkillPlanTimingResolver"/> (NPC/monster casts without a cast clip).
+    /// </summary>
+    public static AnimationCombo NoBodyAnimationCombo(string animTag) =>
+        new AnimationCombo(animTag ?? NoAnimation, new[] { NoAnimation }, string.Empty);
+
     /// <summary>The channel every skill run holds: the cast channel <c>MagicSkillUse</c> opens. One source for plans and unplannable casts.</summary>
     public static readonly AnimChannel.Kind CastChannel = AnimChannel.Kind.Cast;
 
@@ -49,6 +64,13 @@ public static class SkillExecutionPlanResolver
         {
             throw new InvalidOperationException(
                 "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " unknown plan kind " + (int)request.Kind);
+        }
+
+        if (request.TimingOf == null)
+        {
+            throw new ArgumentException(
+                "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " kind=" + request.Kind +
+                " has no cast timing (MagicSkillUse.hitTime → SkillPlanTimingResolver)");
         }
 
         // No cycle at all is missing data. A cycle whose entries are all "none" is the skill's authored
@@ -85,15 +107,23 @@ public static class SkillExecutionPlanResolver
                         " cast slot '" + slots[i] + "' has no completion event (SkillAnimationDatabase.ResolveOverrideCompletionEventName); clip=" + played[i]);
                 }
 
-                phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CastOverride, slots[i], played[i], finish);
+                phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CastOverride, slots[i], played[i], finish, played[i]);
             }
             else
             {
-                phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CombatTrigger, played[i] + "_", null, null);
+                phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CombatTrigger, played[i] + "_", null, null, played[i]);
             }
         }
 
-        return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, phases, CastChannel);
+        SkillPlanTiming timing = request.TimingOf(Array.AsReadOnly(phases));
+        if (timing == null)
+        {
+            throw new ArgumentException(
+                "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " kind=" + request.Kind +
+                " timing builder returned no timing (MagicSkillUse.hitTime → SkillPlanTimingResolver)");
+        }
+
+        return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, phases, CastChannel, timing);
     }
 
     /// <summary>

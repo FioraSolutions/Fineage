@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// The launch/end timing of one cast (skill-flow step 4). Part of the <see cref="SkillExecutionPlan"/>; the only
+/// input of <see cref="MagicCastData"/> (through <see cref="Entity.ApplyCastTiming"/>).
+/// <para>
+/// <see cref="ServerCastMs"/> is the one hit-time source: the MagicSkillUse skillTime the server computed —
+/// Mobius Creature.java:1809 (hitTime + coolTime), :1811-1822 (calcAtkSpd scaling unless static, x0.7 for magic with
+/// SPS/BSPS), :1827-1832 (clamp 550 magic / 500 physical), sent at :1943. The client never re-derives the speed scale
+/// from skillgrp: it does not hold the server's stats, and a second formula would drift from the server.
+/// </para>
+/// </summary>
+public sealed class SkillPlanTiming
+{
+    /// <summary>MagicSkillUse hit time (ms) as sent by the server. 0 = an instant skill.</summary>
+    public readonly int ServerCastMs;
+
+    /// <summary>Projectile flight (ms) from the skill visual catalog; 0 when the cast target is the caster.</summary>
+    public readonly float FlightMs;
+
+    /// <summary>Clip lengths (s) of the skill's ordered cast cycle on the caster's body, in play order.</summary>
+    public readonly IReadOnlyList<float> ClipDurations;
+
+    /// <summary>Time (s) of the AttackShot event in the release clip; 0 = release at the end of the last clip.</summary>
+    public readonly float ShotEventSeconds;
+
+    public readonly int CastStyle;
+    public readonly bool MixCombo;
+    public readonly int TargetObjectId;
+
+    public SkillPlanTiming(
+        int serverCastMs, float flightMs, float[] clipDurations, float shotEventSeconds,
+        int castStyle, bool mixCombo, int targetObjectId)
+    {
+        if (serverCastMs < 0)
+            throw new ArgumentOutOfRangeException(nameof(serverCastMs), serverCastMs,
+                "MagicSkillUse.hitTime must be >= 0 (server skillTime, Creature.java:1809-1832)");
+        if (clipDurations == null)
+            throw new ArgumentNullException(nameof(clipDurations));
+        if (float.IsNaN(flightMs) || float.IsInfinity(flightMs) || flightMs < 0f)
+            throw new ArgumentOutOfRangeException(nameof(flightMs), flightMs,
+                "flight time must be a finite value >= 0 (skill visual catalog FlyingTime)");
+        if (float.IsNaN(shotEventSeconds) || float.IsInfinity(shotEventSeconds) || shotEventSeconds < 0f)
+            throw new ArgumentOutOfRangeException(nameof(shotEventSeconds), shotEventSeconds,
+                "shot event time must be a finite value >= 0 (clip AttackShot / OnAnimationShoot)");
+        for (int i = 0; i < clipDurations.Length; i++)
+        {
+            float d = clipDurations[i];
+            if (float.IsNaN(d) || float.IsInfinity(d) || d <= 0f)
+                throw new ArgumentOutOfRangeException(nameof(clipDurations), d,
+                    "clip " + i + " length must be a finite value > 0 (a phase without a clip cannot be timed)");
+        }
+
+        ServerCastMs = serverCastMs;
+        FlightMs = flightMs;
+        ClipDurations = Array.AsReadOnly((float[])clipDurations.Clone());
+        ShotEventSeconds = shotEventSeconds;
+        CastStyle = castStyle;
+        MixCombo = mixCombo;
+        TargetObjectId = targetObjectId;
+    }
+
+    public override string ToString() =>
+        "serverMs=" + ServerCastMs + " flightMs=" + FlightMs.ToString("F0") +
+        " clips=[" + string.Join(",", ClipDurations) + "] shotEvt=" + ShotEventSeconds.ToString("F3") +
+        " style=" + CastStyle + " mix=" + MixCombo + " target=" + TargetObjectId;
+}
+
+/// <summary>
+/// The one builder of <see cref="SkillPlanTiming"/>. Replaces the four copies that used to set up the cast timing
+/// (READY_TO_ACT, APPLY_SELF, EntityActionSkill magic/self/physical). Missing inputs throw with the skill id and the
+/// data path; the executor turns that into a Broken run.
+/// </summary>
+public static class SkillPlanTimingResolver
+{
+    /// <summary>
+    /// The timing of <paramref name="phases"/> (the plan's own phases: one cycle for phases and timing).
+    /// </summary>
+    public static SkillPlanTiming Build(
+        MagicSkillUseDto magic, Entity caster, IAnimationManager animations, IReadOnlyList<SkillPlanPhase> phases)
+    {
+        if (magic == null)
+            throw new ArgumentNullException(nameof(magic), "no MagicSkillUse for the cast timing");
+        if (phases == null)
+            throw new ArgumentNullException(nameof(phases), "cast timing skill=" + magic.SkillId + ": no plan phases");
+        if (caster == null || caster.Identity == null)
+            throw new InvalidOperationException(
+                "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl + ": caster has no identity");
+
+        Skillgrp grp = magic.SkillGrp ?? TablePacketServices.SkillGrps?.GetSkill(magic.SkillId, magic.SkillLvl);
+        if (grp == null)
+            throw new InvalidOperationException(
+                "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl +
+                ": no skillgrp row (Data/skillgrp: skill_id/skill_level)");
+
+        int objectId = caster.Identity.Id;
+        string[] clips = new string[phases.Count];
+        for (int i = 0; i < clips.Length; i++)
+            clips[i] = phases[i].Clip;
+
+        float[] durations = Array.Empty<float>();
+        float shotEvent = 0f;
+        if (clips.Length > 0)
+        {
+            if (animations == null)
+                throw new InvalidOperationException(
+                    "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl + " objectId=" + objectId +
+                    ": no IAnimationManager to read the clip lengths of [" + string.Join(",", clips) + "]");
+            durations = animations.GetOverrideClipsDurations(objectId, clips);
+            if (durations == null || durations.Length != clips.Length)
+                throw new InvalidOperationException(
+                    "cast timing skill=" + magic.SkillId + " objectId=" + objectId +
+                    ": IAnimationManager.GetOverrideClipsDurations returned " +
+                    (durations == null ? "null" : durations.Length + " lengths") + " for [" + string.Join(",", clips) + "]");
+            for (int i = 0; i < durations.Length; i++)
+            {
+                if (!(durations[i] > 0f))
+                    throw new InvalidOperationException(
+                        "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl + " objectId=" + objectId +
+                        ": no clip for phase " + i + " '" + clips[i] +
+                        "' on this body (AnimationManager.ResolveTimingClip: override slot / SpAtk state clip)");
+            }
+
+            shotEvent = SetupDurationHelper.ResolveShotEventTime(animations, objectId, clips);
+        }
+
+        // Flight: the usk flying time is for a bolt between two pawns. The only target decision is "self or not".
+        bool selfCast = magic.TargetId == objectId;
+        float flightMs = SetupDurationHelper.ResolveMagicFlightTimeMs(magic.SkillId, magic.SkillLvl, selfCast);
+
+        return new SkillPlanTiming(
+            magic.HitTime, flightMs, durations, shotEvent, grp.CastStyle, IsMixCombo(grp), magic.TargetId);
+    }
+
+    static bool IsMixCombo(Skillgrp grp) =>
+        !string.IsNullOrEmpty(grp.Animation) &&
+        grp.Animation.IndexOf("Mix", StringComparison.OrdinalIgnoreCase) >= 0;
+}
