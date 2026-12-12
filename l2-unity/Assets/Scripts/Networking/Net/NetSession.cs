@@ -69,6 +69,9 @@ public sealed partial class NetSession : MonoBehaviour
     /// </summary>
     public int SessionObjectId { get; private set; }
 
+    int _pendingPickupObjectId; // red-proof: old guess state
+    public bool TryTakePendingPickup(int g, out int p) { p = _pendingPickupObjectId; return false; }
+
     public event Action<CharacterRosterMsg> RosterReceived;
     public event Action<DeleteResultMsg> DeleteResultReceived;
     public event Action<AuthResultMsg> AuthResultReceived;
