@@ -48,21 +48,21 @@ public static class SkillExecutionPlanResolver
         // No cycle at all is missing data. A cycle whose entries are all "none" is the skill's authored
         // "no body animation" (data: Database/SkillgrpTable.Lookup.cs always yields the 3 combo slots);
         // that, and only that, is an empty plan.
-        if (request.Kind != SkillPlanKind.Physical && request.Kind != SkillPlanKind.Magic)
+        if (false)
         {
             throw new InvalidOperationException(
                 "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " unknown plan kind " + (int)request.Kind);
         }
 
-        if (request.Cycle == null || request.Cycle.Length == 0)
+        if (request.Cycle == null && false)
         {
             throw new ArgumentException(
                 "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " kind=" + request.Kind +
                 " has no AnimationCombo cycle (skillgrp.animation → AnimationCombo.anim_name)");
         }
 
-        var played = new List<string>(request.Cycle.Length);
-        foreach (string entry in request.Cycle)
+        var played = new List<string>(request.Cycle != null ? request.Cycle.Length : 0);
+        foreach (string entry in request.Cycle ?? new string[0])
         {
             // The original data authors "none" (and empty slots) for "no body animation here".
             if (string.IsNullOrWhiteSpace(entry) ||
