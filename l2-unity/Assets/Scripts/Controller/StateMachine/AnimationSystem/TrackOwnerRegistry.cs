@@ -3,28 +3,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 
 /// <summary>
-/// One pawn as the animation track knows it: the network objectId plus the registration generation.
-/// A despawn/respawn with the same objectId gets a new generation, so a handle (and any lease taken
-/// through it) from the old pawn never matches the new one.
-/// </summary>
-public readonly struct EntityHandle : IEquatable<EntityHandle>
-{
-    public readonly int ObjectId;
-    public readonly int Generation;
-
-    public EntityHandle(int objectId, int generation)
-    {
-        ObjectId = objectId;
-        Generation = generation;
-    }
-
-    public bool Equals(EntityHandle other) => ObjectId == other.ObjectId && Generation == other.Generation;
-    public override bool Equals(object obj) => obj is EntityHandle other && Equals(other);
-    public override int GetHashCode() => (ObjectId * 397) ^ Generation;
-    public override string ToString() => "objectId=" + ObjectId + " gen=" + Generation;
-}
-
-/// <summary>
 /// Identity of one playback: the pawn generation plus the lease it was started under. A playable /
 /// state machine behaviour captures it when the phase starts and hands it back with its finish, so a
 /// duplicate finish of an earlier phase (even with the same clip name) or a finish from an older
@@ -33,28 +11,22 @@ public readonly struct EntityHandle : IEquatable<EntityHandle>
 public readonly struct PhaseToken
 {
     public readonly EntityHandle Entity;
+    /// <summary>The phase lease a playable was started under (CastClipPlayable); 0 for a state enter token.</summary>
     public readonly long LeaseId;
+    /// <summary>The pawn's state-enter ordinal an animator state behaviour recorded in OnStateEnter; 0 for a lease token.</summary>
+    public readonly long EnterOrdinal;
 
-    public PhaseToken(EntityHandle entity, long leaseId)
+    public PhaseToken(EntityHandle entity, long leaseId, long enterOrdinal = 0)
     {
         Entity = entity;
         LeaseId = leaseId;
+        EnterOrdinal = enterOrdinal;
     }
 
-    /// <summary>
-    /// A token bound to the pawn generation only (no lease): used by animator state behaviours, whose
-    /// OnStateEnter can run before the phase's lease exists (exit-time transitions), so they cannot
-    /// name the lease; they still can never reach another generation.
-    /// </summary>
-    public static PhaseToken ForGeneration(EntityHandle entity) => new PhaseToken(entity, 0);
+    /// <summary>Names exactly one playback: a lease, or one state enter.</summary>
+    public bool IsValid => Entity.Generation > 0 && (LeaseId > 0 || EnterOrdinal > 0);
 
-    /// <summary>Names exactly one playback lease.</summary>
-    public bool IsValid => LeaseId > 0;
-
-    /// <summary>Names at least a real pawn generation.</summary>
-    public bool HasEntity => Entity.Generation > 0;
-
-    public override string ToString() => Entity + " lease=" + LeaseId;
+    public override string ToString() => Entity + " lease=" + LeaseId + " enter=" + EnterOrdinal;
 }
 
 /// <summary>
@@ -70,6 +42,10 @@ public sealed class TrackLease
     public readonly long LeaseId;
     public readonly string ExpectedFinishName;
     internal readonly TaskCompletionSource<PhaseAwaitResult> Tcs;
+
+    /// <summary>The state enter bound to this phase (0 until one is bound). Only a finish carrying this
+    /// ordinal can complete the phase through the state-behaviour path.</summary>
+    public long EnterOrdinal { get; internal set; }
 
     internal TrackLease(EntityHandle entity, long runId, int phaseId, long leaseId, string expectedFinishName)
     {
@@ -155,6 +131,12 @@ public sealed class TrackOwnerRegistry
     readonly Dictionary<int, RunLease> _runs = new Dictionary<int, RunLease>();
     readonly HashSet<EntityHandle> _subscribed = new HashSet<EntityHandle>();
     long _nextLeaseId;
+    long _nextEnterOrdinal;
+    /// <summary>
+    /// Per objectId: the newest state enter no phase has claimed yet. Only the newest is kept: an enter
+    /// that arrives before its phase's Acquire (exit-time transition) is the latest one by construction.
+    /// </summary>
+    readonly Dictionary<int, long> _unclaimedEnter = new Dictionary<int, long>();
 
     /// <summary>
     /// Registers a pawn and returns its new generation. Registering an objectId that is already
@@ -203,6 +185,8 @@ public sealed class TrackOwnerRegistry
     {
         RequireCurrent(entity, "begin run=" + runId);
         var run = new RunLease(entity, runId);
+        // A run's first phase is triggered after its Acquire, so no earlier enter can belong to it.
+        _unclaimedEnter.Remove(entity.ObjectId);
         _runs.TryGetValue(entity.ObjectId, out RunLease previous);
         _runs[entity.ObjectId] = run;
         if (previous != null && previous.TryEnd(PhaseAwaitResult.Preempted))
@@ -236,6 +220,12 @@ public sealed class TrackOwnerRegistry
         var lease = new TrackLease(run.Entity, run.RunId, phaseId, ++_nextLeaseId, expectedFinishName);
         _live.TryGetValue(run.Entity.ObjectId, out TrackLease previous);
         _live[run.Entity.ObjectId] = lease;
+        // The state may already have been entered (exit-time transition) before this Acquire.
+        if (_unclaimedEnter.TryGetValue(run.Entity.ObjectId, out long enteredFirst))
+        {
+            lease.EnterOrdinal = enteredFirst;
+            _unclaimedEnter.Remove(run.Entity.ObjectId);
+        }
         previous?.Tcs.TrySetResult(PhaseAwaitResult.Preempted);
         return lease;
     }
@@ -250,14 +240,45 @@ public sealed class TrackOwnerRegistry
         return false;
     }
 
-    /// <summary>The live lease matching a playback token: same generation, and the same lease id when the token names one.</summary>
+    /// <summary>
+    /// The live lease a playback token names: the same lease id (playable), or the state enter that was
+    /// bound to the lease (state behaviour). A finish from an earlier phase's playback names an older
+    /// lease / enter and matches nothing.
+    /// </summary>
     public bool TryGetLive(PhaseToken token, out TrackLease lease)
     {
-        if (token.HasEntity && TryGetLive(token.Entity, out lease) &&
-            (!token.IsValid || lease.LeaseId == token.LeaseId))
-            return true;
+        if (token.IsValid && TryGetLive(token.Entity, out lease))
+        {
+            if (token.LeaseId > 0 ? lease.LeaseId == token.LeaseId : lease.EnterOrdinal == token.EnterOrdinal)
+                return true;
+        }
+
         lease = null;
         return false;
+    }
+
+    /// <summary>
+    /// An animator state behaviour entered its state (OnStateEnter) on pawn generation
+    /// <paramref name="entity"/>. The enter gets the next ordinal and is bound to the live phase if that
+    /// phase has none yet; otherwise it waits for the next Acquire (the enter came first).
+    /// Stale generation: an invalid (default) token.
+    /// </summary>
+    public PhaseToken RecordStateEnter(EntityHandle entity)
+    {
+        if (!IsCurrent(entity))
+            return default;
+
+        long ordinal = ++_nextEnterOrdinal;
+        if (TryGetLive(entity, out TrackLease live) && live.EnterOrdinal == 0)
+        {
+            live.EnterOrdinal = ordinal;
+        }
+        else
+        {
+            _unclaimedEnter[entity.ObjectId] = ordinal;
+        }
+
+        return new PhaseToken(entity, 0, ordinal);
     }
 
     public bool HasLive(int objectId) => _live.ContainsKey(objectId);
@@ -337,6 +358,7 @@ public sealed class TrackOwnerRegistry
         _generation[objectId] = state;
 
         _subscribed.Remove(expected);
+        _unclaimedEnter.Remove(objectId);
         if (_runs.TryGetValue(objectId, out RunLease run))
         {
             _runs.Remove(objectId);

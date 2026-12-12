@@ -2,7 +2,7 @@
 
 public partial class PlayerStateSpAtk : StateMachineBehaviour
 {
-    /// <summary>The pawn generation this state was entered under; its finish can reach only that generation.</summary>
+    /// <summary>This state enter (generation + ordinal); its finish can complete only the phase this enter is bound to.</summary>
     PhaseToken _phaseToken;
 
     public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)

@@ -80,7 +80,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         var manager = new AnimationManager();
         var controller = new FakeAnimationController("MFighter");
         var actor = new FakeLocomotionActor("1HS");
-        manager.RegisterController(ObjectId, controller, actor);
+        EntityHandle pawn = manager.RegisterController(ObjectId, controller, actor);
 
         AnimChannel.Handle runHold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         CastMoveLock.Begin(5000);
@@ -102,7 +102,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         Assert.IsTrue(AnimChannel.End(runHold), "the run's own exit releases the channel");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the cast channel is released");
 
-        manager.UnregisterController(ObjectId);
+        manager.UnregisterController(pawn);
     }
 
     /// <summary>Minimal controller: no animator state, no clips, race token only.</summary>

@@ -2,12 +2,12 @@ using UnityEngine;
 
 public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
 {
-    /// <summary>The pawn generation this state was entered under; its finish can reach only that generation.</summary>
+    /// <summary>This state enter (generation + ordinal); its finish can complete only the phase this enter is bound to.</summary>
     PhaseToken _phaseToken;
 
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        _phaseToken = Animations != null ? Animations.CaptureGenerationToken(animator.GetInteger(AnimatorUtils.OBJECT_ID)) : default;
+        _phaseToken = Animations != null ? Animations.RecordStateEnter(animator.GetInteger(AnimatorUtils.OBJECT_ID)) : default;
         _isSwitchIdle = false;
         _phaseFinished = false;
         _forcedShotTriggered = false;

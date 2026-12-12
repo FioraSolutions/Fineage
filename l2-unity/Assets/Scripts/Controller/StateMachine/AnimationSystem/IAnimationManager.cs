@@ -6,8 +6,8 @@ using UnityEngine;
 
 public interface IAnimationManager : IAnimationRoster
 {
-    public void RegisterController(int objectId, IAnimationController controller, ILocomotionActor actor);
-    public void UnregisterController(int objectId);
+    /// <returns>The new pawn generation; the owner keeps it and hands it back to UnregisterController.</returns>
+    public EntityHandle RegisterController(int objectId, IAnimationController controller, ILocomotionActor actor);
     IAnimationController GetRegisteredController(int objectId);
 
     void PlayAnimation(int objectId , string animationName , bool disableTriggerAfterStart);
@@ -39,10 +39,10 @@ public interface IAnimationManager : IAnimationRoster
     PhaseToken CapturePlaybackToken(int objectId);
 
     /// <summary>
-    /// Generation-only token for animator state behaviours (OnStateEnter may precede the phase's lease).
-    /// Default when the pawn is not registered.
+    /// OnStateEnter of a phase state behaviour: records the enter (ordinal) and binds it to the phase it
+    /// plays for (the live one, or the next Acquire if the enter came first). Default when unregistered.
     /// </summary>
-    PhaseToken CaptureGenerationToken(int objectId);
+    PhaseToken RecordStateEnter(int objectId);
 
     /// <summary>
     /// Authoritative end of this pawn generation's current run and its awaited phase (also between

@@ -2,12 +2,12 @@
 
 public partial class PlayerStateSpAtkBow : StateMachineBehaviour
 {
-    /// <summary>The pawn generation this state was entered under; its finish can reach only that generation.</summary>
+    /// <summary>This state enter (generation + ordinal); its finish can complete only the phase this enter is bound to.</summary>
     PhaseToken _phaseToken;
 
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        _phaseToken = Animations != null ? Animations.CaptureGenerationToken(AnimatorUtils.GetObjectId(animator)) : default;
+        _phaseToken = Animations != null ? Animations.RecordStateEnter(AnimatorUtils.GetObjectId(animator)) : default;
         _isSwitchIdle = false;
         _startTime = Time.time;
 

@@ -87,7 +87,7 @@ public partial class CharacterCreator : MonoBehaviour
             // Same registry and PlayAnimation the world uses; the pawn is the ILocomotionActor (no Entity, no null).
             if (gear != null)
                 selectable.WeaponAnim = gear.WeaponAnim;
-            Animations.RegisterController(selectable.AnimationObjectId, animController, selectable);
+            selectable.AnimationHandle = Animations.RegisterController(selectable.AnimationObjectId, animController, selectable);
             Animations.PlayAnimation(selectable.AnimationObjectId, AnimationNames.WAIT.ToString(), false);
         }
 
