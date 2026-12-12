@@ -877,4 +877,28 @@ public sealed class SkillRunLifecycleEditModeTests
         yield return Settle(run, "despawned run");
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "Cancelled, not Broken");
     }
+
+    /// <summary>TEMP red-proof #2156 P1.2: a late finish of phase 0 that carries phase 1's state name.
+    /// The old finish path resolves "whatever lease is live on this objectId" and completes phase 1,
+    /// so the chain jumps to phase 2 (its unexpected missing-timing error fails this test).</summary>
+    [UnityTest]
+    public IEnumerator Duplicate_finish_of_phase0_does_not_complete_phase1()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        Advance(1f);
+        yield return null;
+
+        _manager.NotifyMagicPhaseFinished(ObjectId, "SpAtk13_dual"); // phase 0's late duplicate
+        yield return null;
+        yield return null;
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run);
+    }
 }
