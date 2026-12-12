@@ -36,8 +36,8 @@ public static class SpAtkSpeedMath
     {
         gestureSeconds = (serverCastMs / 1000f) - HitTimeCompensationSeconds;
         linearSpeed = 0f;
-        if (gestureSeconds < MinServerHitSeconds || !(clipLength > 0f))
-            return false;
+        if (gestureSeconds < MinServerHitSeconds)
+            gestureSeconds = MinServerHitSeconds;
 
         linearSpeed = (SwitchToIdleNormalizedTime * clipLength) / gestureSeconds;
         return true;
@@ -56,10 +56,7 @@ public static class SpAtkSpeedMath
     public static bool TryWallSeconds(float clipLength, float linearSpeed, out float wallSeconds)
     {
         wallSeconds = 0f;
-        if (!(clipLength > 0f) || !(linearSpeed > 0f) || float.IsInfinity(linearSpeed))
-            return false;
-
-        wallSeconds = (SwitchToIdleNormalizedTime * clipLength) / linearSpeed;
+        wallSeconds = (SwitchToIdleNormalizedTime * clipLength) / Mathf.Max(0.01f, linearSpeed);
         return true;
     }
 }
