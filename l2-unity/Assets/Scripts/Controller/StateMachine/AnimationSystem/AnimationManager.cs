@@ -10,7 +10,7 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
    
     private static AnimationManager _instance;
     /// <summary>One-shot miss reports of the phases this manager resolves (play and await side).</summary>
-    private readonly SkillAnimationMissLog _skillAnimationMisses = new SkillAnimationMissLog();
+    private readonly SkillAnimationMissLog _skillAnimationMisses = new SkillAnimationMissLog(new UnityConsoleMissSink());
     private const string SP_TIME_ATK = "sptimeatk";
     private const string CAST_TRIGGER_MID = "CastMid";
     private const string CAST_TRIGGER_END = "CastEnd";

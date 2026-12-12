@@ -99,23 +99,29 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 
     /// <summary>
     /// A miss is the expected, asserted outcome for combos the original client never authored, and
-    /// the resolver reports it as one <c>LogError</c> per (skill, body, take), deduplicated per
-    /// miss-log owner. Nothing is silenced: each test gets a fresh owner and, before it resolves
-    /// anything, registers one <see cref="LogAssert.Expect(LogType, System.Text.RegularExpressions.Regex)"/>
-    /// per miss log it will produce, naming skillId, body, expectedClip and path. An expected log
-    /// that does not appear, and any other error, fails the test (#2154).
+    /// the resolver reports each one (once per miss-log owner) to the owner's sink. Each test gets a
+    /// fresh owner with a recording sink and, at its end, asserts that the recorded reports are
+    /// exactly the expected set of (skillId, body, expectedClip, path) — no more, no fewer. Nothing
+    /// is silenced and no console log is raised for a miss, so any other LogError still fails the
+    /// test (#2154).
     /// </summary>
     SkillAnimationMissLog _misses;
 
-    /// <summary>
-    /// The full-matrix tests resolve every skillgrp row × 14 bodies × 6 weapons and expect each miss
-    /// log explicitly; they take 140–250 s depending on the CI runner, past NUnit's 180 s default.
-    /// The budget is a runtime ceiling, not an assertion.
-    /// </summary>
-    const int MatrixTimeoutMs = 600000;
+    RecordingMissSink _sink;
+
+    sealed class RecordingMissSink : ISkillAnimationMissSink
+    {
+        public readonly List<string> Messages = new List<string>();
+
+        public void Error(string message) => Messages.Add(message);
+    }
 
     [SetUp]
-    public void FreshMissLog() => _misses = new SkillAnimationMissLog();
+    public void FreshMissLog()
+    {
+        _sink = new RecordingMissSink();
+        _misses = new SkillAnimationMissLog(_sink);
+    }
 
     /// <summary>Mirrors <c>SkillAnimationResolver.CanonicalWeaponForClip</c> (private).</summary>
     static string CanonicalWeaponForClip(string weaponSuffix)
@@ -161,37 +167,88 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         return SkillAnimationDatabase.GetSpAtkCombatClip(stateName, race) == null;
     }
 
-    /// <summary>Registers the exact miss logs the given resolutions will emit, in emission order.</summary>
-    void ExpectMissingTakeLogs(IEnumerable<(string FinalName, string Race, int SkillId)> calls)
+    /// <summary>
+    /// The identity of the miss report the resolver must raise for this call, or null when the call
+    /// is not a reported miss: "skillId|body|expectedClip|path".
+    /// </summary>
+    static string ExpectedMissKey(string finalName, string race, int skillId)
     {
-        var reported = new HashSet<string>(StringComparer.Ordinal);
+        string stateName;
+        if (!PlayerBasicAttackAnim.TryResolve(finalName, out stateName) &&
+            !PlayerSpAtkAnim.TryResolve(finalName, out stateName))
+            return null;
+        if (!IsReportedMissingTake(stateName, race))
+            return null;
+
+        string weapon = stateName.Substring(stateName.LastIndexOf('_') + 1);
+        string clipStem = stateName.Substring(0, stateName.LastIndexOf('_')) + "_" + CanonicalWeaponForClip(weapon);
+        string path = "(unresolved)";
+        if (SkillAnimationDatabase.TryGetSpAtkCombatResourcePath(stateName, race, out string resourcesPath)
+            && !string.IsNullOrEmpty(resourcesPath))
+            path = "Resources/" + resourcesPath;
+
+        return skillId + "|" + race + "|" + clipStem + "|" + path;
+    }
+
+    /// <summary>The set of miss reports the given resolutions must raise (deduplicated per owner).</summary>
+    static HashSet<string> ExpectedMisses(IEnumerable<(string FinalName, string Race, int SkillId)> calls)
+    {
+        var expected = new HashSet<string>(StringComparer.Ordinal);
         foreach ((string finalName, string race, int skillId) in calls)
         {
-            string stateName;
-            if (!PlayerBasicAttackAnim.TryResolve(finalName, out stateName) &&
-                !PlayerSpAtkAnim.TryResolve(finalName, out stateName))
-                continue;
-            if (!IsReportedMissingTake(stateName, race))
-                continue;
-
-            string weapon = stateName.Substring(stateName.LastIndexOf('_') + 1);
-            string clipStem = stateName.Substring(0, stateName.LastIndexOf('_')) + "_" + CanonicalWeaponForClip(weapon);
-            if (!reported.Add(skillId + "|" + race + "|" + clipStem))
-                continue;
-
-            string path = "(unresolved)";
-            if (SkillAnimationDatabase.TryGetSpAtkCombatResourcePath(stateName, race, out string resourcesPath)
-                && !string.IsNullOrEmpty(resourcesPath))
-                path = "Resources/" + resourcesPath;
-
-            LogAssert.Expect(
-                LogType.Error,
-                new System.Text.RegularExpressions.Regex(
-                    "^\\[SkillAnimation\\] clip missing skillId=" + skillId + " race=\\S+ sex=\\S+ body="
-                    + System.Text.RegularExpressions.Regex.Escape(race)
-                    + " weapon=\\S+ expectedClip=" + System.Text.RegularExpressions.Regex.Escape(clipStem)
-                    + " path=" + System.Text.RegularExpressions.Regex.Escape(path) + " "));
+            string key = ExpectedMissKey(finalName, race, skillId);
+            if (key != null)
+                expected.Add(key);
         }
+
+        return expected;
+    }
+
+    static readonly System.Text.RegularExpressions.Regex MissMessage = new System.Text.RegularExpressions.Regex(
+        "^\\[SkillAnimation\\] clip missing skillId=(\\d+) race=\\S+ sex=\\S+ body=(\\S+) weapon=\\S+ "
+        + "expectedClip=(\\S+) path=(\\S+) animatorState=\\S+ ");
+
+    /// <summary>
+    /// The reports the resolver raised must be exactly <paramref name="expected"/>: every message names
+    /// skillId, body, expectedClip and path, none is unrecognised, none is duplicated, none is missing.
+    /// </summary>
+    HashSet<string> AssertReportedMissesAre(HashSet<string> expected)
+    {
+        var actual = new HashSet<string>(StringComparer.Ordinal);
+        var unexpected = new List<string>();
+        foreach (string message in _sink.Messages)
+        {
+            System.Text.RegularExpressions.Match m = MissMessage.Match(message);
+            if (!m.Success)
+            {
+                unexpected.Add("unrecognised report: " + message);
+                continue;
+            }
+
+            string key = m.Groups[1].Value + "|" + m.Groups[2].Value + "|" + m.Groups[3].Value + "|" + m.Groups[4].Value;
+            if (!actual.Add(key))
+                unexpected.Add("duplicate report: " + key);
+        }
+
+        foreach (string key in actual)
+        {
+            if (!expected.Contains(key))
+                unexpected.Add("unexpected miss reported: " + key);
+        }
+
+        foreach (string key in expected)
+        {
+            if (!actual.Contains(key))
+                unexpected.Add("expected miss NOT reported: " + key);
+        }
+
+        Assert.AreEqual(
+            0,
+            unexpected.Count,
+            "miss reports differ from the expected set (" + expected.Count + " expected, "
+            + _sink.Messages.Count + " reported); first 20:" + Environment.NewLine
+            + string.Join(Environment.NewLine, unexpected.Take(20)));
+        return actual;
     }
 
     /// <summary>Every matrix row once; a row resolved twice in one test logs its miss only once.</summary>
@@ -207,10 +264,9 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     /// SpAtk06_dual), GREEN after.
     /// </summary>
     [Test]
-    [Timeout(MatrixTimeoutMs)]
     public void Play_state_and_await_finish_name_never_diverge_across_the_full_matrix()
     {
-        ExpectMissingTakeLogs(MatrixCalls());
+        HashSet<string> expectedMisses = ExpectedMisses(MatrixCalls());
         var diverged = new List<string>();
         int playableRows = 0;
 
@@ -240,6 +296,8 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             + string.Join(Environment.NewLine, diverged.Take(20)));
 
         Assert.Greater(playableRows, 0, "no playable phase in the whole matrix");
+
+        AssertReportedMissesAre(expectedMisses);
     }
 
     /// <summary>
@@ -248,10 +306,9 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     /// hands the runner a finish event it will never receive — the hang this issue is about.
     /// </summary>
     [Test]
-    [Timeout(MatrixTimeoutMs)]
     public void Played_state_is_always_playable_or_explicitly_missing()
     {
-        ExpectMissingTakeLogs(MatrixCalls());
+        HashSet<string> expectedMisses = ExpectedMisses(MatrixCalls());
         var broken = new List<string>();
         foreach (MatrixCase row in _matrix)
         {
@@ -273,6 +330,8 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             broken.Count,
             "phases that are neither playable nor an explicit miss: " + broken.Count + "; first 20:"
             + Environment.NewLine + string.Join(Environment.NewLine, broken.Take(20)));
+
+        AssertReportedMissesAre(expectedMisses);
     }
 
     /// <summary>
@@ -300,7 +359,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
                 sharedCalls.Add((raw, race, 0));
             }
         }
-        ExpectMissingTakeLogs(sharedCalls);
+        HashSet<string> expectedMisses = ExpectedMisses(sharedCalls);
 
         foreach (string race in SkillAnimationDatabase.AllSpAtkRaceTokens())
         {
@@ -337,6 +396,8 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
                     "shared gesture clip body=" + race + " raw=" + raw);
             }
         }
+
+        AssertReportedMissesAre(expectedMisses);
     }
 
     /// <summary>
@@ -345,10 +406,10 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     /// skip instead of waiting forever. This is the Mix04/Mix05-without-Dual shape.
     /// </summary>
     [Test]
-    [Timeout(MatrixTimeoutMs)]
     public void Missing_take_is_explicit_and_never_substituted()
     {
-        ExpectMissingTakeLogs(MatrixCalls());
+        HashSet<string> expectedMisses = ExpectedMisses(MatrixCalls());
+        var missingRowKeys = new HashSet<string>(StringComparer.Ordinal);
         bool sawMissing = false;
         foreach (MatrixCase row in _matrix)
         {
@@ -372,9 +433,20 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             Assert.IsFalse(
                 string.IsNullOrEmpty(value.ExpectedClipPath),
                 "a missing take must name the expected clip path: " + context);
+
+            // The explicit failure is also reported: the miss log names skillId, body, clip and the
+            // very path the resolution carries.
+            string reportKey = ExpectedMissKey(row.FinalName, row.Race, row.SkillId);
+            Assert.IsNotNull(reportKey, "a MissingClip row must be a reported miss: " + context);
+            StringAssert.EndsWith("|" + value.ExpectedClipPath, reportKey, "report names the expected path: " + context);
+            missingRowKeys.Add(reportKey);
         }
 
         Assert.IsTrue(sawMissing, "expected at least one MissingClip in the Interlude matrix");
+
+        HashSet<string> reported = AssertReportedMissesAre(expectedMisses);
+        foreach (string key in missingRowKeys)
+            Assert.IsTrue(reported.Contains(key), "MissingClip row was not reported with id+path: " + key);
     }
 
     /// <summary>
@@ -384,7 +456,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     [Test]
     public void Sonic_focus_with_a_sword_plays_and_awaits_the_shared_gesture()
     {
-        ExpectMissingTakeLogs(new[] { ("SpAtk06_1HS", "MFighter", 8), ("SpAtk06_1HS", "MFighter", 8) });
+        HashSet<string> expectedMisses = ExpectedMisses(new[] { ("SpAtk06_1HS", "MFighter", 8), ("SpAtk06_1HS", "MFighter", 8) });
         CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
             "SpAtk06_1HS", "MFighter", 8, TemplateHasState, _misses);
         Assert.IsTrue(phase.HasValue, "Sonic Focus sword phase must resolve");
@@ -395,6 +467,8 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             SkillAnimationResolver.ResolvePlayableCombatState(
                 null, "SpAtk06_1HS", "MFighter", 8, TemplateHasState, _misses),
             "play side must agree with the await side");
+
+        AssertReportedMissesAre(expectedMisses);
     }
 
     /// <summary>
@@ -418,7 +492,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
                 touchCalls.Add((name, "MFighter", 342));
             }
         }
-        ExpectMissingTakeLogs(touchCalls);
+        HashSet<string> expectedMisses = ExpectedMisses(touchCalls);
 
         foreach (string stem in stems)
         {
@@ -441,6 +515,8 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
                 Assert.AreEqual(phase.Value.StateName, play, "skill=342 " + finalName);
             }
         }
+
+        AssertReportedMissesAre(expectedMisses);
     }
 
     static List<MatrixCase> BuildMatrix()

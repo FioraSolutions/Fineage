@@ -45,7 +45,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
             new Regex("clip missing skillId=424242.*body=MFighter.*weapon=1HS.*expectedClip=SpAtk08_1HS.*path=Resources/"));
 
         // A fresh miss log is a fresh owner: the one-shot dedup cannot leak in from another test.
-        var misses = new SkillAnimationMissLog();
+        var misses = new SkillAnimationMissLog(new UnityConsoleMissSink());
         CombatPhaseResolution phase = SkillAnimationResolver.ResolveCombatPhase(
             "SpAtk08_1HS", "MFighter", skillId, null, misses);
 
