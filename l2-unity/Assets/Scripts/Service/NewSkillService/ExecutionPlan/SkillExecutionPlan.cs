@@ -45,8 +45,13 @@ public readonly struct SkillPlanPhase
     public readonly string FinishEvent;
 
     /// <summary>
-    /// The skillgrp cycle entry this phase plays (<c>CastEnd_MMagic</c>, <c>SpAtk08</c>). The one clip name the
-    /// plan timing reads its length and shot event from, so timing and phases come from the same cycle.
+    /// The skillgrp cycle entry this phase plays; the one name the plan timing reads its clip length and shot event
+    /// from (<see cref="SkillPlanTimingResolver"/>), so timing and phases come from the same cycle.
+    /// CastOverride: the clip played in the slot (<c>CastEnd_MMagic</c>) — same as <see cref="OverrideClip"/>.
+    /// CombatTrigger: the SpAtk STEM of the phase (<c>SpAtk08</c>, no weapon suffix, no trailing underscore), not the
+    /// final clip: the body's race/weapon clip is resolved at play time (<see cref="FinishEvent"/> note, step 4c #2168).
+    /// Timing of a CombatTrigger phase therefore uses the stem's timing clip
+    /// (<c>AnimationManager.ResolveTimingClip</c>), exactly as the cycle-based timing did before step 4.
     /// </summary>
     public readonly string Clip;
 

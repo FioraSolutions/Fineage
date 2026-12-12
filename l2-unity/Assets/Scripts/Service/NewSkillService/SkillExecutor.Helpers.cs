@@ -29,6 +29,17 @@ public partial class SkillExecutor : MonoBehaviour
             return null;
         }
 
+        if (_animRunner == null)
+        {
+            // Not injected/initialised: nothing can run or release the cast channel. Explicit error, subscribers told Broken.
+            Debug.LogError(
+                "[SkillRun] SkillExecutor has no SkillAnimationRunner (Awake not run?) skill=" +
+                (magic != null ? magic.SkillId : 0) + " kind=" + kind + " objectId=" + entity.Identity.Id);
+            OnAllAnimationFinish(actions, SkillRunEnd.Broken, false);
+            run = Task.CompletedTask;
+            return null;
+        }
+
         int objectId = entity.Identity.Id;
         SkillExecutionPlan plan = BuildPlanOrReportBroken(
             () =>

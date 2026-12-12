@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -166,6 +167,69 @@ public sealed class SkillPlanTimingEditModeTests
         Assert.AreEqual(0.4f, cast.DurMid, 1e-4f, "clip 0");
         Assert.AreEqual(0.6f, cast.DurEnd, 1e-4f, "clip 1");
         Assert.AreEqual(0.3f, cast.shotEventTime, 1e-4f, "shot event of the release clip");
+    }
+
+    /// <summary>
+    /// DeepSeek r2 #1: the successful NPC "None" path through the one entry. Empty plan → run Completed once; timing
+    /// written for the cast; the cast channel MagicSkillUse opened (PlayerWorldApply.Helpers.cs:28) is released by the
+    /// run exactly once — the state machine does not release it (AbstractAttackEvents.Helpers.cs:9-12), so a later
+    /// CancelCastChannel finds nothing to drop. Visuals of a plan without phases are the caller's
+    /// (TryPlayNoneAnimWorldPawnEffect → PlaySkillEffect), not ExecuteCast's.
+    /// </summary>
+    [Test]
+    public void Cast_without_body_animation_runs_an_empty_plan_and_releases_the_channel_once()
+    {
+        SkillExecutor executor = _root.AddComponent<SkillExecutor>();
+        var ends = new List<SkillRunEnd>();
+        executor.OnAllAnimationFinished += (_, end, __) => ends.Add(end);
+        Skillgrp row = TablePacketServices.SkillGrps.GetSkill(WindStrike, 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        SkillExecutionPlan plan = executor.ExecuteCast(
+            Use(WindStrike, OtherId, 1500), _caster, SkillPlanKind.Magic,
+            SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null, out Task run);
+
+        Assert.IsNotNull(plan);
+        Assert.AreEqual(0, plan.Phases.Count);
+        Assert.IsTrue(run.IsCompleted && !run.IsFaulted);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "one exit, once");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run released the channel");
+        Assert.IsFalse(MagicSkillPresentation.CancelCastChannel(ObjectId, "after-run"), "nothing left for a second release");
+        MagicCastData cast = _caster.GetMagicCastData();
+        Assert.AreEqual(WindStrike, cast.SkillId);
+        Assert.AreEqual(1.5f, cast.HitTime, 1e-4f);
+        AnimChannel.Clear();
+        CastMoveLock.Clear();
+    }
+
+    /// <summary>DeepSeek r2 #5: a missing runner is an explicit error, not a NullReferenceException.</summary>
+    [Test]
+    public void Executor_without_a_runner_reports_it_and_tells_subscribers_broken()
+    {
+        SkillExecutor executor = _root.AddComponent<SkillExecutor>();
+        typeof(SkillExecutor).GetField("_animRunner", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(executor, null);
+        var ends = new List<SkillRunEnd>();
+        executor.OnAllAnimationFinished += (_, end, __) => ends.Add(end);
+
+        UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("no SkillAnimationRunner.*skill=1177"));
+        Assert.IsNull(executor.ExecuteCast(Use(WindStrike, OtherId, 1500), _caster, SkillPlanKind.Magic,
+            new AnimationCombo("t", new[] { "none" }, string.Empty), null, out Task run));
+        Assert.IsTrue(run.IsCompleted);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
+    }
+
+    /// <summary>
+    /// DeepSeek r2 #2: the cast sound's self test is the dev rule — the packet names the caster, OR the resolved target
+    /// (packet target, else the caster's own current target when TargetId == 0) is the caster's transform.
+    /// </summary>
+    [Test]
+    public void Cast_sound_self_cast_matches_dev_for_a_missing_packet_target()
+    {
+        Assert.IsTrue(SkillCastSound.IsSelfCastTarget(_caster, ObjectId, null), "packet names the caster");
+        Assert.IsTrue(SkillCastSound.IsSelfCastTarget(_caster, 0, _caster.transform), "TargetId 0 and the caster targets itself");
+        Assert.IsFalse(SkillCastSound.IsSelfCastTarget(_caster, 0, null), "TargetId 0, no target");
+        Assert.IsFalse(SkillCastSound.IsSelfCastTarget(_caster, OtherId, _root.transform.parent), "another target");
+        Assert.IsFalse(SkillCastSound.IsSelfCastTarget(null, ObjectId, null));
     }
 
     /// <summary>
