@@ -31,9 +31,9 @@ public partial class AnimationManager
             : default;
     }
 
-    public PhaseToken RecordStateEnter(int objectId)
+    public PhaseToken RecordStateEnter(int objectId, string stateName)
     {
-        return _tracks.TryGetHandle(objectId, out EntityHandle entity) ? _tracks.RecordStateEnter(entity) : default;
+        return _tracks.TryGetHandle(objectId, out EntityHandle entity) ? _tracks.RecordStateEnter(entity, stateName) : default;
     }
 
     public bool TryGetEntityHandle(int objectId, out EntityHandle handle) =>

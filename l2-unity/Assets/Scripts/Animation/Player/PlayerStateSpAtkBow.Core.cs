@@ -7,7 +7,19 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
 
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        _phaseToken = Animations != null ? Animations.RecordStateEnter(AnimatorUtils.GetObjectId(animator)) : default;
+        if (Animations != null)
+        {
+            // The same name the finish reports (SwitchToIdle).
+            int enterId = AnimatorUtils.GetObjectId(animator);
+            string entered = Animations.GetCurrentAnimationName(enterId);
+            if (string.IsNullOrEmpty(entered))
+                entered = !string.IsNullOrEmpty(parameterName) ? parameterName : motionName;
+            _phaseToken = Animations.RecordStateEnter(enterId, entered);
+        }
+        else
+        {
+            _phaseToken = default;
+        }
         _isSwitchIdle = false;
         _startTime = Time.time;
 

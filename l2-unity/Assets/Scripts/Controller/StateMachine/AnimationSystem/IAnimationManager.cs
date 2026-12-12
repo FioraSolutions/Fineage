@@ -42,7 +42,7 @@ public interface IAnimationManager : IAnimationRoster
     /// OnStateEnter of a phase state behaviour: records the enter (ordinal) and binds it to the phase it
     /// plays for (the live one, or the next Acquire if the enter came first). Default when unregistered.
     /// </summary>
-    PhaseToken RecordStateEnter(int objectId);
+    PhaseToken RecordStateEnter(int objectId, string stateName);
 
     /// <summary>
     /// Authoritative end of this pawn generation's current run and its awaited phase (also between

@@ -7,7 +7,8 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
 
     override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        _phaseToken = Animations != null ? Animations.RecordStateEnter(animator.GetInteger(AnimatorUtils.OBJECT_ID)) : default;
+        // The same name the finish reports (parameterName).
+        _phaseToken = Animations != null ? Animations.RecordStateEnter(animator.GetInteger(AnimatorUtils.OBJECT_ID), parameterName) : default;
         _isSwitchIdle = false;
         _phaseFinished = false;
         _forcedShotTriggered = false;

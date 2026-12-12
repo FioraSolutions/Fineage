@@ -1065,7 +1065,7 @@ public sealed class SkillRunLifecycleEditModeTests
         Task run = new SkillAnimationRunner().StartRun(
             new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
         yield return null;
-        PhaseToken phase0Enter = _manager.RecordStateEnter(ObjectId);
+        PhaseToken phase0Enter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
         Assert.IsTrue(phase0Enter.IsValid, "precondition: phase 0's state enter is recorded");
         PhaseToken phase0 = _manager.CapturePlaybackToken(ObjectId);
 
@@ -1119,5 +1119,45 @@ public sealed class SkillRunLifecycleEditModeTests
 
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "late finishes and a late cancel change nothing");
         Assert.IsFalse(_manager.CapturePlaybackToken(ObjectId).IsValid, "no lease left on the track");
+    }
+
+    /// <summary>
+    /// #2156 review P1.2 (SMB re-enter): the state of phase 0 is entered twice within phase 0. The
+    /// second enter rebinds phase 0 (it does not wait as "unclaimed" for phase 1). Phase 1's own enter
+    /// then binds phase 1: its finish completes phase 1, the stale enter's duplicate does not.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Re_enter_within_a_phase_rebinds_it_and_the_next_phase_finishes_by_its_own_enter()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        ExpectMissingCastTiming("SpAtk22_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        PhaseToken firstEnter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
+        PhaseToken reEnter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
+        Assert.IsTrue(firstEnter.IsValid && reEnter.IsValid);
+
+        Advance(1f); // phase 0 finishes on the playable
+        yield return null;
+        PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(phase1.IsValid, "precondition: phase 1 is awaited");
+        PhaseToken phase1Enter = _manager.RecordStateEnter(ObjectId, "SpAtk13_dual");
+
+        _manager.NotifyMagicPhaseFinished(reEnter, "SpAtk13_dual");
+        yield return null;
+        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+            "the re-enter of phase 0 did not leak into phase 1");
+
+        _manager.NotifyMagicPhaseFinished(phase1Enter, "SpAtk13_dual");
+        yield return null;
+        Assert.AreNotEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+            "phase 1's own enter completes it");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run);
     }
 }

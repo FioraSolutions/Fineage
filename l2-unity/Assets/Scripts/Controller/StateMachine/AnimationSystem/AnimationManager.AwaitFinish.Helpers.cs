@@ -34,8 +34,7 @@ public partial class AnimationManager
                 return false;
             }
 
-            if (!string.Equals(name, expectedName, StringComparison.Ordinal) &&
-                !string.Equals(SkillAnimationDatabase.ResolveOverrideCompletionEventName(name), expectedName, StringComparison.Ordinal))
+            if (!TrackOwnerRegistry.FinishNameMatches(name, expectedName))
             {
                 // Debug.Log(
                     // $"[AnimFinishedEvent] IGNORE objectId={objectId} finishedName='{name}' expected='{expectedName}' " +

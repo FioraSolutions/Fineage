@@ -136,7 +136,8 @@ public sealed class TrackOwnerRegistry
     /// Per objectId: the newest state enter no phase has claimed yet. Only the newest is kept: an enter
     /// that arrives before its phase's Acquire (exit-time transition) is the latest one by construction.
     /// </summary>
-    readonly Dictionary<int, long> _unclaimedEnter = new Dictionary<int, long>();
+    readonly Dictionary<int, (long Ordinal, string StateName)> _unclaimedEnter =
+        new Dictionary<int, (long Ordinal, string StateName)>();
 
     /// <summary>
     /// Registers a pawn and returns its new generation. Registering an objectId that is already
@@ -221,9 +222,11 @@ public sealed class TrackOwnerRegistry
         _live.TryGetValue(run.Entity.ObjectId, out TrackLease previous);
         _live[run.Entity.ObjectId] = lease;
         // The state may already have been entered (exit-time transition) before this Acquire.
-        if (_unclaimedEnter.TryGetValue(run.Entity.ObjectId, out long enteredFirst))
+        // Only an enter of this phase's own state (name match) is taken; any other is stale.
+        if (_unclaimedEnter.TryGetValue(run.Entity.ObjectId, out var enteredFirst))
         {
-            lease.EnterOrdinal = enteredFirst;
+            if (FinishNameMatches(enteredFirst.StateName, expectedFinishName))
+                lease.EnterOrdinal = enteredFirst.Ordinal;
             _unclaimedEnter.Remove(run.Entity.ObjectId);
         }
         previous?.Tcs.TrySetResult(PhaseAwaitResult.Preempted);
@@ -258,27 +261,41 @@ public sealed class TrackOwnerRegistry
     }
 
     /// <summary>
-    /// An animator state behaviour entered its state (OnStateEnter) on pawn generation
-    /// <paramref name="entity"/>. The enter gets the next ordinal and is bound to the live phase if that
-    /// phase has none yet; otherwise it waits for the next Acquire (the enter came first).
-    /// Stale generation: an invalid (default) token.
+    /// An animator state behaviour entered state <paramref name="stateName"/> (OnStateEnter) on pawn
+    /// generation <paramref name="entity"/>. The enter gets the next ordinal. If the live phase expects
+    /// this state, the enter is bound to it — also when the phase already had an enter (a re-enter of the
+    /// same state rebinds the same phase, it never leaks to the next one). Otherwise the enter waits for
+    /// the next Acquire, which takes it only if its name matches. Stale generation: default token.
     /// </summary>
-    public PhaseToken RecordStateEnter(EntityHandle entity)
+    public PhaseToken RecordStateEnter(EntityHandle entity, string stateName)
     {
         if (!IsCurrent(entity))
             return default;
 
         long ordinal = ++_nextEnterOrdinal;
-        if (TryGetLive(entity, out TrackLease live) && live.EnterOrdinal == 0)
+        if (TryGetLive(entity, out TrackLease live) && FinishNameMatches(stateName, live.ExpectedFinishName))
         {
             live.EnterOrdinal = ordinal;
+            _unclaimedEnter.Remove(entity.ObjectId);
         }
         else
         {
-            _unclaimedEnter[entity.ObjectId] = ordinal;
+            _unclaimedEnter[entity.ObjectId] = (ordinal, stateName);
         }
 
         return new PhaseToken(entity, 0, ordinal);
+    }
+
+    /// <summary>
+    /// The one finish-name rule: the finished/entered name is the expected phase name, directly or
+    /// through the override completion event name. Used by the finish path and by enter binding.
+    /// </summary>
+    public static bool FinishNameMatches(string name, string expectedName)
+    {
+        if (string.IsNullOrEmpty(name) || expectedName == null)
+            return false;
+        return string.Equals(name, expectedName, StringComparison.Ordinal) ||
+               string.Equals(SkillAnimationDatabase.ResolveOverrideCompletionEventName(name), expectedName, StringComparison.Ordinal);
     }
 
     public bool HasLive(int objectId) => _live.ContainsKey(objectId);
