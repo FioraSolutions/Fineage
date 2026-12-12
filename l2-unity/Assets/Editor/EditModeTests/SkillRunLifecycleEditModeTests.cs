@@ -1160,4 +1160,32 @@ public sealed class SkillRunLifecycleEditModeTests
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
         yield return Settle(run);
     }
+
+    /// <summary>
+    /// #2156 review P2.6: a phase whose real clip finishes inside the very first graph step right after
+    /// play (the graph is driven by hand, dt far past the clip length, in the same synchronous frame
+    /// the run started) still completes its lease: the lease and the finish binding exist before the
+    /// playback starts, so an immediate finish has something to land on.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Phase_that_finishes_in_the_first_evaluate_after_play_completes_the_run()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().StartRun(
+            new[] { "SpAtk08" }, ObjectId, _manager, (end, _) => ends.Add(end));
+
+        PhaseToken token = _manager.CapturePlaybackToken(ObjectId);
+        Assert.IsTrue(token.IsValid, "the phase lease (finish binding) exists as soon as play returns");
+        Assert.IsTrue(Body.IsCastClipActive, "the phase plays its real clip on the cast graph");
+
+        // Same frame, no yield: one manual step far past the clip's end.
+        Advance(30f);
+
+        yield return Settle(run);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "the immediate finish completed the run once");
+        Assert.IsFalse(_manager.CapturePlaybackToken(ObjectId).IsValid, "the lease was completed and released");
+    }
 }
