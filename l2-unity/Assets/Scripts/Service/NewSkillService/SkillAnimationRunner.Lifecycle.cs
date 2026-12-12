@@ -83,7 +83,7 @@ public partial class SkillAnimationRunner
             // between two phases (no phase lease live) still ends it.
             run = animationManager.BeginRun(objectId, runId);
             // The plan's phase speeds are the only phase speeds the animation layer reads (#2178).
-            animationManager.SetRunPhaseSpeeds(run, plan.PhaseSpeeds);
+            // RED-PROOF B: the run does not hand its plan speeds over
 
             float chainStartTime = Time.time;
             for (phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
