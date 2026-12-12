@@ -134,7 +134,7 @@ public partial class SkillAnimationRunner
             bool ownsTrack = run != null && animationManager.IsTrackOwnedByRun(run);
             if (run != null)
                 animationManager.EndRun(run);
-            RestorePawnSpeed(animationManager, objectId, end, ownsTrack);
+            // RED-PROOF: no restore in the run exit
             FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
         }
     }
