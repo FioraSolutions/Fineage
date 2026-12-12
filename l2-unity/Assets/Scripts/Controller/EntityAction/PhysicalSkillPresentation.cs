@@ -31,7 +31,7 @@ public static class PhysicalSkillPresentation
         }
 
         var combo = new AnimationCombo(animTag ?? string.Empty, stems, string.Empty);
-        _ = executor.ExecuteCast(magic, entity, SkillPlanKind.Physical, combo, events);
+        executor.ExecuteCast(magic, entity, SkillPlanKind.Physical, combo, events, out _);
         return true;
     }
 }

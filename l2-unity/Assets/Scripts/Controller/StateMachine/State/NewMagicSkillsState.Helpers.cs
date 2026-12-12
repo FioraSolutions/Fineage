@@ -58,8 +58,8 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
                     " cycle=" + cycleDump +
                     " animator=" + animatorName);
 
-                _ = SkillExecutorPacketServices.Executor.ExecuteCast(
-                    useSkill, entity, SkillPlanKind.Magic, readyCombo, _events);
+                SkillExecutorPacketServices.Executor.ExecuteCast(
+                    useSkill, entity, SkillPlanKind.Magic, readyCombo, _events, out _);
                 break;
             }
             case Event.CANCEL:
@@ -84,8 +84,8 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
                     break;
                 }
 
-                _ = SkillExecutorPacketServices.Executor.ExecuteCast(
-                    useSkill, entity, SkillPlanKind.Magic, selfCombo, _events);
+                SkillExecutorPacketServices.Executor.ExecuteCast(
+                    useSkill, entity, SkillPlanKind.Magic, selfCombo, _events, out _);
                 break;
             }
 

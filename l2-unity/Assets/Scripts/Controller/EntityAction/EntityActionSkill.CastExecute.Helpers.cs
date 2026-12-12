@@ -38,8 +38,8 @@ public partial class EntityActionSkill
             // " raceId=" + raceName +
             // " hitTime=" + magic.HitTime);
 
-        _ = SkillExecutorPacketServices.Executor.ExecuteCast(
-            magic, entity, SkillPlanKind.Magic, combo, ResolveEvents(entity));
+        SkillExecutorPacketServices.Executor.ExecuteCast(
+            magic, entity, SkillPlanKind.Magic, combo, ResolveEvents(entity), out _);
     }
 
     static void ExecuteSelfSkill(Entity entity, MagicSkillUseDto magic)
@@ -56,8 +56,8 @@ public partial class EntityActionSkill
             AnimationCombo combo = GetCombo(magic);
             if (combo != null && SkillExecutorPacketServices.Executor != null)
             {
-                _ = SkillExecutorPacketServices.Executor.ExecuteCast(
-                    magic, entity, SkillPlanKind.Magic, combo, ResolveEvents(entity));
+                SkillExecutorPacketServices.Executor.ExecuteCast(
+                    magic, entity, SkillPlanKind.Magic, combo, ResolveEvents(entity), out _);
                 return;
             }
         }
@@ -112,9 +112,23 @@ public partial class EntityActionSkill
         if (!IsWorldNpcOrMonster(entity) || !IsSkillAnimationNone(magic))
             return false;
 
-        // No body animation ("none"), but the same plan timing as every other cast: one builder, one writer.
-        entity.ApplyCastTiming(
-            magic.SkillId, SkillPlanTimingResolver.Build(magic, entity, ControllerPacketServices.Animations));
+        // No body animation ("None"): an empty plan through the one executor entry, so its timing comes from the same
+        // resolver and a failure (no skillgrp row, no executor) ends Broken through the single exit.
+        SkillExecutor executor = SkillExecutorPacketServices.Executor;
+        if (executor == null)
+        {
+            Debug.LogError(
+                "[Skill] none-animation cast skillId=" + magic.SkillId + " lv=" + magic.SkillLvl +
+                " npcId=" + (entity.Identity != null ? entity.Identity.NpcId : 0) + ": no SkillExecutor");
+            return true;
+        }
+
+        SkillExecutionPlan plan = executor.ExecuteCast(
+            magic, entity, SkillPlanKind.Magic,
+            SkillExecutionPlanResolver.NoBodyAnimationCombo(magic.SkillGrp != null ? magic.SkillGrp.Animation : null),
+            ResolveEvents(entity), out _);
+        if (plan == null)
+            return true; // ended Broken (logged with id + path); no visuals from stale cast data
 
         MagicCastData cast = entity.GetMagicCastData();
         int npcId = entity.Identity != null ? entity.Identity.NpcId : 0;

@@ -44,8 +44,15 @@ public readonly struct SkillPlanPhase
     /// </summary>
     public readonly string FinishEvent;
 
-    public SkillPlanPhase(int index, SkillPlanPlayback playback, string trigger, string overrideClip, string finishEvent)
+    /// <summary>
+    /// The skillgrp cycle entry this phase plays (<c>CastEnd_MMagic</c>, <c>SpAtk08</c>). The one clip name the
+    /// plan timing reads its length and shot event from, so timing and phases come from the same cycle.
+    /// </summary>
+    public readonly string Clip;
+
+    public SkillPlanPhase(int index, SkillPlanPlayback playback, string trigger, string overrideClip, string finishEvent, string clip)
     {
+        Clip = clip;
         Index = index;
         Playback = playback;
         Trigger = trigger;
@@ -76,7 +83,7 @@ public sealed class SkillExecutionPlan
     /// <summary>The animation channel the run holds and releases (the cast channel opened by MagicSkillUse).</summary>
     public readonly AnimChannel.Kind Channel;
 
-    /// <summary>Launch/end timing: the server's hit time + the body's clip lengths. The only input of MagicCastData.</summary>
+    /// <summary>Launch/end timing built from this plan's phases: the server's hit time + the lengths of the phase clips. The only input of MagicCastData.</summary>
     public readonly SkillPlanTiming Timing;
 
     internal SkillExecutionPlan(

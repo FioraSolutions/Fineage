@@ -1,44 +1,142 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
 /// Skill-flow step 4a (#2164): the cast's launch/end timing is part of the <see cref="SkillExecutionPlan"/>, built once
-/// by <see cref="SkillPlanTimingResolver"/> from the server's MagicSkillUse, and is the only input of MagicCastData.
-/// Server parity: the hit time is the skillTime Mobius sends (Creature.java:1809-1832, sent at :1943), never re-derived.
+/// by <see cref="SkillPlanTimingResolver"/> from the plan's own phases and the server's MagicSkillUse, and is the only
+/// input of MagicCastData. Server parity: the hit time is the skillTime Mobius sends (Creature.java:1809-1832, sent at
+/// :1943), never re-derived on the client.
 /// </summary>
 public sealed class SkillPlanTimingEditModeTests
 {
     const int ObjectId = 900088;
+    const int OtherId = 900089;
+    const int WindStrike = 1177;
 
-    static SkillPlanTiming Timing(int serverMs, float flightMs = 0f, float[] clips = null, int target = 0) =>
-        new SkillPlanTiming(serverMs, flightMs, clips ?? Array.Empty<float>(), 0f, 1, false, target);
+    SkillgrpTable _skills;
+    GameObject _root;
+    PlayerEntity _caster;
+
+    [OneTimeSetUp]
+    public void LoadSkillgrp()
+    {
+        _skills = new SkillgrpTable();
+        _skills.Initialize();
+        SkillgrpTable.Bind(_skills);
+        Assert.IsNotNull(TablePacketServices.SkillGrps.GetSkill(WindStrike, 1), "precondition: skillgrp row 1177/1 loaded");
+    }
+
+    [OneTimeTearDown]
+    public void UnbindSkillgrp() => SkillgrpTable.Unbind();
+
+    [SetUp]
+    public void NewCaster()
+    {
+        _root = new GameObject("TimingCaster");
+        _caster = _root.AddComponent<PlayerEntity>();
+        _caster.Identity = new EntityIdentity { Id = ObjectId };
+    }
+
+    [TearDown]
+    public void DestroyCaster() => UnityEngine.Object.DestroyImmediate(_root);
+
+    static SkillPlanTiming Timing(int serverMs, float flightMs = 0f, float[] clips = null, int target = 0, float shot = 0f) =>
+        new SkillPlanTiming(serverMs, flightMs, clips ?? Array.Empty<float>(), shot, 1, false, target);
+
+    static MagicSkillUseDto Use(int skillId, int targetId, int hitTimeMs)
+    {
+        var use = new MagicSkillUseDto();
+        use.InitFromNet(ObjectId, targetId, skillId, 1, hitTimeMs, 0);
+        return use;
+    }
+
+    SkillExecutionPlan RealPlan(MagicSkillUseDto use, SkillPlanKind kind, string[] cycle, IAnimationManager animations) =>
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(
+            use.SkillId, use.SkillLvl, kind, cycle,
+            phases => SkillPlanTimingResolver.Build(use, _caster, animations, phases)));
 
     [Test]
-    public void Plan_carries_the_server_hit_time_unchanged()
+    public void Plan_carries_the_server_hit_time_and_timing_unchanged()
     {
-        SkillPlanTiming timing = Timing(1234, 300f, new[] { 0.4f, 0.6f }, 7);
+        SkillPlanTiming timing = Timing(1234, 300f, new[] { 0.4f, 0.6f }, 7, 0.25f);
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(
-            new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, new[] { "CastEnd_A", "MagicShot_A" }, timing));
+            new SkillPlanRequest(WindStrike, 1, SkillPlanKind.Magic, new[] { "CastEnd_A", "MagicShot_A" }, _ => timing));
 
         Assert.AreSame(timing, plan.Timing);
         Assert.AreEqual(1234, plan.Timing.ServerCastMs, "MagicSkillUse.hitTime is the one hit-time source");
+        Assert.AreEqual(300f, plan.Timing.FlightMs);
+        CollectionAssert.AreEqual(new[] { 0.4f, 0.6f }, plan.Timing.ClipDurations);
+        Assert.AreEqual(0.25f, plan.Timing.ShotEventSeconds);
+        Assert.AreEqual(7, plan.Timing.TargetObjectId);
     }
 
     [Test]
     public void A_cast_without_timing_cannot_be_planned()
     {
         var missing = Assert.Throws<ArgumentException>(() => SkillExecutionPlanResolver.Build(
-            new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, new[] { "CastEnd_A" }, null)));
+            new SkillPlanRequest(WindStrike, 1, SkillPlanKind.Magic, new[] { "CastEnd_A" }, null)));
         StringAssert.Contains("skill=1177", missing.Message);
         StringAssert.Contains("MagicSkillUse.hitTime", missing.Message);
     }
 
+    /// <summary>DeepSeek r1 #1: the timing reads the clips of the plan's phases — the cycle the caller resolved — not a second combo lookup.</summary>
     [Test]
-    public void Timing_rejects_a_negative_server_hit_time_and_owns_its_clip_lengths()
+    public void Timing_reads_the_clips_of_the_plan_phases_not_a_second_combo()
+    {
+        var noManager = Assert.Throws<InvalidOperationException>(() =>
+            RealPlan(Use(WindStrike, OtherId, 1500), SkillPlanKind.Magic, new[] { "CastEnd_PlanOnly", "MagicShot_PlanOnly" }, null));
+
+        StringAssert.Contains("skill=1177", noManager.Message);
+        StringAssert.Contains("no IAnimationManager", noManager.Message);
+        StringAssert.Contains("[CastEnd_PlanOnly,MagicShot_PlanOnly]", noManager.Message,
+            "the clip names come from the plan phases, the same cycle the runner plays");
+    }
+
+    /// <summary>
+    /// DeepSeek r1 #4/#9/#11: a whole plan through the real resolvers (skillgrp row 1177). Flight depends only on
+    /// "self or not" (SetupDurationHelper.ResolveMagicFlightTimeMs); the target's position is not an input.
+    /// </summary>
+    [Test]
+    public void Real_plan_of_a_cast_without_body_animation_takes_server_time_and_flight_from_data()
+    {
+        Skillgrp row = TablePacketServices.SkillGrps.GetSkill(WindStrike, 1);
+        string[] none = SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation).GetAnimCycle();
+
+        SkillExecutionPlan atOther = RealPlan(Use(WindStrike, OtherId, 1500), SkillPlanKind.Magic, none, null);
+        Assert.AreEqual(0, atOther.Phases.Count);
+        Assert.AreEqual(1500, atOther.Timing.ServerCastMs);
+        Assert.AreEqual(row.CastStyle, atOther.Timing.CastStyle);
+        Assert.AreEqual(OtherId, atOther.Timing.TargetObjectId);
+        Assert.AreEqual(SkillVisualRuntime.FlightSeconds(WindStrike, 1) * 1000f, atOther.Timing.FlightMs, 1e-3f,
+            "a non-self cast flies the authored usk flying time");
+        CollectionAssert.IsEmpty(atOther.Timing.ClipDurations);
+
+        SkillExecutionPlan atSelf = RealPlan(Use(WindStrike, ObjectId, 1500), SkillPlanKind.Magic, none, null);
+        Assert.AreEqual(0f, atSelf.Timing.FlightMs, "a self cast has nothing flying");
+    }
+
+    [Test]
+    public void Flight_depends_only_on_self_or_not()
+    {
+        Assert.AreEqual(0f, SetupDurationHelper.ResolveMagicFlightTimeMs(WindStrike, 1, true));
+        Assert.AreEqual(SkillVisualRuntime.FlightSeconds(WindStrike, 1) * 1000f,
+            SetupDurationHelper.ResolveMagicFlightTimeMs(WindStrike, 1, false), 1e-3f);
+    }
+
+    /// <summary>DeepSeek r1 #5/#10: no NaN/negative timing, no phase without a clip.</summary>
+    [Test]
+    public void Timing_rejects_invalid_values_and_owns_its_clip_lengths()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => Timing(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Timing(800, float.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Timing(800, -5f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Timing(800, 0f, null, 0, float.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Timing(800, 0f, null, 0, -0.1f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Timing(800, 0f, new[] { 0.4f, 0f }), "a phase without a clip");
+        Assert.Throws<ArgumentOutOfRangeException>(() => Timing(800, 0f, new[] { float.NaN }));
 
         var clips = new[] { 0.5f, 0.25f };
         SkillPlanTiming timing = Timing(800, 0f, clips);
@@ -49,46 +147,25 @@ public sealed class SkillPlanTimingEditModeTests
     [Test]
     public void Cast_timing_of_a_skill_without_a_skillgrp_row_names_the_skill_and_the_data_path()
     {
-        var root = new GameObject("TimingCaster");
-        try
-        {
-            PlayerEntity caster = root.AddComponent<PlayerEntity>();
-            caster.Identity = new EntityIdentity { Id = ObjectId };
-            var use = new MagicSkillUseDto();
-            use.InitFromNet(ObjectId, ObjectId, 999991, 1, 1500, 0);
-
-            var missing = Assert.Throws<InvalidOperationException>(
-                () => SkillPlanTimingResolver.Build(use, caster, null));
-            StringAssert.Contains("skill=999991", missing.Message);
-            StringAssert.Contains("Data/skillgrp", missing.Message);
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(root);
-        }
+        var missing = Assert.Throws<InvalidOperationException>(
+            () => SkillPlanTimingResolver.Build(Use(999991, ObjectId, 1500), _caster, null, Array.Empty<SkillPlanPhase>()));
+        StringAssert.Contains("skill=999991", missing.Message);
+        StringAssert.Contains("Data/skillgrp", missing.Message);
     }
 
     [Test]
     public void MagicCastData_is_filled_from_the_plan_timing()
     {
-        var root = new GameObject("TimingCaster");
-        try
-        {
-            PlayerEntity caster = root.AddComponent<PlayerEntity>();
-            caster.Identity = new EntityIdentity { Id = ObjectId };
+        _caster.ApplyCastTiming(WindStrike, Timing(1500, 500f, new[] { 0.4f, 0.6f }, 7, 0.3f));
 
-            caster.ApplyCastTiming(1177, Timing(1500, 500f, new[] { 0.4f, 0.6f }, 7));
-
-            MagicCastData cast = caster.GetMagicCastData();
-            Assert.AreEqual(1177, cast.SkillId);
-            Assert.AreEqual(1.5f, cast.HitTime, 1e-4f, "server ms → seconds, no client re-scale");
-            Assert.AreEqual(0.5f, cast.FlightTime, 1e-4f);
-            Assert.AreEqual(7, cast.TargetObjectId);
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(root);
-        }
+        MagicCastData cast = _caster.GetMagicCastData();
+        Assert.AreEqual(WindStrike, cast.SkillId);
+        Assert.AreEqual(1.5f, cast.HitTime, 1e-4f, "server ms → seconds, no client re-scale");
+        Assert.AreEqual(0.5f, cast.FlightTime, 1e-4f);
+        Assert.AreEqual(7, cast.TargetObjectId);
+        Assert.AreEqual(0.4f, cast.DurMid, 1e-4f, "clip 0");
+        Assert.AreEqual(0.6f, cast.DurEnd, 1e-4f, "clip 1");
+        Assert.AreEqual(0.3f, cast.shotEventTime, 1e-4f, "shot event of the release clip");
     }
 
     /// <summary>
@@ -101,6 +178,7 @@ public sealed class SkillPlanTimingEditModeTests
         const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
         Assert.IsNull(typeof(Entity).GetMethod("SetupTotalCastDuration", all), "cast timing outside the plan");
         Assert.IsNull(typeof(SetupDurationHelper).GetMethod("SetupDurationIfHitTimeNot0", all), "cast timing outside the plan");
+        Assert.IsNull(typeof(SetupDurationHelper).GetMethod("BuildOrderedCycleForOverrideTiming", all), "a second cycle for timing");
         Assert.IsNull(typeof(SkillExecutor).GetMethod("ExecuteSkill", all), "second executor entry");
         Assert.IsNull(typeof(SkillExecutor).GetMethod("ExecuteSkillOverride", all), "second executor entry");
         Assert.IsNotNull(typeof(SkillExecutor).GetMethod("ExecuteCast", all));

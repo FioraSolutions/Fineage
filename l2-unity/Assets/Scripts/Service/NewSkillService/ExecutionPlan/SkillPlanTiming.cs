@@ -39,6 +39,19 @@ public sealed class SkillPlanTiming
                 "MagicSkillUse.hitTime must be >= 0 (server skillTime, Creature.java:1809-1832)");
         if (clipDurations == null)
             throw new ArgumentNullException(nameof(clipDurations));
+        if (float.IsNaN(flightMs) || float.IsInfinity(flightMs) || flightMs < 0f)
+            throw new ArgumentOutOfRangeException(nameof(flightMs), flightMs,
+                "flight time must be a finite value >= 0 (skill visual catalog FlyingTime)");
+        if (float.IsNaN(shotEventSeconds) || float.IsInfinity(shotEventSeconds) || shotEventSeconds < 0f)
+            throw new ArgumentOutOfRangeException(nameof(shotEventSeconds), shotEventSeconds,
+                "shot event time must be a finite value >= 0 (clip AttackShot / OnAnimationShoot)");
+        for (int i = 0; i < clipDurations.Length; i++)
+        {
+            float d = clipDurations[i];
+            if (float.IsNaN(d) || float.IsInfinity(d) || d <= 0f)
+                throw new ArgumentOutOfRangeException(nameof(clipDurations), d,
+                    "clip " + i + " length must be a finite value > 0 (a phase without a clip cannot be timed)");
+        }
 
         ServerCastMs = serverCastMs;
         FlightMs = flightMs;
@@ -62,10 +75,16 @@ public sealed class SkillPlanTiming
 /// </summary>
 public static class SkillPlanTimingResolver
 {
-    public static SkillPlanTiming Build(MagicSkillUseDto magic, Entity caster, IAnimationManager animations)
+    /// <summary>
+    /// The timing of <paramref name="phases"/> (the plan's own phases: one cycle for phases and timing).
+    /// </summary>
+    public static SkillPlanTiming Build(
+        MagicSkillUseDto magic, Entity caster, IAnimationManager animations, IReadOnlyList<SkillPlanPhase> phases)
     {
         if (magic == null)
             throw new ArgumentNullException(nameof(magic), "no MagicSkillUse for the cast timing");
+        if (phases == null)
+            throw new ArgumentNullException(nameof(phases), "cast timing skill=" + magic.SkillId + ": no plan phases");
         if (caster == null || caster.Identity == null)
             throw new InvalidOperationException(
                 "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl + ": caster has no identity");
@@ -76,28 +95,40 @@ public static class SkillPlanTimingResolver
                 "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl +
                 ": no skillgrp row (Data/skillgrp: skill_id/skill_level)");
 
-        AnimationCombo combo = TablePacketServices.SkillGrps?.GetAnimComboBySkillId(magic.SkillId, magic.SkillLvl);
-        string[] ordered = combo != null
-            ? SetupDurationHelper.BuildOrderedCycleForOverrideTiming(combo.GetAnimCycle())
-            : Array.Empty<string>();
-
         int objectId = caster.Identity.Id;
+        string[] clips = new string[phases.Count];
+        for (int i = 0; i < clips.Length; i++)
+            clips[i] = phases[i].Clip;
+
         float[] durations = Array.Empty<float>();
         float shotEvent = 0f;
-        if (ordered.Length > 0)
+        if (clips.Length > 0)
         {
             if (animations == null)
                 throw new InvalidOperationException(
                     "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl + " objectId=" + objectId +
-                    ": no IAnimationManager to read the clip lengths of [" + string.Join(",", ordered) + "]");
-            durations = animations.GetOverrideClipsDurations(objectId, ordered) ?? Array.Empty<float>();
-            shotEvent = SetupDurationHelper.ResolveShotEventTime(animations, objectId, ordered);
+                    ": no IAnimationManager to read the clip lengths of [" + string.Join(",", clips) + "]");
+            durations = animations.GetOverrideClipsDurations(objectId, clips);
+            if (durations == null || durations.Length != clips.Length)
+                throw new InvalidOperationException(
+                    "cast timing skill=" + magic.SkillId + " objectId=" + objectId +
+                    ": IAnimationManager.GetOverrideClipsDurations returned " +
+                    (durations == null ? "null" : durations.Length + " lengths") + " for [" + string.Join(",", clips) + "]");
+            for (int i = 0; i < durations.Length; i++)
+            {
+                if (!(durations[i] > 0f))
+                    throw new InvalidOperationException(
+                        "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl + " objectId=" + objectId +
+                        ": no clip for phase " + i + " '" + clips[i] +
+                        "' on this body (AnimationManager.ResolveTimingClip: override slot / SpAtk state clip)");
+            }
+
+            shotEvent = SetupDurationHelper.ResolveShotEventTime(animations, objectId, clips);
         }
 
         // Flight: the usk flying time is for a bolt between two pawns. The only target decision is "self or not".
         bool selfCast = magic.TargetId == objectId;
-        float flightMs = SetupDurationHelper.ResolveMagicFlightTimeMs(
-            caster, magic.SkillId, magic.SkillLvl, selfCast ? caster.transform : null);
+        float flightMs = SetupDurationHelper.ResolveMagicFlightTimeMs(magic.SkillId, magic.SkillLvl, selfCast);
 
         return new SkillPlanTiming(
             magic.HitTime, flightMs, durations, shotEvent, grp.CastStyle, IsMixCombo(grp), magic.TargetId);
