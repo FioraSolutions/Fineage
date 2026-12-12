@@ -2,7 +2,7 @@
 
 public partial class PlayerStateSpAtk : StateMachineBehaviour
 {
-    /// <summary>The phase lease this state was entered under; its finish names exactly that lease.</summary>
+    /// <summary>The pawn generation this state was entered under; its finish can reach only that generation.</summary>
     PhaseToken _phaseToken;
 
     public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)

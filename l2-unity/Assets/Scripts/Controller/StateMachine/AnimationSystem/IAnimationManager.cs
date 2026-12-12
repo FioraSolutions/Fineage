@@ -39,6 +39,12 @@ public interface IAnimationManager : IAnimationRoster
     PhaseToken CapturePlaybackToken(int objectId);
 
     /// <summary>
+    /// Generation-only token for animator state behaviours (OnStateEnter may precede the phase's lease).
+    /// Default when the pawn is not registered.
+    /// </summary>
+    PhaseToken CaptureGenerationToken(int objectId);
+
+    /// <summary>
     /// Authoritative end of this pawn generation's current run and its awaited phase (also between
     /// phases) (zone <c>MagicSkillCanceled</c>,
     /// Escape, pose/stun/death, despawn). The await returns <see cref="PhaseAwaitResult.Cancelled"/>,

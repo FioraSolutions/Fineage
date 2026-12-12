@@ -41,8 +41,18 @@ public readonly struct PhaseToken
         LeaseId = leaseId;
     }
 
-    /// <summary>False for default: a playback started with no phase lease finishes nothing.</summary>
+    /// <summary>
+    /// A token bound to the pawn generation only (no lease): used by animator state behaviours, whose
+    /// OnStateEnter can run before the phase's lease exists (exit-time transitions), so they cannot
+    /// name the lease; they still can never reach another generation.
+    /// </summary>
+    public static PhaseToken ForGeneration(EntityHandle entity) => new PhaseToken(entity, 0);
+
+    /// <summary>Names exactly one playback lease.</summary>
     public bool IsValid => LeaseId > 0;
+
+    /// <summary>Names at least a real pawn generation.</summary>
+    public bool HasEntity => Entity.Generation > 0;
 
     public override string ToString() => Entity + " lease=" + LeaseId;
 }
@@ -240,10 +250,11 @@ public sealed class TrackOwnerRegistry
         return false;
     }
 
-    /// <summary>The live lease exactly matching a playback token (same generation and lease id).</summary>
+    /// <summary>The live lease matching a playback token: same generation, and the same lease id when the token names one.</summary>
     public bool TryGetLive(PhaseToken token, out TrackLease lease)
     {
-        if (token.IsValid && TryGetLive(token.Entity, out lease) && lease.LeaseId == token.LeaseId)
+        if (token.HasEntity && TryGetLive(token.Entity, out lease) &&
+            (!token.IsValid || lease.LeaseId == token.LeaseId))
             return true;
         lease = null;
         return false;

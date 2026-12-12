@@ -31,6 +31,11 @@ public partial class AnimationManager
             : default;
     }
 
+    public PhaseToken CaptureGenerationToken(int objectId)
+    {
+        return _tracks.TryGetHandle(objectId, out EntityHandle entity) ? PhaseToken.ForGeneration(entity) : default;
+    }
+
     public bool TryGetEntityHandle(int objectId, out EntityHandle handle) =>
         _tracks.TryGetHandle(objectId, out handle);
 
