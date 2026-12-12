@@ -93,7 +93,6 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         // The expected miss report of every row, computed once from the catalog (not from the code
         // under test), then shared by the matrix tests.
         BuildClipInventory();
-        DiagnoseOracleVsResolver(); // TEMP (#2156 P2.8): one CI run, then removed
 
         _rowKeys = new string[_matrix.Count];
         _matrixExpected = new HashSet<string>(StringComparer.Ordinal);
@@ -174,8 +173,8 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         if (!stateName.EndsWith("_hand", StringComparison.Ordinal))
         {
             string handState = stateName.Substring(0, split + 1) + "hand";
-            if (SkillAnimationDatabase.SpAtkWeaponTakeCollapsesToHand(stateName, handState, race)
-                && (SkillAnimationDatabase.GetSpAtkCombatClip(handState, race) != null
+            if (OracleCollapsesToHand(stateName, handState, race)
+                && (OracleClipExists(handState, race)
                     || TemplateHasState(handState)))
                 return false;
         }
@@ -183,7 +182,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         if (stateName.IndexOf("SpAtk", StringComparison.Ordinal) != 0)
             return false;
 
-        return SkillAnimationDatabase.GetSpAtkCombatClip(stateName, race) == null;
+        return !OracleClipExists(stateName, race);
     }
 
     /// <summary>
@@ -359,7 +358,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         foreach (string race in SkillAnimationDatabase.AllSpAtkRaceTokens())
         {
             sharedCalls.Add((handState, race, 0));
-            if (!TemplateHasState(handState) && SkillAnimationDatabase.GetSpAtkCombatClip(handState, race) == null)
+            if (!TemplateHasState(handState) && !OracleClipExists(handState, race))
                 continue; // the test stops here for a body whose hand take is missing
             sharedCalls.Add((handState, race, 0));
             foreach (PlayerAnimWeapon weapon in Weapons)
@@ -652,9 +651,17 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
     /// </summary>
     static bool OracleClipExists(string stateName, string race)
     {
+        string take = OracleTakeName(stateName, race, out bool hasSequence);
+        return hasSequence && _clipInventory.TryGetValue(race, out HashSet<string> takes) && takes.Contains(take);
+    }
+
+    /// <summary>The Resources take name the original data routes this SpAtk state to (no inventory check).</summary>
+    static string OracleTakeName(string stateName, string race, out bool hasSequence)
+    {
+        hasSequence = false;
         if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalized) ||
             !PlayerSpAtkAnim.TryParse(normalized, out int number, out PlayerAnimWeapon weapon, out _))
-            return false;
+            return null;
 
         string weaponToken = PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
         string weaponLower = string.IsNullOrEmpty(weaponToken) ? "hand" : weaponToken.TrimStart('_').ToLowerInvariant();
@@ -666,37 +673,26 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 
         AnimTweenTable table = TablePacketServices.AnimTweens;
         if (table == null || !table.TryResolveExactSequence(meshAnim, query, out string sequence))
-            return false;
+            return null;
 
-        string take = InterludeAnimResourceTakeTable.ResourcesTakeName(meshAnim, sequence);
-        return _clipInventory.TryGetValue(race, out HashSet<string> takes) && takes.Contains(take);
+        hasSequence = true;
+        return InterludeAnimResourceTakeTable.ResourcesTakeName(meshAnim, sequence);
     }
 
-    /// <summary>TEMP (#2156 P2.8): oracle vs resolver over every distinct (SpAtk state, body) of the matrix.</summary>
-    static void DiagnoseOracleVsResolver()
+    /// <summary>
+    /// Interlude routes this weapon token and the bare hand onto the same original take (slot 6 of the
+    /// LineageWarrior alias): the two states resolve to the same Resources take name.
+    /// </summary>
+    static bool OracleCollapsesToHand(string stateName, string handState, string race)
     {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var diffs = new List<string>();
-        int compared = 0;
-        foreach (MatrixCase row in _matrix)
-        {
-            if (!PlayerSpAtkAnim.TryResolve(row.FinalName, out string state))
-                continue;
-            if (!seen.Add(state + "|" + row.Race))
-                continue;
-            compared++;
-            bool oracle = OracleClipExists(state, row.Race);
-            bool resolver = SkillAnimationDatabase.GetSpAtkCombatClip(state, row.Race) != null;
-            if (oracle != resolver)
-                diffs.Add(state + " body=" + row.Race + " oracle=" + oracle + " resolver=" + resolver);
-        }
-
-        int inventoryTakes = 0;
-        foreach (HashSet<string> takes in _clipInventory.Values)
-            inventoryTakes = Math.Max(inventoryTakes, takes.Count);
-        Debug.Log("[OracleDiag] compared=" + compared + " diffs=" + diffs.Count + " inventorySegments="
-                  + _clipInventory.Count + " maxTakes=" + inventoryTakes + Environment.NewLine
-                  + string.Join(Environment.NewLine, diffs.Take(50)));
+        if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalized) ||
+            !PlayerSpAtkAnim.TryParse(normalized, out _, out PlayerAnimWeapon weapon, out _))
+            return false;
+        if (string.IsNullOrEmpty(PlayerAnimStateMapBase.ToWeaponSuffix(weapon)))
+            return false;
+        string weaponTake = OracleTakeName(stateName, race, out bool weaponHas);
+        string handTake = OracleTakeName(handState, race, out bool handHas);
+        return weaponHas && handHas && string.Equals(weaponTake, handTake, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>A loader that answers from a function and records what it was asked (test double of the interface).</summary>
