@@ -404,7 +404,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
     /// <summary>
     /// (f) A preempted run reports <see cref="SkillRunEnd.Preempted"/> and its end reaction
-    /// (<see cref="SkillAnimationRunner.RestorePawnSpeedAfterRun"/>, what the attack state runs) must
+    /// (the speed restore in the run's own exit) must
     /// not reset the animator speed the newer cast already set. The old run's exit runs inline while
     /// the newer run starts its first phase, so a reset here would cut the newer cast.
     /// </summary>
@@ -430,7 +430,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 firstEnds.Add(end);
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
                 speedAfterFirstExit = _animator.speed;
             });
 
@@ -449,7 +448,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 secondEnds.Add(end);
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
             });
 
         yield return Settle(firstRun, "preempted run");
@@ -610,7 +608,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 firstEnds.Add(end);
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
                 speedAfterFirstExit = _animator.speed;
             });
 
@@ -709,7 +706,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 ends.Add(end);
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
             });
 
         Advance(1f);
@@ -754,7 +750,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 aEnds.Add(end);
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
                 speedAfterA = _animator.speed;
             });
 
@@ -967,6 +962,35 @@ public sealed class SkillRunLifecycleEditModeTests
     }
 
     /// <summary>
+    /// #2176: the run's own exit restores the speed of a pawn whose track it still owned — with a subscriber that
+    /// does nothing (an NPC run, no attack state). Before, only the player attack state restored it.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Owned_run_restores_the_pawn_speed_without_any_subscriber()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
+            ObjectId,
+            _manager,
+            (end, _) => ends.Add(end));
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "precondition: mid-chain");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-cancel");
+        yield return Settle(run, "owned run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends);
+        Assert.AreEqual(1f, _animator.speed, 1e-4f, "the run that owned the track restored the speed itself");
+    }
+
+    /// <summary>
     /// #2156 review (+): an empty cycle registers no run lease, so it is not responsible for the pawn's
     /// speed: a speed set by someone else (1.5) stays.
     /// </summary>
@@ -982,7 +1006,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 owned = ownsTrack;
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
             });
 
         Assert.IsTrue(run.IsCompleted, "an empty cycle completes at once");
