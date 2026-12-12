@@ -50,6 +50,8 @@ public sealed partial class TableInitializer
         TablePacketServices.SkillGrps.Initialize();
         TablePacketServices.MobSkillAnimGrps.Initialize();
         TablePacketServices.AnimTweens.Initialize();
+        // SpAtk clip memo (hits and catalog-proven misses) belongs to the catalog just loaded.
+        SkillAnimationDatabase.ClearSpAtkClipCaches();
         TablePacketServices.EnterEvents.Initialize();
         TablePacketServices.Models.Initialize();
         TablePacketServices.LogonGrps.Initialize();

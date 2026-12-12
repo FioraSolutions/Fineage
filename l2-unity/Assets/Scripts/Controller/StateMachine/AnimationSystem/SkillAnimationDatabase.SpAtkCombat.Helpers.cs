@@ -25,6 +25,16 @@ public partial class SkillAnimationDatabase
     /// </summary>
     static readonly HashSet<string> SpAtkClipMissCache = new HashSet<string>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The catalog (AnimTween / take tables) was (re)loaded: forget every remembered hit and miss so
+    /// the next lookup resolves against the new catalog. Called by the table loader.
+    /// </summary>
+    public static void ClearSpAtkClipCaches()
+    {
+        SpAtkClipCache.Clear();
+        SpAtkClipMissCache.Clear();
+    }
+
     static readonly HashSet<string> SpAtkProfileMissLogged = new HashSet<string>(StringComparer.Ordinal);
 
     public static IReadOnlyList<string> AllSpAtkRaceTokens() => AllRaceTokens;
@@ -173,7 +183,12 @@ public partial class SkillAnimationDatabase
         string clipStateStem = spatkStem + "_" + weaponStem;
         string cacheKey = clipStateStem + "_" + profile.Race;
         if (SpAtkClipCache.TryGetValue(cacheKey, out AnimationClip cached))
-            return cached;
+        {
+            // Unity null: an unloaded/destroyed clip is not a hit; drop it and resolve again.
+            if (cached != null)
+                return cached;
+            SpAtkClipCache.Remove(cacheKey);
+        }
         if (SpAtkClipMissCache.Contains(cacheKey))
             return null;
 
