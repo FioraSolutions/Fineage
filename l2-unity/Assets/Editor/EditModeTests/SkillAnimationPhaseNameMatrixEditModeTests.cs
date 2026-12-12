@@ -698,4 +698,84 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
                   + _clipInventory.Count + " maxTakes=" + inventoryTakes + Environment.NewLine
                   + string.Join(Environment.NewLine, diffs.Take(50)));
     }
+
+    /// <summary>A loader that answers from a function and records what it was asked (test double of the interface).</summary>
+    sealed class RecordingClipLoader : IAnimationClipLoader
+    {
+        readonly Func<string, AnimationClip> _answer;
+        public readonly List<string> Requested = new List<string>();
+
+        public RecordingClipLoader(Func<string, AnimationClip> answer)
+        {
+            _answer = answer;
+        }
+
+        public AnimationClip Load(string resourcesPathWithoutExtension)
+        {
+            Requested.Add(resourcesPathWithoutExtension);
+            return _answer(resourcesPathWithoutExtension);
+        }
+    }
+
+    /// <summary>
+    /// #2156 review P2.7: a clip the catalog proved missing is remembered only until the catalog is
+    /// reinitialized through the table loader's path (InitializeSpAtkCatalog, called by TableInitializer);
+    /// after that the same state loads. A cached clip that was destroyed is not served: it is resolved
+    /// again through the loader.
+    /// </summary>
+    [Test]
+    public void Catalog_reload_after_a_miss_loads_and_a_destroyed_cached_clip_is_reloaded()
+    {
+        var probe = new RecordingClipLoader(_ => null);
+        string state = null;
+        string race = null;
+        try
+        {
+            SkillAnimationDatabase.InitializeSpAtkCatalog(probe);
+            foreach (MatrixCase row in _matrix)
+            {
+                if (!PlayerSpAtkAnim.TryResolve(row.FinalName, out string candidate))
+                    continue;
+                int before = probe.Requested.Count;
+                SkillAnimationDatabase.GetSpAtkCombatClip(candidate, row.Race);
+                if (probe.Requested.Count > before)
+                {
+                    state = candidate;
+                    race = row.Race;
+                    break;
+                }
+            }
+
+            Assert.IsNotNull(state, "no SpAtk state of the matrix reaches the clip loader");
+            Assert.IsNull(SkillAnimationDatabase.GetSpAtkCombatClip(state, race), "a miss");
+            int asked = probe.Requested.Count;
+            Assert.IsNull(SkillAnimationDatabase.GetSpAtkCombatClip(state, race));
+            Assert.AreEqual(asked, probe.Requested.Count, "the proven miss is remembered (no second load)");
+
+            var made = new List<AnimationClip>();
+            var present = new RecordingClipLoader(_ =>
+            {
+                var clip = new AnimationClip { name = "reloaded" };
+                made.Add(clip);
+                return clip;
+            });
+            SkillAnimationDatabase.InitializeSpAtkCatalog(present);
+            AnimationClip loaded = SkillAnimationDatabase.GetSpAtkCombatClip(state, race);
+            Assert.IsNotNull(loaded, "after the reload the same state loads");
+
+            UnityEngine.Object.DestroyImmediate(loaded);
+            AnimationClip again = SkillAnimationDatabase.GetSpAtkCombatClip(state, race);
+            Assert.IsTrue(again != null, "a destroyed cached clip is resolved again, not served");
+            Assert.AreEqual(2, made.Count, "the loader was asked again for the destroyed clip");
+            foreach (AnimationClip clip in made)
+            {
+                if (clip != null)
+                    UnityEngine.Object.DestroyImmediate(clip);
+            }
+        }
+        finally
+        {
+            SkillAnimationDatabase.InitializeSpAtkCatalog(new ResourcesAnimationClipLoader());
+        }
+    }
 }

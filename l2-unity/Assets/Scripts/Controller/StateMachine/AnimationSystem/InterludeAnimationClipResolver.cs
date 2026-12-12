@@ -187,7 +187,7 @@ public static class InterludeAnimationClipResolver
         for (int i = 0; i < meshStems.Length; i++)
         {
             string path = BuildResourcesPath(profile.Folder, meshStems[i], take);
-            AnimationClip clip = LoadExact(path);
+            AnimationClip clip = SkillAnimationDatabase.SpAtkClipLoader.Load(path);
             if (clip != null)
                 return clip;
         }

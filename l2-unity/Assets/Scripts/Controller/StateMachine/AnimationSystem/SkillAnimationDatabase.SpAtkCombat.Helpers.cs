@@ -26,14 +26,19 @@ public partial class SkillAnimationDatabase
     static readonly HashSet<string> SpAtkClipMissCache = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
-    /// The catalog (AnimTween / take tables) was (re)loaded: forget every remembered hit and miss so
-    /// the next lookup resolves against the new catalog. Called by the table loader.
+    /// The catalog (AnimTween / take tables) was (re)loaded: take the clip loader and forget every
+    /// remembered hit and miss so the next lookup resolves against the new catalog. Called by the table
+    /// loader (TableInitializer).
     /// </summary>
-    public static void ClearSpAtkClipCaches()
+    public static void InitializeSpAtkCatalog(IAnimationClipLoader loader)
     {
+        SpAtkClipLoader = loader ?? throw new ArgumentNullException(nameof(loader), "[SkillAnimation] SpAtk catalog needs a clip loader");
         SpAtkClipCache.Clear();
         SpAtkClipMissCache.Clear();
     }
+
+    /// <summary>The loader the catalog was initialized with (Resources until the table loader runs).</summary>
+    internal static IAnimationClipLoader SpAtkClipLoader { get; private set; } = new ResourcesAnimationClipLoader();
 
     static readonly HashSet<string> SpAtkProfileMissLogged = new HashSet<string>(StringComparer.Ordinal);
 
