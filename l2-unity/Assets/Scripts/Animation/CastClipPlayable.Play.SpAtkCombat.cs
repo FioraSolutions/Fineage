@@ -76,8 +76,7 @@ public sealed partial class CastClipPlayable
         int phase = cast.PeekSpAtkPhase();
         _stateIndex = phase;
         _castData = cast;
-        speed = cast.SpeedForSpAtkPhase(phase);
-        return speed > 0.0001f;
+        return Animations != null && Animations.TryGetRunPhaseSpeed(_objectId, phase, out speed) && speed > 0.0001f;
     }
 
     float MissingCastTimingSpeed(int objectId, string phaseStateName)

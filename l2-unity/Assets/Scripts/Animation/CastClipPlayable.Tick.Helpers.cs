@@ -54,23 +54,18 @@ public sealed partial class CastClipPlayable
         return 1;
     }
 
-    private static float PhaseSpeed(MagicCastData castData, int stateIndex)
+    /// <summary>
+    /// The speed of cast state <paramref name="stateIndex"/> from the run that plays it (its plan, #2178). A phase played
+    /// with no live run carrying speeds is a defect: it is reported, never defaulted silently.
+    /// </summary>
+    private float PhaseSpeed(int stateIndex)
     {
-        if (castData == null)
-        {
-            return 1f;
-        }
+        if (Animations != null && Animations.TryGetRunPhaseSpeed(_objectId, stateIndex, out float speed))
+            return speed;
 
-        if (stateIndex == 0)
-        {
-            return castData.SpeedMid;
-        }
-
-        if (stateIndex == 1)
-        {
-            return castData.SpeedEnd;
-        }
-
-        return castData.SpeedShot;
+        Debug.LogError(
+            "[CastSync] cast phase has no run speed objectId=" + _objectId + " stateIndex=" + stateIndex +
+            " — the phase was started outside a skill run");
+        return AnimPlayback.AuthoredRate;
     }
 }

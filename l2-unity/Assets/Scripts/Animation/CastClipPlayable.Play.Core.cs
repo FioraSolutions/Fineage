@@ -47,7 +47,7 @@ public sealed partial class CastClipPlayable
 
         _stateIndex = StateIndex(phaseTriggerName);
         _finalShot = _stateIndex == 2;
-        _speed = PhaseSpeed(_castData, _stateIndex);
+        _speed = PhaseSpeed(_stateIndex);
         _clipLength = clip.length;
         _enterTime = Time.time;
         _lastSample = 0f;

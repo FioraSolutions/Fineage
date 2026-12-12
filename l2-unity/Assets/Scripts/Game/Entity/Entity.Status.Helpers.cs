@@ -52,12 +52,8 @@ public partial class Entity
             throw new System.ArgumentNullException(nameof(timing), "cast timing of skill " + skillId);
         if (_castData == null) _castData = new MagicCastData();
 
-        float[] clips = new float[timing.ClipDurations.Count];
-        for (int i = 0; i < clips.Length; i++)
-            clips[i] = timing.ClipDurations[i];
         _castData.SkillId = skillId;
-        _castData.Setup(timing.ServerCastMs, timing.FlightMs, clips, timing.ShotEventSeconds,
-            timing.TargetObjectId, timing.CastStyle, timing.MixCombo);
+        _castData.Setup(timing);
     }
 
     public MagicCastData GetMagicCastData()

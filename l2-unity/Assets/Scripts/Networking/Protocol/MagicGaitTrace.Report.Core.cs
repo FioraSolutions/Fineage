@@ -45,14 +45,7 @@ public static partial class MagicGaitTrace
             .Append(" isMoving=").Append(
                 MoveAllCharactersPacketServices.Moves != null && MoveAllCharactersPacketServices.Moves.IsMoving(id));
 
-        MagicCastData cast = entity.GetMagicCastData();
-        if (cast != null)
-        {
-            Sb.Append(" speedShot=").Append(cast.SpeedShot.ToString("F3"))
-                .Append(" speedMid=").Append(cast.SpeedMid.ToString("F3"))
-                .Append(" speedEnd=").Append(cast.SpeedEnd.ToString("F3"));
-        }
-
+        // Phase speeds live in the run's plan (#2178), see the CastClip.TryPlay events.
         if (!string.IsNullOrEmpty(detail))
             Sb.Append(" | ").Append(detail);
 

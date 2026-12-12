@@ -68,6 +68,15 @@ public interface IAnimationManager : IAnimationRoster
     /// <summary>The run's own exit (idempotent).</summary>
     void EndRun(RunLease run);
 
+    /// <summary>Hands the run its plan's phase speeds (the runner, once, before the first phase).</summary>
+    void SetRunPhaseSpeeds(RunLease run, CastPhaseSpeeds speeds);
+
+    /// <summary>
+    /// The animator/clip speed of cast state <paramref name="stateIndex"/> from the pawn's live run (its plan). The only
+    /// source of a phase speed for the cast playable and the state behaviours; false when no live run carries speeds.
+    /// </summary>
+    bool TryGetRunPhaseSpeed(int objectId, int stateIndex, out float speed);
+
     /// <summary>
     /// True when <paramref name="run"/> is still the pawn's current run of the same generation. A
     /// run's exit asks this (and only this) before it resets the pawn's speed.

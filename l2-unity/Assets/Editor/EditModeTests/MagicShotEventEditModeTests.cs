@@ -50,7 +50,7 @@ public sealed class MagicShotEventEditModeTests
         float shotEvent = SkillAnimationDatabase.OfficialAttackShotSeconds("MagicShot", "MMagic", 1.875f);
         var cast = new MagicCastData();
         cast.SkillId = 1177;
-        cast.Setup(4000f, 400f, new[] { 2.25f, 0.125f, 1.875f }, shotEvent, 99, castStyle: 2);
+        cast.Setup(new SkillPlanTiming(4000, 400f, new[] { 2.25f, 0.125f, 1.875f }, shotEvent, 2, false, 99));
 
         Assert.AreEqual(3.6f, cast.AnimationShotAtSeconds, 0.02f);
         // Everything after the AttackShot frame (about two thirds of the clip) is follow-through.

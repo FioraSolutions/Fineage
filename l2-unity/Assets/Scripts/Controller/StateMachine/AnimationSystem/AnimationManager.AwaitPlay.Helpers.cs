@@ -79,6 +79,13 @@ public partial class AnimationManager
         return _tracks.BeginRun(entity, runId);
     }
 
+    /// <summary>See <see cref="IAnimationManager.SetRunPhaseSpeeds"/>.</summary>
+    public void SetRunPhaseSpeeds(RunLease run, CastPhaseSpeeds speeds) => _tracks.SetRunPhaseSpeeds(run, speeds);
+
+    /// <summary>See <see cref="IAnimationManager.TryGetRunPhaseSpeed"/>.</summary>
+    public bool TryGetRunPhaseSpeed(int objectId, int stateIndex, out float speed) =>
+        _tracks.TryGetRunPhaseSpeed(objectId, stateIndex, out speed);
+
     /// <summary>See <see cref="IAnimationManager.EndRun"/>.</summary>
     public void EndRun(RunLease run) => _tracks.EndRun(run);
 

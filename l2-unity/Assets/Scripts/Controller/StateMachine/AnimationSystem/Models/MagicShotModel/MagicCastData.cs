@@ -8,42 +8,6 @@ using UnityEngine;
 
 public partial class MagicCastData
 {
-    /// <summary>
-    /// <b>false</b> — считать <see cref="AnimatorWallPenaltySeconds"/> по кривой ниже (<c>AdjustedShootWindow = serverTimeToShoot − penalty</c>).
-    /// <para>
-    /// <b>true</b> (сейчас): кривая wall penalty отключена — при fixed duration тайминг клипа уже стабильный,
-    /// используем только фиксированный <see cref="CastShootWindowFixedOffsetSeconds"/>.
-    /// Код penalty в <c>else</c> намеренно не удалён, чтобы можно было вернуть без восстановления из git.
-    /// </para>
-    /// </summary>
-    private static bool MagicCastWallPenaltyDisabledForTesting = true;
-
-    /// <summary>
-    /// Фиксированный сдвиг окна до выстрела (сек): вычитается из номинального <c>serverTimeToShoot</c>,
-    /// как раньше «штраф», но постоянный (~150 мс) — выше <c>timingScale</c>, событие выстрела чуть раньше по реальному времени.
-    /// </summary>
-    private const float CastShootWindowFixedOffsetSeconds = 0.15f;
-
-    /// <summary>При коротком server HitTime (после клампа) — нижнее значение штрафа, сек (~70 мс).</summary>
-    private const float WallPenaltyClampHitMinSeconds = 2f;
-
-    /// <summary>При длинном server HitTime (после клампа) — верх штрафа, сек (~150 мс при старой линейной модели).</summary>
-    private const float WallPenaltyClampHitMaxSeconds = 8f;
-
-    private const float WallPenaltySecondsMin = 0.07f;
-    private const float WallPenaltySecondsMax = 0.15f;
-
-    /// <summary>
-    /// Imported clips are keyed at 24 fps and stop on the last key, so length is (frames-1)/24.
-    /// The client plays numFrames/30.
-    /// </summary>
-    private const float ClientFramesPerSecond = 30f;
-    private const float UnityClipFramesPerSecond = 24f;
-    /// <summary>Added to the chain before the filler is sized. InitSkillProcess +518 at cast speed 1.</summary>
-    private const float ClientChainSlackSeconds = 0.2f;
-    /// <summary>First clip is shortened by this over (hit - pad) when pad is at least this large.</summary>
-    private const float ClientFirstClipFactorSeconds = 0.15f;
-
     public float StartTime;
     public float HitTime;
     public float FlightTime;
@@ -60,9 +24,6 @@ public partial class MagicCastData
     /// <summary>Неучтённые в таймлинке переходы/оверлапы (масштаб от server HitTime), только если penalty включён.</summary>
     public float AnimatorWallPenaltySeconds { get; private set; }
 
-    public float SpeedMid = 1.0f;
-    public float SpeedEnd = 1.0f;
-    public float SpeedShot = 1.0f;
     public float shotEventTime;
     public float serverTimeToShoot;
 
@@ -104,16 +65,5 @@ public partial class MagicCastData
     public float DurEnd;
     public float DurShot;
 
-    int _clipCount;
-    int _fillerIndex;
     int _spatkPhase;
-    float _dur0;
-    float _dur1;
-    float _dur2;
-    float _shotEventClipTime;
-    float _play0;
-    float _play1;
-    float _play2;
-
-
 }

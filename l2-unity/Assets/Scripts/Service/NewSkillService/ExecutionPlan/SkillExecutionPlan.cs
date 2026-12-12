@@ -55,8 +55,17 @@ public readonly struct SkillPlanPhase
     /// </summary>
     public readonly string Clip;
 
-    public SkillPlanPhase(int index, SkillPlanPlayback playback, string trigger, string overrideClip, string finishEvent, string clip)
+    /// <summary>
+    /// The animator/clip speed of this phase (#2178): taken from the plan's cast timing (<see cref="SkillPlanTiming.Cast"/>)
+    /// by the phase's state — a cast slot by its name, a combat swing by its index. 0 until the resolver has the timing.
+    /// </summary>
+    public readonly float Speed;
+
+    public SkillPlanPhase(
+        int index, SkillPlanPlayback playback, string trigger, string overrideClip, string finishEvent, string clip,
+        float speed = 0f)
     {
+        Speed = speed;
         Clip = clip;
         Index = index;
         Playback = playback;
@@ -64,6 +73,17 @@ public readonly struct SkillPlanPhase
         OverrideClip = overrideClip;
         FinishEvent = finishEvent;
     }
+
+    /// <summary>The same phase with its resolved speed.</summary>
+    public SkillPlanPhase WithSpeed(float speed) =>
+        new SkillPlanPhase(Index, Playback, Trigger, OverrideClip, FinishEvent, Clip, speed);
+
+    /// <summary>
+    /// The state index the speed table is read by: a cast slot by name (CastMid 0, CastEnd 1, MagicShot 2), a combat
+    /// swing by its position.
+    /// </summary>
+    public int StateIndex =>
+        Playback == SkillPlanPlayback.CastOverride ? CastPhaseSpeeds.StateIndexOfSlot(Trigger) : Index;
 
     public string Label => Playback == SkillPlanPlayback.CastOverride ? Trigger + "/" + OverrideClip : Trigger;
 
@@ -102,6 +122,9 @@ public sealed class SkillExecutionPlan
         Phases = Array.AsReadOnly(phases);
         Channel = channel;
     }
+
+    /// <summary>The speed of every cast state of this plan (the table the run hands to the animation layer).</summary>
+    public CastPhaseSpeeds PhaseSpeeds => Timing.Cast.Speeds;
 
     public override string ToString() =>
         "skill=" + SkillId + " lv=" + Level + " kind=" + Kind +

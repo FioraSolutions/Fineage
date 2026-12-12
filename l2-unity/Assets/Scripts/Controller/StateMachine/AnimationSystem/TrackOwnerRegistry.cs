@@ -86,6 +86,12 @@ public sealed class RunLease
     }
 
     /// <summary>Null while the run may play its next phase; otherwise how the run was ended from outside.</summary>
+    /// <summary>
+    /// The animator speed of every cast state of this run's plan (#2178), set once by the runner before the first
+    /// phase. The only place the animation layer reads a phase speed from; null until the runner set it.
+    /// </summary>
+    public CastPhaseSpeeds Speeds { get; internal set; }
+
     public PhaseAwaitResult? EndedBy { get; private set; }
 
     /// <summary>True after the run's own exit (<see cref="TrackOwnerRegistry.EndRun"/>).</summary>
@@ -223,6 +229,29 @@ public sealed class TrackOwnerRegistry
         if (previous != null && previous.TryEnd(PhaseAwaitResult.Preempted))
             EndLiveLease(entity.ObjectId, PhaseAwaitResult.Preempted);
         return run;
+    }
+
+    /// <summary>Hands the run its plan's phase speeds (once, before the first phase).</summary>
+    public void SetRunPhaseSpeeds(RunLease run, CastPhaseSpeeds speeds)
+    {
+        RequireLiveRun(run, "set phase speeds");
+        if (speeds == null)
+            throw new ArgumentNullException(nameof(speeds), "[TrackOwner] run=" + run.RunId + " phase speeds");
+        run.Speeds = speeds;
+    }
+
+    /// <summary>
+    /// The speed of <paramref name="stateIndex"/> in the pawn's current live run. False when the pawn has no live run
+    /// of its current generation that carries speeds (a state entered late, after its run ended).
+    /// </summary>
+    public bool TryGetRunPhaseSpeed(int objectId, int stateIndex, out float speed)
+    {
+        speed = 0f;
+        if (!TryGetHandle(objectId, out EntityHandle entity) ||
+            !TryGetRun(entity, out RunLease run) || !run.IsLive || run.Speeds == null)
+            return false;
+        speed = run.Speeds.ForState(stateIndex);
+        return true;
     }
 
     /// <summary>The pawn's current (last begun) run, live or not.</summary>
