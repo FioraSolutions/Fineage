@@ -112,6 +112,9 @@ public sealed partial class NetZoneDispatch
             case NetOpcode.EntityDie:
                 _session.ApplyEntityDie((EntityDieMsg)packet.Body);
                 break;
+            case NetOpcode.GetItem:
+                _session.ApplyGetItem((GetItemNetMsg)packet.Body);
+                break;
             case NetOpcode.DropItem:
                 _session.ApplyDropItem((DropItemNetMsg)packet.Body);
                 break;

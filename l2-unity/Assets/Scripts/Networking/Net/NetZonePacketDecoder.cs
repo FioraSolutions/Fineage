@@ -35,6 +35,7 @@ public static partial class NetZonePacketDecoder
             NetOpcode.StatusUpdate => NetCodec.DecodeStatusUpdate(payload),
             NetOpcode.EntityDie => NetCodec.DecodeEntityDie(payload),
             NetOpcode.DropItem => NetCodec.DecodeDropItem(payload),
+            NetOpcode.GetItem => NetCodec.DecodeGetItem(payload),
             NetOpcode.InventoryUpdate => NetCodec.DecodeInventoryUpdate(payload),
             NetOpcode.CreatureSay => NetCodec.DecodeCreatureSay(payload),
             NetOpcode.SystemMessage => NetCodec.DecodeSystemMessage(payload),
