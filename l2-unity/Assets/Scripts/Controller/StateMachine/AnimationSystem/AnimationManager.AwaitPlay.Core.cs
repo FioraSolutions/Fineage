@@ -134,38 +134,4 @@ public partial class AnimationManager
             // $"mode=override elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
         return result;
     }
-
-    public async Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(RunLease run, string expectedFinishNameOrTrigger, int phaseId)
-    {
-        int objectId = run.Entity.ObjectId;
-        float startedAt = Time.time;
-        string sanitizedExpected = SkillAnimationDatabase.ResolveOverrideCompletionEventName(
-            string.IsNullOrWhiteSpace(expectedFinishNameOrTrigger)
-                ? string.Empty
-                : expectedFinishNameOrTrigger.Trim());
-
-        // BeginPhase plays under the run's own track lease (taken once at BeginRun); it publishes the phase before ending any older one.
-        TrackPhase lease = _tracks.BeginPhase(run, phaseId, sanitizedExpected);
-        PhaseAwaitResult result;
-        try
-        {
-        EnsureAwaitSubscribed(run.Entity, GetModel(objectId));
-
-        // Debug.Log(
-            // $"[AnimAwait] START objectId={objectId} expectedFinish='{sanitizedExpected}' mode=await_finish now={Time.time:F3}");
-
-        _ = WarnIfAwaitStuck(lease, "await_finish", startedAt);
-
-        result = await lease.Task;
-        }
-        finally
-        {
-            FinishOverrideAwait(lease);
-        }
-
-        // Debug.Log(
-            // $"[AnimAwait] {result} objectId={objectId} expectedFinish='{sanitizedExpected}' " +
-            // $"mode=await_finish elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
-        return result;
-    }
 }

@@ -29,8 +29,6 @@ public interface IAnimationManager : IAnimationRoster
     /// reported and Completed — the original client had nothing to play, so it is not a cancel.
     /// </summary>
     Task<PhaseAwaitResult> AsyncPlayPlannedPhase(RunLease run, SkillPlanPhase phase);
-    /// <returns>Completed = finish event received; Preempted / Cancelled as above.</returns>
-    Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(RunLease run, string expectedFinishName, int phaseId);
 
     /// <summary>
     /// SMB magic phase end — completes runner await without clip OnAnimationComplete.
