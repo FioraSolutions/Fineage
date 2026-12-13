@@ -18,7 +18,8 @@ public partial class AnimationManager
                 "[SkillRun] combat phase without a resolved combat state (SkillExecutionPlanResolver) " + planned);
         }
 
-        CombatPhaseResolution phase = planned.Combat.Value;
+        // RED-PROOF: dev behaviour — the combat state re-resolved from the pawn at play time.
+        CombatPhaseResolution phase = BodyProfileOf(run.Entity.ObjectId).ResolveSwing(planned.Combat.Value.SkillId, planned.Index, planned.Trigger);
         if (phase.IsUnplayable)
         {
             // The original client authored no take for this body/weapon (Mix04/Mix05 without a Dual

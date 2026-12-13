@@ -53,7 +53,7 @@ public sealed class SkillBodyProfile
         string finalName = trigger + Weapon;
         CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
             finalName, Race, skillId, _hasState, _misses, _clipOf);
-        if (!phase.HasValue || phase.Value.Status == CombatPhaseStatus.Unresolved)
+        if (!phase.HasValue)
         {
             throw new ArgumentException(
                 "[SkillPlan] skill=" + skillId + " phase=" + phaseIndex + " no combat state for race=" + Race +
