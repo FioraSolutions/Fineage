@@ -67,9 +67,4 @@ public partial class Entity
         return _networkAnimationReceive;
     }
 
-    /// <summary>Root NetworkAnimationController's Animator, or null when this pawn has none (hero shape).</summary>
-    public Animator GetAnimatorControllerAnimator()
-    {
-        return _networkAnimationReceive != null ? _networkAnimationReceive.GetAnimator() : null;
-    }
 }

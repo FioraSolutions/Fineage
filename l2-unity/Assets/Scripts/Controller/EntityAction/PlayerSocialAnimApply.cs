@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -13,7 +13,10 @@ public static class PlayerSocialAnimApply
     {
         stateToPlay = SocialState;
         if (entity == null)
+        {
+            Debug.LogError("[SocialAnim] action id=" + socialActionId + " entity is null — cannot prepare social clip.");
             return false;
+        }
 
         if (!InterludeSocialAnimationCatalog.TryGetClipStem(socialActionId, out string clipStem))
             return false;
@@ -83,35 +86,54 @@ public static class PlayerSocialAnimApply
     }
 
     /// <summary>
-    /// One Animator resolution for every pawn: the controller registered in the
-    /// AnimationManager roster (PlayerSpawner and UserSpawner both register there via
-    /// World.RegisterSpawnAnimation). The typed root NetworkAnimationController shortcut
-    /// only exists on remotes — the hero's controller sits on a child — so it must not be
-    /// the resolution path, and a missing Animator is an error naming the pawn, never a
-    /// silent skip.
+    /// The ONE animation-controller resolution for every pawn's social gesture: only the
+    /// controller registered in the AnimationManager roster
+    /// (<see cref="PlayerLocomotionPoseSync.ResolveController"/>), where every spawner
+    /// registers the pawn via <c>World.RegisterSpawnAnimation</c> — PlayerSpawner,
+    /// UserSpawner, NpcSpawner and MonsterSpawner alike. No root-NetworkAnimationController
+    /// shortcut anywhere: that shape exists only on remotes/creatures, the hero's
+    /// PlayerAnimationController sits on a child, and two resolutions drifted into the
+    /// hero-leg bug (#2190). A pawn missing from the roster is a loud error naming the
+    /// action id, entity and objectId — never a silent skip, never a fallback path.
     /// </summary>
-
-    public static Animator ResolveAnimator(Entity entity, int socialActionId)
+    public static IAnimationController ResolveController(Entity entity, int socialActionId)
     {
         if (entity == null)
         {
-            Debug.LogError("[SocialAnim] action id=" + socialActionId + " entity is null — cannot resolve Animator.");
+            Debug.LogError("[SocialAnim] action id=" + socialActionId + " entity is null — cannot resolve animation controller.");
             return null;
         }
 
-        Animator animator = entity.GetAnimatorControllerAnimator();
-        if (animator != null)
-            return animator;
+        IAnimationController controller = PlayerLocomotionPoseSync.ResolveController(entity);
+        if (controller == null)
+        {
+            Debug.LogError(
+                "[SocialAnim] action id=" + socialActionId + " entity=" + entity.name +
+                " objectId=" + (entity.Identity != null ? entity.Identity.Id.ToString() : "(no identity)") +
+                " has no IAnimationController registered in the AnimationManager roster"
+                + " — spawn did not register this pawn's animation.");
+            return null;
+        }
 
-        animator = PlayerLocomotionPoseSync.ResolveController(entity)?.GetAnimator();
-        if (animator != null)
-            return animator;
+        if (controller.GetAnimator() == null)
+        {
+            Debug.LogError(
+                "[SocialAnim] action id=" + socialActionId + " entity=" + entity.name +
+                " objectId=" + (entity.Identity != null ? entity.Identity.Id.ToString() : "(no identity)") +
+                " registered animation controller " + controller.GetType().Name + " has no Animator.");
+            return null;
+        }
 
-        Debug.LogError(
-            "[SocialAnim] action id=" + socialActionId + " entity=" + entity.name +
-            " objectId=" + (entity.Identity != null ? entity.Identity.Id.ToString() : "(no identity)") +
-            " has no Animator: no NetworkAnimationController on the root and no IAnimationController "
-            + "registered in the AnimationManager roster — spawn did not register this pawn's animation.");
-        return null;
+        return controller;
+    }
+
+    /// <summary>
+    /// The pawn's Animator, resolved through the same roster controller as
+    /// <see cref="ResolveController"/> — one resolution, used by the clip override below
+    /// and by <c>EntityActionVisual.PlaySocial</c>'s CrossFade.
+    /// </summary>
+    public static Animator ResolveAnimator(Entity entity, int socialActionId)
+    {
+        return ResolveController(entity, socialActionId)?.GetAnimator();
     }
 }

@@ -18,11 +18,19 @@ using UnityEngine;
 /// therefore resolve the pawn's registered IAnimationController (the AnimationManager roster,
 /// where both spawners register via World.RegisterSpawnAnimation) instead of assuming a root
 /// NetworkAnimationController or a cached Entity.Animator.
+///
+/// Creatures are the same shared path: Mobius sends SocialAction to NPCs too
+/// (Npc.onRandomAnimation Npc.java:241 -> Creature.broadcastSocialAction Creature.java:626),
+/// and before the #2200 unification a creature pawn reached its registered controller via
+/// the root NAC or TryPlayExactAnimatorState/TryPlayCreatureAnim — the same roster
+/// controller. The creature tests below pin that pre-PR result on the unified path.
 /// </summary>
 public sealed class OwnSocialActionEditModeTests
 {
     const int HeroObjectId = 219001;
     const int RemoteObjectId = 219002;
+    const int NpcObjectId = 219003;
+    const int MonsterObjectId = 219004;
     const int ApplaudWireId = 11; // Mobius SocialAction gesture ids: 2..15, 11 = APPLAUSE.
 
     sealed class RecordingController : IAnimationController
@@ -100,6 +108,10 @@ public sealed class OwnSocialActionEditModeTests
         AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(
             "Assets/Resources/Data/Animations/Animator/Player/" + race + ".overrideController");
 
+    static RuntimeAnimatorController LoadCreatureController(string templateName) =>
+        AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+            "Assets/Resources/Data/Animations/Animator/_Template/" + templateName + ".controller");
+
     /// <summary>
     /// Builds a pawn shaped like the real spawn: Entity on the root, Animator on a child for
     /// the hero (race prefab layout) or on the root for the remote (User prefab layout), with
@@ -130,6 +142,30 @@ public sealed class OwnSocialActionEditModeTests
         return (entity, controller);
     }
 
+    /// <summary>
+    /// Builds a creature pawn (NPC/monster) shaped like the real spawn: Entity on the root,
+    /// NetworkAnimationController + Animator on the root over Npc_Basic / Monster_Basic,
+    /// registered in the roster — NpcSpawner / MonsterSpawner register exactly this way.
+    /// </summary>
+    (Entity Pawn, RecordingController Controller) BuildCreature<T>(int objectId, string templateName)
+        where T : Entity
+    {
+        RuntimeAnimatorController creatureController = LoadCreatureController(templateName);
+        Assert.IsNotNull(creatureController, "missing template animator controller " + templateName);
+
+        var root = new GameObject(typeof(T).Name + "_" + objectId);
+        _roots.Add(root);
+        var entity = root.AddComponent<T>();
+        entity.Identity = new EntityIdentity { Id = objectId };
+
+        var animator = root.AddComponent<Animator>();
+        animator.runtimeAnimatorController = creatureController;
+
+        var controller = new RecordingController(animator);
+        _handles.Add(_animations.RegisterController(objectId, controller, entity));
+        return (entity, controller);
+    }
+
     [Test]
     public void Own_social_action_crossfades_social01_on_the_local_hero()
     {
@@ -152,5 +188,31 @@ public sealed class OwnSocialActionEditModeTests
         Assert.Contains("social01", controller.CrossFadedStates,
             "SocialAction 11 (Applaud) on a remote player must CrossFade social01 on that "
             + "player's registered controller; got [" + string.Join(", ", controller.CrossFadedStates) + "]");
+    }
+
+    [Test]
+    public void Npc_social_action_crossfades_social01_like_dev_before_the_unification()
+    {
+        var (npc, controller) = BuildCreature<NpcEntity>(NpcObjectId, "Npc_Basic");
+
+        EntityActionVisual.PlaySocial(npc, ApplaudWireId);
+
+        Assert.Contains("social01", controller.CrossFadedStates,
+            "SocialAction 11 (Applaud) on an NPC must CrossFade social01 on the NPC's "
+            + "registered controller (pre-PR: root NAC / TryPlayExactAnimatorState reached "
+            + "the same controller); got [" + string.Join(", ", controller.CrossFadedStates) + "]");
+    }
+
+    [Test]
+    public void Monster_social_action_crossfades_social01_like_dev_before_the_unification()
+    {
+        var (monster, controller) = BuildCreature<MonsterEntity>(MonsterObjectId, "Monster_Basic");
+
+        EntityActionVisual.PlaySocial(monster, ApplaudWireId);
+
+        Assert.Contains("social01", controller.CrossFadedStates,
+            "SocialAction 11 (Applaud) on a monster must CrossFade social01 on the monster's "
+            + "registered controller (pre-PR: root NAC / TryPlayCreatureAnim reached the same "
+            + "controller); got [" + string.Join(", ", controller.CrossFadedStates) + "]");
     }
 }
