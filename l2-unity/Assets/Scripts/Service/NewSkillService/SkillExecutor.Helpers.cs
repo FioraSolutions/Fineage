@@ -41,11 +41,22 @@ public partial class SkillExecutor : MonoBehaviour
         }
 
         int objectId = entity.Identity.Id;
+        if (magic == null)
+        {
+            // No MagicSkillUse: no cast opened a hold, so there is none to hand over. Named exit, never a plan build
+            // that throws into the broken path with a conditional hold.
+            run = _animRunner.RunUnplannable(
+                objectId,
+                "ArgumentNullException: cast objectId=" + objectId + " without MagicSkillUse",
+                default(AnimChannel.Handle),
+                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+            return null;
+        }
+
+        AnimChannel.Handle castHold = magic.CastHold;
         SkillExecutionPlan plan = BuildPlanOrReportBroken(
             () =>
             {
-                if (magic == null)
-                    throw new ArgumentNullException(nameof(magic), "cast objectId=" + objectId + " without MagicSkillUse");
                 if (phaseCombo == null)
                     throw new ArgumentNullException(nameof(phaseCombo),
                         "skill=" + magic.SkillId + " lv=" + magic.SkillLvl +
@@ -55,7 +66,7 @@ public partial class SkillExecutor : MonoBehaviour
                     phases => SkillPlanTimingResolver.Build(magic, entity, Animations, phases),
                     () => Animations.BodyProfileOf(objectId)));
             },
-            objectId, magic != null ? magic.CastHold : default(AnimChannel.Handle), actions, out Task broken);
+            objectId, castHold, actions, out Task broken);
         if (plan == null)
         {
             run = broken;
@@ -82,7 +93,7 @@ public partial class SkillExecutor : MonoBehaviour
             SkillVisualEffectDispatch.PlayFromSkill(entity, skill, cast, phaseCombo);
         }
 
-        run = _animRunner.Run(plan, objectId, magic.CastHold, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+        run = _animRunner.Run(plan, objectId, castHold, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
         return plan;
     }
 

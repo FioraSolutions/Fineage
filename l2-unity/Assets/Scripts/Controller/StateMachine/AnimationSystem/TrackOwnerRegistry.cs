@@ -224,6 +224,8 @@ public sealed class TrackOwnerRegistry
     public RunLease BeginRun(EntityHandle entity, long runId)
     {
         RequireCurrent(entity, "begin run=" + runId);
+        // Read BEFORE DiscardUnclaimed: it only drops unclaimed state enters (_unclaimedEnter) and never touches _runs, so `previous`
+        // is the run this one replaces either way; reading it first makes that ordering explicit.
         _runs.TryGetValue(entity.ObjectId, out RunLease previous);
         var run = new RunLease(entity, runId, previous != null ? previous.RunId : 0);
         // A run's first phase is triggered after its own Acquire, and BeginRun → Acquire is one

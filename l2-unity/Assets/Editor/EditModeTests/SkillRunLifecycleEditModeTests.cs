@@ -189,6 +189,74 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "released by G2's own run");
     }
 
+    /// <summary>
+    /// DeepSeek round 3 (#2208): a hold that belongs to another pawn, or to another channel, is handed to a run. The run
+    /// rejects it before adopting it (ends Broken, loudly) and its exit must NOT release it: the foreign owner keeps its
+    /// channel. Both lifecycles — planned (<c>Run</c>) and unplanned (<c>RunUnplannable</c>) — validate through the same
+    /// <c>AdoptCastHold</c>, so all four mismatches are checked.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator A_foreign_hold_is_rejected_and_never_released_by_either_lifecycle()
+    {
+        const int OtherPawn = ObjectId + 1;
+        SkillExecutionPlan plan = PhysicalPlan(new[] { "SpAtk08" });
+        AnimChannel.Kind otherKind = plan.Channel == AnimChannel.Kind.Cast ? AnimChannel.Kind.CombatSwing : AnimChannel.Kind.Cast;
+
+        // 1. Run: the hold of ANOTHER PAWN on this plan's channel.
+        AnimChannel.Handle foreign = AnimChannel.Begin(plan.Channel, OtherPawn);
+        ExpectRejectedHoldOfRun(OtherPawn);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        yield return Settle(new SkillAnimationRunner().Run(plan, ObjectId, foreign, _manager, (end, _) => ends.Add(end)));
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "Run: a foreign pawn's hold ends the run Broken, once");
+        Assert.IsTrue(AnimChannel.IsHeldBy(plan.Channel, OtherPawn), "Run: the other pawn still holds its channel");
+        Assert.IsTrue(AnimChannel.IsCurrent(foreign), "Run: the foreign hold was not released");
+        AnimChannel.Clear();
+
+        // 2. Run: this pawn's hold of ANOTHER CHANNEL.
+        foreign = AnimChannel.Begin(otherKind, ObjectId);
+        ExpectRejectedHoldOfRun(ObjectId);
+        ends.Clear();
+        yield return Settle(new SkillAnimationRunner().Run(plan, ObjectId, foreign, _manager, (end, _) => ends.Add(end)));
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "Run: a hold of another channel ends the run Broken, once");
+        Assert.IsTrue(AnimChannel.IsHeldBy(otherKind, ObjectId), "Run: the other channel is still held");
+        Assert.IsTrue(AnimChannel.IsCurrent(foreign), "Run: the other channel's hold was not released");
+        AnimChannel.Clear();
+
+        // 3. RunUnplannable: the hold of ANOTHER PAWN.
+        foreign = AnimChannel.Begin(AnimChannel.Kind.Cast, OtherPawn);
+        ExpectRejectedHoldOfUnplannable();
+        ends.Clear();
+        yield return Settle(new SkillAnimationRunner().RunUnplannable(ObjectId, "no-plan", foreign, (end, _) => ends.Add(end)));
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "RunUnplannable: a foreign pawn's hold ends Broken, once");
+        Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, OtherPawn), "RunUnplannable: the other pawn still holds its channel");
+        Assert.IsTrue(AnimChannel.IsCurrent(foreign), "RunUnplannable: the foreign hold was not released");
+        AnimChannel.Clear();
+
+        // 4. RunUnplannable: this pawn's hold of ANOTHER CHANNEL (a cast's own hold is the Cast channel's).
+        foreign = AnimChannel.Begin(AnimChannel.Kind.CombatSwing, ObjectId);
+        ExpectRejectedHoldOfUnplannable();
+        ends.Clear();
+        yield return Settle(new SkillAnimationRunner().RunUnplannable(ObjectId, "no-plan", foreign, (end, _) => ends.Add(end)));
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "RunUnplannable: a hold of another channel ends Broken, once");
+        Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.CombatSwing, ObjectId), "RunUnplannable: the other channel is still held");
+        Assert.IsTrue(AnimChannel.IsCurrent(foreign), "RunUnplannable: the other channel's hold was not released");
+        AnimChannel.Clear();
+    }
+
+    static void ExpectRejectedHoldOfRun(int holdOwner)
+    {
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] cast hold of objectId=" + holdOwner + " kind=.*handed to the run of objectId=" + ObjectId));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*cast hold of objectId=" + holdOwner));
+    }
+
+    static void ExpectRejectedHoldOfUnplannable()
+    {
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*no-plan.*REJECTED.*cast hold of objectId="));
+    }
+
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
 

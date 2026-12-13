@@ -18,14 +18,24 @@ using UnityEngine;
 /// <c>call/callvirt/ldftn</c>; a member write is a <c>stfld</c> or a setter call — in any file, including a new
 /// MagicCastData partial (only <see cref="MagicCastData.Setup"/> may write). Lambdas, iterators and local functions are
 /// attributed to the method that declares them. A failure names Type.Method and the file:line that declares it.
-/// Not seen: a write through <c>ref cast.Field</c> (an address load is also how a field's own method is called).
+/// </para>
+/// <para>
+/// LIMITS (what this guard does not see — a review of those is manual):
+/// (1) reflection: <c>MethodInfo.Invoke</c> / <c>Activator.CreateInstance</c> / <c>FieldInfo.SetValue</c> on ApplyCastTiming,
+/// Setup, the constructor or a member — no IL reference to the member exists;
+/// (2) code outside the scanned assemblies: only Assembly-CSharp and Fineage.* (not *Tests) are read, so a new assembly with
+/// another name is invisible until it is added to <c>Refs()</c>;
+/// (3) a write through <c>ref cast.Field</c> / <c>out</c> (an address load is also how a field's own method is called);
+/// (4) <c>MagicCastData</c> reached through a base class or interface the scan does not resolve to its declaring type;
+/// (5) generated code outside methods (e.g. serialized Unity fields assigned by the inspector).
 /// </para>
 /// </summary>
 public sealed class CastDataSingleWriterEditModeTests
 {
     /// <summary>
     /// Writers of MagicCastData members outside <see cref="MagicCastData.Setup"/> that exist today — the tail of #2178,
-    /// tracked there, not new ones. The list can only shrink: anything else (or a missing entry) fails.
+    /// tracked there, not new ones. The check is an exact match, so the list is edited in lockstep with the code: removing a
+    /// writer without deleting its entry fails, and so does adding a writer without an entry (it only ever shrinks by design).
     /// </summary>
     static readonly string[] KnownExternalMemberWriters =
     {
