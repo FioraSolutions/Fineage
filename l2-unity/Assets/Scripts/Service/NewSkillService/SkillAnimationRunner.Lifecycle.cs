@@ -81,7 +81,13 @@ public partial class SkillAnimationRunner
 
             // The run is registered once, before its first phase: a cancel or despawn that lands
             // between two phases (no phase lease live) still ends it.
+            // A plan plays on the pawn generation it was resolved for, checked before the run takes the track: a
+            // stale plan must not preempt a live run of the re-registered pawn (#2168 review).
+            plan.RequireRunnableOn(
+                objectId, animationManager.TryGetEntityHandle(objectId, out EntityHandle pawn) ? pawn : (EntityHandle?)null);
             run = animationManager.BeginRun(objectId, runId);
+            // The plan's phases are the only phase speeds the animation layer reads (#2178).
+            animationManager.SetRunPlan(run, plan);
 
             float chainStartTime = Time.time;
             for (phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
@@ -134,6 +140,7 @@ public partial class SkillAnimationRunner
             bool ownsTrack = run != null && animationManager.IsTrackOwnedByRun(run);
             if (run != null)
                 animationManager.EndRun(run);
+            RestorePawnSpeed(animationManager, objectId, end, ownsTrack);
             FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
         }
     }
@@ -215,24 +222,17 @@ public partial class SkillAnimationRunner
     }
 
     /// <summary>
-    /// The pawn-state reaction to a run's end, shared by every subscriber: the animator speed is
-    /// <summary>
-    /// The pawn-state reaction to a run's end, shared by every subscriber: the animator speed is
-    /// restored only when this run still owned the pawn's track at its end. Neither Preempted nor a
-    /// Cancelled end proves that — a newer run may already have set the speed for its own cast — so a
-    /// run that no longer owns the track leaves the speed alone. Step 2 replaces this check with the run's track lease.
+    /// The one restore of the pawn's animator speed after a skill run (#2176): done by the run's own exit, for every
+    /// pawn, before the subscribers are told — no subscriber restores it (the attack state used to, so NPC runs never
+    /// did). Only a run that still owned the pawn's track at its end restores: Preempted, or a Cancelled/late exit
+    /// after a newer run took the track, leaves the newer cast's speed alone. An empty plan registers no run and owns
+    /// nothing. The reset itself is <see cref="IAnimationManager.ResetPlayerAnimatorSpeed"/>.
     /// </summary>
-    public static void RestorePawnSpeedAfterRun(
+    private static void RestorePawnSpeed(
         IAnimationManager animations, int objectId, SkillRunEnd end, bool ownsTrack)
     {
         if (end == SkillRunEnd.Preempted || !ownsTrack)
             return;
-
-        if (animations == null)
-        {
-            Debug.LogError("[SkillRun] no animation manager to restore the speed of objectId=" + objectId + " end=" + end);
-            return;
-        }
 
         animations.ResetPlayerAnimatorSpeed(objectId);
     }

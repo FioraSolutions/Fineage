@@ -109,3 +109,5 @@ FINEAGE_REQUIRE_CONTRACT_SYNC=1 python3 scripts/sync-net-contract.py --check \
   --ref ''
 
 python3 scripts/check-net-contract-unity-compile.py
+python3 scripts/ci-unity-test-selection.py --self-check
+python3 scripts/test_ci_unity_test_selection.py

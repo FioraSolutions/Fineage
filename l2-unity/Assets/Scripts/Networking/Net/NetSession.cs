@@ -69,12 +69,6 @@ public sealed partial class NetSession : MonoBehaviour
     /// </summary>
     public int SessionObjectId { get; private set; }
 
-    /// <summary>
-    /// Ground item object id from the last <see cref="SendPickupRequest"/>, so
-    /// <c>EntityDespawn</c> can play the pickup gesture instead of a silent delete.
-    /// </summary>
-    int _pendingPickupObjectId;
-
     public event Action<CharacterRosterMsg> RosterReceived;
     public event Action<DeleteResultMsg> DeleteResultReceived;
     public event Action<AuthResultMsg> AuthResultReceived;

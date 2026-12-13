@@ -6,8 +6,10 @@ public partial class PlayerEntity : Entity
 {
     [Inject] ILocalPlayerSlot _localPlayerSlot;
 
-    private new void Awake()
+    protected override void Awake()
     {
+        base.Awake();
+
         if (_instance == null)
         {
             _instance = this;

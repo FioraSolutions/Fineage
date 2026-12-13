@@ -1,7 +1,12 @@
 # Unity batchmode compile + EditMode (#737 / #131).
-# Push dev, and PRs into dev that touch l2-unity code/assets/packages → fast EditMode (!Slow).
+# Push dev, and PRs into dev that touch l2-unity code/assets/packages → EditMode.
 # PRs that only touch docs, scripts/ or tools/ report success from the Scope step without Unity.
-# Push main + nightly 01:00 UTC + workflow_dispatch → full EditMode suite.
+# Push dev/main + nightly 01:00 UTC + workflow_dispatch → FULL EditMode suite, always.
+# Pull requests run a subset picked by scripts/ci-unity-test-selection.py (see AGENTS.md,
+# "CI: red-proof and affected tests"): red-proof PRs run only the tests named in the PR body
+# (`RedProofTests:`), other PRs run the EditMode test assemblies affected by the changed paths
+# and fall back to the full suite whenever a change cannot be mapped. The decision is printed in
+# the "Select EditMode tests" step and in the job summary. The compile check is always full.
 # Requires UNITY_EMAIL + UNITY_PASSWORD (Personal seat). Library cache: manifest, version, asmdef hash.
 
 name: unity-compile
@@ -96,6 +101,22 @@ jobs:
             core.info(`${ev}: ${changed === null ? 'change set unknown' : changed.length + ' changed path(s)'} → unity=${unity}`);
             core.setOutput('unity', unity ? 'true' : 'false');
 
+            // Input for scripts/ci-unity-test-selection.py. The PR is re-read live (not from the event
+            // payload) so an edited PR body/label is honoured on a re-run.
+            const selection = { head_ref: '', labels: [], body: '', changed };
+            if (unity && ev === 'pull_request') {
+              const pr = await withRetry('getPull', () =>
+                github.rest.pulls.get({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: context.issue.number,
+                }));
+              selection.head_ref = pr.data.head.ref;
+              selection.labels = (pr.data.labels || []).map((l) => l.name);
+              selection.body = pr.data.body || '';
+            }
+            require('fs').writeFileSync(`${process.env.RUNNER_TEMP}/selection-input.json`, JSON.stringify(selection));
+
       - name: Nothing for Unity — report success
         if: steps.scope.outputs.unity != 'true'
         run: echo "::notice::no l2-unity code/assets/packages changed; unity-editmode reports success without running Unity."
@@ -140,6 +161,19 @@ jobs:
             exit 1
           fi
 
+      # Decide which EditMode tests this run executes. Fails (clear message, no silent full run) for a
+      # red-proof PR without a RedProofTests list. Push/schedule/dispatch → full. Any change that cannot be
+      # mapped to test assemblies → full.
+      - name: Select EditMode tests
+        if: steps.scope.outputs.unity == 'true'
+        id: select
+        env:
+          # Source-scanning tests (TileBindSinglePath etc. read *.cs) are not part of the asmdef graph.
+          # false = PRs do not keep a test assembly only because it scans sources; the push-to-dev full
+          # run is the safety net for those. Set to true to keep them on every PR that touches a .cs.
+          FINEAGE_SELECTION_KEEP_SOURCE_SCANNERS: "false"
+        run: python3 scripts/ci-unity-test-selection.py --repo . --event "${{ github.event_name }}" --input "$RUNNER_TEMP/selection-input.json"
+
       - name: Unity EditMode (compiles Scripts + EditMode suite)
         if: steps.scope.outputs.unity == 'true'
         uses: game-ci/unity-test-runner@v4.4.0
@@ -152,7 +186,10 @@ jobs:
           projectPath: l2-unity
           unityVersion: auto
           testMode: editmode
-          testFilter: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/dev')) && '!Slow' || '' }}
+          # game-ci/unity-test-runner has no `testFilter`/`assemblyNames` inputs (the former `testFilter:`
+          # here was silently ignored, i.e. PRs always ran the full suite). Filters go to the Unity test
+          # runner only through customParameters: `-testFilter A;B` or `-assemblyNames X;Y`, empty = full.
+          customParameters: ${{ steps.select.outputs.custom_parameters }}
           checkName: Unity EditMode
           githubToken: ${{ secrets.GITHUB_TOKEN }}
 

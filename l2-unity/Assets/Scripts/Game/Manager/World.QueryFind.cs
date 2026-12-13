@@ -10,14 +10,6 @@ using UnityEngine.UIElements.Experimental;
 
 public partial class World
 {
-    public Task UpdateEntityTarget(int id, int targetId) {
-        return ExecuteWithEntitiesAsync(id, targetId, (targeter, targeted) => {
-            targeter.TargetId = targetId;
-            targeter.Target = targeted.transform;
-        });
-    }
-
-
     public Task StatusUpdate(int id, List<StatusUpdate.Attribute> attributes, bool hpIsSkillCost = false) {
         return ExecuteWithEntityAsync(id, e => {
             if(_worldCombat != null)

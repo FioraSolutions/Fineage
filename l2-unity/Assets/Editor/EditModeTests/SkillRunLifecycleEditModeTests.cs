@@ -26,9 +26,69 @@ public sealed class SkillRunLifecycleEditModeTests
     const string Race = "MFighter";
 
 
-    /// <summary>Triple Slash (skill 1): the plan the production resolver builds for this cycle.</summary>
-    static SkillExecutionPlan PhysicalPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
+    /// <summary>Triple Slash (skill 1): the plan the production resolver builds for this cycle, its swings resolved from the test pawn's registered body (#2168), as ExecuteCast does.</summary>
+    SkillExecutionPlan PhysicalPlan(string[] cycle) =>
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0),
+            () => _manager.BodyProfileOf(ObjectId)));
+
+    /// <summary>
+    /// #2168: the run plays the combat state its plan resolved from the body when the cast was planned. The same
+    /// registered pawn re-arms afterwards (dual → bow, no re-registration, same generation): the swing and the finish
+    /// the run awaits do not change — the play side never re-resolves race/weapon from the pawn (before 4c
+    /// AsyncPlayAnimationTrigger resolved it at play time). The planned finish completes the run exactly once.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Run_plays_the_combat_state_its_plan_resolved_even_if_the_pawn_rearmed()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        SkillExecutionPlan plan = PhysicalPlan(new[] { "SpAtk08" });
+        Assert.AreEqual("SpAtk08_dual", plan.Phases[0].FinishEvent, "precondition: planned for the dual body");
+
+        _actor.Weapon = "bow";
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().Run(plan, ObjectId, _manager, (end, _) => ends.Add(end));
+        yield return null;
+        Assert.AreEqual("SpAtk08_dual", _manager.GetCurrentAnimationName(ObjectId), "the planned swing is played");
+        Assert.IsTrue(_manager.CapturePlaybackToken(ObjectId).IsValid, "and its finish is awaited");
+        Assert.IsTrue(Body.IsCastClipActive, "the planned dual clip plays on the cast graph");
+
+        Advance(30f);
+        yield return Settle(run);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "the planned finish completed the run exactly once");
+    }
+
+    /// <summary>
+    /// #2168 review P1: a plan is bound to the pawn generation its combat states were resolved for. A pawn that was
+    /// re-registered (new model, new generation) is refused the old plan: nothing is played, the run ends Broken with
+    /// the skill, objectId and both generations named.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator A_plan_built_on_one_pawn_generation_is_refused_on_the_next()
+    {
+        SkillExecutionPlan plan = PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" });
+        EntityHandle planned = CurrentHandle();
+        EntityHandle current = _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
+        Assert.AreEqual(planned.Generation + 1, current.Generation, "precondition: a new model is a new generation");
+
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex(
+            "stale plan refused: skill=1 objectId=" + ObjectId + " planGeneration=" + planned.Generation +
+            " currentGeneration=" + current.Generation));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*stale plan refused"));
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().Run(plan, ObjectId, _manager, (end, _) => ends.Add(end));
+        yield return Settle(run);
+
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "refused, reported once as Broken");
+        Assert.IsFalse(_manager.CapturePlaybackToken(ObjectId).IsValid, "no phase of the stale plan was played");
+        Assert.IsFalse(Body.IsCastClipActive, "nothing is on the cast graph");
+        Assert.AreEqual("", _manager.GetCurrentAnimationName(ObjectId), "no swing state was entered");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run's own hold is released");
+    }
 
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
@@ -37,6 +97,7 @@ public sealed class SkillRunLifecycleEditModeTests
     Animator _animator;
     string _controllerPath;
     AnimationManager _manager;
+    SilentActor _actor;
     IAnimationManager _previousRelease;
     GameObject _playerGo;
     PlayerEntity _player;
@@ -80,7 +141,8 @@ public sealed class SkillRunLifecycleEditModeTests
         body.SetInt(AnimatorUtils.OBJECT_ID, ObjectId);
 
         _manager = new AnimationManager();
-        _manager.RegisterController(ObjectId, body, new SilentActor("dual"));
+        _actor = new SilentActor("dual");
+        _manager.RegisterController(ObjectId, body, _actor);
 
         // The playable reads its finish callback from the service locator, exactly like production.
         _previousRelease = AnimationPacketServices.Animations;
@@ -404,7 +466,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
     /// <summary>
     /// (f) A preempted run reports <see cref="SkillRunEnd.Preempted"/> and its end reaction
-    /// (<see cref="SkillAnimationRunner.RestorePawnSpeedAfterRun"/>, what the attack state runs) must
+    /// (the speed restore in the run's own exit) must
     /// not reset the animator speed the newer cast already set. The old run's exit runs inline while
     /// the newer run starts its first phase, so a reset here would cut the newer cast.
     /// </summary>
@@ -430,7 +492,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 firstEnds.Add(end);
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
                 speedAfterFirstExit = _animator.speed;
             });
 
@@ -449,7 +510,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 secondEnds.Add(end);
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
             });
 
         yield return Settle(firstRun, "preempted run");
@@ -485,8 +545,13 @@ public sealed class SkillRunLifecycleEditModeTests
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, Unregistered);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08" }), Unregistered, _manager, (end, _) => ends.Add(end));
+        SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
+            1, 1, SkillPlanKind.Physical, new[] { "SpAtk08" },
+            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0),
+            () => new SkillBodyProfile(
+                new EntityHandle(Unregistered, 1), Race, "dual", _ => true, _ => null,
+                new SkillAnimationMissLog(new UnityConsoleMissSink()))));
+        Task run = new SkillAnimationRunner().Run(plan, Unregistered, _manager, (end, _) => ends.Add(end));
 
         Assert.IsTrue(run.IsCompleted, "the run must end, not hang");
         Assert.IsFalse(run.IsFaulted, "the exception is handled by the run's single exit");
@@ -610,7 +675,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 firstEnds.Add(end);
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
                 speedAfterFirstExit = _animator.speed;
             });
 
@@ -709,7 +773,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 ends.Add(end);
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
             });
 
         Advance(1f);
@@ -754,7 +817,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 aEnds.Add(end);
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
                 speedAfterA = _animator.speed;
             });
 
@@ -821,8 +883,11 @@ public sealed class SkillRunLifecycleEditModeTests
 
     sealed class SilentActor : ILocomotionActor
     {
-        readonly string _weapon;
+        string _weapon;
         public SilentActor(string weapon) { _weapon = weapon; }
+
+        /// <summary>The pawn re-arms in place (same registration, same generation).</summary>
+        public string Weapon { set { _weapon = value; } }
         public int LocomotionObjectId => ObjectId;
         public PlayerLocomotionPlayback.Subject LocomotionSubject => default;
         public IAnimationController LocomotionController => null;
@@ -967,6 +1032,159 @@ public sealed class SkillRunLifecycleEditModeTests
     }
 
     /// <summary>
+    /// #2176: the run's own exit restores the speed of a pawn whose track it still owned — with a subscriber that
+    /// does nothing (an NPC run, no attack state). Before, only the player attack state restored it.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Owned_run_restores_the_pawn_speed_without_any_subscriber()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        // No second phase starts: the run is cancelled while SpAtk08 is still playing.
+
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
+            ObjectId,
+            _manager,
+            (end, _) => ends.Add(end));
+
+        // No Advance here: a finished phase stops its cast clip, and CastClipPlayable.Stop sets animator.speed = 1
+        // itself, which would hide a missing restore in the run exit (red-proof #2180 run 48978907139 was green).
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "precondition: mid-chain");
+        Assert.IsTrue(Body.IsCastClipActive, "precondition: the phase clip is still playing, nothing stopped it");
+        // The phase itself does not set animator.speed on this fixture; set it mid-phase.
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        Assert.AreEqual(1.5f, _animator.speed, 1e-4f, "precondition: the pawn carries a non-default speed");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-cancel");
+        yield return Settle(run, "owned run");
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends);
+        Assert.AreEqual(1f, _animator.speed, 1e-4f, "the run that owned the track restored the speed itself");
+    }
+
+    SkillExecutionPlan TimedPhysicalPlan(string[] cycle) =>
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle,
+            _ => new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0),
+            () => _manager.BodyProfileOf(ObjectId)));
+
+    /// <summary>
+    /// #2178: the speed of every cast state the animation layer reads comes from the plan of the pawn's live run
+    /// (<see cref="IAnimationManager.TryGetRunStateSpeed"/>) and from nowhere else; it is gone with the run.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Run_hands_its_plan_phase_speeds_to_the_animation_layer_for_its_lifetime()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+
+        SkillExecutionPlan plan = TimedPhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" });
+        CastPhaseSpeeds expected = plan.PhaseSpeeds;
+        Assert.AreNotEqual(expected.Mid, expected.Shot, "precondition: the plan's phases differ in speed");
+        for (int i = 0; i < plan.Phases.Count; i++)
+            Assert.AreEqual(expected.ForState(i), plan.Phases[i].Speed, 1e-5f, "phase " + i + " carries its state's speed");
+
+        Assert.AreEqual(RunPhaseSpeedStatus.NoLiveRun, _manager.TryGetRunStateSpeed(ObjectId, 0, out _), "no run, no speed");
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().Run(plan, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "precondition: the run is playing");
+        for (int state = 0; state <= 2; state++)
+        {
+            Assert.AreEqual(RunPhaseSpeedStatus.Found, _manager.TryGetRunStateSpeed(ObjectId, state, out float speed), "state " + state);
+            Assert.AreEqual(expected.ForState(state), speed, 1e-5f, "state " + state + " speed is the plan's");
+        }
+
+        Assert.AreEqual(RunPhaseSpeedStatus.Found, _manager.TryGetLivePhase(ObjectId, out SkillPlanPhase live), "live phase");
+        Assert.AreEqual(0, live.Index, "the first phase is the one playing");
+        Assert.AreEqual(expected.Mid, live.Speed, 1e-5f, "and it carries the plan's Mid speed");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run, "run");
+        Assert.AreEqual(RunPhaseSpeedStatus.NoLiveRun, _manager.TryGetRunStateSpeed(ObjectId, 0, out _), "the speeds end with the run");
+    }
+
+    /// <summary>
+    /// #2178: ending a cast clip phase (CastClipPlayable.Stop) must not set the animator speed — only the plan's phases
+    /// and the run's exit do. Mid-chain, after the first phase's clip stopped, the pawn keeps the speed it had.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Ending_a_cast_clip_phase_does_not_reset_the_animator_speed()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+
+        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().Run(
+            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _manager, (_, __) => { });
+
+        Advance(1f); // phase 0 reaches its end: the playable stops its clip, the run starts phase 1
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "precondition: mid-chain, the run still owns the pawn");
+        Assert.AreEqual(1.5f, _animator.speed, 1e-4f, "a stopped clip phase left the animator speed alone");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run, "run");
+        Assert.AreEqual(1f, _animator.speed, 1e-4f, "the run's exit is what restores it");
+    }
+
+    /// <summary>
+    /// #2178 review 1: a swing played with no live run is never silent: one error naming the objectId, and the clip
+    /// still plays at its authored rate (the request is not dropped).
+    /// </summary>
+    [Test]
+    public void SpAtk_playback_outside_a_run_is_reported_not_silent()
+    {
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            @"\[RunSpeed\] CastClip\.TryPlaySpAtkCombat SpAtk08_dual objectId=" + ObjectId + @".*outside a skill run"));
+
+        bool played = Body.TryPlaySpAtkCombat(new AnimationClip { name = "SpAtk08_dual" }, "SpAtk08_dual");
+
+        Assert.IsTrue(played, "the swing is played, not dropped");
+        Assert.IsTrue(Body.IsCastClipActive);
+    }
+
+    /// <summary>#2178 review 2: one rule — a late state enter after the run is a warning, never an error.</summary>
+    [Test]
+    public void State_enter_after_the_run_ended_is_a_warning_and_keeps_the_authored_speed()
+    {
+        LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex(
+            @"\[RunSpeed\] PlayerOverriddenMagicAtk CastEnd objectId=" + ObjectId + @" stateIndex=1: .*late transition"));
+
+        bool read = RunPhaseSpeedLookup.TryReadState(
+            _manager, ObjectId, 1, RunPhaseSpeedReader.StateEnter, "PlayerOverriddenMagicAtk CastEnd", out float speed);
+
+        Assert.IsFalse(read);
+        Assert.AreEqual(0f, speed, "no invented value: the reader keeps its own authored speed");
+    }
+
+    /// <summary>#2178 review 2: entering before the runner handed the plan over is a defect for every reader.</summary>
+    [Test]
+    public void Reading_before_the_run_got_its_plan_is_an_error_for_every_reader()
+    {
+        RunLease run = _manager.BeginRun(ObjectId, 77);
+        try
+        {
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+                @"\[RunSpeed\] state objectId=" + ObjectId + @" stateIndex=0: .*before the run handed its plan"));
+            Assert.IsFalse(RunPhaseSpeedLookup.TryReadState(
+                _manager, ObjectId, 0, RunPhaseSpeedReader.StateEnter, "state", out _));
+
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+                @"\[RunSpeed\] playback objectId=" + ObjectId + @": .*before the run handed its plan"));
+            Assert.IsFalse(RunPhaseSpeedLookup.TryReadPhase(
+                _manager, ObjectId, RunPhaseSpeedReader.Playback, "playback", out _));
+        }
+        finally
+        {
+            _manager.EndRun(run);
+        }
+    }
+
+    /// <summary>
     /// #2156 review (+): an empty cycle registers no run lease, so it is not responsible for the pawn's
     /// speed: a speed set by someone else (1.5) stays.
     /// </summary>
@@ -982,7 +1200,6 @@ public sealed class SkillRunLifecycleEditModeTests
             (end, ownsTrack) =>
             {
                 owned = ownsTrack;
-                SkillAnimationRunner.RestorePawnSpeedAfterRun(_manager, ObjectId, end, ownsTrack);
             });
 
         Assert.IsTrue(run.IsCompleted, "an empty cycle completes at once");

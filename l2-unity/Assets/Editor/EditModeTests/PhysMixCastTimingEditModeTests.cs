@@ -25,17 +25,15 @@ public sealed class PhysMixCastTimingEditModeTests
         cast.SkillId = 6;
         // style 10 is Mix06 (skillgrp). Shot time is inside the loaded clip; the pin
         // moves that frame onto HitTime when nothing is flying.
-        cast.Setup(1596f, 0f, new[] { 0.8f }, 0.44f, 99, castStyle: 10, mixCombo: true);
+        var timing = new SkillPlanTiming(1596, 0f, new[] { 0.8f }, 0.44f, 10, true, 99);
+        cast.Setup(timing);
 
         Assert.AreEqual(6, cast.SkillId);
         Assert.AreEqual(1.596f, cast.HitTime, 0.001f);
         Assert.AreEqual(1.596f, cast.serverTimeToShoot, 0.001f);
         Assert.AreEqual(1.596f, cast.AnimationShotAtSeconds, 0.05f);
-        Assert.Greater(cast.SpeedMid, 0f);
-        Assert.AreEqual(cast.SpeedMid, cast.SpeedForSpAtkPhase(0), 0.0001f);
-        Assert.AreEqual(0, cast.PeekSpAtkPhase());
-        cast.CommitSpAtkPhase();
-        Assert.AreEqual(1, cast.PeekSpAtkPhase());
+        Assert.Greater(timing.Cast.Speeds.Mid, 0f);
+        Assert.AreEqual(timing.Cast.Speeds.Mid, timing.Cast.Speeds.ForState(0), 0.0001f);
     }
 
     [Test]
@@ -43,14 +41,16 @@ public sealed class PhysMixCastTimingEditModeTests
     {
         var cast = new MagicCastData();
         cast.SkillId = 1;
-        cast.Setup(1733f, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 50, castStyle: 9, mixCombo: true);
+        var timing = new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 50);
+        cast.Setup(timing);
+        CastPhaseSpeeds speeds = timing.Cast.Speeds;
 
         Assert.AreEqual(1.733f, cast.HitTime, 0.001f);
         Assert.AreEqual(1.733f, cast.AnimationShotAtSeconds, 0.05f);
-        Assert.AreEqual(cast.SpeedMid, cast.SpeedForSpAtkPhase(0), 0.0001f);
-        Assert.AreEqual(cast.SpeedEnd, cast.SpeedForSpAtkPhase(1), 0.0001f);
-        Assert.AreEqual(cast.SpeedShot, cast.SpeedForSpAtkPhase(2), 0.0001f);
-        Assert.AreNotEqual(cast.SpeedMid, cast.SpeedShot);
+        Assert.AreEqual(speeds.Mid, speeds.ForState(0), 0.0001f);
+        Assert.AreEqual(speeds.End, speeds.ForState(1), 0.0001f);
+        Assert.AreEqual(speeds.Shot, speeds.ForState(2), 0.0001f);
+        Assert.AreNotEqual(speeds.Mid, speeds.Shot);
     }
 
     [Test]

@@ -23,7 +23,7 @@ using UnityEngine.TestTools;
 /// tag, all six weapon tokens and all fourteen player bodies:
 ///   play  = <see cref="SkillAnimationResolver.ResolvePlayableCombatState"/>
 ///   await = <see cref="SkillAnimationResolver.ResolveCombatPhaseForTrigger"/> (what
-///           AnimationManager.ResolveCombatPhaseForObject now uses)
+///           SkillBodyProfile.ResolveSwing uses when the plan is built, #2168)
 /// and asserts they name one and the same state, that the state is playable, and that a phase the
 /// original client never authored is an explicit, non-substituted failure.
 /// </summary>
@@ -287,7 +287,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             string playState = SkillAnimationResolver.ResolvePlayableCombatState(
                 null, row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses);
 
-            // Production await entry point (AnimationManager.ResolveCombatPhaseForObject → this).
+            // Production entry point (SkillExecutionPlanResolver → SkillBodyProfile.ResolveSwing → this).
             CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
                 row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses);
             string awaitFinishName = phase.HasValue ? phase.Value.StateName : row.FinalName;

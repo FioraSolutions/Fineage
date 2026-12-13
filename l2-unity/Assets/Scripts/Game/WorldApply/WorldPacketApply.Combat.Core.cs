@@ -4,6 +4,25 @@ using System.Collections.Generic;
 
 public sealed partial class WorldPacketApply
 {
+    /// <summary>
+    /// Another player's aim (Mobius TargetSelected / TargetUnselected broadcast, Player.java:4800-4807): sets the
+    /// selector pawn's target, never the local player's target window (#2191). <paramref name="targetObjectId"/> 0 =
+    /// aim dropped. A target outside this client's view is kept as id only.
+    /// </summary>
+    public void PeerTargetSelected(int selectorObjectId, int targetObjectId)
+    {
+        Entity selector = GetEntity(selectorObjectId);
+        if (selector == null)
+        {
+            Debug.LogError("[TargetSelected] selector objectId=" + selectorObjectId + " is not in the world (target " + targetObjectId + ")");
+            return;
+        }
+
+        Entity target = targetObjectId != 0 ? GetEntity(targetObjectId) : null;
+        selector.TargetId = targetObjectId;
+        selector.Target = target != null ? target.transform : null;
+    }
+
     public void Die(DieDto dto)
     {
         Entity entity = GetEntity(dto.ObjectId);

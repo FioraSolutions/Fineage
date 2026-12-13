@@ -17,13 +17,15 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
 
         _objectId = animator.GetInteger(AnimatorUtils.OBJECT_ID);
         _castData = EntityActionSkill.ResolveCastData(_objectId);
+        // The speed of this state comes from the plan of the run that plays it (#2178); the loud rule (a late enter after
+        // the run, or an enter before the runner handed the plan over) is RunPhaseSpeedLookup's. Without a speed the
+        // state keeps the neutral animator speed 1.
         float targetSpeed = 1.0f;
-        if (_castData != null)
-        {
-            if (stateIndex == 0) targetSpeed = _castData.SpeedMid;
-            else if (stateIndex == 1) targetSpeed = _castData.SpeedEnd;
-            else if (stateIndex == 2) targetSpeed = _castData.SpeedShot;
-        }
+        if (stateIndex >= 0 && stateIndex <= 2 &&
+            RunPhaseSpeedLookup.TryReadState(
+                Animations, _objectId, stateIndex, RunPhaseSpeedReader.StateEnter, "PlayerOverriddenMagicAtk " + parameterName,
+                out float planSpeed))
+            targetSpeed = planSpeed;
 
         animator.speed = targetSpeed;
 
