@@ -54,6 +54,28 @@ public sealed class SkillCombatPhasePlanEditModeTests
         StringAssert.Contains("stem=Jump08", error.Message);
     }
 
+    /// <summary>
+    /// The stem IS a combat name (jatk), the resolver recognizes it and returns the phase with status
+    /// Unresolved: the body's template has no such state and no 1HS fallback. That is the Unresolved branch of
+    /// SkillBodyProfile.ResolveSwing (the Jump08 case above is a name the resolver does not recognize at all, null).
+    /// </summary>
+    [Test]
+    public void A_recognized_jatk_swing_that_resolves_to_unresolved_for_the_body_throws_naming_skill_race_weapon_and_stem()
+    {
+        CombatPhaseResolution? direct = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
+            "jatk01_pole", "MFighter", 78, _ => false, new SkillAnimationMissLog(new UnityConsoleMissSink()), _ => null);
+        Assert.IsTrue(direct.HasValue, "precondition: jatk01_pole is recognized as a combat name");
+        Assert.AreEqual(CombatPhaseStatus.Unresolved, direct.Value.Status, "precondition: no state for this body");
+
+        var error = Assert.Throws<ArgumentException>(() =>
+            Build(78, new[] { "jatk01" }, () => Body("MFighter", "pole", _ => false)));
+
+        StringAssert.Contains("skill=78", error.Message);
+        StringAssert.Contains("race=MFighter", error.Message);
+        StringAssert.Contains("weapon=pole", error.Message);
+        StringAssert.Contains("stem=jatk01", error.Message);
+    }
+
     [Test]
     public void Swings_without_a_body_are_an_error_but_an_authored_empty_plan_needs_none()
     {
