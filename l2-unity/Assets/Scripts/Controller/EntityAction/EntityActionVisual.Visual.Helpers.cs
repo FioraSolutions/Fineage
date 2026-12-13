@@ -34,8 +34,10 @@ public static partial class EntityActionVisual
                 entity, socialKind, "SocialAction actionId=" + actionId);
         }
 
-        // Cast owns the Animator while MagicSkillPresentation holds AnimChannel.Cast.
-        if (!AnimChannel.CanPlay(AnimChannel.Kind.Social))
+        // Cast owns this pawn's Animator while its own AnimChannel.Cast is held (per pawn, #2226 5b S5).
+        if (entity.Identity == null)
+            throw new System.InvalidOperationException("[SocialAnim] action id=" + actionId + " on entity=" + entity.name + " without an identity");
+        if (!AnimChannel.CanPlay(AnimChannel.Kind.Social, entity.Identity.Id))
         {
             Debug.LogError(
                 "[SocialAnim] action id=" + actionId + " blocked: AnimChannel.Cast is active on entity=" +

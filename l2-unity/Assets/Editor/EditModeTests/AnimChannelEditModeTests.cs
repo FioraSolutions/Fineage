@@ -15,9 +15,9 @@ public sealed class AnimChannelEditModeTests
     public void Cast_channel_blocks_social_until_released()
     {
         AnimChannel.Handle cast = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
-        Assert.IsFalse(AnimChannel.CanPlay(AnimChannel.Kind.Social));
+        Assert.IsFalse(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner));
         Assert.IsTrue(AnimChannel.End(cast), "the owner releases its own hold");
-        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social));
+        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner));
     }
 
     [Test]
@@ -27,7 +27,7 @@ public sealed class AnimChannelEditModeTests
         AnimChannel.Clear();
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast));
         Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Owner));
-        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social));
+        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner));
     }
 
     /// <summary>
@@ -62,13 +62,31 @@ public sealed class AnimChannelEditModeTests
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Owner));
         Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Other));
 
+        // #2226 5b S5: every pawn has its own slot. Another pawn's channel opens on its own pawn and never touches the owner's.
         AnimChannel.Handle otherHold = AnimChannel.Begin(AnimChannel.Kind.Social, new EntityHandle(Other, 1));
-        Assert.IsFalse(otherHold.HasOwner, "precondition: a lower channel of another entity opens nothing");
+        Assert.IsTrue(otherHold.HasOwner, "another pawn opens its own slot, not the owner's");
         AnimChannel.Handle foreignCapture = AnimChannel.Claim(otherHold, runId: 7, preemptedRunId: 0);
-        Assert.IsFalse(foreignCapture.HasOwner, "another entity does not capture the owner's hold");
-        Assert.IsFalse(AnimChannel.End(foreignCapture), "and cannot release it");
+        Assert.AreEqual(Other, foreignCapture.ObjectId, "a capture of the other pawn's hold is that pawn's");
+        Assert.IsTrue(AnimChannel.End(foreignCapture), "it releases only its own pawn's slot");
+        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social, Other), "the other pawn is free again");
+        Assert.IsFalse(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner), "the owner's cast still blocks its own social");
 
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Owner), "the owner still holds it");
+        Assert.IsTrue(AnimChannel.End(mine));
+    }
+
+    /// <summary>#2226 5b S5: one pawn's cast neither blocks nor replaces another pawn's: each pawn has its own slot.</summary>
+    [Test]
+    public void Casts_of_two_pawns_hold_their_own_slots()
+    {
+        AnimChannel.Handle mine = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
+        AnimChannel.Handle theirs = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Other, 1));
+
+        Assert.IsTrue(AnimChannel.IsCurrent(mine), "another pawn's cast does not replace the owner's hold");
+        Assert.IsTrue(AnimChannel.IsCurrent(theirs));
+        AnimChannel.ClearPawn(Other);
+        Assert.IsTrue(AnimChannel.IsCurrent(mine), "an authoritative release of another pawn leaves the owner's hold");
+        Assert.IsFalse(AnimChannel.IsCurrent(theirs));
         Assert.IsTrue(AnimChannel.End(mine));
     }
 

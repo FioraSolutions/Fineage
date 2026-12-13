@@ -159,7 +159,7 @@ public static partial class MagicSkillPresentation
         // released the animation hold (completed early / preempted) while the server cast is still live (#2226).
         bool endedLease = CastLease.End(objectId);
         if (ownsChannel)
-            AnimChannel.Clear();
+            AnimChannel.ClearPawn(objectId);
         if (ownsChannel || endedLease)
         {
             Debug.Log(
