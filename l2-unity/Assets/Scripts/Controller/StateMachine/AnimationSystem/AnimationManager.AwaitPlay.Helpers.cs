@@ -9,16 +9,16 @@ public partial class AnimationManager
     /// The lease holder gives the track back once its await settled. Only the lease itself is
     /// released: a newer lease that took the track meanwhile is untouched (stale release = no-op).
     /// </summary>
-    private void FinishOverrideAwait(TrackLease lease)
+    private void FinishOverrideAwait(TrackPhase lease)
     {
         _tracks.Release(lease);
     }
 
-    private async Task WarnIfAwaitStuck(TrackLease lease, string triggerName, float startedAt)
+    private async Task WarnIfAwaitStuck(TrackPhase lease, string triggerName, float startedAt)
     {
         await Task.Delay(OVERRIDE_AWAIT_WARN_TIMEOUT_MS);
 
-        if (_tracks.TryGetLive(lease.Entity, out TrackLease live) && ReferenceEquals(live, lease))
+        if (_tracks.TryGetLive(lease.Entity, out TrackPhase live) && ReferenceEquals(live, lease))
         {
             // Debug.LogWarning(
                 // $"[AnimAwait] STUCK? objectId={objectId} trigger='{triggerName}' expectedFinish='{expectedFinishName}' " +

@@ -1198,11 +1198,12 @@ public sealed class SkillRunLifecycleEditModeTests
         Advance(1f);
         yield return null;
         PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
-        Assert.IsTrue(phase1.IsValid && phase1.LeaseId != phase0.LeaseId, "precondition: phase 1 is awaited");
+        Assert.IsTrue(phase1.IsValid && !phase1.SamePlayback(phase0), "precondition: phase 1 is awaited");
+        Assert.AreEqual(phase0.LeaseId, phase1.LeaseId, "both phases play under the run's one track lease");
 
         _manager.NotifyMagicPhaseFinished(phase0, "SpAtk13_dual");
         yield return null;
-        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+        Assert.IsTrue(phase1.SamePlayback(_manager.CapturePlaybackToken(ObjectId)),
             "phase 0's late finish must not complete phase 1");
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
@@ -1237,7 +1238,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _manager.NotifyMagicPhaseFinished(oldToken, "SpAtk08_dual");
         yield return null;
-        Assert.AreEqual(newToken.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+        Assert.IsTrue(newToken.SamePlayback(_manager.CapturePlaybackToken(ObjectId)),
             "the old pawn's finish must not complete the new pawn's phase");
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
@@ -1436,9 +1437,9 @@ public sealed class SkillRunLifecycleEditModeTests
         Advance(1f);
         yield return null;
         PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
-        Assert.IsTrue(phase1.IsValid && phase1.LeaseId != phase0.LeaseId, "phase 0 completed once, phase 1 awaits");
+        Assert.IsTrue(phase1.IsValid && !phase1.SamePlayback(phase0), "phase 0 completed once, phase 1 awaits");
         yield return null;
-        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId, "and nothing finished it twice");
+        Assert.IsTrue(phase1.SamePlayback(_manager.CapturePlaybackToken(ObjectId)), "and nothing finished it twice");
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
         yield return Settle(run);
@@ -1498,11 +1499,12 @@ public sealed class SkillRunLifecycleEditModeTests
         Advance(1f);
         yield return null;
         PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
-        Assert.IsTrue(phase1.IsValid && phase1.LeaseId != phase0.LeaseId, "precondition: phase 1 is awaited");
+        Assert.IsTrue(phase1.IsValid && !phase1.SamePlayback(phase0), "precondition: phase 1 is awaited");
+        Assert.AreEqual(phase0.LeaseId, phase1.LeaseId, "both phases play under the run's one track lease");
 
         _manager.NotifyMagicPhaseFinished(phase0Enter, "SpAtk13_dual");
         yield return null;
-        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+        Assert.IsTrue(phase1.SamePlayback(_manager.CapturePlaybackToken(ObjectId)),
             "phase 0's state-behaviour duplicate must not complete phase 1");
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
@@ -1573,12 +1575,12 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _manager.NotifyMagicPhaseFinished(reEnter, "SpAtk13_dual");
         yield return null;
-        Assert.AreEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+        Assert.IsTrue(phase1.SamePlayback(_manager.CapturePlaybackToken(ObjectId)),
             "the re-enter of phase 0 did not leak into phase 1");
 
         _manager.NotifyMagicPhaseFinished(phase1Enter, "SpAtk13_dual");
         yield return null;
-        Assert.AreNotEqual(phase1.LeaseId, _manager.CapturePlaybackToken(ObjectId).LeaseId,
+        Assert.IsFalse(phase1.SamePlayback(_manager.CapturePlaybackToken(ObjectId)),
             "phase 1's own enter completes it");
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");

@@ -28,14 +28,14 @@ public partial class AnimationManager
             // cast channel is the run's and is released by the run's own exit. The phase that was
             // awaited for this pawn is superseded by this newer cast: drop it from the map first, then
             // end it as Preempted, so no completed await stays registered.
-            _tracks.ClaimWithoutLease(run);
+            _tracks.SkipPhase(run, planned.Index);
             ReportUnplayablePhase(phase);
             return PhaseAwaitResult.Completed;
         }
 
         int objectId = run.Entity.ObjectId;
-        // Acquire publishes the new lease before it ends the previous holder as Preempted.
-        TrackLease lease = _tracks.Acquire(run, planned.Index, phase.StateName);
+        // BeginPhase plays under the run's own track lease (taken once at BeginRun); it publishes the phase before ending any older one.
+        TrackPhase lease = _tracks.BeginPhase(run, planned.Index, phase.StateName);
         PhaseAwaitResult result;
         try
         {
@@ -75,8 +75,8 @@ public partial class AnimationManager
     {
         int objectId = run.Entity.ObjectId;
         float startedAt = Time.time;
-        // Acquire publishes the new lease before it ends the previous holder as Preempted.
-        TrackLease lease = _tracks.Acquire(run, phaseId, expectedFinishName);
+        // BeginPhase plays under the run's own track lease (taken once at BeginRun); it publishes the phase before ending any older one.
+        TrackPhase lease = _tracks.BeginPhase(run, phaseId, expectedFinishName);
         PhaseAwaitResult result;
         try
         {
@@ -144,8 +144,8 @@ public partial class AnimationManager
                 ? string.Empty
                 : expectedFinishNameOrTrigger.Trim());
 
-        // Acquire publishes the new lease before it ends the previous holder as Preempted.
-        TrackLease lease = _tracks.Acquire(run, phaseId, sanitizedExpected);
+        // BeginPhase plays under the run's own track lease (taken once at BeginRun); it publishes the phase before ending any older one.
+        TrackPhase lease = _tracks.BeginPhase(run, phaseId, sanitizedExpected);
         PhaseAwaitResult result;
         try
         {

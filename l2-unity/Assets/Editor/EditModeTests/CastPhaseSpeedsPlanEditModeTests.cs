@@ -97,7 +97,7 @@ public class CastPhaseSpeedsPlanEditModeTests
         Assert.AreEqual(plan.PhaseSpeeds.End, end);
         Assert.AreEqual(RunPhaseSpeedStatus.NoLivePhase, registry.TryGetLivePhase(7, out _), "a plan, but no phase lease yet");
 
-        registry.Acquire(first, 1, "SpAtk13_x");
+        registry.BeginPhase(first, 1, "SpAtk13_x");
         Assert.AreEqual(RunPhaseSpeedStatus.Found, registry.TryGetLivePhase(7, out SkillPlanPhase live));
         Assert.AreEqual(1, live.Index);
         Assert.AreEqual(1, live.StateIndex);

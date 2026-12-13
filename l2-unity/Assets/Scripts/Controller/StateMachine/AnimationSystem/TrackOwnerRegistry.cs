@@ -12,34 +12,69 @@ using UnityEngine;
 public readonly struct PhaseToken
 {
     public readonly EntityHandle Entity;
-    /// <summary>The phase lease a playable was started under (CastClipPlayable); 0 for a state enter token.</summary>
+    /// <summary>The run's track lease a playable was started under (CastClipPlayable); 0 for a state enter token.</summary>
     public readonly long LeaseId;
+    /// <summary>The plan phase of that run the playable was started for (-1 for a state enter token).</summary>
+    public readonly int PhaseId;
     /// <summary>The pawn's state-enter ordinal an animator state behaviour recorded in OnStateEnter; 0 for a lease token.</summary>
     public readonly long EnterOrdinal;
 
-    public PhaseToken(EntityHandle entity, long leaseId, long enterOrdinal = 0)
+    public PhaseToken(EntityHandle entity, long leaseId, int phaseId, long enterOrdinal)
     {
         Entity = entity;
         LeaseId = leaseId;
+        PhaseId = phaseId;
         EnterOrdinal = enterOrdinal;
     }
 
-    /// <summary>Names exactly one playback: a lease, or one state enter.</summary>
-    public bool IsValid => Entity.Generation > 0 && (LeaseId > 0 || EnterOrdinal > 0);
+    /// <summary>Names exactly one playback: a phase of a run's lease, or one state enter.</summary>
+    public bool IsValid => Entity.Generation > 0 && ((LeaseId > 0 && PhaseId >= 0) || EnterOrdinal > 0);
 
-    public override string ToString() => Entity + " lease=" + LeaseId + " enter=" + EnterOrdinal;
+    /// <summary>
+    /// True when both tokens name the same playback: same pawn generation, same run lease AND same phase (or the same
+    /// state enter). Every phase of one run shares the run's lease, so the phase is what tells two of them apart.
+    /// </summary>
+    public bool SamePlayback(in PhaseToken other) =>
+        Entity.Equals(other.Entity) && LeaseId == other.LeaseId && PhaseId == other.PhaseId && EnterOrdinal == other.EnterOrdinal;
+
+    public override string ToString() => Entity + " lease=" + LeaseId + " phase=" + PhaseId + " enter=" + EnterOrdinal;
 }
 
 /// <summary>
-/// The right to finish one phase on one pawn's track. Issued by <see cref="TrackOwnerRegistry.Acquire"/>;
-/// every completion, cancel or release names its lease, and a lease that is no longer the track's
-/// current one (preempted, cancelled, released, or from an older pawn generation) is a no-op.
+/// The one presentation lease of a skill run on a pawn's animation track (#2226 step 5b): taken once by
+/// <see cref="TrackOwnerRegistry.BeginRun"/> before the first phase and held until the run ends (its own exit, a newer
+/// run, a cancel, a despawn). START / RELEASE / SHOT / RECOVERY phases play under it and never re-acquire: a phase is
+/// <see cref="TrackPhase"/> (<see cref="TrackOwnerRegistry.BeginPhase"/>), and a late callback is cut by
+/// RunId + PhaseId + LeaseId.
 /// </summary>
-public sealed class TrackLease
+public sealed class AnimationTrackLease
 {
     public readonly EntityHandle Entity;
     public readonly long RunId;
+    public readonly long LeaseId;
+
+    internal AnimationTrackLease(EntityHandle entity, long runId, long leaseId)
+    {
+        Entity = entity;
+        RunId = runId;
+        LeaseId = leaseId;
+    }
+
+    public override string ToString() => "trackLease=" + LeaseId + " run=" + RunId + " " + Entity;
+}
+
+/// <summary>
+/// One phase played under a run's <see cref="AnimationTrackLease"/>. Issued by <see cref="TrackOwnerRegistry.BeginPhase"/>;
+/// every completion, cancel or release names the phase, and a phase that is no longer the track's current one
+/// (the run moved on, was preempted/cancelled, or the pawn is an older generation) is a no-op.
+/// </summary>
+public sealed class TrackPhase
+{
+    public readonly AnimationTrackLease Lease;
+    public readonly EntityHandle Entity;
+    public readonly long RunId;
     public readonly int PhaseId;
+    /// <summary>The run's lease id: the same for every phase of the run.</summary>
     public readonly long LeaseId;
     public readonly string ExpectedFinishName;
     internal readonly TaskCompletionSource<PhaseAwaitResult> Tcs;
@@ -48,12 +83,13 @@ public sealed class TrackLease
     /// ordinal can complete the phase through the state-behaviour path.</summary>
     public long EnterOrdinal { get; internal set; }
 
-    internal TrackLease(EntityHandle entity, long runId, int phaseId, long leaseId, string expectedFinishName)
+    internal TrackPhase(AnimationTrackLease lease, int phaseId, string expectedFinishName)
     {
-        Entity = entity;
-        RunId = runId;
+        Lease = lease;
+        Entity = lease.Entity;
+        RunId = lease.RunId;
         PhaseId = phaseId;
-        LeaseId = leaseId;
+        LeaseId = lease.LeaseId;
         ExpectedFinishName = expectedFinishName;
         // Continuations never run inline inside Complete/Cancel: the registry is consistent before
         // any awaiting run resumes (#2152 P1.2).
@@ -62,10 +98,10 @@ public sealed class TrackLease
 
     public Task<PhaseAwaitResult> Task => Tcs.Task;
 
-    public PhaseToken Token => new PhaseToken(Entity, LeaseId);
+    public PhaseToken Token => new PhaseToken(Entity, LeaseId, PhaseId, 0);
 
     public override string ToString() =>
-        "lease=" + LeaseId + " run=" + RunId + " phase=" + PhaseId + " " + Entity + " expect=" + ExpectedFinishName;
+        "trackLease=" + LeaseId + " run=" + RunId + " phase=" + PhaseId + " " + Entity + " expect=" + ExpectedFinishName;
 }
 
 /// <summary>
@@ -85,12 +121,19 @@ public sealed class RunLease
     /// </summary>
     public readonly long PreemptedRunId;
 
-    internal RunLease(EntityHandle entity, long runId, long preemptedRunId = 0)
+    internal RunLease(EntityHandle entity, long runId, long preemptedRunId, long trackLeaseId)
     {
         Entity = entity;
         RunId = runId;
         PreemptedRunId = preemptedRunId;
+        Track = new AnimationTrackLease(entity, runId, trackLeaseId);
     }
+
+    /// <summary>The run's one track lease, taken with the run (<see cref="TrackOwnerRegistry.BeginRun"/>).</summary>
+    public readonly AnimationTrackLease Track;
+
+    /// <summary>The last plan phase begun or skipped under <see cref="Track"/> (-1 before the first).</summary>
+    internal int LastPhaseId { get; set; } = -1;
 
     /// <summary>Null while the run may play its next phase; otherwise how the run was ended from outside.</summary>
     /// <summary>
@@ -141,7 +184,7 @@ public sealed class TrackOwnerRegistry
     }
 
     readonly Dictionary<int, GenerationState> _generation = new Dictionary<int, GenerationState>();
-    readonly Dictionary<int, TrackLease> _live = new Dictionary<int, TrackLease>();
+    readonly Dictionary<int, TrackPhase> _live = new Dictionary<int, TrackPhase>();
     readonly Dictionary<int, RunLease> _runs = new Dictionary<int, RunLease>();
     readonly HashSet<EntityHandle> _subscribed = new HashSet<EntityHandle>();
     long _nextLeaseId;
@@ -227,7 +270,7 @@ public sealed class TrackOwnerRegistry
         // Read BEFORE DiscardUnclaimed: it only drops unclaimed state enters (_unclaimedEnter) and never touches _runs, so `previous`
         // is the run this one replaces either way; reading it first makes that ordering explicit.
         _runs.TryGetValue(entity.ObjectId, out RunLease previous);
-        var run = new RunLease(entity, runId, previous != null ? previous.RunId : 0);
+        var run = new RunLease(entity, runId, previous != null ? previous.RunId : 0, ++_nextLeaseId);
         // A run's first phase is triggered after its own Acquire, and BeginRun → Acquire is one
         // synchronous step (the runner plays the first phase without an await before Acquire), so no
         // animator update can enter this run's first state before it. An enter still waiting here
@@ -267,7 +310,7 @@ public sealed class TrackOwnerRegistry
         RunPhaseSpeedStatus status = LiveRunWithPlan(objectId, out RunLease run);
         if (status != RunPhaseSpeedStatus.Found)
             return status;
-        if (!_live.TryGetValue(objectId, out TrackLease lease) || lease.RunId != run.RunId ||
+        if (!_live.TryGetValue(objectId, out TrackPhase lease) || lease.RunId != run.RunId ||
             lease.PhaseId < 0 || lease.PhaseId >= run.Plan.Phases.Count)
             return RunPhaseSpeedStatus.NoLivePhase;
         phase = run.Plan.Phases[lease.PhaseId];
@@ -301,15 +344,17 @@ public sealed class TrackOwnerRegistry
     public bool EndRun(RunLease run) => run != null && run.TryFinish();
 
     /// <summary>
-    /// Takes the track for a phase of <paramref name="run"/>. The run must be the pawn's current live
-    /// run of the current generation; anything else is a caller bug and throws (the runner checks
-    /// <see cref="RunLease.IsLive"/> before every phase, synchronously before this call).
+    /// Plays phase <paramref name="phaseId"/> of <paramref name="run"/> under the run's own track lease (no new lease:
+    /// the run took it once in <see cref="BeginRun"/>). The run must be the pawn's current live run of the current
+    /// generation, and phases advance: a phase id not above the last one begun is a caller bug and throws (the runner
+    /// checks <see cref="RunLease.IsLive"/> before every phase, synchronously before this call).
     /// </summary>
-    public TrackLease Acquire(RunLease run, int phaseId, string expectedFinishName)
+    public TrackPhase BeginPhase(RunLease run, int phaseId, string expectedFinishName)
     {
-        RequireLiveRun(run, "acquire phase=" + phaseId + " expect=" + expectedFinishName);
-        var lease = new TrackLease(run.Entity, run.RunId, phaseId, ++_nextLeaseId, expectedFinishName);
-        _live.TryGetValue(run.Entity.ObjectId, out TrackLease previous);
+        RequireLiveRun(run, "begin phase=" + phaseId + " expect=" + expectedFinishName);
+        RequireNextPhase(run, phaseId);
+        var lease = new TrackPhase(run.Track, phaseId, expectedFinishName);
+        _live.TryGetValue(run.Entity.ObjectId, out TrackPhase previous);
         _live[run.Entity.ObjectId] = lease;
         // The state may already have been entered (exit-time transition) before this Acquire.
         // Only an enter of this phase's own state (name match) is taken; any other is stale.
@@ -335,7 +380,7 @@ public sealed class TrackOwnerRegistry
     }
 
     /// <summary>The lease currently holding the pawn's track, if any.</summary>
-    public bool TryGetLive(EntityHandle entity, out TrackLease lease)
+    public bool TryGetLive(EntityHandle entity, out TrackPhase lease)
     {
         if (_live.TryGetValue(entity.ObjectId, out lease) && lease.Entity.Equals(entity))
             return true;
@@ -349,11 +394,13 @@ public sealed class TrackOwnerRegistry
     /// bound to the lease (state behaviour). A finish from an earlier phase's playback names an older
     /// lease / enter and matches nothing.
     /// </summary>
-    public bool TryGetLive(PhaseToken token, out TrackLease lease)
+    public bool TryGetLive(PhaseToken token, out TrackPhase lease)
     {
         if (token.IsValid && TryGetLive(token.Entity, out lease))
         {
-            if (token.LeaseId > 0 ? lease.LeaseId == token.LeaseId : lease.EnterOrdinal == token.EnterOrdinal)
+            if (token.LeaseId > 0
+                    ? lease.LeaseId == token.LeaseId && lease.PhaseId == token.PhaseId
+                    : lease.EnterOrdinal == token.EnterOrdinal)
                 return true;
         }
 
@@ -374,7 +421,7 @@ public sealed class TrackOwnerRegistry
             return default;
 
         long ordinal = ++_nextEnterOrdinal;
-        if (TryGetLive(entity, out TrackLease live) && FinishNameMatches(stateName, live.ExpectedFinishName))
+        if (TryGetLive(entity, out TrackPhase live) && FinishNameMatches(stateName, live.ExpectedFinishName))
         {
             // Enters waiting for the NEXT phase (exit-time transition ahead of this phase's finish)
             // stay waiting: binding the live phase must not cost them their claim.
@@ -385,7 +432,7 @@ public sealed class TrackOwnerRegistry
             AddUnclaimed(entity, ordinal, stateName);
         }
 
-        return new PhaseToken(entity, 0, ordinal);
+        return new PhaseToken(entity, 0, -1, ordinal);
     }
 
     void AddUnclaimed(EntityHandle entity, long ordinal, string stateName)
@@ -428,12 +475,22 @@ public sealed class TrackOwnerRegistry
     /// <summary>
     /// A phase of <paramref name="run"/> that plays nothing (an unplayable take): any phase still on
     /// the track ends Preempted; the run stays the owner and stays cancellable through its
-    /// <see cref="RunLease"/>. Same preconditions as <see cref="Acquire"/>.
+    /// <see cref="RunLease"/>. Same preconditions as <see cref="BeginPhase"/>.
     /// </summary>
-    public void ClaimWithoutLease(RunLease run)
+    public void SkipPhase(RunLease run, int phaseId)
     {
-        RequireLiveRun(run, "claim without lease");
+        RequireLiveRun(run, "skip phase=" + phaseId);
+        RequireNextPhase(run, phaseId);
         EndLiveLease(run.Entity.ObjectId, PhaseAwaitResult.Preempted);
+    }
+
+    static void RequireNextPhase(RunLease run, int phaseId)
+    {
+        if (phaseId <= run.LastPhaseId)
+            throw new InvalidOperationException(
+                "[TrackOwner] phase=" + phaseId + " of " + run + " after phase=" + run.LastPhaseId +
+                " (phases of one run only advance under its one track lease)");
+        run.LastPhaseId = phaseId;
     }
 
     /// <summary>
@@ -447,10 +504,10 @@ public sealed class TrackOwnerRegistry
     }
 
     /// <summary>Finishes <paramref name="lease"/> as Completed. A lease that is not live is a no-op (false).</summary>
-    public bool Complete(TrackLease lease) => End(lease, PhaseAwaitResult.Completed);
+    public bool Complete(TrackPhase lease) => End(lease, PhaseAwaitResult.Completed);
 
     /// <summary>Ends <paramref name="lease"/> as Cancelled. A lease that is not live is a no-op (false).</summary>
-    public bool Cancel(TrackLease lease) => End(lease, PhaseAwaitResult.Cancelled);
+    public bool Cancel(TrackPhase lease) => End(lease, PhaseAwaitResult.Cancelled);
 
     /// <summary>
     /// Cancels the pawn generation's current run — whether a phase is playing or the run is between
@@ -468,13 +525,13 @@ public sealed class TrackOwnerRegistry
     }
 
     /// <summary>Ends <paramref name="lease"/> as Preempted. Not live: no-op (false).</summary>
-    public bool Preempt(TrackLease lease) => End(lease, PhaseAwaitResult.Preempted);
+    public bool Preempt(TrackPhase lease) => End(lease, PhaseAwaitResult.Preempted);
 
     /// <summary>
     /// The lease holder gives the track back after its await settled (or its preparation threw).
     /// Idempotent: a lease that is no longer live is a no-op.
     /// </summary>
-    public bool Release(TrackLease lease)
+    public bool Release(TrackPhase lease)
     {
         if (!IsLiveLease(lease))
             return false;
@@ -538,17 +595,17 @@ public sealed class TrackOwnerRegistry
 
     bool EndLiveLease(int objectId, PhaseAwaitResult result)
     {
-        return _live.TryGetValue(objectId, out TrackLease lease) && End(lease, result);
+        return _live.TryGetValue(objectId, out TrackPhase lease) && End(lease, result);
     }
 
-    bool IsLiveLease(TrackLease lease)
+    bool IsLiveLease(TrackPhase lease)
     {
         return lease != null &&
-               _live.TryGetValue(lease.Entity.ObjectId, out TrackLease live) &&
+               _live.TryGetValue(lease.Entity.ObjectId, out TrackPhase live) &&
                ReferenceEquals(live, lease);
     }
 
-    bool End(TrackLease lease, PhaseAwaitResult result)
+    bool End(TrackPhase lease, PhaseAwaitResult result)
     {
         if (!IsLiveLease(lease))
             return false;

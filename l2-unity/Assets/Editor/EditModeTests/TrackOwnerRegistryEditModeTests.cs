@@ -35,8 +35,8 @@ public sealed class TrackOwnerRegistryEditModeTests
             : _tracks.BeginRun(entity, runId);
     }
 
-    TrackLease Acquire(EntityHandle entity, long runId, int phaseId, string expectedFinishName) =>
-        _tracks.Acquire(Run(entity, runId), phaseId, expectedFinishName);
+    TrackPhase BeginPhase(EntityHandle entity, long runId, int phaseId, string expectedFinishName) =>
+        _tracks.BeginPhase(Run(entity, runId), phaseId, expectedFinishName);
 
     // ---- #2156 review P1.3: generation automaton -------------------------------------------------
 
@@ -74,7 +74,7 @@ public sealed class TrackOwnerRegistryEditModeTests
     {
         _tracks.Unregister(_local);
         EntityHandle second = _tracks.Register(Local);
-        TrackLease live = Acquire(second, runId: 2, phaseId: 0, "SpAtk08_dual");
+        TrackPhase live = BeginPhase(second, runId: 2, phaseId: 0, "SpAtk08_dual");
 
         Assert.IsFalse(_tracks.Unregister(_local), "the old pawn's late teardown");
         Assert.IsTrue(_tracks.IsCurrent(second));
@@ -82,16 +82,16 @@ public sealed class TrackOwnerRegistryEditModeTests
     }
 
     [Test]
-    public void Acquire_or_begin_run_with_a_default_handle_throws()
+    public void Begin_phase_or_run_with_a_default_handle_throws()
     {
         Assert.Throws<InvalidOperationException>(() => _tracks.BeginRun(default, 1));
-        Assert.Throws<ArgumentNullException>(() => _tracks.Acquire(null, 0, "SpAtk08_dual"));
+        Assert.Throws<ArgumentNullException>(() => _tracks.BeginPhase(null, 0, "SpAtk08_dual"));
     }
 
     [Test]
     public void Re_register_of_a_live_pawn_retires_the_old_generation()
     {
-        TrackLease old = Acquire(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
+        TrackPhase old = BeginPhase(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
         _tracks.MarkSubscribed(_local);
         EntityHandle replaced = _tracks.Register(Local);
 
@@ -101,19 +101,66 @@ public sealed class TrackOwnerRegistryEditModeTests
         Assert.IsFalse(_tracks.IsSubscribed(_local), "the old subscription is dropped");
     }
 
+    // ---- #2226 step 5b: one AnimationTrackLease per run ------------------------------------------
+
+    [Test]
+    public void Every_phase_of_a_run_plays_under_the_one_track_lease_taken_at_begin_run()
+    {
+        RunLease run = _tracks.BeginRun(_local, 1);
+        TrackPhase start = _tracks.BeginPhase(run, 0, "SpAtk08_dual");
+        Assert.IsTrue(_tracks.Complete(start));
+        _tracks.Release(start);
+        TrackPhase release = _tracks.BeginPhase(run, 1, "SpAtk13_dual");
+
+        Assert.AreSame(run.Track, start.Lease, "the first phase does not take a lease of its own");
+        Assert.AreSame(run.Track, release.Lease, "nor does the next one re-acquire");
+        Assert.AreEqual(run.Track.LeaseId, start.LeaseId);
+        Assert.AreEqual(start.LeaseId, release.LeaseId, "one lease id for the whole run");
+        Assert.AreEqual(run.RunId, release.RunId);
+    }
+
+    [Test]
+    public void A_late_callback_of_an_earlier_phase_under_the_same_lease_matches_nothing()
+    {
+        RunLease run = _tracks.BeginRun(_local, 1);
+        TrackPhase start = _tracks.BeginPhase(run, 0, "SpAtk08_dual");
+        PhaseToken startToken = start.Token;
+        Assert.IsTrue(_tracks.Complete(start));
+        _tracks.Release(start);
+        TrackPhase release = _tracks.BeginPhase(run, 1, "SpAtk13_dual");
+
+        Assert.AreEqual(startToken.LeaseId, release.Token.LeaseId, "precondition: same run lease");
+        Assert.IsFalse(_tracks.TryGetLive(startToken, out _), "the cut-off is RunId + PhaseId + LeaseId, not the lease alone");
+        Assert.IsTrue(_tracks.TryGetLive(release.Token, out TrackPhase live) && ReferenceEquals(live, release));
+        Assert.IsFalse(startToken.SamePlayback(release.Token));
+    }
+
+    [Test]
+    public void Phases_of_one_run_only_advance()
+    {
+        RunLease run = _tracks.BeginRun(_local, 1);
+        TrackPhase start = _tracks.BeginPhase(run, 0, "SpAtk08_dual");
+        _tracks.Complete(start);
+        _tracks.Release(start);
+        Assert.Throws<InvalidOperationException>(() => _tracks.BeginPhase(run, 0, "SpAtk08_dual"),
+            "a phase is never begun twice under the run's lease");
+        _tracks.SkipPhase(run, 1);
+        Assert.Throws<InvalidOperationException>(() => _tracks.SkipPhase(run, 1));
+    }
+
     // ---- #2156 review P1.1: run-level lease ------------------------------------------------------
 
     [Test]
     public void Cancel_between_phases_ends_the_run_so_the_next_phase_cannot_start()
     {
         RunLease run = _tracks.BeginRun(_local, 1);
-        TrackLease phase0 = _tracks.Acquire(run, 0, "SpAtk08_dual");
+        TrackPhase phase0 = _tracks.BeginPhase(run, 0, "SpAtk08_dual");
         _tracks.Complete(phase0);
         _tracks.Release(phase0);
 
         Assert.IsTrue(_tracks.Cancel(_local), "the cancel lands between phases and still finds the run");
         Assert.AreEqual(PhaseAwaitResult.Cancelled, run.EndedBy);
-        Assert.Throws<InvalidOperationException>(() => _tracks.Acquire(run, 1, "SpAtk13_dual"),
+        Assert.Throws<InvalidOperationException>(() => _tracks.BeginPhase(run, 1, "SpAtk13_dual"),
             "phase 1 of a cancelled run cannot take the track");
     }
 
@@ -121,7 +168,7 @@ public sealed class TrackOwnerRegistryEditModeTests
     public void Despawn_between_phases_ends_the_run_cancelled()
     {
         RunLease run = _tracks.BeginRun(_local, 1);
-        TrackLease phase0 = _tracks.Acquire(run, 0, "SpAtk08_dual");
+        TrackPhase phase0 = _tracks.BeginPhase(run, 0, "SpAtk08_dual");
         _tracks.Complete(phase0);
         _tracks.Release(phase0);
 
@@ -131,20 +178,20 @@ public sealed class TrackOwnerRegistryEditModeTests
     }
 
     [Test]
-    public void Claim_without_lease_then_cancel_stops_the_next_phase()
+    public void Skipped_phase_then_cancel_stops_the_next_phase()
     {
         RunLease run = _tracks.BeginRun(_local, 1);
-        _tracks.ClaimWithoutLease(run);
+        _tracks.SkipPhase(run, 0);
         Assert.IsTrue(_tracks.Cancel(_local), "an unplayable phase is still under the run lease");
         Assert.AreEqual(PhaseAwaitResult.Cancelled, run.EndedBy);
-        Assert.Throws<InvalidOperationException>(() => _tracks.Acquire(run, 1, "SpAtk13_dual"));
+        Assert.Throws<InvalidOperationException>(() => _tracks.BeginPhase(run, 1, "SpAtk13_dual"));
     }
 
     [Test]
     public void Cancel_racing_finish_has_exactly_one_phase_result()
     {
         RunLease run = _tracks.BeginRun(_local, 1);
-        TrackLease phase0 = _tracks.Acquire(run, 0, "SpAtk08_dual");
+        TrackPhase phase0 = _tracks.BeginPhase(run, 0, "SpAtk08_dual");
         Assert.IsTrue(_tracks.Complete(phase0));
         Assert.IsFalse(_tracks.Cancel(phase0), "the losing cancel does not re-end the phase");
         Assert.AreEqual(PhaseAwaitResult.Completed, phase0.Task.Result);
@@ -166,28 +213,28 @@ public sealed class TrackOwnerRegistryEditModeTests
     [Test]
     public void Stale_phase_callback_does_not_complete_next_phase()
     {
-        TrackLease phase1 = Acquire(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
+        TrackPhase phase1 = BeginPhase(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
         Assert.IsTrue(_tracks.Complete(phase1), "phase 1 finishes");
         _tracks.Release(phase1);
 
-        TrackLease phase2 = Acquire(_local, runId: 1, phaseId: 1, "SpAtk13_dual");
+        TrackPhase phase2 = BeginPhase(_local, runId: 1, phaseId: 1, "SpAtk13_dual");
         Assert.IsFalse(_tracks.Complete(phase1), "a second finish for phase 1 arrives late");
 
         Assert.IsFalse(phase2.Task.IsCompleted, "the late phase-1 callback must not complete phase 2");
-        Assert.IsTrue(_tracks.TryGetLive(_local, out TrackLease live) && ReferenceEquals(live, phase2));
+        Assert.IsTrue(_tracks.TryGetLive(_local, out TrackPhase live) && ReferenceEquals(live, phase2));
     }
 
     [Test]
     public void Preempted_run_cannot_release_new_run_lease()
     {
-        TrackLease runA = Acquire(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
-        TrackLease runB = Acquire(_local, runId: 2, phaseId: 0, "SpAtk08_dual");
+        TrackPhase runA = BeginPhase(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
+        TrackPhase runB = BeginPhase(_local, runId: 2, phaseId: 0, "SpAtk08_dual");
 
         Assert.AreEqual(PhaseAwaitResult.Preempted, runA.Task.Result, "A is told Preempted");
         Assert.IsFalse(_tracks.Release(runA), "A's exit releases only A's own lease");
         Assert.IsFalse(_tracks.Cancel(runA), "nor can A cancel through its stale lease");
 
-        Assert.IsTrue(_tracks.TryGetLive(_local, out TrackLease live) && ReferenceEquals(live, runB),
+        Assert.IsTrue(_tracks.TryGetLive(_local, out TrackPhase live) && ReferenceEquals(live, runB),
             "B still holds the track");
         Assert.IsFalse(runB.Task.IsCompleted);
     }
@@ -195,12 +242,12 @@ public sealed class TrackOwnerRegistryEditModeTests
     [Test]
     public void Cancelled_run_cannot_mutate_replacement_pawn()
     {
-        TrackLease oldPawnRun = Acquire(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
+        TrackPhase oldPawnRun = BeginPhase(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
         _tracks.Unregister(_local);
         Assert.AreEqual(PhaseAwaitResult.Cancelled, oldPawnRun.Task.Result, "despawn cancels the old pawn's run");
 
         EntityHandle respawned = _tracks.Register(Local);
-        TrackLease newPawnRun = Acquire(respawned, runId: 2, phaseId: 0, "SpAtk08_dual");
+        TrackPhase newPawnRun = BeginPhase(respawned, runId: 2, phaseId: 0, "SpAtk08_dual");
 
         Assert.IsFalse(_tracks.Cancel(oldPawnRun), "old lease");
         Assert.IsFalse(_tracks.Release(oldPawnRun), "old lease release");
@@ -211,8 +258,8 @@ public sealed class TrackOwnerRegistryEditModeTests
     [Test]
     public void Cancel_during_preempt_callback_does_not_miss_new_run()
     {
-        TrackLease runA = Acquire(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
-        TrackLease runB = Acquire(_local, runId: 2, phaseId: 0, "SpAtk08_dual");
+        TrackPhase runA = BeginPhase(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
+        TrackPhase runB = BeginPhase(_local, runId: 2, phaseId: 0, "SpAtk08_dual");
 
         // A's preempt result is set only after B is published, so a cancel issued while A's exit
         // runs finds B as the live phase and ends it — it cannot fall into a gap with no owner.
@@ -233,32 +280,32 @@ public sealed class TrackOwnerRegistryEditModeTests
         Assert.IsFalse(_tracks.IsCurrent(first));
         Assert.IsTrue(_tracks.IsCurrent(second));
         Assert.Throws<InvalidOperationException>(
-            () => Acquire(first, runId: 1, phaseId: 0, "SpAtk08_dual"),
+            () => BeginPhase(first, runId: 1, phaseId: 0, "SpAtk08_dual"),
             "a phase for the despawned generation is refused, naming the pawn");
 
-        TrackLease live = Acquire(second, runId: 2, phaseId: 0, "SpAtk08_dual");
+        TrackPhase live = BeginPhase(second, runId: 2, phaseId: 0, "SpAtk08_dual");
         Assert.IsFalse(_tracks.TryGetLive(first, out _), "the old handle does not see the new lease");
-        Assert.IsTrue(_tracks.TryGetLive(second, out TrackLease seen) && ReferenceEquals(seen, live));
+        Assert.IsTrue(_tracks.TryGetLive(second, out TrackPhase seen) && ReferenceEquals(seen, live));
     }
 
     [Test]
     public void Remote_despawn_cancels_only_remote_run()
     {
-        TrackLease local = Acquire(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
-        TrackLease remote = Acquire(_remote, runId: 2, phaseId: 0, "SpAtk08_dual");
+        TrackPhase local = BeginPhase(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
+        TrackPhase remote = BeginPhase(_remote, runId: 2, phaseId: 0, "SpAtk08_dual");
 
         _tracks.Unregister(_remote);
 
         Assert.AreEqual(PhaseAwaitResult.Cancelled, remote.Task.Result);
         Assert.IsFalse(local.Task.IsCompleted, "the local run keeps playing");
-        Assert.IsTrue(_tracks.TryGetLive(_local, out TrackLease live) && ReferenceEquals(live, local));
+        Assert.IsTrue(_tracks.TryGetLive(_local, out TrackPhase live) && ReferenceEquals(live, local));
     }
 
     [Test]
     public void Remote_sit_cancels_remote_track_only()
     {
-        TrackLease local = Acquire(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
-        TrackLease remote = Acquire(_remote, runId: 2, phaseId: 0, "SpAtk08_dual");
+        TrackPhase local = BeginPhase(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
+        TrackPhase remote = BeginPhase(_remote, runId: 2, phaseId: 0, "SpAtk08_dual");
 
         Assert.IsTrue(_tracks.Cancel(_remote), "the remote pawn sits: its own track is cancelled");
 
@@ -270,13 +317,13 @@ public sealed class TrackOwnerRegistryEditModeTests
     [Test]
     public void Lease_release_is_idempotent()
     {
-        TrackLease lease = Acquire(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
+        TrackPhase lease = BeginPhase(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
         Assert.IsTrue(_tracks.Complete(lease));
 
         Assert.IsFalse(_tracks.Release(lease), "already off the track after completion");
         Assert.IsFalse(_tracks.Release(lease), "second release is a no-op");
 
-        TrackLease held = Acquire(_local, runId: 1, phaseId: 1, "SpAtk13_dual");
+        TrackPhase held = BeginPhase(_local, runId: 1, phaseId: 1, "SpAtk13_dual");
         Assert.IsTrue(_tracks.Release(held), "the holder releases once");
         Assert.IsFalse(_tracks.Release(held), "and the second release is a no-op");
         Assert.IsFalse(_tracks.HasLive(Local));
@@ -308,10 +355,10 @@ public sealed class TrackOwnerRegistryEditModeTests
         _tracks.RecordStateEnter(_local, "SpAtk22_dual");
 
         ExpectDiscard(Local, "SpAtk22_dual", "not the state of the acquired phase (expected SpAtk13_dual)");
-        TrackLease lease = _tracks.Acquire(run, 1, "SpAtk13_dual");
+        TrackPhase lease = _tracks.BeginPhase(run, 1, "SpAtk13_dual");
 
         Assert.AreEqual(right.EnterOrdinal, lease.EnterOrdinal, "the phase's own enter is bound");
-        Assert.IsTrue(_tracks.TryGetLive(right, out TrackLease live) && live == lease);
+        Assert.IsTrue(_tracks.TryGetLive(right, out TrackPhase live) && live == lease);
     }
 
     [Test]
@@ -320,7 +367,7 @@ public sealed class TrackOwnerRegistryEditModeTests
         RunLease run = Run(_local, 1);
         _tracks.RecordStateEnter(_local, "SpAtk22_dual");
         ExpectDiscard(Local, "SpAtk22_dual", "not the state of the acquired phase (expected SpAtk13_dual)");
-        TrackLease lease = _tracks.Acquire(run, 1, "SpAtk13_dual");
+        TrackPhase lease = _tracks.BeginPhase(run, 1, "SpAtk13_dual");
         Assert.AreEqual(0, lease.EnterOrdinal, "no enter of the phase's state yet");
 
         PhaseToken right = _tracks.RecordStateEnter(_local, "SpAtk13_dual");
@@ -334,12 +381,12 @@ public sealed class TrackOwnerRegistryEditModeTests
     [Test]
     public void Re_enter_of_the_live_phase_keeps_the_enter_waiting_for_the_next_phase()
     {
-        TrackLease phase0 = Acquire(_local, 1, 0, "SpAtk08_dual");
+        TrackPhase phase0 = BeginPhase(_local, 1, 0, "SpAtk08_dual");
         PhaseToken next = _tracks.RecordStateEnter(_local, "SpAtk13_dual"); // exit-time transition ahead of the finish
         PhaseToken reEnter = _tracks.RecordStateEnter(_local, "SpAtk08_dual");
         Assert.AreEqual(reEnter.EnterOrdinal, phase0.EnterOrdinal);
 
-        TrackLease phase1 = _tracks.Acquire(Run(_local, 1), 1, "SpAtk13_dual");
+        TrackPhase phase1 = _tracks.BeginPhase(Run(_local, 1), 1, "SpAtk13_dual");
         Assert.AreEqual(next.EnterOrdinal, phase1.EnterOrdinal, "the waiting enter binds to the next phase");
     }
 
@@ -353,7 +400,7 @@ public sealed class TrackOwnerRegistryEditModeTests
             new Regex("^\\[TrackOwner\\] state enter discarded: objectId=" + Local + " state=SpAtk13_dual enter=\\d+ "
                       + "reason=stale at begin of run run=7 "));
         _tracks.BeginRun(_local, 7);
-        TrackLease lease = Acquire(_local, 7, 0, "SpAtk13_dual");
+        TrackPhase lease = BeginPhase(_local, 7, 0, "SpAtk13_dual");
         Assert.AreEqual(0, lease.EnterOrdinal, "the stale enter does not bind the new run's phase");
     }
 
@@ -365,7 +412,7 @@ public sealed class TrackOwnerRegistryEditModeTests
         ExpectDiscard(Local, "SpAtk13_dual", "superseded by a newer enter of the same state");
         PhaseToken newest = _tracks.RecordStateEnter(_local, "SpAtk13_dual");
 
-        TrackLease lease = _tracks.Acquire(run, 1, "SpAtk13_dual");
+        TrackPhase lease = _tracks.BeginPhase(run, 1, "SpAtk13_dual");
         Assert.AreEqual(newest.EnterOrdinal, lease.EnterOrdinal);
     }
 
