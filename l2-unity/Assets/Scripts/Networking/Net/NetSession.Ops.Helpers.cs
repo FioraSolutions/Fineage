@@ -28,7 +28,6 @@ public sealed partial class NetSession : MonoBehaviour
     {
         BumpZoneEpoch("session-destroy");
         // The one end of a session (restart / disconnect / quit all destroy this component): drop the static cast state.
-        MagicSkillPresentation.EndSession();
         _lobbyFlow?.Dispose();
         _zone?.Dispose();
         if (Instance == this)

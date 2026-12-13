@@ -82,7 +82,7 @@ public static partial class MagicSkillPresentation
         // Everything that can throw has run by now (the unbound check above, the caster id inside Begin); the only step after
         // the lease, AnimChannel.Begin, is plain field writes with no throwing path (AnimChannel.cs:85-98), so a failed
         // open can never leave a lease or hold behind.
-        CastLease.Begin(dto.AttackerObjId, dto.CastTime);
+        CastLease.Begin(dto.AttackerObjId, dto.HitTime);
         dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId));
     }
 
