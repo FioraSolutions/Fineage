@@ -78,8 +78,8 @@ public static partial class MagicSkillPresentation
 
         // The gameplay cast lease (#2226): until the server's cast time (MagicSkillUse hitTime = hit+cool, Mobius
         // Creature.java:1809-1832, sent :1943; casting ends in onMagicFinalizer :5872-5892), not until the animation run ends.
-        CastLease.Begin(dto.AttackerObjId, dto.HitTime);
         dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId));
+        CastLease.Begin(dto.AttackerObjId, dto.HitTime);
     }
 
     /// <summary>
@@ -189,7 +189,7 @@ public static partial class MagicSkillPresentation
         get
         {
             PlayerEntity local = DomainPacketServices.LocalPlayer;
-            return local != null && local.Identity != null && CastMoveLock.IsLockedFor(local.Identity.Id);
+            return CastLease.IsHeld;
         }
     }
 

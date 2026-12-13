@@ -19,7 +19,6 @@ public abstract partial class BaseAnimationManager
         // One contract: a new model is a new pawn generation. Re-registering a live objectId retires
         // the old generation first (its run/phase end Cancelled, its model stops delivering finish
         // events), then the new model is registered as the next generation and subscribes afresh.
-        RetirePawn(objectId, "re-registered");
         if (_animationControllers.TryGetValue(objectId, out AnimationModel retired) && retired != null)
             UnsubscribeRetiredModel(retired);
         _animationControllers[objectId] = new AnimationModel(controller , actor);
@@ -50,7 +49,6 @@ public abstract partial class BaseAnimationManager
             return;
 
         int objectId = expected.ObjectId;
-        RetirePawn(objectId, "despawn");
         if (_animationControllers.TryGetValue(objectId, out AnimationModel retired) && retired != null)
             UnsubscribeRetiredModel(retired);
         _animationControllers.Remove(objectId);
