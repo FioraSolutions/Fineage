@@ -2,9 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// The one formula of the SpAtk playback speed from the server's cast time (skill-flow step 4b, #2167).
-/// Before this class the same arithmetic lived in <c>PlayerStateSpAtk.OnStateEnter</c> (the speed the animator really
-/// plays) and in <c>PlayerStateSpAtk.TryEstimateWallDuration</c> (the wall time the skill FX follow), so the two could
-/// drift apart. Both now call these functions.
+/// The speed the animator really plays (<c>PlayerStateSpAtk.OnStateEnter</c>) is the only
+/// consumer; the FX wall-time estimate that used to repeat the arithmetic (<c>TryEstimateWallDuration</c>, #2169) is gone.
 /// <para>
 /// Input is only the server's MagicSkillUse hit time in ms — Mobius skillTime, already scaled by cast/atk speed and
 /// clamped (Creature.java:1809-1832, sent at :1943); the client never re-derives that scale.
@@ -47,19 +46,5 @@ public static class SpAtkSpeedMath
     public static float HitWindowSpeed(float hitWindowCenterInClip, int serverCastMs)
     {
         return hitWindowCenterInClip / HitSeconds(serverCastMs);
-    }
-
-    /// <summary>
-    /// Wall time until SwitchToIdle at <paramref name="linearSpeed"/>. A speed or clip length that is not a positive
-    /// number is a data error, reported by the caller — never floored to a fake value.
-    /// </summary>
-    public static bool TryWallSeconds(float clipLength, float linearSpeed, out float wallSeconds)
-    {
-        wallSeconds = 0f;
-        if (!(clipLength > 0f) || !(linearSpeed > 0f) || float.IsInfinity(linearSpeed))
-            return false;
-
-        wallSeconds = (SwitchToIdleNormalizedTime * clipLength) / linearSpeed;
-        return true;
     }
 }
