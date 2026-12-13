@@ -81,6 +81,10 @@ public partial class SkillAnimationRunner
 
             // The run is registered once, before its first phase: a cancel or despawn that lands
             // between two phases (no phase lease live) still ends it.
+            // A plan plays on the pawn generation it was resolved for, checked before the run takes the track: a
+            // stale plan must not preempt a live run of the re-registered pawn (#2168 review).
+            plan.RequireRunnableOn(
+                objectId, animationManager.TryGetEntityHandle(objectId, out EntityHandle pawn) ? pawn : (EntityHandle?)null);
             run = animationManager.BeginRun(objectId, runId);
             // The plan's phases are the only phase speeds the animation layer reads (#2178).
             animationManager.SetRunPlan(run, plan);

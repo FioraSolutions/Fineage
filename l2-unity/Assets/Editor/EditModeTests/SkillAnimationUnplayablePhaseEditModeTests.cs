@@ -79,7 +79,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         // SpAtk13 is the second phase of Mix05 and has no non-Dual take in this tree.
         LogAssert.Expect(
             LogType.Error,
-            new Regex("clip missing skillId=0.*body=MFighter.*weapon=1HS.*expectedClip=SpAtk13_1HS"));
+            new Regex("clip missing skillId=1.*body=MFighter.*weapon=1HS.*expectedClip=SpAtk13_1HS"));
 
         var manager = new AnimationManager();
         var controller = new FakeAnimationController("MFighter");
@@ -91,8 +91,13 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "precondition: cast channel held");
         Assert.IsTrue(CastMoveLock.IsLocked, "precondition: cast move lock taken");
 
-        // Runner trigger shape: the phase stem plus the trailing weapon marker.
-        Task<PhaseAwaitResult> task = manager.AsyncPlayAnimationTrigger(manager.BeginRun(ObjectId, runId: 1), "SpAtk13_", phaseId: 0);
+        // The plan resolves the swing from the pawn's body once (#2168); the runner plays the plan's phase.
+        SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
+            1, 1, SkillPlanKind.Physical, new[] { "SpAtk13" },
+            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0),
+            () => manager.BodyProfileOf(ObjectId)));
+        Assert.AreEqual(CombatPhaseStatus.MissingClip, plan.Phases[0].Combat.Value.Status, "the miss is on the plan's phase");
+        Task<PhaseAwaitResult> task = manager.AsyncPlayPlannedPhase(manager.BeginRun(ObjectId, runId: 1), plan.Phases[0]);
 
         Assert.IsTrue(task.IsCompleted, "an unplayable phase must not await a finish event");
         Assert.AreEqual(
