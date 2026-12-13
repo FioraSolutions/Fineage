@@ -167,7 +167,16 @@ public static partial class MagicSkillPresentation
     /// slot. Never use this from a run that may have been replaced — that is a hold release.
     /// </summary>
     /// <returns>true when this call dropped the channel (this entity owned it).</returns>
-    public static bool CancelCastChannel(int objectId, string reason)
+    public static bool CancelCastChannel(int objectId, string reason) => EndCaster(objectId, PhaseAwaitResult.Cancelled, reason);
+
+    /// <summary>
+    /// The caster died (Die packet; Mobius Creature.doDie, Creature.java:2451): the same end as
+    /// <see cref="CancelCastChannel"/> — cast lease, hold and track — with the run's final transition Dead.
+    /// </summary>
+    public static bool CasterDied(int objectId) => EndCaster(objectId, PhaseAwaitResult.Dead, "die");
+
+    /// <summary>The one outside end of a caster's cast (cancel or death): lease and hold released, the run's track ended with <paramref name="cause"/>.</summary>
+    static bool EndCaster(int objectId, PhaseAwaitResult cause, string reason)
     {
         // Ownership is read BEFORE the awaited phase is ended (inside ReleaseCaster): ending it resumes the run, which exits
         // and releases its own hold, so afterwards the slot no longer says who owned it.
@@ -180,7 +189,7 @@ public static partial class MagicSkillPresentation
         // late cancel for a despawned pawn cannot end the phase of a respawned one with the same id.
         IAnimationManager animations = AnimationPacketServices.Animations;
         if (animations != null && animations.TryGetEntityHandle(objectId, out EntityHandle entity))
-            animations.CancelAnimationTrack(entity, reason);
+            animations.CancelAnimationTrack(entity, cause, reason);
         return released;
     }
 

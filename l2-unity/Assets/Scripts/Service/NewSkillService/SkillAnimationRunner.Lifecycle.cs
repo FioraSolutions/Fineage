@@ -15,11 +15,14 @@ public enum SkillRunEnd
     /// </summary>
     Preempted = 1,
 
-    /// <summary>Stun, death, Escape, <c>MagicSkillCanceled</c>, or a despawn of this pawn.</summary>
+    /// <summary>Stun, Escape, <c>MagicSkillCanceled</c>, or a despawn of this pawn (death is <see cref="Dead"/>).</summary>
     Cancelled = 2,
 
     /// <summary>The chain could not run (no animation manager, an exception in a phase): a defect, logged.</summary>
     Broken = 3,
+
+    /// <summary>The caster died (Die packet): the chain stops, not an error.</summary>
+    Dead = 4,
 }
 
 public partial class SkillAnimationRunner
@@ -219,6 +222,7 @@ public partial class SkillAnimationRunner
         {
             case PhaseAwaitResult.Cancelled: return SkillRunEnd.Cancelled;
             case PhaseAwaitResult.Preempted: return SkillRunEnd.Preempted;
+            case PhaseAwaitResult.Dead: return SkillRunEnd.Dead;
             default:
                 throw new InvalidOperationException("[SkillRun] no outside end to map: " + (outsideEnd?.ToString() ?? "null"));
         }

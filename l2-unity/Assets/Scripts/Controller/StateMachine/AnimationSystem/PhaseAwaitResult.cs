@@ -13,4 +13,10 @@ public enum PhaseAwaitResult
 
     /// <summary>The cast was cancelled for this pawn: stun, death, Escape, <c>MagicSkillCanceled</c>, despawn.</summary>
     Cancelled = 2,
+
+    /// <summary>
+    /// The pawn died (Die packet, Mobius Creature.doDie Creature.java:2451): the run ends as dead, not as an ordinary
+    /// cancel, so its single final transition says why the chain stopped.
+    /// </summary>
+    Dead = 3,
 }

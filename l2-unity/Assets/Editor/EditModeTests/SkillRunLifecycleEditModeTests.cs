@@ -874,6 +874,32 @@ public sealed class SkillRunLifecycleEditModeTests
     /// end the awaited phase first; the run's exit then released the hold inline, and the cancel found
     /// the slot no longer held by the owner, so it skipped <c>CastBarOverlay.Cancel()</c> and the bar hung.
     /// </summary>
+    /// <summary>#2226 step 5b: a Die of the caster ends its run once, as Dead (its single final transition), and frees lease and hold.</summary>
+    [UnityTest]
+    public IEnumerator Death_of_the_caster_mid_chain_ends_the_run_once_as_dead()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        ExpectMissingCastTiming("SpAtk13_dual", 1);
+        LogAssert.Expect(LogType.Log, new System.Text.RegularExpressions.Regex(
+            "\[CastSync\] CAST\.cancel channel objectId=" + ObjectId + " reason=die"));
+
+        _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastLease.Begin(ObjectId, 1456);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
+
+        Advance(1f);
+        yield return null;
+        Assert.IsFalse(run.IsCompleted, "precondition: the run is mid-chain");
+
+        Assert.IsTrue(MagicSkillPresentation.CasterDied(ObjectId), "the dead caster held the channel");
+        yield return Settle(run);
+
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Dead }, ends, "the run exits once, as Dead");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the channel is free");
+        Assert.IsFalse(CastMoveLock.IsLockedFor(ObjectId), "the move lock is free");
+    }
+
     [UnityTest]
     public IEnumerator Cancel_of_the_owner_also_cancels_the_cast_bar()
     {

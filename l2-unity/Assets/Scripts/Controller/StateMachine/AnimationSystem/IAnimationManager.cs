@@ -56,7 +56,7 @@ public interface IAnimationManager : IAnimationRoster
     /// so the run exits through its single exit as a cancelled cast. A stale handle (despawned pawn
     /// or an older generation of a respawned one) or an empty track is a no-op and returns false.
     /// </summary>
-    bool CancelAnimationTrack(EntityHandle entity, string reason);
+    bool CancelAnimationTrack(EntityHandle entity, PhaseAwaitResult cause, string reason);
 
     /// <summary>The pawn's current generation handle; false when it is not registered.</summary>
     bool TryGetEntityHandle(int objectId, out EntityHandle handle);

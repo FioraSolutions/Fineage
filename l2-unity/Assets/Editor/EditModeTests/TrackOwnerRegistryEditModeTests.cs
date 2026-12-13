@@ -148,6 +148,19 @@ public sealed class TrackOwnerRegistryEditModeTests
         Assert.Throws<InvalidOperationException>(() => _tracks.SkipPhase(run, 1));
     }
 
+    [Test]
+    public void A_dead_caster_ends_its_run_once_as_dead_between_phases_too()
+    {
+        RunLease run = _tracks.BeginRun(_local, 1);
+        TrackPhase start = _tracks.BeginPhase(run, 0, "SpAtk08_dual");
+        Assert.IsTrue(_tracks.Cancel(_local, PhaseAwaitResult.Dead));
+        Assert.AreEqual(PhaseAwaitResult.Dead, start.Task.Result, "the awaited phase is told Dead");
+        Assert.AreEqual(PhaseAwaitResult.Dead, run.EndedBy, "the run's one final transition is Dead");
+        Assert.IsFalse(_tracks.Cancel(_local, PhaseAwaitResult.Cancelled), "a later cancel does not re-end it");
+        Assert.AreEqual(PhaseAwaitResult.Dead, run.EndedBy);
+        Assert.Throws<ArgumentOutOfRangeException>(() => _tracks.Cancel(_remote, PhaseAwaitResult.Preempted));
+    }
+
     // ---- #2156 review P1.1: run-level lease ------------------------------------------------------
 
     [Test]
@@ -158,7 +171,7 @@ public sealed class TrackOwnerRegistryEditModeTests
         _tracks.Complete(phase0);
         _tracks.Release(phase0);
 
-        Assert.IsTrue(_tracks.Cancel(_local), "the cancel lands between phases and still finds the run");
+        Assert.IsTrue(_tracks.Cancel(_local, PhaseAwaitResult.Cancelled), "the cancel lands between phases and still finds the run");
         Assert.AreEqual(PhaseAwaitResult.Cancelled, run.EndedBy);
         Assert.Throws<InvalidOperationException>(() => _tracks.BeginPhase(run, 1, "SpAtk13_dual"),
             "phase 1 of a cancelled run cannot take the track");
@@ -182,7 +195,7 @@ public sealed class TrackOwnerRegistryEditModeTests
     {
         RunLease run = _tracks.BeginRun(_local, 1);
         _tracks.SkipPhase(run, 0);
-        Assert.IsTrue(_tracks.Cancel(_local), "an unplayable phase is still under the run lease");
+        Assert.IsTrue(_tracks.Cancel(_local, PhaseAwaitResult.Cancelled), "an unplayable phase is still under the run lease");
         Assert.AreEqual(PhaseAwaitResult.Cancelled, run.EndedBy);
         Assert.Throws<InvalidOperationException>(() => _tracks.BeginPhase(run, 1, "SpAtk13_dual"));
     }
@@ -195,7 +208,7 @@ public sealed class TrackOwnerRegistryEditModeTests
         Assert.IsTrue(_tracks.Complete(phase0));
         Assert.IsFalse(_tracks.Cancel(phase0), "the losing cancel does not re-end the phase");
         Assert.AreEqual(PhaseAwaitResult.Completed, phase0.Task.Result);
-        Assert.IsTrue(_tracks.Cancel(_local), "but the run itself is cancelled: no next phase");
+        Assert.IsTrue(_tracks.Cancel(_local, PhaseAwaitResult.Cancelled), "but the run itself is cancelled: no next phase");
         Assert.IsFalse(run.IsLive);
     }
 
@@ -251,7 +264,7 @@ public sealed class TrackOwnerRegistryEditModeTests
 
         Assert.IsFalse(_tracks.Cancel(oldPawnRun), "old lease");
         Assert.IsFalse(_tracks.Release(oldPawnRun), "old lease release");
-        Assert.IsFalse(_tracks.Cancel(_local), "old generation handle");
+        Assert.IsFalse(_tracks.Cancel(_local, PhaseAwaitResult.Cancelled), "old generation handle");
         Assert.IsFalse(newPawnRun.Task.IsCompleted, "the replacement pawn's run is untouched");
     }
 
@@ -264,7 +277,7 @@ public sealed class TrackOwnerRegistryEditModeTests
         // A's preempt result is set only after B is published, so a cancel issued while A's exit
         // runs finds B as the live phase and ends it — it cannot fall into a gap with no owner.
         Assert.AreEqual(PhaseAwaitResult.Preempted, runA.Task.Result);
-        Assert.IsTrue(_tracks.Cancel(_local), "the cancel finds the new run");
+        Assert.IsTrue(_tracks.Cancel(_local, PhaseAwaitResult.Cancelled), "the cancel finds the new run");
         Assert.AreEqual(PhaseAwaitResult.Cancelled, runB.Task.Result);
         Assert.IsFalse(_tracks.HasLive(Local));
     }
@@ -307,7 +320,7 @@ public sealed class TrackOwnerRegistryEditModeTests
         TrackPhase local = BeginPhase(_local, runId: 1, phaseId: 0, "SpAtk08_dual");
         TrackPhase remote = BeginPhase(_remote, runId: 2, phaseId: 0, "SpAtk08_dual");
 
-        Assert.IsTrue(_tracks.Cancel(_remote), "the remote pawn sits: its own track is cancelled");
+        Assert.IsTrue(_tracks.Cancel(_remote, PhaseAwaitResult.Cancelled), "the remote pawn sits: its own track is cancelled");
 
         Assert.AreEqual(PhaseAwaitResult.Cancelled, remote.Task.Result);
         Assert.IsFalse(local.Task.IsCompleted, "the local track is not touched");

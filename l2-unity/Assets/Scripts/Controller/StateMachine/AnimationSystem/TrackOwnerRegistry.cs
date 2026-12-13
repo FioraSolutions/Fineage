@@ -513,14 +513,17 @@ public sealed class TrackOwnerRegistry
     /// Cancels the pawn generation's current run — whether a phase is playing or the run is between
     /// phases — and the phase on its track. Stale handle, or nothing live: no-op (false).
     /// </summary>
-    public bool Cancel(EntityHandle entity)
+    public bool Cancel(EntityHandle entity, PhaseAwaitResult cause)
     {
+        if (cause != PhaseAwaitResult.Cancelled && cause != PhaseAwaitResult.Dead)
+            throw new ArgumentOutOfRangeException(nameof(cause), cause,
+                "[TrackOwner] an outside end of " + entity + " is Cancelled or Dead (Preempted is BeginRun's, Completed the phase's)");
         if (!IsCurrent(entity))
             return false;
         bool runEnded = _runs.TryGetValue(entity.ObjectId, out RunLease run) &&
                         run.Entity.Equals(entity) &&
-                        run.TryEnd(PhaseAwaitResult.Cancelled);
-        bool phaseEnded = EndLiveLease(entity.ObjectId, PhaseAwaitResult.Cancelled);
+                        run.TryEnd(cause);
+        bool phaseEnded = EndLiveLease(entity.ObjectId, cause);
         return runEnded || phaseEnded;
     }
 
