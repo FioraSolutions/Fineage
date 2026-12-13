@@ -1,3 +1,4 @@
+using UnityEngine;
 /// <summary>
 /// Ground-object removal apply, constructed by the container instead of reached through the
 /// static <c>*ApplyIncomingPacketServices</c> relay (#142 slice 3 pilot).
@@ -15,16 +16,28 @@ public sealed class DeleteObjectGroundApplyService
         if (gameWorld == null)
             return;
 
-        // Net has no GetItem packet: EntityDespawn after our PickupRequest must still play the pickup clip.
-        NetSession net = NetworkingPacketServices.Session;
-        if (net != null &&
-            net.TryTakePendingPickup(dto.ObjectId, out int pickerId) &&
-            gameWorld.GetEntityNoLockSync(dto.ObjectId) is ItemEntity item)
+        _ = gameWorld.DeleteObject(dto.ObjectId);
+    }
+
+    /// <summary>
+    /// Mobius GetItem: <paramref name="pickerObjectId"/> (a player or a pet, local or not) took ground item
+    /// <paramref name="itemObjectId"/>. Plays the pickup motion and removes the item; the EntityDespawn that follows is then a no-op.
+    /// </summary>
+    public void ApplyPickup(int pickerObjectId, int itemObjectId)
+    {
+        World gameWorld = GameWorld;
+        if (gameWorld == null)
         {
-            gameWorld.PickupGroundItem(dto.ObjectId, pickerId, item.transform.position);
+            Debug.LogError("[GetItem] no World: picker=" + pickerObjectId + " item=" + itemObjectId);
             return;
         }
 
-        _ = gameWorld.DeleteObject(dto.ObjectId);
+        if (!(gameWorld.GetEntityNoLockSync(itemObjectId) is ItemEntity item))
+        {
+            Debug.LogError("[GetItem] ground item " + itemObjectId + " is not in the world (picker " + pickerObjectId + ")");
+            return;
+        }
+
+        gameWorld.PickupGroundItem(itemObjectId, pickerObjectId, item.transform.position);
     }
 }
