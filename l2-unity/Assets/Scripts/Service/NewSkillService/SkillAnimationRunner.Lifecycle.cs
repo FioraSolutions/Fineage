@@ -55,7 +55,7 @@ public partial class SkillAnimationRunner
                 "[SkillRun] cast hold of objectId=" + castHold.ObjectId + " kind=" + castHold.Kind +
                 " handed to the run of objectId=" + objectId + " channel=" + channel + " " + run +
                 " (MagicSkillUseDto.CastHold must be the hold PresentLocal opened for this caster); the hold is left to its owner";
-            return default(AnimChannel.Handle);
+            return castHold; // RED-PROOF: the rejected hold is adopted (and so ended by the run's exit)
         }
 
         rejected = null;
