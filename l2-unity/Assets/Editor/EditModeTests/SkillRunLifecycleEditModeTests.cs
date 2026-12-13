@@ -23,12 +23,19 @@ using UnityEngine.TestTools;
 public sealed class SkillRunLifecycleEditModeTests
 {
     const int ObjectId = 900001;
+
+    /// <summary>
+    /// The server's whole cast (MagicSkillUse.CastTime) of the fixture's casts: long enough that the run watchdog
+    /// (#2226 5b S4, deadline max(CastTime, plan walls)) never ends a chain these tests drive; the watchdog itself is
+    /// covered by SkillRunWatchdogEditModeTests.
+    /// </summary>
+    const int ServerCastTimeMs = 60000;
     const string Race = "MFighter";
 
 
     /// <summary>Triple Slash (skill 1): the plan the production resolver builds for this cycle, its swings resolved from the test pawn's registered body (#2168), as ExecuteCast does.</summary>
     SkillExecutionPlan PhysicalPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0),
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, ServerCastTimeMs),
             () => _manager.BodyProfileOf(ObjectId)));
 
     /// <summary>
@@ -311,7 +318,7 @@ public sealed class SkillRunLifecycleEditModeTests
     }
 
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, ServerCastTimeMs)));
 
     GameObject _pawn;
 
@@ -807,7 +814,7 @@ public sealed class SkillRunLifecycleEditModeTests
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             1, 1, SkillPlanKind.Physical, new[] { "SpAtk08" },
-            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0),
+            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, ServerCastTimeMs),
             () => new SkillBodyProfile(
                 new EntityHandle(Unregistered, 1), Race, "dual", _ => true, _ => null,
                 new SkillAnimationMissLog(new UnityConsoleMissSink()))));
@@ -1303,7 +1310,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
     SkillExecutionPlan TimedPhysicalPlan(string[] cycle) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle,
-            _ => new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0),
+            _ => new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0, ServerCastTimeMs),
             () => _manager.BodyProfileOf(ObjectId)));
 
     /// <summary>
