@@ -184,9 +184,10 @@ public sealed class SkillPlanTimingEditModeTests
         executor.OnAllAnimationFinished += (_, end, __) => ends.Add(end);
         Skillgrp row = TablePacketServices.SkillGrps.GetSkill(WindStrike, 1);
 
-        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        MagicSkillUseDto use1 = Use(WindStrike, OtherId, 1500);
+        use1.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId));
         SkillExecutionPlan plan = executor.ExecuteCast(
-            Use(WindStrike, OtherId, 1500), _caster, SkillPlanKind.Magic,
+            use1, _caster, SkillPlanKind.Magic,
             SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null, out Task run);
 
         Assert.IsNotNull(plan);

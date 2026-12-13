@@ -35,7 +35,7 @@ public static partial class MagicSkillPresentation
             return;
         }
 
-        AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId);
+        dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId));
 
         CastMoveLock.Begin(dto.HitTime);
         LocalCastStop.HaltForCast();

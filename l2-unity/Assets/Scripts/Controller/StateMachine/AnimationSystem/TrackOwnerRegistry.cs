@@ -81,7 +81,7 @@ public sealed class RunLease
 
     /// <summary>
     /// The run of this pawn this one replaced in <see cref="TrackOwnerRegistry.BeginRun"/> (0 = none). The cast channel
-    /// of that run may be taken over by this run and by no other (<see cref="AnimChannel.Capture"/>).
+    /// of that run may be taken over by this run and by no other (<see cref="AnimChannel.Claim"/>).
     /// </summary>
     public readonly long PreemptedRunId;
 

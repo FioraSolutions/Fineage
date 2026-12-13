@@ -3,373 +3,295 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
 /// Skill-flow step 4d (#2169): a pawn's <see cref="MagicCastData"/> has one author — the cast plan's timing
-/// (<see cref="SkillPlanTiming"/>) applied through <see cref="Entity.ApplyCastTiming"/> by
-/// <c>SkillExecutor.ExecuteCast</c>. Before 4d a second builder (<c>SkillAnimationCastDataBuilder</c>) assembled its own
-/// MagicCastData with its own SpAtk wall-time estimate; nobody called it, but it kept a second copy of the timing
-/// rules alive.
+/// (<see cref="SkillPlanTiming"/>) applied through <see cref="Entity.ApplyCastTiming"/> by <c>SkillExecutor.ExecuteCast</c>.
 /// <para>
-/// The scan reads every <c>*.cs</c> under Assets/Scripts after removing comments and string/char literals (line
-/// numbers kept), is whitespace tolerant, and compares EXACT locations — the allowed files are not skipped, so a
-/// second creator/applier/writer next to the legitimate one is caught too. Microsoft.CodeAnalysis is not referenced by
-/// the test assembly, so receivers are recognised by declaration (a variable, parameter or field declared
-/// <c>MagicCastData</c>, <c>_castData</c>, a <c>var</c> taken from <c>GetMagicCastData()</c>) — a deliberate limit, not a
-/// guarantee against an alias the scan cannot see. A failure names file:line.
+/// The check reads the compiled IL of every method of the game assemblies (Assembly-CSharp, Fineage.*; not tests), so it
+/// sees syntax, not text: an explicit or target-typed <c>new()</c> anywhere (expression body, argument, initializer) is a
+/// <c>newobj MagicCastData::.ctor</c>; a call, a method group or a delegate to ApplyCastTiming/Setup is a
+/// <c>call/callvirt/ldftn</c>; a member write is a <c>stfld</c> or a setter call — in any file, including a new
+/// MagicCastData partial (only <see cref="MagicCastData.Setup"/> may write). Lambdas, iterators and local functions are
+/// attributed to the method that declares them. A failure names Type.Method and the file:line that declares it.
+/// Not seen: a write through <c>ref cast.Field</c> (an address load is also how a field's own method is called).
 /// </para>
 /// </summary>
 public sealed class CastDataSingleWriterEditModeTests
 {
-    const string SkillExecutorFile = "Service/NewSkillService/SkillExecutor.Helpers.cs";
-    const string EntityCoreFile = "Game/Entity/Entity.Status.Core.cs";
-    const string EntityHelpersFile = "Game/Entity/Entity.Status.Helpers.cs";
-    const string OwnFilesPrefix = "Controller/StateMachine/AnimationSystem/Models/MagicShotModel/MagicCastData";
-
     /// <summary>
-    /// Writers of MagicCastData members outside the plan timing that exist today — the tail of #2178, tracked there,
-    /// not new ones. The list can only shrink: anything else (or a missing entry) fails.
+    /// Writers of MagicCastData members outside <see cref="MagicCastData.Setup"/> that exist today — the tail of #2178,
+    /// tracked there, not new ones. The list can only shrink: anything else (or a missing entry) fails.
     /// </summary>
-    static readonly string[] KnownExternalFieldWriters =
+    static readonly string[] KnownExternalMemberWriters =
     {
-        "Controller/EntityAction/EntityActionSkill.CastExecute.Helpers.cs::SpawnShotVisualsImmediately",
-        "Controller/EntityAction/EntityActionSkill.Enter.cs::SkillId",
-        "Controller/EntityAction/SkillVisualEffectDispatch.cs::TargetObjectId",
-        "Game/Entity/Entity.Status.Helpers.cs::SkillId", // ApplyCastTiming itself: the skill id of the applied plan
+        "Entity.ApplyCastTiming::SkillId", // the skill id of the applied plan
+        "EntityActionSkill.Enter::SkillId",
+        "EntityActionSkill.TryPlayNoneAnimWorldPawnEffect::SpawnShotVisualsImmediately",
+        "SkillVisualEffectDispatch.WithTarget::TargetObjectId",
     };
 
-    sealed class Source
+    sealed class Site
     {
-        public string Relative;
-        public string Code; // comments and literals blanked, same length and line breaks as the file
-        public string[] Receivers; // names declared as MagicCastData in this file
-    }
-
-    sealed class Hit
-    {
-        public string Relative;
-        public int Line;
-        public string Member;
+        public string Owner; // Type.Method, compiler-generated code folded into its declaring method
         public string What;
         public string Key;
-        public override string ToString() => Relative + ":" + Line + " in " + Member + " — " + What;
+        public override string ToString() => Owner + " (" + Locate(Owner) + ") — " + What;
     }
 
-    static List<Source> _sources;
+    static List<(MethodBase method, OpCode op, MemberInfo target)> _refs;
 
     [Test]
-    public void MagicCastData_is_created_only_in_the_two_places_of_the_pawn_that_owns_it()
+    public void MagicCastData_is_created_only_by_the_pawn_that_owns_it()
     {
-        var hits = new List<Hit>();
-        var seen = new HashSet<string>();
-        foreach (Source s in Sources())
-        {
-            string recv = ReceiverAlternation(s);
-            AddCreations(s, new Regex(@"\b(?<n>new)\s+MagicCastData\b"), "new MagicCastData", hits, seen);
-            AddCreations(s, new Regex(@"\bMagicCastData\s*\??\s+\w+\s*=\s*(?<n>new)\s*\("), "MagicCastData x = new()", hits, seen);
-            AddCreations(s, new Regex(@"\b(?:" + recv + @")\s*=\s*(?<n>new)\s*\("), "target-typed new() into a MagicCastData", hits, seen);
-            AddCreations(s, new Regex(@"(?<n>CreateInstance)\s*(?:<\s*MagicCastData\b|\(\s*typeof\s*\(\s*MagicCastData\b)"), "CreateInstance(MagicCastData)", hits, seen);
-        }
-
-        AssertExactly(
-            hits,
-            new[] { EntityCoreFile + "::Awake", EntityHelpersFile + "::ApplyCastTiming" },
-            "MagicCastData is created only by the pawn that owns it (Entity.Awake, Entity.ApplyCastTiming); a second creator is a second timing author");
+        List<Site> sites = Refs()
+            .Where(r => r.op == OpCodes.Newobj && r.target is ConstructorInfo c && c.DeclaringType == typeof(MagicCastData))
+            .Select(r => new Site { Owner = OwnerOf(r.method), What = "newobj MagicCastData" })
+            .ToList();
+        AssertExactly(sites, new[] { "Entity..ctor" },
+            "MagicCastData is created once per pawn, by the Entity field initializer (Entity._castData); a second creator is a second timing author");
     }
 
     [Test]
-    public void The_cast_timing_is_applied_exactly_once_by_SkillExecutor_ExecuteCast()
+    public void The_cast_timing_is_applied_only_by_SkillExecutor_ExecuteCast()
     {
-        var hits = new List<Hit>();
-        foreach (Source s in Sources())
-        {
-            foreach (Match m in new Regex(@"\bApplyCastTiming\b").Matches(s.Code))
-            {
-                string before = s.Code.Substring(Math.Max(0, m.Index - 24), Math.Min(24, m.Index));
-                if (Regex.IsMatch(before, @"\bvoid\s*$"))
-                    continue; // the definition
-                hits.Add(MakeHit(s, m.Index, "ApplyCastTiming reference", s.Relative));
-            }
-        }
-
-        AssertExactly(
-            hits,
-            new[] { SkillExecutorFile + "::ExecuteCast" },
+        List<Site> sites = Refs()
+            .Where(r => r.target is MethodInfo m && m.DeclaringType == typeof(Entity) && m.Name == nameof(Entity.ApplyCastTiming))
+            .Select(r => new Site { Owner = OwnerOf(r.method), What = r.op.Name + " Entity.ApplyCastTiming" })
+            .ToList();
+        AssertExactly(sites, new[] { "SkillExecutor.ExecuteCast" },
             "the cast timing is applied only by SkillExecutor.ExecuteCast, once per built plan");
     }
 
     [Test]
-    public void MagicCastData_Setup_has_one_call_site_the_pawn_apply()
+    public void MagicCastData_Setup_is_called_only_by_Entity_ApplyCastTiming()
     {
-        var hits = new List<Hit>();
-        var seen = new HashSet<string>();
-        foreach (Source s in Sources())
-        {
-            if (s.Relative.StartsWith(OwnFilesPrefix, StringComparison.Ordinal))
-                continue;
-            string recv = ReceiverAlternation(s);
-            string[] patterns =
-            {
-                @"\b(?:" + recv + @")\s*\.\s*(?<n>Setup)\s*\(",
-                @"GetMagicCastData\s*\(\s*\)\s*\.\s*(?<n>Setup)\s*\(",
-                @"\.\s*(?<n>Setup)\s*\(\s*[\w.]*[Tt]iming\b[\w.]*\s*\)",
-            };
-            foreach (string pattern in patterns)
-                AddCreations(s, new Regex(pattern), "MagicCastData.Setup(timing)", hits, seen);
-        }
-
-        AssertExactly(
-            hits,
-            new[] { EntityHelpersFile + "::ApplyCastTiming" },
-            "MagicCastData.Setup(timing) is called only by Entity.ApplyCastTiming");
+        List<Site> sites = Refs()
+            .Where(r => r.target is MethodInfo m && m.DeclaringType == typeof(MagicCastData) && m.Name == nameof(MagicCastData.Setup))
+            .Select(r => new Site { Owner = OwnerOf(r.method), What = r.op.Name + " MagicCastData.Setup" })
+            .ToList();
+        AssertExactly(sites, new[] { "Entity.ApplyCastTiming" }, "MagicCastData.Setup(timing) is called only by Entity.ApplyCastTiming");
     }
 
     [Test]
-    public void No_member_of_MagicCastData_is_written_outside_the_known_tail()
+    public void No_member_of_MagicCastData_is_written_outside_Setup_and_the_known_tail()
     {
-        string[] members = typeof(MagicCastData)
-            .GetFields(BindingFlags.Public | BindingFlags.Instance).Select(f => f.Name)
-            .Concat(typeof(MagicCastData).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(p => p.GetSetMethod(true) != null).Select(p => p.Name))
-            .Distinct().ToArray();
-        Assert.Greater(members.Length, 0, "reflection found no members on MagicCastData");
-        string names = string.Join("|", members.Select(Regex.Escape));
-        const string AssignOp = @"(?:=(?!=)|\+=|-=|\*=|/=|%=|&=|\|=|\^=|<<=|>>=|\+\+|--)";
-
-        var hits = new List<Hit>();
-        var seen = new HashSet<string>();
-        foreach (Source s in Sources())
+        var sites = new List<Site>();
+        foreach ((MethodBase method, OpCode op, MemberInfo target) in Refs())
         {
-            if (s.Relative.StartsWith(OwnFilesPrefix, StringComparison.Ordinal))
+            string member = null;
+            if ((op == OpCodes.Stfld || op == OpCodes.Stsfld) && target is FieldInfo f && f.DeclaringType == typeof(MagicCastData))
+            {
+                member = BackingFieldProperty(f.Name) ?? f.Name;
+                if (method.DeclaringType == typeof(MagicCastData) && method.Name == "set_" + member)
+                    continue; // the property's own setter; its callers are what is checked
+            }
+            else if (target is MethodInfo setter && setter.DeclaringType == typeof(MagicCastData) && setter.IsSpecialName &&
+                     setter.Name.StartsWith("set_", StringComparison.Ordinal) && op != OpCodes.Newobj)
+            {
+                member = setter.Name.Substring(4);
+            }
+
+            if (member == null)
                 continue;
-            string recv = ReceiverAlternation(s) + @"|GetMagicCastData\s*\(\s*\)";
-            string[] patterns =
+            string owner = OwnerOf(method);
+            if (owner == "MagicCastData.Setup")
+                continue; // the plan timing: the author
+            sites.Add(new Site { Owner = owner, What = "writes MagicCastData." + member, Key = owner + "::" + member });
+        }
+
+        string[] got = sites.Select(s => s.Key).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToArray();
+        string[] want = KnownExternalMemberWriters.OrderBy(k => k, StringComparer.Ordinal).ToArray();
+        CollectionAssert.AreEqual(want, got,
+            "MagicCastData members are written only by MagicCastData.Setup (the plan timing) plus the known #2178 tail. Found: " +
+            string.Join("; ", sites.Select(s => s.ToString())));
+    }
+
+    static void AssertExactly(List<Site> sites, string[] expectedOwners, string rule)
+    {
+        string[] got = sites.Select(s => s.Owner).OrderBy(k => k, StringComparer.Ordinal).ToArray();
+        string[] want = expectedOwners.OrderBy(k => k, StringComparer.Ordinal).ToArray();
+        CollectionAssert.AreEqual(want, got,
+            rule + ". Expected exactly [" + string.Join(", ", want) + "]. Found: " +
+            (sites.Count == 0 ? "nothing" : string.Join("; ", sites.Select(s => s.ToString()))));
+    }
+
+    static string BackingFieldProperty(string fieldName)
+    {
+        Match m = Regex.Match(fieldName, @"^<(\w+)>k__BackingField$");
+        return m.Success ? m.Groups[1].Value : null;
+    }
+
+    /// <summary>Type.Method of the source method; compiler-generated closures/iterators/local functions folded into it.</summary>
+    static string OwnerOf(MethodBase method)
+    {
+        string name = method.Name;
+        Type type = method.DeclaringType;
+        Match generated = Regex.Match(name, @"^<([^>]+)>");
+        if (generated.Success)
+            name = generated.Groups[1].Value;
+        while (type != null && type.Name.StartsWith("<", StringComparison.Ordinal))
+        {
+            Match outer = Regex.Match(type.Name, @"^<([^>]+)>");
+            if (outer.Success && outer.Groups[1].Value.Length > 0 && !generated.Success)
+                name = outer.Groups[1].Value;
+            type = type.DeclaringType;
+        }
+
+        if (name.StartsWith("<", StringComparison.Ordinal) || name.Length == 0)
+            name = method.Name;
+        return (type != null ? type.Name : "<no type>") + "." + name;
+    }
+
+    static readonly Dictionary<short, OpCode> OpCodesByValue = typeof(OpCodes)
+        .GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Select(f => (OpCode)f.GetValue(null))
+        .GroupBy(o => o.Value)
+        .ToDictionary(g => g.Key, g => g.First());
+
+    static List<(MethodBase method, OpCode op, MemberInfo target)> Refs()
+    {
+        if (_refs != null)
+            return _refs;
+
+        Assembly[] game = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(a => !a.IsDynamic)
+            .Where(a =>
             {
-                @"\b(?:" + recv + @")\s*\.\s*(?<n>" + names + @")\s*" + AssignOp,
-                @"(?:\+\+|--)\s*(?:" + recv + @")\s*\.\s*(?<n>" + names + @")\b",
-                @"\b(?:ref|out)\s+(?:" + recv + @")\s*\.\s*(?<n>" + names + @")\b",
-            };
-            foreach (string pattern in patterns)
+                string n = a.GetName().Name;
+                return (n == "Assembly-CSharp" || n.StartsWith("Fineage.", StringComparison.Ordinal)) &&
+                       !n.EndsWith("Tests", StringComparison.Ordinal);
+            })
+            .ToArray();
+        Assert.IsTrue(game.Any(a => a == typeof(MagicCastData).Assembly),
+            "the assembly of MagicCastData (" + typeof(MagicCastData).Assembly.GetName().Name + ") is not among the scanned game assemblies");
+
+        var refs = new List<(MethodBase method, OpCode op, MemberInfo target)>();
+        var unresolved = new List<string>();
+        const BindingFlags All = BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Static |
+                                 BindingFlags.Public | BindingFlags.NonPublic;
+        foreach (Assembly assembly in game)
+        {
+            Type[] types;
+            try
             {
-                foreach (Match m in new Regex(pattern).Matches(s.Code))
-                {
-                    Group n = m.Groups["n"];
-                    if (!seen.Add(s.Relative + "@" + n.Index))
-                        continue;
-                    Hit hit = MakeHit(s, n.Index, "writes MagicCastData." + n.Value, s.Relative + "::" + n.Value);
-                    hits.Add(hit);
-                }
+                types = assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException load)
+            {
+                throw new InvalidOperationException(
+                    "cannot load the types of " + assembly.GetName().Name + ": " +
+                    string.Join("; ", load.LoaderExceptions.Where(e => e != null).Select(e => e.Message).Distinct()));
+            }
+
+            foreach (Type type in types)
+            {
+                IEnumerable<MethodBase> methods = type.GetMethods(All).Cast<MethodBase>().Concat(type.GetConstructors(All));
+                foreach (MethodBase method in methods)
+                    Scan(method, refs, unresolved);
             }
         }
 
-        string[] got = hits.Select(h => h.Key).OrderBy(k => k, StringComparer.Ordinal).ToArray();
-        string[] want = KnownExternalFieldWriters.OrderBy(k => k, StringComparer.Ordinal).ToArray();
-        CollectionAssert.AreEqual(
-            want, got,
-            "MagicCastData members are written only by the plan timing (MagicCastData.Setup) plus the known #2178 tail. " +
-            "Found: " + string.Join("; ", hits.Select(h => h.ToString())));
+        Assert.IsEmpty(unresolved, "IL tokens that could not be resolved (the scan would be blind there): " +
+                                   string.Join("; ", unresolved.Take(20)));
+        _refs = refs;
+        return refs;
     }
 
-    [Test]
-    public void The_scanner_ignores_comments_and_literals_and_keeps_code_and_line_numbers()
+    static void Scan(MethodBase method, List<(MethodBase method, OpCode op, MemberInfo target)> refs, List<string> unresolved)
     {
-        string source =
-            "/* new MagicCastData() */ var s = \"x.ApplyCastTiming(\"; // y.ApplyCastTiming(\n" +
-            "var t = @\"a \"\"new MagicCastData\"\" b\"; char q = '\"';\n" +
-            "e . ApplyCastTiming (id, timing); var c = new   MagicCastData ();\n" +
-            "MagicCastData d = new ();";
-        string blank = Blank(source);
-
-        Assert.AreEqual(source.Length, blank.Length, "length is kept, so indexes are the file's indexes");
-        Assert.AreEqual(3, blank.Count(ch => ch == '\n'), "line breaks are kept");
-        Assert.AreEqual(1, Regex.Matches(blank, @"\bApplyCastTiming\b").Count, "only the code reference stays: not the comment, not the string");
-        Assert.AreEqual(1, Regex.Matches(blank, @"\bnew\s+MagicCastData\b").Count, "whitespace-tolerant, and not the comment or the verbatim string");
-        Assert.AreEqual(1, Regex.Matches(blank, @"\bMagicCastData\s*\??\s+\w+\s*=\s*new\s*\(").Count, "target-typed new() is seen");
-    }
-
-    static void AddCreations(Source s, Regex regex, string what, List<Hit> hits, HashSet<string> seen)
-    {
-        foreach (Match m in regex.Matches(s.Code))
+        MethodBody body;
+        try
         {
-            Group n = m.Groups["n"];
-            if (!seen.Add(s.Relative + "@" + n.Index))
+            body = method.GetMethodBody();
+        }
+        catch (Exception e)
+        {
+            unresolved.Add(method.DeclaringType + "." + method.Name + " body: " + e.Message);
+            return;
+        }
+
+        byte[] il = body != null ? body.GetILAsByteArray() : null;
+        if (il == null)
+            return;
+
+        Type[] typeArgs = method.DeclaringType != null && method.DeclaringType.IsGenericType
+            ? method.DeclaringType.GetGenericArguments()
+            : null;
+        Type[] methodArgs = method.IsGenericMethod ? method.GetGenericArguments() : null;
+        int i = 0;
+        while (i < il.Length)
+        {
+            short value = il[i++];
+            if (value == 0xFE)
+                value = unchecked((short)(0xFE00 | il[i++]));
+            if (!OpCodesByValue.TryGetValue(value, out OpCode op))
+            {
+                unresolved.Add(method.DeclaringType + "." + method.Name + ": unknown opcode 0x" + value.ToString("X"));
+                return;
+            }
+
+            int operand = i;
+            i += OperandSize(op.OperandType, il, i);
+            bool member = op.OperandType == OperandType.InlineMethod || op.OperandType == OperandType.InlineField;
+            if (!member)
                 continue;
-            hits.Add(MakeHit(s, n.Index, what, null));
+
+            int token = BitConverter.ToInt32(il, operand);
+            try
+            {
+                MemberInfo target = method.Module.ResolveMember(token, typeArgs, methodArgs);
+                refs.Add((method, op, target));
+            }
+            catch (Exception e)
+            {
+                unresolved.Add(method.DeclaringType + "." + method.Name + " " + op.Name + " 0x" + token.ToString("X8") + ": " + e.Message);
+            }
         }
     }
 
-    static void AssertExactly(List<Hit> hits, string[] expectedFileMember, string rule)
+    static int OperandSize(OperandType type, byte[] il, int at)
     {
-        string[] got = hits.Select(h => h.Relative + "::" + h.Member).OrderBy(k => k, StringComparer.Ordinal).ToArray();
-        string[] want = expectedFileMember.OrderBy(k => k, StringComparer.Ordinal).ToArray();
-        CollectionAssert.AreEqual(
-            want, got,
-            rule + ". Expected exactly [" + string.Join(", ", want) + "]. Found: " +
-            (hits.Count == 0 ? "nothing" : string.Join("; ", hits.Select(h => h.ToString()))));
-    }
-
-    static Hit MakeHit(Source s, int index, string what, string key)
-    {
-        int line = 1;
-        for (int i = 0; i < index && i < s.Code.Length; i++)
+        switch (type)
         {
-            if (s.Code[i] == '\n')
-                line++;
+            case OperandType.InlineNone: return 0;
+            case OperandType.ShortInlineBrTarget:
+            case OperandType.ShortInlineI:
+            case OperandType.ShortInlineVar: return 1;
+            case OperandType.InlineVar: return 2;
+            case OperandType.InlineI8:
+            case OperandType.InlineR: return 8;
+            case OperandType.InlineSwitch: return 4 + 4 * BitConverter.ToInt32(il, at);
+            default: return 4;
         }
-
-        string member = "<no member>";
-        foreach (Match m in MemberDeclaration.Matches(s.Code))
-        {
-            if (m.Index >= index)
-                break;
-            member = m.Groups[1].Value;
-        }
-
-        return new Hit { Relative = s.Relative, Line = line, Member = member, What = what, Key = key };
     }
 
-    /// <summary>The first line of a method/constructor/property declaration with an access modifier; its name is group 1.</summary>
-    static readonly Regex MemberDeclaration =
-        new Regex(@"^[ \t]*(?:public|private|internal|protected)[^\n;=]*?\b(\w+)\s*\(", RegexOptions.Multiline);
-
-    static string ReceiverAlternation(Source s)
+    /// <summary>file:line under Assets/Scripts that declares <paramref name="owner"/> (Type.Method), for the failure message.</summary>
+    static string Locate(string owner)
     {
-        return string.Join("|", s.Receivers.Select(Regex.Escape));
-    }
-
-    static List<Source> Sources()
-    {
-        if (_sources != null)
-            return _sources;
-
+        int dot = owner.IndexOf('.');
+        string type = owner.Substring(0, dot);
+        string method = owner.Substring(dot + 1);
         string root = Path.Combine(Application.dataPath, "Scripts");
-        Assert.IsTrue(Directory.Exists(root), "Assets/Scripts not found at " + root);
-        var list = new List<Source>();
+        var declaration = new Regex(method == ".ctor"
+            ? @"\b(?:class\s+" + Regex.Escape(type) + @"\b|" + Regex.Escape(type) + @"\s*\()"
+            : @"\b" + Regex.Escape(method) + @"\s*[\(<]");
         foreach (string file in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
         {
-            string code = Blank(File.ReadAllText(file));
-            var receivers = new HashSet<string> { "_castData" };
-            foreach (Match m in Regex.Matches(code, @"\bMagicCastData\s*\??\s+(\w+)\s*(?:=|;|,|\)|\{|=>)"))
-                receivers.Add(m.Groups[1].Value);
-            foreach (Match m in Regex.Matches(code, @"\bvar\s+(\w+)\s*=[^;]*GetMagicCastData\s*\("))
-                receivers.Add(m.Groups[1].Value);
-            list.Add(new Source
+            string[] lines = File.ReadAllLines(file);
+            if (!lines.Any(l => Regex.IsMatch(l, @"\b(?:class|struct)\s+" + Regex.Escape(type) + @"\b")))
+                continue;
+            for (int n = 0; n < lines.Length; n++)
             {
-                Relative = file.Substring(root.Length + 1).Replace('\\', '/'),
-                Code = code,
-                Receivers = receivers.ToArray(),
-            });
+                if (declaration.IsMatch(lines[n]))
+                    return file.Substring(root.Length + 1).Replace('\\', '/') + ":" + (n + 1);
+            }
         }
 
-        _sources = list;
-        return list;
-    }
-
-    /// <summary>
-    /// Source text with comments, string literals and char literals replaced by spaces. Line breaks and length are kept,
-    /// so an index in the result is the same index (and line) in the file.
-    /// </summary>
-    internal static string Blank(string text)
-    {
-        char[] o = text.ToCharArray();
-        int n = o.Length;
-        int i = 0;
-        while (i < n)
-        {
-            char c = o[i];
-            if (c == '/' && i + 1 < n && o[i + 1] == '/')
-            {
-                while (i < n && o[i] != '\n')
-                    o[i++] = ' ';
-                continue;
-            }
-
-            if (c == '/' && i + 1 < n && o[i + 1] == '*')
-            {
-                o[i++] = ' ';
-                o[i++] = ' ';
-                while (i < n && !(o[i] == '*' && i + 1 < n && o[i + 1] == '/'))
-                    BlankChar(o, i++);
-                if (i < n) o[i++] = ' ';
-                if (i < n) o[i++] = ' ';
-                continue;
-            }
-
-            if (c == '\'')
-            {
-                int close = -1;
-                for (int k = i + 1; k < n && k <= i + 10; k++)
-                {
-                    if (o[k] == '\\') { k++; continue; }
-                    if (o[k] == '\'') { close = k; break; }
-                    if (o[k] == '\n') break;
-                }
-
-                if (close > 0)
-                {
-                    for (int k = i + 1; k < close; k++)
-                        o[k] = ' ';
-                    i = close + 1;
-                    continue;
-                }
-
-                i++;
-                continue;
-            }
-
-            if (c == '"')
-            {
-                bool verbatim = (i > 0 && o[i - 1] == '@') || (i > 1 && o[i - 1] == '$' && o[i - 2] == '@');
-                if (i + 2 < n && o[i + 1] == '"' && o[i + 2] == '"')
-                {
-                    i += 3;
-                    while (i + 2 < n && !(o[i] == '"' && o[i + 1] == '"' && o[i + 2] == '"'))
-                        BlankChar(o, i++);
-                    i += 3;
-                    continue;
-                }
-
-                i++;
-                while (i < n)
-                {
-                    if (!verbatim && o[i] == '\\' && i + 1 < n)
-                    {
-                        BlankChar(o, i++);
-                        BlankChar(o, i++);
-                        continue;
-                    }
-
-                    if (o[i] == '"')
-                    {
-                        if (verbatim && i + 1 < n && o[i + 1] == '"')
-                        {
-                            o[i++] = ' ';
-                            o[i++] = ' ';
-                            continue;
-                        }
-
-                        break;
-                    }
-
-                    BlankChar(o, i++);
-                }
-
-                i++;
-                continue;
-            }
-
-            i++;
-        }
-
-        return new string(o);
-    }
-
-    static void BlankChar(char[] o, int i)
-    {
-        if (o[i] != '\n' && o[i] != '\r')
-            o[i] = ' ';
+        return "<no declaration of " + owner + " under Assets/Scripts>";
     }
 }

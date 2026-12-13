@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 
 public partial class MagicSkillUseDto : IWireDto
 {
@@ -50,5 +51,22 @@ public partial class MagicSkillUseDto : IWireDto
         _skillGrp = TablePacketServices.SkillGrps != null
             ? TablePacketServices.SkillGrps.GetSkill(_skillId, _skilllvl)
             : null;
+    }
+
+    /// <summary>
+    /// The cast-channel hold <see cref="MagicSkillPresentation.PresentLocal"/> opened for THIS cast
+    /// (<see cref="AnimChannel.Begin"/>). The skill run of this cast claims and releases exactly this hold
+    /// (<see cref="AnimChannel.Claim"/>); default (owns nothing) when no local channel was opened (remote bodies).
+    /// </summary>
+    public AnimChannel.Handle CastHold { get; private set; }
+
+    /// <summary>Binds the hold opened for this cast. Once per cast: a second bind is a caller bug.</summary>
+    public void BindCastHold(AnimChannel.Handle hold)
+    {
+        if (CastHold.HasOwner)
+            throw new InvalidOperationException(
+                "[MagicSkillUse] cast hold bound twice skill=" + SkillId + " objectId=" + AttackerObjId +
+                " (MagicSkillPresentation.PresentLocal opens one hold per MagicSkillUse)");
+        CastHold = hold;
     }
 }

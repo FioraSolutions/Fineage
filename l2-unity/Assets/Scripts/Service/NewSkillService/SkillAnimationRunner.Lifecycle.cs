@@ -30,15 +30,13 @@ public partial class SkillAnimationRunner
     private static long NextRunId() => System.Threading.Interlocked.Increment(ref _lastRunId);
 
     /// <summary>
-    /// The cast channel this run plays under. <see cref="MagicSkillPresentation.PresentLocal"/> opens
-    /// it on <c>MagicSkillUse</c>, so the run captures the hold that is already there and releases
-    /// exactly that one — only once its plan is runnable and it is the pawn's current run
-    /// (<see cref="AnimChannel.Capture"/> takes an unclaimed hold, or the one of the run it preempted). A run on a pawn
-    /// with no local cast channel (a remote body) captures nothing and releases nothing.
+    /// The cast channel this run plays under: the exact hold its own cast opened (<paramref name="castHold"/>), claimed
+    /// only once its plan is runnable and it is the pawn's current run (<see cref="AnimChannel.Claim"/>). A run on a pawn
+    /// with no local cast channel (a remote body, default hold) claims nothing and releases nothing.
     /// </summary>
-    private static AnimChannel.Handle TakeCastHandle(AnimChannel.Kind channel, int objectId, RunLease run)
+    private static AnimChannel.Handle TakeCastHandle(in AnimChannel.Handle castHold, RunLease run)
     {
-        return AnimChannel.Capture(channel, objectId, run.RunId, run.PreemptedRunId);
+        return AnimChannel.Claim(castHold, run.RunId, run.PreemptedRunId);
     }
 
     /// <summary>
@@ -50,13 +48,14 @@ public partial class SkillAnimationRunner
     private static async Task RunLifecycle(
         SkillExecutionPlan plan,
         int objectId,
+        AnimChannel.Handle castHold,
         IAnimationManager animationManager,
         Action<SkillRunEnd, bool> onComplete)
     {
         long runId = NextRunId();
-        // Until the run is current it owns only the presentation hold its cast opened: a plan that is refused or
-        // cannot run releases that and cannot touch the hold of a live run.
-        AnimChannel.Handle handle = AnimChannel.Presentation(plan.Channel, objectId);
+        // Until the run is current it holds only its own cast's hold, unclaimed: a plan that is refused or cannot run
+        // releases that one if it is still current (no newer cast replaced it, no run claimed it) and nothing else.
+        AnimChannel.Handle handle = castHold;
         IReadOnlyList<SkillPlanPhase> phases = plan.Phases;
         RunLease run = null;
         SkillRunEnd end = SkillRunEnd.Broken;
@@ -86,10 +85,15 @@ public partial class SkillAnimationRunner
             // between two phases (no phase lease live) still ends it.
             // A plan plays on the pawn generation it was resolved for, checked before the run takes the track: a
             // stale plan must not preempt a live run of the re-registered pawn (#2168 review).
+            if (castHold.HasOwner && (castHold.ObjectId != objectId || castHold.Kind != plan.Channel))
+                throw new InvalidOperationException(
+                    "[SkillRun] cast hold of objectId=" + castHold.ObjectId + " kind=" + castHold.Kind +
+                    " handed to the run of objectId=" + objectId + " channel=" + plan.Channel + " skill=" + plan.SkillId +
+                    " (MagicSkillUseDto.CastHold must be the hold PresentLocal opened for this caster)");
             plan.RequireRunnableOn(
                 objectId, animationManager.TryGetEntityHandle(objectId, out EntityHandle pawn) ? pawn : (EntityHandle?)null);
             run = animationManager.BeginRun(objectId, runId);
-            handle = TakeCastHandle(plan.Channel, objectId, run);
+            handle = TakeCastHandle(castHold, run);
             // The plan's phases are the only phase speeds the animation layer reads (#2178).
             animationManager.SetRunPlan(run, plan);
 
@@ -153,9 +157,11 @@ public partial class SkillAnimationRunner
     /// A cast whose plan could not be built leaves through the same single exit (<see cref="FinishRun"/>):
     /// Broken, logged with <paramref name="reason"/>, the cast channel hold released, the subscriber told once.
     /// </summary>
-    private static Task RunUnplannableLifecycle(int objectId, string reason, Action<SkillRunEnd, bool> onComplete)
+    private static Task RunUnplannableLifecycle(
+        int objectId, string reason, AnimChannel.Handle castHold, Action<SkillRunEnd, bool> onComplete)
     {
-        AnimChannel.Handle handle = AnimChannel.Presentation(SkillExecutionPlanResolver.CastChannel, objectId);
+        // Only this cast's own hold, and only while it is current: a newer cast's hold is never released here.
+        AnimChannel.Handle handle = castHold;
         FinishRun(SkillRunEnd.Broken, handle, objectId, -1, "<no plan: " + reason + ">", false, onComplete);
         return Task.CompletedTask;
     }
