@@ -161,7 +161,7 @@ public sealed class SkillExecutionPlan
         {
             throw new InvalidOperationException(
                 "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId +
-                " planPawn=" + Body.Pawn.ObjectId + " planGeneration=" + Body.Pawn.Generation +
+                " planGeneration=" + Body.Pawn.Generation +
                 " currentPawn=<pawn not registered> currentGeneration=<pawn not registered>");
         }
 
@@ -169,8 +169,8 @@ public sealed class SkillExecutionPlan
         {
             throw new InvalidOperationException(
                 "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId +
-                " planPawn=" + Body.Pawn.ObjectId + " planGeneration=" + Body.Pawn.Generation +
-                " currentPawn=" + current.Value.ObjectId + " currentGeneration=" + current.Value.Generation +
+                " planGeneration=" + Body.Pawn.Generation +
+                " currentGeneration=" + current.Value.Generation +
                 " (the plan's combat states were resolved for another pawn generation)");
         }
     }
