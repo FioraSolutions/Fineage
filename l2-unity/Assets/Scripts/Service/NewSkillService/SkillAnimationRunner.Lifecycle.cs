@@ -188,6 +188,8 @@ public partial class SkillAnimationRunner
             if (run != null)
                 animationManager.EndRun(run);
             RestorePawnSpeed(animationManager, objectId, end, ownsTrack);
+            if (end == SkillRunEnd.Broken)
+                AnimChannel.Clear(); // RED-PROOF: a Broken exit drops whatever hold is current
             FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
         }
     }
@@ -209,6 +211,7 @@ public partial class SkillAnimationRunner
         string detail = foreignHold == null
             ? "<no plan: " + reason + ">"
             : "<no plan: " + reason + "> REJECTED " + foreignHold;
+        AnimChannel.Clear(); // RED-PROOF
         FinishRun(SkillRunEnd.Broken, handle, objectId, -1, detail, false, onComplete);
         return Task.CompletedTask;
     }
