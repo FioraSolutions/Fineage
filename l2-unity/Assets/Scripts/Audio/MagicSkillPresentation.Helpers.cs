@@ -137,7 +137,7 @@ public static partial class MagicSkillPresentation
         if (ownsChannel || endedLease)
         {
             Debug.Log(
-                "[CastSync] CAST.cancel objectId=" + objectId +
+                "[CastSync] CAST.cancel channel objectId=" + objectId +
                 " reason=" + reason +
                 " channel=" + ownsChannel +
                 " lease=" + endedLease +
