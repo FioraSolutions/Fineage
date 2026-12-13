@@ -135,8 +135,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         try
         {
             var ends = new List<SkillRunEnd>();
-            Task run = new SkillAnimationRunner().Run(
-                MagicPlan(new[] { "CastStart" }), ObjectId, manager, (end, _) => ends.Add(end));
+            Task run = new SkillAnimationRunner().Run(MagicPlan(new[] { "CastStart" }).WithCastHold(default(AnimChannel.Handle)), ObjectId, manager, (end, _) => ends.Add(end));
 
             Assert.IsTrue(run.IsCompleted, "the run exits on the throw");
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "Broken, exactly once");

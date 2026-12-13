@@ -79,10 +79,17 @@ public sealed class RunLease
     public readonly EntityHandle Entity;
     public readonly long RunId;
 
-    internal RunLease(EntityHandle entity, long runId)
+    /// <summary>
+    /// The run of this pawn this one replaced in <see cref="TrackOwnerRegistry.BeginRun"/> (0 = none). The cast channel
+    /// of that run may be taken over by this run and by no other (<see cref="AnimChannel.Claim"/>).
+    /// </summary>
+    public readonly long PreemptedRunId;
+
+    internal RunLease(EntityHandle entity, long runId, long preemptedRunId = 0)
     {
         Entity = entity;
         RunId = runId;
+        PreemptedRunId = preemptedRunId;
     }
 
     /// <summary>Null while the run may play its next phase; otherwise how the run was ended from outside.</summary>
@@ -217,14 +224,16 @@ public sealed class TrackOwnerRegistry
     public RunLease BeginRun(EntityHandle entity, long runId)
     {
         RequireCurrent(entity, "begin run=" + runId);
-        var run = new RunLease(entity, runId);
+        // Read BEFORE DiscardUnclaimed: it only drops unclaimed state enters (_unclaimedEnter) and never touches _runs, so `previous`
+        // is the run this one replaces either way; reading it first makes that ordering explicit.
+        _runs.TryGetValue(entity.ObjectId, out RunLease previous);
+        var run = new RunLease(entity, runId, previous != null ? previous.RunId : 0);
         // A run's first phase is triggered after its own Acquire, and BeginRun → Acquire is one
         // synchronous step (the runner plays the first phase without an await before Acquire), so no
         // animator update can enter this run's first state before it. An enter still waiting here
         // belongs to an earlier run of this pawn (its exit-time transition after that run ended or was
         // cancelled): it is stale, and is reported, not dropped silently.
         DiscardUnclaimed(entity.ObjectId, "stale at begin of run", "run=" + runId + " " + entity);
-        _runs.TryGetValue(entity.ObjectId, out RunLease previous);
         _runs[entity.ObjectId] = run;
         if (previous != null && previous.TryEnd(PhaseAwaitResult.Preempted))
             EndLiveLease(entity.ObjectId, PhaseAwaitResult.Preempted);

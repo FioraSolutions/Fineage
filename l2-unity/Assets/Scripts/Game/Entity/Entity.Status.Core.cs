@@ -6,8 +6,6 @@ public partial class Entity
 {
     protected virtual void Awake()
     {
-        _castData = new MagicCastData();
-
         Animator = GetComponent<Animator>();
 
         if (Animator == null)

@@ -50,7 +50,6 @@ public partial class Entity
     {
         if (timing == null)
             throw new System.ArgumentNullException(nameof(timing), "cast timing of skill " + skillId);
-        if (_castData == null) _castData = new MagicCastData();
 
         _castData.SkillId = skillId;
         _castData.Setup(timing);

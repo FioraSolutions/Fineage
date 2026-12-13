@@ -62,7 +62,9 @@ public sealed class AnimChannelEditModeTests
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Owner));
         Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Other));
 
-        AnimChannel.Handle foreignCapture = AnimChannel.Capture(AnimChannel.Kind.Cast, Other, runId: 7);
+        AnimChannel.Handle otherHold = AnimChannel.Begin(AnimChannel.Kind.Social, Other);
+        Assert.IsFalse(otherHold.HasOwner, "precondition: a lower channel of another entity opens nothing");
+        AnimChannel.Handle foreignCapture = AnimChannel.Claim(otherHold, runId: 7, preemptedRunId: 0);
         Assert.IsFalse(foreignCapture.HasOwner, "another entity does not capture the owner's hold");
         Assert.IsFalse(AnimChannel.End(foreignCapture), "and cannot release it");
 
@@ -78,5 +80,48 @@ public sealed class AnimChannelEditModeTests
         Assert.IsFalse(none.HasOwner);
         Assert.IsFalse(AnimChannel.End(none), "a handle that took no slot must not release one");
         Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast));
+    }
+
+    /// <summary>ChatGPT rounds 1-2 (#2208, P1): a hold claimed by a live run is taken over only by the run that preempted it.</summary>
+    [Test]
+    public void A_hold_claimed_by_a_live_run_is_taken_only_by_the_run_that_preempted_it()
+    {
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle live = AnimChannel.Claim(hold, runId: 5, preemptedRunId: 0);
+        Assert.IsTrue(live.HasOwner);
+
+        AnimChannel.Handle stranger = AnimChannel.Claim(hold, runId: 6, preemptedRunId: 0);
+        Assert.IsFalse(stranger.HasOwner, "a run that preempted nobody cannot silently take a live run's hold");
+        Assert.IsTrue(AnimChannel.IsCurrent(live), "the live run still owns it");
+
+        AnimChannel.Handle wrongPreempt = AnimChannel.Claim(hold, runId: 6, preemptedRunId: 4);
+        Assert.IsFalse(wrongPreempt.HasOwner, "preempting another run does not entitle to this hold");
+
+        AnimChannel.Handle preemptor = AnimChannel.Claim(hold, runId: 7, preemptedRunId: 5);
+        Assert.IsTrue(preemptor.HasOwner, "the run that preempted the claimant takes the hold over");
+        Assert.IsFalse(AnimChannel.End(live), "and the preempted run's handle is stale");
+        Assert.IsTrue(AnimChannel.End(preemptor));
+    }
+
+    /// <summary>
+    /// ChatGPT round 2 (#2208, P1): ownership is the exact hold a cast opened, never rebuilt from the object id. A hold
+    /// a newer cast of the same pawn replaced can be neither claimed nor released; the newer hold is untouched.
+    /// </summary>
+    [Test]
+    public void A_replaced_hold_can_be_neither_claimed_nor_released()
+    {
+        AnimChannel.Handle older = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle newer = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+
+        Assert.IsFalse(AnimChannel.Claim(older, runId: 5, preemptedRunId: 0).HasOwner, "the replaced hold cannot be claimed");
+        Assert.IsFalse(AnimChannel.End(older), "nor released");
+        Assert.IsTrue(AnimChannel.IsCurrent(newer), "the newer cast still owns the channel");
+        Assert.IsFalse(AnimChannel.Claim(default(AnimChannel.Handle), runId: 6, preemptedRunId: 0).HasOwner,
+            "a cast that opened no hold (remote body) claims nothing");
+
+        AnimChannel.Handle claimed = AnimChannel.Claim(newer, runId: 7, preemptedRunId: 0);
+        Assert.IsTrue(claimed.HasOwner);
+        Assert.IsFalse(AnimChannel.End(newer), "once a run claimed it, the unclaimed hold no longer releases it");
+        Assert.IsTrue(AnimChannel.End(claimed), "only the claimant releases it");
     }
 }

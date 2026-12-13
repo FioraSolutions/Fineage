@@ -35,7 +35,10 @@ public static partial class MagicSkillPresentation
             return;
         }
 
-        AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId);
+        // Checked before the hold is opened: a duplicate presentation throws here and opens nothing, so no unbound hold is
+        // left current (the check is the same one BindCastHold applies).
+        dto.RequireCastHoldUnbound();
+        dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId));
 
         CastMoveLock.Begin(dto.HitTime);
         LocalCastStop.HaltForCast();

@@ -130,10 +130,40 @@ public sealed class SkillExecutionPlan
     /// </summary>
     public readonly SkillBodyProfile Body;
 
+    /// <summary>
+    /// The hold the cast this plan was built for opened (<see cref="MagicSkillUseDto.CastHold"/>), bound once by
+    /// <see cref="SkillExecutor"/> right after the plan is built (<see cref="WithCastHold"/>). The run of this plan may
+    /// only adopt this hold (<see cref="SkillAnimationRunner"/>): a hold of a newer cast of the same pawn is a different
+    /// generation and is refused. <see cref="Bound"/> is false for a plan that was never bound (never run in production).
+    /// </summary>
+    public readonly AnimChannel.Handle CastHold;
+
+    /// <summary>True once <see cref="WithCastHold"/> bound this plan to its cast's hold.</summary>
+    public readonly bool Bound;
+
+    /// <summary>This plan, bound to the hold its cast opened. Binding twice is a caller bug.</summary>
+    public SkillExecutionPlan WithCastHold(in AnimChannel.Handle castHold)
+    {
+        if (Bound)
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + SkillId + " plan is already bound to its cast hold (one bind per plan)");
+        return new SkillExecutionPlan(SkillId, Level, Kind, ToArray(Phases), Channel, Timing, Body, castHold, true);
+    }
+
+    static SkillPlanPhase[] ToArray(IReadOnlyList<SkillPlanPhase> phases)
+    {
+        var copy = new SkillPlanPhase[phases.Count];
+        for (int i = 0; i < copy.Length; i++)
+            copy[i] = phases[i];
+        return copy;
+    }
+
     internal SkillExecutionPlan(
         int skillId, int level, SkillPlanKind kind, SkillPlanPhase[] phases, AnimChannel.Kind channel,
-        SkillPlanTiming timing, SkillBodyProfile body = null)
+        SkillPlanTiming timing, SkillBodyProfile body = null, AnimChannel.Handle castHold = default, bool bound = false)
     {
+        CastHold = castHold;
+        Bound = bound;
         Body = body;
         Timing = timing;
         SkillId = skillId;
@@ -160,15 +190,17 @@ public sealed class SkillExecutionPlan
         if (!current.HasValue)
         {
             throw new InvalidOperationException(
-                "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId + " planGeneration=" +
-                Body.Pawn.Generation + " currentGeneration=<pawn not registered>");
+                "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId +
+                " planPawn=" + Body.Pawn.ObjectId + " planGeneration=" + Body.Pawn.Generation +
+                " currentPawn=<pawn not registered> currentGeneration=<pawn not registered>");
         }
 
         if (!Body.Pawn.Equals(current.Value))
         {
             throw new InvalidOperationException(
-                "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId + " planGeneration=" +
-                Body.Pawn.Generation + " currentGeneration=" + current.Value.Generation +
+                "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId +
+                " planPawn=" + Body.Pawn.ObjectId + " planGeneration=" + Body.Pawn.Generation +
+                " currentPawn=" + current.Value.ObjectId + " currentGeneration=" + current.Value.Generation +
                 " (the plan's combat states were resolved for another pawn generation)");
         }
     }

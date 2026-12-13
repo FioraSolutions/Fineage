@@ -28,8 +28,7 @@ public partial class MagicCastData
     public float serverTimeToShoot;
 
     /// <summary>
-    /// Impact-stage backup for casts that have no server shoot time (physical SpAtk path:
-    /// <see cref="SkillAnimationCastDataBuilder"/>). Seconds from cast start (= server HitTime). When the
+    /// Impact-stage backup for casts that have no server shoot time (physical SpAtk path). Seconds from cast start (= server HitTime). When the
     /// AttackShot notify never fires, target-side shoot stages (impact art) still spawn at the hit instead of
     /// never. Projectile/home-flight parts are not spawned from this backup. 0 = none.
     /// </summary>

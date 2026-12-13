@@ -41,11 +41,23 @@ public static class AnimChannel
         internal int Generation { get; }
 
         /// <summary>
-        /// The skill run that claimed this hold (<see cref="Capture"/>), 0 for the presentation hold
+        /// The skill run that claimed this hold (<see cref="Claim"/>), 0 for the presentation hold
         /// from <see cref="Begin"/>. Two runs of one entity under one hold are told apart by it: only
         /// the latest claimant's handle is current.
         /// </summary>
         public long RunId { get; }
+
+        /// <summary>
+        /// True when both handles are the same hold: same kind, owner, channel generation and claiming run. The
+        /// generation is what tells two casts of one pawn apart, so a hold a newer cast opened is never "the same".
+        /// </summary>
+        public bool SameHold(in Handle other)
+        {
+            return Kind == other.Kind
+                && ObjectId == other.ObjectId
+                && Generation == other.Generation
+                && RunId == other.RunId;
+        }
     }
 
     static Kind _held = Kind.None;
@@ -86,18 +98,26 @@ public static class AnimChannel
     }
 
     /// <summary>
-    /// Run <paramref name="runId"/> claims the hold that <paramref name="objectId"/> owns right now, so
-    /// it can release exactly that hold later. A later claim by a newer run of the same entity makes
-    /// this handle stale, so a preempted run can never release the newer run's channel. Owns nothing
-    /// when the kind is free or belongs to another entity.
+    /// Run <paramref name="runId"/> claims <paramref name="castHold"/> — the exact hold its own cast opened
+    /// (<see cref="Begin"/> in <c>MagicSkillPresentation.PresentLocal</c>, carried by that cast's MagicSkillUse) — so it
+    /// can release exactly that hold later. Ownership is never rebuilt from an object id: a hold a newer cast replaced
+    /// (another generation) cannot be claimed. The claim is refused (a handle that owns nothing) unless the hold is
+    /// still current and is unclaimed or claimed by <paramref name="preemptedRunId"/> — the run this one just
+    /// preempted, reported by <c>TrackOwnerRegistry.BeginRun</c>, the one preempt path. The preempted run's handle goes
+    /// stale, so it can never release the new run's channel. A default hold (a remote body: no local cast channel)
+    /// claims nothing.
     /// </summary>
-    public static Handle Capture(Kind kind, int objectId, long runId)
+    public static Handle Claim(in Handle castHold, long runId, long preemptedRunId)
     {
-        if (!IsHeldBy(kind, objectId))
-            return new Handle(Kind.None, objectId, 0, runId);
+        if (!castHold.HasOwner
+            || _held != castHold.Kind
+            || _ownerObjectId != castHold.ObjectId
+            || _generation != castHold.Generation
+            || (_runId != 0 && _runId != preemptedRunId))
+            return new Handle(Kind.None, castHold.ObjectId, 0, runId);
 
         _runId = runId;
-        return new Handle(kind, objectId, _generation, runId);
+        return new Handle(castHold.Kind, castHold.ObjectId, _generation, runId);
     }
 
     /// <summary>True while this exact hold still owns the slot.</summary>
