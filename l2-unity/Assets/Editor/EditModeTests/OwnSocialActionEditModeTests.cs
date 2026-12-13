@@ -8,15 +8,16 @@ using UnityEngine;
 /// <summary>
 /// #2190: the local hero's own social gestures must play on the hero, exactly like a remote
 /// player's gestures play on that player. The zone broadcasts SocialAction to the actor
-/// himself (Mobius Player.broadcastPacket sends to self first), so the client must drive the
-/// hero's Animator from the same packet — one handler for every pawn, no local special case.
+/// himself (Mobius Player.broadcastPacket sends to self first; RequestActionUse.java:808),
+/// so the client must drive the hero's Animator from the same packet — one handler for every
+/// pawn, no local special case.
 ///
 /// The hero pawn differs from a remote pawn in one structural way: the race prefab
 /// (Player_&lt;Race&gt;) carries PlayerAnimationController + Animator on a CHILD object, while
 /// User_&lt;Race&gt; carries NetworkAnimationController on the ROOT. The shared social path must
 /// therefore resolve the pawn's registered IAnimationController (the AnimationManager roster,
 /// where both spawners register via World.RegisterSpawnAnimation) instead of assuming a root
-/// NetworkAnimationController or a cached Entity.Animator taken in Awake.
+/// NetworkAnimationController or a cached Entity.Animator.
 /// </summary>
 public sealed class OwnSocialActionEditModeTests
 {
@@ -66,13 +67,15 @@ public sealed class OwnSocialActionEditModeTests
     }
 
     AnimationManager _animations;
+    IAnimationManager _previousRelease;
     readonly List<GameObject> _roots = new List<GameObject>();
     readonly List<EntityHandle> _handles = new List<EntityHandle>();
 
     [SetUp]
     public void SetUp()
     {
-        _animations = AnimationManager.Instance;
+        _animations = new AnimationManager();
+        _previousRelease = ControllerPacketServices.Animations;
         ControllerPacketServices.Bind(animations: _animations);
     }
 
@@ -82,6 +85,11 @@ public sealed class OwnSocialActionEditModeTests
         for (int i = 0; i < _handles.Count; i++)
             _animations.UnregisterController(_handles[i]);
         _handles.Clear();
+
+        ControllerPacketServices.Bind(animations: _previousRelease);
+        _previousRelease = null;
+        _animations = null;
+
         for (int i = 0; i < _roots.Count; i++)
             if (_roots[i] != null)
                 UnityEngine.Object.DestroyImmediate(_roots[i]);
