@@ -432,7 +432,6 @@ public static class SourceAlpha
         if (ifd + 2 > data.Length)
             throw new InvalidDataException("source alpha: TIFF IFD out of range path=" + path);
         int entries = ReadUInt16(data, ifd, little);
-        bool hasExtraSamples = false;
         for (int i = 0; i < entries; i++)
         {
             int entry = ifd + 2 + i * 12;
@@ -443,7 +442,6 @@ public static class SourceAlpha
             long count = ReadUInt32(data, entry + 4, little);
             if (tag != 338) // ExtraSamples
                 continue;
-            hasExtraSamples = true;
             // SHORT (type 3): values inline when count is 1, otherwise at the offset in the value field.
             for (int v = 0; v < count; v++)
             {
