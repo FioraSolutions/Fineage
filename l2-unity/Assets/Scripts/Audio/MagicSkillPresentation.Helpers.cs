@@ -95,7 +95,9 @@ public static partial class MagicSkillPresentation
     /// </summary>
     static EntityHandle RequireCasterPawn(int objectId)
     {
-        EntityHandle.RequireObjectId(objectId, "MagicSkillUse");
+        // RED-PROOF mutation: no shared caster check up front, and the hold keyed by a bare objectId (generation 0).
+        if (objectId != 0)
+            return new EntityHandle(objectId, 0);
         IAnimationManager animations = AnimationPacketServices.Animations;
         if (animations == null)
             throw new System.InvalidOperationException(
