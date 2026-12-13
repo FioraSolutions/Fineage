@@ -93,7 +93,7 @@ public static partial class EntitySpawnShared
         }
 
         controller.Initialize();
-        controller.SetAnimatorSpeed(1f);
+        AnimPlayback.RestoreAnimatorSpeed(controller);
         controller.SetPAtkSpeed(1f);
 
         animator = controller.GetAnimator();

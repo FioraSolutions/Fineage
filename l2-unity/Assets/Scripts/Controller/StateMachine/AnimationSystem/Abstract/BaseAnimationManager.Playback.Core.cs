@@ -36,7 +36,7 @@ public abstract partial class BaseAnimationManager
         {
             DesableLastPlayerAnimationElseTrue(objectId, controller);
             SetRecentName(objectId, bareState);
-            controller.SetAnimatorSpeed(1f);
+            AnimPlayback.RestoreAnimatorSpeed(controller);
             controller.CrossFadeInFixedTime(bareState, LocomotionCrossFadeSettings.FixedDuration);
             // Debug.Log(
                 // $"AnimationManager> start crossfade {bareState} player objectId={objectId} " +

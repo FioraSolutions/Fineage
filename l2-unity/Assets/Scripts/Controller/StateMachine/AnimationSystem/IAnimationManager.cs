@@ -116,7 +116,8 @@ public interface IAnimationManager : IAnimationRoster
     void PlayerSetAllFloat(int objectId , Dictionary<string, float> floatValues);
     public AnimationEventsBase  GetAnimationEvents(int objectId);
     public void SetSpTimeAtk(int objectId , int timeAtk);
-    public void ResetPlayerAnimatorSpeed(int objectId, float speed = 1f);
+    /// <summary>The run exit's restore of <paramref name="objectId"/>'s animator speed (through <see cref="AnimPlayback.RestoreAnimatorSpeed"/>).</summary>
+    public void RestoreAnimatorSpeed(int objectId);
     float ApplyLinearMeleePAtkSpeed(int objectId, string animName, float clipLengthSec);
     void SetPAtkSpeed(int objectId, float patkspd);
     /// <summary>

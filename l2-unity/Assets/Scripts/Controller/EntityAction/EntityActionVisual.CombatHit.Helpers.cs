@@ -27,7 +27,7 @@ public partial class EntityActionVisual
         if (nac == null)
             return;
 
-        nac.SetAnimatorSpeed(1f);
+        AnimPlayback.RestoreAnimatorSpeed(nac);
         nac.SetPAtkSpeed(1f);
         user.RefreshLocomotionAnimRates();
         float duration = fadeDuration ?? LocomotionCrossFadeSettings.ResolveDuration(state, nac);
@@ -80,7 +80,7 @@ public partial class EntityActionVisual
         user.BeginAttackVisual(cycleMs / 1000f);
         NetworkAnimationController nacSpeed = user.GetAnimatorController();
         if (nacSpeed != null)
-            nacSpeed.SetAnimatorSpeed(1f);
+            AnimPlayback.RestoreAnimatorSpeed(nacSpeed);
 
         if (ControllerPacketServices.Animations != null)
         {

@@ -179,7 +179,7 @@ public static partial class EntityActionVisual
         NetworkAnimationController nac = entity.GetAnimatorController();
         if (nac == null)
             return;
-        nac.SetAnimatorSpeed(1f);
+        AnimPlayback.RestoreAnimatorSpeed(nac);
         nac.CrossFadeInFixedTime("sit", LocomotionCrossFadeSettings.FixedDuration);
     }
 }

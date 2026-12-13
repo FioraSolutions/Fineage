@@ -293,7 +293,7 @@ public partial class SkillAnimationRunner
     /// pawn, before the subscribers are told — no subscriber restores it (the attack state used to, so NPC runs never
     /// did). Only a run that still owned the pawn's track at its end restores: Preempted, or a Cancelled/late exit
     /// after a newer run took the track, leaves the newer cast's speed alone. An empty plan registers no run and owns
-    /// nothing. The reset itself is <see cref="IAnimationManager.ResetPlayerAnimatorSpeed"/>.
+    /// nothing. The reset itself is <see cref="IAnimationManager.RestoreAnimatorSpeed"/>.
     /// </summary>
     private static void RestorePawnSpeed(
         IAnimationManager animations, int objectId, SkillRunEnd end, bool ownsTrack)
@@ -301,6 +301,6 @@ public partial class SkillAnimationRunner
         if (end == SkillRunEnd.Preempted || !ownsTrack)
             return;
 
-        animations.ResetPlayerAnimatorSpeed(objectId);
+        animations.RestoreAnimatorSpeed(objectId);
     }
 }

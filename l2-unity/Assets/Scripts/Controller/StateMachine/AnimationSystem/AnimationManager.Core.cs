@@ -39,7 +39,7 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             if (!PlayerLocomotionCrossFade.IsAlreadyPlaying(controller, PlayerStriderAnim.State))
             {
                 DesableLastPlayerAnimationElseTrue(objectId, controller);
-                controller.SetAnimatorSpeed(1f);
+                AnimPlayback.RestoreAnimatorSpeed(controller);
                 PlayerLocomotionCrossFade.TryPlay(controller, PlayerStriderAnim.State, 0.12f);
             }
             SetRecentName(objectId, PlayerStriderAnim.State);
@@ -89,7 +89,7 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             DesableLastPlayerAnimationElseTrue(objectId, controller);
             SetRecentName(objectId, locoStateName);
             // MagicShot leaves animator.speed scaled (SpeedShot); wait must not keep that rate.
-            controller.SetAnimatorSpeed(1f);
+            AnimPlayback.RestoreAnimatorSpeed(controller);
             if (family == PlayerLocomotionFamily.Walk || family == PlayerLocomotionFamily.Run)
             {
                 LocomotionRates.Refresh(GetModel(objectId).GetActor());

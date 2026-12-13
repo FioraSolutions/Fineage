@@ -772,7 +772,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         // The newer cast sets its own speed, then takes the track.
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
-        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
+        Body.SetAnimatorSpeed(NewCastSpeed);
         var secondEnds = new System.Collections.Generic.List<SkillRunEnd>();
         Task secondRun = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, ownsTrack) =>
             {
@@ -971,7 +971,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         // Before A's continuation runs, the newer cast B opens the channel, sets its speed and starts.
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
-        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
+        Body.SetAnimatorSpeed(NewCastSpeed);
         Task secondRun = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
 
         yield return Settle(firstRun, "cancelled run");
@@ -1055,7 +1055,7 @@ public sealed class SkillRunLifecycleEditModeTests
         BaseAnimationController body = Body;
         _manager.UnregisterController(CurrentHandle());
         _manager.RegisterController(ObjectId, body, new SilentActor("dual"));
-        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewPawnSpeed);
+        Body.SetAnimatorSpeed(NewPawnSpeed);
 
         yield return Settle(oldRun, "old pawn's run");
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "the despawn cancels the old run, once");
@@ -1092,7 +1092,7 @@ public sealed class SkillRunLifecycleEditModeTests
         yield return null;
         Assert.IsFalse(runA.IsCompleted, "precondition: A is mid-chain");
 
-        _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
+        Body.SetAnimatorSpeed(NewCastSpeed);
         Task runB = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
 
         yield return Settle(runA, "preempted run A");
@@ -1288,7 +1288,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk08_dual", 1);
         // No second phase starts: the run is cancelled while SpAtk08 is still playing.
 
-        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        Body.SetAnimatorSpeed(1.5f);
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
         Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
@@ -1299,7 +1299,7 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.IsFalse(run.IsCompleted, "precondition: mid-chain");
         Assert.IsTrue(Body.IsCastClipActive, "precondition: the phase clip is still playing, nothing stopped it");
         // The phase itself does not set animator.speed on this fixture; set it mid-phase.
-        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        Body.SetAnimatorSpeed(1.5f);
         Assert.AreEqual(1.5f, _animator.speed, 1e-4f, "precondition: the pawn carries a non-default speed");
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-cancel");
@@ -1359,7 +1359,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk08_dual", 1);
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
-        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        Body.SetAnimatorSpeed(1.5f);
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
 
@@ -1433,7 +1433,7 @@ public sealed class SkillRunLifecycleEditModeTests
     [Test]
     public void Empty_cycle_is_not_responsible_for_the_pawn_speed()
     {
-        _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
+        Body.SetAnimatorSpeed(1.5f);
         bool? owned = null;
         Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "none" }).WithCastHold(_hold), ObjectId, _manager, (end, ownsTrack) =>
             {

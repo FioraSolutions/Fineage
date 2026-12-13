@@ -15,6 +15,19 @@ public static class AnimPlayback
     public const float GestureRate = 1f;
 
     /// <summary>
+    /// THE one restore of a pawn's root Animator.speed to the authored rate (#2226 5b S6): the run's exit
+    /// (<c>IAnimationManager.RestoreAnimatorSpeed</c>), a gesture, a pose/locomotion/attack/death entry and a spawn all
+    /// reset the speed through here — no second writer of "speed back to 1". Cast phase speeds are not animator speed:
+    /// they are the plan's playable speeds (<c>CastPhaseTimingMath</c>).
+    /// </summary>
+    public static void RestoreAnimatorSpeed(IAnimationController controller)
+    {
+        if (controller == null)
+            throw new System.ArgumentNullException(nameof(controller), "[AnimPlayback] restore of the animator speed needs the pawn's controller");
+        controller.SetAnimatorSpeed(GestureRate);
+    }
+
+    /// <summary>
     /// Rate that plays an imported clip at its retail wall-clock length. L2 sequences are
     /// authored at 30 fps (AnimTween col "rate") but the imported clips keep the same keys on a
     /// 24 fps timeline, so the timeline is 25% longer and has to be scrubbed faster
@@ -37,7 +50,7 @@ public static class AnimPlayback
     {
         if (controller == null)
             return;
-        controller.SetAnimatorSpeed(GestureRate);
+        RestoreAnimatorSpeed(controller);
         controller.SetPAtkSpeed(GestureRate);
     }
 
