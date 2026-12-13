@@ -27,7 +27,10 @@ using UnityEngine;
 /// another name is invisible until it is added to <c>Refs()</c>;
 /// (3) a write through <c>ref cast.Field</c> / <c>out</c> (an address load is also how a field's own method is called);
 /// (4) <c>MagicCastData</c> reached through a base class or interface the scan does not resolve to its declaring type;
-/// (5) generated code outside methods (e.g. serialized Unity fields assigned by the inspector).
+/// (5) generated code outside methods (e.g. serialized Unity fields assigned by the inspector);
+/// (6) assemblies not loaded in the AppDomain: <c>GetAssemblies()</c> lists only loaded ones. <c>LoadGameAssemblies()</c> loads every
+/// Fineage.* assembly referenced (recursively) by the loaded game assemblies, so an unloaded Fineage.* assembly that nothing
+/// references is still invisible — it is then also never executed by the game.
 /// </para>
 /// </summary>
 public sealed class CastDataSingleWriterEditModeTests
@@ -168,6 +171,7 @@ public sealed class CastDataSingleWriterEditModeTests
         if (_refs != null)
             return _refs;
 
+        LoadGameAssemblies();
         Assembly[] game = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => !a.IsDynamic)
             .Where(a =>
@@ -211,6 +215,42 @@ public sealed class CastDataSingleWriterEditModeTests
         _refs = refs;
         return refs;
     }
+
+    /// <summary>
+    /// The AppDomain lists only assemblies loaded so far, and a Fineage.* assembly nothing touched yet would be invisible
+    /// to the scan. Every Fineage.* assembly the loaded game assemblies reference is loaded here first (recursively); one that
+    /// cannot be loaded fails the test instead of being skipped.
+    /// </summary>
+    static void LoadGameAssemblies()
+    {
+        var pending = new Queue<Assembly>(AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic && IsGame(a.GetName().Name)));
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        while (pending.Count > 0)
+        {
+            Assembly assembly = pending.Dequeue();
+            foreach (AssemblyName reference in assembly.GetReferencedAssemblies())
+            {
+                if (!reference.Name.StartsWith("Fineage.", StringComparison.Ordinal) || !seen.Add(reference.Name))
+                    continue;
+                Assembly loaded;
+                try
+                {
+                    loaded = Assembly.Load(reference);
+                }
+                catch (Exception e)
+                {
+                    throw new InvalidOperationException(
+                        "cannot load the game assembly " + reference.Name + " referenced by " + assembly.GetName().Name +
+                        " (the single-writer scan would not see it): " + e.Message);
+                }
+                pending.Enqueue(loaded);
+            }
+        }
+    }
+
+    static bool IsGame(string name) =>
+        (name == "Assembly-CSharp" || name.StartsWith("Fineage.", StringComparison.Ordinal)) &&
+        !name.EndsWith("Tests", StringComparison.Ordinal);
 
     static void Scan(MethodBase method, List<(MethodBase method, OpCode op, MemberInfo target)> refs, List<string> unresolved)
     {

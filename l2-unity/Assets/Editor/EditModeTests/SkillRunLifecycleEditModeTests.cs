@@ -48,7 +48,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(plan, ObjectId, _hold, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
         yield return null;
         Assert.AreEqual("SpAtk08_dual", _manager.GetCurrentAnimationName(ObjectId), "the planned swing is played");
         Assert.IsTrue(_manager.CapturePlaybackToken(ObjectId).IsValid, "and its finish is awaited");
@@ -81,7 +81,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(plan, ObjectId, _hold, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
         yield return Settle(run);
 
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "refused, reported once as Broken");
@@ -100,6 +100,8 @@ public sealed class SkillRunLifecycleEditModeTests
     [UnityTest]
     public IEnumerator A_stale_plan_refused_does_not_preempt_the_live_run_of_the_current_generation()
     {
+        // The old cast (G1) opened its own hold before the pawn was re-registered; the new cast (G2) opens its own.
+        AnimChannel.Handle g1Hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         SkillExecutionPlan stale = PhysicalPlan(new[] { "SpAtk08" });
         EntityHandle planned = CurrentHandle();
         EntityHandle current = _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
@@ -107,9 +109,9 @@ public sealed class SkillRunLifecycleEditModeTests
         SkillExecutionPlan live = PhysicalPlan(new[] { "SpAtk08" });
 
         ExpectMissingCastTiming("SpAtk08_dual", 1);
-        _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        AnimChannel.Handle g2Hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var liveEnds = new System.Collections.Generic.List<SkillRunEnd>();
-        Task liveRun = new SkillAnimationRunner().Run(live, ObjectId, _hold, _manager, (end, _) => liveEnds.Add(end));
+        Task liveRun = new SkillAnimationRunner().Run(live.WithCastHold(g2Hold), ObjectId, _manager, (end, _) => liveEnds.Add(end));
         yield return null;
         Assert.AreEqual("SpAtk08_dual", _manager.GetCurrentAnimationName(ObjectId), "precondition: the G2 run is mid-phase");
         Assert.IsTrue(Body.IsCastClipActive, "precondition: its clip plays on the cast graph");
@@ -121,7 +123,7 @@ public sealed class SkillRunLifecycleEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*stale plan refused"));
         var staleEnds = new System.Collections.Generic.List<SkillRunEnd>();
-        Task staleRun = new SkillAnimationRunner().Run(stale, ObjectId, _hold, _manager, (end, _) => staleEnds.Add(end));
+        Task staleRun = new SkillAnimationRunner().Run(stale.WithCastHold(g1Hold), ObjectId, _manager, (end, _) => staleEnds.Add(end));
         yield return Settle(staleRun);
 
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, staleEnds, "the stale plan is refused, once");
@@ -161,7 +163,7 @@ public sealed class SkillRunLifecycleEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*stale plan refused"));
         var staleEnds = new System.Collections.Generic.List<SkillRunEnd>();
-        Task staleRun = new SkillAnimationRunner().Run(stale, ObjectId, g1Hold, _manager, (end, _) => staleEnds.Add(end));
+        Task staleRun = new SkillAnimationRunner().Run(stale.WithCastHold(g1Hold), ObjectId, _manager, (end, _) => staleEnds.Add(end));
         yield return Settle(staleRun);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, staleEnds, "the stale plan is refused, once");
         Assert.IsTrue(AnimChannel.IsCurrent(g2Hold), "the refused G1 run did not release G2's hold");
@@ -170,15 +172,14 @@ public sealed class SkillRunLifecycleEditModeTests
             "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*old-cast-unplannable"));
         var unplannedEnds = new System.Collections.Generic.List<SkillRunEnd>();
         Task unplanned = new SkillAnimationRunner().RunUnplannable(
-            ObjectId, "old-cast-unplannable", g1Hold, (end, _) => unplannedEnds.Add(end));
+            ObjectId, "old-cast-unplannable", CastOf(g1Hold), (end, _) => unplannedEnds.Add(end));
         yield return Settle(unplanned);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, unplannedEnds, "the unplannable exit ran, once");
         Assert.IsTrue(AnimChannel.IsCurrent(g2Hold), "the unplannable exit of the old cast did not release G2's hold");
 
         ExpectMissingCastTiming("SpAtk08_dual", 1);
         var liveEnds = new System.Collections.Generic.List<SkillRunEnd>();
-        Task liveRun = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08" }), ObjectId, g2Hold, _manager, (end, _) => liveEnds.Add(end));
+        Task liveRun = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08" }).WithCastHold(g2Hold), ObjectId, _manager, (end, _) => liveEnds.Add(end));
         yield return null;
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId), "G2's run plays under its hold");
         Assert.IsFalse(AnimChannel.End(g2Hold), "once G2's run claimed it, nobody else releases it — not even the unclaimed hold");
@@ -206,7 +207,7 @@ public sealed class SkillRunLifecycleEditModeTests
         AnimChannel.Handle foreign = AnimChannel.Begin(plan.Channel, OtherPawn);
         ExpectRejectedHoldOfRun(OtherPawn);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        yield return Settle(new SkillAnimationRunner().Run(plan, ObjectId, foreign, _manager, (end, _) => ends.Add(end)));
+        yield return Settle(new SkillAnimationRunner().Run(plan.WithCastHold(foreign), ObjectId, _manager, (end, _) => ends.Add(end)));
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "Run: a foreign pawn's hold ends the run Broken, once");
         Assert.IsTrue(AnimChannel.IsHeldBy(plan.Channel, OtherPawn), "Run: the other pawn still holds its channel");
         Assert.IsTrue(AnimChannel.IsCurrent(foreign), "Run: the foreign hold was not released");
@@ -216,7 +217,7 @@ public sealed class SkillRunLifecycleEditModeTests
         foreign = AnimChannel.Begin(otherKind, ObjectId);
         ExpectRejectedHoldOfRun(ObjectId);
         ends.Clear();
-        yield return Settle(new SkillAnimationRunner().Run(plan, ObjectId, foreign, _manager, (end, _) => ends.Add(end)));
+        yield return Settle(new SkillAnimationRunner().Run(plan.WithCastHold(foreign), ObjectId, _manager, (end, _) => ends.Add(end)));
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "Run: a hold of another channel ends the run Broken, once");
         Assert.IsTrue(AnimChannel.IsHeldBy(otherKind, ObjectId), "Run: the other channel is still held");
         Assert.IsTrue(AnimChannel.IsCurrent(foreign), "Run: the other channel's hold was not released");
@@ -226,7 +227,7 @@ public sealed class SkillRunLifecycleEditModeTests
         foreign = AnimChannel.Begin(AnimChannel.Kind.Cast, OtherPawn);
         ExpectRejectedHoldOfUnplannable();
         ends.Clear();
-        yield return Settle(new SkillAnimationRunner().RunUnplannable(ObjectId, "no-plan", foreign, (end, _) => ends.Add(end)));
+        yield return Settle(new SkillAnimationRunner().RunUnplannable(ObjectId, "no-plan", CastOf(foreign), (end, _) => ends.Add(end)));
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "RunUnplannable: a foreign pawn's hold ends Broken, once");
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, OtherPawn), "RunUnplannable: the other pawn still holds its channel");
         Assert.IsTrue(AnimChannel.IsCurrent(foreign), "RunUnplannable: the foreign hold was not released");
@@ -236,7 +237,7 @@ public sealed class SkillRunLifecycleEditModeTests
         foreign = AnimChannel.Begin(AnimChannel.Kind.CombatSwing, ObjectId);
         ExpectRejectedHoldOfUnplannable();
         ends.Clear();
-        yield return Settle(new SkillAnimationRunner().RunUnplannable(ObjectId, "no-plan", foreign, (end, _) => ends.Add(end)));
+        yield return Settle(new SkillAnimationRunner().RunUnplannable(ObjectId, "no-plan", CastOf(foreign), (end, _) => ends.Add(end)));
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "RunUnplannable: a hold of another channel ends Broken, once");
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.CombatSwing, ObjectId), "RunUnplannable: the other channel is still held");
         Assert.IsTrue(AnimChannel.IsCurrent(foreign), "RunUnplannable: the other channel's hold was not released");
@@ -255,6 +256,57 @@ public sealed class SkillRunLifecycleEditModeTests
     {
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*no-plan.*REJECTED.*cast hold of objectId="));
+    }
+
+    /// <summary>The MagicSkillUse of a cast that opened <paramref name="hold"/> (what PresentLocal binds), as production hands it to RunUnplannable.</summary>
+    static MagicSkillUseDto CastOf(AnimChannel.Handle hold)
+    {
+        var dto = new MagicSkillUseDto();
+        dto.InitFromNet(ObjectId, 0, 1177, 1, 900, 0);
+        dto.BindCastHold(hold);
+        return dto;
+    }
+
+    /// <summary>
+    /// DeepSeek round 4 (#2208): a run adopts only the hold of its own cast. The old cast's plan is bound to the old cast's
+    /// hold (G1); a newer cast (G2) then opened the channel and has not started. The stale G1 run and the unplannable exit of
+    /// the old cast end Broken and leave G2's hold current; a plan that was never bound to a cast hold, and a plan bound to a
+    /// and a plan that was never bound to a cast hold owns nothing. Only G2's own run claims and releases G2's hold.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator An_old_cast_never_adopts_the_newer_casts_unclaimed_hold()
+    {
+        AnimChannel.Handle g1Hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        SkillExecutionPlan stale = PhysicalPlan(new[] { "SpAtk08" }).WithCastHold(g1Hold);
+        EntityHandle planned = CurrentHandle();
+        _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
+        AnimChannel.Handle g2Hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Assert.IsTrue(AnimChannel.IsCurrent(g2Hold), "precondition: G2 opened the channel, no run claimed it yet");
+        Assert.IsFalse(g1Hold.SameHold(g2Hold), "precondition: two casts, two holds");
+
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("stale plan refused: skill=1 objectId=" + ObjectId));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*stale plan refused"));
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        yield return Settle(new SkillAnimationRunner().Run(stale, ObjectId, _manager, (end, _) => ends.Add(end)));
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "the stale G1 plan is refused, once");
+        Assert.IsTrue(AnimChannel.IsCurrent(g2Hold), "the refused G1 run did not release G2's hold");
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*old-cast-unplannable"));
+        ends.Clear();
+        yield return Settle(new SkillAnimationRunner().RunUnplannable(
+            ObjectId, "old-cast-unplannable", CastOf(g1Hold), (end, _) => ends.Add(end)));
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "the unplannable exit of the old cast ran, once");
+        Assert.IsTrue(AnimChannel.IsCurrent(g2Hold), "the unplannable exit of the old cast did not release G2's hold");
+
+        // A plan that was never bound to its cast's hold owns nothing and releases nothing.
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("stale plan refused: skill=1 objectId=" + ObjectId));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*stale plan refused"));
+        ends.Clear();
+        yield return Settle(new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08" }), ObjectId, _manager, (end, _) => ends.Add(end)));
+        Assert.IsTrue(AnimChannel.IsCurrent(g2Hold), "an unbound plan released nothing");
     }
 
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
@@ -427,11 +479,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
-        Task run = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (_, __) => completions++);
+        Task run = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => completions++);
 
         for (int phase = 0; phase < 3; phase++)
         {
@@ -473,11 +521,7 @@ public sealed class SkillRunLifecycleEditModeTests
         var runner = new SkillAnimationRunner();
 
         int firstCompletions = 0;
-        Task firstRun = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (_, __) => firstCompletions++);
+        Task firstRun = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => firstCompletions++);
 
         // Phase 1 plays and finishes; the first run is now waiting on phase 2.
         Advance(1f);
@@ -488,11 +532,7 @@ public sealed class SkillRunLifecycleEditModeTests
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
 
         int secondCompletions = 0;
-        Task secondRun = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (_, __) => secondCompletions++);
+        Task secondRun = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => secondCompletions++);
 
         yield return Settle(firstRun, "preempted run");
         Assert.IsTrue(firstRun.IsCompleted,
@@ -530,11 +570,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
-        Task run = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (_, __) => completions++);
+        Task run = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => completions++);
 
         Advance(1f);
         yield return null;
@@ -569,11 +605,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
-        Task run = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (_, __) => completions++);
+        Task run = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => completions++);
 
         Advance(1f);
         yield return null;
@@ -615,11 +647,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
-        Task run = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (_, __) => completions++);
+        Task run = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => completions++);
 
         Advance(1f);
         yield return null;
@@ -656,11 +684,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var firstEnds = new System.Collections.Generic.List<SkillRunEnd>();
         float speedAfterFirstExit = -1f;
-        Task firstRun = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (end, ownsTrack) =>
+        Task firstRun = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, ownsTrack) =>
             {
                 firstEnds.Add(end);
                 speedAfterFirstExit = _animator.speed;
@@ -674,11 +698,7 @@ public sealed class SkillRunLifecycleEditModeTests
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
         var secondEnds = new System.Collections.Generic.List<SkillRunEnd>();
-        Task secondRun = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (end, ownsTrack) =>
+        Task secondRun = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, ownsTrack) =>
             {
                 secondEnds.Add(end);
             });
@@ -722,7 +742,7 @@ public sealed class SkillRunLifecycleEditModeTests
             () => new SkillBodyProfile(
                 new EntityHandle(Unregistered, 1), Race, "dual", _ => true, _ => null,
                 new SkillAnimationMissLog(new UnityConsoleMissSink()))));
-        Task run = new SkillAnimationRunner().Run(plan, Unregistered, _hold, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(_hold), Unregistered, _manager, (end, _) => ends.Add(end));
 
         Assert.IsTrue(run.IsCompleted, "the run must end, not hang");
         Assert.IsFalse(run.IsFaulted, "the exception is handled by the run's single exit");
@@ -742,8 +762,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08" }), ObjectId, _hold, null, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08" }).WithCastHold(_hold), ObjectId, null, (end, _) => ends.Add(end));
 
         Assert.IsTrue(run.IsCompleted);
         Assert.IsFalse(run.IsFaulted, "no NullReferenceException out of the run");
@@ -802,11 +821,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var runner = new SkillAnimationRunner();
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (end, _) => ends.Add(end));
+        Task run = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
 
         Advance(1f);
         yield return null;
@@ -839,11 +854,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         var firstEnds = new System.Collections.Generic.List<SkillRunEnd>();
         float speedAfterFirstExit = -1f;
-        Task firstRun = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (end, ownsTrack) =>
+        Task firstRun = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, ownsTrack) =>
             {
                 firstEnds.Add(end);
                 speedAfterFirstExit = _animator.speed;
@@ -859,11 +870,7 @@ public sealed class SkillRunLifecycleEditModeTests
         // Before A's continuation runs, the newer cast B opens the channel, sets its speed and starts.
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
-        Task secondRun = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (_, __) => { });
+        Task secondRun = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
 
         yield return Settle(firstRun, "cancelled run");
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, firstEnds, "A ends Cancelled, once");
@@ -888,11 +895,7 @@ public sealed class SkillRunLifecycleEditModeTests
         LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("subscriber defect"));
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (end, _) => throw new InvalidOperationException("subscriber defect"));
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => throw new InvalidOperationException("subscriber defect"));
 
         for (int phase = 0; phase < 3; phase++)
         {
@@ -914,7 +917,7 @@ public sealed class SkillRunLifecycleEditModeTests
     public void Empty_cycle_is_a_completed_noop_even_without_an_animation_manager()
     {
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task noneCycle = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "none", "" }), ObjectId, _hold, null, (end, _) => ends.Add(end));
+        Task noneCycle = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "none", "" }).WithCastHold(_hold), ObjectId, null, (end, _) => ends.Add(end));
 
         Assert.IsTrue(noneCycle.IsCompleted);
         Assert.IsFalse(noneCycle.IsFaulted);
@@ -937,11 +940,7 @@ public sealed class SkillRunLifecycleEditModeTests
         const float NewPawnSpeed = 1.5f;
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task oldRun = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (end, ownsTrack) =>
+        Task oldRun = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, ownsTrack) =>
             {
                 ends.Add(end);
             });
@@ -981,11 +980,7 @@ public sealed class SkillRunLifecycleEditModeTests
         var runner = new SkillAnimationRunner();
         var aEnds = new System.Collections.Generic.List<SkillRunEnd>();
         float speedAfterA = -1f;
-        Task runA = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (end, ownsTrack) =>
+        Task runA = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, ownsTrack) =>
             {
                 aEnds.Add(end);
                 speedAfterA = _animator.speed;
@@ -996,11 +991,7 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.IsFalse(runA.IsCompleted, "precondition: A is mid-chain");
 
         _manager.ResetPlayerAnimatorSpeed(ObjectId, NewCastSpeed);
-        Task runB = runner.Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (_, __) => { });
+        Task runB = runner.Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
 
         yield return Settle(runA, "preempted run A");
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Preempted }, aEnds, "A is told Preempted, once");
@@ -1024,11 +1015,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         const int RemoteObjectId = 900779;
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (_, __) => { });
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
         yield return null;
 
         var remoteGo = new GameObject("RemoteSitter");
@@ -1088,11 +1075,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
         yield return null;
 
         Advance(1f); // phase 0 finishes; its continuation has not run yet
@@ -1114,11 +1097,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
         yield return null;
 
         Advance(1f);
@@ -1142,11 +1121,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (_, __) => { });
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken phase0 = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(phase0.IsValid, "precondition: phase 0 is awaited");
@@ -1175,8 +1150,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk08_dual", 2); // the old pawn's run and the new pawn's run each start SpAtk08
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task oldRun = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _hold, _manager, (_, __) => { });
+        Task oldRun = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken oldToken = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(oldToken.IsValid, "precondition: the old pawn's phase is awaited");
@@ -1187,8 +1161,7 @@ public sealed class SkillRunLifecycleEditModeTests
         yield return Settle(oldRun, "old pawn's run");
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task newRun = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _hold, _manager, (_, __) => { });
+        Task newRun = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken newToken = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(newToken.IsValid, "precondition: the new pawn's phase is awaited");
@@ -1215,11 +1188,7 @@ public sealed class SkillRunLifecycleEditModeTests
         _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }),
-            ObjectId, _hold,
-            _manager,
-            (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
 
         // No Advance here: a finished phase stops its cast clip, and CastClipPlayable.Stop sets animator.speed = 1
         // itself, which would hide a missing restore in the run exit (red-proof #2180 run 48978907139 was green).
@@ -1259,7 +1228,7 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual(RunPhaseSpeedStatus.NoLiveRun, _manager.TryGetRunStateSpeed(ObjectId, 0, out _), "no run, no speed");
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().Run(plan, ObjectId, _hold, _manager, (_, __) => { });
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
         yield return null;
         Assert.IsFalse(run.IsCompleted, "precondition: the run is playing");
         for (int state = 0; state <= 2; state++)
@@ -1289,8 +1258,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _hold, _manager, (_, __) => { });
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
 
         Advance(1f); // phase 0 reaches its end: the playable stops its clip, the run starts phase 1
         yield return null;
@@ -1364,11 +1332,7 @@ public sealed class SkillRunLifecycleEditModeTests
     {
         _manager.ResetPlayerAnimatorSpeed(ObjectId, 1.5f);
         bool? owned = null;
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "none" }),
-            ObjectId, _hold,
-            _manager,
-            (end, ownsTrack) =>
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "none" }).WithCastHold(_hold), ObjectId, _manager, (end, ownsTrack) =>
             {
                 owned = ownsTrack;
             });
@@ -1395,8 +1359,7 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual(first.Generation + 1, second.Generation, "a new model is a new generation");
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _hold, _manager, (_, __) => { });
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken phase0 = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(phase0.IsValid && phase0.Entity.Equals(second));
@@ -1427,8 +1390,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _hold, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
         yield return null;
 
         _manager.UnregisterController(oldModel);
@@ -1458,8 +1420,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _hold, _manager, (_, __) => { });
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken phase0Enter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
         Assert.IsTrue(phase0Enter.IsValid, "precondition: phase 0's state enter is recorded");
@@ -1494,8 +1455,7 @@ public sealed class SkillRunLifecycleEditModeTests
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
         var tokens = new System.Collections.Generic.List<PhaseToken>();
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _hold, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
 
         for (int phase = 0; phase < 3; phase++)
         {
@@ -1530,8 +1490,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk22_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }), ObjectId, _hold, _manager, (_, __) => { });
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" }).WithCastHold(_hold), ObjectId, _manager, (_, __) => { });
         yield return null;
         PhaseToken firstEnter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
         PhaseToken reEnter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
@@ -1570,8 +1529,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08" }), ObjectId, _hold, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
 
         PhaseToken token = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(token.IsValid, "the phase lease (finish binding) exists as soon as play returns");
@@ -1598,8 +1556,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08", "SpAtk13" }), ObjectId, _hold, _manager, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08", "SpAtk13" }).WithCastHold(_hold), ObjectId, _manager, (end, _) => ends.Add(end));
         yield return null;
         PhaseToken phase0Enter = _manager.RecordStateEnter(ObjectId, "SpAtk08_dual");
         Assert.IsTrue(phase0Enter.IsValid);

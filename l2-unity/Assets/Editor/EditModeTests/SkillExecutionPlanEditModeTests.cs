@@ -21,6 +21,13 @@ public sealed class SkillExecutionPlanEditModeTests
     static SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0), DualFighter));
 
+    static MagicSkillUseDto UseWithHold(AnimChannel.Handle hold)
+    {
+        MagicSkillUseDto use = Use(56, 0, 900);
+        use.BindCastHold(hold);
+        return use;
+    }
+
     static MagicSkillUseDto Use(int skillId, int targetId, int hitTimeMs)
     {
         var use = new MagicSkillUseDto();
@@ -234,7 +241,7 @@ public sealed class SkillExecutionPlanEditModeTests
         LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*skill=56"));
 
         var ends = new List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().RunUnplannable(ObjectId, reason, castHold, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().RunUnplannable(ObjectId, reason, UseWithHold(castHold), (end, _) => ends.Add(end));
 
         Assert.IsTrue(run.IsCompleted);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);

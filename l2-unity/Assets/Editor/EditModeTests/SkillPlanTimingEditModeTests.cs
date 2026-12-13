@@ -82,6 +82,33 @@ public sealed class SkillPlanTimingEditModeTests
         }
     }
 
+    /// <summary>
+    /// DeepSeek round 4 (#2208): PresentLocal checks that the cast has no hold yet BEFORE it opens one, so a duplicate
+    /// presentation throws without opening a hold nobody is bound to. The check is the DTO's own (RequireCastHoldUnbound).
+    /// </summary>
+    [Test]
+    public void A_duplicate_presentation_is_refused_before_it_opens_a_hold()
+    {
+        try
+        {
+            MagicSkillUseDto use = Use(WindStrike, 0, 900);
+            use.RequireCastHoldUnbound();
+            AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+            use.BindCastHold(first);
+            Assert.IsTrue(use.CastHoldBound);
+
+            // What PresentLocal does first on a second presentation of the same use: refused, and nothing was opened.
+            var failure = Assert.Throws<InvalidOperationException>(() => use.RequireCastHoldUnbound());
+            StringAssert.Contains("skill=" + WindStrike, failure.Message);
+            Assert.IsTrue(AnimChannel.IsCurrent(first), "the refused duplicate opened no new hold: the first is still current");
+            Assert.IsTrue(use.CastHold.SameHold(first), "the use still carries its own hold");
+        }
+        finally
+        {
+            AnimChannel.Clear();
+        }
+    }
+
     SkillExecutionPlan RealPlan(MagicSkillUseDto use, SkillPlanKind kind, string[] cycle, IAnimationManager animations) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             use.SkillId, use.SkillLvl, kind, cycle,

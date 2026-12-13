@@ -46,6 +46,18 @@ public static class AnimChannel
         /// the latest claimant's handle is current.
         /// </summary>
         public long RunId { get; }
+
+        /// <summary>
+        /// True when both handles are the same hold: same kind, owner, channel generation and claiming run. The
+        /// generation is what tells two casts of one pawn apart, so a hold a newer cast opened is never "the same".
+        /// </summary>
+        public bool SameHold(in Handle other)
+        {
+            return Kind == other.Kind
+                && ObjectId == other.ObjectId
+                && Generation == other.Generation
+                && RunId == other.RunId;
+        }
     }
 
     static Kind _held = Kind.None;

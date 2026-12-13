@@ -48,7 +48,7 @@ public partial class SkillExecutor : MonoBehaviour
             run = _animRunner.RunUnplannable(
                 objectId,
                 "ArgumentNullException: cast objectId=" + objectId + " without MagicSkillUse",
-                default(AnimChannel.Handle),
+                null,
                 (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
             return null;
         }
@@ -66,7 +66,7 @@ public partial class SkillExecutor : MonoBehaviour
                     phases => SkillPlanTimingResolver.Build(magic, entity, Animations, phases),
                     () => Animations.BodyProfileOf(objectId)));
             },
-            objectId, castHold, actions, out Task broken);
+            objectId, magic, actions, out Task broken);
         if (plan == null)
         {
             run = broken;
@@ -93,7 +93,8 @@ public partial class SkillExecutor : MonoBehaviour
             SkillVisualEffectDispatch.PlayFromSkill(entity, skill, cast, phaseCombo);
         }
 
-        run = _animRunner.Run(plan, objectId, castHold, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+        plan = plan.WithCastHold(castHold);
+        run = _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
         return plan;
     }
 
@@ -104,7 +105,7 @@ public partial class SkillExecutor : MonoBehaviour
     /// the cast channel MagicSkillUse opened and tells the subscribers once.
     /// </summary>
     private SkillExecutionPlan BuildPlanOrReportBroken(
-        Func<SkillExecutionPlan> build, int objectId, AnimChannel.Handle castHold, AnimationEventsBase actions,
+        Func<SkillExecutionPlan> build, int objectId, MagicSkillUseDto magic, AnimationEventsBase actions,
         out Task broken)
     {
         try
@@ -117,7 +118,7 @@ public partial class SkillExecutor : MonoBehaviour
             broken = _animRunner.RunUnplannable(
                 objectId,
                 failure.GetType().Name + ": " + failure.Message,
-                castHold,
+                magic,
                 (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
             return null;
         }

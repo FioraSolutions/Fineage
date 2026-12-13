@@ -63,10 +63,26 @@ public partial class MagicSkillUseDto : IWireDto
     /// <summary>Binds the hold opened for this cast. Once per cast: a second bind is a caller bug.</summary>
     public void BindCastHold(AnimChannel.Handle hold)
     {
-        if (CastHold.HasOwner)
+        RequireCastHoldUnbound();
+        _castHoldBound = true;
+        CastHold = hold;
+    }
+
+    bool _castHoldBound;
+
+    /// <summary>True once <see cref="BindCastHold"/> bound this cast's hold (a bound hold may own nothing: a refused lower channel).</summary>
+    public bool CastHoldBound => _castHoldBound;
+
+    /// <summary>
+    /// The one check of "this cast has no hold yet". <see cref="MagicSkillPresentation.PresentLocal"/> calls it BEFORE it
+    /// opens a hold, so a duplicate presentation fails without opening (and leaving current) a hold nobody is bound to;
+    /// <see cref="BindCastHold"/> calls it again as its own guard.
+    /// </summary>
+    public void RequireCastHoldUnbound()
+    {
+        if (_castHoldBound)
             throw new InvalidOperationException(
                 "[MagicSkillUse] cast hold bound twice skill=" + SkillId + " objectId=" + AttackerObjId +
                 " (MagicSkillPresentation.PresentLocal opens one hold per MagicSkillUse)");
-        CastHold = hold;
     }
 }

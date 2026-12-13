@@ -40,21 +40,36 @@ public partial class SkillAnimationRunner
     }
 
     /// <summary>
-    /// THE one validation of a hold a caller hands to a run (<see cref="RunLifecycle"/> and
-    /// <see cref="RunUnplannableLifecycle"/> both adopt through it). Returns the hold the run may adopt — the caller's
-    /// <paramref name="castHold"/> when it is this pawn's hold on this channel, or when it owns nothing (a remote body) —
-    /// and the default handle, with <paramref name="rejected"/> naming the mismatch, when it belongs to another object or
-    /// another channel. A rejected hold is never adopted, so the run's exit never ends it: it stays its owner's.
+    /// THE one validation of the hold a run adopts (<see cref="RunLifecycle"/> and <see cref="RunUnplannableLifecycle"/>
+    /// both adopt through it). <paramref name="castHold"/> is the hold the run's own cast opened, taken from the cast
+    /// itself: the plan bound to it (<see cref="SkillExecutionPlan.CastHold"/>) or the cast's MagicSkillUse. Neither can be
+    /// handed a hold by the caller, so a newer cast's hold cannot reach an older run. A hold the run cannot prove is its own
+    /// cast's is never adopted:
+    /// <list type="bullet">
+    /// <item>another object or another channel;</item>
+    /// <item>a claimed handle (RunId != 0): a cast's own hold is the presentation hold its MagicSkillUse opened, never a
+    /// run's claimed handle.</item>
+    /// </list>
+    /// A hold of the same pawn and channel that a newer cast replaced is the run's own (stale) hold: it is adopted, and
+    /// ending it is a no-op because it is no longer current, so the newer cast's hold is untouched. Returns the hold the run
+    /// may adopt, or the default handle with <paramref name="rejected"/> naming the mismatch. A rejected hold is never
+    /// adopted, so the run's exit never ends it: it stays its owner's.
     /// </summary>
     private static AnimChannel.Handle AdoptCastHold(
         in AnimChannel.Handle castHold, int objectId, AnimChannel.Kind channel, string run, out string rejected)
     {
+        string mismatch = null;
         if (castHold.HasOwner && (castHold.ObjectId != objectId || castHold.Kind != channel))
+            mismatch = "cast hold of objectId=" + castHold.ObjectId + " kind=" + castHold.Kind +
+                " handed to the run of objectId=" + objectId + " channel=" + channel;
+        else if (castHold.HasOwner && castHold.RunId != 0)
+            mismatch = "claimed handle (runId=" + castHold.RunId + ") of objectId=" + castHold.ObjectId +
+                " handed to the run of objectId=" + objectId;
+
+        if (mismatch != null)
         {
-            rejected =
-                "[SkillRun] cast hold of objectId=" + castHold.ObjectId + " kind=" + castHold.Kind +
-                " handed to the run of objectId=" + objectId + " channel=" + channel + " " + run +
-                " (MagicSkillUseDto.CastHold must be the hold PresentLocal opened for this caster); the hold is left to its owner";
+            rejected = "[SkillRun] " + mismatch + " " + run +
+                " (the run adopts only the hold its own MagicSkillUse opened); the hold is left to its owner";
             return default(AnimChannel.Handle);
         }
 
@@ -71,7 +86,6 @@ public partial class SkillAnimationRunner
     private static async Task RunLifecycle(
         SkillExecutionPlan plan,
         int objectId,
-        AnimChannel.Handle castHold,
         IAnimationManager animationManager,
         Action<SkillRunEnd, bool> onComplete)
     {
@@ -89,7 +103,7 @@ public partial class SkillAnimationRunner
             // Own hold, unclaimed: a plan that is refused or cannot run releases it if it is still current (no newer cast
             // replaced it, no run claimed it) and nothing else. A hold of another pawn/channel is rejected before anything
             // is adopted (nothing to release in the finally) and the run ends Broken.
-            handle = AdoptCastHold(castHold, objectId, plan.Channel, "skill=" + plan.SkillId, out string foreignHold);
+            handle = AdoptCastHold(plan.CastHold, objectId, plan.Channel, "skill=" + plan.SkillId, out string foreignHold);
             if (foreignHold != null)
                 throw new InvalidOperationException(foreignHold);
 
@@ -118,7 +132,7 @@ public partial class SkillAnimationRunner
             plan.RequireRunnableOn(
                 objectId, animationManager.TryGetEntityHandle(objectId, out EntityHandle pawn) ? pawn : (EntityHandle?)null);
             run = animationManager.BeginRun(objectId, runId);
-            handle = TakeCastHandle(castHold, run);
+            handle = TakeCastHandle(plan.CastHold, run);
             // The plan's phases are the only phase speeds the animation layer reads (#2178).
             animationManager.SetRunPlan(run, plan);
 
@@ -183,11 +197,15 @@ public partial class SkillAnimationRunner
     /// Broken, logged with <paramref name="reason"/>, the cast channel hold released, the subscriber told once.
     /// </summary>
     private static Task RunUnplannableLifecycle(
-        int objectId, string reason, AnimChannel.Handle castHold, Action<SkillRunEnd, bool> onComplete)
+        int objectId, string reason, MagicSkillUseDto magic, Action<SkillRunEnd, bool> onComplete)
     {
-        // Same validation as a planned run; no plan exists, and the only hold a cast opens is the cast channel's. Only this
-        // cast's own hold, and only while it is current: a newer cast's hold, or a foreign one, is never released here.
-        AnimChannel.Handle handle = AdoptCastHold(castHold, objectId, AnimChannel.Kind.Cast, "<no plan>", out string foreignHold);
+        // Same validation as a planned run. The hold comes from the cast's own MagicSkillUse (bound once by PresentLocal), so
+        // it is this cast's hold; no MagicSkillUse at all means no hold was opened. No plan exists, and the only hold a cast
+        // opens is the cast channel's. Only this cast's own hold, and only while it is current: a newer cast's hold, or a
+        // foreign one, is never released here.
+        AnimChannel.Handle castHold = magic != null ? magic.CastHold : default(AnimChannel.Handle);
+        AnimChannel.Handle handle = AdoptCastHold(
+            castHold, objectId, AnimChannel.Kind.Cast, "<no plan>", out string foreignHold);
         string detail = foreignHold == null
             ? "<no plan: " + reason + ">"
             : "<no plan: " + reason + "> REJECTED " + foreignHold;
