@@ -148,7 +148,7 @@ public static class SkillExecutionPlanResolver
             phases[i] = phases[i].WithState(state, timing.Cast.Speeds.ForState(state));
         }
 
-        return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, phases, CastChannel, timing);
+        return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, phases, CastChannel, timing, body);
     }
 
     /// <summary>The caster's body for the combat phases; missing is an error naming the skill (#2168).</summary>

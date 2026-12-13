@@ -164,9 +164,15 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
                 " has no registered animation body (AnimationManager.RegisterController): its combat phases cannot be planned");
         }
 
+        if (!TryGetEntityHandle(objectId, out EntityHandle pawn))
+        {
+            throw new InvalidOperationException(
+                "[SkillPlan] objectId=" + objectId + " has a controller but no pawn generation (AnimationManager.RegisterController)");
+        }
+
         string race = controller.GetAnimatorName();
         return new SkillBodyProfile(
-            objectId,
+            pawn,
             race,
             GetEquipAnimName(objectId),
             s => HasCombatState(controller, s),

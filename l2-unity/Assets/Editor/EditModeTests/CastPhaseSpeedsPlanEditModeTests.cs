@@ -76,7 +76,7 @@ public class CastPhaseSpeedsPlanEditModeTests
             _ => new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0), DualFighter));
 
     static SkillBodyProfile DualFighter() =>
-        new SkillBodyProfile(7, "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
+        new SkillBodyProfile(new EntityHandle(7, 1), "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
     [Test]
     public void Run_reports_why_a_speed_is_missing_and_serves_the_live_phase_from_its_plan()

@@ -237,6 +237,7 @@ public sealed class TrackOwnerRegistry
         RequireLiveRun(run, "set plan");
         if (plan == null)
             throw new ArgumentNullException(nameof(plan), "[TrackOwner] run=" + run.RunId + " plan");
+        plan.RequireRunnableOn(run.Entity.ObjectId, run.Entity);
         if (run.Plan != null)
             throw new InvalidOperationException("[TrackOwner] run=" + run.RunId + " already has its plan: " + run.Plan);
         run.Plan = plan;

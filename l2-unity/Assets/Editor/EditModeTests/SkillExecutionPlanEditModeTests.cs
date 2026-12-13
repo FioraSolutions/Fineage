@@ -16,7 +16,7 @@ public sealed class SkillExecutionPlanEditModeTests
 
     /// <summary>A dual-wield MFighter whose template owns every combat state (the plan resolves swings from it, #2168).</summary>
     static SkillBodyProfile DualFighter() =>
-        new SkillBodyProfile(ObjectId, "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
+        new SkillBodyProfile(new EntityHandle(ObjectId, 1), "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
     static SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0), DualFighter));

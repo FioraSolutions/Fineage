@@ -14,7 +14,7 @@ public sealed class SkillBodyProfile
     readonly SkillAnimationMissLog _misses;
 
     public SkillBodyProfile(
-        int objectId,
+        EntityHandle pawn,
         string race,
         string weapon,
         Func<string, bool> hasState,
@@ -22,18 +22,24 @@ public sealed class SkillBodyProfile
         SkillAnimationMissLog misses)
     {
         if (string.IsNullOrEmpty(race))
-            throw new ArgumentException("[SkillPlan] body objectId=" + objectId + " has no race (animator template name)");
+            throw new ArgumentException("[SkillPlan] body " + pawn + " has no race (animator template name)");
         if (weapon == null)
-            throw new ArgumentException("[SkillPlan] body objectId=" + objectId + " race=" + race + " has no weapon token");
-        ObjectId = objectId;
+            throw new ArgumentException("[SkillPlan] body " + pawn + " race=" + race + " has no weapon token");
+        Pawn = pawn;
         Race = race;
         Weapon = weapon;
-        _hasState = hasState ?? throw new ArgumentNullException(nameof(hasState), "body objectId=" + objectId + " race=" + race);
-        _clipOf = clipOf ?? throw new ArgumentNullException(nameof(clipOf), "body objectId=" + objectId + " race=" + race);
-        _misses = misses ?? throw new ArgumentNullException(nameof(misses), "body objectId=" + objectId + " race=" + race);
+        _hasState = hasState ?? throw new ArgumentNullException(nameof(hasState), "body " + pawn + " race=" + race);
+        _clipOf = clipOf ?? throw new ArgumentNullException(nameof(clipOf), "body " + pawn + " race=" + race);
+        _misses = misses ?? throw new ArgumentNullException(nameof(misses), "body " + pawn + " race=" + race);
     }
 
-    public int ObjectId { get; }
+    /// <summary>
+    /// The pawn generation this body was read from (objectId + generation of its registration). Every plan built from
+    /// this profile is bound to it: a re-registered pawn is a new generation and does not run it (#2168 review).
+    /// </summary>
+    public EntityHandle Pawn { get; }
+
+    public int ObjectId => Pawn.ObjectId;
 
     /// <summary>Body token of the animator template (MFighter, FElf, …).</summary>
     public string Race { get; }
@@ -64,5 +70,5 @@ public sealed class SkillBodyProfile
         return phase.Value;
     }
 
-    public override string ToString() => "objectId=" + ObjectId + " race=" + Race + " weapon=" + Weapon;
+    public override string ToString() => Pawn + " race=" + Race + " weapon=" + Weapon;
 }

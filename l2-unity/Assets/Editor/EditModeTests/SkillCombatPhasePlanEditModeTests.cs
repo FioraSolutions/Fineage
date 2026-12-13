@@ -11,7 +11,7 @@ public sealed class SkillCombatPhasePlanEditModeTests
     const int ObjectId = 900088;
 
     static SkillBodyProfile Body(string race, string weapon, Func<string, bool> hasState) =>
-        new SkillBodyProfile(ObjectId, race, weapon, hasState, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
+        new SkillBodyProfile(new EntityHandle(ObjectId, 1), race, weapon, hasState, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
     static SkillExecutionPlan Build(int skillId, string[] cycle, Func<SkillBodyProfile> bodyOf) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(

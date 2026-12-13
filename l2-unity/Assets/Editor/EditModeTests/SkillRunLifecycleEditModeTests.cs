@@ -32,9 +32,10 @@ public sealed class SkillRunLifecycleEditModeTests
             () => _manager.BodyProfileOf(ObjectId)));
 
     /// <summary>
-    /// #2168: the run plays the combat state its plan resolved from the body when the cast was planned. A pawn that
-    /// re-arms afterwards (dual → bow) does not change the swing or the finish the run awaits: the play side never
-    /// re-resolves race/weapon from the pawn (before 4c AsyncPlayAnimationTrigger resolved it at play time).
+    /// #2168: the run plays the combat state its plan resolved from the body when the cast was planned. The same
+    /// registered pawn re-arms afterwards (dual → bow, no re-registration, same generation): the swing and the finish
+    /// the run awaits do not change — the play side never re-resolves race/weapon from the pawn (before 4c
+    /// AsyncPlayAnimationTrigger resolved it at play time). The planned finish completes the run exactly once.
     /// </summary>
     [UnityTest]
     public IEnumerator Run_plays_the_combat_state_its_plan_resolved_even_if_the_pawn_rearmed()
@@ -43,16 +44,50 @@ public sealed class SkillRunLifecycleEditModeTests
         SkillExecutionPlan plan = PhysicalPlan(new[] { "SpAtk08" });
         Assert.AreEqual("SpAtk08_dual", plan.Phases[0].FinishEvent, "precondition: planned for the dual body");
 
-        _manager.RegisterController(ObjectId, Body, new SilentActor("bow"));
+        _actor.Weapon = "bow";
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        Task run = new SkillAnimationRunner().Run(plan, ObjectId, _manager, (_, __) => { });
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().Run(plan, ObjectId, _manager, (end, _) => ends.Add(end));
         yield return null;
         Assert.AreEqual("SpAtk08_dual", _manager.GetCurrentAnimationName(ObjectId), "the planned swing is played");
         Assert.IsTrue(_manager.CapturePlaybackToken(ObjectId).IsValid, "and its finish is awaited");
+        Assert.IsTrue(Body.IsCastClipActive, "the planned dual clip plays on the cast graph");
 
-        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        Advance(30f);
         yield return Settle(run);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, ends, "the planned finish completed the run exactly once");
+    }
+
+    /// <summary>
+    /// #2168 review P1: a plan is bound to the pawn generation its combat states were resolved for. A pawn that was
+    /// re-registered (new model, new generation) is refused the old plan: nothing is played, the run ends Broken with
+    /// the skill, objectId and both generations named.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator A_plan_built_on_one_pawn_generation_is_refused_on_the_next()
+    {
+        SkillExecutionPlan plan = PhysicalPlan(new[] { "SpAtk08", "SpAtk13", "SpAtk22" });
+        EntityHandle planned = CurrentHandle();
+        EntityHandle current = _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
+        Assert.AreEqual(planned.Generation + 1, current.Generation, "precondition: a new model is a new generation");
+
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex(
+            "stale plan refused: skill=1 objectId=" + ObjectId + " planGeneration=" + planned.Generation +
+            " currentGeneration=" + current.Generation));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*stale plan refused"));
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var ends = new System.Collections.Generic.List<SkillRunEnd>();
+        Task run = new SkillAnimationRunner().Run(plan, ObjectId, _manager, (end, _) => ends.Add(end));
+        yield return Settle(run);
+
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "refused, reported once as Broken");
+        Assert.IsFalse(_manager.CapturePlaybackToken(ObjectId).IsValid, "no phase of the stale plan was played");
+        Assert.IsFalse(Body.IsCastClipActive, "nothing is on the cast graph");
+        Assert.AreEqual("", _manager.GetCurrentAnimationName(ObjectId), "no swing state was entered");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run's own hold is released");
     }
 
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
@@ -62,6 +97,7 @@ public sealed class SkillRunLifecycleEditModeTests
     Animator _animator;
     string _controllerPath;
     AnimationManager _manager;
+    SilentActor _actor;
     IAnimationManager _previousRelease;
     GameObject _playerGo;
     PlayerEntity _player;
@@ -105,7 +141,8 @@ public sealed class SkillRunLifecycleEditModeTests
         body.SetInt(AnimatorUtils.OBJECT_ID, ObjectId);
 
         _manager = new AnimationManager();
-        _manager.RegisterController(ObjectId, body, new SilentActor("dual"));
+        _actor = new SilentActor("dual");
+        _manager.RegisterController(ObjectId, body, _actor);
 
         // The playable reads its finish callback from the service locator, exactly like production.
         _previousRelease = AnimationPacketServices.Animations;
@@ -508,8 +545,13 @@ public sealed class SkillRunLifecycleEditModeTests
 
         AnimChannel.Begin(AnimChannel.Kind.Cast, Unregistered);
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().Run(
-            PhysicalPlan(new[] { "SpAtk08" }), Unregistered, _manager, (end, _) => ends.Add(end));
+        SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
+            1, 1, SkillPlanKind.Physical, new[] { "SpAtk08" },
+            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0),
+            () => new SkillBodyProfile(
+                new EntityHandle(Unregistered, 1), Race, "dual", _ => true, _ => null,
+                new SkillAnimationMissLog(new UnityConsoleMissSink()))));
+        Task run = new SkillAnimationRunner().Run(plan, Unregistered, _manager, (end, _) => ends.Add(end));
 
         Assert.IsTrue(run.IsCompleted, "the run must end, not hang");
         Assert.IsFalse(run.IsFaulted, "the exception is handled by the run's single exit");
@@ -841,8 +883,11 @@ public sealed class SkillRunLifecycleEditModeTests
 
     sealed class SilentActor : ILocomotionActor
     {
-        readonly string _weapon;
+        string _weapon;
         public SilentActor(string weapon) { _weapon = weapon; }
+
+        /// <summary>The pawn re-arms in place (same registration, same generation).</summary>
+        public string Weapon { set { _weapon = value; } }
         public int LocomotionObjectId => ObjectId;
         public PlayerLocomotionPlayback.Subject LocomotionSubject => default;
         public IAnimationController LocomotionController => null;
