@@ -14,8 +14,12 @@ public sealed class SkillExecutionPlanEditModeTests
 {
     const int ObjectId = 900077;
 
+    /// <summary>A dual-wield MFighter whose template owns every combat state (the plan resolves swings from it, #2168).</summary>
+    static SkillBodyProfile DualFighter() =>
+        new SkillBodyProfile(new EntityHandle(ObjectId, 1), "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
+
     static SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0), DualFighter));
 
     static MagicSkillUseDto Use(int skillId, int targetId, int hitTimeMs)
     {
@@ -47,8 +51,13 @@ public sealed class SkillExecutionPlanEditModeTests
             Assert.AreEqual(i, plan.Phases[i].Index);
             Assert.AreEqual(SkillPlanPlayback.CombatTrigger, plan.Phases[i].Playback);
             Assert.IsNull(plan.Phases[i].OverrideClip);
-            Assert.IsNull(plan.Phases[i].FinishEvent, "the combat finish is the body's resolved phase state");
+            Assert.IsTrue(plan.Phases[i].Combat.HasValue, "the body's combat state is resolved into the plan (#2168)");
+            Assert.AreEqual(plan.Phases[i].Combat.Value.StateName, plan.Phases[i].FinishEvent,
+                "the combat finish is the body's resolved phase state");
         }
+        CollectionAssert.AreEqual(
+            new[] { "SpAtk08_dual", "SpAtk13_dual", "SpAtk22_dual" },
+            new[] { plan.Phases[0].FinishEvent, plan.Phases[1].FinishEvent, plan.Phases[2].FinishEvent });
     }
 
     /// <summary>The cast slots per clip count (parity with the old runner's BuildTriggerPlan, now in the resolver).</summary>

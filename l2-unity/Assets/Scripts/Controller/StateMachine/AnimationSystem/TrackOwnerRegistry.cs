@@ -86,6 +86,12 @@ public sealed class RunLease
     }
 
     /// <summary>Null while the run may play its next phase; otherwise how the run was ended from outside.</summary>
+    /// <summary>
+    /// The plan this run plays (#2178), handed over once by the runner before the first phase: the only place the
+    /// animation layer reads a phase speed from. Null until the runner set it.
+    /// </summary>
+    public SkillExecutionPlan Plan { get; internal set; }
+
     public PhaseAwaitResult? EndedBy { get; private set; }
 
     /// <summary>True after the run's own exit (<see cref="TrackOwnerRegistry.EndRun"/>).</summary>
@@ -223,6 +229,51 @@ public sealed class TrackOwnerRegistry
         if (previous != null && previous.TryEnd(PhaseAwaitResult.Preempted))
             EndLiveLease(entity.ObjectId, PhaseAwaitResult.Preempted);
         return run;
+    }
+
+    /// <summary>Hands the run its plan, once, before its first phase. A second hand-over is a caller bug.</summary>
+    public void SetRunPlan(RunLease run, SkillExecutionPlan plan)
+    {
+        RequireLiveRun(run, "set plan");
+        if (plan == null)
+            throw new ArgumentNullException(nameof(plan), "[TrackOwner] run=" + run.RunId + " plan");
+        plan.RequireRunnableOn(run.Entity.ObjectId, run.Entity);
+        if (run.Plan != null)
+            throw new InvalidOperationException("[TrackOwner] run=" + run.RunId + " already has its plan: " + run.Plan);
+        run.Plan = plan;
+    }
+
+    RunPhaseSpeedStatus LiveRunWithPlan(int objectId, out RunLease run)
+    {
+        run = null;
+        if (!TryGetHandle(objectId, out EntityHandle entity) || !TryGetRun(entity, out run) || !run.IsLive)
+            return RunPhaseSpeedStatus.NoLiveRun;
+        return run.Plan == null ? RunPhaseSpeedStatus.RunWithoutPlan : RunPhaseSpeedStatus.Found;
+    }
+
+    /// <summary>The plan phase the pawn's live run is playing now (its live phase lease names the plan phase).</summary>
+    public RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase)
+    {
+        phase = default;
+        RunPhaseSpeedStatus status = LiveRunWithPlan(objectId, out RunLease run);
+        if (status != RunPhaseSpeedStatus.Found)
+            return status;
+        if (!_live.TryGetValue(objectId, out TrackLease lease) || lease.RunId != run.RunId ||
+            lease.PhaseId < 0 || lease.PhaseId >= run.Plan.Phases.Count)
+            return RunPhaseSpeedStatus.NoLivePhase;
+        phase = run.Plan.Phases[lease.PhaseId];
+        return RunPhaseSpeedStatus.Found;
+    }
+
+    /// <summary>The speed of <paramref name="stateIndex"/> in the plan of the pawn's live run.</summary>
+    public RunPhaseSpeedStatus TryGetRunStateSpeed(int objectId, int stateIndex, out float speed)
+    {
+        speed = 0f;
+        RunPhaseSpeedStatus status = LiveRunWithPlan(objectId, out RunLease run);
+        if (status != RunPhaseSpeedStatus.Found)
+            return status;
+        speed = run.Plan.PhaseSpeeds.ForState(stateIndex);
+        return RunPhaseSpeedStatus.Found;
     }
 
     /// <summary>The pawn's current (last begun) run, live or not.</summary>

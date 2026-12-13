@@ -52,7 +52,8 @@ public partial class SkillExecutor : MonoBehaviour
                         " no AnimationCombo (skillgrp.animation → AnimationCombo.anim_name)");
                 return SkillExecutionPlanResolver.Build(new SkillPlanRequest(
                     magic.SkillId, magic.SkillLvl, kind, phaseCombo.GetAnimCycle(),
-                    phases => SkillPlanTimingResolver.Build(magic, entity, Animations, phases)));
+                    phases => SkillPlanTimingResolver.Build(magic, entity, Animations, phases),
+                    () => Animations.BodyProfileOf(objectId)));
             },
             objectId, actions, out Task broken);
         if (plan == null)

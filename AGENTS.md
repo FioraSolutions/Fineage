@@ -57,6 +57,31 @@ Agents must use [`l2-unity/Docs/interlude-ref`](l2-unity/Docs/interlude-ref) bef
 4. **PR → `dev`:** merge when **`pr-sanity`** is green (~1–2 min). **No Unity gate on PRs** while shared runners are backed up — `unity-editmode` runs on **push to `main`**, **nightly 01:00 UTC**, and **`workflow_dispatch`** only; fix compile/test breakages from nightly/main, not from PR blocks. **`build-and-test`** still runs on **push to `dev`/`main`**. Set branch protection on `dev` to require **`pr-sanity`** (drop `unity-editmode` / `build-and-test` as PR requirements). See [`Docs/CI_AND_TESTING.md`](Docs/CI_AND_TESTING.md).
 5. **Small PRs.** Prefer narrow diffs; rebase onto `origin/dev` (client) before review.
 
+## CI: red-proof and affected tests
+
+`unity-editmode` on a **pull request** does not run the whole suite any more (push to `dev`/`main`, nightly and `workflow_dispatch` still run it in full). The choice is made by `scripts/ci-unity-test-selection.py` and printed in the job log (`Select EditMode tests`) and the job summary. The compile check is always full.
+
+- **Red-proof PR** = head branch matches `*redproof*` **or** the PR has label `red-proof`. Put the tests to run in the PR **body**, as one line or a fenced block (full names, `Namespace.Fixture.Test`; a fixture or namespace name runs all its tests; separate with `;`):
+
+  ```
+  RedProofTests: Fineage.EditModeTests.FooTests.Bar_is_rejected; Fineage.EditModeTests.FooTests.Baz_throws
+  ```
+
+  or
+
+  ````
+  ```
+  RedProofTests:
+  - Fineage.EditModeTests.FooTests.Bar_is_rejected
+  - Fineage.EditModeTests.FooTests.Baz_throws
+  ```
+  ````
+
+  Only those tests run (`-testFilter`). A red-proof PR with no list, or with a name containing spaces/quotes/shell characters, **fails the job on purpose**; it never falls back to the full suite. Edit the PR body and re-run the job; the body is re-read on every run. Use the names from the test's own file (namespace + class + method), not a guess: a name that matches nothing makes Unity run zero tests.
+- **Normal PR**: changed paths → asmdef (or the predefined `Assembly-CSharp*`) → the EditMode test assemblies that can see it. Only those assemblies run (`-assemblyNames`). The mapping is derived from the `.asmdef`/`.asmref` references, nothing is hardcoded. Anything unmappable runs the **full** suite: `ProjectSettings/`, `Packages/`, `.asmdef`/`.asmref` edits, non-script assets (tests read project data), the workflow or the selection script itself, an unknown change set, or when every test assembly is affected anyway.
+- Tests that read source text (`*.cs` scanners) are covered by the full run on push to `dev`; set `FINEAGE_SELECTION_KEEP_SOURCE_SCANNERS` to `true` in `.github/workflows/unity-compile.yml` to keep them on every PR that touches a `.cs`.
+- Check a change locally: `python3 scripts/ci-unity-test-selection.py --self-check`; unit tests: `python3 scripts/test_ci_unity_test_selection.py` (both run in `ci-client-guards.sh`).
+
 ## Where to start
 
 Read **“Agent start here”** in [`Docs/REFACTOR_PLAN_2026-11.md`](Docs/REFACTOR_PLAN_2026-11.md) and **Status Now** in [`l2-unity/docs/CLIENT_ARCHITECTURE_REVIEW.md`](l2-unity/docs/CLIENT_ARCHITECTURE_REVIEW.md). Primary: gameplay debug / graphics import. #131 LifetimeScope residual is background. Backend: [`Fineage-Backend/docs/ZONE_MODULARIZATION.md`](https://github.com/FioraSolutions/Fineage-Backend/blob/dev/docs/ZONE_MODULARIZATION.md) + epic [#353](https://github.com/FioraSolutions/Fineage-Backend/issues/353).

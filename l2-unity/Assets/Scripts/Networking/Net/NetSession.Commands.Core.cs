@@ -15,21 +15,8 @@ public sealed partial class NetSession
     public Task SendAttackRequest(int targetObjectId) =>
         _commandSender.SendAttackRequestAsync(targetObjectId);
 
-    public Task SendPickupRequest(int groundObjectId)
-    {
-        if (_zone != null && _zone.Connected && groundObjectId > 0)
-            _pendingPickupObjectId = groundObjectId;
-        return _commandSender.SendPickupRequestAsync(groundObjectId);
-    }
-
-    public bool TryTakePendingPickup(int groundObjectId, out int pickerObjectId)
-    {
-        pickerObjectId = SessionObjectId;
-        if (groundObjectId <= 0 || groundObjectId != _pendingPickupObjectId || pickerObjectId <= 0)
-            return false;
-        _pendingPickupObjectId = 0;
-        return true;
-    }
+    public Task SendPickupRequest(int groundObjectId) =>
+        _commandSender.SendPickupRequestAsync(groundObjectId);
 
     public Task SendDropItemRequest(int objectId, int count, int x, int y, int z) =>
         _commandSender.SendDropItemRequestAsync(objectId, count, x, y, z);

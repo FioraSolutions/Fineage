@@ -87,9 +87,9 @@ public readonly struct CombatPhaseResolution
 public static partial class SkillAnimationResolver
 {
     /// <summary>
-    /// The one resolver for a combat phase. Play (<see cref="AnimationManager"/>) and await
-    /// (<see cref="AnimationManager.AsyncPlayAnimationTrigger"/>) both consume the same returned
-    /// object, so the finish name the runner waits for is by construction the phase it played.
+    /// The one resolver for a combat phase. A skill plan resolves its phases through it once per cast
+    /// (<see cref="SkillBodyProfile.ResolveSwing"/>); play and await then consume the same object from
+    /// the plan, so the finish name the runner waits for is by construction the phase it played.
     /// </summary>
     /// <param name="clipLookup">
     /// Clip source; production omits it (<see cref="SkillAnimationDatabase.GetSpAtkCombatClip"/>).
@@ -230,22 +230,22 @@ public static partial class SkillAnimationResolver
     }
 
     /// <summary>
-    /// The single entry the play side and the await side share: final anim name → combat phase.
-    /// Null when the name is not a combat state at all (both callers keep the raw trigger).
+    /// Final anim name (stem + weapon token) → combat phase. Null when the name is not a combat state at all.
     /// </summary>
     public static CombatPhaseResolution? ResolveCombatPhaseForTrigger(
         string finalName,
         string raceName,
         int skillId,
         Func<string, bool> hasState,
-        SkillAnimationMissLog misses)
+        SkillAnimationMissLog misses,
+        Func<string, AnimationClip> clipLookup = null)
     {
         string stateName;
         if (!PlayerBasicAttackAnim.TryResolve(finalName, out stateName) &&
             !PlayerSpAtkAnim.TryResolve(finalName, out stateName))
             return null;
 
-        return ResolveCombatPhase(stateName, raceName, skillId, hasState, misses);
+        return ResolveCombatPhase(stateName, raceName, skillId, hasState, misses, clipLookup);
     }
 
     /// <summary>

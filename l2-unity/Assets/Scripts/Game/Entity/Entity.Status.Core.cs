@@ -4,7 +4,7 @@ using static UnityEngine.EventSystems.EventTrigger;
 
 public partial class Entity
 {
-    protected  void Awake() 
+    protected virtual void Awake()
     {
         _castData = new MagicCastData();
 
@@ -66,4 +66,5 @@ public partial class Entity
     {
         return _networkAnimationReceive;
     }
+
 }

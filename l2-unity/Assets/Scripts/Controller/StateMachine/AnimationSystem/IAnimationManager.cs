@@ -14,17 +14,19 @@ public interface IAnimationManager : IAnimationRoster
     public void PlayAnimationTrigger(int objectId , string triggerName);
 
     /// <summary>
-    /// Plays one phase and awaits its end. The result says why it ended:
-    /// <see cref="PhaseAwaitResult.Completed"/> (the chain advances),
-    /// <see cref="PhaseAwaitResult.Preempted"/> (a newer cast took the track) or
-    /// <see cref="PhaseAwaitResult.Cancelled"/> (this pawn's cast was cancelled). An authored-but-
-    /// missing take is reported as Completed — the miss is logged on the resolution itself and the
-    /// original client had nothing to play, so it is not a cancel and not a supersede.
+    /// The body a physical skill plan is resolved for (#2168): race, weapon token, template states and clip
+    /// source of this registered pawn. Throws naming the object id when the pawn has no registered body.
     /// </summary>
-    Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(RunLease run, string animationName, int phaseId);
+    SkillBodyProfile BodyProfileOf(int objectId);
+
     /// <summary>
     /// Plays one phase of a <see cref="SkillExecutionPlan"/> (combat state or cast override slot, as the
     /// plan says) under <paramref name="run"/>'s lease and awaits its end; phase id = the plan index.
+    /// The result says why it ended: <see cref="PhaseAwaitResult.Completed"/> (the chain advances),
+    /// <see cref="PhaseAwaitResult.Preempted"/> (a newer cast took the track) or
+    /// <see cref="PhaseAwaitResult.Cancelled"/> (this pawn's cast was cancelled). A combat phase plays the
+    /// state the plan resolved; an authored-but-missing take (<see cref="CombatPhaseStatus.MissingClip"/>) is
+    /// reported and Completed — the original client had nothing to play, so it is not a cancel.
     /// </summary>
     Task<PhaseAwaitResult> AsyncPlayPlannedPhase(RunLease run, SkillPlanPhase phase);
     /// <returns>Completed = finish event received; Preempted / Cancelled as above.</returns>
@@ -67,6 +69,21 @@ public interface IAnimationManager : IAnimationRoster
 
     /// <summary>The run's own exit (idempotent).</summary>
     void EndRun(RunLease run);
+
+    /// <summary>Hands the run its plan (the runner, once, right after <see cref="BeginRun"/>).</summary>
+    void SetRunPlan(RunLease run, SkillExecutionPlan plan);
+
+    /// <summary>
+    /// The plan phase the pawn's live run is playing now: its speed and state index. The source for playbacks the runner
+    /// starts (cast playable). Read through <see cref="RunPhaseSpeedLookup"/>, which owns the "missing" rule.
+    /// </summary>
+    RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase);
+
+    /// <summary>
+    /// The speed of cast state <paramref name="stateIndex"/> in the plan of the pawn's live run: for state behaviours,
+    /// which know their own state, not the run's phase. Read through <see cref="RunPhaseSpeedLookup"/>.
+    /// </summary>
+    RunPhaseSpeedStatus TryGetRunStateSpeed(int objectId, int stateIndex, out float speed);
 
     /// <summary>
     /// True when <paramref name="run"/> is still the pawn's current run of the same generation. A

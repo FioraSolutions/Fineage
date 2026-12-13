@@ -6,6 +6,22 @@ using UnityEngine;
 
 public sealed partial class NetSession
 {
+    /// <summary>
+    /// Mobius GetItem (Item.pickupMe): any creature, own or not, picked the ground item up. The one path that plays the
+    /// pickup motion; the zone sends it before the item's EntityDespawn (#2189).
+    /// </summary>
+    internal void ApplyGetItem(GetItemNetMsg msg)
+    {
+        DeleteObjectGroundApplyService deleteObjectGround = _deleteObjectGround;
+        if (deleteObjectGround == null)
+        {
+            Debug.LogError("[GetItem] ground apply service is not wired; picker=" + msg.PickerObjectId + " item=" + msg.ItemObjectId);
+            return;
+        }
+
+        deleteObjectGround.ApplyPickup(msg.PickerObjectId, msg.ItemObjectId);
+    }
+
     internal void ApplyDropItem(DropItemNetMsg drop)
     {
         DropItemDto dto = DropItemDto.FromNet(

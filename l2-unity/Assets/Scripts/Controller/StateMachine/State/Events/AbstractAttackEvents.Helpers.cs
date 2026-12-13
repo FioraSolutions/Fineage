@@ -48,12 +48,7 @@ public abstract partial class AbstractAttackEvents : StateBase
             return;
         }
 
-        if (_stateMachine != null && _stateMachine.Player != null)
-        {
-            int objectId = _stateMachine.Player.Identity.Id;
-            // Only a run that still owns the track at its end restores the speed; a newer cast keeps its own.
-            SkillAnimationRunner.RestorePawnSpeedAfterRun(ControllerPacketServices.Animations, objectId, end, ownsTrack);
-        }
+        // The animator speed is restored by the run's own exit (SkillAnimationRunner.RestorePawnSpeed), not here.
 
         // The cast channel is owned by the skill run and released by the run's own exit
         // (SkillAnimationRunner.FinishRun). Releasing it here by kind would also fire for a run that

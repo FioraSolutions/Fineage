@@ -5,42 +5,43 @@ using System.Collections.Generic;
 
 public partial class AnimationManager
 {
-    public async Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(RunLease run, string triggerName, int phaseId)
+    /// <summary>
+    /// A combat phase of the plan: the state was resolved once into the plan from the body profile
+    /// (<see cref="SkillPlanPhase.Combat"/>, #2168); it is played and awaited as is, nothing is re-resolved
+    /// from the pawn's current race/weapon here.
+    /// </summary>
+    private async Task<PhaseAwaitResult> AsyncPlayCombatPhase(RunLease run, SkillPlanPhase planned)
     {
-        int objectId = run.Entity.ObjectId;
-        float startedAt = Time.time;
+        if (!planned.Combat.HasValue)
+        {
+            throw new InvalidOperationException(
+                "[SkillRun] combat phase without a resolved combat state (SkillExecutionPlanResolver) " + planned);
+        }
 
-        // The phase is resolved once here and handed to the play side, so the state that is played
-        // and the finish name awaited below are the same object (#2150).
-        CombatPhaseResolution? phase = ResolveCombatPhaseForObject(objectId, triggerName);
-
-        if (phase.HasValue && phase.Value.IsUnplayable)
+        CombatPhaseResolution phase = planned.Combat.Value;
+        if (phase.IsUnplayable)
         {
             // The original client authored no take for this body/weapon (Mix04/Mix05 without a Dual
-            // take). The failure is explicit on the same result object (Status=MissingClip, miss
-            // logged with skillId / phase / race / expected clip); nothing is played or substituted
-            // and no await is registered. Completed only says "this phase is done, advance the
-            // chain"; the cast channel is the run's and is released by the run's own exit.
-            // Nothing new is awaited, but the phase that was awaited for this pawn is superseded by
-            // this newer cast: drop it from the map first, then end it as Preempted, so no completed
-            // await stays registered and a finish event cannot land on it.
+            // take). The failure is explicit on the plan's resolution (Status=MissingClip, miss logged
+            // with skillId / phase / race / expected clip); nothing is played or substituted and no
+            // await is registered. Completed only says "this phase is done, advance the chain"; the
+            // cast channel is the run's and is released by the run's own exit. The phase that was
+            // awaited for this pawn is superseded by this newer cast: drop it from the map first, then
+            // end it as Preempted, so no completed await stays registered.
             _tracks.ClaimWithoutLease(run);
-            ReportUnplayablePhase(phase.Value);
+            ReportUnplayablePhase(phase);
             return PhaseAwaitResult.Completed;
         }
 
-        string expectedFinishName = phase.HasValue
-            ? phase.Value.StateName
-            : GetFinalNameAnim(objectId, triggerName);
-
+        int objectId = run.Entity.ObjectId;
         // Acquire publishes the new lease before it ends the previous holder as Preempted.
-        TrackLease lease = _tracks.Acquire(run, phaseId, expectedFinishName);
+        TrackLease lease = _tracks.Acquire(run, planned.Index, phase.StateName);
         PhaseAwaitResult result;
         try
         {
             // Subscribe before anything plays, so an immediate finish cannot be missed.
             EnsureAwaitSubscribed(run.Entity, GetModel(objectId));
-            PlayerAnimationTrigger(objectId, triggerName, useFinalName: true, preparedCombatPhase: phase);
+            PlayerAnimationTrigger(objectId, phase.StateName, useFinalName: false, preparedCombatPhase: phase);
             result = await lease.Task;
         }
         finally
@@ -48,9 +49,6 @@ public partial class AnimationManager
             // Also when preparation threw: the lease never outlives its phase (the run reports Broken).
             FinishOverrideAwait(lease);
         }
-        // Debug.Log(
-            // $"[AnimAwait] {result} objectId={objectId} trigger='{triggerName}' " +
-            // $"mode=default elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
         return result;
     }
 
@@ -64,7 +62,7 @@ public partial class AnimationManager
         switch (phase.Playback)
         {
             case SkillPlanPlayback.CombatTrigger:
-                return AsyncPlayAnimationTrigger(run, phase.Trigger, phase.Index);
+                return AsyncPlayCombatPhase(run, phase);
             case SkillPlanPlayback.CastOverride:
                 return AsyncPlayAnimationRaceOverrides(run, phase.Trigger, phase.OverrideClip, phase.FinishEvent, phase.Index);
             default:

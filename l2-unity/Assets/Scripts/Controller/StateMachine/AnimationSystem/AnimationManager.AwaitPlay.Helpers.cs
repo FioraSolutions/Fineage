@@ -79,6 +79,17 @@ public partial class AnimationManager
         return _tracks.BeginRun(entity, runId);
     }
 
+    /// <summary>See <see cref="IAnimationManager.SetRunPlan"/>.</summary>
+    public void SetRunPlan(RunLease run, SkillExecutionPlan plan) => _tracks.SetRunPlan(run, plan);
+
+    /// <summary>See <see cref="IAnimationManager.TryGetLivePhase"/>.</summary>
+    public RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase) =>
+        _tracks.TryGetLivePhase(objectId, out phase);
+
+    /// <summary>See <see cref="IAnimationManager.TryGetRunStateSpeed"/>.</summary>
+    public RunPhaseSpeedStatus TryGetRunStateSpeed(int objectId, int stateIndex, out float speed) =>
+        _tracks.TryGetRunStateSpeed(objectId, stateIndex, out speed);
+
     /// <summary>See <see cref="IAnimationManager.EndRun"/>.</summary>
     public void EndRun(RunLease run) => _tracks.EndRun(run);
 
