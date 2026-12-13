@@ -164,7 +164,7 @@ public sealed class SkillExecutionPlan
                 Body.Pawn.Generation + " currentGeneration=<pawn not registered>");
         }
 
-        if (!Body.Pawn.Equals(current.Value))
+        if (Body.Pawn.ObjectId != current.Value.ObjectId) // RED-PROOF: generation ignored
         {
             throw new InvalidOperationException(
                 "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId + " planGeneration=" +
