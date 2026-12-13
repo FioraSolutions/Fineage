@@ -177,6 +177,22 @@ public sealed class SkillExecutionPlan
     public CastPhaseSpeeds PhaseSpeeds => Timing.Cast.Speeds;
 
     /// <summary>
+    /// How long a run of this plan may last (#2226 5b S4, run watchdog): the later of the server's whole cast
+    /// (<see cref="SkillPlanTiming.ServerCastTimeMs"/>, MagicSkillUse.CastTime = Mobius skillTime, Creature.java:1809-1815)
+    /// and the plan's own phase walls (<see cref="CastPhaseTiming.WallSecondsOf"/> of every phase). No grace constant.
+    /// </summary>
+    public float RunDeadlineSeconds
+    {
+        get
+        {
+            float walls = 0f;
+            foreach (SkillPlanPhase phase in Phases)
+                walls += Timing.Cast.WallSecondsOf(phase.StateIndex);
+            return Math.Max(Timing.ServerCastTimeMs / 1000f, walls);
+        }
+    }
+
+    /// <summary>
     /// The one rule that binds a plan to its pawn generation (#2168 review): the combat states of a plan were
     /// resolved from one registered pawn, so it plays on that generation only. Another generation (the pawn was
     /// re-registered) or no registered pawn is refused with the skill, objectId and both generations — the stale

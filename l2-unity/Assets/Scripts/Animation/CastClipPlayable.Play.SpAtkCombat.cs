@@ -29,7 +29,7 @@ public sealed partial class CastClipPlayable
         _eventFired = _events != null && _events.Length > 0 ? new bool[_events.Length] : null;
         _speed = ResolveSpAtkSpeed(phaseStateName);
         _clipLength = clip.length;
-        _enterTime = Time.time;
+        _enterTime = Now;
         _lastSample = 0f;
         _finished = false;
 
@@ -98,7 +98,7 @@ public sealed partial class CastClipPlayable
             return true;
 
         float norm = clipTime / _clipLength;
-        float localElapsed = Time.time - _enterTime;
+        float localElapsed = Now - _enterTime;
         float wallNeed = _clipLength / Mathf.Max(0.0001f, _speed);
         return norm >= SpAtkSwitchToIdleNorm || localElapsed >= wallNeed;
     }

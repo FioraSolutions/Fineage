@@ -6,6 +6,13 @@ public sealed partial class CastClipPlayable
 {
     static IAnimationManager Animations => AnimationPacketServices.Animations;
 
+    /// <summary>
+    /// The phase clock (#2226 5b S4): the bound manager's <see cref="IAnimationManager.Clock"/>, the same clock the run
+    /// watchdog reads. A playable with no manager bound has no clock: missing service, thrown.
+    /// </summary>
+    static float Now => (Animations ?? throw new System.InvalidOperationException(
+        "[CastClip] no IAnimationManager bound (AnimationPacketServices.Animations): the phase clock is IAnimationManager.Clock")).Clock.Now;
+
     /// <summary>The phase lease this playback was started under (captured in TryPlay*).</summary>
     PhaseToken _phaseToken;
 

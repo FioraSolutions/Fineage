@@ -23,6 +23,9 @@ public enum SkillRunEnd
 
     /// <summary>The caster died (Die packet): the chain stops, not an error.</summary>
     Dead = 4,
+
+    /// <summary>The run outlived its plan deadline with no phase finish (run watchdog): the track is released, not an error.</summary>
+    Expired = 5,
 }
 
 public partial class SkillAnimationRunner
@@ -223,6 +226,7 @@ public partial class SkillAnimationRunner
             case PhaseAwaitResult.Cancelled: return SkillRunEnd.Cancelled;
             case PhaseAwaitResult.Preempted: return SkillRunEnd.Preempted;
             case PhaseAwaitResult.Dead: return SkillRunEnd.Dead;
+            case PhaseAwaitResult.Expired: return SkillRunEnd.Expired;
             default:
                 throw new InvalidOperationException("[SkillRun] no outside end to map: " + (outsideEnd?.ToString() ?? "null"));
         }

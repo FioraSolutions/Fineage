@@ -74,7 +74,6 @@ public partial class AnimationManager
         RunLease run, string triggerName, string overrideAnimationName, string expectedFinishName, int phaseId)
     {
         int objectId = run.Entity.ObjectId;
-        float startedAt = Time.time;
         // BeginPhase plays under the run's own track lease (taken once at BeginRun); it publishes the phase before ending any older one.
         TrackPhase lease = _tracks.BeginPhase(run, phaseId, expectedFinishName);
         PhaseAwaitResult result;
@@ -115,7 +114,6 @@ public partial class AnimationManager
             // $"[AnimAwait] START objectId={objectId} trigger='{triggerName}' override='{overrideAnimationName}' " +
             // $"expectedFinish='{expectedFinishName}' mode=override now={Time.time:F3}");
 
-        _ = WarnIfAwaitStuck(lease, triggerName, startedAt);
 
         if (!playedOnGraph)
         {

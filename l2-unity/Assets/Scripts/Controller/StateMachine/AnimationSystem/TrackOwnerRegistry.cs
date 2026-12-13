@@ -144,6 +144,12 @@ public sealed class RunLease
 
     public PhaseAwaitResult? EndedBy { get; private set; }
 
+    /// <summary>
+    /// When this run expires on the animation clock (<see cref="IAnimationManager.Clock"/>): armed once with the plan
+    /// (<c>AnimationManager.SetRunPlan</c>: now + <see cref="SkillExecutionPlan.RunDeadlineSeconds"/>). Never before the plan.
+    /// </summary>
+    internal float DeadlineAt { get; set; } = float.PositiveInfinity;
+
     /// <summary>True after the run's own exit (<see cref="TrackOwnerRegistry.EndRun"/>).</summary>
     public bool Finished { get; private set; }
 
@@ -525,6 +531,24 @@ public sealed class TrackOwnerRegistry
                         run.TryEnd(cause);
         bool phaseEnded = EndLiveLease(entity.ObjectId, cause);
         return runEnded || phaseEnded;
+    }
+
+    /// <summary>
+    /// The run watchdog's end (#2226 5b S4): <paramref name="run"/>, still the pawn's live current run, has reached its
+    /// deadline at <paramref name="now"/> (same clock as the phase awaits). It ends once as
+    /// <see cref="PhaseAwaitResult.Expired"/> together with its own live phase; only the track is released — the cast lease
+    /// and the hold are the run's exit's and the server's. Before the deadline, stale, or already ended: no-op (false).
+    /// </summary>
+    public bool Expire(RunLease run, float now)
+    {
+        if (run == null || !run.IsLive || now < run.DeadlineAt)
+            return false;
+        if (!_runs.TryGetValue(run.Entity.ObjectId, out RunLease current) || !ReferenceEquals(current, run))
+            return false;
+        run.TryEnd(PhaseAwaitResult.Expired);
+        if (_live.TryGetValue(run.Entity.ObjectId, out TrackPhase lease) && ReferenceEquals(lease.Lease, run.Track))
+            End(lease, PhaseAwaitResult.Expired);
+        return true;
     }
 
     /// <summary>Ends <paramref name="lease"/> as Preempted. Not live: no-op (false).</summary>

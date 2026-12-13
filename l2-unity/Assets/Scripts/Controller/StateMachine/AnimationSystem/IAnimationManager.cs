@@ -71,6 +71,12 @@ public interface IAnimationManager : IAnimationRoster
     /// <summary>Hands the run its plan (the runner, once, right after <see cref="BeginRun"/>).</summary>
     void SetRunPlan(RunLease run, SkillExecutionPlan plan);
 
+    /// <summary>The one clock of the track: phase awaits (cast playable walls) and the run watchdog read it (#2226 5b S4).</summary>
+    IAnimationClock Clock { get; }
+
+    /// <summary>The run watchdog's per-frame step for <paramref name="objectId"/>: an overdue run ends Expired, track only.</summary>
+    void ExpireOverdueRun(int objectId);
+
     /// <summary>
     /// The plan phase the pawn's live run is playing now: its speed and state index. The source for playbacks the runner
     /// starts (cast playable). Read through <see cref="RunPhaseSpeedLookup"/>, which owns the "missing" rule.

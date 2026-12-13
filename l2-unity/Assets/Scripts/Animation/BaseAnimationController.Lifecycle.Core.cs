@@ -73,6 +73,18 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         // done, event dispatch). A caller that drives the graph by hand gets both through
         // CastClipPlayable.Evaluate, which is the same production step.
         _castPlayable?.Tick();
+        StepRunWatchdog();
+    }
+
+    /// <summary>
+    /// The run watchdog's frame step for this pawn (#2226 5b S4), right after the phase step on the same clock: a run whose
+    /// plan deadline passed with no phase finish ends Expired. No manager bound: no runs to watch.
+    /// </summary>
+    void StepRunWatchdog()
+    {
+        IAnimationManager animations = AnimationPacketServices.Animations;
+        if (animations != null && TryGetAnimator())
+            animations.ExpireOverdueRun(_animator.GetInteger(AnimatorUtils.OBJECT_ID));
     }
 
     protected void OnDestroy()

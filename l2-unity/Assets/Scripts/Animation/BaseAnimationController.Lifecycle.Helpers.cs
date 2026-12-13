@@ -24,6 +24,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     public void EvaluateMotionGraph(float seconds)
     {
         _castPlayable?.Evaluate(seconds);
+        StepRunWatchdog();
     }
 
     public bool TryPlaySpAtkCombat(AnimationClip clip, string phaseStateName)
