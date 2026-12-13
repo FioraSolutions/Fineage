@@ -56,7 +56,7 @@ public partial class SkillAnimationRunner
         long runId = NextRunId();
         // Until the run is current it owns only the presentation hold its cast opened: a plan that is refused or
         // cannot run releases that and cannot touch the hold of a live run.
-        AnimChannel.Handle handle = AnimChannel.Presentation(plan.Channel, objectId);
+        AnimChannel.Handle handle = AnimChannel.Capture(plan.Channel, objectId, runId);
         IReadOnlyList<SkillPlanPhase> phases = plan.Phases;
         RunLease run = null;
         SkillRunEnd end = SkillRunEnd.Broken;

@@ -109,7 +109,7 @@ public static class AnimChannel
     /// </summary>
     public static Handle Capture(Kind kind, int objectId, long runId, long preemptedRunId = 0)
     {
-        if (!IsHeldBy(kind, objectId) || (_runId != 0 && _runId != preemptedRunId))
+        if (!IsHeldBy(kind, objectId))
             return new Handle(Kind.None, objectId, 0, runId);
 
         _runId = runId;
