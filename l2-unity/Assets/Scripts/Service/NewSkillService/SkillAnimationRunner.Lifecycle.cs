@@ -55,7 +55,7 @@ public partial class SkillAnimationRunner
         long runId = NextRunId();
         // Until the run is current it holds only its own cast's hold, unclaimed: a plan that is refused or cannot run
         // releases that one if it is still current (no newer cast replaced it, no run claimed it) and nothing else.
-        AnimChannel.Handle handle = castHold;
+        AnimChannel.Handle handle = AnimChannel.RedProofRebuild(plan.Channel, objectId);
         IReadOnlyList<SkillPlanPhase> phases = plan.Phases;
         RunLease run = null;
         SkillRunEnd end = SkillRunEnd.Broken;
@@ -161,7 +161,7 @@ public partial class SkillAnimationRunner
         int objectId, string reason, AnimChannel.Handle castHold, Action<SkillRunEnd, bool> onComplete)
     {
         // Only this cast's own hold, and only while it is current: a newer cast's hold is never released here.
-        AnimChannel.Handle handle = castHold;
+        AnimChannel.Handle handle = AnimChannel.RedProofRebuild(SkillExecutionPlanResolver.CastChannel, objectId);
         FinishRun(SkillRunEnd.Broken, handle, objectId, -1, "<no plan: " + reason + ">", false, onComplete);
         return Task.CompletedTask;
     }

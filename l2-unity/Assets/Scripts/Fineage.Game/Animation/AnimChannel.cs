@@ -85,6 +85,14 @@ public static class AnimChannel
         return new Handle(kind, objectId, _generation, 0);
     }
 
+    /// <summary>RED-PROOF ONLY: the round-1 behaviour — ownership rebuilt from the object id.</summary>
+    public static Handle RedProofRebuild(Kind kind, int objectId)
+    {
+        if (!IsHeldBy(kind, objectId))
+            return new Handle(Kind.None, objectId, 0, 0);
+        return new Handle(kind, objectId, _generation, 0);
+    }
+
     /// <summary>
     /// Run <paramref name="runId"/> claims <paramref name="castHold"/> — the exact hold its own cast opened
     /// (<see cref="Begin"/> in <c>MagicSkillPresentation.PresentLocal</c>, carried by that cast's MagicSkillUse) — so it
