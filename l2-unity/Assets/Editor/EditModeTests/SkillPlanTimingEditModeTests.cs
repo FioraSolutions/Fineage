@@ -255,7 +255,7 @@ public sealed class SkillPlanTimingEditModeTests
         Assert.AreEqual(WindStrike, cast.SkillId);
         Assert.AreEqual(1.5f, cast.HitTime, 1e-4f);
         AnimChannel.Clear();
-        CastMoveLock.Clear();
+        CastLease.Clear();
     }
 
     /// <summary>DeepSeek r2 #5: a missing runner is an explicit error, not a NullReferenceException.</summary>

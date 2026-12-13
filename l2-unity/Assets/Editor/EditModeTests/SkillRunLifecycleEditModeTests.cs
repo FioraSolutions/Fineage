@@ -418,7 +418,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         LogAssert.ignoreFailingMessages = false;
         AnimChannel.Clear();
-        CastMoveLock.Clear();
+        CastLease.Clear();
 
         if (_pawn != null)
             UnityEngine.Object.DestroyImmediate(_pawn);
@@ -476,7 +476,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk22_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 60000);
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
@@ -497,7 +497,9 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual(1, completions, "the run must finish exactly once");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
             "the cast channel must be released by the finished run, not by Escape");
-        Assert.IsFalse(CastMoveLock.IsLocked, "the cast move lock must be released with the channel");
+        // #2226: the run releases only the animation hold; the cast lease (move lock) lasts until the server's cast
+        // time or an authoritative cancel, so it must survive the run's own exit.
+        Assert.IsTrue(CastMoveLock.IsLocked, "the run exit must not end the server cast (move lock) before its deadline");
     }
 
     /// <summary>
@@ -517,7 +519,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk22_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
 
         var runner = new SkillAnimationRunner();
 
@@ -567,7 +569,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
@@ -602,7 +604,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk22_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
@@ -644,7 +646,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
@@ -780,7 +782,7 @@ public sealed class SkillRunLifecycleEditModeTests
     {
         const int ForeignObjectId = 900778;
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
 
         var foreignGo = new GameObject("ForeignSitter");
         try
@@ -813,7 +815,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
         // CastBarOverlay.Begin needs play mode (DontDestroyOnLoad), so the bar itself cannot be driven
         // here. The cancel logs its channel line in the same block that cancels bar and move lock, so
         // that line proves the block ran for the owner.

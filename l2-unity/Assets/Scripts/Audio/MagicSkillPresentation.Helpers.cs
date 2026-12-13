@@ -40,7 +40,9 @@ public static partial class MagicSkillPresentation
         dto.RequireCastHoldUnbound();
         dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId));
 
-        CastMoveLock.Begin(dto.HitTime);
+        // The gameplay cast lease (#2226): until the server's cast time (MagicSkillUse hitTime = hit+cool, Mobius
+        // Creature.java:1809-1832, sent :1943; casting ends in onMagicFinalizer :5872-5892), not until the animation run ends.
+        CastLease.Begin(dto.AttackerObjId, dto.HitTime);
         LocalCastStop.HaltForCast();
 
         SkillCastSound.OnMagicSkillUse(entity, dto);
@@ -101,8 +103,9 @@ public static partial class MagicSkillPresentation
         if (!released)
             return false;
 
+        // Only the animation hold: the cast lease (move lock) waits for the server deadline or an authoritative
+        // cancel, so a run that ends early, is preempted or is cut by a watchdog never frees or roots the hero (#2226).
         LogEnd(true);
-        CastMoveLock.Clear();
         return true;
     }
 
@@ -125,14 +128,19 @@ public static partial class MagicSkillPresentation
         // and releases its own hold, so afterwards the slot no longer says who owned it and the cast
         // bar / move lock of this cast would never be cancelled.
         bool ownsChannel = AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, objectId);
+        // The cast lease is ended on its own owner check, not inside the channel check: the run may already have
+        // released the animation hold (completed early / preempted) while the server cast is still live (#2226).
+        bool endedLease = CastLease.End(objectId);
         if (ownsChannel)
+            AnimChannel.Clear();
+        if (ownsChannel || endedLease)
         {
             Debug.Log(
-                "[CastSync] CAST.cancel channel objectId=" + objectId +
+                "[CastSync] CAST.cancel objectId=" + objectId +
                 " reason=" + reason +
+                " channel=" + ownsChannel +
+                " lease=" + endedLease +
                 " t=" + Time.realtimeSinceStartup.ToString("F3"));
-            AnimChannel.Clear();
-            CastMoveLock.Clear();
             CastBarOverlay.Cancel();
         }
 
@@ -144,7 +152,7 @@ public static partial class MagicSkillPresentation
         IAnimationManager animations = AnimationPacketServices.Animations;
         if (animations != null && animations.TryGetEntityHandle(objectId, out EntityHandle entity))
             animations.CancelAnimationTrack(entity, reason);
-        return ownsChannel;
+        return ownsChannel || endedLease;
     }
 
     static void LogEnd(bool released)

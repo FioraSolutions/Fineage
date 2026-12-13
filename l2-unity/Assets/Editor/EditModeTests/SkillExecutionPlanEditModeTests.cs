@@ -39,7 +39,7 @@ public sealed class SkillExecutionPlanEditModeTests
     public void ClearChannels()
     {
         AnimChannel.Clear();
-        CastMoveLock.Clear();
+        CastLease.Clear();
     }
 
     [Test]
