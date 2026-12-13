@@ -31,7 +31,7 @@ public sealed class SkillExecutionPlanEditModeTests
     static MagicSkillUseDto Use(int skillId, int targetId, int hitTimeMs)
     {
         var use = new MagicSkillUseDto();
-        use.InitFromNet(ObjectId, targetId, skillId, 1, hitTimeMs, 0);
+        use.InitFromNet(ObjectId, targetId, skillId, 1, hitTimeMs, hitTimeMs, 0);
         return use;
     }
 
@@ -39,7 +39,7 @@ public sealed class SkillExecutionPlanEditModeTests
     public void ClearChannels()
     {
         AnimChannel.Clear();
-        CastMoveLock.Clear();
+        CastLease.Clear();
     }
 
     [Test]

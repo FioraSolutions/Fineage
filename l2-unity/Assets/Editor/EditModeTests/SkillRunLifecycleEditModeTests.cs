@@ -262,7 +262,7 @@ public sealed class SkillRunLifecycleEditModeTests
     static MagicSkillUseDto CastOf(AnimChannel.Handle hold)
     {
         var dto = new MagicSkillUseDto();
-        dto.InitFromNet(ObjectId, 0, 1177, 1, 900, 0);
+        dto.InitFromNet(ObjectId, 0, 1177, 1, 900, 900, 0);
         dto.BindCastHold(hold);
         return dto;
     }
@@ -418,7 +418,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         LogAssert.ignoreFailingMessages = false;
         AnimChannel.Clear();
-        CastMoveLock.Clear();
+        CastLease.Clear();
 
         if (_pawn != null)
             UnityEngine.Object.DestroyImmediate(_pawn);
@@ -476,7 +476,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk22_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 60000);
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
@@ -497,7 +497,9 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual(1, completions, "the run must finish exactly once");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
             "the cast channel must be released by the finished run, not by Escape");
-        Assert.IsFalse(CastMoveLock.IsLocked, "the cast move lock must be released with the channel");
+        // #2226: the run releases only the animation hold; the cast lease (move lock) lasts until the server's cast
+        // time or an authoritative cancel, so it must survive the run's own exit.
+        Assert.IsTrue(CastMoveLock.IsLockedFor(ObjectId), "the run exit must not end the server cast (move lock) before its deadline");
     }
 
     /// <summary>
@@ -517,7 +519,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk22_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
 
         var runner = new SkillAnimationRunner();
 
@@ -567,7 +569,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
@@ -580,7 +582,7 @@ public sealed class SkillRunLifecycleEditModeTests
         // The cast is cancelled: drop the channel and end the awaited phase so the run exits once.
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-cancel");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "cancel drops the channel");
-        Assert.IsFalse(CastMoveLock.IsLocked, "cancel releases the move lock");
+        Assert.IsFalse(CastMoveLock.IsLockedFor(ObjectId), "cancel releases the move lock");
 
         yield return Settle(run);
         Assert.IsTrue(run.IsCompleted, "the run must not hang after a cancel");
@@ -602,7 +604,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk22_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
@@ -644,7 +646,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
 
         var runner = new SkillAnimationRunner();
         int completions = 0;
@@ -662,6 +664,72 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual(1, completions, "the run reports its exit exactly once");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast),
             "the run's own exit releases the channel hold");
+    }
+
+    /// <summary>
+    /// #2226 review round 1 (blocker): despawn goes through the real teardown (<c>UnregisterController</c>) and releases the
+    /// cast lease (move lock) and the animation hold with it, not only the run's own hold.
+    /// </summary>
+    [Test]
+    public void Despawn_through_the_roster_releases_the_cast_lease_and_the_animation_hold()
+    {
+        _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastLease.Begin(ObjectId, 60000);
+        Assert.IsTrue(MagicSkillPresentation.IsLocalCastLocked, "precondition: the local hero is rooted by its cast lease");
+
+        _manager.UnregisterController(CurrentHandle());
+
+        Assert.IsFalse(MagicSkillPresentation.IsLocalCastLocked, "despawn releases the cast lease (move lock)");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "despawn releases the animation hold");
+    }
+
+    /// <summary>
+    /// #2226 review round 1: a new session registers the local character under the same objectId (restart to character
+    /// select, same character logs in again). Registering retires the old generation through the same teardown, so the
+    /// old session's lease cannot root the new character.
+    /// </summary>
+    [Test]
+    public void Reregistering_the_same_object_id_releases_the_old_sessions_lease()
+    {
+        _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        CastLease.Begin(ObjectId, 60000);
+
+        _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
+
+        Assert.IsFalse(MagicSkillPresentation.IsLocalCastLocked, "the new character starts unlocked");
+        Assert.IsFalse(CastLease.IsHeld, "the old lease is gone");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "and the old animation hold with it");
+    }
+
+    /// <summary>
+    /// #2226 review round 1: IsLocalCastLocked is owner-scoped. A stale lease of another owner (a previous session's
+    /// character with another objectId) never roots the character that is local now.
+    /// </summary>
+    [Test]
+    public void A_lease_of_another_owner_does_not_lock_the_local_player()
+    {
+        CastLease.Begin(ObjectId + 1, 60000);
+        Assert.IsFalse(MagicSkillPresentation.IsLocalCastLocked, "a lease of another owner never roots the local player");
+
+        CastLease.Begin(ObjectId, 60000);
+        Assert.IsTrue(MagicSkillPresentation.IsLocalCastLocked, "its own lease does");
+    }
+
+    /// <summary>
+    /// #2226 review round 1: a MagicSkillUse without a caster id throws (naming it) before any animation hold is opened,
+    /// so no dangling hold or lease is left behind.
+    /// </summary>
+    [Test]
+    public void OpenCast_without_a_caster_id_throws_and_opens_no_hold()
+    {
+        var dto = new MagicSkillUseDto();
+        dto.InitFromNet(0, 0, 1177, 1, 1456, 1456, 0);
+
+        var ex = Assert.Throws<System.ArgumentException>(() => MagicSkillPresentation.OpenCast(dto));
+        StringAssert.Contains("[CastLease] begin without a caster objectId", ex.Message);
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "no animation hold was opened");
+        Assert.IsFalse(CastLease.IsHeld, "no lease either");
+        Assert.IsFalse(dto.CastHoldBound, "and the dto's hold stays unbound");
     }
 
     /// <summary>
@@ -780,7 +848,7 @@ public sealed class SkillRunLifecycleEditModeTests
     {
         const int ForeignObjectId = 900778;
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
 
         var foreignGo = new GameObject("ForeignSitter");
         try
@@ -792,7 +860,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
             Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId),
                 "a foreign entity sitting must not drop the local cast channel");
-            Assert.IsTrue(CastMoveLock.IsLocked, "nor the local cast move lock");
+            Assert.IsTrue(CastMoveLock.IsLockedFor(ObjectId), "nor the local cast move lock");
         }
         finally
         {
@@ -813,7 +881,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk13_dual", 1);
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(1456);
+        CastLease.Begin(ObjectId, 1456);
         // CastBarOverlay.Begin needs play mode (DontDestroyOnLoad), so the bar itself cannot be driven
         // here. The cancel logs its channel line in the same block that cancels bar and move lock, so
         // that line proves the block ran for the owner.
@@ -833,7 +901,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends, "the run exits once, as Cancelled");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the channel is free");
-        Assert.IsFalse(CastMoveLock.IsLocked, "the move lock is free");
+        Assert.IsFalse(CastMoveLock.IsLockedFor(ObjectId), "the move lock is free");
     }
 
     /// <summary>

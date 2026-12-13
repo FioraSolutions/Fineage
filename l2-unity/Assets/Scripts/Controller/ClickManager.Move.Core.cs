@@ -7,7 +7,7 @@ public partial class ClickManager
 {
     public void OnClickToMove(RaycastHit hit)
     {
-        if (CastMoveLock.IsLocked)
+        if (MagicSkillPresentation.IsLocalCastLocked)
         {
             return;
         }

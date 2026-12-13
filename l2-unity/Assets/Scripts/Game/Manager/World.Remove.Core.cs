@@ -97,6 +97,12 @@ public partial class World
             _animationHandles.Remove(id);
             _animationRoster.UnregisterController(animationHandle);
         }
+        else
+        {
+            // A pawn that never got an animation controller (or lost it) can still own the cast lease: the roster retires it through
+            // the same BaseAnimationManager.RetirePawn release as UnregisterController, so World has no release of its own.
+            _animationRoster.RetireUnanimated(id);
+        }
     }
 
     void BeginActorDisappear(int id, Entity entity, Action<GameObject> onFinished)

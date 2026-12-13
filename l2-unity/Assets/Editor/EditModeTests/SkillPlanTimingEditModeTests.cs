@@ -50,7 +50,7 @@ public sealed class SkillPlanTimingEditModeTests
     static MagicSkillUseDto Use(int skillId, int targetId, int hitTimeMs)
     {
         var use = new MagicSkillUseDto();
-        use.InitFromNet(ObjectId, targetId, skillId, 1, hitTimeMs, 0);
+        use.InitFromNet(ObjectId, targetId, skillId, 1, hitTimeMs, hitTimeMs, 0);
         return use;
     }
 
@@ -255,7 +255,7 @@ public sealed class SkillPlanTimingEditModeTests
         Assert.AreEqual(WindStrike, cast.SkillId);
         Assert.AreEqual(1.5f, cast.HitTime, 1e-4f);
         AnimChannel.Clear();
-        CastMoveLock.Clear();
+        CastLease.Clear();
     }
 
     /// <summary>DeepSeek r2 #5: a missing runner is an explicit error, not a NullReferenceException.</summary>

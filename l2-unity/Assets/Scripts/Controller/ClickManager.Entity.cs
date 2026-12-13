@@ -27,7 +27,7 @@ public partial class ClickManager
     public void OnClickOnEntity()
     {
         // Mobius: a caster cannot start an attack mid-cast; the click only reselects.
-        if (CastMoveLock.IsLocked)
+        if (MagicSkillPresentation.IsLocalCastLocked)
             return;
 
         TargetData clickTarget = new TargetData(_targetObjectData);

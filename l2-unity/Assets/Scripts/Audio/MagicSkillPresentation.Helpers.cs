@@ -35,19 +35,15 @@ public static partial class MagicSkillPresentation
             return;
         }
 
-        // Checked before the hold is opened: a duplicate presentation throws here and opens nothing, so no unbound hold is
-        // left current (the check is the same one BindCastHold applies).
-        dto.RequireCastHoldUnbound();
-        dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId));
-
-        CastMoveLock.Begin(dto.HitTime);
+        OpenCast(dto);
         LocalCastStop.HaltForCast();
 
         SkillCastSound.OnMagicSkillUse(entity, dto);
 
         if (entity == DomainPacketServices.LocalPlayer)
         {
-            try { CastBarOverlay.Begin(dto.HitTime, dto.SkillId); }
+            // The bar runs the whole cast: Mobius SetupGauge(BLUE, skillTime) (Creature.java:1994), not the hit moment.
+            try { CastBarOverlay.Begin(dto.CastTime, dto.SkillId); }
             catch (System.Exception bar) { Debug.LogWarning("[CastBar] " + bar.Message); }
         }
 
@@ -73,6 +69,24 @@ public static partial class MagicSkillPresentation
     }
 
     /// <summary>
+    /// Opens the local cast of <paramref name="dto"/>: the gameplay cast lease first, then the animation hold bound to the
+    /// MagicSkillUse. Checked before anything opens: a duplicate presentation throws and opens nothing (no unbound hold is
+    /// left current), and a missing caster id throws from <see cref="CastLease.Begin"/> naming it, with no dangling hold.
+    /// </summary>
+    public static void OpenCast(MagicSkillUseDto dto)
+    {
+        dto.RequireCastHoldUnbound();
+
+        // The gameplay cast lease (#2226): until the server's whole cast, MagicSkillUse.CastTime = Mobius skillTime = hit + cool
+        // (Creature.java:1809-1815, sent :1943; casting ends in onMagicFinalizer :5872-5892), not until the animation run ends.
+        // Everything that can throw has run by now (the unbound check above, the caster id inside Begin); the only step after
+        // the lease, AnimChannel.Begin, is plain field writes with no throwing path (AnimChannel.cs:85-98), so a failed
+        // open can never leave a lease or hold behind.
+        CastLease.Begin(dto.AttackerObjId, dto.CastTime);
+        dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId));
+    }
+
+    /// <summary>
     /// The hero's physical skill clip is the swing: HitManager shows the server's MagicSkillLaunched rows at its
     /// AnimNotify_AttackShot (melee) or when its arrow arrives (bow), like the auto-attack.
     /// </summary>
@@ -90,20 +104,54 @@ public static partial class MagicSkillPresentation
     }
 
     /// <summary>
-    /// Releases the hold this run took, and the move lock and cast bar with it. The cast slot is
+    /// Releases only the animation hold (<see cref="AnimChannel"/>) this run took. It does NOT end the cast lease
+    /// (<see cref="CastLease"/>, the move lock) and does not touch the cast bar: those belong to the server cast and end
+    /// at its deadline or through <see cref="CancelCastChannel"/> / <see cref="ReleaseCaster"/>. The cast slot is
     /// global: only the holder whose stamp is still current releases; a stale handle means a newer
     /// cast owns the channel, so it is a no-op.
     /// </summary>
-    /// <returns>true when this call released the slot.</returns>
+    /// <returns>true when this call released the animation hold.</returns>
     public static bool ReleaseCastChannel(in AnimChannel.Handle handle)
     {
         bool released = AnimChannel.End(handle);
         if (!released)
             return false;
 
+        // Only the animation hold: the cast lease (move lock) waits for the server deadline or an authoritative
+        // cancel, so a run that ends early, is preempted or is cut by a watchdog never frees or roots the hero (#2226).
         LogEnd(true);
-        CastMoveLock.Clear();
         return true;
+    }
+
+    /// <summary>
+    /// The one release of everything a caster holds for its cast: the cast lease (move lock), the animation hold and the cast
+    /// bar. Every authoritative end goes through it — <see cref="CancelCastChannel"/> (MagicSkillCanceled, Escape, sit,
+    /// fake death, state cancel) and the pawn teardown of <c>BaseAnimationManager</c> (despawn, and a new model/session
+    /// registering the same objectId). Addressed by owner objectId: another caster's lease and hold are not ours.
+    /// </summary>
+    /// <returns>true when this call ended a live lease or hold of <paramref name="objectId"/>.</returns>
+    public static bool ReleaseCaster(int objectId, string reason)
+    {
+        // Ownership is read first: once the run's await is ended (by the caller, after this returns) the run exits and
+        // releases its own hold, and the slot no longer says who owned it.
+        bool ownsChannel = AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, objectId);
+        // The cast lease is ended on its own owner check, not inside the channel check: the run may already have
+        // released the animation hold (completed early / preempted) while the server cast is still live (#2226).
+        bool endedLease = CastLease.End(objectId);
+        if (ownsChannel)
+            AnimChannel.Clear();
+        if (ownsChannel || endedLease)
+        {
+            Debug.Log(
+                "[CastSync] CAST.cancel channel objectId=" + objectId +
+                " reason=" + reason +
+                " channel=" + ownsChannel +
+                " lease=" + endedLease +
+                " t=" + Time.realtimeSinceStartup.ToString("F3"));
+            CastBarOverlay.Cancel();
+        }
+
+        return ownsChannel || endedLease;
     }
 
     /// <summary>
@@ -121,20 +169,9 @@ public static partial class MagicSkillPresentation
     /// <returns>true when this call dropped the channel (this entity owned it).</returns>
     public static bool CancelCastChannel(int objectId, string reason)
     {
-        // Ownership is read BEFORE the awaited phase is ended: ending it resumes the run, which exits
-        // and releases its own hold, so afterwards the slot no longer says who owned it and the cast
-        // bar / move lock of this cast would never be cancelled.
-        bool ownsChannel = AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, objectId);
-        if (ownsChannel)
-        {
-            Debug.Log(
-                "[CastSync] CAST.cancel channel objectId=" + objectId +
-                " reason=" + reason +
-                " t=" + Time.realtimeSinceStartup.ToString("F3"));
-            AnimChannel.Clear();
-            CastMoveLock.Clear();
-            CastBarOverlay.Cancel();
-        }
+        // Ownership is read BEFORE the awaited phase is ended (inside ReleaseCaster): ending it resumes the run, which exits
+        // and releases its own hold, so afterwards the slot no longer says who owned it.
+        bool released = ReleaseCaster(objectId, reason);
 
         // The run awaiting this pawn's phase leaves its chain either way; leaving it awaiting would
         // hang it forever. The await returns Cancelled, the run exits once as a cancelled cast; its
@@ -144,7 +181,49 @@ public static partial class MagicSkillPresentation
         IAnimationManager animations = AnimationPacketServices.Animations;
         if (animations != null && animations.TryGetEntityHandle(objectId, out EntityHandle entity))
             animations.CancelAnimationTrack(entity, reason);
-        return ownsChannel;
+        return released;
+    }
+
+    /// <summary>
+    /// The hero is rooted while a cast lease of the CURRENT local player is live. Owner-scoped: a lease of another caster
+    /// (or of a previous session's character) never roots the player who is local now.
+    /// </summary>
+    public static bool IsLocalCastLocked
+    {
+        get
+        {
+            PlayerEntity local = DomainPacketServices.LocalPlayer;
+            return local != null && local.Identity != null && CastMoveLock.IsLockedFor(local.Identity.Id);
+        }
+    }
+
+    /// <summary>
+    /// The local player is mid-cast for the UI (Escape, hotbar): rooted by the cast lease, or presenting the cast clip.
+    /// Owner-scoped like <see cref="IsLocalCastLocked"/>: another caster's hold never reads as the hero casting.
+    /// </summary>
+    public static bool IsLocalCasting
+    {
+        get
+        {
+            PlayerEntity local = DomainPacketServices.LocalPlayer;
+            if (local == null || local.Identity == null)
+                return false;
+            int id = local.Identity.Id;
+            return CastMoveLock.IsLockedFor(id) || AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, id);
+        }
+    }
+
+    /// <summary>
+    /// The end of a net session (<c>NetSession.OnDestroy</c>: restart to char select, zone disconnect, quit): a session's
+    /// cast state must not outlive it. The cast lease, the cast animation hold and the cast bar are static, so without this a
+    /// stale lease would root a later session's character that gets the same objectId. The one session-level release; the
+    /// per-pawn one is <see cref="ReleaseCaster"/>.
+    /// </summary>
+    public static void EndSession()
+    {
+        CastLease.Clear();
+        AnimChannel.Clear();
+        CastBarOverlay.Cancel();
     }
 
     static void LogEnd(bool released)
