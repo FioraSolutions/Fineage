@@ -24,7 +24,7 @@ public static class AnimPlayback
     {
         if (controller == null)
             throw new System.ArgumentNullException(nameof(controller), "[AnimPlayback] restore of the animator speed needs the pawn's controller");
-        controller.SetAnimatorSpeed(GestureRate);
+        // RED-PROOF: the one restore does nothing
     }
 
     /// <summary>

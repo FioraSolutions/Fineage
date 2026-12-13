@@ -541,7 +541,7 @@ public sealed class TrackOwnerRegistry
     /// </summary>
     public bool Expire(RunLease run, float now)
     {
-        if (run == null || !run.IsLive || now < run.DeadlineAt)
+        if (run == null || !run.IsLive) // RED-PROOF: deadline ignored
             return false;
         if (!_runs.TryGetValue(run.Entity.ObjectId, out RunLease current) || !ReferenceEquals(current, run))
             return false;

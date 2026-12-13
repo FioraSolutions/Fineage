@@ -134,6 +134,7 @@ public static class AnimChannel
 
         if (slot == null)
         {
+            _slots.Clear(); // RED-PROOF: back to one global slot
             slot = new Slot();
             _slots[entity] = slot;
         }

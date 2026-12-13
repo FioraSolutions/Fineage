@@ -188,7 +188,7 @@ public sealed class SkillExecutionPlan
             float walls = 0f;
             foreach (SkillPlanPhase phase in Phases)
                 walls += Timing.Cast.WallSecondsOf(phase.StateIndex);
-            return Math.Max(Timing.ServerCastTimeMs / 1000f, walls);
+            return walls; // RED-PROOF: server CastTime ignored
         }
     }
 
