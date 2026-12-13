@@ -65,11 +65,11 @@ public sealed class SkillPlanTimingEditModeTests
         {
             MagicSkillUseDto use = Use(WindStrike, 0, 900);
             Assert.IsFalse(use.CastHold.HasOwner, "precondition: a fresh use owns no hold");
-            AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+            AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
             use.BindCastHold(first);
             Assert.IsTrue(use.CastHold.HasOwner);
 
-            AnimChannel.Handle second = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+            AnimChannel.Handle second = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
             var failure = Assert.Throws<InvalidOperationException>(() => use.BindCastHold(second));
             StringAssert.Contains("skill=" + WindStrike, failure.Message);
             StringAssert.Contains("objectId=" + ObjectId, failure.Message);
@@ -93,7 +93,7 @@ public sealed class SkillPlanTimingEditModeTests
         {
             MagicSkillUseDto use = Use(WindStrike, 0, 900);
             use.RequireCastHoldUnbound();
-            AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+            AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
             use.BindCastHold(first);
             Assert.IsTrue(use.CastHoldBound);
 
@@ -240,7 +240,7 @@ public sealed class SkillPlanTimingEditModeTests
         Skillgrp row = TablePacketServices.SkillGrps.GetSkill(WindStrike, 1);
 
         MagicSkillUseDto use1 = Use(WindStrike, OtherId, 1500);
-        use1.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId));
+        use1.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
         SkillExecutionPlan plan = executor.ExecuteCast(
             use1, _caster, SkillPlanKind.Magic,
             SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null, out Task run);

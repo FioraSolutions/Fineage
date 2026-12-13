@@ -86,7 +86,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         var actor = new FakeLocomotionActor("1HS");
         EntityHandle pawn = manager.RegisterController(ObjectId, controller, actor);
 
-        AnimChannel.Handle runHold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        AnimChannel.Handle runHold = AnimChannel.Begin(AnimChannel.Kind.Cast, pawn);
         CastLease.Begin(ObjectId, 5000);
         Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "precondition: cast channel held");
         Assert.IsTrue(CastMoveLock.IsLockedFor(ObjectId), "precondition: cast move lock taken");
@@ -148,7 +148,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     }
 
     /// <summary>Minimal controller: no animator state, no clips, race token only.</summary>
-    sealed class FakeAnimationController : IAnimationController
+    internal sealed class FakeAnimationController : IAnimationController
     {
         readonly string _animatorName;
 
@@ -188,7 +188,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     }
 
     /// <summary>Minimal actor: carries the weapon token the final name is built from.</summary>
-    sealed class FakeLocomotionActor : ILocomotionActor
+    internal sealed class FakeLocomotionActor : ILocomotionActor
     {
         readonly string _weaponToken;
 

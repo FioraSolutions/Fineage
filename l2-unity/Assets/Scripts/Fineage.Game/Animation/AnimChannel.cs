@@ -22,18 +22,24 @@ public static class AnimChannel
     /// </summary>
     public readonly struct Handle
     {
-        internal Handle(Kind kind, int objectId, int generation, long runId)
+        internal Handle(Kind kind, EntityHandle entity, int generation, long runId)
         {
             Kind = kind;
-            ObjectId = objectId;
+            Entity = entity;
             Generation = generation;
             RunId = runId;
         }
 
         public Kind Kind { get; }
 
-        /// <summary>The entity this hold belongs to: the owner of the run that took it.</summary>
-        public int ObjectId { get; }
+        /// <summary>
+        /// The pawn generation this hold belongs to (objectId + registration generation, #2226 5b): the pawn whose cast
+        /// opened it. A respawn of the same objectId is another entity, so it never owns, claims or ends this hold.
+        /// </summary>
+        public EntityHandle Entity { get; }
+
+        /// <summary>The objectId of <see cref="Entity"/>.</summary>
+        public int ObjectId => Entity.ObjectId;
 
         /// <summary>False for a handle that owns no slot (kind was free, or a lower channel was refused).</summary>
         public bool HasOwner => Generation >= 1;
@@ -54,26 +60,31 @@ public static class AnimChannel
         public bool SameHold(in Handle other)
         {
             return Kind == other.Kind
-                && ObjectId == other.ObjectId
+                && Entity.Equals(other.Entity)
                 && Generation == other.Generation
                 && RunId == other.RunId;
         }
     }
 
     static Kind _held = Kind.None;
-    static int _ownerObjectId;
+    static EntityHandle _owner;
     static int _generation;
     static long _runId;
 
     internal static Kind Held => _held;
 
     /// <summary>The entity that owns the held channel, or 0 when nothing is held.</summary>
-    internal static int OwnerObjectId => _ownerObjectId;
+    internal static int OwnerObjectId => _owner.ObjectId;
 
     public static bool IsHeld(Kind kind) => _held == kind;
 
+    /// <summary>
+    /// True when <paramref name="kind"/> is held by any generation of <paramref name="objectId"/>: the address an
+    /// authoritative release uses (cancel, pose, despawn of that objectId). Ownership itself is the exact pawn generation
+    /// (<see cref="Handle.Entity"/>): only that generation's hold can be claimed, be current, or end.
+    /// </summary>
     public static bool IsHeldBy(Kind kind, int objectId) =>
-        _held == kind && _ownerObjectId == objectId;
+        _held == kind && _owner.ObjectId == objectId;
 
     /// <summary>True if <paramref name="kind"/> may CrossFade now (equal or higher than held).</summary>
     public static bool CanPlay(Kind kind)
@@ -81,20 +92,24 @@ public static class AnimChannel
         return (int)kind >= (int)_held;
     }
 
-    /// <summary>Takes the slot for <paramref name="objectId"/> and returns the hold that now owns it.</summary>
-    public static Handle Begin(Kind kind, int objectId)
+    /// <summary>
+    /// Takes the slot for the pawn generation <paramref name="entity"/> and returns the hold that now owns it. A hold
+    /// without a pawn is refused by the one caster check (<see cref="EntityHandle.RequireObjectId"/>).
+    /// </summary>
+    public static Handle Begin(Kind kind, EntityHandle entity)
     {
+        EntityHandle.RequireObjectId(entity.ObjectId, "animation channel " + kind);
         if ((int)kind < (int)_held)
         {
             // A lower channel did not take the slot: hand out a handle that owns nothing.
-            return new Handle(kind, objectId, 0, 0);
+            return new Handle(kind, entity, 0, 0);
         }
 
         _held = kind;
-        _ownerObjectId = objectId;
+        _owner = entity;
         _generation++;
         _runId = 0;
-        return new Handle(kind, objectId, _generation, 0);
+        return new Handle(kind, entity, _generation, 0);
     }
 
     /// <summary>
@@ -111,13 +126,13 @@ public static class AnimChannel
     {
         if (!castHold.HasOwner
             || _held != castHold.Kind
-            || _ownerObjectId != castHold.ObjectId
+            || !_owner.Equals(castHold.Entity)
             || _generation != castHold.Generation
             || (_runId != 0 && _runId != preemptedRunId))
-            return new Handle(Kind.None, castHold.ObjectId, 0, runId);
+            return new Handle(Kind.None, castHold.Entity, 0, runId);
 
         _runId = runId;
-        return new Handle(castHold.Kind, castHold.ObjectId, _generation, runId);
+        return new Handle(castHold.Kind, castHold.Entity, _generation, runId);
     }
 
     /// <summary>True while this exact hold still owns the slot.</summary>
@@ -125,7 +140,7 @@ public static class AnimChannel
     {
         return handle.HasOwner
             && _held == handle.Kind
-            && _ownerObjectId == handle.ObjectId
+            && _owner.Equals(handle.Entity)
             && _generation == handle.Generation
             && _runId == handle.RunId;
     }
@@ -152,7 +167,7 @@ public static class AnimChannel
     public static void Clear()
     {
         _held = Kind.None;
-        _ownerObjectId = 0;
+        _owner = default;
         _runId = 0;
         _generation++;
     }

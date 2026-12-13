@@ -172,7 +172,7 @@ public sealed class SkillExecutionPlanEditModeTests
 
             // 1. magic cast without a skillgrp row (ArgumentException)
             MagicSkillUseDto use1 = Use(0, 0, 1200);
-            use1.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId));
+            use1.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*no skillgrp row"));
             Assert.IsNull(executor.ExecuteCast(use1, entity, SkillPlanKind.Magic, combo, null, out Task magic));
             Assert.IsTrue(magic.IsCompleted && !magic.IsFaulted, "awaited to completion, nothing thrown");
@@ -182,7 +182,7 @@ public sealed class SkillExecutionPlanEditModeTests
             // 2. physical cast with no skill id
             ends.Clear();
             MagicSkillUseDto use2 = Use(0, 0, 900);
-            use2.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId));
+            use2.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*no skillgrp row"));
             Assert.IsNull(executor.ExecuteCast(use2, entity, SkillPlanKind.Physical, combo, null, out Task physical));
             Assert.IsTrue(physical.IsCompleted && !physical.IsFaulted);
@@ -192,7 +192,7 @@ public sealed class SkillExecutionPlanEditModeTests
             // 3. the plan builds, its TIMING cannot (no skillgrp row for the cast timing): same single Broken exit
             ends.Clear();
             MagicSkillUseDto use3 = Use(999991, 0, 900);
-            use3.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId));
+            use3.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*skill=999991.*no skillgrp row \\(Data/skillgrp"));
             Assert.IsNull(executor.ExecuteCast(use3, entity, SkillPlanKind.Physical, combo, null, out Task timing));
             Assert.IsTrue(timing.IsCompleted && !timing.IsFaulted);
@@ -201,7 +201,7 @@ public sealed class SkillExecutionPlanEditModeTests
 
             // 4. a caller without MagicSkillUse / without a combo: Broken with the reason, never a silent return
             ends.Clear();
-            AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+            AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*without MagicSkillUse"));
             Assert.IsNull(executor.ExecuteCast(null, entity, SkillPlanKind.Magic, combo, null, out Task noUse));
             Assert.IsTrue(noUse.IsCompleted);
@@ -209,7 +209,7 @@ public sealed class SkillExecutionPlanEditModeTests
 
             ends.Clear();
             MagicSkillUseDto use4 = Use(1177, 0, 900);
-            use4.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId));
+            use4.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*skill=1177.*no AnimationCombo"));
             Assert.IsNull(executor.ExecuteCast(use4, entity, SkillPlanKind.Magic, null, null, out Task noCombo));
             Assert.IsTrue(noCombo.IsCompleted);
@@ -237,7 +237,7 @@ public sealed class SkillExecutionPlanEditModeTests
         }
 
         Assert.IsNotNull(reason, "precondition: the cycle is missing");
-        AnimChannel.Handle castHold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        AnimChannel.Handle castHold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*skill=56"));
 
         var ends = new List<SkillRunEnd>();

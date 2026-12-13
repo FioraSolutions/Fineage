@@ -76,14 +76,34 @@ public static partial class MagicSkillPresentation
     public static void OpenCast(MagicSkillUseDto dto)
     {
         dto.RequireCastHoldUnbound();
+        EntityHandle caster = RequireCasterPawn(dto.AttackerObjId);
 
         // The gameplay cast lease (#2226): until the server's whole cast, MagicSkillUse.CastTime = Mobius skillTime = hit + cool
         // (Creature.java:1809-1815, sent :1943; casting ends in onMagicFinalizer :5872-5892), not until the animation run ends.
-        // Everything that can throw has run by now (the unbound check above, the caster id inside Begin); the only step after
-        // the lease, AnimChannel.Begin, is plain field writes with no throwing path (AnimChannel.cs:85-98), so a failed
-        // open can never leave a lease or hold behind.
+        // Everything that can throw has run by now (the unbound check, the one caster check and the caster's pawn above); the
+        // lease and the hold re-run the same caster check on an id already accepted, and are otherwise plain field writes,
+        // so a failed open can never leave a lease or hold behind.
         CastLease.Begin(dto.AttackerObjId, dto.CastTime);
-        dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId));
+        dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, caster));
+    }
+
+    /// <summary>
+    /// The pawn generation that casts <paramref name="objectId"/>'s MagicSkillUse (#2226 5b): the hold belongs to it, not to a
+    /// bare objectId, so a respawn of the same id never owns the old cast's hold. The one caster check
+    /// (<see cref="EntityHandle.RequireObjectId"/>) runs first; a caster with no registered pawn is missing data and throws
+    /// naming the objectId.
+    /// </summary>
+    static EntityHandle RequireCasterPawn(int objectId)
+    {
+        EntityHandle.RequireObjectId(objectId, "MagicSkillUse");
+        IAnimationManager animations = AnimationPacketServices.Animations;
+        if (animations == null)
+            throw new System.InvalidOperationException(
+                "[CastSync] MagicSkillUse of objectId=" + objectId + " opened with no animation manager bound (AnimationPacketServices.Animations)");
+        if (!animations.TryGetEntityHandle(objectId, out EntityHandle caster))
+            throw new System.InvalidOperationException(
+                "[CastSync] MagicSkillUse of objectId=" + objectId + " has no registered pawn (IAnimationManager.RegisterController)");
+        return caster;
     }
 
     /// <summary>

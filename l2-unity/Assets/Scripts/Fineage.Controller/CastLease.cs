@@ -34,8 +34,7 @@ public static class CastLease
     /// </summary>
     public static void Begin(int objectId, int castTimeMs)
     {
-        if (objectId == 0)
-            throw new System.ArgumentException("[CastLease] begin without a caster objectId (castTimeMs=" + castTimeMs + ")");
+        EntityHandle.RequireObjectId(objectId, "cast lease castTimeMs=" + castTimeMs);
         if (castTimeMs <= 0)
         {
             Clear();
