@@ -154,29 +154,23 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
         return true;
     }
 
-    /// <summary>
-    /// The phase this object plays for <paramref name="triggerName"/>, resolved once by
-    /// <see cref="SkillAnimationResolver.ResolveCombatPhase"/>. Null when the name is not a combat
-    /// state (both the play and the await side then keep the raw trigger name). The play side and the
-    /// await side never invent a name of their own — that was the #2150 divergence.
-    /// </summary>
-    internal CombatPhaseResolution? ResolveCombatPhaseForObject(int objectId, string triggerName)
+    public SkillBodyProfile BodyProfileOf(int objectId)
     {
-        string finalName = GetFinalNameAnim(objectId, triggerName);
         IAnimationController controller = GetRegisteredController(objectId);
         if (controller == null)
-            return null;
+        {
+            throw new InvalidOperationException(
+                "[SkillPlan] objectId=" + objectId +
+                " has no registered animation body (AnimationManager.RegisterController): its combat phases cannot be planned");
+        }
 
-        Entity entity = GetEntity(objectId);
-        int skillId = entity != null && entity.GetMagicCastData() != null
-            ? entity.GetMagicCastData().SkillId
-            : 0;
-
-        return SkillAnimationResolver.ResolveCombatPhaseForTrigger(
-            finalName,
-            controller.GetAnimatorName(),
-            skillId,
+        string race = controller.GetAnimatorName();
+        return new SkillBodyProfile(
+            objectId,
+            race,
+            GetEquipAnimName(objectId),
             s => HasCombatState(controller, s),
+            s => SkillAnimationDatabase.GetSpAtkCombatClip(s, race),
             _skillAnimationMisses);
     }
 

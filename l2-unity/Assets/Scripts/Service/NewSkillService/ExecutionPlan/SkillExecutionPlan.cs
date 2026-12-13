@@ -39,8 +39,8 @@ public readonly struct SkillPlanPhase
 
     /// <summary>
     /// CastOverride: the finish event the phase awaits (<see cref="SkillAnimationDatabase.ResolveOverrideCompletionEventName"/>
-    /// of the slot trigger). CombatTrigger: null — the awaited state is the body's combat phase
-    /// (<see cref="SkillAnimationResolver.ResolveCombatPhaseForTrigger"/>: race + weapon of the pawn at play time).
+    /// of the slot trigger). CombatTrigger: the state of <see cref="Combat"/> — the body's combat phase resolved
+    /// once into the plan from the body profile (#2168).
     /// </summary>
     public readonly string FinishEvent;
 
@@ -49,7 +49,7 @@ public readonly struct SkillPlanPhase
     /// from (<see cref="SkillPlanTimingResolver"/>), so timing and phases come from the same cycle.
     /// CastOverride: the clip played in the slot (<c>CastEnd_MMagic</c>) — same as <see cref="OverrideClip"/>.
     /// CombatTrigger: the SpAtk STEM of the phase (<c>SpAtk08</c>, no weapon suffix, no trailing underscore), not the
-    /// final clip: the body's race/weapon clip is resolved at play time (<see cref="FinishEvent"/> note, step 4c #2168).
+    /// final clip: the body's race/weapon state is <see cref="Combat"/>.
     /// Timing of a CombatTrigger phase therefore uses the stem's timing clip
     /// (<c>AnimationManager.ResolveTimingClip</c>), exactly as the cycle-based timing did before step 4.
     /// </summary>
@@ -68,10 +68,18 @@ public readonly struct SkillPlanPhase
     /// </summary>
     public readonly int StateIndex;
 
+    /// <summary>
+    /// CombatTrigger: the final combat phase of this body (state, clip, status), resolved once by the plan resolver
+    /// from <see cref="SkillBodyProfile"/> (race + weapon) — the play side plays exactly this and never re-resolves
+    /// it from the pawn. CastOverride: null.
+    /// </summary>
+    public readonly CombatPhaseResolution? Combat;
+
     public SkillPlanPhase(
         int index, SkillPlanPlayback playback, string trigger, string overrideClip, string finishEvent, string clip,
-        int stateIndex = 0, float speed = 0f)
+        int stateIndex = 0, float speed = 0f, CombatPhaseResolution? combat = null)
     {
+        Combat = combat;
         StateIndex = stateIndex;
         Speed = speed;
         Clip = clip;
@@ -84,7 +92,11 @@ public readonly struct SkillPlanPhase
 
     /// <summary>The same phase with its resolved state index and speed.</summary>
     public SkillPlanPhase WithState(int stateIndex, float speed) =>
-        new SkillPlanPhase(Index, Playback, Trigger, OverrideClip, FinishEvent, Clip, stateIndex, speed);
+        new SkillPlanPhase(Index, Playback, Trigger, OverrideClip, FinishEvent, Clip, stateIndex, speed, Combat);
+
+    /// <summary>The same combat phase with the body's resolved combat state; its finish event is that state.</summary>
+    public SkillPlanPhase WithCombat(CombatPhaseResolution combat) =>
+        new SkillPlanPhase(Index, Playback, Trigger, OverrideClip, combat.StateName, Clip, StateIndex, Speed, combat);
 
     public string Label => Playback == SkillPlanPlayback.CastOverride ? Trigger + "/" + OverrideClip : Trigger;
 

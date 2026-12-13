@@ -14,17 +14,19 @@ public interface IAnimationManager : IAnimationRoster
     public void PlayAnimationTrigger(int objectId , string triggerName);
 
     /// <summary>
-    /// Plays one phase and awaits its end. The result says why it ended:
-    /// <see cref="PhaseAwaitResult.Completed"/> (the chain advances),
-    /// <see cref="PhaseAwaitResult.Preempted"/> (a newer cast took the track) or
-    /// <see cref="PhaseAwaitResult.Cancelled"/> (this pawn's cast was cancelled). An authored-but-
-    /// missing take is reported as Completed — the miss is logged on the resolution itself and the
-    /// original client had nothing to play, so it is not a cancel and not a supersede.
+    /// The body a physical skill plan is resolved for (#2168): race, weapon token, template states and clip
+    /// source of this registered pawn. Throws naming the object id when the pawn has no registered body.
     /// </summary>
-    Task<PhaseAwaitResult> AsyncPlayAnimationTrigger(RunLease run, string animationName, int phaseId);
+    SkillBodyProfile BodyProfileOf(int objectId);
+
     /// <summary>
     /// Plays one phase of a <see cref="SkillExecutionPlan"/> (combat state or cast override slot, as the
     /// plan says) under <paramref name="run"/>'s lease and awaits its end; phase id = the plan index.
+    /// The result says why it ended: <see cref="PhaseAwaitResult.Completed"/> (the chain advances),
+    /// <see cref="PhaseAwaitResult.Preempted"/> (a newer cast took the track) or
+    /// <see cref="PhaseAwaitResult.Cancelled"/> (this pawn's cast was cancelled). A combat phase plays the
+    /// state the plan resolved; an authored-but-missing take (<see cref="CombatPhaseStatus.MissingClip"/>) is
+    /// reported and Completed — the original client had nothing to play, so it is not a cancel.
     /// </summary>
     Task<PhaseAwaitResult> AsyncPlayPlannedPhase(RunLease run, SkillPlanPhase phase);
     /// <returns>Completed = finish event received; Preempted / Cancelled as above.</returns>

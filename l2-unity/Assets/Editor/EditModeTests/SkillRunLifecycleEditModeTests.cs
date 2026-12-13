@@ -26,9 +26,34 @@ public sealed class SkillRunLifecycleEditModeTests
     const string Race = "MFighter";
 
 
-    /// <summary>Triple Slash (skill 1): the plan the production resolver builds for this cycle.</summary>
-    static SkillExecutionPlan PhysicalPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
+    /// <summary>Triple Slash (skill 1): the plan the production resolver builds for this cycle, its swings resolved from the test pawn's registered body (#2168), as ExecuteCast does.</summary>
+    SkillExecutionPlan PhysicalPlan(string[] cycle) =>
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0),
+            () => _manager.BodyProfileOf(ObjectId)));
+
+    /// <summary>
+    /// #2168: the run plays the combat state its plan resolved from the body when the cast was planned. A pawn that
+    /// re-arms afterwards (dual → bow) does not change the swing or the finish the run awaits: the play side never
+    /// re-resolves race/weapon from the pawn (before 4c AsyncPlayAnimationTrigger resolved it at play time).
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Run_plays_the_combat_state_its_plan_resolved_even_if_the_pawn_rearmed()
+    {
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        SkillExecutionPlan plan = PhysicalPlan(new[] { "SpAtk08" });
+        Assert.AreEqual("SpAtk08_dual", plan.Phases[0].FinishEvent, "precondition: planned for the dual body");
+
+        _manager.RegisterController(ObjectId, Body, new SilentActor("bow"));
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        Task run = new SkillAnimationRunner().Run(plan, ObjectId, _manager, (_, __) => { });
+        yield return null;
+        Assert.AreEqual("SpAtk08_dual", _manager.GetCurrentAnimationName(ObjectId), "the planned swing is played");
+        Assert.IsTrue(_manager.CapturePlaybackToken(ObjectId).IsValid, "and its finish is awaited");
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test-end");
+        yield return Settle(run);
+    }
 
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
@@ -995,9 +1020,10 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual(1f, _animator.speed, 1e-4f, "the run that owned the track restored the speed itself");
     }
 
-    static SkillExecutionPlan TimedPhysicalPlan(string[] cycle) =>
+    SkillExecutionPlan TimedPhysicalPlan(string[] cycle) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle,
-            _ => new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0)));
+            _ => new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0),
+            () => _manager.BodyProfileOf(ObjectId)));
 
     /// <summary>
     /// #2178: the speed of every cast state the animation layer reads comes from the plan of the pawn's live run

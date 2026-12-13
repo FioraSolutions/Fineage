@@ -15,9 +15,16 @@ public readonly struct SkillPlanRequest
     /// </summary>
     public readonly Func<IReadOnlyList<SkillPlanPhase>, SkillPlanTiming> TimingOf;
 
+    /// <summary>
+    /// The caster's body (production: <see cref="IAnimationManager.BodyProfileOf"/>), read once when the plan has a
+    /// combat phase to resolve (#2168). Required for a physical plan that plays anything.
+    /// </summary>
+    public readonly Func<SkillBodyProfile> BodyOf;
+
     public SkillPlanRequest(int skillId, int level, SkillPlanKind kind, string[] cycle,
-        Func<IReadOnlyList<SkillPlanPhase>, SkillPlanTiming> timingOf)
+        Func<IReadOnlyList<SkillPlanPhase>, SkillPlanTiming> timingOf, Func<SkillBodyProfile> bodyOf = null)
     {
+        BodyOf = bodyOf;
         SkillId = skillId;
         Level = level;
         Kind = kind;
@@ -94,6 +101,7 @@ public static class SkillExecutionPlanResolver
         }
 
         var phases = new SkillPlanPhase[played.Count];
+
         string[] slots = request.Kind == SkillPlanKind.Magic ? CastSlots(played.Count) : null;
         for (int i = 0; i < played.Count; i++)
         {
@@ -123,6 +131,17 @@ public static class SkillExecutionPlanResolver
                 " timing builder returned no timing (MagicSkillUse.hitTime → SkillPlanTimingResolver)");
         }
 
+        // The combat state of every swing is resolved once, here, from the caster's body (#2168): the play side plays
+        // exactly this state and awaits its finish; it never re-resolves race/weapon from the pawn.
+        SkillBodyProfile body = null;
+        for (int i = 0; i < phases.Length; i++)
+        {
+            if (phases[i].Playback != SkillPlanPlayback.CombatTrigger)
+                continue;
+            body = body ?? BodyOf(request);
+            phases[i] = phases[i].WithCombat(body.ResolveSwing(request.SkillId, i, phases[i].Trigger));
+        }
+
         for (int i = 0; i < phases.Length; i++)
         {
             int state = CastPhaseSpeeds.StateIndexOf(phases, i);
@@ -130,6 +149,20 @@ public static class SkillExecutionPlanResolver
         }
 
         return new SkillExecutionPlan(request.SkillId, request.Level, request.Kind, phases, CastChannel, timing);
+    }
+
+    /// <summary>The caster's body for the combat phases; missing is an error naming the skill (#2168).</summary>
+    private static SkillBodyProfile BodyOf(in SkillPlanRequest request)
+    {
+        SkillBodyProfile body = request.BodyOf != null ? request.BodyOf() : null;
+        if (body == null)
+        {
+            throw new ArgumentException(
+                "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " kind=" + request.Kind +
+                " has combat phases but no body profile (IAnimationManager.BodyProfileOf): race/weapon unknown");
+        }
+
+        return body;
     }
 
     /// <summary>

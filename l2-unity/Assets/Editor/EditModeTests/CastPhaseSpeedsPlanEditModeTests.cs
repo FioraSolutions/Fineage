@@ -35,7 +35,7 @@ public class CastPhaseSpeedsPlanEditModeTests
         Assert.AreNotEqual(speeds.Mid, speeds.Shot);
 
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
-            1, 1, SkillPlanKind.Physical, new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, _ => timing));
+            1, 1, SkillPlanKind.Physical, new[] { "SpAtk08", "SpAtk13", "SpAtk22" }, _ => timing, DualFighter));
         Assert.AreSame(speeds, plan.PhaseSpeeds);
         Assert.AreEqual(2, plan.Phases[2].StateIndex);
         Assert.AreEqual(speeds.Mid, plan.Phases[0].Speed);
@@ -73,7 +73,10 @@ public class CastPhaseSpeedsPlanEditModeTests
     static SkillExecutionPlan TimedPlan() =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             1, 1, SkillPlanKind.Physical, new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
-            _ => new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0)));
+            _ => new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0), DualFighter));
+
+    static SkillBodyProfile DualFighter() =>
+        new SkillBodyProfile(7, "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
     [Test]
     public void Run_reports_why_a_speed_is_missing_and_serves_the_live_phase_from_its_plan()
