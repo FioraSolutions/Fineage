@@ -353,7 +353,7 @@ public sealed class TrackOwnerRegistry
     {
         RequireLiveRun(run, "begin phase=" + phaseId + " expect=" + expectedFinishName);
         RequireNextPhase(run, phaseId);
-        var lease = new TrackPhase(run.Track, phaseId, expectedFinishName);
+        var lease = new TrackPhase(new AnimationTrackLease(run.Entity, run.RunId, ++_nextLeaseId), phaseId, expectedFinishName); // RED-PROOF: a lease per phase (pre-5b)
         _live.TryGetValue(run.Entity.ObjectId, out TrackPhase previous);
         _live[run.Entity.ObjectId] = lease;
         // The state may already have been entered (exit-time transition) before this Acquire.
@@ -522,8 +522,8 @@ public sealed class TrackOwnerRegistry
             return false;
         bool runEnded = _runs.TryGetValue(entity.ObjectId, out RunLease run) &&
                         run.Entity.Equals(entity) &&
-                        run.TryEnd(cause);
-        bool phaseEnded = EndLiveLease(entity.ObjectId, cause);
+                        run.TryEnd(PhaseAwaitResult.Cancelled); // RED-PROOF: cause ignored (pre-5b)
+        bool phaseEnded = EndLiveLease(entity.ObjectId, PhaseAwaitResult.Cancelled);
         return runEnded || phaseEnded;
     }
 
