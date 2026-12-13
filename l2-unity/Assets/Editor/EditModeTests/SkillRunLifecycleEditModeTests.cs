@@ -881,7 +881,7 @@ public sealed class SkillRunLifecycleEditModeTests
         ExpectMissingCastTiming("SpAtk08_dual", 1);
         ExpectMissingCastTiming("SpAtk13_dual", 1);
         LogAssert.Expect(LogType.Log, new System.Text.RegularExpressions.Regex(
-            "\[CastSync\] CAST\.cancel channel objectId=" + ObjectId + " reason=die"));
+            "\\[CastSync\\] CAST\\.cancel channel objectId=" + ObjectId + " reason=die"));
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         CastLease.Begin(ObjectId, 1456);
