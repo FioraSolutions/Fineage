@@ -99,9 +99,9 @@ public partial class World
         }
         else
         {
-            // A pawn that never got an animation controller (or lost it) can still own the cast lease: despawn ends it through
-            // the same release the animation roster uses (BaseAnimationManager.RetirePawn), not a second mechanism.
-            MagicSkillPresentation.ReleaseCaster(id, "despawn-unanimated");
+            // A pawn that never got an animation controller (or lost it) can still own the cast lease: the roster retires it through
+            // the same BaseAnimationManager.RetirePawn release as UnregisterController, so World has no release of its own.
+            _animationRoster.RetireUnanimated(id);
         }
     }
 

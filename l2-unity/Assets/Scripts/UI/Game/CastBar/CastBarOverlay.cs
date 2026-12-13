@@ -2,7 +2,8 @@ using UnityEngine;
 using System;
 
 /// <summary>
-/// Local cast timing clock (Interlude SetupGauge / MagicSkillUse HitTime).
+/// Local cast timing clock (Interlude SetupGauge(BLUE, skillTime), Creature.java:1994). Runs on the whole cast: MagicSkillUse CastTime
+/// (skillTime = hit + cool, Creature.java:1809-1815), not on HitTime.
 /// Does not draw — <see cref="NameplateCastBarDrawer"/> paints the gauge in the HeadDisplay stack.
 /// Instant skills (&lt;200 ms) skip.
 /// </summary>
@@ -14,10 +15,10 @@ public sealed class CastBarOverlay : MonoBehaviour
     float _duration;
     bool _active;
 
-    public static void Begin(int hitTimeMs, int skillId = 0)
+    public static void Begin(int castTimeMs, int skillId = 0)
     {
         _ = skillId;
-        if (hitTimeMs < 200)
+        if (castTimeMs < 200)
             return;
         if (_instance == null)
         {
@@ -26,7 +27,7 @@ public sealed class CastBarOverlay : MonoBehaviour
             _instance = go.AddComponent<CastBarOverlay>();
         }
 
-        float duration = hitTimeMs / 1000f;
+        float duration = castTimeMs / 1000f;
         float now = Time.realtimeSinceStartup;
         _instance._duration = duration;
         // Same clock as SkillCastSound / InterludeSfx.PlayAfter (realtime).

@@ -159,7 +159,10 @@ public sealed class CastLeaseEditModeTests
     {
         CastLease.Begin(Owner, LongCastMs);
 
-        Assert.IsTrue(MagicSkillPresentation.ReleaseCaster(Owner, "despawn-unanimated"));
+        // World's no-handle despawn branch goes through the roster (IAnimationRoster.RetireUnanimated), the one entry into ReleaseCaster.
+        IAnimationRoster roster = new AnimationManager();
+        roster.RetireUnanimated(Owner);
+        Assert.IsFalse(CastLease.IsHeld, "retiring an unanimated pawn ended its lease");
         Assert.IsFalse(CastMoveLock.IsLockedFor(Owner));
     }
 

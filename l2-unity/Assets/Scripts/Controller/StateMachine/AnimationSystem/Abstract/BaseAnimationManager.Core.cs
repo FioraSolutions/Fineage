@@ -42,6 +42,12 @@ public abstract partial class BaseAnimationManager
             MagicSkillPresentation.ReleaseCaster(objectId, "pawn-" + reason + " " + current);
     }
 
+    public void RetireUnanimated(int objectId)
+    {
+        // A pawn without a controller has no track generation to end, but may still own the cast lease: same release as RetirePawn.
+        MagicSkillPresentation.ReleaseCaster(objectId, "pawn-despawn-unanimated");
+    }
+
     public void UnregisterController(EntityHandle expected)
     {
         // Only the generation the caller registered: a late teardown of an older model after a newer
