@@ -114,10 +114,10 @@ public static class FineageMetaReserializeCli
     static Dictionary<string, string> Snapshot(string assetsRoot)
     {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        using var sha = System.Security.Cryptography.SHA256.Create();
         foreach (string meta in Directory.EnumerateFiles(assetsRoot, "*.meta", SearchOption.AllDirectories))
         {
-            using var sha = System.Security.Cryptography.SHA256.Create();
-            map[meta] = Convert.ToHexString(sha.ComputeHash(File.ReadAllBytes(meta)));
+            map[meta] = BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(meta)));
         }
 
         return map;
@@ -126,7 +126,7 @@ public static class FineageMetaReserializeCli
     static string ToRepoRelative(string projectRoot, string path)
     {
         // Path.GetRelativePath leaves separators platform-native; the artifact is consumed on Linux, so
-        // normalize to the flow/git style the rest of the repo uses.
+        // normalize to the / style the rest of the repo uses.
         return Path.GetRelativePath(projectRoot, path).Replace(Path.DirectorySeparatorChar, '/');
     }
 }
