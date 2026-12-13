@@ -26,7 +26,7 @@ public sealed class CastLeaseEditModeTests
         CastLease.Begin(Owner, 0);
 
         Assert.IsTrue(AnimChannel.IsCurrent(hold), "precondition: the hung run still holds the animation track");
-        Assert.IsFalse(CastMoveLock.IsLocked, "the move lock follows the server cast lease, never the animation hold");
+        Assert.IsFalse(CastMoveLock.IsLockedFor(Owner), "the move lock follows the server cast lease, never the animation hold");
     }
 
     /// <summary>The run's exit (and a watchdog release) frees only the animation track; the server cast stays live.</summary>
@@ -39,7 +39,7 @@ public sealed class CastLeaseEditModeTests
         Assert.IsTrue(MagicSkillPresentation.ReleaseCastChannel(hold), "the run releases its own animation hold");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the animation track is free");
         Assert.IsTrue(CastLease.IsHeldBy(Owner), "the cast lease waits for the server deadline or an explicit cancel");
-        Assert.IsTrue(CastMoveLock.IsLocked, "so the hero stays rooted for the server's cast time");
+        Assert.IsTrue(CastMoveLock.IsLockedFor(Owner), "so the hero stays rooted for the server's cast time");
     }
 
     /// <summary>A preempted run's late release can neither free the newer cast's track nor its cast lease.</summary>
@@ -53,7 +53,7 @@ public sealed class CastLeaseEditModeTests
 
         Assert.IsFalse(MagicSkillPresentation.ReleaseCastChannel(first), "the preempted run's late release owns nothing");
         Assert.IsTrue(AnimChannel.IsCurrent(second), "the newer run keeps its track");
-        Assert.IsTrue(CastMoveLock.IsLocked, "and the newer cast keeps its lease");
+        Assert.IsTrue(CastMoveLock.IsLockedFor(Owner), "and the newer cast keeps its lease");
     }
 
     /// <summary>
@@ -67,21 +67,21 @@ public sealed class CastLeaseEditModeTests
         CastLease.Begin(Owner, LongCastMs);
         MagicSkillPresentation.ReleaseCastChannel(hold);
 
-        Assert.IsTrue(MagicSkillPresentation.CancelCastChannel(Owner, "despawn"), "the cancel ends the live lease");
+        Assert.IsTrue(MagicSkillPresentation.CancelCastChannel(Owner, "test-cancel"), "the cancel ends the live lease");
         Assert.IsFalse(CastLease.IsHeld, "the cast lease is released");
-        Assert.IsFalse(CastMoveLock.IsLocked, "and the move lock with it");
+        Assert.IsFalse(CastMoveLock.IsLockedFor(Owner), "and the move lock with it");
     }
 
-    /// <summary>Despawn while the run still plays releases both the animation track and the cast lease.</summary>
+    /// <summary>The authoritative cancel (MagicSkillCanceled, Escape, sit...) releases both the animation track and the cast lease. The despawn path itself is covered in SkillRunLifecycleEditModeTests.</summary>
     [Test]
-    public void Despawn_cancel_releases_both_leases()
+    public void CancelCastChannel_releases_both_leases()
     {
         AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
         CastLease.Begin(Owner, LongCastMs);
 
-        Assert.IsTrue(MagicSkillPresentation.CancelCastChannel(Owner, "despawn"));
+        Assert.IsTrue(MagicSkillPresentation.CancelCastChannel(Owner, "test-cancel"));
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the animation track is released");
-        Assert.IsFalse(CastMoveLock.IsLocked, "the cast lease is released");
+        Assert.IsFalse(CastMoveLock.IsLockedFor(Owner), "the cast lease is released");
     }
 
     /// <summary>A cancel for another caster (a watcher's MagicSkillCanceled) is not ours.</summary>

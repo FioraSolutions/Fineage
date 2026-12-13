@@ -89,7 +89,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         AnimChannel.Handle runHold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         CastLease.Begin(ObjectId, 5000);
         Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "precondition: cast channel held");
-        Assert.IsTrue(CastMoveLock.IsLocked, "precondition: cast move lock taken");
+        Assert.IsTrue(CastMoveLock.IsLockedFor(ObjectId), "precondition: cast move lock taken");
 
         // The plan resolves the swing from the pawn's body once (#2168); the runner plays the plan's phase.
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
