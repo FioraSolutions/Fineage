@@ -39,7 +39,8 @@ public sealed partial class NetSession
             SkillId = use.SkillId,
             SkillLevel = use.SkillLevel,
             HitTimeMs = use.HitTimeMs,
-            ReuseDelayMs = use.ReuseDelayMs
+            ReuseDelayMs = use.ReuseDelayMs,
+            CastTimeMs = use.CastTimeMs
         };
         var dto = new MagicSkillUseDto();
         dto.InitFromNet(
@@ -48,6 +49,7 @@ public sealed partial class NetSession
             mapped.SkillId,
             mapped.SkillLevel,
             mapped.HitTimeMs,
+            mapped.CastTimeMs,
             mapped.ReuseDelayMs);
         if (_skills != null) _skills.ApplyMagicSkillUse(dto);
         else MagicSkillUseApplyIncomingPacketServices.ApplyMagicSkillUse(dto);

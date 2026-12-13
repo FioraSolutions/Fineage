@@ -12,6 +12,8 @@ public partial class MagicSkillUseDto : IWireDto
         // Debug.Log("MagicSkillUse->skillID " + _skillId);
         _skilllvl = reader.ReadI();
         _hittime = reader.ReadI();
+        // The original L2 packet has one time field and it already is Mobius skillTime (:1943): the whole cast.
+        _casttime = _hittime;
         // Debug.Log("MagicSkillUse->hittime " + _hittime);
         _reusedelay = reader.ReadI();
 
@@ -40,6 +42,7 @@ public partial class MagicSkillUseDto : IWireDto
         int skillId,
         int skillLevel,
         int hitTimeMs,
+        int castTimeMs,
         int reuseDelayMs)
     {
         _attackerObjId = casterObjectId;
@@ -47,6 +50,7 @@ public partial class MagicSkillUseDto : IWireDto
         _skillId = skillId;
         _skilllvl = skillLevel;
         _hittime = hitTimeMs;
+        _casttime = castTimeMs;
         _reusedelay = reuseDelayMs;
         _skillGrp = TablePacketServices.SkillGrps != null
             ? TablePacketServices.SkillGrps.GetSkill(_skillId, _skilllvl)

@@ -1,4 +1,6 @@
+using System.Reflection;
 using NUnit.Framework;
+using UnityEngine;
 
 /// <summary>
 /// #2226 skill-flow step 5: the gameplay cast lease (move lock, server deadline) is split from the animation hold
@@ -92,5 +94,86 @@ public sealed class CastLeaseEditModeTests
 
         Assert.IsFalse(MagicSkillPresentation.CancelCastChannel(Other, "magic-skill-canceled"));
         Assert.IsTrue(CastLease.IsHeldBy(Owner));
+    }
+
+    /// <summary>
+    /// #1276 / review round 2: the lease runs on the whole cast the server sends (<c>MagicSkillUse.CastTime</c> = Mobius skillTime =
+    /// hit + cool, Creature.java:1809-1815), not on the hit moment. An instant-hit skill with an aftercast has hit 0 and a
+    /// long cast: the hero stays rooted for the aftercast.
+    /// </summary>
+    [Test]
+    public void OpenCast_lease_runs_on_the_whole_cast_not_the_hit_moment()
+    {
+        var dto = new MagicSkillUseDto();
+        dto.InitFromNet(Owner, 0, 1177, 1, 0, LongCastMs, 0);
+
+        MagicSkillPresentation.OpenCast(dto);
+
+        Assert.IsTrue(CastMoveLock.IsLockedFor(Owner), "the aftercast keeps the move lock: the lease follows CastTime, not HitTime");
+    }
+
+    /// <summary>A MagicSkillUse whose whole cast is 0 ms holds no lease (and ends the previous one).</summary>
+    [Test]
+    public void OpenCast_with_no_cast_time_holds_no_lease()
+    {
+        CastLease.Begin(Owner, LongCastMs);
+        var dto = new MagicSkillUseDto();
+        dto.InitFromNet(Owner, 0, 1177, 1, 1500, 0, 0);
+
+        MagicSkillPresentation.OpenCast(dto);
+
+        Assert.IsFalse(CastMoveLock.IsLockedFor(Owner), "CastTime 0 means no server cast: nothing roots the hero");
+    }
+
+    /// <summary>
+    /// Review round 2: the lease is static, so the end of a net session must drop it. Runs the real teardown
+    /// (<c>NetSession.OnDestroy</c>, what restart-to-char-select, a zone disconnect and quit all reach by destroying the
+    /// session host) and checks that a later session's character with the same objectId starts unlocked.
+    /// </summary>
+    [Test]
+    public void Session_teardown_drops_a_stale_lease_so_the_next_session_starts_unlocked()
+    {
+        CastLease.Begin(Owner, LongCastMs);
+        AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        Assert.IsTrue(CastMoveLock.IsLockedFor(Owner), "precondition: the old session left a live lease");
+
+        var host = new GameObject("CastLeaseSessionHost");
+        try
+        {
+            var session = host.AddComponent<NetSession>();
+            typeof(NetSession).GetMethod("OnDestroy", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(session, null);
+        }
+        finally
+        {
+            Object.DestroyImmediate(host);
+        }
+
+        Assert.IsFalse(CastLease.IsHeld, "the session end cleared the lease");
+        Assert.IsFalse(CastMoveLock.IsLockedFor(Owner), "the next session's character with the same objectId is not rooted");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "nor does it inherit the old cast animation hold");
+    }
+
+    /// <summary>A despawn of a pawn that has no animation controller still ends its lease (the release is addressed by objectId).</summary>
+    [Test]
+    public void Release_of_a_caster_without_an_animation_handle_ends_its_lease()
+    {
+        CastLease.Begin(Owner, LongCastMs);
+
+        Assert.IsTrue(MagicSkillPresentation.ReleaseCaster(Owner, "despawn-unanimated"));
+        Assert.IsFalse(CastMoveLock.IsLockedFor(Owner));
+    }
+
+    /// <summary>A failed second open of the same MagicSkillUse leaves the first cast's lease and hold exactly as they were.</summary>
+    [Test]
+    public void A_failed_open_leaves_the_open_cast_untouched()
+    {
+        var dto = new MagicSkillUseDto();
+        dto.InitFromNet(Owner, 0, 1177, 1, 1500, LongCastMs, 0);
+        MagicSkillPresentation.OpenCast(dto);
+
+        Assert.Throws<System.InvalidOperationException>(() => MagicSkillPresentation.OpenCast(dto));
+
+        Assert.IsTrue(AnimChannel.IsCurrent(dto.CastHold), "the failed open did not take a second hold");
+        Assert.IsTrue(CastMoveLock.IsLockedFor(Owner), "nor did it drop the lease");
     }
 }

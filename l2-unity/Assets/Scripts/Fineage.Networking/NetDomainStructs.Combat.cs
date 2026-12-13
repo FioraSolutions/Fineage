@@ -75,6 +75,7 @@ public struct NetMagicSkillUse
     public int SkillLevel;
     public int HitTimeMs;
     public int ReuseDelayMs;
+    public int CastTimeMs;
 }
 
 public struct NetDie

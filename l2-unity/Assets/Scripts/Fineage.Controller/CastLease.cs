@@ -5,8 +5,9 @@ using UnityEngine;
 /// It is NOT the animation track. The animation hold (<see cref="AnimChannel"/>) is presentation and ends with the
 /// run (completed, preempted, watchdog); the cast lease ends only when the server says so:
 /// <list type="bullet">
-/// <item>its deadline passes — <c>MagicSkillUse.hitTime</c>, the time the zone keeps the caster casting
-/// (Mobius Creature.java doCast → <c>_castInterruptTime</c> / onMagicLaunchedTimer at hitTime);</item>
+/// <item>its deadline passes — <c>MagicSkillUse.CastTime</c>, the whole cast the zone keeps the caster casting for: Mobius
+/// <c>skillTime</c> = hit + cool, cast-speed scaled (Creature.java:1809-1815), broadcast in <c>MagicSkillUse</c> :1943 and
+/// the end of <c>_castInterruptTime</c> :1856. It is NOT <c>HitTime</c>: that is the hit moment, before the aftercast;</item>
 /// <item>an authoritative cancel for its owner: <c>MagicSkillCanceled</c>, Escape abort, stun, sit, death, despawn
 /// (<see cref="End"/>);</item>
 /// <item>a genuinely new <c>MagicSkillUse</c> of the local caster replaces it (<see cref="Begin"/>).</item>
@@ -29,20 +30,20 @@ public static class CastLease
 
     /// <summary>
     /// A new <c>MagicSkillUse</c> of <paramref name="objectId"/>: it replaces any previous lease. A cast the server
-    /// gives no cast time (hitTime &lt;= 0) holds nothing, but still ends the previous one — it is a new cast.
+    /// gives no cast time (castTimeMs &lt;= 0) holds nothing, but still ends the previous one — it is a new cast.
     /// </summary>
-    public static void Begin(int objectId, int hitTimeMs)
+    public static void Begin(int objectId, int castTimeMs)
     {
         if (objectId == 0)
-            throw new System.ArgumentException("[CastLease] begin without a caster objectId (hitTimeMs=" + hitTimeMs + ")");
-        if (hitTimeMs <= 0)
+            throw new System.ArgumentException("[CastLease] begin without a caster objectId (castTimeMs=" + castTimeMs + ")");
+        if (castTimeMs <= 0)
         {
             Clear();
             return;
         }
 
         _owner = objectId;
-        _deadline = Now + hitTimeMs / 1000.0;
+        _deadline = Now + castTimeMs / 1000.0;
     }
 
     /// <summary>Authoritative end of <paramref name="objectId"/>'s cast. A cancel for another caster is not ours.</summary>
@@ -55,7 +56,7 @@ public static class CastLease
         return true;
     }
 
-    /// <summary>Drops the lease whoever owns it (session teardown).</summary>
+    /// <summary>Drops the lease whoever owns it. Production caller: <see cref="MagicSkillPresentation.EndSession"/> (<c>NetSession.OnDestroy</c>).</summary>
     public static void Clear()
     {
         _owner = 0;

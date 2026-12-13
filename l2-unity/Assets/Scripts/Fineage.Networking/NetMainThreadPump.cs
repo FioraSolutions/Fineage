@@ -227,6 +227,10 @@ public sealed class NetMainThreadPump
         }
         catch (Exception ex)
         {
+            // The ONE isolation boundary of packet applies: a handler that throws costs that packet only, never the pump
+            // (the next work item runs, the frame drains on). Name the packet so the failing handler is findable.
+            UnityEngine.Debug.LogError("[NetPump] packet apply threw, pump continues: opcode=" + work.Opcode +
+                " (" + NetPacketTrace.OpName(work.Opcode) + ")");
             UnityEngine.Debug.LogException(ex);
         }
     }

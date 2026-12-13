@@ -262,7 +262,7 @@ public sealed class SkillRunLifecycleEditModeTests
     static MagicSkillUseDto CastOf(AnimChannel.Handle hold)
     {
         var dto = new MagicSkillUseDto();
-        dto.InitFromNet(ObjectId, 0, 1177, 1, 900, 0);
+        dto.InitFromNet(ObjectId, 0, 1177, 1, 900, 900, 0);
         dto.BindCastHold(hold);
         return dto;
     }
@@ -723,7 +723,7 @@ public sealed class SkillRunLifecycleEditModeTests
     public void OpenCast_without_a_caster_id_throws_and_opens_no_hold()
     {
         var dto = new MagicSkillUseDto();
-        dto.InitFromNet(0, 0, 1177, 1, 1456, 0);
+        dto.InitFromNet(0, 0, 1177, 1, 1456, 1456, 0);
 
         var ex = Assert.Throws<System.ArgumentException>(() => MagicSkillPresentation.OpenCast(dto));
         StringAssert.Contains("[CastLease] begin without a caster objectId", ex.Message);
