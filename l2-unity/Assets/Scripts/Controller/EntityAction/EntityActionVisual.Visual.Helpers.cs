@@ -50,44 +50,50 @@ public static partial class EntityActionVisual
                 return;
         }
 
-        NetworkAnimationController nac = entity.GetAnimatorController();
-        if (nac != null)
+        // One shared path for every pawn: resolve the registered IAnimationController and
+        // CrossFade through it. A root NetworkAnimationController is only the remote shape;
+        // the hero's PlayerAnimationController lives on a child and is reachable the same
+        // way — via the roster both spawners register into. No isLocal branch.
+        IAnimationController controller = PlayerLocomotionPoseSync.ResolveController(entity);
+        if (controller == null)
         {
-            Animator animator = nac.GetAnimator();
-            if (animator == null)
+            NetworkAnimationController nac = entity.GetAnimatorController();
+            if (nac == null)
             {
                 Debug.LogError(
                     "[SocialAnim] action id=" + actionId + " entity=" + entity.name +
-                    " missing Animator on NetworkAnimationController");
+                    " objectId=" + (entity.Identity != null ? entity.Identity.Id.ToString() : "(no identity)") +
+                    " has no registered IAnimationController and no root NetworkAnimationController"
+                    + " — spawn did not register this pawn's animation.");
                 return;
             }
 
-            int stateHash = Animator.StringToHash(socialState);
-            if (!animator.HasState(0, stateHash))
-            {
-                Debug.LogError(
-                    "[SocialAnim] action id=" + actionId + " entity=" + entity.name +
-                    " animator state missing name=" + socialState +
-                    " controller=" + (animator.runtimeAnimatorController != null
-                        ? animator.runtimeAnimatorController.name
-                        : "(null)"));
-                return;
-            }
-
-            AnimPlayback.PrepareGesture(nac);
-            nac.CrossFadeInFixedTime(socialState, LocomotionCrossFadeSettings.FixedDuration);
-            return;
+            controller = nac;
         }
 
-        if (entity.Identity != null && ControllerPacketServices.Animations != null)
+        Animator animator = controller.GetAnimator();
+        if (animator == null)
         {
-            if (!ControllerPacketServices.Animations.TryPlayExactAnimatorState(
-                    entity.Identity.Id, socialState, out _))
-                return;
+            Debug.LogError(
+                "[SocialAnim] action id=" + actionId + " entity=" + entity.name +
+                " missing Animator on animation controller " + controller.GetType().Name);
             return;
         }
 
-        TryPlayCreatureAnim(entity, socialState);
+        int stateHash = Animator.StringToHash(socialState);
+        if (!animator.HasState(0, stateHash))
+        {
+            Debug.LogError(
+                "[SocialAnim] action id=" + actionId + " entity=" + entity.name +
+                " animator state missing name=" + socialState +
+                " controller=" + (animator.runtimeAnimatorController != null
+                    ? animator.runtimeAnimatorController.name
+                    : "(null)"));
+            return;
+        }
+
+        AnimPlayback.PrepareGesture(controller);
+        controller.CrossFadeInFixedTime(socialState, LocomotionCrossFadeSettings.FixedDuration);
     }
 
     public static void PlayWaitType(Entity entity, WaitType waitType)
