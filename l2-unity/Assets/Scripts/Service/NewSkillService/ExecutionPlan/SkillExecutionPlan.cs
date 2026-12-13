@@ -160,6 +160,81 @@ public sealed class SkillExecutionPlan
         if (!current.HasValue)
         {
             throw new InvalidOperationException(
+                "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId +
+                " planPawn=" + Body.Pawn.ObjectId + " planGeneration=" + Body.Pawn.Generation +
+                " currentPawn=<pawn not registered> currentGeneration=<pawn not registered>");
+        }
+
+        if (!Body.Pawn.Equals(current.Value))
+        {
+            throw new InvalidOperationException(
+                "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId +
+                " planPawn=" + Body.Pawn.ObjectId + " planGeneration=" + Body.Pawn.Generation +
+                " currentPawn=" + current.Value.ObjectId + " currentGeneration=" + current.Value.Generation +
+                " (the plan's combat states were resolved for another pawn generation)");
+        }
+    }
+
+    public override string ToString() =>
+        "#" + Index + " " + Playback + " " + Label + (FinishEvent != null ? " finish=" + FinishEvent : string.Empty);
+}
+
+/// <summary>
+/// The one immutable execution plan of a skill cast (#2156 skill-flow step 3). Built only by
+/// <see cref="SkillExecutionPlanResolver"/> from the skill's data; <see cref="SkillAnimationRunner"/>
+/// only executes it (through the track registry of step 2) and decides nothing about the skill.
+/// </summary>
+public sealed class SkillExecutionPlan
+{
+    public readonly int SkillId;
+    public readonly int Level;
+    public readonly SkillPlanKind Kind;
+
+    /// <summary>Phases in play order. Empty = the skill authors no body animation ("none"): a Completed no-op.</summary>
+    public readonly IReadOnlyList<SkillPlanPhase> Phases;
+
+    /// <summary>The animation channel the run holds and releases (the cast channel opened by MagicSkillUse).</summary>
+    public readonly AnimChannel.Kind Channel;
+
+    /// <summary>Launch/end timing built from this plan's phases: the server's hit time + the lengths of the phase clips. The only input of MagicCastData.</summary>
+    public readonly SkillPlanTiming Timing;
+
+    /// <summary>
+    /// The body the combat phases were resolved from (#2168): null when the plan has no combat phase. Its
+    /// <see cref="SkillBodyProfile.Pawn"/> is the pawn generation the plan belongs to.
+    /// </summary>
+    public readonly SkillBodyProfile Body;
+
+    internal SkillExecutionPlan(
+        int skillId, int level, SkillPlanKind kind, SkillPlanPhase[] phases, AnimChannel.Kind channel,
+        SkillPlanTiming timing, SkillBodyProfile body = null)
+    {
+        Body = body;
+        Timing = timing;
+        SkillId = skillId;
+        Level = level;
+        Kind = kind;
+        Phases = Array.AsReadOnly(phases);
+        Channel = channel;
+    }
+
+    /// <summary>The speed of every cast state of this plan (the table the run hands to the animation layer).</summary>
+    public CastPhaseSpeeds PhaseSpeeds => Timing.Cast.Speeds;
+
+    /// <summary>
+    /// The one rule that binds a plan to its pawn generation (#2168 review): the combat states of a plan were
+    /// resolved from one registered pawn, so it plays on that generation only. Another generation (the pawn was
+    /// re-registered) or no registered pawn is refused with the skill, objectId and both generations — the stale
+    /// phase is never played. A plan without combat phases carries no pawn data and is not bound.
+    /// </summary>
+    public void RequireRunnableOn(int objectId, EntityHandle? current)
+    {
+        if (Body == null)
+            return;
+
+        if (!current.HasValue)
+        {
+            throw new InvalidOperationException(
                 "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId + " planGeneration=" +
                 Body.Pawn.Generation + " currentGeneration=<pawn not registered>");
         }

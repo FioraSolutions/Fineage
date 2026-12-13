@@ -73,8 +73,9 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual(planned.Generation + 1, current.Generation, "precondition: a new model is a new generation");
 
         LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex(
-            "stale plan refused: skill=1 objectId=" + ObjectId + " planGeneration=" + planned.Generation +
-            " currentGeneration=" + current.Generation));
+            "stale plan refused: skill=1 objectId=" + ObjectId +
+            " planPawn=" + planned.ObjectId + " planGeneration=" + planned.Generation +
+            " currentPawn=" + current.ObjectId + " currentGeneration=" + current.Generation));
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*stale plan refused"));
 
@@ -88,6 +89,50 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.IsFalse(Body.IsCastClipActive, "nothing is on the cast graph");
         Assert.AreEqual("", _manager.GetCurrentAnimationName(ObjectId), "no swing state was entered");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the run's own hold is released");
+    }
+
+    /// <summary>
+    /// #2168 review remark (b): the refusal happens before the stale run takes the track. A run of the current
+    /// generation (G2) is live mid-phase; a plan of the previous generation (G1) is run on the same pawn → the G1 run
+    /// ends Broken, and the G2 run is neither Preempted nor stopped: it still plays its phase and completes once.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator A_stale_plan_refused_does_not_preempt_the_live_run_of_the_current_generation()
+    {
+        SkillExecutionPlan stale = PhysicalPlan(new[] { "SpAtk08" });
+        EntityHandle planned = CurrentHandle();
+        EntityHandle current = _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
+        Assert.AreEqual(planned.Generation + 1, current.Generation, "precondition: a new model is a new generation");
+        SkillExecutionPlan live = PhysicalPlan(new[] { "SpAtk08" });
+
+        ExpectMissingCastTiming("SpAtk08_dual", 1);
+        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        var liveEnds = new System.Collections.Generic.List<SkillRunEnd>();
+        Task liveRun = new SkillAnimationRunner().Run(live, ObjectId, _manager, (end, _) => liveEnds.Add(end));
+        yield return null;
+        Assert.AreEqual("SpAtk08_dual", _manager.GetCurrentAnimationName(ObjectId), "precondition: the G2 run is mid-phase");
+        Assert.IsTrue(Body.IsCastClipActive, "precondition: its clip plays on the cast graph");
+
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex(
+            "stale plan refused: skill=1 objectId=" + ObjectId +
+            " planPawn=" + planned.ObjectId + " planGeneration=" + planned.Generation +
+            " currentPawn=" + current.ObjectId + " currentGeneration=" + current.Generation));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+            "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*stale plan refused"));
+        var staleEnds = new System.Collections.Generic.List<SkillRunEnd>();
+        Task staleRun = new SkillAnimationRunner().Run(stale, ObjectId, _manager, (end, _) => staleEnds.Add(end));
+        yield return Settle(staleRun);
+
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, staleEnds, "the stale plan is refused, once");
+        Assert.IsEmpty(liveEnds, "the live G2 run was not told Preempted (or anything else)");
+        Assert.IsFalse(liveRun.IsCompleted, "the live G2 run is still running");
+        Assert.AreEqual("SpAtk08_dual", _manager.GetCurrentAnimationName(ObjectId), "its phase is still the one on screen");
+        Assert.IsTrue(_manager.CapturePlaybackToken(ObjectId).IsValid, "and its finish is still awaited");
+        Assert.IsTrue(Body.IsCastClipActive, "its clip was not stopped");
+
+        Advance(30f);
+        yield return Settle(liveRun);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, liveEnds, "the G2 run completed exactly once");
     }
 
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
