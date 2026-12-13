@@ -258,12 +258,30 @@ public static class SourceAlpha
         return pb <= pc ? up : upLeft;
     }
 
-    static byte[] Inflate(byte[] deflate, string path)
+    /// <summary>
+    /// Inflate the zlib stream of an IDAT. Unity's API compatibility level is .NET Framework, which has
+    /// no <c>ZLibStream</c>, so the zlib wrapper (2-byte header, Adler-32 trailer) is stripped and the
+    /// raw deflate body goes through <see cref="DeflateStream"/>.
+    /// </summary>
+    static byte[] Inflate(byte[] zlib, string path)
     {
-        using var input = new MemoryStream(deflate);
-        using var zlib = new System.IO.Compression.ZLibStream(input, System.IO.Compression.CompressionMode.Decompress);
+        if (zlib.Length < 2)
+            throw new InvalidDataException("source alpha: PNG has no pixel data path=" + path);
+        int header = (zlib[0] << 8) | zlib[1];
+        if ((zlib[0] & 0x0F) != 8 || (header % 31) != 0)
+            throw new InvalidDataException("source alpha: PNG IDAT is not a zlib stream path=" + path);
+        int start = 2;
+        if ((zlib[1] & 0x20) != 0)
+            start += 4; // FDICT: preset dictionary id, which PNG never uses
+        int length = zlib.Length - start - 4; // drop the 4-byte Adler-32 trailer
+        if (length <= 0)
+            throw new InvalidDataException("source alpha: PNG has no pixel data path=" + path);
+
+        using var input = new MemoryStream(zlib, start, length);
+        using var inflater = new System.IO.Compression.DeflateStream(
+            input, System.IO.Compression.CompressionMode.Decompress);
         using var output = new MemoryStream();
-        zlib.CopyTo(output);
+        inflater.CopyTo(output);
         if (output.Length == 0)
             throw new InvalidDataException("source alpha: PNG has no pixel data path=" + path);
         return output.ToArray();
