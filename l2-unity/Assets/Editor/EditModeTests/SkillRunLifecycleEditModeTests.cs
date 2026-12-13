@@ -94,7 +94,8 @@ public sealed class SkillRunLifecycleEditModeTests
     /// <summary>
     /// #2168 review remark (b): the refusal happens before the stale run takes the track. A run of the current
     /// generation (G2) is live mid-phase; a plan of the previous generation (G1) is run on the same pawn → the G1 run
-    /// ends Broken, and the G2 run is neither Preempted nor stopped: it still plays its phase and completes once.
+    /// ends Broken, and the G2 run is neither Preempted nor stopped: it still plays its phase, keeps the cast channel
+    /// (the stale run neither captures nor releases it) and completes once, releasing the channel itself.
     /// </summary>
     [UnityTest]
     public IEnumerator A_stale_plan_refused_does_not_preempt_the_live_run_of_the_current_generation()
@@ -129,10 +130,13 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual("SpAtk08_dual", _manager.GetCurrentAnimationName(ObjectId), "its phase is still the one on screen");
         Assert.IsTrue(_manager.CapturePlaybackToken(ObjectId).IsValid, "and its finish is still awaited");
         Assert.IsTrue(Body.IsCastClipActive, "its clip was not stopped");
+        Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId),
+            "the refused G1 run neither took nor released the cast channel the live G2 run plays under (ChatGPT round 1, P1)");
 
         Advance(30f);
         yield return Settle(liveRun);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Completed }, liveEnds, "the G2 run completed exactly once");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the cast channel is released by the G2 run's own exit");
     }
 
     static SkillExecutionPlan MagicPlan(string[] cycle) =>

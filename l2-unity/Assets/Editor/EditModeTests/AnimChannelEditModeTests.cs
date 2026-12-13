@@ -79,4 +79,42 @@ public sealed class AnimChannelEditModeTests
         Assert.IsFalse(AnimChannel.End(none), "a handle that took no slot must not release one");
         Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast));
     }
+
+    /// <summary>ChatGPT round 1 (#2208, P1): a hold claimed by a live run is taken over only by the run that preempted it.</summary>
+    [Test]
+    public void A_hold_claimed_by_a_live_run_is_taken_only_by_the_run_that_preempted_it()
+    {
+        AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle live = AnimChannel.Capture(AnimChannel.Kind.Cast, Owner, runId: 5);
+        Assert.IsTrue(live.HasOwner);
+
+        AnimChannel.Handle stranger = AnimChannel.Capture(AnimChannel.Kind.Cast, Owner, runId: 6);
+        Assert.IsFalse(stranger.HasOwner, "a run that preempted nobody cannot silently take a live run's hold");
+        Assert.IsTrue(AnimChannel.IsCurrent(live), "the live run still owns it");
+
+        AnimChannel.Handle wrongPreempt = AnimChannel.Capture(AnimChannel.Kind.Cast, Owner, runId: 6, preemptedRunId: 4);
+        Assert.IsFalse(wrongPreempt.HasOwner, "preempting another run does not entitle to this hold");
+
+        AnimChannel.Handle preemptor = AnimChannel.Capture(AnimChannel.Kind.Cast, Owner, runId: 7, preemptedRunId: 5);
+        Assert.IsTrue(preemptor.HasOwner, "the run that preempted the claimant takes the hold over");
+        Assert.IsFalse(AnimChannel.End(live), "and the preempted run's handle is stale");
+        Assert.IsTrue(AnimChannel.End(preemptor));
+    }
+
+    /// <summary>The presentation hold (what a run releases when it never claimed anything) never cuts a claimed hold.</summary>
+    [Test]
+    public void The_presentation_hold_releases_only_an_unclaimed_hold()
+    {
+        AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle presentation = AnimChannel.Presentation(AnimChannel.Kind.Cast, Owner);
+        Assert.IsTrue(presentation.HasOwner);
+        Assert.IsFalse(AnimChannel.Presentation(AnimChannel.Kind.Cast, Other).HasOwner, "another entity's presentation hold is nothing");
+
+        AnimChannel.Capture(AnimChannel.Kind.Cast, Owner, runId: 5);
+        Assert.IsFalse(AnimChannel.End(presentation), "a run claimed the hold: the presentation handle must not release it");
+        Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Owner));
+
+        AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        Assert.IsTrue(AnimChannel.End(AnimChannel.Presentation(AnimChannel.Kind.Cast, Owner)), "an unclaimed hold is released by its own cast");
+    }
 }

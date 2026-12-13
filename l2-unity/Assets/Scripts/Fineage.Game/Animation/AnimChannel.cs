@@ -86,14 +86,30 @@ public static class AnimChannel
     }
 
     /// <summary>
-    /// Run <paramref name="runId"/> claims the hold that <paramref name="objectId"/> owns right now, so
-    /// it can release exactly that hold later. A later claim by a newer run of the same entity makes
-    /// this handle stale, so a preempted run can never release the newer run's channel. Owns nothing
-    /// when the kind is free or belongs to another entity.
+    /// The presentation hold <paramref name="objectId"/> owns right now, as <see cref="Begin"/> opened it and before any
+    /// run claimed it (RunId 0). It is current only while no run has claimed the hold, so releasing it can never
+    /// cut the channel of a run that did. A run that ends before it could claim anything (no plan, a refused plan)
+    /// releases this, and only this. Owns nothing when the kind is free or belongs to another entity.
     /// </summary>
-    public static Handle Capture(Kind kind, int objectId, long runId)
+    public static Handle Presentation(Kind kind, int objectId)
     {
         if (!IsHeldBy(kind, objectId))
+            return new Handle(Kind.None, objectId, 0, 0);
+
+        return new Handle(kind, objectId, _generation, 0);
+    }
+
+    /// <summary>
+    /// Run <paramref name="runId"/> claims the hold that <paramref name="objectId"/> owns right now, so it can release
+    /// exactly that hold later. The claim is refused (a handle that owns nothing) unless the hold is unclaimed or is
+    /// claimed by <paramref name="preemptedRunId"/> — the run this one just preempted, reported by
+    /// <c>TrackOwnerRegistry.BeginRun</c>, the one preempt path. A run that did not preempt the claimant can never
+    /// take the channel of a live run; the preempted run's handle goes stale, so it can never release the new
+    /// run's channel. Owns nothing when the kind is free or belongs to another entity.
+    /// </summary>
+    public static Handle Capture(Kind kind, int objectId, long runId, long preemptedRunId = 0)
+    {
+        if (!IsHeldBy(kind, objectId) || (_runId != 0 && _runId != preemptedRunId))
             return new Handle(Kind.None, objectId, 0, runId);
 
         _runId = runId;

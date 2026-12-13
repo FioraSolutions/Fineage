@@ -32,12 +32,13 @@ public partial class SkillAnimationRunner
     /// <summary>
     /// The cast channel this run plays under. <see cref="MagicSkillPresentation.PresentLocal"/> opens
     /// it on <c>MagicSkillUse</c>, so the run captures the hold that is already there and releases
-    /// exactly that one. A run on a pawn with no local cast channel (a remote body) captures nothing
-    /// and releases nothing.
+    /// exactly that one — only once its plan is runnable and it is the pawn's current run
+    /// (<see cref="AnimChannel.Capture"/> takes an unclaimed hold, or the one of the run it preempted). A run on a pawn
+    /// with no local cast channel (a remote body) captures nothing and releases nothing.
     /// </summary>
-    private static AnimChannel.Handle TakeCastHandle(AnimChannel.Kind channel, int objectId, long runId)
+    private static AnimChannel.Handle TakeCastHandle(AnimChannel.Kind channel, int objectId, RunLease run)
     {
-        return AnimChannel.Capture(channel, objectId, runId);
+        return AnimChannel.Capture(channel, objectId, run.RunId, run.PreemptedRunId);
     }
 
     /// <summary>
@@ -53,7 +54,9 @@ public partial class SkillAnimationRunner
         Action<SkillRunEnd, bool> onComplete)
     {
         long runId = NextRunId();
-        AnimChannel.Handle handle = TakeCastHandle(plan.Channel, objectId, runId);
+        // Until the run is current it owns only the presentation hold its cast opened: a plan that is refused or
+        // cannot run releases that and cannot touch the hold of a live run.
+        AnimChannel.Handle handle = AnimChannel.Presentation(plan.Channel, objectId);
         IReadOnlyList<SkillPlanPhase> phases = plan.Phases;
         RunLease run = null;
         SkillRunEnd end = SkillRunEnd.Broken;
@@ -86,6 +89,7 @@ public partial class SkillAnimationRunner
             plan.RequireRunnableOn(
                 objectId, animationManager.TryGetEntityHandle(objectId, out EntityHandle pawn) ? pawn : (EntityHandle?)null);
             run = animationManager.BeginRun(objectId, runId);
+            handle = TakeCastHandle(plan.Channel, objectId, run);
             // The plan's phases are the only phase speeds the animation layer reads (#2178).
             animationManager.SetRunPlan(run, plan);
 
@@ -151,7 +155,7 @@ public partial class SkillAnimationRunner
     /// </summary>
     private static Task RunUnplannableLifecycle(int objectId, string reason, Action<SkillRunEnd, bool> onComplete)
     {
-        AnimChannel.Handle handle = TakeCastHandle(SkillExecutionPlanResolver.CastChannel, objectId, NextRunId());
+        AnimChannel.Handle handle = AnimChannel.Presentation(SkillExecutionPlanResolver.CastChannel, objectId);
         FinishRun(SkillRunEnd.Broken, handle, objectId, -1, "<no plan: " + reason + ">", false, onComplete);
         return Task.CompletedTask;
     }
