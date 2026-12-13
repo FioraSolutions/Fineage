@@ -106,6 +106,7 @@ public static partial class MagicSkillPresentation
         // Only the animation hold: the cast lease (move lock) waits for the server deadline or an authoritative
         // cancel, so a run that ends early, is preempted or is cut by a watchdog never frees or roots the hero (#2226).
         LogEnd(true);
+        CastLease.Clear();
         return true;
     }
 
@@ -130,7 +131,7 @@ public static partial class MagicSkillPresentation
         bool ownsChannel = AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, objectId);
         // The cast lease is ended on its own owner check, not inside the channel check: the run may already have
         // released the animation hold (completed early / preempted) while the server cast is still live (#2226).
-        bool endedLease = CastLease.End(objectId);
+        bool endedLease = ownsChannel && CastLease.End(objectId);
         if (ownsChannel)
             AnimChannel.Clear();
         if (ownsChannel || endedLease)
