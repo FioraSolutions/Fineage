@@ -270,14 +270,15 @@ public sealed class SkillRunLifecycleEditModeTests
     /// <summary>
     /// DeepSeek round 4 (#2208): a run adopts only the hold of its own cast. The old cast's plan is bound to the old cast's
     /// hold (G1); a newer cast (G2) then opened the channel and has not started. The stale G1 run and the unplannable exit of
-    /// the old cast end Broken and leave G2's hold current; a plan that was never bound to a cast hold, and a plan bound to a
-    /// and a plan that was never bound to a cast hold owns nothing. Only G2's own run claims and releases G2's hold.
+    /// the old cast end Broken and leave G2's hold current; a stale plan that was never bound to a cast hold owns nothing and
+    /// releases nothing either.
     /// </summary>
     [UnityTest]
     public IEnumerator An_old_cast_never_adopts_the_newer_casts_unclaimed_hold()
     {
         AnimChannel.Handle g1Hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
         SkillExecutionPlan stale = PhysicalPlan(new[] { "SpAtk08" }).WithCastHold(g1Hold);
+        SkillExecutionPlan unboundStale = PhysicalPlan(new[] { "SpAtk08" });
         EntityHandle planned = CurrentHandle();
         _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
         AnimChannel.Handle g2Hold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
@@ -305,7 +306,7 @@ public sealed class SkillRunLifecycleEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
             "\\[SkillRun\\] run broken objectId=" + ObjectId + ".*stale plan refused"));
         ends.Clear();
-        yield return Settle(new SkillAnimationRunner().Run(PhysicalPlan(new[] { "SpAtk08" }), ObjectId, _manager, (end, _) => ends.Add(end)));
+        yield return Settle(new SkillAnimationRunner().Run(unboundStale, ObjectId, _manager, (end, _) => ends.Add(end)));
         Assert.IsTrue(AnimChannel.IsCurrent(g2Hold), "an unbound plan released nothing");
     }
 
