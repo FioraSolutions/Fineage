@@ -138,6 +138,8 @@ def source_has_alpha(asset_path: Path) -> bool:
         return _tga_has_transparent_texel(asset_path.read_bytes(), asset_path)
     if ext == ".bmp":
         return _bmp_has_transparent_texel(asset_path.read_bytes(), asset_path)
+    if ext in (".tif", ".tiff"):
+        return _tiff_has_transparent_texel(asset_path.read_bytes(), asset_path)
     # A format the project does not author (raw, dds, psd, ...) has no alpha we can read, and the
     # importer treats it as opaque; saying so is not a guess.
     return False
@@ -303,6 +305,48 @@ def _tga_has_transparent_texel(data: bytes, path: Path) -> bool:
                 return True
             cursor += run * pixel_stride
         produced += run
+    return False
+
+
+def _tiff_has_transparent_texel(data: bytes, path: Path) -> bool:
+    """TIFF alpha lives in the ExtraSamples tag: 1/2 mean (un)associated alpha, 0 means unspecified.
+
+    Both .tif files in the project are 4-sample with ExtraSamples 0, so the fourth sample carries no
+    transparency; saying "TIFF is unsupported" left C# and this checker answering differently.
+    """
+    if len(data) < 8:
+        raise ValueError(f"source alpha: truncated TIFF: {path}")
+    if data[0:2] == b"II":
+        little = True
+    elif data[0:2] == b"MM":
+        little = False
+    else:
+        raise ValueError(f"source alpha: not a TIFF: {path}")
+    byte_order = "<" if little else ">"
+    if struct.unpack(byte_order + "H", data[2:4])[0] != 42:
+        raise ValueError(f"source alpha: unsupported TIFF magic: {path}")
+    ifd = struct.unpack(byte_order + "I", data[4:8])[0]
+    if ifd + 2 > len(data):
+        raise ValueError(f"source alpha: TIFF IFD out of range: {path}")
+    entries = struct.unpack(byte_order + "H", data[ifd:ifd + 2])[0]
+    for index in range(entries):
+        entry = ifd + 2 + index * 12
+        if entry + 12 > len(data):
+            raise ValueError(f"source alpha: truncated TIFF tag: {path}")
+        tag, field_type, count = struct.unpack(byte_order + "HHI", data[entry:entry + 8])
+        if tag != 338:
+            continue
+        if field_type != 3:
+            raise ValueError(f"source alpha: unsupported TIFF ExtraSamples type {field_type}: {path}")
+        if count == 1:
+            values = [struct.unpack(byte_order + "H", data[entry + 8:entry + 10])[0]]
+        else:
+            offset = struct.unpack(byte_order + "I", data[entry + 8:entry + 12])[0]
+            values = [
+                struct.unpack(byte_order + "H", data[offset + v * 2:offset + v * 2 + 2])[0]
+                for v in range(count)
+            ]
+        return any(value in (1, 2) for value in values)
     return False
 
 

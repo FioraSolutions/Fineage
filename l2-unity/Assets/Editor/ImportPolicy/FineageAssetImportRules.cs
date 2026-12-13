@@ -606,14 +606,60 @@ public static class FineageAssetImportRules
 
     static float ReadOggDurationSeconds(string path)
     {
-        // Best-effort: duration overrides fall back to path rules when unknown.
-        return -1f;
+        // Duration decides which duration override applies, so "unknown" cannot silently mean "short".
+        // Read the ident header from the first page (offsets are relative to the page, after the 27-byte
+        // header and the segment table), and the sample count from the last page's granule position.
+        try
+        {
+            byte[] data = File.ReadAllBytes(path);
+            if (data.Length < 28 || data[0] != (byte)'O' || data[1] != (byte)'g' || data[2] != (byte)'g' || data[3] != (byte)'S')
+                return -1f;
+
+            int segments = data[26];
+            int packet = 27 + segments; // page header (27) + segment table; the ident packet follows
+            if (packet + 16 > data.Length)
+                return -1f;
+            // Vorbis ident packet: 0x01, "vorbis", version(4), channels(1), sample rate(4).
+            if (data[packet] != 1
+                || data[packet + 1] != (byte)'v' || data[packet + 2] != (byte)'o'
+                || data[packet + 3] != (byte)'r' || data[packet + 4] != (byte)'b'
+                || data[packet + 5] != (byte)'i' || data[packet + 6] != (byte)'s')
+                return -1f;
+            long rate = BitConverter.ToUInt32(data, packet + 12);
+            if (rate <= 0)
+                return -1f;
+
+            long granule = -1;
+            for (int i = data.Length - 4; i >= 0; i--)
+            {
+                if (data[i] != (byte)'O' || data[i + 1] != (byte)'g' || data[i + 2] != (byte)'g' || data[i + 3] != (byte)'S')
+                    continue;
+                if (i + 14 > data.Length)
+                    continue;
+                long candidate = BitConverter.ToInt64(data, i + 6);
+                if (candidate < 0)
+                    continue;
+                granule = candidate;
+                break;
+            }
+
+            if (granule <= 0)
+                return -1f;
+            return (float)((double)granule / rate);
+        }
+        catch
+        {
+            return -1f;
+        }
     }
 
     [Serializable]
     sealed class RulesWire
     {
         public int version;
+        // Must be on the wire class too: JsonUtility fills only declared fields, so a member that lives
+        // on RulesDocument alone silently loads as null.
+        public TextureScope textureScope;
         public DurationThresholds audioDurationSeconds;
         public RequiredReadableAsset[] requiredReadableAssets;
         public TextureRule[] textureRules;
@@ -622,6 +668,7 @@ public static class FineageAssetImportRules
         public RulesDocument ToDocument() => new RulesDocument
         {
             version = version,
+            textureScope = textureScope,
             audioDurationSeconds = audioDurationSeconds,
             requiredReadableAssets = requiredReadableAssets,
             textureRules = textureRules,

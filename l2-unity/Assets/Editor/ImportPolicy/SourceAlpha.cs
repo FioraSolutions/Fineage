@@ -34,7 +34,7 @@ public static class SourceAlpha
     const int OpaqueAlpha = 255;
 
     /// <summary>Per-format support, mirroring <c>scripts/lib/asset_import_policy.py</c>.</summary>
-    static readonly string[] SupportedExtensions = { ".png", ".tga", ".bmp" };
+    static readonly string[] SupportedExtensions = { ".png", ".tga", ".bmp", ".tif", ".tiff" };
 
     /// <summary>
     /// Returns true when the file has at least one texel whose alpha is below 255.
@@ -408,13 +408,64 @@ public static class SourceAlpha
 
     // ------------------------------------------------------------------ TIFF
 
+    /// <summary>
+    /// TIFF alpha lives in the ExtraSamples tag, whose values mean "associated/unassociated alpha"
+    /// (1/2). 0 is "unspecified": a fourth sample exists but carries no transparency, which is what
+    /// both water textures in the project declare. A TIFF with no ExtraSamples tag has no alpha.
+    /// </summary>
     static bool TiffHasTransparentTexel(string path)
     {
-        // The two water textures (.tif) are the only TIFFs and neither carries an alpha channel; a real
-        // decoder is not worth a format the project does not author. Being explicit beats guessing: the
-        // call fails by name so a new .tif with alpha cannot silently import as opaque.
-        throw new InvalidDataException(
-            "source alpha: TIFF is not decoded (no alpha channel in the tracked .tif files) path=" + path);
+        byte[] data = File.ReadAllBytes(path);
+        if (data.Length < 8)
+            throw new InvalidDataException("source alpha: truncated TIFF path=" + path);
+        bool little;
+        if (data[0] == (byte)'I' && data[1] == (byte)'I')
+            little = true;
+        else if (data[0] == (byte)'M' && data[1] == (byte)'M')
+            little = false;
+        else
+            throw new InvalidDataException("source alpha: not a TIFF path=" + path);
+        if (ReadUInt16(data, 2, little) != 42)
+            throw new InvalidDataException("source alpha: unsupported TIFF magic path=" + path);
+
+        int ifd = (int)ReadUInt32(data, 4, little);
+        if (ifd + 2 > data.Length)
+            throw new InvalidDataException("source alpha: TIFF IFD out of range path=" + path);
+        int entries = ReadUInt16(data, ifd, little);
+        bool hasExtraSamples = false;
+        for (int i = 0; i < entries; i++)
+        {
+            int entry = ifd + 2 + i * 12;
+            if (entry + 12 > data.Length)
+                throw new InvalidDataException("source alpha: truncated TIFF tag path=" + path);
+            int tag = ReadUInt16(data, entry, little);
+            int type = ReadUInt16(data, entry + 2, little);
+            long count = ReadUInt32(data, entry + 4, little);
+            if (tag != 338) // ExtraSamples
+                continue;
+            hasExtraSamples = true;
+            // SHORT (type 3): values inline when count is 1, otherwise at the offset in the value field.
+            for (int v = 0; v < count; v++)
+            {
+                int value;
+                if (count == 1)
+                    value = ReadUInt16(data, entry + 8, little);
+                else
+                {
+                    int offset = (int)ReadUInt32(data, entry + 8, little);
+                    value = ReadUInt16(data, offset + v * 2, little);
+                }
+
+                // 1 = associated alpha, 2 = unassociated alpha. 0 (unspecified) has no transparency.
+                if (value == 1 || value == 2)
+                    return true;
+            }
+
+            if (type != 3)
+                throw new InvalidDataException("source alpha: unsupported TIFF ExtraSamples type " + type + " path=" + path);
+        }
+
+        return false;
     }
 
     // ------------------------------------------------------------------ helpers
@@ -434,6 +485,14 @@ public static class SourceAlpha
 
     static int ReadInt32BigEndian(byte[] data, int offset) =>
         (data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3];
+
+    static int ReadUInt16(byte[] data, int offset, bool little) =>
+        little ? data[offset] | (data[offset + 1] << 8) : (data[offset] << 8) | data[offset + 1];
+
+    static long ReadUInt32(byte[] data, int offset, bool little) =>
+        little
+            ? (uint)(data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16) | (data[offset + 3] << 24))
+            : (uint)((data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3]);
 
     static int ReadInt32LittleEndian(byte[] data, int offset) =>
         data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16) | (data[offset + 3] << 24);
