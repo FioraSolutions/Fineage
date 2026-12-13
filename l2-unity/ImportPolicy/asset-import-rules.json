@@ -1,5 +1,11 @@
 {
   "version": 1,
+  "textureScope": {
+    "pathGlobs": [
+      "Assets/**"
+    ],
+    "reason": "One scope for the import policy and the CI checker: the postprocessor applies rules to every imported texture, so the checker must compare the same set. Files outside it (raw scripts, prefabs) carry no TextureImporter ruled here."
+  },
   "audioDurationSeconds": {
     "streamingMin": 30.0,
     "compressedInMemoryMin": 3.0
@@ -13,38 +19,6 @@
     }
   ],
   "textureRules": [
-    {
-      "id": "runtime-data-texture",
-      "pathGlobs": [
-        "Assets/Resources/Data/StaticMeshes/LineageEffectsStaticmeshes/sh2_frames/sh2_frame_positions.asset"
-      ],
-      "readable": true,
-      "mipmaps": false,
-      "streamingMipmaps": false,
-      "platforms": [
-        {
-          "name": "Standalone",
-          "overridden": true,
-          "format": "RGBA32",
-          "compression": "Uncompressed",
-          "maxTextureSize": 2048
-        },
-        {
-          "name": "Android",
-          "overridden": true,
-          "format": "RGBA32",
-          "compression": "Uncompressed",
-          "maxTextureSize": 2048
-        },
-        {
-          "name": "iPhone",
-          "overridden": true,
-          "format": "RGBA32",
-          "compression": "Uncompressed",
-          "maxTextureSize": 2048
-        }
-      ]
-    },
     {
       "id": "terrain-splat",
       "pathGlobs": [
@@ -79,7 +53,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "ui-map",
@@ -114,7 +89,8 @@
           "compression": "Compressed",
           "maxTextureSize": 4096
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "ui-icon",
@@ -149,7 +125,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "ui",
@@ -182,7 +159,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "fx-sprite",
@@ -215,7 +193,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "world-alpha-cutout",
@@ -255,7 +234,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "normal-mask",
@@ -297,7 +277,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "world-character",
@@ -329,7 +310,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "world-map",
@@ -361,7 +343,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "world-default",
@@ -393,7 +376,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     }
   ],
   "audioRules": [

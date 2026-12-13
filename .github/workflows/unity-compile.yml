@@ -176,17 +176,28 @@ jobs:
           rm -rf "$out"
           mkdir -p "$out"
           pathspec=':(glob)l2-unity/Assets/**/*.meta'
-          changed=$(git diff --name-only -z -- "$pathspec" | tr -d '\0' | grep -c . || true)
+          # -z separates paths with NUL, so count with tr -cd '\0' and iterate with read -d ''. The
+          # earlier `tr -d '\0' | grep -c .` reported "1 change" for 31k paths and then died on the
+          # first name that git lists as deleted.
+          changed=$(git diff --name-only -z -- "$pathspec" | tr -cd '\0' | wc -c | tr -d ' ')
           echo "changed metas: $changed"
           git diff --name-only -z -- "$pathspec" > "$out/changed.z"
+          # A deletion means the asset is gone from HEAD: Unity dropped the meta of an asset that no
+          # longer exists. It is not part of the normalization and must not be committed here, so the
+          # copy skips it and the status file records it.
           while IFS= read -r -d '' f; do
-            mkdir -p "$out/$(dirname "$f")"
-            cp "$f" "$out/$f"
+            if [ -f "$f" ]; then
+              mkdir -p "$out/$(dirname "$f")"
+              cp "$f" "$out/$f"
+            else
+              echo "skipped (asset gone): $f" >> "$out/removed.txt"
+            fi
           done < "$out/changed.z"
           rm -f "$out/changed.z"
           git diff --name-status -- "$pathspec" > "$out/changed-status.txt"
           git diff --numstat -- "$pathspec" > "$out/changed-numstat.txt"
           echo "staged files: $(find "$out" -name '*.meta' | wc -l)"
+          echo "removed entries: $(wc -l < "$out/removed.txt" 2>/dev/null || echo 0)"
 
       - name: Show reserialize log tail (one-shot, #2211)
         if: always() && inputs['reserialize-metas']

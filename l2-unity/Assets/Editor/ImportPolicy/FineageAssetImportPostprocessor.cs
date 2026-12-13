@@ -11,10 +11,9 @@ public sealed class FineageAssetImportPostprocessor : AssetPostprocessor
     {
         string path = assetPath.Replace('\\', '/');
         var importer = (TextureImporter)assetImporter;
-        bool? hasAlpha = importer != null && importer.DoesSourceTextureHaveAlpha()
-            ? (bool?)true
-            : (bool?)false;
-        var rule = FineageAssetImportRules.ResolveTextureRule(path, hasAlpha);
+        // No pre-decoded alpha argument: the rule resolves through SourceAlpha itself, so the preprocess
+        // pass and the postprocess pass can never disagree about the same texture (#2211).
+        var rule = FineageAssetImportRules.ResolveTextureRule(path);
         if (rule == null)
         {
             Debug.LogError("Fineage import policy: no texture rule matched path=" + path);

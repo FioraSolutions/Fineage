@@ -20,10 +20,22 @@ public static class FineageAssetImportRules
     public sealed class RulesDocument
     {
         public int version;
+        public TextureScope textureScope;
         public DurationThresholds audioDurationSeconds;
         public RequiredReadableAsset[] requiredReadableAssets;
         public TextureRule[] textureRules;
         public AudioRule[] audioRules;
+    }
+
+    /// <summary>
+    /// The textures the policy governs. Read from the shared rules file so this class and
+    /// <c>scripts/lib/asset_import_policy.py</c> cannot disagree about which files are checked (#2211).
+    /// </summary>
+    [Serializable]
+    public sealed class TextureScope
+    {
+        public string[] pathGlobs;
+        public string reason;
     }
 
     [Serializable]
@@ -54,6 +66,10 @@ public static class FineageAssetImportRules
         public bool mipmaps;
         public bool streamingMipmaps;
         public bool mipMapsPreserveCoverage;
+        // Import-time compression of the rule. The importer used to hardcode "Compressed", which made a
+        // clean reserialize write textureCompression 1 where the rule (and the checker) declares
+        // Uncompressed: 9552 default-platform blocks drifted (#2211).
+        public string compression = "Compressed";
         public string filterMode;
         public string npotScale;
         public string wrapMode;
@@ -99,6 +115,8 @@ public static class FineageAssetImportRules
         public bool Mipmaps;
         public bool StreamingMipmaps;
         public bool MipMapsPreserveCoverage;
+        /// <summary>Import-time compression, from the rule; the per-platform blocks override it.</summary>
+        public string Compression;
         public FilterMode? FilterMode;
         public TextureImporterNPOTScale? NpotScale;
         public TextureWrapMode? WrapMode;
@@ -199,39 +217,70 @@ public static class FineageAssetImportRules
             JToken mipCov = obj["mipMapsPreserveCoverage"];
             if (mipCov != null && mipCov.Type != JTokenType.Null)
                 rule.mipMapsPreserveCoverage = mipCov.Value<bool>();
+            JToken compression = obj["compression"];
+            if (compression != null && compression.Type != JTokenType.Null)
+                rule.compression = compression.Value<string>();
         }
     }
 
-    public static TextureRule ResolveTextureRule(string assetPath, bool? sourceHasAlpha = null)
+    /// <summary>
+    /// True when <paramref name="assetPath"/> is inside the policy scope declared by the shared rules.
+    /// A texture outside it is an error naming the path: the postprocessor would apply a rule to it,
+    /// so skipping it here would hide drift instead of reporting it.
+    /// </summary>
+    public static bool IsInTextureScope(string assetPath)
+    {
+        var rules = Load();
+        string[] scope = rules?.textureScope?.pathGlobs;
+        if (scope == null || scope.Length == 0)
+            throw new InvalidOperationException("import policy: textureScope.pathGlobs is missing from the rules file");
+        string normalized = assetPath.Replace('\\', '/');
+        return scope.Any(pattern => GlobMatch(normalized, pattern));
+    }
+
+    /// <summary>
+    /// Resolve the rule for <paramref name="assetPath"/>. There is no "alpha unknown" state: every call
+    /// either reads the source through <see cref="SourceAlpha"/> or fails naming the path (see #2211 —
+    /// a fallback here silently picked the wrong rule for 1776 metas).
+    /// </summary>
+    public static TextureRule ResolveTextureRule(string assetPath)
     {
         var rules = Load();
         if (rules?.textureRules == null)
             return null;
         assetPath = assetPath.Replace('\\', '/');
+        if (!IsInTextureScope(assetPath))
+            throw new InvalidOperationException("import policy: texture outside the policy scope path=" + assetPath);
         foreach (var rule in rules.textureRules)
         {
             if (!RuleMatches(assetPath, rule.pathGlobs, rule.filenameGlobs, rule.excludePathGlobs))
                 continue;
-            if (rule.requiresSourceAlpha)
-            {
-                if (sourceHasAlpha == false)
-                    continue;
-                if (sourceHasAlpha != true)
-                {
-                    string onDisk = ToAbsoluteAssetPath(assetPath);
-                    if (!string.IsNullOrEmpty(onDisk))
-                        sourceHasAlpha = SourceFileHasAlpha(onDisk);
-                    else
-                        sourceHasAlpha = false;
-                    if (sourceHasAlpha != true)
-                        continue;
-                }
-            }
+            if (rule.requiresSourceAlpha && !SourceAlphaOf(assetPath))
+                continue;
 
             return rule;
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// True when the texture behind <paramref name="assetPath"/> has a texel with alpha below 255.
+    /// Thin pass-through so every caller goes through the one detector.
+    /// </summary>
+    public static bool SourceAlphaOf(string assetPath)
+    {
+        string onDisk = ToAbsoluteAssetPath(assetPath);
+        if (string.IsNullOrEmpty(onDisk))
+            throw new FileNotFoundException("import policy: texture source is missing", assetPath);
+        try
+        {
+            return SourceAlpha.HasTransparentTexel(onDisk);
+        }
+        catch (InvalidDataException ex)
+        {
+            throw new InvalidDataException(ex.Message + " (import policy rule selection)", ex);
+        }
     }
 
     public static AudioRule ResolveAudioRule(string assetPath)
@@ -259,6 +308,7 @@ public static class FineageAssetImportRules
             Mipmaps = rule.mipmaps,
             StreamingMipmaps = rule.streamingMipmaps,
             MipMapsPreserveCoverage = rule.mipMapsPreserveCoverage,
+            Compression = string.IsNullOrEmpty(rule.compression) ? "Compressed" : rule.compression,
         };
         if (!string.IsNullOrEmpty(rule.filterMode))
             expectation.FilterMode = ParseFilterMode(rule.filterMode);
@@ -318,7 +368,12 @@ public static class FineageAssetImportRules
         importer.isReadable = expectation.Readable;
         importer.mipmapEnabled = expectation.Mipmaps;
         importer.streamingMipmaps = expectation.StreamingMipmaps;
-        if (expectation.MipMapsPreserveCoverage && expectation.Mipmaps)
+        // Coverage follows the rule, exactly like scripts/lib/asset_import_policy.py: a rule that does
+        // not ask for it must switch it off. The importer used to leave whatever was there, so a texture
+        // that moved off the cutout rule kept preserveCoverage 1 in the meta while the checker said 0
+        // (789 metas, #2211).
+        bool preserveCoverage = expectation.MipMapsPreserveCoverage && expectation.Mipmaps;
+        if (expectation.Mipmaps && preserveCoverage)
         {
             // Coverage is preserved against the AlphaRef the cutout materials of this texture
             // test with (Shader.AlphaRef / 255), not a global 0.5. AlphaRef 0 (AlphaFunc
@@ -328,16 +383,16 @@ public static class FineageAssetImportRules
             bool hasReference = L2AlphaTestReferenceIndex.TryGet(importer.assetPath, out float reference);
             if (hasReference && !L2AlphaTestReferenceIndex.PreservesCoverage(reference))
             {
-                importer.mipMapsPreserveCoverage = false;
+                preserveCoverage = false;
                 importer.alphaTestReferenceValue = reference;
             }
-            else
+            else if (hasReference)
             {
-                importer.mipMapsPreserveCoverage = true;
-                if (hasReference)
-                    importer.alphaTestReferenceValue = reference;
+                importer.alphaTestReferenceValue = reference;
             }
         }
+
+        importer.mipMapsPreserveCoverage = preserveCoverage;
         if (importer.mipmapEnabled && importer.mipMapsPreserveCoverage && importer.alphaTestReferenceValue <= 0f)
         {
             Debug.LogError("[AlphaRef] texture " + importer.assetPath
@@ -353,7 +408,7 @@ public static class FineageAssetImportRules
             importer.wrapMode = expectation.WrapMode.Value;
         }
 
-        importer.textureCompression = TextureImporterCompression.Compressed;
+        importer.textureCompression = ParseTextureCompression(expectation.Compression);
 
         foreach (var kvp in expectation.Platforms)
         {
@@ -398,47 +453,6 @@ public static class FineageAssetImportRules
             return null;
         string combined = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
         return File.Exists(combined) ? combined : null;
-    }
-
-    static bool SourceFileHasAlpha(string absolutePath)
-    {
-        if (string.IsNullOrEmpty(absolutePath) || !File.Exists(absolutePath))
-            return false;
-        string ext = Path.GetExtension(absolutePath).ToLowerInvariant();
-        try
-        {
-            if (ext == ".png")
-            {
-                using var stream = File.OpenRead(absolutePath);
-                if (stream.Length < 26)
-                    return false;
-                var buf = new byte[26];
-                if (stream.Read(buf, 0, buf.Length) < buf.Length)
-                    return false;
-                if (buf[0] != 0x89 || buf[1] != 0x50)
-                    return false;
-                int colorType = buf[25] & 0xFF;
-                return colorType == 4 || colorType == 6;
-            }
-
-            if (ext == ".tga")
-            {
-                using var stream = File.OpenRead(absolutePath);
-                if (stream.Length < 18)
-                    return false;
-                stream.Seek(16, SeekOrigin.Begin);
-                int depth = stream.ReadByte();
-                if (depth < 0)
-                    return false;
-                return depth == 32;
-            }
-        }
-        catch
-        {
-            return false;
-        }
-
-        return false;
     }
 
     static bool GlobMatch(string text, string pattern)
