@@ -34,6 +34,8 @@ ALPHA_FIXTURES: tuple[tuple[str, bool], ...] = (
     ("Assets/Resources/Data/SysTextures/FDarkElf/FDarkElf_m010_t1005_b.png", True),
     ("Assets/Plugins/FMOD/images/AddIcon.png", True),
     ("Assets/Plugins/FMOD/images/SelectedAlt.png", False),
+    # A 4-sample TIFF whose ExtraSamples tag says 0 (unspecified): the channel exists, it is not alpha.
+    ("Assets/Plugins/Simple Water Shader/WaterSurface_atlas.tif", False),
 )
 
 
@@ -67,6 +69,20 @@ def test_rule_selection_uses_the_detector() -> None:
     assert resolve_texture_rule(palette_trns, rules, L2_UNITY / palette_trns)["id"] == "world-alpha-cutout"
 
 
+def test_audio_duration_matches_the_editor_for_ogg() -> None:
+    """The Editor used to answer -1 for ogg, so a 4.5 s clip took the short override (#2211).
+
+    Both sides now decode the same way; this pins a real ogg so a regression fails here first.
+    """
+    from asset_import_policy import audio_duration_seconds
+
+    clip = "Assets/Resources/Data/Sounds/SkillSound/agility_cast.ogg"
+    duration = audio_duration_seconds(L2_UNITY / clip)
+    assert duration is not None
+    # 4.49 s: above the 3 s in-memory threshold, below the 30 s streaming one.
+    assert 4.0 < duration < 5.0, duration
+
+
 def test_missing_source_is_an_error_not_false() -> None:
     """A missing file must fail naming the path, never answer "no alpha"."""
     missing = L2_UNITY / "Assets/Resources/Data/SysTextures/__missing_fixture__.png"
@@ -83,5 +99,6 @@ if __name__ == "__main__":
     test_header_only_detector_would_fail_the_fixtures()
     test_detector_matches_fixtures()
     test_rule_selection_uses_the_detector()
+    test_audio_duration_matches_the_editor_for_ogg()
     test_missing_source_is_an_error_not_false()
     print("ok: source alpha fixtures")
