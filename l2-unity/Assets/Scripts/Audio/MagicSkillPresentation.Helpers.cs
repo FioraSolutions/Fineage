@@ -35,7 +35,8 @@ public static partial class MagicSkillPresentation
             return;
         }
 
-        OpenCast(dto);
+        // The cast lease and hold were opened for this caster at the one MagicSkillUse entry (WorldPacketApply.MagicSkillUse →
+        // OpenCast), the same for every caster (#2226 5b S5); the hero adds only its own stop and bar here.
         LocalCastStop.HaltForCast();
 
         SkillCastSound.OnMagicSkillUse(entity, dto);
@@ -73,6 +74,23 @@ public static partial class MagicSkillPresentation
     /// MagicSkillUse. Checked before anything opens: a duplicate presentation throws and opens nothing (no unbound hold is
     /// left current), and a missing caster id throws from <see cref="CastLease.Begin"/> naming it, with no dangling hold.
     /// </summary>
+    /// <summary>
+    /// True when <paramref name="dto"/> is a cast that holds a lease and an animation hold (#2226 5b S5): not a weapon
+    /// charge, a potion, a packet-presentation skill or an Interlude toggle — the same kinds every caster's presentation
+    /// skips. The one rule, read by the one MagicSkillUse entry for every caster.
+    /// </summary>
+    public static bool OpensCast(MagicSkillUseDto dto)
+    {
+        switch (Classify(dto))
+        {
+            case MagicSkillUseKind.Charge:
+            case MagicSkillUseKind.Potion:
+            case MagicSkillUseKind.Presentation:
+                return false;
+        }
+        return !SkillToggleRules.IsToggle(dto.SkillId, dto.SkillLvl, dto.SkillGrp);
+    }
+
     public static void OpenCast(MagicSkillUseDto dto)
     {
         dto.RequireCastHoldUnbound();

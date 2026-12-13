@@ -17,48 +17,61 @@ using UnityEngine;
 /// </summary>
 public static class CastLease
 {
-    static int _owner;
-    static double _deadline;
+    /// <summary>
+    /// One lease per caster (#2226 5b S5): every caster's MagicSkillUse — the hero's, another player's, an NPC's — opens its
+    /// own lease, addressed by the objectId the server casts as. Value: the server deadline.
+    /// </summary>
+    static readonly System.Collections.Generic.Dictionary<int, double> _deadlines = new System.Collections.Generic.Dictionary<int, double>();
 
     static double Now => Time.realtimeSinceStartupAsDouble;
 
-    /// <summary>True while a cast lease is live (owned and before the server deadline).</summary>
-    public static bool IsHeld => _owner != 0 && Now < _deadline;
+    /// <summary>True while any caster's lease is live (before its server deadline).</summary>
+    public static bool IsHeld
+    {
+        get
+        {
+            double now = Now;
+            foreach (double deadline in _deadlines.Values)
+            {
+                if (now < deadline)
+                    return true;
+            }
+            return false;
+        }
+    }
 
-    /// <summary>True while <paramref name="objectId"/> owns the live cast lease.</summary>
-    public static bool IsHeldBy(int objectId) => IsHeld && _owner == objectId;
+    /// <summary>True while <paramref name="objectId"/>'s own cast lease is live.</summary>
+    public static bool IsHeldBy(int objectId) => _deadlines.TryGetValue(objectId, out double deadline) && Now < deadline;
 
     /// <summary>
-    /// A new <c>MagicSkillUse</c> of <paramref name="objectId"/>: it replaces any previous lease. A cast the server
-    /// gives no cast time (castTimeMs &lt;= 0) holds nothing, but still ends the previous one — it is a new cast.
+    /// A new <c>MagicSkillUse</c> of <paramref name="objectId"/>: it replaces that caster's previous lease (other casters'
+    /// leases are theirs). A cast the server gives no cast time (castTimeMs &lt;= 0) holds nothing, but still ends that
+    /// caster's previous one — it is a new cast.
     /// </summary>
     public static void Begin(int objectId, int castTimeMs)
     {
         EntityHandle.RequireObjectId(objectId, "cast lease castTimeMs=" + castTimeMs);
         if (castTimeMs <= 0)
         {
-            Clear();
+            _deadlines.Remove(objectId);
             return;
         }
 
-        _owner = objectId;
-        _deadline = Now + castTimeMs / 1000.0;
+        _deadlines[objectId] = Now + castTimeMs / 1000.0;
     }
 
-    /// <summary>Authoritative end of <paramref name="objectId"/>'s cast. A cancel for another caster is not ours.</summary>
+    /// <summary>Authoritative end of <paramref name="objectId"/>'s cast. Another caster's lease is not touched.</summary>
     /// <returns>true when this call ended a live lease.</returns>
     public static bool End(int objectId)
     {
-        if (!IsHeldBy(objectId))
-            return false;
-        Clear();
-        return true;
+        bool live = IsHeldBy(objectId);
+        _deadlines.Remove(objectId);
+        return live;
     }
 
-    /// <summary>Drops the lease whoever owns it. Production caller: <see cref="MagicSkillPresentation.EndSession"/> (<c>NetSession.OnDestroy</c>).</summary>
+    /// <summary>Drops every caster's lease. Production caller: <see cref="MagicSkillPresentation.EndSession"/> (<c>NetSession.OnDestroy</c>).</summary>
     public static void Clear()
     {
-        _owner = 0;
-        _deadline = 0;
+        _deadlines.Clear();
     }
 }
