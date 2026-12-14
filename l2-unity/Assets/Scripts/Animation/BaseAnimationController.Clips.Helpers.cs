@@ -26,7 +26,6 @@ public partial class BaseAnimationController
     {
         string raceName = _animator?.runtimeAnimatorController.name;
         AnimationClip clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName , raceName);
-        bool hasSlot = HasClip(animName);
         if (HasClip(animName))
         {
             _overrideController[animName] = clip;

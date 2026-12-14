@@ -142,7 +142,6 @@ public partial class SkillAnimationRunner
             // The plan's phases are the only phase speeds the animation layer reads (#2178).
             animationManager.SetRunPlan(run, plan);
 
-            float chainStartTime = Time.time;
             for (phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
             {
                 SkillPlanPhase phase = phases[phaseIndex];

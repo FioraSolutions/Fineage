@@ -288,9 +288,9 @@ public class NetWireContractTests
     }
 
     [Fact]
-    public void EntitySpawn_keeps_a_sparse_tail_compatible_with_older_peers()
+    public void EntitySpawn_round_trips_paperdoll_and_dead_on_a_full_frame()
     {
-        // Paperdoll and Dead were appended, so an older payload is still readable.
+        // Paperdoll and Dead ride on every frame the encoder writes (MAtkSpd is the mandatory last tail).
         var msg = new EntitySpawnMsg
         {
             EntityValue = 5,

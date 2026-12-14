@@ -25,6 +25,12 @@ public static class AnimNotifyTable
         new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
     static readonly HashSet<string> SequenceNames =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    // Footstep variant cursor and "missing surface logged" set belong to the loaded table: every
+    // LoadFrom (the one production load path) starts them empty, so nothing process-wide leaks
+    // across table loads.
+    internal static readonly HashSet<string> SoundLoggedMissingSurface = new HashSet<string>();
+    internal static readonly Dictionary<string, int> SoundVariantCursor = new Dictionary<string, int>(StringComparer.Ordinal);
+
     static bool _loaded;
     static string _loadError;
 
@@ -54,6 +60,8 @@ public static class AnimNotifyTable
         SequencesByAnimation.Clear();
         SequenceNames.Clear();
         BindingCount = 0;
+        SoundLoggedMissingSurface.Clear();
+        SoundVariantCursor.Clear();
         _loadError = null;
         _loaded = true;
 

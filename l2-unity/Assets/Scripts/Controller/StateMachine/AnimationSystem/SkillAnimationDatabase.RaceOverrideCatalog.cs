@@ -7,8 +7,6 @@ public partial class SkillAnimationDatabase
     static readonly Dictionary<string, AnimationClip> RaceOverrideClipCache =
         new Dictionary<string, AnimationClip>(StringComparer.Ordinal);
 
-    static readonly HashSet<string> RaceOverrideMissLogged = new HashSet<string>(StringComparer.Ordinal);
-
     /// <summary>Retail take stems resolvable as Data/Animations/.../{mesh}.ao_{Slot}_{Race}.</summary>
     public static readonly string[] CatalogOverrideSlots =
     {
@@ -151,10 +149,6 @@ public partial class SkillAnimationDatabase
         string reason)
     {
         int skillId = SkillAnimationResolver.ActiveSkillId;
-        string key = skillId + "|" + requestedSlot + "|" + raceName + "|" + normalizedSlot;
-        if (!RaceOverrideMissLogged.Add(key))
-            return;
-
         SkillAnimationResolver.DescribeBody(raceName, out string race, out string sex);
         Debug.LogError(
             "[SkillAnimation] override clip missing skillId=" + skillId
