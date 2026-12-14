@@ -32,7 +32,7 @@ public partial class MonsterStateDamageACtion : MonsterStateBase
     {
         if (animator != null)
         {
-            animator.speed = speed;
+            AnimPlayback.SetAnimatorSpeed(animator, speed);
         }
     }
 

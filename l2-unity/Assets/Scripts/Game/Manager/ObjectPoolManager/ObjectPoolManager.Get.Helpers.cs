@@ -41,7 +41,7 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
             Animator animator = animators[i];
             if (animator == null || animator.runtimeAnimatorController == null)
                 continue;
-            animator.speed = 1f;
+            AnimPlayback.RestoreAnimatorSpeed(animator);
             animator.Rebind();
             animator.Update(0f);
         }

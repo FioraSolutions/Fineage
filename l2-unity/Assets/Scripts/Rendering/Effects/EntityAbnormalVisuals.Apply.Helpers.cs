@@ -37,7 +37,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             _petrifyAnimator = animator;
             _speedBeforePetrify = animator.speed > 0.0001f ? animator.speed : 1f;
             // FLESH_STONE: Interlude freezes the skeleton on the current frame (Anchor / Medusa).
-            animator.speed = 0f;
+            AnimPlayback.SetAnimatorSpeed(animator, 0f);
         }
 
         TintStone(true);
@@ -49,7 +49,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (!_petrified)
             return;
         if (_petrifyAnimator != null)
-            _petrifyAnimator.speed = _speedBeforePetrify > 0.0001f ? _speedBeforePetrify : 1f;
+            AnimPlayback.SetAnimatorSpeed(_petrifyAnimator, _speedBeforePetrify > 0.0001f ? _speedBeforePetrify : 1f);
         _petrifyAnimator = null;
         _speedBeforePetrify = 1f;
         TintStone(false);

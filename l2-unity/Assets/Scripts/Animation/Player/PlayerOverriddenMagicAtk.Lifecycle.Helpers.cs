@@ -10,7 +10,7 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
         // OnAnimationShoot runs at animSpeed=1 (FIRE_SYNC vs CastTimingSetup mismatch).
         if (stateIndex == 2)
         {
-            animator.speed = 1.0f;
+            AnimPlayback.RestoreAnimatorSpeed(animator);
         }
 
         float finalLocalTime = Time.time - _stateEnterTime;

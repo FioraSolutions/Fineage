@@ -12,7 +12,7 @@ public partial class MonsterStateDeath : MonsterStateBase
         if (_networkAnimationController != null)
             _networkAnimationController.SetAnimatorSpeed(speed);
         else if (animator != null)
-            animator.speed = speed;
+            AnimPlayback.SetAnimatorSpeed(animator, speed);
     }
 
     private void StopAnimationTrigger(Animator animator, string parameterName)
