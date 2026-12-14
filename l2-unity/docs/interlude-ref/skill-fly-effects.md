@@ -22,6 +22,20 @@ the equivalent extracted root is `~/Projects/Fineage-ref-extracted/`.
 > that exists precisely for skills whose `skillgrp.desc` is empty. This
 > revision documents the real chain, where Fineage loses it, and the full
 > candidate set bound the same way.
+>
+> **H5 confirmation (2026-12-14, third pass, `agent4/h5-skill-effects`).** The
+> native IL fallback table is now readable in data: in High Five the same
+> binding moved out of `Engine.dll` into `Skillgrp.dat:desc` (numeric id) →
+> `LineageSkillEffect.u` class `l2_<id>_skill` (`SkillID`, `CastingAction` /
+> `ShotAction` / `ExplosionAction`, `FlyingTime`). For skill 6 H5 binds
+> `desc="6"` → `l2_6_skill`: cast `at_fatal_strike_ca`, fly `at_sonic_blast_fl`
+> (`NSkillProjectile`, Speed 1000 / AccSpeed 3000, `FlyingTime=0.4`), impact
+> `at_sonic_blast_ta` — **exactly the IL `skill.py.4573` tree** (§1.7). The
+> same empty-desc IL family resolves in H5: **7** reuses
+> `at_sonic_blast_fl` (+`m_u006_d` area impact), **35** flies `m_u000_c`
+> (+`m_u006_d`/`m_u006_e`), **54** flies `m_u006_c`. All key effect classes
+> exist in IL `LineageEffect.u`. Full map: `skill-effects-h5-map.csv` (1731
+> IL empty-desc ids; 519 bound, 375 with a shot phase, 1210 still empty in H5).
 
 ## TL;DR — the root
 
@@ -332,6 +346,99 @@ same hardcoded behavior. The implementation PR must therefore treat the
 fallback table as **extracted reference data to be verified per skill by
 retail capture**, starting with the proven 6 → `skill.py.4573` row.
 
+### 1.7 H5 data binding — the IL fallback table, moved into data
+
+Starting with Kamael, NCSoft took the skill → visual map out of `Engine.dll`
+and put it in client data. High Five (installer in
+`~/Downloads/Lineage_II_High_FiveInstaller.zip`, InstallShield cabs extracted
+outside the repo) proves the exact shape:
+
+1. **`Skillgrp.dat` (H5, `Lineage2Ver413`) grew two UNICODE columns and a
+   numeric `desc`.** Its schema differs from Interlude (see “H5 skillgrp
+   schema” below). The `desc` slot that is empty for IL skill 6 now holds
+   the **decimal string of the visual id**: skill 6 → `desc="6"`, 7 → `"7"`,
+   35 → `"35"`, 54 → `"54"`, 345 → `"345"`, 5043 → `"4573"`. One IL-desc
+   precedent already existed (IL skill 21 → `desc=1012` text in
+   `skillname` routing, §1.2); H5 generalizes it to *every* bound skill.
+2. **`system/LineageSkillEffect.u` (Ver111) holds one `L2SkillEffect`
+   subclass per visual id**, named `l2_<id>_skill`
+   (1,471 classes). Each class default carries `SkillID`, `Desc`,
+   `CastingAction[]`, `ShotAction[]`, `ExplosionAction[]`, `FlyingTime`,
+   and its `L2EffectEmitter` subobjects carry `EffectClass`,
+   `AttachOn`, `bSpawnOnTarget`, `offset`, `ScaleSize`, `SpawnDelay`.
+   There is **no `skill.usk` in H5** — the cab list has no `Animations\skill*`
+   entry; visuals live in this `.u` instead.
+3. **Resolution in H5:** `skillgrp.desc` (numeric) → class `l2_<desc>_skill`
+   → its three phase arrays of `L2EffectEmitter` → each emitter’s
+   `EffectClass` in `LineageEffect.u`. The native loader no longer needs a
+   hardcoded table: the id *is* the key, in data.
+
+Per-skill results for the IL empty-desc family (full rows in
+`skill-effects-h5-map.csv`; `h5_source` = `Skillgrp.dat:desc=<n>->LineageSkillEffect.u:l2_<n>_skill`):
+
+| IL id | H5 desc | cast | fly (Speed) | impact | FlyingTime |
+|---|---|---|---|---|---|
+| 6 Sonic Blaster | `6` | `at_fatal_strike_ca` | `at_sonic_blast_fl` (1000/3000) | `at_sonic_blast_ta` | 0.4 |
+| 7 Sonic Storm | `7` | `at_fatal_strike_ca` | `at_sonic_blast_fl` (1000/3000) | `m_u006_d` + `at_sonic_blast_ta` | 0.4 |
+| 35 Force Storm | `35` | `at_fatal_strike_ca` | `m_u000_c` (1000/3000) | `m_u006_d` + `m_u006_e` | 0.4 |
+| 54 Force Blaster | `54` | `at_fatal_strike_ca` | `m_u006_c` (1000/3000) | `at_sonic_blast_ta` | 0.4 |
+| 345 Sonic Rage (control, IL desc-bound) | `345` | `at_fatal_strike_ca` | `at_sonic_rage_fl` | `at_sonic_rage_ta` | 0.4 |
+
+So §1.6’s open question is answered: 7/35/54 are **not** cast-only and do
+**not** have dedicated `*_storm` classes — they reuse existing projectile
+classes, each with its own `ShotAction`. Skill 6’s H5 tree is byte-for-byte
+the IL `skill.py.4573` tree (same three effect classes, same `FlyingTime`),
+which is the strongest evidence that the IL native fallback binds 6 →
+`skill.py.4573` and that 7/35/54 follow the same native table in IL.
+
+**Existence in IL.** Every effect class above exists in IL
+`system/LineageEffect.u` (`packages/classes.tsv`, `file=lineageeffect.u`):
+cast/impact super `Emitter`, fly super `NSkillProjectile` (all four fly
+classes). Across the whole map, 519 of the 1,731 IL empty-desc ids receive
+an H5 binding (375 with a `ShotAction`); 35 distinct bound effect names do
+**not** exist in IL `LineageEffect.u` (“нет в IL”, flagged per-row in
+`exists_in_il_*`); 1,210 ids keep empty `desc` even in H5 (genuinely
+animation/sound-only or NPC rows with no authored visual); 2 ids point at a
+visual id with no H5 class (4144 → `4614`, 4159 → `4159`). Only 61 bound rows
+have cast+fly+impact all present in IL — the rest are partial (e.g. cast-only
+buffs), which is expected: the CSV records what H5 binds, not what IL can
+play unchanged.
+
+**H5 skillgrp schema** (derived by byte-aligning the first records against
+IL `skillgrp.ddf`; full parse: 65,788 rows = header count, 13 trailing bytes):
+
+```
+UINT skill_id; UINT skill_level; UINT oper_type;
+UINT NEW_a; UINT NEW_b;              // NEW vs IL (mp_consume slot split in two)
+INT cast_range; UINT cast_style; FLOAT hit_time; INT is_magic;
+UNICODE ani_char; UNICODE desc; UNICODE icon_name; UNICODE icon2;  // icon2 NEW
+UINT t1; UINT t2; UINT t3;           // 3 ints (IL had 4 incl. hp_consume)
+ASCF as1; INT mid0; INT UNK_0; INT UNK_1; INT mid1; ASCF as2;       // as1/as2/mids NEW
+```
+
+`NEW_a`/`NEW_b` are not needed for the visual question and were not decoded
+beyond alignment; `icon2` is empty except records like 631
+(`icon.panel_2`). The load-bearing change is `desc`: empty/PATH in IL →
+numeric visual id in H5.
+
+**IL step 2 (own `skill.usk` row, empty desc) — census.** IL
+`SkillVisualEffect` objects have **no `SkillID` property** (243 objects,
+props are `Desc`/`CastingActions`/`ShotActions`/`ExplosionActions`/
+`FlyingTime`/`ChannelingActions`); the object *name* is the numeric id.
+Exactly **28** IL empty-desc ids have an own-name visual and resolve today
+through `SkillVisualCatalog.Resolve` step 2 (`TrySingleUskSkill`, lines
+138–146; fed by `skill-effect-placement.txt`, 238 ids / 522 rows):
+81, 190, 254, 279, 1007, 1010, 1016, 1040, 1049, 1056, 1068, 1069, 1077,
+1111, 1159, 1167, 1168, 1177, 1201, 1206, 1419, 2013, 2042, 4236, 4548,
+5007, 5095, 5111 (0 ambiguous). `HasOfficialFlyingPart` (line 352) already
+documents the 6-gap: “NPC skill 4573 is not player skill 6”. What the
+catalog does **not** support is the H5-style numeric `desc` route for IL:
+`IsDescPath` (line 975) requires a `skill.` prefix, so a numeric desc would
+fall through to the own-row step — correct for IL today (no numeric descs),
+but the H5 endpoint the implementation PR should mirror is: empty desc →
+native-fallback table (this CSV filtered to `exists_in_il_*=yes`) → own-row
+→ `None`.
+
 ## 2. Fineage today — why skill 6 shows no blade, and what does fly
 
 Entry: `SkillVisualEffectDispatch.PlayIfKnown` (`SkillVisualEffectDispatch.cs:9`)
@@ -565,3 +672,8 @@ One shared path `skill → fly effect`, no per-id hardcode in code:
 | Fineage resolve/classify/play + 4573≠6 note | `SkillVisualCatalog.cs:69,253-257,296,352,380-389,411-415`; `SkillVisualPlayback.cs:20-21,50-55,117-127,244-255`; `SkillVisualRuntime.cs:46-63`; `SkillVisualEffectDispatch.cs:9` |
 | asset present under viz_6 | `Assets/StreamingAssets/Data/Meta/SkillVisual/effect-prefabs.txt:24-25`; `Assets/Resources/Data/Effects/viz_6/at_sonic_blast_fl/` |
 | prior Sonic Blaster note (now superseded in its conclusion) | `skills/gap-report.md` §“Sonic Blaster (skill 6)” |
+| H5 `desc` numeric route; `l2_<id>_skill` classes; 6/7/35/54 trees; FlyingTime 0.4 | H5 `Skillgrp.dat` (Ver413, 65,788 rows) + `LineageSkillEffect.u` (Ver111): `l2_6_skill`/`l2_7_skill`/`l2_35_skill`/`l2_54_skill` defaults (`SkillID`, `CastingAction`/`ShotAction`/`ExplosionAction`, `FlyingTime`) → `L2EffectEmitter.EffectClass` |
+| H5 projectile Speed/AccSpeed (1000/3000 for the four) | H5 `LineageEffect.u` class defaults: `at_sonic_blast_fl`, `m_u006_c`, `m_u000_c` (`Speed`, `AccSpeed`) |
+| IL existence of the four fly classes (`NSkillProjectile`) | `packages/classes.tsv` (`file=lineageeffect.u`): `at_sonic_blast_fl`, `m_u006_c`, `m_u000_c` super `NSkillProjectile`; casts/impacts super `Emitter` |
+| full IL empty-desc → H5 map (1731 rows) | `skill-effects-h5-map.csv` (this PR) |
+| IL step-2 own-row census (28 ids) + `Resolve` own-row support | `packages/usk-dump/skill.usk.json` (243 visuals, no `SkillID` prop); `SkillVisualCatalog.cs:138-146,627-635,975`; `skill-effect-placement.txt` (238 ids) |
