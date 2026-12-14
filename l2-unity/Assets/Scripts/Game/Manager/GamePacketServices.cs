@@ -53,6 +53,13 @@ public static partial class GamePacketServices
         if (App.GameContainer == null)
             return null;
 
-        return App.GameContainer.Resolve<T>();
+        try
+        {
+            return App.GameContainer.Resolve<T>();
+        }
+        catch
+        {
+            return null;
+        }
     }
 }
