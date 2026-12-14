@@ -322,9 +322,10 @@ public class NetWireContractTests
     }
 
     [Fact]
-    public void EntitySpawn_without_the_new_tail_still_decodes()
+    public void EntitySpawn_without_the_mandatory_MAtkSpd_tail_throws()
     {
-        // Simulate a payload from a peer that predates every appended tail field.
+        // #1230 (backend #1287): MAtkSpd is a mandatory tail after Lhand. Every EntitySpawn frame
+        // carries it, so a frame that ends before it is truncated and must throw, not zero-fill.
         byte[] full = NetCodec.EncodeEntitySpawn(new EntitySpawnMsg
         {
             EntityValue = 5,
@@ -332,9 +333,6 @@ public class NetWireContractTests
             Kind = EntityKindNet.Npc,
             Name = "Wolf",
             TemplateId = 20332,
-            ClassId = 0,
-            Race = 0,
-            Sex = 0,
             X = 1,
             Y = 2,
             Z = 3,
@@ -344,25 +342,23 @@ public class NetWireContractTests
             Running = true,
             Attackable = true,
             Paperdoll = new[] { 18, 0, 0, 22 },
-            Dead = true
+            Dead = true,
+            MAtkSpd = 333
         });
 
-        // An old peer's payload ended right after Attackable. That prefix is the only part
-        // of the layout that never changes, so cut there; a hard-coded tail size starts
-        // slicing valid fields as soon as the contract gains another tail (Title/Clan,
-        // WeaponEnchant, Noble/Hero, SummonKind, Cubics, Team).
+        EntitySpawnMsg decoded = NetCodec.DecodeEntitySpawn(full);
+        Assert.Equal("Wolf", decoded.Name);
+        Assert.True(decoded.Attackable);
+        Assert.True(decoded.Dead);
+        Assert.Equal(333, decoded.MAtkSpd);
+
+        Assert.Throws<InvalidOperationException>(() => NetCodec.DecodeEntitySpawn(full.AsSpan(0, full.Length - 4)));
+
+        // An old peer's payload ended right after Attackable: truncated under the mandatory tail.
         int nameBytes = System.Text.Encoding.UTF8.GetByteCount("Wolf");
         int olderLength = 8 + 4 + 1 + 1 + (2 + nameBytes) + 4 * 10 + 1 + 1;
         byte[] older = full.AsSpan(0, olderLength).ToArray();
-
-        EntitySpawnMsg decoded = NetCodec.DecodeEntitySpawn(older);
-        Assert.Equal("Wolf", decoded.Name);
-        Assert.True(decoded.Attackable);
-        Assert.False(decoded.Dead);
-        Assert.Empty(decoded.Paperdoll);
-        Assert.Equal(0, decoded.Level); // added after Dead; absent means older frame
-        Assert.Equal(0, decoded.MaxHp);
-        Assert.Equal(0, decoded.PAtkSpd);
+        Assert.Throws<InvalidOperationException>(() => NetCodec.DecodeEntitySpawn(older));
     }
 
     [Fact]
