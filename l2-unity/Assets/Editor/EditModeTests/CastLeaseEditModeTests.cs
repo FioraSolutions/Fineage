@@ -51,7 +51,7 @@ public sealed class CastLeaseEditModeTests
     public void OpenCast_hold_belongs_to_the_casters_pawn_generation()
     {
         var dto = new MagicSkillUseDto();
-        dto.InitFromNet(Owner, 0, 1177, 1, 1500, LongCastMs, 0);
+        dto.InitFromNet(Owner, 0, 1177, 1, 1500, LongCastMs, 0, 0, 0, 0, 0, 0, 0);
 
         MagicSkillPresentation.OpenCast(dto);
 
@@ -72,9 +72,9 @@ public sealed class CastLeaseEditModeTests
             new SkillAnimationUnplayablePhaseEditModeTests.FakeAnimationController("MFighter"),
             new SkillAnimationUnplayablePhaseEditModeTests.FakeLocomotionActor("1HS"));
         var npcCast = new MagicSkillUseDto();
-        npcCast.InitFromNet(Other, 0, 1177, 1, 1500, LongCastMs, 0);
+        npcCast.InitFromNet(Other, 0, 1177, 1, 1500, LongCastMs, 0, 0, 0, 0, 0, 0, 0);
         var playerCast = new MagicSkillUseDto();
-        playerCast.InitFromNet(Owner, 0, 1177, 1, 1500, LongCastMs, 0);
+        playerCast.InitFromNet(Owner, 0, 1177, 1, 1500, LongCastMs, 0, 0, 0, 0, 0, 0, 0);
 
         Assert.DoesNotThrow(() => MagicSkillPresentation.OpenCast(npcCast));
         Assert.DoesNotThrow(() => MagicSkillPresentation.OpenCast(playerCast));
@@ -111,7 +111,7 @@ public sealed class CastLeaseEditModeTests
     public void OpenCast_of_a_caster_with_no_registered_pawn_throws_and_opens_nothing()
     {
         var dto = new MagicSkillUseDto();
-        dto.InitFromNet(Other, 0, 1177, 1, 1500, LongCastMs, 0);
+        dto.InitFromNet(Other, 0, 1177, 1, 1500, LongCastMs, 0, 0, 0, 0, 0, 0, 0);
 
         var ex = Assert.Throws<System.InvalidOperationException>(() => MagicSkillPresentation.OpenCast(dto));
         StringAssert.Contains("objectId=" + Other + " has no registered pawn", ex.Message);
@@ -205,7 +205,7 @@ public sealed class CastLeaseEditModeTests
     public void OpenCast_lease_runs_on_the_whole_cast_not_the_hit_moment()
     {
         var dto = new MagicSkillUseDto();
-        dto.InitFromNet(Owner, 0, 1177, 1, 0, LongCastMs, 0);
+        dto.InitFromNet(Owner, 0, 1177, 1, 0, LongCastMs, 0, 0, 0, 0, 0, 0, 0);
 
         MagicSkillPresentation.OpenCast(dto);
 
@@ -218,7 +218,7 @@ public sealed class CastLeaseEditModeTests
     {
         CastLease.Begin(Owner, LongCastMs);
         var dto = new MagicSkillUseDto();
-        dto.InitFromNet(Owner, 0, 1177, 1, 1500, 0, 0);
+        dto.InitFromNet(Owner, 0, 1177, 1, 1500, 0, 0, 0, 0, 0, 0, 0, 0);
 
         MagicSkillPresentation.OpenCast(dto);
 
@@ -271,7 +271,7 @@ public sealed class CastLeaseEditModeTests
     public void A_failed_open_leaves_the_open_cast_untouched()
     {
         var dto = new MagicSkillUseDto();
-        dto.InitFromNet(Owner, 0, 1177, 1, 1500, LongCastMs, 0);
+        dto.InitFromNet(Owner, 0, 1177, 1, 1500, LongCastMs, 0, 0, 0, 0, 0, 0, 0);
         MagicSkillPresentation.OpenCast(dto);
 
         Assert.Throws<System.InvalidOperationException>(() => MagicSkillPresentation.OpenCast(dto));

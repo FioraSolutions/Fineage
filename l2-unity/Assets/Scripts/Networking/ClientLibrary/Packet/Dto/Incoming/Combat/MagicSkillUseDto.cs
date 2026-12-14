@@ -45,7 +45,5 @@ public partial class MagicSkillUseDto : INetworkModel
     
 
 
-    /// <summary>Fineage Net <c>MagicSkillUse</c> (1066) — positions come from entities at apply time.</summary>
-
 
 }
