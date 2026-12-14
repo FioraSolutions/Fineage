@@ -24,16 +24,16 @@ public sealed partial class GameLifetimeScope : LifetimeScope
     /// <summary>
     /// Registers a type that is created after the scope is built (prefab-instantiated
     /// MonoBehaviours such as <see cref="PlayerInventory"/> / <see cref="TargetManager"/>).
-    /// PacketServices fallbacks stay here; generic Find/LateBound lives in Fineage.Di (#131).
+    /// Generic Find/LateBound lives in Fineage.Di (#131). No static PacketServices bridge: those getters resolve
+    /// from this same container, so a bridge would re-enter the registration being built (#2238).
     /// </summary>
     private void RegisterLateBound<T>(IContainerBuilder builder) where T : MonoBehaviour
-        => LifetimeScopeMonoRegistration.RegisterLateBound<T>(builder, () => ResolvePacketServicesFallback<T>());
+        => LifetimeScopeMonoRegistration.RegisterLateBound<T>(builder);
 
     /// <summary>
-    /// Registers a scene MonoBehaviour when present; otherwise a live singleton that resolves
-    /// FindInScene → PacketServices Instance bridge (spawn-deferred types).
+    /// Registers a scene MonoBehaviour when present; otherwise a live singleton that resolves by a scene search.
     /// </summary>
     private void RegisterLiveMono<T>(IContainerBuilder builder) where T : MonoBehaviour
-        => LifetimeScopeMonoRegistration.RegisterLiveMono<T>(builder, () => ResolvePacketServicesFallback<T>());
+        => LifetimeScopeMonoRegistration.RegisterLiveMono<T>(builder);
 
 }
