@@ -17,17 +17,15 @@ public sealed partial class FineageZoneTransport
         RequestMagicSkillUseCommand netSkill = command as RequestMagicSkillUseCommand;
         if (netSkill != null)
         {
-            // Mobius Player.useMagic: the caster stops the moment the cast is ordered, before
-            // the zone answers with MagicSkillUse. Waiting for the reply let the client walk a
-            // few metres past the cast origin, then PositionCorrection snapped it back.
-            // A skill still on reuse is refused by the zone without touching movement (Mobius: SystemMessage +
-            // ActionFailed only), so do not stop the run for it: the server keeps the hero moving and a local halt
-            // left it running on the spot until the next correction teleported it forward.
-            // Same for not enough MP (Mobius NOT_ENOUGH_MP + ActionFailed).
-            // A press during the zone's own walk to cast range (answered by the first press' MoveState) must not
-            // stop the local pawn: the zone keeps moving the hero and says nothing more until the cast starts.
-            if (!LocalSkillReuse.WillBeRefused(netSkill.SkillId))
-                LocalCastStop.OnCastOrdered();
+            // Mobius Player.useMagic: the client never stops itself on the press. Conditions
+            // (MP / reuse / weapon / unsuitable terms / fake death) are refused with SystemMessage +
+            // ActionFailed and the run simply continues on both sides; the zone halts the hero and
+            // fans MagicSkillUse only when the cast really starts (thinkCast -> clientStopMoving),
+            // which is what the cast-halt presentation listens to. A press-side halt here (with a
+            // resume-on-reject guess) kept a second, client-side truth about movement and left the
+            // hero running in place on every refusal the guess did not cover — removed. A refusal
+            // carries no movement packet at all (Mobius ActionFailed only), so nothing client-side
+            // needs to compensate. The local reuse/MP copy only greys the skillbar.
             int targetId = ResolveSelectedTargetObjectId();
             bool ctrl = netSkill.CtrlPressed != 0;
             Session.SendUseSkill(netSkill.SkillId, targetId, ctrl);

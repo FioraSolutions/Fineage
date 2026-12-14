@@ -7,7 +7,6 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
         if (entity != null && entity.IsDead())
             return;
 
-        LocalCastStop.OnServerMove();
         // Same posture interrupt as remote moves (EntityActionMove.Enter).
         EntityActionVisual.ClearSitPose(entity);
         if (PlayerStatePacketServices.PlayerState != null)
@@ -30,8 +29,8 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
         SnapTransform(entity, position, heading);
         // Do not LocalCastStop.Halt() here. ValidatePosition drift snaps the transform while the
         // zone's MoveState leg is still active; clearing _isMove left the run clip playing on the
-        // spot (run-in-place) until the next MoveState. Cast stops go through HaltForCast /
-        // OnCastOrdered instead.
+        // spot (run-in-place) until the next MoveState. Cast stops go through HaltForCast only
+        // (server MagicSkillUse) — a skill press never halts the pawn (Mobius parity).
     }
 
     public override void OnStopMove(Entity entity, StopMoveDto dto)
