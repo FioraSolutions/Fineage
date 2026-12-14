@@ -18,7 +18,7 @@ public partial class EntityActionSkill
 
     static void ExecutePhysicalSkill(Entity entity, MagicSkillUseDto magic)
     {
-        PhysicalSkillPresentation.TryPlay(entity, magic, ResolveEvents(entity));
+        PhysicalSkillPresentation.Play(entity, magic, ResolveEvents(entity));
         // skillgrp desc, otherwise the skill.usk row. No shared melee swing when the combo is missing.
         SkillVisualEffectDispatch.PlayIfKnown(entity, magic, GetCombo(magic));
         ArmPhysicalSkillHit(entity, magic);

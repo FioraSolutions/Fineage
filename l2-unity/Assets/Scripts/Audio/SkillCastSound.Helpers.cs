@@ -65,15 +65,10 @@ public static partial class SkillCastSound
             " shot=" + (shotClip ?? "-") + " ok=" + shotOk +
             " voiceThrow=" + (throwVoiceKind ?? "-"));
 
-        // Flying skill orb (el_*_fl) — CastClip AnimationShoot often never reaches V2.
-        try
-        {
-            MagicSkillOrbLaunch.TryForceAtRelease(caster, skillId);
-        }
-        catch (Exception orbEx)
-        {
-            ShotOrbDebug.LogWarning("[ShotOrb] RELEASE force failed: " + orbEx.Message);
-        }
+        // Flying skill orb (el_*_fl) — CastClip AnimationShoot often never reaches V2. A caster that left the world before the
+        // release has no orb to launch (the sound above still played); any other failure of the launch propagates.
+        if (caster != null)
+            MagicSkillOrbLaunch.ForceAtRelease(caster, skillId);
 
         if (caster != null && caster.IsSpiritshotCharged)
             caster.IsSpiritshotCharged = false;

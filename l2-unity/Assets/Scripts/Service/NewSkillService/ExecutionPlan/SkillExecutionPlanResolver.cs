@@ -52,6 +52,9 @@ public static class SkillExecutionPlanResolver
     /// The cycle of a skill whose skillgrp.animation authors no body animation ("None"): an empty plan whose
     /// timing still comes from <see cref="SkillPlanTimingResolver"/> (NPC/monster casts without a cast clip).
     /// </summary>
+    public static bool IsNoBodyAnimation(string animTag) =>
+        string.IsNullOrWhiteSpace(animTag) || string.Equals(animTag.Trim(), "None", StringComparison.OrdinalIgnoreCase);
+
     public static AnimationCombo NoBodyAnimationCombo(string animTag) =>
         new AnimationCombo(animTag ?? NoAnimation, new[] { NoAnimation }, string.Empty);
 

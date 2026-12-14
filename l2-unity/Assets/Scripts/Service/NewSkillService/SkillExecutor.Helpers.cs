@@ -78,7 +78,7 @@ public partial class SkillExecutor : MonoBehaviour
         // has no clip to pin its shot to; its caller times the visuals from the same MagicCastData.
         if (plan.Kind == SkillPlanKind.Magic && plan.Phases.Count > 0)
         {
-            Skillgrp skill = magic.SkillGrp ?? TablePacketServices.SkillGrps?.GetSkill(magic.SkillId, magic.SkillLvl);
+            Skillgrp skill = magic.SkillGrp;
             MagicCastData cast = entity.GetMagicCastData();
             ShotOrbDebug.Log(
                 "[ShotOrb] ExecuteCast PlayEffect skill=" + plan.SkillId +

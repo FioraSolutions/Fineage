@@ -52,10 +52,15 @@ public partial class SkillAnimationDatabase
         return true;
     }
 
-    public static AnimationClip TryLoadRaceOverrideClip(string slotName, string raceName)
+    /// <summary>
+    /// The take of a slot for a race body from the committed catalog (Resources/Data/Animations/.../{mesh}.ao_{Slot}_{Race}).
+    /// A body with no race row, or no clip under its row, throws (skill, body, slot, expected path): no other clip is
+    /// played in its place.
+    /// </summary>
+    public static AnimationClip LoadRaceOverrideClip(string slotName, string raceName)
     {
         if (string.IsNullOrEmpty(slotName) || string.IsNullOrEmpty(raceName))
-            return null;
+            throw new ArgumentException("[SkillAnimation] override clip needs a slot and a race body: slot=" + slotName + " body=" + raceName);
 
         string normalizedSlot = NormalizeOverrideSlotName(slotName);
         string cacheKey = normalizedSlot + "|" + raceName;
@@ -64,11 +69,7 @@ public partial class SkillAnimationDatabase
 
         RaceClipProfile profile = ResolveRaceProfile(raceName);
         if (profile == null)
-        {
-            LogOverrideClipMiss(slotName, raceName, normalizedSlot, null, "no race row in RaceClipTable");
-            RaceOverrideClipCache[cacheKey] = null;
-            return null;
-        }
+            throw OverrideClipMissing(slotName, raceName, normalizedSlot, null, "no race row in RaceClipTable");
 
         AnimationClip loaded = LoadOverrideFromProfile(profile, normalizedSlot);
         if (loaded == null && !string.Equals(normalizedSlot, slotName, StringComparison.Ordinal))
@@ -76,8 +77,8 @@ public partial class SkillAnimationDatabase
 
         if (loaded == null)
         {
-            string pathHint = profile.Folder + profile.MeshStem + ".ao_" + normalizedSlot + "_" + profile.Race;
-            LogOverrideClipMiss(slotName, raceName, normalizedSlot, pathHint, "clip not in Resources");
+            string pathHint = "Resources/" + profile.Folder + profile.MeshStem + ".ao_" + normalizedSlot + "_" + profile.Race;
+            throw OverrideClipMissing(slotName, raceName, normalizedSlot, pathHint, "clip not in Resources");
         }
 
         RaceOverrideClipCache[cacheKey] = loaded;
@@ -141,7 +142,7 @@ public partial class SkillAnimationDatabase
         return trimmed;
     }
 
-    static void LogOverrideClipMiss(
+    static InvalidOperationException OverrideClipMissing(
         string requestedSlot,
         string raceName,
         string normalizedSlot,
@@ -150,7 +151,7 @@ public partial class SkillAnimationDatabase
     {
         int skillId = SkillAnimationResolver.ActiveSkillId;
         SkillAnimationResolver.DescribeBody(raceName, out string race, out string sex);
-        Debug.LogError(
+        return new InvalidOperationException(
             "[SkillAnimation] override clip missing skillId=" + skillId
             + " race=" + race
             + " sex=" + sex

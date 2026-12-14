@@ -21,10 +21,7 @@ public partial class HitManager
         if (attacker == null || attacker.Identity == null || target == null || target == attacker)
             return;
         if (skillId <= 0)
-        {
-            Debug.LogError("[Skill] physical skill swing with no skill id attackerId=" + attacker.Identity.Id);
-            return;
-        }
+            throw new ArgumentException("[Skill] physical skill swing with no skill id attackerId=" + attacker.Identity.Id, nameof(skillId));
 
         FlushRemoteMeleeHit(attacker);
         int attackerId = attacker.Identity.Id;
@@ -135,6 +132,9 @@ public partial class HitManager
     void PresentSpellRows(Entity caster, int skillId, Hit[] rows)
     {
         int casterId = CombatPipelineRuntime.IdOf(caster);
+        // Every row is presented; a row the client cannot present (no entity for its target, no hit label) is collected and
+        // the whole packet throws once afterwards, so one bad row does not hide the damage of the others.
+        var unpresentable = new System.Text.StringBuilder();
         for (int i = 0; i < rows.Length; i++)
         {
             Hit hit = rows[i];
@@ -146,13 +146,12 @@ public partial class HitManager
                     " dmg=" + hit.Damage + " miss=" + hit.isMiss() + " crit=" + hit.isCrit() + " label=" + cue.Label);
             if (target == null)
             {
-                Debug.LogError("[Skill] spell hit target entity not found targetId=" + hit.TargetId + " casterId=" + casterId +
-                               " skillId=" + skillId);
+                unpresentable.Append(" [row ").Append(i).Append(": spell hit target entity not found targetId=").Append(hit.TargetId).Append(']');
                 continue;
             }
 
             if (string.IsNullOrEmpty(cue.Label))
-                Debug.LogError("[Skill] missing hit label skillId=" + skillId + " index=" + i + " casterId=" + casterId);
+                unpresentable.Append(" [row ").Append(i).Append(": missing hit label targetId=").Append(hit.TargetId).Append(']');
             else
                 AttackHitLabel.Show(target, cue);
 
@@ -167,6 +166,10 @@ public partial class HitManager
             target.SetDamage(hit.Damage);
             CombatPipelineRuntime.Pipeline.OnSpellHit(caster, casterId, target, targetId, i, flags, hit.Damage);
         }
+
+        if (unpresentable.Length > 0)
+            throw new InvalidOperationException(
+                "[Skill] spell hit rows not presentable skillId=" + skillId + " casterId=" + casterId + ":" + unpresentable);
     }
 
     /// <summary>AttackShot of a skill clip before the server's rows arrived.</summary>

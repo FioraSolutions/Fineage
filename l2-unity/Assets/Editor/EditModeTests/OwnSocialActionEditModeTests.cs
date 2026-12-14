@@ -68,7 +68,6 @@ public sealed class OwnSocialActionEditModeTests
                 : null;
 
         public float GetEventTimeByName(AnimationClip clip, string eventName) => 0f;
-        public void ReplaceAnimClip(string animName, string overrideAnimName) { }
         public bool GetBool(string name) => false;
         public int GetInt(string name) => 0;
         public void SetAnimatorSpeed(float value) { }

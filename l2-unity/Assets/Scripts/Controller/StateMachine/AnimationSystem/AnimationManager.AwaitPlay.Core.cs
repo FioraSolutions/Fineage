@@ -90,24 +90,22 @@ public partial class AnimationManager
                 playedOnGraph = castBody.TryPlayCastPhase(overrideAnimationName, triggerName);
         }
 
+        // The cast graph is the one playback of an override phase. A body without it (no animator/graph) cannot play the take,
+        // and no other body's clip (the old FDarkElf root-animator swap) is played in its place.
         if (!playedOnGraph)
         {
-            //Root Animator FDarkElf
-            string animName = SkillAnimationDatabase.GetAnimationClipName(triggerName, "FDarkElf");
-            using (MagicSkillUseTrace.Measure("anim.replaceClip"))
-                model.GetController().ReplaceAnimClip(animName, overrideAnimationName);
+            string body = model.GetController() != null ? model.GetController().GetAnimatorName() : null;
+            throw new InvalidOperationException(
+                "[SkillRun] override phase cannot be played objectId=" + objectId + " phase=" + phaseId +
+                " trigger=" + triggerName + " slot=" + overrideAnimationName + " body=" + (body ?? "<none>") +
+                " expected=" + SkillAnimationResolver.ExpectedOverridePath(overrideAnimationName, body) +
+                " (no cast graph on this body)");
         }
 
         // Debug.Log(
             // $"[AnimAwait] START objectId={objectId} trigger='{triggerName}' override='{overrideAnimationName}' " +
             // $"expectedFinish='{expectedFinishName}' mode=override now={Time.time:F3}");
 
-
-        if (!playedOnGraph)
-        {
-            using (MagicSkillUseTrace.Measure("anim.trigger"))
-                PlayerAnimationTrigger(objectId, triggerName, false);
-        }
 
         result = await lease.Task;
         }

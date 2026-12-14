@@ -25,7 +25,6 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
 
                 break;
             case Event.APPLY_SELF_SKILL:
-                Skillgrp skillgrp = useSkill.SkillGrp;
                 if (useSkill.Kind == MagicSkillUseKind.Potion)
                 {
                     SetupDurationHelper.FinishPotionUse(_stateMachine, _stateMachine.Player, useSkill);
@@ -37,9 +36,9 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
                     // Same SetupDuration / MagicCastData path as a targeted Mix cast.
                     PlayMixCast(useSkill);
                 }
-                else if (skillgrp != null)
+                else
                 {
-                    PhysicalSkillPresentation.TryPlay(_stateMachine.Player, useSkill, _events);
+                    PhysicalSkillPresentation.Play(_stateMachine.Player, useSkill, _events);
                 }
 
 
@@ -65,7 +64,7 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
         Entity entity = _stateMachine.Player;
         SetupDurationHelper.TryGetPlayableCombo(useSkill, out AnimationCombo combo);
 
-        PhysicalSkillPresentation.TryPlay(entity, useSkill, _events);
+        PhysicalSkillPresentation.Play(entity, useSkill, _events);
         SkillVisualEffectDispatch.PlayIfKnown(entity, useSkill, combo);
     }
 }

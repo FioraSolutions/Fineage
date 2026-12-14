@@ -24,19 +24,13 @@ public sealed partial class CastClipPlayable
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.ResolveCastData(_objectId);
         SkillAnimationResolver.SetActiveSkill(_castData != null ? _castData.SkillId : 0);
+        // Throws (skill, body, expected path) when the race has no take for the slot: nothing else is played in its place.
         AnimationClip clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName, raceName);
-        if (clip == null)
-        {
-            return false;
-        }
 
         _stateIndex = StateIndex(phaseTriggerName);
         _finalShot = _stateIndex == 2;
-        // The phase's own speed from the plan of the run that plays it (#2178); the loud rule is RunPhaseSpeedLookup's.
-        _speed = RunPhaseSpeedLookup.TryReadPhase(
-            Animations, _objectId, RunPhaseSpeedReader.Playback, "CastClip.TryPlay " + phaseTriggerName, out SkillPlanPhase plannedPhase)
-            ? plannedPhase.Speed
-            : AnimPlayback.AuthoredRate;
+        // The phase's own speed from the plan of the run that plays it (#2178); a phase outside a run throws (RunPhaseSpeedLookup).
+        _speed = RunPhaseSpeedLookup.ReadPhase(Animations, _objectId, "CastClip.TryPlay " + phaseTriggerName).Speed;
         _clipLength = clip.length;
         BindClock();
         _enterTime = Now;

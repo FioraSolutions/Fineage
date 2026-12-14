@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -61,15 +62,13 @@ public sealed partial class CastClipPlayable
 
     /// <summary>
     /// The speed of this swing: the plan phase the run is playing (#2178). The phase index is the plan's
-    /// (<see cref="SkillPlanPhase.StateIndex"/>), not a count kept here. Outside a run the loud rule of
-    /// <see cref="RunPhaseSpeedLookup"/> reports it; a cast with no timing data is reported as before.
+    /// (<see cref="SkillPlanPhase.StateIndex"/>), not a count kept here. Outside a run, or for a cast with no timing data,
+    /// it throws (<see cref="RunPhaseSpeedLookup"/>, <see cref="MissingCastTimingSpeed"/>).
     /// </summary>
     float ResolveSpAtkSpeed(string phaseStateName)
     {
-        if (!RunPhaseSpeedLookup.TryReadPhase(
-                Animations, _objectId, RunPhaseSpeedReader.Playback, "CastClip.TryPlaySpAtkCombat " + phaseStateName,
-                out SkillPlanPhase phase))
-            return AnimPlayback.AuthoredRate;
+        SkillPlanPhase phase = RunPhaseSpeedLookup.ReadPhase(
+            Animations, _objectId, "CastClip.TryPlaySpAtkCombat " + phaseStateName);
 
         _stateIndex = phase.StateIndex;
         World world = WorldApplyPacketServices.GameWorld;
@@ -86,11 +85,10 @@ public sealed partial class CastClipPlayable
 
     float MissingCastTimingSpeed(int objectId, string phaseStateName)
     {
-        Debug.LogError(
+        throw new InvalidOperationException(
             "[CastSync] SpAtk playback missing cast timing objectId=" + objectId +
             " phase=" + phaseStateName +
             " skillId=0 — SetupDuration was not run for this cast");
-        return AnimPlayback.AuthoredRate;
     }
 
     bool SpAtkCombatPhaseDone(float clipTime)

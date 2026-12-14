@@ -15,45 +15,19 @@ public partial class SkillAnimationDatabase
             item.Value.Load();
     }
 
+    /// <summary>
+    /// The take of cast slot <paramref name="overrideAnimName"/> for the race body: the committed per-race cache, else the race
+    /// override catalog. A body with no take throws (skill, body, slot, expected path); no other slot or race's clip is played
+    /// in its place.
+    /// </summary>
     public static AnimationClip GetOverrideClip(string overrideAnimName, string raceName)
     {
         if (string.IsNullOrEmpty(overrideAnimName))
-            return null;
+            throw new ArgumentException("[SkillAnimation] no override slot name requested for body=" + raceName, nameof(overrideAnimName));
 
         Dictionary<string, SkillClips> cache = CacheFor(raceName);
         AnimationClip clip = cache != null ? LoadCachedClip(cache, overrideAnimName, raceName) : null;
-        if (clip != null)
-            return clip;
-
-        clip = TryLoadRaceOverrideClip(overrideAnimName, raceName);
-        if (clip != null)
-            return clip;
-
-        if (cache != null)
-        {
-            if (string.Equals(overrideAnimName, "MagicNoTarget", StringComparison.Ordinal))
-                clip = LoadCachedClip(cache, "MagicNotarget", raceName);
-            else if (string.Equals(overrideAnimName, "MagicNotarget", StringComparison.Ordinal))
-                clip = LoadCachedClip(cache, "MagicNoTarget", raceName);
-            if (clip != null)
-                return clip;
-
-            string fallback = ResolveOverrideCompletionEventName(overrideAnimName);
-            if (!string.IsNullOrEmpty(fallback) && !string.Equals(fallback, overrideAnimName, StringComparison.Ordinal))
-            {
-                clip = LoadCachedClip(cache, fallback, raceName);
-                if (clip == null)
-                    clip = TryLoadRaceOverrideClip(fallback, raceName);
-                if (clip != null)
-                {
-                    SkillAnimationResolver.LogOverrideCompletionFallback(
-                        overrideAnimName, fallback, raceName, clip.name);
-                    return clip;
-                }
-            }
-        }
-
-        return null;
+        return clip != null ? clip : LoadRaceOverrideClip(overrideAnimName, raceName);
     }
 
     static AnimationClip LoadCachedClip(Dictionary<string, SkillClips> cache, string animName, string raceName)

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,46 +16,32 @@ public static class SkillVisualPlayback
 
     public static void Play(Entity entity, SkillVisualResolution resolution, MagicCastData cast, int targetId)
     {
-        if (entity == null || resolution == null)
-            return;
+        if (entity == null)
+            throw new ArgumentNullException(nameof(entity), "[SkillVisual] no caster for the visual");
+        if (resolution == null)
+            throw new ArgumentNullException(nameof(resolution), "[SkillVisual] no resolution for the visual");
 
+        // A skill with no unique effect of its own plays ani_char and sound only: the catalog's explicit None.
         if (resolution.Status == SkillVisualStatus.None)
             return;
 
-        for (int i = 0; i < resolution.MissingAssets.Count; i++)
-        {
-            Debug.LogError(
-                "[SkillVisual] skill=" + resolution.SkillId +
-                " level=" + resolution.Level +
-                " missing asset=" + resolution.MissingAssets[i]);
-        }
+        // The catalog names every asset of the skill's effect that is not there (docs/interlude-ref/skills/
+        // skill-visual-missing-assets.tsv): a skill with any is not played partially, it throws with the ids and keys.
+        if (resolution.MissingAssets.Count > 0)
+            throw new InvalidOperationException(
+                "[SkillVisual] skill=" + resolution.SkillId + " level=" + resolution.Level +
+                " missing asset=" + string.Join("; ", resolution.MissingAssets));
 
         EffectManager effects = ControllerPacketServices.Effects;
         if (effects == null)
-        {
-            Debug.LogError("[SkillVisual] skill=" + resolution.SkillId + " EffectManager is missing");
-            return;
-        }
+            throw new InvalidOperationException("[SkillVisual] skill=" + resolution.SkillId + " EffectManager is missing");
 
         var parts = new List<CompositePart>(resolution.Actions.Count);
         Entity target = ResolveTarget(targetId);
         for (int i = 0; i < resolution.Actions.Count; i++)
         {
             SkillVisualAction action = resolution.Actions[i];
-            if (!action.AssetPresent)
-                continue;
-
-            BaseEffect prefab;
-            string resourcePath;
-            if (!SkillVisualRuntime.TryLoadPrefab(action.AssetKey, out prefab, out resourcePath))
-            {
-                Debug.LogError(
-                    "[SkillVisual] skill=" + resolution.SkillId +
-                    " level=" + resolution.Level +
-                    " missing asset=" + action.AssetKey +
-                    " path=" + (resourcePath ?? string.Empty));
-                continue;
-            }
+            BaseEffect prefab = SkillVisualRuntime.LoadPrefab(action.AssetKey, resolution.SkillId, resolution.Level);
 
             parts.Add(BuildPart(action, prefab, resolution, entity, target));
         }
@@ -79,12 +66,10 @@ public static class SkillVisualPlayback
             return cast.HitTime;
 
         if (HasChanneling(resolution))
-        {
-            Debug.LogError(
+            throw new InvalidOperationException(
                 "[SkillVisual] skill=" + resolution.SkillId +
                 " level=" + resolution.Level +
                 " phase=channeling missing field=HitTime");
-        }
 
         return 3f;
     }
@@ -194,13 +179,10 @@ public static class SkillVisualPlayback
 
         CharacterController controller = FindController(attachEntity);
         if (controller == null)
-        {
-            Debug.LogError(
+            throw new InvalidOperationException(
                 "[SkillVisual] skill=" + skillId +
                 " phase=" + (action.Phase ?? string.Empty) +
-                " field=b_relative_to_cylinder CharacterController is missing");
-            return new Vector3(ue.y, ue.z, ue.x);
-        }
+                " field=b_relative_to_cylinder CharacterController is missing on " + attachEntity.name);
 
         // Notify() is packed in Engine.dll and was not dumped. Offsets with
         // max |component| <= 5 are treated as cylinder units from the attach
@@ -213,17 +195,16 @@ public static class SkillVisualPlayback
 
         // Cylinder units start at the cylinder center (the Unreal pawn Location), whatever the part is anchored at:
         // add the shared resolver's anchor -> cylinder-center delta (pawn-local, offsets are applied in the follow
-        // transform's space). An attachment without a defined cylinder origin is reported, not guessed.
+        // transform's space). An attachment without a defined cylinder origin throws, it is not guessed.
         Transform root = attachEntity.transform;
         if (!DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(attachEntity, root, action.Attachment, out Vector3 worldDelta))
         {
-            Debug.LogError(
+            throw new InvalidOperationException(
                 "[SkillVisual] skill=" + skillId +
                 " phase=" + (action.Phase ?? string.Empty) +
                 " attach=" + action.Attachment +
                 " cylinder center delta unavailable for " + attachEntity.name +
-                " (attachment has no cylinder origin); offset placed from the anchor");
-            return cylinderUnits;
+                " (attachment has no cylinder origin)");
         }
         cylinderUnits += root.InverseTransformVector(worldDelta);
 

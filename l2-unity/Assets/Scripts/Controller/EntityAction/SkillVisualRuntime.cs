@@ -13,21 +13,18 @@ public static class SkillVisualRuntime
 
     static SkillVisualCatalog _catalog;
     static Dictionary<string, string> _prefabs;
-    static bool _failed;
     static readonly Dictionary<string, BaseEffect> _loaded = new Dictionary<string, BaseEffect>(StringComparer.Ordinal);
 
-    public static bool TryCatalog(out SkillVisualCatalog catalog)
+    /// <summary>The loaded catalog; throws (naming the files) when the catalog data is missing or does not parse.</summary>
+    public static SkillVisualCatalog Catalog()
     {
         EnsureLoaded();
-        catalog = _catalog;
-        return catalog != null;
+        return _catalog;
     }
 
     public static float FlightSeconds(int skillId, int level)
     {
-        SkillVisualCatalog catalog;
-        if (!TryCatalog(out catalog))
-            return 0f;
+        SkillVisualCatalog catalog = Catalog();
 
         // Asset presence does not change the authored flying time.
         SkillVisualResolution resolution = catalog.Resolve(skillId, level, Present);
@@ -64,12 +61,17 @@ public static class SkillVisualRuntime
             " original has a flying shot (skill.usk) but playback has no flight");
     }
 
+    /// <summary>
+    /// Presence probe for the catalog's resolution (<see cref="SkillVisualCatalog.Resolve"/> lists what is missing): true when
+    /// the effect-prefab index maps the key to a Resources prefab with a <see cref="BaseEffect"/>. It says nothing itself:
+    /// <see cref="SkillVisualPlayback.Play"/> throws for every asset the resolution reports missing.
+    /// </summary>
     public static bool TryLoadPrefab(string assetKey, out BaseEffect prefab, out string resourcePath)
     {
         prefab = null;
         resourcePath = null;
         EnsureLoaded();
-        if (_prefabs == null || string.IsNullOrEmpty(assetKey) || !_prefabs.TryGetValue(assetKey, out resourcePath))
+        if (string.IsNullOrEmpty(assetKey) || !_prefabs.TryGetValue(assetKey, out resourcePath))
             return false;
 
         if (_loaded.TryGetValue(assetKey, out prefab) && prefab != null)
@@ -77,22 +79,26 @@ public static class SkillVisualRuntime
 
         GameObject go = Resources.Load<GameObject>(resourcePath);
         if (go == null)
-        {
-            Debug.LogError("[SkillVisual] Resources.Load failed asset=" + assetKey + " path=" + resourcePath);
             return false;
-        }
 
         prefab = go.GetComponent<BaseEffect>();
         if (prefab == null)
             prefab = go.GetComponentInChildren<BaseEffect>(true);
         if (prefab == null)
-        {
-            Debug.LogError("[SkillVisual] prefab has no BaseEffect asset=" + assetKey + " path=" + resourcePath);
             return false;
-        }
 
         _loaded[assetKey] = prefab;
         return true;
+    }
+
+    /// <summary>The effect prefab of one resolved action; throws with the skill, the key and its Resources path when it cannot load.</summary>
+    public static BaseEffect LoadPrefab(string assetKey, int skillId, int level)
+    {
+        if (TryLoadPrefab(assetKey, out BaseEffect prefab, out string resourcePath))
+            return prefab;
+        throw new InvalidOperationException(
+            "[SkillVisual] skill=" + skillId + " level=" + level + " missing asset=" + assetKey +
+            " path=" + (resourcePath ?? "<not in " + Folder + "/effect-prefabs.txt>"));
     }
 
     static bool Present(string assetKey)
@@ -102,7 +108,7 @@ public static class SkillVisualRuntime
 
     static void EnsureLoaded()
     {
-        if (_catalog != null || _failed)
+        if (_catalog != null)
             return;
 
         string root = Path.Combine(Application.streamingAssetsPath, Folder);
@@ -110,26 +116,16 @@ public static class SkillVisualRuntime
         string placementPath = Path.Combine(root, "skill-effect-placement.txt");
         string prefabPath = Path.Combine(root, "effect-prefabs.txt");
         if (!File.Exists(descPath) || !File.Exists(placementPath) || !File.Exists(prefabPath))
-        {
-            _failed = true;
-            Debug.LogError(
+            throw new InvalidOperationException(
                 "[SkillVisual] catalog files missing under " + root +
                 " desc=" + File.Exists(descPath) +
                 " placement=" + File.Exists(placementPath) +
                 " prefabs=" + File.Exists(prefabPath));
-            return;
-        }
 
-        string error;
-        if (!SkillVisualCatalog.TryParse(File.ReadAllText(descPath), File.ReadAllText(placementPath), out _catalog, out error))
-        {
-            _failed = true;
-            _catalog = null;
-            Debug.LogError("[SkillVisual] catalog parse failed: " + error);
-            return;
-        }
+        if (!SkillVisualCatalog.TryParse(File.ReadAllText(descPath), File.ReadAllText(placementPath), out SkillVisualCatalog catalog, out string error))
+            throw new InvalidOperationException("[SkillVisual] catalog parse failed: " + error);
 
-        _prefabs = new Dictionary<string, string>(StringComparer.Ordinal);
+        var prefabs = new Dictionary<string, string>(StringComparer.Ordinal);
         string[] lines = File.ReadAllText(prefabPath).Split('\n');
         for (int i = 0; i < lines.Length; i++)
         {
@@ -141,14 +137,14 @@ public static class SkillVisualRuntime
                 continue;
             if (string.Equals(cols[0], "asset_key", StringComparison.OrdinalIgnoreCase))
                 continue;
-            _prefabs[cols[0].Trim()] = cols[1].Trim();
+            prefabs[cols[0].Trim()] = cols[1].Trim();
         }
 
-        if (_prefabs.Count == 0)
-        {
-            _failed = true;
-            _catalog = null;
-            Debug.LogError("[SkillVisual] effect prefab index is empty: " + prefabPath);
-        }
+        if (prefabs.Count == 0)
+            throw new InvalidOperationException("[SkillVisual] effect prefab index is empty: " + prefabPath);
+
+        // Published only after everything above held: a throw repeats on the next cast, never a silently empty catalog.
+        _prefabs = prefabs;
+        _catalog = catalog;
     }
 }

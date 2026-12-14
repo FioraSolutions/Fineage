@@ -24,55 +24,59 @@ public static partial class SkillCastSound
     {
         if (_grpTried)
             return;
-        _grpTried = true;
-        _bySkill = new Dictionary<int, SkillSoundRow>();
-        _bySkillLevel = new Dictionary<long, SkillSoundRow>();
 
         TextAsset asset = Resources.Load<TextAsset>(GrpResource);
         if (asset == null || string.IsNullOrEmpty(asset.text))
-        {
-            Debug.LogWarning("[SkillCastSound] missing Resources/" + GrpResource + ".json — using name fallback");
-            return;
-        }
+            throw new InvalidOperationException("[SkillCastSound] missing Resources/" + GrpResource + ".json");
 
+        SkillSoundGrpDto root;
         try
         {
-            SkillSoundGrpDto root = JsonUtility.FromJson<SkillSoundGrpDto>(asset.text);
-            if (root == null || root.entries == null)
-                return;
+            root = JsonUtility.FromJson<SkillSoundGrpDto>(asset.text);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InvalidOperationException("[SkillCastSound] Resources/" + GrpResource + ".json does not parse: " + ex.Message, ex);
+        }
 
-            for (int i = 0; i < root.entries.Length; i++)
+        if (root == null || root.entries == null || root.entries.Length == 0)
+            throw new InvalidOperationException("[SkillCastSound] Resources/" + GrpResource + ".json has no entries");
+
+        // The loader is marked done only once the whole document is read: a throw above leaves it to throw again on the next
+        // call, never half-loaded and silent.
+        var bySkill = new Dictionary<int, SkillSoundRow>();
+        var bySkillLevel = new Dictionary<long, SkillSoundRow>();
+        _defaultLevel.Clear();
+        for (int i = 0; i < root.entries.Length; i++)
+        {
+            SkillSoundEntryDto e = root.entries[i];
+            if (e == null)
+                continue;
+            var row = new SkillSoundRow
             {
-                SkillSoundEntryDto e = root.entries[i];
-                if (e == null)
-                    continue;
-                var row = new SkillSoundRow
-                {
-                    Cast = e.cast ?? "",
-                    Shot = e.shot ?? "",
-                    Explode = e.explode ?? "",
-                    CastCue = CueFromDto(e.castCue, e.cast),
-                    ShotCue = CueFromDto(e.shotCue, e.shot),
-                    ExplodeCue = CueFromDto(e.explodeCue, e.explode),
-                    ShotEffects = CuesFromDto(e.shotEffects),
-                    ExpEffects = CuesFromDto(e.expEffects),
-                    Kinds = e.kinds ?? Array.Empty<string>(),
-                    ThrowKinds = e.throwKinds ?? Array.Empty<string>(),
-                };
-                long packed = Pack(e.skillId, e.level);
-                _bySkillLevel[packed] = row;
-                if (!_bySkill.TryGetValue(e.skillId, out _)
-                    || e.level <= LevelOfDefault(e.skillId))
-                {
-                    _bySkill[e.skillId] = row;
-                    _defaultLevel[e.skillId] = e.level;
-                }
+                Cast = e.cast ?? "",
+                Shot = e.shot ?? "",
+                Explode = e.explode ?? "",
+                CastCue = CueFromDto(e.castCue, e.cast),
+                ShotCue = CueFromDto(e.shotCue, e.shot),
+                ExplodeCue = CueFromDto(e.explodeCue, e.explode),
+                ShotEffects = CuesFromDto(e.shotEffects),
+                ExpEffects = CuesFromDto(e.expEffects),
+                Kinds = e.kinds ?? Array.Empty<string>(),
+                ThrowKinds = e.throwKinds ?? Array.Empty<string>(),
+            };
+            long packed = Pack(e.skillId, e.level);
+            bySkillLevel[packed] = row;
+            if (!bySkill.ContainsKey(e.skillId) || e.level <= LevelOfDefault(e.skillId))
+            {
+                bySkill[e.skillId] = row;
+                _defaultLevel[e.skillId] = e.level;
             }
         }
-        catch (Exception ex)
-        {
-            Debug.LogWarning("[SkillCastSound] SkillSoundGrp parse failed: " + ex.Message);
-        }
+
+        _bySkill = bySkill;
+        _bySkillLevel = bySkillLevel;
+        _grpTried = true;
     }
 
     static int LevelOfDefault(int skillId)

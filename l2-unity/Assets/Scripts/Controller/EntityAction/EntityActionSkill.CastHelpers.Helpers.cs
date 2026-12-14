@@ -10,16 +10,21 @@ public partial class EntityActionSkill
             return true;
         if (magic.SkillGrp == null)
             return true;
-        string anim = magic.SkillGrp.Animation;
-        return string.IsNullOrWhiteSpace(anim) ||
-               string.Equals(anim, "None", StringComparison.OrdinalIgnoreCase);
+        return SkillExecutionPlanResolver.IsNoBodyAnimation(magic.SkillGrp.Animation);
     }
 
+    /// <summary>
+    /// The animation cycle of a cast, from the skillgrp row the DTO carries: the AnimationCombo its tag names, or the explicit
+    /// empty cycle when the tag authors no body animation ("None": a valid retail state, not a missing combo). Null only when
+    /// the data has no combo for the tag.
+    /// </summary>
     static AnimationCombo GetCombo(MagicSkillUseDto magic)
     {
-        if (magic == null || TablePacketServices.SkillGrps == null)
+        if (magic == null || magic.SkillGrp == null)
             return null;
-        return TablePacketServices.SkillGrps.GetAnimComboBySkillId(magic.SkillId, magic.SkillLvl);
+        if (SkillExecutionPlanResolver.IsNoBodyAnimation(magic.SkillGrp.Animation))
+            return SkillExecutionPlanResolver.NoBodyAnimationCombo(magic.SkillGrp.Animation);
+        return TablePacketServices.SkillGrps?.GetAnimComboBySkillId(magic.SkillId, magic.SkillLvl);
     }
 
     static AnimationEventsBase ResolveEvents(Entity entity)
