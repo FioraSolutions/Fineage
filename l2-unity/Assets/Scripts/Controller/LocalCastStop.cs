@@ -3,66 +3,19 @@ using System.Diagnostics;
 using UnityEngine;
 
 /// <summary>
-/// Mobius <c>CreatureAI.thinkCast</c> / <c>Player.useMagic</c> → <c>clientStopMoving(null)</c>:
-/// the caster halts on the spot the instant a cast is requested or confirmed.
-///
-/// The server already halts its authoritative timed move in <c>StopForCast</c> and (by design)
-/// sends nothing back to the caster, expecting the client to stop on <c>MagicSkillUse</c>.
-/// Blocking new input through <see cref="CastMoveLock"/> alone is not enough: the local
-/// <see cref="PlayerController"/> keeps stepping toward its old destination, so the client
-/// drifts ahead of the server's cast halt. Halt on cast press / MagicSkillUse — not on every
-/// PositionCorrection (that left run-in-place while the zone MoveState leg was still active).
+/// Mobius cast ↔ movement, client side. The client never stops itself on a skill press:
+/// <c>Player.useMagic</c> → <c>checkUseMagicConditions</c> refuses with SystemMessage +
+/// ActionFailed and the run simply continues; <c>CreatureAI.thinkCast</c> sends
+/// <c>clientStopMoving(null)</c> only once the cast actually starts (target in range,
+/// <c>doCast</c>). So the local hero halts here only on the server's <c>MagicSkillUse</c>
+/// (<see cref="HaltForCast"/>) or a server <c>StopMove</c> — never optimistically on the press.
+/// A press-side halt plus a resume-on-reject guess was tried and removed: it kept a second,
+/// client-side truth about movement that desynced whenever the destination or the server leg
+/// changed between press and reject. A refusal carries no movement packet at all (Mobius
+/// ActionFailed only), so no client compensation is needed — the run simply goes on.
 /// </summary>
 public static class LocalCastStop
 {
-    // A cast ordered out of range is answered with a MoveState: the zone itself walks the hero to cast range
-    // (Mobius thinkCast -> moveToPawn) and only stops it when the cast starts. Every further press of the same
-    // skill during that walk is silent on the zone side, so stopping the local pawn on it left the run animation
-    // on the spot while the server kept moving the hero.
-    static bool _castOrdered;
-    static bool _castApproach;
-
-    /// <summary>
-    /// Press-side stop for a cast request. Halts the hero like Mobius useMagic unless the hero is already being
-    /// walked to cast range by the zone for an earlier press. Returns true when the pawn was halted.
-    /// </summary>
-    public static bool OnCastOrdered()
-    {
-        PlayerController found = ControllerPacketServices.Player;
-        IPlayerPawn player = found;
-        bool moving = found != null && player.RunningToDestination;
-        if (!ShouldHaltOnPress(moving))
-            return false;
-
-        Halt();
-        return true;
-    }
-
-    /// <summary>Decision and bookkeeping of <see cref="OnCastOrdered"/>, independent of the scene.</summary>
-    public static bool ShouldHaltOnPress(bool heroMoving)
-    {
-        if (_castApproach && heroMoving)
-            return false;
-
-        _castApproach = false;
-        _castOrdered = true;
-        return true;
-    }
-
-    /// <summary>The zone sent the local hero a MoveState: if a cast is pending it is the walk to cast range.</summary>
-    public static void OnServerMove()
-    {
-        if (_castOrdered)
-            _castApproach = true;
-    }
-
-    /// <summary>The cast started (MagicSkillUse) or the player took over with a click / key move.</summary>
-    public static void OnCastResolved()
-    {
-        _castOrdered = false;
-        _castApproach = false;
-    }
-
     /// <summary>
     /// Clears the local move order and the locomotion state so the pawn stands still at once.
     /// Safe to call repeatedly; a no-op when the hero is not moving.
@@ -81,12 +34,12 @@ public static class LocalCastStop
     }
 
     /// <summary>
-    /// Stops the hero and drops the queued click/keyboard destination, then lets the state
-    /// machine fall back to idle so the cast animation starts from a standing pose.
+    /// The cast really started (server <c>MagicSkillUse</c>): stop the hero and drop the queued
+    /// click/keyboard destination, then let the state machine fall back to idle so the cast
+    /// animation starts from a standing pose. This is the ONLY cast-driven halt on the client.
     /// </summary>
     public static void HaltForCast()
     {
-        OnCastResolved();
         Halt();
 
         PlayerStateMachine machine = PlayerStatePacketServices.PlayerState;
@@ -128,19 +81,19 @@ public static class LocalCastStop
 }
 
 /// <summary>
-/// Client copy of the server's skill reuse timers, fed by the local MagicSkillUse (reuse delay) and SkillList
-/// (remaining reuse). Used only to decide whether a skill press may stop the hero before the zone answers.
+/// Client copy of the server's skill reuse timers and per-skill MP costs, fed by the local
+/// MagicSkillUse (reuse delay) and SkillList (remaining reuse / learned level). Used only to
+/// decide whether the skillbar greys a press with "not ready yet" before the zone answers.
 ///
-/// Mobius Player.useMagic: a skill on reuse is refused with SystemMessage "%s is not available at this time" +
-/// ActionFailed and the hero is never stopped, so the run goes on. Halting locally on such a press froze the
-/// client pawn (run animation on the spot) while the server kept moving it, and the next correction teleported it
-/// forward.
+/// Mobius Player.useMagic: a skill on reuse (or unaffordable) is refused with SystemMessage +
+/// ActionFailed and the hero is never stopped, so the run goes on. The client never halts on a
+/// press (see <see cref="LocalCastStop"/>), so this copy only drives the grey-out, never movement.
 /// </summary>
 public static class LocalSkillReuse
 {
     // Press-side slack: a press a little before the server timer runs out is still refused by the zone, so treat
-    // the tail of the reuse window as "still on reuse" and keep running. A press that lands just after the real end
-    // is fine either way: MagicSkillUse halts the hero through MagicSkillPresentation.
+    // the tail of the reuse window as "still on reuse" for the grey-out. A press that lands just after the real
+    // end is fine either way: MagicSkillUse halts the hero through MagicSkillPresentation.
     const long EarlyPressSlackMs = 250;
 
     static readonly object Gate = new object();
@@ -218,7 +171,7 @@ public static class LocalSkillReuse
         return player.Status.GetMp() < skill.MpConsume;
     }
 
-    /// <summary>True when the zone will refuse the press without stopping the run (reuse or not enough MP).</summary>
+    /// <summary>True when the zone will refuse the press (reuse or not enough MP) — grey-out only, never movement.</summary>
     public static bool WillBeRefused(int skillId) => IsOnReuse(skillId) || LacksMp(skillId);
 
     public static void Clear()
