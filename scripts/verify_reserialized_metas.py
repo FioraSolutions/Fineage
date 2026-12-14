@@ -88,6 +88,34 @@ def same_number(left: str, right: str) -> bool:
         return False
 
 
+def is_plugin_meta(rel_path: str) -> bool:
+    """True for the vendor trees inside ``textureScope.excludePathGlobs``.
+
+    Their metas belong to the plugin (FMOD, Simple Water Shader, Atmospheric Height Fog); a format the
+    reserialize rewrote there is drift the policy never asked for, so the audit reports it separately.
+    """
+    return "/Assets/Plugins/" in rel_path
+
+
+def texture_rule_id(rel_path: str) -> str:
+    """The rule that governs the asset behind ``rel_path``, as the checker and the Editor resolve it."""
+    if not _RULE_CACHE:
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+        from asset_import_policy import load_rules
+
+        _RULE_CACHE["rules"] = load_rules()
+    if rel_path not in _RULE_CACHE:
+        from asset_import_policy import resolve_texture_rule
+
+        asset = rel_path[len("l2-unity/"):-len(".meta")]
+        rule = resolve_texture_rule(asset, _RULE_CACHE["rules"])
+        _RULE_CACHE[rel_path] = rule["id"] if rule else "<not-a-policy-texture>"
+    return _RULE_CACHE[rel_path]
+
+
+_RULE_CACHE: dict[str, object] = {}
+
+
 def head_contents(repo: Path, rev: str, paths: list[str]) -> dict[str, str]:
     """Read many blobs from git in one process instead of one `git show` per file."""
     if not paths:
@@ -140,6 +168,8 @@ def main() -> int:
     unchanged = 0
     drift: Counter[tuple[str, str, str, str, str]] = Counter()
     drift_examples: dict[tuple[str, str, str, str, str], str] = {}
+    # Which metas a drift class came from: the per-class table below counts metas, not platform rows.
+    drift_paths: dict[tuple[str, str, str, str, str], list[str]] = {}
 
     for path in present:
         head = heads.get(path)
@@ -177,6 +207,7 @@ def main() -> int:
                     kind = (name[0], key, old[key], current.get(key, "<missing>"), "")
                     drift[kind] += 1
                     drift_examples.setdefault(kind, path)
+                    drift_paths.setdefault(kind, []).append(path)
 
         for key in AUDIO_KEYS:
             match_old = re.search(rf"^(\s*){key}: (.+)$", head, re.M)
@@ -192,6 +223,7 @@ def main() -> int:
                 kind = ("audio", key, before, after, "")
                 drift[kind] += 1
                 drift_examples.setdefault(kind, path)
+                drift_paths.setdefault(kind, []).append(path)
 
     print()
     print("== 1. guid ==")
@@ -212,6 +244,29 @@ def main() -> int:
     else:
         print("  none")
 
+    # The ticket counts metas per rule class, not platform rows: one texture drifts on three platforms
+    # but is one meta the reviewer has to accept. The rule comes from the same resolver the checker and
+    # the Editor use, so this table is what check-asset-import-policy will enforce on the merged tree.
+    class_metas: dict[str, set[str]] = {}
+    conversion_metas: dict[tuple[str, str, str], set[str]] = {}
+    for kind, paths in drift_paths.items():
+        name, key, before, after, _ = kind
+        if key != "textureFormat" or (before, after) not in AGREED_FORMAT_DRIFT:
+            continue
+        for path in paths:
+            rule_id = texture_rule_id(path)
+            class_metas.setdefault(rule_id, set()).add(path)
+            conversion_metas.setdefault((rule_id, before, after), set()).add(path)
+    print("== 3b. distinct metas per class (a meta counts once per class) ==")
+    if class_metas:
+        for (rule_id, before, after), paths in sorted(conversion_metas.items()):
+            print(f"  {rule_id:20s} {before:>3s} -> {after:<3s}  metas={len(paths):5d}")
+        print("  totals: " + ", ".join(
+            f"{rid}={len(paths)}" for rid, paths in sorted(class_metas.items())))
+        print(f"  all agreed classes: {sum(len(paths) for paths in class_metas.values())} metas")
+    else:
+        print("  none")
+
     print()
     failures = 0
     if guid_changed:
@@ -223,6 +278,14 @@ def main() -> int:
     if unexpected:
         print(f"FAIL: {len(unexpected)} unexpected value drift(s) (outside the agreed #2211 classes)")
         failures += 1
+    plugin_drift = sum(count for kind, count in drift.items() for path in drift_paths[kind] if is_plugin_meta(path))
+    print(f"== 4. vendor plugins (outside textureScope) ==")
+    print(f"plugin metas with value drift: {plugin_drift}")
+    if plugin_drift:
+        print("FAIL: a plugin meta changed a value; its meta belongs to the plugin")
+        failures += 1
+    audio_drift = sum(count for kind, count in drift.items() if kind[0] == "audio")
+    print(f"audio value drift: {audio_drift}")
     for problem in problems[:10]:
         print(f"  {problem}")
     if not failures:
