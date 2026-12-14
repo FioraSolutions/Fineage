@@ -60,7 +60,6 @@ public sealed partial class KeyboardMoveController : MonoBehaviour
             return;
 
         _nextSendTime = Time.time + _sendIntervalSeconds;
-        LocalCastStop.OnCastResolved();
         ZoneCommands.Send(new MoveToCommand(from, to));
     }
 }
