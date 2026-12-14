@@ -29,6 +29,7 @@ python3 scripts/pack-client.py --self-test
 python3 scripts/check-client-asmdef-layout.py
 python3 scripts/check-deco-archive-fixture.py
 python3 scripts/check-unity-meta-guids.py
+python3 scripts/test_unity_meta_integrity.py
 python3 scripts/check-unity-meta-integrity.py
 # A meta in the old serialization (buildTarget: iPhone, TextureImporter serializedVersion < 13) is
 # rewritten by Unity before it imports, which invalidates the artifact the restored Library holds and
