@@ -42,18 +42,17 @@ public static partial class GamePacketServices
         _animations != null ? _animations : ResolveAnimationsFallback();
 
 
+    /// <summary>
+    /// Resolves <typeparamref name="T"/> from the game scope. Null only when there is no game scope at all (lobby, before the
+    /// scope is built): the caller then takes its one explicit legacy path. A scope that cannot resolve <typeparamref name="T"/>
+    /// (not registered, a failing factory, a disposed scope) throws: VContainer's exception names the type, and nothing is
+    /// swallowed into a silent legacy fallback.
+    /// </summary>
     static T ResolveFromGame<T>() where T : class
     {
         if (App.GameContainer == null)
             return null;
 
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
+        return App.GameContainer.Resolve<T>();
     }
 }
