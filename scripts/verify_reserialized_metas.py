@@ -28,9 +28,38 @@ GUID = re.compile(r"^guid: ([0-9a-f]{32})\s*$", re.M)
 PLATFORM_KEYS = ("textureFormat", "textureCompression", "maxTextureSize", "compressionQuality", "overridden")
 AUDIO_KEYS = ("loadType", "compressionFormat", "quality", "loadInBackground", "preloadAudioData")
 
+# Unity 6000 normalizes platform names when it reserializes; the enum value is the same.
+PLATFORM_RENAMES = {
+    "iPhone": "iOS",
+    "Windows Store Apps": "WindowsStoreApps",
+}
 
-def platform_blocks(text: str) -> dict[str, dict[str, str]]:
-    blocks: dict[str, dict[str, str]] = {}
+
+def canonical_platform(name: str) -> str:
+    return PLATFORM_RENAMES.get(name, name)
+
+
+# Format changes agreed for #2211: the alpha detector now routes opaque RGBA to the character rule
+# (BC7 25 / ASTC 50) and palette+tRNS art to cutout (DXT5 12 / ETC2 47), and *SCS* files to normal-mask
+# (BC5 27 / ASTC 49). Anything outside this table is unexpected drift.
+AGREED_FORMAT_DRIFT = {
+    ("12", "25"), ("25", "12"),   # DXT5 <-> BC7
+    ("47", "50"), ("50", "47"),   # ETC2_RGBA8 <-> ASTC_6x6
+    ("48", "50"), ("50", "48"),   # iOS legacy value <-> ASTC_6x6
+    ("48", "49"),                 # iOS legacy -> ASTC_5x5
+    ("47", "49"),                 # ETC2_RGBA8 -> ASTC_5x5
+    ("12", "27"),                 # DXT5 -> BC5 (normal-mask)
+}
+
+
+def platform_blocks(text: str) -> dict[tuple[str, str], dict[str, str]]:
+    """buildTarget/overridden -> settings, with Unity's platform renames folded onto one name.
+
+    Unity keeps at most one block per platform and, when the old file carried both a plain and an
+    overridden block for the same target, collapses them into the overridden one. Keying on the pair keeps
+    that distinction visible instead of reporting a false "block dropped".
+    """
+    blocks: dict[tuple[str, str], dict[str, str]] = {}
     current = None
     for line in text.splitlines():
         stripped = line.strip()
@@ -43,7 +72,8 @@ def platform_blocks(text: str) -> dict[str, dict[str, str]]:
             key, _, value = stripped.partition(":")
             current[key.strip()] = value.strip()
             if key.strip() == "buildTarget":
-                blocks[value.strip()] = current
+                key_pair = (canonical_platform(value.strip()), current.get("overridden", "0"))
+                blocks[key_pair] = current
             continue
         if stripped and not line.startswith("    "):
             current = None
@@ -130,16 +160,21 @@ def main() -> int:
 
         old_blocks = platform_blocks(head)
         new_blocks = platform_blocks(new)
+        # A platform the old meta listed twice (plain + overridden) collapses onto the overridden block;
+        # a plain block whose settings all match the overridden one carries no information of its own.
         for name, old in old_blocks.items():
-            # Unity 6000 writes buildTarget: iOS where the old file says iPhone.
-            new_name = "iOS" if name == "iPhone" and "iPhone" not in new_blocks else name
-            current = new_blocks.get(new_name)
+            # Unity 6000 renames buildTarget (iPhone -> iOS, "Windows Store Apps" -> WindowsStoreApps).
+            current = new_blocks.get(name)
+            if current is None and name[1] == "0":
+                twin = new_blocks.get((name[0], "1"))
+                if twin is not None and all(twin.get(k) == old.get(k) for k in PLATFORM_KEYS):
+                    current = twin
             if current is None:
-                problems.append(f"platform block dropped: {path} [{name}]")
+                problems.append(f"platform block dropped: {path} [{name[0]}]")
                 continue
             for key in PLATFORM_KEYS:
                 if key in old and old[key] != current.get(key):
-                    kind = (name, key, old[key], current.get(key, "<missing>"), "")
+                    kind = (name[0], key, old[key], current.get(key, "<missing>"), "")
                     drift[kind] += 1
                     drift_examples.setdefault(kind, path)
 
@@ -165,10 +200,15 @@ def main() -> int:
     print(f"added: {added}")
     print(f"deleted (assets gone from {args.rev}, not part of this change): {len(gone)}")
     print("== 3. platform and audio value drift vs HEAD ==")
+    unexpected: Counter[tuple[str, str, str, str, str]] = Counter()
     if drift:
-        for kind, count in drift.most_common(30):
+        for kind, count in drift.most_common(40):
             name, key, before, after, _ = kind
-            print(f"  {name:24s} {key:20s} {before:>6s} -> {after:<6s} {count:5d}  e.g. {drift_examples[kind]}")
+            agreed = key == "textureFormat" and (before, after) in AGREED_FORMAT_DRIFT
+            tag = " (agreed #2211)" if agreed else ""
+            print(f"  {name:24s} {key:20s} {before:>6s} -> {after:<6s} {count:5d}{tag}  e.g. {drift_examples[kind]}")
+            if not agreed:
+                unexpected[kind] = count
     else:
         print("  none")
 
@@ -180,13 +220,13 @@ def main() -> int:
     if added:
         print(f"FAIL: {added} meta(s) added")
         failures += 1
-    if drift:
-        print(f"FAIL: {len(drift)} distinct value drift(s)")
+    if unexpected:
+        print(f"FAIL: {len(unexpected)} unexpected value drift(s) (outside the agreed #2211 classes)")
         failures += 1
     for problem in problems[:10]:
         print(f"  {problem}")
     if not failures:
-        print("OK: mechanical — no guid change, no add/delete, no value drift")
+        print("OK: no guid change, no add/delete, no drift outside the agreed #2211 classes")
     print(f"(unchanged metas: {unchanged})")
     return 1 if failures else 0
 

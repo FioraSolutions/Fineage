@@ -538,7 +538,15 @@ def _platform_settings_span(lines: list[str]) -> tuple[int, int] | None:
 
 
 def _parse_platform_blocks(text: str) -> dict[str, tuple[int, int]]:
-    """Return buildTarget -> (start, end) line indexes of each platform block."""
+    """Return buildTarget -> (start, end) line indexes of the block the importer actually uses.
+
+    A meta may carry the same ``buildTarget`` twice: Unity 6000 preserves both entries when it
+    reserializes a file that already had a plain and an overridden block, and only one of them is
+    read. ``TextureImporter.GetPlatformTextureSettings`` returns the *first* matching entry, which is
+    also the entry the Editor postprocessor writes through, so that is the authoritative block — the
+    earlier ``blocks[target] = ...`` kept the last one instead and read a stale duplicate
+    (SL_G2_upscaled.png: 3179 metas have a repeated Standalone block, #2211).
+    """
     lines = text.splitlines(keepends=True)
     span = _platform_settings_span(lines)
     if span is None:
@@ -559,7 +567,7 @@ def _parse_platform_blocks(text: str) -> dict[str, tuple[int, int]]:
                 target = stripped.split(":", 1)[1].strip()
             j += 1
         if target is not None:
-            blocks[target] = (start, j)
+            blocks.setdefault(target, (start, j))
     return blocks
 
 
