@@ -1,3 +1,5 @@
+using System;
+
 /// <summary>
 /// Soulshot / spiritshot weapon charges (Interlude). Which MagicSkillUse skills are charges, and which shot family
 /// they belong to, is decided once by <see cref="MagicSkillPresentation.Classify"/> from
@@ -6,13 +8,19 @@
 /// </summary>
 public static class WeaponChargeSkill
 {
-    public static int EffectId(WeaponChargeShot? chargeShot)
+    /// <summary>The weapon glow of a shot family; an undefined value throws.</summary>
+    public static int EffectId(WeaponChargeShot shot)
     {
-        if (chargeShot == null)
-            return 0;
-        return chargeShot == WeaponChargeShot.Soulshot
-            ? (int)SpecialSkillType.SoulshotNg
-            : (int)SpecialSkillType.SpiritshotNg;
+        switch (shot)
+        {
+            case WeaponChargeShot.Soulshot:
+                return (int)SpecialSkillType.SoulshotNg;
+            case WeaponChargeShot.Spiritshot:
+            case WeaponChargeShot.BlessedSpiritshot:
+                return (int)SpecialSkillType.SpiritshotNg;
+            default:
+                throw new InvalidOperationException("[WeaponCharge] undefined shot family " + (int)shot);
+        }
     }
 
     public static int SoulshotSkillIdForGrade(ItemGrade grade)

@@ -17,7 +17,7 @@ public static partial class MagicSkillPresentation
                 SetupDurationHelper.PlayPotionEffect(entity, dto);
                 return;
             case MagicSkillUseKind.Presentation:
-                InterludePacketPresentationApply.TryApplyMagicSkillUse(entity, dto);
+                InterludePacketPresentationApply.Apply(entity, dto);
                 return;
             case MagicSkillUseKind.Toggle:
                 // Interlude toggle: the client applies it and only redraws the toggle marker. Toggles carry no animation,
@@ -25,13 +25,12 @@ public static partial class MagicSkillPresentation
                 return;
         }
 
+        // PresentLocal runs only for the local player (PlayerWorldApply.OnMagicSkillUse), whose prefab carries the
+        // PlayerStateMachine that binds itself on Awake; a cast of the hero with none bound is a broken setup, not a state.
         if (PlayerStatePacketServices.PlayerState == null)
-        {
-            Debug.LogWarning(
-                "[MagicSkills] PresentLocal no PlayerStateMachine skill=" + dto.SkillId +
-                " lv=" + dto.SkillLvl + " hit=" + dto.HitTime);
-            return;
-        }
+            throw new InvalidOperationException(
+                "[MagicSkills] PresentLocal of the local player skillId=" + dto.SkillId + " level=" + dto.SkillLvl +
+                " with no PlayerStateMachine bound (PlayerStatePacketServices.PlayerState)");
 
         // The cast lease and hold were opened for this caster at the one MagicSkillUse entry (WorldPacketApply.MagicSkillUse →
         // OpenCast), the same for every caster (#2226 5b S5); the hero adds only its own stop and bar here.
@@ -46,11 +45,9 @@ public static partial class MagicSkillPresentation
             catch (System.Exception bar) { Debug.LogWarning("[CastBar] " + bar.Message); }
         }
 
+        // A Cast always carries its skillgrp row: Classify refuses a non-catalog skill without one.
         Skillgrp grp = dto.SkillGrp;
-        if (grp == null && TablePacketServices.SkillGrps != null)
-            grp = TablePacketServices.SkillGrps.GetSkill(dto.SkillId, dto.SkillLvl);
-
-        bool isMagic = grp == null || grp.IsMagic == 1 || SetupDurationHelper.IsCastStyleCombo(dto);
+        bool isMagic = grp.IsMagic == 1 || SetupDurationHelper.IsCastStyleCombo(dto);
         Debug.Log(
             "[CastSync] CAST.begin skill=" + dto.SkillId +
             " lv=" + dto.SkillLvl +

@@ -43,10 +43,46 @@ public partial class MagicSkillUseDto : INetworkModel
     public Skillgrp SkillGrp { get => _skillGrp; }
 
     /// <summary>What this MagicSkillUse is (charge, potion, celebration, toggle or a cast), classified once from data (skill-flow step 6).</summary>
-    public MagicSkillUseKind Kind { get; private set; }
+    MagicSkillUseKind _kind;
+    WeaponChargeShot? _chargeShot;
+    InterludePresentationKind _presentation;
 
-    /// <summary>Soulshot / spiritshot / blessed spiritshot, resolved together with <see cref="Kind"/>; null unless Kind is Charge.</summary>
-    public WeaponChargeShot? ChargeShot { get; private set; }
+    /// <summary>What this MagicSkillUse is, classified once by <see cref="MagicSkillPresentation.Classify"/> in InitFromNet;
+    /// reading it from a DTO nobody initialised throws.</summary>
+    public MagicSkillUseKind Kind
+    {
+        get
+        {
+            if (_kind == MagicSkillUseKind.Unclassified)
+                throw new System.InvalidOperationException(
+                    "[MagicSkillUse] skillId=" + _skillId + " level=" + _skilllvl + " read before InitFromNet classified it");
+            return _kind;
+        }
+    }
+
+    /// <summary>Soulshot / spiritshot / blessed spiritshot, resolved together with <see cref="Kind"/>; throws unless Kind is Charge.</summary>
+    public WeaponChargeShot ChargeShot
+    {
+        get
+        {
+            if (Kind != MagicSkillUseKind.Charge || _chargeShot == null)
+                throw new System.InvalidOperationException(
+                    "[MagicSkillUse] skillId=" + _skillId + " is " + Kind + ", it has no weapon charge shot");
+            return _chargeShot.Value;
+        }
+    }
+
+    /// <summary>The celebration pipeline, resolved together with <see cref="Kind"/>; throws unless Kind is Presentation.</summary>
+    public InterludePresentationKind PresentationKind
+    {
+        get
+        {
+            if (Kind != MagicSkillUseKind.Presentation)
+                throw new System.InvalidOperationException(
+                    "[MagicSkillUse] skillId=" + _skillId + " is " + Kind + ", it has no packet presentation");
+            return _presentation;
+        }
+    }
 
     
 

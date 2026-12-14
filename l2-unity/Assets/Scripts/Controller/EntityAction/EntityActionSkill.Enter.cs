@@ -30,8 +30,11 @@ public partial class EntityActionSkill
             return;
         }
 
-        if (InterludePacketPresentationApply.TryApplyMagicSkillUse(entity, magic))
+        if (magic.Kind == MagicSkillUseKind.Presentation)
+        {
+            InterludePacketPresentationApply.Apply(entity, magic);
             return;
+        }
 
         if (magic.Kind == MagicSkillUseKind.Potion)
         {

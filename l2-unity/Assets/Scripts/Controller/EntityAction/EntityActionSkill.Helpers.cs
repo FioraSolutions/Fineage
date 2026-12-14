@@ -41,24 +41,7 @@ public partial class EntityActionSkill : IEntityActionProcess
         if (entity == null || magic == null || magic.Kind != MagicSkillUseKind.Charge)
             return false;
 
-        if (magic.ChargeShot != WeaponChargeShot.Soulshot)
-        {
-            entity.IsSpiritshotCharged = true;
-            entity.IsSoulshotCharged = false;
-        }
-        else
-        {
-            entity.IsSoulshotCharged = true;
-            entity.IsSpiritshotCharged = false;
-        }
-
-        WeaponChargeSkillPlayback.Play(
-            ControllerPacketServices.Effects,
-            magic.SkillId,
-            magic.ChargeShot,
-            entity.GetWeaponTransform(),
-            entity.transform);
-
+        WeaponChargeApply.Apply(entity, magic);
         return true;
     }
 }

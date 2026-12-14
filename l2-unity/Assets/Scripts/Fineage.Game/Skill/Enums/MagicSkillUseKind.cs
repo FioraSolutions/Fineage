@@ -1,6 +1,8 @@
 /// <summary>Local presentation class for Interlude <c>MagicSkillUse</c> (charge / potion / cast).</summary>
 public enum MagicSkillUseKind
 {
+    /// <summary>A DTO nobody classified yet (default value); reading <see cref="MagicSkillUseDto.Kind"/> in this state throws.</summary>
+    Unclassified = 0,
     Charge,
     Potion,
     Cast,

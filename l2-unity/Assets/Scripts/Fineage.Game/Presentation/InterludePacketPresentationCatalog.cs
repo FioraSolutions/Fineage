@@ -5,10 +5,13 @@ using UnityEngine;
 
 /// <summary>
 /// Loads <c>interlude_packet_presentations.json</c> and resolves Mobius packet ids to shared presentation pipelines.
+/// Fails loud: a missing file, unparsable JSON, a null row, a non-positive or repeated id, or an unknown presentation
+/// throws naming the path and the id; the catalog counts as loaded only after the whole file validated.
+/// MagicSkillUse ids are read only by <see cref="MagicSkillPresentation.Classify"/>, which stores the result in the DTO.
 /// </summary>
 public static class InterludePacketPresentationCatalog
 {
-    const string RelativePath = "Data/Meta/interlude_packet_presentations.json";
+    public const string RelativePath = "Data/Meta/interlude_packet_presentations.json";
 
     static bool _loaded;
     static readonly Dictionary<int, InterludePresentationKind> MagicBySkillId = new();
@@ -18,61 +21,61 @@ public static class InterludePacketPresentationCatalog
     {
         if (_loaded)
             return;
-        _loaded = true;
-        MagicBySkillId.Clear();
-        SocialByActionId.Clear();
 
         string path = Path.Combine(Application.streamingAssetsPath, RelativePath);
         if (!File.Exists(path))
-        {
-            Debug.LogError(
-                "[PacketPresentation] missing catalog StreamingAssets/" + RelativePath);
-            return;
-        }
+            throw new InvalidOperationException("[PacketPresentation] missing catalog " + path);
 
+        RootDto root;
         try
         {
-            string json = File.ReadAllText(path);
-            var root = JsonUtility.FromJson<RootDto>(json);
-            if (root?.magicSkillUse != null)
-            {
-                foreach (MagicRowDto row in root.magicSkillUse)
-                {
-                    if (row == null || row.skillId <= 0)
-                        continue;
-                    if (!TryParseKind(row.presentation, out InterludePresentationKind kind))
-                    {
-                        Debug.LogError(
-                            "[PacketPresentation] unknown presentation=\"" + row.presentation +
-                            "\" for MagicSkillUse skillId=" + row.skillId);
-                        continue;
-                    }
-                    MagicBySkillId[row.skillId] = kind;
-                }
-            }
-
-            if (root?.socialAction != null)
-            {
-                foreach (SocialRowDto row in root.socialAction)
-                {
-                    if (row == null || row.actionId <= 0)
-                        continue;
-                    if (!TryParseKind(row.presentation, out InterludePresentationKind kind))
-                    {
-                        Debug.LogError(
-                            "[PacketPresentation] unknown presentation=\"" + row.presentation +
-                            "\" for SocialAction actionId=" + row.actionId);
-                        continue;
-                    }
-                    SocialByActionId[row.actionId] = kind;
-                }
-            }
+            root = JsonUtility.FromJson<RootDto>(File.ReadAllText(path));
         }
         catch (Exception ex)
         {
-            Debug.LogError(
-                "[PacketPresentation] failed to parse " + RelativePath + ": " + ex.Message);
+            throw new InvalidOperationException("[PacketPresentation] cannot parse " + path + ": " + ex.Message, ex);
         }
+
+        if (root == null || root.magicSkillUse == null || root.socialAction == null)
+            throw new InvalidOperationException("[PacketPresentation] " + path + " has no magicSkillUse or socialAction array");
+
+        var magic = new Dictionary<int, InterludePresentationKind>();
+        for (int i = 0; i < root.magicSkillUse.Length; i++)
+        {
+            MagicRowDto row = root.magicSkillUse[i];
+            if (row == null)
+                throw new InvalidOperationException("[PacketPresentation] " + path + ": magicSkillUse row #" + i + " is null");
+            Add(magic, path, "MagicSkillUse skillId", row.skillId, row.presentation);
+        }
+
+        var social = new Dictionary<int, InterludePresentationKind>();
+        for (int i = 0; i < root.socialAction.Length; i++)
+        {
+            SocialRowDto row = root.socialAction[i];
+            if (row == null)
+                throw new InvalidOperationException("[PacketPresentation] " + path + ": socialAction row #" + i + " is null");
+            Add(social, path, "SocialAction actionId", row.actionId, row.presentation);
+        }
+
+        MagicBySkillId.Clear();
+        SocialByActionId.Clear();
+        foreach (var pair in magic)
+            MagicBySkillId.Add(pair.Key, pair.Value);
+        foreach (var pair in social)
+            SocialByActionId.Add(pair.Key, pair.Value);
+        _loaded = true;
+    }
+
+    static void Add(Dictionary<int, InterludePresentationKind> into, string path, string label, int id, string presentation)
+    {
+        if (id <= 0)
+            throw new InvalidOperationException("[PacketPresentation] " + path + ": " + label + "=" + id + " (ids are positive)");
+        if (!TryParseKind(presentation, out InterludePresentationKind kind))
+            throw new InvalidOperationException(
+                "[PacketPresentation] " + path + ": " + label + "=" + id + " has unknown presentation=\"" + presentation + "\"");
+        if (into.ContainsKey(id))
+            throw new InvalidOperationException("[PacketPresentation] " + path + ": " + label + "=" + id + " is listed twice");
+        into.Add(id, kind);
     }
 
     public static bool TryResolveMagicSkillUse(int skillId, out InterludePresentationKind kind)
@@ -95,16 +98,15 @@ public static class InterludePacketPresentationCatalog
 
     static bool TryParseKind(string raw, out InterludePresentationKind kind)
     {
+        kind = InterludePresentationKind.None;
         if (string.IsNullOrEmpty(raw))
+            return false;
+        if (!Enum.TryParse(raw, ignoreCase: true, out kind) || !Enum.IsDefined(typeof(InterludePresentationKind), kind))
         {
             kind = InterludePresentationKind.None;
             return false;
         }
-
-        if (Enum.TryParse(raw, ignoreCase: true, out kind))
-            return kind != InterludePresentationKind.None;
-        kind = InterludePresentationKind.None;
-        return false;
+        return kind != InterludePresentationKind.None;
     }
 
     [Serializable]

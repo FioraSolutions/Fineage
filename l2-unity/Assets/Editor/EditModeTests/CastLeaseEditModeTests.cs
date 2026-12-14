@@ -9,6 +9,10 @@ using UnityEngine;
 /// </summary>
 public sealed class CastLeaseEditModeTests
 {
+    /// <summary>MagicSkillUseDto.InitFromNet classifies every cast from the production skillgrp table and refuses to run without it.</summary>
+    [OneTimeSetUp]
+    public void BindProductionSkillgrp() => EditModeSkillgrp.Bind();
+
     const int Owner = 900501;
     const int Other = 900502;
     const int LongCastMs = 60000;
