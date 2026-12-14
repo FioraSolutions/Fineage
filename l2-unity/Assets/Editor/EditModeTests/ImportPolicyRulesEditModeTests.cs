@@ -63,5 +63,18 @@ public sealed class ImportPolicyRulesEditModeTests
         // Outside the scope there is no rule to apply, and that is not an error.
         Assert.IsNull(FineageAssetImportRules.ResolveTextureRule("Assets/Plugins/FMOD/images/AddIcon.png"));
     }
+
+    [Test]
+    public void MissingSourceInsideScopeThrowsNamingThePath()
+    {
+        // Inside textureScope a texture the policy must rule can never be skipped silently: the
+        // postprocessor used to log "no texture rule matched" and continue, which left the asset
+        // imported with whatever settings it already had while CI compared the same rule and drifted.
+        // The alpha rule needs the source, so a path with no file is the reachable miss.
+        const string missing = "Assets/Resources/Data/Textures/__import_policy_missing__.png";
+        var ex = Assert.Throws<System.IO.FileNotFoundException>(
+            () => FineageAssetImportRules.ResolveTextureRule(missing));
+        StringAssert.Contains("__import_policy_missing__", ex.Message);
+    }
 }
 #endif
