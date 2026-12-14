@@ -15,15 +15,10 @@ public sealed partial class MonsterSpawner
         // CharInfoSpeedLog.LogNpcPacket(monster, "OnNpcInfo update");
     }
 
-    private static void InitMonster(Entity npc, GameObject npcGo, IWorldSpawnRegistration world, IGravity gravity)
+    private static void InitMonster(Entity npc, Npcgrp npcgrp, GameObject npcGo, IWorldSpawnRegistration world, IGravity gravity)
     {
         NetworkAnimationController animationController =
-            EntitySpawnShared.FindOnPrefab<NetworkAnimationController>(npcGo);
-        if (animationController == null)
-        {
-            // Debug.LogError("MonsterSpawner: NetworkAnimationController missing on " + npcGo.name);
-            return;
-        }
+            EntitySpawnShared.RequireAnimation("MonsterSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
         EntitySpawnShared.InitializeNpcAnimation(animationController);
         EntitySpawnShared.LogStriderAppear("spawn", npc);
         EntitySpawnShared.BindGearAndAnimation(npc, npcGo, animationController);

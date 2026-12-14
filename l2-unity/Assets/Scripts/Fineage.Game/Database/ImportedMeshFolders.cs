@@ -33,17 +33,35 @@ public static class ImportedMeshFolders
     /// <summary>Where <c>Package.Mesh</c> was looked up, for an unresolved-NPC error.</summary>
     public static string Describe(string meshName)
     {
+        return TryCandidatePaths(meshName, out string paths) ? "no prefab at " + paths : paths;
+    }
+
+    /// <summary>The prefab paths <c>Package.Mesh</c> resolves to (or why it resolves to none), for a spawn error.</summary>
+    public static string Where(string meshName)
+    {
+        return TryCandidatePaths(meshName, out string paths) ? "prefab at " + paths : paths;
+    }
+
+    static bool TryCandidatePaths(string meshName, out string paths)
+    {
         int dot = meshName == null ? -1 : meshName.IndexOf('.');
         if (dot <= 0 || dot == meshName.Length - 1)
-            return "mesh name '" + meshName + "' is not Package.Mesh";
+        {
+            paths = "mesh name '" + meshName + "' is not Package.Mesh";
+            return false;
+        }
         string package = meshName.Substring(0, dot);
         string asset = meshName.Substring(dot + 1);
         if (!TryGetFolders(package, out string[] folders))
-            return "package '" + package + "' is not an imported package of the original Interlude client (" + RelativePath + ")";
-        var paths = new List<string>(folders.Length);
+        {
+            paths = "package '" + package + "' is not an imported package of the original Interlude client (" + RelativePath + ")";
+            return false;
+        }
+        var list = new List<string>(folders.Length);
         for (int i = 0; i < folders.Length; i++)
-            paths.Add("Resources/" + ResourcesRoot + folders[i] + "/" + asset);
-        return "no prefab at " + string.Join(" or ", paths);
+            list.Add("Resources/" + ResourcesRoot + folders[i] + "/" + asset);
+        paths = string.Join(" or ", list);
+        return true;
     }
 
     public static void ClearForTests()
