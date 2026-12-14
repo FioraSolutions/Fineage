@@ -71,11 +71,8 @@ public sealed partial class CastClipPlayable
             Animations, _objectId, "CastClip.TryPlaySpAtkCombat " + phaseStateName);
 
         _stateIndex = phase.StateIndex;
-        World world = WorldApplyPacketServices.GameWorld;
-        if (world == null)
-            world = ControllerPacketServices.GameWorld;
-        Entity entity = world != null ? world.GetEntityNoLockSync(_objectId) : null;
-        MagicCastData cast = entity != null ? entity.GetMagicCastData() : null;
+        // The one entity -> cast data lookup of the cast playables (the override path above uses it too): world entity, else the local player.
+        MagicCastData cast = EntityActionSkill.ResolveCastData(_objectId);
         if (cast == null || cast.SkillId <= 0 || cast.HitTime <= 0.01f)
             return MissingCastTimingSpeed(_objectId, phaseStateName);
 
