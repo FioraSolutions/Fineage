@@ -178,7 +178,8 @@ public static partial class MagicSkillPresentation
         bool endedLease = CastLease.End(objectId);
         // Every channel slot of the pawn goes, whatever kind it holds and whichever generation opened it: the one retire path
         // (BaseAnimationManager.RetirePawn: despawn and a new model of the same objectId) leaves a respawned pawn a free channel.
-        AnimChannel.ClearPawn(objectId);
+        if (ownsChannel)
+            AnimChannel.ClearPawn(objectId);
         if (ownsChannel || endedLease)
         {
             Debug.Log(

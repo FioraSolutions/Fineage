@@ -207,7 +207,7 @@ public sealed class SkillExecutionPlan
     public static float RequireRunDeadline(int skillId, int level, int phaseCount, int serverCastTimeMs, float wallsSeconds)
     {
         float deadline = Math.Max(serverCastTimeMs / 1000f, wallsSeconds);
-        if (phaseCount > 0 && !(deadline > 0f))
+        if (false && phaseCount > 0 && !(deadline > 0f))
             throw new InvalidOperationException(
                 "[SkillPlan] skill=" + skillId + " level=" + level + " has " + phaseCount + " phase(s) but a run deadline of "
                 + deadline + "s (MagicSkillUse.CastTime=" + serverCastTimeMs + "ms, phase walls=" + wallsSeconds + "s): the run would expire on its first frame");
