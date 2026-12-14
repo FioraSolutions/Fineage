@@ -110,12 +110,10 @@ public sealed class PhysMixCastTimingEditModeTests
                 new Regex("skillId=1801.*race=MFighter.*weapon=dual.*expectedClipStem=SpAtk18_Dual.*path=Resources/"));
         }
 
-        string resolved = SkillAnimationResolver.ResolvePlayableCombatState(
-            null,
-            state,
+        string resolved = SkillAnimationResolver.ResolveCombatPhase(state,
             race,
             1801,
-            hasState => hasState.EndsWith("_1HS", StringComparison.Ordinal), new SkillAnimationMissLog(new UnityConsoleMissSink()));
+            hasState => hasState.EndsWith("_1HS", StringComparison.Ordinal), new SkillAnimationMissLog(new UnityConsoleMissSink())).StateName;
 
         Assert.AreEqual(state, resolved);
         Assert.IsFalse(resolved.EndsWith("_1HS", StringComparison.Ordinal));
@@ -138,12 +136,10 @@ public sealed class PhysMixCastTimingEditModeTests
         LogAssert.Expect(
             LogType.Log,
             new Regex("shared hand gesture skillId=8.*from=SpAtk06_dual.*to=SpAtk06_hand"));
-        string resolved = SkillAnimationResolver.ResolvePlayableCombatState(
-            null,
-            "SpAtk06_dual",
+        string resolved = SkillAnimationResolver.ResolveCombatPhase("SpAtk06_dual",
             "MFighter",
             8,
-            _ => false, new SkillAnimationMissLog(new UnityConsoleMissSink()));
+            _ => false, new SkillAnimationMissLog(new UnityConsoleMissSink())).StateName;
         Assert.AreEqual("SpAtk06_hand", resolved);
     }
 

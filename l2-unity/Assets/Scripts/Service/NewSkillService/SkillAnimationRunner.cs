@@ -3,9 +3,6 @@ using System.Threading.Tasks;
 
 public partial class SkillAnimationRunner
 {
-    /// <summary>Wolf Collar 2046: log why the cast clips do not start.</summary>
-    public static bool Trace;
-
     /// <summary>
     /// Executes one cast's <see cref="SkillExecutionPlan"/> (built by
     /// <see cref="SkillExecutionPlanResolver"/>): every phase through
@@ -23,8 +20,6 @@ public partial class SkillAnimationRunner
         if (plan == null)
             throw new ArgumentNullException(nameof(plan), "[SkillRun] no execution plan for objectId=" + objectId);
 
-        if (Trace)
-            UnityEngine.Debug.Log("[CastSync] ANIM.runStart objectId=" + objectId + " " + plan);
         return RunLifecycle(plan, objectId, animationManager, onComplete);
     }
 

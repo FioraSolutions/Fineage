@@ -14,13 +14,8 @@ public partial class AnimationManager
         IAnimationController controller = GetRegisteredController(objectId);
         if (controller == null)
         {
-            if (SkillAnimationRunner.Trace)
-                Debug.Log("[SUMMON_ANIM] trigger skip controller=null name=" + animationName + " objectId=" + objectId);
             return;
         }
-
-        if (SkillAnimationRunner.Trace)
-            Debug.Log("[SUMMON_ANIM] trigger name=" + animationName + " useFinal=" + useFinalName + " objectId=" + objectId);
 
         if(useFinalName) animationName = GetFinalNameAnim(objectId, animationName);
 

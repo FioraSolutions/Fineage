@@ -125,12 +125,6 @@ public static class AnimNotifySoundResolver
         return TryVolumeScale(authoredVolume, out scale) ? scale : 0f;
     }
 
-    public static void ClearForTests()
-    {
-        LoggedMissingSurface.Clear();
-        VariantCursor.Clear();
-    }
-
     public static string ResolveWave(AnimNotifyBinding binding, string surfaceTag, bool running, out string error)
     {
         error = null;

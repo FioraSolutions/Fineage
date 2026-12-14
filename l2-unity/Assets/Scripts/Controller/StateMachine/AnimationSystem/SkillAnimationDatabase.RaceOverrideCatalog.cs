@@ -166,11 +166,4 @@ public partial class SkillAnimationDatabase
             + (string.IsNullOrEmpty(expectedPath) ? "" : " expected=" + expectedPath)
             + " reason=" + reason + ".");
     }
-
-    /// <summary>Clear catalog cache for EditMode.</summary>
-    public static void ClearRaceOverrideClipCacheForTests()
-    {
-        RaceOverrideClipCache.Clear();
-        RaceOverrideMissLogged.Clear();
-    }
 }

@@ -53,9 +53,4 @@ public partial class MagicCastData
         if (stateIndex == 2) return PhaseWallShotSeconds;
         return 0f;
     }
-
-    public float GetShotTimeNormalize()
-    {
-        return Mathf.Max(0, serverTimeToShoot / HitTime);
-    }
 }

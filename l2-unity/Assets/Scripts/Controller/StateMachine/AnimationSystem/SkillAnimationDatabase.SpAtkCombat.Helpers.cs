@@ -44,8 +44,6 @@ public partial class SkillAnimationDatabase
 
     public static IReadOnlyList<string> AllSpAtkRaceTokens() => AllRaceTokens;
 
-    public static IReadOnlyDictionary<string, string> SpAtkWeaponSuffixMap() => SpAtkWeaponClipStem;
-
     public static bool IsMixComboTag(string tag) =>
         !string.IsNullOrEmpty(tag) &&
         tag.IndexOf("Mix", StringComparison.OrdinalIgnoreCase) >= 0;

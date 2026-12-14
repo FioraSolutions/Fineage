@@ -39,20 +39,6 @@ public static class AnimNotifyTable
     public static string FormatParseError(string path, int line, string detail) =>
         "AnimNotifyTable: parse error path=\"" + path + "\" line=" + line + " " + detail;
 
-    public static void ClearForTests()
-    {
-        BySequence.Clear();
-        ByMeshSequence.Clear();
-        AnimationsBySequence.Clear();
-        SequencesByAnimation.Clear();
-        SequenceNames.Clear();
-        BindingCount = 0;
-        _loaded = false;
-        _loadError = null;
-        TextOverride = null;
-        ErrorLogged = null;
-    }
-
     public static void Load()
     {
         if (_loaded)

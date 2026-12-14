@@ -13,7 +13,7 @@ using UnityEngine.TestTools;
 /// played.
 ///
 /// Before the fix the two call sites disagreed: the play entry point
-/// (<see cref="SkillAnimationResolver.ResolvePlayableCombatState"/>) rewrote SpAtk06_* to
+/// (<see cref="SkillAnimationResolver.ResolveCombatPhase"/>) rewrote SpAtk06_* to
 /// SpAtk06_hand, while the await side kept the raw tag — LineageWarriorAnimAlias makes the raw tag
 /// look playable, so the old early return fired. The literal compare in AwaitFinish then dropped
 /// the SMB finish event and AnimChannel.Cast stayed held. Measured over the Interlude matrix:
@@ -21,7 +21,7 @@ using UnityEngine.TestTools;
 ///
 /// This test drives BOTH production entry points over every skillgrp row with an AnimationCombo
 /// tag, all six weapon tokens and all fourteen player bodies:
-///   play  = <see cref="SkillAnimationResolver.ResolvePlayableCombatState"/>
+///   play  = <see cref="SkillAnimationResolver.ResolveCombatPhase"/>
 ///   await = <see cref="SkillAnimationResolver.ResolveCombatPhaseForTrigger"/> (what
 ///           SkillBodyProfile.ResolveSwing uses when the plan is built, #2168)
 /// and asserts they name one and the same state, that the state is playable, and that a phase the
@@ -284,8 +284,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         foreach (MatrixCase row in _matrix)
         {
             // Production play entry point (AnimationManager.TryPlayCombatCrossFade calls this).
-            string playState = SkillAnimationResolver.ResolvePlayableCombatState(
-                null, row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses);
+            string playState = SkillAnimationResolver.ResolveCombatPhase(row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses).StateName;
 
             // Production entry point (SkillExecutionPlanResolver → SkillBodyProfile.ResolveSwing → this).
             CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
@@ -387,7 +386,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
 
             Assert.AreEqual(
                 handState,
-                SkillAnimationResolver.ResolvePlayableCombatState(null, handState, race, 0, TemplateHasState, _misses),
+                SkillAnimationResolver.ResolveCombatPhase(handState, race, 0, TemplateHasState, _misses).StateName,
                 "play side hand gesture body=" + race);
 
             foreach (PlayerAnimWeapon weapon in Weapons)
@@ -436,8 +435,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             Assert.AreEqual(row.FinalName, value.StateName, "a missing take keeps its own name: " + context);
             Assert.AreEqual(
                 row.FinalName,
-                SkillAnimationResolver.ResolvePlayableCombatState(
-                    null, row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses),
+                SkillAnimationResolver.ResolveCombatPhase(row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses).StateName,
                 "play side must not rename a missing take: " + context);
             Assert.IsNull(value.Clip, "a missing take must not borrow a clip: " + context);
             Assert.IsFalse(value.IsPlayable, "a missing take must not be playable: " + context);
@@ -476,8 +474,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         Assert.IsTrue(phase.Value.IsPlayable, "Sonic Focus sword phase must play: " + phase.Value);
         Assert.AreEqual(
             phase.Value.StateName,
-            SkillAnimationResolver.ResolvePlayableCombatState(
-                null, "SpAtk06_1HS", "MFighter", 8, TemplateHasState, _misses),
+            SkillAnimationResolver.ResolveCombatPhase("SpAtk06_1HS", "MFighter", 8, TemplateHasState, _misses).StateName,
             "play side must agree with the await side");
 
         AssertReportedMissesAre(expectedMisses);
@@ -512,8 +509,7 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             {
                 string weaponToken = PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
                 string finalName = SkillAnimationResolver.ToTriggerPrefix(stem) + weaponToken;
-                string play = SkillAnimationResolver.ResolvePlayableCombatState(
-                    null, finalName, "MFighter", 342, TemplateHasState, _misses);
+                string play = SkillAnimationResolver.ResolveCombatPhase(finalName, "MFighter", 342, TemplateHasState, _misses).StateName;
                 CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
                     finalName, "MFighter", 342, TemplateHasState, _misses);
 

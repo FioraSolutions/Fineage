@@ -74,10 +74,6 @@ public partial class SkillExecutor : MonoBehaviour
         }
 
         entity.ApplyCastTiming(plan.SkillId, plan.Timing);
-        SkillAnimationRunner.Trace = plan.SkillId == 2046;
-        if (SkillAnimationRunner.Trace)
-            Debug.Log("[SUMMON_ANIM] ExecuteCast objectId=" + objectId + " plan=" + plan + " timing=" + plan.Timing);
-
         // Visuals pinned to a cast clip belong to plans with a body animation. A skill with none (NPC "None")
         // has no clip to pin its shot to; its caller times the visuals from the same MagicCastData.
         if (plan.Kind == SkillPlanKind.Magic && plan.Phases.Count > 0)

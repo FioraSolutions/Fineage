@@ -18,11 +18,6 @@ public class AnimationCombo
         return anim_name;
     }
 
-    public string GetAnimToIndex(int index)
-    {
-        return anim_name[index];
-    }
-
 }
 
 

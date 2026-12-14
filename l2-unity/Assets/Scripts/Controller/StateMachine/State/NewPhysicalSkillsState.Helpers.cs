@@ -34,16 +34,6 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
                          useSkill.SkillGrp != null &&
                          SkillExecutorPacketServices.Executor != null)
                 {
-                    if (SkillPresentationCatalog.IsTwistDoomPhysical(useSkill.SkillId))
-                    {
-                        string[] cycle = castCombo.GetAnimCycle();
-                        Debug.Log(
-                            "[SUMMON_ANIM] APPLY_SELF branch=combo skill=2046" +
-                            " anim=" + useSkill.SkillGrp.Animation +
-                            " hitMs=" + useSkill.HitTime +
-                            " cycle=" + (cycle == null ? "null" : string.Join(",", cycle)) +
-                            " state=" + _stateMachine.State);
-                    }
                     // Same SetupDuration / MagicCastData path as a targeted Mix cast.
                     PlayMixCast(useSkill);
                 }

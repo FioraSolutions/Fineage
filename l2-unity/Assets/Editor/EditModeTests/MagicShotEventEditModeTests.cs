@@ -1,4 +1,6 @@
+using System.IO;
 using NUnit.Framework;
+using UnityEngine;
 
 /// <summary>
 /// The release instant of a magic cast is the original AnimNotify_AttackShot of the MagicShot sequence
@@ -7,19 +9,18 @@ using NUnit.Framework;
 /// </summary>
 public sealed class MagicShotEventEditModeTests
 {
-    [SetUp]
-    public void LoadTable()
+    static void LoadProductionNotifyTable()
     {
-        AnimNotifyTable.ClearForTests();
-        AnimNotifyTable.Load();
+        // The production load path: the shipped notify table from StreamingAssets, through LoadFrom (which replaces the table).
+        string path = Path.Combine(Application.streamingAssetsPath, AnimNotifyTable.RelativePath);
+        AnimNotifyTable.TextOverride = null;
+        AnimNotifyTable.ErrorLogged = null;
+        AnimNotifyTable.LoadFrom(File.ReadAllText(path), path);
         Assert.IsTrue(AnimNotifyTable.IsLoaded, AnimNotifyTable.LoadError);
     }
 
-    [TearDown]
-    public void Clear()
-    {
-        AnimNotifyTable.ClearForTests();
-    }
+    [SetUp]
+    public void LoadTable() => LoadProductionNotifyTable();
 
     [Test]
     public void MagicShot_AttackShot_comes_from_the_original_notify_table_for_every_body()

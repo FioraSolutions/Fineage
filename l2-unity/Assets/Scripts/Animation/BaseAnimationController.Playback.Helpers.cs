@@ -13,13 +13,6 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         DriveFloat("matkspd", newMAtkSpd);
     }
 
-    public void SetCastSpeed(float value)
-    {
-        if (!TryGetAnimator())
-            return;
-        DriveFloat("cast_speed", value);
-    }
-
     public float GetNormalizedTimeOffsetSpeed()
     {
         if (!TryGetAnimator())
@@ -27,13 +20,6 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         float normalized =  GetStateInfo().normalizedTime;
         float speed = _animator.speed;
         return  normalized / speed;
-    }
-
-    public void SetShotSpeed(float value)
-    {
-        if (!TryGetAnimator())
-            return;
-        DriveFloat("shot_speed", value);
     }
 
     public void ClearAnimParams()

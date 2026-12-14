@@ -18,23 +18,12 @@ public sealed partial class MonsterWorldApply : EntityWorldApply
 
     public override void OnMagicSkillUse(Entity entity, MagicSkillUseDto dto)
     {
-        bool windstrike = dto != null && SkillPresentationCatalog.IsWindStrike(dto.SkillId);
-        if (windstrike)
-        {
-            Debug.Log(
-                "[WINDSTRIKE] Monster.OnMagicSkillUse dead=" + (entity != null && entity.IsDead()) +
-                " actions=" + (_actions != null));
-        }
         if (entity == null || entity.IsDead())
             return;
         if (EntityActionSkill.TryApplyWeaponCharge(entity, dto))
         {
-            if (windstrike)
-                Debug.Log("[WINDSTRIKE] Monster.OnMagicSkillUse stopped at weapon-charge");
             return;
         }
-        if (windstrike)
-            Debug.Log("[WINDSTRIKE] Monster.OnMagicSkillUse Set Skill");
         _actions.Set(entity, EntityActionKind.Skill, dto);
     }
 

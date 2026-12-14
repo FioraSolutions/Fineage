@@ -15,24 +15,11 @@ public partial class MagicCastData
     /// <summary>Skill being cast (MagicSkillUseDto.SkillId); used for animation resolution logs.</summary>
     public int SkillId;
 
-    /// <summary>
-    /// Wall-clock skill animation duration (e.g. SpAtk until SwitchToIdle).
-    /// When &gt; 0 and composite has Match Lifetime To Skill Animation, FX lifetime uses this instead of HitTime.
-    /// </summary>
-    public float SkillAnimationDuration;
-
     /// <summary>Неучтённые в таймлинке переходы/оверлапы (масштаб от server HitTime), только если penalty включён.</summary>
     public float AnimatorWallPenaltySeconds { get; private set; }
 
     public float shotEventTime;
     public float serverTimeToShoot;
-
-    /// <summary>
-    /// Impact-stage backup for casts that have no server shoot time (physical SpAtk path). Seconds from cast start (= server HitTime). When the
-    /// AttackShot notify never fires, target-side shoot stages (impact art) still spawn at the hit instead of
-    /// never. Projectile/home-flight parts are not spawned from this backup. 0 = none.
-    /// </summary>
-    public float ImpactFallbackSeconds;
 
     /// <summary>
     /// Seconds from cast start to the AttackShot frame on the last clip.

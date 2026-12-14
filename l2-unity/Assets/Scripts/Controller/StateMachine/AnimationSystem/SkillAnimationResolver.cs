@@ -120,21 +120,6 @@ public static partial class SkillAnimationResolver
             : -1;
     }
 
-    /// <summary>
-    /// Resolves animator state for combat cross-fade. SpAtk03+ never borrow SpAtk01_1HS; missing clips are logged.
-    /// Thin delegate to <see cref="ResolveCombatPhase"/> so play and await share one mapping.
-    /// </summary>
-    public static string ResolvePlayableCombatState(
-        IAnimationController controller,
-        string stateName,
-        string raceName,
-        int skillId,
-        Func<string, bool> hasState,
-        SkillAnimationMissLog misses)
-    {
-        return ResolveCombatPhase(stateName, raceName, skillId, hasState, misses).StateName;
-    }
-
     public static void LogMissingCombatClip(SkillAnimationMissLog misses, int skillId, string raceName, string stateName)
     {
         if (misses == null)
@@ -235,7 +220,6 @@ public static partial class SkillAnimationResolver
         }
     }
 
-    static readonly HashSet<string> OverrideMissLogged = new HashSet<string>(StringComparer.Ordinal);
     static readonly HashSet<string> OverrideFallbackLogged = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Override slots already reached through <c>GetOverrideClip</c> / cast playable.</summary>
@@ -253,25 +237,6 @@ public static partial class SkillAnimationResolver
         "ChairSit", "ChairWait", "ChairStand",
         "Wyvern", "Falling", "Damagefly",
     };
-
-    public static void LogMissingOverrideClip(string slotName, string raceName)
-    {
-        int skillId = ActiveSkillId;
-        string key = skillId + "|" + (slotName ?? "") + "|" + (raceName ?? "");
-        if (!OverrideMissLogged.Add(key))
-            return;
-
-        DescribeBody(raceName, out string race, out string sex);
-        string expected = ExpectedOverridePath(slotName, raceName);
-        Debug.LogError(
-            "[SkillAnimation] override unresolved skillId=" + skillId +
-            " race=" + race +
-            " sex=" + sex +
-            " body=" + raceName +
-            " slot=" + slotName +
-            " expected=" + expected +
-            " (SkillAnimationDatabase.GetOverrideClip; import clip or add trigger).");
-    }
 
     public static void LogOverrideCompletionFallback(
         string requestedSlot,
