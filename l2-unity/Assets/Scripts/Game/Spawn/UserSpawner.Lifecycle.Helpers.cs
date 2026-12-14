@@ -85,7 +85,7 @@ public sealed partial class UserSpawner
         if (gear != null)
             gear.Initialize(identity.Id, raceId);
 
-        NetworkAnimationController animation = EntitySpawnShared.RequireAnimation(
+        NetworkAnimationController animation = EntitySpawnShared.RequireAnimation<NetworkAnimationController>(
             "UserSpawner", "user objectId=" + identity.Id + " name=" + identity.Name + " raceId=" + raceId, go);
         animation.Initialize();
 

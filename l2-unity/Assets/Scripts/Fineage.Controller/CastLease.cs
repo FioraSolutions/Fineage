@@ -51,6 +51,7 @@ public static class CastLease
     public static void Begin(int objectId, int castTimeMs)
     {
         EntityHandle.RequireObjectId(objectId, "cast lease castTimeMs=" + castTimeMs);
+        PruneExpired();
         if (castTimeMs <= 0)
         {
             _deadlines.Remove(objectId);
@@ -58,6 +59,26 @@ public static class CastLease
         }
 
         _deadlines[objectId] = Now + castTimeMs / 1000.0;
+    }
+
+    static readonly System.Collections.Generic.List<int> _expired = new System.Collections.Generic.List<int>();
+
+    /// <summary>
+    /// Drops the leases whose server deadline has passed. A caster that vanished without an authoritative end leaves one behind;
+    /// every despawn goes through MagicSkillPresentation.ReleaseCaster (BaseAnimationManager.RetirePawn), so this only bounds
+    /// the table, it never ends a live cast.
+    /// </summary>
+    static void PruneExpired()
+    {
+        double now = Now;
+        _expired.Clear();
+        foreach (System.Collections.Generic.KeyValuePair<int, double> lease in _deadlines)
+        {
+            if (now >= lease.Value)
+                _expired.Add(lease.Key);
+        }
+        foreach (int objectId in _expired)
+            _deadlines.Remove(objectId);
     }
 
     /// <summary>Authoritative end of <paramref name="objectId"/>'s cast. Another caster's lease is not touched.</summary>

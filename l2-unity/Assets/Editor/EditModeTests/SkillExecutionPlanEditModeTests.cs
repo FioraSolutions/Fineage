@@ -13,13 +13,15 @@ using UnityEngine.TestTools;
 public sealed class SkillExecutionPlanEditModeTests
 {
     const int ObjectId = 900077;
+    /// <summary>A server cast the synthetic plans carry: a plan with phases needs a positive run deadline.</summary>
+    const int ServerCastTimeMs = 60000;
 
     /// <summary>A dual-wield MFighter whose template owns every combat state (the plan resolves swings from it, #2168).</summary>
     static SkillBodyProfile DualFighter() =>
         new SkillBodyProfile(new EntityHandle(ObjectId, 1), "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
     static SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0), DualFighter));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, ServerCastTimeMs), DualFighter));
 
     static MagicSkillUseDto UseWithHold(AnimChannel.Handle hold)
     {
@@ -40,6 +42,22 @@ public sealed class SkillExecutionPlanEditModeTests
     {
         AnimChannel.Clear();
         CastLease.Clear();
+    }
+
+    /// <summary>
+    /// #2226 5b review r1 (R5): a plan with phases whose run deadline is not positive would expire on its first frame, so it is
+    /// refused naming the skill and level; a plan with no phases has no run to bound.
+    /// </summary>
+    [Test]
+    public void A_plan_with_phases_and_no_positive_run_deadline_is_refused_naming_skill_and_level()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => SkillExecutionPlan.RequireRunDeadline(77, 3, 2, 0, 0f));
+        StringAssert.Contains("skill=77 level=3", ex.Message);
+        Assert.Throws<InvalidOperationException>(() => SkillExecutionPlan.RequireRunDeadline(77, 3, 1, 0, float.NaN));
+
+        Assert.AreEqual(0f, SkillExecutionPlan.RequireRunDeadline(77, 3, 0, 0, 0f), "no phases: nothing to bound");
+        Assert.AreEqual(1.5f, SkillExecutionPlan.RequireRunDeadline(77, 3, 2, 1500, 0.4f), 1e-5f, "the server cast is the later");
+        Assert.AreEqual(2.5f, SkillExecutionPlan.RequireRunDeadline(77, 3, 2, 1500, 2.5f), 1e-5f, "the phase walls are the later");
     }
 
     [Test]

@@ -176,8 +176,9 @@ public static partial class MagicSkillPresentation
         // The cast lease is ended on its own owner check, not inside the channel check: the run may already have
         // released the animation hold (completed early / preempted) while the server cast is still live (#2226).
         bool endedLease = CastLease.End(objectId);
-        if (ownsChannel)
-            AnimChannel.ClearPawn(objectId);
+        // Every channel slot of the pawn goes, whatever kind it holds and whichever generation opened it: the one retire path
+        // (BaseAnimationManager.RetirePawn: despawn and a new model of the same objectId) leaves a respawned pawn a free channel.
+        AnimChannel.ClearPawn(objectId);
         if (ownsChannel || endedLease)
         {
             Debug.Log(

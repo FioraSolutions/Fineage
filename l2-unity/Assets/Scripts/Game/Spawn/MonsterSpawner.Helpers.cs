@@ -18,7 +18,7 @@ public sealed partial class MonsterSpawner
     private static void InitMonster(Entity npc, Npcgrp npcgrp, GameObject npcGo, IWorldSpawnRegistration world, IGravity gravity)
     {
         NetworkAnimationController animationController =
-            EntitySpawnShared.RequireAnimation("MonsterSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
+            EntitySpawnShared.RequireAnimation<NetworkAnimationController>("MonsterSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
         EntitySpawnShared.InitializeNpcAnimation(animationController);
         EntitySpawnShared.LogStriderAppear("spawn", npc);
         EntitySpawnShared.BindGearAndAnimation(npc, npcGo, animationController);

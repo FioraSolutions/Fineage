@@ -44,7 +44,7 @@ public sealed class SkillPlanTiming
 
     public SkillPlanTiming(
         int serverCastMs, float flightMs, float[] clipDurations, float shotEventSeconds,
-        int castStyle, bool mixCombo, int targetObjectId, int serverCastTimeMs = 0)
+        int castStyle, bool mixCombo, int targetObjectId, int serverCastTimeMs)
     {
         if (serverCastTimeMs < 0)
             throw new ArgumentOutOfRangeException(nameof(serverCastTimeMs), serverCastTimeMs,

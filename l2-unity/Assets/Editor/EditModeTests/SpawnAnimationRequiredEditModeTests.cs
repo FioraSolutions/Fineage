@@ -23,7 +23,7 @@ public sealed class SpawnAnimationRequiredEditModeTests
         _go = new GameObject("Orc_m001");
 
         var e = Assert.Throws<System.InvalidOperationException>(() =>
-            EntitySpawnShared.RequireAnimation("NpcSpawner", "npcId=20001 class=Orc mesh=LineageMonsters.orc_m001", _go));
+            EntitySpawnShared.RequireAnimation<NetworkAnimationController>("NpcSpawner", "npcId=20001 class=Orc mesh=LineageMonsters.orc_m001", _go));
 
         StringAssert.Contains("[NpcSpawner]", e.Message);
         StringAssert.Contains("npcId=20001 class=Orc mesh=LineageMonsters.orc_m001", e.Message);

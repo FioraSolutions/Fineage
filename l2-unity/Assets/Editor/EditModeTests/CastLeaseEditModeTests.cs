@@ -59,6 +59,53 @@ public sealed class CastLeaseEditModeTests
         Assert.IsTrue(AnimChannel.IsCurrent(dto.CastHold));
     }
 
+    /// <summary>
+    /// #2226 5b review r1 (R8): a spawn registers the pawn synchronously, before the roster entry that lets a later packet find
+    /// it (Npc/Monster/User/PlayerSpawner: RegisterAnimation precedes world.Register*). So the MagicSkillUse of a spawned remote
+    /// NPC or player always finds its pawn: each opens its own hold and lease without throwing, side by side.
+    /// </summary>
+    [Test]
+    public void OpenCast_of_each_spawned_remote_pawn_opens_its_own_hold_and_lease()
+    {
+        EntityHandle remote = _manager.RegisterController(
+            Other,
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeAnimationController("MFighter"),
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeLocomotionActor("1HS"));
+        var npcCast = new MagicSkillUseDto();
+        npcCast.InitFromNet(Other, 0, 1177, 1, 1500, LongCastMs, 0);
+        var playerCast = new MagicSkillUseDto();
+        playerCast.InitFromNet(Owner, 0, 1177, 1, 1500, LongCastMs, 0);
+
+        Assert.DoesNotThrow(() => MagicSkillPresentation.OpenCast(npcCast));
+        Assert.DoesNotThrow(() => MagicSkillPresentation.OpenCast(playerCast));
+
+        Assert.AreEqual(remote, npcCast.CastHold.Entity);
+        Assert.AreEqual(_pawn, playerCast.CastHold.Entity);
+        Assert.IsTrue(AnimChannel.IsCurrent(npcCast.CastHold) && AnimChannel.IsCurrent(playerCast.CastHold), "neither open replaced the other");
+        Assert.IsTrue(CastLease.IsHeldBy(Other) && CastLease.IsHeldBy(Owner));
+    }
+
+    /// <summary>
+    /// #2226 5b review r1 (R3): the pawn's slots are cleared when its generation is retired (despawn / new model), whatever
+    /// channel they hold, so a respawned pawn of the same objectId is never blocked by the old generation's slot.
+    /// </summary>
+    [Test]
+    public void A_respawned_pawn_is_not_blocked_by_the_old_generations_channel()
+    {
+        AnimChannel.Begin(AnimChannel.Kind.CombatSwing, _pawn);
+        Assert.IsFalse(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner), "precondition: the old generation's swing holds the channel");
+
+        _manager.UnregisterController(_pawn);
+        EntityHandle respawned = _manager.RegisterController(
+            Owner,
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeAnimationController("MFighter"),
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeLocomotionActor("1HS"));
+
+        Assert.AreNotEqual(_pawn, respawned, "a new generation");
+        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner), "the respawned pawn can play");
+        Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.CombatSwing, Owner), "the old slot is gone");
+    }
+
     /// <summary>#2226 5b: a caster with no registered pawn is missing data: the open throws naming it and opens nothing.</summary>
     [Test]
     public void OpenCast_of_a_caster_with_no_registered_pawn_throws_and_opens_nothing()

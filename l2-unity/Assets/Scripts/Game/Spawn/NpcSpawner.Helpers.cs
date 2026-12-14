@@ -47,7 +47,7 @@ public sealed partial class NpcSpawner
     private static void InitNpc(Entity npc, Npcgrp npcgrp, GameObject npcGo, IWorldSpawnRegistration world)
     {
         NetworkAnimationController animationController =
-            EntitySpawnShared.RequireAnimation("NpcSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
+            EntitySpawnShared.RequireAnimation<NetworkAnimationController>("NpcSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
         EntitySpawnShared.InitializeNpcAnimation(animationController);
         EntitySpawnShared.LogStriderAppear("spawn", npc);
         EntitySpawnShared.BindGearAndAnimation(npc, npcGo, animationController);

@@ -171,6 +171,8 @@ public sealed class SkillExecutionPlan
         Kind = kind;
         Phases = Array.AsReadOnly(phases);
         Channel = channel;
+        // A plan whose run could never outlive its first frame is refused here, at the one place plans are built.
+        RequireRunDeadline(skillId, level, phases.Length, timing.ServerCastTimeMs, WallSeconds());
     }
 
     /// <summary>The speed of every cast state of this plan (the table the run hands to the animation layer).</summary>
@@ -185,11 +187,31 @@ public sealed class SkillExecutionPlan
     {
         get
         {
-            float walls = 0f;
-            foreach (SkillPlanPhase phase in Phases)
-                walls += Timing.Cast.WallSecondsOf(phase.StateIndex);
-            return Math.Max(Timing.ServerCastTimeMs / 1000f, walls);
+            return RequireRunDeadline(SkillId, Level, Phases.Count, Timing.ServerCastTimeMs, WallSeconds());
         }
+    }
+
+    float WallSeconds()
+    {
+        float walls = 0f;
+        foreach (SkillPlanPhase phase in Phases)
+            walls += Timing.Cast.WallSecondsOf(phase.StateIndex);
+        return walls;
+    }
+
+    /// <summary>
+    /// The one rule of the run deadline: the later of the server cast and the phase walls. A plan with phases must end up with a
+    /// positive deadline — 0 would expire its run on the first frame — so it is refused naming the skill and level; a plan
+    /// without phases has no run to bound and keeps 0.
+    /// </summary>
+    public static float RequireRunDeadline(int skillId, int level, int phaseCount, int serverCastTimeMs, float wallsSeconds)
+    {
+        float deadline = Math.Max(serverCastTimeMs / 1000f, wallsSeconds);
+        if (phaseCount > 0 && !(deadline > 0f))
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + skillId + " level=" + level + " has " + phaseCount + " phase(s) but a run deadline of "
+                + deadline + "s (MagicSkillUse.CastTime=" + serverCastTimeMs + "ms, phase walls=" + wallsSeconds + "s): the run would expire on its first frame");
+        return deadline;
     }
 
     /// <summary>

@@ -29,6 +29,7 @@ public sealed partial class CastClipPlayable
         _eventFired = _events != null && _events.Length > 0 ? new bool[_events.Length] : null;
         _speed = ResolveSpAtkSpeed(phaseStateName);
         _clipLength = clip.length;
+        BindClock();
         _enterTime = Now;
         _lastSample = 0f;
         _finished = false;
