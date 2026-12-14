@@ -27,7 +27,8 @@ public partial class EntityActionVisual
         if (nac == null)
             return;
 
-        AnimPlayback.RestoreAnimatorSpeed(nac);
+        // Animator speed is not reset here (#2226 5b S6): a skill run's scaled speed is restored by the run's own exit
+        // (SkillAnimationRunner.RestorePawnSpeed → IAnimationManager.RestoreAnimatorSpeed), the one owner of run speed.
         nac.SetPAtkSpeed(1f);
         user.RefreshLocomotionAnimRates();
         float duration = fadeDuration ?? LocomotionCrossFadeSettings.ResolveDuration(state, nac);

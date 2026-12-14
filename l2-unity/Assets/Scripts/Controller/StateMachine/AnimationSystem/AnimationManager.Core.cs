@@ -39,7 +39,6 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             if (!PlayerLocomotionCrossFade.IsAlreadyPlaying(controller, PlayerStriderAnim.State))
             {
                 DesableLastPlayerAnimationElseTrue(objectId, controller);
-                AnimPlayback.RestoreAnimatorSpeed(controller);
                 PlayerLocomotionCrossFade.TryPlay(controller, PlayerStriderAnim.State, 0.12f);
             }
             SetRecentName(objectId, PlayerStriderAnim.State);
@@ -88,8 +87,8 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
 
             DesableLastPlayerAnimationElseTrue(objectId, controller);
             SetRecentName(objectId, locoStateName);
-            // MagicShot leaves animator.speed scaled (SpeedShot); wait must not keep that rate.
-            AnimPlayback.RestoreAnimatorSpeed(controller);
+            // A skill run's scaled animator speed is restored by the run's own exit (#2226 5b S6: SkillAnimationRunner.RestorePawnSpeed),
+            // the one owner of run speed; locomotion entry does not reset it again.
             if (family == PlayerLocomotionFamily.Walk || family == PlayerLocomotionFamily.Run)
             {
                 LocomotionRates.Refresh(GetModel(objectId).GetActor());
