@@ -42,6 +42,9 @@ public partial class MagicSkillUseDto : INetworkModel
 
     public Skillgrp SkillGrp { get => _skillGrp; }
 
+    /// <summary>What this MagicSkillUse is (charge, potion, celebration, toggle or a cast), classified once from data (skill-flow step 6).</summary>
+    public MagicSkillUseKind Kind { get; private set; }
+
     
 
 

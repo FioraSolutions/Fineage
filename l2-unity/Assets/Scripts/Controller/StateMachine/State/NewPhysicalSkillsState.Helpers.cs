@@ -26,7 +26,7 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
                 break;
             case Event.APPLY_SELF_SKILL:
                 Skillgrp skillgrp = useSkill.SkillGrp;
-                if (SetupDurationHelper.IsUsePotion(useSkill))
+                if (useSkill.Kind == MagicSkillUseKind.Potion)
                 {
                     SetupDurationHelper.FinishPotionUse(_stateMachine, _stateMachine.Player, useSkill);
                 }

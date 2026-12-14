@@ -33,7 +33,7 @@ public partial class EntityActionSkill
         if (InterludePacketPresentationApply.TryApplyMagicSkillUse(entity, magic))
             return;
 
-        if (SetupDurationHelper.IsUsePotion(magic))
+        if (magic.Kind == MagicSkillUseKind.Potion)
         {
             if (windstrike)
                 Debug.Log("[WINDSTRIKE] Skill.Enter potion");

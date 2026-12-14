@@ -8,7 +8,7 @@ public static partial class MagicSkillPresentation
         if (entity == null || dto == null)
             return;
 
-        switch (Classify(dto))
+        switch (dto.Kind)
         {
             case MagicSkillUseKind.Charge:
                 EntityActionSkill.TryApplyWeaponCharge(entity, dto);
@@ -19,13 +19,11 @@ public static partial class MagicSkillPresentation
             case MagicSkillUseKind.Presentation:
                 InterludePacketPresentationApply.TryApplyMagicSkillUse(entity, dto);
                 return;
+            case MagicSkillUseKind.Toggle:
+                // Interlude toggle: the client applies it and only redraws the toggle marker. Toggles carry no animation,
+                // no cast bar, no cast/shot art and no hero voice (the skillsoundgrp table has no row for them).
+                return;
         }
-
-        // Interlude toggle (skillgrp operate_type 3): the client applies it and only redraws the toggle marker.
-        // Toggles carry no animation, no cast bar, no cast/shot art and no hero voice — the skillsoundgrp table has
-        // no row for them, so every "war_cry"/"battle_roar" line we played here was invented.
-        if (SkillToggleRules.IsToggle(dto.SkillId, dto.SkillLvl, dto.SkillGrp))
-            return;
 
         if (PlayerStatePacketServices.PlayerState == null)
         {
@@ -79,17 +77,7 @@ public static partial class MagicSkillPresentation
     /// charge, a potion, a packet-presentation skill or an Interlude toggle — the same kinds every caster's presentation
     /// skips. The one rule, read by the one MagicSkillUse entry for every caster.
     /// </summary>
-    public static bool OpensCast(MagicSkillUseDto dto)
-    {
-        switch (Classify(dto))
-        {
-            case MagicSkillUseKind.Charge:
-            case MagicSkillUseKind.Potion:
-            case MagicSkillUseKind.Presentation:
-                return false;
-        }
-        return !SkillToggleRules.IsToggle(dto.SkillId, dto.SkillLvl, dto.SkillGrp);
-    }
+    public static bool OpensCast(MagicSkillUseDto dto) => dto.Kind == MagicSkillUseKind.Cast;
 
     public static void OpenCast(MagicSkillUseDto dto)
     {

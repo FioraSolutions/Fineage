@@ -5,4 +5,6 @@ public enum MagicSkillUseKind
     Potion,
     Cast,
     Presentation,
+    /// <summary>Interlude toggle (skillgrp operate_type 3): no animation, cast bar, cast art or hero voice.</summary>
+    Toggle,
 }

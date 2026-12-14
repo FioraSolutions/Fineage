@@ -38,7 +38,7 @@ public partial class EntityActionSkill : IEntityActionProcess
 
     public static bool TryApplyWeaponCharge(Entity entity, MagicSkillUseDto magic)
     {
-        if (entity == null || magic == null || !WeaponChargeSkill.IsCharge(magic.SkillId))
+        if (entity == null || magic == null || magic.Kind != MagicSkillUseKind.Charge)
             return false;
 
         if (WeaponChargeSkill.IsSpirit(magic.SkillId))

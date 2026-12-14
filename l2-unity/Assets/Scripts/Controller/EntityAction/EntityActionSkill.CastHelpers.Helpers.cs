@@ -56,7 +56,7 @@ public partial class EntityActionSkill
     /// </summary>
     static bool SkillPutsActorInAttackStance(MagicSkillUseDto magic, bool selfCast)
     {
-        if (magic == null || selfCast || SetupDurationHelper.IsUsePotion(magic))
+        if (magic == null || selfCast || magic.Kind == MagicSkillUseKind.Potion)
             return false;
         Skillgrp grp = magic.SkillGrp;
         return grp != null && grp.EffectPoint < 0;

@@ -13,7 +13,7 @@ public partial class NewPhysicalSkillsIntention : IntentionBase
         {
             MagicSkillUseDto useSkill = (MagicSkillUseDto)arg0;
 
-            if (WeaponChargeSkill.IsCharge(useSkill.SkillId))
+            if (useSkill.Kind == MagicSkillUseKind.Charge)
             {
                 // Backup path: charge must never leave current state (ATTACK/RUN/WALK/IDLE).
                 PlayerState prevState = _stateMachine.State;
@@ -28,7 +28,7 @@ public partial class NewPhysicalSkillsIntention : IntentionBase
 
 
             // Debug.Log("NewPhysicalSkillsIntention > use " + useSkill.SkillId);
-            if (SetupDurationHelper.IsUsePotion(useSkill))
+            if (useSkill.Kind == MagicSkillUseKind.Potion)
             {
                 SetupDurationHelper.FinishPotionUse(_stateMachine, _stateMachine.Player, useSkill);
                 return;

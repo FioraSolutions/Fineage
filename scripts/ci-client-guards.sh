@@ -109,5 +109,8 @@ FINEAGE_REQUIRE_CONTRACT_SYNC=1 python3 scripts/sync-net-contract.py --check \
   --ref ''
 
 python3 scripts/check-net-contract-unity-compile.py
+# Skill-flow step 6: MagicSkillUse kinds (potions, charges) are generated from the backend's Mobius data.
+FINEAGE_REQUIRE_CONTRACT_SYNC=1 python3 scripts/gen-magic-skill-use-kinds.py --check \
+  --backend "$(dirname "$(dirname "$backend_contract")")"
 python3 scripts/ci-unity-test-selection.py --self-check
 python3 scripts/test_ci_unity_test_selection.py
