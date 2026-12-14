@@ -47,9 +47,6 @@ public partial class MagicSkillUseDto : INetworkModel
         _hittime = hitTimeMs;
         _casttime = castTimeMs;
         _reusedelay = reuseDelayMs;
-        // L2 units on the wire (Mobius MagicSkillUse.java:73-75 caster, :86-88 target), Unity metres here: the same conversion Attack uses.
-        _attackerPos = VectorUtils.ConvertPosToUnity(new Vector3(casterX, casterY, casterZ));
-        _targetPos = VectorUtils.ConvertPosToUnity(new Vector3(targetX, targetY, targetZ));
         _skillGrp = TablePacketServices.SkillGrps != null
             ? TablePacketServices.SkillGrps.GetSkill(_skillId, _skilllvl)
             : null;
