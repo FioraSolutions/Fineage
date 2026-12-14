@@ -68,6 +68,7 @@ public partial class NewPhysicalSkillsIntention : IntentionBase
         WeaponChargeSkillPlayback.Play(
             ControllerPacketServices.Effects,
             useSkill.SkillId,
+            useSkill.ChargeShot,
             _stateMachine.Player.GetWeaponTransform(),
             _stateMachine.Player.transform);
 

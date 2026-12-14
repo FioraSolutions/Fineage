@@ -6,9 +6,10 @@ using UnityEngine;
 /// </summary>
 public static class WeaponChargeSkillPlayback
 {
-    public static void Play(EffectManager effects, int skillId, Transform weapon, Transform fallback)
+    /// <summary>Plays the charge of the shot family <paramref name="chargeShot"/> that Classify resolved for this skill.</summary>
+    public static void Play(EffectManager effects, int skillId, WeaponChargeShot? chargeShot, Transform weapon, Transform fallback)
     {
-        int effectId = WeaponChargeSkill.EffectId(skillId);
+        int effectId = WeaponChargeSkill.EffectId(chargeShot);
         Transform target = weapon != null ? weapon : fallback;
         if (effects == null || effectId <= 0 || target == null)
             return;

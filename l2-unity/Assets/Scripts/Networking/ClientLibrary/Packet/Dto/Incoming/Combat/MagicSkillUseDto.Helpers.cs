@@ -53,7 +53,8 @@ public partial class MagicSkillUseDto : INetworkModel
         _skillGrp = TablePacketServices.SkillGrps != null
             ? TablePacketServices.SkillGrps.GetSkill(_skillId, _skilllvl)
             : null;
-        Kind = MagicSkillPresentation.Classify(_skillId, _skilllvl, _skillGrp);
+        Kind = MagicSkillPresentation.Classify(_skillId, _skilllvl, _skillGrp, out WeaponChargeShot? shot);
+        ChargeShot = shot;
     }
 
     /// <summary>

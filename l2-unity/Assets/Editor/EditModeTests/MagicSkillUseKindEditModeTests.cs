@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Reflection.Emit;
 using NUnit.Framework;
 
 /// <summary>
@@ -37,7 +39,7 @@ public sealed class MagicSkillUseKindEditModeTests
         Assert.AreEqual(MagicSkillUseKind.Charge, Use(skillId).Kind);
         Assert.IsTrue(MagicSkillUseKindCatalog.TryGetCharge(skillId, out WeaponChargeShot s, out ItemGrade gr));
         Assert.AreEqual((shot, grade), (s, gr));
-        Assert.AreEqual(skillId == 2039 || skillId == 2154, WeaponChargeSkill.IsSoul(skillId));
+        Assert.AreEqual(shot, Use(skillId).ChargeShot, "the shot family is resolved with the kind, skillId=" + skillId);
     }
 
     [Test]
@@ -56,5 +58,27 @@ public sealed class MagicSkillUseKindEditModeTests
         var active = new Skillgrp { Id = 1177, Level = 1, OperateType = 0 };
         Assert.AreEqual(MagicSkillUseKind.Cast, MagicSkillPresentation.Classify(1177, 1, active), "Wind Strike");
         Assert.IsTrue(MagicSkillPresentation.OpensCast(Use(1177)));
+    }
+
+    [Test]
+    public void Only_Classify_reads_the_charge_and_potion_catalog_by_skillId()
+    {
+        // Skill-flow step 6: MagicSkillPresentation.Classify is the only place that decides what a MagicSkillUse is.
+        // Any other game code that looks the catalog up by skillId (IsPotion / TryGetCharge) is a second classification path.
+        string[] readers = CastDataSingleWriterEditModeTests.Refs()
+            .Where(r => (r.op == OpCodes.Call || r.op == OpCodes.Callvirt)
+                        && r.target is System.Reflection.MethodInfo m
+                        && m.DeclaringType == typeof(MagicSkillUseKindCatalog)
+                        && (m.Name == nameof(MagicSkillUseKindCatalog.IsPotion) || m.Name == nameof(MagicSkillUseKindCatalog.TryGetCharge)))
+            .Select(r => CastDataSingleWriterEditModeTests.OwnerOf(r.method))
+            .Distinct()
+            .OrderBy(x => x, System.StringComparer.Ordinal)
+            .ToArray();
+
+        string[] foreign = readers.Where(w => !w.StartsWith("MagicSkillPresentation.Classify", System.StringComparison.Ordinal)).ToArray();
+        Assert.That(foreign, Is.Empty,
+            "only MagicSkillPresentation.Classify may read MagicSkillUseKindCatalog by skillId; pass dto.Kind / dto.ChargeShot instead:\n  "
+            + string.Join("\n  ", foreign));
+        Assert.That(readers.Length, Is.GreaterThanOrEqualTo(1), "the guard must see Classify reading the catalog (else it scans nothing)");
     }
 }

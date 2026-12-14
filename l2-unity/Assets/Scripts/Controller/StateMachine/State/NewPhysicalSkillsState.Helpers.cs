@@ -62,6 +62,7 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
                 WeaponChargeSkillPlayback.Play(
                     ControllerPacketServices.Effects,
                     useSkill.SkillId,
+                    useSkill.ChargeShot,
                     _stateMachine.Player.GetWeaponTransform(),
                     _stateMachine.Player.transform);
                 break;

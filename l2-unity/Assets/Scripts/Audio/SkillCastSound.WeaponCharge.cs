@@ -5,9 +5,6 @@ public static partial class SkillCastSound
     /// <summary>Interlude weapon charge: skillsoundgrp cast at MagicSkillUse (charge on weapon).</summary>
     public static void PlayWeaponChargeActivation(int skillId, int skillLevel, Vector3 worldPos)
     {
-        if (!WeaponChargeSkill.IsCharge(skillId))
-            return;
-
         EnsureGrpLoaded();
         InterludeSfx.PlaceAtCaster(worldPos, true);
 
@@ -29,9 +26,6 @@ public static partial class SkillCastSound
     /// <summary>Interlude weapon charge: skillsoundgrp shot when the charged hit lands (AttackShot consume).</summary>
     public static void PlayWeaponChargeImpact(int skillId, int skillLevel, Vector3 worldPos)
     {
-        if (!WeaponChargeSkill.IsCharge(skillId))
-            return;
-
         EnsureGrpLoaded();
         InterludeSfx.PlaceAtCaster(worldPos, true);
 

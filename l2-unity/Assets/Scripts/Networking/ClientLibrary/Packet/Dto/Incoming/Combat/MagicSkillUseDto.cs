@@ -45,6 +45,9 @@ public partial class MagicSkillUseDto : INetworkModel
     /// <summary>What this MagicSkillUse is (charge, potion, celebration, toggle or a cast), classified once from data (skill-flow step 6).</summary>
     public MagicSkillUseKind Kind { get; private set; }
 
+    /// <summary>Soulshot / spiritshot / blessed spiritshot, resolved together with <see cref="Kind"/>; null unless Kind is Charge.</summary>
+    public WeaponChargeShot? ChargeShot { get; private set; }
+
     
 
 
