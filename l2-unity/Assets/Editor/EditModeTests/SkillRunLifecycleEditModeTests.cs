@@ -1378,22 +1378,21 @@ public sealed class SkillRunLifecycleEditModeTests
     }
 
     /// <summary>
-    /// #2178 review 1: a swing played with no live run is never silent: one error naming the objectId, and the clip
-    /// still plays at its authored rate (the request is not dropped).
+    /// #2178 review 1 + step 7 PR B: a swing played with no live run is never silent and never plays at a default rate: it
+    /// throws, naming the objectId, and the pawn plays no clip.
     /// </summary>
     [Test]
-    public void SpAtk_playback_outside_a_run_is_reported_not_silent()
+    public void SpAtk_playback_outside_a_run_throws_and_plays_nothing()
     {
-        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
-            @"\[RunSpeed\] CastClip\.TryPlaySpAtkCombat SpAtk08_dual objectId=" + ObjectId + @".*outside a skill run"));
+        var ex = Assert.Throws<System.InvalidOperationException>(() =>
+            Body.TryPlaySpAtkCombat(new AnimationClip { name = "SpAtk08_dual" }, "SpAtk08_dual"));
 
-        bool played = Body.TryPlaySpAtkCombat(new AnimationClip { name = "SpAtk08_dual" }, "SpAtk08_dual");
-
-        Assert.IsTrue(played, "the swing is played, not dropped");
-        Assert.IsTrue(Body.IsCastClipActive);
+        StringAssert.Contains("[RunSpeed] CastClip.TryPlaySpAtkCombat SpAtk08_dual objectId=" + ObjectId, ex.Message);
+        StringAssert.Contains("outside a skill run", ex.Message);
+        Assert.IsFalse(Body.IsCastClipActive, "no clip was started at an invented speed");
     }
 
-    /// <summary>#2178 review 2: one rule — a late state enter after the run is a warning, never an error.</summary>
+    /// <summary>#2178 review 2: one rule — a late state enter after the run is a warning, never an error; the state keeps its own speed.</summary>
     [Test]
     public void State_enter_after_the_run_ended_is_a_warning_and_keeps_the_authored_speed()
     {
@@ -1407,22 +1406,22 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.AreEqual(0f, speed, "no invented value: the reader keeps its own authored speed");
     }
 
-    /// <summary>#2178 review 2: entering before the runner handed the plan over is a defect for every reader.</summary>
+    /// <summary>#2178 review 2 + step 7 PR B: reading before the runner handed the plan over is a defect for every reader and throws.</summary>
     [Test]
-    public void Reading_before_the_run_got_its_plan_is_an_error_for_every_reader()
+    public void Reading_before_the_run_got_its_plan_throws_for_every_reader()
     {
         RunLease run = _manager.BeginRun(ObjectId, 77);
         try
         {
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
-                @"\[RunSpeed\] state objectId=" + ObjectId + @" stateIndex=0: .*before the run handed its plan"));
-            Assert.IsFalse(RunPhaseSpeedLookup.TryReadState(
-                _manager, ObjectId, 0, RunPhaseSpeedReader.StateEnter, "state", out _));
+            var state = Assert.Throws<System.InvalidOperationException>(() =>
+                RunPhaseSpeedLookup.TryReadState(_manager, ObjectId, 0, RunPhaseSpeedReader.StateEnter, "state", out _));
+            StringAssert.Contains("[RunSpeed] state objectId=" + ObjectId + " stateIndex=0", state.Message);
+            StringAssert.Contains("before the run handed its plan", state.Message);
 
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
-                @"\[RunSpeed\] playback objectId=" + ObjectId + @": .*before the run handed its plan"));
-            Assert.IsFalse(RunPhaseSpeedLookup.TryReadPhase(
-                _manager, ObjectId, RunPhaseSpeedReader.Playback, "playback", out _));
+            var playback = Assert.Throws<System.InvalidOperationException>(() =>
+                RunPhaseSpeedLookup.TryReadPhase(_manager, ObjectId, RunPhaseSpeedReader.Playback, "playback", out _));
+            StringAssert.Contains("[RunSpeed] playback objectId=" + ObjectId, playback.Message);
+            StringAssert.Contains("before the run handed its plan", playback.Message);
         }
         finally
         {
