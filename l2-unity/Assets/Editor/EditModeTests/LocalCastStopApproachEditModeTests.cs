@@ -159,14 +159,25 @@ public sealed class LocalCastStopApproachEditModeTests
         Assert.IsTrue(_pawn.RunningToDestination, "a cast refusal must not halt the pawn");
         Assert.AreEqual(_destination, CurrentTarget(_pawn).GetTarget(), "the refusal must not change the destination");
 
-        // 3) The run goes on to the same destination and arrives.
-        RunLocomotion(600);
-
-        Assert.Less(Vector3.Distance(start, _destination), Vector3.Distance(_pawn.transform.position, _destination),
-            "the pawn must have travelled toward its destination");
-        Assert.AreEqual(0f, Vector3.Distance(
+        // 3) The run goes on to the same destination and arrives. Step until arrival (a generous
+        //    ceiling, not a fixed count): EditMode deltaTime differs between the editor host and
+        //    the CI container, so a fixed step budget is host-dependent — the assertion is arrival.
+        float DistanceToDestination() => Vector3.Distance(
             new Vector3(_pawn.transform.position.x, 0f, _pawn.transform.position.z),
-            new Vector3(_destination.x, 0f, _destination.z)), 0.5f,
+            new Vector3(_destination.x, 0f, _destination.z));
+
+        float travelled = 0f;
+        for (int step = 0; step < 20_000 && DistanceToDestination() > 0.5f; step++)
+        {
+            Vector3 before = _pawn.transform.position;
+            RunLocomotion(1);
+            travelled += Vector3.Distance(before, _pawn.transform.position);
+        }
+
+        Assert.Greater(travelled, 0f, "the pawn must have travelled toward its destination");
+        Assert.Less(DistanceToDestination(), Vector3.Distance(start, _destination) * 0.5f,
+            "the pawn must close on the destination it was running to before the press");
+        Assert.AreEqual(0f, DistanceToDestination(), 0.5f,
             "the pawn must arrive at the destination it was running to before the press");
     }
 
