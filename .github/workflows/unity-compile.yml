@@ -10,7 +10,7 @@
 # paths and fall back to the full suite whenever a change cannot be mapped. PlayMode reports
 # success without Unity when no PlayMode assembly is affected (mode=none). The decision is
 # printed in the "Select … tests" step and in the job summary. The compile check is always full.
-# Neither job is a required status check. Both jobs share one Library cache key.
+# Neither leg is a required status check. Both legs share one Library cache key (matrix).
 # Requires UNITY_EMAIL + UNITY_PASSWORD (Personal seat). Library cache: manifest, version, asmdef hash.
 
 name: unity-compile
@@ -33,8 +33,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  editmode:
-    name: unity-editmode
+  unity:
+    # One job, two matrix legs. Check names stay unity-editmode / unity-playmode
+    # for required checks; everything platform-specific comes from the matrix.
+    name: unity-${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [editmode, playmode]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -123,244 +129,32 @@ jobs:
 
       - name: Nothing for Unity — report success
         if: steps.scope.outputs.unity != 'true'
-        run: echo "::notice::no l2-unity code/assets/packages changed; unity-editmode reports success without running Unity."
+        run: echo "::notice::no l2-unity code/assets/packages changed; unity-${{ matrix.platform }} reports success without running Unity."
 
       - uses: actions/checkout@v4
         if: steps.scope.outputs.unity == 'true'
         with:
           lfs: false
 
-      - name: Free disk space
-        if: steps.scope.outputs.unity == 'true'
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
-          df -h
-
-      - name: Hash asmdef set for Library cache
-        if: steps.scope.outputs.unity == 'true'
-        id: asmdef
-        run: |
-          set -euo pipefail
-          hash=$(find l2-unity/Assets -name '*.asmdef' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
-          echo "hash=$hash" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Unity Library
-        if: steps.scope.outputs.unity == 'true'
-        uses: actions/cache@v4
-        with:
-          path: l2-unity/Library
-          key: unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.asmdef.outputs.hash }}
-          restore-keys: |
-            unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-
-            unity-library-
-
-      - name: Require Unity Personal secrets
-        if: steps.scope.outputs.unity == 'true'
-        env:
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
-            echo "::error::UNITY_EMAIL and UNITY_PASSWORD repo secrets are required for unity-compile (same Personal seat as release-clients). Add them in GitHub Settings → Secrets → Actions."
-            exit 1
-          fi
-
-      # Decide which EditMode tests this run executes. Fails (clear message, no silent full run) for a
+      # Decide which tests this leg executes. Fails (clear message, no silent full run) for a
       # red-proof PR without a RedProofTests list. Push/schedule/dispatch → full. Any change that cannot be
-      # mapped to test assemblies → full.
-      - name: Select EditMode tests
+      # mapped to test assemblies → full (EditMode) or full-PlayMode-suite when PlayMode tests exist.
+      # mode=none (PlayMode unaffected, or the red-proof slice for this platform is empty) skips every
+      # Unity step below — including the cache restore — and reports success without Unity.
+      - name: Select ${{ matrix.platform }} tests
         if: steps.scope.outputs.unity == 'true'
         id: select
         env:
           # Source-scanning tests (TileBindSinglePath etc. read *.cs) are not part of the asmdef graph.
           # false = PRs do not keep a test assembly only because it scans sources; the push-to-dev full
           # run is the safety net for those. Set to true to keep them on every PR that touches a .cs.
+          # PlayMode selection ignores scanners (no PlayMode source scanners); the flag is shared policy.
           FINEAGE_SELECTION_KEEP_SOURCE_SCANNERS: "false"
-        run: python3 scripts/ci-unity-test-selection.py --repo . --event "${{ github.event_name }}" --input "$RUNNER_TEMP/selection-input.json"
+        run: python3 scripts/ci-unity-test-selection.py --repo . --event "${{ github.event_name }}" --platform "${{ matrix.platform }}" --input "$RUNNER_TEMP/selection-input.json"
 
-      # EditMode selection never yields mode=none on ordinary PRs, but a red-proof PR whose
-      # list contains only PlayMode tests slices to none here — skip Unity, don't run full.
-      - name: No EditMode tests selected — report success
+      - name: No ${{ matrix.platform }} tests selected — report success
         if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode == 'none'
-        run: echo "::notice::red-proof list has no EditMode tests; unity-editmode reports success without running Unity."
-
-      - name: Unity EditMode (compiles Scripts + EditMode suite)
-        if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
-        uses: game-ci/unity-test-runner@v4.4.0
-        env:
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-        with:
-          cliVersion: v0.1.72
-          projectPath: l2-unity
-          unityVersion: auto
-          testMode: editmode
-          # game-ci/unity-test-runner has no `testFilter`/`assemblyNames` inputs (the former `testFilter:`
-          # here was silently ignored, i.e. PRs always ran the full suite). Filters go to the Unity test
-          # runner only through customParameters: `-testFilter A;B` or `-assemblyNames X;Y`, empty = full.
-          customParameters: ${{ steps.select.outputs.custom_parameters }}
-          checkName: Unity EditMode
-          githubToken: ${{ secrets.GITHUB_TOKEN }}
-
-      # Red-proof must never pass on zero matched tests (see unity-playmode): every
-      # named test in this job's slice must appear in the results, by name.
-      - name: Red-proof slice matched its named tests
-        if: ${{ !cancelled() && steps.scope.outputs.unity == 'true' && steps.select.outputs.mode == 'redproof' }}
-        env:
-          CUSTOM_PARAMETERS: ${{ steps.select.outputs.custom_parameters }}
-        run: |
-          python3 - <<'PY'
-          import os, re, sys
-          from pathlib import Path
-          params = os.environ.get("CUSTOM_PARAMETERS", "")
-          names = [n.strip() for n in params.removeprefix("-testFilter ").split(";") if n.strip()]
-          # game-ci/unity-test-runner writes NUnit XML under artifacts/ (name starts with
-          # TestResults- in some versions, <mode>-test-results.xml in others). Accept any
-          # results-bearing XML; Library/ is Unity cache noise and never parsed.
-          candidates = []
-          for xml in sorted(Path(".").rglob("*.xml")):
-              low_path = str(xml).lower()
-              if "l2-unity/library" in low_path:
-                  continue
-              low_name = xml.name.lower()
-              if xml.name.startswith("TestResults-") or "result" in low_name or "artifacts" in low_path:
-                  candidates.append(xml)
-          found = set()
-          for xml in candidates:
-              text = xml.read_text(encoding="utf-8", errors="ignore")
-              for m in re.finditer(r'fullname="([^"]+)"', text):
-                  found.add(m.group(1).split("(", 1)[0])
-          missing = []
-          for n in names:
-              core = n.split("(", 1)[0]
-              if core not in found and not any(f.startswith(core + "(") or f.startswith(core + ".") for f in found):
-                  missing.append(core)
-          if missing:
-              print(f"::error::red-proof EditMode tests matched zero results: {', '.join(missing)} (searched {len(candidates)} XML file(s))")
-              sys.exit(1)
-          print(f"red-proof slice ok: {', '.join(names)}")
-          PY
-
-      - name: Upload Unity test results
-        if: always() && steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
-        uses: actions/upload-artifact@v4
-        with:
-          name: unity-editmode-results
-          path: |
-            artifacts/**
-            **/TestResults-*.xml
-            **/*test-results*.xml
-          if-no-files-found: ignore
-          retention-days: 14
-  # PlayMode mirror of the editmode job: same scope/selection/cache, testMode=playmode.
-  # Skips (reports success without Unity) when the selection says mode=none: no PlayMode
-  # test assembly is affected by the change, or the red-proof list has no PlayMode slice.
-  playmode:
-    name: unity-playmode
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    permissions:
-      contents: read
-      checks: write
-      pull-requests: read
-    steps:
-      - name: Scope — did Unity project input change?
-        id: scope
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const transient = (e) => e && (e.status === 429 || (e.status >= 500 && e.status <= 599));
-            const withRetry = async (label, fn) => {
-              for (let attempt = 1; ; attempt++) {
-                try {
-                  return await fn();
-                } catch (e) {
-                  if (!transient(e) || attempt >= 6) throw e;
-                  const wait = Math.min(60, 5 * 2 ** (attempt - 1));
-                  core.warning(`${label} failed with ${e.status}; retry ${attempt}/6 in ${wait}s`);
-                  await new Promise((r) => setTimeout(r, wait * 1000));
-                }
-              }
-            };
-            const isUnityInput = (f) =>
-              (f.startsWith('l2-unity/') && !f.startsWith('l2-unity/docs/') && !f.endsWith('.md')) ||
-              f === '.github/workflows/unity-compile.yml';
-
-            let changed = null; // null = unknown → run Unity
-            const ev = context.eventName;
-            if (ev === 'pull_request') {
-              const files = await withRetry('listFiles', () =>
-                github.paginate(github.rest.pulls.listFiles, {
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  pull_number: context.issue.number,
-                  per_page: 100,
-                }));
-              if (files.length < 3000) {
-                changed = files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
-              }
-            } else if (ev === 'push') {
-              const before = context.payload.before;
-              if (before && !/^0+$/.test(before)) {
-                try {
-                  const cmp = await withRetry('compareCommits', () =>
-                    github.rest.repos.compareCommits({
-                      owner: context.repo.owner,
-                      repo: context.repo.repo,
-                      base: before,
-                      head: context.sha,
-                    }));
-                  const files = cmp.data.files || [];
-                  if (files.length < 300) {
-                    changed = files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
-                  }
-                } catch (e) {
-                  core.warning(`compare ${before}...${context.sha} failed: ${e.message}`);
-                }
-              }
-            }
-
-            const unity = changed === null || changed.some(isUnityInput);
-            core.info(`${ev}: ${changed === null ? 'change set unknown' : changed.length + ' changed path(s)'} → unity=${unity}`);
-            core.setOutput('unity', unity ? 'true' : 'false');
-
-            const selection = { head_ref: '', labels: [], body: '', changed };
-            if (unity && ev === 'pull_request') {
-              const pr = await withRetry('getPull', () =>
-                github.rest.pulls.get({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  pull_number: context.issue.number,
-                }));
-              selection.head_ref = pr.data.head.ref;
-              selection.labels = (pr.data.labels || []).map((l) => l.name);
-              selection.body = pr.data.body || '';
-            }
-            require('fs').writeFileSync(`${process.env.RUNNER_TEMP}/selection-input.json`, JSON.stringify(selection));
-
-      - name: Nothing for Unity — report success
-        if: steps.scope.outputs.unity != 'true'
-        run: echo "::notice::no l2-unity code/assets/packages changed; unity-playmode reports success without running Unity."
-
-      - uses: actions/checkout@v4
-        if: steps.scope.outputs.unity == 'true'
-        with:
-          lfs: false
-
-      # Decide which PlayMode tests this run executes. mode=none (no PlayMode assembly
-      # affected / no PlayMode slice in a red-proof list) skips Unity entirely below.
-      - name: Select PlayMode tests
-        if: steps.scope.outputs.unity == 'true'
-        id: select
-        env:
-          FINEAGE_SELECTION_KEEP_SOURCE_SCANNERS: "false"
-        run: python3 scripts/ci-unity-test-selection.py --repo . --event "${{ github.event_name }}" --platform playmode --input "$RUNNER_TEMP/selection-input.json"
-
-      - name: No PlayMode tests selected — report success
-        if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode == 'none'
-        run: echo "::notice::no PlayMode tests affected; unity-playmode reports success without running Unity."
+        run: echo "::notice::no ${{ matrix.platform }} tests affected; unity-${{ matrix.platform }} reports success without running Unity."
 
       - name: Free disk space
         if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
@@ -376,7 +170,7 @@ jobs:
           hash=$(find l2-unity/Assets -name '*.asmdef' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
 
-      # Same key as the editmode job: one shared Library cache for both suites.
+      # Shared key across both matrix legs: one Library cache for both suites.
       - name: Cache Unity Library
         if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
         uses: actions/cache@v4
@@ -398,7 +192,7 @@ jobs:
             exit 1
           fi
 
-      - name: Unity PlayMode (compiles Scripts + PlayMode suite)
+      - name: Unity ${{ matrix.platform }} (compiles Scripts + ${{ matrix.platform }} suite)
         if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
         uses: game-ci/unity-test-runner@v4.4.0
         env:
@@ -409,17 +203,21 @@ jobs:
           cliVersion: v0.1.72
           projectPath: l2-unity
           unityVersion: auto
-          testMode: playmode
+          testMode: ${{ matrix.platform }}
+          # game-ci/unity-test-runner has no `testFilter`/`assemblyNames` inputs (the former `testFilter:`
+          # here was silently ignored, i.e. PRs always ran the full suite). Filters go to the Unity test
+          # runner only through customParameters: `-testFilter A;B` or `-assemblyNames X;Y`, empty = full.
           customParameters: ${{ steps.select.outputs.custom_parameters }}
-          checkName: Unity PlayMode
+          checkName: Unity ${{ matrix.platform }}
           githubToken: ${{ secrets.GITHUB_TOKEN }}
 
-      # Red-proof must never pass on zero matched tests: every name in this job's slice
-      # has to appear in the runner results, by name, or the job fails naming the miss.
+      # Red-proof must never pass on zero matched tests: every
+      # named test in this leg's slice must appear in the results, by name.
       - name: Red-proof slice matched its named tests
         if: ${{ !cancelled() && steps.scope.outputs.unity == 'true' && steps.select.outputs.mode == 'redproof' }}
         env:
           CUSTOM_PARAMETERS: ${{ steps.select.outputs.custom_parameters }}
+          PLATFORM_NAME: ${{ matrix.platform }}
         run: |
           python3 - <<'PY'
           import os, re, sys
@@ -448,7 +246,8 @@ jobs:
               if core not in found and not any(f.startswith(core + "(") or f.startswith(core + ".") for f in found):
                   missing.append(core)
           if missing:
-              print(f"::error::red-proof PlayMode tests matched zero results: {', '.join(missing)} (searched {len(candidates)} XML file(s))")
+              plat = os.environ.get("PLATFORM_NAME", "?")
+              print(f"::error::red-proof {plat} tests matched zero results: {', '.join(missing)} (searched {len(candidates)} XML file(s))")
               sys.exit(1)
           print(f"red-proof slice ok: {', '.join(names)}")
           PY
@@ -457,7 +256,7 @@ jobs:
         if: always() && steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
         uses: actions/upload-artifact@v4
         with:
-          name: unity-playmode-results
+          name: unity-${{ matrix.platform }}-results
           path: |
             artifacts/**
             **/TestResults-*.xml
