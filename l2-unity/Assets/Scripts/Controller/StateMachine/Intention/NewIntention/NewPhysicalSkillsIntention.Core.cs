@@ -64,7 +64,12 @@ public partial class NewPhysicalSkillsIntention : IntentionBase
     {
         if (_stateMachine.Player == null) return;
 
-        // The one charge-state change (soulshot vs spiritshot / blessed spiritshot from the DTO's resolved shot family).
-        WeaponChargeApply.Apply(_stateMachine.Player, useSkill);
+        _stateMachine.Player.IsSoulshotCharged = true;
+        WeaponChargeSkillPlayback.Play(
+            ControllerPacketServices.Effects,
+            useSkill.SkillId,
+            useSkill.ChargeShot,
+            _stateMachine.Player.GetWeaponTransform(),
+            _stateMachine.Player.transform);
     }
 }
