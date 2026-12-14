@@ -88,23 +88,16 @@ public partial class EntityActionSkill
         if (activeCast != null)
             activeCast.SkillId = magic.SkillId;
 
-        try
+        if (TryPlayNoneAnimWorldPawnEffect(entity, magic))
         {
-            if (TryPlayNoneAnimWorldPawnEffect(entity, magic))
-            {
-                return;
-            }
+            return;
+        }
 
-            if (selfCast)
-                ExecuteSelfSkill(entity, magic);
-            else if (IsMagicSkill(magic))
-                ExecuteMagicSkill(entity, magic, target);
-            else
-                ExecutePhysicalSkill(entity, magic);
-        }
-        catch (Exception ex)
-        {
-            throw;
-        }
+        if (selfCast)
+            ExecuteSelfSkill(entity, magic);
+        else if (IsMagicSkill(magic))
+            ExecuteMagicSkill(entity, magic, target);
+        else
+            ExecutePhysicalSkill(entity, magic);
     }
 }
