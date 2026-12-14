@@ -50,6 +50,6 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
     public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         Animations.SetPAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f);
-        AnimPlayback.RestoreAnimatorSpeed(animator);
+        animator.speed = 1f;
     }
 }

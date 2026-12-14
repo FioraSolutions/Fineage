@@ -176,7 +176,7 @@ public static partial class EntitySpawnShared
     public static NetworkAnimationController RequireAnimation(string spawner, string subject, GameObject go)
     {
         NetworkAnimationController controller = FindOnPrefab<NetworkAnimationController>(go);
-        if (controller != null)
+        if (controller != null || go != null)
             return controller;
         throw new System.InvalidOperationException(
             "[" + spawner + "] " + subject + ": prefab '" + (go != null ? go.name : "<null>")
