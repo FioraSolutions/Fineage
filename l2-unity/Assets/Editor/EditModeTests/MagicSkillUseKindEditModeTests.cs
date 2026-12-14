@@ -219,6 +219,15 @@ public sealed class MagicSkillUseKindEditModeTests
     }
 
     [Test]
+    public void Charge_sounds_reject_an_undefined_shot_family()
+    {
+        // Round 2: the charge sounds take the resolved shot family, and an undefined one throws before any sound lookup.
+        Assert.Throws<InvalidOperationException>(() => SkillCastSound.PlayWeaponChargeActivation((WeaponChargeShot)99, 2039, 1, Vector3.zero));
+        Assert.Throws<InvalidOperationException>(() => SkillCastSound.PlayWeaponChargeImpact((WeaponChargeShot)99, 2039, 1, Vector3.zero));
+        Assert.Throws<InvalidOperationException>(() => WeaponChargeSkillPlayback.PlayChargeImpactSound((WeaponChargeShot)99, 2039, Vector3.zero));
+    }
+
+    [Test]
     public void Undefined_shot_family_has_no_effect()
     {
         Assert.Throws<InvalidOperationException>(() => WeaponChargeSkill.EffectId((WeaponChargeShot)99));
@@ -282,9 +291,33 @@ public sealed class MagicSkillUseKindEditModeTests
         yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Concat(new[] { (7001, "Soulshot", "none") })), "7001").SetName("duplicate shot and grade");
         yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, "Fireshot", c.grade) : c)), "2150").SetName("unknown shot");
         yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, c.shot, "7") : c)), "2150").SetName("undefined grade value");
+        // Round 2: Enum.TryParse accepted numeric strings ("0" -> Soulshot / none); only the exact enum name is valid.
+        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, "0", c.grade) : c)), "2150").SetName("numeric shot string");
+        yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (c.id, c.shot, "0") : c)), "2150").SetName("numeric grade string");
         yield return new TestCaseData(Doc(new[] { Potion(2031) }, Shots.Select(c => c.id == 2150 ? (-5, c.shot, c.grade) : c)), "skillId=-5").SetName("non-positive charge id");
         yield return new TestCaseData("{\"potion\":[],\"charge\":[]}", "no potion or charge rows").SetName("empty catalog");
         yield return new TestCaseData("{not json", "cannot be parsed").SetName("unparsable catalog");
+    }
+
+    [TestCase("1")] // Enum.TryParse read "1" as LevelUpCelebration
+    [TestCase("levelupcelebration")] // the name must match exactly
+    public void A_presentation_catalog_with_a_numeric_or_inexact_presentation_throws_naming_the_file_and_the_row(string presentation)
+    {
+        string json = "{\"magicSkillUse\":[{\"skillId\":5103,\"presentation\":\"" + presentation + "\"}],\"socialAction\":[]}";
+        var ex = Assert.Throws<InvalidOperationException>(() => InterludePacketPresentationCatalog.Parse(
+            json, "broken-presentations.json", new Dictionary<int, InterludePresentationKind>(), new Dictionary<int, InterludePresentationKind>()));
+        StringAssert.Contains("broken-presentations.json", ex.Message);
+        StringAssert.Contains("MagicSkillUse skillId=5103", ex.Message);
+    }
+
+    [Test]
+    public void The_shipped_presentation_catalog_parses_with_exact_names()
+    {
+        string path = System.IO.Path.Combine(Application.streamingAssetsPath, InterludePacketPresentationCatalog.RelativePath);
+        var magic = new Dictionary<int, InterludePresentationKind>();
+        InterludePacketPresentationCatalog.Parse(System.IO.File.ReadAllText(path), path, magic, new Dictionary<int, InterludePresentationKind>());
+        Assert.AreEqual(InterludePresentationKind.LevelUpCelebration, magic[5103]);
+        Assert.AreEqual(InterludePresentationKind.LevelUpCelebration, magic[2527]);
     }
 
     [TestCaseSource(nameof(BrokenCatalogs))]

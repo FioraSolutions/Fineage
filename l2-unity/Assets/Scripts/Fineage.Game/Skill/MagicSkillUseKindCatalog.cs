@@ -96,7 +96,7 @@ public static class MagicSkillUseKindCatalog
     /// <summary>
     /// Parses and validates a whole catalog document; the one parser the loader uses. Throws
     /// <see cref="InvalidOperationException"/> naming <paramref name="sourcePath"/> and the offending id for: unparsable
-    /// JSON, missing or empty arrays, null rows, non-positive ids, undefined shot/grade values, duplicate ids, duplicate
+    /// JSON, missing or empty arrays, null rows, non-positive ids, shot/grade values that are not the exact enum name (numeric strings included), duplicate ids, duplicate
     /// shot/grade rows, a skill listed as both potion and charge, and a missing shot family x grade.
     /// </summary>
     public static Table Parse(string json, string sourcePath)
@@ -135,9 +135,9 @@ public static class MagicSkillUseKindCatalog
                 throw Fail(sourcePath, "charge row #" + i + " is null");
             if (row.skillId <= 0)
                 throw Fail(sourcePath, "charge row #" + i + " has skillId=" + row.skillId + " (ids are positive)");
-            if (!Enum.TryParse(row.shot, false, out WeaponChargeShot shot) || !Enum.IsDefined(typeof(WeaponChargeShot), shot))
+            if (!ExactEnumName.TryParse(row.shot, out WeaponChargeShot shot))
                 throw Fail(sourcePath, "charge skillId=" + row.skillId + " has unknown shot=\"" + row.shot + "\"");
-            if (!Enum.TryParse(row.grade, false, out ItemGrade grade) || !Enum.IsDefined(typeof(ItemGrade), grade))
+            if (!ExactEnumName.TryParse(row.grade, out ItemGrade grade))
                 throw Fail(sourcePath, "charge skillId=" + row.skillId + " has unknown grade=\"" + row.grade + "\"");
             if (potions.Contains(row.skillId))
                 throw Fail(sourcePath, "skillId=" + row.skillId + " is listed as both potion and charge");

@@ -16,18 +16,18 @@ public static class WeaponChargeSkillPlayback
             return effectId;
 
         // Interlude: charge SFX (cast) starts with the weapon glow — shot plays on AttackShot consume.
-        PlayChargeActivationSound(skillId, target.position);
+        PlayChargeActivationSound(chargeShot, skillId, target.position);
         effects.PlayEffect(effectId, target);
         return effectId;
     }
 
-    public static void PlayChargeActivationSound(int skillId, Vector3 worldPos)
+    public static void PlayChargeActivationSound(WeaponChargeShot chargeShot, int skillId, Vector3 worldPos)
     {
-        SkillCastSound.PlayWeaponChargeActivation(skillId, 1, worldPos);
+        SkillCastSound.PlayWeaponChargeActivation(chargeShot, skillId, 1, worldPos);
     }
 
-    public static void PlayChargeImpactSound(int skillId, Vector3 worldPos)
+    public static void PlayChargeImpactSound(WeaponChargeShot chargeShot, int skillId, Vector3 worldPos)
     {
-        SkillCastSound.PlayWeaponChargeImpact(skillId, 1, worldPos);
+        SkillCastSound.PlayWeaponChargeImpact(chargeShot, skillId, 1, worldPos);
     }
 }
