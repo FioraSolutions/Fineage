@@ -16,7 +16,9 @@ public sealed class FineageAssetImportPostprocessor : AssetPostprocessor
         var rule = FineageAssetImportRules.ResolveTextureRule(path);
         if (rule == null)
         {
-            Debug.LogError("Fineage import policy: no texture rule matched path=" + path);
+            // Outside the shared textureScope: the importer's own settings stand (vendor plugins).
+            if (FineageAssetImportRules.IsInTextureScope(path))
+                Debug.LogError("Fineage import policy: no texture rule matched path=" + path);
             return;
         }
 

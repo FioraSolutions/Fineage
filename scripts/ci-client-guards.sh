@@ -67,6 +67,7 @@ fi
 rm -f "$unknown_arg_err"
 
 python3 scripts/test_asset_import_policy_meta.py
+python3 scripts/test_import_policy_rules.py
 python3 scripts/test_source_alpha.py
 python3 scripts/check-asset-import-policy.py
 

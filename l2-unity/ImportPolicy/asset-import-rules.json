@@ -4,7 +4,10 @@
     "pathGlobs": [
       "Assets/**"
     ],
-    "reason": "One scope for the import policy and the CI checker: the postprocessor applies rules to every imported texture, so the checker must compare the same set. Files outside it (raw scripts, prefabs) carry no TextureImporter ruled here."
+    "excludePathGlobs": [
+      "Assets/Plugins/**"
+    ],
+    "reason": "One scope for the import policy and the CI checker: the postprocessor applies rules to every imported texture, so the checker must compare the same set. Vendor plugins under Assets/Plugins/** are excluded because their metas are the importer's own (FMOD, Simple Water Shader); rewriting them would change formats the plugin expects. Files outside the scope carry no TextureImporter ruled here."
   },
   "audioDurationSeconds": {
     "streamingMin": 30.0,
@@ -424,6 +427,19 @@
         "streamingQuality": 0.7,
         "compressedInMemoryQuality": 0.65
       }
+    },
+    {
+      "id": "audio-outside-sounds",
+      "pathGlobs": [
+        "Assets/**"
+      ],
+      "excludePathGlobs": [
+        "Assets/Resources/Data/Sounds/**"
+      ],
+      "loadType": "Streaming",
+      "compressionFormat": "Vorbis",
+      "quality": 1.0,
+      "loadInBackground": false
     }
   ]
 }

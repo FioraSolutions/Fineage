@@ -404,7 +404,12 @@ def resolve_texture_rule(asset_path: str, rules: dict[str, Any], source_path: Pa
 
 def resolve_audio_rule(asset_path: str, rules: dict[str, Any]) -> dict[str, Any]:
     for rule in rules["audioRules"]:
-        if match_globs(asset_path, rule["pathGlobs"], rule.get("filenameGlobs")):
+        if match_globs(
+            asset_path,
+            rule["pathGlobs"],
+            rule.get("filenameGlobs"),
+            rule.get("excludePathGlobs"),
+        ):
             return rule
     raise ValueError(f"No audio import rule for asset: {asset_path}")
 
@@ -558,6 +563,16 @@ def _parse_platform_blocks(text: str) -> dict[str, tuple[int, int]]:
     return blocks
 
 
+def _platform_block_versions(text: str) -> dict[str, int]:
+    """buildTarget -> the serializedVersion its block already carries (Default blocks say 3 sometimes)."""
+    versions: dict[str, int] = {}
+    for match in re.finditer(
+        r"  - serializedVersion: (\d+)\n(?:    .*\n)*?    buildTarget: (\w+)\n", text
+    ):
+        versions[match.group(2)] = int(match.group(1))
+    return versions
+
+
 def _lookup_platform_settings(
     platforms: dict[str, dict[str, int]], canonical: str
 ) -> dict[str, int] | None:
@@ -568,13 +583,13 @@ def _lookup_platform_settings(
     return None
 
 
-def _render_platform_block(target: str, settings: dict[str, Any]) -> str:
+def _render_platform_block(target: str, settings: dict[str, Any], serialized_version: int = 4) -> str:
     fmt = TEXTURE_FORMAT_ID[settings["format"]]
     compression = TEXTURE_COMPRESSION_ID[settings["compression"]]
     max_size = int(settings.get("maxTextureSize", 2048))
     overridden = 1 if settings.get("overridden", True) else 0
     return (
-        "  - serializedVersion: 4\n"
+        f"  - serializedVersion: {serialized_version}\n"
         f"    buildTarget: {target}\n"
         f"    maxTextureSize: {max_size}\n"
         "    resizeAlgorithm: 0\n"
@@ -611,10 +626,15 @@ def _render_platform_settings(expectation: TextureExpectation) -> str:
 
 
 def _replace_platform_settings(text: str, expectation: TextureExpectation) -> str:
+    """Rewrite only the blocks the rule declares; every other block stays exactly as it is.
+
+    The section used to be re-rendered from the rule alone, so a texture that also carried
+    DefaultTexturePlatform / Server / WebGL blocks lost them (SL_G2_upscaled.png, #2211).
+    """
     lines = text.splitlines(keepends=True)
     span = _platform_settings_span(lines)
-    new_section = _render_platform_settings(expectation)
     if span is None:
+        new_section = _render_platform_settings(expectation)
         insert_at = None
         for idx, line in enumerate(lines):
             if line.startswith("  spriteSheet:"):
@@ -624,8 +644,36 @@ def _replace_platform_settings(text: str, expectation: TextureExpectation) -> st
             raise ValueError("TextureImporter platformSettings section not found")
         lines.insert(insert_at, new_section)
         return "".join(lines)
+
     start, end = span
-    lines[start:end] = [new_section]
+    if lines[start].strip() == "platformSettings: []":
+        lines[start:end] = [_render_platform_settings(expectation)]
+        return "".join(lines)
+
+    blocks = _parse_platform_blocks(text)
+    versions = _platform_block_versions(text)
+    replacements: list[tuple[int, int, str]] = []
+    for target, settings in expectation.platforms.items():
+        block = None
+        matched_name = None
+        for name in texture_platform_aliases(target):
+            if name in blocks:
+                block = blocks[name]
+                matched_name = name
+                break
+        # Keep the buildTarget spelling the meta already uses: Unity 6000 writes iOS where the rule says
+        # iPhone, and renaming it here would be drift the reserialize never asked for.
+        rendered = _render_platform_block(
+            matched_name or target, settings, versions.get(matched_name or target, 4)
+        )
+        if block is None:
+            replacements.append((end, end, rendered))
+            continue
+        replacements.append((block[0], block[1], rendered))
+
+    # Apply from the bottom so earlier line indexes stay valid.
+    for block_start, block_end, rendered in sorted(replacements, reverse=True):
+        lines[block_start:block_end] = [rendered]
     return "".join(lines)
 
 
@@ -782,22 +830,35 @@ def audio_meta_matches(text: str, expectation: AudioExpectation) -> bool:
     )
 
 
+def in_texture_scope(asset_path: str) -> bool:
+    """True when the shared rules govern ``asset_path``: inside pathGlobs, outside excludePathGlobs.
+
+    Vendor plugins live in ``excludePathGlobs`` because their metas belong to the plugin (FMOD,
+    Simple Water Shader); the rule and the checker read this one key, so no postprocessor branch is
+    needed (#2211).
+    """
+    scope = load_rules()["textureScope"]
+    included = any(fnmatch.fnmatch(asset_path, pattern) for pattern in scope["pathGlobs"])
+    if not included:
+        return False
+    excluded = scope.get("excludePathGlobs") or []
+    return not any(fnmatch.fnmatch(asset_path, pattern) for pattern in excluded)
+
+
 def iter_policy_texture_paths() -> list[Path]:
     """Every texture the import policy governs.
 
     The scope is read from ``textureScope`` in the shared rules file, not hardcoded: the Editor
     postprocessor applies rules to every imported texture, so C# and this checker must compare the
-    same set (fineage #2211). A texture outside the scope is reported as an error naming the path
-    rather than skipped silently.
+    same set (fineage #2211). A texture outside the scope is skipped, exactly like C# does.
     """
-    scope = load_rules()["textureScope"]["pathGlobs"]
     assets = L2_UNITY / "Assets"
     paths: list[Path] = []
     for path in assets.rglob("*"):
         if path.suffix.lower() not in TEXTURE_EXTENSIONS or not path.is_file():
             continue
-        if not any(fnmatch.fnmatch(posix_path(path), pattern) for pattern in scope):
-            raise ValueError(f"texture outside the import policy scope: {posix_path(path)}")
+        if not in_texture_scope(posix_path(path)):
+            continue
         paths.append(path)
     # Embedded runtime-readable texture asset.
     embedded = (

@@ -35,6 +35,8 @@ public static class FineageAssetImportRules
     public sealed class TextureScope
     {
         public string[] pathGlobs;
+        /// <summary>Vendor plugins whose metas belong to the plugin, not to this policy.</summary>
+        public string[] excludePathGlobs;
         public string reason;
     }
 
@@ -66,10 +68,6 @@ public static class FineageAssetImportRules
         public bool mipmaps;
         public bool streamingMipmaps;
         public bool mipMapsPreserveCoverage;
-        // Import-time compression of the rule. The importer used to hardcode "Compressed", which made a
-        // clean reserialize write textureCompression 1 where the rule (and the checker) declares
-        // Uncompressed: 9552 default-platform blocks drifted (#2211).
-        public string compression = "Compressed";
         public string filterMode;
         public string npotScale;
         public string wrapMode;
@@ -91,11 +89,19 @@ public static class FineageAssetImportRules
     {
         public string id;
         public string[] pathGlobs;
+        public string[] excludePathGlobs;
         public string[] filenameGlobs;
         public string loadType;
         public string compressionFormat;
         public float quality;
         public bool loadInBackground;
+        /// <summary>
+        /// Duration thresholds that override <see cref="loadType"/> and <see cref="quality"/>. Null when
+        /// the rule does not declare them. <c>JsonUtility</c> always instantiates a nested [Serializable]
+        /// object, so an absent key still produced an object carrying the field initializers — every rule
+        /// then ran the 30 s/3 s thresholds and 287 clips got audio-default's values (#2211). Presence is
+        /// decided from the raw JSON, the same way the Python checker reads it.
+        /// </summary>
         public DurationOverrides durationOverrides;
     }
 
@@ -115,8 +121,6 @@ public static class FineageAssetImportRules
         public bool Mipmaps;
         public bool StreamingMipmaps;
         public bool MipMapsPreserveCoverage;
-        /// <summary>Import-time compression, from the rule; the per-platform blocks override it.</summary>
-        public string Compression;
         public FilterMode? FilterMode;
         public TextureImporterNPOTScale? NpotScale;
         public TextureWrapMode? WrapMode;
@@ -172,6 +176,7 @@ public static class FineageAssetImportRules
 
         _cached = parsed.ToDocument();
         HydrateTextureRuleMetadata(json, _cached.textureRules);
+        HydrateAudioRuleMetadata(json, _cached.audioRules);
         _cachedWriteUtc = writeUtc;
         return _cached;
     }
@@ -217,9 +222,50 @@ public static class FineageAssetImportRules
             JToken mipCov = obj["mipMapsPreserveCoverage"];
             if (mipCov != null && mipCov.Type != JTokenType.Null)
                 rule.mipMapsPreserveCoverage = mipCov.Value<bool>();
-            JToken compression = obj["compression"];
-            if (compression != null && compression.Type != JTokenType.Null)
-                rule.compression = compression.Value<string>();
+        }
+    }
+
+    /// <summary>
+    /// JsonUtility instantiates a nested [Serializable] object even when the key is absent, so
+    /// <c>durationOverrides</c> was never null and every audio rule ran the thresholds. Only the raw JSON
+    /// knows whether the rule declares them, and the checker reads the same key: clear the object when the
+    /// key is missing, so C# and Python decide identically (#2211).
+    /// </summary>
+    static void HydrateAudioRuleMetadata(string json, AudioRule[] rules)
+    {
+        if (rules == null || rules.Length == 0 || string.IsNullOrEmpty(json))
+            return;
+        JObject root;
+        try
+        {
+            root = JObject.Parse(json);
+        }
+        catch
+        {
+            return;
+        }
+
+        var arr = root["audioRules"] as JArray;
+        if (arr == null)
+            return;
+
+        var byId = new Dictionary<string, AudioRule>();
+        foreach (var rule in rules)
+        {
+            if (rule != null && !string.IsNullOrEmpty(rule.id))
+                byId[rule.id] = rule;
+        }
+
+        foreach (var tok in arr)
+        {
+            if (tok is not JObject obj)
+                continue;
+            string id = obj.Value<string>("id");
+            if (string.IsNullOrEmpty(id) || !byId.TryGetValue(id, out var rule))
+                continue;
+            JToken overrides = obj["durationOverrides"];
+            if (overrides == null || overrides.Type == JTokenType.Null)
+                rule.durationOverrides = null;
         }
     }
 
@@ -235,7 +281,10 @@ public static class FineageAssetImportRules
         if (scope == null || scope.Length == 0)
             throw new InvalidOperationException("import policy: textureScope.pathGlobs is missing from the rules file");
         string normalized = assetPath.Replace('\\', '/');
-        return scope.Any(pattern => GlobMatch(normalized, pattern));
+        if (!scope.Any(pattern => GlobMatch(normalized, pattern)))
+            return false;
+        string[] excluded = rules.textureScope.excludePathGlobs;
+        return excluded == null || !excluded.Any(pattern => GlobMatch(normalized, pattern));
     }
 
     /// <summary>
@@ -249,8 +298,10 @@ public static class FineageAssetImportRules
         if (rules?.textureRules == null)
             return null;
         assetPath = assetPath.Replace('\\', '/');
+        // Outside the shared scope (vendor plugins, non-texture assets): nothing to rule, exactly like
+        // scripts/lib/asset_import_policy.in_texture_scope. Inside it, a miss is a concrete error.
         if (!IsInTextureScope(assetPath))
-            throw new InvalidOperationException("import policy: texture outside the policy scope path=" + assetPath);
+            return null;
         foreach (var rule in rules.textureRules)
         {
             if (!RuleMatches(assetPath, rule.pathGlobs, rule.filenameGlobs, rule.excludePathGlobs))
@@ -291,10 +342,11 @@ public static class FineageAssetImportRules
         assetPath = assetPath.Replace('\\', '/');
         foreach (var rule in rules.audioRules)
         {
-            if (RuleMatches(assetPath, rule.pathGlobs, rule.filenameGlobs))
+            if (RuleMatches(assetPath, rule.pathGlobs, rule.filenameGlobs, rule.excludePathGlobs))
                 return rule;
         }
-        return null;
+        // No silent default: the shared rules must name every clip (the postprocessor logs this path).
+        throw new InvalidOperationException("import policy: no audio rule matched path=" + assetPath);
     }
 
     public static TextureExpectation BuildTextureExpectation(TextureRule rule)
@@ -308,7 +360,6 @@ public static class FineageAssetImportRules
             Mipmaps = rule.mipmaps,
             StreamingMipmaps = rule.streamingMipmaps,
             MipMapsPreserveCoverage = rule.mipMapsPreserveCoverage,
-            Compression = string.IsNullOrEmpty(rule.compression) ? "Compressed" : rule.compression,
         };
         if (!string.IsNullOrEmpty(rule.filterMode))
             expectation.FilterMode = ParseFilterMode(rule.filterMode);
@@ -408,8 +459,10 @@ public static class FineageAssetImportRules
             importer.wrapMode = expectation.WrapMode.Value;
         }
 
-        importer.textureCompression = ParseTextureCompression(expectation.Compression);
-
+        // Only the platforms the rule declares. importer.textureCompression is deliberately not set: the
+        // rule-level compression was written here while the checker never reads that key, so a clean
+        // reserialize flipped the Default/Server blocks (0 -> 1 on 7684 textures, #2211). Those blocks
+        // belong to the importer, not to the rule, so whatever they hold stays.
         foreach (var kvp in expectation.Platforms)
         {
             var platform = kvp.Value;
