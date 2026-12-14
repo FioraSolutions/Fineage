@@ -123,7 +123,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     [Test]
     public void Override_phase_without_a_cast_graph_throws_after_acquire_leaves_no_live_lease_and_the_run_is_broken_once()
     {
-        LogAssert.Expect(LogType.Exception, new Regex(@"override phase cannot be played.*slot=clip.*body=MFighter.*expected=Resources/"));
+        LogAssert.Expect(LogType.Exception, new Regex(@"override phase cannot be played.*slot=CastStart.*body=MFighter.*expected=Resources/"));
         LogAssert.Expect(LogType.Error, new Regex(@"\[SkillRun\] run broken"));
 
         var manager = new AnimationManager();
