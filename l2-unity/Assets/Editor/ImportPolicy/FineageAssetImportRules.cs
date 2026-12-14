@@ -271,8 +271,8 @@ public static class FineageAssetImportRules
 
     /// <summary>
     /// True when <paramref name="assetPath"/> is inside the policy scope declared by the shared rules.
-    /// A texture outside it is an error naming the path: the postprocessor would apply a rule to it,
-    /// so skipping it here would hide drift instead of reporting it.
+    /// The one explicit exclusion is <c>textureScope.excludePathGlobs</c> (vendor plugins); everything
+    /// else under the scope globs must resolve to a rule, and a miss is an error naming the path.
     /// </summary>
     public static bool IsInTextureScope(string assetPath)
     {
@@ -291,6 +291,13 @@ public static class FineageAssetImportRules
     /// Resolve the rule for <paramref name="assetPath"/>. There is no "alpha unknown" state: every call
     /// either reads the source through <see cref="SourceAlpha"/> or fails naming the path (see #2211 —
     /// a fallback here silently picked the wrong rule for 1776 metas).
+    ///
+    /// <para>
+    /// <c>null</c> means exactly one thing: the path is outside <c>textureScope</c>, i.e. it matches the
+    /// scope's explicit <c>excludePathGlobs</c>. Inside the scope a miss is a concrete error naming the
+    /// path and the rule that was rejected — never a silent skip, so a new asset folder cannot sit
+    /// unimported until somebody notices the formats by hand.
+    /// </para>
     /// </summary>
     public static TextureRule ResolveTextureRule(string assetPath)
     {
@@ -302,35 +309,43 @@ public static class FineageAssetImportRules
         // scripts/lib/asset_import_policy.in_texture_scope. Inside it, a miss is a concrete error.
         if (!IsInTextureScope(assetPath))
             return null;
+        string rejected = null;
         foreach (var rule in rules.textureRules)
         {
             if (!RuleMatches(assetPath, rule.pathGlobs, rule.filenameGlobs, rule.excludePathGlobs))
                 continue;
             if (rule.requiresSourceAlpha && !SourceAlphaOf(assetPath))
+            {
+                rejected ??= rule.id;
                 continue;
+            }
 
             return rule;
         }
 
-        return null;
+        throw new InvalidOperationException(
+            "import policy: no texture rule matched path=" + assetPath
+            + " (scope=textureScope; rejected rule ids=" + (rejected ?? "<none>") + ")");
     }
 
     /// <summary>
     /// True when the texture behind <paramref name="assetPath"/> has a texel with alpha below 255.
-    /// Thin pass-through so every caller goes through the one detector.
+    /// Thin pass-through so every caller goes through the one detector. A missing source is an error
+    /// whose message names the asset path: the postprocessor and the tests both print only Message.
     /// </summary>
     public static bool SourceAlphaOf(string assetPath)
     {
         string onDisk = ToAbsoluteAssetPath(assetPath);
         if (string.IsNullOrEmpty(onDisk))
-            throw new FileNotFoundException("import policy: texture source is missing", assetPath);
+            throw new FileNotFoundException(
+                "import policy: texture source is missing: " + assetPath, assetPath);
         try
         {
             return SourceAlpha.HasTransparentTexel(onDisk);
         }
         catch (InvalidDataException ex)
         {
-            throw new InvalidDataException(ex.Message + " (import policy rule selection)", ex);
+            throw new InvalidDataException(ex.Message + " (import policy rule selection, path=" + assetPath + ")", ex);
         }
     }
 

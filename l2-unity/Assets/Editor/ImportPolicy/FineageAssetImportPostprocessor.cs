@@ -1,9 +1,18 @@
 #if UNITY_EDITOR
+using System;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>
 /// Applies shared import rules from <c>ImportPolicy/asset-import-rules.json</c>.
+///
+/// <para>
+/// Inside the shared scope a texture or clip that no rule covers is an exception naming the path (and
+/// the rule ids that were tried), never a log-and-continue: a logged error left the asset imported with
+/// whatever the importer happened to keep, and the CI checker then drifted from the tree with nobody
+/// responsible for the file. The only silent path is the one the rules file declares itself —
+/// <c>textureScope.excludePathGlobs</c>, which vendor plugins match (their metas are the plugin's own).
+/// </para>
 /// </summary>
 public sealed class FineageAssetImportPostprocessor : AssetPostprocessor
 {
@@ -12,19 +21,16 @@ public sealed class FineageAssetImportPostprocessor : AssetPostprocessor
         string path = assetPath.Replace('\\', '/');
         var importer = (TextureImporter)assetImporter;
         // No pre-decoded alpha argument: the rule resolves through SourceAlpha itself, so the preprocess
-        // pass and the postprocess pass can never disagree about the same texture (#2211).
+        // pass and the postprocess pass can never disagree about the same texture (#2211). Outside the
+        // scope this returns null and the importer's own settings stand; inside it, a miss throws.
         var rule = FineageAssetImportRules.ResolveTextureRule(path);
         if (rule == null)
-        {
-            // Outside the shared textureScope: the importer's own settings stand (vendor plugins).
-            if (FineageAssetImportRules.IsInTextureScope(path))
-                Debug.LogError("Fineage import policy: no texture rule matched path=" + path);
             return;
-        }
 
         var expectation = FineageAssetImportRules.BuildTextureExpectation(rule);
         if (expectation == null)
-            return;
+            throw new InvalidOperationException(
+                "import policy: rule " + rule.id + " produced no texture expectation path=" + path);
 
         FineageAssetImportRules.ApplyTextureRule(importer, expectation);
     }
@@ -33,11 +39,6 @@ public sealed class FineageAssetImportPostprocessor : AssetPostprocessor
     {
         string path = assetPath.Replace('\\', '/');
         var rule = FineageAssetImportRules.ResolveAudioRule(path);
-        if (rule == null)
-        {
-            Debug.LogError("Fineage import policy: no audio rule matched path=" + path);
-            return;
-        }
 
         var expectation = FineageAssetImportRules.BuildAudioExpectation(rule, path);
         FineageAssetImportRules.ApplyAudioRule((AudioImporter)assetImporter, expectation);
@@ -57,20 +58,17 @@ public sealed class FineageAssetImportPostprocessor : AssetPostprocessor
                 System.IO.Path.Combine(Application.dataPath, "..", required.assetPath));
             string text = System.IO.File.Exists(full) ? System.IO.File.ReadAllText(full) : null;
             if (text == null)
-            {
-                Debug.LogError(
-                    "Fineage import policy: required readable asset missing path="
+                throw new InvalidOperationException(
+                    "import policy: required readable asset missing path="
                     + required.assetPath
                     + " reason="
                     + required.reason);
-                continue;
-            }
 
             string needle = "  " + required.yamlField + ": " + required.expectedValue;
             if (!text.Contains(needle))
             {
-                Debug.LogError(
-                    "Fineage import policy: required "
+                throw new InvalidOperationException(
+                    "import policy: required "
                     + required.yamlField
                     + "="
                     + required.expectedValue
@@ -94,8 +92,8 @@ public sealed class FineageAssetImportPostprocessor : AssetPostprocessor
             var tex = AssetImporter.GetAtPath(normalized) as TextureImporter;
             if (tex != null && !tex.isReadable)
             {
-                Debug.LogError(
-                    "Fineage import policy: texture rule "
+                throw new InvalidOperationException(
+                    "import policy: texture rule "
                     + rule.id
                     + " expects readable but isReadable=false path="
                     + normalized);

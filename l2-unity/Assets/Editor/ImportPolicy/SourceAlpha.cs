@@ -38,15 +38,18 @@ public static class SourceAlpha
 
     /// <summary>
     /// Returns true when the file has at least one texel whose alpha is below 255.
-    /// Throws <see cref="InvalidDataException"/> naming <paramref name="absolutePath"/> when the format is
-    /// supported but the file cannot be read — a corrupt or unknown container must not pick a rule.
+    /// Throws <see cref="FileNotFoundException"/> naming <paramref name="absolutePath"/> when the file is
+    /// gone, and <see cref="InvalidDataException"/> naming it when the format is supported but the file
+    /// cannot be read — a missing source or a corrupt container must never pick a rule.
     /// </summary>
     public static bool HasTransparentTexel(string absolutePath)
     {
         if (string.IsNullOrEmpty(absolutePath))
             throw new ArgumentException("texture path is empty", nameof(absolutePath));
+        // The path is the only thing that makes this actionable, so it goes into the message, not just
+        // the FileName property (the caller may print only Message).
         if (!File.Exists(absolutePath))
-            throw new FileNotFoundException("texture file is missing", absolutePath);
+            throw new FileNotFoundException("source alpha: texture source is missing: " + absolutePath, absolutePath);
 
         string ext = Path.GetExtension(absolutePath).ToLowerInvariant();
         switch (ext)

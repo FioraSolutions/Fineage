@@ -23,14 +23,6 @@ on:
   schedule:
     - cron: "0 1 * * *"
   workflow_dispatch:
-    inputs:
-      # One-shot for #2211: rewrite every Assets/**/*.meta with the serialization Unity 6000 writes, so
-      # the tree stops being rewritten (and the restored Library invalidated) on every run. Off by
-      # default: this fires a full Editor run and must not be reachable from the normal paths.
-      reserialize-metas:
-        description: "Reserialize Assets/**/*.meta and upload the changed files as an artifact"
-        type: boolean
-        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -133,86 +125,6 @@ jobs:
         if: steps.scope.outputs.unity == 'true'
         with:
           lfs: false
-
-      # One-shot for #2211, dispatched by hand from the Actions tab. It sits inside this job so the
-      # Unity project keeps exactly one run path (no second workflow); the step and the CLI it calls are
-      # deleted again in the same PR that commits their artifact.
-      #
-      # `manualExit` + `executeMethod` return 0 from the CLI; game-ci's build validation then fails
-      # because a meta-only run produces no player binary. That failure is expected here and the step is
-      # allowed to fail — the artifact comes from the diff below, never from the build output.
-      - name: Reserialize metas (one-shot, #2211)
-        id: reserialize
-        continue-on-error: true
-        if: steps.scope.outputs.unity == 'true' && inputs['reserialize-metas']
-        uses: game-ci/unity-builder@v6.0.0
-        env:
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-        with:
-          cliVersion: v0.1.77
-          projectPath: l2-unity
-          unityVersion: auto
-          targetPlatform: StandaloneLinux64
-          buildMethod: FineageMetaReserializeCli.RunCli
-          manualExit: true
-          allowDirtyBuild: true
-          buildName: reserialize-metas-probe
-          buildsPath: meta-reserialize-build
-
-      # The container writes the metas into the checkout, so the diff is taken here, against the commit
-      # that was checked out. Doing it in the CLI was wrong: Unity has already rewritten the metas during
-      # the import that precedes `executeMethod`, so an in-process "before" snapshot sees a normalized
-      # tree (81600 metas, 7698 "changed") and misses ~16k files that HEAD says differ.
-      - name: Collect reserialized metas (one-shot, #2211)
-        if: always() && inputs['reserialize-metas']
-        run: |
-          set -euo pipefail
-          # The container runs as root and rewrote files inside the checkout, so git needs the
-          # workspace declared safe before it will read the index at all.
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          out=meta-reserialize-out
-          rm -rf "$out"
-          mkdir -p "$out"
-          pathspec=':(glob)l2-unity/Assets/**/*.meta'
-          # -z separates paths with NUL, so count with tr -cd '\0' and iterate with read -d ''. The
-          # earlier `tr -d '\0' | grep -c .` reported "1 change" for 31k paths and then died on the
-          # first name that git lists as deleted.
-          changed=$(git diff --name-only -z -- "$pathspec" | tr -cd '\0' | wc -c | tr -d ' ')
-          echo "changed metas: $changed"
-          git diff --name-only -z -- "$pathspec" > "$out/changed.z"
-          # A deletion means the asset is gone from HEAD: Unity dropped the meta of an asset that no
-          # longer exists. It is not part of the normalization and must not be committed here, so the
-          # copy skips it and the status file records it.
-          while IFS= read -r -d '' f; do
-            if [ -f "$f" ]; then
-              mkdir -p "$out/$(dirname "$f")"
-              cp "$f" "$out/$f"
-            else
-              echo "skipped (asset gone): $f" >> "$out/removed.txt"
-            fi
-          done < "$out/changed.z"
-          rm -f "$out/changed.z"
-          git diff --name-status -- "$pathspec" > "$out/changed-status.txt"
-          git diff --numstat -- "$pathspec" > "$out/changed-numstat.txt"
-          echo "staged files: $(find "$out" -name '*.meta' | wc -l)"
-          echo "removed entries: $(wc -l < "$out/removed.txt" 2>/dev/null || echo 0)"
-
-      - name: Show reserialize log tail (one-shot, #2211)
-        if: always() && inputs['reserialize-metas']
-        run: |
-          echo "reserialize step outcome: ${{ steps.reserialize.outcome }}"
-          test -f meta-reserialize-out/changed-status.txt && head -20 meta-reserialize-out/changed-status.txt || true
-
-      - name: Upload normalized metas (one-shot, #2211)
-        if: always() && inputs['reserialize-metas']
-        uses: actions/upload-artifact@v4
-        with:
-          name: normalized-metas
-          path: meta-reserialize-out/
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Free disk space
         if: steps.scope.outputs.unity == 'true'
