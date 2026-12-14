@@ -1,5 +1,14 @@
 {
   "version": 1,
+  "textureScope": {
+    "pathGlobs": [
+      "Assets/**"
+    ],
+    "excludePathGlobs": [
+      "Assets/Plugins/**"
+    ],
+    "reason": "One scope for the import policy and the CI checker: the postprocessor applies rules to every imported texture, so the checker must compare the same set. Vendor plugins under Assets/Plugins/** are excluded because their metas are the importer's own (FMOD, Simple Water Shader); rewriting them would change formats the plugin expects. Files outside the scope carry no TextureImporter ruled here."
+  },
   "audioDurationSeconds": {
     "streamingMin": 30.0,
     "compressedInMemoryMin": 3.0
@@ -13,38 +22,6 @@
     }
   ],
   "textureRules": [
-    {
-      "id": "runtime-data-texture",
-      "pathGlobs": [
-        "Assets/Resources/Data/StaticMeshes/LineageEffectsStaticmeshes/sh2_frames/sh2_frame_positions.asset"
-      ],
-      "readable": true,
-      "mipmaps": false,
-      "streamingMipmaps": false,
-      "platforms": [
-        {
-          "name": "Standalone",
-          "overridden": true,
-          "format": "RGBA32",
-          "compression": "Uncompressed",
-          "maxTextureSize": 2048
-        },
-        {
-          "name": "Android",
-          "overridden": true,
-          "format": "RGBA32",
-          "compression": "Uncompressed",
-          "maxTextureSize": 2048
-        },
-        {
-          "name": "iPhone",
-          "overridden": true,
-          "format": "RGBA32",
-          "compression": "Uncompressed",
-          "maxTextureSize": 2048
-        }
-      ]
-    },
     {
       "id": "terrain-splat",
       "pathGlobs": [
@@ -79,7 +56,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "ui-map",
@@ -114,7 +92,8 @@
           "compression": "Compressed",
           "maxTextureSize": 4096
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "ui-icon",
@@ -149,7 +128,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "ui",
@@ -182,7 +162,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "fx-sprite",
@@ -215,7 +196,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "world-alpha-cutout",
@@ -255,7 +237,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "normal-mask",
@@ -297,7 +280,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "world-character",
@@ -329,7 +313,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "world-map",
@@ -361,7 +346,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     },
     {
       "id": "world-default",
@@ -393,7 +379,8 @@
           "compression": "Compressed",
           "maxTextureSize": 2048
         }
-      ]
+      ],
+      "compression": "Compressed"
     }
   ],
   "audioRules": [
@@ -440,6 +427,19 @@
         "streamingQuality": 0.7,
         "compressedInMemoryQuality": 0.65
       }
+    },
+    {
+      "id": "audio-outside-sounds",
+      "pathGlobs": [
+        "Assets/**"
+      ],
+      "excludePathGlobs": [
+        "Assets/Resources/Data/Sounds/**"
+      ],
+      "loadType": "Streaming",
+      "compressionFormat": "Vorbis",
+      "quality": 1.0,
+      "loadInBackground": false
     }
   ]
 }

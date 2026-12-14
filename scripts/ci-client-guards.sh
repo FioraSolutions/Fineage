@@ -30,6 +30,10 @@ python3 scripts/check-client-asmdef-layout.py
 python3 scripts/check-deco-archive-fixture.py
 python3 scripts/check-unity-meta-guids.py
 python3 scripts/check-unity-meta-integrity.py
+# A meta in the old serialization (buildTarget: iPhone, TextureImporter serializedVersion < 13) is
+# rewritten by Unity before it imports, which invalidates the artifact the restored Library holds and
+# makes every unity-editmode run reimport the whole tree (#2211).
+python3 scripts/check-unity-meta-serialization.py
 python3 scripts/check-lobby-not-a-bake-fork.py --self-test
 python3 scripts/check-lobby-not-a-bake-fork.py
 python3 scripts/check-interlude-window-layout.py
@@ -63,6 +67,8 @@ fi
 rm -f "$unknown_arg_err"
 
 python3 scripts/test_asset_import_policy_meta.py
+python3 scripts/test_import_policy_rules.py
+python3 scripts/test_source_alpha.py
 python3 scripts/check-asset-import-policy.py
 
 python3 scripts/check-npc-monster-meter-contract.py

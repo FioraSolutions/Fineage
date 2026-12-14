@@ -5,7 +5,9 @@ from __future__ import annotations
 import fnmatch
 import json
 import re
+import struct
 import subprocess
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -14,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 L2_UNITY = REPO_ROOT / "l2-unity"
 RULES_PATH = L2_UNITY / "ImportPolicy" / "asset-import-rules.json"
 
-TEXTURE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tga", ".psd", ".bmp", ".exr", ".gif"}
+TEXTURE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tga", ".psd", ".bmp", ".exr", ".gif", ".tif", ".tiff"}
 AUDIO_EXTENSIONS = {".wav", ".ogg", ".mp3", ".aiff", ".aif"}
 
 TEXTURE_FORMAT_ID: dict[str, int] = {
@@ -118,23 +120,267 @@ def match_globs(
 
 
 def source_has_alpha(asset_path: Path) -> bool:
+    """True when the texture has at least one texel whose alpha is below 255.
+
+    Shares its rules with ``SourceAlpha.HasTransparentTexel`` in the Editor
+    (l2-unity/Assets/Editor/ImportPolicy/SourceAlpha.cs): the color type in the header is
+    not the answer (#2211). ``colorType 6`` means the file *has* an alpha channel, not that
+    it *uses* it, and a palette ``colorType 3`` file keeps its transparency in a ``tRNS``
+    chunk the header never mentions. Decoding the texels is what makes the CI checker and
+    the importer agree.
+    """
     if not asset_path.is_file():
-        return False
+        raise FileNotFoundError(f"source alpha: texture source is missing: {asset_path}")
     ext = asset_path.suffix.lower()
-    try:
-        if ext == ".png":
-            data = asset_path.read_bytes()
-            if len(data) < 26 or data[0:2] != b"\x89\x50":
-                return False
-            color_type = data[25]
-            return color_type in (4, 6)
-        if ext == ".tga":
-            data = asset_path.read_bytes()
-            if len(data) < 18:
-                return False
-            return data[16] == 32
-    except OSError:
+    if ext == ".png":
+        return _png_has_transparent_texel(asset_path.read_bytes(), asset_path)
+    if ext == ".tga":
+        return _tga_has_transparent_texel(asset_path.read_bytes(), asset_path)
+    if ext == ".bmp":
+        return _bmp_has_transparent_texel(asset_path.read_bytes(), asset_path)
+    if ext in (".tif", ".tiff"):
+        return _tiff_has_transparent_texel(asset_path.read_bytes(), asset_path)
+    # A format the project does not author (raw, dds, psd, ...) has no alpha we can read, and the
+    # importer treats it as opaque; saying so is not a guess.
+    return False
+
+
+OPAQUE_ALPHA = 255
+
+
+def _png_has_transparent_texel(data: bytes, path: Path) -> bool:
+    if len(data) < 33 or data[0] != 0x89 or data[1:4] != b"PNG":
+        raise ValueError(f"source alpha: not a PNG: {path}")
+    pos = 8
+    idat = b""
+    width = height = bit_depth = color_type = None
+    interlace = 0
+    trns = None
+    while pos + 8 <= len(data):
+        length = int.from_bytes(data[pos:pos + 4], "big")
+        chunk_type = data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + length]
+        if len(body) < length:
+            raise ValueError(f"source alpha: truncated PNG chunk {chunk_type!r}: {path}")
+        if chunk_type == b"IHDR":
+            width, height, bit_depth, color_type, _, _, interlace = struct.unpack(">IIBBBBB", body[:13])
+        elif chunk_type == b"IDAT":
+            idat += body
+        elif chunk_type == b"tRNS":
+            trns = body
+        elif chunk_type == b"IEND":
+            break
+        pos += 12 + length
+
+    if not width or not height or color_type is None:
+        raise ValueError(f"source alpha: PNG has no usable IHDR: {path}")
+    if interlace:
+        raise ValueError(f"source alpha: interlaced PNG unsupported: {path}")
+
+    # Palette and grey/RGB transparency live in tRNS, which the header never mentions.
+    if color_type == 3:
+        return trns is not None and any(value < OPAQUE_ALPHA for value in trns)
+    if color_type == 0 and trns is not None and len(trns) >= 2:
+        return int.from_bytes(trns[0:2], "big") < OPAQUE_ALPHA
+    if color_type == 2 and trns is not None and len(trns) >= 6:
+        scale = (1 << bit_depth) - 1
+        return any(int.from_bytes(trns[i:i + 2], "big") < scale for i in (0, 2, 4))
+    if color_type in (0, 2):
         return False
+    if color_type not in (4, 6):
+        raise ValueError(f"source alpha: unsupported PNG colorType {color_type}: {path}")
+
+    channels = 4 if color_type == 6 else 2
+    bits_per_pixel = channels * bit_depth
+    stride = (width * bits_per_pixel + 7) // 8
+    raw = zlib.decompress(idat)
+    alpha_low = (channels - 1) * bit_depth
+    bpp = max(1, bits_per_pixel // 8)
+    previous = bytearray(stride)
+    cursor = 0
+    for _ in range(height):
+        if cursor + 1 + stride > len(raw):
+            raise ValueError(f"source alpha: PNG pixel data ended early: {path}")
+        filter_type = raw[cursor]
+        cursor += 1
+        line = bytearray(raw[cursor:cursor + stride])
+        cursor += stride
+        if filter_type:
+            for i in range(stride):
+                left = line[i - bpp] if i >= bpp else 0
+                up = previous[i]
+                up_left = previous[i - bpp] if i >= bpp else 0
+                if filter_type == 1:
+                    line[i] = (line[i] + left) & 255
+                elif filter_type == 2:
+                    line[i] = (line[i] + up) & 255
+                elif filter_type == 3:
+                    line[i] = (line[i] + ((left + up) >> 1)) & 255
+                elif filter_type == 4:
+                    estimate = left + up - up_left
+                    pa, pb, pc = abs(estimate - left), abs(estimate - up), abs(estimate - up_left)
+                    predictor = left if pa <= pb and pa <= pc else (up if pb <= pc else up_left)
+                    line[i] = (line[i] + predictor) & 255
+                else:
+                    raise ValueError(f"source alpha: unknown PNG filter {filter_type}: {path}")
+        if _png_scanline_transparent(line, width, channels, bit_depth, alpha_low):
+            return True
+        previous = line
+    return False
+
+
+def _png_scanline_transparent(line: bytearray, width: int, channels: int, bit_depth: int, alpha_low: int) -> bool:
+    if bit_depth == 8:
+        return any(line[x * channels + channels - 1] < OPAQUE_ALPHA for x in range(width))
+    if bit_depth == 16:
+        bpp = channels * 2
+        return any(int.from_bytes(line[x * bpp + (channels - 1) * 2:x * bpp + channels * 2], "big") < OPAQUE_ALPHA
+                   for x in range(width))
+    bits_per_pixel = channels * bit_depth
+    mask = (1 << bit_depth) - 1
+    for x in range(width):
+        bit = x * bits_per_pixel + alpha_low
+        byte_index = bit // 8
+        shift = 8 - (bit + bit_depth - byte_index * 8)
+        value = (line[byte_index] >> shift) & mask
+        scaled = value * 255 if bit_depth == 1 else (value * 255) // mask
+        if scaled < OPAQUE_ALPHA:
+            return True
+    return False
+
+
+def _tga_has_transparent_texel(data: bytes, path: Path) -> bool:
+    if len(data) < 18:
+        raise ValueError(f"source alpha: truncated TGA: {path}")
+    id_length = data[0]
+    color_map_type = data[1]
+    image_type = data[2]
+    color_map_length = data[5] | (data[6] << 8)
+    color_map_entry_bits = data[7]
+    width = data[12] | (data[13] << 8)
+    height = data[14] | (data[15] << 8)
+    depth = data[16]
+
+    stores_alpha = depth == 32
+    if image_type in (1, 9) and color_map_type != 0 and color_map_entry_bits == 32:
+        stores_alpha = True
+    if not stores_alpha:
+        if image_type in (1, 2, 3, 9, 10, 11):
+            return False
+        raise ValueError(f"source alpha: unsupported TGA imageType {image_type}: {path}")
+
+    offset = 18 + id_length
+    if color_map_type:
+        offset += color_map_length * ((color_map_entry_bits + 7) // 8)
+    pixel_stride = depth // 8
+    pixels = width * height
+    if pixels <= 0 or pixel_stride < 4:
+        raise ValueError(f"source alpha: unusable TGA header: {path}")
+    alpha_offset = pixel_stride - 1
+
+    if image_type in (2, 3):
+        if offset + pixels * pixel_stride > len(data):
+            raise ValueError(f"source alpha: truncated TGA pixels: {path}")
+        return any(data[offset + x * pixel_stride + alpha_offset] < OPAQUE_ALPHA for x in range(pixels))
+
+    cursor, produced = offset, 0
+    while produced < pixels:
+        if cursor >= len(data):
+            raise ValueError(f"source alpha: truncated TGA run: {path}")
+        header = data[cursor]
+        cursor += 1
+        run = (header & 0x7F) + 1
+        if produced + run > pixels:
+            raise ValueError(f"source alpha: TGA run overruns the image: {path}")
+        if header & 0x80:
+            if cursor + pixel_stride > len(data):
+                raise ValueError(f"source alpha: truncated TGA pixel: {path}")
+            if data[cursor + alpha_offset] < OPAQUE_ALPHA:
+                return True
+            cursor += pixel_stride
+        else:
+            if cursor + run * pixel_stride > len(data):
+                raise ValueError(f"source alpha: truncated TGA pixels: {path}")
+            if any(data[cursor + x * pixel_stride + alpha_offset] < OPAQUE_ALPHA for x in range(run)):
+                return True
+            cursor += run * pixel_stride
+        produced += run
+    return False
+
+
+def _tiff_has_transparent_texel(data: bytes, path: Path) -> bool:
+    """TIFF alpha lives in the ExtraSamples tag: 1/2 mean (un)associated alpha, 0 means unspecified.
+
+    Both .tif files in the project are 4-sample with ExtraSamples 0, so the fourth sample carries no
+    transparency; saying "TIFF is unsupported" left C# and this checker answering differently.
+    """
+    if len(data) < 8:
+        raise ValueError(f"source alpha: truncated TIFF: {path}")
+    if data[0:2] == b"II":
+        little = True
+    elif data[0:2] == b"MM":
+        little = False
+    else:
+        raise ValueError(f"source alpha: not a TIFF: {path}")
+    byte_order = "<" if little else ">"
+    if struct.unpack(byte_order + "H", data[2:4])[0] != 42:
+        raise ValueError(f"source alpha: unsupported TIFF magic: {path}")
+    ifd = struct.unpack(byte_order + "I", data[4:8])[0]
+    if ifd + 2 > len(data):
+        raise ValueError(f"source alpha: TIFF IFD out of range: {path}")
+    entries = struct.unpack(byte_order + "H", data[ifd:ifd + 2])[0]
+    for index in range(entries):
+        entry = ifd + 2 + index * 12
+        if entry + 12 > len(data):
+            raise ValueError(f"source alpha: truncated TIFF tag: {path}")
+        tag, field_type, count = struct.unpack(byte_order + "HHI", data[entry:entry + 8])
+        if tag != 338:
+            continue
+        if field_type != 3:
+            raise ValueError(f"source alpha: unsupported TIFF ExtraSamples type {field_type}: {path}")
+        if count == 1:
+            values = [struct.unpack(byte_order + "H", data[entry + 8:entry + 10])[0]]
+        else:
+            offset = struct.unpack(byte_order + "I", data[entry + 8:entry + 12])[0]
+            values = [
+                struct.unpack(byte_order + "H", data[offset + v * 2:offset + v * 2 + 2])[0]
+                for v in range(count)
+            ]
+        return any(value in (1, 2) for value in values)
+    return False
+
+
+def _bmp_has_transparent_texel(data: bytes, path: Path) -> bool:
+    if len(data) < 54 or data[0:2] != b"BM":
+        raise ValueError(f"source alpha: not a BMP: {path}")
+    pixel_offset = int.from_bytes(data[10:14], "little")
+    header_size = int.from_bytes(data[14:18], "little")
+    # V4 (108) / V5 (124) can mask a channel as alpha; the 40-byte header has none.
+    if header_size < 108:
+        return False
+    alpha_mask = int.from_bytes(data[66:70], "little")
+    if alpha_mask == 0:
+        return False
+    width = int.from_bytes(data[18:22], "little")
+    height = abs(int.from_bytes(data[22:26], "little"))
+    bits_per_pixel = data[28]
+    if width <= 0 or height <= 0 or bits_per_pixel < 32:
+        return False
+    shift = 0
+    while shift < 32 and not (alpha_mask >> shift) & 1:
+        shift += 1
+    alpha_max = alpha_mask >> shift
+    stride = ((width * bits_per_pixel) + 31) // 32 * 4
+    pixel_stride = bits_per_pixel // 8
+    for y in range(height):
+        row = pixel_offset + y * stride
+        if row + width * pixel_stride > len(data):
+            break
+        for x in range(width):
+            pixel = int.from_bytes(data[row + x * pixel_stride:row + x * pixel_stride + 4], "little")
+            alpha = (pixel & alpha_mask) >> shift
+            if alpha_max and alpha * 255 // alpha_max < OPAQUE_ALPHA:
+                return True
     return False
 
 
@@ -158,7 +404,12 @@ def resolve_texture_rule(asset_path: str, rules: dict[str, Any], source_path: Pa
 
 def resolve_audio_rule(asset_path: str, rules: dict[str, Any]) -> dict[str, Any]:
     for rule in rules["audioRules"]:
-        if match_globs(asset_path, rule["pathGlobs"], rule.get("filenameGlobs")):
+        if match_globs(
+            asset_path,
+            rule["pathGlobs"],
+            rule.get("filenameGlobs"),
+            rule.get("excludePathGlobs"),
+        ):
             return rule
     raise ValueError(f"No audio import rule for asset: {asset_path}")
 
@@ -287,7 +538,15 @@ def _platform_settings_span(lines: list[str]) -> tuple[int, int] | None:
 
 
 def _parse_platform_blocks(text: str) -> dict[str, tuple[int, int]]:
-    """Return buildTarget -> (start, end) line indexes of each platform block."""
+    """Return buildTarget -> (start, end) line indexes of the block the importer actually uses.
+
+    A meta may carry the same ``buildTarget`` twice: Unity 6000 preserves both entries when it
+    reserializes a file that already had a plain and an overridden block, and only one of them is
+    read. ``TextureImporter.GetPlatformTextureSettings`` returns the *first* matching entry, which is
+    also the entry the Editor postprocessor writes through, so that is the authoritative block — the
+    earlier ``blocks[target] = ...`` kept the last one instead and read a stale duplicate
+    (SL_G2_upscaled.png: 3179 metas have a repeated Standalone block, #2211).
+    """
     lines = text.splitlines(keepends=True)
     span = _platform_settings_span(lines)
     if span is None:
@@ -308,8 +567,18 @@ def _parse_platform_blocks(text: str) -> dict[str, tuple[int, int]]:
                 target = stripped.split(":", 1)[1].strip()
             j += 1
         if target is not None:
-            blocks[target] = (start, j)
+            blocks.setdefault(target, (start, j))
     return blocks
+
+
+def _platform_block_versions(text: str) -> dict[str, int]:
+    """buildTarget -> the serializedVersion its block already carries (Default blocks say 3 sometimes)."""
+    versions: dict[str, int] = {}
+    for match in re.finditer(
+        r"  - serializedVersion: (\d+)\n(?:    .*\n)*?    buildTarget: (\w+)\n", text
+    ):
+        versions[match.group(2)] = int(match.group(1))
+    return versions
 
 
 def _lookup_platform_settings(
@@ -322,13 +591,13 @@ def _lookup_platform_settings(
     return None
 
 
-def _render_platform_block(target: str, settings: dict[str, Any]) -> str:
+def _render_platform_block(target: str, settings: dict[str, Any], serialized_version: int = 4) -> str:
     fmt = TEXTURE_FORMAT_ID[settings["format"]]
     compression = TEXTURE_COMPRESSION_ID[settings["compression"]]
     max_size = int(settings.get("maxTextureSize", 2048))
     overridden = 1 if settings.get("overridden", True) else 0
     return (
-        "  - serializedVersion: 4\n"
+        f"  - serializedVersion: {serialized_version}\n"
         f"    buildTarget: {target}\n"
         f"    maxTextureSize: {max_size}\n"
         "    resizeAlgorithm: 0\n"
@@ -365,10 +634,15 @@ def _render_platform_settings(expectation: TextureExpectation) -> str:
 
 
 def _replace_platform_settings(text: str, expectation: TextureExpectation) -> str:
+    """Rewrite only the blocks the rule declares; every other block stays exactly as it is.
+
+    The section used to be re-rendered from the rule alone, so a texture that also carried
+    DefaultTexturePlatform / Server / WebGL blocks lost them (SL_G2_upscaled.png, #2211).
+    """
     lines = text.splitlines(keepends=True)
     span = _platform_settings_span(lines)
-    new_section = _render_platform_settings(expectation)
     if span is None:
+        new_section = _render_platform_settings(expectation)
         insert_at = None
         for idx, line in enumerate(lines):
             if line.startswith("  spriteSheet:"):
@@ -378,8 +652,36 @@ def _replace_platform_settings(text: str, expectation: TextureExpectation) -> st
             raise ValueError("TextureImporter platformSettings section not found")
         lines.insert(insert_at, new_section)
         return "".join(lines)
+
     start, end = span
-    lines[start:end] = [new_section]
+    if lines[start].strip() == "platformSettings: []":
+        lines[start:end] = [_render_platform_settings(expectation)]
+        return "".join(lines)
+
+    blocks = _parse_platform_blocks(text)
+    versions = _platform_block_versions(text)
+    replacements: list[tuple[int, int, str]] = []
+    for target, settings in expectation.platforms.items():
+        block = None
+        matched_name = None
+        for name in texture_platform_aliases(target):
+            if name in blocks:
+                block = blocks[name]
+                matched_name = name
+                break
+        # Keep the buildTarget spelling the meta already uses: Unity 6000 writes iOS where the rule says
+        # iPhone, and renaming it here would be drift the reserialize never asked for.
+        rendered = _render_platform_block(
+            matched_name or target, settings, versions.get(matched_name or target, 4)
+        )
+        if block is None:
+            replacements.append((end, end, rendered))
+            continue
+        replacements.append((block[0], block[1], rendered))
+
+    # Apply from the bottom so earlier line indexes stay valid.
+    for block_start, block_end, rendered in sorted(replacements, reverse=True):
+        lines[block_start:block_end] = [rendered]
     return "".join(lines)
 
 
@@ -397,6 +699,8 @@ def _platform_settings_need_rewrite(text: str, expectation: TextureExpectation) 
         if plat["textureFormat"] != TEXTURE_FORMAT_ID[settings["format"]]:
             return True
         if plat["textureCompression"] != TEXTURE_COMPRESSION_ID[settings["compression"]]:
+            return True
+        if plat["maxTextureSize"] != int(settings.get("maxTextureSize", 2048)):
             return True
         if plat["overridden"] != (1 if settings.get("overridden", True) else 0):
             return True
@@ -449,6 +753,7 @@ def read_texture_meta_values(text: str) -> dict[str, Any]:
             "textureFormat": int(re.search(r"textureFormat: (\-?\d+)", block).group(1)),
             "textureCompression": int(re.search(r"textureCompression: (\d+)", block).group(1)),
             "overridden": int(re.search(r"overridden: (\d+)", block).group(1)),
+            "maxTextureSize": int(re.search(r"maxTextureSize: (\d+)", block).group(1)),
         }
     return {
         "isReadable": int(readable_m.group(1)) if readable_m else None,
@@ -516,6 +821,10 @@ def texture_meta_matches(text: str, expectation: TextureExpectation) -> bool:
             return False
         if plat["overridden"] != (1 if settings.get("overridden", True) else 0):
             return False
+        # maxTextureSize is part of the platform block the rule declares; comparing only format and
+        # compression let the 63 ui-map textures sit at 2048 while the rule says 4096 (#2211).
+        if plat["maxTextureSize"] != int(settings.get("maxTextureSize", 2048)):
+            return False
     return True
 
 
@@ -529,12 +838,36 @@ def audio_meta_matches(text: str, expectation: AudioExpectation) -> bool:
     )
 
 
+def in_texture_scope(asset_path: str) -> bool:
+    """True when the shared rules govern ``asset_path``: inside pathGlobs, outside excludePathGlobs.
+
+    Vendor plugins live in ``excludePathGlobs`` because their metas belong to the plugin (FMOD,
+    Simple Water Shader); the rule and the checker read this one key, so no postprocessor branch is
+    needed (#2211).
+    """
+    scope = load_rules()["textureScope"]
+    included = any(fnmatch.fnmatch(asset_path, pattern) for pattern in scope["pathGlobs"])
+    if not included:
+        return False
+    excluded = scope.get("excludePathGlobs") or []
+    return not any(fnmatch.fnmatch(asset_path, pattern) for pattern in excluded)
+
+
 def iter_policy_texture_paths() -> list[Path]:
+    """Every texture the import policy governs.
+
+    The scope is read from ``textureScope`` in the shared rules file, not hardcoded: the Editor
+    postprocessor applies rules to every imported texture, so C# and this checker must compare the
+    same set (fineage #2211). A texture outside the scope is skipped, exactly like C# does.
+    """
     assets = L2_UNITY / "Assets"
     paths: list[Path] = []
     for path in assets.rglob("*"):
-        if path.suffix.lower() in TEXTURE_EXTENSIONS and path.is_file():
-            paths.append(path)
+        if path.suffix.lower() not in TEXTURE_EXTENSIONS or not path.is_file():
+            continue
+        if not in_texture_scope(posix_path(path)):
+            continue
+        paths.append(path)
     # Embedded runtime-readable texture asset.
     embedded = (
         assets

@@ -101,8 +101,53 @@ def test_alpha_ref_zero_never_preserves_mip_coverage() -> None:
     assert mip_alpha_reference(base.format(cov=1, ref=0.5)) == 0.5
 
 
+def _platform_block(target: str, texture_format: int) -> str:
+    return (
+        "  - serializedVersion: 4\n"
+        f"    buildTarget: {target}\n"
+        "    maxTextureSize: 2048\n"
+        "    resizeAlgorithm: 0\n"
+        f"    textureFormat: {texture_format}\n"
+        "    textureCompression: 1\n"
+        "    compressionQuality: 50\n"
+        "    crunchedCompression: 0\n"
+        "    allowsAlphaSplitting: 0\n"
+        "    overridden: 1\n"
+        "    ignorePlatformSupport: 0\n"
+        "    androidETC2FallbackOverride: 0\n"
+        "    forceMaximumCompressionQuality_BC6H_BC7: 0\n"
+    )
+
+
+def test_duplicate_platform_block_reads_the_first_one() -> None:
+    """A meta may list the same buildTarget twice; the importer reads the first entry.
+
+    Unity 6000 preserves both entries when it reserializes a file that already carried a plain and an
+    overridden Standalone block (3179 metas). The checker used to keep the *last* one, so it read a
+    stale duplicate and reported drift on a meta the importer had just written (SL_G2_upscaled.png,
+    #2211). Both directions are pinned: a stale trailing copy must not mask drift, and a stale leading
+    copy must not be hidden by a correct duplicate behind it.
+    """
+    expectation = _sample_expectation()  # Android expects ETC2_RGBA8 = 47
+    stale = _platform_block("Android", 25)  # BC7, a value the rule never asks for
+    applied = apply_texture_meta(_minimal_meta("\n"), expectation)
+
+    # Unity's case: the correct block first, a stale duplicate left behind it.
+    trailing = applied.replace("  spriteSheet:", stale + "  spriteSheet:", 1)
+    assert trailing.count("buildTarget: Android") == 2
+    assert read_texture_meta_values(trailing)["platforms"]["Android"]["textureFormat"] == 47
+    assert texture_meta_matches(trailing, expectation), "a stale trailing duplicate must not mask the first block"
+
+    # The inverse: a stale block ahead of the correct one is drift, not something to average away.
+    leading = applied.replace("  platformSettings:\n", "  platformSettings:\n" + stale, 1)
+    assert leading.count("buildTarget: Android") == 2
+    assert read_texture_meta_values(leading)["platforms"]["Android"]["textureFormat"] == 25
+    assert not texture_meta_matches(leading, expectation)
+
+
 def main() -> int:
     test_alpha_ref_zero_never_preserves_mip_coverage()
+    test_duplicate_platform_block_reads_the_first_one()
     test_empty_platform_settings_list_replaced()
     test_ios_alias_matches_iphone_rule()
     print("asset_import_policy meta tests OK")
