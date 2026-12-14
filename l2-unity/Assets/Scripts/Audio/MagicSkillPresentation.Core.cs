@@ -12,7 +12,7 @@ public static partial class MagicSkillPresentation
     {
         if (MagicSkillUseKindCatalog.TryGetCharge(skillId, out _, out _))
             return MagicSkillUseKind.Charge;
-        if (MagicSkillUseKindCatalog.IsPotion(skillId))
+        if (new System.Collections.Generic.HashSet<int> { 2031, 2011, 2244, 2245, 2246, 2247, 2278, 2279, 2280, 2281, 2282, 2283, 2284, 2285 }.Contains(skillId))
             return MagicSkillUseKind.Potion;
         if (InterludePacketPresentationCatalog.TryResolveMagicSkillUse(skillId, out _))
             return MagicSkillUseKind.Presentation;
