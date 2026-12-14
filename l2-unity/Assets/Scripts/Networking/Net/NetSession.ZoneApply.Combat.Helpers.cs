@@ -32,25 +32,7 @@ public sealed partial class NetSession
 
     internal void ApplyMagicSkillUse(MagicSkillUseNetMsg use)
     {
-        var mapped = new NetMagicSkillUse
-        {
-            CasterObjectId = use.CasterObjectId,
-            TargetObjectId = use.TargetObjectId,
-            SkillId = use.SkillId,
-            SkillLevel = use.SkillLevel,
-            HitTimeMs = use.HitTimeMs,
-            ReuseDelayMs = use.ReuseDelayMs,
-            CastTimeMs = use.CastTimeMs
-        };
-        var dto = new MagicSkillUseDto();
-        dto.InitFromNet(
-            mapped.CasterObjectId,
-            mapped.TargetObjectId,
-            mapped.SkillId,
-            mapped.SkillLevel,
-            mapped.HitTimeMs,
-            mapped.CastTimeMs,
-            mapped.ReuseDelayMs);
+        var dto = MagicSkillUseDto.FromNet(use);
         if (_skills != null) _skills.ApplyMagicSkillUse(dto);
         else MagicSkillUseApplyIncomingPacketServices.ApplyMagicSkillUse(dto);
     }

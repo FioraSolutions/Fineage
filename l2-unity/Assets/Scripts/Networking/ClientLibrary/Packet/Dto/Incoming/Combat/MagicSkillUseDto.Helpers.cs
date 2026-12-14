@@ -1,8 +1,30 @@
-﻿using System;
+﻿using Fineage.Net.Contract;
+using System;
 using UnityEngine;
 
 public partial class MagicSkillUseDto : INetworkModel
 {
+    /// <summary>The one mapping of a wire <see cref="MagicSkillUseNetMsg"/> to the DTO the skill pipeline consumes.</summary>
+    public static MagicSkillUseDto FromNet(MagicSkillUseNetMsg use)
+    {
+        var dto = new MagicSkillUseDto();
+        dto.InitFromNet(
+            use.CasterObjectId,
+            use.TargetObjectId,
+            use.SkillId,
+            use.SkillLevel,
+            use.HitTimeMs,
+            use.CastTimeMs,
+            use.ReuseDelayMs,
+            use.CasterX,
+            use.CasterY,
+            use.CasterZ,
+            use.TargetX,
+            use.TargetY,
+            use.TargetZ);
+        return dto;
+    }
+
     public void InitFromNet(
         int casterObjectId,
         int targetObjectId,
@@ -10,7 +32,13 @@ public partial class MagicSkillUseDto : INetworkModel
         int skillLevel,
         int hitTimeMs,
         int castTimeMs,
-        int reuseDelayMs)
+        int reuseDelayMs,
+        int casterX,
+        int casterY,
+        int casterZ,
+        int targetX,
+        int targetY,
+        int targetZ)
     {
         _attackerObjId = casterObjectId;
         _targetObjId = targetObjectId;
@@ -19,6 +47,9 @@ public partial class MagicSkillUseDto : INetworkModel
         _hittime = hitTimeMs;
         _casttime = castTimeMs;
         _reusedelay = reuseDelayMs;
+        // L2 units on the wire (Mobius MagicSkillUse.java:73-75 caster, :86-88 target), Unity metres here: the same conversion Attack uses.
+        _attackerPos = VectorUtils.ConvertPosToUnity(new Vector3(casterX, casterY, casterZ));
+        _targetPos = VectorUtils.ConvertPosToUnity(new Vector3(targetX, targetY, targetZ));
         _skillGrp = TablePacketServices.SkillGrps != null
             ? TablePacketServices.SkillGrps.GetSkill(_skillId, _skilllvl)
             : null;

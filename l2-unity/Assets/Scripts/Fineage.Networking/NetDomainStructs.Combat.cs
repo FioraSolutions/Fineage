@@ -67,17 +67,6 @@ public struct NetSkillEntry
     public int ReuseDelayMs;
 }
 
-public struct NetMagicSkillUse
-{
-    public int CasterObjectId;
-    public int TargetObjectId;
-    public int SkillId;
-    public int SkillLevel;
-    public int HitTimeMs;
-    public int ReuseDelayMs;
-    public int CastTimeMs;
-}
-
 public struct NetDie
 {
     public int ObjectId;
