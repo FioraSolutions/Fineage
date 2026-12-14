@@ -22,6 +22,10 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class SkillRunLifecycleEditModeTests
 {
+    /// <summary>MagicSkillUseDto.InitFromNet classifies every cast from the production skillgrp table and refuses to run without it.</summary>
+    [OneTimeSetUp]
+    public void BindProductionSkillgrp() => EditModeSkillgrp.Bind();
+
     const int ObjectId = 900001;
 
     /// <summary>

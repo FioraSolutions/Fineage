@@ -4,11 +4,6 @@ using UnityEngine;
 
 public partial class SetupDurationHelper
 {
-    public static bool IsUsePotion(MagicSkillUseDto useSkill)
-    {
-        return useSkill != null && PotionSkillIds.Contains(useSkill.SkillId);
-    }
-
     public static bool TryGetPlayableCombo(MagicSkillUseDto useSkill, out AnimationCombo combo)
     {
         combo = null;

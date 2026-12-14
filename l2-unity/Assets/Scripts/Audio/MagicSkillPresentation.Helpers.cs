@@ -8,7 +8,7 @@ public static partial class MagicSkillPresentation
         if (entity == null || dto == null)
             return;
 
-        switch (Classify(dto))
+        switch (dto.Kind)
         {
             case MagicSkillUseKind.Charge:
                 EntityActionSkill.TryApplyWeaponCharge(entity, dto);
@@ -17,23 +17,20 @@ public static partial class MagicSkillPresentation
                 SetupDurationHelper.PlayPotionEffect(entity, dto);
                 return;
             case MagicSkillUseKind.Presentation:
-                InterludePacketPresentationApply.TryApplyMagicSkillUse(entity, dto);
+                InterludePacketPresentationApply.Apply(entity, dto);
+                return;
+            case MagicSkillUseKind.Toggle:
+                // Interlude toggle: the client applies it and only redraws the toggle marker. Toggles carry no animation,
+                // no cast bar, no cast/shot art and no hero voice (the skillsoundgrp table has no row for them).
                 return;
         }
 
-        // Interlude toggle (skillgrp operate_type 3): the client applies it and only redraws the toggle marker.
-        // Toggles carry no animation, no cast bar, no cast/shot art and no hero voice — the skillsoundgrp table has
-        // no row for them, so every "war_cry"/"battle_roar" line we played here was invented.
-        if (SkillToggleRules.IsToggle(dto.SkillId, dto.SkillLvl, dto.SkillGrp))
-            return;
-
+        // PresentLocal runs only for the local player (PlayerWorldApply.OnMagicSkillUse), whose prefab carries the
+        // PlayerStateMachine that binds itself on Awake; a cast of the hero with none bound is a broken setup, not a state.
         if (PlayerStatePacketServices.PlayerState == null)
-        {
-            Debug.LogWarning(
-                "[MagicSkills] PresentLocal no PlayerStateMachine skill=" + dto.SkillId +
-                " lv=" + dto.SkillLvl + " hit=" + dto.HitTime);
-            return;
-        }
+            throw new InvalidOperationException(
+                "[MagicSkills] PresentLocal of the local player skillId=" + dto.SkillId + " level=" + dto.SkillLvl +
+                " with no PlayerStateMachine bound (PlayerStatePacketServices.PlayerState)");
 
         // The cast lease and hold were opened for this caster at the one MagicSkillUse entry (WorldPacketApply.MagicSkillUse →
         // OpenCast), the same for every caster (#2226 5b S5); the hero adds only its own stop and bar here.
@@ -48,11 +45,9 @@ public static partial class MagicSkillPresentation
             catch (System.Exception bar) { Debug.LogWarning("[CastBar] " + bar.Message); }
         }
 
+        // A Cast always carries its skillgrp row: Classify refuses a non-catalog skill without one.
         Skillgrp grp = dto.SkillGrp;
-        if (grp == null && TablePacketServices.SkillGrps != null)
-            grp = TablePacketServices.SkillGrps.GetSkill(dto.SkillId, dto.SkillLvl);
-
-        bool isMagic = grp == null || grp.IsMagic == 1 || SetupDurationHelper.IsCastStyleCombo(dto);
+        bool isMagic = grp.IsMagic == 1 || SetupDurationHelper.IsCastStyleCombo(dto);
         Debug.Log(
             "[CastSync] CAST.begin skill=" + dto.SkillId +
             " lv=" + dto.SkillLvl +
@@ -79,17 +74,7 @@ public static partial class MagicSkillPresentation
     /// charge, a potion, a packet-presentation skill or an Interlude toggle — the same kinds every caster's presentation
     /// skips. The one rule, read by the one MagicSkillUse entry for every caster.
     /// </summary>
-    public static bool OpensCast(MagicSkillUseDto dto)
-    {
-        switch (Classify(dto))
-        {
-            case MagicSkillUseKind.Charge:
-            case MagicSkillUseKind.Potion:
-            case MagicSkillUseKind.Presentation:
-                return false;
-        }
-        return !SkillToggleRules.IsToggle(dto.SkillId, dto.SkillLvl, dto.SkillGrp);
-    }
+    public static bool OpensCast(MagicSkillUseDto dto) => dto.Kind == MagicSkillUseKind.Cast;
 
     public static void OpenCast(MagicSkillUseDto dto)
     {

@@ -44,7 +44,7 @@ public partial class EntityActionSkill
 
     static void ExecuteSelfSkill(Entity entity, MagicSkillUseDto magic)
     {
-        if (SetupDurationHelper.IsUsePotion(magic))
+        if (magic.Kind == MagicSkillUseKind.Potion)
         {
             SkillVisualEffectDispatch.PlayIfKnown(entity, magic);
             return;

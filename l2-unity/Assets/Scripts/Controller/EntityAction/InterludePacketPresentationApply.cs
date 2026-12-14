@@ -1,25 +1,24 @@
+using System;
 using UnityEngine;
 
-/// <summary>Applies data-driven packet presentations before cast/skill execution paths.</summary>
+/// <summary>
+/// Plays the packet presentation (class-change / clan celebration) of a MagicSkillUse that
+/// <see cref="MagicSkillPresentation.Classify"/> already resolved into <see cref="MagicSkillUseDto.PresentationKind"/>.
+/// Consumes the DTO only; never looks the skill id up again.
+/// </summary>
 public static class InterludePacketPresentationApply
 {
-  public static bool TryApplyMagicSkillUse(Entity entity, MagicSkillUseDto dto)
+    public static void Apply(Entity entity, MagicSkillUseDto dto)
     {
-        if (entity == null || dto == null)
-            return false;
+        if (entity == null)
+            throw new ArgumentNullException(nameof(entity));
+        if (dto == null)
+            throw new ArgumentNullException(nameof(dto));
 
-        if (!InterludePacketPresentationCatalog.TryResolveMagicSkillUse(
-                dto.SkillId, out InterludePresentationKind kind))
-            return false;
-
-        if (LevelUpCelebrationPresentation.TryPlay(
-                entity, kind, "MagicSkillUse skillId=" + dto.SkillId))
-            return true;
-
-        Debug.LogError(
-            "[PacketPresentation] MagicSkillUse skillId=" + dto.SkillId +
-            " mapped kind=" + kind + " but presentation failed on entity=" + entity.name);
-        return true;
+        InterludePresentationKind kind = dto.PresentationKind;
+        if (!LevelUpCelebrationPresentation.TryPlay(entity, kind, "MagicSkillUse skillId=" + dto.SkillId))
+            throw new InvalidOperationException(
+                "[PacketPresentation] MagicSkillUse skillId=" + dto.SkillId + " presentation=" + kind +
+                " could not play on entity=" + entity.name + " (see the [LevelUpCelebration] error above)");
     }
-
 }

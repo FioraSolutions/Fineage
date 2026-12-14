@@ -67,7 +67,7 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
                 break;
             case Event.APPLY_SELF_SKILL:
             {
-                if (SetupDurationHelper.IsUsePotion(useSkill))
+                if (useSkill.Kind == MagicSkillUseKind.Potion)
                 {
                     SetupDurationHelper.FinishPotionUse(_stateMachine, entity, useSkill);
                     break;
