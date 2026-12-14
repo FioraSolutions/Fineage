@@ -43,7 +43,7 @@ public sealed partial class MonsterSpawner
         npcGo.SetActive(true);
         EntitySpawnShared.ReapplyGroundAfterActivate(npcGo, identity);
 
-        InitMonster(npc, npcGo, world, _gravity);
+        InitMonster(npc, request.Npcgrp, npcGo, world, _gravity);
         PetSummonRise.TryBegin(npc);
         _deco.Start(npc);
         // CharInfoSpeedLog.LogNpcPacket(npc, "OnNpcInfo spawn");

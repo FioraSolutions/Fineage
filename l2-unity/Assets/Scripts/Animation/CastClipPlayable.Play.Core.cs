@@ -53,7 +53,8 @@ public sealed partial class CastClipPlayable
             ? plannedPhase.Speed
             : AnimPlayback.AuthoredRate;
         _clipLength = clip.length;
-        _enterTime = Time.time;
+        BindClock();
+        _enterTime = Now;
         _lastSample = 0f;
         _finished = false;
         _spAtkCombat = false;
@@ -125,7 +126,8 @@ public sealed partial class CastClipPlayable
         _spAtkCombat = false;
         _speed = 1f;
         _clipLength = clip.length;
-        _enterTime = Time.time;
+        BindClock();
+        _enterTime = Now;
         _lastSample = 0f;
         _finalShot = false;
         _events = null;

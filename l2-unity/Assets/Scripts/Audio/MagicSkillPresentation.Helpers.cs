@@ -35,7 +35,8 @@ public static partial class MagicSkillPresentation
             return;
         }
 
-        OpenCast(dto);
+        // The cast lease and hold were opened for this caster at the one MagicSkillUse entry (WorldPacketApply.MagicSkillUse →
+        // OpenCast), the same for every caster (#2226 5b S5); the hero adds only its own stop and bar here.
         LocalCastStop.HaltForCast();
 
         SkillCastSound.OnMagicSkillUse(entity, dto);
@@ -73,17 +74,54 @@ public static partial class MagicSkillPresentation
     /// MagicSkillUse. Checked before anything opens: a duplicate presentation throws and opens nothing (no unbound hold is
     /// left current), and a missing caster id throws from <see cref="CastLease.Begin"/> naming it, with no dangling hold.
     /// </summary>
+    /// <summary>
+    /// True when <paramref name="dto"/> is a cast that holds a lease and an animation hold (#2226 5b S5): not a weapon
+    /// charge, a potion, a packet-presentation skill or an Interlude toggle — the same kinds every caster's presentation
+    /// skips. The one rule, read by the one MagicSkillUse entry for every caster.
+    /// </summary>
+    public static bool OpensCast(MagicSkillUseDto dto)
+    {
+        switch (Classify(dto))
+        {
+            case MagicSkillUseKind.Charge:
+            case MagicSkillUseKind.Potion:
+            case MagicSkillUseKind.Presentation:
+                return false;
+        }
+        return !SkillToggleRules.IsToggle(dto.SkillId, dto.SkillLvl, dto.SkillGrp);
+    }
+
     public static void OpenCast(MagicSkillUseDto dto)
     {
         dto.RequireCastHoldUnbound();
+        EntityHandle caster = RequireCasterPawn(dto.AttackerObjId);
 
         // The gameplay cast lease (#2226): until the server's whole cast, MagicSkillUse.CastTime = Mobius skillTime = hit + cool
         // (Creature.java:1809-1815, sent :1943; casting ends in onMagicFinalizer :5872-5892), not until the animation run ends.
-        // Everything that can throw has run by now (the unbound check above, the caster id inside Begin); the only step after
-        // the lease, AnimChannel.Begin, is plain field writes with no throwing path (AnimChannel.cs:85-98), so a failed
-        // open can never leave a lease or hold behind.
+        // Everything that can throw has run by now (the unbound check, the one caster check and the caster's pawn above); the
+        // lease and the hold re-run the same caster check on an id already accepted, and are otherwise plain field writes,
+        // so a failed open can never leave a lease or hold behind.
         CastLease.Begin(dto.AttackerObjId, dto.CastTime);
-        dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, dto.AttackerObjId));
+        dto.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, caster));
+    }
+
+    /// <summary>
+    /// The pawn generation that casts <paramref name="objectId"/>'s MagicSkillUse (#2226 5b): the hold belongs to it, not to a
+    /// bare objectId, so a respawn of the same id never owns the old cast's hold. The one caster check
+    /// (<see cref="EntityHandle.RequireObjectId"/>) runs first; a caster with no registered pawn is missing data and throws
+    /// naming the objectId.
+    /// </summary>
+    static EntityHandle RequireCasterPawn(int objectId)
+    {
+        EntityHandle.RequireObjectId(objectId, "MagicSkillUse");
+        IAnimationManager animations = AnimationPacketServices.Animations;
+        if (animations == null)
+            throw new System.InvalidOperationException(
+                "[CastSync] MagicSkillUse of objectId=" + objectId + " opened with no animation manager bound (AnimationPacketServices.Animations)");
+        if (!animations.TryGetEntityHandle(objectId, out EntityHandle caster))
+            throw new System.InvalidOperationException(
+                "[CastSync] MagicSkillUse of objectId=" + objectId + " has no registered pawn (IAnimationManager.RegisterController)");
+        return caster;
     }
 
     /// <summary>
@@ -138,8 +176,9 @@ public static partial class MagicSkillPresentation
         // The cast lease is ended on its own owner check, not inside the channel check: the run may already have
         // released the animation hold (completed early / preempted) while the server cast is still live (#2226).
         bool endedLease = CastLease.End(objectId);
-        if (ownsChannel)
-            AnimChannel.Clear();
+        // Every channel slot of the pawn goes, whatever kind it holds and whichever generation opened it: the one retire path
+        // (BaseAnimationManager.RetirePawn: despawn and a new model of the same objectId) leaves a respawned pawn a free channel.
+        AnimChannel.ClearPawn(objectId);
         if (ownsChannel || endedLease)
         {
             Debug.Log(
@@ -167,7 +206,16 @@ public static partial class MagicSkillPresentation
     /// slot. Never use this from a run that may have been replaced — that is a hold release.
     /// </summary>
     /// <returns>true when this call dropped the channel (this entity owned it).</returns>
-    public static bool CancelCastChannel(int objectId, string reason)
+    public static bool CancelCastChannel(int objectId, string reason) => EndCaster(objectId, PhaseAwaitResult.Cancelled, reason);
+
+    /// <summary>
+    /// The caster died (Die packet; Mobius Creature.doDie, Creature.java:2451): the same end as
+    /// <see cref="CancelCastChannel"/> — cast lease, hold and track — with the run's final transition Dead.
+    /// </summary>
+    public static bool CasterDied(int objectId) => EndCaster(objectId, PhaseAwaitResult.Dead, "die");
+
+    /// <summary>The one outside end of a caster's cast (cancel or death): lease and hold released, the run's track ended with <paramref name="cause"/>.</summary>
+    static bool EndCaster(int objectId, PhaseAwaitResult cause, string reason)
     {
         // Ownership is read BEFORE the awaited phase is ended (inside ReleaseCaster): ending it resumes the run, which exits
         // and releases its own hold, so afterwards the slot no longer says who owned it.
@@ -180,7 +228,7 @@ public static partial class MagicSkillPresentation
         // late cancel for a despawned pawn cannot end the phase of a respawned one with the same id.
         IAnimationManager animations = AnimationPacketServices.Animations;
         if (animations != null && animations.TryGetEntityHandle(objectId, out EntityHandle entity))
-            animations.CancelAnimationTrack(entity, reason);
+            animations.CancelAnimationTrack(entity, cause, reason);
         return released;
     }
 

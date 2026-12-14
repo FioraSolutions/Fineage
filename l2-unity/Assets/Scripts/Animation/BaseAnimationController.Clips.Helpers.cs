@@ -8,7 +8,7 @@ public partial class BaseAnimationController
     {
         if (!TryGetAnimator())
             return;
-        _animator.speed = value;
+        AnimPlayback.SetAnimatorSpeed(_animator, value);
         _castPlayable?.SetControllerSpeed(value);
     }
 

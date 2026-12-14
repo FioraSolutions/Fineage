@@ -105,6 +105,10 @@ public sealed partial class WorldPacketApply
         MagicSkillUseTrace.Begin(dto.SkillId);
         try
         {
+            // Every caster — the hero, another player, an NPC — opens its own cast lease and animation hold here, before its
+            // skill run is started by the apply below (#2226 5b S5: same hold + lease cycle, no local-player special case).
+            if (MagicSkillPresentation.OpensCast(dto))
+                MagicSkillPresentation.OpenCast(dto);
             // Local player: presentation is inside PlayerWorldApply → MagicSkillPresentation.
             // CharInfo / NPC: apply only (EntityActionSkill owns remote anim + SkillCastSound there).
             apply.OnMagicSkillUse(entity, dto);

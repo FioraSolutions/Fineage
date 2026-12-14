@@ -14,7 +14,7 @@ public partial class AnimationManager
         controller.SetInt(SP_TIME_ATK, timeAtk);
     }
 
-    public void ResetPlayerAnimatorSpeed(int objectId, float speed = 1f)
+    public void RestoreAnimatorSpeed(int objectId)
     {
         IAnimationController controller = GetRegisteredController(objectId);
         if (controller == null)
@@ -23,7 +23,7 @@ public partial class AnimationManager
             return;
         }
 
-        controller.SetAnimatorSpeed(speed);
+        AnimPlayback.RestoreAnimatorSpeed(controller);
         // Debug.Log($"[AnimSpeed] reset objectId={objectId} speed={speed:F3}");
     }
 

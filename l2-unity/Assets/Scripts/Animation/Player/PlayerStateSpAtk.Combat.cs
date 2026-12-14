@@ -26,7 +26,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         _isSwitchIdle = true;
         int objectId = AnimatorUtils.GetObjectId(animator);
         Animations.SetPAtkSpeed(objectId, 1f);
-        animator.speed = 1f;
+        AnimPlayback.RestoreAnimatorSpeed(animator);
 
         string phaseName = Animations != null
             ? Animations.GetCurrentAnimationName(objectId)
@@ -50,6 +50,6 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
     public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         Animations.SetPAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f);
-        animator.speed = 1f;
+        AnimPlayback.RestoreAnimatorSpeed(animator);
     }
 }

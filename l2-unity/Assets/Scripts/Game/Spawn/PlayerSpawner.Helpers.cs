@@ -63,9 +63,9 @@ public sealed partial class PlayerSpawner
         App.InjectGameObject(go);
         go.SetActive(true);
 
-        PlayerAnimationController animation = go.GetComponentInChildren<PlayerAnimationController>();
-        if (animation != null)
-            animation.Initialize();
+        PlayerAnimationController animation = EntitySpawnShared.RequireAnimation<PlayerAnimationController>(
+            "PlayerSpawner", "local player objectId=" + identity.Id + " name=" + identity.Name + " raceId=" + raceId, go);
+        animation.Initialize();
         EntitySpawnShared.RegisterAnimation(world, identity.Id, animation, player);
 
         Gear gear = go.GetComponent<Gear>();

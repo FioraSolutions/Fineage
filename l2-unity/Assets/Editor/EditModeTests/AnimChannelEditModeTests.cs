@@ -14,20 +14,20 @@ public sealed class AnimChannelEditModeTests
     [Test]
     public void Cast_channel_blocks_social_until_released()
     {
-        AnimChannel.Handle cast = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
-        Assert.IsFalse(AnimChannel.CanPlay(AnimChannel.Kind.Social));
+        AnimChannel.Handle cast = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
+        Assert.IsFalse(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner));
         Assert.IsTrue(AnimChannel.End(cast), "the owner releases its own hold");
-        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social));
+        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner));
     }
 
     [Test]
     public void Clear_releases_any_held_channel()
     {
-        AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
         AnimChannel.Clear();
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast));
         Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Owner));
-        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social));
+        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner));
     }
 
     /// <summary>
@@ -37,8 +37,8 @@ public sealed class AnimChannelEditModeTests
     [Test]
     public void Stale_handle_is_a_noop_and_cannot_release_the_newer_hold()
     {
-        AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
-        AnimChannel.Handle second = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
+        AnimChannel.Handle second = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
 
         Assert.IsFalse(AnimChannel.End(first), "the old hold must not release the newer hold");
         Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "the newer cast keeps its channel");
@@ -57,25 +57,43 @@ public sealed class AnimChannelEditModeTests
     [Test]
     public void Another_entity_owns_nothing_and_cannot_release_the_holder()
     {
-        AnimChannel.Handle mine = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle mine = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
 
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Owner));
         Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Other));
 
-        AnimChannel.Handle otherHold = AnimChannel.Begin(AnimChannel.Kind.Social, Other);
-        Assert.IsFalse(otherHold.HasOwner, "precondition: a lower channel of another entity opens nothing");
+        // #2226 5b S5: every pawn has its own slot. Another pawn's channel opens on its own pawn and never touches the owner's.
+        AnimChannel.Handle otherHold = AnimChannel.Begin(AnimChannel.Kind.Social, new EntityHandle(Other, 1));
+        Assert.IsTrue(otherHold.HasOwner, "another pawn opens its own slot, not the owner's");
         AnimChannel.Handle foreignCapture = AnimChannel.Claim(otherHold, runId: 7, preemptedRunId: 0);
-        Assert.IsFalse(foreignCapture.HasOwner, "another entity does not capture the owner's hold");
-        Assert.IsFalse(AnimChannel.End(foreignCapture), "and cannot release it");
+        Assert.AreEqual(Other, foreignCapture.ObjectId, "a capture of the other pawn's hold is that pawn's");
+        Assert.IsTrue(AnimChannel.End(foreignCapture), "it releases only its own pawn's slot");
+        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social, Other), "the other pawn is free again");
+        Assert.IsFalse(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner), "the owner's cast still blocks its own social");
 
         Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, Owner), "the owner still holds it");
+        Assert.IsTrue(AnimChannel.End(mine));
+    }
+
+    /// <summary>#2226 5b S5: one pawn's cast neither blocks nor replaces another pawn's: each pawn has its own slot.</summary>
+    [Test]
+    public void Casts_of_two_pawns_hold_their_own_slots()
+    {
+        AnimChannel.Handle mine = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
+        AnimChannel.Handle theirs = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Other, 1));
+
+        Assert.IsTrue(AnimChannel.IsCurrent(mine), "another pawn's cast does not replace the owner's hold");
+        Assert.IsTrue(AnimChannel.IsCurrent(theirs));
+        AnimChannel.ClearPawn(Other);
+        Assert.IsTrue(AnimChannel.IsCurrent(mine), "an authoritative release of another pawn leaves the owner's hold");
+        Assert.IsFalse(AnimChannel.IsCurrent(theirs));
         Assert.IsTrue(AnimChannel.End(mine));
     }
 
     [Test]
     public void Default_handle_owns_nothing()
     {
-        AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
         var none = default(AnimChannel.Handle);
         Assert.IsFalse(none.HasOwner);
         Assert.IsFalse(AnimChannel.End(none), "a handle that took no slot must not release one");
@@ -86,7 +104,7 @@ public sealed class AnimChannelEditModeTests
     [Test]
     public void A_hold_claimed_by_a_live_run_is_taken_only_by_the_run_that_preempted_it()
     {
-        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
         AnimChannel.Handle live = AnimChannel.Claim(hold, runId: 5, preemptedRunId: 0);
         Assert.IsTrue(live.HasOwner);
 
@@ -110,8 +128,8 @@ public sealed class AnimChannelEditModeTests
     [Test]
     public void A_replaced_hold_can_be_neither_claimed_nor_released()
     {
-        AnimChannel.Handle older = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
-        AnimChannel.Handle newer = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle older = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
+        AnimChannel.Handle newer = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
 
         Assert.IsFalse(AnimChannel.Claim(older, runId: 5, preemptedRunId: 0).HasOwner, "the replaced hold cannot be claimed");
         Assert.IsFalse(AnimChannel.End(older), "nor released");

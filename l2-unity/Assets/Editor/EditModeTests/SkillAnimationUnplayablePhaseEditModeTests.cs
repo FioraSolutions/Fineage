@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 public sealed class SkillAnimationUnplayablePhaseEditModeTests
 {
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, 60000)));
 
     const int ObjectId = 900001;
 
@@ -86,7 +86,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         var actor = new FakeLocomotionActor("1HS");
         EntityHandle pawn = manager.RegisterController(ObjectId, controller, actor);
 
-        AnimChannel.Handle runHold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        AnimChannel.Handle runHold = AnimChannel.Begin(AnimChannel.Kind.Cast, pawn);
         CastLease.Begin(ObjectId, 5000);
         Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "precondition: cast channel held");
         Assert.IsTrue(CastMoveLock.IsLockedFor(ObjectId), "precondition: cast move lock taken");
@@ -94,7 +94,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         // The plan resolves the swing from the pawn's body once (#2168); the runner plays the plan's phase.
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             1, 1, SkillPlanKind.Physical, new[] { "SpAtk13" },
-            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0),
+            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, 60000),
             () => manager.BodyProfileOf(ObjectId)));
         Assert.AreEqual(CombatPhaseStatus.MissingClip, plan.Phases[0].Combat.Value.Status, "the miss is on the plan's phase");
         Task<PhaseAwaitResult> task = manager.AsyncPlayPlannedPhase(manager.BeginRun(ObjectId, runId: 1), plan.Phases[0]);
@@ -148,7 +148,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     }
 
     /// <summary>Minimal controller: no animator state, no clips, race token only.</summary>
-    sealed class FakeAnimationController : IAnimationController
+    internal sealed class FakeAnimationController : IAnimationController
     {
         readonly string _animatorName;
 
@@ -188,7 +188,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     }
 
     /// <summary>Minimal actor: carries the weapon token the final name is built from.</summary>
-    sealed class FakeLocomotionActor : ILocomotionActor
+    internal sealed class FakeLocomotionActor : ILocomotionActor
     {
         readonly string _weaponToken;
 

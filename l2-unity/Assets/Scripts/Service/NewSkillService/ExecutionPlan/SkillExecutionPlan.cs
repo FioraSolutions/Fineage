@@ -171,10 +171,48 @@ public sealed class SkillExecutionPlan
         Kind = kind;
         Phases = Array.AsReadOnly(phases);
         Channel = channel;
+        // A plan whose run could never outlive its first frame is refused here, at the one place plans are built.
+        RequireRunDeadline(skillId, level, phases.Length, timing.ServerCastTimeMs, WallSeconds());
     }
 
     /// <summary>The speed of every cast state of this plan (the table the run hands to the animation layer).</summary>
     public CastPhaseSpeeds PhaseSpeeds => Timing.Cast.Speeds;
+
+    /// <summary>
+    /// How long a run of this plan may last (#2226 5b S4, run watchdog): the later of the server's whole cast
+    /// (<see cref="SkillPlanTiming.ServerCastTimeMs"/>, MagicSkillUse.CastTime = Mobius skillTime, Creature.java:1809-1815)
+    /// and the plan's own phase walls (<see cref="CastPhaseTiming.WallSecondsOf"/> of every phase). No grace constant.
+    /// </summary>
+    public float RunDeadlineSeconds
+    {
+        get
+        {
+            return RequireRunDeadline(SkillId, Level, Phases.Count, Timing.ServerCastTimeMs, WallSeconds());
+        }
+    }
+
+    float WallSeconds()
+    {
+        float walls = 0f;
+        foreach (SkillPlanPhase phase in Phases)
+            walls += Timing.Cast.WallSecondsOf(phase.StateIndex);
+        return walls;
+    }
+
+    /// <summary>
+    /// The one rule of the run deadline: the later of the server cast and the phase walls. A plan with phases must end up with a
+    /// positive deadline — 0 would expire its run on the first frame — so it is refused naming the skill and level; a plan
+    /// without phases has no run to bound and keeps 0.
+    /// </summary>
+    public static float RequireRunDeadline(int skillId, int level, int phaseCount, int serverCastTimeMs, float wallsSeconds)
+    {
+        float deadline = Math.Max(serverCastTimeMs / 1000f, wallsSeconds);
+        if (phaseCount > 0 && !(deadline > 0f))
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + skillId + " level=" + level + " has " + phaseCount + " phase(s) but a run deadline of "
+                + deadline + "s (MagicSkillUse.CastTime=" + serverCastTimeMs + "ms, phase walls=" + wallsSeconds + "s): the run would expire on its first frame");
+        return deadline;
+    }
 
     /// <summary>
     /// The one rule that binds a plan to its pawn generation (#2168 review): the combat states of a plan were

@@ -13,18 +13,118 @@ public sealed class CastLeaseEditModeTests
     const int Other = 900502;
     const int LongCastMs = 60000;
 
+    AnimationManager _manager;
+    IAnimationManager _previousAnimations;
+    EntityHandle _pawn;
+
+    /// <summary>
+    /// #2226 5b: a cast's hold belongs to the caster's pawn generation, so opening a MagicSkillUse needs the caster's
+    /// registered pawn, exactly like production (the hero's model is registered before its first cast). Bound and
+    /// unbound, never leaked.
+    /// </summary>
+    [SetUp]
+    public void SetUp()
+    {
+        _manager = new AnimationManager();
+        _pawn = _manager.RegisterController(
+            Owner,
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeAnimationController("MFighter"),
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeLocomotionActor("1HS"));
+        _previousAnimations = AnimationPacketServices.Animations;
+        AnimationPacketServices.Bind(animations: _manager);
+    }
+
     [TearDown]
     public void TearDown()
     {
+        if (_manager != null)
+            _manager.UnregisterController(_pawn);
+        _manager = null;
+        AnimationPacketServices.Bind(animations: _previousAnimations);
+        _previousAnimations = null;
         AnimChannel.Clear();
         CastLease.Clear();
+    }
+
+    /// <summary>#2226 5b: the hold a MagicSkillUse opens belongs to the caster's registered pawn generation, not to a bare objectId.</summary>
+    [Test]
+    public void OpenCast_hold_belongs_to_the_casters_pawn_generation()
+    {
+        var dto = new MagicSkillUseDto();
+        dto.InitFromNet(Owner, 0, 1177, 1, 1500, LongCastMs, 0);
+
+        MagicSkillPresentation.OpenCast(dto);
+
+        Assert.AreEqual(_pawn, dto.CastHold.Entity, "the hold is the registered pawn generation's");
+        Assert.IsTrue(AnimChannel.IsCurrent(dto.CastHold));
+    }
+
+    /// <summary>
+    /// #2226 5b review r1 (R8): a spawn registers the pawn synchronously, before the roster entry that lets a later packet find
+    /// it (Npc/Monster/User/PlayerSpawner: RegisterAnimation precedes world.Register*). So the MagicSkillUse of a spawned remote
+    /// NPC or player always finds its pawn: each opens its own hold and lease without throwing, side by side.
+    /// </summary>
+    [Test]
+    public void OpenCast_of_each_spawned_remote_pawn_opens_its_own_hold_and_lease()
+    {
+        EntityHandle remote = _manager.RegisterController(
+            Other,
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeAnimationController("MFighter"),
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeLocomotionActor("1HS"));
+        var npcCast = new MagicSkillUseDto();
+        npcCast.InitFromNet(Other, 0, 1177, 1, 1500, LongCastMs, 0);
+        var playerCast = new MagicSkillUseDto();
+        playerCast.InitFromNet(Owner, 0, 1177, 1, 1500, LongCastMs, 0);
+
+        Assert.DoesNotThrow(() => MagicSkillPresentation.OpenCast(npcCast));
+        Assert.DoesNotThrow(() => MagicSkillPresentation.OpenCast(playerCast));
+
+        Assert.AreEqual(remote, npcCast.CastHold.Entity);
+        Assert.AreEqual(_pawn, playerCast.CastHold.Entity);
+        Assert.IsTrue(AnimChannel.IsCurrent(npcCast.CastHold) && AnimChannel.IsCurrent(playerCast.CastHold), "neither open replaced the other");
+        Assert.IsTrue(CastLease.IsHeldBy(Other) && CastLease.IsHeldBy(Owner));
+    }
+
+    /// <summary>
+    /// #2226 5b review r1 (R3): the pawn's slots are cleared when its generation is retired (despawn / new model), whatever
+    /// channel they hold, so a respawned pawn of the same objectId is never blocked by the old generation's slot.
+    /// </summary>
+    [Test]
+    public void A_respawned_pawn_is_not_blocked_by_the_old_generations_channel()
+    {
+        AnimChannel.Begin(AnimChannel.Kind.CombatSwing, _pawn);
+        Assert.IsFalse(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner), "precondition: the old generation's swing holds the channel");
+
+        _manager.UnregisterController(_pawn);
+        EntityHandle respawned = _manager.RegisterController(
+            Owner,
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeAnimationController("MFighter"),
+            new SkillAnimationUnplayablePhaseEditModeTests.FakeLocomotionActor("1HS"));
+
+        Assert.AreNotEqual(_pawn, respawned, "a new generation");
+        Assert.IsTrue(AnimChannel.CanPlay(AnimChannel.Kind.Social, Owner), "the respawned pawn can play");
+        Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.CombatSwing, Owner), "the old slot is gone");
+    }
+
+    /// <summary>#2226 5b: a caster with no registered pawn is missing data: the open throws naming it and opens nothing.</summary>
+    [Test]
+    public void OpenCast_of_a_caster_with_no_registered_pawn_throws_and_opens_nothing()
+    {
+        var dto = new MagicSkillUseDto();
+        dto.InitFromNet(Other, 0, 1177, 1, 1500, LongCastMs, 0);
+
+        var ex = Assert.Throws<System.InvalidOperationException>(() => MagicSkillPresentation.OpenCast(dto));
+        StringAssert.Contains("objectId=" + Other + " has no registered pawn", ex.Message);
+        Assert.IsFalse(CastLease.IsHeld, "no lease was opened");
+        Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "no hold was opened");
+        Assert.IsFalse(dto.CastHoldBound, "the dto's hold stays unbound");
     }
 
     /// <summary>A run that hangs keeps its animation hold, but the server gave no cast time: the hero is not rooted.</summary>
     [Test]
     public void Hung_run_holding_the_animation_track_does_not_hold_the_move_lock()
     {
-        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, _pawn);
         CastLease.Begin(Owner, 0);
 
         Assert.IsTrue(AnimChannel.IsCurrent(hold), "precondition: the hung run still holds the animation track");
@@ -35,7 +135,7 @@ public sealed class CastLeaseEditModeTests
     [Test]
     public void Releasing_the_animation_track_keeps_the_cast_lease()
     {
-        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, _pawn);
         CastLease.Begin(Owner, LongCastMs);
 
         Assert.IsTrue(MagicSkillPresentation.ReleaseCastChannel(hold), "the run releases its own animation hold");
@@ -48,9 +148,9 @@ public sealed class CastLeaseEditModeTests
     [Test]
     public void Late_release_of_a_preempted_run_is_ignored()
     {
-        AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, _pawn);
         CastLease.Begin(Owner, LongCastMs);
-        AnimChannel.Handle second = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle second = AnimChannel.Begin(AnimChannel.Kind.Cast, _pawn);
         CastLease.Begin(Owner, LongCastMs);
 
         Assert.IsFalse(MagicSkillPresentation.ReleaseCastChannel(first), "the preempted run's late release owns nothing");
@@ -65,7 +165,7 @@ public sealed class CastLeaseEditModeTests
     [Test]
     public void Authoritative_cancel_releases_the_cast_lease_after_the_track_was_released()
     {
-        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, _pawn);
         CastLease.Begin(Owner, LongCastMs);
         MagicSkillPresentation.ReleaseCastChannel(hold);
 
@@ -78,7 +178,7 @@ public sealed class CastLeaseEditModeTests
     [Test]
     public void CancelCastChannel_releases_both_leases()
     {
-        AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Begin(AnimChannel.Kind.Cast, _pawn);
         CastLease.Begin(Owner, LongCastMs);
 
         Assert.IsTrue(MagicSkillPresentation.CancelCastChannel(Owner, "test-cancel"));
@@ -134,7 +234,7 @@ public sealed class CastLeaseEditModeTests
     public void Session_teardown_drops_a_stale_lease_so_the_next_session_starts_unlocked()
     {
         CastLease.Begin(Owner, LongCastMs);
-        AnimChannel.Begin(AnimChannel.Kind.Cast, Owner);
+        AnimChannel.Begin(AnimChannel.Kind.Cast, _pawn);
         Assert.IsTrue(CastMoveLock.IsLockedFor(Owner), "precondition: the old session left a live lease");
 
         var host = new GameObject("CastLeaseSessionHost");

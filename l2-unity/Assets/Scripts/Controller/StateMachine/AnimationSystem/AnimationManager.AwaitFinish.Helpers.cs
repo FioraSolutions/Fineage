@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 public partial class AnimationManager
 {
-    private bool TryCompleteAwaitFromPhaseFinish(TrackLease lease, string name, string source)
+    private bool TryCompleteAwaitFromPhaseFinish(TrackPhase lease, string name, string source)
     {
         // Debug.Log(
             // $"[AnimFinishedEvent] objectId={objectId} finishedName='{name}' source={source} now={Time.time:F3}");

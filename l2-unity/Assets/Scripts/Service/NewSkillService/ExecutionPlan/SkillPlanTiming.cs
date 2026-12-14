@@ -17,6 +17,12 @@ public sealed class SkillPlanTiming
     /// <summary>MagicSkillUse hit time (ms) as sent by the server. 0 = an instant skill.</summary>
     public readonly int ServerCastMs;
 
+    /// <summary>
+    /// MagicSkillUse.CastTime (ms): the server's whole cast (Mobius skillTime = hit + cool, Creature.java:1809-1815), the
+    /// same value the cast lease runs on. 0 = the server sent no cast time. Bounds the run (<see cref="SkillExecutionPlan.RunDeadlineSeconds"/>).
+    /// </summary>
+    public readonly int ServerCastTimeMs;
+
     /// <summary>Projectile flight (ms) from the skill visual catalog; 0 when the cast target is the caster.</summary>
     public readonly float FlightMs;
 
@@ -38,8 +44,11 @@ public sealed class SkillPlanTiming
 
     public SkillPlanTiming(
         int serverCastMs, float flightMs, float[] clipDurations, float shotEventSeconds,
-        int castStyle, bool mixCombo, int targetObjectId)
+        int castStyle, bool mixCombo, int targetObjectId, int serverCastTimeMs)
     {
+        if (serverCastTimeMs < 0)
+            throw new ArgumentOutOfRangeException(nameof(serverCastTimeMs), serverCastTimeMs,
+                "MagicSkillUse.CastTime must be >= 0 (server skillTime, Creature.java:1809-1815)");
         if (serverCastMs < 0)
             throw new ArgumentOutOfRangeException(nameof(serverCastMs), serverCastMs,
                 "MagicSkillUse.hitTime must be >= 0 (server skillTime, Creature.java:1809-1832)");
@@ -60,6 +69,7 @@ public sealed class SkillPlanTiming
         }
 
         ServerCastMs = serverCastMs;
+        ServerCastTimeMs = serverCastTimeMs;
         FlightMs = flightMs;
         ClipDurations = Array.AsReadOnly((float[])clipDurations.Clone());
         ShotEventSeconds = shotEventSeconds;
@@ -138,7 +148,7 @@ public static class SkillPlanTimingResolver
         float flightMs = SetupDurationHelper.ResolveMagicFlightTimeMs(magic.SkillId, magic.SkillLvl, selfCast);
 
         return new SkillPlanTiming(
-            magic.HitTime, flightMs, durations, shotEvent, grp.CastStyle, IsMixCombo(grp), magic.TargetId);
+            magic.HitTime, flightMs, durations, shotEvent, grp.CastStyle, IsMixCombo(grp), magic.TargetId, magic.CastTime);
     }
 
     static bool IsMixCombo(Skillgrp grp) =>

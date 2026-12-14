@@ -29,8 +29,6 @@ public interface IAnimationManager : IAnimationRoster
     /// reported and Completed — the original client had nothing to play, so it is not a cancel.
     /// </summary>
     Task<PhaseAwaitResult> AsyncPlayPlannedPhase(RunLease run, SkillPlanPhase phase);
-    /// <returns>Completed = finish event received; Preempted / Cancelled as above.</returns>
-    Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(RunLease run, string expectedFinishName, int phaseId);
 
     /// <summary>
     /// SMB magic phase end — completes runner await without clip OnAnimationComplete.
@@ -56,7 +54,7 @@ public interface IAnimationManager : IAnimationRoster
     /// so the run exits through its single exit as a cancelled cast. A stale handle (despawned pawn
     /// or an older generation of a respawned one) or an empty track is a no-op and returns false.
     /// </summary>
-    bool CancelAnimationTrack(EntityHandle entity, string reason);
+    bool CancelAnimationTrack(EntityHandle entity, PhaseAwaitResult cause, string reason);
 
     /// <summary>The pawn's current generation handle; false when it is not registered.</summary>
     bool TryGetEntityHandle(int objectId, out EntityHandle handle);
@@ -72,6 +70,12 @@ public interface IAnimationManager : IAnimationRoster
 
     /// <summary>Hands the run its plan (the runner, once, right after <see cref="BeginRun"/>).</summary>
     void SetRunPlan(RunLease run, SkillExecutionPlan plan);
+
+    /// <summary>The one clock of the track: phase awaits (cast playable walls) and the run watchdog read it (#2226 5b S4).</summary>
+    IAnimationClock Clock { get; }
+
+    /// <summary>The run watchdog's per-frame step for <paramref name="objectId"/>: an overdue run ends Expired, track only.</summary>
+    void ExpireOverdueRun(int objectId);
 
     /// <summary>
     /// The plan phase the pawn's live run is playing now: its speed and state index. The source for playbacks the runner
@@ -112,7 +116,8 @@ public interface IAnimationManager : IAnimationRoster
     void PlayerSetAllFloat(int objectId , Dictionary<string, float> floatValues);
     public AnimationEventsBase  GetAnimationEvents(int objectId);
     public void SetSpTimeAtk(int objectId , int timeAtk);
-    public void ResetPlayerAnimatorSpeed(int objectId, float speed = 1f);
+    /// <summary>The run exit's restore of <paramref name="objectId"/>'s animator speed (through <see cref="AnimPlayback.RestoreAnimatorSpeed"/>).</summary>
+    public void RestoreAnimatorSpeed(int objectId);
     float ApplyLinearMeleePAtkSpeed(int objectId, string animName, float clipLengthSec);
     void SetPAtkSpeed(int objectId, float patkspd);
     /// <summary>

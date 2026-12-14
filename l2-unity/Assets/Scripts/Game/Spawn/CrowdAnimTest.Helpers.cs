@@ -31,7 +31,7 @@ public static partial class CrowdAnimTest
             if (animator == null)
                 continue;
             animator.enabled = true;
-            animator.speed = 1f;
+            AnimPlayback.RestoreAnimatorSpeed(animator);
         }
 
         KeepAnimatorUpdating(go);

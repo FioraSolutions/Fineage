@@ -27,7 +27,7 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
                 out float planSpeed))
             targetSpeed = planSpeed;
 
-        animator.speed = targetSpeed;
+        AnimPlayback.SetAnimatorSpeed(animator, targetSpeed);
 
         // ПОЛУЧАЕМ ВРЕМЯ ИВЕНТА
         AnimationClip clip = AnimationDataCache.GetActiveClip(animator, layerIndex);

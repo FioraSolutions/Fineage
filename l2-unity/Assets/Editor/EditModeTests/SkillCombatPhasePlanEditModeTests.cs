@@ -16,7 +16,7 @@ public sealed class SkillCombatPhasePlanEditModeTests
     static SkillExecutionPlan Build(int skillId, string[] cycle, Func<SkillBodyProfile> bodyOf) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             skillId, 1, SkillPlanKind.Physical, cycle,
-            _ => new SkillPlanTiming(0, 0f, Array.Empty<float>(), 0f, 1, false, 0), bodyOf));
+            _ => new SkillPlanTiming(0, 0f, Array.Empty<float>(), 0f, 1, false, 0, 60000), bodyOf));
 
     [Test]
     public void Swings_are_resolved_once_into_the_plan_from_the_body_race_and_weapon()

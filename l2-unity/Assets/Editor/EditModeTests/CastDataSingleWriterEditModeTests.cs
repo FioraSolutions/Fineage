@@ -140,7 +140,7 @@ public sealed class CastDataSingleWriterEditModeTests
     }
 
     /// <summary>Type.Method of the source method; compiler-generated closures/iterators/local functions folded into it.</summary>
-    static string OwnerOf(MethodBase method)
+    internal static string OwnerOf(MethodBase method)
     {
         string name = method.Name;
         Type type = method.DeclaringType;
@@ -166,7 +166,7 @@ public sealed class CastDataSingleWriterEditModeTests
         .GroupBy(o => o.Value)
         .ToDictionary(g => g.Key, g => g.First());
 
-    static List<(MethodBase method, OpCode op, MemberInfo target)> Refs()
+    internal static List<(MethodBase method, OpCode op, MemberInfo target)> Refs()
     {
         if (_refs != null)
             return _refs;
@@ -321,7 +321,7 @@ public sealed class CastDataSingleWriterEditModeTests
     }
 
     /// <summary>file:line under Assets/Scripts that declares <paramref name="owner"/> (Type.Method), for the failure message.</summary>
-    static string Locate(string owner)
+    internal static string Locate(string owner)
     {
         int dot = owner.IndexOf('.');
         string type = owner.Substring(0, dot);

@@ -28,14 +28,14 @@ public partial class AnimationManager
             // cast channel is the run's and is released by the run's own exit. The phase that was
             // awaited for this pawn is superseded by this newer cast: drop it from the map first, then
             // end it as Preempted, so no completed await stays registered.
-            _tracks.ClaimWithoutLease(run);
+            _tracks.SkipPhase(run, planned.Index);
             ReportUnplayablePhase(phase);
             return PhaseAwaitResult.Completed;
         }
 
         int objectId = run.Entity.ObjectId;
-        // Acquire publishes the new lease before it ends the previous holder as Preempted.
-        TrackLease lease = _tracks.Acquire(run, planned.Index, phase.StateName);
+        // BeginPhase plays under the run's own track lease (taken once at BeginRun); it publishes the phase before ending any older one.
+        TrackPhase lease = _tracks.BeginPhase(run, planned.Index, phase.StateName);
         PhaseAwaitResult result;
         try
         {
@@ -74,9 +74,8 @@ public partial class AnimationManager
         RunLease run, string triggerName, string overrideAnimationName, string expectedFinishName, int phaseId)
     {
         int objectId = run.Entity.ObjectId;
-        float startedAt = Time.time;
-        // Acquire publishes the new lease before it ends the previous holder as Preempted.
-        TrackLease lease = _tracks.Acquire(run, phaseId, expectedFinishName);
+        // BeginPhase plays under the run's own track lease (taken once at BeginRun); it publishes the phase before ending any older one.
+        TrackPhase lease = _tracks.BeginPhase(run, phaseId, expectedFinishName);
         PhaseAwaitResult result;
         try
         {
@@ -115,7 +114,6 @@ public partial class AnimationManager
             // $"[AnimAwait] START objectId={objectId} trigger='{triggerName}' override='{overrideAnimationName}' " +
             // $"expectedFinish='{expectedFinishName}' mode=override now={Time.time:F3}");
 
-        _ = WarnIfAwaitStuck(lease, triggerName, startedAt);
 
         if (!playedOnGraph)
         {
@@ -132,40 +130,6 @@ public partial class AnimationManager
         // Debug.Log(
             // $"[AnimAwait] {result} objectId={objectId} trigger='{triggerName}' " +
             // $"mode=override elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
-        return result;
-    }
-
-    public async Task<PhaseAwaitResult> AsyncAwaitOverrideAnimationFinish(RunLease run, string expectedFinishNameOrTrigger, int phaseId)
-    {
-        int objectId = run.Entity.ObjectId;
-        float startedAt = Time.time;
-        string sanitizedExpected = SkillAnimationDatabase.ResolveOverrideCompletionEventName(
-            string.IsNullOrWhiteSpace(expectedFinishNameOrTrigger)
-                ? string.Empty
-                : expectedFinishNameOrTrigger.Trim());
-
-        // Acquire publishes the new lease before it ends the previous holder as Preempted.
-        TrackLease lease = _tracks.Acquire(run, phaseId, sanitizedExpected);
-        PhaseAwaitResult result;
-        try
-        {
-        EnsureAwaitSubscribed(run.Entity, GetModel(objectId));
-
-        // Debug.Log(
-            // $"[AnimAwait] START objectId={objectId} expectedFinish='{sanitizedExpected}' mode=await_finish now={Time.time:F3}");
-
-        _ = WarnIfAwaitStuck(lease, "await_finish", startedAt);
-
-        result = await lease.Task;
-        }
-        finally
-        {
-            FinishOverrideAwait(lease);
-        }
-
-        // Debug.Log(
-            // $"[AnimAwait] {result} objectId={objectId} expectedFinish='{sanitizedExpected}' " +
-            // $"mode=await_finish elapsed={Time.time - startedAt:F3}s now={Time.time:F3}");
         return result;
     }
 }

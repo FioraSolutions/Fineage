@@ -15,11 +15,17 @@ public enum SkillRunEnd
     /// </summary>
     Preempted = 1,
 
-    /// <summary>Stun, death, Escape, <c>MagicSkillCanceled</c>, or a despawn of this pawn.</summary>
+    /// <summary>Stun, Escape, <c>MagicSkillCanceled</c>, or a despawn of this pawn (death is <see cref="Dead"/>).</summary>
     Cancelled = 2,
 
     /// <summary>The chain could not run (no animation manager, an exception in a phase): a defect, logged.</summary>
     Broken = 3,
+
+    /// <summary>The caster died (Die packet): the chain stops, not an error.</summary>
+    Dead = 4,
+
+    /// <summary>The run outlived its plan deadline with no phase finish (run watchdog): the track is released, not an error.</summary>
+    Expired = 5,
 }
 
 public partial class SkillAnimationRunner
@@ -219,6 +225,8 @@ public partial class SkillAnimationRunner
         {
             case PhaseAwaitResult.Cancelled: return SkillRunEnd.Cancelled;
             case PhaseAwaitResult.Preempted: return SkillRunEnd.Preempted;
+            case PhaseAwaitResult.Dead: return SkillRunEnd.Dead;
+            case PhaseAwaitResult.Expired: return SkillRunEnd.Expired;
             default:
                 throw new InvalidOperationException("[SkillRun] no outside end to map: " + (outsideEnd?.ToString() ?? "null"));
         }
@@ -285,7 +293,7 @@ public partial class SkillAnimationRunner
     /// pawn, before the subscribers are told — no subscriber restores it (the attack state used to, so NPC runs never
     /// did). Only a run that still owned the pawn's track at its end restores: Preempted, or a Cancelled/late exit
     /// after a newer run took the track, leaves the newer cast's speed alone. An empty plan registers no run and owns
-    /// nothing. The reset itself is <see cref="IAnimationManager.ResetPlayerAnimatorSpeed"/>.
+    /// nothing. The reset itself is <see cref="IAnimationManager.RestoreAnimatorSpeed"/>.
     /// </summary>
     private static void RestorePawnSpeed(
         IAnimationManager animations, int objectId, SkillRunEnd end, bool ownsTrack)
@@ -293,6 +301,6 @@ public partial class SkillAnimationRunner
         if (end == SkillRunEnd.Preempted || !ownsTrack)
             return;
 
-        animations.ResetPlayerAnimatorSpeed(objectId);
+        animations.RestoreAnimatorSpeed(objectId);
     }
 }
