@@ -121,7 +121,7 @@ public sealed class CastLeaseEditModeTests
         StringAssert.Contains("objectId=" + Other + " has no registered pawn", ex.Message);
         Assert.IsFalse(CastLease.IsHeld, "no lease was opened");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "no hold was opened");
-        Assert.IsFalse(dto.CastHoldBound, "the dto's hold stays unbound");
+        Assert.DoesNotThrow(() => dto.RequireCastHoldUnbound(), "the dto's hold stays unbound");
     }
 
     /// <summary>A run that hangs keeps its animation hold, but the server gave no cast time: the hero is not rooted.</summary>

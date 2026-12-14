@@ -294,7 +294,7 @@ public sealed class SkillRunLifecycleEditModeTests
         _manager.RegisterController(ObjectId, Body, new SilentActor("dual"));
         AnimChannel.Handle g2Hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         Assert.IsTrue(AnimChannel.IsCurrent(g2Hold), "precondition: G2 opened the channel, no run claimed it yet");
-        Assert.IsFalse(g1Hold.SameHold(g2Hold), "precondition: two casts, two holds");
+        Assert.IsFalse(AnimChannel.IsCurrent(g1Hold), "precondition: two casts, two holds (G1's hold is no longer current)");
 
         LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("stale plan refused: skill=1 objectId=" + ObjectId));
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
@@ -740,7 +740,7 @@ public sealed class SkillRunLifecycleEditModeTests
         StringAssert.Contains("[EntityHandle] no caster objectId for MagicSkillUse", ex.Message);
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "no animation hold was opened");
         Assert.IsFalse(CastLease.IsHeld, "no lease either");
-        Assert.IsFalse(dto.CastHoldBound, "and the dto's hold stays unbound");
+        Assert.DoesNotThrow(() => dto.RequireCastHoldUnbound(), "and the dto's hold stays unbound");
     }
 
     /// <summary>

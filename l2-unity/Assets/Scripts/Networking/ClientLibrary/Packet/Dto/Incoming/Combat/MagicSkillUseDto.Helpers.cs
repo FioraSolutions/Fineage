@@ -84,9 +84,6 @@ public partial class MagicSkillUseDto : INetworkModel
 
     bool _castHoldBound;
 
-    /// <summary>True once <see cref="BindCastHold"/> bound this cast's hold (a bound hold may own nothing: a refused lower channel).</summary>
-    public bool CastHoldBound => _castHoldBound;
-
     /// <summary>
     /// The one check of "this cast has no hold yet". <see cref="MagicSkillPresentation.PresentLocal"/> calls it BEFORE it
     /// opens a hold, so a duplicate presentation fails without opening (and leaving current) a hold nobody is bound to;

@@ -13,8 +13,6 @@ public static class AnimNotifySoundResolver
     public const string ResourcesStepSoundRoot = "Data/Sounds/StepSound/";
     public const float AuthoredVolumeUnit = 250f;
 
-    static readonly HashSet<string> LoggedMissingSurface = new HashSet<string>();
-    static readonly Dictionary<string, int> VariantCursor = new Dictionary<string, int>(StringComparer.Ordinal);
 
     public static string FormatMissingWaveError(string wave, string notifyId) =>
         "AnimNotifyPlayback: missing wave=\"" + wave + "\" notify=" + notifyId;
@@ -125,12 +123,6 @@ public static class AnimNotifySoundResolver
         return TryVolumeScale(authoredVolume, out scale) ? scale : 0f;
     }
 
-    public static void ClearForTests()
-    {
-        LoggedMissingSurface.Clear();
-        VariantCursor.Clear();
-    }
-
     public static string ResolveWave(AnimNotifyBinding binding, string surfaceTag, bool running, out string error)
     {
         error = null;
@@ -151,7 +143,7 @@ public static class AnimNotifySoundResolver
         }
 
         string prefix = SurfacePrefix(surfaceTag, binding, out string surfaceLog);
-        if (surfaceLog != null && LoggedMissingSurface.Add(binding.NotifyName + ":" + (surfaceTag ?? "")))
+        if (surfaceLog != null && AnimNotifyTable.SoundLoggedMissingSurface.Add(binding.NotifyName + ":" + (surfaceTag ?? "")))
             error = surfaceLog;
 
         string arrayName = prefix + (running ? "RunSound" : "WalkSound");
@@ -219,9 +211,9 @@ public static class AnimNotifySoundResolver
     {
         if (variants.Length == 1)
             return variants[0];
-        VariantCursor.TryGetValue(key, out int i);
+        AnimNotifyTable.SoundVariantCursor.TryGetValue(key, out int i);
         string wave = variants[i % variants.Length];
-        VariantCursor[key] = i + 1;
+        AnimNotifyTable.SoundVariantCursor[key] = i + 1;
         return wave;
     }
 }

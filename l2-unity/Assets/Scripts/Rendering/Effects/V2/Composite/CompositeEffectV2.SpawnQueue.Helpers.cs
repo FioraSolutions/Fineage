@@ -96,14 +96,8 @@ public partial class CompositeEffectV2
         float shootAfter = _castData.serverTimeToShoot;
         if (shootAfter <= 0f)
         {
-            // Physical SpAtk cast (no server shoot): impact-only backup at the hit. A projectile spawned here
-            // would never be launched without the AttackShot notify, so flying parts wait for the event as before.
-            if (_castData.ImpactFallbackSeconds <= 0f || part is ShotProjectilePart || part is HomeFlightPart)
-            {
-                return;
-            }
-
-            shootAfter = _castData.ImpactFallbackSeconds;
+            // No server shoot time: the OnAnimationShoot parts wait for the AttackShot notify (or the immediate spawn).
+            return;
         }
 
         float spawnAt = _castData.StartTime + shootAfter;

@@ -9,12 +9,6 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
     [SerializeField] private CompositePrefabPart[] _parts;
     [SerializeField] private float _serverHitLifetimeTailSeconds = 0f;
 
-    [Header("Lifetime")]
-    [Tooltip(
-        "If enabled: root/part cast-timed lifetime uses MagicCastData.SkillAnimationDuration " +
-        "(wall-clock SpAtk until idle) instead of HitTime. For melee skill FX that must end with the swing.")]
-    [SerializeField] private bool _matchLifetimeToSkillAnimation;
-
     [Tooltip("Если включено: не вызывать DestoryEffect по lifetime корня — дочерние префабы (например wh_heal_ca) не уничтожаются вместе с композитом. Только для отладки шейдеров/Hold.")]
     [SerializeField] private bool _skipDestroyCompositeByLifetime;
 

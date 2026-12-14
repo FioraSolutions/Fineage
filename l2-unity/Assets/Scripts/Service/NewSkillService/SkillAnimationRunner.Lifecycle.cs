@@ -142,7 +142,6 @@ public partial class SkillAnimationRunner
             // The plan's phases are the only phase speeds the animation layer reads (#2178).
             animationManager.SetRunPlan(run, plan);
 
-            float chainStartTime = Time.time;
             for (phaseIndex = 0; phaseIndex < phases.Count; phaseIndex++)
             {
                 SkillPlanPhase phase = phases[phaseIndex];
@@ -153,15 +152,6 @@ public partial class SkillAnimationRunner
                     return;
                 }
                 PhaseAwaitResult phaseResult = await animationManager.AsyncPlayPlannedPhase(run, phase);
-                if (Trace)
-                {
-                    Debug.Log(
-                        "[SUMMON_ANIM] phase objectId=" + objectId +
-                        " phase=" + phase.Label +
-                        " result=" + phaseResult +
-                        " t=" + (Time.time - chainStartTime).ToString("F3"));
-                }
-
                 if (phaseResult != PhaseAwaitResult.Completed)
                 {
                     end = ToRunEnd(phaseResult);
@@ -269,9 +259,6 @@ public partial class SkillAnimationRunner
                 " phase=" + detail +
                 " — the chain could not run; the run ends here and its channel hold is released.");
         }
-
-        if (Trace && end != SkillRunEnd.Preempted)
-            Trace = false;
 
         // A throwing subscriber is a defect of that subscriber, logged, never a faulted run task and
         // never a skipped release (the release already happened above).

@@ -61,11 +61,6 @@ public sealed class SkillVisualCatalog
         return true;
     }
 
-    public bool ContainsSkill(int skillId)
-    {
-        return _descBySkillLevel.ContainsKey(skillId);
-    }
-
     public SkillVisualResolution Resolve(int skillId, int level, Func<string, bool> hasAsset)
     {
         return Resolve(skillId, level, hasAsset, null);

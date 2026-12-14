@@ -6,18 +6,6 @@ using VContainer;
 
 public partial class CompositePrefabEffect : TimedCompositeEffectBase
 {
-    protected override float ResolveCastTimedLifetimeSeconds()
-    {
-        if (_matchLifetimeToSkillAnimation &&
-            _castData != null &&
-            _castData.SkillAnimationDuration > 0f)
-        {
-            return _castData.SkillAnimationDuration;
-        }
-
-        return base.ResolveCastTimedLifetimeSeconds();
-    }
-
     public override void Setup(EffectSettings settings, MagicCastData castData, Transform owner)
     {
         WireRenderingPacketServices();

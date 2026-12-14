@@ -19,7 +19,7 @@ on a path that **waits** for the phase finish event:
 
 Two independent resolvers produce the name of the same animator phase:
 
-1. **Play.** `SkillAnimationResolver.ResolvePlayableCombatState` rewrites `SpAtk06_*` → `SpAtk06_hand`
+1. **Play.** `SkillAnimationResolver.ResolvePlayableCombatState` (since removed; the play side now reads `ResolveCombatPhase(...).StateName`) rewrites `SpAtk06_*` → `SpAtk06_hand`
    (`SkillAnimationResolver.cs:143-148`), called from `AnimationManager.Helpers.cs:96`;
    `CastClipPlayable.Play.SpAtkCombat.cs:23` stores it as `_finishName`, and the SMB reports it back.
 2. **Await.** `AnimationManager.ResolveAwaitFinishName` (`AnimationManager.Helpers.cs:160-187`) does not.
@@ -59,7 +59,7 @@ Cross-check: `Docs/skill-visual-audit/audit-table.tsv` independently marks `SpAt
 
 `levels` = how many `skillgrp` levels of that skill carry the tag; every one of them diverges on
 each of the 5 non-hand weapon tokens. `play name` / `await name` are what
-`ResolvePlayableCombatState` and `ResolveAwaitFinishName` return for the same input.
+`ResolvePlayableCombatState` and `ResolveAwaitFinishName` (both since removed) returned for the same input.
 
 | skill | name | target | levels | path | waits for finish | play name | await name |
 |---|---|---|---|---|---|---|---|
@@ -148,7 +148,7 @@ separate commit: explicit error, no playback, no substitution, no hang.
 `CombatPhaseResolution` carrying the state to play, the clip that carries it, the expected clip
 path, and the resolution status; `StateName` is both what the play side cross-fades / plays and
 what the await side stores as the expected finish name, so the two cannot diverge.
-`ResolvePlayableCombatState` is a thin delegate to it and `ResolveAwaitFinishName` is gone —
+`ResolvePlayableCombatState` was a thin delegate to it (removed in step 7 PR A) and `ResolveAwaitFinishName` is gone —
 `AnimationManager.ResolveCombatPhaseForObject` resolves once and passes the same object down
 (`preparedCombatPhase`) to the play side.
 

@@ -551,9 +551,6 @@ public sealed class TrackOwnerRegistry
         return true;
     }
 
-    /// <summary>Ends <paramref name="lease"/> as Preempted. Not live: no-op (false).</summary>
-    public bool Preempt(TrackPhase lease) => End(lease, PhaseAwaitResult.Preempted);
-
     /// <summary>
     /// The lease holder gives the track back after its await settled (or its preparation threw).
     /// Idempotent: a lease that is no longer live is a no-op.

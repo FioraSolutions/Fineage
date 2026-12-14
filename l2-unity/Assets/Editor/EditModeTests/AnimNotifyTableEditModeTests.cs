@@ -9,9 +9,18 @@ public sealed class AnimNotifyTableEditModeTests
     [TearDown]
     public void TearDown()
     {
-        AnimNotifyTable.ClearForTests();
-        AnimNotifySoundResolver.ClearForTests();
+        LoadProductionNotifyTable();
         AudioClipCache.ClearForTests();
+    }
+
+    static void LoadProductionNotifyTable()
+    {
+        // The production load path: the shipped notify table from StreamingAssets, through LoadFrom (which replaces the table).
+        string path = Path.Combine(Application.streamingAssetsPath, AnimNotifyTable.RelativePath);
+        AnimNotifyTable.TextOverride = null;
+        AnimNotifyTable.ErrorLogged = null;
+        AnimNotifyTable.LoadFrom(File.ReadAllText(path), path);
+        Assert.IsTrue(AnimNotifyTable.IsLoaded, AnimNotifyTable.LoadError);
     }
 
     const string SampleTable =

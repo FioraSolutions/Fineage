@@ -8,18 +8,8 @@ public partial class EffectManager
 {
     public void PlayEffect(int id, Transform target, MagicCastData castData = null)
     {
-        bool windstrike = id == 4247;
         // PlayEffect parents under target — container is only for impact proxies.
         EnsureActiveEffectsContainer();
-
-        if (windstrike)
-        {
-            Debug.Log(
-                "[WINDSTRIKE] EffectManager registry=" + _registryBuilt +
-                " count=" + _byId.Count +
-                " container=" + (_activeEffectsContainer != null) +
-                " target=" + (target != null ? target.name : "null"));
-        }
 
         RuntimeEffect entry;
         bool found;
@@ -43,9 +33,6 @@ public partial class EffectManager
 
         if (!TryGateSkillFx(target, castData))
             return;
-
-        if (windstrike)
-            Debug.Log("[WINDSTRIKE] EffectManager spawn prefab=" + prefab.name);
 
         CompositeEffectV2 srcV2 = prefab as CompositeEffectV2;
         ShotOrbDebug.Log(
@@ -71,9 +58,6 @@ public partial class EffectManager
         using (MagicSkillUseTrace.Measure("effect.play"))
             instance.Play();
         TrackFxBudget(instance.gameObject, target, castData);
-        if (windstrike)
-            Debug.Log("[WINDSTRIKE] EffectManager.Play returned instance=" + instance.name);
-
         CompositeEffectV2 v2 = instance as CompositeEffectV2;
         ShotOrbDebug.Log(
             "[ShotOrb] EffectManager.Play done id=" + id +

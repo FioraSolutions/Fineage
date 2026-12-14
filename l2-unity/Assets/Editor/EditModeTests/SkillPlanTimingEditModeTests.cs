@@ -95,13 +95,15 @@ public sealed class SkillPlanTimingEditModeTests
             use.RequireCastHoldUnbound();
             AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
             use.BindCastHold(first);
-            Assert.IsTrue(use.CastHoldBound);
+            // Bound once: the production guard refuses a second bind of the same use.
+            var rebound = Assert.Throws<InvalidOperationException>(() => use.BindCastHold(first));
+            StringAssert.Contains("skill=" + WindStrike, rebound.Message);
 
             // What PresentLocal does first on a second presentation of the same use: refused, and nothing was opened.
             var failure = Assert.Throws<InvalidOperationException>(() => use.RequireCastHoldUnbound());
             StringAssert.Contains("skill=" + WindStrike, failure.Message);
             Assert.IsTrue(AnimChannel.IsCurrent(first), "the refused duplicate opened no new hold: the first is still current");
-            Assert.IsTrue(use.CastHold.SameHold(first), "the use still carries its own hold");
+            Assert.IsTrue(AnimChannel.IsCurrent(use.CastHold), "the use still carries its own hold, which is the current one");
         }
         finally
         {
