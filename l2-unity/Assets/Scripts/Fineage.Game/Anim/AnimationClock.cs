@@ -1,3 +1,5 @@
+using UnityEngine;
+
 /// <summary>
 /// THE clock of the animation track (#2226 5b S4): the phase awaits (cast playable wall time) and the run watchdog read
 /// the same source, so a run deadline is measured exactly like the phases it bounds. Production is Unity game time
@@ -18,5 +20,5 @@ public sealed class UnityAnimationClock : IAnimationClock
     {
     }
 
-    public float Now => UnityEngine.Time.time;
+    public float Now => Time.time;
 }
