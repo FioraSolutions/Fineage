@@ -26,7 +26,7 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
                 break;
             case Event.APPLY_SELF_SKILL:
                 Skillgrp skillgrp = useSkill.SkillGrp;
-                if (SetupDurationHelper.IsUsePotion(useSkill))
+                if (useSkill.Kind == MagicSkillUseKind.Potion)
                 {
                     SetupDurationHelper.FinishPotionUse(_stateMachine, _stateMachine.Player, useSkill);
                 }
@@ -34,16 +34,6 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
                          useSkill.SkillGrp != null &&
                          SkillExecutorPacketServices.Executor != null)
                 {
-                    if (SkillPresentationCatalog.IsTwistDoomPhysical(useSkill.SkillId))
-                    {
-                        string[] cycle = castCombo.GetAnimCycle();
-                        Debug.Log(
-                            "[SUMMON_ANIM] APPLY_SELF branch=combo skill=2046" +
-                            " anim=" + useSkill.SkillGrp.Animation +
-                            " hitMs=" + useSkill.HitTime +
-                            " cycle=" + (cycle == null ? "null" : string.Join(",", cycle)) +
-                            " state=" + _stateMachine.State);
-                    }
                     // Same SetupDuration / MagicCastData path as a targeted Mix cast.
                     PlayMixCast(useSkill);
                 }
@@ -54,18 +44,6 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
 
 
                 break;
-            case Event.APPLY_SOULSHOT_CHARGED:
-                // Debug.Log(
-                    // $"[SS_CHARGE_SM] State.APPLY_SOULSHOT_CHARGED state={_stateMachine.State} " +
-                    // $"intention={_stateMachine.Intention} running={_stateMachine.Player != null && _stateMachine.Player.Running}");
-                _stateMachine.Player.IsSoulshotCharged = true;
-                WeaponChargeSkillPlayback.Play(
-                    ControllerPacketServices.Effects,
-                    useSkill.SkillId,
-                    _stateMachine.Player.GetWeaponTransform(),
-                    _stateMachine.Player.transform);
-                break;
-
             case Event.ARRIVED:
                 // Arrived while charged / physical-skills — locomotion finished, go IDLE.
                 // Debug.Log(

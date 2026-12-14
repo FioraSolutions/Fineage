@@ -11,14 +11,6 @@ public partial class EntityActionSkill
 
         AnimationCombo combo = GetCombo(magic);
         string raceName = entity.RaceId.ToString();
-        if (SkillPresentationCatalog.IsWindStrike(magic.SkillId))
-        {
-            Debug.Log(
-                "[WINDSTRIKE] ExecuteMagic combo=" + (combo != null) +
-                " executor=" + (SkillExecutorPacketServices.Executor != null) +
-                " skillGrp=" + (magic.SkillGrp != null) +
-                " race=" + raceName);
-        }
         // A magic skill that cannot run its override clips is a data/wiring error, not a physical skill: nothing else is
         // played in its place.
         if (combo == null || SkillExecutorPacketServices.Executor == null || magic.SkillGrp == null)
@@ -44,7 +36,7 @@ public partial class EntityActionSkill
 
     static void ExecuteSelfSkill(Entity entity, MagicSkillUseDto magic)
     {
-        if (SetupDurationHelper.IsUsePotion(magic))
+        if (magic.Kind == MagicSkillUseKind.Potion)
         {
             SkillVisualEffectDispatch.PlayIfKnown(entity, magic);
             return;
@@ -71,44 +63,16 @@ public partial class EntityActionSkill
 
     static void PlaySkillEffect(Entity entity, MagicSkillUseDto magic)
     {
-        bool windstrike = magic != null && SkillPresentationCatalog.IsWindStrike(magic.SkillId);
         if (entity == null || magic == null)
         {
-            if (windstrike)
-            {
-                Debug.Log(
-                    "[WINDSTRIKE] PlaySkillEffect abort" +
-                    " entity=" + (entity != null) +
-                    " magic=" + (magic != null));
-            }
             return;
         }
 
-        MagicCastData cast = entity.GetMagicCastData();
-        if (windstrike)
-        {
-            Debug.Log(
-                "[WINDSTRIKE] PlaySkillEffect id=4247 cast=" + (cast != null) +
-                " immediate=" + (cast != null && cast.SpawnShotVisualsImmediately) +
-                " targetId=" + (cast != null ? cast.TargetObjectId : 0));
-        }
         SkillVisualEffectDispatch.PlayIfKnown(entity, magic);
-        if (windstrike)
-            Debug.Log("[WINDSTRIKE] PlaySkillEffect returned");
     }
 
     static bool TryPlayNoneAnimWorldPawnEffect(Entity entity, MagicSkillUseDto magic)
     {
-        bool windstrikeGate = magic != null && SkillPresentationCatalog.IsWindStrike(magic.SkillId);
-        if (windstrikeGate)
-        {
-            Debug.Log(
-                "[WINDSTRIKE] TryPlay monster=" + IsWorldNpcOrMonster(entity) +
-                " anim='" + (magic.SkillGrp != null ? magic.SkillGrp.Animation : "skillgrp-null") +
-                "' none=" + IsSkillAnimationNone(magic) +
-                " npcId=" + (entity.Identity != null ? entity.Identity.NpcId : 0));
-        }
-
         if (!IsWorldNpcOrMonster(entity) || !IsSkillAnimationNone(magic))
             return false;
 

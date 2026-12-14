@@ -18,7 +18,9 @@ public static class WeaponChargePresentation
             return;
         }
 
+        // A melee consume is always the equipped weapon's soulshot charge.
         WeaponChargeSkillPlayback.PlayChargeImpactSound(
+            WeaponChargeShot.Soulshot,
             skillId,
             entity.transform.position);
     }

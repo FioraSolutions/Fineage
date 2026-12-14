@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -17,7 +18,7 @@ public sealed class CombatAuditPt1924EditModeTests
     [TearDown]
     public void TearDown()
     {
-        AnimNotifyTable.ClearForTests();
+        LoadProductionNotifyTable();
         AudioErrorThrottle.ClearForTests();
     }
 
@@ -148,5 +149,15 @@ public sealed class CombatAuditPt1924EditModeTests
         {
             LogAssert.ignoreFailingMessages = false;
         }
+    }
+
+    static void LoadProductionNotifyTable()
+    {
+        // The production load path: the shipped notify table from StreamingAssets, through LoadFrom (which replaces the table).
+        string path = Path.Combine(Application.streamingAssetsPath, AnimNotifyTable.RelativePath);
+        AnimNotifyTable.TextOverride = null;
+        AnimNotifyTable.ErrorLogged = null;
+        AnimNotifyTable.LoadFrom(File.ReadAllText(path), path);
+        Assert.IsTrue(AnimNotifyTable.IsLoaded, AnimNotifyTable.LoadError);
     }
 }

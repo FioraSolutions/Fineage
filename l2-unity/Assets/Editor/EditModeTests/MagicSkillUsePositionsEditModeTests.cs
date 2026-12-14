@@ -9,6 +9,10 @@ using UnityEngine;
 /// </summary>
 public sealed class MagicSkillUsePositionsEditModeTests
 {
+    /// <summary>MagicSkillUseDto.InitFromNet classifies every cast from the production skillgrp table and refuses to run without it.</summary>
+    [OneTimeSetUp]
+    public void BindProductionSkillgrp() => EditModeSkillgrp.Bind();
+
     static MagicSkillUseNetMsg Wire() => new MagicSkillUseNetMsg
     {
         CasterObjectId = 268_435_501,

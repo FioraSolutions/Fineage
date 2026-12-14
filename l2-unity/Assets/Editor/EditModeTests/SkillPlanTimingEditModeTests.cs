@@ -95,13 +95,15 @@ public sealed class SkillPlanTimingEditModeTests
             use.RequireCastHoldUnbound();
             AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
             use.BindCastHold(first);
-            Assert.IsTrue(use.CastHoldBound);
+            // Bound once: the production guard refuses a second bind of the same use.
+            var rebound = Assert.Throws<InvalidOperationException>(() => use.BindCastHold(first));
+            StringAssert.Contains("skill=" + WindStrike, rebound.Message);
 
             // What PresentLocal does first on a second presentation of the same use: refused, and nothing was opened.
             var failure = Assert.Throws<InvalidOperationException>(() => use.RequireCastHoldUnbound());
             StringAssert.Contains("skill=" + WindStrike, failure.Message);
             Assert.IsTrue(AnimChannel.IsCurrent(first), "the refused duplicate opened no new hold: the first is still current");
-            Assert.IsTrue(use.CastHold.SameHold(first), "the use still carries its own hold");
+            Assert.IsTrue(AnimChannel.IsCurrent(use.CastHold), "the use still carries its own hold, which is the current one");
         }
         finally
         {
@@ -201,12 +203,13 @@ public sealed class SkillPlanTimingEditModeTests
     }
 
     [Test]
-    public void Cast_timing_of_a_skill_without_a_skillgrp_row_names_the_skill_and_the_data_path()
+    public void A_cast_of_a_skill_without_a_skillgrp_row_never_reaches_the_timing_it_is_refused_at_the_packet()
     {
-        var missing = Assert.Throws<InvalidOperationException>(
-            () => SkillPlanTimingResolver.Build(Use(999991, ObjectId, 1500), _caster, null, Array.Empty<SkillPlanPhase>()));
-        StringAssert.Contains("skill=999991", missing.Message);
-        StringAssert.Contains("Data/skillgrp", missing.Message);
+        // Skill-flow step 6: MagicSkillUseDto.InitFromNet classifies the packet and refuses a skill with no skillgrp row,
+        // naming the skill, level and data file, so a cast timing is never built for one.
+        var missing = Assert.Throws<InvalidOperationException>(() => Use(999991, ObjectId, 1500));
+        StringAssert.Contains("skillId=999991 level=1", missing.Message);
+        StringAssert.Contains("Skillgrp_Interlude.txt", missing.Message);
     }
 
     [Test]

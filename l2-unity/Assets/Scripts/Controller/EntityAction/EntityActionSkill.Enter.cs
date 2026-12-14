@@ -7,15 +7,6 @@ public partial class EntityActionSkill
     public void Enter(Entity entity, object payload)
     {
         MagicSkillUseDto earlyMagic = payload as MagicSkillUseDto;
-        bool windstrike = earlyMagic != null && SkillPresentationCatalog.IsWindStrike(earlyMagic.SkillId);
-        if (windstrike)
-        {
-            Debug.Log(
-                "[WINDSTRIKE] Skill.Enter type=" + (entity != null ? entity.GetType().Name : "null") +
-                " dead=" + (entity != null && entity.IsDead()) +
-                " identity=" + (entity != null && entity.Identity != null));
-        }
-
         if (entity == null || entity.IsDead() || entity.Identity == null)
             return;
 
@@ -25,18 +16,17 @@ public partial class EntityActionSkill
 
         if (TryApplyWeaponCharge(entity, magic))
         {
-            if (windstrike)
-                Debug.Log("[WINDSTRIKE] Skill.Enter stopped at weapon-charge");
             return;
         }
 
-        if (InterludePacketPresentationApply.TryApplyMagicSkillUse(entity, magic))
-            return;
-
-        if (SetupDurationHelper.IsUsePotion(magic))
+        if (magic.Kind == MagicSkillUseKind.Presentation)
         {
-            if (windstrike)
-                Debug.Log("[WINDSTRIKE] Skill.Enter potion");
+            InterludePacketPresentationApply.Apply(entity, magic);
+            return;
+        }
+
+        if (magic.Kind == MagicSkillUseKind.Potion)
+        {
             PlaySkillEffect(entity, magic);
             return;
         }
@@ -72,16 +62,6 @@ public partial class EntityActionSkill
         // against a body that stays selectable until it decays. Refusing the presentation here made those casts
         // play nothing while the zone still applied them.
 
-        if (windstrike)
-        {
-            Debug.Log(
-                "[WINDSTRIKE] Skill.Enter continue monster=" + IsWorldNpcOrMonster(entity) +
-                " self=" + selfCast +
-                " target=" + (target != null ? target.name : "null") +
-                " anim='" + (magic.SkillGrp != null ? magic.SkillGrp.Animation : "skillgrp-null") +
-                "' isMagic=" + IsMagicSkill(magic));
-        }
-
         if (!IsWorldNpcOrMonster(entity) && SkillPutsActorInAttackStance(magic, selfCast))
             entity.InCombat = true;
         entity.ActionSlot.Target = target;
@@ -108,31 +88,16 @@ public partial class EntityActionSkill
         if (activeCast != null)
             activeCast.SkillId = magic.SkillId;
 
-        try
+        if (TryPlayNoneAnimWorldPawnEffect(entity, magic))
         {
-            if (TryPlayNoneAnimWorldPawnEffect(entity, magic))
-            {
-                if (windstrike)
-                    Debug.Log("[WINDSTRIKE] branch=none-anim");
-                return;
-            }
-
-            string branch = selfCast ? "self" : IsMagicSkill(magic) ? "magic" : "physical";
-            if (windstrike)
-                Debug.Log("[WINDSTRIKE] branch=" + branch);
-
-            if (selfCast)
-                ExecuteSelfSkill(entity, magic);
-            else if (IsMagicSkill(magic))
-                ExecuteMagicSkill(entity, magic, target);
-            else
-                ExecutePhysicalSkill(entity, magic);
+            return;
         }
-        catch (Exception ex)
-        {
-            if (windstrike)
-                Debug.LogError("[WINDSTRIKE] Skill.Enter exception " + ex);
-            throw;
-        }
+
+        if (selfCast)
+            ExecuteSelfSkill(entity, magic);
+        else if (IsMagicSkill(magic))
+            ExecuteMagicSkill(entity, magic, target);
+        else
+            ExecutePhysicalSkill(entity, magic);
     }
 }

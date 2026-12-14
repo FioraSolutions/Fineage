@@ -9,6 +9,10 @@ using UnityEngine;
 /// </summary>
 public sealed class CastLeaseEditModeTests
 {
+    /// <summary>MagicSkillUseDto.InitFromNet classifies every cast from the production skillgrp table and refuses to run without it.</summary>
+    [OneTimeSetUp]
+    public void BindProductionSkillgrp() => EditModeSkillgrp.Bind();
+
     const int Owner = 900501;
     const int Other = 900502;
     const int LongCastMs = 60000;
@@ -117,7 +121,7 @@ public sealed class CastLeaseEditModeTests
         StringAssert.Contains("objectId=" + Other + " has no registered pawn", ex.Message);
         Assert.IsFalse(CastLease.IsHeld, "no lease was opened");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "no hold was opened");
-        Assert.IsFalse(dto.CastHoldBound, "the dto's hold stays unbound");
+        Assert.DoesNotThrow(() => dto.RequireCastHoldUnbound(), "the dto's hold stays unbound");
     }
 
     /// <summary>A run that hangs keeps its animation hold, but the server gave no cast time: the hero is not rooted.</summary>

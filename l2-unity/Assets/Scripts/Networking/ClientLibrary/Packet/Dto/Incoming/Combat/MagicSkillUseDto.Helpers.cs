@@ -50,9 +50,21 @@ public partial class MagicSkillUseDto : INetworkModel
         // L2 units on the wire (Mobius MagicSkillUse.java:73-75 caster, :86-88 target), Unity metres here: the same conversion Attack uses.
         _attackerPos = VectorUtils.ConvertPosToUnity(new Vector3(casterX, casterY, casterZ));
         _targetPos = VectorUtils.ConvertPosToUnity(new Vector3(targetX, targetY, targetZ));
-        _skillGrp = TablePacketServices.SkillGrps != null
-            ? TablePacketServices.SkillGrps.GetSkill(_skillId, _skilllvl)
-            : null;
+        SkillgrpTable skillGrps = TablePacketServices.SkillGrps;
+        if (skillGrps == null)
+            throw new InvalidOperationException(
+                "[MagicSkillUse] skillId=" + _skillId + " level=" + _skilllvl +
+                " arrived with no skillgrp table bound (TablePacketServices.SkillGrps, " + MagicSkillPresentation.SkillgrpDataPath + ")");
+        _skillGrp = skillGrps.GetSkill(_skillId, _skilllvl);
+        MagicSkillUseKind kind = MagicSkillPresentation.Classify(
+            _skillId, _skilllvl, _skillGrp, out WeaponChargeShot? shot, out InterludePresentationKind presentation);
+        if (kind == MagicSkillUseKind.Charge && (shot == null || !Enum.IsDefined(typeof(WeaponChargeShot), shot.Value)))
+            throw new InvalidOperationException(
+                "[MagicSkillUse] skillId=" + _skillId + " classified as a charge without a defined shot family (" +
+                MagicSkillUseKindCatalog.RelativePath + ")");
+        _kind = kind;
+        _chargeShot = shot;
+        _presentation = presentation;
     }
 
     /// <summary>
@@ -71,9 +83,6 @@ public partial class MagicSkillUseDto : INetworkModel
     }
 
     bool _castHoldBound;
-
-    /// <summary>True once <see cref="BindCastHold"/> bound this cast's hold (a bound hold may own nothing: a refused lower channel).</summary>
-    public bool CastHoldBound => _castHoldBound;
 
     /// <summary>
     /// The one check of "this cast has no hold yet". <see cref="MagicSkillPresentation.PresentLocal"/> calls it BEFORE it

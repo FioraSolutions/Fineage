@@ -15,11 +15,19 @@ Three checks:
    resolves to a script ``.meta``. This needs the resolved package cache, so it is
    reported as skipped (loudly) when ``Library/PackageCache`` is absent.
 
-``scripts/unity-meta-integrity-baseline.txt`` lists the drift already tracked in
-``dev``: one ``path`` per line for asset/.meta drift, one ``path<TAB>guid`` per line
-for a dangling ``m_Script`` reference. The baseline may only shrink: a listed entry
-that no longer drifts is reported so it gets deleted instead of silently allowing
-new drift.
+Unity writes no ``.meta`` for files it ignores, so neither check applies to them:
+a name starting with ``.`` (``.ignore``, ``.signature.p7s``) or ending with ``~``.
+That is a rule, not a path list — a new dotfile needs no change here.
+
+Checks 1 and 2 have no allowlist: an asset without a ``.meta``, or a ``.meta``
+without a file, fails the build (see #2252, which restored the 184 metas a later
+commit had dropped and deleted the 89 metas left behind by removed folders).
+
+``scripts/unity-meta-integrity-baseline.txt`` only carries the check-3 backlog now:
+one ``path<TAB>guid`` per line for a dangling ``m_Script`` reference already tracked
+in ``dev`` (#2005, vendor water/fog assets). It may only shrink: a listed entry that
+no longer drifts is reported so it gets deleted instead of silently allowing new
+drift.
 """
 
 from __future__ import annotations
@@ -57,22 +65,23 @@ def tracked_files(rev: str, pathspec: str) -> list[str]:
     return [p for p in out.split("\0") if p]
 
 
-def load_baseline(path: Path) -> tuple[set[str], set[tuple[str, str]]]:
-    """Split the baseline into asset drift paths and ``(path, guid)`` script refs."""
-    paths: set[str] = set()
+def load_baseline(path: Path) -> set[tuple[str, str]]:
+    """Read the check-3 backlog: ``path<TAB>guid`` per line, ``#`` comments ignored."""
     refs: set[tuple[str, str]] = set()
     if not path.is_file():
-        return paths, refs
+        return refs
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        if "\t" in line:
-            ref_path, guid = line.split("\t", 1)
-            refs.add((ref_path.strip(), guid.strip()))
-        else:
-            paths.add(line)
-    return paths, refs
+        if "\t" not in line:
+            raise SystemExit(
+                f"unity-meta-integrity: baseline line is not 'path<TAB>guid': {line}\n"
+                "checks 1 and 2 have no allowlist; only the check-3 backlog lives here."
+            )
+        ref_path, guid = line.split("\t", 1)
+        refs.add((ref_path.strip(), guid.strip()))
+    return refs
 
 
 def meta_guid(text: str) -> str | None:
@@ -87,6 +96,12 @@ def folder_set(assets: list[str]) -> set[str]:
         for i in range(1, len(parts)):
             folders.add("/".join(parts[:i]))
     return folders
+
+
+def is_ignored_by_unity(path: str) -> bool:
+    """Unity writes no ``.meta`` for a name starting with ``.`` or ending with ``~``."""
+    name = path.rsplit("/", 1)[-1]
+    return name.startswith(".") or name.endswith("~")
 
 
 def missing_metas(assets: list[str], metas: set[str]) -> list[str]:
@@ -166,21 +181,16 @@ def main() -> int:
     meta_set = set(metas)
     folders = folder_set(assets)
 
-    baseline, baseline_refs = load_baseline(args.baseline)
+    baseline_refs = load_baseline(args.baseline)
     errors: list[str] = []
 
-    missing = missing_metas(assets, meta_set)
+    # Unity ignores dotfiles and backups, so it writes no .meta for them: a rule, not a list.
+    missing = [a for a in missing_metas(assets, meta_set) if not is_ignored_by_unity(a)]
     orphans = orphan_metas(metas, set(assets), folders)
     for path in missing:
-        if path not in baseline:
-            errors.append(f"tracked asset without .meta: {path}")
+        errors.append(f"tracked asset without .meta: {path}")
     for path in orphans:
-        if path not in baseline:
-            errors.append(f".meta without asset or folder: {path}")
-
-    current = set(missing) | set(orphans)
-    for path in sorted(baseline - current):
-        errors.append(f"baseline entry is no longer drifting, delete it: {path}")
+        errors.append(f".meta without asset or folder: {path}")
 
     asset_guids: dict[str, str] = {}
     for meta in metas:
@@ -218,8 +228,7 @@ def main() -> int:
         if len(errors) > REPORT_LIMIT:
             print(f"  ... and {len(errors) - REPORT_LIMIT} more", file=sys.stderr)
         print(
-            f"documented backlog: {len(missing) + len(orphans)} asset entries, "
-            f"{len(script_drift)} script refs "
+            f"documented backlog: {len(script_drift)} script refs "
             "(https://github.com/FioraSolutions/Fineage/issues/2005)",
             file=sys.stderr,
         )
@@ -228,7 +237,7 @@ def main() -> int:
     print(
         "unity-meta-integrity: OK "
         f"({len(assets)} tracked assets, {len(metas)} metas, "
-        f"{len(missing) + len(orphans)} asset + {len(script_drift)} script-ref backlog)"
+        f"{len(script_drift)} script-ref backlog)"
     )
     return 0
 

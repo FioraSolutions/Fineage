@@ -33,17 +33,6 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         return _castPlayable != null && _castPlayable.TryPlaySpAtkCombat(clip, phaseStateName);
     }
 
-    public void StopCastClip()
-    {
-        if (_castPlayable != null && _castPlayable.IsActive)
-        {
-            Entity e = EntityActionSkill.ResolveEntity(
-                _animator != null ? _animator.GetInteger(AnimatorUtils.OBJECT_ID) : 0);
-            MagicGaitTrace.Event(e, "StopCastClip", "wasActive=true");
-        }
-        _castPlayable?.Stop();
-    }
-
     public void SetRunSpeed(float value)
     {
         if (!TryGetAnimator())

@@ -90,18 +90,6 @@ public partial class AnimationManager
                 playedOnGraph = castBody.TryPlayCastPhase(overrideAnimationName, triggerName);
         }
 
-        if (SkillAnimationRunner.Trace)
-        {
-            BaseAnimationController body = castBody;
-            Debug.Log(
-                "[SUMMON_ANIM] RaceOverride trigger=" + triggerName +
-                " override=" + overrideAnimationName +
-                " playedOnGraph=" + playedOnGraph +
-                " controller=" + (body != null ? body.GetType().Name : "null") +
-                " animator=" + (body != null ? body.GetAnimatorName() : "none") +
-                " expectedFinish=" + expectedFinishName);
-        }
-
         if (!playedOnGraph)
         {
             //Root Animator FDarkElf

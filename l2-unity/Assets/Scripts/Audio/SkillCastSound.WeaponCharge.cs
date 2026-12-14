@@ -2,12 +2,11 @@ using UnityEngine;
 
 public static partial class SkillCastSound
 {
-    /// <summary>Interlude weapon charge: skillsoundgrp cast at MagicSkillUse (charge on weapon).</summary>
-    public static void PlayWeaponChargeActivation(int skillId, int skillLevel, Vector3 worldPos)
+    /// <summary>Interlude weapon charge: skillsoundgrp cast at MagicSkillUse (charge on weapon). Takes the shot family
+    /// <see cref="MagicSkillPresentation.Classify"/> resolved, so a non-charge cannot reach it; an undefined family throws.</summary>
+    public static void PlayWeaponChargeActivation(WeaponChargeShot chargeShot, int skillId, int skillLevel, Vector3 worldPos)
     {
-        if (!WeaponChargeSkill.IsCharge(skillId))
-            return;
-
+        WeaponChargeSkill.EffectId(chargeShot);
         EnsureGrpLoaded();
         InterludeSfx.PlaceAtCaster(worldPos, true);
 
@@ -26,12 +25,11 @@ public static partial class SkillCastSound
         PlayCue(row.CastCue, "cast", skillId, worldPos, true, asCast: true);
     }
 
-    /// <summary>Interlude weapon charge: skillsoundgrp shot when the charged hit lands (AttackShot consume).</summary>
-    public static void PlayWeaponChargeImpact(int skillId, int skillLevel, Vector3 worldPos)
+    /// <summary>Interlude weapon charge: skillsoundgrp shot when the charged hit lands (AttackShot consume). Takes the shot
+    /// family, so a non-charge cannot reach it; an undefined family throws.</summary>
+    public static void PlayWeaponChargeImpact(WeaponChargeShot chargeShot, int skillId, int skillLevel, Vector3 worldPos)
     {
-        if (!WeaponChargeSkill.IsCharge(skillId))
-            return;
-
+        WeaponChargeSkill.EffectId(chargeShot);
         EnsureGrpLoaded();
         InterludeSfx.PlaceAtCaster(worldPos, true);
 

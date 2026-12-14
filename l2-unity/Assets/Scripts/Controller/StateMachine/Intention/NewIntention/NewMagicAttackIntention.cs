@@ -11,7 +11,7 @@ public class NewMagicAttackIntention : IntentionBase
         {
             MagicSkillUseDto useSkill = (MagicSkillUseDto)arg0;
             // Debug.Log("NewMagicAttackIntention > use " + useSkill.SkillId);
-            if (SetupDurationHelper.IsUsePotion(useSkill))
+            if (useSkill.Kind == MagicSkillUseKind.Potion)
             {
                 SetupDurationHelper.FinishPotionUse(_stateMachine, _stateMachine.Player, useSkill);
                 return;
