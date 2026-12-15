@@ -20,7 +20,6 @@ public interface IAnimationController : ISpawnAnimator
     public Animator GetAnimator();
 
     public float GetEventTimeByName(AnimationClip clip, string eventName);
-    public void ReplaceAnimClip(string animName, string overrideAnimName);
     public bool GetBool(string name);
     public int GetInt(string name);
     public void SetAnimatorSpeed(float value);

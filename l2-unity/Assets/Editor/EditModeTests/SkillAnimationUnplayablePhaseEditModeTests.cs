@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 public sealed class SkillAnimationUnplayablePhaseEditModeTests
 {
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0)));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, 60000)));
 
     const int ObjectId = 900001;
 
@@ -32,7 +32,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     public void ClearChannel()
     {
         AnimChannel.Clear();
-        CastMoveLock.Clear();
+        CastLease.Clear();
     }
 
     /// <summary>
@@ -86,15 +86,15 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         var actor = new FakeLocomotionActor("1HS");
         EntityHandle pawn = manager.RegisterController(ObjectId, controller, actor);
 
-        AnimChannel.Handle runHold = AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-        CastMoveLock.Begin(5000);
+        AnimChannel.Handle runHold = AnimChannel.Begin(AnimChannel.Kind.Cast, pawn);
+        CastLease.Begin(ObjectId, 5000);
         Assert.IsTrue(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "precondition: cast channel held");
-        Assert.IsTrue(CastMoveLock.IsLocked, "precondition: cast move lock taken");
+        Assert.IsTrue(CastMoveLock.IsLockedFor(ObjectId), "precondition: cast move lock taken");
 
         // The plan resolves the swing from the pawn's body once (#2168); the runner plays the plan's phase.
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             1, 1, SkillPlanKind.Physical, new[] { "SpAtk13" },
-            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0),
+            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, 60000),
             () => manager.BodyProfileOf(ObjectId)));
         Assert.AreEqual(CombatPhaseStatus.MissingClip, plan.Phases[0].Combat.Value.Status, "the miss is on the plan's phase");
         Task<PhaseAwaitResult> task = manager.AsyncPlayPlannedPhase(manager.BeginRun(ObjectId, runId: 1), plan.Phases[0]);
@@ -115,28 +115,24 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     }
 
     /// <summary>
-    /// #2156 review P1.5: the override phase throws after it took its lease (the controller rejects a
-    /// broken override clip in ReplaceAnimClip). The lease must not outlive the phase and the run ends
-    /// Broken exactly once. Before the try/finally the thrown phase left its lease live on the track
-    /// (AnimationManager.AwaitPlay.Core.cs: Acquire, then ReplaceAnimClip, then await — no release on throw).
+    /// #2156 review P1.5 + step 7 PR B: an override phase on a body that has no cast graph cannot be played, and nothing else is
+    /// played in its place (the old root-animator FDarkElf clip swap is gone). The phase throws after it took its lease,
+    /// naming the skill slot, the body and the expected clip path; the lease must not outlive the phase and the run ends
+    /// Broken exactly once.
     /// </summary>
     [Test]
-    public void Throw_after_acquire_leaves_no_live_lease_and_the_run_is_broken_once()
+    public void Override_phase_without_a_cast_graph_throws_after_acquire_leaves_no_live_lease_and_the_run_is_broken_once()
     {
-        LogAssert.Expect(LogType.Exception, new Regex("broken override clip"));
+        LogAssert.Expect(LogType.Exception, new Regex(@"override phase cannot be played.*slot=CastStart.*body=MFighter.*expected=Resources/"));
         LogAssert.Expect(LogType.Error, new Regex(@"\[SkillRun\] run broken"));
 
         var manager = new AnimationManager();
-        var controller = new FakeAnimationController("MFighter")
-        {
-            ReplaceFails = new InvalidOperationException("broken override clip"),
-        };
+        var controller = new FakeAnimationController("MFighter");
         EntityHandle pawn = manager.RegisterController(ObjectId, controller, new FakeLocomotionActor("1HS"));
         try
         {
             var ends = new List<SkillRunEnd>();
-            Task run = new SkillAnimationRunner().Run(
-                MagicPlan(new[] { "CastStart" }), ObjectId, manager, (end, _) => ends.Add(end));
+            Task run = new SkillAnimationRunner().Run(MagicPlan(new[] { "CastStart" }).WithCastHold(default(AnimChannel.Handle)), ObjectId, manager, (end, _) => ends.Add(end));
 
             Assert.IsTrue(run.IsCompleted, "the run exits on the throw");
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends, "Broken, exactly once");
@@ -149,7 +145,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     }
 
     /// <summary>Minimal controller: no animator state, no clips, race token only.</summary>
-    sealed class FakeAnimationController : IAnimationController
+    internal sealed class FakeAnimationController : IAnimationController
     {
         readonly string _animatorName;
 
@@ -168,14 +164,6 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         public void CrossFadeInFixedTime(string stateName, float fixedDuration, int layer = 0) { }
         public void CrossFadeRestartInFixedTime(string stateName, float fixedDuration, int layer = 0) { }
         public float GetEventTimeByName(AnimationClip clip, string eventName) => 0f;
-        /// <summary>A broken override clip: the controller refuses the swap (set per test).</summary>
-        public Exception ReplaceFails;
-
-        public void ReplaceAnimClip(string animName, string overrideAnimName)
-        {
-            if (ReplaceFails != null)
-                throw ReplaceFails;
-        }
         public bool GetBool(string name) => false;
         public int GetInt(string name) => 0;
         public void SetAnimatorSpeed(float value) { }
@@ -189,7 +177,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     }
 
     /// <summary>Minimal actor: carries the weapon token the final name is built from.</summary>
-    sealed class FakeLocomotionActor : ILocomotionActor
+    internal sealed class FakeLocomotionActor : ILocomotionActor
     {
         readonly string _weaponToken;
 

@@ -130,10 +130,40 @@ public sealed class SkillExecutionPlan
     /// </summary>
     public readonly SkillBodyProfile Body;
 
+    /// <summary>
+    /// The hold the cast this plan was built for opened (<see cref="MagicSkillUseDto.CastHold"/>), bound once by
+    /// <see cref="SkillExecutor"/> right after the plan is built (<see cref="WithCastHold"/>). The run of this plan may
+    /// only adopt this hold (<see cref="SkillAnimationRunner"/>): a hold of a newer cast of the same pawn is a different
+    /// generation and is refused. <see cref="Bound"/> is false for a plan that was never bound (never run in production).
+    /// </summary>
+    public readonly AnimChannel.Handle CastHold;
+
+    /// <summary>True once <see cref="WithCastHold"/> bound this plan to its cast's hold.</summary>
+    public readonly bool Bound;
+
+    /// <summary>This plan, bound to the hold its cast opened. Binding twice is a caller bug.</summary>
+    public SkillExecutionPlan WithCastHold(in AnimChannel.Handle castHold)
+    {
+        if (Bound)
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + SkillId + " plan is already bound to its cast hold (one bind per plan)");
+        return new SkillExecutionPlan(SkillId, Level, Kind, ToArray(Phases), Channel, Timing, Body, castHold, true);
+    }
+
+    static SkillPlanPhase[] ToArray(IReadOnlyList<SkillPlanPhase> phases)
+    {
+        var copy = new SkillPlanPhase[phases.Count];
+        for (int i = 0; i < copy.Length; i++)
+            copy[i] = phases[i];
+        return copy;
+    }
+
     internal SkillExecutionPlan(
         int skillId, int level, SkillPlanKind kind, SkillPlanPhase[] phases, AnimChannel.Kind channel,
-        SkillPlanTiming timing, SkillBodyProfile body = null)
+        SkillPlanTiming timing, SkillBodyProfile body = null, AnimChannel.Handle castHold = default, bool bound = false)
     {
+        CastHold = castHold;
+        Bound = bound;
         Body = body;
         Timing = timing;
         SkillId = skillId;
@@ -141,10 +171,48 @@ public sealed class SkillExecutionPlan
         Kind = kind;
         Phases = Array.AsReadOnly(phases);
         Channel = channel;
+        // A plan whose run could never outlive its first frame is refused here, at the one place plans are built.
+        RequireRunDeadline(skillId, level, phases.Length, timing.ServerCastTimeMs, WallSeconds());
     }
 
     /// <summary>The speed of every cast state of this plan (the table the run hands to the animation layer).</summary>
     public CastPhaseSpeeds PhaseSpeeds => Timing.Cast.Speeds;
+
+    /// <summary>
+    /// How long a run of this plan may last (#2226 5b S4, run watchdog): the later of the server's whole cast
+    /// (<see cref="SkillPlanTiming.ServerCastTimeMs"/>, MagicSkillUse.CastTime = Mobius skillTime, Creature.java:1809-1815)
+    /// and the plan's own phase walls (<see cref="CastPhaseTiming.WallSecondsOf"/> of every phase). No grace constant.
+    /// </summary>
+    public float RunDeadlineSeconds
+    {
+        get
+        {
+            return RequireRunDeadline(SkillId, Level, Phases.Count, Timing.ServerCastTimeMs, WallSeconds());
+        }
+    }
+
+    float WallSeconds()
+    {
+        float walls = 0f;
+        foreach (SkillPlanPhase phase in Phases)
+            walls += Timing.Cast.WallSecondsOf(phase.StateIndex);
+        return walls;
+    }
+
+    /// <summary>
+    /// The one rule of the run deadline: the later of the server cast and the phase walls. A plan with phases must end up with a
+    /// positive deadline — 0 would expire its run on the first frame — so it is refused naming the skill and level; a plan
+    /// without phases has no run to bound and keeps 0.
+    /// </summary>
+    public static float RequireRunDeadline(int skillId, int level, int phaseCount, int serverCastTimeMs, float wallsSeconds)
+    {
+        float deadline = Math.Max(serverCastTimeMs / 1000f, wallsSeconds);
+        if (phaseCount > 0 && !(deadline > 0f))
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + skillId + " level=" + level + " has " + phaseCount + " phase(s) but a run deadline of "
+                + deadline + "s (MagicSkillUse.CastTime=" + serverCastTimeMs + "ms, phase walls=" + wallsSeconds + "s): the run would expire on its first frame");
+        return deadline;
+    }
 
     /// <summary>
     /// The one rule that binds a plan to its pawn generation (#2168 review): the combat states of a plan were
@@ -160,15 +228,17 @@ public sealed class SkillExecutionPlan
         if (!current.HasValue)
         {
             throw new InvalidOperationException(
-                "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId + " planGeneration=" +
-                Body.Pawn.Generation + " currentGeneration=<pawn not registered>");
+                "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId +
+                " planPawn=" + Body.Pawn.ObjectId + " planGeneration=" + Body.Pawn.Generation +
+                " currentPawn=<pawn not registered> currentGeneration=<pawn not registered>");
         }
 
         if (!Body.Pawn.Equals(current.Value))
         {
             throw new InvalidOperationException(
-                "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId + " planGeneration=" +
-                Body.Pawn.Generation + " currentGeneration=" + current.Value.Generation +
+                "[SkillRun] stale plan refused: skill=" + SkillId + " objectId=" + objectId +
+                " planPawn=" + Body.Pawn.ObjectId + " planGeneration=" + Body.Pawn.Generation +
+                " currentPawn=" + current.Value.ObjectId + " currentGeneration=" + current.Value.Generation +
                 " (the plan's combat states were resolved for another pawn generation)");
         }
     }

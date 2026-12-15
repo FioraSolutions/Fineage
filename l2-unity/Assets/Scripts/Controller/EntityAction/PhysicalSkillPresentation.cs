@@ -1,37 +1,22 @@
-using UnityEngine;
+using System;
 
 /// <summary>
 /// One physical-skill body animation for every cast.
-/// Phases come from skillgrp + AnimationCombo through <see cref="SkillAnimationResolver"/>.
-/// A missing combo is an error. The basic-attack swing is not a substitute.
+/// The cycle comes from the skillgrp row + AnimationCombo through <see cref="SkillExecutionPlanResolver.CastComboOf"/>.
+/// A skill whose skillgrp authors no body animation ("None") is an explicit empty plan. The plan plays each authored entry as
+/// it is: a SpAtk swing as its combat state, any other authored gesture (M = PicItem, Y = ShieldAtk) as its own clip on the cast
+/// graph. The basic-attack swing is not a substitute.
 /// </summary>
 public static class PhysicalSkillPresentation
 {
-    public static bool TryPlay(Entity entity, MagicSkillUseDto magic, AnimationEventsBase events)
+    public static void Play(Entity entity, MagicSkillUseDto magic, AnimationEventsBase events)
     {
-        if (entity == null || magic == null)
-            return false;
+        if (entity == null)
+            throw new ArgumentNullException(nameof(entity), "physical skill presentation: no caster");
+        if (magic == null)
+            throw new ArgumentNullException(nameof(magic), "physical skill presentation: no MagicSkillUse");
 
-        string[] stems = SkillAnimationResolver.GetSpAtkPhaseStems(magic.SkillId, magic.SkillLvl);
-        string animTag = magic.SkillGrp != null ? magic.SkillGrp.Animation : null;
-        if (stems == null || stems.Length == 0)
-        {
-            SkillAnimationResolver.LogMissingMixCombo(magic.SkillId, magic.SkillLvl, animTag);
-            return false;
-        }
-
-        SkillExecutor executor = SkillExecutorPacketServices.Executor;
-        if (executor == null)
-        {
-            Debug.LogError(
-                "[SkillAnimation] SkillExecutor missing skillId=" + magic.SkillId +
-                " level=" + magic.SkillLvl +
-                " animTag=" + (animTag ?? "<null>"));
-            return false;
-        }
-
-        var combo = new AnimationCombo(animTag ?? string.Empty, stems, string.Empty);
-        executor.ExecuteCast(magic, entity, SkillPlanKind.Physical, combo, events, out _);
-        return true;
+        AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(magic);
+        EntityActionSkill.ExecuteCast(entity, magic, SkillPlanKind.Physical, combo, events, "physical-cast");
     }
 }

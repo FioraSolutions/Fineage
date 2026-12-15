@@ -12,19 +12,32 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class SkillExecutionPlanEditModeTests
 {
+    /// <summary>MagicSkillUseDto.InitFromNet classifies every cast from the production skillgrp table and refuses to run without it.</summary>
+    [OneTimeSetUp]
+    public void BindProductionSkillgrp() => EditModeSkillgrp.Bind();
+
     const int ObjectId = 900077;
+    /// <summary>A server cast the synthetic plans carry: a plan with phases needs a positive run deadline.</summary>
+    const int ServerCastTimeMs = 60000;
 
     /// <summary>A dual-wield MFighter whose template owns every combat state (the plan resolves swings from it, #2168).</summary>
     static SkillBodyProfile DualFighter() =>
         new SkillBodyProfile(new EntityHandle(ObjectId, 1), "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
     static SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0), DualFighter));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, ServerCastTimeMs), DualFighter));
+
+    static MagicSkillUseDto UseWithHold(AnimChannel.Handle hold)
+    {
+        MagicSkillUseDto use = Use(56, 0, 900);
+        use.BindCastHold(hold);
+        return use;
+    }
 
     static MagicSkillUseDto Use(int skillId, int targetId, int hitTimeMs)
     {
         var use = new MagicSkillUseDto();
-        use.InitFromNet(ObjectId, targetId, skillId, 1, hitTimeMs, 0);
+        use.InitFromNet(ObjectId, targetId, skillId, 1, hitTimeMs, hitTimeMs, 0, 0, 0, 0, 0, 0, 0);
         return use;
     }
 
@@ -32,7 +45,23 @@ public sealed class SkillExecutionPlanEditModeTests
     public void ClearChannels()
     {
         AnimChannel.Clear();
-        CastMoveLock.Clear();
+        CastLease.Clear();
+    }
+
+    /// <summary>
+    /// #2226 5b review r1 (R5): a plan with phases whose run deadline is not positive would expire on its first frame, so it is
+    /// refused naming the skill and level; a plan with no phases has no run to bound.
+    /// </summary>
+    [Test]
+    public void A_plan_with_phases_and_no_positive_run_deadline_is_refused_naming_skill_and_level()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => SkillExecutionPlan.RequireRunDeadline(77, 3, 2, 0, 0f));
+        StringAssert.Contains("skill=77 level=3", ex.Message);
+        Assert.Throws<InvalidOperationException>(() => SkillExecutionPlan.RequireRunDeadline(77, 3, 1, 0, float.NaN));
+
+        Assert.AreEqual(0f, SkillExecutionPlan.RequireRunDeadline(77, 3, 0, 0, 0f), "no phases: nothing to bound");
+        Assert.AreEqual(1.5f, SkillExecutionPlan.RequireRunDeadline(77, 3, 2, 1500, 0.4f), 1e-5f, "the server cast is the later");
+        Assert.AreEqual(2.5f, SkillExecutionPlan.RequireRunDeadline(77, 3, 2, 1500, 2.5f), 1e-5f, "the phase walls are the later");
     }
 
     [Test]
@@ -163,44 +192,30 @@ public sealed class SkillExecutionPlanEditModeTests
         {
             var combo = new AnimationCombo("tag", new[] { "SpAtk08", "none", "none" }, string.Empty);
 
-            // 1. magic cast without a skillgrp row (ArgumentException)
-            AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-            LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*no skillgrp row"));
-            Assert.IsNull(executor.ExecuteCast(Use(0, 0, 1200), entity, SkillPlanKind.Magic, combo, null, out Task magic));
-            Assert.IsTrue(magic.IsCompleted && !magic.IsFaulted, "awaited to completion, nothing thrown");
-            CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
-            Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "channel released");
-
-            // 2. physical cast with no skill id
-            ends.Clear();
-            AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-            LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*no skillgrp row"));
-            Assert.IsNull(executor.ExecuteCast(Use(0, 0, 900), entity, SkillPlanKind.Physical, combo, null, out Task physical));
-            Assert.IsTrue(physical.IsCompleted && !physical.IsFaulted);
-            CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
-            Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "channel released");
-
-            // 3. the plan builds, its TIMING cannot (no skillgrp row for the cast timing): same single Broken exit
-            ends.Clear();
-            AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
-            LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*skill=999991.*no skillgrp row \\(Data/skillgrp"));
-            Assert.IsNull(executor.ExecuteCast(Use(999991, 0, 900), entity, SkillPlanKind.Physical, combo, null, out Task timing));
-            Assert.IsTrue(timing.IsCompleted && !timing.IsFaulted);
-            CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
-            Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "channel released");
+            // 1-3. A cast without a skillgrp row (no skill id 0, unknown 999991) no longer reaches the executor: the packet's
+            // MagicSkillUseDto.InitFromNet refuses it, naming the skill, level and skillgrp file (skill-flow step 6 review:
+            // no unclassifiable MagicSkillUse). The executor's own unplannable exit stays pinned below
+            // (Unplannable_cast_ends_broken_once_and_releases_its_channel) and by case 4.
+            foreach (int missing in new[] { 0, 999991 })
+            {
+                var refused = Assert.Throws<InvalidOperationException>(() => Use(missing, 0, 900));
+                StringAssert.Contains("skillId=" + missing + " level=1", refused.Message);
+                StringAssert.Contains("Skillgrp_Interlude.txt", refused.Message);
+            }
+            Assert.IsEmpty(ends, "nothing ran");
 
             // 4. a caller without MagicSkillUse / without a combo: Broken with the reason, never a silent return
-            ends.Clear();
-            AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+            AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*without MagicSkillUse"));
             Assert.IsNull(executor.ExecuteCast(null, entity, SkillPlanKind.Magic, combo, null, out Task noUse));
             Assert.IsTrue(noUse.IsCompleted);
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
 
             ends.Clear();
-            AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+            MagicSkillUseDto use4 = Use(1177, 0, 900);
+            use4.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
             LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*skill=1177.*no AnimationCombo"));
-            Assert.IsNull(executor.ExecuteCast(Use(1177, 0, 900), entity, SkillPlanKind.Magic, null, null, out Task noCombo));
+            Assert.IsNull(executor.ExecuteCast(use4, entity, SkillPlanKind.Magic, null, null, out Task noCombo));
             Assert.IsTrue(noCombo.IsCompleted);
             CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);
             Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "channel released");
@@ -226,11 +241,11 @@ public sealed class SkillExecutionPlanEditModeTests
         }
 
         Assert.IsNotNull(reason, "precondition: the cycle is missing");
-        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        AnimChannel.Handle castHold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         LogAssert.Expect(LogType.Error, new Regex("\\[SkillRun\\] run broken objectId=" + ObjectId + " .*skill=56"));
 
         var ends = new List<SkillRunEnd>();
-        Task run = new SkillAnimationRunner().RunUnplannable(ObjectId, reason, (end, _) => ends.Add(end));
+        Task run = new SkillAnimationRunner().RunUnplannable(ObjectId, reason, UseWithHold(castHold), (end, _) => ends.Add(end));
 
         Assert.IsTrue(run.IsCompleted);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Broken }, ends);

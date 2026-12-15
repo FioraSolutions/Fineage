@@ -18,7 +18,22 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
     private const string CAST_TRIGGER_END_2P = "CastEnd2P";
     private const string CAST_TRIGGER_SHOT_2P = "MagicShot2P";
     private const string SHOT_SOURCE_RUNNER = "Runner";
-    private const int OVERRIDE_AWAIT_WARN_TIMEOUT_MS = 5000;
+    private readonly IAnimationClock _clock;
+
+    /// <summary>Production: the track runs on Unity game time (<see cref="UnityAnimationClock"/>).</summary>
+    [Inject]
+    public AnimationManager() : this(UnityAnimationClock.Instance)
+    {
+    }
+
+    /// <summary>A manager whose phase awaits and run watchdog read <paramref name="clock"/>.</summary>
+    public AnimationManager(IAnimationClock clock)
+    {
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock), "[AnimationManager] the animation clock");
+    }
+
+    /// <summary>See <see cref="IAnimationManager.Clock"/>.</summary>
+    public IAnimationClock Clock => _clock;
 
     [System.Obsolete("Use [Inject] IAnimationManager or AnimationPacketServices.Animations instead")]
     public static IAnimationManager Instance

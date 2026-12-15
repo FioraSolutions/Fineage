@@ -45,13 +45,70 @@ public sealed class SkillPlanTimingEditModeTests
     public void DestroyCaster() => UnityEngine.Object.DestroyImmediate(_root);
 
     static SkillPlanTiming Timing(int serverMs, float flightMs = 0f, float[] clips = null, int target = 0, float shot = 0f) =>
-        new SkillPlanTiming(serverMs, flightMs, clips ?? Array.Empty<float>(), shot, 1, false, target);
+        new SkillPlanTiming(serverMs, flightMs, clips ?? Array.Empty<float>(), shot, 1, false, target, 0);
 
     static MagicSkillUseDto Use(int skillId, int targetId, int hitTimeMs)
     {
         var use = new MagicSkillUseDto();
-        use.InitFromNet(ObjectId, targetId, skillId, 1, hitTimeMs, 0);
+        use.InitFromNet(ObjectId, targetId, skillId, 1, hitTimeMs, hitTimeMs, 0, 0, 0, 0, 0, 0, 0);
         return use;
+    }
+
+    /// <summary>
+    /// DeepSeek round 3 (#2208): one MagicSkillUse opens one hold. A second bind throws (naming skill and caster) and keeps
+    /// the first hold; it never silently re-points the cast at the newer channel hold.
+    /// </summary>
+    [Test]
+    public void BindCastHold_on_an_already_bound_use_throws_and_keeps_the_first_hold()
+    {
+        try
+        {
+            MagicSkillUseDto use = Use(WindStrike, 0, 900);
+            Assert.IsFalse(use.CastHold.HasOwner, "precondition: a fresh use owns no hold");
+            AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
+            use.BindCastHold(first);
+            Assert.IsTrue(use.CastHold.HasOwner);
+
+            AnimChannel.Handle second = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
+            var failure = Assert.Throws<InvalidOperationException>(() => use.BindCastHold(second));
+            StringAssert.Contains("skill=" + WindStrike, failure.Message);
+            StringAssert.Contains("objectId=" + ObjectId, failure.Message);
+            Assert.IsFalse(AnimChannel.IsCurrent(use.CastHold), "the use still carries the FIRST hold (replaced by the second Begin), not the second");
+            Assert.IsTrue(AnimChannel.IsCurrent(second), "the refused bind did not touch the channel");
+        }
+        finally
+        {
+            AnimChannel.Clear();
+        }
+    }
+
+    /// <summary>
+    /// DeepSeek round 4 (#2208): PresentLocal checks that the cast has no hold yet BEFORE it opens one, so a duplicate
+    /// presentation throws without opening a hold nobody is bound to. The check is the DTO's own (RequireCastHoldUnbound).
+    /// </summary>
+    [Test]
+    public void A_duplicate_presentation_is_refused_before_it_opens_a_hold()
+    {
+        try
+        {
+            MagicSkillUseDto use = Use(WindStrike, 0, 900);
+            use.RequireCastHoldUnbound();
+            AnimChannel.Handle first = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
+            use.BindCastHold(first);
+            // Bound once: the production guard refuses a second bind of the same use.
+            var rebound = Assert.Throws<InvalidOperationException>(() => use.BindCastHold(first));
+            StringAssert.Contains("skill=" + WindStrike, rebound.Message);
+
+            // What PresentLocal does first on a second presentation of the same use: refused, and nothing was opened.
+            var failure = Assert.Throws<InvalidOperationException>(() => use.RequireCastHoldUnbound());
+            StringAssert.Contains("skill=" + WindStrike, failure.Message);
+            Assert.IsTrue(AnimChannel.IsCurrent(first), "the refused duplicate opened no new hold: the first is still current");
+            Assert.IsTrue(AnimChannel.IsCurrent(use.CastHold), "the use still carries its own hold, which is the current one");
+        }
+        finally
+        {
+            AnimChannel.Clear();
+        }
     }
 
     SkillExecutionPlan RealPlan(MagicSkillUseDto use, SkillPlanKind kind, string[] cycle, IAnimationManager animations) =>
@@ -146,12 +203,13 @@ public sealed class SkillPlanTimingEditModeTests
     }
 
     [Test]
-    public void Cast_timing_of_a_skill_without_a_skillgrp_row_names_the_skill_and_the_data_path()
+    public void A_cast_of_a_skill_without_a_skillgrp_row_never_reaches_the_timing_it_is_refused_at_the_packet()
     {
-        var missing = Assert.Throws<InvalidOperationException>(
-            () => SkillPlanTimingResolver.Build(Use(999991, ObjectId, 1500), _caster, null, Array.Empty<SkillPlanPhase>()));
-        StringAssert.Contains("skill=999991", missing.Message);
-        StringAssert.Contains("Data/skillgrp", missing.Message);
+        // Skill-flow step 6: MagicSkillUseDto.InitFromNet classifies the packet and refuses a skill with no skillgrp row,
+        // naming the skill, level and data file, so a cast timing is never built for one.
+        var missing = Assert.Throws<InvalidOperationException>(() => Use(999991, ObjectId, 1500));
+        StringAssert.Contains("skillId=999991 level=1", missing.Message);
+        StringAssert.Contains("Skillgrp_Interlude.txt", missing.Message);
     }
 
     [Test]
@@ -184,9 +242,10 @@ public sealed class SkillPlanTimingEditModeTests
         executor.OnAllAnimationFinished += (_, end, __) => ends.Add(end);
         Skillgrp row = TablePacketServices.SkillGrps.GetSkill(WindStrike, 1);
 
-        AnimChannel.Begin(AnimChannel.Kind.Cast, ObjectId);
+        MagicSkillUseDto use1 = Use(WindStrike, OtherId, 1500);
+        use1.BindCastHold(AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1)));
         SkillExecutionPlan plan = executor.ExecuteCast(
-            Use(WindStrike, OtherId, 1500), _caster, SkillPlanKind.Magic,
+            use1, _caster, SkillPlanKind.Magic,
             SkillExecutionPlanResolver.NoBodyAnimationCombo(row.Animation), null, out Task run);
 
         Assert.IsNotNull(plan);
@@ -199,7 +258,7 @@ public sealed class SkillPlanTimingEditModeTests
         Assert.AreEqual(WindStrike, cast.SkillId);
         Assert.AreEqual(1.5f, cast.HitTime, 1e-4f);
         AnimChannel.Clear();
-        CastMoveLock.Clear();
+        CastLease.Clear();
     }
 
     /// <summary>DeepSeek r2 #5: a missing runner is an explicit error, not a NullReferenceException.</summary>

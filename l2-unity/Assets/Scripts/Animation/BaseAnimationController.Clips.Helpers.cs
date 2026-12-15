@@ -8,7 +8,7 @@ public partial class BaseAnimationController
     {
         if (!TryGetAnimator())
             return;
-        _animator.speed = value;
+        AnimPlayback.SetAnimatorSpeed(_animator, value);
         _castPlayable?.SetControllerSpeed(value);
     }
 
@@ -20,32 +20,6 @@ public partial class BaseAnimationController
     public string GetAnimatorName()
     {
        return _animator?.runtimeAnimatorController.name;
-    }
-
-    public void ReplaceAnimClip(string animName , string overrideAnimName)
-    {
-        string raceName = _animator?.runtimeAnimatorController.name;
-        AnimationClip clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName , raceName);
-        bool hasSlot = HasClip(animName);
-        if (SkillAnimationRunner.Trace)
-        {
-            Debug.Log(
-                "[SUMMON_ANIM] ReplaceAnimClip slot=" + animName +
-                " override=" + overrideAnimName +
-                " race=" + raceName +
-                " clip=" + (clip != null ? clip.name : "null") +
-                " hasSlot=" + hasSlot);
-        }
-        if (HasClip(animName))
-        {
-            _overrideController[animName] = clip;
-            // Debug.Log("BaseAnimationController>ReplaceAnimClip clip orig   " + animName + " replace name " + clip.name);
-        }
-        else
-        {
-            // Debug.LogWarning("BaseAnimationController>ReplaceAnimClip not found replace anim  " + animName);
-        }
-
     }
 
     public bool HasClip(string originalClipName)

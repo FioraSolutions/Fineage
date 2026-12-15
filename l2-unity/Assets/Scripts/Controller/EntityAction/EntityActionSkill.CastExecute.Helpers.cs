@@ -9,42 +9,39 @@ public partial class EntityActionSkill
         if (magic != null && target != null && target != entity)
             EntityActionPendingDeath.ArmSkillHit(target, magic.HitTime);
 
-        AnimationCombo combo = GetCombo(magic);
-        string raceName = entity.RaceId.ToString();
-        if (SkillPresentationCatalog.IsWindStrike(magic.SkillId))
-        {
-            Debug.Log(
-                "[WINDSTRIKE] ExecuteMagic combo=" + (combo != null) +
-                " executor=" + (SkillExecutorPacketServices.Executor != null) +
-                " skillGrp=" + (magic.SkillGrp != null) +
-                " race=" + raceName);
-        }
-        // A magic skill that cannot run its override clips is a data/wiring error, not a physical skill: nothing else is
-        // played in its place.
-        if (combo == null || SkillExecutorPacketServices.Executor == null || magic.SkillGrp == null)
-        {
-            Debug.LogError(
-                "[Skill] magic skill cannot be presented skillId=" + magic.SkillId + " lv=" + magic.SkillLvl +
-                " race=" + raceName + " attackerId=" + (entity.Identity != null ? entity.Identity.Id : 0) +
-                " combo=" + (combo != null) + " executor=" + (SkillExecutorPacketServices.Executor != null) +
-                " skillgrp=" + (magic.SkillGrp != null) +
-                " (no skillgrp row / animation combo for this skill and race, or no SkillExecutor)");
-            return;
-        }
         MagicGaitTrace.Event(entity, "ExecuteMagic-override",
-            "skill=" + magic.SkillId + " race=" + raceName + " hitTime=" + magic.HitTime);
-        // Debug.Log("[MAGIC_SHOT_LOG] CAST override nick=" + EntityActionCombatLog.NameOf(entity) +
-            // " skill=" + magic.SkillId +
-            // " raceId=" + raceName +
-            // " hitTime=" + magic.HitTime);
-
-        SkillExecutorPacketServices.Executor.ExecuteCast(
-            magic, entity, SkillPlanKind.Magic, combo, ResolveEvents(entity), out _);
+            "skill=" + magic.SkillId + " race=" + entity.RaceId + " hitTime=" + magic.HitTime);
+        ExecuteMagicCast(entity, magic);
     }
+
+    /// <summary>
+    /// The one execution of a cast through the hero state machine or a world pawn, magic or physical: the animation combo comes
+    /// from <see cref="SkillExecutionPlanResolver.CastComboOf"/> (a missing skillgrp row or combo throws with the skill and its
+    /// data), and a missing SkillExecutor is a wiring error: the cast channel MagicSkillUse opened is released, then it throws.
+    /// Returns the plan, or null when the run ended Broken through the executor's single exit (already logged with id and path).
+    /// </summary>
+    public static SkillExecutionPlan ExecuteCast(Entity entity, MagicSkillUseDto magic, SkillPlanKind kind,
+        AnimationCombo combo, AnimationEventsBase events, string entry)
+    {
+        SkillExecutor executor = SkillExecutorPacketServices.Executor;
+        if (executor == null)
+        {
+            int objectId = entity.Identity != null ? entity.Identity.Id : 0;
+            MagicSkillPresentation.CancelCastChannel(objectId, entry + "-no-executor");
+            throw new InvalidOperationException(
+                "[Skill] " + entry + " cannot execute skill=" + magic.SkillId + " lv=" + magic.SkillLvl +
+                " objectId=" + objectId + ": no SkillExecutor is registered");
+        }
+
+        return executor.ExecuteCast(magic, entity, kind, combo, events, out _);
+    }
+
+    static SkillExecutionPlan ExecuteMagicCast(Entity entity, MagicSkillUseDto magic) =>
+        ExecuteCast(entity, magic, SkillPlanKind.Magic, SkillExecutionPlanResolver.CastComboOf(magic), ResolveEvents(entity), "magic-cast");
 
     static void ExecuteSelfSkill(Entity entity, MagicSkillUseDto magic)
     {
-        if (SetupDurationHelper.IsUsePotion(magic))
+        if (magic.Kind == MagicSkillUseKind.Potion)
         {
             SkillVisualEffectDispatch.PlayIfKnown(entity, magic);
             return;
@@ -53,109 +50,74 @@ public partial class EntityActionSkill
         // Mage self-buffs (is_magic=1): CastMid/CastEnd/MagicNoTarget via override runner.
         if (IsMagicSkill(magic))
         {
-            AnimationCombo combo = GetCombo(magic);
-            if (combo != null && SkillExecutorPacketServices.Executor != null)
-            {
-                SkillExecutorPacketServices.Executor.ExecuteCast(
-                    magic, entity, SkillPlanKind.Magic, combo, ResolveEvents(entity), out _);
-                return;
-            }
+            ExecuteMagicCast(entity, magic);
+            return;
         }
 
         // Songs/dances (is_magic=3, anim W=SpAtk05) and physical self skills (Sonic Focus X=SpAtk06)
         // play the skillgrp SpAtk phases. A one-clip override would map that gesture to CastEnd.
         AnimationCombo selfCombo = GetCombo(magic);
-        PhysicalSkillPresentation.TryPlay(entity, magic, ResolveEvents(entity));
+        PhysicalSkillPresentation.Play(entity, magic, ResolveEvents(entity));
         SkillVisualEffectDispatch.PlayIfKnown(entity, magic, selfCombo);
     }
 
     static void PlaySkillEffect(Entity entity, MagicSkillUseDto magic)
     {
-        bool windstrike = magic != null && SkillPresentationCatalog.IsWindStrike(magic.SkillId);
         if (entity == null || magic == null)
         {
-            if (windstrike)
-            {
-                Debug.Log(
-                    "[WINDSTRIKE] PlaySkillEffect abort" +
-                    " entity=" + (entity != null) +
-                    " magic=" + (magic != null));
-            }
             return;
         }
 
-        MagicCastData cast = entity.GetMagicCastData();
-        if (windstrike)
-        {
-            Debug.Log(
-                "[WINDSTRIKE] PlaySkillEffect id=4247 cast=" + (cast != null) +
-                " immediate=" + (cast != null && cast.SpawnShotVisualsImmediately) +
-                " targetId=" + (cast != null ? cast.TargetObjectId : 0));
-        }
         SkillVisualEffectDispatch.PlayIfKnown(entity, magic);
-        if (windstrike)
-            Debug.Log("[WINDSTRIKE] PlaySkillEffect returned");
     }
 
-    static bool TryPlayNoneAnimWorldPawnEffect(Entity entity, MagicSkillUseDto magic)
+    /// <summary>
+    /// Every cast of a world NPC or monster. The player cast slots and player race override clips describe player bodies only
+    /// (the race clip table has the 14 player bodies); a creature body plays the sequence its retail MobSkillAnimgrp row names
+    /// (Data/Meta/MobSkillAnimgrp_Interlude.txt), whatever its skillgrp animation tag is. The cast plan itself is the explicit
+    /// no-body cycle, so its timing still comes from the skillgrp row through the one executor. A creature cast without a
+    /// MobSkillAnimgrp row plays no body animation: only its effect and the cast timing (a legal retail state, not an error).
+    /// </summary>
+    static void ExecuteCreatureSkill(CreatureSkillContext creature, MagicSkillUseDto magic, Entity target)
     {
-        bool windstrikeGate = magic != null && SkillPresentationCatalog.IsWindStrike(magic.SkillId);
-        if (windstrikeGate)
-        {
-            Debug.Log(
-                "[WINDSTRIKE] TryPlay monster=" + IsWorldNpcOrMonster(entity) +
-                " anim='" + (magic.SkillGrp != null ? magic.SkillGrp.Animation : "skillgrp-null") +
-                "' none=" + IsSkillAnimationNone(magic) +
-                " npcId=" + (entity.Identity != null ? entity.Identity.NpcId : 0));
-        }
+        Entity entity = creature.Entity;
+        SkillExecutionPlanResolver.CastComboOf(magic); // the skillgrp row is required, as for every cast
+        bool magicSkill = IsMagicSkill(magic);
+        if (magicSkill && magic.TargetId != 0 && target != null && target != entity)
+            EntityActionPendingDeath.ArmSkillHit(target, magic.HitTime);
 
-        if (!IsWorldNpcOrMonster(entity) || !IsSkillAnimationNone(magic))
-            return false;
-
-        // No body animation ("None"): an empty plan through the one executor entry, so its timing comes from the same
-        // resolver and a failure (no skillgrp row, no executor) ends Broken through the single exit.
-        SkillExecutor executor = SkillExecutorPacketServices.Executor;
-        if (executor == null)
-        {
-            Debug.LogError(
-                "[Skill] none-animation cast skillId=" + magic.SkillId + " lv=" + magic.SkillLvl +
-                " npcId=" + (entity.Identity != null ? entity.Identity.NpcId : 0) + ": no SkillExecutor");
-            return true;
-        }
-
-        SkillExecutionPlan plan = executor.ExecuteCast(
-            magic, entity, SkillPlanKind.Magic,
-            SkillExecutionPlanResolver.NoBodyAnimationCombo(magic.SkillGrp != null ? magic.SkillGrp.Animation : null),
-            ResolveEvents(entity), out _);
+        SkillExecutionPlan plan = ExecuteCast(entity, magic, SkillPlanKind.Magic,
+            SkillExecutionPlanResolver.NoBodyAnimationCombo(magic.SkillGrp.Animation), ResolveEvents(entity), "creature-cast");
         if (plan == null)
-            return true; // ended Broken (logged with id + path); no visuals from stale cast data
+            return; // ended Broken (logged with id + path); no visuals from stale cast data
 
-        MagicCastData cast = entity.GetMagicCastData();
-        int npcId = entity.Identity != null ? entity.Identity.NpcId : 0;
+        int npcId = creature.Identity.NpcId;
         string sequence;
-        bool hasNpcOverride = TablePacketServices.MobSkillAnimGrps.TryGetSequence(
-            npcId, magic.SkillId, out sequence);
-        if (hasNpcOverride)
-            sequence = ResolvePlayableNpcSkillSequence(entity, sequence);
+        // A row whose seq_name is empty (retail: npc 31863, skills 4262-4266) authors no sequence: no body animation.
+        bool hasCreatureSequence = TablePacketServices.MobSkillAnimGrps.TryGetSequence(npcId, magic.SkillId, out sequence) &&
+            !string.IsNullOrWhiteSpace(sequence);
 
-        if (hasNpcOverride)
+        if (hasCreatureSequence)
             EntityActionVisual.CancelMove(entity);
 
+        MagicCastData cast = entity.GetMagicCastData();
         if (cast != null)
-            cast.SpawnShotVisualsImmediately = !hasNpcOverride;
+            cast.SpawnShotVisualsImmediately = !hasCreatureSequence;
 
-        PlaySkillEffect(entity, magic);
-
-
-        if (hasNpcOverride &&
-            ControllerPacketServices.Animations != null &&
-            entity.Identity != null)
+        if (magicSkill)
+            PlaySkillEffect(entity, magic);
+        else
         {
-            // MobSkillLog.Play(entity, sequence);
-            ControllerPacketServices.Animations.PlayCreatureAnimation(
-                entity.Identity.Id, sequence);
+            SkillVisualEffectDispatch.PlayIfKnown(entity, magic, GetCombo(magic));
+            ArmPhysicalSkillHit(entity, magic);
         }
 
-        return true;
+        if (hasCreatureSequence)
+        {
+            // The retail row names a body sequence: the playback targets resolved at Enter must all be present.
+            CreatureSequencePlayback playback = creature.RequireSequencePlayback(magic, sequence);
+            RequireCreatureSkillSequence(playback, magic.SkillId, sequence);
+            playback.Animations.PlayCreatureAnimation(playback.Identity.Id, sequence);
+        }
     }
 }

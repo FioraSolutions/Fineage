@@ -24,23 +24,13 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     public void EvaluateMotionGraph(float seconds)
     {
         _castPlayable?.Evaluate(seconds);
+        StepRunWatchdog();
     }
 
     public bool TryPlaySpAtkCombat(AnimationClip clip, string phaseStateName)
     {
         EnsureCastPlayable();
         return _castPlayable != null && _castPlayable.TryPlaySpAtkCombat(clip, phaseStateName);
-    }
-
-    public void StopCastClip()
-    {
-        if (_castPlayable != null && _castPlayable.IsActive)
-        {
-            Entity e = EntityActionSkill.ResolveEntity(
-                _animator != null ? _animator.GetInteger(AnimatorUtils.OBJECT_ID) : 0);
-            MagicGaitTrace.Event(e, "StopCastClip", "wasActive=true");
-        }
-        _castPlayable?.Stop();
     }
 
     public void SetRunSpeed(float value)

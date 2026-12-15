@@ -20,10 +20,24 @@ public static class FineageAssetImportRules
     public sealed class RulesDocument
     {
         public int version;
+        public TextureScope textureScope;
         public DurationThresholds audioDurationSeconds;
         public RequiredReadableAsset[] requiredReadableAssets;
         public TextureRule[] textureRules;
         public AudioRule[] audioRules;
+    }
+
+    /// <summary>
+    /// The textures the policy governs. Read from the shared rules file so this class and
+    /// <c>scripts/lib/asset_import_policy.py</c> cannot disagree about which files are checked (#2211).
+    /// </summary>
+    [Serializable]
+    public sealed class TextureScope
+    {
+        public string[] pathGlobs;
+        /// <summary>Vendor plugins whose metas belong to the plugin, not to this policy.</summary>
+        public string[] excludePathGlobs;
+        public string reason;
     }
 
     [Serializable]
@@ -75,11 +89,19 @@ public static class FineageAssetImportRules
     {
         public string id;
         public string[] pathGlobs;
+        public string[] excludePathGlobs;
         public string[] filenameGlobs;
         public string loadType;
         public string compressionFormat;
         public float quality;
         public bool loadInBackground;
+        /// <summary>
+        /// Duration thresholds that override <see cref="loadType"/> and <see cref="quality"/>. Null when
+        /// the rule does not declare them. <c>JsonUtility</c> always instantiates a nested [Serializable]
+        /// object, so an absent key still produced an object carrying the field initializers — every rule
+        /// then ran the 30 s/3 s thresholds and 287 clips got audio-default's values (#2211). Presence is
+        /// decided from the raw JSON, the same way the Python checker reads it.
+        /// </summary>
         public DurationOverrides durationOverrides;
     }
 
@@ -154,6 +176,7 @@ public static class FineageAssetImportRules
 
         _cached = parsed.ToDocument();
         HydrateTextureRuleMetadata(json, _cached.textureRules);
+        HydrateAudioRuleMetadata(json, _cached.audioRules);
         _cachedWriteUtc = writeUtc;
         return _cached;
     }
@@ -202,36 +225,128 @@ public static class FineageAssetImportRules
         }
     }
 
-    public static TextureRule ResolveTextureRule(string assetPath, bool? sourceHasAlpha = null)
+    /// <summary>
+    /// JsonUtility instantiates a nested [Serializable] object even when the key is absent, so
+    /// <c>durationOverrides</c> was never null and every audio rule ran the thresholds. Only the raw JSON
+    /// knows whether the rule declares them, and the checker reads the same key: clear the object when the
+    /// key is missing, so C# and Python decide identically (#2211).
+    /// </summary>
+    static void HydrateAudioRuleMetadata(string json, AudioRule[] rules)
+    {
+        if (rules == null || rules.Length == 0 || string.IsNullOrEmpty(json))
+            return;
+        JObject root;
+        try
+        {
+            root = JObject.Parse(json);
+        }
+        catch
+        {
+            return;
+        }
+
+        var arr = root["audioRules"] as JArray;
+        if (arr == null)
+            return;
+
+        var byId = new Dictionary<string, AudioRule>();
+        foreach (var rule in rules)
+        {
+            if (rule != null && !string.IsNullOrEmpty(rule.id))
+                byId[rule.id] = rule;
+        }
+
+        foreach (var tok in arr)
+        {
+            if (tok is not JObject obj)
+                continue;
+            string id = obj.Value<string>("id");
+            if (string.IsNullOrEmpty(id) || !byId.TryGetValue(id, out var rule))
+                continue;
+            JToken overrides = obj["durationOverrides"];
+            if (overrides == null || overrides.Type == JTokenType.Null)
+                rule.durationOverrides = null;
+        }
+    }
+
+    /// <summary>
+    /// True when <paramref name="assetPath"/> is inside the policy scope declared by the shared rules.
+    /// The one explicit exclusion is <c>textureScope.excludePathGlobs</c> (vendor plugins); everything
+    /// else under the scope globs must resolve to a rule, and a miss is an error naming the path.
+    /// </summary>
+    public static bool IsInTextureScope(string assetPath)
+    {
+        var rules = Load();
+        string[] scope = rules?.textureScope?.pathGlobs;
+        if (scope == null || scope.Length == 0)
+            throw new InvalidOperationException("import policy: textureScope.pathGlobs is missing from the rules file");
+        string normalized = assetPath.Replace('\\', '/');
+        if (!scope.Any(pattern => GlobMatch(normalized, pattern)))
+            return false;
+        string[] excluded = rules.textureScope.excludePathGlobs;
+        return excluded == null || !excluded.Any(pattern => GlobMatch(normalized, pattern));
+    }
+
+    /// <summary>
+    /// Resolve the rule for <paramref name="assetPath"/>. There is no "alpha unknown" state: every call
+    /// either reads the source through <see cref="SourceAlpha"/> or fails naming the path (see #2211 —
+    /// a fallback here silently picked the wrong rule for 1776 metas).
+    ///
+    /// <para>
+    /// <c>null</c> means exactly one thing: the path is outside <c>textureScope</c>, i.e. it matches the
+    /// scope's explicit <c>excludePathGlobs</c>. Inside the scope a miss is a concrete error naming the
+    /// path and the rule that was rejected — never a silent skip, so a new asset folder cannot sit
+    /// unimported until somebody notices the formats by hand.
+    /// </para>
+    /// </summary>
+    public static TextureRule ResolveTextureRule(string assetPath)
     {
         var rules = Load();
         if (rules?.textureRules == null)
             return null;
         assetPath = assetPath.Replace('\\', '/');
+        // Outside the shared scope (vendor plugins, non-texture assets): nothing to rule, exactly like
+        // scripts/lib/asset_import_policy.in_texture_scope. Inside it, a miss is a concrete error.
+        if (!IsInTextureScope(assetPath))
+            return null;
+        string rejected = null;
         foreach (var rule in rules.textureRules)
         {
             if (!RuleMatches(assetPath, rule.pathGlobs, rule.filenameGlobs, rule.excludePathGlobs))
                 continue;
-            if (rule.requiresSourceAlpha)
+            if (rule.requiresSourceAlpha && !SourceAlphaOf(assetPath))
             {
-                if (sourceHasAlpha == false)
-                    continue;
-                if (sourceHasAlpha != true)
-                {
-                    string onDisk = ToAbsoluteAssetPath(assetPath);
-                    if (!string.IsNullOrEmpty(onDisk))
-                        sourceHasAlpha = SourceFileHasAlpha(onDisk);
-                    else
-                        sourceHasAlpha = false;
-                    if (sourceHasAlpha != true)
-                        continue;
-                }
+                rejected ??= rule.id;
+                continue;
             }
 
             return rule;
         }
 
-        return null;
+        throw new InvalidOperationException(
+            "import policy: no texture rule matched path=" + assetPath
+            + " (scope=textureScope; rejected rule ids=" + (rejected ?? "<none>") + ")");
+    }
+
+    /// <summary>
+    /// True when the texture behind <paramref name="assetPath"/> has a texel with alpha below 255.
+    /// Thin pass-through so every caller goes through the one detector. A missing source is an error
+    /// whose message names the asset path: the postprocessor and the tests both print only Message.
+    /// </summary>
+    public static bool SourceAlphaOf(string assetPath)
+    {
+        string onDisk = ToAbsoluteAssetPath(assetPath);
+        if (string.IsNullOrEmpty(onDisk))
+            throw new FileNotFoundException(
+                "import policy: texture source is missing: " + assetPath, assetPath);
+        try
+        {
+            return SourceAlpha.HasTransparentTexel(onDisk);
+        }
+        catch (InvalidDataException ex)
+        {
+            throw new InvalidDataException(ex.Message + " (import policy rule selection, path=" + assetPath + ")", ex);
+        }
     }
 
     public static AudioRule ResolveAudioRule(string assetPath)
@@ -242,10 +357,11 @@ public static class FineageAssetImportRules
         assetPath = assetPath.Replace('\\', '/');
         foreach (var rule in rules.audioRules)
         {
-            if (RuleMatches(assetPath, rule.pathGlobs, rule.filenameGlobs))
+            if (RuleMatches(assetPath, rule.pathGlobs, rule.filenameGlobs, rule.excludePathGlobs))
                 return rule;
         }
-        return null;
+        // No silent default: the shared rules must name every clip (the postprocessor logs this path).
+        throw new InvalidOperationException("import policy: no audio rule matched path=" + assetPath);
     }
 
     public static TextureExpectation BuildTextureExpectation(TextureRule rule)
@@ -318,7 +434,12 @@ public static class FineageAssetImportRules
         importer.isReadable = expectation.Readable;
         importer.mipmapEnabled = expectation.Mipmaps;
         importer.streamingMipmaps = expectation.StreamingMipmaps;
-        if (expectation.MipMapsPreserveCoverage && expectation.Mipmaps)
+        // Coverage follows the rule, exactly like scripts/lib/asset_import_policy.py: a rule that does
+        // not ask for it must switch it off. The importer used to leave whatever was there, so a texture
+        // that moved off the cutout rule kept preserveCoverage 1 in the meta while the checker said 0
+        // (789 metas, #2211).
+        bool preserveCoverage = expectation.MipMapsPreserveCoverage && expectation.Mipmaps;
+        if (expectation.Mipmaps && preserveCoverage)
         {
             // Coverage is preserved against the AlphaRef the cutout materials of this texture
             // test with (Shader.AlphaRef / 255), not a global 0.5. AlphaRef 0 (AlphaFunc
@@ -328,16 +449,16 @@ public static class FineageAssetImportRules
             bool hasReference = L2AlphaTestReferenceIndex.TryGet(importer.assetPath, out float reference);
             if (hasReference && !L2AlphaTestReferenceIndex.PreservesCoverage(reference))
             {
-                importer.mipMapsPreserveCoverage = false;
+                preserveCoverage = false;
                 importer.alphaTestReferenceValue = reference;
             }
-            else
+            else if (hasReference)
             {
-                importer.mipMapsPreserveCoverage = true;
-                if (hasReference)
-                    importer.alphaTestReferenceValue = reference;
+                importer.alphaTestReferenceValue = reference;
             }
         }
+
+        importer.mipMapsPreserveCoverage = preserveCoverage;
         if (importer.mipmapEnabled && importer.mipMapsPreserveCoverage && importer.alphaTestReferenceValue <= 0f)
         {
             Debug.LogError("[AlphaRef] texture " + importer.assetPath
@@ -353,8 +474,10 @@ public static class FineageAssetImportRules
             importer.wrapMode = expectation.WrapMode.Value;
         }
 
-        importer.textureCompression = TextureImporterCompression.Compressed;
-
+        // Only the platforms the rule declares. importer.textureCompression is deliberately not set: the
+        // rule-level compression was written here while the checker never reads that key, so a clean
+        // reserialize flipped the Default/Server blocks (0 -> 1 on 7684 textures, #2211). Those blocks
+        // belong to the importer, not to the rule, so whatever they hold stays.
         foreach (var kvp in expectation.Platforms)
         {
             var platform = kvp.Value;
@@ -398,47 +521,6 @@ public static class FineageAssetImportRules
             return null;
         string combined = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
         return File.Exists(combined) ? combined : null;
-    }
-
-    static bool SourceFileHasAlpha(string absolutePath)
-    {
-        if (string.IsNullOrEmpty(absolutePath) || !File.Exists(absolutePath))
-            return false;
-        string ext = Path.GetExtension(absolutePath).ToLowerInvariant();
-        try
-        {
-            if (ext == ".png")
-            {
-                using var stream = File.OpenRead(absolutePath);
-                if (stream.Length < 26)
-                    return false;
-                var buf = new byte[26];
-                if (stream.Read(buf, 0, buf.Length) < buf.Length)
-                    return false;
-                if (buf[0] != 0x89 || buf[1] != 0x50)
-                    return false;
-                int colorType = buf[25] & 0xFF;
-                return colorType == 4 || colorType == 6;
-            }
-
-            if (ext == ".tga")
-            {
-                using var stream = File.OpenRead(absolutePath);
-                if (stream.Length < 18)
-                    return false;
-                stream.Seek(16, SeekOrigin.Begin);
-                int depth = stream.ReadByte();
-                if (depth < 0)
-                    return false;
-                return depth == 32;
-            }
-        }
-        catch
-        {
-            return false;
-        }
-
-        return false;
     }
 
     static bool GlobMatch(string text, string pattern)
@@ -592,14 +674,60 @@ public static class FineageAssetImportRules
 
     static float ReadOggDurationSeconds(string path)
     {
-        // Best-effort: duration overrides fall back to path rules when unknown.
-        return -1f;
+        // Duration decides which duration override applies, so "unknown" cannot silently mean "short".
+        // Read the ident header from the first page (offsets are relative to the page, after the 27-byte
+        // header and the segment table), and the sample count from the last page's granule position.
+        try
+        {
+            byte[] data = File.ReadAllBytes(path);
+            if (data.Length < 28 || data[0] != (byte)'O' || data[1] != (byte)'g' || data[2] != (byte)'g' || data[3] != (byte)'S')
+                return -1f;
+
+            int segments = data[26];
+            int packet = 27 + segments; // page header (27) + segment table; the ident packet follows
+            if (packet + 16 > data.Length)
+                return -1f;
+            // Vorbis ident packet: 0x01, "vorbis", version(4), channels(1), sample rate(4).
+            if (data[packet] != 1
+                || data[packet + 1] != (byte)'v' || data[packet + 2] != (byte)'o'
+                || data[packet + 3] != (byte)'r' || data[packet + 4] != (byte)'b'
+                || data[packet + 5] != (byte)'i' || data[packet + 6] != (byte)'s')
+                return -1f;
+            long rate = BitConverter.ToUInt32(data, packet + 12);
+            if (rate <= 0)
+                return -1f;
+
+            long granule = -1;
+            for (int i = data.Length - 4; i >= 0; i--)
+            {
+                if (data[i] != (byte)'O' || data[i + 1] != (byte)'g' || data[i + 2] != (byte)'g' || data[i + 3] != (byte)'S')
+                    continue;
+                if (i + 14 > data.Length)
+                    continue;
+                long candidate = BitConverter.ToInt64(data, i + 6);
+                if (candidate < 0)
+                    continue;
+                granule = candidate;
+                break;
+            }
+
+            if (granule <= 0)
+                return -1f;
+            return (float)((double)granule / rate);
+        }
+        catch
+        {
+            return -1f;
+        }
     }
 
     [Serializable]
     sealed class RulesWire
     {
         public int version;
+        // Must be on the wire class too: JsonUtility fills only declared fields, so a member that lives
+        // on RulesDocument alone silently loads as null.
+        public TextureScope textureScope;
         public DurationThresholds audioDurationSeconds;
         public RequiredReadableAsset[] requiredReadableAssets;
         public TextureRule[] textureRules;
@@ -608,6 +736,7 @@ public static class FineageAssetImportRules
         public RulesDocument ToDocument() => new RulesDocument
         {
             version = version,
+            textureScope = textureScope,
             audioDurationSeconds = audioDurationSeconds,
             requiredReadableAssets = requiredReadableAssets,
             textureRules = textureRules,

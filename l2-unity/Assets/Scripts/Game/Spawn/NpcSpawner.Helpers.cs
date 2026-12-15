@@ -35,7 +35,7 @@ public sealed partial class NpcSpawner
         npcGo.SetActive(true);
         EntitySpawnShared.ReapplyGroundAfterActivate(npcGo, identity);
 
-        InitNpc(npc, npcGo, world);
+        InitNpc(npc, request.Npcgrp, npcGo, world);
         PetSummonRise.TryBegin(npc);
         _deco.Start(npc);
         world.RegisterNpc(npc);
@@ -44,15 +44,10 @@ public sealed partial class NpcSpawner
         return npc;
     }
 
-    private static void InitNpc(Entity npc, GameObject npcGo, IWorldSpawnRegistration world)
+    private static void InitNpc(Entity npc, Npcgrp npcgrp, GameObject npcGo, IWorldSpawnRegistration world)
     {
         NetworkAnimationController animationController =
-            EntitySpawnShared.FindOnPrefab<NetworkAnimationController>(npcGo);
-        if (animationController == null)
-        {
-            // Debug.LogError("NpcSpawner: NetworkAnimationController missing on " + npcGo.name);
-            return;
-        }
+            EntitySpawnShared.RequireAnimation<NetworkAnimationController>("NpcSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
         EntitySpawnShared.InitializeNpcAnimation(animationController);
         EntitySpawnShared.LogStriderAppear("spawn", npc);
         EntitySpawnShared.BindGearAndAnimation(npc, npcGo, animationController);

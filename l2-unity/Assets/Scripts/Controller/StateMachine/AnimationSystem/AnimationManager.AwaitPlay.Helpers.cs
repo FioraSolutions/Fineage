@@ -9,21 +9,24 @@ public partial class AnimationManager
     /// The lease holder gives the track back once its await settled. Only the lease itself is
     /// released: a newer lease that took the track meanwhile is untouched (stale release = no-op).
     /// </summary>
-    private void FinishOverrideAwait(TrackLease lease)
+    private void FinishOverrideAwait(TrackPhase lease)
     {
         _tracks.Release(lease);
     }
 
-    private async Task WarnIfAwaitStuck(TrackLease lease, string triggerName, float startedAt)
+    /// <summary>
+    /// The run watchdog (#2226 5b S4), one per-frame step of the pawn (<c>BaseAnimationController</c>'s frame step):
+    /// ends the pawn's current run as Expired once its plan deadline passed on <see cref="Clock"/>, the clock the phase
+    /// awaits measure on. Releases only the track (<see cref="TrackOwnerRegistry.Expire"/>).
+    /// </summary>
+    public void ExpireOverdueRun(int objectId)
     {
-        await Task.Delay(OVERRIDE_AWAIT_WARN_TIMEOUT_MS);
-
-        if (_tracks.TryGetLive(lease.Entity, out TrackLease live) && ReferenceEquals(live, lease))
-        {
-            // Debug.LogWarning(
-                // $"[AnimAwait] STUCK? objectId={objectId} trigger='{triggerName}' expectedFinish='{expectedFinishName}' " +
-                // $"elapsed={Time.time - startedAt:F3}s action=waiting_for_OnAnimationFinished");
-        }
+        if (!_tracks.TryGetHandle(objectId, out EntityHandle entity) || !_tracks.TryGetRun(entity, out RunLease run))
+            return;
+        if (_tracks.Expire(run, _clock.Now))
+            Debug.LogWarning(
+                "[SkillRun] watchdog expired " + run + " at " + _clock.Now.ToString("F3") + "s: no phase finish by its deadline " +
+                run.DeadlineAt.ToString("F3") + "s (max(server CastTime, plan phase walls)); the track is released, the cast lease is the server's");
     }
 
     /// <summary>
@@ -80,7 +83,12 @@ public partial class AnimationManager
     }
 
     /// <summary>See <see cref="IAnimationManager.SetRunPlan"/>.</summary>
-    public void SetRunPlan(RunLease run, SkillExecutionPlan plan) => _tracks.SetRunPlan(run, plan);
+    public void SetRunPlan(RunLease run, SkillExecutionPlan plan)
+    {
+        _tracks.SetRunPlan(run, plan);
+        // The watchdog is armed with the plan, on the phase awaits' own clock: max(server CastTime, plan phase walls).
+        run.DeadlineAt = _clock.Now + plan.RunDeadlineSeconds;
+    }
 
     /// <summary>See <see cref="IAnimationManager.TryGetLivePhase"/>.</summary>
     public RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase) =>

@@ -23,13 +23,9 @@ public static partial class SkillCastSound
     {
         if (caster == null || dto == null)
             return;
-        if (WeaponChargeSkill.IsCharge(dto.SkillId))
-            return;
-
-        // Interlude toggle (skillgrp operate_type 3) has no skillsoundgrp row and no hero voice at all — the
-        // original client only flips the toggle marker. Any "war_cry"/"battle_roar" here would be invented
-        // (that was the loud grunt when switching Focus Skill Mastery / Vicious Stance on).
-        if (SkillToggleRules.IsToggle(dto.SkillId, dto.SkillLvl, dto.SkillGrp))
+        // A charge plays its own activation sound; an Interlude toggle has no skillsoundgrp row and no hero voice at all —
+        // the original client only flips the toggle marker (a "war_cry" here was the invented grunt on Vicious Stance).
+        if (dto.Kind == MagicSkillUseKind.Charge || dto.Kind == MagicSkillUseKind.Toggle)
             return;
 
         EnsureGrpLoaded();

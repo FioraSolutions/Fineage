@@ -39,7 +39,7 @@ public abstract partial class TimedCompositeEffectBase : BaseEffect
         // Debug.Log(
             // $"{DebugPrefix} Runtime settings cloned. Source='{sourceSettings.name}' " +
             // $"timed={applyTimedLifetime} " +
-            // $"hitTime={_castData.HitTime:F3}s animDur={_castData.SkillAnimationDuration:F3}s " +
+            // $"hitTime={_castData.HitTime:F3}s " +
             // $"tail={RuntimeLifeTimeTailSeconds:F3}s " +
             // $"lifeTime={runtime.defaultLifeTime:F3}s hideTime={runtime.hideTime:F3}s.");
 #endif

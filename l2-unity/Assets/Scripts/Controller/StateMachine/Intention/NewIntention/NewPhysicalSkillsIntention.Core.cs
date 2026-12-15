@@ -13,7 +13,7 @@ public partial class NewPhysicalSkillsIntention : IntentionBase
         {
             MagicSkillUseDto useSkill = (MagicSkillUseDto)arg0;
 
-            if (WeaponChargeSkill.IsCharge(useSkill.SkillId))
+            if (useSkill.Kind == MagicSkillUseKind.Charge)
             {
                 // Backup path: charge must never leave current state (ATTACK/RUN/WALK/IDLE).
                 PlayerState prevState = _stateMachine.State;
@@ -28,7 +28,7 @@ public partial class NewPhysicalSkillsIntention : IntentionBase
 
 
             // Debug.Log("NewPhysicalSkillsIntention > use " + useSkill.SkillId);
-            if (SetupDurationHelper.IsUsePotion(useSkill))
+            if (useSkill.Kind == MagicSkillUseKind.Potion)
             {
                 SetupDurationHelper.FinishPotionUse(_stateMachine, _stateMachine.Player, useSkill);
                 return;
@@ -64,15 +64,7 @@ public partial class NewPhysicalSkillsIntention : IntentionBase
     {
         if (_stateMachine.Player == null) return;
 
-        _stateMachine.Player.IsSoulshotCharged = true;
-        WeaponChargeSkillPlayback.Play(
-            ControllerPacketServices.Effects,
-            useSkill.SkillId,
-            _stateMachine.Player.GetWeaponTransform(),
-            _stateMachine.Player.transform);
-
-        // Debug.Log(
-            // $"{SS_SM_LOG} ApplySoulshotCharge skillId={useSkill.SkillId} " +
-            // $"state={_stateMachine.State} IsSoulshotCharged=True");
+        // The one charge-state change (soulshot vs spiritshot / blessed spiritshot from the DTO's resolved shot family).
+        WeaponChargeApply.Apply(_stateMachine.Player, useSkill);
     }
 }

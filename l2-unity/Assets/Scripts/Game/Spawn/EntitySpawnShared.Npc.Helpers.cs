@@ -168,11 +168,36 @@ public static partial class EntitySpawnShared
         }
     }
 
+    /// <summary>
+    /// The pawn's animation controller (<typeparamref name="T"/>), or a throw naming who it was for and which prefab instance lacks it (#2226 5b).
+    /// A pawn without one can't register for animation or skill casts (SkillRun OpenCast needs a registered pawn), so a
+    /// spawner must not skip the registration silently.
+    /// </summary>
+    public static T RequireAnimation<T>(string spawner, string subject, GameObject go) where T : Component
+    {
+        T controller = FindOnPrefab<T>(go);
+        if (controller != null)
+            return controller;
+        throw new System.InvalidOperationException(
+            "[" + spawner + "] " + subject + ": prefab '" + (go != null ? go.name : "<null>")
+            + "' has no " + typeof(T).Name + ", so the pawn can't register for animation or skill casts");
+    }
+
+    public static string NpcSubject(Entity npc, Npcgrp npcgrp)
+    {
+        return "npcId=" + npc.Identity.NpcId + " class=" + npcgrp.ClassName + " mesh=" + npcgrp.Mesh
+            + " (" + ImportedMeshFolders.Where(npcgrp.Mesh) + ")";
+    }
+
     public static void RegisterAnimation(IWorldSpawnRegistration world, int objectId, IAnimationController controller, Entity entity)
     {
-        if (world == null || controller == null)
-            return;
-
+        // Every spawner returns before spawning when it has no world (NpcSpawner.Helpers:7, MonsterSpawner.Core:14,
+        // UserSpawner.Lifecycle.Helpers:8, PlayerSpawner.Helpers:12), and RequireAnimation has already refused a pawn with no
+        // controller, so neither is a legitimate input here: a pawn that was spawned but not registered can never cast.
+        if (world == null)
+            throw new System.InvalidOperationException(
+                "[EntitySpawnShared] RegisterAnimation objectId=" + objectId + " entity=" + (entity != null ? entity.name : "<null>")
+                + ": no world to register the animation in");
         world.RegisterSpawnAnimation(objectId, controller, entity);
     }
 

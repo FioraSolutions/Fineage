@@ -90,10 +90,7 @@ public partial class SkillgrpTable
         string dataPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/AnimationCombo_Interlude.txt");
 
         if (!File.Exists(dataPath))
-        {
-            Debug.LogError("[SkillgrpTable] animation combo table not found: " + dataPath);
-            return;
-        }
+            throw new FileNotFoundException("[SkillgrpTable] animation combo table not found: " + dataPath, dataPath);
 
         using (StreamReader reader = new StreamReader(dataPath))
         {

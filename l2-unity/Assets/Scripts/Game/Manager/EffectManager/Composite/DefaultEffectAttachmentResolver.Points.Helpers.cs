@@ -13,7 +13,7 @@ public partial class DefaultEffectAttachmentResolver
 
     /// <summary>
     /// CasterRoot must mean the actor's own root. Skill effects are started with the weapon as owner
-    /// (<see cref="EffectManager.PlayEffectSyncedToSkillAnimation"/> passes entity.GetWeaponTransform()),
+    /// (the weapon transform),
     /// so the raw CasterTransform is a sword/bow bone. Parenting a ground ring or a dash burst there
     /// made it ride the swing (and pick up the arm's sideways rotation) instead of staying under the feet.
     /// </summary>

@@ -13,7 +13,7 @@ public sealed partial class CastClipPlayable
 
         if (_oneShot)
         {
-            if (Time.time - _enterTime >= _clipLength)
+            if (Now - _enterTime >= _clipLength)
                 Stop();
             return;
         }
@@ -27,7 +27,7 @@ public sealed partial class CastClipPlayable
         _lastSample = clipTime;
         DispatchEvents(clipTime);
 
-        float localElapsed = Time.time - _enterTime;
+        float localElapsed = Now - _enterTime;
         float speed = Mathf.Max(0.0001f, _speed);
         float wallNeed = _clipLength / speed;
         bool wallDone = localElapsed >= wallNeed;

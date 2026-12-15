@@ -126,7 +126,7 @@ EditMode allowlist: `skill-parity-known-gaps.txt`.
 
 ## Motion
 
-`SkillAnimationResolver.ResolvePlayableCombatState` does not substitute `SpAtk01` for
+`SkillAnimationResolver.ResolveCombatPhase(...).StateName` does not substitute `SpAtk01` for
 `SpAtk03+`. A missing official take logs `skillId`, race, sex, body, and the expected
 clip, then leaves the requested state unplayed (it does not crossfade `SpAtk01_1HS`).
 A missing weapon variant that still has a `1HS` animator state logs the same fields and

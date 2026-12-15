@@ -67,7 +67,10 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
     public void RegisterSpawnAnimation(int objectId, ISpawnAnimator animator, IWorldEntity entity)
     {
         if (animator == null)
-            return;
+        {
+            throw new InvalidOperationException(
+                "[World] IWorldSpawnRegistration.RegisterSpawnAnimation objectId=" + objectId + " got no animator — the spawner registered a pawn without an animation controller.");
+        }
 
         if (animator is not IAnimationController controller)
         {

@@ -44,7 +44,7 @@ public partial class EntityActionVisual
         if (nac != null)
         {
             nac.SetPAtkSpeed(1f);
-            nac.SetAnimatorSpeed(1f);
+            AnimPlayback.RestoreAnimatorSpeed(nac);
         }
 
         TryPlayCreatureAnim(entity, AnimationNames.DEAD.ToString());

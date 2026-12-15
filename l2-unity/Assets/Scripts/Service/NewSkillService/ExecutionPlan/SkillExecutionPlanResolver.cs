@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 /// <summary>The skill data a plan is built from: skillgrp id/level + its AnimationCombo cycle.</summary>
 public readonly struct SkillPlanRequest
@@ -49,9 +50,83 @@ public static class SkillExecutionPlanResolver
     private const string NoAnimation = "none";
 
     /// <summary>
-    /// The cycle of a skill whose skillgrp.animation authors no body animation ("None"): an empty plan whose
-    /// timing still comes from <see cref="SkillPlanTimingResolver"/> (NPC/monster casts without a cast clip).
+    /// The combo every cast is planned from: the one place that reads the skillgrp row a MagicSkillUse carries. The row is
+    /// required (InitFromNet leaves it null only for charges, potions and celebrations, which never reach a cast plan): a cast
+    /// without it throws with the skill. A row whose animation authors no body animation (the table stores the retail "None" as
+    /// an empty tag, SkillgrpTable.NormalizeToken) is the explicit empty cycle. Any other tag without an AnimationCombo row throws
+    /// with the skill and the tag.
     /// </summary>
+    public static AnimationCombo CastComboOf(MagicSkillUseDto magic)
+    {
+        if (magic == null)
+            throw new ArgumentNullException(nameof(magic), "[SkillPlan] no MagicSkillUse to take the animation combo from");
+        Skillgrp grp = magic.SkillGrp;
+        if (grp == null)
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + magic.SkillId + " level=" + magic.SkillLvl +
+                " has no skillgrp row (Data/Meta/Skillgrp_Interlude.txt): its animation combo cannot be resolved");
+
+        if (IsNoBodyAnimation(grp.Animation))
+            return NoBodyAnimationCombo(grp.Animation);
+
+        SkillgrpTable skillGrps = TablePacketServices.SkillGrps;
+        AnimationCombo combo = skillGrps != null ? skillGrps.GetAnimComboBySkillId(magic.SkillId, magic.SkillLvl) : null;
+        if (combo == null)
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + magic.SkillId + " level=" + magic.SkillLvl + " animation=[" + grp.Animation +
+                "] has no AnimationCombo row (Data/Meta/Skillgrp_Interlude.txt animation tag -> Data/Meta/AnimationCombo_Interlude.txt)");
+        return combo;
+    }
+
+    /// <summary>The skillgrp animation authors no body animation: empty after the table normalised the retail "None", or the literal.</summary>
+    public static bool IsNoBodyAnimation(string animTag) =>
+        string.IsNullOrWhiteSpace(animTag) || string.Equals(animTag.Trim(), "None", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A physical combo entry that is not a combat swing (SpAtk / basic-attack family, SkillAnimationResolver.IsCombatBodyState) but
+    /// has a retail take on a player body in the race clip catalog (M = PicItem; Y = ShieldAtk, stored with its 1HS suffix). It is
+    /// played as its own clip. Any other non-SpAtk entry stays a combat swing, so a swing the body cannot play still throws.
+    /// </summary>
+    public static bool IsAuthoredGestureClip(string entry)
+    {
+        // SpAtk / jatk swings are combat states whatever the body's take names look like (takes carry weapon suffixes).
+        if (string.IsNullOrWhiteSpace(entry) || IsSpAtkEntry(entry) || entry.Trim().StartsWith("jatk", StringComparison.OrdinalIgnoreCase)
+            || SkillAnimationResolver.IsCombatBodyState(entry))
+            return false;
+        string stem = entry.Trim();
+        foreach (string race in SkillAnimationDatabase.AllRaceTokensForCatalog())
+        {
+            if (!SkillAnimationDatabase.TryGetOverrideResourcePath(stem, race, out string path))
+                continue;
+            if (Resources.Load<AnimationClip>(path) != null)
+                return true;
+            foreach (PlayerAnimWeapon weapon in System.Enum.GetValues(typeof(PlayerAnimWeapon)))
+            {
+                string suffix = PlayerAnimWeaponSuffix(weapon);
+                if (suffix != null && Resources.Load<AnimationClip>(path.Replace(".ao_" + stem + "_", ".ao_" + stem + "_" + suffix + "_")) != null)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>The weapon suffix of retail player takes (ao_ShieldAtk_1HS_MElf); Hand takes carry none.</summary>
+    public static bool IsSpAtkEntry(string entry) =>
+        entry != null && entry.Trim().StartsWith("SpAtk", StringComparison.OrdinalIgnoreCase);
+
+    static string PlayerAnimWeaponSuffix(PlayerAnimWeapon weapon)
+    {
+        switch (weapon)
+        {
+            case PlayerAnimWeapon.OneHS: return "1HS";
+            case PlayerAnimWeapon.TwoHS: return "2HS";
+            case PlayerAnimWeapon.Pole: return "pole";
+            case PlayerAnimWeapon.Dual: return "dual";
+            case PlayerAnimWeapon.Bow: return "bow";
+            default: return null;
+        }
+    }
+
     public static AnimationCombo NoBodyAnimationCombo(string animTag) =>
         new AnimationCombo(animTag ?? NoAnimation, new[] { NoAnimation }, string.Empty);
 
@@ -117,9 +192,17 @@ public static class SkillExecutionPlanResolver
 
                 phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CastOverride, slots[i], played[i], finish, played[i]);
             }
-            else
+            else if (!IsAuthoredGestureClip(played[i]))
             {
                 phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CombatTrigger, played[i] + "_", null, null, played[i]);
+            }
+            else
+            {
+                // A physical combo whose entry is not a SpAtk swing (M = PicItem, Y = ShieldAtk): the entry is a clip of its own,
+                // played on the cast graph as an override clip in the one-clip cast slot; its finish is that slot's event.
+                string[] ownSlot = CastSlots(1);
+                phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CastOverride, ownSlot[0], played[i],
+                    SkillAnimationDatabase.ResolveOverrideCompletionEventName(ownSlot[0]), played[i]);
             }
         }
 

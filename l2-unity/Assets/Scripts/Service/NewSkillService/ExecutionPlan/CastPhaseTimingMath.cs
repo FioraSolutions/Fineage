@@ -96,6 +96,10 @@ public sealed class CastPhaseTiming
     public float PhaseWallShotSeconds;
     public readonly List<CastTimingLog> Logs = new List<CastTimingLog>();
     public string SetupLogTail;
+
+    /// <summary>Wall seconds of the phase with state index <paramref name="stateIndex"/> (0 Mid, 1 End, later Shot — as <see cref="CastPhaseSpeeds"/>).</summary>
+    public float WallSecondsOf(int stateIndex) =>
+        stateIndex == 0 ? PhaseWallMidSeconds : stateIndex == 1 ? PhaseWallEndSeconds : PhaseWallShotSeconds;
 }
 
 /// <summary>

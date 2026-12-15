@@ -4,23 +4,8 @@ using UnityEngine;
 
 public partial class EntityActionSkill
 {
-    static bool IsSkillAnimationNone(MagicSkillUseDto magic)
-    {
-        if (magic == null)
-            return true;
-        if (magic.SkillGrp == null)
-            return true;
-        string anim = magic.SkillGrp.Animation;
-        return string.IsNullOrWhiteSpace(anim) ||
-               string.Equals(anim, "None", StringComparison.OrdinalIgnoreCase);
-    }
-
-    static AnimationCombo GetCombo(MagicSkillUseDto magic)
-    {
-        if (magic == null || TablePacketServices.SkillGrps == null)
-            return null;
-        return TablePacketServices.SkillGrps.GetAnimComboBySkillId(magic.SkillId, magic.SkillLvl);
-    }
+    /// <summary>The animation cycle of a cast: the one shared resolution (<see cref="SkillExecutionPlanResolver.CastComboOf"/>).</summary>
+    static AnimationCombo GetCombo(MagicSkillUseDto magic) => SkillExecutionPlanResolver.CastComboOf(magic);
 
     static AnimationEventsBase ResolveEvents(Entity entity)
     {
@@ -56,7 +41,7 @@ public partial class EntityActionSkill
     /// </summary>
     static bool SkillPutsActorInAttackStance(MagicSkillUseDto magic, bool selfCast)
     {
-        if (magic == null || selfCast || SetupDurationHelper.IsUsePotion(magic))
+        if (magic == null || selfCast || magic.Kind == MagicSkillUseKind.Potion)
             return false;
         Skillgrp grp = magic.SkillGrp;
         return grp != null && grp.EffectPoint < 0;

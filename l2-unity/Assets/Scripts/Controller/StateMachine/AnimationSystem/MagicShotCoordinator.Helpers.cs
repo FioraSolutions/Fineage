@@ -3,24 +3,6 @@ using UnityEngine;
 
 public static partial class MagicShotCoordinator
 {
-    public static void CompleteCast(int objectId, MagicCastData castData)
-    {
-        if (objectId <= 0 || castData == null)
-        {
-            return;
-        }
-
-        int castStartMs = Mathf.RoundToInt(castData.StartTime * 1000f);
-        lock (Sync)
-        {
-            if (SessionsByObjectId.TryGetValue(objectId, out ShotSession existingSession) &&
-                existingSession.CastStartMs == castStartMs)
-            {
-                SessionsByObjectId.Remove(objectId);
-            }
-        }
-    }
-
     private static void CleanupStaleSessions(float now)
     {
         if (SessionsByObjectId.Count == 0)

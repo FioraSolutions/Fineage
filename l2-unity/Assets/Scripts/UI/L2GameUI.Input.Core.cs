@@ -139,6 +139,5 @@ public partial class L2GameUI
     }
 
     /// <summary>Cast is still presented: the rooted window and/or the cast animation channel is held.</summary>
-    static bool IsCasting() =>
-        CastMoveLock.IsLocked || AnimChannel.IsHeld(AnimChannel.Kind.Cast);
+    static bool IsCasting() => MagicSkillPresentation.IsLocalCasting;
 }

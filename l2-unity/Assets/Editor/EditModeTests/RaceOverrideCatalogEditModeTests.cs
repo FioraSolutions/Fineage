@@ -4,9 +4,6 @@ using UnityEngine;
 
 public sealed class RaceOverrideCatalogEditModeTests
 {
-    [SetUp]
-    public void SetUp() => SkillAnimationDatabase.ClearRaceOverrideClipCacheForTests();
-
     [Test]
     public void Hooked_slots_are_subset_of_catalog()
     {

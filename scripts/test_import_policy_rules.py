@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Rule resolution shared by the Editor postprocessor and this checker (#2211).
+
+The two sides read the same ``asset-import-rules.json``. These tests pin the cases where they used to
+disagree: an audio rule that only declares path globs, a rule that declares filenameGlobs only, the
+plugin scope exclusion, and the blocks a texture rule does not own.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_REPO / "scripts" / "lib"))
+
+from asset_import_policy import (  # noqa: E402
+    apply_texture_meta,
+    build_audio_expectation,
+    build_texture_expectation,
+    in_texture_scope,
+    load_rules,
+    resolve_audio_rule,
+)
+
+L2_UNITY = _REPO / "l2-unity"
+
+
+def test_audio_rule_by_path_glob() -> None:
+    """ItemSound is a pathGlobs-only rule: it must not fall through to audio-default.
+
+    C# ran audio-default here because JsonUtility gave every rule its own durationOverrides, so a
+    3.95 s clip became CompressedInMemory 0.65 instead of DecompressOnLoad 1.0.
+    """
+    rules = load_rules()
+    asset = "Assets/Resources/Data/Sounds/ItemSound/sys_battle_start.wav"
+    rule = resolve_audio_rule(asset, rules)
+    assert rule["id"] == "audio-sfx-short", rule["id"]
+    expectation = build_audio_expectation(asset, rules, L2_UNITY / asset)
+    assert expectation.load_type == 0, expectation.load_type  # DecompressOnLoad
+    assert abs(expectation.quality - 1.0) < 1e-6, expectation.quality
+
+
+def test_audio_rule_by_filename_glob() -> None:
+    """frintessa_* / crystal_* under Sounds/** must reach audio-streaming-long, not audio-default."""
+    rules = load_rules()
+    asset = "Assets/Resources/Data/Sounds/MonSound/boss_fin/frintessa_damage2.wav"
+    rule = resolve_audio_rule(asset, rules)
+    assert rule["id"] == "audio-streaming-long", rule["id"]
+    expectation = build_audio_expectation(asset, rules, L2_UNITY / asset)
+    assert expectation.load_type == 2, expectation.load_type  # Streaming
+    assert abs(expectation.quality - 0.7) < 1e-6, expectation.quality
+
+
+def test_audio_duration_overrides_only_where_declared() -> None:
+    """Only audio-default declares thresholds; a short clip keeps its rule's own values."""
+    rules = load_rules()
+    short = "Assets/Resources/Data/Sounds/ItemSound/sys_battle_start.wav"
+    default = "Assets/Resources/Data/Sounds/AmbSound/Abandoned_Camp/ac_percussion_01.wav"
+    assert resolve_audio_rule(short, rules)["id"] == "audio-sfx-short"
+    assert resolve_audio_rule(default, rules)["id"] == "audio-default"
+    assert "durationOverrides" not in resolve_audio_rule(short, rules)
+    assert "durationOverrides" in resolve_audio_rule(default, rules)
+
+
+def test_audio_outside_sounds_has_an_explicit_rule() -> None:
+    """intro.ogg is outside Sounds/**: it used to resolve to nothing and log an error."""
+    rules = load_rules()
+    rule = resolve_audio_rule("Assets/Resources/Data/Audio/intro.ogg", rules)
+    assert rule["id"] == "audio-outside-sounds", rule["id"]
+
+
+def test_plugin_textures_are_outside_the_scope() -> None:
+    """Vendor plugins keep their own metas: scope excludes them in one shared key."""
+    assert not in_texture_scope("Assets/Plugins/FMOD/images/AddIcon.png")
+    assert not in_texture_scope("Assets/Plugins/Simple Water Shader/WaterSurface_atlas.tif")
+    assert in_texture_scope("Assets/Resources/Data/UI/Assets/Button/Next.png")
+    assert in_texture_scope("Assets/Resources/Data/Textures/T_23_11/SCS03.png")
+
+
+def test_texture_rule_keeps_blocks_it_does_not_own() -> None:
+    """A rule rewrites only its own platforms; Default/Server/WebGL blocks stay byte-identical."""
+    asset = "Assets/Resources/Data/Textures/T_sland/SL_G2_upscaled.png"
+    meta_path = L2_UNITY / (asset + ".meta")
+    if not meta_path.is_file():
+        return
+    text = meta_path.read_text(encoding="utf-8")
+    expectation = build_texture_expectation(asset, load_rules(), L2_UNITY / asset)
+    assert expectation is not None
+    rewritten = apply_texture_meta(text, expectation)
+    import re
+
+    before = re.findall(r"buildTarget: (\w+)", text)
+    after = re.findall(r"buildTarget: (\w+)", rewritten)
+    assert sorted(before) == sorted(after), (before, after)
+    # Idempotent: a second pass changes nothing.
+    assert apply_texture_meta(rewritten, expectation) == rewritten
+
+
+def main() -> int:
+    failures = 0
+    for name, fn in sorted(globals().items()):
+        if not name.startswith("test_") or not callable(fn):
+            continue
+        try:
+            fn()
+            print(f"ok   {name}")
+        except AssertionError as exc:
+            failures += 1
+            print(f"FAIL {name}: {exc}")
+    print(f"\n{len([n for n in globals() if n.startswith('test_')]) - failures} passed, {failures} failed")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -36,6 +36,9 @@ public sealed partial class WorldPacketApply
             // " id=" + dto.ObjectId +
             // " dead=" + entity.IsDead() +
             // " type=" + entity.GetType().Name);
+        // A dead caster's cast ends here, once, through the one outside end (lease, hold, track): its run's final
+        // transition is Dead (Mobius Creature.doDie, Creature.java:2451).
+        MagicSkillPresentation.CasterDied(dto.ObjectId);
         apply.OnDie(entity, dto);
         _gameEvents?.Publish(new EntityDiedEvent(dto.ObjectId));
         // UnityChainLog.OnDie(entity, dto);

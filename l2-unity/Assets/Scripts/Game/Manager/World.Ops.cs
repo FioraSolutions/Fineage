@@ -16,8 +16,6 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
             _deadManager.OnReadyToRemove += RemoveObject;
         if (GetComponent<L2Ue2MaterialRuntime>() == null)
             gameObject.AddComponent<L2Ue2MaterialRuntime>();
-        if (GetComponent<L2CaveTerrainGate>() == null)
-            gameObject.AddComponent<L2CaveTerrainGate>();
         if (GetComponent<L2DoorPassage>() == null)
             gameObject.AddComponent<L2DoorPassage>();
         if (GetComponent<L2BrushPortal>() == null)

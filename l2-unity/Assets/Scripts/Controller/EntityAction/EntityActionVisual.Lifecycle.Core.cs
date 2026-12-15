@@ -14,17 +14,6 @@ public static partial class EntityActionVisual
         }
     }
 
-    public static void FreezeUserMove(Entity entity)
-    {
-        UserEntity user = entity as UserEntity;
-        if (user == null || user.IsDead())
-            return;
-        NetworkAnimationController nac = user.GetAnimatorController();
-        if (nac == null)
-            return;
-        nac.SetAnimatorSpeed(0f);
-    }
-
     public static void StartMove(Entity entity, bool walking, bool force = false)
     {
         if (entity is UserEntity userStart)

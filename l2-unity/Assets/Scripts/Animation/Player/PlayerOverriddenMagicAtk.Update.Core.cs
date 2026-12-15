@@ -33,7 +33,7 @@ public partial class PlayerOverriddenMagicAtk
                 // Global animator slowdown (CastEnd speed) also slows state transitions.
                 // Restore normal speed right before forcing MagicShot to avoid delayed transition.
                 float speedBeforeForce = animator.speed;
-                animator.speed = 1.0f;
+                AnimPlayback.RestoreAnimatorSpeed(animator);
                 // Debug.Log(
                     // $"{MagicSpeedTraceTag} FORCE_SYNC state={parameterName} global={globalElapsed:F3}s " +
                     // $"speedBeforeForce={speedBeforeForce:F3} speedAfterForce={animator.speed:F3} rawShootAt={rawShootAt:F3}s compShootAt={compensatedShootAt:F3}s");

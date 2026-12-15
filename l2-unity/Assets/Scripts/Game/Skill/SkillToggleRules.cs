@@ -22,14 +22,6 @@ public static class SkillToggleRules
         return skill != null && skill.OperateType == ToggleOperateType;
     }
 
-    /// <summary>Toggle check for a packet: the skill level travels with it, so no nearest-level guess is needed.</summary>
-    public static bool IsToggle(int skillId, int level, Skillgrp fallback)
-    {
-        if (fallback != null)
-            return fallback.OperateType == ToggleOperateType;
-        return IsToggle(skillId, level);
-    }
-
     /// <summary>
     /// Whether an abnormal row should show the shortcut toggle shine. Wire level 0 is common for
     /// active toggles (Relax 226, Silent Move, …); classify from <c>skillgrp</c> at level 1.

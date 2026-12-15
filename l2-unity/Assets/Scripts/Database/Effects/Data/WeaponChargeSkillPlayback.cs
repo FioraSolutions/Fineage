@@ -6,25 +6,28 @@ using UnityEngine;
 /// </summary>
 public static class WeaponChargeSkillPlayback
 {
-    public static void Play(EffectManager effects, int skillId, Transform weapon, Transform fallback)
+    /// <summary>Plays the charge of the shot family <paramref name="chargeShot"/> that Classify resolved for this skill;
+    /// returns the weapon effect id of that family.</summary>
+    public static int Play(EffectManager effects, int skillId, WeaponChargeShot chargeShot, Transform weapon, Transform fallback)
     {
-        int effectId = WeaponChargeSkill.EffectId(skillId);
+        int effectId = WeaponChargeSkill.EffectId(chargeShot);
         Transform target = weapon != null ? weapon : fallback;
-        if (effects == null || effectId <= 0 || target == null)
-            return;
+        if (effects == null || target == null)
+            return effectId;
 
         // Interlude: charge SFX (cast) starts with the weapon glow — shot plays on AttackShot consume.
-        PlayChargeActivationSound(skillId, target.position);
+        PlayChargeActivationSound(chargeShot, skillId, target.position);
         effects.PlayEffect(effectId, target);
+        return effectId;
     }
 
-    public static void PlayChargeActivationSound(int skillId, Vector3 worldPos)
+    public static void PlayChargeActivationSound(WeaponChargeShot chargeShot, int skillId, Vector3 worldPos)
     {
-        SkillCastSound.PlayWeaponChargeActivation(skillId, 1, worldPos);
+        SkillCastSound.PlayWeaponChargeActivation(chargeShot, skillId, 1, worldPos);
     }
 
-    public static void PlayChargeImpactSound(int skillId, Vector3 worldPos)
+    public static void PlayChargeImpactSound(WeaponChargeShot chargeShot, int skillId, Vector3 worldPos)
     {
-        SkillCastSound.PlayWeaponChargeImpact(skillId, 1, worldPos);
+        SkillCastSound.PlayWeaponChargeImpact(chargeShot, skillId, 1, worldPos);
     }
 }

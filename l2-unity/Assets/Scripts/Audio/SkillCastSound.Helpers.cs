@@ -65,18 +65,37 @@ public static partial class SkillCastSound
             " shot=" + (shotClip ?? "-") + " ok=" + shotOk +
             " voiceThrow=" + (throwVoiceKind ?? "-"));
 
-        // Flying skill orb (el_*_fl) — CastClip AnimationShoot often never reaches V2.
-        try
-        {
-            MagicSkillOrbLaunch.TryForceAtRelease(caster, skillId);
-        }
-        catch (Exception orbEx)
-        {
-            ShotOrbDebug.LogWarning("[ShotOrb] RELEASE force failed: " + orbEx.Message);
-        }
-
+        // The spiritshot charge is spent by this release, whatever the orb launch does: cleared before the launch, so a launch
+        // that throws does not leave the caster charged.
         if (caster != null && caster.IsSpiritshotCharged)
             caster.IsSpiritshotCharged = false;
+
+        // Flying skill orb (el_*_fl) — CastClip AnimationShoot often never reaches V2.
+        // Contract: the callers pass the caster captured at cast start (SkillCastSound.Play.Core timer, Play.Helpers castBar).
+        // A caster removed by DeleteObject before the release is either destroyed or returned to the pool, and the pool keeps
+        // the Entity object alive but inactive and out of World._objects. So "left the world" is: destroyed (Unity null), or
+        // casterId no longer resolves to this caster in the world. Such a caster has no orb to launch (traced); a caster still
+        // in the world launches, and any failure of the launch propagates.
+        if (CasterLeftWorld(casterId, caster))
+        {
+            if (CombatTrace.Enabled)
+                CombatTrace.Write("skill.orb.caster-gone", "caster=" + casterId + " skill=" + skillId + " reason=" + reason);
+        }
+        else
+            MagicSkillOrbLaunch.ForceAtRelease(caster, skillId);
+    }
+
+    /// <summary>The release caster is gone: destroyed, or its id no longer names this entity in the world (DeleteObject pooled it).</summary>
+    static bool CasterLeftWorld(int casterId, Entity caster)
+    {
+        if (caster == null)
+            return true;
+        if (caster == DomainPacketServices.LocalPlayer)
+            return false;
+        World world = WorldApplyPacketServices.GameWorld ?? GamePacketServices.GameWorld;
+        if (world == null)
+            throw new InvalidOperationException("[SkillCastSound] release caster=" + casterId + ": no world to tell whether the caster left");
+        return world.GetEntityNoLockSync(casterId) != caster;
     }
 
     static void TryPlayExplode(int casterId, Vector3 pos, string reason)

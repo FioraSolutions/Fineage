@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -29,7 +30,8 @@ public sealed partial class CastClipPlayable
         _eventFired = _events != null && _events.Length > 0 ? new bool[_events.Length] : null;
         _speed = ResolveSpAtkSpeed(phaseStateName);
         _clipLength = clip.length;
-        _enterTime = Time.time;
+        BindClock();
+        _enterTime = Now;
         _lastSample = 0f;
         _finished = false;
 
@@ -60,22 +62,17 @@ public sealed partial class CastClipPlayable
 
     /// <summary>
     /// The speed of this swing: the plan phase the run is playing (#2178). The phase index is the plan's
-    /// (<see cref="SkillPlanPhase.StateIndex"/>), not a count kept here. Outside a run the loud rule of
-    /// <see cref="RunPhaseSpeedLookup"/> reports it; a cast with no timing data is reported as before.
+    /// (<see cref="SkillPlanPhase.StateIndex"/>), not a count kept here. Outside a run, or for a cast with no timing data,
+    /// it throws (<see cref="RunPhaseSpeedLookup"/>, <see cref="MissingCastTimingSpeed"/>).
     /// </summary>
     float ResolveSpAtkSpeed(string phaseStateName)
     {
-        if (!RunPhaseSpeedLookup.TryReadPhase(
-                Animations, _objectId, RunPhaseSpeedReader.Playback, "CastClip.TryPlaySpAtkCombat " + phaseStateName,
-                out SkillPlanPhase phase))
-            return AnimPlayback.AuthoredRate;
+        SkillPlanPhase phase = RunPhaseSpeedLookup.ReadPhase(
+            Animations, _objectId, "CastClip.TryPlaySpAtkCombat " + phaseStateName);
 
         _stateIndex = phase.StateIndex;
-        World world = WorldApplyPacketServices.GameWorld;
-        if (world == null)
-            world = ControllerPacketServices.GameWorld;
-        Entity entity = world != null ? world.GetEntityNoLockSync(_objectId) : null;
-        MagicCastData cast = entity != null ? entity.GetMagicCastData() : null;
+        // The one entity -> cast data lookup of the cast playables (the override path above uses it too): world entity, else the local player.
+        MagicCastData cast = EntityActionSkill.ResolveCastData(_objectId);
         if (cast == null || cast.SkillId <= 0 || cast.HitTime <= 0.01f)
             return MissingCastTimingSpeed(_objectId, phaseStateName);
 
@@ -85,11 +82,10 @@ public sealed partial class CastClipPlayable
 
     float MissingCastTimingSpeed(int objectId, string phaseStateName)
     {
-        Debug.LogError(
+        throw new InvalidOperationException(
             "[CastSync] SpAtk playback missing cast timing objectId=" + objectId +
             " phase=" + phaseStateName +
             " skillId=0 — SetupDuration was not run for this cast");
-        return AnimPlayback.AuthoredRate;
     }
 
     bool SpAtkCombatPhaseDone(float clipTime)
@@ -98,7 +94,7 @@ public sealed partial class CastClipPlayable
             return true;
 
         float norm = clipTime / _clipLength;
-        float localElapsed = Time.time - _enterTime;
+        float localElapsed = Now - _enterTime;
         float wallNeed = _clipLength / Mathf.Max(0.0001f, _speed);
         return norm >= SpAtkSwitchToIdleNorm || localElapsed >= wallNeed;
     }

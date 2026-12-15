@@ -9,7 +9,7 @@ public sealed partial class KeyboardMoveController : MonoBehaviour
         if (input == null || !input.Move || input.TurnCamera)
             return;
 
-        if (CastMoveLock.IsLocked)
+        if (MagicSkillPresentation.IsLocalCastLocked)
             return;
 
         L2GameUI ui = SystemUIPacketServices.Ui;
@@ -60,7 +60,6 @@ public sealed partial class KeyboardMoveController : MonoBehaviour
             return;
 
         _nextSendTime = Time.time + _sendIntervalSeconds;
-        LocalCastStop.OnCastResolved();
         ZoneCommands.Send(new MoveToCommand(from, to));
     }
 }

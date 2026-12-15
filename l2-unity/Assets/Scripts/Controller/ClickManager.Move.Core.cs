@@ -7,14 +7,13 @@ public partial class ClickManager
 {
     public void OnClickToMove(RaycastHit hit)
     {
-        if (CastMoveLock.IsLocked)
+        if (MagicSkillPresentation.IsLocalCastLocked)
         {
             return;
         }
 
         _lastClickPosition = hit.point;
 
-        LocalCastStop.OnCastResolved();
         StopFollow();
         // Mobius PlayerAI.setIntentionMoveTo while isAttackingNow(): the server saves the move and replays it at the
         // swing end, so the click is sent but the pawn must not run (and cut the swing animation) in the meantime.

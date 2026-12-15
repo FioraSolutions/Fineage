@@ -57,27 +57,12 @@ public sealed partial class EntityActionMachine : ITickable, IEntityActionRoster
 
     public void Set(Entity entity, EntityActionKind action, object payload)
     {
-        MagicSkillUseDto windMagic = payload as MagicSkillUseDto;
-        bool windstrike = windMagic != null && SkillPresentationCatalog.IsWindStrike(windMagic.SkillId) &&
-            action == EntityActionKind.Skill;
         if (!IsAllowed(entity))
         {
-            if (windstrike)
-            {
-                Debug.Log(
-                    "[WINDSTRIKE] Machine.Set blocked type=" +
-                    (entity != null ? entity.GetType().Name : "null"));
-            }
             return;
         }
 
         EntityActionSlot slot = entity.ActionSlot;
-        if (windstrike)
-        {
-            Debug.Log(
-                "[WINDSTRIKE] Machine.Set from=" + slot.Action +
-                " to=Skill");
-        }
         // if (NpcCombatTrace.IsCombatNpc(entity))
             // NpcCombatTrace.Write("ACTION", entity, null,
                 // "from=" + slot.Action + " to=" + action + " " + NpcCombatTrace.Place(entity));
@@ -87,15 +72,7 @@ public sealed partial class EntityActionMachine : ITickable, IEntityActionRoster
         IEntityActionProcess process;
         if (_processes.TryGetValue(action, out process))
         {
-            if (windstrike)
-                Debug.Log("[WINDSTRIKE] Machine.Enter " + process.GetType().Name);
             process.Enter(entity, payload);
-            if (windstrike)
-                Debug.Log("[WINDSTRIKE] Machine.Enter returned");
-        }
-        else if (windstrike)
-        {
-            Debug.Log("[WINDSTRIKE] Machine.Set no process for " + action);
         }
 
         Track(entity, action);

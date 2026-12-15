@@ -11,7 +11,7 @@ public partial class AnimationManager
     /// </summary>
     private void OnModelAnimationFinished(EntityHandle entity, string name)
     {
-        if (_tracks.TryGetLive(entity, out TrackLease lease))
+        if (_tracks.TryGetLive(entity, out TrackPhase lease))
             TryCompleteAwaitFromPhaseFinish(lease, name, "clip_complete");
     }
 
@@ -19,14 +19,14 @@ public partial class AnimationManager
     {
         MagicGaitTrace.EventId(token.Entity.ObjectId, "NotifyMagicPhaseFinished", "phase=" + phaseName + " " + token);
         // Only the exact playback's lease: a duplicate finish of an earlier phase is a no-op.
-        if (_tracks.TryGetLive(token, out TrackLease lease))
+        if (_tracks.TryGetLive(token, out TrackPhase lease))
             TryCompleteAwaitFromPhaseFinish(lease, phaseName, "smb_phase");
     }
 
     public PhaseToken CapturePlaybackToken(int objectId)
     {
         return _tracks.TryGetHandle(objectId, out EntityHandle entity) &&
-               _tracks.TryGetLive(entity, out TrackLease lease)
+               _tracks.TryGetLive(entity, out TrackPhase lease)
             ? lease.Token
             : default;
     }
@@ -43,9 +43,9 @@ public partial class AnimationManager
     /// Ends the phase this pawn generation holds as Cancelled. A stale handle (despawned pawn, or
     /// an older generation of a respawned one) or an empty track is a no-op.
     /// </summary>
-    public bool CancelAnimationTrack(EntityHandle entity, string reason)
+    public bool CancelAnimationTrack(EntityHandle entity, PhaseAwaitResult cause, string reason)
     {
-        MagicGaitTrace.EventId(entity.ObjectId, "CancelAnimationTrack", "reason=" + reason + " " + entity);
-        return _tracks.Cancel(entity);
+        MagicGaitTrace.EventId(entity.ObjectId, "CancelAnimationTrack", "cause=" + cause + " reason=" + reason + " " + entity);
+        return _tracks.Cancel(entity, cause);
     }
 }

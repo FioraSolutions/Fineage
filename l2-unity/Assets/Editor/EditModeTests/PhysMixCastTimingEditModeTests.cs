@@ -25,7 +25,7 @@ public sealed class PhysMixCastTimingEditModeTests
         cast.SkillId = 6;
         // style 10 is Mix06 (skillgrp). Shot time is inside the loaded clip; the pin
         // moves that frame onto HitTime when nothing is flying.
-        var timing = new SkillPlanTiming(1596, 0f, new[] { 0.8f }, 0.44f, 10, true, 99);
+        var timing = new SkillPlanTiming(1596, 0f, new[] { 0.8f }, 0.44f, 10, true, 99, 0);
         cast.Setup(timing);
 
         Assert.AreEqual(6, cast.SkillId);
@@ -41,7 +41,7 @@ public sealed class PhysMixCastTimingEditModeTests
     {
         var cast = new MagicCastData();
         cast.SkillId = 1;
-        var timing = new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 50);
+        var timing = new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 50, 0);
         cast.Setup(timing);
         CastPhaseSpeeds speeds = timing.Cast.Speeds;
 
@@ -110,12 +110,10 @@ public sealed class PhysMixCastTimingEditModeTests
                 new Regex("skillId=1801.*race=MFighter.*weapon=dual.*expectedClipStem=SpAtk18_Dual.*path=Resources/"));
         }
 
-        string resolved = SkillAnimationResolver.ResolvePlayableCombatState(
-            null,
-            state,
+        string resolved = SkillAnimationResolver.ResolveCombatPhase(state,
             race,
             1801,
-            hasState => hasState.EndsWith("_1HS", StringComparison.Ordinal), new SkillAnimationMissLog(new UnityConsoleMissSink()));
+            hasState => hasState.EndsWith("_1HS", StringComparison.Ordinal), new SkillAnimationMissLog(new UnityConsoleMissSink())).StateName;
 
         Assert.AreEqual(state, resolved);
         Assert.IsFalse(resolved.EndsWith("_1HS", StringComparison.Ordinal));
@@ -138,12 +136,10 @@ public sealed class PhysMixCastTimingEditModeTests
         LogAssert.Expect(
             LogType.Log,
             new Regex("shared hand gesture skillId=8.*from=SpAtk06_dual.*to=SpAtk06_hand"));
-        string resolved = SkillAnimationResolver.ResolvePlayableCombatState(
-            null,
-            "SpAtk06_dual",
+        string resolved = SkillAnimationResolver.ResolveCombatPhase("SpAtk06_dual",
             "MFighter",
             8,
-            _ => false, new SkillAnimationMissLog(new UnityConsoleMissSink()));
+            _ => false, new SkillAnimationMissLog(new UnityConsoleMissSink())).StateName;
         Assert.AreEqual("SpAtk06_hand", resolved);
     }
 

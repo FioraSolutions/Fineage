@@ -14,14 +14,6 @@ public sealed partial class CastClipPlayable
 
         if (!IsGraphAlive || _animator == null || string.IsNullOrEmpty(overrideAnimName))
         {
-            if (SkillAnimationRunner.Trace)
-            {
-                Debug.Log(
-                    "[SUMMON_ANIM] TryPlay reject graph=" + IsGraphAlive +
-                    " animator=" + (_animator != null) +
-                    " override='" + overrideAnimName + "'" +
-                    " phase=" + phaseTriggerName);
-            }
             return false;
         }
 
@@ -32,28 +24,16 @@ public sealed partial class CastClipPlayable
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.ResolveCastData(_objectId);
         SkillAnimationResolver.SetActiveSkill(_castData != null ? _castData.SkillId : 0);
+        // Throws (skill, body, expected path) when the race has no take for the slot: nothing else is played in its place.
         AnimationClip clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName, raceName);
-        if (clip == null)
-        {
-            if (SkillAnimationRunner.Trace)
-            {
-                Debug.Log(
-                    "[SUMMON_ANIM] TryPlay clip missing race=" + raceName +
-                    " key=" + overrideAnimName + "_" + raceName +
-                    " phase=" + phaseTriggerName);
-            }
-            return false;
-        }
 
         _stateIndex = StateIndex(phaseTriggerName);
         _finalShot = _stateIndex == 2;
-        // The phase's own speed from the plan of the run that plays it (#2178); the loud rule is RunPhaseSpeedLookup's.
-        _speed = RunPhaseSpeedLookup.TryReadPhase(
-            Animations, _objectId, RunPhaseSpeedReader.Playback, "CastClip.TryPlay " + phaseTriggerName, out SkillPlanPhase plannedPhase)
-            ? plannedPhase.Speed
-            : AnimPlayback.AuthoredRate;
+        // The phase's own speed from the plan of the run that plays it (#2178); a phase outside a run throws (RunPhaseSpeedLookup).
+        _speed = RunPhaseSpeedLookup.ReadPhase(Animations, _objectId, "CastClip.TryPlay " + phaseTriggerName).Speed;
         _clipLength = clip.length;
-        _enterTime = Time.time;
+        BindClock();
+        _enterTime = Now;
         _lastSample = 0f;
         _finished = false;
         _spAtkCombat = false;
@@ -125,7 +105,8 @@ public sealed partial class CastClipPlayable
         _spAtkCombat = false;
         _speed = 1f;
         _clipLength = clip.length;
-        _enterTime = Time.time;
+        BindClock();
+        _enterTime = Now;
         _lastSample = 0f;
         _finalShot = false;
         _events = null;

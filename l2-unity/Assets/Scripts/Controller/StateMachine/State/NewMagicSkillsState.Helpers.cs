@@ -17,78 +17,43 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
         switch (evt)
         {
             case Event.READY_TO_ACT:
-            {
-                Skillgrp readyGrp = useSkill.SkillGrp
-                    ?? TablePacketServices.SkillGrps?.GetSkill(useSkill.SkillId, useSkill.SkillLvl);
-                AnimationCombo readyCombo = TablePacketServices.SkillGrps != null
-                    ? TablePacketServices.SkillGrps.GetAnimComboBySkillId(useSkill.SkillId, useSkill.SkillLvl)
-                    : null;
-                string animTag = readyGrp != null ? readyGrp.Animation : "-";
-                string cycleDump = readyCombo != null
-                    ? string.Join(",", readyCombo.GetAnimCycle() ?? System.Array.Empty<string>())
-                    : "-";
-                string animatorName = "-";
-                try
-                {
-                    var ctrl = ControllerPacketServices.Animations?.GetRegisteredController(objectId);
-                    animatorName = ctrl != null ? ctrl.GetAnimatorName() : "no-ctrl";
-                }
-                catch (System.Exception) { animatorName = "err"; }
-
-                if (readyCombo == null || SkillExecutorPacketServices.Executor == null)
-                {
-                    Debug.LogWarning(
-                        "[MagicSkills] READY_TO_ACT FAIL skill=" + useSkill.SkillId +
-                        " lv=" + useSkill.SkillLvl +
-                        " hit=" + useSkill.HitTime +
-                        " grp=" + (readyGrp != null) +
-                        " anim=[" + animTag + "]" +
-                        " combo=" + (readyCombo != null) +
-                        " executor=" + (SkillExecutorPacketServices.Executor != null) +
-                        " animator=" + animatorName);
-                    MagicSkillPresentation.CancelCastChannel(objectId, "ready-to-act-no-combo");
-                    break;
-                }
-
-                Debug.Log(
-                    "[CastSync] READY_TO_ACT skill=" + useSkill.SkillId +
-                    " lv=" + useSkill.SkillLvl +
-                    " hitMs=" + useSkill.HitTime +
-                    " anim=[" + animTag + "]" +
-                    " cycle=" + cycleDump +
-                    " animator=" + animatorName);
-
-                SkillExecutorPacketServices.Executor.ExecuteCast(
-                    useSkill, entity, SkillPlanKind.Magic, readyCombo, _events, out _);
+                ExecuteMagicCast(useSkill, entity, objectId, "READY_TO_ACT");
                 break;
-            }
             case Event.CANCEL:
                 MagicSkillPresentation.CancelCastChannel(objectId, "state-cancel");
                 break;
             case Event.APPLY_SELF_SKILL:
             {
-                if (SetupDurationHelper.IsUsePotion(useSkill))
+                if (useSkill.Kind == MagicSkillUseKind.Potion)
                 {
                     SetupDurationHelper.FinishPotionUse(_stateMachine, entity, useSkill);
                     break;
                 }
 
-                AnimationCombo selfCombo = TablePacketServices.SkillGrps != null
-                    ? TablePacketServices.SkillGrps.GetAnimComboBySkillId(useSkill.SkillId, useSkill.SkillLvl)
-                    : null;
-                if (selfCombo == null || SkillExecutorPacketServices.Executor == null)
-                {
-                    Debug.LogWarning(
-                        "[MagicSkills] APPLY_SELF missing combo/executor skill=" + useSkill.SkillId +
-                        " lv=" + useSkill.SkillLvl);
-                    break;
-                }
-
-                SkillExecutorPacketServices.Executor.ExecuteCast(
-                    useSkill, entity, SkillPlanKind.Magic, selfCombo, _events, out _);
+                ExecuteMagicCast(useSkill, entity, objectId, "APPLY_SELF");
                 break;
             }
-
         }
+    }
+
+    /// <summary>
+    /// The one execution of a magic cast of the hero (targeted READY_TO_ACT and self APPLY_SELF), through the shared
+    /// <see cref="EntityActionSkill.ExecuteCast"/>; the combo is the shared skillgrp resolution.
+    /// </summary>
+    void ExecuteMagicCast(MagicSkillUseDto useSkill, PlayerEntity entity, int objectId, string entry)
+    {
+        AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(useSkill);
+
+        if (entry == "READY_TO_ACT")
+        {
+            Debug.Log(
+                "[CastSync] READY_TO_ACT skill=" + useSkill.SkillId +
+                " lv=" + useSkill.SkillLvl +
+                " hitMs=" + useSkill.HitTime +
+                " anim=[" + useSkill.SkillGrp.Animation + "]" +
+                " cycle=" + string.Join(",", combo.GetAnimCycle()));
+        }
+
+        EntityActionSkill.ExecuteCast(entity, useSkill, SkillPlanKind.Magic, combo, _events, entry);
     }
 }

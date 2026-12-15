@@ -19,6 +19,8 @@
 
 **Unity:** Workflow `unity-compile` runs fast EditMode (`!Slow`) on push to `dev`, and on pull requests into `dev` that touch `l2-unity/Assets/Editor/EditModeTests/`, `l2-unity/Assets/Scripts/Di/`, or `l2-unity/Assets/Scripts/Fineage.Di/`. Other pull requests do not start it (seat/backlog; see #1676). Push to `main`, nightly 01:00 UTC, and `workflow_dispatch` run the full EditMode suite. Requires `UNITY_EMAIL` and `UNITY_PASSWORD`. Player builds remain on `release-clients`.
 
+**PlayMode (`unity-playmode`):** second job in `unity-compile.yml`, same scope/selection/Library-cache machinery with `testMode: playmode` (`scripts/ci-unity-test-selection.py --platform playmode`). PRs run only affected PlayMode assemblies (or their slice of `RedProofTests:`); push to `dev` runs the full PlayMode suite over `Fineage.PlayModeTests` (`l2-unity/Assets/Tests/PlayMode/`, all-platforms asmdef). Unaffected PRs report success without Unity (`mode=none`). Red-proof slices are verified against the runner results by name — zero matched named tests fails the job. Neither Unity job is a required status check.
+
 **Required status check name:** `build-and-test`
 
 ### Workflow: `pr-sanity`

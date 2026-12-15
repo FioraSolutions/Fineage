@@ -4,12 +4,7 @@ using UnityEngine;
 
 public partial class SetupDurationHelper
 {
-    public static readonly HashSet<int> PotionSkillIds = new HashSet<int>
-    {
-        2031, 2011,
-        2244, 2245, 2246, 2247,
-        2278, 2279, 2280, 2281, 2282, 2283, 2284, 2285
-    };
+    // Which skills are potions is data (MagicSkillUseDto.Kind, MagicSkillUseKindCatalog), not an id list here (skill-flow step 6).
 
 
     /// <summary>
