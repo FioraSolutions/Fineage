@@ -173,7 +173,11 @@ public sealed class SkillExecutionPlanEditModeTests
         StringAssert.Contains("skill=56", error.Message);
         StringAssert.Contains("AnimationCombo", error.Message);
 
-        Assert.Throws<ArgumentException>(() => Build(0, SkillPlanKind.Magic, new[] { "clip" }), "no skill id is no plan");
+        // skill 0 never reaches the plan resolver: the MagicSkillUse itself is refused when its DTO is built
+        // (MagicSkillPresentation.Classify), naming the id and the skillgrp path.
+        var noId = Assert.Throws<InvalidOperationException>(() => Build(0, SkillPlanKind.Magic, new[] { "clip" }), "no skill id is no plan");
+        StringAssert.Contains("skillId=0", noId.Message);
+        StringAssert.Contains("Skillgrp_Interlude.txt", noId.Message);
     }
 
     /// <summary>
@@ -197,8 +201,11 @@ public sealed class SkillExecutionPlanEditModeTests
     {
         var kind = Assert.Throws<InvalidOperationException>(() => Build(56, (SkillPlanKind)99, new[] { "SpAtk08" }));
         StringAssert.Contains("skill=56", kind.Message);
-        var row = Assert.Throws<ArgumentException>(() => Build(0, SkillPlanKind.Magic, new[] { "clip" }));
+        // A missing skill row is refused by the same production check, at MagicSkillUse construction.
+        var row = Assert.Throws<InvalidOperationException>(() => Build(0, SkillPlanKind.Magic, new[] { "clip" }));
+        StringAssert.Contains("skillId=0", row.Message);
         StringAssert.Contains("no skillgrp row", row.Message);
+        StringAssert.Contains("Skillgrp_Interlude.txt", row.Message);
     }
 
     static (SkillExecutor Executor, PlayerEntity Entity, GameObject Root, List<SkillRunEnd> Ends) NewExecutor()

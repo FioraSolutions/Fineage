@@ -1618,10 +1618,14 @@ public sealed class SkillRunLifecycleEditModeTests
                 "^\\[TrackOwner\\] state enter discarded: objectId=" + ObjectId +
                 " state=SpAtk22_dual enter=\\d+ reason=not the state of the acquired phase"));
 
-        Advance(1f); // phase 0 finishes on the playable; phase 1 is acquired
+        // Two-phase retail timing (hit 1733 ms): phase 0 (SpAtk08_dual, 0.417 s) is the stretched filler, about 1.07 s of
+        // wall, so 1 s of graph left it playing and phase 1 was never acquired. 1.3 s ends phase 0 and leaves phase 1
+        // (SpAtk13_dual, about 0.67 s of wall) playing until its own enter's finish.
+        Advance(1.3f); // phase 0 finishes on the playable; phase 1 is acquired
         yield return null;
         PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(phase1.IsValid, "precondition: phase 1 is awaited");
+        Assert.AreEqual(1, phase1.PhaseId, "precondition: the awaited phase is phase 1, not phase 0");
 
         _manager.NotifyMagicPhaseFinished(phase1Enter, "SpAtk13_dual");
         yield return Settle(run);
