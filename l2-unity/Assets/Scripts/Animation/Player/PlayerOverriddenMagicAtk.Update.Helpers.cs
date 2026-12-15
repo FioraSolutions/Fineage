@@ -14,9 +14,12 @@ public partial class PlayerOverriddenMagicAtk
         float wallNeed = _clipLengthAtEnter / speed;
         bool wallDone = localElapsed >= wallNeed;
         // The phase wall comes from the plan of the run that plays it (#2178), not from a copy on MagicCastData.
-        RunPhaseSpeedLookup.TryReadStateWall(
+        RunPhaseSpeedStatus wallStatus = RunPhaseSpeedLookup.ReadStateWall(
             Animations, animator.GetInteger(AnimatorUtils.OBJECT_ID), stateIndex,
             "PlayerOverriddenMagicAtk " + parameterName, out float globalWall);
+        // No live run (late update after the run ended): there is no plan wall, the phase ends on its own clip only.
+        if (wallStatus == RunPhaseSpeedStatus.NoLiveRun)
+            globalWall = 0f;
         // Unity applies the transition after this update. Request the final
         // shot state one blend lead early so its AttackShot notify lands on
         // the client's absolute f514 wall instead of one transition late.

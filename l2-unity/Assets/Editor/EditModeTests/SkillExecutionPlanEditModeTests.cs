@@ -28,7 +28,7 @@ public sealed class SkillExecutionPlanEditModeTests
     SkillPlanRealTiming _real;
 
     [SetUp]
-    public void BuildRealBody() => _real = new SkillPlanRealTiming(ObjectId);
+    public void BuildRealBody() => _real = new SkillPlanRealTiming(ObjectId, "MFighter");
 
     /// <summary>
     /// #2173: the plan through the production timing (SkillPlanTimingResolver.Build) over the registered MFighter body,

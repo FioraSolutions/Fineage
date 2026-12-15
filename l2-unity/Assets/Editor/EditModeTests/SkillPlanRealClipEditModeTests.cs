@@ -18,11 +18,11 @@ public sealed class SkillPlanRealClipEditModeTests
     [Test]
     public void Skill_1177_plan_resolves_every_phase_clip_on_the_registered_MFighter_body()
     {
-        using (var real = new SkillPlanRealTiming(ObjectId))
+        using (var real = new SkillPlanRealTiming(ObjectId, "MFighter"))
         {
-            MagicSkillUseDto use = real.Use(WindStrike, 4000, 4000);
+            MagicSkillUseDto use = real.Use(WindStrike, 4000, 4000, 0, 1);
             SkillExecutionPlan plan = real.Build(
-                use, SkillPlanKind.Magic, new[] { "CastMid", "CastEnd", "MagicShot" });
+                use, SkillPlanKind.Magic, new[] { "CastMid", "CastEnd", "MagicShot" }, null);
 
             Assert.AreEqual(3, plan.Phases.Count, "tag E: CastMid, CastEnd, MagicShot");
             Assert.AreEqual(plan.Phases.Count, plan.Timing.ClipDurations.Count, "one length per phase");

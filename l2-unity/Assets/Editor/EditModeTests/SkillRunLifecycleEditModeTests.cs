@@ -335,7 +335,7 @@ public sealed class SkillRunLifecycleEditModeTests
 
     /// <summary>#2173: real production timing over the fixture pawn's registered body.</summary>
     SkillExecutionPlan MagicPlan(string[] cycle) =>
-        SkillPlanRealTiming.BuildWith(_manager, _player, FixtureUse(1177), SkillPlanKind.Magic, cycle);
+        SkillPlanRealTiming.BuildWith(_manager, _player, FixtureUse(1177), SkillPlanKind.Magic, cycle, null);
 
     GameObject _pawn;
 

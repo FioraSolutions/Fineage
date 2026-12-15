@@ -60,24 +60,20 @@ public static class RunPhaseSpeedLookup
     }
 
     /// <summary>
-    /// The plan wall of a cast state (#2178), read like <see cref="TryReadState"/>: false only for the late state update after
-    /// the run ended (warning, <paramref name="wallSeconds"/> stays 0, so no global wall ends the phase); any other cause throws.
+    /// The plan wall of a cast state (#2178). Returns the read status: Found (wallSeconds is the plan's) or NoLiveRun
+    /// (the state updates after its run ended, a late transition: the caller uses no global wall). Nothing is logged here,
+    /// because the caller checks every frame. A live run that has not handed its plan over throws, naming objectId and
+    /// stateIndex.
     /// </summary>
-    public static bool TryReadStateWall(IAnimationManager animations, int objectId, int stateIndex, string who, out float wallSeconds)
+    public static RunPhaseSpeedStatus ReadStateWall(IAnimationManager animations, int objectId, int stateIndex, string who, out float wallSeconds)
     {
         wallSeconds = 0f;
         if (animations == null)
             throw new InvalidOperationException("[RunWall] " + who + " objectId=" + objectId + ": no animation manager to read the plan wall from");
 
         RunPhaseSpeedStatus status = animations.TryGetRunStateWall(objectId, stateIndex, out wallSeconds);
-        if (status == RunPhaseSpeedStatus.Found)
-            return true;
-        if (status == RunPhaseSpeedStatus.NoLiveRun)
-        {
-            Debug.LogWarning("[RunWall] " + who + " objectId=" + objectId + " stateIndex=" + stateIndex +
-                ": phase checked with no live run (late update after the run ended): no global wall");
-            return false;
-        }
+        if (status == RunPhaseSpeedStatus.Found || status == RunPhaseSpeedStatus.NoLiveRun)
+            return status;
 
         throw new InvalidOperationException("[RunWall] " + who + " objectId=" + objectId + " stateIndex=" + stateIndex +
             ": reached before the run handed its plan over (SetRunPlan): " + status);

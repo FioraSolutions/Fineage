@@ -15,14 +15,13 @@ public sealed class SkillPlanRealTiming : IDisposable
 
     readonly GameObject _pawn;
     readonly GameObject _casterGo;
-    readonly IAnimationManager _previousAnimations;
 
     public AnimationManager Manager { get; }
     public PlayerEntity Caster { get; }
     public int ObjectId { get; }
     public string Race { get; }
 
-    public SkillPlanRealTiming(int objectId, string race = "MFighter")
+    public SkillPlanRealTiming(int objectId, string race)
     {
         ObjectId = objectId;
         Race = race;
@@ -52,11 +51,9 @@ public sealed class SkillPlanRealTiming : IDisposable
         _casterGo = new GameObject("RealTimingCaster");
         Caster = _casterGo.AddComponent<PlayerEntity>();
         Caster.Identity = new EntityIdentity { Id = objectId };
-
-        _previousAnimations = AnimationPacketServices.Animations;
     }
 
-    public MagicSkillUseDto Use(int skillId, int hitTimeMs, int castTimeMs, int targetId = 0, int level = 1)
+    public MagicSkillUseDto Use(int skillId, int hitTimeMs, int castTimeMs, int targetId, int level)
     {
         var use = new MagicSkillUseDto();
         use.InitFromNet(ObjectId, targetId, skillId, level, hitTimeMs, castTimeMs, 0, 0, 0, 0, 0, 0, 0);
@@ -65,7 +62,7 @@ public sealed class SkillPlanRealTiming : IDisposable
 
     /// <summary>The plan production builds: phases from the request, timing from SkillPlanTimingResolver.Build.</summary>
     public SkillExecutionPlan Build(
-        MagicSkillUseDto use, SkillPlanKind kind, string[] cycle, Func<SkillBodyProfile> body = null)
+        MagicSkillUseDto use, SkillPlanKind kind, string[] cycle, Func<SkillBodyProfile> body)
     {
         var request = new SkillPlanRequest(
             use.SkillId, use.SkillLvl, kind, cycle,
@@ -77,7 +74,7 @@ public sealed class SkillPlanRealTiming : IDisposable
     /// <summary>Production timing over a manager/caster the test fixture already built (its pawn must carry a race body).</summary>
     public static SkillExecutionPlan BuildWith(
         IAnimationManager animations, Entity caster, MagicSkillUseDto use, SkillPlanKind kind, string[] cycle,
-        Func<SkillBodyProfile> body = null) =>
+        Func<SkillBodyProfile> body) =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             use.SkillId, use.SkillLvl, kind, cycle,
             phases => SkillPlanTimingResolver.Build(use, caster, animations, phases),
