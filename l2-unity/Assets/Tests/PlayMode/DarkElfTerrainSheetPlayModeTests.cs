@@ -120,8 +120,14 @@ public sealed class DarkElfTerrainSheetPlayModeTests
             yield return null;
         Scene menuScene = SceneManager.GetSceneByName(MenuScene);
         Assert.IsTrue(menuScene.IsValid() && menuScene.isLoaded, "Menu scene did not load");
-        Assert.IsTrue(SceneManager.SetActiveScene(menuScene),
-            "could not make the Menu scene active before the production Game prefab boots");
+        // A single-mode load already makes Menu the active scene.
+        if (SceneManager.GetActiveScene() != menuScene)
+        {
+            Assert.IsTrue(SceneManager.SetActiveScene(menuScene),
+                "could not make the Menu scene active before the production Game prefab boots");
+        }
+        Assert.AreEqual(MenuScene, SceneManager.GetActiveScene().name,
+            "Menu must be the active scene before GameManager.Start, otherwise LoadMenu reloads it");
 
         // Production boot: instantiate the Game prefab (GameManager +
         // SceneLoader, DontDestroyOnLoad). GameManager.Awake raises
