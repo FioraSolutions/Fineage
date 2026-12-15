@@ -110,7 +110,17 @@ public partial class L2BrushBuilder
         if (picked == null)
             throw new InvalidDataException("[Brushes] chain texture '" + reference + "' for '" + forMaterial
                 + "' not resolved: " + (errors.Count > 0 ? string.Join("; ", errors) : "no index entry"));
-        return "Assets/Resources/" + picked;
+        // Index paths carry no extension; LoadAssetAtPath needs the real file. The
+        // asset must exist on disk under the index prefix with a texture extension.
+        string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        foreach (string ext in new[] { ".png", ".tga", ".jpg", ".jpeg", ".bmp", ".psd", ".exr", ".hdr", ".tif", ".tiff" }) {
+            string candidate = picked + ext;
+            if (File.Exists(Path.Combine(projectRoot, "Assets/Resources", candidate.Replace('/', Path.DirectorySeparatorChar))))
+                return "Assets/Resources/" + candidate;
+        }
+        throw new InvalidDataException("[Brushes] chain texture '" + reference + "' for '" + forMaterial
+            + "' resolved to index path '" + picked + "' but no texture file exists under Assets/Resources/"
+            + picked + " with a known texture extension (.png/.tga/.jpg/...)");
     }
 
     static GameObject Build(Brush[] brushes) {
