@@ -3,11 +3,19 @@ using UnityEngine;
 
 /// <summary>
 /// Thin transport abstraction for Zone communication (#131).
-/// Local player profile lives on the ACS concrete <c>FineageZoneTransport</c>
-/// (see <c>ZoneCommands.LocalPlayerInfo</c>) so this contract stays cycle-safe.
+/// The local player profile is the transport-owned
+/// <see cref="PlayerInfo"/> seam: asmdef code (PlayMode tests) seeds it the
+/// same way the net session fills it before <c>LoadSWMap</c>, without reaching
+/// for the ACS concrete transport.
 /// </summary>
 public interface IZoneTransport
 {
+    /// <summary>
+    /// Local player profile the world scene reads to spawn the player
+    /// (<c>ZoneCommands.LocalPlayerInfo</c> delegates here). Implementations
+    /// keep a live instance: callers mutate the struct fields through it.
+    /// </summary>
+    PlayerInfoInterlude PlayerInfo { get; set; }
     /// <summary>
     /// Handle an outgoing game command on the zone path.
     /// Returns true when the command was consumed (including intentional no-ops).
