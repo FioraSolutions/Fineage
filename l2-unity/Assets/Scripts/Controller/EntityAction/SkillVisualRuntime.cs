@@ -66,7 +66,9 @@ public static class SkillVisualRuntime
     /// the effect-prefab index maps the key to a Resources prefab with a <see cref="BaseEffect"/>. It says nothing itself:
     /// <see cref="SkillVisualPlayback.Play"/> throws for every asset the resolution reports missing.
     /// </summary>
-    public static bool TryLoadPrefab(string assetKey, out BaseEffect prefab, out string resourcePath)
+    // The presence probe of the catalog dispatch (SkillVisualEffectDispatch.HasPrefab): false means "not in the prefab
+    // catalog". Playback goes through LoadPrefab, which throws.
+    internal static bool TryLoadPrefab(string assetKey, out BaseEffect prefab, out string resourcePath)
     {
         prefab = null;
         resourcePath = null;

@@ -49,11 +49,41 @@ public static class SkillExecutionPlanResolver
     private const string NoAnimation = "none";
 
     /// <summary>
-    /// The cycle of a skill whose skillgrp.animation authors no body animation ("None"): an empty plan whose
-    /// timing still comes from <see cref="SkillPlanTimingResolver"/> (NPC/monster casts without a cast clip).
+    /// The combo every cast is planned from: the one place that reads the skillgrp row a MagicSkillUse carries. The row is
+    /// required (InitFromNet leaves it null only for charges, potions and celebrations, which never reach a cast plan): a cast
+    /// without it throws with the skill. A row whose animation authors no body animation (the table stores the retail "None" as
+    /// an empty tag, SkillgrpTable.NormalizeToken) is the explicit empty cycle. Any other tag without an AnimationCombo row throws
+    /// with the skill and the tag.
     /// </summary>
+    public static AnimationCombo CastComboOf(MagicSkillUseDto magic)
+    {
+        if (magic == null)
+            throw new ArgumentNullException(nameof(magic), "[SkillPlan] no MagicSkillUse to take the animation combo from");
+        Skillgrp grp = magic.SkillGrp;
+        if (grp == null)
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + magic.SkillId + " level=" + magic.SkillLvl +
+                " has no skillgrp row (Data/Meta/Skillgrp_Interlude.txt): its animation combo cannot be resolved");
+
+        if (IsNoBodyAnimation(grp.Animation))
+            return NoBodyAnimationCombo(grp.Animation);
+
+        SkillgrpTable skillGrps = TablePacketServices.SkillGrps;
+        AnimationCombo combo = skillGrps != null ? skillGrps.GetAnimComboBySkillId(magic.SkillId, magic.SkillLvl) : null;
+        if (combo == null)
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + magic.SkillId + " level=" + magic.SkillLvl + " animation=[" + grp.Animation +
+                "] has no AnimationCombo row (Data/Meta/Skillgrp_Interlude.txt animation tag -> Data/Meta/AnimationCombo_Interlude.txt)");
+        return combo;
+    }
+
+    /// <summary>The skillgrp animation authors no body animation: empty after the table normalised the retail "None", or the literal.</summary>
     public static bool IsNoBodyAnimation(string animTag) =>
         string.IsNullOrWhiteSpace(animTag) || string.Equals(animTag.Trim(), "None", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>An AnimationCombo entry that names a SpAtk swing (played as a combat state); any other authored entry is a clip of its own (PicItem, ShieldAtk).</summary>
+    public static bool IsSpAtkEntry(string entry) =>
+        entry != null && entry.Trim().StartsWith("SpAtk", StringComparison.OrdinalIgnoreCase);
 
     public static AnimationCombo NoBodyAnimationCombo(string animTag) =>
         new AnimationCombo(animTag ?? NoAnimation, new[] { NoAnimation }, string.Empty);
@@ -120,9 +150,17 @@ public static class SkillExecutionPlanResolver
 
                 phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CastOverride, slots[i], played[i], finish, played[i]);
             }
-            else
+            else if (IsSpAtkEntry(played[i]))
             {
                 phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CombatTrigger, played[i] + "_", null, null, played[i]);
+            }
+            else
+            {
+                // A physical combo whose entry is not a SpAtk swing (M = PicItem, Y = ShieldAtk): the entry is a clip of its own,
+                // played on the cast graph as an override clip in the one-clip cast slot; its finish is that slot's event.
+                string[] ownSlot = CastSlots(1);
+                phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CastOverride, ownSlot[0], played[i],
+                    SkillAnimationDatabase.ResolveOverrideCompletionEventName(ownSlot[0]), played[i]);
             }
         }
 

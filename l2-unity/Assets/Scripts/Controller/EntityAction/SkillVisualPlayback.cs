@@ -41,6 +41,10 @@ public static class SkillVisualPlayback
         for (int i = 0; i < resolution.Actions.Count; i++)
         {
             SkillVisualAction action = resolution.Actions[i];
+            // A part on the target needs the target in the world. A target that despawned (DeleteObject) before the effect
+            // plays leaves that part nothing to attach to, so the part is not played; the caster's own parts still are.
+            if (action.OnTarget && target == null)
+                continue;
             BaseEffect prefab = SkillVisualRuntime.LoadPrefab(action.AssetKey, resolution.SkillId, resolution.Level);
 
             parts.Add(BuildPart(action, prefab, resolution, entity, target));
@@ -177,27 +181,46 @@ public static class SkillVisualPlayback
             return VectorUtils.ConvertPosToUnity(ue);
         }
 
+        // The collision cylinder is the pawn's retail collision (Appearance.CollisionRadius/CollisionHeight, from the spawn
+        // packet / npcgrp). The CharacterController is only its Unity copy: a pawn without one still has its cylinder in the
+        // appearance, so the size is read from there instead of failing.
         CharacterController controller = FindController(attachEntity);
-        if (controller == null)
+        Appearance appearance = attachEntity.Appearance;
+        float radius;
+        float halfHeight;
+        if (controller != null)
+        {
+            radius = controller.radius;
+            halfHeight = controller.height * 0.5f;
+        }
+        else if (appearance != null && appearance.CollisionRadius > 0f && appearance.CollisionHeight > 0f)
+        {
+            radius = appearance.CollisionRadius;
+            halfHeight = appearance.CollisionHeight * 0.5f;
+        }
+        else
+        {
             throw new InvalidOperationException(
                 "[SkillVisual] skill=" + skillId +
                 " phase=" + (action.Phase ?? string.Empty) +
-                " field=b_relative_to_cylinder CharacterController is missing on " + attachEntity.name);
+                " objectId=" + (attachEntity.Identity != null ? attachEntity.Identity.Id : 0) +
+                " field=b_relative_to_cylinder: " + attachEntity.name +
+                " has neither a CharacterController nor a collision cylinder in its Appearance");
+        }
 
         // Notify() is packed in Engine.dll and was not dumped. Offsets with
         // max |component| <= 5 are treated as cylinder units from the attach
         // point (from the cylinder center, see the anchor delta below): Unity X = UE Y * radius,
         // Unity Y = UE Z * half-height, Unity Z = UE X * radius, so (0,0,-1)
         // lands at the feet. This is an inferred convention, not a dumped formula.
-        float radius = controller.radius;
-        float halfHeight = controller.height * 0.5f;
         Vector3 cylinderUnits = new Vector3(ue.y * radius, ue.z * halfHeight, ue.x * radius);
 
         // Cylinder units start at the cylinder center (the Unreal pawn Location), whatever the part is anchored at:
         // add the shared resolver's anchor -> cylinder-center delta (pawn-local, offsets are applied in the follow
         // transform's space). An attachment without a defined cylinder origin throws, it is not guessed.
         Transform root = attachEntity.transform;
-        if (!DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(attachEntity, root, action.Attachment, out Vector3 worldDelta))
+        Vector3 worldDelta;
+        if (!DefaultEffectAttachmentResolver.TryGetCylinderCenterDelta(attachEntity, root, action.Attachment, out worldDelta))
         {
             throw new InvalidOperationException(
                 "[SkillVisual] skill=" + skillId +

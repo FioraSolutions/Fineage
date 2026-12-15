@@ -10,7 +10,6 @@ using UnityEngine;
 public sealed class FailLoudlyEditModeTests
 {
     const int ObjectId = 910001;
-    const int SweepSkill = 42;       // skillgrp animation M -> AnimationCombo "PicItem": no SpAtk phase to play
     const int VampiricNpcSkill = 4999; // follows skill 1147, which has an empty desc: a catalog-reported missing asset
 
     GameObject _root;
@@ -95,14 +94,14 @@ public sealed class FailLoudlyEditModeTests
     }
 
     [Test]
-    public void Physical_skill_whose_combo_has_no_SpAtk_phase_throws_with_the_skill_and_its_tag()
+    public void Physical_skill_without_a_skillgrp_row_throws_with_the_skill()
     {
+        var noRow = new MagicSkillUseDto();
         var ex = Assert.Throws<InvalidOperationException>(
-            () => PhysicalSkillPresentation.Play(_caster, Use(SweepSkill), null));
+            () => PhysicalSkillPresentation.Play(_caster, noRow, null));
 
-        StringAssert.Contains("physical skill cannot be presented skillId=" + SweepSkill, ex.Message);
-        StringAssert.Contains("animTag=M", ex.Message);
-        StringAssert.Contains("AnimationCombo_Interlude.txt", ex.Message);
+        StringAssert.Contains("has no skillgrp row", ex.Message);
+        StringAssert.Contains("Skillgrp_Interlude.txt", ex.Message);
     }
 
     [Test]

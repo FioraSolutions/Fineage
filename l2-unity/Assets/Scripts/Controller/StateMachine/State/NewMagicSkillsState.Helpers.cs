@@ -37,35 +37,12 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
     }
 
     /// <summary>
-    /// The one execution of a magic cast of the hero (targeted READY_TO_ACT and self APPLY_SELF): the skill's animation combo
-    /// comes from the skillgrp row the DTO already carries (InitFromNet refuses a cast without one), and a combo or executor
-    /// that is missing is a data/wiring error: the cast channel MagicSkillUse opened is released, then it throws with the skill
-    /// and the data it is built from.
+    /// The one execution of a magic cast of the hero (targeted READY_TO_ACT and self APPLY_SELF), through the shared
+    /// <see cref="EntityActionSkill.ExecuteCast"/>; the combo is the shared skillgrp resolution.
     /// </summary>
     void ExecuteMagicCast(MagicSkillUseDto useSkill, PlayerEntity entity, int objectId, string entry)
     {
-        Skillgrp grp = useSkill.SkillGrp;
-        var skillGrps = TablePacketServices.SkillGrps;
-        AnimationCombo combo = null;
-        if (grp != null)
-        {
-            // A skill whose skillgrp authors no body animation ("None") is a valid retail state: an explicit empty plan
-            // (timing still from the skillgrp row), the same cycle NPC casts without a cast clip run.
-            combo = SkillExecutionPlanResolver.IsNoBodyAnimation(grp.Animation)
-                ? SkillExecutionPlanResolver.NoBodyAnimationCombo(grp.Animation)
-                : skillGrps?.GetAnimComboBySkillId(useSkill.SkillId, useSkill.SkillLvl);
-        }
-
-        SkillExecutor executor = SkillExecutorPacketServices.Executor;
-        if (grp == null || combo == null || executor == null)
-        {
-            MagicSkillPresentation.CancelCastChannel(objectId, entry + "-no-combo");
-            throw new InvalidOperationException(
-                "[MagicSkills] " + entry + " cannot execute skill=" + useSkill.SkillId + " lv=" + useSkill.SkillLvl +
-                " objectId=" + objectId + " skillgrp=" + (grp != null) + " anim=[" + (grp != null ? grp.Animation : "-") + "]" +
-                " combo=" + (combo != null) + " executor=" + (executor != null) +
-                " (data: Data/Meta/Skillgrp_Interlude.txt animation tag -> Data/Meta/AnimationCombo_Interlude.txt)");
-        }
+        AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(useSkill);
 
         if (entry == "READY_TO_ACT")
         {
@@ -73,10 +50,10 @@ public partial class NewMagicSkillsState  : AbstractAttackEvents
                 "[CastSync] READY_TO_ACT skill=" + useSkill.SkillId +
                 " lv=" + useSkill.SkillLvl +
                 " hitMs=" + useSkill.HitTime +
-                " anim=[" + grp.Animation + "]" +
+                " anim=[" + useSkill.SkillGrp.Animation + "]" +
                 " cycle=" + string.Join(",", combo.GetAnimCycle()));
         }
 
-        executor.ExecuteCast(useSkill, entity, SkillPlanKind.Magic, combo, _events, out _);
+        EntityActionSkill.ExecuteCast(entity, useSkill, SkillPlanKind.Magic, combo, _events, entry);
     }
 }

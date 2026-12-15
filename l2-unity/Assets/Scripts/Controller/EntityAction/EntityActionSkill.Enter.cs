@@ -88,8 +88,9 @@ public partial class EntityActionSkill
         if (activeCast != null)
             activeCast.SkillId = magic.SkillId;
 
-        if (TryPlayNoneAnimWorldPawnEffect(entity, magic))
+        if (IsWorldNpcOrMonster(entity))
         {
+            ExecuteCreatureSkill(entity, magic, target);
             return;
         }
 

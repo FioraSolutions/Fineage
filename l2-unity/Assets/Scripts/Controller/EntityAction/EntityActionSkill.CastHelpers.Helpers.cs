@@ -4,28 +4,8 @@ using UnityEngine;
 
 public partial class EntityActionSkill
 {
-    static bool IsSkillAnimationNone(MagicSkillUseDto magic)
-    {
-        if (magic == null)
-            return true;
-        if (magic.SkillGrp == null)
-            return true;
-        return SkillExecutionPlanResolver.IsNoBodyAnimation(magic.SkillGrp.Animation);
-    }
-
-    /// <summary>
-    /// The animation cycle of a cast, from the skillgrp row the DTO carries: the AnimationCombo its tag names, or the explicit
-    /// empty cycle when the tag authors no body animation ("None": a valid retail state, not a missing combo). Null only when
-    /// the data has no combo for the tag.
-    /// </summary>
-    static AnimationCombo GetCombo(MagicSkillUseDto magic)
-    {
-        if (magic == null || magic.SkillGrp == null)
-            return null;
-        if (SkillExecutionPlanResolver.IsNoBodyAnimation(magic.SkillGrp.Animation))
-            return SkillExecutionPlanResolver.NoBodyAnimationCombo(magic.SkillGrp.Animation);
-        return TablePacketServices.SkillGrps?.GetAnimComboBySkillId(magic.SkillId, magic.SkillLvl);
-    }
+    /// <summary>The animation cycle of a cast: the one shared resolution (<see cref="SkillExecutionPlanResolver.CastComboOf"/>).</summary>
+    static AnimationCombo GetCombo(MagicSkillUseDto magic) => SkillExecutionPlanResolver.CastComboOf(magic);
 
     static AnimationEventsBase ResolveEvents(Entity entity)
     {

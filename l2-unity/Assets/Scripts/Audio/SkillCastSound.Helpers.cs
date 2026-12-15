@@ -65,13 +65,15 @@ public static partial class SkillCastSound
             " shot=" + (shotClip ?? "-") + " ok=" + shotOk +
             " voiceThrow=" + (throwVoiceKind ?? "-"));
 
+        // The spiritshot charge is spent by this release, whatever the orb launch does: cleared before the launch, so a launch
+        // that throws does not leave the caster charged.
+        if (caster != null && caster.IsSpiritshotCharged)
+            caster.IsSpiritshotCharged = false;
+
         // Flying skill orb (el_*_fl) — CastClip AnimationShoot often never reaches V2. A caster that left the world before the
         // release has no orb to launch (the sound above still played); any other failure of the launch propagates.
         if (caster != null)
             MagicSkillOrbLaunch.ForceAtRelease(caster, skillId);
-
-        if (caster != null && caster.IsSpiritshotCharged)
-            caster.IsSpiritshotCharged = false;
     }
 
     static void TryPlayExplode(int casterId, Vector3 pos, string reason)

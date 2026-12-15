@@ -4,64 +4,27 @@ using UnityEngine;
 
 public partial class EntityActionSkill
 {
-    static string ResolvePlayableNpcSkillSequence(Entity entity, string sequence)
+    /// <summary>
+    /// The sequence a MobSkillAnimgrp row names must exist as a state of the creature's animator. A missing state is missing
+    /// data (the sequence, or the creature's animation set) and throws with the npc, the skill and the sequence; the basic
+    /// attack is not a substitute.
+    /// </summary>
+    static void RequireCreatureSkillSequence(Entity entity, int npcId, int skillId, string sequence)
     {
-        if (entity == null ||
-            string.IsNullOrEmpty(sequence) ||
-            !sequence.StartsWith("spatk", StringComparison.OrdinalIgnoreCase))
-        {
-            return sequence;
-        }
-
         Animator animator = entity.Animator != null
             ? entity.Animator
             : entity.GetComponentInChildren<Animator>(true);
         if (animator == null)
-            return sequence;
+            return;
 
         string stateName = sequence;
         if (MonsterAnim.TryResolve(sequence, out string resolved, out _))
             stateName = resolved;
-        if (animator.HasState(0, Animator.StringToHash(stateName)))
-            return sequence;
-
-        const string fallback = MonsterAnim.Atk01;
-        if (!animator.HasState(0, Animator.StringToHash(fallback)))
-            return sequence;
-
-        // Debug.LogWarning(
-            // "[MOBSKILL] Missing animation state nick=" + EntityActionCombatLog.NameOf(entity) +
-            // " npcId=" + (entity.Identity != null ? entity.Identity.NpcId : 0) +
-            // " requested=" + sequence +
-            // " fallback=" + fallback);
-        return fallback;
-    }
-
-    public static string AnimatorStateName(Animator animator)
-    {
-        if (animator == null)
-            return "none";
-
-        AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-        if (animator.IsInTransition(0))
-        {
-            AnimatorStateInfo next = animator.GetNextAnimatorStateInfo(0);
-            return StateName(state) + "->" + StateName(next);
-        }
-
-        return StateName(state);
-    }
-
-    static string StateName(AnimatorStateInfo state)
-    {
-        if (state.IsName("atk01")) return "atk01";
-        if (state.IsName("atkwait")) return "atkwait";
-        if (state.IsName("wait")) return "wait";
-        if (state.IsName("walk")) return "walk";
-        if (state.IsName("run")) return "run";
-        if (state.IsName("spatk01")) return "spatk01";
-        if (state.IsName("death")) return "death";
-        return "other";
+        if (!animator.HasState(0, Animator.StringToHash(stateName)))
+            throw new InvalidOperationException(
+                "[Skill] creature skill sequence missing npcId=" + npcId + " skillId=" + skillId +
+                " sequence=[" + sequence + "] state=" + stateName + " animator=" + animator.name +
+                " (data: Data/Meta/MobSkillAnimgrp_Interlude.txt seq_name; the creature's animator states)");
     }
 
     static bool IsWorldNpcOrMonster(Entity entity) =>

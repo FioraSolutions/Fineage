@@ -109,7 +109,10 @@ public static class SkillEffectSpawnSound
         {
             EntryDto e = root.entries[i];
             if (e == null || string.IsNullOrEmpty(e.effectClass) || string.IsNullOrEmpty(e.clip))
-                continue;
+                throw new InvalidOperationException(
+                    "[SkillEffectSpawnSound] Resources/" + ResourcePath + ".json entry " + i +
+                    " is malformed (effectClass and clip are required): effectClass=[" + (e != null ? e.effectClass : "<null entry>") +
+                    "] clip=[" + (e != null ? e.clip : "") + "]");
             string key = Normalize(e.effectClass);
             byClass[key] = new SpawnCue
             {

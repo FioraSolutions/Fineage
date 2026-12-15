@@ -132,8 +132,10 @@ public partial class HitManager
     void PresentSpellRows(Entity caster, int skillId, Hit[] rows)
     {
         int casterId = CombatPipelineRuntime.IdOf(caster);
-        // Every row is presented; a row the client cannot present (no entity for its target, no hit label) is collected and
-        // the whole packet throws once afterwards, so one bad row does not hide the damage of the others.
+        // A row whose target is no longer in the world is a target that despawned (DeleteObject) between the cast and the
+        // rows: there is no pawn to show the damage on, so the row has nothing to present and is skipped (traced). A row whose
+        // target is present but has no hit label is a data error: collected, and the packet throws once after every other row
+        // was presented, so one bad row does not hide the damage of the others.
         var unpresentable = new System.Text.StringBuilder();
         for (int i = 0; i < rows.Length; i++)
         {
@@ -146,7 +148,8 @@ public partial class HitManager
                     " dmg=" + hit.Damage + " miss=" + hit.isMiss() + " crit=" + hit.isCrit() + " label=" + cue.Label);
             if (target == null)
             {
-                unpresentable.Append(" [row ").Append(i).Append(": spell hit target entity not found targetId=").Append(hit.TargetId).Append(']');
+                if (CombatTrace.Enabled)
+                    CombatTrace.Write("hit.spell.target-gone", "caster=" + casterId + " skill=" + skillId + " tgt=" + hit.TargetId);
                 continue;
             }
 

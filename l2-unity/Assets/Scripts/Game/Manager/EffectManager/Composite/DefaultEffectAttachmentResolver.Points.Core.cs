@@ -16,8 +16,14 @@ public partial class DefaultEffectAttachmentResolver
         Entity entity, Transform root, EffectAttachmentPoint attachment, out Vector3 worldDelta)
     {
         worldDelta = Vector3.zero;
+        if (root == null)
+            return false;
         CharacterController controller = ResolveCharacterController(entity, root);
-        if (controller == null || root == null)
+        // A pawn without a CharacterController still has its retail collision cylinder (Appearance), which stands on the
+        // pawn root: its center is the root plus half the collision height.
+        Appearance appearance = entity != null ? entity.Appearance : null;
+        bool appearanceCylinder = controller == null && appearance != null && appearance.CollisionHeight > 0f;
+        if (controller == null && !appearanceCylinder)
             return false;
 
         Vector3 anchor;
@@ -25,6 +31,11 @@ public partial class DefaultEffectAttachmentResolver
         {
             case EffectAttachmentPoint.CasterCenter:
             case EffectAttachmentPoint.TargetCenter:
+                if (appearanceCylinder)
+                {
+                    anchor = root.position;
+                    break;
+                }
                 if (!ResolveTargetCenter(entity, root, out _, out anchor))
                     return false;
                 break;
@@ -38,7 +49,10 @@ public partial class DefaultEffectAttachmentResolver
                 return false;
         }
 
-        worldDelta = controller.transform.TransformPoint(controller.center) - anchor;
+        Vector3 cylinderCenter = controller != null
+            ? controller.transform.TransformPoint(controller.center)
+            : root.TransformPoint(new Vector3(0f, appearance.CollisionHeight * 0.5f, 0f));
+        worldDelta = cylinderCenter - anchor;
         return true;
     }
 

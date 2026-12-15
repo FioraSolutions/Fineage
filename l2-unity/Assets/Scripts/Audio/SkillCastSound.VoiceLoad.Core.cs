@@ -50,8 +50,9 @@ public static partial class SkillCastSound
         for (int i = 0; i < root.entries.Length; i++)
         {
             SkillSoundEntryDto e = root.entries[i];
-            if (e == null)
-                continue;
+            if (e == null || e.skillId <= 0)
+                throw new InvalidOperationException(
+                    "[SkillCastSound] Resources/" + GrpResource + ".json entry " + i + " is malformed (null entry or skillId <= 0)");
             var row = new SkillSoundRow
             {
                 Cast = e.cast ?? "",
