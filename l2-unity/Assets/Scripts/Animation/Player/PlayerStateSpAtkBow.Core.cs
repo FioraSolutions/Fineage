@@ -36,7 +36,7 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
             : AttackTimingHelper.ResolveAttackCycleMs(entity, parameterName);
         _endTime = Mathf.Max(0.01f, cycleMs / 1000f);
         _linearSpeed = AttackTimingHelper.ComputeLinearPAtkSpeed(clipLength, cycleMs);
-        Animations.SetPAtkSpeed(objectId, _linearSpeed);
+        Animations.SetStatePAtkSpeed(objectId, _linearSpeed, false, "PlayerStateSpAtkBow.Core.cs");
         // Debug.Log(
             // $"[PATKSPD] SpAtkBow objectId={objectId} anim={parameterName} " +
             // $"sptimeatk={serverTimeMs} cycleMs={cycleMs:F1} clipSec={clipLength:F3} patkspd={_linearSpeed:F3}");
@@ -45,7 +45,7 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
     public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         int objectId = AnimatorUtils.GetObjectId(animator);
-        Animations.SetPAtkSpeed(objectId, _linearSpeed);
+        Animations.SetStatePAtkSpeed(objectId, _linearSpeed, false, "PlayerStateSpAtkBow.Core.cs");
 
         if (!AnimatorUtils.IsLocalPlayerAnimator(animator))
             return;

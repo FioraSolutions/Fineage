@@ -126,6 +126,9 @@ public interface IAnimationManager : IAnimationRoster
     public void RestoreAnimatorSpeed(int objectId);
     float ApplyLinearMeleePAtkSpeed(int objectId, string animName, float clipLengthSec);
     void SetPAtkSpeed(int objectId, float patkspd);
+
+    /// <summary>patkspd of a SpAtk/jatk state behaviour through the one run-plan rule (#2178). See AnimationManager.SetStatePAtkSpeed.</summary>
+    void SetStatePAtkSpeed(int objectId, float ownSpeed, bool reset, string who);
     /// <summary>
     /// Play a clip on the shared motion graph. Bone scale stays at the bind pose captured when the graph binds.
     /// </summary>

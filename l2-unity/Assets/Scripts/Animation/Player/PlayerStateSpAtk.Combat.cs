@@ -8,7 +8,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
     public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         int objectId = AnimatorUtils.GetObjectId(animator);
-        Animations.SetPAtkSpeed(objectId, _linearPatkSpd);
+        Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, false, "PlayerStateSpAtk.Combat.cs");
 
         float elapsed = Time.time - _startTime;
         if (elapsed >= _serverHitTime && !_hitExecuted)
@@ -25,7 +25,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
 
         _isSwitchIdle = true;
         int objectId = AnimatorUtils.GetObjectId(animator);
-        Animations.SetPAtkSpeed(objectId, 1f);
+        Animations.SetStatePAtkSpeed(objectId, 1f, true, "PlayerStateSpAtk.Combat.cs");
         AnimPlayback.RestoreAnimatorSpeed(animator);
 
         string phaseName = Animations != null
@@ -49,7 +49,7 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
 
     public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        Animations.SetPAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f);
+        Animations.SetStatePAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f, true, "PlayerStateSpAtk.Combat.cs");
         AnimPlayback.RestoreAnimatorSpeed(animator);
     }
 }

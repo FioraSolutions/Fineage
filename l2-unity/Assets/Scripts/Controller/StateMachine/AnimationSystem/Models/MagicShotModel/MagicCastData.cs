@@ -23,7 +23,15 @@ public partial class MagicCastData
     /// Seconds from cast start to the AttackShot frame on the last clip.
     /// The projectile fallback uses this. serverTimeToShoot (HitTime − flight) moves with distance.
     /// </summary>
-    public float AnimationShotAtSeconds;
+    /// <summary>The plan timing applied by <see cref="Setup"/>; null before the first cast of this pawn.</summary>
+    SkillPlanTiming _timing;
+
+    /// <summary>
+    /// Seconds from cast start to the AttackShot frame on the last clip (#2178). Read from the applied plan timing itself,
+    /// not from a copy: the timing lives on this pawn's cast data, so it is still there after the run ended (effect
+    /// fallbacks and projectile lifetime read it then). 0 before the first cast.
+    /// </summary>
+    public float AnimationShotAtSeconds => _timing != null ? _timing.Cast.AnimationShotAtSeconds : 0f;
 
     /// <summary>
     /// Interlude: AttackShot notify name is None / Mag seq missing → SkillEffectFinalize

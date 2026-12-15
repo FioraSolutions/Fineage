@@ -11,6 +11,7 @@ public partial class MagicCastData
     {
         if (timing == null)
             throw new System.ArgumentNullException(nameof(timing), "cast timing of skill " + SkillId);
+        _timing = timing;
         CastPhaseTiming cast = timing.Cast;
 
         StartTime = Time.time;
@@ -21,7 +22,6 @@ public partial class MagicCastData
 
         serverTimeToShoot = cast.ServerTimeToShoot;
         shotEventTime = cast.ShotEventTime;
-        AnimationShotAtSeconds = cast.AnimationShotAtSeconds;
 
         // The math is pure; what it wants said is said here, once per applied cast, as before.
         foreach (CastTimingLog line in cast.Logs)

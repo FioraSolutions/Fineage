@@ -83,6 +83,37 @@ public static class RunPhaseSpeedLookup
             ": reached before the run handed its plan over (SetRunPlan): " + status);
     }
 
+    /// <summary>
+    /// The one patkspd rule of the SpAtk/jatk state behaviours (#2178). False means "write nothing": a reset
+    /// (exit / SwitchToIdle back to 1) while the pawn has a live skill run, because the next phase sets its own speed
+    /// and the run's exit restores the pawn. Otherwise <paramref name="speed"/> is the plan's speed of the phase the run
+    /// plays now (<see cref="SkillPlanPhase.Speed"/>) while a skill run plays a phase, and the behaviour's own
+    /// <paramref name="ownSpeed"/> only for swings outside any skill run (basic attacks) or a run between two phases.
+    /// A run that has not handed its plan over yet throws.
+    /// </summary>
+    public static bool TryPatkSpeedFor(
+        IAnimationManager animations, int objectId, float ownSpeed, bool reset, string who, out float speed)
+    {
+        speed = ownSpeed;
+        if (animations == null)
+            return true;
+        SkillPlanPhase phase;
+        RunPhaseSpeedStatus status = animations.TryGetLivePhase(objectId, out phase);
+        switch (status)
+        {
+            case RunPhaseSpeedStatus.Found:
+                speed = phase.Speed;
+                return !reset;
+            case RunPhaseSpeedStatus.NoLiveRun:
+                return true;
+            case RunPhaseSpeedStatus.NoLivePhase:
+                return !reset;
+            default:
+                throw new InvalidOperationException("[RunSpeed] " + who + " objectId=" + objectId +
+                    ": state entered before the run handed its plan over (SetRunPlan)");
+        }
+    }
+
     private static string Describe(RunPhaseSpeedStatus status, string who, int objectId, int stateIndex)
     {
         string head = "[RunSpeed] " + who + " objectId=" + objectId + (stateIndex >= 0 ? " stateIndex=" + stateIndex : string.Empty) + ": ";
