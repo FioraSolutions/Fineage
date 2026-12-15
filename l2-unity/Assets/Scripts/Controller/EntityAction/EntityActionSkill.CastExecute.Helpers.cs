@@ -100,10 +100,6 @@ public partial class EntityActionSkill
         if (hasCreatureSequence)
             EntityActionVisual.CancelMove(entity);
 
-        MagicCastData cast = entity.GetMagicCastData();
-        if (cast != null)
-            cast.SpawnShotVisualsImmediately = !hasCreatureSequence;
-
         if (magicSkill)
             PlaySkillEffect(entity, magic);
         else
