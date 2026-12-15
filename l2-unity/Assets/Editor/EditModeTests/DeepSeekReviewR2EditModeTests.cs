@@ -56,7 +56,7 @@ public sealed class DeepSeekReviewR2EditModeTests
         var use = new MagicSkillUseDto();
         use.InitFromNet(ObjectId, 0, PetSkillId, 1, 1000, 1000, 0, 0, 0, 0, 0, 0, 0);
 
-        var entry = new EntityActionSkill();
+        var entry = new EntityActionSkill(new L2PawnYaw());
         Exception ex = null;
         try
         {
