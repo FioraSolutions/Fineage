@@ -74,6 +74,8 @@ public partial class SkillAnimationDatabase
         AnimationClip loaded = LoadOverrideFromProfile(profile, normalizedSlot);
         if (loaded == null && !string.Equals(normalizedSlot, slotName, StringComparison.Ordinal))
             loaded = LoadOverrideFromProfile(profile, slotName);
+        if (loaded == null)
+            loaded = LoadWeaponSuffixedOverrideFromProfile(profile, normalizedSlot);
 
         if (loaded == null)
         {
@@ -106,6 +108,44 @@ public partial class SkillAnimationDatabase
 
         return null;
     }
+
+    /// <summary>
+    /// Retail stores some gesture takes only with a weapon suffix (Y = ShieldAtk is shieldatk_1HS_&lt;body&gt; on every player
+    /// body, InterludeAnimResourceTake.tsv). When the body has no bare ao_&lt;slot&gt;_&lt;body&gt; take, the slot resolves to its
+    /// weapon-suffixed takes ao_&lt;slot&gt;_&lt;suffix&gt;_&lt;body&gt; if they all reference one clip asset; takes of different clips
+    /// are ambiguous and throw naming the slot, body and paths. No suffix is hardcoded per slot.
+    /// </summary>
+    static AnimationClip LoadWeaponSuffixedOverrideFromProfile(RaceClipProfile profile, string slotStem)
+    {
+        if (profile == null || string.IsNullOrEmpty(slotStem))
+            return null;
+        var found = new List<AnimationClip>();
+        var paths = new List<string>();
+        foreach (string stem in MeshStemsForProfile(profile))
+        {
+            foreach (string suffix in RetailWeaponSuffixes)
+            {
+                string path = profile.Folder + stem + ".ao_" + slotStem + "_" + suffix + "_" + profile.Race;
+                AnimationClip clip = Resources.Load<AnimationClip>(path);
+                if (clip == null)
+                    continue;
+                paths.Add(path);
+                if (!found.Contains(clip))
+                    found.Add(clip);
+            }
+        }
+        if (found.Count > 1)
+            throw new InvalidOperationException(
+                "[SkillAnimation] override slot '" + slotStem + "' on body " + profile.Race +
+                " has no bare take and its weapon-suffixed takes are different clips: Resources/" + string.Join(", Resources/", paths));
+        return found.Count == 1 ? found[0] : null;
+    }
+
+    /// <summary>Weapon suffixes of retail player takes (ao_&lt;slot&gt;_&lt;suffix&gt;_&lt;body&gt;), both cases the shipped files use.</summary>
+    static readonly string[] RetailWeaponSuffixes =
+    {
+        "1HS", "2HS", "dual", "Dual", "bow", "Bow", "pole", "Pole", "hand", "Hand",
+    };
 
     static string[] SlotStemVariants(string slotStem)
     {

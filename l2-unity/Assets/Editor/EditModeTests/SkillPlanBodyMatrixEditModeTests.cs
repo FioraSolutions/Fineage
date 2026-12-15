@@ -64,6 +64,107 @@ public sealed class SkillPlanBodyMatrixEditModeTests
         return tokens.ToList();
     }
 
+    const string WeaponConditionsRelativePath = "docs/interlude-ref/skills/skill-weapon-conditions.tsv";
+
+    /// <summary>
+    /// Weapon requirements of player skills, from docs/interlude-ref/skills/skill-weapon-conditions.tsv (generated from
+    /// Mobius CT0 skill XML &lt;conditions&gt;&lt;using kind/slot&gt; and the Mobius weapon_type/bodypart -&gt; retail handness -&gt;
+    /// anim token map). Returns skill id -&gt; the anim tokens the skill can be cast with; a skill without a weapon
+    /// requirement maps to every token of <paramref name="allTokens"/>.
+    /// </summary>
+    static Dictionary<int, SortedSet<string>> LoadWeaponRequirements(List<string> allTokens)
+    {
+        string path = Path.GetFullPath(Path.Combine(
+            Application.dataPath, "..", WeaponConditionsRelativePath.Replace('/', Path.DirectorySeparatorChar)));
+        if (!File.Exists(path))
+            throw new FileNotFoundException("#2289 matrix: no skill weapon conditions at " + path, path);
+
+        var skillKinds = new Dictionary<int, string[]>();
+        var skillSlots = new Dictionary<int, string[]>();
+        var map = new Dictionary<string, Dictionary<string, SortedSet<string>>>(StringComparer.Ordinal);
+        SortedSet<string> shieldTokens = null;
+        foreach (string raw in File.ReadAllLines(path))
+        {
+            if (raw.Length == 0 || raw.StartsWith("#", StringComparison.Ordinal) || raw.StartsWith("kind\t", StringComparison.Ordinal))
+                continue;
+            string[] c = raw.Split('\t');
+            if (c.Length < 6)
+                throw new InvalidOperationException("#2289 matrix: short row '" + raw + "' in " + path);
+            if (c[0] == "skill")
+            {
+                int id = int.Parse(c[1]);
+                skillKinds[id] = c[3] == "none" ? new string[0] : c[3].Split(',');
+                skillSlots[id] = c[4] == "-" ? new string[0] : c[4].Split(',');
+            }
+            else if (c[0] == "map")
+            {
+                if (!map.TryGetValue(c[2], out Dictionary<string, SortedSet<string>> bySlot))
+                    map[c[2]] = bySlot = new Dictionary<string, SortedSet<string>>(StringComparer.Ordinal);
+                bySlot[c[3]] = Tokens(c[4]);
+            }
+            else if (c[0] == "shield")
+            {
+                shieldTokens = Tokens(c[4]);
+            }
+            else
+                throw new InvalidOperationException("#2289 matrix: unknown row kind '" + c[0] + "' in " + path);
+        }
+        if (shieldTokens == null)
+            throw new InvalidOperationException("#2289 matrix: no shield row in " + path);
+
+        var result = new Dictionary<int, SortedSet<string>>();
+        foreach (var kv in skillKinds)
+        {
+            int id = kv.Key;
+            if (kv.Value.Length == 0 && skillSlots[id].Length == 0)
+            {
+                result[id] = new SortedSet<string>(allTokens, StringComparer.Ordinal);
+                continue;
+            }
+            SortedSet<string> allowed = null;
+            foreach (string kind in kv.Value)
+            {
+                var tokens = new SortedSet<string>(StringComparer.Ordinal);
+                if (kind == "SHIELD")
+                    tokens.UnionWith(shieldTokens);
+                else if (map.TryGetValue(kind, out Dictionary<string, SortedSet<string>> bySlot))
+                    foreach (var slot in bySlot) tokens.UnionWith(slot.Value);
+                else
+                    throw new InvalidOperationException(
+                        "#2289 matrix: skill " + id + " requires weapon kind " + kind + ", which has no map row in " + path);
+                if (allowed == null) allowed = tokens;
+                else allowed.UnionWith(tokens);
+            }
+            foreach (string slot in skillSlots[id])
+            {
+                var tokens = new SortedSet<string>(StringComparer.Ordinal);
+                bool any = false;
+                foreach (var kind in map.Values)
+                    if (kind.TryGetValue(slot, out SortedSet<string> t)) { tokens.UnionWith(t); any = true; }
+                if (!any)
+                    throw new InvalidOperationException(
+                        "#2289 matrix: skill " + id + " requires slot " + slot + ", which has no map row in " + path);
+                if (allowed == null) allowed = tokens;
+                else allowed.IntersectWith(tokens);
+            }
+            allowed.IntersectWith(allTokens);
+            if (allowed.Count == 0)
+                throw new InvalidOperationException(
+                    "#2289 matrix: skill " + id + " weapon requirement maps to no anim token (" + path + ")");
+            result[id] = allowed;
+        }
+        return result;
+    }
+
+    static SortedSet<string> Tokens(string csv)
+    {
+        var set = new SortedSet<string>(StringComparer.Ordinal);
+        if (csv != "-")
+            foreach (string t in csv.Split(','))
+                if (t.Length > 0) set.Add(t);
+        return set;
+    }
+
     [OneTimeSetUp]
     public void BindProductionSkillgrp() => EditModeSkillgrp.Bind();
 
@@ -192,6 +293,8 @@ public sealed class SkillPlanBodyMatrixEditModeTests
 
         int index = 0;
         List<string> weapons = WeaponTokens();
+        Dictionary<int, SortedSet<string>> allowedWeapons = LoadWeaponRequirements(weapons);
+        int unreachable = 0;
         var perBodyWeapon = new SortedDictionary<string, int>(StringComparer.Ordinal);
         foreach (string body in bodies)
         {
@@ -209,6 +312,14 @@ public sealed class SkillPlanBodyMatrixEditModeTests
                         " but BodyProfileOf reads weapon " + profileWeapon);
                 foreach (BodySkill cell in cells)
                 {
+                    if (!allowedWeapons.TryGetValue(cell.SkillId, out SortedSet<string> allowed))
+                        throw new InvalidOperationException(
+                            "#2289 matrix: skill " + cell.SkillId + " has no row in " + WeaponConditionsRelativePath);
+                    if (!allowed.Contains(weapon))
+                    {
+                        unreachable++;
+                        continue;
+                    }
                     string where = "body=" + body + " weapon=" + weapon + " skill=" + cell.SkillId + " lv=" + cell.Level + " classes=" + cell.Classes;
                     MagicSkillUseDto use;
                     try
@@ -292,7 +403,7 @@ public sealed class SkillPlanBodyMatrixEditModeTests
 
         string summary = "#2289 matrix: bodies=" + bodies.Count + " cells=" + matrix.Count + " planned=" + planned +
             " phases=" + phasesChecked + " emptyPlans(authored none)=" + emptyPlans + " skipped=" +
-            string.Join(",", skippedKinds.Select(kv => kv.Key + ":" + kv.Value)) + " weapons=[" + string.Join(",", weapons) + "] failures=" + failures.Count +
+            string.Join(",", skippedKinds.Select(kv => kv.Key + ":" + kv.Value)) + " weapons=[" + string.Join(",", weapons) + "] unreachableWeaponPairsSkipped=" + unreachable + " failures=" + failures.Count +
             "\nper body planned: " + string.Join(", ", bodies.Select(b => b + "=" + (perBody.TryGetValue(b, out int n) ? n : 0) +
                 " classes=" + (classesOfBody.TryGetValue(b, out SortedSet<int> cs) ? cs.Count : 0))) +
             "\nfailed cells per body/weapon: " + string.Join(", ", perBodyWeapon.Select(kv => kv.Key + "=" + kv.Value));

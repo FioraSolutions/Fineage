@@ -1,0 +1,645 @@
+# skill-weapon-conditions.tsv: weapon requirements of player skills and the anim tokens they allow.
+# skill rows: Mobius CT_0 Interlude e4b90cdf dist/game/data/stats/skills/*.xml, <conditions> with <using kind="..."/> / <using slot="..."/>.
+#   Only <conditions> (cast requirement) count; <using> inside effect <add>/<mul> is a passive bonus condition, not a requirement.
+#   kinds=none: the skill has no weapon requirement in its <conditions>.
+# map rows: Mobius weapon_type + bodypart (items XML) joined by item id with retail weapongrp handness (docs/interlude-ref/dats/weapongrp.tsv),
+#   handness -> anim token: 1=1HS, 2=2HS, 3=dual, 4=pole (staff/pole), 5=bow, 7=dual (fists) (WeaponTypeParser.FromInterlude, GetWeaponAnim).
+# shield rows: retail shields (weapongrp weapon_type 0) with body_part 8 (left hand); anim_tokens = handness tokens of the one-hand weapons
+#   (bodypart rhand) that can be worn with a shield.
+kind	skill_id	name	kinds	slots	source
+skill	1	Triple Slash	DUAL	-	00000-00099.xml:128
+skill	2	Confusion	none	-	-
+skill	3	Power Strike	SWORD,BLUNT	-	00000-00099.xml:186
+skill	4	Dash	none	-	-
+skill	5	Double Sonic Slash	DUAL	-	00000-00099.xml:335
+skill	6	Sonic Blaster	DUAL,SWORD,BLUNT	-	00000-00099.xml:473
+skill	7	Sonic Storm	DUAL,SWORD,BLUNT	-	00000-00099.xml:605
+skill	8	Sonic Focus	DUAL,SWORD,BLUNT	-	00000-00099.xml:642
+skill	9	Sonic Buster	DUAL,SWORD,BLUNT	-	00000-00099.xml:780
+skill	10	Summon Storm Cubic	none	-	-
+skill	11	Trick	DAGGER	-	00000-00099.xml:848
+skill	12	Switch	DAGGER	-	00000-00099.xml:874
+skill	13	Summon Siege Golem	none	-	-
+skill	15	Charm	none	-	-
+skill	16	Mortal Blow	DAGGER	-	00000-00099.xml:1070
+skill	17	Force Burst	DUALFIST	-	00000-00099.xml:1200
+skill	18	Aura of Hate	none	-	-
+skill	19	Double Shot	BOW	-	00000-00099.xml:1487
+skill	21	Poison Recovery	none	-	-
+skill	22	Summon Vampiric Cubic	none	-	-
+skill	24	Burst Shot	BOW	-	00000-00099.xml:1672
+skill	25	Summon Mechanic Golem	none	-	-
+skill	27	Unlock	none	-	-
+skill	28	Aggression	none	-	-
+skill	29	Iron Punch	DUALFIST	-	00000-00099.xml:2000
+skill	30	Backstab	DAGGER	-	00000-00099.xml:2132
+skill	33	Summon Phantom Cubic	none	-	-
+skill	34	Bandage	none	-	-
+skill	35	Force Storm	DUALFIST	-	00000-00099.xml:2318
+skill	36	Whirlwind	POLE	-	00000-00099.xml:2459
+skill	42	Sweeper	none	-	-
+skill	44	Remedy	none	-	-
+skill	45	Divine Heal	none	-	-
+skill	46	Life Scavenge	none	-	-
+skill	48	Thunder Storm	POLE	-	00000-00099.xml:2854
+skill	49	Holy Strike	none	-	-
+skill	50	Focused Force	DUALFIST	-	00000-00099.xml:3008
+skill	51	Lure	none	-	-
+skill	54	Force Blaster	DUALFIST	-	00000-00099.xml:3211
+skill	56	Power Shot	BOW	-	00000-00099.xml:3269
+skill	58	Elemental Heal	none	-	-
+skill	60	Fake Death	none	-	-
+skill	61	Cure Bleeding	none	-	-
+skill	65	Horror	none	-	-
+skill	67	Summon Life Cubic	none	-	-
+skill	69	Sacrifice	none	-	-
+skill	70	Drain Health	none	-	-
+skill	72	Iron Will	none	-	-
+skill	75	Detect Insect Weakness	none	-	-
+skill	76	Bear Spirit Totem	DUALFIST	-	00000-00099.xml:3949
+skill	77	Attack Aura	none	-	-
+skill	78	War Cry	none	-	-
+skill	80	Detect Beast Weakness	none	-	-
+skill	81	Punch of Doom	DUALFIST	-	00000-00099.xml:4137
+skill	82	Majesty	none	-	-
+skill	83	Wolf Spirit Totem	DUALFIST	-	00000-00099.xml:4185
+skill	84	Poison Blade Dance	DUAL	-	00000-00099.xml:4301
+skill	86	Reflect Damage	none	-	-
+skill	87	Detect Animal Weakness	none	-	-
+skill	88	Detect Dragon Weakness	none	-	-
+skill	91	Defense Aura	none	-	-
+skill	92	Shield Stun	SHIELD	-	00000-00099.xml:4582
+skill	94	Rage	none	-	-
+skill	95	Cripple	DUALFIST	-	00000-00099.xml:4753
+skill	96	Bleed	DAGGER	-	00000-00099.xml:4829
+skill	97	Sanctuary	none	-	-
+skill	98	Sword Symphony	none	-	-
+skill	99	Rapid Shot	none	-	-
+skill	100	Stun Attack	BLUNT	-	00100-00199.xml:47
+skill	101	Stunning Shot	BOW	-	00100-00199.xml:191
+skill	102	Entangle	none	-	-
+skill	103	Corpse Plague	none	-	-
+skill	104	Detect Plant Weakness	none	-	-
+skill	105	Freezing Strike	none	-	-
+skill	106	Veil	none	-	-
+skill	107	Holy Aura	none	-	-
+skill	109	Ogre Spirit Totem	DUALFIST	-	00100-00199.xml:650
+skill	110	Ultimate Defense	none	-	-
+skill	111	Ultimate Evasion	none	-	-
+skill	112	Deflect Arrow	none	-	-
+skill	113	Long Shot	none	-	-
+skill	115	Power Break	none	-	-
+skill	116	Howl	none	-	-
+skill	118	Magician's Movement	none	-	-
+skill	120	Stunning Fist	DUALFIST	-	00100-00199.xml:1271
+skill	121	Battle Roar	none	-	-
+skill	122	Hex	none	-	-
+skill	123	Spirit Barrier	none	-	-
+skill	127	Hamstring	none	-	-
+skill	129	Poison	none	-	-
+skill	130	Thrill Fight	none	-	-
+skill	131	Hawk Eye	none	-	-
+skill	134	Toughness	none	-	-
+skill	137	Critical Chance	none	-	-
+skill	139	Guts	none	-	-
+skill	141	Weapon Mastery	none	-	-
+skill	142	Armor Mastery	none	-	-
+skill	143	Cubic Mastery	none	-	-
+skill	144	Dual Weapon Mastery	none	-	-
+skill	146	Anti Magic	none	-	-
+skill	147	Magic Resistance	none	-	-
+skill	148	Vital Force	none	-	-
+skill	150	Weight Limit	none	-	-
+skill	153	Shield Mastery	none	-	-
+skill	163	Spellcraft	none	-	-
+skill	164	Quick Recovery	none	-	-
+skill	168	Boost Attack Speed	none	-	-
+skill	169	Quick Step	none	-	-
+skill	171	Esprit	none	-	-
+skill	172	Create Item	none	-	-
+skill	173	Acrobatics	none	-	-
+skill	176	Frenzy	none	-	-
+skill	181	Revival	none	-	-
+skill	190	Fatal Strike	SWORD,BLUNT	-	00100-00199.xml:2339
+skill	191	Focus Mind	none	-	-
+skill	193	Critical Power	none	-	-
+skill	194	Lucky	none	-	-
+skill	195	Breath Boost	none	-	-
+skill	196	Holy Blade	none	-	-
+skill	197	Holy Armor	none	-	-
+skill	198	Boost Evasion	none	-	-
+skill	205	Blunt Mastery	none	-	-
+skill	208	Bow Mastery	none	-	-
+skill	209	Dagger Mastery	none	-	-
+skill	210	Fist Mastery	none	-	-
+skill	211	Boost HP	none	-	-
+skill	212	Fast HP Recovery	none	-	-
+skill	213	Boost Mana	none	-	-
+skill	214	Mana Recovery	none	-	-
+skill	216	Polearm Mastery	none	-	-
+skill	217	Sword Blunt Mastery	none	-	-
+skill	221	Silent Move	none	-	-
+skill	222	Fist Fury	none	-	-
+skill	223	Sting	SWORD,DAGGER,DUAL	-	00200-00299.xml:512
+skill	225	Acrobatic Move	none	-	-
+skill	226	Relax	none	-	-
+skill	227	Light Armor Mastery	none	-	-
+skill	228	Fast Spell Casting	none	-	-
+skill	229	Fast Mana Recovery	none	-	-
+skill	230	Sprint	none	-	-
+skill	231	Heavy Armor Mastery	none	-	-
+skill	232	Heavy Armor Mastery	none	-	-
+skill	233	Light Armor Mastery	none	-	-
+skill	234	Robe Mastery	none	-	-
+skill	235	Robe Mastery	none	-	-
+skill	236	Light Armor Mastery	none	-	-
+skill	239	Expertise D	none	-	-
+skill	244	Armor Mastery	none	-	-
+skill	245	Wild Sweep	POLE	-	00200-00299.xml:890
+skill	248	Crystallize	none	-	-
+skill	249	Weapon Mastery	none	-	-
+skill	250	Weapon Mastery	none	-	-
+skill	251	Robe Mastery	none	-	-
+skill	252	Light Armor Mastery	none	-	-
+skill	253	Heavy Armor Mastery	none	-	-
+skill	254	Spoil	none	-	-
+skill	255	Power Smash	SWORD,BLUNT	-	00200-00299.xml:1214
+skill	256	Accuracy	none	-	-
+skill	257	Sword Blunt Mastery	none	-	-
+skill	258	Light Armor Mastery	none	-	-
+skill	259	Heavy Armor Mastery	none	-	-
+skill	260	Hammer Crush	BLUNT	-	00200-00299.xml:1481
+skill	261	Triple Sonic Slash	DUAL	-	00200-00299.xml:1602
+skill	262	Holy Blessing	none	-	-
+skill	263	Deadly Blow	DAGGER	-	00200-00299.xml:1878
+skill	264	Song of Earth	none	-	-
+skill	265	Song of Life	none	-	-
+skill	266	Song of Water	none	-	-
+skill	267	Song of Warding	none	-	-
+skill	268	Song of Wind	none	-	-
+skill	269	Song of Hunter	none	-	-
+skill	270	Song of Invocation	none	-	-
+skill	271	Dance of the Warrior	DUAL	-	00200-00299.xml:2599
+skill	272	Dance of Inspiration	DUAL	-	00200-00299.xml:2692
+skill	273	Dance of the Mystic	DUAL	-	00200-00299.xml:2785
+skill	274	Dance of Fire	DUAL	-	00200-00299.xml:2878
+skill	275	Dance of Fury	DUAL	-	00200-00299.xml:2971
+skill	276	Dance of Concentration	DUAL	-	00200-00299.xml:3064
+skill	277	Dance of Light	DUAL	-	00200-00299.xml:3159
+skill	278	Summon Viper Cubic	none	-	-
+skill	279	Lightning Strike	none	-	-
+skill	280	Burning Fist	DUALFIST	-	00200-00299.xml:3432
+skill	281	Soul Breaker	DUALFIST	-	00200-00299.xml:3576
+skill	282	Puma Spirit Totem	DUALFIST	-	00200-00299.xml:3600
+skill	283	Summon Dark Panther	none	-	-
+skill	284	Hurricane Assault	DUALFIST	-	00200-00299.xml:3822
+skill	285	Higher Mana Gain	none	-	-
+skill	286	Provoke	none	-	-
+skill	287	Lionheart	none	-	-
+skill	288	Guard Stance	none	-	-
+skill	289	Life Leech	none	-	-
+skill	290	Final Frenzy	none	-	-
+skill	291	Final Fortress	none	-	-
+skill	292	Bison Spirit Totem	DUALFIST	-	00200-00299.xml:4160
+skill	293	Two-handed Weapon Mastery	none	-	-
+skill	294	Shadow Sense	none	-	-
+skill	295	Iron Body	none	-	-
+skill	296	Chameleon Rest	none	-	-
+skill	297	Duelist Spirit	none	-	-
+skill	298	Rabbit Spirit Totem	DUALFIST	-	00200-00299.xml:4296
+skill	299	Summon Wild Hog Cannon	none	-	-
+skill	301	Summon Big Boom	none	-	-
+skill	302	Spoil Festival	none	-	-
+skill	303	Soul of Sagittarius	none	-	-
+skill	304	Song of Vitality	none	-	-
+skill	305	Song of Vengeance	none	-	-
+skill	306	Song of Flame Guard	none	-	-
+skill	307	Dance of Aqua Guard	DUAL	-	00300-00399.xml:618
+skill	308	Song of Storm Guard	none	-	-
+skill	309	Dance of Earth Guard	DUAL	-	00300-00399.xml:801
+skill	310	Dance of the Vampire	DUAL	-	00300-00399.xml:892
+skill	311	Dance of Protection	DUAL	-	00300-00399.xml:985
+skill	312	Vicious Stance	none	-	-
+skill	313	Snipe	BOW	-	00300-00399.xml:1189
+skill	314	Fatal Counter	BOW	-	00300-00399.xml:1353
+skill	315	Crush of Doom	SWORD,BLUNT	lrhand	00300-00399.xml:1464;00300-00399.xml:1465
+skill	316	Aegis	none	-	-
+skill	317	Focus Attack	POLE	-	00300-00399.xml:1507
+skill	318	Aegis Stance	none	-	-
+skill	319	Agile Movement	none	-	-
+skill	320	Wrath	POLE	-	00300-00399.xml:1696
+skill	321	Blinding Blow	DAGGER	-	00300-00399.xml:1737
+skill	322	Shield Fortress	none	-	-
+skill	323	Quiver of Arrow: Grade A	none	-	-
+skill	324	Quiver of Arrow: Grade S	none	-	-
+skill	328	Wisdom	none	-	-
+skill	329	Health	none	-	-
+skill	330	Skill Mastery	none	-	-
+skill	331	Skill Mastery	none	-	-
+skill	334	Focus Skill Mastery	none	-	-
+skill	335	Fortitude	none	-	-
+skill	336	Arcane Wisdom	none	-	-
+skill	337	Arcane Power	none	-	-
+skill	338	Arcane Agility	none	-	-
+skill	339	Parry Stance	none	-	-
+skill	340	Riposte Stance	none	-	-
+skill	341	Touch of Life	none	-	-
+skill	342	Touch of Death	none	-	-
+skill	343	Lethal Shot	BOW	-	00300-00399.xml:2281
+skill	344	Lethal Blow	DAGGER	-	00300-00399.xml:2309
+skill	345	Sonic Rage	DUAL	-	00300-00399.xml:2335
+skill	346	Raging Force	DUALFIST	-	00300-00399.xml:2362
+skill	347	Earthquake	POLE	-	00300-00399.xml:2393
+skill	348	Spoil Crush	BLUNT	-	00300-00399.xml:2420
+skill	349	Song of Renewal	none	-	-
+skill	350	Physical Mirror	SHIELD	-	00300-00399.xml:2465
+skill	351	Magical Mirror	SHIELD	-	00300-00399.xml:2494
+skill	352	Shield Bash	SHIELD	-	00300-00399.xml:2532
+skill	353	Shield Slam	SHIELD	-	00300-00399.xml:2564
+skill	354	Hamstring Shot	BOW	-	00300-00399.xml:2595
+skill	355	Focus Death	DAGGER	-	00300-00399.xml:2618
+skill	356	Focus Chance	DAGGER,DUALDAGGER	-	00300-00399.xml:2649
+skill	357	Focus Power	DAGGER,DUALDAGGER	-	00300-00399.xml:2688
+skill	358	Bluff	DAGGER,DUALDAGGER	-	00300-00399.xml:2732
+skill	359	Eye of Hunter	none	-	-
+skill	360	Eye of Slayer	none	-	-
+skill	361	Shock Blast	POLE	-	00300-00399.xml:2819
+skill	362	Armor Crush	BLUNT,SWORD	-	00300-00399.xml:2860
+skill	363	Song of Meditation	none	-	-
+skill	364	Song of Champion	none	-	-
+skill	365	Siren's Dance	DUAL	-	00300-00399.xml:2930
+skill	366	Dance of Shadows	DUAL	-	00300-00399.xml:2955
+skill	367	Dance of Medusa	DUAL	-	00300-00399.xml:2986
+skill	368	Vengeance	SHIELD	-	00300-00399.xml:3008
+skill	369	Evade Shot	BOW	-	00300-00399.xml:3041
+skill	400	Tribunal	SWORD,BLUNT	-	00400-00499.xml:111
+skill	401	Judgment	SWORD,BLUNT	-	00400-00499.xml:229
+skill	402	Arrest	none	-	-
+skill	403	Shackle	none	-	-
+skill	404	Mass Shackling	none	-	-
+skill	405	Banish Undead	none	-	-
+skill	406	Angelic Icon	none	-	-
+skill	407	Psycho Symphony	none	-	-
+skill	408	Demonic Blade Dance	DUAL	-	00400-00499.xml:773
+skill	409	Critical Blow	DAGGER	-	00400-00499.xml:886
+skill	410	Mortal Strike	DAGGER	-	00400-00499.xml:988
+skill	411	Stealth	none	-	-
+skill	412	Sand Bomb	none	-	-
+skill	413	Rapid Fire	BOW	-	00400-00499.xml:1224
+skill	414	Dead Eye	BOW	-	00400-00499.xml:1269
+skill	415	Spirit of Sagittarius	none	-	-
+skill	416	Blessing of Sagittarius	none	-	-
+skill	417	Pain of Sagittarius	none	-	-
+skill	418	Quiver of Holding	none	-	-
+skill	419	Summon Treasure Key	none	-	-
+skill	420	Zealot	none	-	-
+skill	421	Fell Swoop	POLE	-	00400-00499.xml:1525
+skill	422	Polearm Accuracy	none	-	-
+skill	423	Infernal Form	none	-	-
+skill	424	War Frenzy	none	-	-
+skill	425	Hawk Spirit Totem	DUALFIST	-	00400-00499.xml:1619
+skill	426	Battle Force	none	-	-
+skill	427	Spell Force	none	-	-
+skill	428	Inner Rhythm	none	-	-
+skill	429	Knighthood	none	-	-
+skill	430	Master of Combat	none	-	-
+skill	431	Archery	none	-	-
+skill	432	Assassination	none	-	-
+skill	433	Arcane Roar	none	-	-
+skill	434	Necromancy	none	-	-
+skill	435	Summon Lore	none	-	-
+skill	436	Divine Lore	none	-	-
+skill	437	Song of Silence	none	-	-
+skill	438	Soul of the Phoenix	none	-	-
+skill	439	Shield of Revenge	none	-	-
+skill	440	Braveheart	none	-	-
+skill	441	Force Meditation	none	-	-
+skill	442	Sonic Barrier	DUAL	-	00400-00499.xml:1955
+skill	443	Force Barrier	DUALFIST	-	00400-00499.xml:1982
+skill	445	Mirage	none	-	-
+skill	446	Dodge	none	-	-
+skill	447	Counterattack	none	-	-
+skill	448	Summon Swoop Cannon	none	-	-
+skill	449	Summon Attractive Cubic	none	-	-
+skill	450	Banish Seraph	none	-	-
+skill	451	Sonic Move	DUAL	-	00400-00499.xml:2307
+skill	452	Shock Stomp	POLE	-	00400-00499.xml:2373
+skill	453	Escape Shackle	none	-	-
+skill	454	Symbol of Defense	none	-	-
+skill	455	Symbol of Noise	none	-	-
+skill	456	Symbol of Resistance	none	-	-
+skill	457	Symbol of Honor	none	-	-
+skill	458	Symbol of Energy	none	-	-
+skill	459	Symbol of the Sniper	none	-	-
+skill	460	Symbol of the Assassin	none	-	-
+skill	461	Break Duress	none	-	-
+skill	1001	Soul Cry	none	-	-
+skill	1002	Flame Chant	none	-	-
+skill	1003	Pa'agrian Gift	none	-	-
+skill	1004	The Wisdom of Pa'agrio	none	-	-
+skill	1005	Blessings of Pa'agrio	none	-	-
+skill	1006	Chant of Fire	none	-	-
+skill	1007	Chant of Battle	none	-	-
+skill	1008	The Glory of Pa'agrio	none	-	-
+skill	1009	Chant of Shielding	none	-	-
+skill	1010	Soul Shield	none	-	-
+skill	1011	Heal	none	-	-
+skill	1012	Cure Poison	none	-	-
+skill	1013	Recharge	none	-	-
+skill	1015	Battle Heal	none	-	-
+skill	1016	Resurrection	none	-	-
+skill	1018	Purify	none	-	-
+skill	1020	Vitalize	none	-	-
+skill	1027	Group Heal	none	-	-
+skill	1028	Might of Heaven	none	-	-
+skill	1031	Disrupt Undead	none	-	-
+skill	1032	Invigor	none	-	-
+skill	1033	Resist Poison	none	-	-
+skill	1034	Repose	none	-	-
+skill	1035	Mental Shield	none	-	-
+skill	1036	Magic Barrier	none	-	-
+skill	1040	Shield	none	-	-
+skill	1042	Hold Undead	none	-	-
+skill	1043	Holy Weapon	none	-	-
+skill	1044	Regeneration	none	-	-
+skill	1045	Blessed Body	none	-	-
+skill	1047	Mana Regeneration	none	-	-
+skill	1048	Blessed Soul	none	-	-
+skill	1049	Requiem	none	-	-
+skill	1050	Return	none	-	-
+skill	1056	Cancellation	none	-	-
+skill	1059	Empower	none	-	-
+skill	1062	Berserker Spirit	none	-	-
+skill	1064	Silence	none	-	-
+skill	1068	Might	none	-	-
+skill	1069	Sleep	none	-	-
+skill	1071	Surrender To Water	none	-	-
+skill	1072	Sleeping Cloud	none	-	-
+skill	1073	Kiss of Eva	none	-	-
+skill	1074	Surrender To Wind	none	-	-
+skill	1075	Peace	none	-	-
+skill	1077	Focus	none	-	-
+skill	1078	Concentration	none	-	-
+skill	1083	Surrender To Fire	none	-	-
+skill	1085	Acumen	none	-	-
+skill	1086	Haste	none	-	-
+skill	1087	Agility	none	-	-
+skill	1090	Life Drain	none	-	-
+skill	1092	Fear	none	-	-
+skill	1095	Venom	none	-	-
+skill	1096	Seal of Chaos	none	-	-
+skill	1097	Dreaming Spirit	none	-	-
+skill	1099	Seal of Slow	none	-	-
+skill	1100	Chill Flame	none	-	-
+skill	1101	Blaze Quake	none	-	-
+skill	1102	Aura Sink	none	-	-
+skill	1104	Seal of Winter	none	-	-
+skill	1105	Madness	none	-	-
+skill	1107	Frost Flame	none	-	-
+skill	1108	Seal of Flame	none	-	-
+skill	1111	Summon Kat the Cat	none	-	-
+skill	1126	Servitor Recharge	none	-	-
+skill	1127	Servitor Heal	none	-	-
+skill	1128	Summon Shadow	none	-	-
+skill	1129	Summon Reanimated Man	none	-	-
+skill	1139	Servitor Magic Shield	none	-	-
+skill	1140	Servitor Physical Shield	none	-	-
+skill	1141	Servitor Haste	none	-	-
+skill	1144	Servitor Wind Walk	none	-	-
+skill	1145	Bright Servitor	none	-	-
+skill	1146	Mighty Servitor	none	-	-
+skill	1147	Vampiric Touch	none	-	-
+skill	1148	Death Spike	none	-	-
+skill	1151	Corpse Life Drain	none	-	-
+skill	1154	Summon Corrupted Man	none	-	-
+skill	1155	Corpse Burst	none	-	-
+skill	1156	Forget	none	-	-
+skill	1157	Body To Mind	none	-	-
+skill	1159	Curse Death Link	none	-	-
+skill	1160	Slow	none	-	-
+skill	1163	Curse Discord	none	-	-
+skill	1164	Curse: Weakness	none	-	-
+skill	1167	Poisonous Cloud	none	-	-
+skill	1168	Curse: Poison	none	-	-
+skill	1169	Curse Fear	none	-	-
+skill	1170	Anchor	none	-	-
+skill	1171	Blazing Circle	none	-	-
+skill	1172	Aura Burn	none	-	-
+skill	1174	Frost Wall	none	-	-
+skill	1175	Aqua Swirl	none	-	-
+skill	1176	Tempest	none	-	-
+skill	1177	Wind Strike	none	-	-
+skill	1178	Twister	none	-	-
+skill	1181	Flame Strike	none	-	-
+skill	1182	Resist Aqua	none	-	-
+skill	1183	Freezing Shackle	none	-	-
+skill	1184	Ice Bolt	none	-	-
+skill	1189	Resist Wind	none	-	-
+skill	1191	Resist Fire	none	-	-
+skill	1201	Dryad Root	none	-	-
+skill	1204	Wind Walk	none	-	-
+skill	1206	Wind Shackle	none	-	-
+skill	1208	Seal of Binding	none	-	-
+skill	1209	Seal of Poison	none	-	-
+skill	1210	Seal of Gloom	none	-	-
+skill	1213	Seal of Mirage	none	-	-
+skill	1216	Self Heal	none	-	-
+skill	1217	Greater Heal	none	-	-
+skill	1218	Greater Battle Heal	none	-	-
+skill	1219	Greater Group Heal	none	-	-
+skill	1220	Blaze	none	-	-
+skill	1222	Curse Chaos	none	-	-
+skill	1223	Surrender To Earth	none	-	-
+skill	1224	Surrender To Poison	none	-	-
+skill	1225	Summon Mew the Cat	none	-	-
+skill	1226	Summon Boxer the Unicorn	none	-	-
+skill	1227	Summon Mirage the Unicorn	none	-	-
+skill	1228	Summon Silhouette	none	-	-
+skill	1229	Chant of Life	none	-	-
+skill	1230	Prominence	none	-	-
+skill	1231	Aura Flare	none	-	-
+skill	1232	Blazing Skin	none	-	-
+skill	1233	Decay	none	-	-
+skill	1234	Vampiric Claw	none	-	-
+skill	1235	Hydro Blast	none	-	-
+skill	1236	Frost Bolt	none	-	-
+skill	1237	Ice Dagger	none	-	-
+skill	1238	Freezing Skin	none	-	-
+skill	1239	Hurricane	none	-	-
+skill	1240	Guidance	none	-	-
+skill	1242	Death Whisper	none	-	-
+skill	1243	Bless Shield	none	-	-
+skill	1244	Freezing Flame	none	-	-
+skill	1245	Steal Essence	none	-	-
+skill	1246	Seal of Silence	none	-	-
+skill	1247	Seal of Scourge	none	-	-
+skill	1248	Seal of Suspension	none	-	-
+skill	1249	The Vision of Pa'agrio	none	-	-
+skill	1250	Under the Protection of Pa'agrio	none	-	-
+skill	1251	Chant of Fury	none	-	-
+skill	1252	Chant of Evasion	none	-	-
+skill	1253	Chant of Rage	none	-	-
+skill	1254	Mass Resurrection	none	-	-
+skill	1255	Party Recall	none	-	-
+skill	1256	The Heart of Pa'agrio	none	-	-
+skill	1257	Decrease Weight	none	-	-
+skill	1258	Restore Life	none	-	-
+skill	1259	Resist Shock	none	-	-
+skill	1260	The Tact of Pa'agrio	none	-	-
+skill	1261	The Rage of Pa'agrio	none	-	-
+skill	1262	Transfer Pain	none	-	-
+skill	1263	Curse Gloom	none	-	-
+skill	1264	Solar Spark	none	-	-
+skill	1265	Solar Flare	none	-	-
+skill	1266	Shadow Spark	none	-	-
+skill	1267	Shadow Flare	none	-	-
+skill	1268	Vampiric Rage	none	-	-
+skill	1269	Curse Disease	none	-	-
+skill	1271	Benediction	none	-	-
+skill	1272	Word of Fear	none	-	-
+skill	1273	Serenade of Eva	none	-	-
+skill	1274	Energy Bolt	none	-	-
+skill	1275	Aura Bolt	none	-	-
+skill	1276	Summon Kai the Cat	none	-	-
+skill	1277	Summon Merrow the Unicorn	none	-	-
+skill	1278	Summon Soulless	none	-	-
+skill	1279	Summon Binding Cubic	none	-	-
+skill	1280	Summon Aqua Cubic	none	-	-
+skill	1281	Summon Spark Cubic	none	-	-
+skill	1282	Pa'agrian Haste	none	-	-
+skill	1283	Soul Guard	none	-	-
+skill	1284	Chant of Revenge	none	-	-
+skill	1285	Seed of Fire	none	-	-
+skill	1286	Seed of Water	none	-	-
+skill	1287	Seed of Wind	none	-	-
+skill	1288	Aura Symphony	none	-	-
+skill	1289	Inferno	none	-	-
+skill	1290	Blizzard	none	-	-
+skill	1291	Demon Wind	none	-	-
+skill	1292	Elemental Assault	none	-	-
+skill	1293	Elemental Symphony	none	-	-
+skill	1294	Elemental Storm	none	-	-
+skill	1295	Aqua Splash	none	-	-
+skill	1296	Rain of Fire	none	-	-
+skill	1297	Clear Mind	none	-	-
+skill	1298	Mass Slow	none	-	-
+skill	1299	Servitor Empowerment	none	-	-
+skill	1300	Servitor Cure	none	-	-
+skill	1301	Servitor Blessing	none	-	-
+skill	1303	Wild Magic	none	-	-
+skill	1304	Advanced Block	none	-	-
+skill	1305	The Honor of Pa'agrio	none	-	-
+skill	1306	Ritual of Life	none	-	-
+skill	1307	Prayer	none	-	-
+skill	1308	Chant of Predator	none	-	-
+skill	1309	Chant of Eagle	none	-	-
+skill	1310	Chant of Vampire	none	-	-
+skill	1311	Body of Avatar	none	-	-
+skill	1320	Create Common Item	none	-	-
+skill	1321	Dwarven Craft	none	-	-
+skill	1322	Common Craft	none	-	-
+skill	1328	Mass Summon Storm Cubic	none	-	-
+skill	1329	Mass Summon Aqua Cubic	none	-	-
+skill	1330	Mass Summon Phantom Cubic	none	-	-
+skill	1331	Summon Feline Queen	none	-	-
+skill	1332	Summon Unicorn Seraphim	none	-	-
+skill	1333	Summon Nightshade	none	-	-
+skill	1334	Summon Cursed Man	none	-	-
+skill	1335	Balance Life	none	-	-
+skill	1336	Curse of Doom	none	-	-
+skill	1337	Curse of Abyss	none	-	-
+skill	1338	Arcane Chaos	none	-	-
+skill	1339	Fire Vortex	none	-	-
+skill	1340	Ice Vortex	none	-	-
+skill	1341	Wind Vortex	none	-	-
+skill	1342	Light Vortex	none	-	-
+skill	1343	Dark Vortex	none	-	-
+skill	1344	Mass Warrior Bane	none	-	-
+skill	1345	Mass Mage Bane	none	-	-
+skill	1346	Warrior Servitor	none	-	-
+skill	1347	Wizard Servitor	none	-	-
+skill	1348	Assassin Servitor	none	-	-
+skill	1349	Final Servitor	none	-	-
+skill	1350	Warrior Bane	none	-	-
+skill	1351	Mage Bane	none	-	-
+skill	1352	Elemental Protection	none	-	-
+skill	1353	Divine Protection	none	-	-
+skill	1354	Arcane Protection	none	-	-
+skill	1355	Prophecy of Water	none	-	-
+skill	1356	Prophecy of Fire	none	-	-
+skill	1357	Prophecy of Wind	none	-	-
+skill	1358	Block Shield	none	-	-
+skill	1359	Block Wind Walk	none	-	-
+skill	1360	Mass Block Shield	none	-	-
+skill	1361	Mass Block Wind Walk	none	-	-
+skill	1362	Chant of Spirit	none	-	-
+skill	1363	Chant of Victory	none	-	-
+skill	1364	The Eye of Pa'agrio	none	-	-
+skill	1365	The Soul of Pa'agrio	none	-	-
+skill	1366	Seal of Despair	none	-	-
+skill	1367	Seal of Disease	none	-	-
+skill	1368	Expand Dwarven Craft	none	-	-
+skill	1380	Betray	none	-	-
+skill	1381	Mass Fear	none	-	-
+skill	1382	Mass Gloom	none	-	-
+skill	1383	Mass Surrender to Fire	none	-	-
+skill	1384	Mass Surrender to Water	none	-	-
+skill	1385	Mass Surrender to Wind	none	-	-
+skill	1386	Arcane Disruption	none	-	-
+skill	1387	Summon Cursed Bones	none	-	-
+skill	1388	Greater Might	none	-	-
+skill	1389	Greater Shield	none	-	-
+skill	1390	War Chant	none	-	-
+skill	1391	Earth Chant	none	-	-
+skill	1392	Holy Resistance	none	-	-
+skill	1393	Unholy Resistance	none	-	-
+skill	1394	Trance	none	-	-
+skill	1395	Erase	none	-	-
+skill	1396	Magical Backfire	none	-	-
+skill	1397	Clarity	none	-	-
+skill	1398	Mana Burn	none	-	-
+skill	1399	Mana Storm	none	-	-
+skill	1400	Turn Undead	none	-	-
+skill	1401	Major Heal	none	-	-
+skill	1402	Major Group Heal	none	-	-
+skill	1403	Summon Friend	none	-	-
+skill	1405	Divine Inspiration	none	-	-
+skill	1406	Summon Feline King	none	-	-
+skill	1407	Summon Magnus the Unicorn	none	-	-
+skill	1408	Summon Spectral Lord	none	-	-
+skill	1409	Cleanse	none	-	-
+skill	1410	Salvation	none	-	-
+skill	1411	Mystic Immunity	none	-	-
+skill	1412	Spell Turning	none	-	-
+skill	1413	Magnus' Chant	none	-	-
+skill	1414	Victories of Pa'agrio	none	-	-
+skill	1415	Pa'agrio's Emblem	none	-	-
+skill	1416	Pa'agrio's Fist	none	-	-
+skill	1417	Aura Flash	none	-	-
+skill	1418	Celestial Shield	none	-	-
+skill	1419	Volcano	none	-	-
+skill	1420	Cyclone	none	-	-
+skill	1421	Raging Waves	none	-	-
+skill	1422	Day of Doom	none	-	-
+skill	1423	Gehenna	none	-	-
+skill	1424	Anti-Summoning Field	none	-	-
+skill	1425	Purification Field	none	-	-
+skill	1426	Miracle	none	-	-
+skill	1427	Flames of Invincibility	none	-	-
+skill	1428	Mass Recharge	none	-	-
+skill	1429	Gate Chant	none	-	-
+skill	1430	Invocation	none	-	-
+map	-	BLUNT	lrhand	1HS,2HS,pole	Mobius items weapon_type=BLUNT bodypart=lrhand  (handness 1:1,2:47,4:111)
+map	-	BLUNT	rhand	1HS	Mobius items weapon_type=BLUNT bodypart=rhand  (handness 1:170)
+map	-	BOW	lrhand	bow	Mobius items weapon_type=BOW bodypart=lrhand  (handness 5:93)
+map	-	DAGGER	rhand	1HS	Mobius items weapon_type=DAGGER bodypart=rhand  (handness 1:123,6:3)
+map	-	DUAL	lrhand	dual	Mobius items weapon_type=DUAL bodypart=lrhand  (handness 3:134)
+map	-	DUALFIST	lrhand	dual	Mobius items weapon_type=DUALFIST bodypart=lrhand  (handness 7:75)
+map	-	ETC	rhand	1HS	Mobius items weapon_type=ETC bodypart=rhand  (handness 1:46)
+map	-	FISHINGROD	lrhand	pole	Mobius items weapon_type=FISHINGROD bodypart=lrhand  (handness 4:7)
+map	-	FIST	rhand	dual	Mobius items weapon_type=FIST bodypart=rhand  (handness 3:9)
+map	-	POLE	lrhand	1HS,pole	Mobius items weapon_type=POLE bodypart=lrhand  (handness 1:4,4:99)
+map	-	SWORD	lrhand	1HS,2HS	Mobius items weapon_type=SWORD bodypart=lrhand  (handness 1:1,2:63)
+map	-	SWORD	rhand	1HS	Mobius items weapon_type=SWORD bodypart=rhand  (handness 0:33,1:196)
+shield	-	SHIELD	lhand	1HS,dual	retail shields weapongrp body_part lhand; one-hand weapons bodypart rhand -> 1HS,dual
+map	-	DUALDAGGER	-	-	no Interlude weapon item has weapon_type DUALDAGGER (Mobius items XML); the kind adds no anim token
