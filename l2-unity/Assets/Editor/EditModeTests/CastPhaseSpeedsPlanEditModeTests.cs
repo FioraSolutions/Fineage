@@ -111,6 +111,45 @@ public class CastPhaseSpeedsPlanEditModeTests
         Assert.AreEqual(RunPhaseSpeedStatus.NoLiveRun, registry.TryGetRunStateSpeed(7, 2, out _), "a finished run has none");
     }
 
+    /// <summary>
+    /// #2178: from the plan hand-over until the run ends, the run always has a current phase for patkspd: phase 0 before
+    /// the first phase starts, then the last phase begun, also after that phase's lease was released (between phases).
+    /// RED without the cursor: between phases TryGetRunCursorPhase would report NoLivePhase.
+    /// </summary>
+    [Test]
+    public void A_live_run_always_has_a_current_phase_for_its_speed_between_phases()
+    {
+        var registry = new TrackOwnerRegistry();
+        SkillExecutionPlan plan = TimedPlan();
+        EntityHandle pawn = registry.Register(7);
+        RunLease run = registry.BeginRun(pawn, 1);
+        Assert.AreEqual(RunPhaseSpeedStatus.RunWithoutPlan, registry.TryGetRunCursorPhase(7, out _),
+            "before the plan hand-over there is no phase to take a speed from");
+
+        registry.SetRunPlan(run, plan);
+        Assert.AreEqual(RunPhaseSpeedStatus.Found, registry.TryGetRunCursorPhase(7, out SkillPlanPhase beforeFirst));
+        Assert.AreEqual(0, beforeFirst.Index, "the plan is handed over: the cursor is on phase 0 before it starts");
+
+        TrackPhase p0 = registry.BeginPhase(run, 0, "SpAtk08_x");
+        TrackPhase p1 = registry.BeginPhase(run, 1, "SpAtk13_x");
+        Assert.AreEqual(RunPhaseSpeedStatus.Found, registry.TryGetRunCursorPhase(7, out SkillPlanPhase cur));
+        Assert.AreEqual(1, cur.Index);
+
+        registry.Release(p1);
+        Assert.AreEqual(RunPhaseSpeedStatus.NoLivePhase, registry.TryGetLivePhase(7, out _), "phase 1 lease released");
+        Assert.AreEqual(RunPhaseSpeedStatus.Found, registry.TryGetRunCursorPhase(7, out SkillPlanPhase held),
+            "between phases the cursor still holds the last phase");
+        Assert.AreEqual(1, held.Index);
+        Assert.AreEqual(plan.Phases[1].Speed, held.Speed);
+
+        registry.BeginPhase(run, 2, "SpAtk22_x");
+        Assert.AreEqual(RunPhaseSpeedStatus.Found, registry.TryGetRunCursorPhase(7, out SkillPlanPhase next));
+        Assert.AreEqual(2, next.Index, "the next phase moves the cursor");
+
+        registry.EndRun(run);
+        Assert.AreEqual(RunPhaseSpeedStatus.NoLiveRun, registry.TryGetRunCursorPhase(7, out _), "the run ended");
+    }
+
     /// <summary>#2178 review (non-blocking): a second hand-over of the plan to one run is a caller bug.</summary>
     [Test]
     public void A_run_takes_its_plan_exactly_once()
