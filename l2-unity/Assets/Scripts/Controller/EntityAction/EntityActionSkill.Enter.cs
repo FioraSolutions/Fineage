@@ -84,10 +84,6 @@ public partial class EntityActionSkill
         if (ControllerPacketServices.Animations != null && entity.Identity != null && magic.HitTime > 0)
             ControllerPacketServices.Animations.SetSpTimeAtk(entity.Identity.Id, magic.HitTime);
 
-        MagicCastData activeCast = entity.GetMagicCastData();
-        if (activeCast != null)
-            activeCast.SkillId = magic.SkillId;
-
         if (entity is not UserEntity)
         {
             // Every world pawn that is not a player is a creature caster, with or without an Animator: the creature context

@@ -5,7 +5,7 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
     public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         if (Animations != null)
-            Animations.SetPAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f);
+            Animations.SetStatePAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f, "PlayerStateJatkBow.Helpers.cs");
     }
 
     private void SwitchToIdle()

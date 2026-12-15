@@ -19,13 +19,48 @@ public sealed class SkillExecutionPlanEditModeTests
     const int ObjectId = 900077;
     /// <summary>A server cast the synthetic plans carry: a plan with phases needs a positive run deadline.</summary>
     const int ServerCastTimeMs = 60000;
+    const int WindStrikeHitTimeMs = 4000;
 
     /// <summary>A dual-wield MFighter whose template owns every combat state (the plan resolves swings from it, #2168).</summary>
     static SkillBodyProfile DualFighter() =>
         new SkillBodyProfile(new EntityHandle(ObjectId, 1), "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
-    static SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, ServerCastTimeMs), DualFighter));
+    SkillPlanRealTiming _real;
+
+    [SetUp]
+    public void BuildRealBody() => _real = new SkillPlanRealTiming(ObjectId, "MFighter");
+
+    /// <summary>
+    /// #2173: the plan through the production timing (SkillPlanTimingResolver.Build) over the registered MFighter body,
+    /// not a fabricated SkillPlanTiming. The synthetic cycle names "clipN" of the slot test stand for the retail cast
+    /// tokens CastMid/CastEnd/MagicShot (AnimationCombo tag E, with the file's "AnimName" suffix stripped by
+    /// SkillgrpTable.ClearCombo as in production), which the body has.
+    /// </summary>
+    SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle)
+    {
+        string[] real = cycle;
+        if (cycle != null)
+        {
+            real = new string[cycle.Length];
+            for (int i = 0; i < cycle.Length; i++)
+                real[i] = RetailCastToken(cycle[i]);
+        }
+        // Retail hit time of Wind Strike (skillgrp 1177 hit_time=4.0); the cast time keeps the long run deadline.
+        MagicSkillUseDto use = Use(skillId, WindStrikeHitTimeMs, ServerCastTimeMs);
+        return _real.Build(use, kind, real, DualFighter);
+    }
+
+    static readonly string[] RetailCastTokens = { "CastMid", "CastEnd", "MagicShot", "MagicShot" };
+
+    static string RetailCastToken(string name)
+    {
+        if (name == null || !name.StartsWith("clip", StringComparison.Ordinal))
+            return name;
+        // "clip" alone names no index: it is not a synthetic clipN and goes to the plan as written.
+        if (!int.TryParse(name.Substring(4), out int n))
+            return name;
+        return RetailCastTokens[Math.Min(n, RetailCastTokens.Length - 1)];
+    }
 
     static MagicSkillUseDto UseWithHold(AnimChannel.Handle hold)
     {
@@ -44,6 +79,7 @@ public sealed class SkillExecutionPlanEditModeTests
     [TearDown]
     public void ClearChannels()
     {
+        _real?.Dispose();
         AnimChannel.Clear();
         CastLease.Clear();
     }
@@ -109,7 +145,7 @@ public sealed class SkillExecutionPlanEditModeTests
             SkillPlanPhase phase = plan.Phases[i];
             Assert.AreEqual(SkillPlanPlayback.CastOverride, phase.Playback);
             Assert.AreEqual(slots[i], phase.Trigger);
-            Assert.AreEqual("clip" + i, phase.OverrideClip);
+            Assert.AreEqual(RetailCastTokens[i], phase.OverrideClip, "the cycle entry is played in its slot");
             Assert.AreEqual(SkillAnimationDatabase.ResolveOverrideCompletionEventName(slots[i]), phase.FinishEvent);
             Assert.IsFalse(string.IsNullOrEmpty(phase.FinishEvent));
         }
@@ -137,7 +173,11 @@ public sealed class SkillExecutionPlanEditModeTests
         StringAssert.Contains("skill=56", error.Message);
         StringAssert.Contains("AnimationCombo", error.Message);
 
-        Assert.Throws<ArgumentException>(() => Build(0, SkillPlanKind.Magic, new[] { "clip" }), "no skill id is no plan");
+        // skill 0 never reaches the plan resolver: the MagicSkillUse itself is refused when its DTO is built
+        // (MagicSkillPresentation.Classify), naming the id and the skillgrp path.
+        var noId = Assert.Throws<InvalidOperationException>(() => Build(0, SkillPlanKind.Magic, new[] { "clip" }), "no skill id is no plan");
+        StringAssert.Contains("skillId=0", noId.Message);
+        StringAssert.Contains("Skillgrp_Interlude.txt", noId.Message);
     }
 
     /// <summary>
@@ -161,8 +201,11 @@ public sealed class SkillExecutionPlanEditModeTests
     {
         var kind = Assert.Throws<InvalidOperationException>(() => Build(56, (SkillPlanKind)99, new[] { "SpAtk08" }));
         StringAssert.Contains("skill=56", kind.Message);
-        var row = Assert.Throws<ArgumentException>(() => Build(0, SkillPlanKind.Magic, new[] { "clip" }));
+        // A missing skill row is refused by the same production check, at MagicSkillUse construction.
+        var row = Assert.Throws<InvalidOperationException>(() => Build(0, SkillPlanKind.Magic, new[] { "clip" }));
+        StringAssert.Contains("skillId=0", row.Message);
         StringAssert.Contains("no skillgrp row", row.Message);
+        StringAssert.Contains("Skillgrp_Interlude.txt", row.Message);
     }
 
     static (SkillExecutor Executor, PlayerEntity Entity, GameObject Root, List<SkillRunEnd> Ends) NewExecutor()

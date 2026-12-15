@@ -126,13 +126,13 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
                 _linearPatkSpd = AnimPlayback.AuthoredRate;
                 _serverHitTime = clipLength / Mathf.Max(0.01f, _linearPatkSpd);
             }
-            Animations.SetPAtkSpeed(objectId, _linearPatkSpd);
+            Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Lifecycle.Helpers.cs");
         }
         else if (serverTimeMs > 0 && _eventHitTimeInClip > 0.01f)
         {
             _serverHitTime = SpAtkSpeedMath.HitSeconds(serverTimeMs);
             _linearPatkSpd = SpAtkSpeedMath.HitWindowSpeed(_eventHitTimeInClip, serverTimeMs);
-            Animations.SetPAtkSpeed(objectId, _linearPatkSpd);
+            Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Lifecycle.Helpers.cs");
         }
         else
         {

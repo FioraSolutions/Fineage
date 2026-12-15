@@ -215,15 +215,16 @@ public sealed class SkillPlanTimingEditModeTests
     [Test]
     public void MagicCastData_is_filled_from_the_plan_timing()
     {
-        _caster.ApplyCastTiming(WindStrike, Timing(1500, 500f, new[] { 0.4f, 0.6f }, 7, 0.3f));
+        SkillPlanTiming timing = Timing(1500, 500f, new[] { 0.4f, 0.6f }, 7, 0.3f);
+        _caster.ApplyCastTiming(WindStrike, timing);
 
         MagicCastData cast = _caster.GetMagicCastData();
         Assert.AreEqual(WindStrike, cast.SkillId);
         Assert.AreEqual(1.5f, cast.HitTime, 1e-4f, "server ms → seconds, no client re-scale");
         Assert.AreEqual(0.5f, cast.FlightTime, 1e-4f);
         Assert.AreEqual(7, cast.TargetObjectId);
-        Assert.AreEqual(0.4f, cast.DurMid, 1e-4f, "clip 0");
-        Assert.AreEqual(0.6f, cast.DurEnd, 1e-4f, "clip 1");
+        Assert.AreEqual(0.4f, timing.Cast.DurMid, 1e-4f, "clip 0");
+        Assert.AreEqual(0.6f, timing.Cast.DurEnd, 1e-4f, "clip 1");
         Assert.AreEqual(0.3f, cast.shotEventTime, 1e-4f, "shot event of the release clip");
     }
 

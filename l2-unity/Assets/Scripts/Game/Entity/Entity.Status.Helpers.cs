@@ -52,7 +52,18 @@ public partial class Entity
             throw new System.ArgumentNullException(nameof(timing), "cast timing of skill " + skillId);
 
         _castData.SkillId = skillId;
-        _castData.Setup(timing);
+        // A creature whose retail MobSkillAnimgrp row names no body sequence plays no clip, so no AttackShot notify can
+        // release its shot visuals: they spawn at once (#2178). Decided here, with the cast timing; written by Setup,
+        // the one member writer of MagicCastData.
+        _castData.Setup(timing, this is not UserEntity && !HasCreatureSkillSequence(skillId));
+    }
+
+    bool HasCreatureSkillSequence(int skillId)
+    {
+        if (Identity == null)
+            throw new System.InvalidOperationException(
+                "creature " + name + " has no EntityIdentity: cannot resolve the MobSkillAnimgrp row of skill " + skillId);
+        return TablePacketServices.MobSkillAnimGrps.NamesBodySequence(Identity.NpcId, skillId, out _);
     }
 
     public MagicCastData GetMagicCastData()

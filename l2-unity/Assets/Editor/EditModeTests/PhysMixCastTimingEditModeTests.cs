@@ -26,7 +26,7 @@ public sealed class PhysMixCastTimingEditModeTests
         // style 10 is Mix06 (skillgrp). Shot time is inside the loaded clip; the pin
         // moves that frame onto HitTime when nothing is flying.
         var timing = new SkillPlanTiming(1596, 0f, new[] { 0.8f }, 0.44f, 10, true, 99, 0);
-        cast.Setup(timing);
+        cast.Setup(timing, false);
 
         Assert.AreEqual(6, cast.SkillId);
         Assert.AreEqual(1.596f, cast.HitTime, 0.001f);
@@ -42,7 +42,7 @@ public sealed class PhysMixCastTimingEditModeTests
         var cast = new MagicCastData();
         cast.SkillId = 1;
         var timing = new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 50, 0);
-        cast.Setup(timing);
+        cast.Setup(timing, false);
         CastPhaseSpeeds speeds = timing.Cast.Speeds;
 
         Assert.AreEqual(1.733f, cast.HitTime, 0.001f);

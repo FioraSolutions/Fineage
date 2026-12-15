@@ -43,8 +43,6 @@ public sealed class CastDataSingleWriterEditModeTests
     static readonly string[] KnownExternalMemberWriters =
     {
         "Entity.ApplyCastTiming::SkillId", // the skill id of the applied plan
-        "EntityActionSkill.Enter::SkillId",
-        "EntityActionSkill.ExecuteCreatureSkill::SpawnShotVisualsImmediately",
         "SkillVisualEffectDispatch.WithTarget::TargetObjectId",
     };
 
@@ -224,13 +222,14 @@ public sealed class CastDataSingleWriterEditModeTests
     static void LoadGameAssemblies()
     {
         var pending = new Queue<Assembly>(AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic && IsGame(a.GetName().Name)));
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        // Names already loaded are seen from the start, so a reference to one of them is not loaded again (#2225).
+        var seen = new HashSet<string>(pending.Select(a => a.GetName().Name), StringComparer.Ordinal);
         while (pending.Count > 0)
         {
             Assembly assembly = pending.Dequeue();
             foreach (AssemblyName reference in assembly.GetReferencedAssemblies())
             {
-                if (!reference.Name.StartsWith("Fineage.", StringComparison.Ordinal) || !seen.Add(reference.Name))
+                if (!IsGame(reference.Name) || !seen.Add(reference.Name))
                     continue;
                 Assembly loaded;
                 try

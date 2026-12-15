@@ -36,6 +36,15 @@ public partial class AnimationManager
         controller.SetPAtkSpeed(patkspd);
     }
 
+    /// <summary>
+    /// patkspd written by a SpAtk/jatk state behaviour or the cast playable, through the one rule
+    /// <see cref="RunPhaseSpeedLookup.PatkSpeedOwnedByRun"/> (#2178).
+    /// </summary>
+    public void SetStatePAtkSpeed(int objectId, float ownSpeed, string who)
+    {
+        SetPAtkSpeed(objectId, RunPhaseSpeedLookup.PatkSpeedOwnedByRun(this, objectId, ownSpeed, who));
+    }
+
     public float ApplyLinearMeleePAtkSpeed(int objectId, string animName, float clipLengthSec)
     {
         IAnimationController controller = GetRegisteredController(objectId);
@@ -49,7 +58,8 @@ public partial class AnimationManager
 
         float cycleMs = AttackTimingHelper.ResolveAttackCycleMs(entity, animName);
         float linear = AttackTimingHelper.ComputeLinearPAtkSpeed(clipSec, cycleMs);
-        controller.SetPAtkSpeed(linear);
+        // Through the one run-plan rule (#2178): inside a live skill run the plan phase speed wins.
+        SetStatePAtkSpeed(objectId, linear, "ApplyLinearMeleePAtkSpeed " + animName);
 
         // Debug.Log(
             // $"[PATKSPD] ApplyLinear objectId={objectId} entity={entity?.name} anim={animName} " +

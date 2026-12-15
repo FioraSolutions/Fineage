@@ -94,9 +94,15 @@ public partial class AnimationManager
     public RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase) =>
         _tracks.TryGetLivePhase(objectId, out phase);
 
+    public RunPhaseSpeedStatus TryGetRunCursorPhase(int objectId, out SkillPlanPhase phase) =>
+        _tracks.TryGetRunCursorPhase(objectId, out phase);
+
     /// <summary>See <see cref="IAnimationManager.TryGetRunStateSpeed"/>.</summary>
     public RunPhaseSpeedStatus TryGetRunStateSpeed(int objectId, int stateIndex, out float speed) =>
         _tracks.TryGetRunStateSpeed(objectId, stateIndex, out speed);
+
+    public RunPhaseSpeedStatus TryGetRunStateWall(int objectId, int stateIndex, out float wallSeconds) =>
+        _tracks.TryGetRunStateWall(objectId, stateIndex, out wallSeconds);
 
     /// <summary>See <see cref="IAnimationManager.EndRun"/>.</summary>
     public void EndRun(RunLease run) => _tracks.EndRun(run);

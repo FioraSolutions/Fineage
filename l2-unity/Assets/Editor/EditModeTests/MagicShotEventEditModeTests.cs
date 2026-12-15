@@ -51,11 +51,13 @@ public sealed class MagicShotEventEditModeTests
         float shotEvent = SkillAnimationDatabase.OfficialAttackShotSeconds("MagicShot", "MMagic", 1.875f);
         var cast = new MagicCastData();
         cast.SkillId = 1177;
-        cast.Setup(new SkillPlanTiming(4000, 400f, new[] { 2.25f, 0.125f, 1.875f }, shotEvent, 2, false, 99, 0));
+        SkillPlanTiming timing = new SkillPlanTiming(4000, 400f, new[] { 2.25f, 0.125f, 1.875f }, shotEvent, 2, false, 99, 0);
+        cast.Setup(timing, false);
 
         Assert.AreEqual(3.6f, cast.AnimationShotAtSeconds, 0.02f);
         // Everything after the AttackShot frame (about two thirds of the clip) is follow-through.
-        float followThrough = cast.PhaseWallShotSeconds - cast.AnimationShotAtSeconds;
+        // The shot wall lives on the plan timing (#2178): MagicCastData no longer carries a copy of it.
+        float followThrough = timing.Cast.PhaseWallShotSeconds - cast.AnimationShotAtSeconds;
         Assert.Greater(followThrough, 0.5f);
         Assert.Less(followThrough, 1.5f);
     }
