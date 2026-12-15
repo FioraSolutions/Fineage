@@ -13,9 +13,6 @@ public sealed class SkillVisualCatalog
 {
     public const string SourceDesc = "skillgrp.desc";
     public const string SourceUsk = "skill.usk";
-    public const string SourceTable = "skill-visual-table";
-    public const string TablePath = "StreamingAssets/Data/Meta/SkillVisual/skill-visual-table.txt";
-    public const string TableSourcePath = "docs/interlude-ref/skill-effects-h5-map.csv";
 
     // Unreal object names are case-insensitive. The group token in skillgrp
     // (ph, wh, oa) is not the usk outer name (phenomenon, White, at); the
@@ -28,7 +25,9 @@ public sealed class SkillVisualCatalog
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<int, List<UskAction>> _bySkillId = new Dictionary<int, List<UskAction>>();
     readonly Dictionary<int, HashSet<string>> _classNamesBySkillId = new Dictionary<int, HashSet<string>>();
-    readonly Dictionary<int, VisualTableRow> _table = new Dictionary<int, VisualTableRow>();
+
+    public const string TablePath = "StreamingAssets/Data/Meta/SkillVisual/skill-visual-table.txt";
+    public const string TableSourcePath = "docs/interlude-ref/skill-effects-h5-map.csv";
 
     public int SkillCount => _descBySkillLevel.Count;
 
@@ -50,18 +49,10 @@ public sealed class SkillVisualCatalog
             return false;
         }
 
-        if (string.IsNullOrEmpty(visualTableText))
-        {
-            error = "skill visual table " + TablePath + " is empty";
-            return false;
-        }
-
         var parsed = new SkillVisualCatalog();
         if (!parsed.LoadDesc(skillgrpDescText, out error))
             return false;
         if (!parsed.LoadUsk(uskText, out error))
-            return false;
-        if (!parsed.LoadTable(visualTableText, out error))
             return false;
         if (parsed._descBySkillLevel.Count == 0 || parsed._byClass.Count == 0)
         {
@@ -108,7 +99,7 @@ public sealed class SkillVisualCatalog
                 return result;
             }
 
-            return ResolveFromTable(result, hasAsset);
+            return result;
         }
 
         string desc;
@@ -156,42 +147,6 @@ public sealed class SkillVisualCatalog
             return result;
         }
 
-        return ResolveFromTable(result, hasAsset);
-    }
-
-    /// <summary>
-    /// Step 3: empty skillgrp desc and no own skill.usk visual. The skill_id -> visual table (#2253, generated from
-    /// docs/interlude-ref/skill-effects-h5-map.csv: H5 moved the IL native table into skillgrp desc) decides:
-    /// none = H5 binds no visual either, the explicit None (ani_char and sound only); visual = the IL skill.usk visual
-    /// with exactly that effect tree. A skill with no row, or a bound row whose H5 tree is no IL skill.usk visual,
-    /// throws naming the skill id and the table paths.
-    /// </summary>
-    SkillVisualResolution ResolveFromTable(SkillVisualResolution result, Func<string, bool> hasAsset)
-    {
-        VisualTableRow row;
-        if (!_table.TryGetValue(result.SkillId, out row))
-            throw new InvalidOperationException(
-                "[SkillVisual] skill=" + result.SkillId.ToString(CultureInfo.InvariantCulture) +
-                " level=" + result.Level.ToString(CultureInfo.InvariantCulture) +
-                ": empty skillgrp desc, no skill.usk visual and no row in " + TablePath + " (from " + TableSourcePath + ")");
-
-        if (row.Binding == TableBindingNone)
-            return result;
-
-        if (row.Binding == TableBindingVisual)
-        {
-            List<UskAction> rows;
-            if (!_byClass.TryGetValue(row.VisualKey, out rows) || rows.Count == 0)
-                throw new InvalidOperationException(
-                    "[SkillVisual] skill=" + result.SkillId.ToString(CultureInfo.InvariantCulture) +
-                    " visual=" + row.VisualKey + " from " + TablePath + " is not a skill.usk visual");
-            FillFromActions(result, SourceTable, rows[0].ClassName, rows, hasAsset);
-            return result;
-        }
-
-        // binding=unresolved: H5 binds effects that are not exactly one IL skill.usk visual (no IL visual with that
-        // tree, e.g. 7/35/54, or several IL visuals placed differently). Their IL placement is not extracted, so the
-        // skill keeps the explicit None it has today. OPEN (#2253): see the PR body.
         return result;
     }
 
@@ -1080,94 +1035,6 @@ public sealed class SkillVisualCatalog
             return false;
         string text = cols[index].Trim();
         return text == "1" || string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
-    }
-
-    const string TableBindingNone = "none";
-    const string TableBindingVisual = "visual";
-    const string TableBindingUnresolved = "unresolved";
-
-    sealed class VisualTableRow
-    {
-        public string Binding;
-        public string VisualKey;
-        public string H5Effects;
-        public string Source;
-    }
-
-    bool LoadTable(string text, out string error)
-    {
-        error = null;
-        string[] lines = text.Split((char)10);
-        int idCol = -1;
-        int bindingCol = -1;
-        int visualCol = -1;
-        int effectsCol = -1;
-        int sourceCol = -1;
-        bool header = false;
-        for (int i = 0; i < lines.Length; i++)
-        {
-            string line = lines[i].TrimEnd((char)13);
-            if (line.Length == 0 || line[0] == '#')
-                continue;
-            string[] cols = line.Split((char)9);
-            if (!header)
-            {
-                header = true;
-                idCol = IndexOf(cols, "skill_id");
-                bindingCol = IndexOf(cols, "binding");
-                visualCol = IndexOf(cols, "visual_key");
-                effectsCol = IndexOf(cols, "h5_effects");
-                sourceCol = IndexOf(cols, "source");
-                if (idCol < 0 || bindingCol < 0 || visualCol < 0 || effectsCol < 0 || sourceCol < 0)
-                {
-                    error = TablePath + " header is missing skill_id, binding, visual_key, h5_effects or source";
-                    return false;
-                }
-
-                continue;
-            }
-
-            int width = Math.Max(Math.Max(idCol, bindingCol), Math.Max(Math.Max(visualCol, effectsCol), sourceCol));
-            int skillId;
-            if (cols.Length <= width ||
-                !int.TryParse(cols[idCol].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out skillId))
-            {
-                error = TablePath + " line " + (i + 1).ToString(CultureInfo.InvariantCulture) + " is not a skill row";
-                return false;
-            }
-
-            string binding = cols[bindingCol].Trim();
-            string visual = cols[visualCol].Trim();
-            bool known = binding == TableBindingNone || binding == TableBindingVisual || binding == TableBindingUnresolved;
-            if (!known || (binding == TableBindingVisual) != (visual.Length > 0))
-            {
-                error = TablePath + " skill=" + skillId.ToString(CultureInfo.InvariantCulture) +
-                    " has binding '" + binding + "' visual_key '" + visual + "'";
-                return false;
-            }
-
-            if (_table.ContainsKey(skillId))
-            {
-                error = TablePath + " skill=" + skillId.ToString(CultureInfo.InvariantCulture) + " has two rows";
-                return false;
-            }
-
-            _table[skillId] = new VisualTableRow
-            {
-                Binding = binding,
-                VisualKey = visual,
-                H5Effects = cols[effectsCol].Trim(),
-                Source = cols[sourceCol].Trim()
-            };
-        }
-
-        if (_table.Count == 0)
-        {
-            error = TablePath + " parsed no rows";
-            return false;
-        }
-
-        return true;
     }
 
     sealed class UskAction
