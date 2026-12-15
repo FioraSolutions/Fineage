@@ -19,9 +19,75 @@ from pathlib import Path
 
 WORKFLOW = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "unity-compile.yml"
 
+# The one literal that identifies the Library key namespace. Everything that builds, restores or saves
+# a Library key must go through the `cachekey` step outputs, never repeat this expression.
+MANIFEST_EXPR = "hashFiles('l2-unity/Packages/manifest.json'"
+CACHEKEY_REF = "steps.cachekey.outputs.key"
+PREFIX_REF = "steps.cachekey.outputs.prefix"
+
 
 def workflow_text() -> str:
     return WORKFLOW.read_text(encoding="utf-8")
+
+
+def step_body(text: str, name: str) -> str:
+    """The YAML block of one step, from its `- name:` line to the next `- name:`/`- uses:`."""
+    m = re.search(rf"^(\s*)- name: {re.escape(name)}\n((?:\1\s+.*\n|\s*\n)*)", text, re.MULTILINE)
+    assert m is not None, f"workflow has no step named {name!r}"
+    return m.group(0)
+
+
+def input_of(body: str, key: str) -> str:
+    """Value of a `key:`/`if:` line inside a step body."""
+    m = re.search(rf"^\s+{re.escape(key)}:\s*(.+)$", body, re.MULTILINE)
+    assert m is not None, f"step has no {key!r} input:\n{body}"
+    return m.group(1).strip()
+
+
+class SingleKeySourceTest(unittest.TestCase):
+    """One computed key, three consumers — the drift between copies causes a permanent silent miss."""
+
+    def setUp(self) -> None:
+        self.text = workflow_text()
+        self.cachekey = step_body(self.text, "Hash Unity project for Library cache")
+        self.restore = step_body(self.text, "Restore Unity Library")
+        self.save = step_body(self.text, "Save Unity Library")
+
+    def test_key_expression_appears_exactly_once(self) -> None:
+        self.assertEqual(self.text.count(MANIFEST_EXPR), 1,
+                         f"the Library key expression must be defined in exactly one place "
+                         f"({MANIFEST_EXPR!r}), found {self.text.count(MANIFEST_EXPR)}; a second copy is "
+                         "how restore and save drift apart into a permanent miss")
+
+    def test_the_single_expression_lives_in_the_cachekey_step(self) -> None:
+        self.assertIn(MANIFEST_EXPR, self.cachekey,
+                      "the key expression must be computed in the `Hash Unity project for Library cache` "
+                      "step and published as outputs")
+
+    def test_cachekey_publishes_key_and_prefix_outputs(self) -> None:
+        self.assertIn("echo \"key=", self.cachekey, "cachekey must publish a `key` output")
+        self.assertIn("echo \"prefix=", self.cachekey, "cachekey must publish a `prefix` output")
+
+    def test_restore_key_is_the_cachekey_output(self) -> None:
+        self.assertEqual(input_of(self.restore, "key"), "${{ " + CACHEKEY_REF + " }}",
+                         "Restore Unity Library must take its key from steps.cachekey.outputs.key")
+
+    def test_save_key_is_the_cachekey_output(self) -> None:
+        self.assertEqual(input_of(self.save, "key"), "${{ " + CACHEKEY_REF + " }}",
+                         "Save Unity Library must take its key from steps.cachekey.outputs.key")
+
+    def test_restore_and_save_use_the_same_key(self) -> None:
+        self.assertEqual(input_of(self.restore, "key"), input_of(self.save, "key"),
+                         "restore.key and save.key must be the identical expression, otherwise every "
+                         "run restores something it will never save")
+
+    def test_restore_keys_is_the_cachekey_prefix_output(self) -> None:
+        m = re.search(r"^\s+restore-keys:\s*\|\n((?:[ \t]+\S.*\n)+)", self.restore, re.MULTILINE)
+        self.assertIsNotNone(m, "Restore Unity Library must keep a restore-keys list")
+        assert m is not None
+        entries = [line.strip() for line in m.group(1).splitlines() if line.strip()]
+        self.assertEqual(entries, ["${{ " + PREFIX_REF + " }}"],
+                         f"restore-keys must be exactly the cachekey prefix output, got {entries}")
 
 
 class LibraryCacheKeyTest(unittest.TestCase):
@@ -29,6 +95,7 @@ class LibraryCacheKeyTest(unittest.TestCase):
 
     def setUp(self) -> None:
         self.text = workflow_text()
+        self.cachekey = step_body(self.text, "Hash Unity project for Library cache")
 
     def test_key_has_a_project_content_component(self) -> None:
         """A key that only hashes manifest/version/asmdef never changes when assets do."""
@@ -37,79 +104,36 @@ class LibraryCacheKeyTest(unittest.TestCase):
                       "(git tree hash); without it the key is identical across asset-only changes "
                       "and the cache can never be renewed (#2288)")
 
-    def test_key_changes_when_any_tracked_project_file_changes(self) -> None:
-        """The content component must be the tree hash, not a hand-picked file list."""
-        key = self._save_key()
-        self.assertIn("steps.cachekey.outputs.tree", key,
-                      f"the saved Library key must contain the tree hash component: {key!r}")
+    def test_key_appends_the_tree_hash_to_the_prefix(self) -> None:
+        """The published key must be prefix + tree, or it stops changing with the assets."""
+        m = re.search(r'^.*echo "key=([^"]*)".*$', self.cachekey, re.MULTILINE)
+        self.assertIsNotNone(m, "cachekey must publish the key")
+        assert m is not None
+        self.assertIn("${tree}", m.group(1),
+                      f"the published key must append the git tree hash: {m.group(1)!r}")
 
     def test_key_cannot_be_restored_across_engine_or_package_changes(self) -> None:
-        """A Library from another engine/package set must never be served as a hit — the prefix must
-        stay the engine+manifest expression, not something the tree hash alone would let us cross."""
-        key = self._save_key()
-        self.assertIn("hashFiles('l2-unity/Packages/manifest.json'", key,
-                      f"the Library key must be namespaced by the package manifest/engine version: {key!r}")
-
-    def test_key_prefix_is_reachable_by_the_restore_step(self) -> None:
-        """Restore must be able to resolve to the saved key; a mismatched prefix means a permanent miss."""
-        key = self._save_key()
-        prefix = self._restore_prefix()
-        self.assertIn(prefix, key,
-                      f"the restore prefix {prefix!r} is not a prefix of the save key {key!r}: every run "
-                      "would miss and restore nothing")
-
-    def _save_key(self) -> str:
-        m = re.search(r"name: Save Unity Library\n(?:.*\n)*?\s+key:\s*(.+)", self.text)
-        self.assertIsNotNone(m, "the workflow must keep a `Save Unity Library` step with an explicit key")
-        assert m is not None
-        return m.group(1).strip()
-
-    def _restore_prefix(self) -> str:
-        m = re.search(r"name: Restore Unity Library\n(?:.*\n)*?\s+restore-keys:\s*\|\n((?:[ \t]+\S.*\n)+)", self.text)
-        self.assertIsNotNone(m, "the workflow must keep a `Restore Unity Library` step with restore-keys")
-        assert m is not None
-        prefixes = [line.strip() for line in m.group(1).splitlines()
-                    if line.strip() and not line.strip().startswith("- name:")]
-        self.assertEqual(len(prefixes), 1, f"expected exactly one restore prefix, got {prefixes}")
-        return prefixes[0]
+        """A Library from another engine/package set must never be served as a hit."""
+        self.assertIn("LIBRARY_KEY_PREFIX", self.cachekey,
+                      "the key prefix must be the engine + package manifest namespace")
 
 
 class LibraryCacheSavePolicyTest(unittest.TestCase):
     """The save leg is what makes the content-addressed key useful at all."""
 
     def setUp(self) -> None:
-        self.text = workflow_text()
+        self.save = step_body(workflow_text(), "Save Unity Library")
 
     def test_save_only_off_pull_requests(self) -> None:
         """PRs restore; only push/nightly/dispatch publish, so one snapshot serves many PRs."""
-        cond = self._save_step_condition()
-        self.assertIn("github.event_name != 'pull_request'", cond,
+        self.assertIn("github.event_name != 'pull_request'", input_of(self.save, "if"),
                       "the Library save must be skipped on pull_request events (PRs restore, "
                       "trusted refs publish)")
 
     def test_save_waits_for_unity_to_succeed(self) -> None:
         """A broken import must never be published as the base snapshot for every later run."""
-        cond = self._save_step_condition()
-        self.assertIn("success()", cond,
+        self.assertIn("success()", input_of(self.save, "if"),
                       "the Library save must be gated on the earlier steps succeeding")
-
-    def test_restore_has_no_catch_all_key(self) -> None:
-        """`unity-library-` alone would serve a Library from any engine/package state."""
-        m = re.search(r"name: Restore Unity Library\n(?:.*\n)*?\s+restore-keys:\s*\|\n((?:\s+\S.*\n)+)", self.text)
-        self.assertIsNotNone(m, "the workflow must keep a `Restore Unity Library` step with restore-keys")
-        assert m is not None
-        prefixes = [line.strip() for line in m.group(1).splitlines() if line.strip()]
-        self.assertTrue(prefixes, "restore-keys must not be empty")
-        for prefix in prefixes:
-            self.assertNotEqual(prefix, "unity-library-",
-                                "a bare `unity-library-` restore-key serves a Library from an unrelated "
-                                "engine/package state; keep the env-namespaced prefix only")
-
-    def _save_step_condition(self) -> str:
-        m = re.search(r"name: Save Unity Library\n\s+if:\s*(.+)", self.text)
-        self.assertIsNotNone(m, "the workflow must keep a `Save Unity Library` step with an `if:`")
-        assert m is not None
-        return m.group(1).strip()
 
 
 class CachedLegsStaySeparateTest(unittest.TestCase):
@@ -117,10 +141,7 @@ class CachedLegsStaySeparateTest(unittest.TestCase):
         """mode=none must keep costing seconds: no restore/save on an unaffected platform."""
         text = workflow_text()
         for step in ("Restore Unity Library", "Save Unity Library", "Hash Unity project for Library cache"):
-            m = re.search(rf"name: {re.escape(step)}\n\s+if:\s*(.+)", text)
-            self.assertIsNotNone(m, f"{step} must be conditional")
-            assert m is not None
-            self.assertIn("mode != 'none'", m.group(1),
+            self.assertIn("mode != 'none'", input_of(step_body(text, step), "if"),
                           f"{step} must stay skipped when the selector reports mode=none")
 
 
