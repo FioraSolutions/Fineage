@@ -78,8 +78,9 @@ public partial class EntityActionSkill
     /// no-body cycle, so its timing still comes from the skillgrp row through the one executor. A creature cast without a
     /// MobSkillAnimgrp row plays no body animation: only its effect and the cast timing (a legal retail state, not an error).
     /// </summary>
-    static void ExecuteCreatureSkill(Entity entity, MagicSkillUseDto magic, Entity target)
+    static void ExecuteCreatureSkill(CreatureSkillContext creature, MagicSkillUseDto magic, Entity target)
     {
+        Entity entity = creature.Entity;
         SkillExecutionPlanResolver.CastComboOf(magic); // the skillgrp row is required, as for every cast
         bool magicSkill = IsMagicSkill(magic);
         if (magicSkill && magic.TargetId != 0 && target != null && target != entity)
@@ -90,7 +91,7 @@ public partial class EntityActionSkill
         if (plan == null)
             return; // ended Broken (logged with id + path); no visuals from stale cast data
 
-        int npcId = entity.Identity != null ? entity.Identity.NpcId : 0;
+        int npcId = creature.Identity.NpcId;
         string sequence;
         // A row whose seq_name is empty (retail: npc 31863, skills 4262-4266) authors no sequence: no body animation.
         bool hasCreatureSequence = TablePacketServices.MobSkillAnimGrps.TryGetSequence(npcId, magic.SkillId, out sequence) &&
@@ -113,15 +114,10 @@ public partial class EntityActionSkill
 
         if (hasCreatureSequence)
         {
-            // The retail row names a body sequence: not playing it is a wiring error, never a silent no-body.
-            if (entity.Identity == null || ControllerPacketServices.Animations == null)
-                throw new InvalidOperationException(
-                    "[Skill] creature skill sequence cannot play npcId=" + npcId + " skillId=" + magic.SkillId +
-                    " sequence=[" + sequence + "] identity=" + (entity.Identity != null) +
-                    " animations=" + (ControllerPacketServices.Animations != null) +
-                    " (wiring: ControllerPacketServices.Animations / Entity.Identity)");
-            RequireCreatureSkillSequence(entity, npcId, magic.SkillId, sequence);
-            ControllerPacketServices.Animations.PlayCreatureAnimation(entity.Identity.Id, sequence);
+            // The retail row names a body sequence: the playback targets resolved at Enter must all be present.
+            CreatureSequencePlayback playback = creature.RequireSequencePlayback(magic, sequence);
+            RequireCreatureSkillSequence(playback, magic.SkillId, sequence);
+            playback.Animations.PlayCreatureAnimation(playback.Identity.Id, sequence);
         }
     }
 }

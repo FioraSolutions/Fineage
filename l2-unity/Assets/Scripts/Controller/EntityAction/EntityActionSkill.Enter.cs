@@ -88,9 +88,11 @@ public partial class EntityActionSkill
         if (activeCast != null)
             activeCast.SkillId = magic.SkillId;
 
-        if (IsWorldNpcOrMonster(entity))
+        if (entity is not UserEntity)
         {
-            ExecuteCreatureSkill(entity, magic, target);
+            // Every world pawn that is not a player is a creature caster, with or without an Animator: the creature context
+            // (identity, animator, animation manager) is resolved once here and handed on non-null where a sequence needs it.
+            ExecuteCreatureSkill(CreatureSkillContext.Resolve(entity), magic, target);
             return;
         }
 
