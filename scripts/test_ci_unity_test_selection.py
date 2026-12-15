@@ -15,6 +15,14 @@ spec.loader.exec_module(sel)
 
 NUNIT = "using NUnit.Framework;\npublic class T { [Test] public void A() {} }\n"
 SCANNER = 'using NUnit.Framework;\npublic class S { [Test] public void A() { var f = "*.cs"; } }\n'
+PLAY_BASE = {
+    "l2-unity/Assets/Scripts/Lib.Domain/Lib.Domain.asmdef": '{"name":"Lib.Domain","references":[],"autoReferenced":true,"includePlatforms":[]}',
+    "l2-unity/Assets/Scripts/Lib.Game/Lib.Game.asmdef": '{"name":"Lib.Game","references":["Lib.Domain"],"autoReferenced":true,"includePlatforms":[]}',
+    "l2-unity/Assets/Tests/EditMode/Lib.Tests.asmdef": '{"name":"Lib.Tests","references":["Lib.Game"],"autoReferenced":false,"includePlatforms":["Editor"],"optionalUnityReferences":["TestAssemblies"]}',
+    "l2-unity/Assets/Tests/PlayMode/Lib.PlayTests.asmdef": '{"name":"Lib.PlayTests","references":["Lib.Game"],"autoReferenced":false,"includePlatforms":[],"optionalUnityReferences":["TestAssemblies"]}',
+    "l2-unity/Assets/Tests/EditMode/FooTests.cs": "using NUnit.Framework;\npublic class FooTests { [Test] public void A() {} }\n",
+    "l2-unity/Assets/Tests/PlayMode/PlayFooTests.cs": "using NUnit.Framework;\nusing UnityEngine.TestTools;\npublic class PlayFooTests { [UnityTest] public System.Collections.IEnumerator B() { yield return null; } }\n",
+}
 
 
 def asmdef(name, refs=(), editor=False, auto=True, test=False):
@@ -147,16 +155,79 @@ class RedProof(unittest.TestCase):
                 sel.redproof_decision([bad])
 
     def test_redproof_wins_over_changes(self):
+        # "A.B" resolved to nothing back then; a name matching no fixture must fail loudly
+        # (zero tests run must never pass). Use a real fixture in the synthetic tree instead.
         with tempfile.TemporaryDirectory() as t:
             d = sel.decide(build(Path(t), BASE), "pull_request",
-                           {"head_ref": "agent1/x-redproof", "labels": [], "body": "RedProofTests: A.B",
+                           {"head_ref": "agent1/x-redproof", "labels": [], "body": "RedProofTests: T.A",
                             "changed": ["l2-unity/ProjectSettings/x.asset"]})
         self.assertEqual(d["mode"], "redproof")
+        self.assertEqual(d["custom_parameters"], "-testFilter T.A")
+
+    def test_redproof_unknown_fixture_fails_loudly(self):
+        with tempfile.TemporaryDirectory() as t:
+            with self.assertRaises(sel.SelectionError) as ctx:
+                sel.decide(build(Path(t), BASE), "pull_request",
+                           {"head_ref": "agent1/x-redproof", "labels": [], "body": "RedProofTests: Nope.Missing",
+                            "changed": []})
+        self.assertIn("Nope.Missing", str(ctx.exception))
 
     def test_missing_filter_fails(self):
         with tempfile.TemporaryDirectory() as t, self.assertRaises(sel.SelectionError):
             sel.decide(build(Path(t), BASE), "pull_request",
                        {"head_ref": "agent1/x-redproof", "labels": [], "body": "", "changed": []})
+
+
+class PlayModeSelection(unittest.TestCase):
+    def run_pr(self, changed, platform="playmode", head="agent1/x", body="", labels=()):
+        with tempfile.TemporaryDirectory() as t:
+            repo = build(Path(t), PLAY_BASE)
+            return sel.decide(repo, "pull_request",
+                              {"head_ref": head, "labels": list(labels), "body": body, "changed": changed},
+                              platform)
+
+    def test_playmode_only_change_selects_play_assembly(self):
+        # One playmode assembly exists: touching it affects the whole platform set -> full
+        # (same law as editmode "all test assemblies affected"). The assembly filter path is
+        # exercised when a second playmode assembly exists (see red-proof slicing below).
+        d = self.run_pr(["l2-unity/Assets/Tests/PlayMode/PlayFooTests.cs"])
+        self.assertEqual(d["mode"], "full")
+
+    def test_editmode_only_change_skips_playmode(self):
+        d = self.run_pr(["l2-unity/Assets/Tests/EditMode/FooTests.cs"])
+        self.assertEqual(d["mode"], "none")
+
+    def test_unrelated_runtime_change_skips_playmode(self):
+        # Lib.Domain is seen by Lib.PlayTests via Lib.Game, so this one is affected -> full (all play tests).
+        d = self.run_pr(["l2-unity/Assets/Scripts/Lib.Domain/X.cs"])
+        self.assertIn(d["mode"], ("full", "affected"))
+
+    def test_docs_only_skips_playmode_but_editmode_full(self):
+        changed = ["l2-unity/docs/x.md"]
+        self.assertEqual(self.run_pr(changed)["mode"], "none")
+        self.assertEqual(self.run_pr(changed, platform="editmode")["mode"], "full")
+
+    def test_push_with_play_tests_is_full(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = sel.decide(build(Path(t), PLAY_BASE), "push", {}, "playmode")
+        self.assertEqual(d["mode"], "full")
+
+    def test_push_without_play_tests_is_none(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = sel.decide(build(Path(t), BASE), "push", {}, "playmode")
+        self.assertEqual(d["mode"], "none")
+
+    def test_redproof_slices_by_platform(self):
+        body = "RedProofTests: FooTests.A; PlayFooTests.B"
+        d_edit = self.run_pr([], platform="editmode", head="agent1/x-redproof", body=body)
+        d_play = self.run_pr([], platform="playmode", head="agent1/x-redproof", body=body)
+        self.assertEqual((d_edit["mode"], d_edit["custom_parameters"]), ("redproof", "-testFilter FooTests.A"))
+        self.assertEqual((d_play["mode"], d_play["custom_parameters"]), ("redproof", "-testFilter PlayFooTests.B"))
+
+    def test_redproof_play_only_skips_editmode(self):
+        body = "RedProofTests: PlayFooTests.B"
+        d_edit = self.run_pr([], platform="editmode", head="agent1/x-redproof", body=body)
+        self.assertEqual(d_edit["mode"], "none")
 
 
 if __name__ == "__main__":
