@@ -62,8 +62,8 @@ public partial class L2BrushBuilder
                 if (!L2BspPolyFlags.IsBrushTextureRenderable(tex)) continue;
                 if (!matCache.TryGetValue(tex, out var mat)) {
                     mat = FindMaterial(tex);
-                    if (mat == null || mat.name == "BrushFallbackGray")
-                        Debug.LogError("[Brushes] No material for BSP texture " + tex + " on brush " + b.name
+                    if (mat == null)
+                        throw new InvalidDataException("[Brushes] No material for BSP texture " + tex + " on brush " + b.name
                                        + " (tile " + tileAssetFolder + ")");
                     matCache[tex] = mat;
                 }
@@ -72,7 +72,7 @@ public partial class L2BrushBuilder
                 float tw = 256f, th = 256f;
                 var mt = mat != null && mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : mat != null ? mat.mainTexture : null;
                 if (L2BrushTexCoords.TrySourceSize(mt, out int sourceW, out int sourceH, out string sizeError)) { tw = sourceW; th = sourceH; }
-                else if (mat != null && mat.name != "BrushFallbackGray")
+                else if (mat != null)
                     Debug.LogError("[Brushes] BSP texture " + tex + " on brush " + b.name + " (tile " + tileAssetFolder
                                    + "): no original U/V size (" + sizeError + "); UVs use 256x256");
                 List<Vector3[]> pieces = L2BspCsgCarver.CarveFacePieces(b, pd, basePos, portals, subtracts);
