@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
@@ -111,10 +110,24 @@ public sealed class DarkElfTerrainSheetPlayModeTests
             }
         }
 
-        var menu = SceneManager.LoadSceneAsync(MenuScene, LoadSceneMode.Additive);
+        // Single mode, like the player build where Menu is the startup scene and
+        // therefore the active scene. Loaded additively, Menu is not active, so
+        // GameManager.Start -> SceneLoader.LoadMenu sees a non-Menu active scene
+        // and SwitchScene reloads Menu in single mode (20-40 s in CI) before the
+        // lobby loads. Menu carries the Game prefab, so that is the production boot.
+        var menu = SceneManager.LoadSceneAsync(MenuScene, LoadSceneMode.Single);
         while (menu != null && !menu.isDone)
             yield return null;
-        SceneManager.SetActiveScene(SceneManager.GetSceneByName(MenuScene));
+        Scene menuScene = SceneManager.GetSceneByName(MenuScene);
+        Assert.IsTrue(menuScene.IsValid() && menuScene.isLoaded, "Menu scene did not load");
+        // A single-mode load already makes Menu the active scene.
+        if (SceneManager.GetActiveScene() != menuScene)
+        {
+            Assert.IsTrue(SceneManager.SetActiveScene(menuScene),
+                "could not make the Menu scene active before the production Game prefab boots");
+        }
+        Assert.AreEqual(MenuScene, SceneManager.GetActiveScene().name,
+            "Menu must be the active scene before GameManager.Start, otherwise LoadMenu reloads it");
 
         // Production boot: instantiate the Game prefab (GameManager +
         // SceneLoader, DontDestroyOnLoad). GameManager.Awake raises
@@ -122,7 +135,7 @@ public sealed class DarkElfTerrainSheetPlayModeTests
         // ITableInitializer; SceneLoader registration finds the loader on
         // this same prefab root. The GameManager.Start table load may not
         // have ticked before LoadSWMap in the test player loop, so the
-        // table seam is driven explicitly below via the production entry.
+        // Tables are loaded once, by GameManager.Start.
         GameObject gamePrefab = Resources.Load<GameObject>("Prefab/Game");
         Assert.IsNotNull(gamePrefab, "production Game prefab missing at Resources/Prefab/Game");
         _gameRoot = UnityEngine.Object.Instantiate(gamePrefab);
@@ -131,8 +144,7 @@ public sealed class DarkElfTerrainSheetPlayModeTests
         {
             if (AppContainers.HasContainer)
             {
-                try { _transport = AppContainers.Resolve<IZoneTransport>(); }
-                catch (Exception) { _transport = null; }
+                _transport = AppContainers.Resolve<IZoneTransport>();
                 if (_transport != null)
                     break;
             }
@@ -141,7 +153,10 @@ public sealed class DarkElfTerrainSheetPlayModeTests
         Assert.IsNotNull(_transport,
             "AppLifetimeScope did not publish IZoneTransport — production boot incomplete");
 
-        ConfigureTablesViaProductionEntry();
+        // GameManager.Start is the one production LoadTables caller. It runs on the
+        // frame after the prefab Awake, so wait until that frame has passed instead
+        // of loading the tables a second time from the test.
+        yield return null;
         ConfigurePlayerInfo(spawnUe);
 
         ISceneLoader loader = AppContainers.Resolve<ISceneLoader>();
@@ -197,23 +212,6 @@ public sealed class DarkElfTerrainSheetPlayModeTests
         yield return null;
     }
 
-    static void ConfigureTablesViaProductionEntry()
-    {
-        // Production entry: GameManager.Start calls ITableInitializer.LoadTables().
-        if (!AppContainers.HasContainer)
-            return;
-        try
-        {
-            ITableInitializer tables = AppContainers.Resolve<ITableInitializer>();
-            if (tables != null)
-                tables.LoadTables();
-        }
-        catch (Exception ex)
-        {
-            Debug.LogWarning("[DarkElfTerrainSheet] LoadTables via production entry failed: " + ex.Message);
-        }
-    }
-
     void ConfigurePlayerInfo(Vector3 spawnUe)
     {
         var identity = new EntityIdentity();
@@ -260,40 +258,33 @@ public sealed class DarkElfTerrainSheetPlayModeTests
     {
         if (AppContainers.GameContainer == null)
             return;
-        try
+        ILocalPlayerSlot slot = ResolveGame<ILocalPlayerSlot>();
+        if (slot == null || !slot.TryGetPosition(out Vector3 pos))
+            return;
+        IWorldEntityLookup lookup = ResolveGame<IWorldEntityLookup>();
+        if (lookup == null)
         {
-            ILocalPlayerSlot slot = ResolveGame<ILocalPlayerSlot>();
-            if (slot == null || !slot.TryGetPosition(out Vector3 pos))
-                return;
-            IWorldEntityLookup lookup = ResolveGame<IWorldEntityLookup>();
-            if (lookup == null)
+            // Fall back to the character controller the world spawns for the
+            // local player: same body, never a hand-built scene object.
+            CharacterController cc = UnityEngine.Object.FindFirstObjectByType<CharacterController>(FindObjectsInactive.Include);
+            if (cc != null && Vector3.Distance(cc.transform.position, pos) < 0.01f)
             {
-                // Fall back to the character controller the world spawns for the
-                // local player: same body, never a hand-built scene object.
-                CharacterController cc = UnityEngine.Object.FindFirstObjectByType<CharacterController>(FindObjectsInactive.Include);
-                if (cc != null && Vector3.Distance(cc.transform.position, pos) < 0.01f)
-                {
-                    _playerTransform = cc.transform;
-                    _playerController = cc;
-                }
-                return;
+                _playerTransform = cc.transform;
+                _playerController = cc;
             }
-            Transform player = lookup.FindTransformNoLock(PlayerProbeId);
-            if (player == null && slot.TryGetName(out string name) && !string.IsNullOrEmpty(name))
-            {
-                GameObject go = GameObject.Find(name);
-                if (go != null)
-                    player = go.transform;
-            }
-            if (player != null)
-            {
-                _playerTransform = player;
-                _playerController = player.GetComponent<CharacterController>();
-            }
+            return;
         }
-        catch (Exception)
+        Transform player = lookup.FindTransformNoLock(PlayerProbeId);
+        if (player == null && slot.TryGetName(out string name) && !string.IsNullOrEmpty(name))
         {
-            // Player spawn still in flight; the boot loop retries next frame.
+            GameObject go = GameObject.Find(name);
+            if (go != null)
+                player = go.transform;
+        }
+        if (player != null)
+        {
+            _playerTransform = player;
+            _playerController = player.GetComponent<CharacterController>();
         }
     }
 
