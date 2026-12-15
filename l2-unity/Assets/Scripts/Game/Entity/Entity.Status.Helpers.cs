@@ -60,10 +60,10 @@ public partial class Entity
 
     bool HasCreatureSkillSequence(int skillId)
     {
-        if (this is UserEntity)
-            return false;
-        int npcId = Identity != null ? Identity.NpcId : 0;
-        return table.TryGetSequence(npcId, skillId, out string sequence) && !string.IsNullOrWhiteSpace(sequence);
+        if (Identity == null)
+            throw new System.InvalidOperationException(
+                "creature " + name + " has no EntityIdentity: cannot resolve the MobSkillAnimgrp row of skill " + skillId);
+        return TablePacketServices.MobSkillAnimGrps.NamesBodySequence(Identity.NpcId, skillId, out _);
     }
 
     public MagicCastData GetMagicCastData()
