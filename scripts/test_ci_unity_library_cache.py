@@ -44,16 +44,34 @@ class LibraryCacheKeyTest(unittest.TestCase):
                       f"the saved Library key must contain the tree hash component: {key!r}")
 
     def test_key_cannot_be_restored_across_engine_or_package_changes(self) -> None:
-        """A Library from another engine/package set must never be served as a hit."""
+        """A Library from another engine/package set must never be served as a hit — the prefix must
+        stay the engine+manifest expression, not something the tree hash alone would let us cross."""
         key = self._save_key()
-        self.assertIn("steps.cachekey.outputs.env", key,
-                      f"the Library key must be namespaced by engine version + package manifest: {key!r}")
+        self.assertIn("hashFiles('l2-unity/Packages/manifest.json'", key,
+                      f"the Library key must be namespaced by the package manifest/engine version: {key!r}")
+
+    def test_key_prefix_is_reachable_by_the_restore_step(self) -> None:
+        """Restore must be able to resolve to the saved key; a mismatched prefix means a permanent miss."""
+        key = self._save_key()
+        prefix = self._restore_prefix()
+        self.assertIn(prefix, key,
+                      f"the restore prefix {prefix!r} is not a prefix of the save key {key!r}: every run "
+                      "would miss and restore nothing")
 
     def _save_key(self) -> str:
         m = re.search(r"name: Save Unity Library\n(?:.*\n)*?\s+key:\s*(.+)", self.text)
         self.assertIsNotNone(m, "the workflow must keep a `Save Unity Library` step with an explicit key")
         assert m is not None
         return m.group(1).strip()
+
+    def _restore_prefix(self) -> str:
+        m = re.search(r"name: Restore Unity Library\n(?:.*\n)*?\s+restore-keys:\s*\|\n((?:[ \t]+\S.*\n)+)", self.text)
+        self.assertIsNotNone(m, "the workflow must keep a `Restore Unity Library` step with restore-keys")
+        assert m is not None
+        prefixes = [line.strip() for line in m.group(1).splitlines()
+                    if line.strip() and not line.strip().startswith("- name:")]
+        self.assertEqual(len(prefixes), 1, f"expected exactly one restore prefix, got {prefixes}")
+        return prefixes[0]
 
 
 class LibraryCacheSavePolicyTest(unittest.TestCase):

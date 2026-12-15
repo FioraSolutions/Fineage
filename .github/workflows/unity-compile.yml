@@ -194,13 +194,8 @@ jobs:
           # Content-addressed by git: the tree hash changes iff any tracked file under the Unity
           # project changes — asmdefs included — at zero cost and with no dependence on checkout mtimes.
           tree=$(git rev-parse "HEAD:l2-unity")
-          # Only what a Library cannot survive a change of, and what the tree hash alone would let us
-          # cross: the engine version and the package set. Kept OUT of the tree component so an asmdef
-          # edit still restores the previous Library and reimports just the delta instead of everything.
-          env_hash=$(cat l2-unity/ProjectSettings/ProjectVersion.txt l2-unity/Packages/manifest.json | sha256sum | cut -d' ' -f1)
-          echo "env=$env_hash" >> "$GITHUB_OUTPUT"
           echo "tree=$tree" >> "$GITHUB_OUTPUT"
-          echo "Library cache env=$env_hash tree=$tree"
+          echo "Library cache tree=$tree"
 
       # Shared prefix across both matrix legs: one Library lineage for both suites.
       - name: Restore Unity Library
@@ -209,11 +204,19 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: l2-unity/Library
-          key: unity-library-${{ steps.cachekey.outputs.env }}-${{ steps.cachekey.outputs.tree }}
-          # Newest Library built for this engine + package set. No bare `unity-library-`
+          # The prefix is deliberately only engine version + package manifest: it must survive asset and
+          # asmdef edits so the previous Library is restored and Unity reimports the delta, not everything.
+          # The suffix is the git tree hash, so the key is different for every project state and the save
+          # below is never a no-op.
+          # Prefix is the same expression the old key started with, so existing `unity-library-<manifest>-
+          # <asmdef>` entries are still reachable: the transition does not throw away the current Library.
+          # The suffix is the git tree hash, so the key differs for every project state and the save below
+          # is never a silent no-op.
+          key: unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.cachekey.outputs.tree }}
+          # Newest Library for this engine + package set. No bare `unity-library-`
           # fallback: a Library from an unrelated project state must never be served as a hit.
           restore-keys: |
-            unity-library-${{ steps.cachekey.outputs.env }}-
+            unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-
 
       - name: Report Unity Library cache
         if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
@@ -264,7 +267,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: l2-unity/Library
-          key: unity-library-${{ steps.cachekey.outputs.env }}-${{ steps.cachekey.outputs.tree }}
+          key: unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.cachekey.outputs.tree }}
 
       # Red-proof must never pass on zero matched tests: every
       # named test in this leg's slice must appear in the results, by name.
