@@ -25,10 +25,10 @@ public sealed class SkillPlanRealClipEditModeTests
                 use, SkillPlanKind.Magic, new[] { "CastMidAnimName", "CastEndAnimName", "MagicShotAnimName" });
 
             Assert.AreEqual(3, plan.Phases.Count, "tag E: CastMid, CastEnd, MagicShot");
-            Assert.AreEqual(plan.Phases.Count, plan.Timing.ClipDurations.Length, "one length per phase");
+            Assert.AreEqual(plan.Phases.Count, plan.Timing.ClipDurations.Count, "one length per phase");
             for (int i = 0; i < plan.Phases.Count; i++)
             {
-                string[] one = real.Manager.GetOverrideClipsDurations(ObjectId, new[] { plan.Phases[i].Clip })
+                float[] one = real.Manager.GetOverrideClipsDurations(ObjectId, new[] { plan.Phases[i].Clip })
                     ?? Array.Empty<float>();
                 Assert.AreEqual(1, one.Length, "phase " + i + " '" + plan.Phases[i].Clip + "': the body returns its length");
                 Assert.Greater(one[0], 0f, "phase " + i + " '" + plan.Phases[i].Clip + "' resolves to a clip of MFighter");
