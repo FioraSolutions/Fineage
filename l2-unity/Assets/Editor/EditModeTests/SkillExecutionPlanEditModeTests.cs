@@ -24,8 +24,38 @@ public sealed class SkillExecutionPlanEditModeTests
     static SkillBodyProfile DualFighter() =>
         new SkillBodyProfile(new EntityHandle(ObjectId, 1), "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
-    static SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(skillId, 1, kind, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, ServerCastTimeMs), DualFighter));
+    SkillPlanRealTiming _real;
+
+    [SetUp]
+    public void BuildRealBody() => _real = new SkillPlanRealTiming(ObjectId);
+
+    /// <summary>
+    /// #2173: the plan through the production timing (SkillPlanTimingResolver.Build) over the registered MFighter body,
+    /// not a fabricated SkillPlanTiming. The synthetic cycle names "clipN" of the slot test stand for the retail cast
+    /// tokens CastMid/CastEnd/MagicShot (AnimationCombo tag E), which the body has.
+    /// </summary>
+    SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle)
+    {
+        string[] real = cycle;
+        if (cycle != null)
+        {
+            real = new string[cycle.Length];
+            for (int i = 0; i < cycle.Length; i++)
+                real[i] = RetailCastToken(cycle[i]);
+        }
+        MagicSkillUseDto use = Use(skillId, 0, ServerCastTimeMs);
+        return _real.Build(use, kind, real, DualFighter);
+    }
+
+    static readonly string[] RetailCastTokens = { "CastMidAnimName", "CastEndAnimName", "MagicShotAnimName", "MagicShotAnimName" };
+
+    static string RetailCastToken(string name)
+    {
+        if (name == null || !name.StartsWith("clip", StringComparison.Ordinal))
+            return name;
+        int n = int.Parse(name.Substring(4));
+        return RetailCastTokens[Math.Min(n, RetailCastTokens.Length - 1)];
+    }
 
     static MagicSkillUseDto UseWithHold(AnimChannel.Handle hold)
     {
@@ -44,6 +74,7 @@ public sealed class SkillExecutionPlanEditModeTests
     [TearDown]
     public void ClearChannels()
     {
+        _real?.Dispose();
         AnimChannel.Clear();
         CastLease.Clear();
     }
@@ -109,7 +140,7 @@ public sealed class SkillExecutionPlanEditModeTests
             SkillPlanPhase phase = plan.Phases[i];
             Assert.AreEqual(SkillPlanPlayback.CastOverride, phase.Playback);
             Assert.AreEqual(slots[i], phase.Trigger);
-            Assert.AreEqual("clip" + i, phase.OverrideClip);
+            Assert.AreEqual(RetailCastTokens[i], phase.OverrideClip, "the cycle entry is played in its slot");
             Assert.AreEqual(SkillAnimationDatabase.ResolveOverrideCompletionEventName(slots[i]), phase.FinishEvent);
             Assert.IsFalse(string.IsNullOrEmpty(phase.FinishEvent));
         }
