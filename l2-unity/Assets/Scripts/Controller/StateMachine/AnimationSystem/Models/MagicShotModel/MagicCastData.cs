@@ -15,8 +15,6 @@ public partial class MagicCastData
     /// <summary>Skill being cast (MagicSkillUseDto.SkillId); used for animation resolution logs.</summary>
     public int SkillId;
 
-    /// <summary>Неучтённые в таймлинке переходы/оверлапы (масштаб от server HitTime), только если penalty включён.</summary>
-    public float AnimatorWallPenaltySeconds { get; private set; }
 
     public float shotEventTime;
     public float serverTimeToShoot;
@@ -42,10 +40,6 @@ public partial class MagicCastData
     public int TargetObjectId;
 
     /// <summary>Окно от старта каста до момента выстрела: номинал минус penalty или минус фиксированный offset.</summary>
-    public float AdjustedShootWindowSeconds { get; private set; }
 
-    public float DurMid;
-    public float DurEnd;
-    public float DurShot;
 
 }

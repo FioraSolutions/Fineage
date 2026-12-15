@@ -20,11 +20,6 @@ public partial class MagicCastData
         SpawnShotVisualsImmediately = false;
 
         serverTimeToShoot = cast.ServerTimeToShoot;
-        AnimatorWallPenaltySeconds = cast.AnimatorWallPenaltySeconds;
-        AdjustedShootWindowSeconds = cast.AdjustedShootWindowSeconds;
-        DurMid = cast.DurMid;
-        DurEnd = cast.DurEnd;
-        DurShot = cast.DurShot;
         shotEventTime = cast.ShotEventTime;
         AnimationShotAtSeconds = cast.AnimationShotAtSeconds;
 
