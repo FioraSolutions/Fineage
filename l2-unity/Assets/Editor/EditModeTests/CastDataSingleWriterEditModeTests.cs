@@ -43,7 +43,6 @@ public sealed class CastDataSingleWriterEditModeTests
     static readonly string[] KnownExternalMemberWriters =
     {
         "Entity.ApplyCastTiming::SkillId", // the skill id of the applied plan
-        "EntityActionSkill.Enter::SkillId",
         "EntityActionSkill.ExecuteCreatureSkill::SpawnShotVisualsImmediately",
         "SkillVisualEffectDispatch.WithTarget::TargetObjectId",
     };

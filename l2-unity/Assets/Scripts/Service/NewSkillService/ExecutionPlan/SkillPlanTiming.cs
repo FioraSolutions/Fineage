@@ -113,6 +113,9 @@ public static class SkillPlanTimingResolver
                 ": no skillgrp row (Data/skillgrp: skill_id/skill_level)");
 
         int objectId = caster.Identity.Id;
+        // The skill a missing-clip report names during timing comes from this cast's MagicSkillUse, not from the pawn's
+        // MagicCastData, which is only written later by ApplyCastTiming (#2178: Enter was a second SkillId writer for this).
+        SkillAnimationResolver.SetActiveSkill(magic.SkillId);
         string[] clips = new string[phases.Count];
         for (int i = 0; i < clips.Length; i++)
             clips[i] = phases[i].Clip;
