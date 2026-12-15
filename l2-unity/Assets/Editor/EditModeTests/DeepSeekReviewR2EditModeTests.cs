@@ -15,6 +15,7 @@ public sealed class DeepSeekReviewR2EditModeTests
     GameObject _creatureGo;
     GameObject _executorGo;
     SkillExecutor _previousExecutor;
+    GameObject _effectsGo;
 
     [OneTimeSetUp]
     public void LoadTables()
@@ -31,6 +32,10 @@ public sealed class DeepSeekReviewR2EditModeTests
         _previousExecutor = SkillExecutorPacketServices.Executor;
         _executorGo = new GameObject("R2SkillExecutor");
         SkillExecutorPacketServices.Bind(_executorGo.AddComponent<SkillExecutor>());
+        // #2253: skill 4261 now resolves the wind strike visual (skill.el.1177) through the visual table, so the cast plays
+        // its effect before the creature sequence check. Bind the EffectManager the game always has.
+        _effectsGo = new GameObject("R2EffectManager");
+        GlobalEffectsPacketServices.Bind(effects: _effectsGo.AddComponent<EffectManager>());
     }
 
     [TearDown]
@@ -39,6 +44,8 @@ public sealed class DeepSeekReviewR2EditModeTests
         if (_creatureGo != null)
             UnityEngine.Object.DestroyImmediate(_creatureGo);
         SkillExecutorPacketServices.Bind(_previousExecutor);
+        if (_effectsGo != null)
+            UnityEngine.Object.DestroyImmediate(_effectsGo);
         if (_executorGo != null)
             UnityEngine.Object.DestroyImmediate(_executorGo);
         AnimChannel.Clear();
