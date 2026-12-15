@@ -89,7 +89,9 @@ public static class SkillExecutionPlanResolver
     /// </summary>
     public static bool IsAuthoredGestureClip(string entry)
     {
-        if (string.IsNullOrWhiteSpace(entry) || SkillAnimationResolver.IsCombatBodyState(entry))
+        // SpAtk / jatk swings are combat states whatever the body's take names look like (takes carry weapon suffixes).
+        if (string.IsNullOrWhiteSpace(entry) || IsSpAtkEntry(entry) || entry.Trim().StartsWith("jatk", StringComparison.OrdinalIgnoreCase)
+            || SkillAnimationResolver.IsCombatBodyState(entry))
             return false;
         string stem = entry.Trim();
         foreach (string race in SkillAnimationDatabase.AllRaceTokensForCatalog())
@@ -109,6 +111,9 @@ public static class SkillExecutionPlanResolver
     }
 
     /// <summary>The weapon suffix of retail player takes (ao_ShieldAtk_1HS_MElf); Hand takes carry none.</summary>
+    public static bool IsSpAtkEntry(string entry) =>
+        entry != null && entry.Trim().StartsWith("SpAtk", StringComparison.OrdinalIgnoreCase);
+
     static string PlayerAnimWeaponSuffix(PlayerAnimWeapon weapon)
     {
         switch (weapon)
