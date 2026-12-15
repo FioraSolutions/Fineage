@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -6,13 +7,10 @@ using UnityEngine;
 /// </summary>
 public static class MagicSkillOrbLaunch
 {
-    public static void TryForceAtRelease(Entity caster, int skillId)
+    public static void ForceAtRelease(Entity caster, int skillId)
     {
         if (caster == null)
-        {
-            ShotOrbDebug.LogWarning("[ShotOrb] RELEASE force abort caster=null skill=" + skillId);
-            return;
-        }
+            throw new ArgumentNullException(nameof(caster), "[ShotOrb] RELEASE force without a caster skill=" + skillId);
 
         CompositeEffectV2[] composites =
             caster.GetComponentsInChildren<CompositeEffectV2>(true);

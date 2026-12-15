@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -12,20 +13,12 @@ public static class LevelUpCelebrationPresentation
             return false;
 
         if (entity == null)
-        {
-            Debug.LogError(
-                "[LevelUpCelebration] dropped: null entity trigger=" + triggerLabel);
-            return false;
-        }
+            throw new ArgumentNullException(nameof(entity), "[LevelUpCelebration] no entity trigger=" + triggerLabel);
 
         EventBus bus = ControllerPacketServices.Bus;
         if (bus == null)
-        {
-            Debug.LogError(
-                "[LevelUpCelebration] dropped: EventBus null trigger=" + triggerLabel +
-                " entity=" + entity.name);
-            return false;
-        }
+            throw new InvalidOperationException(
+                "[LevelUpCelebration] EventBus null trigger=" + triggerLabel + " entity=" + entity.name);
 
         int objectId = entity.Identity != null ? entity.Identity.Id : 0;
         bus.LevelUp(entity, objectId);

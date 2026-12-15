@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Plays LineageEffect SpawnSound when a generated effect prefab is instantiated.
-/// Lookup is by effect class from the lossless dump; missing clips log package+name.
+/// Lookup is by effect class from the lossless dump; a missing table or a cue whose clip is missing throws with package+name.
 /// </summary>
 public static class SkillEffectSpawnSound
 {
@@ -76,13 +76,13 @@ public static class SkillEffectSpawnSound
 
         if (clip == null)
         {
-            Debug.LogError(
+            throw new InvalidOperationException(
                 "[SkillEffectSpawnSound] missing clip package=" +
                 (string.IsNullOrEmpty(cue.Package) ? "?" : cue.Package) +
                 " name=" + (string.IsNullOrEmpty(cue.Name) ? cue.Clip : cue.Name) +
                 " token=" + cue.Token +
-                " effectClass=" + cue.EffectClass);
-            return;
+                " effectClass=" + cue.EffectClass +
+                " (Resources/" + SfxRoot + ", Resources/" + ItemRoot + ")");
         }
 
         float volume = cue.Vol <= 0f ? 0f : Mathf.Clamp01(cue.Vol / InterludeVolumeMax);
@@ -93,29 +93,28 @@ public static class SkillEffectSpawnSound
     {
         if (_tried)
             return;
-        _tried = true;
-        _byClass = new Dictionary<string, SpawnCue>(StringComparer.OrdinalIgnoreCase);
+
         TextAsset asset = Resources.Load<TextAsset>(ResourcePath);
         if (asset == null || string.IsNullOrEmpty(asset.text))
-        {
-            Debug.LogError("[SkillEffectSpawnSound] missing Resources/" + ResourcePath + ".json");
-            return;
-        }
+            throw new InvalidOperationException("[SkillEffectSpawnSound] missing Resources/" + ResourcePath + ".json");
 
         RootDto root = JsonUtility.FromJson<RootDto>(asset.text);
         if (root == null || root.entries == null)
-        {
-            Debug.LogError("[SkillEffectSpawnSound] SkillEffectSpawnSounds.json has no entries");
-            return;
-        }
+            throw new InvalidOperationException("[SkillEffectSpawnSound] Resources/" + ResourcePath + ".json has no entries");
+
+        // Marked loaded only after the whole table is read: a throw above repeats on the next effect, never a silent empty table.
+        var byClass = new Dictionary<string, SpawnCue>(StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < root.entries.Length; i++)
         {
             EntryDto e = root.entries[i];
             if (e == null || string.IsNullOrEmpty(e.effectClass) || string.IsNullOrEmpty(e.clip))
-                continue;
+                throw new InvalidOperationException(
+                    "[SkillEffectSpawnSound] Resources/" + ResourcePath + ".json entry " + i +
+                    " is malformed (effectClass and clip are required): effectClass=[" + (e != null ? e.effectClass : "<null entry>") +
+                    "] clip=[" + (e != null ? e.clip : "") + "]");
             string key = Normalize(e.effectClass);
-            _byClass[key] = new SpawnCue
+            byClass[key] = new SpawnCue
             {
                 EffectClass = e.effectClass,
                 Token = e.token ?? "",
@@ -127,6 +126,9 @@ public static class SkillEffectSpawnSound
                 Looping = e.looping
             };
         }
+
+        _byClass = byClass;
+        _tried = true;
     }
 
     static string Normalize(string effectClass)

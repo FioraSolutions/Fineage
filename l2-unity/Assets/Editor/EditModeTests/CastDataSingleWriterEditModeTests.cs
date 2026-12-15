@@ -44,7 +44,7 @@ public sealed class CastDataSingleWriterEditModeTests
     {
         "Entity.ApplyCastTiming::SkillId", // the skill id of the applied plan
         "EntityActionSkill.Enter::SkillId",
-        "EntityActionSkill.TryPlayNoneAnimWorldPawnEffect::SpawnShotVisualsImmediately",
+        "EntityActionSkill.ExecuteCreatureSkill::SpawnShotVisualsImmediately",
         "SkillVisualEffectDispatch.WithTarget::TargetObjectId",
     };
 

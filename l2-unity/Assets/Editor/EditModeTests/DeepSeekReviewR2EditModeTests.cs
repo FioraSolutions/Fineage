@@ -1,0 +1,77 @@
+using System;
+using NUnit.Framework;
+using UnityEngine;
+
+/// <summary>
+/// DeepSeek review round 2 on step 7 PR B: a creature whose retail MobSkillAnimgrp row names a body sequence, but which has no
+/// Animator, cannot play it. Driven through the public skill entry (EntityActionSkill.Enter), no reflection.
+/// </summary>
+public sealed class DeepSeekReviewR2EditModeTests
+{
+    const int ObjectId = 910778;
+    const int PetNpcId = 14167;   // MobSkillAnimgrp: npc 14167 skill 4261 seq spatk01
+    const int PetSkillId = 4261;
+
+    GameObject _creatureGo;
+    GameObject _executorGo;
+    SkillExecutor _previousExecutor;
+
+    [OneTimeSetUp]
+    public void LoadTables()
+    {
+        EditModeSkillgrp.Bind();
+        MobSkillAnimgrpTable.Instance.Initialize();
+        Assert.IsTrue(MobSkillAnimgrpTable.Instance.TryGetSequence(PetNpcId, PetSkillId, out string seq), "precondition: retail row");
+        Assert.AreEqual("spatk01", seq);
+    }
+
+    [SetUp]
+    public void BindExecutor()
+    {
+        _previousExecutor = SkillExecutorPacketServices.Executor;
+        _executorGo = new GameObject("R2SkillExecutor");
+        SkillExecutorPacketServices.Bind(_executorGo.AddComponent<SkillExecutor>());
+    }
+
+    [TearDown]
+    public void Destroy()
+    {
+        if (_creatureGo != null)
+            UnityEngine.Object.DestroyImmediate(_creatureGo);
+        SkillExecutorPacketServices.Bind(_previousExecutor);
+        if (_executorGo != null)
+            UnityEngine.Object.DestroyImmediate(_executorGo);
+        AnimChannel.Clear();
+        CastLease.Clear();
+    }
+
+    [Test]
+    public void Creature_cast_with_a_retail_sequence_and_no_animator_throws_naming_npc_skill_and_sequence()
+    {
+        _creatureGo = new GameObject("R2CreatureNoAnimator");
+        MonsterEntity creature = _creatureGo.AddComponent<MonsterEntity>();
+        creature.Identity = new EntityIdentity { Id = ObjectId, NpcId = PetNpcId };
+        Assert.IsFalse(creature.HasAnimator(), "precondition: the creature has no Animator");
+
+        var use = new MagicSkillUseDto();
+        use.InitFromNet(ObjectId, 0, PetSkillId, 1, 1000, 1000, 0, 0, 0, 0, 0, 0, 0);
+
+        var entry = new EntityActionSkill(new L2PawnYaw());
+        Exception ex = null;
+        try
+        {
+            entry.Enter(creature, use);
+        }
+        catch (Exception e)
+        {
+            ex = e;
+        }
+
+        Assert.IsNotNull(ex, "a creature without an Animator silently played nothing for its retail sequence");
+        Assert.IsInstanceOf<InvalidOperationException>(ex, ex.ToString());
+        StringAssert.Contains("npcId=" + PetNpcId, ex.Message);
+        StringAssert.Contains("skillId=" + PetSkillId, ex.Message);
+        StringAssert.Contains("sequence=[spatk01]", ex.Message);
+        StringAssert.Contains("animator=null", ex.Message);
+    }
+}

@@ -22,22 +22,6 @@ public partial class BaseAnimationController
        return _animator?.runtimeAnimatorController.name;
     }
 
-    public void ReplaceAnimClip(string animName , string overrideAnimName)
-    {
-        string raceName = _animator?.runtimeAnimatorController.name;
-        AnimationClip clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName , raceName);
-        if (HasClip(animName))
-        {
-            _overrideController[animName] = clip;
-            // Debug.Log("BaseAnimationController>ReplaceAnimClip clip orig   " + animName + " replace name " + clip.name);
-        }
-        else
-        {
-            // Debug.LogWarning("BaseAnimationController>ReplaceAnimClip not found replace anim  " + animName);
-        }
-
-    }
-
     public bool HasClip(string originalClipName)
     {
         // Проверяем, есть ли вообще такой "слот" для замены

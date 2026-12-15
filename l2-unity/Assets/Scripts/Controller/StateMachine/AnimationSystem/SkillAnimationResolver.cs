@@ -12,9 +12,6 @@ public static partial class SkillAnimationResolver
     /// <summary>Mobius/Interlude tray icon for EtcStatusUpdate charge count (force / sonic momentum).</summary>
     public const int ForceChargeTraySkillId = 4271;
 
-    /// <summary>Once per skill/level: <see cref="LogMissingMixCombo"/> (skillgrp row has no combo).</summary>
-    static readonly HashSet<string> MixComboMissLogged = new HashSet<string>(StringComparer.Ordinal);
-
     /// <summary>Skill currently resolving a clip. Callers set this before GetOverrideClip.</summary>
     public static int ActiveSkillId { get; private set; }
 
@@ -193,19 +190,6 @@ public static partial class SkillAnimationResolver
             " to=" + to);
     }
 
-    public static void LogMissingMixCombo(int skillId, int skillLevel, string animTag)
-    {
-        string key = skillId + "@" + skillLevel;
-        if (!MixComboMissLogged.Add(key))
-            return;
-
-        Debug.LogError(
-            "[SkillAnimation] AnimationCombo missing skillId=" + skillId +
-            " level=" + skillLevel +
-            " animTag=" + (animTag ?? "<null>") +
-            " (check Skillgrp + AnimationCombo_Interlude).");
-    }
-
     static string CanonicalWeaponForClip(string weaponSuffix)
     {
         if (string.IsNullOrEmpty(weaponSuffix))
@@ -219,8 +203,6 @@ public static partial class SkillAnimationResolver
             default: return weaponSuffix;
         }
     }
-
-    static readonly HashSet<string> OverrideFallbackLogged = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Override slots already reached through <c>GetOverrideClip</c> / cast playable.</summary>
     public static readonly string[] GameplayHookedOverrideSlots =
@@ -238,32 +220,7 @@ public static partial class SkillAnimationResolver
         "Wyvern", "Falling", "Damagefly",
     };
 
-    public static void LogOverrideCompletionFallback(
-        string requestedSlot,
-        string fallbackSlot,
-        string raceName,
-        string loadedClipName)
-    {
-        int skillId = ActiveSkillId;
-        string key = skillId + "|" + requestedSlot + ">" + fallbackSlot + "|" + raceName;
-        if (!OverrideFallbackLogged.Add(key))
-            return;
-
-        DescribeBody(raceName, out string race, out string sex);
-        string expected = ExpectedOverridePath(requestedSlot, raceName);
-        Debug.LogError(
-            "[SkillAnimation] override completion fallback skillId=" + skillId +
-            " race=" + race +
-            " sex=" + sex +
-            " body=" + raceName +
-            " expected=" + expected +
-            " requested=" + requestedSlot +
-            " used=" + fallbackSlot +
-            " clip=" + loadedClipName +
-            " (import the dedicated take; shared mid/shot is not the original).");
-    }
-
-    static string ExpectedOverridePath(string slotName, string raceName)
+    public static string ExpectedOverridePath(string slotName, string raceName)
     {
         string path;
         if (SkillAnimationDatabase.TryGetOverrideResourcePath(slotName, raceName, out path)

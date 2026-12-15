@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>Why a phase speed could (not) be read from the pawn's live run (#2178).</summary>
@@ -16,82 +17,61 @@ public enum RunPhaseSpeedStatus
     NoLivePhase = 3,
 }
 
-/// <summary>Who asks for the speed: it decides what "no live run" means.</summary>
-public enum RunPhaseSpeedReader
-{
-    /// <summary>A playback the runner starts for a phase: it is always inside a live run, so no run is a defect.</summary>
-    Playback = 0,
-
-    /// <summary>
-    /// An animator state behaviour entering its state: a late exit-time transition can enter after the run ended, which is
-    /// not a defect (authored speed), but entering before the runner handed the plan over is.
-    /// </summary>
-    StateEnter = 1,
-}
-
 /// <summary>
-/// The one rule for reading a phase speed from the run (#2178): never a silent default. Every reader goes through here;
-/// on anything but <see cref="RunPhaseSpeedStatus.Found"/> the cause is logged (error for a defect, warning for the
-/// expected late state enter) and the reader's own authored value is returned, so a missing speed is visible and the
-/// animation still plays.
+/// The one rule for reading a phase speed from the run (#2178): never a silent default. A playback the runner starts is always
+/// inside a live run with its plan handed over, so anything else is a defect and <see cref="ReadPhase"/> throws with the
+/// cause. The one tolerated case is an animator state behaviour entering its state after the run ended (a late exit-time
+/// transition): <see cref="TryReadState"/> reports it as a warning and the state keeps its own authored speed.
 /// </summary>
 public static class RunPhaseSpeedLookup
 {
-    /// <summary>The plan phase the pawn's run is playing now (speed, state index of the plan).</summary>
-    public static bool TryReadPhase(
-        IAnimationManager animations, int objectId, RunPhaseSpeedReader reader, string who, out SkillPlanPhase phase)
+    /// <summary>The plan phase the pawn's run is playing now (speed, state index of the plan). Throws when there is none.</summary>
+    public static SkillPlanPhase ReadPhase(IAnimationManager animations, int objectId, string who)
     {
-        phase = default;
         if (animations == null)
-        {
-            Debug.LogError("[RunSpeed] " + who + " objectId=" + objectId + ": no animation manager to read the plan speed from");
-            return false;
-        }
+            throw new InvalidOperationException("[RunSpeed] " + who + " objectId=" + objectId + ": no animation manager to read the plan speed from");
 
-        RunPhaseSpeedStatus status = animations.TryGetLivePhase(objectId, out phase);
-        if (status == RunPhaseSpeedStatus.Found)
-            return true;
-
-        Report(status, reader, who, objectId, -1);
-        return false;
+        RunPhaseSpeedStatus status = animations.TryGetLivePhase(objectId, out SkillPlanPhase phase);
+        if (status != RunPhaseSpeedStatus.Found)
+            throw new InvalidOperationException(Describe(status, who, objectId, -1));
+        return phase;
     }
 
-    /// <summary>The plan speed of a cast state (a state behaviour knows its own state, not the run's phase).</summary>
-    public static bool TryReadState(
-        IAnimationManager animations, int objectId, int stateIndex, RunPhaseSpeedReader reader, string who, out float speed)
+    /// <summary>
+    /// The plan speed of a cast state (a state behaviour knows its own state, not the run's phase). False only for the late
+    /// state enter after the run ended (warning, the state keeps its authored speed); every other cause throws.
+    /// </summary>
+    public static bool TryReadState(IAnimationManager animations, int objectId, int stateIndex, string who, out float speed)
     {
         speed = 0f;
         if (animations == null)
-        {
-            Debug.LogError("[RunSpeed] " + who + " objectId=" + objectId + ": no animation manager to read the plan speed from");
-            return false;
-        }
+            throw new InvalidOperationException("[RunSpeed] " + who + " objectId=" + objectId + ": no animation manager to read the plan speed from");
 
         RunPhaseSpeedStatus status = animations.TryGetRunStateSpeed(objectId, stateIndex, out speed);
         if (status == RunPhaseSpeedStatus.Found)
             return true;
+        if (status == RunPhaseSpeedStatus.NoLiveRun)
+        {
+            Debug.LogWarning(Describe(status, who, objectId, stateIndex));
+            return false;
+        }
 
-        Report(status, reader, who, objectId, stateIndex);
-        return false;
+        throw new InvalidOperationException(Describe(status, who, objectId, stateIndex));
     }
 
-    private static void Report(RunPhaseSpeedStatus status, RunPhaseSpeedReader reader, string who, int objectId, int stateIndex)
+    private static string Describe(RunPhaseSpeedStatus status, string who, int objectId, int stateIndex)
     {
         string head = "[RunSpeed] " + who + " objectId=" + objectId + (stateIndex >= 0 ? " stateIndex=" + stateIndex : string.Empty) + ": ";
         switch (status)
         {
-            case RunPhaseSpeedStatus.NoLiveRun when reader == RunPhaseSpeedReader.StateEnter:
-                Debug.LogWarning(head + "state entered with no live run (late transition after the run ended): authored speed");
-                break;
+            case RunPhaseSpeedStatus.NoLiveRun when stateIndex >= 0:
+                return head + "state entered with no live run (late transition after the run ended): authored speed";
             case RunPhaseSpeedStatus.NoLiveRun:
-                Debug.LogError(head + "playback started outside a skill run: no plan to take the speed from");
-                break;
+                return head + "playback started outside a skill run: no plan to take the speed from";
             case RunPhaseSpeedStatus.RunWithoutPlan:
-                Debug.LogError(head + "reached before the run handed its plan over (SetRunPlan): the phase started too early");
-                break;
+                return head + "reached before the run handed its plan over (SetRunPlan): the phase started too early";
             default:
-                Debug.LogError(head + "the live run plays no phase of its plan (" + status + ")");
-                break;
+                return head + "the live run plays no phase of its plan (" + status + ")";
         }
     }
 }

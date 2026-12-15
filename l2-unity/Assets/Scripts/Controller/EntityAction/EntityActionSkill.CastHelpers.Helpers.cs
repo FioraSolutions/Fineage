@@ -4,23 +4,8 @@ using UnityEngine;
 
 public partial class EntityActionSkill
 {
-    static bool IsSkillAnimationNone(MagicSkillUseDto magic)
-    {
-        if (magic == null)
-            return true;
-        if (magic.SkillGrp == null)
-            return true;
-        string anim = magic.SkillGrp.Animation;
-        return string.IsNullOrWhiteSpace(anim) ||
-               string.Equals(anim, "None", StringComparison.OrdinalIgnoreCase);
-    }
-
-    static AnimationCombo GetCombo(MagicSkillUseDto magic)
-    {
-        if (magic == null || TablePacketServices.SkillGrps == null)
-            return null;
-        return TablePacketServices.SkillGrps.GetAnimComboBySkillId(magic.SkillId, magic.SkillLvl);
-    }
+    /// <summary>The animation cycle of a cast: the one shared resolution (<see cref="SkillExecutionPlanResolver.CastComboOf"/>).</summary>
+    static AnimationCombo GetCombo(MagicSkillUseDto magic) => SkillExecutionPlanResolver.CastComboOf(magic);
 
     static AnimationEventsBase ResolveEvents(Entity entity)
     {

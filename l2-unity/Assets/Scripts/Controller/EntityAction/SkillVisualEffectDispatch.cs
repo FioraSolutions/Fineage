@@ -39,10 +39,7 @@ public static class SkillVisualEffectDispatch
 
     static void Play(Entity entity, int skillId, int level, MagicCastData cast, int targetId)
     {
-        SkillVisualCatalog catalog;
-        if (!SkillVisualRuntime.TryCatalog(out catalog))
-            return;
-
+        SkillVisualCatalog catalog = SkillVisualRuntime.Catalog();
         SkillVisualResolution resolution = catalog.Resolve(skillId, level, HasPrefab);
         SkillVisualRuntime.ReportOfficialFlightGap(catalog, resolution);
         SkillVisualPlayback.Play(entity, resolution, cast, targetId);

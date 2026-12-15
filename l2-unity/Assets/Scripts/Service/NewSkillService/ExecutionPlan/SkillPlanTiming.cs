@@ -106,7 +106,7 @@ public static class SkillPlanTimingResolver
             throw new InvalidOperationException(
                 "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl + ": caster has no identity");
 
-        Skillgrp grp = magic.SkillGrp ?? TablePacketServices.SkillGrps?.GetSkill(magic.SkillId, magic.SkillLvl);
+        Skillgrp grp = magic.SkillGrp;
         if (grp == null)
             throw new InvalidOperationException(
                 "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl +
