@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 /// <summary>The skill data a plan is built from: skillgrp id/level + its AnimationCombo cycle.</summary>
 public readonly struct SkillPlanRequest
@@ -81,9 +82,45 @@ public static class SkillExecutionPlanResolver
     public static bool IsNoBodyAnimation(string animTag) =>
         string.IsNullOrWhiteSpace(animTag) || string.Equals(animTag.Trim(), "None", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>An AnimationCombo entry that names a SpAtk swing (played as a combat state); any other authored entry is a clip of its own (PicItem, ShieldAtk).</summary>
-    public static bool IsSpAtkEntry(string entry) =>
-        entry != null && entry.Trim().StartsWith("SpAtk", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// A physical combo entry that is not a combat swing (SpAtk / basic-attack family, SkillAnimationResolver.IsCombatBodyState) but
+    /// has a retail take on a player body in the race clip catalog (M = PicItem; Y = ShieldAtk, stored with its 1HS suffix). It is
+    /// played as its own clip. Any other non-SpAtk entry stays a combat swing, so a swing the body cannot play still throws.
+    /// </summary>
+    public static bool IsAuthoredGestureClip(string entry)
+    {
+        if (string.IsNullOrWhiteSpace(entry) || SkillAnimationResolver.IsCombatBodyState(entry))
+            return false;
+        string stem = entry.Trim();
+        foreach (string race in SkillAnimationDatabase.AllRaceTokensForCatalog())
+        {
+            if (!SkillAnimationDatabase.TryGetOverrideResourcePath(stem, race, out string path))
+                continue;
+            if (Resources.Load<AnimationClip>(path) != null)
+                return true;
+            foreach (PlayerAnimWeapon weapon in System.Enum.GetValues(typeof(PlayerAnimWeapon)))
+            {
+                string suffix = PlayerAnimWeaponSuffix(weapon);
+                if (suffix != null && Resources.Load<AnimationClip>(path.Replace(".ao_" + stem + "_", ".ao_" + stem + "_" + suffix + "_")) != null)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>The weapon suffix of retail player takes (ao_ShieldAtk_1HS_MElf); Hand takes carry none.</summary>
+    static string PlayerAnimWeaponSuffix(PlayerAnimWeapon weapon)
+    {
+        switch (weapon)
+        {
+            case PlayerAnimWeapon.OneHS: return "1HS";
+            case PlayerAnimWeapon.TwoHS: return "2HS";
+            case PlayerAnimWeapon.Pole: return "pole";
+            case PlayerAnimWeapon.Dual: return "dual";
+            case PlayerAnimWeapon.Bow: return "bow";
+            default: return null;
+        }
+    }
 
     public static AnimationCombo NoBodyAnimationCombo(string animTag) =>
         new AnimationCombo(animTag ?? NoAnimation, new[] { NoAnimation }, string.Empty);
@@ -150,7 +187,7 @@ public static class SkillExecutionPlanResolver
 
                 phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CastOverride, slots[i], played[i], finish, played[i]);
             }
-            else if (IsSpAtkEntry(played[i]))
+            else if (!IsAuthoredGestureClip(played[i]))
             {
                 phases[i] = new SkillPlanPhase(i, SkillPlanPlayback.CombatTrigger, played[i] + "_", null, null, played[i]);
             }

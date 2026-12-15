@@ -31,11 +31,6 @@ public partial class DefaultEffectAttachmentResolver
         {
             case EffectAttachmentPoint.CasterCenter:
             case EffectAttachmentPoint.TargetCenter:
-                if (appearanceCylinder)
-                {
-                    anchor = root.position;
-                    break;
-                }
                 if (!ResolveTargetCenter(entity, root, out _, out anchor))
                     return false;
                 break;
