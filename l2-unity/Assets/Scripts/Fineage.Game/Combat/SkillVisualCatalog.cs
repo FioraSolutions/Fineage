@@ -163,8 +163,10 @@ public sealed class SkillVisualCatalog
     /// Step 3: empty skillgrp desc and no own skill.usk visual. The skill_id -> visual table (#2253, generated from
     /// docs/interlude-ref/skill-effects-h5-map.csv: H5 moved the IL native table into skillgrp desc) decides:
     /// none = H5 binds no visual either, the explicit None (ani_char and sound only); visual = the IL skill.usk visual
-    /// with exactly that effect tree. A skill with no row, or a bound row whose H5 tree is no IL skill.usk visual,
-    /// throws naming the skill id and the table paths.
+    /// with exactly that effect tree; unresolved = H5 binds effects that are not exactly one IL skill.usk visual, the
+    /// explicit <see cref="SkillVisualStatus.Unresolved"/> (Source = skill-visual-table): the callers play ani_char and
+    /// sound only, as before, but the result is distinct from None. A skill with no row throws naming the skill id and
+    /// the table paths.
     /// </summary>
     SkillVisualResolution ResolveFromTable(SkillVisualResolution result, Func<string, bool> hasAsset)
     {
@@ -189,10 +191,20 @@ public sealed class SkillVisualCatalog
             return result;
         }
 
-        // binding=unresolved: H5 binds effects that are not exactly one IL skill.usk visual (no IL visual with that
-        // tree, e.g. 7/35/54, or several IL visuals placed differently). Their IL placement is not extracted, so the
-        // skill keeps the explicit None it has today. OPEN (#2253): see the PR body.
-        return result;
+        if (row.Binding == TableBindingUnresolved)
+        {
+            // H5 binds effects that are not exactly one IL skill.usk visual (no IL visual with that tree, e.g. 7/35/54,
+            // or several IL visuals placed differently). Their IL placement is not extracted (OPEN #2253, PR body), so
+            // nothing is played, but the status says so explicitly instead of looking like None.
+            result.Status = SkillVisualStatus.Unresolved;
+            result.Source = SourceTable;
+            result.VisualKey = row.H5Effects;
+            return result;
+        }
+
+        throw new InvalidOperationException(
+            "[SkillVisual] skill=" + result.SkillId.ToString(CultureInfo.InvariantCulture) +
+            " binding '" + row.Binding + "' in " + TablePath + " is not none, visual or unresolved");
     }
 
     /// <summary>
@@ -213,6 +225,7 @@ public sealed class SkillVisualCatalog
         ordered.Sort();
         bool anyReady = false;
         bool anyMissing = false;
+        bool anyUnresolved = false;
         for (int i = 0; i < ordered.Count; i++)
         {
             SkillVisualResolution level = Resolve(skillId, ordered[i], hasAsset);
@@ -223,12 +236,16 @@ public sealed class SkillVisualCatalog
                 anyMissing = true;
                 AppendMissingRows(level, missingRows);
             }
+            else if (level.Status == SkillVisualStatus.Unresolved)
+                anyUnresolved = true;
         }
 
         if (anyMissing)
             return SkillVisualStatus.Missing;
         if (anyReady)
             return SkillVisualStatus.Ready;
+        if (anyUnresolved)
+            return SkillVisualStatus.Unresolved;
         return SkillVisualStatus.None;
     }
 
@@ -1210,7 +1227,9 @@ public enum SkillVisualStatus
 {
     None = 0,
     Ready = 1,
-    Missing = 2
+    Missing = 2,
+    /// <summary>Step 3 table row binding=unresolved: H5 binds effects, but no single IL skill.usk visual carries them.</summary>
+    Unresolved = 3
 }
 
 public enum SkillVisualPartKind

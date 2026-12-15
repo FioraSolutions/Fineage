@@ -29,7 +29,7 @@ public static class SkillVisualRuntime
         // Asset presence does not change the authored flying time.
         SkillVisualResolution resolution = catalog.Resolve(skillId, level, Present);
         ReportOfficialFlightGap(catalog, resolution);
-        if (resolution.Status == SkillVisualStatus.None)
+        if (resolution.Status == SkillVisualStatus.None || resolution.Status == SkillVisualStatus.Unresolved)
             return 0f;
         return resolution.FlyingTime > 0f ? resolution.FlyingTime : 0f;
     }
@@ -46,7 +46,8 @@ public static class SkillVisualRuntime
             return;
         if (!catalog.HasOfficialFlyingPart(resolution.SkillId))
             return;
-        if (resolution.Status != SkillVisualStatus.None && resolution.FlyingTime > 0f)
+        if (resolution.Status != SkillVisualStatus.None && resolution.Status != SkillVisualStatus.Unresolved &&
+            resolution.FlyingTime > 0f)
             return;
 
         string key = resolution.SkillId + "@" + resolution.Level + "@" + resolution.Status;
