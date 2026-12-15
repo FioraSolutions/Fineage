@@ -1,11 +1,13 @@
 # skill-weapon-conditions.tsv: weapon requirements of player skills and the anim tokens they allow.
-# skill rows: Mobius CT_0 Interlude e4b90cdf dist/game/data/stats/skills/*.xml, <conditions> with <using kind="..."/> / <using slot="..."/>.
+# skill rows: Mobius CT_0 Interlude e4b90cdf6095576aa86bfe3d6886395df1fc7672 dist/game/data/stats/skills/*.xml, <conditions> with <using kind="..."/> / <using slot="..."/>.
 #   Only <conditions> (cast requirement) count; <using> inside effect <add>/<mul> is a passive bonus condition, not a requirement.
 #   kinds=none: the skill has no weapon requirement in its <conditions>.
-# map rows: Mobius weapon_type + bodypart (items XML) joined by item id with retail weapongrp handness (docs/interlude-ref/dats/weapongrp.tsv),
-#   handness -> anim token: 1=1HS, 2=2HS, 3=dual, 4=pole (staff/pole), 5=bow, 7=dual (fists) (WeaponTypeParser.FromInterlude, GetWeaponAnim).
-# shield rows: retail shields (weapongrp weapon_type 0) with body_part 8 (left hand); anim_tokens = handness tokens of the one-hand weapons
-#   (bodypart rhand) that can be worn with a shield.
+# map rows: Mobius weapon_type + bodypart (items XML) joined by item id with retail weapongrp (docs/interlude-ref/dats/weapongrp.tsv:
+#   handness, weapon_type, material), classified the way the client classifies an equipped weapon:
+#   WeaponTypeParser.FromInterlude(handness, weapon_type) -> WeaponClassifier.GetType -> WeaponTypeParser.GetWeaponAnim.
+#   Items the client classifies as shields (anim token shield) are no weapon swing and add no anim token.
+# shield rows: anim_tokens = client anim tokens of the weapon items Mobius puts in bodypart rhand (worn together with a shield),
+#   excluding items the client classifies as shields.
 kind	skill_id	name	kinds	slots	source
 skill	1	Triple Slash	DUAL	-	00000-00099.xml:128
 skill	2	Confusion	none	-	-
@@ -629,17 +631,17 @@ skill	1427	Flames of Invincibility	none	-	-
 skill	1428	Mass Recharge	none	-	-
 skill	1429	Gate Chant	none	-	-
 skill	1430	Invocation	none	-	-
-map	-	BLUNT	lrhand	1HS,2HS,pole	Mobius items weapon_type=BLUNT bodypart=lrhand  (handness 1:1,2:47,4:111)
-map	-	BLUNT	rhand	1HS	Mobius items weapon_type=BLUNT bodypart=rhand  (handness 1:170)
-map	-	BOW	lrhand	bow	Mobius items weapon_type=BOW bodypart=lrhand  (handness 5:93)
-map	-	DAGGER	rhand	1HS	Mobius items weapon_type=DAGGER bodypart=rhand  (handness 1:123,6:3)
-map	-	DUAL	lrhand	dual	Mobius items weapon_type=DUAL bodypart=lrhand  (handness 3:134)
-map	-	DUALFIST	lrhand	dual	Mobius items weapon_type=DUALFIST bodypart=lrhand  (handness 7:75)
-map	-	ETC	rhand	1HS	Mobius items weapon_type=ETC bodypart=rhand  (handness 1:46)
-map	-	FISHINGROD	lrhand	pole	Mobius items weapon_type=FISHINGROD bodypart=lrhand  (handness 4:7)
-map	-	FIST	rhand	dual	Mobius items weapon_type=FIST bodypart=rhand  (handness 3:9)
-map	-	POLE	lrhand	1HS,pole	Mobius items weapon_type=POLE bodypart=lrhand  (handness 1:4,4:99)
-map	-	SWORD	lrhand	1HS,2HS	Mobius items weapon_type=SWORD bodypart=lrhand  (handness 1:1,2:63)
-map	-	SWORD	rhand	1HS	Mobius items weapon_type=SWORD bodypart=rhand  (handness 0:33,1:196)
-shield	-	SHIELD	lhand	1HS,dual	retail shields weapongrp body_part lhand; one-hand weapons bodypart rhand -> 1HS,dual
+map	-	BLUNT	lrhand	1HS,2HS,pole	Mobius items weapon_type=BLUNT bodypart=lrhand  (client anim tokens 1HS:1,2HS:47,pole:111)
+map	-	BLUNT	rhand	1HS	Mobius items weapon_type=BLUNT bodypart=rhand  (client anim tokens 1HS:170)
+map	-	BOW	lrhand	bow	Mobius items weapon_type=BOW bodypart=lrhand  (client anim tokens bow:93)
+map	-	DAGGER	rhand	1HS	Mobius items weapon_type=DAGGER bodypart=rhand  (client anim tokens 1HS:126)
+map	-	DUAL	lrhand	dual	Mobius items weapon_type=DUAL bodypart=lrhand  (client anim tokens dual:134)
+map	-	DUALFIST	lrhand	dual	Mobius items weapon_type=DUALFIST bodypart=lrhand  (client anim tokens dual:75)
+map	-	ETC	rhand	1HS	Mobius items weapon_type=ETC bodypart=rhand  (client anim tokens 1HS:46)
+map	-	FISHINGROD	lrhand	pole	Mobius items weapon_type=FISHINGROD bodypart=lrhand  (client anim tokens pole:7)
+map	-	FIST	rhand	dual	Mobius items weapon_type=FIST bodypart=rhand  (client anim tokens dual:1,shield:8)
+map	-	POLE	lrhand	pole	Mobius items weapon_type=POLE bodypart=lrhand  (client anim tokens pole:103)
+map	-	SWORD	lrhand	1HS,2HS	Mobius items weapon_type=SWORD bodypart=lrhand  (client anim tokens 1HS:1,2HS:63)
+map	-	SWORD	rhand	1HS	Mobius items weapon_type=SWORD bodypart=rhand  (client anim tokens 1HS:196,shield:33)
+shield	-	SHIELD	lhand	1HS,dual	Mobius weapons bodypart rhand, client anim tokens -> 1HS,dual
 map	-	DUALDAGGER	-	-	no Interlude weapon item has weapon_type DUALDAGGER (Mobius items XML); the kind adds no anim token
