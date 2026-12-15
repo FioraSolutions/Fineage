@@ -32,21 +32,18 @@ public static partial class ZoneCommands
     }
 
     /// <summary>
-    /// Local player profile owned by ACS <see cref="FineageZoneTransport"/> (#131).
-    /// Kept off <see cref="IZoneTransport"/> so the contract can live in Fineage.Networking.
+    /// Delegates to <see cref="IZoneTransport.PlayerInfo"/> on the bound transport —
+    /// the one record the net session writes on EntitySpawn and the world reads
+    /// to spawn the player. Without a bound transport reads yield a default
+    /// (identity-less) record and writes are dropped.
     /// </summary>
     public static PlayerInfoInterlude LocalPlayerInfo
     {
-        get
-        {
-            FineageZoneTransport zone = Transport as FineageZoneTransport;
-            return zone != null ? zone.PlayerInfo : default;
-        }
+        get { return Transport != null ? Transport.PlayerInfo : default; }
         set
         {
-            FineageZoneTransport zone = Transport as FineageZoneTransport;
-            if (zone != null)
-                zone.PlayerInfo = value;
+            if (Transport != null)
+                Transport.PlayerInfo = value;
         }
     }
 }
