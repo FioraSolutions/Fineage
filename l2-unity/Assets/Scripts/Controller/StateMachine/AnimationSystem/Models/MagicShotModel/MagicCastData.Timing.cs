@@ -7,7 +7,7 @@ public partial class MagicCastData
     /// once, with the plan (<see cref="CastPhaseTimingMath"/>, <see cref="SkillPlanTiming.Cast"/>); this only stores it.
     /// The phase animator speeds are not stored here: they live in the plan phases and are read from the run (#2178).
     /// </summary>
-    public void Setup(SkillPlanTiming timing)
+    public void Setup(SkillPlanTiming timing, bool spawnShotVisualsImmediately)
     {
         if (timing == null)
             throw new System.ArgumentNullException(nameof(timing), "cast timing of skill " + SkillId);
@@ -18,7 +18,7 @@ public partial class MagicCastData
         HitTime = cast.HitTime;
         FlightTime = cast.FlightTime;
         TargetObjectId = timing.TargetObjectId;
-        SpawnShotVisualsImmediately = false;
+        SpawnShotVisualsImmediately = spawnShotVisualsImmediately;
 
         serverTimeToShoot = cast.ServerTimeToShoot;
         shotEventTime = cast.ShotEventTime;

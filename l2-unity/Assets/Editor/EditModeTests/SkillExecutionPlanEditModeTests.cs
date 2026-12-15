@@ -19,6 +19,7 @@ public sealed class SkillExecutionPlanEditModeTests
     const int ObjectId = 900077;
     /// <summary>A server cast the synthetic plans carry: a plan with phases needs a positive run deadline.</summary>
     const int ServerCastTimeMs = 60000;
+    const int WindStrikeHitTimeMs = 4000;
 
     /// <summary>A dual-wield MFighter whose template owns every combat state (the plan resolves swings from it, #2168).</summary>
     static SkillBodyProfile DualFighter() =>
@@ -32,7 +33,8 @@ public sealed class SkillExecutionPlanEditModeTests
     /// <summary>
     /// #2173: the plan through the production timing (SkillPlanTimingResolver.Build) over the registered MFighter body,
     /// not a fabricated SkillPlanTiming. The synthetic cycle names "clipN" of the slot test stand for the retail cast
-    /// tokens CastMid/CastEnd/MagicShot (AnimationCombo tag E), which the body has.
+    /// tokens CastMid/CastEnd/MagicShot (AnimationCombo tag E, with the file's "AnimName" suffix stripped by
+    /// SkillgrpTable.ClearCombo as in production), which the body has.
     /// </summary>
     SkillExecutionPlan Build(int skillId, SkillPlanKind kind, string[] cycle)
     {
@@ -43,17 +45,20 @@ public sealed class SkillExecutionPlanEditModeTests
             for (int i = 0; i < cycle.Length; i++)
                 real[i] = RetailCastToken(cycle[i]);
         }
-        MagicSkillUseDto use = Use(skillId, 0, ServerCastTimeMs);
+        // Retail hit time of Wind Strike (skillgrp 1177 hit_time=4.0); the cast time keeps the long run deadline.
+        MagicSkillUseDto use = Use(skillId, WindStrikeHitTimeMs, ServerCastTimeMs);
         return _real.Build(use, kind, real, DualFighter);
     }
 
-    static readonly string[] RetailCastTokens = { "CastMidAnimName", "CastEndAnimName", "MagicShotAnimName", "MagicShotAnimName" };
+    static readonly string[] RetailCastTokens = { "CastMid", "CastEnd", "MagicShot", "MagicShot" };
 
     static string RetailCastToken(string name)
     {
         if (name == null || !name.StartsWith("clip", StringComparison.Ordinal))
             return name;
-        int n = int.Parse(name.Substring(4));
+        // "clip" alone names no index: it is not a synthetic clipN and goes to the plan as written.
+        if (!int.TryParse(name.Substring(4), out int n))
+            return name;
         return RetailCastTokens[Math.Min(n, RetailCastTokens.Length - 1)];
     }
 

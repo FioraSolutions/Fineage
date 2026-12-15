@@ -22,7 +22,7 @@ public sealed class SkillPlanRealClipEditModeTests
         {
             MagicSkillUseDto use = real.Use(WindStrike, 4000, 4000);
             SkillExecutionPlan plan = real.Build(
-                use, SkillPlanKind.Magic, new[] { "CastMidAnimName", "CastEndAnimName", "MagicShotAnimName" });
+                use, SkillPlanKind.Magic, new[] { "CastMid", "CastEnd", "MagicShot" });
 
             Assert.AreEqual(3, plan.Phases.Count, "tag E: CastMid, CastEnd, MagicShot");
             Assert.AreEqual(plan.Phases.Count, plan.Timing.ClipDurations.Count, "one length per phase");

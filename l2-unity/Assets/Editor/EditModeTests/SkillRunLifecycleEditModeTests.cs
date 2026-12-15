@@ -34,6 +34,8 @@ public sealed class SkillRunLifecycleEditModeTests
     /// covered by SkillRunWatchdogEditModeTests.
     /// </summary>
     const int ServerCastTimeMs = 60000;
+    const int TripleSlashHitTimeMs = 1733;
+    const int WindStrikeHitTimeMs = 4000;
     const string Race = "MFighter";
 
 
@@ -43,7 +45,10 @@ public sealed class SkillRunLifecycleEditModeTests
     static MagicSkillUseDto FixtureUse(int skillId, int casterId)
     {
         var use = new MagicSkillUseDto();
-        use.InitFromNet(casterId, 0, skillId, 1, ServerCastTimeMs, ServerCastTimeMs, 0, 0, 0, 0, 0, 0, 0);
+        // Retail hit time of the skill (skillgrp hit_time: Triple Slash 1.733 s, Wind Strike 4.0 s): the phase speeds come
+        // from it, so a 60 s hit time would stretch every phase past the seconds the tests advance.
+        int hitTimeMs = skillId == 1177 ? WindStrikeHitTimeMs : TripleSlashHitTimeMs;
+        use.InitFromNet(casterId, 0, skillId, 1, hitTimeMs, ServerCastTimeMs, 0, 0, 0, 0, 0, 0, 0);
         return use;
     }
 
