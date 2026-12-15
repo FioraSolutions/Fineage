@@ -111,8 +111,15 @@ public partial class EntityActionSkill
             ArmPhysicalSkillHit(entity, magic);
         }
 
-        if (hasCreatureSequence && ControllerPacketServices.Animations != null && entity.Identity != null)
+        if (hasCreatureSequence)
         {
+            // The retail row names a body sequence: not playing it is a wiring error, never a silent no-body.
+            if (entity.Identity == null || ControllerPacketServices.Animations == null)
+                throw new InvalidOperationException(
+                    "[Skill] creature skill sequence cannot play npcId=" + npcId + " skillId=" + magic.SkillId +
+                    " sequence=[" + sequence + "] identity=" + (entity.Identity != null) +
+                    " animations=" + (ControllerPacketServices.Animations != null) +
+                    " (wiring: ControllerPacketServices.Animations / Entity.Identity)");
             RequireCreatureSkillSequence(entity, npcId, magic.SkillId, sequence);
             ControllerPacketServices.Animations.PlayCreatureAnimation(entity.Identity.Id, sequence);
         }

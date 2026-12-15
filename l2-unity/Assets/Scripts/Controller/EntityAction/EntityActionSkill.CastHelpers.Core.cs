@@ -15,7 +15,10 @@ public partial class EntityActionSkill
             ? entity.Animator
             : entity.GetComponentInChildren<Animator>(true);
         if (animator == null)
-            return;
+            throw new InvalidOperationException(
+                "[Skill] creature skill sequence cannot play npcId=" + npcId + " skillId=" + skillId +
+                " sequence=[" + sequence + "] animator=null on " + entity.name +
+                " (data: Data/Meta/MobSkillAnimgrp_Interlude.txt seq_name; the creature has no Animator)");
 
         string stateName = sequence;
         if (MonsterAnim.TryResolve(sequence, out string resolved, out _))

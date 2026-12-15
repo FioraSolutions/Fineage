@@ -44,7 +44,13 @@ public static class SkillVisualPlayback
             // A part on the target needs the target in the world. A target that despawned (DeleteObject) before the effect
             // plays leaves that part nothing to attach to, so the part is not played; the caster's own parts still are.
             if (action.OnTarget && target == null)
+            {
+                if (CombatTrace.Enabled)
+                    CombatTrace.Write("skill.visual.target-gone",
+                        "caster=" + (entity.Identity != null ? entity.Identity.Id : 0) + " skill=" + resolution.SkillId +
+                        " tgt=" + targetId + " part=" + action.AssetKey);
                 continue;
+            }
             BaseEffect prefab = SkillVisualRuntime.LoadPrefab(action.AssetKey, resolution.SkillId, resolution.Level);
 
             parts.Add(BuildPart(action, prefab, resolution, entity, target));
