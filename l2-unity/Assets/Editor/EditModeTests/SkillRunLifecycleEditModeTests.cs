@@ -282,7 +282,7 @@ public sealed class SkillRunLifecycleEditModeTests
     /// releases nothing either.
     /// </summary>
     [UnityTest]
-    public IEnumerator An_old_cast_never_adopts_the_newer_casts_unclaimed_hold()
+    public IEnumerator An_old_casts_exits_leave_the_newer_casts_unclaimed_hold_current()
     {
         AnimChannel.Handle g1Hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         SkillExecutionPlan stale = PhysicalPlan(new[] { "SpAtk08" }).WithCastHold(g1Hold);
