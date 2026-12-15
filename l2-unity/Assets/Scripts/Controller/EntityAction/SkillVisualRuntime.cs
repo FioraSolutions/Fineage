@@ -117,14 +117,16 @@ public static class SkillVisualRuntime
         string descPath = Path.Combine(root, "skillgrp-desc.txt");
         string placementPath = Path.Combine(root, "skill-effect-placement.txt");
         string prefabPath = Path.Combine(root, "effect-prefabs.txt");
-        if (!File.Exists(descPath) || !File.Exists(placementPath) || !File.Exists(prefabPath))
+        string tablePath = Path.Combine(root, "skill-visual-table.txt");
+        if (!File.Exists(descPath) || !File.Exists(placementPath) || !File.Exists(prefabPath) || !File.Exists(tablePath))
             throw new InvalidOperationException(
                 "[SkillVisual] catalog files missing under " + root +
                 " desc=" + File.Exists(descPath) +
                 " placement=" + File.Exists(placementPath) +
-                " prefabs=" + File.Exists(prefabPath));
+                " prefabs=" + File.Exists(prefabPath) +
+                " table=" + File.Exists(tablePath));
 
-        if (!SkillVisualCatalog.TryParse(File.ReadAllText(descPath), File.ReadAllText(placementPath), out SkillVisualCatalog catalog, out string error))
+        if (!SkillVisualCatalog.TryParse(File.ReadAllText(descPath), File.ReadAllText(placementPath), File.ReadAllText(tablePath), out SkillVisualCatalog catalog, out string error))
             throw new InvalidOperationException("[SkillVisual] catalog parse failed: " + error);
 
         var prefabs = new Dictionary<string, string>(StringComparer.Ordinal);

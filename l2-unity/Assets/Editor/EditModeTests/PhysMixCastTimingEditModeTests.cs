@@ -182,7 +182,14 @@ public sealed class PhysMixCastTimingEditModeTests
             "1177\tskill.el.1177\t0.4\tshot\tel_wind_strike_fl\n";
 
         string error;
-        Assert.IsTrue(SkillVisualCatalog.TryParse(desc, usk, out SkillVisualCatalog catalog, out error), error);
+        Assert.IsTrue(SkillVisualCatalog.TryParse(
+            desc,
+            usk,
+            "skill_id\tbinding\tvisual_key\th5_effects\tsource\n" +
+            "6\tnone\t\t\tSkillgrp.dat:desc=(empty)\n" +
+            "99\tnone\t\t\tSkillgrp.dat:desc=(empty)\n",
+            out SkillVisualCatalog catalog,
+            out error), error);
 
         SkillVisualResolution blaster = catalog.Resolve(6, 1, _ => true);
         Assert.AreEqual(SkillVisualStatus.None, blaster.Status);
