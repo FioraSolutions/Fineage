@@ -98,7 +98,9 @@ public partial class L2BrushBuilder
 
     /// <summary>Index path for a chain texture reference; throws naming the reference when absent or ambiguous.</summary>
     static string ResolveChainTexturePath(string reference, string forMaterial) {
-        string indexPath = Path.Combine(Application.dataPath, "../StreamingAssets/Data/Meta/Materials/ue2-texture-index.tsv");
+        // streamingAssetsPath is <project>/Assets/StreamingAssets — the index lives
+        // there (same root L2TwoSidedMaterials reads); dataPath/../ would miss Assets/.
+        string indexPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Materials/ue2-texture-index.tsv");
         var names = new List<string>();
         var packages = new List<string>();
         var paths = new List<string>();
