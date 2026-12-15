@@ -92,10 +92,7 @@ public partial class EntityActionSkill
             return; // ended Broken (logged with id + path); no visuals from stale cast data
 
         int npcId = creature.Identity.NpcId;
-        string sequence;
-        // A row whose seq_name is empty (retail: npc 31863, skills 4262-4266) authors no sequence: no body animation.
-        bool hasCreatureSequence = TablePacketServices.MobSkillAnimGrps.TryGetSequence(npcId, magic.SkillId, out sequence) &&
-            !string.IsNullOrWhiteSpace(sequence);
+        bool hasCreatureSequence = TablePacketServices.MobSkillAnimGrps.NamesBodySequence(npcId, magic.SkillId, out string sequence);
 
         if (hasCreatureSequence)
             EntityActionVisual.CancelMove(entity);
