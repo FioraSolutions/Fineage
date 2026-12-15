@@ -110,7 +110,12 @@ public sealed class DarkElfTerrainSheetPlayModeTests
             }
         }
 
-        var menu = SceneManager.LoadSceneAsync(MenuScene, LoadSceneMode.Additive);
+        // Single mode, like the player build where Menu is the startup scene and
+        // therefore the active scene. Loaded additively, Menu is not active, so
+        // GameManager.Start -> SceneLoader.LoadMenu sees a non-Menu active scene
+        // and SwitchScene reloads Menu in single mode (20-40 s in CI) before the
+        // lobby loads. Menu carries the Game prefab, so that is the production boot.
+        var menu = SceneManager.LoadSceneAsync(MenuScene, LoadSceneMode.Single);
         while (menu != null && !menu.isDone)
             yield return null;
         Scene menuScene = SceneManager.GetSceneByName(MenuScene);
