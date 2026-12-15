@@ -26,6 +26,7 @@ public sealed class SkillVisualCatalog
     readonly Dictionary<int, List<UskAction>> _bySkillId = new Dictionary<int, List<UskAction>>();
     readonly Dictionary<int, HashSet<string>> _classNamesBySkillId = new Dictionary<int, HashSet<string>>();
 
+    public const string SourceTable = "skill-visual-table";
     public const string TablePath = "StreamingAssets/Data/Meta/SkillVisual/skill-visual-table.txt";
     public const string TableSourcePath = "docs/interlude-ref/skill-effects-h5-map.csv";
 
