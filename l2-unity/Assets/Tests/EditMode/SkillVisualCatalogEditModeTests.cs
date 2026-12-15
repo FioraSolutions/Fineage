@@ -7,11 +7,12 @@ using UnityEngine;
 public sealed class SkillVisualCatalogEditModeTests
 {
     const int CatalogSkillCount = 2630;
-    const int UniqueEffectCount = 928;
-    const int NoUniqueEffectCount = 1702;
+    const int UniqueEffectCount = 1032;
+    const int NoUniqueEffectCount = 1208;
+    const int UnresolvedCount = 390;
 
     [Test]
-    public void Catalog_partitions_928_with_assets_or_missing_report_and_1702_with_none()
+    public void Catalog_partitions_1032_with_assets_1208_none_and_390_unresolved()
     {
         string docs = DocsRoot();
         string effectsRoot = Path.Combine(Application.dataPath, "Resources", "Data", "Effects");
@@ -26,6 +27,7 @@ public sealed class SkillVisualCatalogEditModeTests
 
         var missing = new List<string>();
         var noneIds = new HashSet<int>();
+        var unresolvedIds = new HashSet<int>();
         int ready = 0;
         int missingIds = 0;
         foreach (int skillId in catalog.SkillIds)
@@ -33,6 +35,8 @@ public sealed class SkillVisualCatalogEditModeTests
             SkillVisualStatus status = catalog.Rollup(skillId, hasAsset, missing);
             if (status == SkillVisualStatus.None)
                 noneIds.Add(skillId);
+            else if (status == SkillVisualStatus.Unresolved)
+                unresolvedIds.Add(skillId);
             else if (status == SkillVisualStatus.Ready)
                 ready++;
             else
@@ -40,12 +44,28 @@ public sealed class SkillVisualCatalogEditModeTests
         }
 
         Assert.AreEqual(NoUniqueEffectCount, noneIds.Count, "skills with no unique effect");
+        Assert.AreEqual(UnresolvedCount, unresolvedIds.Count, "skills whose step 3 table row is unresolved");
         Assert.AreEqual(UniqueEffectCount, ready + missingIds, "desc path or skill.usk");
-        Assert.AreEqual(CatalogSkillCount, noneIds.Count + ready + missingIds);
+        Assert.AreEqual(CatalogSkillCount, noneIds.Count + unresolvedIds.Count + ready + missingIds);
+
+        var tableBinding = new Dictionary<int, string>();
+        foreach (string line in File.ReadAllLines(Path.Combine(Application.dataPath, "StreamingAssets", "Data", "Meta", "SkillVisual", "skill-visual-table.txt")))
+        {
+            string[] cols = line.Split('\t');
+            int id;
+            if (cols.Length > 1 && int.TryParse(cols[0], out id))
+                tableBinding[id] = cols[1];
+        }
+        foreach (int skillId in unresolvedIds)
+            Assert.AreEqual("unresolved", tableBinding[skillId], "unresolved skill " + skillId + " is an unresolved table row");
+        foreach (int skillId in noneIds)
+            Assert.AreNotEqual("unresolved", tableBinding.ContainsKey(skillId) ? tableBinding[skillId] : "none", "none skill " + skillId + " is not an unresolved table row");
 
         HashSet<int> listedNone = ReadSkillIds(nonePath);
-        Assert.AreEqual(NoUniqueEffectCount, listedNone.Count);
-        Assert.IsTrue(noneIds.SetEquals(listedNone), "derived none set must match skills-without-unique-effect.tsv");
+        var derivedNone = new HashSet<int>(noneIds);
+        derivedNone.UnionWith(unresolvedIds);
+        Assert.AreEqual(NoUniqueEffectCount + UnresolvedCount, listedNone.Count);
+        Assert.IsTrue(derivedNone.SetEquals(listedNone), "derived none + unresolved set must match skills-without-unique-effect.tsv");
 
         missing.Sort(StringComparer.Ordinal);
         List<string> report = ReadReportRows(reportPath);
@@ -143,7 +163,8 @@ public sealed class SkillVisualCatalogEditModeTests
         CollectionAssert.Contains(emptyCast.MissingAssets, "phase:casting missing field=EffectClass");
 
         SkillVisualResolution power = catalog.Resolve(3, 1, Present);
-        Assert.AreEqual(SkillVisualStatus.None, power.Status);
+        Assert.AreEqual(SkillVisualStatus.Unresolved, power.Status, "skill 3: H5 binds s_u002_a;p_u002_a, no IL skill.usk visual has that tree");
+        Assert.AreEqual(SkillVisualCatalog.SourceTable, power.Source);
         Assert.AreEqual(0, power.Actions.Count);
 
         SkillVisualResolution healAlias = catalog.Resolve(21, 1, Present);
@@ -268,6 +289,7 @@ public sealed class SkillVisualCatalogEditModeTests
         bool ok = SkillVisualCatalog.TryParse(
             File.ReadAllText(Path.Combine(docs, "dats", "skillgrp.tsv")),
             File.ReadAllText(Path.Combine(docs, "skills", "skill-effect-placement.tsv")),
+            File.ReadAllText(Path.Combine(Application.dataPath, "StreamingAssets", "Data", "Meta", "SkillVisual", "skill-visual-table.txt")),
             out catalog,
             out error);
         Assert.IsTrue(ok, error);
@@ -390,5 +412,220 @@ public sealed class SkillVisualCatalogEditModeTests
     static string Normalize(string text)
     {
         return text.Replace("\r\n", "\n").TrimEnd('\n') + "\n";
+    }
+
+    /// <summary>
+    /// #2253: skill 6 (Sonic Blaster) has an empty skillgrp desc and no skill.usk visual. Step 3 of Resolve reads the
+    /// skill_id -> visual table (from docs/interlude-ref/skill-effects-h5-map.csv, H5 desc=6 -> l2_6_skill) and plays the
+    /// IL visual skill.py.4573: the same cast, flying blade and impact as NPC Sonic Blaster 4573.
+    /// </summary>
+    [Test]
+    public void Sonic_blaster_6_resolves_skill_py_4573_through_the_visual_table()
+    {
+        SkillVisualCatalog catalog = LoadCatalog(DocsRoot());
+        SkillVisualResolution blaster = catalog.Resolve(6, 1, Present);
+        SkillVisualResolution npc = catalog.Resolve(4573, 1, Present);
+
+        Assert.AreEqual(SkillVisualStatus.Ready, blaster.Status);
+        Assert.AreEqual(SkillVisualCatalog.SourceTable, blaster.Source);
+        Assert.AreEqual("skill.py.4573", blaster.VisualKey);
+        Assert.AreEqual(0.4f, blaster.FlyingTime, 0.0001f);
+        Assert.AreEqual(npc.VisualKey, blaster.VisualKey);
+        Assert.AreEqual(3, blaster.Actions.Count);
+        Assert.AreEqual("at_fatal_strike_ca", blaster.Actions[0].AssetKey);
+        Assert.AreEqual(SkillVisualPartKind.Projectile, blaster.Actions[1].Kind);
+        Assert.AreEqual("at_sonic_blast_fl", blaster.Actions[1].AssetKey);
+        Assert.AreEqual("at_sonic_blast_ta", blaster.Actions[2].AssetKey);
+        Assert.AreEqual(npc.Actions.Count, blaster.Actions.Count);
+        for (int i = 0; i < npc.Actions.Count; i++)
+        {
+            Assert.AreEqual(npc.Actions[i].AssetKey, blaster.Actions[i].AssetKey, "action " + i);
+            Assert.AreEqual(npc.Actions[i].Kind, blaster.Actions[i].Kind, "action " + i);
+        }
+
+        Assert.AreEqual(SkillVisualStatus.Ready, catalog.Rollup(6, Present, null));
+    }
+
+    /// <summary>#2253: a skill with empty desc, no skill.usk visual and no table row throws, naming the id and the table paths.</summary>
+    [Test]
+    public void Empty_desc_skill_without_a_visual_table_row_throws_naming_the_id_and_the_table()
+    {
+        const string desc = "skill_id\tlevel\tdesc\n6\t1\t\n424242\t1\t\n";
+        const string usk =
+            "skill_id\tclass\tflying\tphase\teffect\n" +
+            "4573\tskill.py.4573\t0.4\tcasting\tat_fatal_strike_ca\n" +
+            "4573\tskill.py.4573\t0.4\tshot\tat_sonic_blast_fl\n";
+        const string table =
+            "skill_id\tbinding\tvisual_key\th5_effects\tsource\n" +
+            "6\tvisual\tskill.py.4573\tat_fatal_strike_ca;at_sonic_blast_fl\tSkillgrp.dat:desc=6\n";
+
+        string error;
+        Assert.IsTrue(SkillVisualCatalog.TryParse(desc, usk, table, out SkillVisualCatalog catalog, out error), error);
+        Assert.AreEqual("skill.py.4573", catalog.Resolve(6, 1, Present).VisualKey);
+
+        var missing = Assert.Throws<InvalidOperationException>(() => catalog.Resolve(424242, 1, Present));
+        StringAssert.Contains("skill=424242", missing.Message);
+        StringAssert.Contains(SkillVisualCatalog.TablePath, missing.Message);
+        StringAssert.Contains(SkillVisualCatalog.TableSourcePath, missing.Message);
+    }
+
+    /// <summary>
+    /// #2253: the runtime table is the H5 map. Row for row: skill id, source, h5_effects = cast;fly;impact of the CSV,
+    /// binding none exactly where H5 desc is empty. For every bound row the expected binding and visual are recomputed
+    /// here from the placement table: visual = the IL skill.usk visuals whose effect multiset equals the H5 tree are one
+    /// visual, or several with identical placement; otherwise unresolved.
+    /// </summary>
+    [Test]
+    public void Visual_table_matches_the_h5_map_csv_row_for_row()
+    {
+        string docs = DocsRoot();
+        string streaming = Path.Combine(Application.dataPath, "StreamingAssets", "Data", "Meta", "SkillVisual");
+        string[] csv = File.ReadAllLines(Path.Combine(docs, "skill-effects-h5-map.csv"));
+        string[] table = File.ReadAllLines(Path.Combine(streaming, "skill-visual-table.txt"));
+        Assert.AreEqual(csv.Length, table.Length, "one table row per CSV row");
+
+        var visuals = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        var placements = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        string[] placement = File.ReadAllLines(Path.Combine(streaming, "skill-effect-placement.txt"));
+        string[] header = placement[0].TrimEnd('\r').Split('\t');
+        var ignore = new HashSet<string> { "skill_id", "package", "object_name", "visual_key", "desc", "action_object" };
+        for (int i = 1; i < placement.Length; i++)
+        {
+            string[] cols = placement[i].TrimEnd('\r').Split('\t');
+            if (cols.Length < header.Length)
+                continue;
+            string key = cols[3];
+            if (!visuals.ContainsKey(key))
+            {
+                visuals[key] = new List<string>();
+                placements[key] = new List<string>();
+            }
+
+            visuals[key].Add(cols[10].ToLowerInvariant());
+            var kept = new List<string>();
+            for (int c = 0; c < header.Length; c++)
+            {
+                if (!ignore.Contains(header[c]))
+                    kept.Add(cols[c]);
+            }
+
+            placements[key].Add(string.Join("\t", kept));
+        }
+
+        int visualRows = 0;
+        int unresolvedRows = 0;
+        for (int i = 1; i < csv.Length; i++)
+        {
+            string[] c = csv[i].TrimEnd('\r').Split(',');
+            string[] t = table[i].TrimEnd('\r').Split('\t');
+            Assert.AreEqual(c[0], t[0], "row " + i);
+            Assert.AreEqual(c[2], t[4], "source row " + i);
+
+            var effects = new List<string>();
+            for (int col = 3; col <= 5; col++)
+            {
+                foreach (string e in c[col].Split(';'))
+                {
+                    if (e.Trim().Length > 0)
+                        effects.Add(e.Trim());
+                }
+            }
+
+            Assert.AreEqual(string.Join(";", effects), t[3], "h5_effects skill " + c[0]);
+
+            if (c[2].Contains("desc=(empty)"))
+            {
+                Assert.AreEqual("none", t[1], "skill " + c[0]);
+                Assert.AreEqual(string.Empty, t[2], "skill " + c[0]);
+                continue;
+            }
+
+            var want = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (string e in effects)
+            {
+                string k = e.ToLowerInvariant();
+                want[k] = want.ContainsKey(k) ? want[k] + 1 : 1;
+            }
+
+            var matches = new List<string>();
+            if (want.Count > 0)
+            {
+                foreach (KeyValuePair<string, List<string>> visual in visuals)
+                {
+                    var have = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                    foreach (string e in visual.Value)
+                        have[e] = have.ContainsKey(e) ? have[e] + 1 : 1;
+                    if (have.Count != want.Count)
+                        continue;
+                    bool same = true;
+                    foreach (KeyValuePair<string, int> w in want)
+                    {
+                        int n;
+                        if (!have.TryGetValue(w.Key, out n) || n != w.Value)
+                            same = false;
+                    }
+
+                    if (same)
+                        matches.Add(visual.Key);
+                }
+            }
+
+            string expectedKey = null;
+            if (matches.Count == 1)
+                expectedKey = matches[0];
+            else if (matches.Count > 1)
+            {
+                var signatures = new HashSet<string>();
+                foreach (string m in matches)
+                {
+                    var rows = new List<string>(placements[m]);
+                    rows.Sort(StringComparer.Ordinal);
+                    signatures.Add(string.Join("\n", rows));
+                }
+
+                if (signatures.Count == 1)
+                {
+                    matches.Sort(StringComparer.Ordinal);
+                    expectedKey = matches[0];
+                }
+            }
+
+            if (expectedKey != null)
+            {
+                visualRows++;
+                Assert.AreEqual("visual", t[1], "skill " + c[0]);
+                Assert.AreEqual(expectedKey.ToLowerInvariant(), t[2].ToLowerInvariant(), "skill " + c[0]);
+            }
+            else
+            {
+                unresolvedRows++;
+                Assert.AreEqual("unresolved", t[1], "skill " + c[0]);
+                Assert.AreEqual(string.Empty, t[2], "skill " + c[0]);
+            }
+        }
+
+        Assert.Greater(visualRows, 0);
+        Assert.Greater(unresolvedRows, 0);
+    }
+
+    /// <summary>
+    /// #2253 review: an unresolved table row is an explicit Unresolved result with the table as source, not None.
+    /// Skills 7/35/54 are unresolved rows; skill 42 is a none row and stays None.
+    /// </summary>
+    [Test]
+    public void Unresolved_table_rows_resolve_to_the_explicit_unresolved_status()
+    {
+        SkillVisualCatalog catalog = LoadCatalog(DocsRoot());
+        foreach (int skillId in new[] { 7, 35, 54 })
+        {
+            SkillVisualResolution r = catalog.Resolve(skillId, 1, Present);
+            Assert.AreEqual(SkillVisualStatus.Unresolved, r.Status, "skill " + skillId);
+            Assert.AreEqual(SkillVisualCatalog.SourceTable, r.Source, "skill " + skillId);
+            Assert.AreEqual(0, r.Actions.Count, "skill " + skillId);
+            Assert.AreEqual(SkillVisualStatus.Unresolved, catalog.Rollup(skillId, Present, null), "rollup skill " + skillId);
+        }
+
+        SkillVisualResolution none = catalog.Resolve(42, 1, Present);
+        Assert.AreEqual(SkillVisualStatus.None, none.Status, "skill 42: H5 desc empty");
     }
 }

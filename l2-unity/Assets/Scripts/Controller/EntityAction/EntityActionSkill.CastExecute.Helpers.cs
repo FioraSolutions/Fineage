@@ -97,6 +97,15 @@ public partial class EntityActionSkill
         if (hasCreatureSequence)
             EntityActionVisual.CancelMove(entity);
 
+        // The retail row names a body sequence: the playback targets resolved at Enter must all be present. Checked
+        // before the effect plays, so a creature that cannot play its sequence throws here and spawns no effect.
+        CreatureSequencePlayback playback = default;
+        if (hasCreatureSequence)
+        {
+            playback = creature.RequireSequencePlayback(magic, sequence);
+            RequireCreatureSkillSequence(playback, magic.SkillId, sequence);
+        }
+
         if (magicSkill)
             PlaySkillEffect(entity, magic);
         else
@@ -107,9 +116,6 @@ public partial class EntityActionSkill
 
         if (hasCreatureSequence)
         {
-            // The retail row names a body sequence: the playback targets resolved at Enter must all be present.
-            CreatureSequencePlayback playback = creature.RequireSequencePlayback(magic, sequence);
-            RequireCreatureSkillSequence(playback, magic.SkillId, sequence);
             playback.Animations.PlayCreatureAnimation(playback.Identity.Id, sequence);
         }
     }
