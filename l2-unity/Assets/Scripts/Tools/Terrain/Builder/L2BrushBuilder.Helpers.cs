@@ -146,6 +146,16 @@ public partial class L2BrushBuilder
             string meshPath = tileAssetFolder + "/Brushes_Mesh.asset";
             Mesh transientMesh = mesh;
             mesh = L2BakedAssetWriter.WriteInPlace(mesh, meshPath);
+            // Provenance stamp (#2274): carver version + hash/order of the exact brush
+            // list this mesh was carved from. The EditMode guard fails any committed
+            // bake without a matching stamp, so a stale pre-CSG bake can never ship
+            // silently as solid additive boxes again.
+            var stamp = L2BspBrushBakeStamp.BuildStamp(brushes);
+            string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..")).Replace('\\', '/');
+            string stampPath = L2BspBrushBakeStamp.Write(tileAssetFolder, stamp, projectRoot);
+            Debug.Log("[Brushes] bake stamp carver v" + stamp.CarverVersion + " brushes " + stamp.BrushCount
+                      + " (subtract " + stamp.SubtractBrushCount + ") sha256 " + stamp.BrushesSha256
+                      + " -> " + stampPath);
             // The collider shares the render mesh when the tile has no separate solid subset; it must
             // follow the stored asset, not the transient object the in-place write copied from.
             if (ReferenceEquals(colliderMesh, transientMesh))
