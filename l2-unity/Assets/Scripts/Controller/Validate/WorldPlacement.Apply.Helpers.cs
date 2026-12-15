@@ -280,15 +280,4 @@ public static partial class WorldPlacement
 
         return false;
     }
-
-    /// <summary>
-    /// Tile 20_18 under the cave mouth. Kept for the terrain-gate renderer,
-    /// not used by grounding.
-    /// </summary>
-    public static bool IsDarkElfCave(Vector3 unityPos)
-    {
-        return unityPos.y < 45f
-            && unityPos.x >= 0f && unityPos.x < 624f
-            && unityPos.z >= 0f && unityPos.z < 624f;
-    }
 }

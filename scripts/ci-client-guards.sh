@@ -121,3 +121,5 @@ FINEAGE_REQUIRE_CONTRACT_SYNC=1 python3 scripts/gen-magic-skill-use-kinds.py --c
   --backend "$(dirname "$(dirname "$backend_contract")")"
 python3 scripts/ci-unity-test-selection.py --self-check
 python3 scripts/test_ci_unity_test_selection.py
+# #2288: the Library cache key must be content-addressed, or every run reimports the asset tree.
+python3 scripts/test_ci_unity_library_cache.py

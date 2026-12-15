@@ -10,8 +10,11 @@
 # paths and fall back to the full suite whenever a change cannot be mapped. PlayMode reports
 # success without Unity when no PlayMode assembly is affected (mode=none). The decision is
 # printed in the "Select … tests" step and in the job summary. The compile check is always full.
-# Neither leg is a required status check. Both legs share one Library cache key (matrix).
-# Requires UNITY_EMAIL + UNITY_PASSWORD (Personal seat). Library cache: manifest, version, asmdef hash.
+# Neither leg is a required status check. Both legs share one Library cache lineage (matrix).
+# Requires UNITY_EMAIL + UNITY_PASSWORD (Personal seat). Library cache key: engine version + package
+# manifest (prefix) and a content hash of the Unity project tree (exact). Restored by prefix — newest
+# wins — on every run, saved only off PRs; see "Hash Unity project for Library cache" for why the old
+# manifest+asmdef key rotted and cost every PR a full reimport.
 
 name: unity-compile
 
@@ -141,6 +144,7 @@ jobs:
       # mapped to test assemblies → full (EditMode) or full-PlayMode-suite when PlayMode tests exist.
       # mode=none (PlayMode unaffected, or the red-proof slice for this platform is empty) skips every
       # Unity step below — including the cache restore — and reports success without Unity.
+
       - name: Select ${{ matrix.platform }} tests
         if: steps.scope.outputs.unity == 'true'
         id: select
@@ -159,27 +163,79 @@ jobs:
       - name: Free disk space
         if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
-          df -h
+          # Only prune the preinstalled toolchains when the runner is actually short on space.
+          # On a normal ubuntu-latest (~89 GB free after checkout) this step used to burn 1-2 min
+          # deleting things the job never needed.
+          # An unreadable df means the step's premise is broken, so fail loudly: never guess a value
+          # and quietly skip or take the prune.
+          avail_mb=$(df -Pm / | awk 'NR==2 {print $4}')
+          case "${avail_mb}" in
+            ''|*[!0-9]*)
+              echo "::error::could not read free space from 'df -Pm /' (got '${avail_mb}'); refusing to guess and failing the step."
+              exit 1
+              ;;
+          esac
+          echo "free before: ${avail_mb} MB"
+          if [ "${avail_mb}" -lt 40000 ]; then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
+          else
+            echo "::notice::${avail_mb} MB free — skipping toolchain prune"
+          fi
+          df -h /
 
-      - name: Hash asmdef set for Library cache
+      # The Library is Unity's import cache: a stale one re-imports the whole 12.7 GB asset tree
+      # (~17 400 imports, ~19 min) on every run. It used to be keyed only on the package manifest,
+      # ProjectVersion and the *.asmdef hash — none of which change when assets do. So the key never
+      # changed, every run hit it, and actions/cache therefore never saved the fresh artifacts
+      # ("Cache hit occurred on the primary key …, not saving cache"). The snapshot aged for days and
+      # each PR paid the full import again.
+      #
+      # Now: the primary key includes a content hash of the Unity project tree, so it changes whenever
+      # anything Unity imports changes; restore resolves through the prefix to the most recent Library;
+      # and the save runs only off PRs, so a PR restores the newest dev Library instead of uploading
+      # 3.7 GB it may not be allowed to store.
+      - name: Hash Unity project for Library cache
         if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
-        id: asmdef
+        id: cachekey
+        env:
+          # The single place this expression is allowed to appear. Restore and Save read only the
+          # outputs below; a second copy is how the two drift apart into a permanent miss.
+          LIBRARY_KEY_PREFIX: unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-
         run: |
           set -euo pipefail
-          hash=$(find l2-unity/Assets -name '*.asmdef' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
-          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          # Content-addressed by git: the tree hash changes iff any tracked file under the Unity
+          # project changes — asmdefs included — at zero cost and with no dependence on checkout mtimes.
+          tree=$(git rev-parse "HEAD:l2-unity")
+          # The prefix is engine version + package manifest only: it must survive asset and asmdef
+          # edits so the previous Library is restored and Unity reimports the delta, not everything.
+          # The suffix is the tree hash, so the key differs for every project state and the save is
+          # never a no-op.
+          echo "prefix=${LIBRARY_KEY_PREFIX}" >> "$GITHUB_OUTPUT"
+          echo "key=${LIBRARY_KEY_PREFIX}${tree}" >> "$GITHUB_OUTPUT"
+          echo "Library cache key=${LIBRARY_KEY_PREFIX}${tree}"
+          echo "Library cache restore prefix=${LIBRARY_KEY_PREFIX}"
 
-      # Shared key across both matrix legs: one Library cache for both suites.
-      - name: Cache Unity Library
+      # Shared prefix across both matrix legs: one Library lineage for both suites.
+      - name: Restore Unity Library
         if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
-        uses: actions/cache@v4
+        id: library
+        uses: actions/cache/restore@v4
         with:
           path: l2-unity/Library
-          key: unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.asmdef.outputs.hash }}
+          key: ${{ steps.cachekey.outputs.key }}
+          # Newest Library for this engine + package set. No bare `unity-library-`
+          # fallback: a Library from an unrelated project state must never be served as a hit.
           restore-keys: |
-            unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-
-            unity-library-
+            ${{ steps.cachekey.outputs.prefix }}
+
+      - name: Report Unity Library cache
+        if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
+        run: |
+          if [ -d l2-unity/Library ]; then
+            echo "::notice::Library restored from '${{ steps.library.outputs.cache-matched-key }}'; $(du -sh l2-unity/Library | cut -f1)"
+          else
+            echo "::warning title=No Unity Library cache::cold import of the asset tree (~19 min of imports); this run will save one for the next."
+          fi
 
       - name: Require Unity Personal secrets
         if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
@@ -194,6 +250,7 @@ jobs:
 
       - name: Unity ${{ matrix.platform }} (compiles Scripts + ${{ matrix.platform }} suite)
         if: steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none'
+        id: unity
         uses: game-ci/unity-test-runner@v4.4.0
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -210,6 +267,17 @@ jobs:
           customParameters: ${{ steps.select.outputs.custom_parameters }}
           checkName: Unity ${{ matrix.platform }}
           githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      # Only a non-PR run may publish a Library: push dev/main, nightly and dispatch build the snapshot
+      # every PR then restores. Gated on the Unity step succeeding so a broken import is never published.
+      # Only the editmode leg saves: both legs import the identical project, so one upload is enough and
+      # it removes the race where the second leg's save fails because the key already exists.
+      - name: Save Unity Library
+        if: ${{ success() && github.event_name != 'pull_request' && matrix.platform == 'editmode' && steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none' && steps.unity.outcome == 'success' }}
+        uses: actions/cache/save@v4
+        with:
+          path: l2-unity/Library
+          key: ${{ steps.cachekey.outputs.key }}
 
       # Red-proof must never pass on zero matched tests: every
       # named test in this leg's slice must appear in the results, by name.

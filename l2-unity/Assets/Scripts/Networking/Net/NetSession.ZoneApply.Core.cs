@@ -78,9 +78,10 @@ public sealed partial class NetSession
         // Stash PlayerInfo then OnCharacterSelect → LoadSWMap.
         // Spawning happens in OnWorldSceneLoaded once the tile is ready.
         // Without PlayerInfo.Identity, LoadSWMap returns immediately and loading never ends.
-        if (ZoneCommands.Transport is FineageZoneTransport)
+        IZoneTransport transport = ZoneCommands.Transport;
+        if (transport != null)
         {
-            ZoneCommands.LocalPlayerInfo = new PlayerInfoInterlude
+            transport.PlayerInfo = new PlayerInfoInterlude
             {
                 Identity = identity,
                 Status = status,

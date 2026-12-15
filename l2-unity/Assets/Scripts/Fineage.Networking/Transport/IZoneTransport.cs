@@ -3,11 +3,25 @@ using UnityEngine;
 
 /// <summary>
 /// Thin transport abstraction for Zone communication (#131).
-/// Local player profile lives on the ACS concrete <c>FineageZoneTransport</c>
-/// (see <c>ZoneCommands.LocalPlayerInfo</c>) so this contract stays cycle-safe.
 /// </summary>
 public interface IZoneTransport
 {
+    /// <summary>
+    /// The profile of the local player selected on this session — the single
+    /// record the world spawn is built from. Written by the net session when
+    /// the server sends the own EntitySpawn (before OnCharacterSelect triggers
+    /// LoadSWMap) and patched in place by later packets (PlayerStats, UserInfo)
+    /// while the profile's component objects are reused; reset to a default
+    /// (identity-less) record when the zone disconnects so a stale spawn
+    /// cannot leak into a later reconnect. Read by LoadSWMap for the tile and
+    /// coordinates, by the world after tile load to spawn the player, by the
+    /// gear/session apply paths for stats and paperdoll, and by inventory,
+    /// clan and trade windows for weight and identity. The static
+    /// <c>ZoneCommands.LocalPlayerInfo</c> accessor delegates here; callers
+    /// must treat the returned struct as a snapshot — to change fields, write
+    /// a whole record or mutate the shared components and assign it back.
+    /// </summary>
+    PlayerInfoInterlude PlayerInfo { get; set; }
     /// <summary>
     /// Handle an outgoing game command on the zone path.
     /// Returns true when the command was consumed (including intentional no-ops).
