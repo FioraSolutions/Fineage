@@ -22,7 +22,7 @@ public partial class EntityActionSkill
     {
         if (magic == null || magic.SkillGrp == null)
             return false;
-        return magic.SkillGrp.IsMagic == 1 || SetupDurationHelper.IsCastStyleCombo(magic);
+        return SkillExecutionPlanResolver.PlayerCastKindOf(magic) == SkillPlanKind.Magic;
     }
 
     /// <summary>

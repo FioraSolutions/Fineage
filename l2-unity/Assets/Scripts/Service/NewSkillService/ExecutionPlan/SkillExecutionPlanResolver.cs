@@ -78,6 +78,25 @@ public static class SkillExecutionPlanResolver
         return combo;
     }
 
+    /// <summary>
+    /// The plan kind a player's cast is built with (#2289): <see cref="SkillPlanKind.Magic"/> when the skillgrp row says
+    /// <c>is_magic=1</c> or its AnimationCombo plays cast/throw clips (<see cref="SetupDurationHelper.IsCastStyleCombo"/>),
+    /// otherwise <see cref="SkillPlanKind.Physical"/>. The one rule behind <c>EntityActionSkill.IsMagicSkill</c> and the
+    /// hero's MAGIC / PHYSICAL_SKILLS intention (<c>MagicSkillPresentation.PresentLocal</c>), so a plan test picks the kind
+    /// production picks. A cast without a skillgrp row throws naming the skill.
+    /// </summary>
+    public static SkillPlanKind PlayerCastKindOf(MagicSkillUseDto magic)
+    {
+        if (magic == null)
+            throw new ArgumentNullException(nameof(magic), "[SkillPlan] no MagicSkillUse to take the plan kind from");
+        Skillgrp grp = magic.SkillGrp;
+        if (grp == null)
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + magic.SkillId + " level=" + magic.SkillLvl +
+                " has no skillgrp row (Data/Meta/Skillgrp_Interlude.txt): its plan kind cannot be resolved");
+        return grp.IsMagic == 1 || SetupDurationHelper.IsCastStyleCombo(magic) ? SkillPlanKind.Magic : SkillPlanKind.Physical;
+    }
+
     /// <summary>The skillgrp animation authors no body animation: empty after the table normalised the retail "None", or the literal.</summary>
     public static bool IsNoBodyAnimation(string animTag) =>
         string.IsNullOrWhiteSpace(animTag) || string.Equals(animTag.Trim(), "None", StringComparison.OrdinalIgnoreCase);
