@@ -341,7 +341,7 @@ public sealed class TrackOwnerRegistry
         RunPhaseSpeedStatus status = LiveRunWithPlan(objectId, out RunLease run);
         if (status != RunPhaseSpeedStatus.Found)
             return status;
-        if (run.PhaseCursor < 0 || run.PhaseCursor >= run.Plan.Phases.Count)
+        if (!_live.ContainsKey(objectId) || run.PhaseCursor < 0 || run.PhaseCursor >= run.Plan.Phases.Count)
             return RunPhaseSpeedStatus.NoLivePhase;
         phase = run.Plan.Phases[run.PhaseCursor];
         return RunPhaseSpeedStatus.Found;

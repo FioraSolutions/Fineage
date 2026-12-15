@@ -142,7 +142,6 @@ public static class AnimChannel
     public static Handle Claim(in Handle castHold, long runId, long preemptedRunId)
     {
         if (!castHold.HasOwner
-            || castHold.RunId != 0
             || !_slots.TryGetValue(castHold.Entity, out Slot slot)
             || slot.Held != castHold.Kind
             || slot.Generation != castHold.Generation
