@@ -59,6 +59,9 @@ public sealed class DeepSeekReviewR2EditModeTests
         MonsterEntity creature = _creatureGo.AddComponent<MonsterEntity>();
         creature.Identity = new EntityIdentity { Id = ObjectId, NpcId = PetNpcId };
         Assert.IsFalse(creature.HasAnimator(), "precondition: the creature has no Animator");
+        // #2253: skill 4261 plays its wind strike visual (parts relative to the collision cylinder), so the creature
+        // carries the retail collision cylinder a spawned monster has.
+        creature.Appearance = new Appearance { CollisionRadius = 0.3f, CollisionHeight = 1.2f };
 
         var use = new MagicSkillUseDto();
         use.InitFromNet(ObjectId, 0, PetSkillId, 1, 1000, 1000, 0, 0, 0, 0, 0, 0, 0);
