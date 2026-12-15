@@ -64,7 +64,7 @@ public sealed partial class CastClipPlayable
         }
         else if (_spAtkCombat && Animations != null)
         {
-            Animations.SetStatePAtkSpeed(_objectId, 1f, true, "CastClipPlayable.phaseDone");
+            Animations.SetStatePAtkSpeed(_objectId, 1f, "CastClipPlayable.phaseDone");
         }
 
         _spAtkCombat = false;

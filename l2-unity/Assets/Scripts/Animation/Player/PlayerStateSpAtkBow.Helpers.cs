@@ -4,7 +4,7 @@ public partial class PlayerStateSpAtkBow : StateMachineBehaviour
 {
     public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        Animations.SetStatePAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f, true, "PlayerStateSpAtkBow.Helpers.cs");
+        Animations.SetStatePAtkSpeed(AnimatorUtils.GetObjectId(animator), 1f, "PlayerStateSpAtkBow.Helpers.cs");
     }
 
     private void SwitchToIdle(Animator animator)

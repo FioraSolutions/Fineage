@@ -13,7 +13,7 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
             _rateFromSwingClip = true;
         }
         if (_startTime >= 0f && _rateFromSwingClip)
-            Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, false, "PlayerStateJAtk.Lifecycle.Core.cs");
+            Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateJAtk.Lifecycle.Core.cs");
 
         if (!AnimatorUtils.IsLocalPlayerAnimator(animator))
             return;

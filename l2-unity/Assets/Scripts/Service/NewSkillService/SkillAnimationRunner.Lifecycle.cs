@@ -290,7 +290,7 @@ public partial class SkillAnimationRunner
 
         animations.RestoreAnimatorSpeed(objectId);
         // patkspd of the run's SpAtk/jatk phases is reset here only (#2178): the state behaviours' own resets are skipped
-        // while the run is live (RunPhaseSpeedLookup.TryPatkSpeedFor).
+        // while the run is live (RunPhaseSpeedLookup.PatkSpeedOwnedByRun writes the plan speed instead).
         animations.SetPAtkSpeed(objectId, 1f);
     }
 }

@@ -84,33 +84,28 @@ public static class RunPhaseSpeedLookup
     }
 
     /// <summary>
-    /// The one patkspd rule of the SpAtk/jatk state behaviours (#2178). False means "write nothing": a reset
-    /// (exit / SwitchToIdle back to 1) while the pawn has a live skill run, because the next phase sets its own speed
-    /// and the run's exit restores the pawn. Otherwise <paramref name="speed"/> is the plan's speed of the phase the run
-    /// plays now (<see cref="SkillPlanPhase.Speed"/>) while a skill run plays a phase, and the behaviour's own
-    /// <paramref name="ownSpeed"/> only for swings outside any skill run (basic attacks) or a run between two phases.
-    /// A run that has not handed its plan over yet throws.
+    /// The one patkspd rule (#2178): while the pawn has a live skill run, the run owns patkspd. Every write a SpAtk/jatk
+    /// state behaviour or the cast playable asks for, a speed or a reset to 1 alike, becomes the plan speed of the phase
+    /// at the run's phase cursor (<see cref="SkillPlanPhase.Speed"/>). The cursor holds the last phase until the next one
+    /// starts, so there is no moment inside a live run where the behaviour's own value is used. Only the run's exit puts
+    /// patkspd back to 1. Outside any skill run (basic attacks) the behaviour's own <paramref name="ownSpeed"/> is written.
+    /// A live run that has not handed its plan over, or whose plan has no phases, throws: it cannot own a speed it has not.
     /// </summary>
-    public static bool TryPatkSpeedFor(
-        IAnimationManager animations, int objectId, float ownSpeed, bool reset, string who, out float speed)
+    public static float PatkSpeedOwnedByRun(IAnimationManager animations, int objectId, float ownSpeed, string who)
     {
-        speed = ownSpeed;
         if (animations == null)
-            return true;
+            return ownSpeed;
         SkillPlanPhase phase;
-        RunPhaseSpeedStatus status = animations.TryGetLivePhase(objectId, out phase);
+        RunPhaseSpeedStatus status = animations.TryGetRunCursorPhase(objectId, out phase);
         switch (status)
         {
             case RunPhaseSpeedStatus.Found:
-                speed = phase.Speed;
-                return !reset;
+                return phase.Speed;
             case RunPhaseSpeedStatus.NoLiveRun:
-                return true;
-            case RunPhaseSpeedStatus.NoLivePhase:
-                return !reset;
+                return ownSpeed;
             default:
                 throw new InvalidOperationException("[RunSpeed] " + who + " objectId=" + objectId +
-                    ": state entered before the run handed its plan over (SetRunPlan)");
+                    ": live skill run without a plan phase to take patkspd from (" + status + ")");
         }
     }
 

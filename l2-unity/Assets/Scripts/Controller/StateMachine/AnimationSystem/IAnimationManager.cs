@@ -83,6 +83,9 @@ public interface IAnimationManager : IAnimationRoster
     /// </summary>
     RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase);
 
+    /// <summary>The plan phase at the live run's phase cursor, held between phases (#2178).</summary>
+    RunPhaseSpeedStatus TryGetRunCursorPhase(int objectId, out SkillPlanPhase phase);
+
     /// <summary>
     /// The speed of cast state <paramref name="stateIndex"/> in the plan of the pawn's live run: for state behaviours,
     /// which know their own state, not the run's phase. Read through <see cref="RunPhaseSpeedLookup"/>.
@@ -128,7 +131,7 @@ public interface IAnimationManager : IAnimationRoster
     void SetPAtkSpeed(int objectId, float patkspd);
 
     /// <summary>patkspd of a SpAtk/jatk state behaviour through the one run-plan rule (#2178). See AnimationManager.SetStatePAtkSpeed.</summary>
-    void SetStatePAtkSpeed(int objectId, float ownSpeed, bool reset, string who);
+    void SetStatePAtkSpeed(int objectId, float ownSpeed, string who);
     /// <summary>
     /// Play a clip on the shared motion graph. Bone scale stays at the bind pose captured when the graph binds.
     /// </summary>
