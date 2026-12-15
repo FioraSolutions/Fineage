@@ -13,9 +13,10 @@ public partial class PlayerOverriddenMagicAtk
         float speed = Mathf.Max(0.0001f, animator.speed);
         float wallNeed = _clipLengthAtEnter / speed;
         bool wallDone = localElapsed >= wallNeed;
-        float globalWall = _castData != null
-            ? _castData.GetPhaseEndWallSeconds(stateIndex)
-            : 0f;
+        // The phase wall comes from the plan of the run that plays it (#2178), not from a copy on MagicCastData.
+        RunPhaseSpeedLookup.TryReadStateWall(
+            Animations, animator.GetInteger(AnimatorUtils.OBJECT_ID), stateIndex,
+            "PlayerOverriddenMagicAtk " + parameterName, out float globalWall);
         // Unity applies the transition after this update. Request the final
         // shot state one blend lead early so its AttackShot notify lands on
         // the client's absolute f514 wall instead of one transition late.

@@ -59,6 +59,30 @@ public static class RunPhaseSpeedLookup
         throw new InvalidOperationException(Describe(status, who, objectId, stateIndex));
     }
 
+    /// <summary>
+    /// The plan wall of a cast state (#2178), read like <see cref="TryReadState"/>: false only for the late state update after
+    /// the run ended (warning, <paramref name="wallSeconds"/> stays 0, so no global wall ends the phase); any other cause throws.
+    /// </summary>
+    public static bool TryReadStateWall(IAnimationManager animations, int objectId, int stateIndex, string who, out float wallSeconds)
+    {
+        wallSeconds = 0f;
+        if (animations == null)
+            throw new InvalidOperationException("[RunWall] " + who + " objectId=" + objectId + ": no animation manager to read the plan wall from");
+
+        RunPhaseSpeedStatus status = animations.TryGetRunStateWall(objectId, stateIndex, out wallSeconds);
+        if (status == RunPhaseSpeedStatus.Found)
+            return true;
+        if (status == RunPhaseSpeedStatus.NoLiveRun)
+        {
+            Debug.LogWarning("[RunWall] " + who + " objectId=" + objectId + " stateIndex=" + stateIndex +
+                ": phase checked with no live run (late update after the run ended): no global wall");
+            return false;
+        }
+
+        throw new InvalidOperationException("[RunWall] " + who + " objectId=" + objectId + " stateIndex=" + stateIndex +
+            ": reached before the run handed its plan over (SetRunPlan): " + status);
+    }
+
     private static string Describe(RunPhaseSpeedStatus status, string who, int objectId, int stateIndex)
     {
         string head = "[RunSpeed] " + who + " objectId=" + objectId + (stateIndex >= 0 ? " stateIndex=" + stateIndex : string.Empty) + ": ";

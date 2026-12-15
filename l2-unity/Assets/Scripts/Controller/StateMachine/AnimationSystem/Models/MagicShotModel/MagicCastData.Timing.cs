@@ -27,9 +27,6 @@ public partial class MagicCastData
         DurShot = cast.DurShot;
         shotEventTime = cast.ShotEventTime;
         AnimationShotAtSeconds = cast.AnimationShotAtSeconds;
-        PhaseWallMidSeconds = cast.PhaseWallMidSeconds;
-        PhaseWallEndSeconds = cast.PhaseWallEndSeconds;
-        PhaseWallShotSeconds = cast.PhaseWallShotSeconds;
 
         // The math is pure; what it wants said is said here, once per applied cast, as before.
         foreach (CastTimingLog line in cast.Logs)
@@ -44,13 +41,5 @@ public partial class MagicCastData
             if (!line.Warning)
                 Debug.Log(line.Text);
         }
-    }
-
-    public float GetPhaseEndWallSeconds(int stateIndex)
-    {
-        if (stateIndex == 0) return PhaseWallMidSeconds;
-        if (stateIndex == 1) return PhaseWallEndSeconds;
-        if (stateIndex == 2) return PhaseWallShotSeconds;
-        return 0f;
     }
 }

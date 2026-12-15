@@ -37,9 +37,6 @@ public partial class MagicCastData
     /// Client cumulative clip walls from cast start. MagicProcess advances the
     /// sequence on these absolute walls, not clip-local completion times.
     /// </summary>
-    public float PhaseWallMidSeconds { get; private set; }
-    public float PhaseWallEndSeconds { get; private set; }
-    public float PhaseWallShotSeconds { get; private set; }
 
     /// <summary>Object id цели из пакета MagicSkillUseDto (приоритетнее PlayerEntity.TargetId для VFX).</summary>
     public int TargetObjectId;

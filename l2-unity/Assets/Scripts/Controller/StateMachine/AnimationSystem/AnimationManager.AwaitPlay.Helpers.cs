@@ -98,6 +98,9 @@ public partial class AnimationManager
     public RunPhaseSpeedStatus TryGetRunStateSpeed(int objectId, int stateIndex, out float speed) =>
         _tracks.TryGetRunStateSpeed(objectId, stateIndex, out speed);
 
+    public RunPhaseSpeedStatus TryGetRunStateWall(int objectId, int stateIndex, out float wallSeconds) =>
+        _tracks.TryGetRunStateWall(objectId, stateIndex, out wallSeconds);
+
     /// <summary>See <see cref="IAnimationManager.EndRun"/>.</summary>
     public void EndRun(RunLease run) => _tracks.EndRun(run);
 

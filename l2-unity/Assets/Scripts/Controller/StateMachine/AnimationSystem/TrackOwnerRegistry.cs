@@ -334,6 +334,20 @@ public sealed class TrackOwnerRegistry
         return RunPhaseSpeedStatus.Found;
     }
 
+    /// <summary>
+    /// The wall seconds (#2178) of cast state <paramref name="stateIndex"/> in the plan of the pawn's live run
+    /// (<see cref="CastPhaseTiming.WallSecondsOf"/>): the one source of the phase wall the magic state behaviour ends on.
+    /// </summary>
+    public RunPhaseSpeedStatus TryGetRunStateWall(int objectId, int stateIndex, out float wallSeconds)
+    {
+        wallSeconds = 0f;
+        RunPhaseSpeedStatus status = LiveRunWithPlan(objectId, out RunLease run);
+        if (status != RunPhaseSpeedStatus.Found)
+            return status;
+        wallSeconds = run.Plan.Timing.Cast.WallSecondsOf(stateIndex);
+        return RunPhaseSpeedStatus.Found;
+    }
+
     /// <summary>The pawn's current (last begun) run, live or not.</summary>
     public bool TryGetRun(EntityHandle entity, out RunLease run)
     {

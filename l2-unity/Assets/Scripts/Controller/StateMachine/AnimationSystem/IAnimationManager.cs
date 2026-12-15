@@ -90,6 +90,12 @@ public interface IAnimationManager : IAnimationRoster
     RunPhaseSpeedStatus TryGetRunStateSpeed(int objectId, int stateIndex, out float speed);
 
     /// <summary>
+    /// The wall seconds of cast state <paramref name="stateIndex"/> in the plan of the pawn's live run (#2178).
+    /// Read through <see cref="RunPhaseSpeedLookup"/>.
+    /// </summary>
+    RunPhaseSpeedStatus TryGetRunStateWall(int objectId, int stateIndex, out float wallSeconds);
+
+    /// <summary>
     /// True when <paramref name="run"/> is still the pawn's current run of the same generation. A
     /// run's exit asks this (and only this) before it resets the pawn's speed.
     /// </summary>
