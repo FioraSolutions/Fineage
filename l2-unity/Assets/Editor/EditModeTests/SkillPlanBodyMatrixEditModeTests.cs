@@ -47,6 +47,23 @@ public sealed class SkillPlanBodyMatrixEditModeTests
         }
     }
 
+    /// <summary>
+    /// The weapon anim tokens a player body can carry: the bare hand plus every token WeaponTypeParser.GetWeaponAnim
+    /// gives a weapon type (CombatStyleProfileResolver → Gear._weaponAnim → GetEquippedWeaponName). Distinct, from the enum.
+    /// </summary>
+    static List<string> WeaponTokens()
+    {
+        var tokens = new SortedSet<string>(StringComparer.Ordinal) { CombatStyleProfile.BareHand.AnimSuffix };
+        foreach (WeaponType t in Enum.GetValues(typeof(WeaponType)))
+        {
+            string token = WeaponTypeParser.GetWeaponAnim(t);
+            if (string.IsNullOrEmpty(token))
+                throw new InvalidOperationException("#2289 matrix: weapon type " + t + " has no anim token (WeaponTypeParser.GetWeaponAnim)");
+            tokens.Add(token);
+        }
+        return tokens.ToList();
+    }
+
     [OneTimeSetUp]
     public void BindProductionSkillgrp() => EditModeSkillgrp.Bind();
 
@@ -174,16 +191,25 @@ public sealed class SkillPlanBodyMatrixEditModeTests
         var perBody = new Dictionary<string, int>();
 
         int index = 0;
+        List<string> weapons = WeaponTokens();
+        var perBodyWeapon = new SortedDictionary<string, int>(StringComparer.Ordinal);
         foreach (string body in bodies)
         {
             List<BodySkill> cells = matrix.Where(m => m.Body == body).ToList();
             if (cells.Count == 0)
                 continue;
-            using (var real = new SkillPlanRealTiming(FirstObjectId + index, body))
+            foreach (string weapon in weapons)
             {
+            using (var real = new SkillPlanRealTiming(FirstObjectId + index, body, weapon))
+            {
+                string profileWeapon = real.Manager.BodyProfileOf(real.ObjectId).Weapon;
+                if (!string.Equals(profileWeapon, weapon, StringComparison.Ordinal))
+                    throw new InvalidOperationException(
+                        "#2289 matrix: body " + body + " registered with weapon " + weapon +
+                        " but BodyProfileOf reads weapon " + profileWeapon);
                 foreach (BodySkill cell in cells)
                 {
-                    string where = "body=" + body + " skill=" + cell.SkillId + " lv=" + cell.Level + " classes=" + cell.Classes;
+                    string where = "body=" + body + " weapon=" + weapon + " skill=" + cell.SkillId + " lv=" + cell.Level + " classes=" + cell.Classes;
                     MagicSkillUseDto use;
                     try
                     {
@@ -223,38 +249,53 @@ public sealed class SkillPlanBodyMatrixEditModeTests
                         failures.Add(where + " : plan has " + plan.Phases.Count + " phases but " +
                             plan.Timing.ClipDurations.Count + " clip lengths");
 
+                    bool cellFailed = false;
                     for (int i = 0; i < plan.Phases.Count; i++)
                     {
                         SkillPlanPhase phase = plan.Phases[i];
                         phasesChecked++;
                         float length = i < plan.Timing.ClipDurations.Count ? plan.Timing.ClipDurations[i] : 0f;
                         if (!(length > 0f))
+                        {
+                            cellFailed = true;
                             failures.Add(where + " phase=" + i + " '" + phase.Clip + "' kind=" + plan.Kind +
                                 " : clip length " + length + " expected " + ExpectedPath(phase, plan, body));
+                        }
 
                         if (phase.Playback != SkillPlanPlayback.CombatTrigger)
                             continue;
                         if (!phase.Combat.HasValue)
                         {
+                            cellFailed = true;
                             failures.Add(where + " phase=" + i + " '" + phase.Clip + "' : combat phase not resolved in the plan");
                             continue;
                         }
                         CombatPhaseResolution combat = phase.Combat.Value;
                         bool clipMissing = combat.Status == CombatPhaseStatus.Clip && (combat.Clip == null || !(combat.Clip.length > 0f));
                         if (!combat.IsPlayable || clipMissing)
+                        {
+                            cellFailed = true;
                             failures.Add(where + " phase=" + i + " '" + phase.Clip + "' combat=" + combat.StateName +
                                 " status=" + combat.Status + " : no playable combat clip, expected " + combat.ExpectedClipPath);
+                        }
+                    }
+                    if (cellFailed)
+                    {
+                        string bw = body + "/" + weapon;
+                        perBodyWeapon[bw] = perBodyWeapon.TryGetValue(bw, out int cf) ? cf + 1 : 1;
                     }
                 }
             }
             index++;
+            }
         }
 
         string summary = "#2289 matrix: bodies=" + bodies.Count + " cells=" + matrix.Count + " planned=" + planned +
             " phases=" + phasesChecked + " emptyPlans(authored none)=" + emptyPlans + " skipped=" +
-            string.Join(",", skippedKinds.Select(kv => kv.Key + ":" + kv.Value)) + " failures=" + failures.Count +
+            string.Join(",", skippedKinds.Select(kv => kv.Key + ":" + kv.Value)) + " weapons=[" + string.Join(",", weapons) + "] failures=" + failures.Count +
             "\nper body planned: " + string.Join(", ", bodies.Select(b => b + "=" + (perBody.TryGetValue(b, out int n) ? n : 0) +
-                " classes=" + (classesOfBody.TryGetValue(b, out SortedSet<int> cs) ? cs.Count : 0)));
+                " classes=" + (classesOfBody.TryGetValue(b, out SortedSet<int> cs) ? cs.Count : 0))) +
+            "\nfailed cells per body/weapon: " + string.Join(", ", perBodyWeapon.Select(kv => kv.Key + "=" + kv.Value));
         TestContext.WriteLine(summary);
         Debug.Log(summary);
         if (failures.Count > 0)
