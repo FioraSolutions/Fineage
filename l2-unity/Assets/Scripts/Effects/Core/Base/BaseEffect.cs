@@ -60,6 +60,16 @@ public abstract partial class BaseEffect : MonoBehaviour
     public bool IsLifetimeOwnedByHost => _lifetimeOwnedByHost;
 
     /// <summary>
+    /// Retail host-lifetime emitters (quest arrow, click locator) and similar must not run
+    /// <see cref="DestoryEffect"/> on <see cref="Play"/> — they end only when the host destroys the GO.
+    /// </summary>
+    public bool SkipsScheduledLifetimeDestroy =>
+        IsDestroyDeferredUntilHomeArrival
+        || IsLifetimeOwnedByProjectile
+        || IsLifetimeOwnedByAuthoredStreams
+        || IsLifetimeOwnedByHost;
+
+    /// <summary>
     /// NPC deco: do not DestoryEffect on Play. Owner (NpcDecoService) destroys the GO.
     /// </summary>
 }

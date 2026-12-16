@@ -61,10 +61,8 @@ public partial class CompositePrefabEffect : TimedCompositeEffectBase
             ProcessShootEvent("none-anim");
         StartPendingPartsRoutineIfNeeded();
         StartShootFallbackRoutineIfNeeded();
-        if (!_skipDestroyCompositeByLifetime)
-        {
+        if (!_skipDestroyCompositeByLifetime && !SkipsScheduledLifetimeDestroy)
             DestroyCompositeByLifetime();
-        }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         else
         {

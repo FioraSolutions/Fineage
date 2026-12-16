@@ -61,7 +61,7 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
             SpawnPendingAnimationShootParts(shotsOnly: false);
         StartV2PendingRoutineIfNeeded();
         StartV2ShootWatchdogIfNeeded();
-        if (!SkipDestroyCompositeByLifetime)
+        if (!SkipDestroyCompositeByLifetime && !SkipsScheduledLifetimeDestroy)
         {
             EffectSettings lifeTimeSettings = SelectLifetimeSettings();
             if (lifeTimeSettings != null)
