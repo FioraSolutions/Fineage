@@ -1,5 +1,5 @@
+using System;
 using System.Collections;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -47,11 +47,11 @@ public sealed class ZoneSessionAudioEditModeTests
         AudioClipCache.ClearForTests();
 
         if (_sessionHost != null)
-            Object.Destroy(_sessionHost);
+            UnityEngine.Object.Destroy(_sessionHost);
         if (_cameraHost != null)
-            Object.Destroy(_cameraHost);
+            UnityEngine.Object.Destroy(_cameraHost);
         if (_clip != null)
-            Object.Destroy(_clip);
+            UnityEngine.Object.Destroy(_clip);
 
         _sessionHost = null;
         _cameraHost = null;
@@ -64,20 +64,18 @@ public sealed class ZoneSessionAudioEditModeTests
         yield return null;
 
         Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
-
-        AudioService audio = AudioPacketServices.Service;
-        Assert.NotNull(audio, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
+        Assert.NotNull(AudioPacketServices.Service, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
 
         _sessionHost = NetSession.CreateForCompositionRoot().gameObject;
         NetworkingPacketServices.Bind(session: _sessionHost.GetComponent<NetSession>());
 
         QuestInterludeSound.Play("tutorial_voice_001a", 0);
-        Assert.IsTrue(VoiceChannelIsPlaying(audio), "precondition: tutorial voice is playing");
+        Assert.IsTrue(AnyTutorialVoiceClipPlaying(), "precondition: tutorial voice is playing");
 
         new FineageZoneTransport().ReleaseSessionHost();
         yield return null;
 
-        Assert.IsFalse(VoiceChannelIsPlaying(audio), "ReleaseSessionHost must stop the tutorial voice channel");
+        Assert.IsFalse(AnyTutorialVoiceClipPlaying(), "ReleaseSessionHost must stop the tutorial voice channel");
     }
 
     [UnityTest]
@@ -86,30 +84,34 @@ public sealed class ZoneSessionAudioEditModeTests
         yield return null;
 
         Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
-
-        AudioService audio = AudioPacketServices.Service;
-        Assert.NotNull(audio, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
+        Assert.NotNull(AudioPacketServices.Service, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
 
         _sessionHost = NetSession.CreateForCompositionRoot().gameObject;
         NetworkingPacketServices.Bind(session: _sessionHost.GetComponent<NetSession>());
 
         InterludeSfx.PlayAfter(DelayedPlaySeconds, () => InterludeSfx.PlayVoice(_clip, 1f));
-        Assert.IsFalse(VoiceChannelIsPlaying(audio), "precondition: voice has not started yet");
+        Assert.IsFalse(AnyTutorialVoiceClipPlaying(), "precondition: voice has not started yet");
 
         new FineageZoneTransport().ReleaseSessionHost();
         yield return new WaitForSecondsRealtime(DelayedPlaySeconds + 0.2f);
 
-        Assert.IsFalse(VoiceChannelIsPlaying(audio), "delayed session voice must not start after session teardown");
+        Assert.IsFalse(AnyTutorialVoiceClipPlaying(), "delayed session voice must not start after session teardown");
     }
 
-    static bool VoiceChannelIsPlaying(AudioService audio)
+    static bool AnyTutorialVoiceClipPlaying()
     {
-        Assert.NotNull(audio);
-        FieldInfo field = typeof(AudioService).GetField(
-            "_voiceChannel",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.NotNull(field, "AudioService._voiceChannel");
-        var source = field.GetValue(audio) as AudioSource;
-        return source != null && source.isPlaying;
+        AudioSource[] sources = UnityEngine.Object.FindObjectsByType<AudioSource>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None);
+        for (int i = 0; i < sources.Length; i++)
+        {
+            AudioSource source = sources[i];
+            if (source == null || !source.isPlaying || source.clip == null)
+                continue;
+            if (source.clip.name.StartsWith("tutorial_voice", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 }
