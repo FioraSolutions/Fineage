@@ -2,6 +2,8 @@ using UnityEngine;
 
 public partial class SkinnedMeshSync : MonoBehaviour
 {
+    const string BoneBindingSource = "SkinnedMeshSync.Sync.Core.cs";
+
     static string MeshLabel(SkinnedMeshRenderer renderer)
     {
         if (renderer == null)
@@ -10,36 +12,60 @@ public partial class SkinnedMeshSync : MonoBehaviour
         return mesh != null ? mesh.name : renderer.name;
     }
 
-    static void LogUnresolvedBone(
+    static void ThrowUnresolvedBone(
         string raceContext,
         SkinnedMeshRenderer renderer,
         string boneName,
         string parentBoneName,
         string reason)
     {
-        Debug.LogError(
+        string mesh = MeshLabel(renderer);
+        string smr = renderer != null ? renderer.name : "(null)";
+        throw new SkinnedMeshBoneBindingException(
+            raceContext ?? "unknown",
+            mesh,
+            smr,
+            boneName ?? "(null)",
+            parentBoneName ?? "(null)",
+            BoneBindingSource,
             "[SkinnedMeshSync] unresolved bone race=" + (raceContext ?? "unknown") +
-            " mesh=" + MeshLabel(renderer) +
-            " smr=" + (renderer != null ? renderer.name : "(null)") +
+            " mesh=" + mesh +
+            " smr=" + smr +
             " bone=" + (boneName ?? "(null)") +
             " parent=" + (parentBoneName ?? "(null)") +
             " reason=" + reason);
     }
 
-    static void LogUnresolvedRootBone(string raceContext, SkinnedMeshRenderer renderer, string rootBoneName)
+    static void ThrowUnresolvedRootBone(string raceContext, SkinnedMeshRenderer renderer, string rootBoneName)
     {
-        Debug.LogError(
+        string mesh = MeshLabel(renderer);
+        string smr = renderer != null ? renderer.name : "(null)";
+        throw new SkinnedMeshBoneBindingException(
+            raceContext ?? "unknown",
+            mesh,
+            smr,
+            rootBoneName ?? "(null)",
+            null,
+            BoneBindingSource,
             "[SkinnedMeshSync] unresolved rootBone race=" + (raceContext ?? "unknown") +
-            " mesh=" + MeshLabel(renderer) +
-            " smr=" + (renderer != null ? renderer.name : "(null)") +
+            " mesh=" + mesh +
+            " smr=" + smr +
             " rootBone=" + (rootBoneName ?? "(null)"));
     }
 
-    static void LogZeroBoneHits(string raceContext, SkinnedMeshRenderer renderer)
+    static void ThrowZeroBoneHits(string raceContext, SkinnedMeshRenderer renderer)
     {
-        Debug.LogError(
+        string mesh = MeshLabel(renderer);
+        string smr = renderer != null ? renderer.name : "(null)";
+        throw new SkinnedMeshBoneBindingException(
+            raceContext ?? "unknown",
+            mesh,
+            smr,
+            null,
+            null,
+            BoneBindingSource,
             "[SkinnedMeshSync] no skeleton bones matched race=" + (raceContext ?? "unknown") +
-            " mesh=" + MeshLabel(renderer) +
-            " smr=" + (renderer != null ? renderer.name : "(null)"));
+            " mesh=" + mesh +
+            " smr=" + smr);
     }
 }
