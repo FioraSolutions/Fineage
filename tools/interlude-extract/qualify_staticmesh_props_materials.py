@@ -273,6 +273,61 @@ def usx_path_for_package(package: str, client: Path | None) -> str:
     return str(client / "staticmeshes" / f"{package.lower()}.usx")
 
 
+def material_tokens_for_props_lines(doc: dict, mesh_name: str, props_text: str) -> list[str | None]:
+    """Map each props Material= line to a dump Materials[] token (supports FBX-aligned subsets)."""
+    expected_slots = len(_MATERIAL_LINE.findall(props_text))
+    try:
+        tokens = material_tokens_for_mesh(
+            doc, mesh_name, expected_slots=expected_slots, props_text=props_text
+        )
+        if len(tokens) == expected_slots:
+            return tokens
+    except QualifyError:
+        pass
+
+    matches = [
+        exp
+        for exp in doc.get("exports") or []
+        if str(exp.get("name")) == mesh_name and str(exp.get("class")) == "StaticMesh"
+    ]
+    if len(matches) == 1:
+        export = matches[0]
+    elif len(matches) > 1:
+        export = _pick_export_by_props_hints(matches, doc, mesh_name, props_text)
+    else:
+        raise QualifyError(f"no StaticMesh export {mesh_name} in {doc.get('package')}")
+
+    all_tokens = _tokens_for_export(doc, export, mesh_name)
+    hints: list[str | None] = []
+    for m in _MATERIAL_LINE.finditer(props_text):
+        hints.append(_material_short_name(m.group(3)) if m.group(3) else None)
+    if len(hints) != expected_slots:
+        raise QualifyError(f"internal: {len(hints)} hints vs {expected_slots} Material= lines")
+
+    out: list[str | None] = []
+    used: set[int] = set()
+    for hint in hints:
+        if hint is None:
+            out.append(None)
+            continue
+        found: str | None = None
+        for i, tok in enumerate(all_tokens):
+            if i in used or tok is None:
+                continue
+            mc = _TOKEN.match(tok)
+            if mc and _material_short_name(mc.group(2)).lower() == hint.lower():
+                found = tok
+                used.add(i)
+                break
+        if found is None:
+            raise QualifyError(
+                f"props material short name '{hint}' not found in dump Materials[] "
+                f"({len(all_tokens)} slots) for {mesh_name}"
+            )
+        out.append(found)
+    return out
+
+
 def qualify_props_file(
     props_path: Path,
     package_folder: str,
@@ -289,10 +344,7 @@ def qualify_props_file(
         )
     doc = load_dump(dump_path)
     text = props_path.read_text(encoding="utf-8")
-    expected_slots = len(_MATERIAL_LINE.findall(text))
-    tokens = material_tokens_for_mesh(
-        doc, mesh_name, expected_slots=expected_slots, props_text=text
-    )
+    tokens = material_tokens_for_props_lines(doc, mesh_name, text)
     new_text, n_changed, diffs = patch_props_text(text, tokens)
     if not dry_run and new_text != text:
         props_path.write_text(new_text, encoding="utf-8")
@@ -417,7 +469,7 @@ def main(argv: list[str] | None = None) -> int:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    return 1 if errors else 0
+    return 1 if unqualified_after else 0
 
 
 if __name__ == "__main__":
