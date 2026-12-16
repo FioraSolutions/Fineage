@@ -64,21 +64,13 @@ public static class L2InterludeBrushesRebake
             throw new ArgumentException("tile id is empty", nameof(tile));
         string folder = "Assets/Resources/Data/Maps/" + tile;
         string metaFolder = Path.GetFullPath(folder + "/Meta");
-        L2MetaDump dump;
-        try
-        {
-            dump = L2MetaDumpResolver.ResolveFromMetaFolder(metaFolder, tile);
-        }
-        catch (InvalidDataException error)
-        {
-            Debug.LogError("[Rebake] " + tile + ": " + error.Message);
-            return false;
-        }
+        // No catch / no log-and-return: a missing or ambiguous dump throws
+        // InvalidDataException naming the tile and the expected path, and the
+        // batchmode job (RunCli / FineagePendingEditorJobs) fails through its
+        // common handler instead of reporting a silent false.
+        L2MetaDump dump = L2MetaDumpResolver.ResolveFromMetaFolder(metaFolder, tile);
         if (dump.T3dPath == null)
-        {
-            Debug.LogError("[Rebake] " + tile + ": missing dump " + dump.ExpectedT3dPath);
-            return false;
-        }
+            throw new InvalidDataException("[Rebake] tile '" + tile + "': missing dump, expected at " + dump.ExpectedT3dPath);
 
         var brushes = L2T3DBrushParser.ParseFile(dump.T3dPath);
         GameObject root = L2BrushBuilder.BuildBrushesFromT3d(dump.T3dPath);

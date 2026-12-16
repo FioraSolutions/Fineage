@@ -29,6 +29,12 @@ namespace Fineage.TerrainBsp
   ///    explicit world-shell rule (IsWorldShellSubtract): every shell in the
   ///    baked fleet spans 655360×524288×32768 UU, orders of magnitude beyond
   ///    any room brush, and carving with it would delete the tile.
+  ///  - Position is never a usability signal: retail dumps carry hole-cutting
+  ///    volumes at the origin (the Elven-Village door fixture, and real
+  ///    world-space subtracts such as the lobby shell Brush5), so
+  ///    UnusableReason/AccumulateSubtract never drop a brush for
+  ///    position==zero — only the world-shell span rule above excludes the
+  ///    portal shell by geometry, not by origin.
   ///
   /// A subtract brush that is not a closed convex polyhedron throws
   /// InvalidDataException naming the brush and tile — never a silent skip.
@@ -152,13 +158,17 @@ namespace Fineage.TerrainBsp
       into.Add(BuildVolume(brush, tileId));
     }
 
-    /// <summary>Null when the brush can be CSG'd. Otherwise a concrete reason it is dropped.</summary>
+    /// <summary>
+    /// Null when the brush can be CSG'd. Otherwise a concrete reason it is dropped.
+    /// Origin position is NOT a reason (world-space volumes at zero are valid);
+    /// the portal world-shell is excluded by <see cref="IsWorldShellSubtract"/>
+    /// in <see cref="AccumulateSubtract"/>, not here, so this predicate stays
+    /// about the brush's own data (null / polygons / flags / huge local verts).
+    /// </summary>
     public static string UnusableReason(L2BspBrush b)
     {
       if (b == null)
         return "null brush";
-      if (b.position == Vector3.zero && !IsWorldShellSubtract(b))
-        return "position is zero";
       if (b.polygons == null)
         return "no polygons";
       if (!L2BspPolyFlags.ShouldRenderBrush(b.polyFlags))
@@ -594,10 +604,14 @@ namespace Fineage.TerrainBsp
 
     public static bool BrushUsable(L2BspBrush b) => UnusableReason(b) == null;
 
-    /// <summary>AntiPortal doorway brushes are brush-level NotSolid/Invisible in UE2 but still define holes.</summary>
+    /// <summary>
+    /// AntiPortal doorway brushes are brush-level NotSolid/Invisible in UE2 but
+    /// still define holes. Origin position is not a reason to skip them (same
+    /// rule as <see cref="UnusableReason"/>); huge-vertex shells still excluded.
+    /// </summary>
     public static bool BrushUsableForPortalCollection(L2BspBrush b)
     {
-      if (b == null || b.position == Vector3.zero || b.polygons == null) return false;
+      if (b == null || b.polygons == null) return false;
       return !BrushHasHugeVertices(b);
     }
 
