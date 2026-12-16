@@ -285,13 +285,14 @@ public static class L2InterludeMaterialBinder
             // builder, the CI guard and the edit-mode tests. It runs before the
             // Lit/SpeedTree checks because the shipped water materials were left
             // on SpeedTree8, and a non-water shader is never accepted here.
-            if (L2WaterMaterial.IsWaterMaterialName(m.name))
+            if (L2Ue2ChainMaterialBind.IsWaterChain(m.name))
             {
                 var eval = L2Ue2MaterialChain.Evaluate(m.name, props);
                 for (int e = 0; e < eval.Errors.Count; e++)
                     Debug.LogError("[Water] " + eval.Errors[e]);
-                L2WaterMaterial.Bind(m, eval, reference => LoadChainTexture(reference, tex, m.name),
-                    "binder " + Path.GetFileName(mp), uvFromMesh: true);
+                string binderCtx = "binder " + Path.GetFileName(mp);
+                L2Ue2ChainMaterialBind.ApplyEvaluated(m, eval, 0f,
+                    reference => LoadChainTexture(reference, tex, m.name), binderCtx, waterUvFromMesh: true);
                 EditorUtility.SetDirty(m);
                 n++;
                 continue;

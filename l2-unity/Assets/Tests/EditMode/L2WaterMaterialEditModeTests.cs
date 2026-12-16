@@ -91,10 +91,10 @@ public sealed class L2WaterMaterialEditModeTests
             "evil_fallwater_sh", "z_water01", "interior_b_orc_water01_op",
         };
         for (int i = 0; i < water.Length; i++)
-            Assert.IsTrue(L2WaterMaterial.IsWaterMaterialName(water[i]), water[i] + " must be recognised as water");
-        Assert.IsTrue(L2WaterMaterial.IsWaterMaterialName("WaterShader01 (Instance)"));
-        Assert.IsFalse(L2WaterMaterial.IsWaterMaterialName("waterfall001_shader"));
-        Assert.IsFalse(L2WaterMaterial.IsWaterMaterialName("interior_b_orc_Water01"));
+            Assert.IsTrue(L2Ue2ChainMaterialBind.IsWaterChain(water[i]), water[i] + " must be recognised as water");
+        Assert.IsTrue(L2Ue2ChainMaterialBind.IsWaterChain("WaterShader01 (Instance)"));
+        Assert.IsFalse(L2Ue2ChainMaterialBind.IsWaterChain("waterfall001_shader"));
+        Assert.IsFalse(L2Ue2ChainMaterialBind.IsWaterChain("interior_b_orc_Water01"));
         Assert.IsTrue(L2WaterMaterial.IsAtlasMaterial("WaterShader01"));
         Assert.IsFalse(L2WaterMaterial.IsAtlasMaterial("ssq_water_01sh"));
     }
@@ -108,7 +108,7 @@ public sealed class L2WaterMaterialEditModeTests
         foreach (string file in Directory.EnumerateFiles(DataRoot, "*.mat", SearchOption.AllDirectories))
         {
             string name = Path.GetFileNameWithoutExtension(file);
-            if (!L2WaterMaterial.IsWaterMaterialName(name))
+            if (!L2Ue2ChainMaterialBind.IsWaterChain(name))
                 continue;
             string text = File.ReadAllText(file);
             Match match = Regex.Match(text, @"m_Shader: \{fileID: -?\d+, guid: ([0-9a-f]{32})");

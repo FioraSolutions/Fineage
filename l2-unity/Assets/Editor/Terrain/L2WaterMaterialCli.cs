@@ -53,7 +53,7 @@ public static class L2WaterMaterialCli
         {
             string mp = AssetDatabase.GUIDToAssetPath(g);
             var material = AssetDatabase.LoadAssetAtPath<Material>(mp);
-            if (material == null || !L2WaterMaterial.IsWaterMaterialName(material.name))
+            if (material == null || !L2Ue2ChainMaterialBind.IsWaterChain(material.name))
                 continue;
             if (!props.ContainsKey(material.name))
             {

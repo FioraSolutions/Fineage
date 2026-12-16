@@ -7,24 +7,21 @@ using UnityEngine;
 /// <summary>
 /// Writes the UE2 props of a foliage material onto its serialized <c>.mat</c> with the same
 /// evaluator and the same Apply the runtime uses (<see cref="L2Ue2MaterialChain"/> +
-/// <see cref="L2Ue2MaterialApply"/>). The committed leaf <c>.mat</c> files are a cache of
+/// <see cref="L2Ue2ChainMaterialBind"/>). The committed leaf <c>.mat</c> files are a cache of
 /// that evaluation, not a second source of truth; this is the one way to refresh them.
 /// A material whose props cannot be resolved throws naming the material and its asset path.
 /// </summary>
 public static class L2FoliageMaterialRebake
 {
-    /// <summary>Evaluates the props for <paramref name="material"/> and applies them via <see cref="L2Ue2MaterialApply"/>.</summary>
-    public static void Apply(Material material)
+    /// <summary>Evaluates the props for <paramref name="material"/> and applies them via <see cref="L2Ue2ChainMaterialBind"/>.</summary>
+    public static void Apply(Material material) => RebindFromProps(material);
+
+    public static void RebindFromProps(Material material, bool waterUvFromMesh = false)
     {
         if (material == null)
             throw new ArgumentNullException(nameof(material));
         string path = AssetDatabase.GetAssetPath(material);
         string id = MaterialId(material, path);
-        if (L2WaterMaterial.IsWaterMaterialName(material.name))
-        {
-            throw new InvalidOperationException(
-                "[FoliageRebake] " + id + " is a water material; bind with L2WaterMaterial.Bind, not L2Ue2MaterialApply");
-        }
 
         if (!L2TwoSidedMaterials.TryGetChainProps(material, out string name, out IReadOnlyDictionary<string, string> props))
         {
@@ -40,7 +37,7 @@ public static class L2FoliageMaterialRebake
                 "[FoliageRebake] " + id + " props evaluation failed: " + string.Join("; ", eval.Errors));
         }
 
-        L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+        L2Ue2ChainMaterialBind.ApplyEvaluated(material, eval, 0f, _ => null, id, waterUvFromMesh);
         EditorUtility.SetDirty(material);
     }
 
@@ -128,9 +125,7 @@ public static class L2FoliageMaterialRebake
                 L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
                 if (eval.Errors.Count > 0 || string.IsNullOrEmpty(eval.OpacityTexture))
                     continue;
-                if (L2WaterMaterial.IsWaterMaterialName(name))
-                    continue;
-                Apply(material);
+                RebindFromProps(material, waterUvFromMesh: true);
                 applied++;
             }
         }

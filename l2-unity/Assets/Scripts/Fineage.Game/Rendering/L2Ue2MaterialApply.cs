@@ -58,10 +58,11 @@ public static class L2Ue2MaterialApply
             throw new ArgumentNullException(nameof(material));
         if (eval == null)
             throw new ArgumentNullException(nameof(eval));
-        if (L2WaterMaterial.IsWaterMaterialName(eval.MaterialName))
+        if (L2Ue2ChainMaterialBind.IsWaterChain(eval.MaterialName))
         {
             throw new InvalidOperationException(
-                "[Ue2Material] material " + eval.MaterialName + " must use L2WaterMaterial.Bind, not L2Ue2MaterialApply");
+                "[Ue2Material] material " + eval.MaterialName + " must use "
+                + nameof(L2Ue2ChainMaterialBind) + ", not " + nameof(L2Ue2MaterialApply));
         }
         bool chain = L2Ue2MaterialChain.NeedsChainShader(eval);
         if (chain && (material.shader == null || material.shader.name != L2Ue2MaterialChain.ChainShaderName))

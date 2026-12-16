@@ -32,23 +32,6 @@ public static class L2WaterMaterial
     public const string ShaderName = "L2/World/WaterModulate2X";
     public const string ShaderPrefix = "L2/World/Water";
 
-    /// <summary>
-    /// Material basenames the original client exports from the water Shader /
-    /// FinalBlend chains. A basename outside this set is not water even when the
-    /// chain happens to be translucent.
-    /// </summary>
-    static readonly HashSet<string> KnownWaterMaterials = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "WaterShader01",
-        "WaterShaderPan01",
-        "WaterFinal",
-        "ssq_water_01sh",
-        "elf_water_01sh",
-        "evil_fallwater_sh",
-        "z_water01",
-        "interior_b_orc_water01_op",
-    };
-
     /// <summary>Water chains that sample the 20-frame ocean atlas (WaterShader01).</summary>
     static readonly HashSet<string> AtlasMaterials = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -63,11 +46,6 @@ public static class L2WaterMaterial
     {
         return !string.IsNullOrEmpty(shaderName)
                && shaderName.StartsWith(ShaderPrefix, StringComparison.Ordinal);
-    }
-
-    public static bool IsWaterMaterialName(string materialName)
-    {
-        return !string.IsNullOrEmpty(materialName) && KnownWaterMaterials.Contains(BaseName(materialName));
     }
 
     public static bool IsAtlasMaterial(string materialName)
@@ -96,10 +74,10 @@ public static class L2WaterMaterial
             Debug.LogError("[Water] " + context + ": no evaluated chain for material " + material.name);
             return false;
         }
-        if (!IsWaterMaterialName(eval.MaterialName))
+        if (!L2Ue2ChainMaterialBind.IsWaterChain(eval.MaterialName))
         {
             Debug.LogError("[Water] " + context + ": material " + eval.MaterialName
-                           + " is not one of the original water materials (" + string.Join(", ", KnownWaterMaterials) + ")");
+                           + " was not classified as a water chain; use " + nameof(L2Ue2ChainMaterialBind));
             return false;
         }
 

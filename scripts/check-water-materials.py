@@ -23,7 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "l2-unity/Assets"
-SHARED = ASSETS / "Scripts/Fineage.Game/Rendering/L2WaterMaterial.cs"
+SHARED = ASSETS / "Scripts/Fineage.Game/Rendering/L2Ue2ChainMaterialBind.cs"
+WATER_BIND = ASSETS / "Scripts/Fineage.Game/Rendering/L2WaterMaterial.cs"
 SHADER = ASSETS / "Resources/Data/Shaders/World/L2WaterModulate2X.shader"
 HEADER = ASSETS / "Resources/Data/Shaders/World/L2WaterCommon.hlsl"
 PROPS_INDEX = (
@@ -109,14 +110,20 @@ def shader_name_by_guid() -> dict[str, str]:
 def check_shared_path() -> list[str]:
     problems = []
     if not SHARED.exists():
-        return [str(SHARED.relative_to(ROOT)) + " is missing; water has no shared binding path"]
-    text = SHARED.read_text(encoding="utf-8", errors="replace")
-    for token in ('ShaderName = "L2/World/Water', "IsWaterShader", "IsWaterMaterialName", "public static bool Bind"):
-        if token not in text:
+        return [str(SHARED.relative_to(ROOT)) + " is missing; water chain classification is gone"]
+    if not WATER_BIND.exists():
+        return [str(WATER_BIND.relative_to(ROOT)) + " is missing; water has no shared binding path"]
+    classifier = SHARED.read_text(encoding="utf-8", errors="replace")
+    for token in ("KnownWaterMaterials", "IsWaterChain", "L2WaterMaterial.Bind"):
+        if token not in classifier:
             problems.append(SHARED.name + " lost " + token)
     for material in sorted(WATER_MATERIALS):
-        if '"' + material + '"' not in text:
+        if '"' + material + '"' not in classifier:
             problems.append(SHARED.name + " no longer lists the original water material " + material)
+    binder = WATER_BIND.read_text(encoding="utf-8", errors="replace")
+    for token in ('ShaderName = "L2/World/Water', "IsWaterShader", "public static bool Bind"):
+        if token not in binder:
+            problems.append(WATER_BIND.name + " lost " + token)
     return problems
 
 

@@ -83,15 +83,13 @@ public sealed class LoginLobbyOpacityMaterialsEditModeTests
                 L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
                 if (eval.Errors.Count > 0 || string.IsNullOrEmpty(eval.OpacityTexture))
                     continue;
-                if (L2WaterMaterial.IsWaterMaterialName(name))
-                    continue;
 
                 string id = "material " + name + " (" + path + ")";
                 Assert.AreEqual(0, eval.Errors.Count, id);
                 var instance = new Material(source);
                 try
                 {
-                    L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
+                    L2Ue2ChainMaterialBind.ApplyEvaluated(instance, eval, 0f, _ => null, id, waterUvFromMesh: true);
                     if (!L2Ue2MaterialApply.IsLeafShader(instance.shader))
                         continue;
 
@@ -184,7 +182,7 @@ public sealed class LoginLobbyOpacityMaterialsEditModeTests
         var instance = new Material(source);
         try
         {
-            L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
+            L2Ue2ChainMaterialBind.ApplyEvaluated(instance, eval, 0f, _ => null, id, waterUvFromMesh: false);
             Assert.IsTrue(L2Ue2MaterialApply.IsLeafShader(source.shader),
                 id + ": committed shader must be " + L2Ue2MaterialApply.TreeLeafShaderName);
             Assert.AreEqual(5f, source.GetFloat("_SrcBlend"), 1e-5f, id);
