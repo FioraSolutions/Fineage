@@ -64,6 +64,7 @@ Grouped summary of the current `dev` state. Details and sources are in the linke
 
 **Skills and effects**
 - Skill visual resolution through `SkillVisualCatalog`, including a per-skill visual table.
+- As of 2026-12-16 the skill visual catalog partitions into 1032 skills with a visual, 1208 with no unique effect, and 390 explicitly `Unresolved` (asserted by `Catalog_partitions_1032_with_assets_1208_none_and_390_unresolved` in `l2-unity/Assets/Tests/EditMode/SkillVisualCatalogEditModeTests.cs`, #2305).
 - A per-skill matrix of motion / VFX / sound for 622 skills ([l2-unity/docs/interlude-ref/skill-matrix.tsv](l2-unity/docs/interlude-ref/skill-matrix.tsv), added in #2143): 514 have motion, 331 have a retail effect source, 512 have sound.
 - Effect emitters are driven by UE2 emitter data; missing data fails with the id and path instead of silently continuing.
 
@@ -91,7 +92,7 @@ Grouped summary of the current `dev` state. Details and sources are in the linke
 
 Based on open issues (without listing every card):
 - Skill animation coverage: the matrix over all 14 player bodies and their class skills still has unresolved SpAtk phases for some race / weapon combinations (#2289 and its follow-ups).
-- Skill visuals: a number of skills still have unresolved VFX (e.g. Triple Slash, Power Strike, skills bound through the H5 effect data), and some learnable skills still use placeholder effects.
+- Skill visuals: 390 skills are explicitly `Unresolved` as of 2026-12-16 (e.g. Triple Slash, Power Strike, skills bound through the H5 effect data), and some learnable skills still use placeholder effects.
 - World rendering tails: terrain and foliage artifacts on some tiles, the Dark Elf start tile 20_18, sway coverage outside the starter zones, missing world-emitter prefabs, a few NPC meshes.
 - Targeting and input: small pick boxes on some mobs, clicks hitting tree crowns.
 - UI parity: radar/compass, Options Video/Audio tabs, status window text colour, chat chrome and scrollbar, panel borders, System Menu, minimap.
