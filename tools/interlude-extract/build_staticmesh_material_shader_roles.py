@@ -171,6 +171,14 @@ def is_cutout_shader_props(props_path: Path) -> bool:
     return "OB_Masked" in text or "AlphaTest = true" in text
 
 
+def is_world_shader_props(props_path: Path) -> bool:
+    """Shaders that go through L2 world Modulate2X / TreeLeaf (masked or blended Opacity)."""
+    text = props_path.read_text(encoding="utf-8", errors="replace")
+    if is_cutout_shader_props(props_path):
+        return True
+    return "Opacity = Texture" in text and "AlphaTest = false" in text
+
+
 def _mesh_pkgs_for_diffuse(tex_pkg: str, group: str | None) -> list[str]:
     pkgs: list[str] = []
     for raw in (group, tex_pkg):
@@ -183,8 +191,13 @@ def _mesh_pkgs_for_diffuse(tex_pkg: str, group: str | None) -> list[str]:
 
 
 def _normalize_foliage_stem(name: str) -> str:
-    n = name.lower().replace("grass", "").replace("_", "").replace("leaf", "")
+    n = name.lower().replace("excute", "execute").replace("grass", "").replace("_", "").replace("leaf", "")
     return n
+
+
+def package_has_sway(mesh_pkg: str, sway: dict[tuple[str, str], bool]) -> bool:
+    p = mesh_pkg.lower().removesuffix(" 1")
+    return any(sw for (pkg, _), sw in sway.items() if pkg == p and sw)
 
 
 def _tex_matches_mesh_short(tex: str, short: str) -> bool:
@@ -282,7 +295,7 @@ def fill_unplaced_cutout_shader_roles(
         if key in roles:
             continue
         props = props_path_for_shader(pkg, name)
-        if props is None or not is_cutout_shader_props(props):
+        if props is None or not is_world_shader_props(props):
             continue
         bound = role_from_diffuse_staticmesh_binding(props, pkg, sway)
         if bound:
@@ -295,6 +308,12 @@ def fill_unplaced_cutout_shader_roles(
         if profile == "all_sway":
             roles[key] = "tree_leaf"
         elif profile == "all_static":
+            roles[key] = "static_mesh"
+        elif profile == "mixed" and "leaf" in name and package_has_sway(mesh_pkg, sway):
+            roles[key] = "tree_leaf"
+        elif profile == "mixed":
+            roles[key] = "static_mesh"
+        elif profile == "unknown":
             roles[key] = "static_mesh"
 
 
@@ -459,7 +478,7 @@ def collect_missing_cutout_roles(
         if (pkg, name) in roles:
             continue
         props = props_path_for_shader(pkg, name)
-        if props is not None and is_cutout_shader_props(props):
+        if props is not None and is_world_shader_props(props):
             missing.append(f"{pkg}\t{name}")
     return missing
 
