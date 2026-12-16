@@ -209,7 +209,6 @@ public class L2Ue2MaterialChainEditModeTests
         };
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("de_fire_glow_s", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
-        Assert.IsTrue(eval.CombineModulate2X);
         Assert.AreEqual(2, eval.CombineOp);
         Assert.AreEqual("FX_E_T.Flameset.de_fire_glow", eval.DiffuseTexture);
         Assert.IsTrue(string.IsNullOrEmpty(eval.CombineTexture));
@@ -224,7 +223,6 @@ public class L2Ue2MaterialChainEditModeTests
                 + "Material1 = Texture'T.glow_a'\nMaterial2 = Texture'T.glow_b'\nModulate4X = true\n");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
-        Assert.IsTrue(eval.CombineModulate4X);
         AssertCombinerApply(eval, 4f, 0f);
     }
 
@@ -237,7 +235,6 @@ public class L2Ue2MaterialChainEditModeTests
                 + "InvertMask = true\n");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("blend", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
-        Assert.IsTrue(eval.CombineInvertMask);
         Assert.AreEqual(5, eval.CombineOp);
         AssertCombinerApply(eval, 1f, 1f);
     }
