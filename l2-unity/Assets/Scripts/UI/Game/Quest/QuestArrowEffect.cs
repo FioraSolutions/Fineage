@@ -76,9 +76,14 @@ public sealed class QuestArrowEffect : MonoBehaviour
 
         if (player.Appearance == null)
         {
-            int id = player.Identity != null ? player.Identity.Id : 0;
+            if (player.Identity == null)
+            {
+                throw new System.InvalidOperationException(
+                    "[QuestArrow] local player has no Identity; Appearance with CollisionHeight is required for DrawQuestArrow anchor.");
+            }
+
             throw new System.InvalidOperationException(
-                $"[QuestArrow] local player objectId={id} has no Appearance; CollisionHeight is required for DrawQuestArrow anchor.");
+                $"[QuestArrow] local player objectId={player.Identity.Id} has no Appearance; CollisionHeight is required for DrawQuestArrow anchor.");
         }
 
         return QuestArrowAnchor.WorldPositionFromFeet(player.transform.position, player.Appearance.CollisionHeight);
