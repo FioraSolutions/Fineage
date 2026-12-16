@@ -72,6 +72,7 @@ def build_ambient(tile: str, data: dict) -> dict:
         sound_name = import_unreal_path(data, snd["index"]) if snd and snd.get("index") else ""
         if not sound_name:
             missing_sound += 1
+            continue
         loc = first(pmap, "Location") or {}
         typ = first(pmap, "AmbientSoundType")
         if typ is None:

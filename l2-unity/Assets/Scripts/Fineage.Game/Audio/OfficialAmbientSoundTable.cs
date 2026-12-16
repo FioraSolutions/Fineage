@@ -69,6 +69,13 @@ public static class OfficialAmbientSoundTable
     public static bool HasActors => Count > 0;
     public static string LoadError => _loadError;
 
+    /// <summary>
+    /// Interlude <c>AmbientSoundObject</c> without <c>AmbientSound</c> keeps the class default
+    /// <c>None</c> and places no sound (see <c>L2WorldExportClassifier</c>).
+    /// </summary>
+    public static bool PlacesSound(string ambientSoundToken) =>
+        !string.IsNullOrEmpty(ambientSoundToken);
+
     public static string FormatMissingTableError(string path) =>
         "OfficialAmbientSoundTable: missing ambient object table path=\"" + path + "\"";
 
@@ -160,10 +167,14 @@ public static class OfficialAmbientSoundTable
                     type = AmbientSoundType.AST1_Always;
                 }
 
+                string sound = Cell(cells, soundIdx);
+                if (!PlacesSound(sound))
+                    continue;
+
                 var entry = new Entry(
                     Cell(cells, mapIdx),
                     Cell(cells, nameIdx),
-                    Cell(cells, soundIdx),
+                    sound,
                     new Vector3(Float(cells, xIdx), Float(cells, yIdx), Float(cells, zIdx)),
                     Float(cells, radiusIdx),
                     Float(cells, volumeIdx),

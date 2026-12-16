@@ -64,7 +64,9 @@ def collect(tile: str, data: dict) -> tuple[list[dict], int]:
         snd = pmap.get("AmbientSound")
         sound_name = import_unreal_path(data, snd["index"]) if snd and snd.get("index") else ""
         if not sound_name:
+            # AActor.AmbientSound defaults to None; omitted in dumps. No sound is placed.
             missing_sound += 1
+            continue
         loc = first(pmap, "Location") or {}
         rows.append({
             "map": tile,

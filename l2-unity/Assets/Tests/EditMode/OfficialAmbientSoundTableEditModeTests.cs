@@ -65,6 +65,19 @@ public class OfficialAmbientSoundTableEditModeTests
     }
 
     [Test]
+    public void Skips_rows_without_AmbientSound()
+    {
+        OfficialAmbientSoundTable.LoadFrom(
+            "map\tname\tsound\tx\ty\tz\tradius\tvolume\tpitch\ttype\trandom\tstart\n"
+            + "20_18\tAmbientSoundObject347\t\t1\t2\t3\t80\t250\t0\tAST1_Always\t0\t0\n"
+            + "20_18\tAmbientSoundObject1\tAmbSound.Insect_Night.in_cricket_03\t-91331.8\t252042.8\t-3374.0\t80\t250\t55\tAST1_Night\t40\t12.5\n",
+            "test://official-ambient-objects.tsv");
+
+        Assert.AreEqual(1, OfficialAmbientSoundTable.Count);
+        Assert.AreEqual("AmbientSoundObject1", OfficialAmbientSoundTable.ForMap("20_18")[0].Name);
+    }
+
+    [Test]
     public void Missing_table_logs_concrete_path()
     {
         string logged = null;
