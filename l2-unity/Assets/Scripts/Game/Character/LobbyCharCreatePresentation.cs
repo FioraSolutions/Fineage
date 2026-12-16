@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -39,8 +40,7 @@ public static class LobbyCharCreatePresentation
                 if (loginCamera != null)
                 {
                     Camera cam = loginCamera.SelectClassCamera(race, pawnClass);
-                    if (cam != null)
-                        loginCamera.SwitchCamera(cam);
+                    loginCamera.SwitchCamera(cam);
                 }
                 creator.ResetPawnSelection();
                 creator.ShowClassGallery(race, pawnClass);
@@ -52,8 +52,7 @@ public static class LobbyCharCreatePresentation
                 if (loginCamera != null)
                 {
                     Camera cam = loginCamera.SelectGenderCamera(race, pawnClass, gender);
-                    if (cam != null)
-                        loginCamera.SwitchCamera(cam);
+                    loginCamera.SwitchCamera(cam);
                 }
                 creator.SelectPawn(race, pawnClass, gender);
                 break;

@@ -15,9 +15,11 @@ public partial class CharCreationWindow
         if (string.IsNullOrEmpty(raceManipulator.Value) || string.IsNullOrEmpty(classManipulator.Value)
             || string.IsNullOrEmpty(genderManipulator.Value))
             return;
-        Camera cam = LoginCamera.SelectHeadCamera(raceManipulator.Value, classManipulator.Value, genderManipulator.Value);
-        if (cam != null)
-            LoginCamera.SwitchCamera(cam);
+        Camera cam = LoginCamera.SelectHeadCamera(
+            raceManipulator.Value,
+            classManipulator.Value,
+            genderManipulator.Value);
+        LoginCamera.SwitchCamera(cam);
     }
 
     private void RefreshFace(CharacterRaceAnimation raceId , string face)

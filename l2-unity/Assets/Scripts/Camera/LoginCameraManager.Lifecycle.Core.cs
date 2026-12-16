@@ -39,14 +39,42 @@ public partial class LoginCameraManager : MonoBehaviour
 
     public Camera SelectClassCamera(string race, string charClass)
     {
-        if (!cameras.TryGetValue(race, out Camera camera) || camera == null)
-            return null;
+        Camera raceCamera = RequireRaceCamera(race);
+        string rigRaceObject = LobbyCameraHierarchy.RaceObjectName(race);
+        string path = LobbyCameraHierarchy.RigRootName + "/" + rigRaceObject;
 
-        string path = LobbyCameraHierarchy.RigRootName + "/" + LobbyCameraHierarchy.RaceObjectName(race);
-        string child = charClass == "Fighter"
-            ? LobbyCameraHierarchy.FighterChildName
-            : LobbyCameraHierarchy.MysticChildName;
-        return LobbyCameraHierarchy.RequireChildCamera(camera.transform, child, path);
+        string child;
+        if (charClass == "Fighter")
+            child = LobbyCameraHierarchy.FighterChildName;
+        else if (charClass == "Mystic")
+            child = LobbyCameraHierarchy.MysticChildName;
+        else
+        {
+            throw new InvalidOperationException(
+                "[LoginCameraManager] SelectClassCamera: unknown class '" + charClass + "' for race '"
+                + race + "' rig path=" + path + ".");
+        }
+
+        return LobbyCameraHierarchy.RequireChildCamera(raceCamera.transform, child, path + "/" + charClass);
+    }
+
+    Camera RequireRaceCamera(string race)
+    {
+        if (string.IsNullOrEmpty(race))
+        {
+            throw new InvalidOperationException(
+                "[LoginCameraManager] RequireRaceCamera: race name is required.");
+        }
+
+        if (!cameras.TryGetValue(race, out Camera camera) || camera == null)
+        {
+            string rigObject = LobbyCameraHierarchy.RaceObjectName(race);
+            throw new InvalidOperationException(
+                "[LoginCameraManager] race camera '" + race + "' missing from lobby rig (expected "
+                + LobbyCameraHierarchy.RigRootName + "/" + rigObject + ").");
+        }
+
+        return camera;
     }
 
     static Transform RequireCameraRigRoot()
