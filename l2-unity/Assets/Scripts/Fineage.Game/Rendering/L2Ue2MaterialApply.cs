@@ -9,12 +9,6 @@ using UnityEngine;
 /// </summary>
 public static class L2Ue2MaterialApply
 {
-    const string TextureIndexRelative = "Data/Meta/Materials/ue2-texture-index.tsv";
-
-    static List<string> _indexNames;
-    static List<string> _indexPackages;
-    static List<string> _indexPaths;
-
     /// <summary>The one leaf shader. Bark is L2/World/TreeModulate2X, deco grass Shader Graphs/L2Grass.</summary>
     public const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
 
@@ -284,17 +278,6 @@ public static class L2Ue2MaterialApply
                 return null;
         }
         return found;
-    }
-
-    static void EnsureTextureIndex()
-    {
-        if (_indexNames != null && _indexNames.Count > 0)
-            return;
-        _indexNames = new List<string>();
-        _indexPackages = new List<string>();
-        _indexPaths = new List<string>();
-        string tsv = Path.Combine(Application.streamingAssetsPath, TextureIndexRelative);
-        LoadIndex(tsv, _indexNames, _indexPackages, _indexPaths);
     }
 
     public static void LoadIndex(string tsv, List<string> names, List<string> packages, List<string> paths)
