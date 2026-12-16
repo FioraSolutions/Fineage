@@ -174,7 +174,7 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
         return new SkillBodyProfile(
             pawn,
             race,
-            GetSpAtkEquipAnimName(objectId),
+            GetEquipAnimName(objectId),
             s => HasCombatState(controller, s),
             s => SkillAnimationDatabase.GetSpAtkCombatClip(s, race),
             _skillAnimationMisses);

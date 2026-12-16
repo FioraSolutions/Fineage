@@ -92,23 +92,8 @@ public abstract partial class BaseAnimationManager
     /// </summary>
     public string GetSpAtkEquipAnimName(int objectId)
     {
-        Entity entity = GetEntity(objectId);
-        Gear gear = entity != null ? entity.Gear : null;
-        if (gear == null)
-            return GetEquipAnimName(objectId);
-
-        Weapon equipped = gear.EquippedRightHandWeapon != null ? gear.EquippedRightHandWeapon
-            : gear.EquippedLeftHandWeapon != null ? gear.EquippedLeftHandWeapon
-            : gear.EquippedLeftHandShield;
-        if (equipped == null)
-            return GetEquipAnimName(objectId);
-        if (equipped.Weapongrp == null)
-            throw new InvalidOperationException(
-                "[SkillAnimation] objectId=" + objectId + " equipped weapon item " + equipped.Id +
-                " has no weapongrp row (Weapongrp_interlude.txt): its SpAtk weapon suffix cannot be resolved");
-        return equipped.Weapongrp.Handness == DualfistHandness
-            ? WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.dualfist)
-            : GetEquipAnimName(objectId);
+        // RED-PROOF ONLY: the pre-fix behaviour (SpAtk suffix = normal-attack token).
+        return GetEquipAnimName(objectId);
     }
 
     public string GetLastAnimationName(int objectId)
