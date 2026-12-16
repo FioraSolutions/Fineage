@@ -67,6 +67,67 @@ public sealed class OrcStartingTemple18_14BspEditModeTests
         return null;
     }
 
+    static GameObject LoadPrefab(string relUnderAssets)
+    {
+        string path = "Assets/Resources/Data/Maps/18_14/" + relUnderAssets;
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        Assert.IsNotNull(go, "missing prefab " + path);
+        return go;
+    }
+
+    static int Floor03MaterialSlot(Material[] mats)
+    {
+        for (int i = 0; i < mats.Length; i++)
+        {
+            Assert.IsNotNull(mats[i], "BSP material slot " + i + " is null");
+            if (mats[i].name.StartsWith("rion_floor03", StringComparison.Ordinal))
+                return i;
+        }
+        Assert.Fail("Brushes.prefab has no rion_floor03 material submesh");
+        return -1;
+    }
+
+    static Bounds Floor03SubmeshBounds(GameObject brushesPrefab)
+    {
+        var mf = brushesPrefab.GetComponentInChildren<MeshFilter>(true);
+        var mr = brushesPrefab.GetComponentInChildren<MeshRenderer>(true);
+        Assert.IsNotNull(mf, "Brushes.prefab has no MeshFilter");
+        Assert.IsNotNull(mr, "Brushes.prefab has no MeshRenderer");
+        Mesh mesh = mf.sharedMesh;
+        Assert.IsNotNull(mesh, "Brushes.prefab MeshFilter has no mesh");
+        int sub = Floor03MaterialSlot(mr.sharedMaterials);
+        int[] tris = mesh.GetTriangles(sub);
+        Assert.Greater(tris.Length, 0, "rion_floor03 submesh has no triangles");
+        var verts = mesh.vertices;
+        var b = new Bounds(verts[tris[0]], Vector3.zero);
+        var seen = new HashSet<int>();
+        for (int t = 0; t < tris.Length; t++)
+        {
+            int vi = tris[t];
+            if (!seen.Add(vi)) continue;
+            b.Encapsulate(verts[vi]);
+        }
+        return b;
+    }
+
+    static Bounds UeFloorBounds(L2BspBrush brush, string textureExact)
+    {
+        var ue = new Bounds(Vector3.zero, Vector3.zero);
+        bool any = false;
+        foreach (var p in brush.polygons)
+        {
+            if (p.texture != textureExact) continue;
+            if (!L2BspPolyFlags.ShouldRenderPolygon(p.polyFlags, p.texture)) continue;
+            foreach (var v in WorldVerts(brush, p))
+            {
+                if (!any) { ue = new Bounds(v, Vector3.zero); any = true; }
+                else ue.Encapsulate(v);
+            }
+        }
+        Assert.IsTrue(any, brush.name + " has no renderable " + textureExact + " in dump");
+        return ue;
+    }
+
     static double RenderableFloor03Area(L2BspBrush b)
     {
         double area = 0;
@@ -138,5 +199,88 @@ public sealed class OrcStartingTemple18_14BspEditModeTests
         Assert.AreEqual(4, floor.polygons.Length, "Brush152 Model30 polygon count");
         Assert.AreEqual(192294.0, RenderableFloor03Area(floor), RenderableFloor03Area(floor) * 0.01,
             "Brush152 colonnade exit floor area (Model30 compiled boundary)");
+    }
+
+    [Test]
+    public void Baked_Brushes_Mesh_carries_exit_stair_ramp_from_Brush13()
+    {
+        var brushes = Load1814();
+        var ramp = FindBrush(brushes, "Brush13");
+        Bounds ueRamp = UeFloorBounds(ramp, "Rion_Orc_Village_T.rion_floor03");
+        Assert.Greater(ueRamp.size.z, 150f, "dump Brush13 floor must span ~183 UU in UE Z before bake");
+
+        GameObject prefab = LoadPrefab("Brushes.prefab");
+        Assert.AreEqual(8, prefab.GetComponentInChildren<MeshRenderer>(true).gameObject.layer,
+            "BSP must stay on Brush layer 8");
+
+        Bounds bakedFloor = Floor03SubmeshBounds(prefab);
+        Vector3 ueMin = ueRamp.min;
+        Vector3 ueMax = ueRamp.max;
+        Vector3 unityMin = VectorUtils.ConvertPosToUnity(ueMin);
+        Vector3 unityMax = VectorUtils.ConvertPosToUnity(ueMax);
+        var unityBox = new Bounds(
+            (unityMin + unityMax) * 0.5f,
+            new Vector3(
+                Mathf.Abs(unityMax.x - unityMin.x) + 4f,
+                Mathf.Abs(unityMax.y - unityMin.y) + 4f,
+                Mathf.Abs(unityMax.z - unityMin.z) + 4f));
+
+        var mf = prefab.GetComponentInChildren<MeshFilter>(true);
+        int sub = Floor03MaterialSlot(prefab.GetComponentInChildren<MeshRenderer>(true).sharedMaterials);
+        int[] tris = mf.sharedMesh.GetTriangles(sub);
+        Vector3[] verts = mf.sharedMesh.vertices;
+        float ymin = float.MaxValue, ymax = float.MinValue;
+        int hits = 0;
+        var used = new HashSet<int>();
+        for (int i = 0; i < tris.Length; i++)
+        {
+            int vi = tris[i];
+            if (!used.Add(vi)) continue;
+            Vector3 w = verts[vi];
+            if (!unityBox.Contains(w)) continue;
+            hits++;
+            ymin = Mathf.Min(ymin, w.y);
+            ymax = Mathf.Max(ymax, w.y);
+        }
+        Assert.Greater(hits, 6, "baked floor03 vertices inside Brush13 exit ramp bounds");
+        Assert.Greater(ymax - ymin, 150f * L2WorldUnits.UuToUnity,
+            "baked mesh must preserve the ~183 UU vertical ramp under the static-mesh stairs");
+        Assert.Greater(bakedFloor.size.y, 150f * L2WorldUnits.UuToUnity,
+            "overall rion_floor03 submesh must include the stair ramp height");
+    }
+
+    [Test]
+    public void Baked_Brushes_Mesh_carries_colonnade_exit_floor_from_Brush152()
+    {
+        var brushes = Load1814();
+        var floorBrush = FindBrush(brushes, "Brush152");
+        Bounds ueFloor = UeFloorBounds(floorBrush, "Rion_Orc_Village_T.rion_floor03");
+
+        GameObject prefab = LoadPrefab("Brushes.prefab");
+        var mf = prefab.GetComponentInChildren<MeshFilter>(true);
+        int sub = Floor03MaterialSlot(prefab.GetComponentInChildren<MeshRenderer>(true).sharedMaterials);
+        Vector3[] verts = mf.sharedMesh.vertices;
+        int[] tris = mf.sharedMesh.GetTriangles(sub);
+
+        Vector3 unityMin = VectorUtils.ConvertPosToUnity(ueFloor.min);
+        Vector3 unityMax = VectorUtils.ConvertPosToUnity(ueFloor.max);
+        var unityBox = new Bounds(
+            (unityMin + unityMax) * 0.5f,
+            new Vector3(
+                Mathf.Abs(unityMax.x - unityMin.x) + 4f,
+                Mathf.Abs(unityMax.y - unityMin.y) + 4f,
+                Mathf.Abs(unityMax.z - unityMin.z) + 4f));
+
+        int hits = 0;
+        var used = new HashSet<int>();
+        for (int i = 0; i < tris.Length; i++)
+        {
+            int vi = tris[i];
+            if (!used.Add(vi)) continue;
+            if (unityBox.Contains(verts[vi])) hits++;
+        }
+        Assert.Greater(hits, 4, "baked floor03 vertices inside Brush152 colonnade exit bounds");
+        Assert.Greater(RenderableFloor03Area(floorBrush), 150000.0,
+            "dump floor area sanity before bake");
     }
 }
