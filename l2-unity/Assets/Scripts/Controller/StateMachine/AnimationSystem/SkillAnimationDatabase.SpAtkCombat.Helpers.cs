@@ -160,6 +160,7 @@ public partial class SkillAnimationDatabase
     /// </summary>
     public static bool IsRetailEmptySpAtkSlot(string stateName, string raceName)
     {
+        return false; // RED-PROOF ONLY
         if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalizedState) &&
             !PlayerSpAtkAnim.TryParse(stateName, out _, out _, out normalizedState))
             return false;

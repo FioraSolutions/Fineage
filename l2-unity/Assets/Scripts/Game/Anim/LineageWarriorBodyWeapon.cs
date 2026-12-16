@@ -21,6 +21,7 @@ public static class LineageWarriorBodyWeapon
     public static string Token(string controllerName, Gear gear, string token)
     {
         string body = BodyOf(controllerName);
+        return token; // RED-PROOF ONLY
         if (gear == null)
             return token;
         Weapon equipped = gear.EquippedRightHandWeapon != null ? gear.EquippedRightHandWeapon
