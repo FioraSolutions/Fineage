@@ -4,8 +4,9 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// Login lobby grass cards share the world deco-grass path: UE2 Shader props with a
-/// Grass.* diffuse and AlphaTest route through <see cref="L2Ue2MaterialApply.GrassShaderName"/>.
+/// Login lobby grass cards share the world deco-grass path: UE2 Shader props on
+/// <c>field_deco_T</c> that match the deco grass card fingerprint route through
+/// <see cref="L2Ue2MaterialApply.GrassShaderName"/>.
 /// A StaticMeshModulate2X bake (grass05_1 was the login-forest outlier) draws opaque quads.
 /// </summary>
 public sealed class LoginGrassFoliageEditModeTests
@@ -19,6 +20,7 @@ public sealed class LoginGrassFoliageEditModeTests
             L2TwoSidedMaterials.TryGetChainProps(
                 Resources.Load<Material>(Grass05Resource),
                 out string name,
+                out string propsPackage,
                 out IReadOnlyDictionary<string, string> props),
             "grass05_1 must have UE2 props in ue2-props-index.tsv");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
@@ -37,7 +39,9 @@ public sealed class LoginGrassFoliageEditModeTests
         string id = "material grass05_1 (field_deco_T/Shader/grass05_1.props.txt)";
         Assert.AreEqual(0, eval.Errors.Count, id + ": " + string.Join("; ", eval.Errors));
         Assert.IsTrue(eval.AlphaTest, id + ": retail AlphaTest");
-        Assert.IsTrue(L2Ue2MaterialApply.UsesGrassShader(eval), id + ": diffuse Grass.grass05");
+        Assert.AreEqual(L2Ue2FoliageShaderRules.FieldDecoTexturePackage, propsPackage, id);
+        Assert.IsTrue(L2Ue2MaterialApply.UsesGrassShader(eval, propsPackage), id + ": deco grass card props");
+        Assert.IsTrue(L2Ue2FoliageShaderRules.IsDecoGrassCardProps(eval), id);
 
         try
         {

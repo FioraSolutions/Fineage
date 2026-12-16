@@ -12,7 +12,7 @@ public static class L2Ue2MaterialApply
     /// <summary>The one leaf shader. Bark is L2/World/TreeModulate2X, deco grass Shader Graphs/L2Grass.</summary>
     public const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
 
-    /// <summary>UE2 field-deco grass cards (field_deco_T Grass.*, AlphaTest cutout).</summary>
+    /// <summary>UE2 field-deco grass cards (see <see cref="L2Ue2FoliageShaderRules"/>).</summary>
     public const string GrassShaderName = "Shader Graphs/L2Grass";
 
     const string StaticMeshModulate2XShaderName = "L2/World/StaticMeshModulate2X";
@@ -299,31 +299,12 @@ public static class L2Ue2MaterialApply
         }
     }
 
-    /// <summary>
-    /// Deco grass uses <see cref="GrassShaderName"/>; trees and blended ferns use
-    /// <see cref="TreeLeafShaderName"/>. The choice comes from the UE2 props (AlphaTest
-    /// cutout in a Grass.* texture package vs tree/leaves), not from the login scene.
-    /// </summary>
-    public static bool UsesGrassShader(L2Ue2MaterialChain.Eval eval)
-    {
-        if (eval == null || !eval.AlphaTest || eval.TreatAsTwoSided)
-            return false;
-        string diffuse = eval.DiffuseTexture;
-        if (string.IsNullOrEmpty(diffuse))
-            return false;
-        string package = L2Ue2MaterialChain.PackageName(diffuse);
-        if (!string.IsNullOrEmpty(package)
-            && package.IndexOf("grass", StringComparison.OrdinalIgnoreCase) >= 0)
-            return true;
-        string shortName = L2Ue2MaterialChain.ShortName(diffuse);
-        return !string.IsNullOrEmpty(shortName)
-            && shortName.IndexOf("grass", StringComparison.OrdinalIgnoreCase) >= 0;
-    }
+    /// <inheritdoc cref="L2Ue2FoliageShaderRules.UsesGrassShader(L2Ue2MaterialChain.Eval, string)"/>
+    public static bool UsesGrassShader(L2Ue2MaterialChain.Eval eval, string propsIndexPackage) =>
+        L2Ue2FoliageShaderRules.UsesGrassShader(eval, propsIndexPackage);
 
-    static string FoliageShaderName(L2Ue2MaterialChain.Eval eval)
-    {
-        return UsesGrassShader(eval) ? GrassShaderName : TreeLeafShaderName;
-    }
+    public static string ResolveFoliageShaderName(L2Ue2MaterialChain.Eval eval, string propsIndexPackage) =>
+        L2Ue2FoliageShaderRules.ResolveFoliageShaderName(eval, propsIndexPackage);
 
     /// <summary>
     /// Imported URP Lit / SpeedTree foliage, or a wrong L2 StaticMeshModulate2X bake
@@ -333,7 +314,16 @@ public static class L2Ue2MaterialApply
     {
         if (material == null || eval == null)
             return;
-        string targetName = FoliageShaderName(eval);
+        string propsPackage = null;
+        if (!L2TwoSidedMaterials.TryGetChainProps(material, out _, out propsPackage, out _))
+        {
+            Debug.LogError("[Ue2Material] material " + eval.MaterialName
+                + " has no props index package for foliage shader choice");
+            return;
+        }
+
+        string targetName = ResolveFoliageShaderName(eval, propsPackage);
+        bool usesGrass = UsesGrassShader(eval, propsPackage);
         if (material.shader != null && material.shader.name == targetName)
             return;
         string sn = material.shader != null ? material.shader.name : "";
@@ -341,7 +331,7 @@ public static class L2Ue2MaterialApply
             || sn.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)
             || sn == "Standard"
             || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0;
-        bool wrongGrassOnModulate2X = sn == StaticMeshModulate2XShaderName && UsesGrassShader(eval);
+        bool wrongGrassOnModulate2X = sn == StaticMeshModulate2XShaderName && usesGrass;
         bool wrongLeafShader = sn == TreeLeafShaderName && targetName == GrassShaderName
             || sn == GrassShaderName && targetName == TreeLeafShaderName;
         if (!stock && !wrongGrassOnModulate2X && !wrongLeafShader)

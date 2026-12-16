@@ -382,7 +382,7 @@ public class L2Ue2MaterialChainEditModeTests
         };
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("grass05_1", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
-        Assert.IsTrue(L2Ue2MaterialApply.UsesGrassShader(eval));
+        Assert.IsTrue(L2Ue2MaterialApply.UsesGrassShader(eval, L2Ue2FoliageShaderRules.FieldDecoTexturePackage));
         Shader modulate2X = Shader.Find("L2/World/StaticMeshModulate2X");
         Assert.IsNotNull(modulate2X);
         Shader grass = Shader.Find(L2Ue2MaterialApply.GrassShaderName);
