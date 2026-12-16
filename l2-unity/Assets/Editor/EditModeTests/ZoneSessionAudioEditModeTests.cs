@@ -1,98 +1,115 @@
-using System;
+using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
-/// #2346: tutorial / quest <see cref="QuestInterludeSound"/> voice must stop when the net session ends
-/// (restart to char select, disconnect) via <see cref="NetSession"/> <c>OnDestroy</c>.
+/// #2346: zone session clip audio (tutorial <c>PlaySound</c> voice and delayed Interlude SFX)
+/// must end when the production session host is released (<see cref="FineageZoneTransport.ReleaseSessionHost"/>).
 /// </summary>
 public sealed class ZoneSessionAudioEditModeTests
 {
     const int SampleRate = 8000;
+    const float DelayedPlaySeconds = 0.5f;
 
     AudioClip _clip;
-    AudioSource _voiceChannel;
-    GameObject _voiceHost;
     GameObject _cameraHost;
+    GameObject _sessionHost;
 
-    Action<AudioClip, float> _previousPlayVoice;
-    Action _previousStopVoice;
-    Func<string, AudioClip> _previousLoadClip;
+    [UnitySetUp]
+    public IEnumerator EnterPlayMode()
+    {
+        yield return new EnterPlayMode();
+    }
+
+    [UnityTearDown]
+    public IEnumerator ExitPlayMode()
+    {
+        yield return new ExitPlayMode();
+    }
 
     [SetUp]
     public void SetUp()
     {
         _clip = AudioClip.Create("tutorial_voice_test", SampleRate, 1, SampleRate, false);
-
-        _voiceHost = new GameObject("VoiceChannel");
-        _voiceChannel = _voiceHost.AddComponent<AudioSource>();
-        _voiceChannel.playOnAwake = false;
-        _voiceChannel.loop = true;
+        AudioClipCache.LoaderOverride = _ => _clip;
 
         _cameraHost = new GameObject("MainCamera");
         _cameraHost.tag = "MainCamera";
         _cameraHost.AddComponent<Camera>();
-        Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
-
-        _previousPlayVoice = InterludeSfxBridge.PlayVoiceClip;
-        _previousStopVoice = InterludeSfxBridge.StopVoice;
-        _previousLoadClip = InterludeSfxBridge.LoadClip;
-
-        InterludeSfxBridge.LoadClip = _ => _clip;
-        InterludeSfxBridge.PlayVoiceClip = (clip, volume) =>
-        {
-            _voiceChannel.Stop();
-            _voiceChannel.clip = clip;
-            _voiceChannel.volume = volume;
-            _voiceChannel.loop = true;
-            _voiceChannel.Play();
-        };
-        InterludeSfxBridge.StopVoice = () =>
-        {
-            if (_voiceChannel != null && _voiceChannel.isPlaying)
-                _voiceChannel.Stop();
-        };
     }
 
     [TearDown]
     public void TearDown()
     {
-        InterludeSfxBridge.PlayVoiceClip = _previousPlayVoice;
-        InterludeSfxBridge.StopVoice = _previousStopVoice;
-        InterludeSfxBridge.LoadClip = _previousLoadClip;
-
-        if (_cameraHost != null)
-            UnityEngine.Object.DestroyImmediate(_cameraHost);
-        if (_voiceHost != null)
-            UnityEngine.Object.DestroyImmediate(_voiceHost);
-        if (_clip != null)
-            UnityEngine.Object.DestroyImmediate(_clip);
-
+        AudioClipCache.LoaderOverride = null;
         AudioClipCache.ClearForTests();
+
+        if (_sessionHost != null)
+            Object.Destroy(_sessionHost);
+        if (_cameraHost != null)
+            Object.Destroy(_cameraHost);
+        if (_clip != null)
+            Object.Destroy(_clip);
+
+        _sessionHost = null;
+        _cameraHost = null;
+        _clip = null;
     }
 
-    [Test]
-    public void Net_session_teardown_stops_tutorial_voice_from_PlaySound_path()
+    [UnityTest]
+    public IEnumerator ReleaseSessionHost_stops_tutorial_voice_from_PlaySound_path()
     {
+        yield return null;
+
+        Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
+
+        AudioService audio = AudioPacketServices.Service;
+        Assert.NotNull(audio, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
+
+        _sessionHost = NetSession.CreateForCompositionRoot().gameObject;
+        NetworkingPacketServices.Bind(session: _sessionHost.GetComponent<NetSession>());
+
         QuestInterludeSound.Play("tutorial_voice_001a", 0);
-        Assert.IsTrue(_voiceChannel.isPlaying, "precondition: tutorial voice is playing");
+        Assert.IsTrue(VoiceChannelIsPlaying(audio), "precondition: tutorial voice is playing");
 
-        var sessionHost = new GameObject("NetSessionHost");
-        try
-        {
-            var session = sessionHost.AddComponent<NetSession>();
-            MethodInfo onDestroy = typeof(NetSession).GetMethod(
-                "OnDestroy",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.NotNull(onDestroy);
-            onDestroy.Invoke(session, null);
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(sessionHost);
-        }
+        new FineageZoneTransport().ReleaseSessionHost();
+        yield return null;
 
-        Assert.IsFalse(_voiceChannel.isPlaying, "session teardown must stop the tutorial voice channel");
+        Assert.IsFalse(VoiceChannelIsPlaying(audio), "ReleaseSessionHost must stop the tutorial voice channel");
+    }
+
+    [UnityTest]
+    public IEnumerator ReleaseSessionHost_cancels_delayed_session_voice_before_it_plays()
+    {
+        yield return null;
+
+        Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
+
+        AudioService audio = AudioPacketServices.Service;
+        Assert.NotNull(audio, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
+
+        _sessionHost = NetSession.CreateForCompositionRoot().gameObject;
+        NetworkingPacketServices.Bind(session: _sessionHost.GetComponent<NetSession>());
+
+        InterludeSfx.PlayAfter(DelayedPlaySeconds, () => InterludeSfx.PlayVoice(_clip, 1f));
+        Assert.IsFalse(VoiceChannelIsPlaying(audio), "precondition: voice has not started yet");
+
+        new FineageZoneTransport().ReleaseSessionHost();
+        yield return new WaitForSecondsRealtime(DelayedPlaySeconds + 0.2f);
+
+        Assert.IsFalse(VoiceChannelIsPlaying(audio), "delayed session voice must not start after session teardown");
+    }
+
+    static bool VoiceChannelIsPlaying(AudioService audio)
+    {
+        Assert.NotNull(audio);
+        FieldInfo field = typeof(AudioService).GetField(
+            "_voiceChannel",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field, "AudioService._voiceChannel");
+        var source = field.GetValue(audio) as AudioSource;
+        return source != null && source.isPlaying;
     }
 }

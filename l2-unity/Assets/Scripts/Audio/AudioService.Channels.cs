@@ -39,7 +39,6 @@ public partial class AudioService
             return;
         }
 
-        ZoneSessionAudio.RegisterClipChannel(_castChannel);
         _castChannel.Stop();
         _castChannel.clip = clip;
         _castChannel.volume = CategoryVolume(AudioCategory.Sfx) * volumeScale;
@@ -72,7 +71,6 @@ public partial class AudioService
             return;
         }
 
-        ZoneSessionAudio.RegisterClipChannel(_castChannel);
         _castChannel.Stop();
         _castChannel.clip = clip;
         _castChannel.volume = CategoryVolume(AudioCategory.Sfx) * volumeScale;
@@ -122,7 +120,6 @@ public partial class AudioService
             return;
         }
 
-        ZoneSessionAudio.RegisterClipChannel(_voiceChannel);
         _voiceChannel.Stop();
         _voiceChannel.clip = clip;
         _voiceChannel.volume = CategoryVolume(AudioCategory.Voice) * volumeScale;

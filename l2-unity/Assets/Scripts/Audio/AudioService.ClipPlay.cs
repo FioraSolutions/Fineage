@@ -52,7 +52,6 @@ public partial class AudioService
             return false;
         }
 
-        ZoneSessionAudio.RegisterClipChannel(bus);
         bus.PlayOneShot(clip, CategoryVolume(category) * volumeScale);
         Trace("play", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "ui");
         return true;
@@ -303,12 +302,15 @@ public partial class AudioService
         var runner = GetComponent<AudioServiceRunner>();
         if (runner == null)
             runner = gameObject.AddComponent<AudioServiceRunner>();
-        runner.StartCoroutine(DelayThen(delaySeconds, action));
+        int epoch = _zoneClipSessionEpoch;
+        runner.StartCoroutine(DelayThen(delaySeconds, epoch, action));
     }
 
-    static System.Collections.IEnumerator DelayThen(float delay, System.Action action)
+    System.Collections.IEnumerator DelayThen(float delay, int epoch, System.Action action)
     {
         yield return new WaitForSecondsRealtime(delay);
+        if (epoch != _zoneClipSessionEpoch)
+            yield break;
         action();
     }
 }
