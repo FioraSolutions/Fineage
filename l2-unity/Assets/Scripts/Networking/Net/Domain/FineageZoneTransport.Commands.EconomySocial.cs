@@ -90,6 +90,13 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        RequestTutorialClientEventCommand netTutorialClientEvent = command as RequestTutorialClientEventCommand;
+        if (netTutorialClientEvent != null)
+        {
+            Session.SendRequestTutorialClientEvent(netTutorialClientEvent.EventId);
+            return true;
+        }
+
         RequestJoinPartyCommand netJoinParty = command as RequestJoinPartyCommand;
         if (netJoinParty != null)
         {

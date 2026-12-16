@@ -8,6 +8,21 @@ public partial class CameraController
         _x = heading;
     }
 
+    /// <summary>
+    /// Retail POV init (tutorial_05.htm): point-of-view matches character facing.
+    /// Invoked from <see cref="InputManager"/> on RMB release without orbit drag
+    /// (Interlude <c>PlayerInput.uc</c>: <c>bCenterView</c> when look input is idle, lines 83–104).
+    /// </summary>
+    public void InitializePovToCharacterFacing()
+    {
+        if (_target == null)
+            throw new InvalidOperationException("[Camera] InitializePovToCharacterFacing requires a camera target.");
+
+        _x = _target.eulerAngles.y;
+        _y = _pitchAngle;
+        QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.PovInitialized);
+    }
+
     Vector3 LookAtPoint()
     {
         float boneOffset = 0f;

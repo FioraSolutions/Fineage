@@ -111,4 +111,15 @@ public sealed partial class NetCommandSender
             _nextSeq());
     }
 
+    /// <summary>Mobius <c>RequestTutorialClientEvent(eventId)</c>: an enabled tutorial detector fired.</summary>
+    public Task SendRequestTutorialClientEventAsync(int eventId)
+    {
+        if (!TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.RequestTutorialClientEvent,
+            NetCodec.EncodeRequestTutorialNumber(new RequestTutorialNumberNetMsg { Number = eventId }),
+            _nextSeq());
+    }
+
 }

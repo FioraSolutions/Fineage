@@ -20,6 +20,9 @@ public sealed partial class NetSession
         }
 
         deleteObjectGround.ApplyPickup(msg.PickerObjectId, msg.ItemObjectId);
+
+        if (msg.PickerObjectId > 0 && msg.PickerObjectId == SessionObjectId)
+            QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.ItemPickedUp);
     }
 
     internal void ApplyDropItem(DropItemNetMsg drop)

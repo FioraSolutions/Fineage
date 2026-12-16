@@ -32,8 +32,12 @@ public partial class InputManager : MonoBehaviour
 
         if (!mouseOverUi)
         {
+            if (RightClickDown)
+                _rightClickOrbitDrag = false;
+
             if (RightClickHeld && CameraMoving)
             {
+                _rightClickOrbitDrag = true;
                 TurnCamera = true;
                 gameUi?.DisableMouse();
             }
@@ -45,6 +49,17 @@ public partial class InputManager : MonoBehaviour
         {
             TurnCamera = false;
             gameUi?.EnableMouse();
+
+            if (!mouseOverUi && !_rightClickOrbitDrag)
+            {
+                CameraController camera = CameraPacketServices.Controller;
+                if (camera == null)
+                    throw new InvalidOperationException("[Input] CameraPacketServices.Controller is not bound.");
+
+                camera.InitializePovToCharacterFacing();
+            }
+
+            _rightClickOrbitDrag = false;
         }
 
         ChatWindow chat = MessagePacketServices.Chat;
