@@ -15,26 +15,15 @@ public partial class ChatWindow
     /// </summary>
     static bool TryRunActionUseFromChat(PlayerCommandData command)
     {
-        if (command == null)
-            return false;
-
-        if (!InterludeActionChatCommands.TryResolveActionId(command.Command, out int actionId))
-            return false;
-
-        if (!InterludeActionCatalog.TryGet(actionId, out InterludeActionCatalog.Entry entry))
-            return false;
-
-        bool isSitStand = actionId == (int)ActionType.Sit;
-        if (!isSitStand && entry.WireKind != InterludeActionWireKind.Social)
+        if (!ChatPlayerCommandRoutes.TryGetRequestActionUseId(command, out int actionId))
             return false;
 
         PlayerActions actions = ShortcutPacketServices.Actions;
         if (actions == null)
         {
-            Debug.LogError(
+            throw new InvalidOperationException(
                 "[Chat] " + command.Command + " → RequestActionUse actionId=" + actionId +
                 " not sent: PlayerActions not bound.");
-            return true;
         }
 
         actions.UseAction((ActionType)actionId);
