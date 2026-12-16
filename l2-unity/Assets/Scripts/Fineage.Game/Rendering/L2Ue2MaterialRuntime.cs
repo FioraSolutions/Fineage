@@ -120,7 +120,8 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                         // Always re-apply: a prior Rebuild may have instanced
                         // before props/AlphaTest were available, leaving opaque quads.
                         _resolvingMaterial = name;
-                        L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture);
+                        L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture,
+                            L2Ue2MaterialApply.RequirePropsPackage(cutout, name));
                         shared[m] = cutout;
                         changed = true;
                     }
@@ -143,7 +144,8 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 if (fresh)
                 {
                     _resolvingMaterial = name;
-                    L2Ue2MaterialApply.Apply(inst, eval, Time.time, ResolveTexture);
+                    L2Ue2MaterialApply.Apply(inst, eval, Time.time, ResolveTexture,
+                        L2Ue2MaterialApply.RequirePropsPackage(inst, name));
                 }
                 shared[m] = inst;
                 changed = true;

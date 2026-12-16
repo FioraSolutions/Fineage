@@ -262,8 +262,7 @@ public partial class L2MaterialBuilder
         else
             throw new InvalidDataException("[MaterialBuilder] props outside Textures/SysTextures: " + propsPath);
         string materialName = Path.GetFileNameWithoutExtension(normalized)
-            .Replace(".props", string.Empty)
-            .Replace("_sh", string.Empty);
+            .Replace(".props", string.Empty);
         return packageRoot + "/Materials/" + materialName + ".mat";
     }
 }

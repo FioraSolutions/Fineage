@@ -135,7 +135,8 @@ public static class L2InterludeMaterialBinder
                 if (props.ContainsKey(m.name))
                 {
                     L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.Evaluate(m.name, props);
-                    L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name));
+                    L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name),
+                        L2Ue2MaterialApply.RequirePropsPackage(m, m.name));
                 }
                 EditorUtility.SetDirty(m);
                 fixedN++;

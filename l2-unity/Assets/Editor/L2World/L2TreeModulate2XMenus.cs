@@ -134,7 +134,8 @@ public static class L2TreeModulate2XMenus
             }
             else
             {
-                L2Ue2MaterialApply.Apply(mat, L2Ue2MaterialChain.BareTexture(mat.name), 0f, _ => null);
+                L2Ue2MaterialApply.Apply(mat, L2Ue2MaterialChain.BareTexture(mat.name), 0f, _ => null,
+                    L2Ue2MaterialApply.RequirePropsPackage(mat, mat.name));
             }
             mat.enableInstancing = false;
             EditorUtility.SetDirty(mat);

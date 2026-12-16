@@ -446,7 +446,7 @@ public class L2Ue2MaterialChainEditModeTests
         var material = new Material(leafShader);
         try
         {
-            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "Leaf_T");
             Assert.AreEqual(L2TwoSidedMaterials.CullBack, material.GetFloat("_Cull"));
             Assert.AreEqual(1f, material.GetFloat(L2Ue2MaterialApply.TreatAsTwoSidedProperty), 1e-5f);
             Assert.AreEqual(1f, material.GetFloat("_ZWrite"), 1e-5f);
@@ -480,7 +480,7 @@ public class L2Ue2MaterialChainEditModeTests
         var material = new Material(leafShader);
         try
         {
-            L2Ue2MaterialApply.Apply(material, leaf, 0f, _ => null);
+            L2Ue2MaterialApply.Apply(material, leaf, 0f, _ => null, "tree");
             Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f);
             Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f);
             Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue);

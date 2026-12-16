@@ -55,10 +55,12 @@ public static class L2Ue2MaterialApply
         return eval.AlphaTest ? "TransparentCutout" : "Opaque";
     }
 
-    public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures, string propsPackage = null)
+    public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures, string propsPackage)
     {
         if (material == null || eval == null)
             return;
+        if (string.IsNullOrEmpty(propsPackage))
+            throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " Apply missing propsPackage");
         bool chain = L2Ue2MaterialChain.NeedsChainShader(eval);
         if (chain && (material.shader == null || material.shader.name != L2Ue2MaterialChain.ChainShaderName))
         {
@@ -73,9 +75,8 @@ public static class L2Ue2MaterialApply
                 material.shader = shader;
             }
         }
-        else if (!chain && (eval.AlphaTest || IsBlended(eval)
-            || (eval.ModulateStaticLighting2X && !string.IsNullOrEmpty(propsPackage))))
-            ApplyCutoutShaderFamily(material, eval, propsPackage);
+        else if (!chain)
+            ApplyWorldShaderForRole(material, eval, propsPackage);
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);
         SetTex(material, eval, "_MainTex", eval.DiffuseTexture, textures);
@@ -298,65 +299,54 @@ public static class L2Ue2MaterialApply
         }
     }
 
-    static void ApplyCutoutShaderFamily(Material material, L2Ue2MaterialChain.Eval eval, string propsPackage)
+    /// <summary>
+    /// World role from <paramref name="propsPackage"/> + eval picks TreeLeaf vs StaticMeshModulate2X.
+    /// L2Grass deco (#2355) is left on the graph shader assigned by the deco import path.
+    /// </summary>
+    static void ApplyWorldShaderForRole(Material material, L2Ue2MaterialChain.Eval eval, string propsPackage)
     {
         if (material == null || eval == null)
             return;
-
-        string sn = material.shader != null ? material.shader.name : "";
-        if (sn == TreeLeafShaderName
-            || sn == L2StaticMeshMaterialRole.StaticMeshShaderName
-            || sn == GrassShaderName)
+        if (IsGrassShader(material.shader))
             return;
 
-        string package = propsPackage;
-        if (string.IsNullOrEmpty(package) && material != null)
-            L2TwoSidedMaterials.TryGetChainProps(material, out _, out package, out _);
-        if (string.IsNullOrEmpty(package))
-            throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " cutout apply missing props package");
-
-        string role = L2StaticMeshMaterialRole.Require(package, eval.MaterialName, material != null ? material.name : null);
+        if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, eval.MaterialName, out string role))
+            return;
         if (role == L2StaticMeshMaterialRole.RoleActor)
-            throw new InvalidDataException("[Ue2Material] material " + package + "." + eval.MaterialName + " cutout has actor role");
+            throw new InvalidDataException("[Ue2Material] material " + propsPackage + "." + eval.MaterialName + " actor role cannot use world cutout Apply");
 
         if (role == L2StaticMeshMaterialRole.RoleTreeLeaf)
-            EnsureTreeLeafShader(material, eval.MaterialName);
+        {
+            Shader leaf = Shader.Find(TreeLeafShaderName);
+            if (leaf == null)
+                throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " shader " + TreeLeafShaderName + " missing");
+            material.shader = leaf;
+        }
         else if (role == L2StaticMeshMaterialRole.RoleStaticMesh)
-            EnsureStaticMeshShader(material, eval.MaterialName);
+        {
+            Shader sm = Shader.Find(L2StaticMeshMaterialRole.StaticMeshShaderName);
+            if (sm == null)
+                throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " shader "
+                    + L2StaticMeshMaterialRole.StaticMeshShaderName + " missing");
+            material.shader = sm;
+        }
     }
 
-    static void EnsureStaticMeshShader(Material material, string materialName)
+    /// <summary>Props texture package from the committed index (material asset or shader material id).</summary>
+    public static string RequirePropsPackage(Material material, string shaderMaterialName)
     {
-        if (material.shader != null && material.shader.name == L2StaticMeshMaterialRole.StaticMeshShaderName)
-            return;
-        string sn = material.shader != null ? material.shader.name : "";
-        bool stock = string.IsNullOrEmpty(sn)
-            || sn.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)
-            || sn == "Standard"
-            || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0;
-        if (!stock)
-            return;
-        Shader shader = Shader.Find(L2StaticMeshMaterialRole.StaticMeshShaderName);
-        if (shader == null)
-            throw new InvalidDataException("[Ue2Material] material " + materialName + " shader " + L2StaticMeshMaterialRole.StaticMeshShaderName + " missing");
-        material.shader = shader;
-    }
-
-    static void EnsureTreeLeafShader(Material material, string materialName)
-    {
-        if (material.shader != null && material.shader.name == TreeLeafShaderName)
-            return;
-        string sn = material.shader != null ? material.shader.name : "";
-        bool stock = string.IsNullOrEmpty(sn)
-            || sn.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)
-            || sn == "Standard"
-            || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0;
-        if (!stock)
-            return;
-        Shader leaf = Shader.Find(TreeLeafShaderName);
-        if (leaf == null)
-            throw new InvalidDataException("[Ue2Material] material " + materialName + " shader " + TreeLeafShaderName + " missing");
-        material.shader = leaf;
+        if (material != null
+            && L2TwoSidedMaterials.TryGetChainProps(material, out _, out string packageFromMat, out _))
+            return packageFromMat;
+        string packageFromId = L2Ue2MaterialChain.PackageName(shaderMaterialName);
+        string shortName = L2Ue2MaterialChain.ShortName(shaderMaterialName);
+        if (!string.IsNullOrEmpty(packageFromId) && !string.IsNullOrEmpty(shortName))
+        {
+            L2TwoSidedMaterials.RequireShaderPropsAssetPath(packageFromId, shortName);
+            return packageFromId;
+        }
+        throw new InvalidDataException("[Ue2Material] material " + shaderMaterialName
+            + " props package missing in " + L2TwoSidedMaterials.PropsIndexRelative);
     }
 
     public static bool IsLeafShader(Shader shader)

@@ -27,13 +27,7 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
 
     static readonly HashSet<string> KnownEvaluateSkipRoleKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        "statues_t\tgiran_ch_statue_deco01_a_spm",
         "gludio_tree_t\tgenraltree1lc",
-        "fx_e_t\tvariablewaterc",
-        "fx_e_t\tvariablewaterc2",
-        "fx_e_t\tvariablewaterc3",
-        "interior_b_t\tz_water01",
-        "speaking2f_t\t2f_water_pro3",
     };
 
     static readonly string[] KnownSpeedTreeRemainingMatPaths =
@@ -96,6 +90,28 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
             Assert.AreEqual(StaticMeshShaderName, sn);
             Assert.IsFalse(sn.IndexOf("SpeedTree", System.StringComparison.OrdinalIgnoreCase) >= 0);
             Assert.IsTrue(material.HasProperty("_Cull"));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
+    }
+
+    [Test]
+    public void Tree_leaf_role_apply_replaces_static_mesh_shader()
+    {
+        L2TwoSidedMaterials.EnsureLoaded();
+        Shader staticMesh = Shader.Find(StaticMeshShaderName);
+        Assert.IsNotNull(staticMesh, StaticMeshShaderName + " missing");
+        IReadOnlyDictionary<string, string> chainProps =
+            L2TwoSidedMaterials.RequirePackageChainProps("gludio_tree_t", "gludio_tree6_leaf_1");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("gludio_tree6_leaf_1", chainProps);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
+        var material = new Material(staticMesh);
+        try
+        {
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "gludio_tree_t");
+            Assert.AreEqual(TreeLeafShaderName, material.shader.name);
         }
         finally
         {

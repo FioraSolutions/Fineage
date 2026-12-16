@@ -31,7 +31,8 @@ public sealed class Ue2LeafRenderPathEditModeTests
             if (source == null || !IsLeafMaterialUnderTest(source))
                 continue;
 
-            bool hasProps = L2TwoSidedMaterials.TryGetChainProps(source, out string name, out IReadOnlyDictionary<string, string> props);
+            bool hasProps = L2TwoSidedMaterials.TryGetChainProps(source, out string name, out string package,
+                out IReadOnlyDictionary<string, string> props);
             if (!hasProps)
             {
                 // UE2 shader objects are the *_1 assets. The baseless copy is not
@@ -48,7 +49,7 @@ public sealed class Ue2LeafRenderPathEditModeTests
             var instance = new Material(source);
             try
             {
-                L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
+                L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null, package);
 
                 Assert.IsTrue(L2Ue2MaterialApply.IsLeafShader(instance.shader),
                     id + ": Apply must not replace the bound leaf shader (now "
@@ -126,13 +127,14 @@ public sealed class Ue2LeafRenderPathEditModeTests
             var source = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (source == null || !IsLeafMaterialUnderTest(source))
                 continue;
-            if (!L2TwoSidedMaterials.TryGetChainProps(source, out string name, out IReadOnlyDictionary<string, string> props))
+            if (!L2TwoSidedMaterials.TryGetChainProps(source, out string name, out string package,
+                    out IReadOnlyDictionary<string, string> props))
                 continue;
             L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
             var instance = new Material(source);
             try
             {
-                L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
+                L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null, package);
                 string id = "material " + name + " (" + path + ")";
                 foreach (string prop in new[] { "_Cull", "_Cutoff", "_SrcBlend", "_DstBlend", "_ZWrite", L2Ue2MaterialApply.TreatAsTwoSidedProperty })
                 {
@@ -166,7 +168,8 @@ public sealed class Ue2LeafRenderPathEditModeTests
             var instance = new Material(source);
             try
             {
-                L2Ue2MaterialApply.Apply(instance, L2Ue2MaterialChain.BareTexture(source.name), 0f, _ => null);
+                L2Ue2MaterialApply.Apply(instance, L2Ue2MaterialChain.BareTexture(source.name), 0f, _ => null,
+                    L2Ue2MaterialApply.RequirePropsPackage(source, source.name));
                 string id = "bark " + source.name + " (" + path + ")";
                 Assert.AreEqual(L2TwoSidedMaterials.CullFor(false), instance.GetFloat("_Cull"), 0.001f, id + ": bare texture is one-sided");
                 Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Geometry, instance.renderQueue, id + ": bare texture is opaque");

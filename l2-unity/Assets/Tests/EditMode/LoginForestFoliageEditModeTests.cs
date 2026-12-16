@@ -44,7 +44,7 @@ public sealed class LoginForestFoliageEditModeTests
 
         try
         {
-            L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
+            L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null, "field_deco_T");
             Assert.AreEqual(StaticMeshModulate2X, instance.shader.name,
                 id + ": static mesh path must not swap foliage shaders");
             Assert.AreEqual(0f, instance.GetFloat("_AlphaClip"), 1e-5f, id + ": no D3D9 alpha test");

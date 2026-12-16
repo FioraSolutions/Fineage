@@ -25,7 +25,8 @@ public static class L2FoliageMaterialRebake
             return false;
         }
 
-        if (!L2TwoSidedMaterials.TryGetChainProps(material, out string name, out IReadOnlyDictionary<string, string> props))
+        if (!L2TwoSidedMaterials.TryGetChainProps(material, out string name, out string package,
+                out IReadOnlyDictionary<string, string> props))
         {
             error = "[FoliageRebake] " + id + " has no UE2 props in Data/Meta/Materials/ue2-props-index.tsv; "
                 + "expected Data/Textures/<package>/<Group>/" + material.name + ".props.txt";
@@ -39,7 +40,7 @@ public static class L2FoliageMaterialRebake
             return false;
         }
 
-        L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+        L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, package);
         EditorUtility.SetDirty(material);
         return true;
     }
