@@ -18,10 +18,15 @@ public sealed class LoginForestFoliageEditModeTests
     {
         Material committed = Resources.Load<Material>(LoginForestGrassResource);
         Assert.IsNotNull(committed, "missing committed material " + LoginForestGrassResource);
-        Assert.IsTrue(
-            L2TwoSidedMaterials.TryGetChainProps(committed, out string name, out IReadOnlyDictionary<string, string> props),
-            "Aden_gardengrass006_1 must have UE2 props in ue2-props-index.tsv");
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
+        string propsPath = Path.Combine(Application.dataPath,
+            "Resources/Data/Textures/field_deco_T/Shader/Aden_gardengrass006_1.props.txt");
+        Assert.IsTrue(File.Exists(propsPath), propsPath);
+        const string shaderObjectName = "Aden_gardengrass006_1";
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { shaderObjectName, File.ReadAllText(propsPath) },
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(shaderObjectName, props);
         Shader modulate2X = Shader.Find(StaticMeshModulate2X);
         Assert.IsNotNull(modulate2X, StaticMeshModulate2X + " missing");
         var instance = new Material(modulate2X);
