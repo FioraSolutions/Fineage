@@ -198,6 +198,62 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Combiner_modulate2x_doubles_multiply_rgb()
+    {
+        Color a = new Color(0.25f, 0.5f, 0.5f, 1f);
+        Color b = Color.white;
+        Color got = L2Ue2MaterialChain.CombineColor(a, b, Color.white, 2, 1, false, true, false);
+        Assert.AreEqual(0.5f, got.r, 1e-5f);
+        Assert.AreEqual(1f, got.g, 1e-5f);
+        Assert.AreEqual(1f, got.b, 1e-5f);
+        Assert.AreEqual(1f, got.a, 1e-5f);
+    }
+
+    [Test]
+    public void Combiner_invert_mask_flips_alpha_blend_weight()
+    {
+        Color a = Color.red;
+        Color b = Color.blue;
+        Color mask = new Color(1f, 1f, 1f, 0.25f);
+        Color normal = L2Ue2MaterialChain.CombineColor(a, b, mask, 5, 0, false, false, false);
+        Color inverted = L2Ue2MaterialChain.CombineColor(a, b, mask, 5, 0, true, false, false);
+        Assert.AreEqual(0.25f, normal.a, 1e-5f);
+        Assert.AreEqual(0.75f, inverted.b, 1e-5f);
+        Assert.AreEqual(0.75f, inverted.a, 1e-5f);
+    }
+
+    [Test]
+    public void Committed_de_fire_glow_combiner_resolves_modulate2x_and_canonical_texture()
+    {
+        string combinerPath = Path.Combine(Application.dataPath,
+            "Resources/Data/Textures/FX_E_T/Combiner/de_fire_glow_s.props.txt");
+        Assert.IsTrue(File.Exists(combinerPath), combinerPath);
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "de_fire_glow_s", File.ReadAllText(combinerPath) },
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("de_fire_glow_s", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.IsTrue(eval.CombineModulate2X);
+        Assert.AreEqual(2, eval.CombineOp);
+        Assert.AreEqual("FX_E_T.de_fire_glow", eval.DiffuseTexture);
+    }
+
+    [Test]
+    public void Inner_group_texture_reference_maps_to_index_package()
+    {
+        var names = new List<string> { "de_fire_glow" };
+        var packages = new List<string> { "FX_E_T" };
+        var paths = new List<string> { "Data/Textures/FX_E_T/de_fire_glow" };
+        var errors = new List<string>();
+        string canonical = L2Ue2MaterialApply.CanonicalTextureReference("Flameset.de_fire_glow", names, packages);
+        Assert.AreEqual("FX_E_T.de_fire_glow", canonical);
+        string picked = L2Ue2MaterialApply.PickTexturePath(names, packages, paths, "Flameset.de_fire_glow", errors, "de_fire");
+        Assert.AreEqual("Data/Textures/FX_E_T/de_fire_glow", picked);
+        Assert.AreEqual(0, errors.Count);
+    }
+
+    [Test]
     public void Combiner_multiply_reads_both_materials_and_mask()
     {
         var props = Props(

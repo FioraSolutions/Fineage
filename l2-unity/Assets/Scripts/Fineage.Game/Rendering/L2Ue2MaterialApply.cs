@@ -9,6 +9,12 @@ using UnityEngine;
 /// </summary>
 public static class L2Ue2MaterialApply
 {
+    const string TextureIndexRelative = "Data/Meta/Materials/ue2-texture-index.tsv";
+
+    static List<string> _indexNames;
+    static List<string> _indexPackages;
+    static List<string> _indexPaths;
+
     /// <summary>The one leaf shader. Bark is L2/World/TreeModulate2X, deco grass Shader Graphs/L2Grass.</summary>
     public const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
 
@@ -96,8 +102,12 @@ public static class L2Ue2MaterialApply
         SetFloat(material, "_HasEmitMask", string.IsNullOrEmpty(eval.SelfIlluminationMaskTexture) ? 0f : 1f);
         SetFloat(material, "_HasDetail", string.IsNullOrEmpty(eval.DetailTexture) ? 0f : 1f);
         SetFloat(material, "_HasEnv", string.IsNullOrEmpty(eval.EnvTexture) ? 0f : 1f);
-        SetFloat(material, "_HasCombine", eval.CombineOp >= 0 ? 1f : 0f);
+        SetFloat(material, "_HasCombine",
+            eval.CombineOp >= 0 && !string.IsNullOrEmpty(eval.CombineTexture) ? 1f : 0f);
         SetFloat(material, "_HasCombineMask", string.IsNullOrEmpty(eval.CombineMaskTexture) ? 0f : 1f);
+        float combineScale = eval.CombineModulate4X ? 4f : eval.CombineModulate2X ? 2f : 1f;
+        SetFloat(material, "_CombineModulateScale", combineScale);
+        SetFloat(material, "_CombineInvertMask", eval.CombineInvertMask ? 1f : 0f);
         SetFloat(material, "_DetailScale", eval.DetailScale <= 0f ? 1f : eval.DetailScale);
         SetFloat(material, "_Modulate2X", eval.ModulateStaticLighting2X ? 1f : 0f);
         SetFloat(material, "_ModulateSpecular2X", eval.ModulateSpecular2X ? 1f : 0f);
@@ -158,10 +168,59 @@ public static class L2Ue2MaterialApply
         SetSt(material, "_CombineMap", eval.CombineUv, time);
     }
 
+    /// <summary>
+    /// Inner utx groups (Flameset.* inside FX_E_T) are not texture packages on disk.
+    /// When the qualifier is only a group, map to the sole index package for that leaf
+    /// (tools/interlude-extract/lobby_diffuse_closure.py want_package).
+    /// </summary>
+    public static string CanonicalTextureReference(
+        string reference,
+        IReadOnlyList<string> names,
+        IReadOnlyList<string> packages)
+    {
+        if (string.IsNullOrEmpty(reference))
+            return reference;
+        int dot = reference.IndexOf('.');
+        if (dot <= 0 || dot == reference.Length - 1)
+            return reference;
+        string prefix = reference.Substring(0, dot);
+        string shortName = reference.Substring(dot + 1);
+        if (names == null || packages == null || names.Count == 0)
+        {
+            EnsureTextureIndex();
+            names = _indexNames;
+            packages = _indexPackages;
+            if (names == null || names.Count == 0)
+                return reference;
+        }
+        if (IsListedTexturePackage(prefix, names, packages))
+            return reference;
+        string sole = UniquePackage(names, packages, shortName);
+        if (string.IsNullOrEmpty(sole))
+            return reference;
+        return sole + "." + shortName;
+    }
+
+    static bool IsListedTexturePackage(string package, IReadOnlyList<string> names, IReadOnlyList<string> packages)
+    {
+        if (string.IsNullOrEmpty(package))
+            return false;
+        int count = Math.Min(names.Count, packages.Count);
+        for (int i = 0; i < count; i++)
+        {
+            if (string.Equals(packages[i], package, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     public static string PickTexturePath(IReadOnlyList<string> names, IReadOnlyList<string> packages, IReadOnlyList<string> paths, string reference, List<string> errors, string material)
     {
         if (string.IsNullOrEmpty(reference) || names == null)
             return null;
+        string rawReference = reference;
+        reference = CanonicalTextureReference(reference, names, packages);
+        bool remapped = !string.Equals(reference, rawReference, StringComparison.OrdinalIgnoreCase);
         string package = L2Ue2MaterialChain.PackageName(reference);
         string shortName = L2Ue2MaterialChain.ShortName(reference);
         // Dedup by path: ue2-texture-index.tsv often lists the same asset twice.
@@ -211,9 +270,15 @@ public static class L2Ue2MaterialApply
                 errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
                 return null;
             }
+            if (packagedCount == 0)
+            {
+                if (!remapped && uniquePaths.Count == 1)
+                    return uniquePaths[0];
+                errors?.Add("[Ue2Material] material " + material + " texture " + rawReference + " package "
+                    + package + " missing");
+                return null;
+            }
         }
-        // One distinct asset path (index may list it twice). Props packages
-        // Deco_T / LandMark often rename to Primitive_FieldOBJ_T on disk.
         if (uniquePaths.Count == 1)
             return uniquePaths[0];
         errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
@@ -271,6 +336,17 @@ public static class L2Ue2MaterialApply
                 return null;
         }
         return found;
+    }
+
+    static void EnsureTextureIndex()
+    {
+        if (_indexNames != null && _indexNames.Count > 0)
+            return;
+        _indexNames = new List<string>();
+        _indexPackages = new List<string>();
+        _indexPaths = new List<string>();
+        string tsv = Path.Combine(Application.streamingAssetsPath, TextureIndexRelative);
+        LoadIndex(tsv, _indexNames, _indexPackages, _indexPaths);
     }
 
     public static void LoadIndex(string tsv, List<string> names, List<string> packages, List<string> paths)

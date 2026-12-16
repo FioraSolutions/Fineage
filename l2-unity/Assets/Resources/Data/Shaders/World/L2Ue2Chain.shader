@@ -29,6 +29,8 @@ Shader "L2/World/Ue2Chain"
         _HasEnv ("Has Env", Float) = 0
         _HasCombine ("Has Combine", Float) = 0
         _HasCombineMask ("Has Combine Mask", Float) = 0
+        _CombineModulateScale ("Combiner Modulate Scale", Float) = 1
+        _CombineInvertMask ("Combiner Invert Mask", Float) = 0
         _Modulate2X ("Modulate 2X", Float) = 1
         _ModulateSpecular2X ("Modulate Specular 2X", Float) = 0
         _LightSpecular ("Light Specular", Float) = 0
@@ -80,6 +82,8 @@ Shader "L2/World/Ue2Chain"
         float _HasEnv;
         float _HasCombine;
         float _HasCombineMask;
+        float _CombineModulateScale;
+        float _CombineInvertMask;
         float _Modulate2X;
         float _ModulateSpecular2X;
         float _LightSpecular;
@@ -93,6 +97,8 @@ Shader "L2/World/Ue2Chain"
 
     float4 L2_Combine(float4 a, float4 b, float4 mask)
     {
+        if (_CombineInvertMask > 0.5)
+            mask.a = 1.0 - mask.a;
         float4 c = a;
         if (_CombineOp < 0.5) c = a;
         else if (_CombineOp < 1.5) c = b;
@@ -102,6 +108,11 @@ Shader "L2/World/Ue2Chain"
         else if (_CombineOp < 5.5) c = lerp(a, b, mask.a);
         else if (_CombineOp < 6.5) c = a + b * mask.a;
         else c.rgb = mask.rgb;
+
+        if (_CombineModulateScale > 3.5)
+            c.rgb = saturate(c.rgb * 4.0);
+        else if (_CombineModulateScale > 1.5)
+            c.rgb = saturate(c.rgb * 2.0);
 
         float al = c.a;
         if (_AlphaOp < -0.5) al = c.a;
@@ -129,6 +140,10 @@ Shader "L2/World/Ue2Chain"
                 : float4(1, 1, 1, 1);
             diff = L2_Combine(diff, b, mask);
         }
+        else if (_CombineModulateScale > 3.5)
+            diff.rgb = saturate(diff.rgb * 4.0);
+        else if (_CombineModulateScale > 1.5)
+            diff.rgb = saturate(diff.rgb * 2.0);
         return diff;
     }
 
