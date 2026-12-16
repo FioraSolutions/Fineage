@@ -33,10 +33,10 @@ public partial class CharacterBuilder : MonoBehaviour
 
         if (reused && visual != null && visual.Built && gear != null)
         {
+            // Pooled user: rest cache remains on SkinnedMeshSync from the first container Instantiate (no second capture).
             SpawnFrameBudget.NoteReused();
             ApplyFaceHair(gear, container, raceId, appearance, visual);
             RecaptureMaterials(entity);
-            SkinnedMeshSync.EnsureAnimRestPoseCaptured(entity);
             return entity;
         }
 
@@ -51,7 +51,6 @@ public partial class CharacterBuilder : MonoBehaviour
             RememberVisual(visual, appearance);
 
         RecaptureMaterials(entity);
-        SkinnedMeshSync.EnsureAnimRestPoseCaptured(entity);
         return entity;
     }
 }

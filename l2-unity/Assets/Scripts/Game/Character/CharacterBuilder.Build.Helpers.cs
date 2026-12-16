@@ -4,15 +4,25 @@ using VContainer;
 
 public partial class CharacterBuilder : MonoBehaviour
 {
+    /// <summary>Single <c>Instantiate</c> entry for actor container prefabs; captures anim rest when the prefab includes <see cref="SkinnedMeshSync"/>.</summary>
+    GameObject InstantiateActorContainer(GameObject prototype)
+    {
+        if (prototype == null)
+            throw new ArgumentNullException(nameof(prototype));
+        GameObject entity = Instantiate(prototype);
+        SkinnedMeshSync.CaptureAnimRestOnFreshContainer(entity);
+        return entity;
+    }
+
     GameObject AcquireUserContainer(GameObject prototype, EntityType entityType, out bool reused)
     {
         reused = false;
         if (entityType != EntityType.User)
-            return Instantiate(prototype);
+            return InstantiateActorContainer(prototype);
 
         IPoolManager pool = ObjectPoolPacketServices.Pool;
         if (pool == null)
-            return Instantiate(prototype);
+            return InstantiateActorContainer(prototype);
 
         // SpawnFromPool grows by one when the idle queue is empty.
         // Do not AddPrefab first: that Instantiates a spare on every take and cancels prewarm.
@@ -23,7 +33,7 @@ public partial class CharacterBuilder : MonoBehaviour
             pooled = pool.SpawnFromPool(ObjectType.User, prototype);
         }
         if (pooled == null)
-            return Instantiate(prototype);
+            return InstantiateActorContainer(prototype);
 
         PooledUserVisual visual = pooled.GetComponent<PooledUserVisual>();
         reused = visual != null && visual.Built;

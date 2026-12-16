@@ -35,7 +35,8 @@ public static class L2OrcFistAssembled
 
         // drive the real remap
         rig.AddComponent<SkinnedMeshSync>();
-        SkinnedMeshSync.BindGearMeshes(actor);
+        SkinnedMeshSync.CaptureAnimRestPose(actor);
+        rig.GetComponent<SkinnedMeshSync>().SyncMesh();
 
         Transform wr = Find(rig, "Weapon_R_Bone");
         Transform hand = Find(rig, "Bip01_R_Hand");

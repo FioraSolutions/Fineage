@@ -56,7 +56,8 @@ public static class L2FistSilhouette
             piece.transform.SetParent(rig.transform.parent != null ? rig.transform.parent : rig.transform, false);
         }
         rig.AddComponent<SkinnedMeshSync>();
-        SkinnedMeshSync.BindGearMeshes(rig);
+        SkinnedMeshSync.CaptureAnimRestPose(rig);
+        rig.GetComponentInChildren<SkinnedMeshSync>(true).SyncMesh();
         Paint(rig, _grey);
 
         Transform wr = Find(rig, "Weapon_R_Bone");

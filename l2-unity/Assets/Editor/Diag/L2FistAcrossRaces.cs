@@ -44,8 +44,9 @@ public static class L2FistAcrossRaces
                 piece.transform.SetParent(actor.transform, false);
             }
 
-            rig.AddComponent<SkinnedMeshSync>();
-            SkinnedMeshSync.BindGearMeshes(actor);
+            SkinnedMeshSync sync = rig.AddComponent<SkinnedMeshSync>();
+            SkinnedMeshSync.CaptureAnimRestPose(actor);
+            sync.SyncMesh();
 
             Transform wr = Find(rig, "Weapon_R_Bone");
             Transform hand = Find(rig, "Bip01_R_Hand");

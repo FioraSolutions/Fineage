@@ -34,7 +34,8 @@ public static class L2FistModelCompare
             piece.transform.SetParent(rig.transform.parent != null ? rig.transform.parent : rig.transform, false);
         }
         rig.AddComponent<SkinnedMeshSync>();
-        SkinnedMeshSync.BindGearMeshes(rig);
+        SkinnedMeshSync.CaptureAnimRestPose(rig);
+        rig.GetComponentInChildren<SkinnedMeshSync>(true).SyncMesh();
 
         Transform wr = Find(rig, "Weapon_R_Bone");
         Transform hand = Find(rig, "Bip01_R_Hand");
