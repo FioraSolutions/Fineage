@@ -288,8 +288,12 @@ public static class L2InterludeMaterialBinder
             if (L2Ue2ChainMaterialBind.IsWaterChain(m.name))
             {
                 var eval = L2Ue2MaterialChain.Evaluate(m.name, props);
-                for (int e = 0; e < eval.Errors.Count; e++)
-                    Debug.LogError("[Water] " + eval.Errors[e]);
+                if (eval.Errors.Count > 0)
+                {
+                    throw new InvalidOperationException(
+                        "[MatBinder] material " + m.name + " (" + mp + ") water chain evaluation failed: "
+                        + string.Join("; ", eval.Errors));
+                }
                 string binderCtx = "binder " + Path.GetFileName(mp);
                 L2Ue2ChainMaterialBind.ApplyEvaluated(m, eval, 0f,
                     reference => LoadChainTexture(reference, tex, m.name), binderCtx, waterUvFromMesh: true);

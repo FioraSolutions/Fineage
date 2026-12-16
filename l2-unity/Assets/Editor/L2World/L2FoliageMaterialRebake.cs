@@ -123,8 +123,14 @@ public static class L2FoliageMaterialRebake
                 if (!L2TwoSidedMaterials.TryGetChainProps(material, out string name, out IReadOnlyDictionary<string, string> props))
                     continue;
                 L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
-                if (eval.Errors.Count > 0 || string.IsNullOrEmpty(eval.OpacityTexture))
+                if (string.IsNullOrEmpty(eval.OpacityTexture))
                     continue;
+                if (eval.Errors.Count > 0)
+                {
+                    throw new InvalidOperationException(
+                        "[FoliageRebake] material " + name + " (" + path + ") props evaluation failed: "
+                        + string.Join("; ", eval.Errors));
+                }
                 RebindFromProps(material, waterUvFromMesh: true);
                 applied++;
             }

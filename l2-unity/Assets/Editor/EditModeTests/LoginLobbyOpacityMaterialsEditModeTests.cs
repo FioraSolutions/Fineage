@@ -5,7 +5,6 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 /// <summary>
 /// Login lobby foliage (<see cref="LoginForestPresenter"/>) uses committed <c>.mat</c> caches of
@@ -64,10 +63,6 @@ public sealed class LoginLobbyOpacityMaterialsEditModeTests
     public void Every_login_package_opacity_shader_material_matches_apply()
     {
         int checkedMaterials = 0;
-        bool previousIgnore = LogAssert.ignoreFailingMessages;
-        LogAssert.ignoreFailingMessages = true;
-        try
-        {
         foreach (string root in L2FoliageMaterialRebake.LoginTextureMaterialRoots)
         {
             if (!AssetDatabase.IsValidFolder(root))
@@ -81,15 +76,18 @@ public sealed class LoginLobbyOpacityMaterialsEditModeTests
                 if (!L2TwoSidedMaterials.TryGetChainProps(source, out string name, out IReadOnlyDictionary<string, string> props))
                     continue;
                 L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
-                if (eval.Errors.Count > 0 || string.IsNullOrEmpty(eval.OpacityTexture))
+                if (string.IsNullOrEmpty(eval.OpacityTexture))
                     continue;
 
                 string id = "material " + name + " (" + path + ")";
-                Assert.AreEqual(0, eval.Errors.Count, id);
+                if (eval.Errors.Count > 0)
+                {
+                    Assert.Fail(id + " props evaluation failed: " + string.Join("; ", eval.Errors));
+                }
                 var instance = new Material(source);
                 try
                 {
-                    L2Ue2ChainMaterialBind.ApplyEvaluated(instance, eval, 0f, _ => null, id, waterUvFromMesh: true);
+                    L2Ue2ChainMaterialBind.ApplyEvaluated(instance, eval, 0f, ResolveChainTexture, id, waterUvFromMesh: true);
                     if (!L2Ue2MaterialApply.IsLeafShader(instance.shader))
                         continue;
 
@@ -114,13 +112,27 @@ public sealed class LoginLobbyOpacityMaterialsEditModeTests
             }
         }
 
+        Assert.Greater(checkedMaterials, 0,
+            "expected at least one login leaf Opacity shader material to match Apply");
         Assert.Greater(checkedMaterials, 5,
             "expected several Opacity shader materials under login vista roots");
-        }
-        finally
+    }
+
+    static Texture ResolveChainTexture(string reference)
+    {
+        if (string.IsNullOrEmpty(reference))
+            return null;
+        string leaf = L2Ue2MaterialChain.ShortName(reference);
+        if (string.IsNullOrEmpty(leaf))
+            return null;
+        foreach (string guid in AssetDatabase.FindAssets(leaf + " t:Texture2D", new[] { "Assets/Resources/Data" }))
         {
-            LogAssert.ignoreFailingMessages = previousIgnore;
+            string texPath = AssetDatabase.GUIDToAssetPath(guid);
+            var texture = AssetDatabase.LoadAssetAtPath<Texture>(texPath);
+            if (texture != null)
+                return texture;
         }
+        return null;
     }
 
     static void AssertGrass05CommittedMaterialMatchesRetailShaderProps()
@@ -182,7 +194,7 @@ public sealed class LoginLobbyOpacityMaterialsEditModeTests
         var instance = new Material(source);
         try
         {
-            L2Ue2ChainMaterialBind.ApplyEvaluated(instance, eval, 0f, _ => null, id, waterUvFromMesh: false);
+            L2Ue2ChainMaterialBind.ApplyEvaluated(instance, eval, 0f, ResolveChainTexture, id, waterUvFromMesh: false);
             Assert.IsTrue(L2Ue2MaterialApply.IsLeafShader(source.shader),
                 id + ": committed shader must be " + L2Ue2MaterialApply.TreeLeafShaderName);
             Assert.AreEqual(5f, source.GetFloat("_SrcBlend"), 1e-5f, id);

@@ -1271,6 +1271,5 @@ public static class L2Ue2MaterialChain
     {
         string message = "[Ue2Material] material " + (material ?? "") + " op " + op + " " + detail;
         eval.Errors.Add(message);
-        Debug.LogError(message);
     }
 }
