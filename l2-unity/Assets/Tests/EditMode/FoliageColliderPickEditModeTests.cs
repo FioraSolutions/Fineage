@@ -79,7 +79,8 @@ public sealed class FoliageColliderPickEditModeTests
 
         Physics.SyncTransforms();
 
-        Vector3 crownProbe = new Vector3(0f, 4.5f, 0f);
+        // Above crown foliage, outside the narrow trunk column (x=0 would hit bark shell first).
+        Vector3 crownProbe = new Vector3(2.5f, 4.5f, 0f);
         Ray crownRay = new Ray(crownProbe + Vector3.up * 5f, Vector3.down);
         LayerMask moveMask = ~LayerMask.GetMask("EntityClick");
         Assert.IsTrue(

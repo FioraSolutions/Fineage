@@ -30,7 +30,7 @@ public static class L2InterludeStaticMeshActorCollisionSync
         {
             if (mf == null || mf.sharedMesh == null)
                 continue;
-            if (IsWaterVolumeHelper(mf.gameObject))
+            if (L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
                 continue;
             string meshRef = RequireQualifiedMeshRef(mf.gameObject, tileId);
             if (L2InterludeStaticMeshColliders.IsRenderOnlyLod(meshRef))
@@ -65,20 +65,6 @@ public static class L2InterludeStaticMeshActorCollisionSync
         return attached;
     }
 
-    static bool IsWaterVolumeHelper(GameObject go)
-    {
-        if (go.name == "L2WaterVolumes")
-            return true;
-        Transform walk = go.transform;
-        while (walk != null)
-        {
-            if (walk.name == "L2WaterVolumes")
-                return true;
-            walk = walk.parent;
-        }
-        return false;
-    }
-
     static int CountBakedPlacements(GameObject prefabRoot)
     {
         int count = 0;
@@ -86,7 +72,7 @@ public static class L2InterludeStaticMeshActorCollisionSync
         {
             if (mf == null || mf.sharedMesh == null)
                 continue;
-            if (IsWaterVolumeHelper(mf.gameObject))
+            if (L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
                 continue;
             string meshRef = L2StaticMeshActorRef.GetMeshRef(mf.gameObject);
             if (string.IsNullOrEmpty(meshRef) || meshRef.IndexOf('.') < 0)

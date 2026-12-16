@@ -95,20 +95,6 @@ public static class L2InterludeStaticMeshColliders
     /// bases) and, as a solid MeshCollider, seals openings the player walks through. Names come from the
     /// Interlude static-mesh packages: "..._LOD1", "entrance1_LOD1", "SI_Fighter_Hall_LOD".
     /// </summary>
-    static bool IsWaterVolumeHelper(GameObject go)
-    {
-        if (go.name == "L2WaterVolumes")
-            return true;
-        Transform walk = go.transform;
-        while (walk != null)
-        {
-            if (walk.name == "L2WaterVolumes")
-                return true;
-            walk = walk.parent;
-        }
-        return false;
-    }
-
     public static bool IsRenderOnlyLod(string n)
     {
         n = n.ToLowerInvariant();
@@ -151,7 +137,7 @@ public static class L2InterludeStaticMeshColliders
                 foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
                 {
                     if (mf.sharedMesh == null) continue;
-                    if (IsWaterVolumeHelper(mf.gameObject))
+                    if (L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
                         continue;
                     string placementMeshRef = L2StaticMeshActorRef.GetMeshRef(mf.gameObject);
                     if (placementMeshRef.IndexOf('.') < 0)
