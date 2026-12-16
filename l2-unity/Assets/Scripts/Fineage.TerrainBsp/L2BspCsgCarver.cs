@@ -55,7 +55,19 @@ namespace Fineage.TerrainBsp
     const float PlaneEps = 0.05f;
     /// <summary>Convexity slack in UU: authoring noise on rotated boxes in the retail dumps (worst seen 7.0 UU on 23_12 Brush157).</summary>
     const float ConvexSlack = 16f;
-    /// <summary>World-shell span threshold in UU: exceeds every genuine room brush by an order of magnitude.</summary>
+    /// <summary>
+    /// World-shell span threshold in UU. The bound is the UE2 world extent
+    /// seen in every retail Conquest dump: the portal-shell subtract spans
+    /// exactly ±327680 on X (span 655360 = 2*327680), ±262144..±294912 on Y
+    /// and ±16384 on Z (fleet audit of all 42 committed dumps: 30 shells, all
+    /// X-span precisely 655360). 327680 = 2^15 * 10 is the signed-16k UE2
+    /// world-coordinate limit the shell brush is authored against
+    /// (e.g. 21_18 Brush5, Meta/21_18.t3d:17315ff: Origin
+    /// -327680,-262144,-16384 .. +327680,+262144,+16384). Any subtract
+    /// spanning >60000 UU on an axis is such a shell, orders of magnitude
+    /// beyond every genuine room brush (largest legit subtract span in the
+    /// fleet is far below this), so it never carves tile geometry.
+    /// </summary>
     const float WorldShellSpan = 60000f;
     /// <summary>Fragment area below this (UU²) is dropped as degenerate sliver.</summary>
     const float MinFragmentArea = 0.5f;
