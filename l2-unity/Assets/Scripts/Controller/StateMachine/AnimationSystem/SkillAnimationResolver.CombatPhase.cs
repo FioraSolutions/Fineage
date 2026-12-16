@@ -270,7 +270,7 @@ public static partial class SkillAnimationResolver
     /// </summary>
     public static void LogUnplayablePhase(SkillAnimationMissLog misses, CombatPhaseResolution phase)
     {
-        if (!phase.IsUnplayable)
+        if (!phase.IsUnplayable || phase.Status == CombatPhaseStatus.RetailEmptySlot)
             return;
 
         LogMissingCombatClip(misses, phase.SkillId, phase.RaceName, phase.StateName);
