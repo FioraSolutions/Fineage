@@ -4608,75 +4608,6 @@ Begin Actor Class=Brush Name=Brush279
     End Brush
     PrePivot=(X=0.018066,Y=11.000000,Z=-3.219727)
 End Actor
-Begin Actor Class=Brush Name=Brush5
-    CsgOper=CSG_Subtract
-    Location=(X=0.000000,Y=0.000000,Z=0.000000)
-    Begin Brush Name=Model14
-       Begin PolyList
-          Begin Polygon Texture=T_texture.Texture.g_01 Flags=4194432
-             Origin   -327680.000000,-262144.000000,-16384.000000
-             Normal   -00001.000000,+00000.000000,+00000.000000
-             TextureU +00000.000000,+00001.000000,+00000.000000
-             TextureV +00000.000000,+00000.000000,-00001.000000
-             Vertex   -327680.000000,-262144.000000,-16384.000000
-             Vertex   -327680.000000,-262144.000000,+16384.000000
-             Vertex   -327680.000000,+262144.000000,+16384.000000
-             Vertex   -327680.000000,+262144.000000,-16384.000000
-          End Polygon
-          Begin Polygon Texture=T_texture.Texture.g_01 Flags=4194432
-             Origin   -327680.000000,+262144.000000,-16384.000000
-             Normal   +00000.000000,+00001.000000,+00000.000000
-             TextureU +00001.000000,-00000.000000,+00000.000000
-             TextureV +00000.000000,+00000.000000,-00001.000000
-             Vertex   -327680.000000,+262144.000000,-16384.000000
-             Vertex   -327680.000000,+262144.000000,+16384.000000
-             Vertex   +327680.000000,+262144.000000,+16384.000000
-             Vertex   +327680.000000,+262144.000000,-16384.000000
-          End Polygon
-          Begin Polygon Texture=T_texture.Texture.g_01 Flags=4194432
-             Origin   +327680.000000,+262144.000000,-16384.000000
-             Normal   +00001.000000,+00000.000000,+00000.000000
-             TextureU +00000.000000,-00001.000000,+00000.000000
-             TextureV +00000.000000,+00000.000000,-00001.000000
-             Vertex   +327680.000000,+262144.000000,-16384.000000
-             Vertex   +327680.000000,+262144.000000,+16384.000000
-             Vertex   +327680.000000,-262144.000000,+16384.000000
-             Vertex   +327680.000000,-262144.000000,-16384.000000
-          End Polygon
-          Begin Polygon Texture=T_texture.Texture.g_01 Flags=4194432
-             Origin   +327680.000000,-262144.000000,-16384.000000
-             Normal   +00000.000000,-00001.000000,+00000.000000
-             TextureU -00001.000000,-00000.000000,-00000.000000
-             TextureV +00000.000000,+00000.000000,-00001.000000
-             Vertex   +327680.000000,-262144.000000,-16384.000000
-             Vertex   +327680.000000,-262144.000000,+16384.000000
-             Vertex   -327680.000000,-262144.000000,+16384.000000
-             Vertex   -327680.000000,-262144.000000,-16384.000000
-          End Polygon
-          Begin Polygon Texture=T_texture.Texture.g_01 Flags=4194432
-             Origin   -327680.000000,+262144.000000,+16384.000000
-             Normal   +00000.000000,+00000.000000,+00001.000000
-             TextureU +00001.000000,+00000.000000,+00000.000000
-             TextureV +00000.000000,+00001.000000,+00000.000000
-             Vertex   -327680.000000,+262144.000000,+16384.000000
-             Vertex   -327680.000000,-262144.000000,+16384.000000
-             Vertex   +327680.000000,-262144.000000,+16384.000000
-             Vertex   +327680.000000,+262144.000000,+16384.000000
-          End Polygon
-          Begin Polygon Texture=T_texture.Texture.g_01 Flags=4235264
-             Origin   -327680.000000,-262144.000000,-16384.000000
-             Normal   +00000.000000,+00000.000000,-00001.000000
-             TextureU +00001.000000,+00000.000000,+00000.000000
-             TextureV +00000.000000,-00001.000000,+00000.000000
-             Vertex   -327680.000000,-262144.000000,-16384.000000
-             Vertex   -327680.000000,+262144.000000,-16384.000000
-             Vertex   +327680.000000,+262144.000000,-16384.000000
-             Vertex   +327680.000000,-262144.000000,-16384.000000
-          End Polygon
-       End PolyList
-    End Brush
-    PrePivot=(X=0.000000,Y=0.000000,Z=0.000000)
-End Actor
 Begin Actor Class=Brush Name=Brush275
     CsgOper=CSG_Subtract
     Location=(X=-149.000000,Y=264728.000000,Z=24438.500000)
@@ -4815,26 +4746,6 @@ Begin Actor Class=Brush Name=Brush6
     End Brush
     PrePivot=(X=-256.000000,Y=257.000000,Z=611.500000)
 End Actor
-Begin Actor Class=Brush Name=Brush101
-    CsgOper=CSG_Add
-    PolyFlags=32
-    Location=(X=-98304.000000,Y=229376.000000,Z=-3780.000000)
-    Begin Brush Name=Model102
-       Begin PolyList
-          Begin Polygon Texture=FX_E_T.WaterSurfaceShaderSet.WaterShader01 Flags=557096
-             Origin   -16384.000000,-16384.000000,+00000.000000
-             Normal   +00000.000000,+00000.000000,+00001.000000
-             TextureU +00000.500000,+00000.000000,-00000.000000
-             TextureV +00000.000000,-00000.500000,-00000.000000
-             Vertex   +16384.000000,-16384.000000,+00000.000000
-             Vertex   +16384.000000,+16384.000000,+00000.000000
-             Vertex   -16384.000000,+16384.000000,+00000.000000
-             Vertex   -16384.000000,-16384.000000,+00000.000000
-          End Polygon
-       End PolyList
-    End Brush
-    PrePivot=(X=-16384.000000,Y=16384.000000,Z=0.000000)
-End Actor
 Begin Actor Class=Brush Name=Brush281
     CsgOper=CSG_Add
     PolyFlags=8
@@ -4854,4 +4765,24 @@ Begin Actor Class=Brush Name=Brush281
        End PolyList
     End Brush
     PrePivot=(X=-248.000000,Y=262.000000,Z=-4.000000)
+End Actor
+Begin Actor Class=Brush Name=Brush101
+    CsgOper=CSG_Add
+    PolyFlags=32
+    Location=(X=-65536.000000,Y=196608.000000,Z=-3780.000000)
+    Begin Brush Name=Model15_Brush101
+       Begin PolyList
+          Begin Polygon Texture=FX_E_T.WaterSurfaceShaderSet.WaterShader01 Flags=557096
+             Origin   -32768.000000,+00000.000000,+00000.000000
+             Normal   -00000.000000,-00000.000000,+00001.000000
+             TextureU +00000.500000,+00000.000000,+00000.000000
+             TextureV +00000.000000,-00000.500000,+00000.000000
+             Vertex   +00000.000000,+00000.000000,+00000.000000
+             Vertex   +00000.000000,+32768.000000,+00000.000000
+             Vertex   -32768.000000,+32768.000000,+00000.000000
+             Vertex   -32768.000000,+00000.000000,+00000.000000
+          End Polygon
+       End PolyList
+    End Brush
+    PrePivot=(X=0.000000,Y=0.000000,Z=0.000000)
 End Actor

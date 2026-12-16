@@ -304,6 +304,24 @@ def fill_missing_fields(lines: list[str], terrain_info0: str, indent: str = "") 
     return out
 
 
+def strip_brush_actors(text: str) -> str:
+    """Drop every Begin Actor Class=Brush … End Actor block; the merged dump replaces them all."""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("Begin Actor Class=Brush Name="):
+            out = "\n".join(lines[:i])
+            if out:
+                out += "\n"
+            return out
+    return text
+
+
+def append_merged_brush_dump(base_t3d: str, merged_brush_text: str) -> str:
+    merged_brush_text = merged_brush_text.lstrip("\n")
+    base = base_t3d.rstrip("\n") + "\n"
+    return base + merged_brush_text + ("\n" if not merged_brush_text.endswith("\n") else "")
+
+
 def patch_t3d_terrain_actor(text: str, terrain_info0: str) -> str:
     lines = text.splitlines()
     start = end = None
@@ -448,20 +466,25 @@ def main() -> None:
             ],
             check=True,
         )
-        t3d_body = t3d_body.rstrip("\n") + "\n" + merged_t3d.read_text(encoding="utf-8")
+        merged_brush_text = merged_t3d.read_text(encoding="utf-8")
+        t3d_body = append_merged_brush_dump(t3d_body, merged_brush_text)
         print(f"{tile_id}: appended BSP brushes (sky authored + compiled level BSP) from {merged_t3d}")
     else:
         print(f"WARN {tile_id}: no {brushes_t3d} (BSP decks/floors will be missing)")
     uniq_individuals = sorted(set(individuals))
     t3d_path = meta_dir / f"{tile_id}.t3d"
     if t3d_path.is_file():
-        # Same rule as TerrainInfo0: only the placement/scale fields of the TerrainInfo actor are
-        # rewritten. Static-mesh actors and BSP brushes already in the file stay as they are.
+        # TerrainInfo placement fields only; BSP brushes are always replaced from the merged dump so
+        # stale authored subtract shells cannot survive beside compiled Model<N> geometry (#2333).
         existing = t3d_path.read_text(encoding="utf-8")
-        merged = patch_t3d_terrain_actor(existing, terrain_info0)
-        if merged != existing:
-            t3d_path.write_text(merged, encoding="utf-8")
-            print(f"{tile_id}: updated placement/scale fields in {t3d_path.name}")
+        body = patch_t3d_terrain_actor(existing, terrain_info0)
+        if brushes_t3d.is_file():
+            body = strip_brush_actors(body)
+            body = append_merged_brush_dump(body, merged_brush_text)
+        if body != existing:
+            t3d_path.write_text(body, encoding="utf-8")
+            print(f"{tile_id}: updated {t3d_path.name} (terrain patch"
+                  + (" + compiled BSP brushes)" if brushes_t3d.is_file() else ")"))
     else:
         t3d_path.write_text(t3d_body, encoding="utf-8")
     (meta_dir / "StaticMeshActorIndividuals.txt").write_text(

@@ -93,8 +93,8 @@ unity_bake() {
   "$UNITY" -batchmode -nographics -quit \
     -projectPath "$REPO/l2-unity" \
     -executeMethod L2InterludeTileBatchCli.RunTileBakeCli \
-    -logFile "$REPO/.work/unity-interlude-bake-${TILE}.log"
-  echo "Log: $REPO/.work/unity-interlude-bake-${TILE}.log"
+    -logFile "$REPO/work/unity-interlude-bake-${TILE}.log"
+  echo "Log: $REPO/work/unity-interlude-bake-${TILE}.log"
   echo "Manifest refreshed at Docs/INTERLUDE_TILE_MANIFEST.json (or run Shnok 0.1)."
 }
 

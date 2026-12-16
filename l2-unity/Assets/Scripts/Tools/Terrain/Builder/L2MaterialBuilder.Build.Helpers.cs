@@ -1,4 +1,5 @@
 ﻿#if (UNITY_EDITOR) 
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -26,6 +27,8 @@ public partial class L2MaterialBuilder
 
         for (int i = 0; i < propsTxtGUIDs.Length; i++) {
             string propsPath = AssetDatabase.GUIDToAssetPath(propsTxtGUIDs[i]);
+            if (!propsPath.EndsWith(".props", StringComparison.OrdinalIgnoreCase))
+                continue;
             string materialPath = Path.Combine(
                    Path.GetDirectoryName(propsPath),
                    Path.GetFileNameWithoutExtension(propsPath)
@@ -48,9 +51,15 @@ public partial class L2MaterialBuilder
             using (StreamReader reader = new StreamReader(propsPath)) {
                 string line;
                 while ((line = reader.ReadLine()) != null) {
-                    string[] parts = line.Split("=");
-                    string key = parts[0].Trim();
-                    string value = parts[1].Trim();
+                    if (string.IsNullOrWhiteSpace(line))
+                        continue;
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0 || eq == line.Length - 1)
+                        throw new InvalidDataException(
+                            "[L2MaterialBuilder] malformed .props line (expected key=value) in "
+                            + propsPath + ": " + line);
+                    string key = line.Substring(0, eq).Trim();
+                    string value = line.Substring(eq + 1).Trim();
 
                     if (key.StartsWith("Diffuse") || key.StartsWith("Material")) {
                         if (value.StartsWith("Texture")) {
