@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,27 +6,28 @@ public partial class SkinnedMeshSync : MonoBehaviour
 {
     static void RegisterSkeletonBone(Dictionary<string, Transform> skeleton, Transform bone)
     {
-        if (skeleton == null || bone == null || string.IsNullOrEmpty(bone.name))
-            return;
+        if (skeleton == null)
+            throw new ArgumentNullException(nameof(skeleton));
+        if (bone == null)
+            throw new ArgumentNullException(nameof(bone));
+        if (string.IsNullOrEmpty(bone.name))
+            throw new ArgumentException("skeleton bone transform has no name", nameof(bone));
+
         if (!skeleton.ContainsKey(bone.name))
             skeleton[bone.name] = bone;
+
         string lower = bone.name.ToLowerInvariant();
-        if (!skeleton.ContainsKey(lower))
+        if (!string.Equals(lower, bone.name, StringComparison.Ordinal)
+            && !skeleton.ContainsKey(lower))
             skeleton[lower] = bone;
     }
 
-    static Transform FindBoneOnAnim(Transform animRoot, string boneName)
+    static bool TryFindExactBone(Dictionary<string, Transform> skeleton, string boneName, out Transform donor)
     {
-        if (animRoot == null || string.IsNullOrEmpty(boneName))
-            return null;
-        Transform[] all = animRoot.GetComponentsInChildren<Transform>(true);
-        for (int i = 0; i < all.Length; i++)
-        {
-            Transform t = all[i];
-            if (t != null && string.Equals(t.name, boneName, System.StringComparison.Ordinal))
-                return t;
-        }
-        return null;
+        donor = null;
+        if (skeleton == null || string.IsNullOrEmpty(boneName))
+            return false;
+        return skeleton.TryGetValue(boneName, out donor);
     }
 
     static bool IsBoneUnderRenderer(Transform bone, SkinnedMeshRenderer renderer)
@@ -42,20 +44,37 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Dictionary<string, Transform> skeleton,
         Transform animRoot,
         Transform srcBone,
-        SkinnedMeshRenderer renderer)
+        SkinnedMeshRenderer renderer,
+        string raceContext)
     {
-        if (srcBone == null || animRoot == null)
-            return null;
+        if (skeleton == null)
+            throw new ArgumentNullException(nameof(skeleton));
+        if (animRoot == null)
+            throw new ArgumentNullException(nameof(animRoot));
+        if (srcBone == null)
+            throw new ArgumentNullException(nameof(srcBone));
+        if (renderer == null)
+            throw new ArgumentNullException(nameof(renderer));
+        if (raceContext == null)
+            throw new ArgumentNullException(nameof(raceContext));
+        if (string.IsNullOrEmpty(srcBone.name))
+        {
+            throw new SkinnedMeshBoneBindingException(
+                raceContext,
+                MeshLabel(renderer),
+                renderer.name,
+                string.Empty,
+                srcBone.parent != null ? srcBone.parent.name : string.Empty,
+                "SkinnedMeshSync.PartSkeleton.cs",
+                "[SkinnedMeshSync] part mesh bone has empty name race=" + raceContext
+                + " mesh=" + MeshLabel(renderer));
+        }
 
         if (TryFindMappedBone(skeleton, srcBone.name, out Transform mapped))
             return mapped;
 
-        Transform onAnim = FindBoneOnAnim(animRoot, srcBone.name);
-        if (onAnim != null)
-        {
-            RegisterSkeletonBone(skeleton, onAnim);
-            return onAnim;
-        }
+        if (TryFindExactBone(skeleton, srcBone.name, out mapped))
+            return mapped;
 
         Transform srcParent = srcBone.parent;
         Transform donorParent = animRoot;
@@ -64,13 +83,17 @@ public partial class SkinnedMeshSync : MonoBehaviour
             if (TryFindMappedBone(skeleton, srcParent.name, out Transform mappedParent))
                 donorParent = mappedParent;
             else if (IsBoneUnderRenderer(srcParent, renderer))
-                donorParent = EnsurePartBoneOnAnimSkeleton(skeleton, animRoot, srcParent, renderer);
+                donorParent = EnsurePartBoneOnAnimSkeleton(skeleton, animRoot, srcParent, renderer, raceContext);
             else
-                return null;
+            {
+                ThrowUnresolvedBone(
+                    raceContext,
+                    renderer,
+                    srcBone.name,
+                    srcParent.name,
+                    "part bone parent not on body skeleton");
+            }
         }
-
-        if (donorParent == null)
-            return null;
 
         var joint = new GameObject(srcBone.name);
         joint.transform.SetParent(donorParent, false);

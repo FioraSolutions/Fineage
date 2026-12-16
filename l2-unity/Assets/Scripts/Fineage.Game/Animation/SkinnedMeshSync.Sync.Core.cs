@@ -34,19 +34,21 @@ public partial class SkinnedMeshSync : MonoBehaviour
         {
             Transform src = srcBones[b];
             if (src == null)
-                ThrowUnresolvedBone(raceContext, renderer, "(null)", null, "null bind bone in mesh");
+                ThrowUnresolvedBone(raceContext, renderer, "(null)", string.Empty, "null bind bone in mesh");
 
-            string parentName = src.parent != null ? src.parent.name : null;
-            if (TryFindDuplicateBone(skeleton, src, out Transform donor)
-                || TryFindMappedBone(skeleton, src.name, out donor)
-                || (donor = EnsurePartBoneOnAnimSkeleton(skeleton, animRoot, src, renderer)) != null)
+            string parentName = src.parent != null ? src.parent.name : string.Empty;
+            Transform donor;
+            if (TryFindDuplicateBone(skeleton, src, out donor)
+                || TryFindMappedBone(skeleton, src.name, out donor))
             {
                 mapped[b] = donor;
                 hits++;
                 continue;
             }
 
-            ThrowUnresolvedBone(raceContext, renderer, src.name, parentName, "no matching body skeleton bone");
+            donor = EnsurePartBoneOnAnimSkeleton(skeleton, animRoot, src, renderer, raceContext);
+            mapped[b] = donor;
+            hits++;
         }
 
         if (hits == 0)
@@ -67,11 +69,11 @@ public partial class SkinnedMeshSync : MonoBehaviour
         renderer.bones = mapped;
         if (sourceRoot != null)
         {
-            if (TryFindMappedBone(skeleton, sourceRoot.name, out Transform mappedRoot)
-                || (mappedRoot = EnsurePartBoneOnAnimSkeleton(skeleton, animRoot, sourceRoot, renderer)) != null)
+            if (TryFindMappedBone(skeleton, sourceRoot.name, out Transform mappedRoot))
                 renderer.rootBone = mappedRoot;
             else
-                ThrowUnresolvedRootBone(raceContext, renderer, sourceRoot.name);
+                renderer.rootBone = EnsurePartBoneOnAnimSkeleton(
+                    skeleton, animRoot, sourceRoot, renderer, raceContext);
         }
 
         renderer.updateWhenOffscreen = true;

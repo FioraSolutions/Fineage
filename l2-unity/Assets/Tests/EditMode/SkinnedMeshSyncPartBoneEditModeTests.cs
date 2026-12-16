@@ -29,10 +29,9 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
                 continue;
             }
 
-            GameObject animPrefab = LoadAnimSkeletonPrefab(layout.FamilyFolder, actor);
-            if (animPrefab == null)
+            if (!TryLoadAnimSkeletonPrefab(layout.FamilyFolder, actor, out GameObject animPrefab, out string expectedPrefabPath))
             {
-                failures.Add(actor + ": no anim skeleton prefab under " + actorDir);
+                failures.Add(actor + ": missing anim skeleton prefab at MeterRig path " + expectedPrefabPath);
                 continue;
             }
 
@@ -43,13 +42,13 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
                 continue;
             }
 
-            foreach (string fbxPath in PartMeshFbxPaths(modelsDir, actor))
+            foreach (string fbxPath in PartMeshFbxPaths(modelsDir))
             {
                 if (!IsPlayerPartMesh(Path.GetFileNameWithoutExtension(fbxPath), actor))
                     continue;
                 try
                 {
-                    AssertPartFbxBindsToAnimSkeleton(actor, animPrefab, fbxPath);
+                    AssertPartFbxBindsToAnimSkeleton(actor, animPrefab, fbxPath, failures);
                 }
                 catch (SkinnedMeshBoneBindingException ex)
                 {
@@ -64,7 +63,11 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             + string.Join(" || ", failures.Take(12)));
     }
 
-    static void AssertPartFbxBindsToAnimSkeleton(string actor, GameObject animPrefab, string fbxAssetPath)
+    static void AssertPartFbxBindsToAnimSkeleton(
+        string actor,
+        GameObject animPrefab,
+        string fbxAssetPath,
+        List<string> failures)
     {
         GameObject rigRoot = new GameObject("rig_" + actor);
         try
@@ -76,10 +79,18 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             anim.name = actor + "_anim";
             anim.transform.SetParent(model.transform, false);
             var sync = anim.GetComponent<SkinnedMeshSync>();
-            Assert.IsNotNull(sync, actor + " anim prefab missing SkinnedMeshSync");
+            if (sync == null)
+            {
+                failures.Add(actor + " anim prefab missing SkinnedMeshSync");
+                return;
+            }
 
             GameObject part = AssetDatabase.LoadAssetAtPath<GameObject>(fbxAssetPath);
-            Assert.IsNotNull(part, "missing part FBX " + fbxAssetPath);
+            if (part == null)
+            {
+                failures.Add("missing part FBX " + fbxAssetPath);
+                return;
+            }
             GameObject partInst = Object.Instantiate(part);
             partInst.name = Path.GetFileNameWithoutExtension(fbxAssetPath);
             partInst.transform.SetParent(model.transform, false);
@@ -87,28 +98,44 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             sync.SyncMesh();
 
             Transform animRoot = sync.transform;
-            foreach (SkinnedMeshRenderer smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            bool partSmr = false;
+            foreach (SkinnedMeshRenderer smr in partInst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                if (smr == null || L2ActorMeshPolicy.IsSkeletonPlaceholder(smr.name))
+                if (L2ActorMeshPolicy.IsSkeletonPlaceholder(smr.name))
                     continue;
-                if (!smr.transform.IsChildOf(model.transform) || smr.transform.IsChildOf(animRoot))
+                partSmr = true;
+                if (smr == null)
+                {
+                    failures.Add(actor + " " + fbxAssetPath + ": null SkinnedMeshRenderer on part");
                     continue;
+                }
 
                 Transform[] bones = smr.bones;
                 if (bones == null || bones.Length == 0)
+                {
+                    failures.Add(actor + " " + fbxAssetPath + " smr=" + smr.name + ": skinned mesh has no bones");
                     continue;
+                }
 
                 for (int i = 0; i < bones.Length; i++)
                 {
                     Transform bone = bones[i];
                     if (bone == null)
-                        Assert.Fail(actor + " " + fbxAssetPath + " smr=" + smr.name + " bone index " + i + " is null after sync");
-                    Assert.IsTrue(
-                        bone.IsChildOf(animRoot),
-                        actor + " " + fbxAssetPath + " smr=" + smr.name + " bone=" + bone.name
-                        + " is not under anim root " + animRoot.name);
+                    {
+                        failures.Add(actor + " " + fbxAssetPath + " smr=" + smr.name + " bone index " + i + " is null after sync");
+                        continue;
+                    }
+                    if (!bone.IsChildOf(animRoot))
+                    {
+                        failures.Add(
+                            actor + " " + fbxAssetPath + " smr=" + smr.name + " bone=" + bone.name
+                            + " is not under anim root " + animRoot.name);
+                    }
                 }
             }
+
+            if (!partSmr)
+                failures.Add(actor + " " + fbxAssetPath + ": no SkinnedMeshRenderer on part mesh");
         }
         finally
         {
@@ -116,33 +143,57 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
         }
     }
 
-    static GameObject LoadAnimSkeletonPrefab(string familyFolder, string actor)
+    /// <summary>
+    /// Flattened anim skeleton prefab path — same order as <c>L2MeterRigs.FromActorDirectory</c> AnimPrefab.
+    /// </summary>
+    static bool TryLoadAnimSkeletonPrefab(
+        string familyFolder,
+        string actor,
+        out GameObject prefab,
+        out string resolvedAssetPath)
     {
         string actorAssets = AnimRootAssets + "/" + familyFolder + "/" + actor;
-        string[] candidates =
+        string animPrefab = actorAssets + "/Models/anim/" + actor + "_anim.prefab";
+        string animUserInAnimDir = actorAssets + "/Models/anim/" + actor + "_anim_user.prefab";
+        string actorUser = actorAssets + "/" + actor + "_anim_user.prefab";
+
+        if (AssetExists(animPrefab))
         {
-            actorAssets + "/Models/anim/" + actor + "_anim_user.prefab",
-            actorAssets + "/Models/anim/" + actor + "_anim_player.prefab",
-            actorAssets + "/" + actor + "_anim_user.prefab",
-            actorAssets + "/" + actor + "_anim_player.prefab",
-        };
-        for (int i = 0; i < candidates.Length; i++)
-        {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(candidates[i]);
-            if (prefab != null)
-                return prefab;
+            resolvedAssetPath = animPrefab;
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(animPrefab);
+            return prefab != null;
         }
-        return null;
+
+        if (AssetExists(animUserInAnimDir))
+        {
+            resolvedAssetPath = animUserInAnimDir;
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(animUserInAnimDir);
+            return prefab != null;
+        }
+
+        resolvedAssetPath = actorUser;
+        if (!AssetExists(actorUser))
+        {
+            prefab = null;
+            return false;
+        }
+
+        prefab = AssetDatabase.LoadAssetAtPath<GameObject>(actorUser);
+        return prefab != null;
     }
 
-    static IEnumerable<string> PartMeshFbxPaths(string modelsDir, string actor)
+    static bool AssetExists(string assetsPath)
+    {
+        string disk = Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? string.Empty, assetsPath);
+        return File.Exists(disk);
+    }
+
+    static IEnumerable<string> PartMeshFbxPaths(string modelsDir)
     {
         foreach (string file in Directory.GetFiles(modelsDir, "*.fbx", SearchOption.AllDirectories))
         {
             string normalised = file.Replace('\\', '/');
             if (normalised.Contains("/anim/", System.StringComparison.OrdinalIgnoreCase))
-                continue;
-            if (normalised.Contains("/anim\\", System.StringComparison.OrdinalIgnoreCase))
                 continue;
             string assetPath = "Assets" + normalised.Substring(Application.dataPath.Length);
             yield return assetPath.Replace('\\', '/');

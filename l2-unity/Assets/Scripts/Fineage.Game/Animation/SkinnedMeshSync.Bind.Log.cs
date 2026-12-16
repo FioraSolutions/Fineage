@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public partial class SkinnedMeshSync : MonoBehaviour
@@ -7,7 +8,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
     static string MeshLabel(SkinnedMeshRenderer renderer)
     {
         if (renderer == null)
-            return "(null-renderer)";
+            throw new ArgumentNullException(nameof(renderer));
         Mesh mesh = renderer.sharedMesh;
         return mesh != null ? mesh.name : renderer.name;
     }
@@ -19,53 +20,68 @@ public partial class SkinnedMeshSync : MonoBehaviour
         string parentBoneName,
         string reason)
     {
+        if (raceContext == null)
+            throw new ArgumentNullException(nameof(raceContext));
+        if (renderer == null)
+            throw new ArgumentNullException(nameof(renderer));
+        if (boneName == null)
+            throw new ArgumentNullException(nameof(boneName));
+        if (reason == null)
+            throw new ArgumentNullException(nameof(reason));
         string mesh = MeshLabel(renderer);
-        string smr = renderer != null ? renderer.name : "(null)";
         throw new SkinnedMeshBoneBindingException(
-            raceContext ?? "unknown",
+            raceContext,
             mesh,
-            smr,
-            boneName ?? "(null)",
-            parentBoneName ?? "(null)",
+            renderer.name,
+            boneName,
+            parentBoneName,
             BoneBindingSource,
-            "[SkinnedMeshSync] unresolved bone race=" + (raceContext ?? "unknown") +
+            "[SkinnedMeshSync] unresolved bone race=" + raceContext +
             " mesh=" + mesh +
-            " smr=" + smr +
-            " bone=" + (boneName ?? "(null)") +
-            " parent=" + (parentBoneName ?? "(null)") +
+            " smr=" + renderer.name +
+            " bone=" + boneName +
+            " parent=" + parentBoneName +
             " reason=" + reason);
     }
 
     static void ThrowUnresolvedRootBone(string raceContext, SkinnedMeshRenderer renderer, string rootBoneName)
     {
+        if (raceContext == null)
+            throw new ArgumentNullException(nameof(raceContext));
+        if (renderer == null)
+            throw new ArgumentNullException(nameof(renderer));
+        if (rootBoneName == null)
+            throw new ArgumentNullException(nameof(rootBoneName));
         string mesh = MeshLabel(renderer);
-        string smr = renderer != null ? renderer.name : "(null)";
         throw new SkinnedMeshBoneBindingException(
-            raceContext ?? "unknown",
+            raceContext,
             mesh,
-            smr,
-            rootBoneName ?? "(null)",
+            renderer.name,
+            rootBoneName,
             null,
             BoneBindingSource,
-            "[SkinnedMeshSync] unresolved rootBone race=" + (raceContext ?? "unknown") +
+            "[SkinnedMeshSync] unresolved rootBone race=" + raceContext +
             " mesh=" + mesh +
-            " smr=" + smr +
-            " rootBone=" + (rootBoneName ?? "(null)"));
+            " smr=" + renderer.name +
+            " rootBone=" + rootBoneName);
     }
 
     static void ThrowZeroBoneHits(string raceContext, SkinnedMeshRenderer renderer)
     {
+        if (raceContext == null)
+            throw new ArgumentNullException(nameof(raceContext));
+        if (renderer == null)
+            throw new ArgumentNullException(nameof(renderer));
         string mesh = MeshLabel(renderer);
-        string smr = renderer != null ? renderer.name : "(null)";
         throw new SkinnedMeshBoneBindingException(
-            raceContext ?? "unknown",
+            raceContext,
             mesh,
-            smr,
-            null,
-            null,
+            renderer.name,
+            string.Empty,
+            string.Empty,
             BoneBindingSource,
-            "[SkinnedMeshSync] no skeleton bones matched race=" + (raceContext ?? "unknown") +
+            "[SkinnedMeshSync] no skeleton bones matched race=" + raceContext +
             " mesh=" + mesh +
-            " smr=" + smr);
+            " smr=" + renderer.name);
     }
 }
