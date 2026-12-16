@@ -90,27 +90,8 @@ public partial class SkillAnimationDatabase
     }
 
     /// <summary>Resources path without extension, for EditMode coverage checks (#1620).</summary>
-    public static bool TryGetSpAtkCombatResourcePath(string stateName, string raceName, out string resourcesPath)
-    {
-        resourcesPath = null;
-        if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalizedState))
-            return false;
-        if (!TrySplitSpAtkState(normalizedState, out string spatkStem, out string weaponToken))
-            return false;
-
-        RaceClipProfile profile = ResolveRaceProfile(raceName);
-        if (profile == null)
-            return false;
-
-        PlayerSpAtkAnim.TryParse(normalizedState, out int spAtkNumber, out _, out _);
-        if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int weaponIndex) ||
-            !LineageWarriorAnimAlias.TryGetSpAtk(profile.Race, spAtkNumber, weaponIndex, out string aliased))
-            return false;
-
-        string take = InterludeAnimResourceTakeTable.ResourcesTakeName(profile.Race + "_anim", aliased);
-        resourcesPath = profile.Folder + profile.MeshStem + ".ao_" + take;
-        return true;
-    }
+    public static bool TryGetSpAtkCombatResourcePath(string stateName, string raceName, out string resourcesPath) =>
+        PlayerSpAtkLineageWarriorResolve.TryGetResourcesPath(stateName, raceName, out resourcesPath);
 
     static string ToWeaponTriggerSuffix(PlayerAnimWeapon weapon)
     {
@@ -158,66 +139,34 @@ public partial class SkillAnimationDatabase
     /// True when the state is a player SpAtk swing whose LineageWarrior.int slot is not set (or names a sequence
     /// the body's MeshAnimation does not have): retail plays nothing there. False for NPCs and non-SpAtk states.
     /// </summary>
-    public static bool IsRetailEmptySpAtkSlot(string stateName, string raceName)
-    {
-        if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalizedState) &&
-            !PlayerSpAtkAnim.TryParse(stateName, out _, out _, out normalizedState))
-            return false;
-        if (!TrySplitSpAtkState(normalizedState, out _, out string weaponToken))
-            return false;
-        PlayerSpAtkAnim.TryParse(normalizedState, out int spAtkNumber, out _, out _);
-        RaceClipProfile profile = ResolveRaceProfile(raceName);
-        if (profile == null || !LineageWarriorAnimAlias.IsPlayerBody(profile.Race))
-            return false;
-        if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int weaponIndex))
-            return false;
-        if (!LineageWarriorAnimAlias.TryGetSpAtk(profile.Race, spAtkNumber, weaponIndex, out string sequence))
-            return true;
-        AnimTweenTable table = TablePacketServices.AnimTweens;
-        string meshAnim = profile.Race + "_anim";
-        return table != null && table.HasMeshAnimation(meshAnim) &&
-               !table.TryResolveExactSequence(meshAnim, sequence, out _);
-    }
+    public static bool IsRetailEmptySpAtkSlot(string stateName, string raceName) =>
+        PlayerSpAtkLineageWarriorResolve.IsRetailEmptyPlayback(stateName, raceName);
 
     /// <summary>
     /// A player SpAtk phase whose LineageWarrior.int slot names a sequence that the body's MeshAnimation has
     /// (AnimTween) but whose clip is not imported is a broken import, not a retail miss: throw naming body, state,
     /// sequence and the expected Resources path.
     /// </summary>
-    public static void ThrowIfRetailSpAtkClipNotImported(string stateName, string raceName, string expectedPath)
-    {
-        if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalizedState) &&
-            !PlayerSpAtkAnim.TryParse(stateName, out _, out _, out normalizedState))
-            return;
-        if (!TrySplitSpAtkState(normalizedState, out _, out string weaponToken))
-            return;
-        PlayerSpAtkAnim.TryParse(normalizedState, out int spAtkNumber, out _, out _);
-        RaceClipProfile profile = ResolveRaceProfile(raceName);
-        if (profile == null || !LineageWarriorAnimAlias.IsPlayerBody(profile.Race))
-            return;
-        if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int weaponIndex) ||
-            !LineageWarriorAnimAlias.TryGetSpAtk(profile.Race, spAtkNumber, weaponIndex, out string sequence))
-            return;
-        AnimTweenTable table = TablePacketServices.AnimTweens;
-        string meshAnim = profile.Race + "_anim";
-        if (table == null || !table.HasMeshAnimation(meshAnim) ||
-            !table.TryResolveExactSequence(meshAnim, sequence, out string animTweenSequence))
-            return;
-        throw new InvalidOperationException(
-            "[SkillAnimation] body " + profile.Race + " state " + normalizedState + ": LineageWarrior.int names sequence " +
-            animTweenSequence + " but its clip is not imported (expected Resources/" + expectedPath + ")");
-    }
+    public static void ThrowIfRetailSpAtkClipNotImported(string stateName, string raceName, string expectedPath) =>
+        PlayerSpAtkLineageWarriorResolve.ThrowIfClipNotImported(stateName, raceName, expectedPath);
 
     public static AnimationClip GetSpAtkCombatClip(string stateName, string raceName)
     {
-        if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalizedState) &&
-            !PlayerSpAtkAnim.TryParse(stateName, out _, out _, out normalizedState))
+        PlayerSpAtkLineageWarriorResolve.Lookup lookup;
+        try
+        {
+            lookup = PlayerSpAtkLineageWarriorResolve.Analyze(stateName, raceName);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        if (!lookup.IsPlayerSpAtk)
             return null;
 
-        if (!TrySplitSpAtkState(normalizedState, out string spatkStem, out string weaponToken))
+        if (lookup.IsRetailEmptyPlayback)
             return null;
-
-        PlayerSpAtkAnim.TryParse(normalizedState, out int spAtkNumber, out _, out _);
 
         RaceClipProfile profile = ResolveRaceProfile(raceName);
         if (profile == null)
@@ -226,18 +175,20 @@ public partial class SkillAnimationDatabase
             {
                 Debug.LogError(
                     "[SkillAnimation] SpAtk profile missing raceName=" + raceName
-                    + " state=" + normalizedState + " (no row in RaceClipTable).");
+                    + " state=" + lookup.NormalizedState + " (no row in RaceClipTable).");
             }
 
             return null;
         }
+
+        if (!TrySplitSpAtkState(lookup.NormalizedState, out string spatkStem, out string weaponToken))
+            return null;
 
         string weaponStem = CanonicalClipWeaponStem(weaponToken);
         string clipStateStem = spatkStem + "_" + weaponStem;
         string cacheKey = clipStateStem + "_" + profile.Race;
         if (SpAtkClipCache.TryGetValue(cacheKey, out AnimationClip cached))
         {
-            // Unity null: an unloaded/destroyed clip is not a hit; drop it and resolve again.
             if (cached != null)
                 return cached;
             SpAtkClipCache.Remove(cacheKey);
@@ -245,20 +196,12 @@ public partial class SkillAnimationDatabase
         if (SpAtkClipMissCache.Contains(cacheKey))
             return null;
 
-        // Catalog only: AnimTween sequence → InterludeAnimResourceTake.tsv → Resources.
-        // A miss is remembered only when the catalog was loaded (definitive); a lookup made before the
-        // tables are ready stays uncached so a later call can still resolve.
-        AnimationClip loaded = InterludeAnimationClipResolver.TryLoadPlayerSpAtkCombat(
-            raceName,
-            spAtkNumber,
-            weaponToken,
-            normalizedState,
-            out bool definitiveMiss,
-            logMissing: false);
-
+        PlayerSpAtkLineageWarriorResolve.LoadResult load = PlayerSpAtkLineageWarriorResolve.LoadCombatClip(
+            stateName, raceName, logMissing: false, out bool definitiveMiss);
+        AnimationClip loaded = load.Clip;
         if (loaded != null)
             SpAtkClipCache[cacheKey] = loaded;
-        else if (definitiveMiss)
+        else if (definitiveMiss && load.Status == PlayerSpAtkLineageWarriorResolve.CatalogStatus.SequenceResolved)
             SpAtkClipMissCache.Add(cacheKey);
         return loaded;
     }
@@ -296,15 +239,13 @@ public partial class SkillAnimationDatabase
 
         string mesh;
         string sequence;
-        if (TrySplitSpAtkState(stateName, out string spatkStem, out string weaponToken))
+        if (TrySplitSpAtkState(stateName, out _, out _))
         {
+            sequence = PlayerSpAtkLineageWarriorResolve.ResolveAnimTweenSequenceForNotify(stateName, raceName);
+            if (string.IsNullOrEmpty(sequence))
+                return 0f;
             RaceClipProfile profile = ResolveRaceProfile(raceName);
             if (profile == null)
-                return 0f;
-
-            PlayerSpAtkAnim.TryParse(stateName, out int spAtkNumber, out _, out _);
-            if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int weaponIndex) ||
-                !LineageWarriorAnimAlias.TryGetSpAtk(profile.Race, spAtkNumber, weaponIndex, out sequence))
                 return 0f;
             mesh = profile.Race + "_anim";
         }

@@ -36,12 +36,16 @@ public sealed class FistSpAtkHandTakeEditModeTests
     }
 
     [Test]
-    public void SpAtk_suffix_is_Hand_for_fists_and_unchanged_for_dual_swords()
+    public void SpAtk_equip_suffix_comes_from_handness_and_LineageWarrior_int_not_WeaponType_fist_branch()
     {
-        Assert.AreEqual("dual", WeaponTypeParser.GetWeaponAnim(WeaponType.fist), "gear token of fists stays dual (attack style)");
-        Assert.AreEqual("dual", WeaponTypeParser.GetWeaponAnim(WeaponType.dualfist), "gear token of dual fists stays dual (attack style)");
-        Assert.AreEqual("dualfist", WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.fist));
-        Assert.AreEqual("dualfist", WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.dualfist));
+        Assert.AreEqual("dual", WeaponTypeParser.GetWeaponAnim(WeaponType.fist));
+        Assert.AreEqual("dual", WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.fist), "GetSpAtkWeaponAnim follows GetWeaponAnim; handness rule lives in GetSpAtkEquipAnimName");
+        int objectId = 900788;
+        Pawn dualfist = RegisterPawn(objectId++, "MOrc", DualfistItemId);
+        Assert.AreEqual("hand", dualfist.Manager.GetEquipAnimName(dualfist.Id));
+        Assert.AreEqual("dualfist", dualfist.Manager.GetSpAtkEquipAnimName(dualfist.Id));
+        Pawn dual = RegisterPawn(objectId++, "MOrc", DualSwordItemId);
+        Assert.AreEqual("dual", dual.Manager.GetSpAtkEquipAnimName(dual.Id));
         foreach (WeaponType t in new[] { WeaponType.dual, WeaponType.sword, WeaponType.bigword, WeaponType.pole, WeaponType.bow, WeaponType.blunt, WeaponType.dagger })
             Assert.AreEqual(WeaponTypeParser.GetWeaponAnim(t), WeaponTypeParser.GetSpAtkWeaponAnim(t), "SpAtk suffix of " + t);
     }
@@ -118,7 +122,7 @@ public sealed class FistSpAtkHandTakeEditModeTests
         foreach (string body in bodies)
         {
             Assert.IsTrue(LineageWarriorAnimAlias.TryGetSlot(body, "WaitAnimName", 7, out string wait7), body + " WaitAnimName[7]");
-            string retail = wait7.Split('_')[1].ToLowerInvariant();
+            string retail = LineageWarriorAnimAlias.CanonicalWeaponToken(wait7.Split('_')[1]);
             Pawn fists = RegisterPawn(objectId++, body, DualfistItemId);
             Assert.AreEqual(retail, fists.Manager.GetEquipAnimName(fists.Id),
                 body + " item " + DualfistItemId + ": body token must follow LineageWarrior.int WaitAnimName[7]=" + wait7);
@@ -229,6 +233,10 @@ public sealed class FistSpAtkHandTakeEditModeTests
         return use;
     }
 
+    [Serializable] sealed class TreesFile { public TreeRow[] trees; }
+    [Serializable] sealed class TreeRow { public SkillRow[] skills; }
+    [Serializable] sealed class SkillRow { public int skillId; }
+
     /// <summary>Player-tree skills whose Mobius cast requirement is DUALFIST (skill-weapon-conditions.tsv skill rows).</summary>
     static List<int> DualfistSkills()
     {
@@ -236,10 +244,20 @@ public sealed class FistSpAtkHandTakeEditModeTests
             Application.dataPath, "..", "docs", "interlude-ref", "skills", "skill-weapon-conditions.tsv"));
         if (!File.Exists(path))
             throw new FileNotFoundException("FistSpAtk test: no skill weapon conditions at " + path, path);
-        var trees = Path.Combine(Path.GetDirectoryName(path), "player-skill-trees.json");
-        if (!File.Exists(trees))
-            throw new FileNotFoundException("FistSpAtk test: no class skill trees at " + trees, trees);
-        string treeText = File.ReadAllText(trees);
+        string treesPath = Path.Combine(Path.GetDirectoryName(path), "player-skill-trees.json");
+        if (!File.Exists(treesPath))
+            throw new FileNotFoundException("FistSpAtk test: no class skill trees at " + treesPath, treesPath);
+        TreesFile trees = JsonUtility.FromJson<TreesFile>(File.ReadAllText(treesPath));
+        if (trees == null || trees.trees == null)
+            throw new InvalidOperationException("FistSpAtk test: player skill trees at " + treesPath + " did not parse");
+        var inTree = new HashSet<int>();
+        foreach (TreeRow tree in trees.trees)
+        {
+            if (tree?.skills == null)
+                continue;
+            foreach (SkillRow row in tree.skills)
+                inTree.Add(row.skillId);
+        }
         var result = new List<int>();
         foreach (string line in File.ReadAllLines(path))
         {
@@ -249,8 +267,7 @@ public sealed class FistSpAtkHandTakeEditModeTests
             if (!c[3].Split(',').Contains("DUALFIST"))
                 continue;
             int id = int.Parse(c[1]);
-            if (treeText.Contains("\"skillId\": " + id + ",") || treeText.Contains("\"skillId\":" + id + ",")
-                || treeText.Contains("\"skillId\": " + id + "}") || treeText.Contains("\"skillId\":" + id + "}"))
+            if (inTree.Contains(id))
                 result.Add(id);
         }
         return result;

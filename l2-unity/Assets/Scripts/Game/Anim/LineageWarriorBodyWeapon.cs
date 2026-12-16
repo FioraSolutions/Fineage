@@ -55,11 +55,7 @@ public static class LineageWarriorBodyWeapon
         if (parts.Length != 3)
             throw new InvalidOperationException(
                 "[LineageWarrior] body " + body + ": WaitAnimName[" + handness + "] names '" + sequence + "', not <slot>_<weapon>_<body>");
-        string stance = parts[1].ToLowerInvariant();
-        if (!LineageWarriorAnimAlias.TryWeaponIndex(stance, out int _))
-            throw new InvalidOperationException(
-                "[LineageWarrior] body " + body + ": WaitAnimName[" + handness + "] names '" + sequence + "' with unknown weapon '" + parts[1] + "'");
-        return stance;
+        return LineageWarriorAnimAlias.CanonicalWeaponToken(parts[1]);
     }
 
 }

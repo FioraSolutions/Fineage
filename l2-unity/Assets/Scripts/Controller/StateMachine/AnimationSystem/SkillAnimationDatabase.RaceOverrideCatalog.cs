@@ -75,7 +75,18 @@ public partial class SkillAnimationDatabase
         if (loaded == null && !string.Equals(normalizedSlot, slotName, StringComparison.Ordinal))
             loaded = LoadOverrideFromProfile(profile, slotName);
         if (loaded == null)
+        {
+            string meshAnim = profile.Race + "_anim";
+            if (!InterludeAnimResourceTakeTable.PlayerOverrideSlotIsWeaponSuffixedOnly(meshAnim, normalizedSlot, profile.Race))
+            {
+                string pathHint = "Resources/" + profile.Folder + profile.MeshStem + ".ao_" + normalizedSlot + "_" + profile.Race;
+                throw OverrideClipMissing(slotName, raceName, normalizedSlot, pathHint,
+                    "bare take missing and Data/Meta/InterludeAnimResourceTake.tsv " +
+                    " does not list weapon-suffixed-only takes for mesh=" + meshAnim);
+            }
+
             loaded = LoadWeaponSuffixedOverrideFromProfile(profile, normalizedSlot);
+        }
 
         if (loaded == null)
         {

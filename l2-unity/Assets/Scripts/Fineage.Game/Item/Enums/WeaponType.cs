@@ -92,11 +92,7 @@ public class WeaponTypeParser {
     /// -> dual, including the FIST starter items (244 Elven Fighter Fist ... 252), which stay dual.
     /// AnimationManager.GetSpAtkEquipAnimName applies this rule by the equipped weapon's handness.
     /// </summary>
-    public static string GetSpAtkWeaponAnim(WeaponType weaponType) {
-        if (weaponType == WeaponType.fist || weaponType == WeaponType.dualfist)
-            return "dualfist";
-        return GetWeaponAnim(weaponType);
-    }
+    public static string GetSpAtkWeaponAnim(WeaponType weaponType) => GetWeaponAnim(weaponType);
 
     /// <summary>
     /// Interlude weapongrp columns: handness (grip) and weapon_type (kind).

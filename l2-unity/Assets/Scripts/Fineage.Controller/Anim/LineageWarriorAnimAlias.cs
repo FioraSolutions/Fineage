@@ -110,19 +110,32 @@ public static class LineageWarriorAnimAlias
     }
 
     /// <summary>
-    /// Weapon token of the body stance and basic attack, the one client suffix for the pawn's weapon
-    /// (AnimationManager.GetEquipAnimName, Entity locomotion, char-select pawn). Retail indexes
-    /// Wait/AtkWait/Walk/Run/Atk01-03AnimName by CurWeaponType = weapongrp handness (Pawn.uc WeaponType). The client
-    /// token folds handness 7 (DUALFIST) into "dual" (WeaponTypeParser.GetWeaponAnim), while LineageWarrior.int gives
-    /// index 7 the Hand sequences on all 14 bodies (e.g. MOrc WaitAnimName[7]=wait_Hand_MOrc,
-    /// Atk01AnimName[7]=Atk01_Hand_MOrc; index 3 = *_Dual_*). So a handness-7 weapon uses the weapon part of
-    /// WaitAnimName[7] ("hand"). Other weapons keep their token. Gear without a weapon object keeps its token.
+    /// Canonical project weapon token (hand, 1HS, 2HS, dual, pole, bow, dualfist) from the weapon part of a
+    /// LineageWarrior.int sequence name (wait_1HS_MFighter → 1HS). Used by GetEquipAnimName; animation names are case-sensitive.
     /// </summary>
-    public static string NormalizeWeapon(string weaponToken)
+    public static string CanonicalWeaponToken(string intSequenceWeaponPart)
     {
-        if (string.IsNullOrEmpty(weaponToken))
-            return "";
-        return weaponToken.Trim().TrimStart('_').ToLowerInvariant();
+        if (!TryWeaponIndex(intSequenceWeaponPart, out int weaponIndex))
+            throw new InvalidOperationException(
+                "[LineageWarrior] sequence weapon part '" + intSequenceWeaponPart +
+                "' is not a retail weapon index (hand/1HS/2HS/dual/pole/bow/dualfist)");
+        return PlayerAnimStateMapBase.ToWeaponSuffix(WeaponIndexToAnimWeapon(weaponIndex));
+    }
+
+    static PlayerAnimWeapon WeaponIndexToAnimWeapon(int weaponIndex)
+    {
+        switch (weaponIndex)
+        {
+            case WeaponHand: return PlayerAnimWeapon.Hand;
+            case 1: return PlayerAnimWeapon.OneHS;
+            case 2: return PlayerAnimWeapon.TwoHS;
+            case 3: return PlayerAnimWeapon.Dual;
+            case 4: return PlayerAnimWeapon.Pole;
+            case 5: return PlayerAnimWeapon.Bow;
+            case WeaponDualFist: return PlayerAnimWeapon.DualFist;
+            default:
+                throw new InvalidOperationException("[LineageWarrior] weapon index " + weaponIndex + " has no PlayerAnimWeapon mapping");
+        }
     }
 
     static string Key(string body, string slot, int weapon)

@@ -57,22 +57,29 @@ public abstract partial class BaseAnimationManager
         return animationName + GetEquipAnimName(objectId);
     }
 
-    /// <summary>Player body name (the override controller name, e.g. MOrc) of a world pawn; null without a controller.</summary>
-    string BodyNameOf(Entity entity)
+    /// <summary>Player body controller name registered for this objectId; throws when the pawn has no controller.</summary>
+    string BodyNameOf(int objectId)
     {
-        IAnimationController controller = entity != null ? GetRegisteredController(entity.Identity.Id) : null;
-        return controller != null ? controller.GetAnimatorName() : null;
+        IAnimationController controller = GetRegisteredController(objectId);
+        if (controller == null)
+            throw new InvalidOperationException(
+                "[Animation] objectId=" + objectId + " has no registered animation controller: body weapon token cannot be resolved");
+        string bodyName = controller.GetAnimatorName();
+        if (string.IsNullOrEmpty(bodyName))
+            throw new InvalidOperationException(
+                "[Animation] objectId=" + objectId + " animation controller has no animator/body name: body weapon token cannot be resolved");
+        return bodyName;
     }
 
     public string GetEquipAnimName(int objectId)
     {
         Entity entity = GetEntity(objectId);
         if (entity is PlayerEntity player)
-            return LineageWarriorBodyWeapon.Token(BodyNameOf(entity), player.Gear, player.GetEquippedWeaponName());
+            return LineageWarriorBodyWeapon.Token(BodyNameOf(objectId), player.Gear, player.GetEquippedWeaponName());
 
         UserEntity user = entity as UserEntity;
         if (user != null)
-            return LineageWarriorBodyWeapon.Token(BodyNameOf(entity), user.Gear, user.WeaponAnim);
+            return LineageWarriorBodyWeapon.Token(BodyNameOf(objectId), user.Gear, user.WeaponAnim);
 
         // Char-select pawn: not an Entity, the actor itself carries the weapon token.
         if (entity == null)
@@ -114,7 +121,7 @@ public abstract partial class BaseAnimationManager
                 "[SkillAnimation] objectId=" + objectId + " equipped weapon item " + equipped.Id +
                 " has no weapongrp row (Weapongrp_interlude.txt): its SpAtk weapon suffix cannot be resolved");
         return equipped.Weapongrp.Handness == DualfistHandness
-            ? WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.dualfist)
+            ? "dualfist"
             : GetEquipAnimName(objectId);
     }
 

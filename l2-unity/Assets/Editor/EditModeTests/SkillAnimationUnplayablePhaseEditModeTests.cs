@@ -40,6 +40,15 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     /// is never renamed to a playable one and no clip is borrowed.
     /// </summary>
     [Test]
+    public void LogMissingCombatClip_reports_npc_or_non_retail_empty_spatk_once()
+    {
+        var misses = new SkillAnimationMissLog(new UnityConsoleMissSink());
+        LogAssert.Expect(LogType.Error, new Regex(@"\[SkillAnimation\] clip missing skillId=424241"));
+        SkillAnimationResolver.LogMissingCombatClip(misses, 424241, "wolf_m00", "SpAtk03_1HS");
+        SkillAnimationResolver.LogMissingCombatClip(misses, 424241, "wolf_m00", "SpAtk03_1HS");
+    }
+
+    [Test]
     public void Missing_mix_take_is_reported_with_skill_phase_race_and_expected_clip()
     {
         // Unique skill id keeps the one-shot miss log for this key independent of other tests.

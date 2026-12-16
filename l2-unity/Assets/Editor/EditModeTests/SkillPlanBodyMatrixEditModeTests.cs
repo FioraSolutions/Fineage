@@ -140,8 +140,16 @@ public sealed class SkillPlanBodyMatrixEditModeTests
             {
                 var tokens = new SortedSet<string>(StringComparer.Ordinal);
                 bool any = false;
-                foreach (var kind in map.Values)
-                    if (kind.TryGetValue(slot, out SortedSet<string> t)) { tokens.UnionWith(t); any = true; }
+                foreach (string kind in kv.Value)
+                {
+                    if (!map.TryGetValue(kind, out Dictionary<string, SortedSet<string>> bySlot))
+                        continue;
+                    if (bySlot.TryGetValue(slot, out SortedSet<string> t))
+                    {
+                        tokens.UnionWith(t);
+                        any = true;
+                    }
+                }
                 if (!any)
                     throw new InvalidOperationException(
                         "#2289 matrix: skill " + id + " requires slot " + slot + ", which has no map row in " + path);
@@ -356,7 +364,14 @@ public sealed class SkillPlanBodyMatrixEditModeTests
                     }
 
                     if (plan.Phases.Count == 0)
+                    {
                         emptyPlans++;
+                        if (!SkillExecutionPlanResolver.IsNoBodyAnimation(use.SkillGrp.Animation))
+                        {
+                            failures.Add(where + " : cast has skillgrp animation [" + use.SkillGrp.Animation +
+                                "] but the plan has zero phases");
+                        }
+                    }
                     if (plan.Timing.ClipDurations.Count != plan.Phases.Count)
                         failures.Add(where + " : plan has " + plan.Phases.Count + " phases but " +
                             plan.Timing.ClipDurations.Count + " clip lengths");
