@@ -51,7 +51,7 @@ public static class PlayerCharInfoCollisionHeightCatalog
         for (int i = 1; i < lines.Length; i++)
         {
             string line = lines[i].Trim();
-            if (line.Length == 0 || line.StartsWith('#', StringComparison.Ordinal))
+            if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal))
                 continue;
 
             string[] cols = line.Split('\t');
