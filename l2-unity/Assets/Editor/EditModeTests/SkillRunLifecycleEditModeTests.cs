@@ -34,13 +34,28 @@ public sealed class SkillRunLifecycleEditModeTests
     /// covered by SkillRunWatchdogEditModeTests.
     /// </summary>
     const int ServerCastTimeMs = 60000;
+    const int TripleSlashHitTimeMs = 1733;
+    const int WindStrikeHitTimeMs = 4000;
     const string Race = "MFighter";
 
 
     /// <summary>Triple Slash (skill 1): the plan the production resolver builds for this cycle, its swings resolved from the test pawn's registered body (#2168), as ExecuteCast does.</summary>
+    MagicSkillUseDto FixtureUse(int skillId) => FixtureUse(skillId, ObjectId);
+
+    static MagicSkillUseDto FixtureUse(int skillId, int casterId)
+    {
+        var use = new MagicSkillUseDto();
+        // Retail hit time of the skill (skillgrp hit_time: Triple Slash 1.733 s, Wind Strike 4.0 s): the phase speeds come
+        // from it, so a 60 s hit time would stretch every phase past the seconds the tests advance.
+        int hitTimeMs = skillId == 1177 ? WindStrikeHitTimeMs : TripleSlashHitTimeMs;
+        use.InitFromNet(casterId, 0, skillId, 1, hitTimeMs, ServerCastTimeMs, 0, 0, 0, 0, 0, 0, 0);
+        return use;
+    }
+
+    /// <summary>#2173: real production timing (SkillPlanTimingResolver.Build) over the fixture pawn's registered body.</summary>
     SkillExecutionPlan PhysicalPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, ServerCastTimeMs),
-            () => _manager.BodyProfileOf(ObjectId)));
+        SkillPlanRealTiming.BuildWith(_manager, _player, FixtureUse(1), SkillPlanKind.Physical, cycle,
+            () => _manager.BodyProfileOf(ObjectId));
 
     /// <summary>
     /// #2168: the run plays the combat state its plan resolved from the body when the cast was planned. The same
@@ -282,7 +297,7 @@ public sealed class SkillRunLifecycleEditModeTests
     /// releases nothing either.
     /// </summary>
     [UnityTest]
-    public IEnumerator An_old_cast_never_adopts_the_newer_casts_unclaimed_hold()
+    public IEnumerator An_old_casts_exits_leave_the_newer_casts_unclaimed_hold_current()
     {
         AnimChannel.Handle g1Hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         SkillExecutionPlan stale = PhysicalPlan(new[] { "SpAtk08" }).WithCastHold(g1Hold);
@@ -318,8 +333,9 @@ public sealed class SkillRunLifecycleEditModeTests
         Assert.IsTrue(AnimChannel.IsCurrent(g2Hold), "an unbound plan released nothing");
     }
 
-    static SkillExecutionPlan MagicPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, ServerCastTimeMs)));
+    /// <summary>#2173: real production timing over the fixture pawn's registered body.</summary>
+    SkillExecutionPlan MagicPlan(string[] cycle) =>
+        SkillPlanRealTiming.BuildWith(_manager, _player, FixtureUse(1177), SkillPlanKind.Magic, cycle, null);
 
     GameObject _pawn;
 
@@ -783,12 +799,11 @@ public sealed class SkillRunLifecycleEditModeTests
 
         _hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Unregistered, 1));
         var ends = new System.Collections.Generic.List<SkillRunEnd>();
-        SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
-            1, 1, SkillPlanKind.Physical, new[] { "SpAtk08" },
-            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, ServerCastTimeMs),
+        SkillExecutionPlan plan = SkillPlanRealTiming.BuildWith(
+            _manager, _player, FixtureUse(1, Unregistered), SkillPlanKind.Physical, new[] { "SpAtk08" },
             () => new SkillBodyProfile(
                 new EntityHandle(Unregistered, 1), Race, "dual", _ => true, _ => null,
-                new SkillAnimationMissLog(new UnityConsoleMissSink()))));
+                new SkillAnimationMissLog(new UnityConsoleMissSink())));
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(_hold), Unregistered, _manager, (end, _) => ends.Add(end));
 
         Assert.IsTrue(run.IsCompleted, "the run must end, not hang");
@@ -1258,9 +1273,8 @@ public sealed class SkillRunLifecycleEditModeTests
     }
 
     SkillExecutionPlan TimedPhysicalPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1, 1, SkillPlanKind.Physical, cycle,
-            _ => new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0, ServerCastTimeMs),
-            () => _manager.BodyProfileOf(ObjectId)));
+        SkillPlanRealTiming.BuildWith(_manager, _player, FixtureUse(1), SkillPlanKind.Physical, cycle,
+            () => _manager.BodyProfileOf(ObjectId));
 
     /// <summary>
     /// #2178: the speed of every cast state the animation layer reads comes from the plan of the pawn's live run
@@ -1604,10 +1618,13 @@ public sealed class SkillRunLifecycleEditModeTests
                 "^\\[TrackOwner\\] state enter discarded: objectId=" + ObjectId +
                 " state=SpAtk22_dual enter=\\d+ reason=not the state of the acquired phase"));
 
-        Advance(1f); // phase 0 finishes on the playable; phase 1 is acquired
+        // Phase 0 ends through its own state-behaviour finish (the production SMB path), not by a guessed graph
+        // advance: how long phase 0 plays depends on the plan's timing, so no fixed advance is deterministic.
+        _manager.NotifyMagicPhaseFinished(phase0Enter, "SpAtk08_dual"); // phase 0 finishes; phase 1 is acquired
         yield return null;
         PhaseToken phase1 = _manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(phase1.IsValid, "precondition: phase 1 is awaited");
+        Assert.AreEqual(1, phase1.PhaseId, "precondition: the awaited phase is phase 1, not phase 0");
 
         _manager.NotifyMagicPhaseFinished(phase1Enter, "SpAtk13_dual");
         yield return Settle(run);

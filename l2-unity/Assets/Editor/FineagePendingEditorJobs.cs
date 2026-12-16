@@ -87,6 +87,11 @@ static class FineagePendingEditorJobs
             return RebuildStatic(job.Substring("rebuild_static ".Length).Trim());
         if (job.StartsWith("rebuild_brushes ", StringComparison.Ordinal))
             return L2InterludeBrushesCli.Rebuild(job.Substring("rebuild_brushes ".Length).Trim());
+        if (job.StartsWith("rebake_brushes ", StringComparison.Ordinal))
+        {
+            string tile = job.Substring("rebake_brushes ".Length).Trim();
+            return L2InterludeBrushesRebake.Rebake(tile) ? "rebake=ok" : "rebake=fail";
+        }
 
         switch (job)
         {

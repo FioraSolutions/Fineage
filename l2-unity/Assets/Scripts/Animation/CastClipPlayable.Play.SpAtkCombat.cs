@@ -63,7 +63,7 @@ public sealed partial class CastClipPlayable
     /// <summary>
     /// The speed of this swing: the plan phase the run is playing (#2178). The phase index is the plan's
     /// (<see cref="SkillPlanPhase.StateIndex"/>), not a count kept here. Outside a run, or for a cast with no timing data,
-    /// it throws (<see cref="RunPhaseSpeedLookup"/>, <see cref="MissingCastTimingSpeed"/>).
+    /// it throws (<see cref="RunPhaseSpeedLookup"/>).
     /// </summary>
     float ResolveSpAtkSpeed(string phaseStateName)
     {
@@ -71,21 +71,8 @@ public sealed partial class CastClipPlayable
             Animations, _objectId, "CastClip.TryPlaySpAtkCombat " + phaseStateName);
 
         _stateIndex = phase.StateIndex;
-        // The one entity -> cast data lookup of the cast playables (the override path above uses it too): world entity, else the local player.
-        MagicCastData cast = EntityActionSkill.ResolveCastData(_objectId);
-        if (cast == null || cast.SkillId <= 0 || cast.HitTime <= 0.01f)
-            return MissingCastTimingSpeed(_objectId, phaseStateName);
-
-        _castData = cast;
+        // Outside a run ReadPhase above throws; a live run always has its plan, so the speed is the plan's (#2178).
         return phase.Speed;
-    }
-
-    float MissingCastTimingSpeed(int objectId, string phaseStateName)
-    {
-        throw new InvalidOperationException(
-            "[CastSync] SpAtk playback missing cast timing objectId=" + objectId +
-            " phase=" + phaseStateName +
-            " skillId=0 — SetupDuration was not run for this cast");
     }
 
     bool SpAtkCombatPhaseDone(float clipTime)

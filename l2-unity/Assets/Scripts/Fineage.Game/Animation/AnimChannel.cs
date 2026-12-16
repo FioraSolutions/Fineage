@@ -134,13 +134,15 @@ public static class AnimChannel
     /// <summary>
     /// Run <paramref name="runId"/> claims <paramref name="castHold"/> — the exact hold its own cast opened
     /// (<see cref="Begin"/> in <c>MagicSkillPresentation.OpenCast</c>, carried by that cast's MagicSkillUse) — so it can
-    /// release exactly that hold later. Refused (a handle that owns nothing) unless the hold is still current on its pawn
+    /// release exactly that hold later. A hold a cast opened is never claimed (<c>castHold.RunId == 0</c>): a claimed
+    /// handle handed in here is refused by Claim itself (#2225), not only by the runner's adoption check. Refused (a handle that owns nothing) unless the hold is still current on its pawn
     /// and is unclaimed or claimed by <paramref name="preemptedRunId"/> — the run this one just preempted
     /// (<c>TrackOwnerRegistry.BeginRun</c>). The preempted run's handle goes stale. A default hold claims nothing.
     /// </summary>
     public static Handle Claim(in Handle castHold, long runId, long preemptedRunId)
     {
         if (!castHold.HasOwner
+            || castHold.RunId != 0
             || !_slots.TryGetValue(castHold.Entity, out Slot slot)
             || slot.Held != castHold.Kind
             || slot.Generation != castHold.Generation

@@ -92,17 +92,19 @@ public partial class EntityActionSkill
             return; // ended Broken (logged with id + path); no visuals from stale cast data
 
         int npcId = creature.Identity.NpcId;
-        string sequence;
-        // A row whose seq_name is empty (retail: npc 31863, skills 4262-4266) authors no sequence: no body animation.
-        bool hasCreatureSequence = TablePacketServices.MobSkillAnimGrps.TryGetSequence(npcId, magic.SkillId, out sequence) &&
-            !string.IsNullOrWhiteSpace(sequence);
+        bool hasCreatureSequence = TablePacketServices.MobSkillAnimGrps.NamesBodySequence(npcId, magic.SkillId, out string sequence);
 
         if (hasCreatureSequence)
             EntityActionVisual.CancelMove(entity);
 
-        MagicCastData cast = entity.GetMagicCastData();
-        if (cast != null)
-            cast.SpawnShotVisualsImmediately = !hasCreatureSequence;
+        // The retail row names a body sequence: the playback targets resolved at Enter must all be present. Checked
+        // before the effect plays, so a creature that cannot play its sequence throws here and spawns no effect.
+        CreatureSequencePlayback playback = default;
+        if (hasCreatureSequence)
+        {
+            playback = creature.RequireSequencePlayback(magic, sequence);
+            RequireCreatureSkillSequence(playback, magic.SkillId, sequence);
+        }
 
         if (magicSkill)
             PlaySkillEffect(entity, magic);
@@ -114,9 +116,6 @@ public partial class EntityActionSkill
 
         if (hasCreatureSequence)
         {
-            // The retail row names a body sequence: the playback targets resolved at Enter must all be present.
-            CreatureSequencePlayback playback = creature.RequireSequencePlayback(magic, sequence);
-            RequireCreatureSkillSequence(playback, magic.SkillId, sequence);
             playback.Animations.PlayCreatureAnimation(playback.Identity.Id, sequence);
         }
     }

@@ -142,4 +142,24 @@ public sealed class AnimChannelEditModeTests
         Assert.IsFalse(AnimChannel.End(newer), "once a run claimed it, the unclaimed hold no longer releases it");
         Assert.IsTrue(AnimChannel.End(claimed), "only the claimant releases it");
     }
+
+    /// <summary>
+    /// #2225 (DeepSeek round 4b): Claim itself refuses a handle that a run already claimed. The preempted run's own
+    /// claimed handle (RunId 5) is handed back while the pawn's slot is still held by run 5: its generation and kind
+    /// match the slot, so only the handle's own RunId tells it apart from the hold the cast opened. RED without the
+    /// <c>castHold.RunId != 0</c> check: the preemptor would get a new claimed handle for a claimed one.
+    /// </summary>
+    [Test]
+    public void Claim_refuses_a_handle_a_run_already_claimed()
+    {
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(Owner, 1));
+        AnimChannel.Handle live = AnimChannel.Claim(hold, runId: 5, preemptedRunId: 0);
+        Assert.IsTrue(live.HasOwner);
+        Assert.AreEqual(5, live.RunId, "precondition: the handle is claimed by run 5");
+
+        AnimChannel.Handle again = AnimChannel.Claim(live, runId: 7, preemptedRunId: 5);
+        Assert.IsFalse(again.HasOwner, "a claimed handle is not a cast's own hold and cannot be claimed again");
+        Assert.IsTrue(AnimChannel.IsCurrent(live), "the refused claim left the live run's hold untouched");
+        Assert.IsTrue(AnimChannel.End(live));
+    }
 }

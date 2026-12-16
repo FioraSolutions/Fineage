@@ -26,7 +26,7 @@ public sealed class PhysMixCastTimingEditModeTests
         // style 10 is Mix06 (skillgrp). Shot time is inside the loaded clip; the pin
         // moves that frame onto HitTime when nothing is flying.
         var timing = new SkillPlanTiming(1596, 0f, new[] { 0.8f }, 0.44f, 10, true, 99, 0);
-        cast.Setup(timing);
+        cast.Setup(timing, false);
 
         Assert.AreEqual(6, cast.SkillId);
         Assert.AreEqual(1.596f, cast.HitTime, 0.001f);
@@ -42,7 +42,7 @@ public sealed class PhysMixCastTimingEditModeTests
         var cast = new MagicCastData();
         cast.SkillId = 1;
         var timing = new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 50, 0);
-        cast.Setup(timing);
+        cast.Setup(timing, false);
         CastPhaseSpeeds speeds = timing.Cast.Speeds;
 
         Assert.AreEqual(1.733f, cast.HitTime, 0.001f);
@@ -182,7 +182,14 @@ public sealed class PhysMixCastTimingEditModeTests
             "1177\tskill.el.1177\t0.4\tshot\tel_wind_strike_fl\n";
 
         string error;
-        Assert.IsTrue(SkillVisualCatalog.TryParse(desc, usk, out SkillVisualCatalog catalog, out error), error);
+        Assert.IsTrue(SkillVisualCatalog.TryParse(
+            desc,
+            usk,
+            "skill_id\tbinding\tvisual_key\th5_effects\tsource\n" +
+            "6\tnone\t\t\tSkillgrp.dat:desc=(empty)\n" +
+            "99\tnone\t\t\tSkillgrp.dat:desc=(empty)\n",
+            out SkillVisualCatalog catalog,
+            out error), error);
 
         SkillVisualResolution blaster = catalog.Resolve(6, 1, _ => true);
         Assert.AreEqual(SkillVisualStatus.None, blaster.Status);

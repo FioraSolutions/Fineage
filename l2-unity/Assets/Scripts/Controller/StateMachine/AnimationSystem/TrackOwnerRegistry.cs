@@ -135,6 +135,13 @@ public sealed class RunLease
     /// <summary>The last plan phase begun or skipped under <see cref="Track"/> (-1 before the first).</summary>
     internal int LastPhaseId { get; set; } = -1;
 
+    /// <summary>
+    /// The phase whose plan speed the pawn plays at (#2178): the last phase begun or skipped, and phase 0 from the moment
+    /// the plan is handed over. Unlike the live phase lease, which ends with its phase, the cursor holds the last phase
+    /// until the next one starts, so a live run with its plan always has a current phase. -1 only before the plan.
+    /// </summary>
+    internal int PhaseCursor { get; set; } = -1;
+
     /// <summary>Null while the run may play its next phase; otherwise how the run was ended from outside.</summary>
     /// <summary>
     /// The plan this run plays (#2178), handed over once by the runner before the first phase: the only place the
@@ -299,6 +306,7 @@ public sealed class TrackOwnerRegistry
         if (run.Plan != null)
             throw new InvalidOperationException("[TrackOwner] run=" + run.RunId + " already has its plan: " + run.Plan);
         run.Plan = plan;
+        run.PhaseCursor = plan.Phases.Count > 0 ? 0 : -1;
     }
 
     RunPhaseSpeedStatus LiveRunWithPlan(int objectId, out RunLease run)
@@ -323,6 +331,22 @@ public sealed class TrackOwnerRegistry
         return RunPhaseSpeedStatus.Found;
     }
 
+    /// <summary>
+    /// The plan phase at the pawn's live run phase cursor (#2178): always a phase while the run is live and has its plan
+    /// and the plan has phases. NoLivePhase only for a live run whose plan has no phases at all.
+    /// </summary>
+    public RunPhaseSpeedStatus TryGetRunCursorPhase(int objectId, out SkillPlanPhase phase)
+    {
+        phase = default;
+        RunPhaseSpeedStatus status = LiveRunWithPlan(objectId, out RunLease run);
+        if (status != RunPhaseSpeedStatus.Found)
+            return status;
+        if (run.PhaseCursor < 0 || run.PhaseCursor >= run.Plan.Phases.Count)
+            return RunPhaseSpeedStatus.NoLivePhase;
+        phase = run.Plan.Phases[run.PhaseCursor];
+        return RunPhaseSpeedStatus.Found;
+    }
+
     /// <summary>The speed of <paramref name="stateIndex"/> in the plan of the pawn's live run.</summary>
     public RunPhaseSpeedStatus TryGetRunStateSpeed(int objectId, int stateIndex, out float speed)
     {
@@ -331,6 +355,20 @@ public sealed class TrackOwnerRegistry
         if (status != RunPhaseSpeedStatus.Found)
             return status;
         speed = run.Plan.PhaseSpeeds.ForState(stateIndex);
+        return RunPhaseSpeedStatus.Found;
+    }
+
+    /// <summary>
+    /// The wall seconds (#2178) of cast state <paramref name="stateIndex"/> in the plan of the pawn's live run
+    /// (<see cref="CastPhaseTiming.WallSecondsOf"/>): the one source of the phase wall the magic state behaviour ends on.
+    /// </summary>
+    public RunPhaseSpeedStatus TryGetRunStateWall(int objectId, int stateIndex, out float wallSeconds)
+    {
+        wallSeconds = 0f;
+        RunPhaseSpeedStatus status = LiveRunWithPlan(objectId, out RunLease run);
+        if (status != RunPhaseSpeedStatus.Found)
+            return status;
+        wallSeconds = run.Plan.Timing.Cast.WallSecondsOf(stateIndex);
         return RunPhaseSpeedStatus.Found;
     }
 
@@ -497,6 +535,7 @@ public sealed class TrackOwnerRegistry
                 "[TrackOwner] phase=" + phaseId + " of " + run + " after phase=" + run.LastPhaseId +
                 " (phases of one run only advance under its one track lease)");
         run.LastPhaseId = phaseId;
+        run.PhaseCursor = phaseId;
     }
 
     /// <summary>

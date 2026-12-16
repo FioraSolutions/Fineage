@@ -59,6 +59,52 @@ public static class RunPhaseSpeedLookup
         throw new InvalidOperationException(Describe(status, who, objectId, stateIndex));
     }
 
+    /// <summary>
+    /// The plan wall of a cast state (#2178). Returns the read status: Found (wallSeconds is the plan's) or NoLiveRun
+    /// (the state updates after its run ended, a late transition: the caller uses no global wall). Nothing is logged here,
+    /// because the caller checks every frame. A live run that has not handed its plan over throws, naming objectId and
+    /// stateIndex.
+    /// </summary>
+    public static RunPhaseSpeedStatus ReadStateWall(IAnimationManager animations, int objectId, int stateIndex, string who, out float wallSeconds)
+    {
+        wallSeconds = 0f;
+        if (animations == null)
+            throw new InvalidOperationException("[RunWall] " + who + " objectId=" + objectId + ": no animation manager to read the plan wall from");
+
+        RunPhaseSpeedStatus status = animations.TryGetRunStateWall(objectId, stateIndex, out wallSeconds);
+        if (status == RunPhaseSpeedStatus.Found || status == RunPhaseSpeedStatus.NoLiveRun)
+            return status;
+
+        throw new InvalidOperationException("[RunWall] " + who + " objectId=" + objectId + " stateIndex=" + stateIndex +
+            ": reached before the run handed its plan over (SetRunPlan): " + status);
+    }
+
+    /// <summary>
+    /// The one patkspd rule (#2178): while the pawn has a live skill run, the run owns patkspd. Every write a SpAtk/jatk
+    /// state behaviour or the cast playable asks for, a speed or a reset to 1 alike, becomes the plan speed of the phase
+    /// at the run's phase cursor (<see cref="SkillPlanPhase.Speed"/>). The cursor holds the last phase until the next one
+    /// starts, so there is no moment inside a live run where the behaviour's own value is used. Only the run's exit puts
+    /// patkspd back to 1. Outside any skill run (basic attacks) the behaviour's own <paramref name="ownSpeed"/> is written.
+    /// A live run that has not handed its plan over, or whose plan has no phases, throws: it cannot own a speed it has not.
+    /// </summary>
+    public static float PatkSpeedOwnedByRun(IAnimationManager animations, int objectId, float ownSpeed, string who)
+    {
+        if (animations == null)
+            return ownSpeed;
+        SkillPlanPhase phase;
+        RunPhaseSpeedStatus status = animations.TryGetRunCursorPhase(objectId, out phase);
+        switch (status)
+        {
+            case RunPhaseSpeedStatus.Found:
+                return phase.Speed;
+            case RunPhaseSpeedStatus.NoLiveRun:
+                return ownSpeed;
+            default:
+                throw new InvalidOperationException("[RunSpeed] " + who + " objectId=" + objectId +
+                    ": live skill run without a plan phase to take patkspd from (" + status + ")");
+        }
+    }
+
     private static string Describe(RunPhaseSpeedStatus status, string who, int objectId, int stateIndex)
     {
         string head = "[RunSpeed] " + who + " objectId=" + objectId + (stateIndex >= 0 ? " stateIndex=" + stateIndex : string.Empty) + ": ";

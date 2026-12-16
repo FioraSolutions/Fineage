@@ -96,8 +96,21 @@ public sealed class L2TwoSidedFaceAuditEditModeTests
 
     static L2BspBrush Hole(Vector3 position)
     {
+        // Closed axis-aligned box volume (-10,-20,-10)..(600,20,400) in world
+        // space: a real CSG subtract polyhedron (6 quad faces), so the audit
+        // exercises the production plane carver (BuildVolume requires >=4
+        // faces; the previous single-face "hole" only made sense under the
+        // old bounding-box carver and is not a valid UE2 brush).
         Vector3 min = new Vector3(-10f, -20f, -10f) - position;
         Vector3 max = new Vector3(600f, 20f, 400f) - position;
+        Vector3 c000 = new Vector3(min.x, min.y, min.z);
+        Vector3 c100 = new Vector3(max.x, min.y, min.z);
+        Vector3 c110 = new Vector3(max.x, max.y, min.z);
+        Vector3 c010 = new Vector3(min.x, max.y, min.z);
+        Vector3 c001 = new Vector3(min.x, min.y, max.z);
+        Vector3 c101 = new Vector3(max.x, min.y, max.z);
+        Vector3 c111 = new Vector3(max.x, max.y, max.z);
+        Vector3 c011 = new Vector3(min.x, max.y, max.z);
         return new L2BspBrush
         {
             name = "Hole",
@@ -107,21 +120,23 @@ public sealed class L2TwoSidedFaceAuditEditModeTests
             polyFlags = new[] { "PF_Default" },
             polygons = new[]
             {
-                new L2BspPoly
-                {
-                    texture = "Engine.DefaultTexture",
-                    polyFlags = new[] { "PF_Default" },
-                    vertices = new[]
-                    {
-                        new Vector3(min.x, min.y, min.z),
-                        new Vector3(max.x, min.y, min.z),
-                        new Vector3(max.x, max.y, min.z),
-                        new Vector3(min.x, max.y, max.z),
-                        new Vector3(max.x, max.y, max.z),
-                        new Vector3(min.x, min.y, max.z),
-                    }
-                }
+                Face(c000, c100, c110, c010),
+                Face(c101, c111, c011, c001),
+                Face(c000, c010, c011, c001),
+                Face(c100, c101, c111, c110),
+                Face(c000, c001, c101, c100),
+                Face(c010, c110, c111, c011),
             }
+        };
+    }
+
+    static L2BspPoly Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    {
+        return new L2BspPoly
+        {
+            texture = "Engine.DefaultTexture",
+            polyFlags = new[] { "PF_Default" },
+            vertices = new[] { a, b, c, d }
         };
     }
 }

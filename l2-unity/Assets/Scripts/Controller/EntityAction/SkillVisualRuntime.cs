@@ -29,7 +29,7 @@ public static class SkillVisualRuntime
         // Asset presence does not change the authored flying time.
         SkillVisualResolution resolution = catalog.Resolve(skillId, level, Present);
         ReportOfficialFlightGap(catalog, resolution);
-        if (resolution.Status == SkillVisualStatus.None)
+        if (resolution.Status == SkillVisualStatus.None || resolution.Status == SkillVisualStatus.Unresolved)
             return 0f;
         return resolution.FlyingTime > 0f ? resolution.FlyingTime : 0f;
     }
@@ -46,7 +46,8 @@ public static class SkillVisualRuntime
             return;
         if (!catalog.HasOfficialFlyingPart(resolution.SkillId))
             return;
-        if (resolution.Status != SkillVisualStatus.None && resolution.FlyingTime > 0f)
+        if (resolution.Status != SkillVisualStatus.None && resolution.Status != SkillVisualStatus.Unresolved &&
+            resolution.FlyingTime > 0f)
             return;
 
         string key = resolution.SkillId + "@" + resolution.Level + "@" + resolution.Status;
@@ -117,14 +118,16 @@ public static class SkillVisualRuntime
         string descPath = Path.Combine(root, "skillgrp-desc.txt");
         string placementPath = Path.Combine(root, "skill-effect-placement.txt");
         string prefabPath = Path.Combine(root, "effect-prefabs.txt");
-        if (!File.Exists(descPath) || !File.Exists(placementPath) || !File.Exists(prefabPath))
+        string tablePath = Path.Combine(root, "skill-visual-table.txt");
+        if (!File.Exists(descPath) || !File.Exists(placementPath) || !File.Exists(prefabPath) || !File.Exists(tablePath))
             throw new InvalidOperationException(
                 "[SkillVisual] catalog files missing under " + root +
                 " desc=" + File.Exists(descPath) +
                 " placement=" + File.Exists(placementPath) +
-                " prefabs=" + File.Exists(prefabPath));
+                " prefabs=" + File.Exists(prefabPath) +
+                " table=" + File.Exists(tablePath));
 
-        if (!SkillVisualCatalog.TryParse(File.ReadAllText(descPath), File.ReadAllText(placementPath), out SkillVisualCatalog catalog, out string error))
+        if (!SkillVisualCatalog.TryParse(File.ReadAllText(descPath), File.ReadAllText(placementPath), File.ReadAllText(tablePath), out SkillVisualCatalog catalog, out string error))
             throw new InvalidOperationException("[SkillVisual] catalog parse failed: " + error);
 
         var prefabs = new Dictionary<string, string>(StringComparer.Ordinal);

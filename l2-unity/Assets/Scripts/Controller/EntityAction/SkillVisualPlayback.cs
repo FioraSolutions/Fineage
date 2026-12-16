@@ -25,6 +25,11 @@ public static class SkillVisualPlayback
         if (resolution.Status == SkillVisualStatus.None)
             return;
 
+        // Step 3 table row binding=unresolved (#2253): H5 binds effects that no single IL skill.usk visual carries and
+        // their IL placement is not extracted, so the skill plays ani_char and sound only, like None. Explicit status.
+        if (resolution.Status == SkillVisualStatus.Unresolved)
+            return;
+
         // The catalog names every asset of the skill's effect that is not there (docs/interlude-ref/skills/
         // skill-visual-missing-assets.tsv): a skill with any is not played partially, it throws with the ids and keys.
         if (resolution.MissingAssets.Count > 0)

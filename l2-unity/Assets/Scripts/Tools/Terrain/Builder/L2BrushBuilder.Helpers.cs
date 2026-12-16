@@ -1,4 +1,4 @@
-#if (UNITY_EDITOR) 
+#if (UNITY_EDITOR)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -18,8 +18,41 @@ public partial class L2BrushBuilder
         return BuildMerged(bspBrushes, null);
     }
 
+    /// <summary>
+    /// The one brush-bake path (#2274): resolve every material BEFORE any
+    /// geometry (a missing material throws pre-geometry), then carve each
+    /// renderable add face with the exact plane-split CSG in UE2 order.
+    /// Strict UVs: a texture without its original U/V size throws naming the
+    /// texture — there is no 256x256 fallback.
+    /// </summary>
     public static GameObject BuildMerged(IReadOnlyList<L2BspBrush> brushes, string tileAssetFolder) {
-        var matCache = new Dictionary<string, Material>();
+        string tileId = !string.IsNullOrEmpty(tileAssetFolder) ? Path.GetFileName(tileAssetFolder) : "unknown-tile";
+        int brushCount = brushes != null ? brushes.Count : 0;
+
+        // Pre-geometry material step: every renderable add-face texture must
+        // resolve (committed .mat or props-chain build) before we emit verts.
+        var resolver = L2BrushMaterialResolver.Create(tileId);
+        var matCache = new Dictionary<string, Material>(StringComparer.OrdinalIgnoreCase);
+        var references = new List<(string Texture, string BrushName)>();
+        for (int bi = 0; bi < brushCount; bi++) {
+            L2BspBrush b = brushes[bi];
+            if (b == null || string.Equals(b.csgOper, L2BspCsgCarver.CsgSubtract, StringComparison.Ordinal))
+                continue;
+            string skip = L2BspCsgCarver.UnusableReason(b);
+            if (skip != null) continue;
+            if (!string.Equals(b.csgOper, L2BspCsgCarver.CsgAdd, StringComparison.Ordinal)) continue;
+            if (b.polygons == null) continue;
+            foreach (L2BspPoly pd in b.polygons) {
+                if (pd.vertices == null || pd.vertices.Length < 3) continue;
+                if (!L2BspPolyFlags.ShouldRenderPolygon(pd.polyFlags, pd.texture)) continue;
+                if (!L2BspPolyFlags.IsBrushTextureRenderable(pd.texture)) continue;
+                references.Add((pd.texture, b.name));
+            }
+        }
+        resolver.ResolveAll(references);
+        foreach (var (tex, brushName) in references)
+            matCache[tex] = resolver.Resolve(tex, brushName);
+
         var subs = new Dictionary<Material, List<int>>();
         var colliderSubs = new List<int>();
         var verts = new List<Vector3>();
@@ -27,8 +60,8 @@ public partial class L2BrushBuilder
         var uvs = new List<Vector2>();
         int polyN = 0, skippedBrush = 0, carved = 0, subtractSkipped = 0, subtractN = 0;
         var portals = L2BspCsgCarver.CollectPortalCaps(brushes);
+        var uvSizes = new Dictionary<Material, (int w, int h)>();
         // UE2 CSG order: a subtract cuts additive brushes that precede it, not ones added later.
-        int brushCount = brushes != null ? brushes.Count : 0;
         for (int bi = 0; bi < brushCount; bi++) {
             L2BspBrush b = brushes[bi];
             // World-space subtract brushes are valid at the origin (Brush5
@@ -51,30 +84,31 @@ public partial class L2BrushBuilder
                 continue;
             }
             Vector3 basePos = b.position - b.prePivot;
-            var subtracts = new List<L2BspAabb>();
+            var subtracts = new List<L2BspSubtractVolume>();
             for (int later = bi + 1; later < brushCount; later++)
-                L2BspCsgCarver.AccumulateSubtract(brushes[later], subtracts);
+                L2BspCsgCarver.AccumulateSubtract(brushes[later], subtracts, tileId);
             subtractN += subtracts.Count;
             foreach (L2BspPoly pd in b.polygons) {
                 if (pd.vertices == null || pd.vertices.Length < 3) continue;
                 if (!L2BspPolyFlags.ShouldRenderPolygon(pd.polyFlags, pd.texture)) continue;
                 string tex = pd.texture;
                 if (!L2BspPolyFlags.IsBrushTextureRenderable(tex)) continue;
-                if (!matCache.TryGetValue(tex, out var mat)) {
-                    mat = FindMaterial(tex);
-                    if (mat == null || mat.name == "BrushFallbackGray")
-                        Debug.LogError("[Brushes] No material for BSP texture " + tex + " on brush " + b.name
-                                       + " (tile " + tileAssetFolder + ")");
-                    matCache[tex] = mat;
-                }
+                Material mat = matCache[tex];
                 // UV divisor = the original texture's U/V size (source PNG = mip 0 of
-                // the .utx), not Unity's import size after maxTextureSize.
-                float tw = 256f, th = 256f;
-                var mt = mat != null && mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : mat != null ? mat.mainTexture : null;
-                if (L2BrushTexCoords.TrySourceSize(mt, out int sourceW, out int sourceH, out string sizeError)) { tw = sourceW; th = sourceH; }
-                else if (mat != null && mat.name != "BrushFallbackGray")
-                    Debug.LogError("[Brushes] BSP texture " + tex + " on brush " + b.name + " (tile " + tileAssetFolder
-                                   + "): no original U/V size (" + sizeError + "); UVs use 256x256");
+                // the .utx), not Unity's import size after maxTextureSize. Missing
+                // size is a hard error naming the texture — no 256x256 fallback.
+                if (!uvSizes.TryGetValue(mat, out var size)) {
+                    var mt = mat != null && mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : mat != null ? mat.mainTexture : null;
+                    if (L2BrushTexCoords.TrySourceSize(mt, out int sourceW, out int sourceH, out string sizeError)) {
+                        size = (sourceW, sourceH);
+                    } else {
+                        throw new InvalidDataException("[Brushes] BSP texture " + tex + " on brush " + b.name
+                            + " (tile " + tileAssetFolder + "): no original U/V size (" + sizeError
+                            + "); extract the texture with its source dimensions and rebake");
+                    }
+                    uvSizes[mat] = size;
+                }
+                float tw = size.w, th = size.h;
                 List<Vector3[]> pieces = L2BspCsgCarver.CarveFacePieces(b, pd, basePos, portals, subtracts);
                 if (pieces == null)
                     continue;
@@ -144,8 +178,20 @@ public partial class L2BrushBuilder
 
         if (!string.IsNullOrEmpty(tileAssetFolder)) {
             string meshPath = tileAssetFolder + "/Brushes_Mesh.asset";
+            string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..")).Replace('\\', '/');
             Mesh transientMesh = mesh;
             mesh = L2BakedAssetWriter.WriteInPlace(mesh, meshPath);
+            // Provenance stamp (#2274): SHA-256 of the carver/resolver/builder
+            // sources + hash/order of the exact brush list this mesh was carved
+            // from. The EditMode guard fails any committed bake without a
+            // matching stamp, so a stale pre-CSG bake can never ship silently
+            // as solid additive boxes again.
+            var stamp = L2BspBrushBakeStamp.BuildStamp(brushes, projectRoot);
+            string stampPath = L2BspBrushBakeStamp.Write(tileAssetFolder, stamp, projectRoot);
+            Debug.Log("[Brushes] bake stamp brushes " + stamp.BrushCount
+                      + " (subtract " + stamp.SubtractBrushCount + ") sha256 " + stamp.BrushesSha256
+                      + " algo " + stamp.AlgorithmSha256
+                      + " -> " + stampPath);
             // The collider shares the render mesh when the tile has no separate solid subset; it must
             // follow the stored asset, not the transient object the in-place write copied from.
             if (ReferenceEquals(colliderMesh, transientMesh))

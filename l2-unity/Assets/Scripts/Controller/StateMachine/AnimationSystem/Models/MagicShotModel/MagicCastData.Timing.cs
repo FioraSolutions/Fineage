@@ -7,29 +7,21 @@ public partial class MagicCastData
     /// once, with the plan (<see cref="CastPhaseTimingMath"/>, <see cref="SkillPlanTiming.Cast"/>); this only stores it.
     /// The phase animator speeds are not stored here: they live in the plan phases and are read from the run (#2178).
     /// </summary>
-    public void Setup(SkillPlanTiming timing)
+    public void Setup(SkillPlanTiming timing, bool spawnShotVisualsImmediately)
     {
         if (timing == null)
             throw new System.ArgumentNullException(nameof(timing), "cast timing of skill " + SkillId);
+        _timing = timing;
         CastPhaseTiming cast = timing.Cast;
 
         StartTime = Time.time;
         HitTime = cast.HitTime;
         FlightTime = cast.FlightTime;
         TargetObjectId = timing.TargetObjectId;
-        SpawnShotVisualsImmediately = false;
+        SpawnShotVisualsImmediately = spawnShotVisualsImmediately;
 
         serverTimeToShoot = cast.ServerTimeToShoot;
-        AnimatorWallPenaltySeconds = cast.AnimatorWallPenaltySeconds;
-        AdjustedShootWindowSeconds = cast.AdjustedShootWindowSeconds;
-        DurMid = cast.DurMid;
-        DurEnd = cast.DurEnd;
-        DurShot = cast.DurShot;
         shotEventTime = cast.ShotEventTime;
-        AnimationShotAtSeconds = cast.AnimationShotAtSeconds;
-        PhaseWallMidSeconds = cast.PhaseWallMidSeconds;
-        PhaseWallEndSeconds = cast.PhaseWallEndSeconds;
-        PhaseWallShotSeconds = cast.PhaseWallShotSeconds;
 
         // The math is pure; what it wants said is said here, once per applied cast, as before.
         foreach (CastTimingLog line in cast.Logs)
@@ -44,13 +36,5 @@ public partial class MagicCastData
             if (!line.Warning)
                 Debug.Log(line.Text);
         }
-    }
-
-    public float GetPhaseEndWallSeconds(int stateIndex)
-    {
-        if (stateIndex == 0) return PhaseWallMidSeconds;
-        if (stateIndex == 1) return PhaseWallEndSeconds;
-        if (stateIndex == 2) return PhaseWallShotSeconds;
-        return 0f;
     }
 }
