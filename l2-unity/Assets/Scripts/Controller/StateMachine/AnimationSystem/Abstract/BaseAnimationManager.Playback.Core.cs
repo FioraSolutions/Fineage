@@ -58,7 +58,7 @@ public abstract partial class BaseAnimationManager
     }
 
     /// <summary>Player body name (the override controller name, e.g. MOrc) of a world pawn; null without a controller.</summary>
-    static string BodyNameOf(Entity entity)
+    string BodyNameOf(Entity entity)
     {
         IAnimationController controller = entity != null ? GetRegisteredController(entity.Identity.Id) : null;
         return controller != null ? controller.GetAnimatorName() : null;
