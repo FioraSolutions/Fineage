@@ -10,9 +10,6 @@ public sealed class QuestArrowEffectAnchorEditModeTests
 {
     const string OrcPawnPrefabPath = "Assets/Resources/Data/Animations/Orc/MOrc/Pawn_MOrc.prefab";
 
-    [TearDown]
-    public void TearDown() => PlayerCharInfoCollisionHeightCatalog.ResetForTests();
-
     [Test]
     public void Male_orc_fighter_charinfo_height_quest_arrow_ring_above_neck_not_default()
     {
