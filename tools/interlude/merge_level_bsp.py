@@ -41,7 +41,14 @@ import sys
 from pathlib import Path
 
 ACTOR_RE = re.compile(r"^Begin Actor Class=Brush Name=(\S+)$", re.M)
+POLY_BEGIN_RE = re.compile(r"^(\s+)Begin Polygon Texture=(\S+) Flags=(\d+)\s*$", re.M)
 SKY_TEXTURE_PREFIX = "L2_Skies"
+
+# UE2 PolyFlags bits (Fineage.TerrainBsp.L2BspPolyFlags).
+_PF_INVISIBLE = 1
+_PF_NOT_SOLID = 8
+_PF_FAKE_BACKDROP = 128
+_PF_PORTAL = 67108864
 
 
 def split_actors(text: str, path: Path) -> list[tuple[str, str]]:
@@ -72,6 +79,73 @@ def csg_oper(block: str) -> str:
     if not m:
         raise SystemExit("ERROR brush block has no CsgOper; the dump is malformed")
     return m.group(1)
+
+
+def is_portal_cap_texture(texture: str) -> bool:
+    if not texture:
+        return False
+    return "AntiPortal" in texture or "ZonePortal" in texture
+
+
+def is_brush_texture_renderable(texture: str) -> bool:
+    if not texture:
+        return False
+    t = texture
+    if t.lower().startswith(SKY_TEXTURE_PREFIX.lower()):
+        return False
+    if t.lower().startswith("l2_etc_textures"):
+        return False
+    if t.lower().startswith("engine."):
+        return False
+    if "water" in t.lower():
+        return False
+    return True
+
+
+def should_render_world_polygon(flags: int, texture: str) -> bool:
+    """Matches L2BspPolyFlags.ShouldRenderPolygon + IsBrushTextureRenderable for world mesh."""
+    if flags & _PF_INVISIBLE:
+        return False
+    if flags & _PF_NOT_SOLID:
+        return False
+    if flags & _PF_PORTAL:
+        return False
+    if flags & _PF_FAKE_BACKDROP:
+        return False
+    if is_portal_cap_texture(texture):
+        return False
+    return is_brush_texture_renderable(texture)
+
+
+def filter_compiled_world_block(block: str) -> str | None:
+    """Drop compiled BSP polygons the builder never renders; omit actor if none remain."""
+    lines = block.splitlines(keepends=True)
+    if not lines:
+        return None
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        pm = POLY_BEGIN_RE.match(line.rstrip("\r\n"))
+        if pm:
+            indent, texture, flags_s = pm.group(1), pm.group(2), int(pm.group(3))
+            poly = [line]
+            i += 1
+            end_pat = f"{indent}End Polygon"
+            while i < len(lines) and lines[i].rstrip("\r\n") != end_pat:
+                poly.append(lines[i])
+                i += 1
+            if i < len(lines):
+                poly.append(lines[i])
+                i += 1
+            if should_render_world_polygon(flags_s, texture):
+                out.extend(poly)
+            continue
+        out.append(line)
+        i += 1
+    if not re.search(r"Begin Polygon", "".join(out)):
+        return None
+    return "".join(out)
 
 
 # The portal world shell: the map is authored as a CSG_Subtract box around the whole UE2 world
@@ -115,6 +189,13 @@ def main() -> None:
     ap.add_argument("--authored", type=Path, required=True, help="authored brush dump (BrushDump.java)")
     ap.add_argument("--compiled", type=Path, required=True, help="compiled level BSP dump (LevelBspDump.java)")
     ap.add_argument("--out", type=Path, required=True, help="brush dump written for the tile t3d")
+    ap.add_argument(
+        "--omit-authored-sky-subtract-shells",
+        action="store_true",
+        help="drop authored CSG_Subtract sky-room shells from the sky section (playtest #2298 20_18: "
+        "only Brush279/Brush281 CSG_Add sky brushes ship; L2BrushBuilder.Sky rebuilds the zone without "
+        "duplicating subtract shells that also appear as compiled world CSG_Add)",
+    )
     args = ap.parse_args()
 
     authored = split_actors(args.authored.read_text(encoding="utf-8"), args.authored)
@@ -131,6 +212,14 @@ def main() -> None:
             )
 
     authored_sky = [(n, b) for n, b in authored if is_sky_block(b)]
+    if args.omit_authored_sky_subtract_shells:
+        omitted = [n for n, b in authored_sky if csg_oper(b) == "CSG_Subtract"]
+        authored_sky = [(n, b) for n, b in authored_sky if csg_oper(b) != "CSG_Subtract"]
+        if omitted:
+            print(
+                f"{args.authored.name}: omitted authored sky CSG_Subtract shell(s) {omitted} "
+                "(playtest Model500 sky: additive sky brushes only)"
+            )
     compiled_sky = [(n, b) for n, b in compiled if is_sky_block(b)]
     authored_world = [(n, b) for n, b in authored if not is_sky_block(b)]
     compiled_world = [(n, b) for n, b in compiled if not is_sky_block(b)]
@@ -139,7 +228,8 @@ def main() -> None:
     # and the original client never renders it as a wall inside the map. It is excluded by the same
     # exact rule the carver uses, from the authored dump, and the compiled copies are dropped with it.
     shells = world_shell_actors(authored, args.authored)
-    compiled_world = [(n, b) for n, b in compiled_world if n not in shells]
+    authored_sky_names = {n for n, _ in authored_sky}
+    compiled_world = [(n, b) for n, b in compiled_world if n not in shells and n not in authored_sky_names]
     shell_polys = sum(len(re.findall(r"Begin Polygon", b)) for n, b in compiled if n in shells)
     if shells:
         print(
@@ -147,11 +237,21 @@ def main() -> None:
             f"(compiled copies: {shell_polys} polys, not rendered, as in the original client)"
         )
 
+    # Sky geometry is rebuilt from the authored sky section (L2BrushBuilder.Sky). Every authored sky
+    # actor — including sky-room CSG_Subtract shells when kept — must not also ship as compiled CSG_Add
+    # world brushes (their compiled faces use interior/cap textures, not L2_Skies).
+    all_authored_sky_names = {n for n, b in authored if is_sky_block(b)}
+    compiled_sky_dup = sorted({n for n, _ in compiled_world if n in all_authored_sky_names})
+    if compiled_sky_dup:
+        raise SystemExit(
+            f"ERROR compiled world still lists sky actors {compiled_sky_dup}; "
+            "partition must drop every authored sky name from compiled_world"
+        )
+
     # The sky assets come from the authored brushes (that is what L2BrushBuilder.Sky expects), so the
     # compiled copies of those same actors are dropped deliberately. A sky actor the authored dump does
     # not have would lose its sky role, so name it instead of guessing.
-    authored_sky_names = {n for n, _ in authored_sky}
-    unknown_sky = sorted({n for n, _ in compiled_sky} - authored_sky_names)
+    unknown_sky = sorted({n for n, _ in compiled_sky} - all_authored_sky_names)
     if unknown_sky:
         raise SystemExit(
             f"ERROR sky actor(s) {unknown_sky} appear only in the compiled level BSP; "
@@ -161,6 +261,25 @@ def main() -> None:
         raise SystemExit(
             f"ERROR {args.authored}: no sky brush (texture prefix '{SKY_TEXTURE_PREFIX}'); "
             "the tile t3d would lose its sky zone"
+        )
+    filtered_world: list[tuple[str, str]] = []
+    dropped_empty = 0
+    dropped_polys = 0
+    for name, block in compiled_world:
+        raw_polys = len(re.findall(r"Begin Polygon", block))
+        filtered = filter_compiled_world_block(block)
+        if filtered is None:
+            dropped_empty += 1
+            dropped_polys += raw_polys
+            continue
+        kept = len(re.findall(r"Begin Polygon", filtered))
+        dropped_polys += raw_polys - kept
+        filtered_world.append((name, filtered))
+    compiled_world = filtered_world
+    if dropped_polys:
+        print(
+            f"{args.compiled.name}: dropped {dropped_polys} non-renderable compiled polygons "
+            f"({dropped_empty} actors omitted entirely; matches L2BspPolyFlags.ShouldRenderPolygon)"
         )
     if not compiled_world:
         raise SystemExit(
