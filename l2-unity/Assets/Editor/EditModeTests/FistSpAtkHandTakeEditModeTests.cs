@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// #2289 / #2319-#2325: a fist weapon (WeaponType.fist / dualfist) swings its normal attack with the dual takes, but its
+/// SpAtk skill phases play the retail Hand take (Orc.ukx has no SpAtk*_Dual_*; SpAtk06..26 exist only as _Hand_).
+/// The pawn here is a real PlayerEntity with PlayerGear registered as the animation actor, so the suffix comes from the
+/// equipped WeaponType through AnimationManager.GetSpAtkEquipAnimName -> WeaponTypeParser.GetSpAtkWeaponAnim.
+/// </summary>
+public sealed class FistSpAtkHandTakeEditModeTests
+{
+    const string RaceControllers = "Assets/Resources/Data/Animations/Animator/Player/";
+    readonly List<GameObject> _objects = new List<GameObject>();
+
+    [OneTimeSetUp]
+    public void LoadCatalogs()
+    {
+        AnimTweenTable.Instance.Initialize();
+        InterludeAnimResourceTakeTable.EnsureLoaded();
+        LineageWarriorAnimAlias.EnsureLoaded();
+        EditModeSkillgrp.Bind();
+    }
+
+    [TearDown]
+    public void DestroyObjects()
+    {
+        foreach (GameObject go in _objects)
+            if (go != null)
+                UnityEngine.Object.DestroyImmediate(go);
+        _objects.Clear();
+    }
+
+    [Test]
+    public void SpAtk_suffix_is_Hand_for_fists_and_unchanged_for_dual_swords()
+    {
+        Assert.AreEqual("dual", WeaponTypeParser.GetWeaponAnim(WeaponType.fist), "normal attack of fists stays dual");
+        Assert.AreEqual("dual", WeaponTypeParser.GetWeaponAnim(WeaponType.dualfist), "normal attack of dual fists stays dual");
+        Assert.AreEqual("hand", WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.fist));
+        Assert.AreEqual("hand", WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.dualfist));
+        foreach (WeaponType t in new[] { WeaponType.dual, WeaponType.sword, WeaponType.bigword, WeaponType.pole, WeaponType.bow, WeaponType.blunt, WeaponType.dagger })
+            Assert.AreEqual(WeaponTypeParser.GetWeaponAnim(t), WeaponTypeParser.GetSpAtkWeaponAnim(t), "SpAtk suffix of " + t);
+    }
+
+    [Test]
+    public void Dualfist_skills_plan_their_SpAtk_phase_with_the_Hand_take_on_Orc_bodies()
+    {
+        List<int> skills = DualfistSkills();
+        Assert.IsNotEmpty(skills, "no player-tree skill requires DUALFIST");
+        int objectId = 900489;
+        foreach (string body in new[] { "MOrc", "FOrc" })
+        {
+            foreach (WeaponType fists in new[] { WeaponType.dualfist, WeaponType.fist })
+            {
+                Pawn pawn = RegisterPawn(objectId++, body, fists, "dual");
+                Assert.AreEqual("dual", pawn.Manager.GetEquipAnimName(pawn.Id), body + " " + fists + ": locomotion/normal attack token");
+                Assert.AreEqual("hand", pawn.Manager.GetSpAtkEquipAnimName(pawn.Id), body + " " + fists + ": SpAtk token");
+                foreach (int skillId in skills)
+                {
+                    MagicSkillUseDto use = Use(pawn.Id, skillId);
+                    if (use.Kind != MagicSkillUseKind.Cast)
+                        continue;
+                    AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(use);
+                    SkillExecutionPlan plan = SkillPlanRealTiming.BuildWith(
+                        pawn.Manager, pawn.Entity, use, SkillExecutionPlanResolver.PlayerCastKindOf(use), combo.GetAnimCycle(),
+                        () => pawn.Manager.BodyProfileOf(pawn.Id));
+                    Assert.IsNotEmpty(plan.Phases, "skill " + skillId + " on " + body + " has no phase");
+                    for (int i = 0; i < plan.Phases.Count; i++)
+                    {
+                        string clip = plan.Phases[i].Clip ?? "";
+                        Assert.Greater(plan.Timing.ClipDurations[i], 0f,
+                            "skill " + skillId + " on " + body + " " + fists + " phase " + i + " '" + clip + "' has no clip");
+                        if (clip.IndexOf("SpAtk", StringComparison.OrdinalIgnoreCase) >= 0)
+                            StringAssert.DoesNotContain("dual", clip.ToLowerInvariant(),
+                                "skill " + skillId + " on " + body + " " + fists + " phase " + i + " '" + clip + "' must not use a Dual take");
+                    }
+                }
+            }
+
+            Pawn dual = RegisterPawn(objectId++, body, WeaponType.dual, "dual");
+            Assert.AreEqual("dual", dual.Manager.GetSpAtkEquipAnimName(dual.Id), body + " dual swords keep the dual SpAtk suffix");
+        }
+    }
+
+    sealed class Pawn
+    {
+        public int Id;
+        public PlayerEntity Entity;
+        public AnimationManager Manager;
+    }
+
+    Pawn RegisterPawn(int objectId, string race, WeaponType weaponType, string weaponAnim)
+    {
+        string path = RaceControllers + race + ".overrideController";
+        var body = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(path);
+        if (body == null)
+            throw new InvalidOperationException("FistSpAtk test: no race body controller at " + path);
+
+        var go = new GameObject("FistSpAtkPawn_" + race);
+        _objects.Add(go);
+        go.SetActive(false);
+        Animator animator = go.AddComponent<Animator>();
+        animator.avatar = AvatarBuilder.BuildGenericAvatar(go, "");
+        animator.runtimeAnimatorController = body;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        BaseAnimationController controller = go.AddComponent<BaseAnimationController>();
+        PlayerEntity entity = go.AddComponent<PlayerEntity>();
+        entity.Identity = new EntityIdentity { Id = objectId };
+        PlayerGear gear = go.AddComponent<PlayerGear>();
+        var so = new SerializedObject(gear);
+        SetEnum(so, "_rightHandType", weaponType);
+        SetEnum(so, "_leftHandType", WeaponType.none);
+        SerializedProperty anim = so.FindProperty("_weaponAnim");
+        if (anim == null)
+            throw new InvalidOperationException("FistSpAtk test: PlayerGear has no serialized _weaponAnim");
+        anim.stringValue = weaponAnim;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        go.SetActive(true);
+        controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
+        Assert.AreEqual(weaponType, gear.WeaponType, "gear WeaponType after setup");
+        Assert.AreEqual(weaponAnim, gear.WeaponAnim, "gear WeaponAnim after setup");
+
+        var manager = new AnimationManager();
+        manager.RegisterController(objectId, controller, entity);
+        return new Pawn { Id = objectId, Entity = entity, Manager = manager };
+    }
+
+    static void SetEnum(SerializedObject so, string field, WeaponType value)
+    {
+        SerializedProperty p = so.FindProperty(field);
+        if (p == null)
+            throw new InvalidOperationException("FistSpAtk test: PlayerGear has no serialized " + field);
+        p.intValue = (int)value;
+    }
+
+    static MagicSkillUseDto Use(int objectId, int skillId)
+    {
+        var use = new MagicSkillUseDto();
+        use.InitFromNet(objectId, objectId, skillId, 1, 4000, 4000, 0, 0, 0, 0, 0, 0, 0);
+        return use;
+    }
+
+    /// <summary>Player-tree skills whose Mobius cast requirement is DUALFIST (skill-weapon-conditions.tsv skill rows).</summary>
+    static List<int> DualfistSkills()
+    {
+        string path = Path.GetFullPath(Path.Combine(
+            Application.dataPath, "..", "docs", "interlude-ref", "skills", "skill-weapon-conditions.tsv"));
+        if (!File.Exists(path))
+            throw new FileNotFoundException("FistSpAtk test: no skill weapon conditions at " + path, path);
+        var trees = Path.Combine(Path.GetDirectoryName(path), "player-skill-trees.json");
+        if (!File.Exists(trees))
+            throw new FileNotFoundException("FistSpAtk test: no class skill trees at " + trees, trees);
+        string treeText = File.ReadAllText(trees);
+        var result = new List<int>();
+        foreach (string line in File.ReadAllLines(path))
+        {
+            string[] c = line.Split('\t');
+            if (c.Length < 6 || c[0] != "skill")
+                continue;
+            if (!c[3].Split(',').Contains("DUALFIST"))
+                continue;
+            int id = int.Parse(c[1]);
+            if (treeText.Contains("\"skillId\": " + id + ",") || treeText.Contains("\"skillId\":" + id + ",")
+                || treeText.Contains("\"skillId\": " + id + "}") || treeText.Contains("\"skillId\":" + id + "}"))
+                result.Add(id);
+        }
+        return result;
+    }
+}

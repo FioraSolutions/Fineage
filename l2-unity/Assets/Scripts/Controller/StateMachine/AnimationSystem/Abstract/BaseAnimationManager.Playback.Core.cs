@@ -78,6 +78,20 @@ public abstract partial class BaseAnimationManager
         return "";
     }
 
+    /// <summary>
+    /// Weapon suffix for SpAtk skill phases. A pawn with gear answers from its equipped WeaponType through
+    /// WeaponTypeParser.GetSpAtkWeaponAnim (fists -&gt; Hand take, see there); a pawn without gear (char-select,
+    /// EditMode timing pawns) carries only its locomotion token, which is returned as is.
+    /// </summary>
+    public string GetSpAtkEquipAnimName(int objectId)
+    {
+        Entity entity = GetEntity(objectId);
+        if (entity != null && entity.Gear != null && entity.Gear.WeaponType != WeaponType.none
+            && entity.Gear.WeaponType != WeaponType.hand)
+            return WeaponTypeParser.GetSpAtkWeaponAnim(entity.Gear.WeaponType);
+        return GetEquipAnimName(objectId);
+    }
+
     public string GetLastAnimationName(int objectId)
     {
         if (!_recentAnimationNames.ContainsKey(objectId) ||

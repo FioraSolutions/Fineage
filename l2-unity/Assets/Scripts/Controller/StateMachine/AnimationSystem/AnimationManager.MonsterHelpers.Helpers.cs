@@ -149,7 +149,7 @@ public partial class AnimationManager
 
         if (!PlayerSpAtkAnim.TryParse(token, out _, out _, out stateName))
         {
-            string weapon = GetEquipAnimName(objectId);
+            string weapon = GetSpAtkEquipAnimName(objectId);
             if (string.IsNullOrEmpty(weapon))
             {
                 Debug.LogError(
