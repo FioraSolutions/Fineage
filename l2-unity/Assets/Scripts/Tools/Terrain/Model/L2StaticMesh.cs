@@ -22,5 +22,6 @@ public class L2StaticMesh {
     public Vector3 drawScale3D = Vector3.one;
     public bool hasDrawScale3D;
     public Vector3 prePivot;
+    public L2StaticMeshActorCollisionDefaults collision = L2StaticMeshActorCollisionDefaults.StaticMeshActorDefaults();
 }
 #endif
