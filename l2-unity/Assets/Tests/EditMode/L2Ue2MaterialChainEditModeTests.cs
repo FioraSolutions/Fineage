@@ -198,7 +198,7 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
-    public void Committed_de_fire_glow_combiner_resolves_modulate2x_and_qualified_material1()
+    public void Committed_de_fire_glow_combiner_throws_when_material2_is_none()
     {
         string combinerPath = Path.Combine(Application.dataPath,
             "Resources/Data/Textures/FX_E_T/Combiner/de_fire_glow_s.props.txt");
@@ -207,11 +207,20 @@ public class L2Ue2MaterialChainEditModeTests
         {
             { "de_fire_glow_s", File.ReadAllText(combinerPath) },
         };
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("de_fire_glow_s", props);
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            L2Ue2MaterialChain.Evaluate("de_fire_glow_s", props));
+        StringAssert.Contains("Material2 missing", ex.Message);
+        StringAssert.Contains("de_fire_glow_s", ex.Message);
+    }
+
+    [Test]
+    public void Combiner_modulate2x_maps_combine_scale_uniform_on_multiply()
+    {
+        var props = Props(
+            "glow", "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = Texture'T.glow_b'\nModulate2X = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
-        Assert.AreEqual(2, eval.CombineOp);
-        Assert.AreEqual("FX_E_T.Flameset.de_fire_glow", eval.DiffuseTexture);
-        Assert.IsTrue(string.IsNullOrEmpty(eval.CombineTexture));
         AssertCombinerApply(eval, 2f, 0f);
     }
 

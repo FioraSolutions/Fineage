@@ -25,4 +25,4 @@ Props token after `material_props.qualified_export_path` (run 2):
 Material1 = Texture'FX_E_T.Flameset.de_fire_glow'
 ```
 
-Committed corpus: `l2-unity/Assets/Resources/Data/Textures/FX_E_T/Combiner/de_fire_glow_s.props.txt` (Material2=None, Modulate2X=true; retail multiply with neutral second operand — shader `_CombineMap` defaults to white).
+Committed corpus: `de_fire_glow_s.props.txt` has `Material2 = None` (1 of 6 committed Combiners). Full retail dump also lists `Material2 = FadeColor'FX_E_T.Flameset.FadeColor0'`. `Combiner.uc` does not define a None operand; `ResolveCombiner` throws when Material2 is missing (no white fallback).

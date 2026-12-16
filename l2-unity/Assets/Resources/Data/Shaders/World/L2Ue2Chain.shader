@@ -109,10 +109,15 @@ Shader "L2/World/Ue2Chain"
         else if (_CombineOp < 6.5) c = a + b * mask.a;
         else c.rgb = mask.rgb;
 
-        if (_CombineModulateScale > 3.5)
-            c.rgb = saturate(c.rgb * 4.0);
-        else if (_CombineModulateScale > 1.5)
-            c.rgb = saturate(c.rgb * 2.0);
+        // Combiner.uc / Beyond Unreal Combiner: Modulate2X/4X only when CombineOperation is CO_Multiply.
+        // D3D modulate2x clamps the doubled product to [0,1] — saturate after multiply.
+        if (_CombineOp > 1.5 && _CombineOp < 2.5)
+        {
+            if (_CombineModulateScale > 3.5)
+                c.rgb = saturate(c.rgb * 4.0);
+            else if (_CombineModulateScale > 1.5)
+                c.rgb = saturate(c.rgb * 2.0);
+        }
 
         float al = c.a;
         if (_AlphaOp < -0.5) al = c.a;

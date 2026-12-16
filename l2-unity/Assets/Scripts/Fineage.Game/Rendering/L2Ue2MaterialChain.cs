@@ -723,23 +723,16 @@ public static class L2Ue2MaterialChain
         Slot a = ResolveRef(ctx, m1, "Combiner");
         if (string.IsNullOrEmpty(a.Texture))
             throw CombinerFailure(ctx, "property Material1 unresolved: " + m1);
-        bool hasM2 = props.TryGetValue("Material2", out string m2) && !IsNone(m2);
-        Slot b = hasM2 ? ResolveRef(ctx, m2, "Combiner") : default;
-        if (combine != 2)
-        {
-            if (!hasM2)
-                throw CombinerFailure(ctx, "property Material2 missing for " + combineName);
-            if (string.IsNullOrEmpty(b.Texture))
-                throw CombinerFailure(ctx, "property Material2 unresolved: " + m2);
-        }
+        if (!props.TryGetValue("Material2", out string m2) || IsNone(m2))
+            throw CombinerFailure(ctx, "property Material2 missing for " + combineName);
+        Slot b = ResolveRef(ctx, m2, "Combiner");
+        if (string.IsNullOrEmpty(b.Texture))
+            throw CombinerFailure(ctx, "property Material2 unresolved: " + m2);
         slot.Texture = a.Texture;
         slot.Uv = a.Uv;
         slot.CombineOp = combine;
-        if (hasM2 && !string.IsNullOrEmpty(b.Texture))
-        {
-            slot.CombineTexture = b.Texture;
-            slot.CombineUv = b.Uv.ScaleU == 0f ? UvMod.Identity : b.Uv;
-        }
+        slot.CombineTexture = b.Texture;
+        slot.CombineUv = b.Uv.ScaleU == 0f ? UvMod.Identity : b.Uv;
         if (props.TryGetValue("Mask", out string mask) && !IsNone(mask))
         {
             Slot ms = ResolveRef(ctx, mask, "Combiner");
@@ -757,9 +750,8 @@ public static class L2Ue2MaterialChain
 
     static InvalidOperationException CombinerFailure(Ctx ctx, string detail)
     {
-        string package = L2Ue2MaterialChain.PackageName(ctx.Root) ?? ctx.CurrentQualified;
         return new InvalidOperationException(
-            "[Ue2Material] material " + (ctx.Root ?? "") + " package " + (package ?? "") + " op Combiner " + detail);
+            "[Ue2Material] material " + ctx.Root + " package " + ctx.CurrentQualified + " op Combiner " + detail);
     }
 
     static Slot Child(Ctx ctx, Dictionary<string, string> props, string op)
