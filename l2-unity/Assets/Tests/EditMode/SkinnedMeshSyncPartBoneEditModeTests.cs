@@ -42,7 +42,7 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
                 {
                     AssertPartFbxBindsToAnimSkeleton(actor, animPrefab, fbxPath, failures);
                 }
-                catch (SkinnedMeshBoneBindingException ex)
+                catch (System.Exception ex)
                 {
                     failures.Add(ex.Message);
                 }
