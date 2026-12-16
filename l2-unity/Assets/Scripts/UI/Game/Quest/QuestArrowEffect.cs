@@ -3,8 +3,8 @@ using UnityEngine;
 /// <summary>
 /// Retail quest arrow above the local player (Engine.dll UCanvas::DrawQuestArrow 0x10544600).
 /// <list type="bullet">
-/// <item>Emitter <c>LineageEffect.e_u088_a</c> spawned once, kept at pawn Location + (CollisionHeight − 0.25·CollisionHeight) Z,
-/// i.e. feet + 1.75·CollisionHeight, rotation = yaw of (target − pawn) with pitch/roll 0.
+/// <item>Emitter <c>LineageEffect.e_u088_a</c> spawned once, kept at retail DrawQuestArrow anchor
+/// (<see cref="QuestArrowAnchor"/>), rotation = yaw of (target − pawn) with pitch/roll 0.
 /// The questguide meshes point along their local <b>+X</b> (barbs at −X, thin tip at +X), so that yaw is applied as
 /// <see cref="VectorUtils.UeXForwardYaw"/> — the shared UE X-forward → Unity Z-forward conversion (−90°).</item>
 /// <item>|target − pawn| ≤ 128 UU (3D, DAT_108adda0): the arrow target is dropped (<see cref="QuestTargetService.ArriveArrow"/>),
@@ -18,9 +18,6 @@ public sealed class QuestArrowEffect : MonoBehaviour
 {
     public const string ArrowPrefabPath = "Data/Effects/e_u088_a/e_u088_a";
     public const string ArrivePrefabPath = "Data/Effects/e_u088_b/e_u088_b";
-
-    /// <summary>DrawQuestArrow Z: Location.Z + CollisionHeight − 0.25·CollisionHeight (DAT_1089a300 = 0.25).</summary>
-    const float AboveCentreFraction = 0.75f;
 
     GameObject _arrowPrefab;
     GameObject _arrivePrefab;
@@ -71,8 +68,14 @@ public sealed class QuestArrowEffect : MonoBehaviour
 
     static Vector3 Anchor(PlayerEntity player)
     {
-        float ch = L2NameplateAnchor.CollisionHeightToUnityMeters(player.Appearance != null ? player.Appearance.CollisionHeight : 0f);
-        return player.transform.position + Vector3.up * (ch + AboveCentreFraction * ch);
+        if (player.Appearance == null)
+        {
+            int id = player.Identity != null ? player.Identity.Id : 0;
+            throw new System.InvalidOperationException(
+                $"[QuestArrow] local player objectId={id} has no Appearance; CollisionHeight is required for DrawQuestArrow anchor.");
+        }
+
+        return QuestArrowAnchor.WorldPositionFromFeet(player.transform.position, player.Appearance.CollisionHeight);
     }
 
     void EnsurePrefabs()
