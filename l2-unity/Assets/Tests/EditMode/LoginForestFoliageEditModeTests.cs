@@ -5,52 +5,46 @@ using UnityEngine;
 
 /// <summary>
 /// Login forest uses <see cref="LoginForestActors.json"/> StaticMeshActors (not TerrainInfo DecoLayers).
-/// Materials on <c>L2/World/StaticMeshModulate2X</c> must keep that shader and take AlphaTest / Opacity
-/// blend state from <see cref="L2Ue2MaterialApply.Apply"/> + <see cref="L2Ue2MaterialChain.Eval"/>.
+/// Materials on <c>L2/World/StaticMeshModulate2X</c> must keep that shader and take blend / ZWrite / AlphaTest
+/// from <see cref="L2Ue2MaterialApply.Apply"/> + <see cref="L2Ue2MaterialChain.Eval"/>.
 /// </summary>
-public sealed class LoginGrassFoliageEditModeTests
+public sealed class LoginForestFoliageEditModeTests
 {
-    const string Grass05Resource = "Data/Textures/field_deco_T/Materials/grass05_1";
+    const string LoginForestGrassResource = "Data/StaticMeshes/field_deco_S/Materials/Aden_gardengrass006_1";
     const string StaticMeshModulate2X = "L2/World/StaticMeshModulate2X";
 
     [Test]
-    public void Grass05_1_on_static_mesh_modulate2x_gets_alpha_from_apply()
+    public void Login_forest_Aden_gardengrass006_on_static_mesh_modulate2x_gets_blend_from_apply()
     {
+        Material committed = Resources.Load<Material>(LoginForestGrassResource);
+        Assert.IsNotNull(committed, "missing committed material " + LoginForestGrassResource);
         Assert.IsTrue(
-            L2TwoSidedMaterials.TryGetChainProps(
-                Resources.Load<Material>(Grass05Resource),
-                out string name,
-                out IReadOnlyDictionary<string, string> props),
-            "grass05_1 must have UE2 props in ue2-props-index.tsv");
+            L2TwoSidedMaterials.TryGetChainProps(committed, out string name, out IReadOnlyDictionary<string, string> props),
+            "Aden_gardengrass006_1 must have UE2 props in ue2-props-index.tsv");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
         Shader modulate2X = Shader.Find(StaticMeshModulate2X);
         Assert.IsNotNull(modulate2X, StaticMeshModulate2X + " missing");
         var instance = new Material(modulate2X);
-        Material committed = Resources.Load<Material>(Grass05Resource);
-        Assert.IsNotNull(committed, "missing committed material " + Grass05Resource);
         Texture grassTex = committed.GetTexture("_BaseMap");
         if (grassTex == null)
             grassTex = committed.mainTexture;
-        Assert.IsNotNull(grassTex, Grass05Resource + " must carry the grass05 diffuse");
-        instance.name = "grass05_1";
+        Assert.IsNotNull(grassTex, LoginForestGrassResource + " must carry the garden grass diffuse");
+        instance.name = "Aden_gardengrass006_1";
         instance.SetTexture("_BaseMap", grassTex);
         instance.SetTexture("_MainTex", grassTex);
-        string id = "material grass05_1 (field_deco_T/Shader/grass05_1.props.txt)";
+        string id = "material Aden_gardengrass006_1 (field_deco_T/Shader/Aden_gardengrass006_1.props.txt)";
         Assert.AreEqual(0, eval.Errors.Count, id + ": " + string.Join("; ", eval.Errors));
-        Assert.IsTrue(eval.AlphaTest, id + ": retail AlphaTest");
+        Assert.IsFalse(eval.AlphaTest, id + ": retail AlphaTest is false (opacity blend fern-style)");
+        Assert.IsFalse(eval.ZWrite, id + ": retail ZWrite is false");
 
         try
         {
             L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
             Assert.AreEqual(StaticMeshModulate2X, instance.shader.name,
                 id + ": static mesh path must not swap foliage shaders");
-            Assert.AreEqual(1f, instance.GetFloat("_AlphaClip"), 1e-5f, id + ": D3D9 alpha test toggle");
-            Assert.IsTrue(L2Ue2MaterialApply.TryGetAlphaClipThreshold(instance, out float cutoff),
-                id + ": clip threshold on _Cutoff");
-            Assert.AreEqual(eval.AlphaRef / 255f, cutoff, 1e-5f,
-                id + ": AlphaRef/255 (retail AlphaRef=10)");
+            Assert.AreEqual(0f, instance.GetFloat("_AlphaClip"), 1e-5f, id + ": no D3D9 alpha test");
             Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), instance.renderQueue,
-                id + ": queue from eval blend/alpha-test rule");
+                id + ": queue from eval blend rule");
             Assert.AreEqual(L2Ue2MaterialApply.RenderTypeFor(eval), instance.GetTag("RenderType", false), id);
             Assert.AreEqual(eval.SrcBlend, Mathf.RoundToInt(instance.GetFloat("_SrcBlend")), id + ": SrcBlend");
             Assert.AreEqual(eval.DstBlend, Mathf.RoundToInt(instance.GetFloat("_DstBlend")), id + ": DstBlend");
@@ -76,15 +70,16 @@ public sealed class LoginGrassFoliageEditModeTests
     }
 
     [Test]
-    public void Login_forest_actors_are_static_mesh_not_grass05_deco_layer()
+    public void Login_forest_actors_include_Aden_gardengrass006_static_mesh()
     {
         string actorsPath = Path.Combine(Application.dataPath,
             "Resources/Data/Maps/l2_lobby/Meta/LoginForestActors.json");
         Assert.IsTrue(File.Exists(actorsPath), actorsPath);
         string json = File.ReadAllText(actorsPath);
-        StringAssert.Contains("\"mesh\":", json);
+        StringAssert.Contains("Aden_gardengrass006", json,
+            "login forest mesh field_deco_S.Aden_grass.Aden_gardengrass006");
         Assert.IsFalse(json.Contains("grass05", System.StringComparison.OrdinalIgnoreCase),
-            "LoginForestActors.json has no grass05 mesh; login grass cards use other field_deco_S meshes");
+            "LoginForestActors.json has no grass05 mesh");
         string t3d = File.ReadAllText(Path.Combine(Application.dataPath,
             "Resources/Data/Maps/l2_lobby/Meta/l2_lobby.t3d"));
         StringAssert.Contains("Class=StaticMeshActor", t3d);
@@ -93,14 +88,15 @@ public sealed class LoginGrassFoliageEditModeTests
     }
 
     [Test]
-    public void Grass05_1_props_match_committed_field_deco_dump()
+    public void Aden_gardengrass006_1_props_match_committed_field_deco_dump()
     {
         string propsPath = Path.Combine(Application.dataPath,
-            "Resources/Data/Textures/field_deco_T/Shader/grass05_1.props.txt");
+            "Resources/Data/Textures/field_deco_T/Shader/Aden_gardengrass006_1.props.txt");
         Assert.IsTrue(File.Exists(propsPath), propsPath);
         string txt = File.ReadAllText(propsPath);
-        StringAssert.Contains("Diffuse = Texture'Grass.grass05'", txt);
-        StringAssert.Contains("AlphaTest = true", txt);
-        StringAssert.Contains("AlphaRef = 10", txt);
+        StringAssert.Contains("Diffuse = Texture'Aden_grass.Aden_gardengrass006'", txt);
+        StringAssert.Contains("Opacity = Texture'Aden_grass.Aden_gardengrass006'", txt);
+        StringAssert.Contains("AlphaTest = false", txt);
+        StringAssert.Contains("ZWrite = false", txt);
     }
 }

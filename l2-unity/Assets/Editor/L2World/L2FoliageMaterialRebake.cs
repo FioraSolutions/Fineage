@@ -25,8 +25,7 @@ public static class L2FoliageMaterialRebake
             return false;
         }
 
-        if (!L2TwoSidedMaterials.TryGetChainProps(material, out string name, out string propsPackage,
-                out IReadOnlyDictionary<string, string> props))
+        if (!L2TwoSidedMaterials.TryGetChainProps(material, out string name, out IReadOnlyDictionary<string, string> props))
         {
             error = "[FoliageRebake] " + id + " has no UE2 props in Data/Meta/Materials/ue2-props-index.tsv; "
                 + "expected Data/Textures/<package>/<Group>/" + material.name + ".props.txt";
@@ -55,7 +54,7 @@ public static class L2FoliageMaterialRebake
         {
             string path = AssetDatabase.GUIDToAssetPath(guids[i]);
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null || !ShouldRebake(material))
+            if (material == null || !L2Ue2MaterialApply.IsLeafShader(material.shader))
                 continue;
             if (TryApply(material, out string error))
                 applied++;
@@ -67,19 +66,7 @@ public static class L2FoliageMaterialRebake
         }
 
         AssetDatabase.SaveAssets();
-        Debug.Log("[FoliageRebake] foliage materials rebaked: " + applied + ", failed: " + failed);
-    }
-
-    static bool ShouldRebake(Material material)
-    {
-        if (L2Ue2MaterialApply.IsLeafShader(material.shader)
-            || L2Ue2MaterialApply.IsGrassShader(material.shader))
-            return true;
-        if (!L2TwoSidedMaterials.TryGetChainProps(material, out string name, out IReadOnlyDictionary<string, string> props))
-            return false;
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
-        return eval.Errors.Count == 0
-            && (eval.AlphaTest || L2Ue2MaterialApply.IsBlended(eval));
+        Debug.Log("[FoliageRebake] leaf materials rebaked: " + applied + ", failed: " + failed);
     }
 }
 #endif

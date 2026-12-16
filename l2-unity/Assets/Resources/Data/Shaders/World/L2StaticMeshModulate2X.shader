@@ -43,9 +43,11 @@ Shader "L2/World/StaticMeshModulate2X"
         float _L2HasSunMask;
     CBUFFER_END
 
-    float L2_StaticMeshSurfaceAlpha(half texAlpha, float vertexAlpha)
+    // D3D9 FF Opacity uses the diffuse texture alpha only (OB_Masked: clip tex.a vs AlphaRef).
+    // Vertex color modulates lighting (Modulate2X Color0), not the opacity test — same as pre-#2355 clip(tex.a).
+    float L2_StaticMeshSurfaceAlpha(half texAlpha)
     {
-        float a = saturate(texAlpha * vertexAlpha * _BaseColor.a);
+        float a = saturate(texAlpha * _BaseColor.a);
         if (_AlphaClip > 0.5)
             clip(a - _Cutoff - 1e-5);
         return a;
@@ -145,7 +147,7 @@ Shader "L2/World/StaticMeshModulate2X"
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv);
-                float a = L2_StaticMeshSurfaceAlpha(tex.a, IN.color.a);
+                float a = L2_StaticMeshSurfaceAlpha(tex.a);
 
                 float3 rgb;
                 if (_L2FloorMode > 0.5)
@@ -186,7 +188,6 @@ Shader "L2/World/StaticMeshModulate2X"
             {
                 float4 positionOS : POSITION;
                 float2 uv : TEXCOORD0;
-                float4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -194,7 +195,6 @@ Shader "L2/World/StaticMeshModulate2X"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
-                float vertexAlpha : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -205,17 +205,13 @@ Shader "L2/World/StaticMeshModulate2X"
                 UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
                 OUT.positionCS = GetVertexPositionInputs(IN.positionOS.xyz).positionCS;
                 OUT.uv = L2_MeshUv(IN.uv);
-                float3 vtx = IN.color.rgb;
-                if (max(max(vtx.r, vtx.g), vtx.b) < 0.001)
-                    vtx = float3(1, 1, 1);
-                OUT.vertexAlpha = IN.color.a;
                 return OUT;
             }
 
             half DepthFrag(DepthVaryings IN) : SV_Target
             {
                 half texAlpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).a;
-                L2_StaticMeshSurfaceAlpha(texAlpha, IN.vertexAlpha);
+                L2_StaticMeshSurfaceAlpha(texAlpha);
                 return 0;
             }
             ENDHLSL
@@ -239,7 +235,6 @@ Shader "L2/World/StaticMeshModulate2X"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
-                float4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -248,7 +243,6 @@ Shader "L2/World/StaticMeshModulate2X"
                 float4 positionCS : SV_POSITION;
                 float3 normalWS : TEXCOORD0;
                 float2 uv : TEXCOORD1;
-                float vertexAlpha : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -260,14 +254,13 @@ Shader "L2/World/StaticMeshModulate2X"
                 OUT.positionCS = GetVertexPositionInputs(IN.positionOS.xyz).positionCS;
                 OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
                 OUT.uv = L2_MeshUv(IN.uv);
-                OUT.vertexAlpha = IN.color.a;
                 return OUT;
             }
 
             half4 DepthNormalsFrag(DNVaryings IN) : SV_Target
             {
                 half texAlpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).a;
-                L2_StaticMeshSurfaceAlpha(texAlpha, IN.vertexAlpha);
+                L2_StaticMeshSurfaceAlpha(texAlpha);
                 float3 n = normalize(IN.normalWS);
                 return half4(n * 0.5 + 0.5, 0);
             }
