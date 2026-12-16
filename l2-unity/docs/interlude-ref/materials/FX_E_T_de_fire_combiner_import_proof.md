@@ -1,28 +1,20 @@
-# FX_E_T `de_fire_glow_s` — Material1 package from export outer chain
+# FX_E_T `de_fire_glow_s` — Combiner export (FX_E_T.utx)
 
-Source package: `textures/FX_E_T.utx` (dump via `tools/interlude-extract/export_client_packages.sh`).
+Source: `ref/l2-interlude-client/Lineage II/textures/FX_E_T.utx` via `ExportClientPackages.java` → `/tmp/fx_e_t_dump/FX_E_T.utx.json`.
 
-## Export table (lossless JSON)
+## Retail export (`export_index` 74, class **Combiner**, group **Flameset**)
 
-| Field | `de_fire_glow` (Texture) | `Flameset` (Package) | `de_fire_glow_s` (Combiner) |
-|-------|--------------------------|----------------------|-----------------------------|
-| `export_index` | 43 | 175 | 74 |
-| `outer_index` | 176 | 0 | 176 |
-| `outer` | `export:FX_E_T:175:Package:Flameset` | `none` | `export:FX_E_T:175:Package:Flameset` |
+| Property | Dump value |
+|----------|------------|
+| CombineOperation | `CO_Multiply (2)` |
+| AlphaOperation | `AO_Use_Mask (0)` (class default; not serialized on export) |
+| Material1 | `Texture'FX_E_T.Flameset.de_fire_glow'` |
+| Material2 | `FadeColor'FX_E_T.Flameset.FadeColor0'` |
+| Modulate2X | `true` (stored as `Modulate2X[0]` in package) |
+| Mask / InvertMask / Modulate4X | defaults (`None` / `false` / `false`) |
 
-`de_fire_glow` lives under inner group **Flameset** inside top-level package **FX_E_T** — not a separate texture package name.
+`FadeColor0` (export 79): Color1 `(B=21,G=27,R=49,A=0)`, Color2 `(B=46,G=67,R=124,A=0)`, FadePeriod `0.4`, FadePhase `1`, ColorFadeType `FC_Sinusoidal (1)`, FallbackMaterial `Texture'FX_E_T.Flameset.de_fire_glow'`.
 
-## Combiner property ref (from dump)
+Props regenerated with `tools/interlude-extract/material_props.py` (enum bytes + `Combiner.uc` class defaults).
 
-```
-Material1.type = Object
-Material1.ref = export:FX_E_T:43:Texture:de_fire_glow
-```
-
-Props token after `material_props.qualified_export_path` (run 2):
-
-```
-Material1 = Texture'FX_E_T.Flameset.de_fire_glow'
-```
-
-Committed corpus: `de_fire_glow_s.props.txt` has `Material2 = None` (1 of 6 committed Combiners). Full retail dump also lists `Material2 = FadeColor'FX_E_T.Flameset.FadeColor0'`. `Combiner.uc` does not define a None operand; `ResolveCombiner` throws when Material2 is missing (no white fallback).
+There is no `CO_FadeColor` on `Combiner` — fade is **Material2** of type `FadeColor` (`Engine.u/FadeColor.uc`).
