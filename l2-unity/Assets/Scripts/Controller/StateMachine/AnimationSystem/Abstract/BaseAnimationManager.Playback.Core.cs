@@ -86,8 +86,9 @@ public abstract partial class BaseAnimationManager
     /// (Lineage2Elbera docs/character-pipeline.md 7.4: handness 7 DUALFIST -> Hand, handness 3 DUAL -> dual,
     /// including the FIST starter items 244-252 which are handness 3). When the pawn's gear holds the equipped
     /// weapon, handness 7 gives the Hand take (WeaponTypeParser.GetSpAtkWeaponAnim) and any other handness keeps the
-    /// normal-attack token. Gear without the weapon object (EditMode) falls back to its WeaponType, which is fist only
-    /// for handness 7. A pawn without gear (char-select, EditMode timing pawns) carries only its locomotion token.
+    /// normal-attack token. Gear with no weapon in hand (bare hands, a legitimate production state) keeps the
+    /// locomotion token, which is "hand". A pawn without gear (char-select, EditMode timing pawns) carries only its
+    /// locomotion token. There is no WeaponType fallback: the decision reads only the equipped weapon's weapongrp.
     /// </summary>
     public string GetSpAtkEquipAnimName(int objectId)
     {
@@ -96,15 +97,18 @@ public abstract partial class BaseAnimationManager
         if (gear == null)
             return GetEquipAnimName(objectId);
 
-        Weapon equipped = gear.EquippedRightHandWeapon != null ? gear.EquippedRightHandWeapon : gear.EquippedLeftHandShield;
-        if (equipped != null && equipped.Weapongrp != null)
-            return equipped.Weapongrp.Handness == DualfistHandness
-                ? WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.dualfist)
-                : GetEquipAnimName(objectId);
-
-        if (gear.WeaponType == WeaponType.fist || gear.WeaponType == WeaponType.dualfist)
-            return WeaponTypeParser.GetSpAtkWeaponAnim(gear.WeaponType);
-        return GetEquipAnimName(objectId);
+        Weapon equipped = gear.EquippedRightHandWeapon != null ? gear.EquippedRightHandWeapon
+            : gear.EquippedLeftHandWeapon != null ? gear.EquippedLeftHandWeapon
+            : gear.EquippedLeftHandShield;
+        if (equipped == null)
+            return GetEquipAnimName(objectId);
+        if (equipped.Weapongrp == null)
+            throw new InvalidOperationException(
+                "[SkillAnimation] objectId=" + objectId + " equipped weapon item " + equipped.Id +
+                " has no weapongrp row (Weapongrp_interlude.txt): its SpAtk weapon suffix cannot be resolved");
+        return equipped.Weapongrp.Handness == DualfistHandness
+            ? WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.dualfist)
+            : GetEquipAnimName(objectId);
     }
 
     public string GetLastAnimationName(int objectId)

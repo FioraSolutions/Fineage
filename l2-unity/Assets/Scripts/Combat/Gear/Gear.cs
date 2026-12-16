@@ -57,6 +57,8 @@ public partial class Gear : AbstractMeshManager
     public Weapon EquippedRightHandWeapon => _rightHandWeapon;
 
     public Weapon EquippedLeftHandShield => _leftHandShield;
+    /// <summary>Weapon held in the left hand that is not a shield (bow, dual off-hand); null otherwise.</summary>
+    public Weapon EquippedLeftHandWeapon => _leftHandShield == null ? _leftHandWeapon : null;
 
     public Transform ShieldAttachPoint => GetShieldBone();
 

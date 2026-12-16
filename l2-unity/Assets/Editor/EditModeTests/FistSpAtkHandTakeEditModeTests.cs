@@ -54,11 +54,11 @@ public sealed class FistSpAtkHandTakeEditModeTests
         int objectId = 900489;
         foreach (string body in new[] { "MOrc", "FOrc" })
         {
-            foreach (WeaponType fists in new[] { WeaponType.dualfist, WeaponType.fist })
+            foreach (int fists in new[] { DualfistItemId })
             {
-                Pawn pawn = RegisterPawn(objectId++, body, fists, "dual");
-                Assert.AreEqual("dual", pawn.Manager.GetEquipAnimName(pawn.Id), body + " " + fists + ": locomotion/normal attack token");
-                Assert.AreEqual("hand", pawn.Manager.GetSpAtkEquipAnimName(pawn.Id), body + " " + fists + ": SpAtk token");
+                Pawn pawn = RegisterPawn(objectId++, body, fists);
+                Assert.AreEqual("dual", pawn.Manager.GetEquipAnimName(pawn.Id), body + " item " + fists + ": locomotion/normal attack token");
+                Assert.AreEqual("hand", pawn.Manager.GetSpAtkEquipAnimName(pawn.Id), body + " item " + fists + ": SpAtk token");
                 foreach (int skillId in skills)
                 {
                     MagicSkillUseDto use = Use(pawn.Id, skillId);
@@ -73,15 +73,15 @@ public sealed class FistSpAtkHandTakeEditModeTests
                     {
                         string clip = plan.Phases[i].Clip ?? "";
                         Assert.Greater(plan.Timing.ClipDurations[i], 0f,
-                            "skill " + skillId + " on " + body + " " + fists + " phase " + i + " '" + clip + "' has no clip");
+                            "skill " + skillId + " on " + body + " item " + fists + " phase " + i + " '" + clip + "' has no clip");
                         if (clip.IndexOf("SpAtk", StringComparison.OrdinalIgnoreCase) >= 0)
                             StringAssert.DoesNotContain("dual", clip.ToLowerInvariant(),
-                                "skill " + skillId + " on " + body + " " + fists + " phase " + i + " '" + clip + "' must not use a Dual take");
+                                "skill " + skillId + " on " + body + " item " + fists + " phase " + i + " '" + clip + "' must not use a Dual take");
                     }
                 }
             }
 
-            Pawn dual = RegisterPawn(objectId++, body, WeaponType.dual, "dual");
+            Pawn dual = RegisterPawn(objectId++, body, DualSwordItemId);
             Assert.AreEqual("dual", dual.Manager.GetSpAtkEquipAnimName(dual.Id), body + " dual swords keep the dual SpAtk suffix");
         }
     }
@@ -89,14 +89,16 @@ public sealed class FistSpAtkHandTakeEditModeTests
     [Test]
     public void Starter_fist_items_handness_3_keep_the_dual_SpAtk_suffix()
     {
-        // weapongrp: 244-252 (race "Fighter Fist") are handness 3, weapon_type 0; the client classifies them as shield.
+        // weapongrp: 244-252 (race "Fighter Fist") are handness 3, weapon_type 0.
         // Retail stance for handness 3 is dual (Lineage2Elbera character-pipeline 7.4), so SpAtk keeps dual.
         int objectId = 900589;
-        foreach (WeaponType classified in new[] { WeaponType.shield, WeaponType.dual })
+        foreach (string body in new[] { "MOrc", "FOrc", "MFighter" })
         {
-            Pawn pawn = RegisterPawn(objectId++, "MOrc", classified, "dual");
-            Assert.AreEqual("dual", pawn.Manager.GetSpAtkEquipAnimName(pawn.Id),
-                "starter fist classified as " + classified + " with dual token must keep dual for SpAtk");
+            Pawn pawn = RegisterPawn(objectId++, body, StarterFistItemId);
+            Assert.AreEqual(3, WeaponGrp(StarterFistItemId).Handness, "starter fist 244 weapongrp handness");
+            string normal = pawn.Manager.GetEquipAnimName(pawn.Id);
+            Assert.AreEqual(normal, pawn.Manager.GetSpAtkEquipAnimName(pawn.Id),
+                body + " starter fist (handness 3) must keep its normal-attack suffix for SpAtk, got normal " + normal);
         }
     }
 
@@ -107,8 +109,28 @@ public sealed class FistSpAtkHandTakeEditModeTests
         public AnimationManager Manager;
     }
 
-    Pawn RegisterPawn(int objectId, string race, WeaponType weaponType, string weaponAnim)
+    /// <summary>253 Spiked Gloves: Mobius DUALFIST, weapongrp handness 7.</summary>
+    const int DualfistItemId = 253;
+    /// <summary>1299: dual swords, weapongrp handness 3.</summary>
+    const int DualSwordItemId = 1299;
+    /// <summary>244 Elven Fighter Fist: Mobius FIST starter, weapongrp handness 3.</summary>
+    const int StarterFistItemId = 244;
+
+    static Weapongrp WeaponGrp(int itemId)
     {
+        WeapongrpTable table = WeapongrpTable.TryLoadForEditModeTests();
+        if (table == null || table.WeaponGrps == null || table.WeaponGrps.Count == 0)
+            throw new InvalidOperationException("FistSpAtk test: Weapongrp_interlude.txt not loaded");
+        if (!table.WeaponGrps.TryGetValue(itemId, out Weapongrp grp) || grp == null)
+            throw new InvalidOperationException("FistSpAtk test: weapon item " + itemId + " has no row in Weapongrp_interlude.txt");
+        return grp;
+    }
+
+    Pawn RegisterPawn(int objectId, string race, int weaponItemId)
+    {
+        Weapongrp grp = WeaponGrp(weaponItemId);
+        WeaponType weaponType = grp.WeaponType;
+        string weaponAnim = WeaponTypeParser.GetWeaponAnim(weaponType);
         string path = RaceControllers + race + ".overrideController";
         var body = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(path);
         if (body == null)
@@ -145,6 +167,12 @@ public sealed class FistSpAtkHandTakeEditModeTests
         controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
         Assert.AreEqual(weaponType, gear.WeaponType, "gear WeaponType after setup");
         Assert.AreEqual(weaponAnim, gear.WeaponAnim, "gear WeaponAnim after setup");
+        System.Reflection.FieldInfo rightField = typeof(Gear).GetField("_rightHandWeapon",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        if (rightField == null)
+            throw new InvalidOperationException("FistSpAtk test: Gear has no _rightHandWeapon field");
+        rightField.SetValue(gear, new Weapon(weaponItemId, null, grp));
+        Assert.AreSame(grp, gear.EquippedRightHandWeapon.Weapongrp, "equipped weapon weapongrp");
 
         var manager = new AnimationManager();
         manager.RegisterController(objectId, controller, entity);
