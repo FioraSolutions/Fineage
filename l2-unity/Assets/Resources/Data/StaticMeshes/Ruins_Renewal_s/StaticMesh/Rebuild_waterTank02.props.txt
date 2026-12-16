@@ -2,19 +2,25 @@ Materials[3] =
 {
     Materials[0] =
     {
-        Material = Texture'G_Ruin_T.RU_wall_001'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'G_Ruin_T.RU_wood_001'
         EnableCollision = true
         
     }
     Materials[1] =
     {
-        Material = Texture'G_Ruin_T.RU_wall_002'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'G_Ruin_T.RU_water00_L'
         EnableCollision = true
         
     }
     Materials[2] =
     {
-        Material = Texture'G_Ruin_T.RU_wall_003'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'G_Ruin_T.RU_wood_005'
         EnableCollision = true
         
     }

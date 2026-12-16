@@ -2,7 +2,10 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material=Texture'speakingfighter_t.mw22', EnableCollision=true
+        EnableCollisionforShadow = false
+        Material = Texture'speakingfighter_t.mw22'
+        EnableCollision = true
+        
     }
 }
 UseSimpleLineCollision = false

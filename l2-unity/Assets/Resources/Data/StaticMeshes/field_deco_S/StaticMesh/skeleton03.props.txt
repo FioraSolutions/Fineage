@@ -2,16 +2,22 @@ Materials[3] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Shader'field_deco_T.corpse.skeleton_m03'
         EnableCollision = false
     }
     Materials[1] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'field_deco_T.corpse.Skeleton_skin02'
         EnableCollision = true
     }
     Materials[2] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'field_deco_T.corpse.Skeleton_skin01'
         EnableCollision = true
     }

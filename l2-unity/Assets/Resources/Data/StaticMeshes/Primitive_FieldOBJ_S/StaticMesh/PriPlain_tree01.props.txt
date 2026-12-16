@@ -2,18 +2,24 @@ Materials[3] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'Primitive_FieldOBJ_T.LandMark.PM_Plain_treebark01'
         EnableCollision = true
         
     }
     Materials[1] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'Primitive_FieldOBJ_T.LandMark.PM_Plain_treebark02'
         EnableCollision = true
         
     }
     Materials[2] =
     {
+        bNoDynamicShadowCast = true
+        EnableCollisionforShadow = true
         Material = Shader'Primitive_FieldOBJ_T.LandMark.PM_Plain_treeLeaf01_1'
         EnableCollision = false
         

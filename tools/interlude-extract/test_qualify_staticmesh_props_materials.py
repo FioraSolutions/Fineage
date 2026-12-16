@@ -20,6 +20,16 @@ class QualifyStaticMeshPropsTest(unittest.TestCase):
         tokens = material_tokens_for_mesh(doc, "gl_p_gate")
         self.assertEqual(tokens[9], "Texture'V_Obj_T.Etc.O_metal'")
 
+    def test_same_package_texture_is_qualified(self):
+        dump = Path(__file__).resolve().parents[2] / "l2-unity/docs/interlude-ref/world/gludio_port_s.json"
+        sp = Path.home() / "Projects/l2-ref/interlude/StaticMeshes/sp_lighthouse.json"
+        path = sp if sp.is_file() else None
+        if path is None:
+            self.skipTest("sp_lighthouse.json not on disk")
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        tokens = material_tokens_for_mesh(doc, "sp_lighthouse001")
+        self.assertTrue(tokens[0].startswith("Texture'sp_lighthouse."))
+
     def test_patch_replaces_group_only_path(self):
         text = "Materials[1] = { Material=Texture'Etc.O_metal', EnableCollision=true }\n"
         new, n, diffs = patch_props_text(text, ["Texture'V_Obj_T.Etc.O_metal'"])

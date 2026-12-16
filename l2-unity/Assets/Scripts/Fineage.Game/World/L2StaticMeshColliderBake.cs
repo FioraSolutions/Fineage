@@ -12,6 +12,28 @@ using UnityEngine.Rendering;
 /// </summary>
 public static class L2StaticMeshColliderBake
 {
+    public enum ColliderMeshKind
+    {
+        /// <summary>Every submesh is solid; use the render mesh as-is.</summary>
+        FullRenderMesh,
+        /// <summary>Mix of solid and foliage; use <see cref="L2StaticMeshColliderMeshResult.Mesh"/> (baked shell).</summary>
+        SolidSubset,
+        /// <summary>Every submesh is foliage / alpha-tested; no pawn-blocking shell.</summary>
+        FoliageOnly,
+    }
+
+    public readonly struct L2StaticMeshColliderMeshResult
+    {
+        public ColliderMeshKind Kind { get; }
+        public Mesh Mesh { get; }
+
+        public L2StaticMeshColliderMeshResult(ColliderMeshKind kind, Mesh mesh)
+        {
+            Kind = kind;
+            Mesh = mesh;
+        }
+    }
+
     /// <summary>
     /// True when this submesh should participate in <see cref="MeshCollider"/> / pawn blocking.
     /// </summary>
@@ -36,10 +58,8 @@ public static class L2StaticMeshColliderBake
 
     /// <summary>
     /// Collider mesh for <paramref name="renderMesh"/> and its renderer materials.
-    /// Returns null when every submesh is foliage (no solid shell to collide with).
-    /// Returns <paramref name="renderMesh"/> when all submeshes are solid.
     /// </summary>
-    public static Mesh ResolveColliderMesh(Mesh renderMesh, Material[] materials, string ownerId)
+    public static L2StaticMeshColliderMeshResult ResolveColliderMesh(Mesh renderMesh, Material[] materials, string ownerId)
     {
         if (renderMesh == null)
             throw new ArgumentNullException(nameof(renderMesh));
@@ -97,9 +117,9 @@ public static class L2StaticMeshColliderBake
         }
 
         if (!anySolid)
-            return null;
+            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FoliageOnly, null);
         if (!anyFoliage)
-            return renderMesh;
+            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FullRenderMesh, renderMesh);
 
         var colliderMesh = new Mesh
         {
@@ -112,7 +132,7 @@ public static class L2StaticMeshColliderBake
         colliderMesh.vertices = verts;
         colliderMesh.triangles = solidTriangles.ToArray();
         colliderMesh.RecalculateBounds();
-        return colliderMesh;
+        return new L2StaticMeshColliderMeshResult(ColliderMeshKind.SolidSubset, colliderMesh);
     }
 
     static bool TryEvaluateAlphaTest(Material material, out bool alphaTest)

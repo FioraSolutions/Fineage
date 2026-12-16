@@ -2,8 +2,10 @@ Materials[1] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = true
+        EnableCollisionforShadow = false
         Material = Shader'speaking2F_t.Effect.2f_water_pro3'
-        EnableCollision = true
+        EnableCollision = false
     }
 }
 UseSimpleLineCollision = false

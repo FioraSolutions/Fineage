@@ -62,7 +62,7 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
                 + " at " + meshPath, meshPath);
         }
 
-        float drawScale = staticMesh.scaleX != 0f ? staticMesh.scaleX : staticMesh.scale;
+        float drawScale = staticMesh.sawDrawScale ? staticMesh.scaleX : L2StaticMesh.Ue2DefaultDrawScale;
         L2Ue2ActorXform.Pose pose = L2Ue2ActorXform.Evaluate(
             new Vector3(staticMesh.x, staticMesh.y, staticMesh.z),
             staticMesh.eulerAngles,

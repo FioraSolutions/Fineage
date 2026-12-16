@@ -2,13 +2,19 @@ Materials[2] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'Field_Deco_Artifact_T.carriage_street.Fdeco_wagon_deco'
         EnableCollision = true
         
     }
     Materials[1] =
     {
-        Material=None, EnableCollision=true
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Field_Deco_Artifact_T.carriage_street.Fdeco_wagon_shelf'
+        EnableCollision = true
+        
     }
 }
 UseSimpleLineCollision = false

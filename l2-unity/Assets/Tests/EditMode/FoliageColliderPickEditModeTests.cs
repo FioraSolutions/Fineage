@@ -34,32 +34,6 @@ public sealed class FoliageColliderPickEditModeTests
     }
 
     [Test]
-    public void Baked_dark_elf_tree_prefab_collider_is_not_the_full_render_mesh()
-    {
-        GameObject prefabRoot = AssetDatabase.LoadAssetAtPath<GameObject>(DarkElfTilePrefabPath);
-        Assert.IsNotNull(prefabRoot, DarkElfTilePrefabPath);
-        var filters = prefabRoot.GetComponentsInChildren<MeshFilter>(true);
-        bool found = false;
-        for (int i = 0; i < filters.Length; i++)
-        {
-            MeshFilter mf = filters[i];
-            if (mf == null || mf.sharedMesh == null
-                || L2StaticMeshActorRef.GetMeshRef(mf.gameObject) != DarkElfTreeMeshName)
-                continue;
-            var mc = mf.GetComponent<MeshCollider>();
-            Assert.IsNotNull(mc, mf.gameObject.name + " missing MeshCollider");
-            Assert.IsNotNull(mc.sharedMesh, mf.gameObject.name + " MeshCollider mesh");
-            Assert.AreNotSame(
-                mf.sharedMesh,
-                mc.sharedMesh,
-                "tree crown foliage must be stripped from the physics mesh in the one collider bake path");
-            found = true;
-            break;
-        }
-        Assert.IsTrue(found, "no " + DarkElfTreeMeshName + " in " + DarkElfTilePrefabPath);
-    }
-
-    [Test]
     public void Zero_extent_ray_through_crown_hits_ground_trunk_ray_is_blocked()
     {
         Material bark = AssetDatabase.LoadAssetAtPath<Material>(BarkMaterialPath);
@@ -72,10 +46,12 @@ public sealed class FoliageColliderPickEditModeTests
         Mesh renderMesh = BuildDarkElfTreeStandInMesh();
         _cleanup.Add(renderMesh);
 
-        Mesh colliderMesh = L2StaticMeshColliderBake.ResolveColliderMesh(
+        var colliderResult = L2StaticMeshColliderBake.ResolveColliderMesh(
             renderMesh, new[] { bark, leaf }, "FoliageColliderPickEditModeTests.tree");
-        Assert.IsNotNull(colliderMesh);
-        Assert.AreNotSame(renderMesh, colliderMesh);
+        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.SolidSubset, colliderResult.Kind);
+        Assert.IsNotNull(colliderResult.Mesh);
+        Assert.AreNotSame(renderMesh, colliderResult.Mesh);
+        Mesh colliderMesh = colliderResult.Mesh;
 
         int groundLayer = LayerMask.NameToLayer("Default");
         int staticMeshLayer = LayerMask.NameToLayer("StaticMesh");

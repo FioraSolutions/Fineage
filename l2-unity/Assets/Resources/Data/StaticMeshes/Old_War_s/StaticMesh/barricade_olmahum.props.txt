@@ -2,19 +2,25 @@ Materials[3] =
 {
     Materials[0] =
     {
-        Material = Texture'Old_War_T.Old_War_stone001'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Old_War_T.Old_War_wood06'
         EnableCollision = true
         
     }
     Materials[1] =
     {
-        Material = Texture'Old_War_T.Old_War_tent001'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'Old_War_T.Ulmapahop_tigerskin001sh'
         EnableCollision = true
         
     }
     Materials[2] =
     {
-        Material = Texture'Old_War_T.Old_War_wood06'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Old_War_T.Ulmahop_tigerskin002'
         EnableCollision = true
         
     }

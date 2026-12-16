@@ -2,37 +2,43 @@ Materials[6] =
 {
     Materials[0] =
     {
+        EnableCollisionforShadow = false
         Material = Shader'interior_B_delf_t.interior_B_delf_wall08-1'
         EnableCollision = true
         
     }
     Materials[1] =
     {
-        Material = Texture'interior_B_delf_t.interior_B_delf_deco13'
+        EnableCollisionforShadow = false
+        Material = Texture'interior_B_delf_t.interior_B_delf_floor'
         EnableCollision = true
         
     }
     Materials[2] =
     {
-        Material = Texture'interior_B_delf_t.interior_B_delf_wall05'
+        EnableCollisionforShadow = false
+        Material = Texture'interior_B_delf_t.interior_B_delf_roof_deco1'
         EnableCollision = true
         
     }
     Materials[3] =
     {
-        Material = Texture'interior_B_delf_t.interior_B_delf_floor'
+        EnableCollisionforShadow = false
+        Material = Texture'interior_B_delf_t.interior_B_delf_store_bowl_02'
         EnableCollision = true
         
     }
     Materials[4] =
     {
-        Material = Texture'interior_B_delf_t.interior_B_delf_roof_deco1'
+        EnableCollisionforShadow = false
+        Material = Shader'interior_B_delf_t.interior_B_delf_candle01-1'
         EnableCollision = true
         
     }
     Materials[5] =
     {
-        Material = Texture'interior_B_delf_t.interior_B_delf_store_bowl_02'
+        EnableCollisionforShadow = false
+        Material = Texture'interior_B_delf_t.interior_B_delf_roof_deco3'
         EnableCollision = true
         
     }

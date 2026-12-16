@@ -2,37 +2,49 @@ Materials[6] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'Gludio_Port_T.gl_p_wood'
         EnableCollision = true
         
     }
     Materials[1] =
     {
-        Material = Texture'Gludio_Port_T.GL_p_roof08'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Gludio_Port_T.gl_p_roof01'
         EnableCollision = true
         
     }
     Materials[2] =
     {
-        Material = Texture'Gludio_Port_T.GL_p_wood07'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Gludio_Port_T.gl_p_metal'
         EnableCollision = true
         
     }
     Materials[3] =
     {
-        Material = Texture'Gludio_Port_T.GL_p_wood04'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Gludio_Port_T.gl_p_wall8'
         EnableCollision = true
         
     }
     Materials[4] =
     {
-        Material = Texture'Gludio_Port_T.gl_p_roof05'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Gludio_Port_T.gl_p_light02'
         EnableCollision = true
         
     }
     Materials[5] =
     {
-        Material = Texture'Gludio_Port_T.GL_p_wood06'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'Gludio_Port_T.GL_p_fence_2s'
         EnableCollision = true
         
     }

@@ -2,11 +2,15 @@ Materials[2] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'field_deco_T.Gludio_Stone.Gludio_general_stone001'
         EnableCollision = true
     }
     Materials[1] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = true
         Material = Texture'field_deco_T.Gludio_Stone.Gludio_general_stone001_1'
         EnableCollision = true
     }

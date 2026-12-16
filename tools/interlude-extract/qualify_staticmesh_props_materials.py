@@ -95,11 +95,14 @@ def qualified_token(doc: dict, ue_index: int) -> str | None:
         return f"{cls}'{path}'"
     exp = export_at_ue(doc, ue_index)
     cls = str(exp.get("class") or "Object")
+    owner = str(doc.get("package") or "")
     group = group_of_export(doc, exp)
     name = str(exp.get("name") or "")
     if group:
-        return f"{cls}'{group}.{name}'"
-    return f"{cls}'{name}'"
+        path = f"{owner}.{group}.{name}"
+    else:
+        path = f"{owner}.{name}"
+    return f"{cls}'{path}'"
 
 
 def _materials_array_len(exp: dict) -> int:
@@ -208,19 +211,24 @@ def material_tokens_for_mesh(
     return _tokens_for_export(doc, matches[0], mesh_name)
 
 
-def unqualified_path(path: str) -> bool:
-    """Bare short name, or group.name without owning texture package (e.g. Etc.O_metal)."""
-    if "." not in path:
+def is_material_path_qualified(path: str, hosting_package: str) -> bool:
+    """Committed props form: hostingPackage.Name, Package.Group.Name, or TexturePackage.Name."""
+    if not path:
         return True
     parts = path.split(".")
-    if len(parts) >= 3:
+    if len(parts) < 2:
         return False
-    if len(parts) == 2:
-        head = parts[0]
-        if "_" in head:
-            return False
+    if parts[0].lower() == hosting_package.lower():
         return True
-    return True
+    if len(parts) >= 3:
+        return True
+    if "_" in parts[0]:
+        return True
+    return False
+
+
+def unqualified_path(path: str, hosting_package: str) -> bool:
+    return not is_material_path_qualified(path, hosting_package)
 
 
 def patch_props_text(text: str, tokens: list[str | None]) -> tuple[str, int, list[tuple[str, str]]]:
@@ -353,7 +361,7 @@ def main(argv: list[str] | None = None) -> int:
             mesh_name = props_path.name[: -len(".props.txt")] if props_path.name.endswith(".props.txt") else props_path.stem
             text_before = props_path.read_text(encoding="utf-8")
             for m in _MATERIAL_LINE.finditer(text_before):
-                if m.group(3) and unqualified_path(m.group(3)):
+                if m.group(3) and unqualified_path(m.group(3), pkg):
                     unqualified_before += 1
             try:
                 n_changed, diffs = qualify_props_file(
@@ -370,6 +378,19 @@ def main(argv: list[str] | None = None) -> int:
                     tgt = new.split(".", 1)[0]
                     by_target[tgt] += 1
 
+    unqualified_after = 0
+    for pkg in packages:
+        props_dir = args.props_root / pkg / "StaticMesh"
+        for props_path in sorted(props_dir.glob("*.props.txt")):
+            mesh_name = props_path.name[: -len(".props.txt")] if props_path.name.endswith(".props.txt") else props_path.stem
+            text_after = props_path.read_text(encoding="utf-8")
+            for m in _MATERIAL_LINE.finditer(text_after):
+                if m.group(3) and unqualified_path(m.group(3), pkg):
+                    unqualified_after += 1
+                    errors.append(
+                        f"unqualified Material path {pkg}.{mesh_name}: '{m.group(3)}' (hosting package {pkg})"
+                    )
+
     if errors:
         for line in errors[:40]:
             print(line, file=sys.stderr)
@@ -379,7 +400,7 @@ def main(argv: list[str] | None = None) -> int:
     verb = "would patch" if args.dry_run else "patched"
     print(
         f"{verb} {files_changed} props file(s); {slots_rewritten} slot(s) rewritten; "
-        f"unqualified refs before: {unqualified_before}; {len(errors)} error(s)",
+        f"unqualified before: {unqualified_before}; after: {unqualified_after}; {len(errors)} error(s)",
         file=sys.stderr,
     )
     if args.report:
@@ -389,6 +410,7 @@ def main(argv: list[str] | None = None) -> int:
             f"slots_rewritten\t{slots_rewritten}",
             f"files_changed\t{files_changed}",
             f"errors\t{len(errors)}",
+            f"unqualified_after\t{unqualified_after}",
         ]
         for tgt, n in sorted(by_target.items()):
             lines.append(f"resolved_to.{tgt}\t{n}")

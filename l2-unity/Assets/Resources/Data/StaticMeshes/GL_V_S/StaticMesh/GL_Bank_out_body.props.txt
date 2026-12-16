@@ -2,61 +2,81 @@ Materials[10] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'GL_V_T.Gl_C_wall04'
         EnableCollision = true
         
     }
     Materials[1] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'GL_V_T.Gl_C_roof03'
         EnableCollision = true
         
     }
     Materials[2] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'GL_V_T.Gl_C_pillar01a'
         EnableCollision = true
         
     }
     Materials[3] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_A_t.interior_A_wall02'
         EnableCollision = true
         
     }
     Materials[4] =
     {
-        Material = Texture'GL_V_T.Gl_C_deco'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'GL_V_T.Gl_C_wall04_wina_light'
         EnableCollision = true
         
     }
     Materials[5] =
     {
-        Material = Shader'GL_V_T.Gl_C_wall04_wina_light'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wall04a'
         EnableCollision = true
         
     }
     Materials[6] =
     {
-        Material = Texture'GL_V_T.Gl_C_wall04a'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wall02'
         EnableCollision = true
         
     }
     Materials[7] =
     {
-        Material = Texture'GL_V_T.Gl_C_wall02'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_pilla03'
         EnableCollision = true
         
     }
     Materials[8] =
     {
-        Material = Texture'GL_V_T.Gl_C_wall04_deco03'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wall05'
         EnableCollision = true
         
     }
     Materials[9] =
     {
-        Material = Texture'GL_V_T.Gl_C_pilla03'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_pillar01'
         EnableCollision = true
         
     }

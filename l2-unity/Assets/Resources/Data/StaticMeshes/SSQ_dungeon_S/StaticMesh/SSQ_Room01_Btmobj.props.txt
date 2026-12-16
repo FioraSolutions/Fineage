@@ -2,7 +2,9 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material = Texture'SSQ_dungeon_T.SSQ_Original.SSQ_wall02'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'SSQ_dungeon_T.SSQ_Original.SSQ_netalpa01_m'
         EnableCollision = true
         
     }

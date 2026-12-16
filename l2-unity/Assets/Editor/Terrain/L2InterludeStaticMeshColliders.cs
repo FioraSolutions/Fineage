@@ -95,6 +95,20 @@ public static class L2InterludeStaticMeshColliders
     /// bases) and, as a solid MeshCollider, seals openings the player walks through. Names come from the
     /// Interlude static-mesh packages: "..._LOD1", "entrance1_LOD1", "SI_Fighter_Hall_LOD".
     /// </summary>
+    static bool IsWaterVolumeHelper(GameObject go)
+    {
+        if (go.name == "L2WaterVolumes")
+            return true;
+        Transform walk = go.transform;
+        while (walk != null)
+        {
+            if (walk.name == "L2WaterVolumes")
+                return true;
+            walk = walk.parent;
+        }
+        return false;
+    }
+
     public static bool IsRenderOnlyLod(string n)
     {
         n = n.ToLowerInvariant();
@@ -115,8 +129,6 @@ public static class L2InterludeStaticMeshColliders
         }
         else foreach (var t in tiles) paths.Add("Assets/Resources/Data/Maps/" + t.Trim() + "/StaticMeshes.prefab");
 
-        int staticMeshLayer = LayerMask.NameToLayer("StaticMesh");
-        int noPickLayer = LayerMask.NameToLayer("Ignore Raycast");
         int added = 0, removedLod = 0, meshSwapped = 0, prefabs = 0, flagsAttached = 0;
         float prevYawFix = L2MapStaticMeshBuilder.MeshLocalYawFix;
         L2MapStaticMeshBuilder.MeshLocalYawFix = 90f;
@@ -139,9 +151,14 @@ public static class L2InterludeStaticMeshColliders
                 foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
                 {
                     if (mf.sharedMesh == null) continue;
+                    if (IsWaterVolumeHelper(mf.gameObject))
+                        continue;
                     string placementMeshRef = L2StaticMeshActorRef.GetMeshRef(mf.gameObject);
                     if (placementMeshRef.IndexOf('.') < 0)
-                        continue;
+                    {
+                        throw new System.InvalidOperationException("[Colliders] " + mf.gameObject.name + " in " + p
+                            + " has unqualified meshRef '" + placementMeshRef + "'");
+                    }
                     if (IsRenderOnlyLod(placementMeshRef))
                     {
                         var lodExisting = mf.GetComponent<MeshCollider>();
@@ -164,26 +181,31 @@ public static class L2InterludeStaticMeshColliders
                             + " in " + p + " has MeshFilter but no MeshRenderer");
                     }
                     EnsureRendererMaterials(mf, p);
-                    Mesh colliderMesh;
+                    L2StaticMeshColliderBake.L2StaticMeshColliderMeshResult colliderResult;
                     try
                     {
-                        colliderMesh = L2StaticMeshColliderBake.ResolveColliderMesh(
+                        colliderResult = L2StaticMeshColliderBake.ResolveColliderMesh(
                             mf.sharedMesh, mr.sharedMaterials, placementMeshRef);
                     }
                     catch (System.Exception ex)
                     {
                         throw new System.InvalidOperationException("[Colliders] " + mf.gameObject.name + " in " + p + ": " + ex.Message, ex);
                     }
-                    if (colliderMesh == null)
+                    if (colliderResult.Kind == L2StaticMeshColliderBake.ColliderMeshKind.FoliageOnly)
                     {
                         var foliageOnly = mf.GetComponent<MeshCollider>();
                         if (foliageOnly != null) { Object.DestroyImmediate(foliageOnly, true); removedLod++; }
                         continue;
                     }
-                    colliderMesh = PersistSolidColliderMesh(mf.sharedMesh, colliderMesh);
-                    int wantLayer = actorFlags.bBlockZeroExtentTraces ? staticMeshLayer : noPickLayer;
-                    if (wantLayer >= 0)
-                        mf.gameObject.layer = wantLayer;
+                    Mesh colliderMesh = PersistSolidColliderMesh(mf.sharedMesh, colliderResult.Mesh);
+                    string layerName = actorFlags.bBlockZeroExtentTraces ? "StaticMesh" : "Ignore Raycast";
+                    int wantLayer = LayerMask.NameToLayer(layerName);
+                    if (wantLayer < 0)
+                    {
+                        throw new System.InvalidOperationException("[Colliders] " + mf.gameObject.name + " in " + p
+                            + ": Unity layer '" + layerName + "' is missing (Project Settings > Tags and Layers)");
+                    }
+                    mf.gameObject.layer = wantLayer;
                     var mc = mf.GetComponent<MeshCollider>();
                     if (mc == null) { mc = mf.gameObject.AddComponent<MeshCollider>(); added++; }
                     if (mc.sharedMesh != colliderMesh)

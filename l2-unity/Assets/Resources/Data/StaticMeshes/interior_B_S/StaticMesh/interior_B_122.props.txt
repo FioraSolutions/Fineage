@@ -2,61 +2,91 @@ Materials[11] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_display02'
         EnableCollision = true
         
     }
     Materials[1] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_display01'
         EnableCollision = true
         
     }
     Materials[2] =
     {
-        Material=Shader'interior_B_t.z_arm12', EnableCollision=true
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_B_t.z_arm12'
+        EnableCollision = true
+        
     }
     Materials[3] =
     {
-        Material=Shader'interior_B_t.z_arm03', EnableCollision=true
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_B_t.z_arm03'
+        EnableCollision = true
+        
     }
     Materials[4] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_wood01'
         EnableCollision = true
         
     }
     Materials[5] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_bag01'
         EnableCollision = true
         
     }
     Materials[6] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_box14'
         EnableCollision = true
         
     }
     Materials[7] =
     {
-        Material = Texture'interior_B_t.interior_B_wood01'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'interior_B_t.interior_B_deco010'
         EnableCollision = true
         
     }
     Materials[8] =
     {
-        Material = Texture'interior_B_t.interior_B_deco010'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_B_t.z_arm14'
         EnableCollision = true
         
     }
     Materials[9] =
     {
-        Material=Shader'interior_B_t.z_arm14', EnableCollision=true
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_B_t.z_arm19'
+        EnableCollision = true
+        
     }
     Materials[10] =
     {
-        Material=Shader'interior_B_t.z_arm19', EnableCollision=true
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_B_t.z_arm20'
+        EnableCollision = true
+        
     }
 }
 UseSimpleLineCollision = false

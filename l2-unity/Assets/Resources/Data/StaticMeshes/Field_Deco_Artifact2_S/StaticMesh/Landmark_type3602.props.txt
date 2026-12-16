@@ -2,25 +2,35 @@ Materials[4] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'Field_Deco_Artifact2_T.Landmark_type3.Landmark_type3_005'
         EnableCollision = true
         
     }
     Materials[1] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'Field_Deco_Artifact2_T.Landmark_type3.Landmark_type3_010'
         EnableCollision = true
         
     }
     Materials[2] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'Field_Deco_Artifact2_T.Landmark_type3.Landmark_type3_001'
         EnableCollision = true
         
     }
     Materials[3] =
     {
-        Material=None, EnableCollision=true
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Field_Deco_Artifact2_T.Landmark_type3.Landmark_type3_002'
+        EnableCollision = true
+        
     }
 }
 UseSimpleLineCollision = false

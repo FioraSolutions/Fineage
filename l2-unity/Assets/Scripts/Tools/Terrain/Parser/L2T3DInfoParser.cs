@@ -107,6 +107,7 @@ public partial class L2T3DInfoParser {
 
                         if (line.StartsWith("DrawScale=")) {
                             string[] parts = line.Split("=");
+                            mesh.sawDrawScale = true;
                             mesh.scaleX = float.Parse(parts[1]);
                             mesh.scaleY = float.Parse(parts[1]);
                             mesh.scaleZ = float.Parse(parts[1]);

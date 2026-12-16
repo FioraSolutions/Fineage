@@ -1,6 +1,12 @@
 Materials[1] =
 {
-    Materials[0] = { Material=Shader'interior_B_t.z_flag00', EnableCollision=true }
+    Materials[0] =
+    {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_B_t.z_flag00'
+        EnableCollision = true
+    }
 }
 UseSimpleLineCollision = false
 UseSimpleBoxCollision = false

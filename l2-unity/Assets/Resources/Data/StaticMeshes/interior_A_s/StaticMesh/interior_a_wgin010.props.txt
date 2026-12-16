@@ -2,21 +2,29 @@ Materials[4] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Shader'interior_A_t.interior_a_wgflag01_a1'
         EnableCollision = true
     }
     Materials[1] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_A_t.interior_a_wgstone02'
         EnableCollision = true
     }
     Materials[2] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_A_t.interior_a_wgdeco01'
         EnableCollision = true
     }
     Materials[3] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_A_t.interior_a_wgdeco06'
         EnableCollision = true
     }

@@ -4,17 +4,24 @@ using UnityEngine;
 
 /// <summary>
 /// Attaches <see cref="L2InterludeStaticMeshActorCollision"/> from a tile t3d onto
-/// baked StaticMeshes.prefab instances (by actor name or mesh ref + placement pose).
+/// baked StaticMeshes.prefab instances (1:1 by StaticMeshActor Name= from t3d).
 /// </summary>
 public static class L2InterludeStaticMeshActorCollisionSync
 {
-    const float PosTolerance = 1.5f;
-
     public static int SyncPrefab(GameObject prefabRoot, string tileId)
     {
         L2StaticMeshActor actorSet = L2T3dStaticMeshActorImporter.GetL2StaticMeshActor(tileId);
+        int prefabPlacementCount = CountBakedPlacements(prefabRoot);
         if (actorSet?.staticMeshes == null || actorSet.staticMeshes.Count == 0)
+        {
+            if (prefabPlacementCount > 0)
+            {
+                throw new System.InvalidOperationException("[Colliders] tile " + tileId
+                    + " has StaticMeshes.prefab with " + prefabPlacementCount + " placement(s) but Meta/"
+                    + tileId + ".t3d lists zero StaticMeshActor entries");
+            }
             return 0;
+        }
 
         var actors = actorSet.staticMeshes;
         var used = new bool[actors.Count];
@@ -23,26 +30,29 @@ public static class L2InterludeStaticMeshActorCollisionSync
         {
             if (mf == null || mf.sharedMesh == null)
                 continue;
-            string meshRef = L2StaticMeshActorRef.GetMeshRef(mf.gameObject);
-            if (meshRef.IndexOf('.') < 0)
+            if (IsWaterVolumeHelper(mf.gameObject))
                 continue;
+            string meshRef = RequireQualifiedMeshRef(mf.gameObject, tileId);
             if (L2InterludeStaticMeshColliders.IsRenderOnlyLod(meshRef))
                 continue;
-            int matchIndex = FindByActorName(actors, used, mf.gameObject.name);
-            bool consumed = matchIndex >= 0;
-            if (matchIndex < 0)
-                matchIndex = FindMatchIndex(actors, used, meshRef, mf.transform);
-            if (matchIndex < 0)
-                matchIndex = FindAnyByMeshRef(actors, meshRef);
+
+            string actorName = mf.gameObject.name;
+            int matchIndex = FindByActorName(actors, used, actorName);
             if (matchIndex < 0)
             {
-                throw new System.InvalidOperationException("[Colliders] StaticMeshes.prefab orphan: mesh "
-                    + meshRef + " object '" + mf.gameObject.name + "' at local " + mf.transform.localPosition
-                    + " is not in Meta/" + tileId + ".t3d (legacy JSON drift — rebuild StaticMeshes from t3d only)");
+                throw new System.InvalidOperationException("[Colliders] StaticMeshes.prefab orphan: object '"
+                    + actorName + "' meshRef " + meshRef + " at local " + mf.transform.localPosition
+                    + " has no StaticMeshActor Name=" + actorName + " in Meta/" + tileId + ".t3d");
             }
-            if (consumed)
-                used[matchIndex] = true;
+            used[matchIndex] = true;
             L2StaticMesh match = actors[matchIndex];
+            if (!string.Equals(match.staticMesh, meshRef, System.StringComparison.Ordinal))
+            {
+                throw new System.InvalidOperationException("[Colliders] StaticMeshes.prefab actor '" + actorName
+                    + "' meshRef " + meshRef + " does not match t3d StaticMesh " + match.staticMesh + " (tile "
+                    + tileId + ")");
+            }
+
             var flags = mf.GetComponent<L2InterludeStaticMeshActorCollision>();
             if (flags == null)
             {
@@ -55,85 +65,72 @@ public static class L2InterludeStaticMeshActorCollisionSync
         return attached;
     }
 
+    static bool IsWaterVolumeHelper(GameObject go)
+    {
+        if (go.name == "L2WaterVolumes")
+            return true;
+        Transform walk = go.transform;
+        while (walk != null)
+        {
+            if (walk.name == "L2WaterVolumes")
+                return true;
+            walk = walk.parent;
+        }
+        return false;
+    }
+
+    static int CountBakedPlacements(GameObject prefabRoot)
+    {
+        int count = 0;
+        foreach (MeshFilter mf in prefabRoot.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf == null || mf.sharedMesh == null)
+                continue;
+            if (IsWaterVolumeHelper(mf.gameObject))
+                continue;
+            string meshRef = L2StaticMeshActorRef.GetMeshRef(mf.gameObject);
+            if (string.IsNullOrEmpty(meshRef) || meshRef.IndexOf('.') < 0)
+                continue;
+            if (L2InterludeStaticMeshColliders.IsRenderOnlyLod(meshRef))
+                continue;
+            count++;
+        }
+        return count;
+    }
+
+    static string RequireQualifiedMeshRef(GameObject go, string tileId)
+    {
+        string meshRef = L2StaticMeshActorRef.GetMeshRef(go);
+        if (string.IsNullOrEmpty(meshRef) || meshRef.IndexOf('.') < 0)
+        {
+            throw new System.InvalidOperationException("[Colliders] tile " + tileId + " object '" + go.name
+                + "' has unqualified meshRef '" + meshRef + "' (expected Package.Mesh)");
+        }
+        return meshRef;
+    }
+
     static int FindByActorName(IList<L2StaticMesh> actors, bool[] used, string actorName)
     {
         if (string.IsNullOrEmpty(actorName))
             return -1;
+        int found = -1;
         for (int i = 0; i < actors.Count; i++)
         {
+            if (!string.Equals(actors[i].actorName, actorName, System.StringComparison.Ordinal))
+                continue;
             if (used[i])
-                continue;
-            if (string.Equals(actors[i].actorName, actorName, System.StringComparison.Ordinal))
-                return i;
-        }
-        return -1;
-    }
-
-    static int FindMatchIndex(IList<L2StaticMesh> actors, bool[] used, string meshRef, Transform t)
-    {
-        int namedUnused = 0;
-        int loneIndex = -1;
-        for (int i = 0; i < actors.Count; i++)
-        {
-            if (used[i] || !string.Equals(actors[i].staticMesh, meshRef, System.StringComparison.Ordinal))
-                continue;
-            namedUnused++;
-            loneIndex = i;
-        }
-        if (namedUnused == 0)
-            return -1;
-        if (namedUnused == 1)
-            return loneIndex;
-
-        int bestIndex = -1;
-        float bestDist = float.MaxValue;
-        for (int i = 0; i < actors.Count; i++)
-        {
-            if (used[i])
-                continue;
-            L2StaticMesh a = actors[i];
-            if (!string.Equals(a.staticMesh, meshRef, System.StringComparison.Ordinal))
-                continue;
-            Vector3 expected = ExpectedLocalPosition(a);
-            float d = (t.localPosition - expected).sqrMagnitude;
-            if (d < bestDist)
             {
-                bestDist = d;
-                bestIndex = i;
+                throw new System.InvalidOperationException("[Colliders] duplicate StaticMeshActor Name="
+                    + actorName + " in t3d and prefab");
             }
+            if (found >= 0)
+            {
+                throw new System.InvalidOperationException("[Colliders] ambiguous StaticMeshActor Name="
+                    + actorName + " in Meta t3d (" + actors[found].staticMesh + " vs " + actors[i].staticMesh + ")");
+            }
+            found = i;
         }
-        if (bestIndex < 0 || bestDist > PosTolerance * PosTolerance)
-        {
-            throw new System.InvalidOperationException("[Colliders] ambiguous StaticMeshActor match for " + meshRef
-                + " at local " + t.localPosition + " (best dist² " + bestDist + ")");
-        }
-        return bestIndex;
-    }
-
-    static int FindAnyByMeshRef(IList<L2StaticMesh> actors, string meshRef)
-    {
-        for (int i = 0; i < actors.Count; i++)
-        {
-            if (string.Equals(actors[i].staticMesh, meshRef, System.StringComparison.Ordinal))
-                return i;
-        }
-        return -1;
-    }
-
-    static Vector3 ExpectedLocalPosition(L2StaticMesh mesh)
-    {
-        L2Ue2ActorXform.Pose pose = L2Ue2ActorXform.Evaluate(
-            new Vector3(mesh.x, mesh.y, mesh.z),
-            mesh.eulerAngles,
-            mesh.prePivot,
-            mesh.scaleX != 0f ? mesh.scaleX : mesh.scale,
-            mesh.drawScale3D,
-            mesh.hasDrawScale3D,
-            L2MapStaticMeshBuilder.MeshLocalYawFix,
-            Quaternion.identity,
-            Vector3.one,
-            mesh.staticMesh);
-        return pose.position;
+        return found;
     }
 }
 #endif

@@ -2,19 +2,25 @@ Materials[3] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'Field_Deco_Artifact_T.straw.GL_fence'
         EnableCollision = true
         
     }
     Materials[1] =
     {
-        Material = Texture'Field_Deco_Artifact_T.straw.GL_fence'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Field_Deco_Artifact_T.straw.GL_fence01'
         EnableCollision = true
         
     }
     Materials[2] =
     {
-        Material = Texture'Field_Deco_Artifact_T.straw.GL_fence01'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Field_Deco_Artifact_T.straw.Fdeco_straw_03'
         EnableCollision = true
         
     }

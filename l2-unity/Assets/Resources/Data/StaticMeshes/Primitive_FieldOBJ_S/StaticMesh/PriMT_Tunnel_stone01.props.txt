@@ -2,7 +2,11 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material=None, EnableCollision=true
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Primitive_FieldOBJ_T.LandMark.Primitive_tunnel_basic00'
+        EnableCollision = true
+        
     }
 }
 UseSimpleLineCollision = false

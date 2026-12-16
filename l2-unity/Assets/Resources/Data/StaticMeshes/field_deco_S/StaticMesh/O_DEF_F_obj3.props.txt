@@ -2,7 +2,9 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material = Texture'field_deco_T.o_dark_ston.O_darkston_01'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'field_deco_T.o_dark_ston.d_ston01'
         EnableCollision = true
         
     }

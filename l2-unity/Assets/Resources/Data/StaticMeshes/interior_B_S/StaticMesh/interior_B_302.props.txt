@@ -2,53 +2,75 @@ Materials[9] =
 {
     Materials[0] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Shader'interior_B_t.z_water01'
         EnableCollision = true
         
     }
     Materials[1] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_wood05'
         EnableCollision = true
         
     }
     Materials[2] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_wood06'
         EnableCollision = true
         
     }
     Materials[3] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_wood09'
         EnableCollision = true
         
     }
     Materials[4] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_smith02'
         EnableCollision = true
         
     }
     Materials[5] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_smith07'
         EnableCollision = true
         
     }
     Materials[6] =
     {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
         Material = Texture'interior_B_t.interior_B_deco15'
         EnableCollision = true
         
     }
     Materials[7] =
     {
-        Material=Shader'interior_B_t.z_arm24', EnableCollision=true
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_B_t.z_arm24'
+        EnableCollision = true
+        
     }
     Materials[8] =
     {
-        Material=Shader'interior_B_t.z_arm10', EnableCollision=true
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_B_t.z_arm10'
+        EnableCollision = true
+        
     }
 }
 UseSimpleLineCollision = false
