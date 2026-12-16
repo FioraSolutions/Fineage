@@ -40,7 +40,7 @@ is an error (not guessed).
 
 Second rule: a non-water .mat must not serialize the obsolete generic binder tint
 _BaseColor/_Color (0.85, 0.95, 1, 0.55). The water tint belongs to the water material path
-(L2WaterMaterial.KnownWaterMaterials, parsed from the C# source); those materials are skipped.
+(L2Ue2ChainMaterialBind.KnownWaterMaterials, parsed from the C# source); those materials are skipped.
 
   python3 scripts/check-texture-alpha-import.py
   python3 scripts/check-texture-alpha-import.py --list-ambiguous
@@ -58,7 +58,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 RES = REPO / "l2-unity/Assets/Resources"
-WATER_CS = REPO / "l2-unity/Assets/Scripts/Fineage.Game/Rendering/L2WaterMaterial.cs"
+WATER_CS = REPO / "l2-unity/Assets/Scripts/Fineage.Game/Rendering/L2Ue2ChainMaterialBind.cs"
 LINE = re.compile(r"^\s*([A-Za-z_]\w*(?:\[\d+\])?)\s*=\s*(.*?)\s*$", re.M)
 REF = re.compile(r"(\w+)'([^']+)'")
 ALPHA_USAGE = re.compile(r"^\s*alphaUsage: (\d+)", re.M)
