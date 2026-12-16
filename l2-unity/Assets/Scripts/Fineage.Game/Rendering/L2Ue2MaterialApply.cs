@@ -12,7 +12,7 @@ public static class L2Ue2MaterialApply
     /// <summary>The one leaf shader. Bark is L2/World/TreeModulate2X, deco grass Shader Graphs/L2Grass.</summary>
     public const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
 
-    /// <summary>UE2 field-deco grass cards (see <see cref="L2Ue2FoliageShaderRules"/>).</summary>
+    /// <summary>UE2 deco grass on TerrainInfo DecoLayers (shader-graph wind path).</summary>
     public const string GrassShaderName = "Shader Graphs/L2Grass";
 
     const string StaticMeshModulate2XShaderName = "L2/World/StaticMeshModulate2X";
@@ -76,7 +76,12 @@ public static class L2Ue2MaterialApply
             }
         }
         else if (!chain && (eval.AlphaTest || IsBlended(eval)))
-            EnsureFoliageShader(material, eval);
+        {
+            // Static mesh Modulate2X keeps its shader; alpha/blend/ZWrite come from Apply below.
+            string shaderName = material.shader != null ? material.shader.name : "";
+            if (shaderName != StaticMeshModulate2XShaderName)
+                EnsureFoliageShader(material, eval);
+        }
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);
         SetTex(material, eval, "_MainTex", eval.DiffuseTexture, textures);
@@ -299,47 +304,27 @@ public static class L2Ue2MaterialApply
         }
     }
 
-    /// <inheritdoc cref="L2Ue2FoliageShaderRules.UsesGrassShader(L2Ue2MaterialChain.Eval, string)"/>
-    public static bool UsesGrassShader(L2Ue2MaterialChain.Eval eval, string propsIndexPackage) =>
-        L2Ue2FoliageShaderRules.UsesGrassShader(eval, propsIndexPackage);
-
-    public static string ResolveFoliageShaderName(L2Ue2MaterialChain.Eval eval, string propsIndexPackage) =>
-        L2Ue2FoliageShaderRules.ResolveFoliageShaderName(eval, propsIndexPackage);
-
     /// <summary>
-    /// Imported URP Lit / SpeedTree foliage, or a wrong L2 StaticMeshModulate2X bake
-    /// on a grass card, must land on the same shader family as the rest of the world.
+    /// Imported URP Lit / SpeedTree foliage must land on <see cref="TreeLeafShaderName"/>.
+    /// L2/World/StaticMeshModulate2X is upgraded in place by <see cref="Apply"/> (alpha, blend, queue).
     /// </summary>
     static void EnsureFoliageShader(Material material, L2Ue2MaterialChain.Eval eval)
     {
         if (material == null || eval == null)
             return;
-        string propsPackage = null;
-        if (!L2TwoSidedMaterials.TryGetChainProps(material, out _, out propsPackage, out _))
-        {
-            Debug.LogError("[Ue2Material] material " + eval.MaterialName
-                + " has no props index package for foliage shader choice");
-            return;
-        }
-
-        string targetName = ResolveFoliageShaderName(eval, propsPackage);
-        bool usesGrass = UsesGrassShader(eval, propsPackage);
-        if (material.shader != null && material.shader.name == targetName)
+        if (material.shader != null && material.shader.name == TreeLeafShaderName)
             return;
         string sn = material.shader != null ? material.shader.name : "";
         bool stock = string.IsNullOrEmpty(sn)
             || sn.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)
             || sn == "Standard"
             || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0;
-        bool wrongGrassOnModulate2X = sn == StaticMeshModulate2XShaderName && usesGrass;
-        bool wrongLeafShader = sn == TreeLeafShaderName && targetName == GrassShaderName
-            || sn == GrassShaderName && targetName == TreeLeafShaderName;
-        if (!stock && !wrongGrassOnModulate2X && !wrongLeafShader)
+        if (!stock)
             return;
-        Shader target = Shader.Find(targetName);
+        Shader target = Shader.Find(TreeLeafShaderName);
         if (target == null)
         {
-            Debug.LogError("[Ue2Material] material " + eval.MaterialName + " shader " + targetName + " missing");
+            Debug.LogError("[Ue2Material] material " + eval.MaterialName + " shader " + TreeLeafShaderName + " missing");
             return;
         }
         material.shader = target;

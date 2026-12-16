@@ -1,7 +1,8 @@
 // D3D9 FF Modulate2X + linear fog (mosque / terrain draws).
 // Building: mesh UV, _L2StaticMeshAmbient.
 // Floor:   world XZ / 128 UU, _L2TerrainAmbient.
-// OB_Masked: _AlphaClip + _Cutoff. TwoSided: Cull Off.
+// UE2 Shader alpha: D3D9 blend (_SrcBlend/_DstBlend), ZWrite, and GREATER AlphaRef via _AlphaClip + _Cutoff.
+// Passes share one alpha/clip path so depth prepass matches forward (URP depth priming).
 // DepthPriming: DepthOnly / DepthNormalsOnly / ForwardOnly share GetVertexPositionInputs.
 Shader "L2/World/StaticMeshModulate2X"
 {
@@ -12,8 +13,11 @@ Shader "L2/World/StaticMeshModulate2X"
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         [Toggle] _L2FloorMode ("Floor (world UV + TerrainAmbient)", Float) = 0
         _L2WorldUvPerTileUu ("World UV tile size (UU)", Float) = 128
-        [Toggle] _AlphaClip ("Alpha Clip (OB_Masked)", Float) = 0
+        [Toggle] _AlphaClip ("Alpha Test (D3D9 AlphaFunc GREATER AlphaRef)", Float) = 0
         _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.5
+        [Toggle] _ZWrite ("ZWrite", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src Blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 0
         [HideInInspector] _L2HasSunMask ("L2 Sun Mask", Float) = 0
         [HideInInspector] _MainTex ("BaseMap", 2D) = "white" {}
     }
@@ -33,13 +37,18 @@ Shader "L2/World/StaticMeshModulate2X"
         float _L2WorldUvPerTileUu;
         float _AlphaClip;
         float _Cutoff;
+        float _ZWrite;
+        float _SrcBlend;
+        float _DstBlend;
         float _L2HasSunMask;
     CBUFFER_END
 
-    void L2_AlphaClip(float2 uv)
+    float L2_StaticMeshSurfaceAlpha(half texAlpha, float vertexAlpha)
     {
+        float a = saturate(texAlpha * vertexAlpha * _BaseColor.a);
         if (_AlphaClip > 0.5)
-            clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a - _Cutoff);
+            clip(a - _Cutoff - 1e-5);
+        return a;
     }
 
     float2 L2_MeshUv(float2 uv)
@@ -63,9 +72,10 @@ Shader "L2/World/StaticMeshModulate2X"
         }
 
         Cull [_Cull]
-        ZWrite On
+        ZWrite [_ZWrite]
         ZTest LEqual
-        Blend One Zero
+        Blend [_SrcBlend] [_DstBlend]
+        ColorMask RGBA
 
         Pass
         {
@@ -135,7 +145,7 @@ Shader "L2/World/StaticMeshModulate2X"
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv);
-                L2_AlphaClip(IN.uv);
+                float a = L2_StaticMeshSurfaceAlpha(tex.a, IN.color.a);
 
                 float3 rgb;
                 if (_L2FloorMode > 0.5)
@@ -153,7 +163,7 @@ Shader "L2/World/StaticMeshModulate2X"
                         rgb = lerp(IN.sunDebug, tex.rgb * _BaseColor.rgb, 0.18);
                 }
 
-                return half4(rgb, 1);
+                return half4(rgb, a);
             }
             ENDHLSL
         }
@@ -176,6 +186,7 @@ Shader "L2/World/StaticMeshModulate2X"
             {
                 float4 positionOS : POSITION;
                 float2 uv : TEXCOORD0;
+                float4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -183,6 +194,7 @@ Shader "L2/World/StaticMeshModulate2X"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float vertexAlpha : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -193,12 +205,17 @@ Shader "L2/World/StaticMeshModulate2X"
                 UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
                 OUT.positionCS = GetVertexPositionInputs(IN.positionOS.xyz).positionCS;
                 OUT.uv = L2_MeshUv(IN.uv);
+                float3 vtx = IN.color.rgb;
+                if (max(max(vtx.r, vtx.g), vtx.b) < 0.001)
+                    vtx = float3(1, 1, 1);
+                OUT.vertexAlpha = IN.color.a;
                 return OUT;
             }
 
             half DepthFrag(DepthVaryings IN) : SV_Target
             {
-                L2_AlphaClip(IN.uv);
+                half texAlpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).a;
+                L2_StaticMeshSurfaceAlpha(texAlpha, IN.vertexAlpha);
                 return 0;
             }
             ENDHLSL
@@ -222,6 +239,7 @@ Shader "L2/World/StaticMeshModulate2X"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                float4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -230,6 +248,7 @@ Shader "L2/World/StaticMeshModulate2X"
                 float4 positionCS : SV_POSITION;
                 float3 normalWS : TEXCOORD0;
                 float2 uv : TEXCOORD1;
+                float vertexAlpha : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -241,12 +260,14 @@ Shader "L2/World/StaticMeshModulate2X"
                 OUT.positionCS = GetVertexPositionInputs(IN.positionOS.xyz).positionCS;
                 OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
                 OUT.uv = L2_MeshUv(IN.uv);
+                OUT.vertexAlpha = IN.color.a;
                 return OUT;
             }
 
             half4 DepthNormalsFrag(DNVaryings IN) : SV_Target
             {
-                L2_AlphaClip(IN.uv);
+                half texAlpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).a;
+                L2_StaticMeshSurfaceAlpha(texAlpha, IN.vertexAlpha);
                 float3 n = normalize(IN.normalWS);
                 return half4(n * 0.5 + 0.5, 0);
             }

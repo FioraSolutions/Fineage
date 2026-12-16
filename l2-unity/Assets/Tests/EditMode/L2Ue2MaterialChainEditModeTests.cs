@@ -371,7 +371,7 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
-    public void Alpha_test_grass_on_static_mesh_modulate2x_swaps_to_L2Grass()
+    public void Alpha_test_grass_on_static_mesh_modulate2x_keeps_shader_and_clip()
     {
         string propsPath = Path.Combine(Application.dataPath,
             "Resources/Data/Textures/field_deco_T/Shader/grass05_1.props.txt");
@@ -382,17 +382,18 @@ public class L2Ue2MaterialChainEditModeTests
         };
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("grass05_1", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
-        Assert.IsTrue(L2Ue2MaterialApply.UsesGrassShader(eval, L2Ue2FoliageShaderRules.FieldDecoTexturePackage));
-        Shader modulate2X = Shader.Find("L2/World/StaticMeshModulate2X");
+        Assert.IsTrue(eval.AlphaTest);
+        const string staticMesh = "L2/World/StaticMeshModulate2X";
+        Shader modulate2X = Shader.Find(staticMesh);
         Assert.IsNotNull(modulate2X);
-        Shader grass = Shader.Find(L2Ue2MaterialApply.GrassShaderName);
-        Assert.IsNotNull(grass, L2Ue2MaterialApply.GrassShaderName + " missing");
         var material = new Material(modulate2X);
         try
         {
             L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
-            Assert.AreEqual(L2Ue2MaterialApply.GrassShaderName, material.shader.name);
-            Assert.AreEqual(10f / 255f, material.GetFloat("_AlphaThreshold"), 1e-5f);
+            Assert.AreEqual(staticMesh, material.shader.name);
+            Assert.AreEqual(1f, material.GetFloat("_AlphaClip"), 1e-5f);
+            Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
+            Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), material.renderQueue);
         }
         finally
         {

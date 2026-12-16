@@ -75,14 +75,11 @@ public static class L2FoliageMaterialRebake
         if (L2Ue2MaterialApply.IsLeafShader(material.shader)
             || L2Ue2MaterialApply.IsGrassShader(material.shader))
             return true;
-        if (!L2TwoSidedMaterials.TryGetChainProps(material, out string name, out string propsPackage,
-                out IReadOnlyDictionary<string, string> props))
+        if (!L2TwoSidedMaterials.TryGetChainProps(material, out string name, out IReadOnlyDictionary<string, string> props))
             return false;
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
         return eval.Errors.Count == 0
-            && (L2Ue2MaterialApply.UsesGrassShader(eval, propsPackage)
-                || eval.AlphaTest
-                || L2Ue2MaterialApply.IsBlended(eval));
+            && (eval.AlphaTest || L2Ue2MaterialApply.IsBlended(eval));
     }
 }
 #endif

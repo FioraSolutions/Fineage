@@ -4,28 +4,27 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// Login lobby grass cards share the world deco-grass path: UE2 Shader props on
-/// <c>field_deco_T</c> that match the deco grass card fingerprint route through
-/// <see cref="L2Ue2MaterialApply.GrassShaderName"/>.
-/// A StaticMeshModulate2X bake (grass05_1 was the login-forest outlier) draws opaque quads.
+/// Login forest uses <see cref="LoginForestActors.json"/> StaticMeshActors (not TerrainInfo DecoLayers).
+/// Materials on <c>L2/World/StaticMeshModulate2X</c> must keep that shader and take AlphaTest / Opacity
+/// blend state from <see cref="L2Ue2MaterialApply.Apply"/> + <see cref="L2Ue2MaterialChain.Eval"/>.
 /// </summary>
 public sealed class LoginGrassFoliageEditModeTests
 {
     const string Grass05Resource = "Data/Textures/field_deco_T/Materials/grass05_1";
+    const string StaticMeshModulate2X = "L2/World/StaticMeshModulate2X";
 
     [Test]
-    public void Grass05_1_material_uses_L2Grass_cutout_after_apply()
+    public void Grass05_1_on_static_mesh_modulate2x_gets_alpha_from_apply()
     {
         Assert.IsTrue(
             L2TwoSidedMaterials.TryGetChainProps(
                 Resources.Load<Material>(Grass05Resource),
                 out string name,
-                out string propsPackage,
                 out IReadOnlyDictionary<string, string> props),
             "grass05_1 must have UE2 props in ue2-props-index.tsv");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
-        Shader modulate2X = Shader.Find("L2/World/StaticMeshModulate2X");
-        Assert.IsNotNull(modulate2X, "L2/World/StaticMeshModulate2X missing");
+        Shader modulate2X = Shader.Find(StaticMeshModulate2X);
+        Assert.IsNotNull(modulate2X, StaticMeshModulate2X + " missing");
         var instance = new Material(modulate2X);
         Material committed = Resources.Load<Material>(Grass05Resource);
         Assert.IsNotNull(committed, "missing committed material " + Grass05Resource);
@@ -39,22 +38,23 @@ public sealed class LoginGrassFoliageEditModeTests
         string id = "material grass05_1 (field_deco_T/Shader/grass05_1.props.txt)";
         Assert.AreEqual(0, eval.Errors.Count, id + ": " + string.Join("; ", eval.Errors));
         Assert.IsTrue(eval.AlphaTest, id + ": retail AlphaTest");
-        Assert.AreEqual(L2Ue2FoliageShaderRules.FieldDecoTexturePackage, propsPackage, id);
-        Assert.IsTrue(L2Ue2MaterialApply.UsesGrassShader(eval, propsPackage), id + ": deco grass card props");
-        Assert.IsTrue(L2Ue2FoliageShaderRules.IsDecoGrassCardProps(eval), id);
 
         try
         {
             L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null);
-            Assert.AreEqual(L2Ue2MaterialApply.GrassShaderName, instance.shader.name,
-                id + ": must not stay on L2/World/StaticMeshModulate2X");
+            Assert.AreEqual(StaticMeshModulate2X, instance.shader.name,
+                id + ": static mesh path must not swap foliage shaders");
+            Assert.AreEqual(1f, instance.GetFloat("_AlphaClip"), 1e-5f, id + ": D3D9 alpha test toggle");
             Assert.IsTrue(L2Ue2MaterialApply.TryGetAlphaClipThreshold(instance, out float cutoff),
-                id + ": L2Grass exposes _AlphaThreshold");
+                id + ": clip threshold on _Cutoff");
             Assert.AreEqual(eval.AlphaRef / 255f, cutoff, 1e-5f,
-                id + ": clip must be AlphaRef/255 (retail AlphaRef=10)");
+                id + ": AlphaRef/255 (retail AlphaRef=10)");
             Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), instance.renderQueue,
-                id + ": queue follows the same blend/alpha-test rule as the world path");
+                id + ": queue from eval blend/alpha-test rule");
             Assert.AreEqual(L2Ue2MaterialApply.RenderTypeFor(eval), instance.GetTag("RenderType", false), id);
+            Assert.AreEqual(eval.SrcBlend, Mathf.RoundToInt(instance.GetFloat("_SrcBlend")), id + ": SrcBlend");
+            Assert.AreEqual(eval.DstBlend, Mathf.RoundToInt(instance.GetFloat("_DstBlend")), id + ": DstBlend");
+            Assert.AreEqual(eval.ZWrite ? 1f : 0f, instance.GetFloat("_ZWrite"), 1e-5f, id + ": ZWrite");
         }
         finally
         {
@@ -65,7 +65,7 @@ public sealed class LoginGrassFoliageEditModeTests
     [Test]
     public void Login_vista_dump_actions_object_array_resolves_logon_warp_camera()
     {
-        string json = System.IO.File.ReadAllText(System.IO.Path.Combine(
+        string json = File.ReadAllText(Path.Combine(
             Application.dataPath, "Resources/Data/Maps/l2_lobby/Meta/LoginVista.json"));
         L2LoginVistaFile file = L2LoginVistaPose.Parse(json);
         Assert.IsNotNull(file);
@@ -73,6 +73,23 @@ public sealed class LoginGrassFoliageEditModeTests
             "Lobby.json SceneManager0 Logon_Warp Actions object_array must drive the camera");
         Assert.AreEqual("InterpolationPoint5", file.cameraActor);
         StringAssert.Contains("ActionWarp0", file.cameraReason);
+    }
+
+    [Test]
+    public void Login_forest_actors_are_static_mesh_not_grass05_deco_layer()
+    {
+        string actorsPath = Path.Combine(Application.dataPath,
+            "Resources/Data/Maps/l2_lobby/Meta/LoginForestActors.json");
+        Assert.IsTrue(File.Exists(actorsPath), actorsPath);
+        string json = File.ReadAllText(actorsPath);
+        StringAssert.Contains("\"mesh\":", json);
+        Assert.IsFalse(json.Contains("grass05", System.StringComparison.OrdinalIgnoreCase),
+            "LoginForestActors.json has no grass05 mesh; login grass cards use other field_deco_S meshes");
+        string t3d = File.ReadAllText(Path.Combine(Application.dataPath,
+            "Resources/Data/Maps/l2_lobby/Meta/l2_lobby.t3d"));
+        StringAssert.Contains("Class=StaticMeshActor", t3d);
+        StringAssert.Contains("DecoLayers(", File.ReadAllText(Path.Combine(Application.dataPath,
+            "Resources/Data/Maps/l2_lobby/Meta/TerrainInfo0.txt")));
     }
 
     [Test]
