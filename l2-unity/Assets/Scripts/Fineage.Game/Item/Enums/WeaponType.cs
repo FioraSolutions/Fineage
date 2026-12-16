@@ -74,6 +74,27 @@ public class WeaponTypeParser {
     }
 
     /// <summary>
+    /// Weapon suffix of a SpAtk skill phase (SpAtkNN_&lt;suffix&gt;_&lt;body&gt;).
+    ///
+    /// Fists (WeaponType.fist / dualfist) swing the normal attack with the dual takes (GetWeaponAnim: fist,
+    /// dualfist -&gt; "dual"), but the retail SpAtk sequences of a fist weapon are the Hand takes. Evidence:
+    /// Orc.ukx name table (original client, ~/Projects/Fineage-ref-extracted/packages/names/animations/Orc.ukx.names.txt):
+    /// it has no SpAtk*_Dual_* at all; SpAtk01/03 exist as _1HS/_2HS/_Pole/_Hand, SpAtk02 as _1HS/_Bow, and
+    /// SpAtk06..SpAtk26 only as _Hand_ (M/F Orc). The same set is in docs/interlude-ref/sounds/anim-sequences.tsv and is
+    /// imported 1:1 into Assets/Resources/Data/Animations/Orc (ao_SpAtk06..26_Hand_[MF]Orc).
+    /// Every Orc skill of the #2289 matrix that failed on "dual" (17, 29, 35, 54, 81, 95, 120, 280, 281, 284, 346)
+    /// requires DUALFIST in Mobius CT0 e4b90cdf, e.g. skill 17 Force Burst 00000-00099.xml:1200,
+    /// skill 29 Iron Punch 00000-00099.xml:2000, skill 346 Raging Force 00300-00399.xml:2362
+    /// (docs/interlude-ref/skills/skill-weapon-conditions.tsv).
+    /// Every other weapon keeps its normal-attack suffix.
+    /// The retail key is weapongrp handness, not weapon_type (Lineage2Elbera docs/character-pipeline.md 7.3-7.4):
+    /// handness 7 (DUALFIST, 75 items) -> Hand stance, and no package ships a _DualFist_ suffix; handness 3 (DUAL)
+    /// -> dual, including the FIST starter items (244 Elven Fighter Fist ... 252), which stay dual.
+    /// AnimationManager.GetSpAtkEquipAnimName applies this rule by the equipped weapon's handness.
+    /// </summary>
+    public static string GetSpAtkWeaponAnim(WeaponType weaponType) => GetWeaponAnim(weaponType);
+
+    /// <summary>
     /// Interlude weapongrp columns: handness (grip) and weapon_type (kind).
     /// 0 shield, 1 sword, 2 blunt, 3 dagger, 4 pole, 5 fist, 6 bow, 7 book, 8 dual.
     /// Handness 2 is two-hand, 4 is pole/staff, 5 is bow, 7 is fists.

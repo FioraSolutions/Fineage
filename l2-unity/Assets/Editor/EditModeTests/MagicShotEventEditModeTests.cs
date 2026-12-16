@@ -51,7 +51,7 @@ public sealed class MagicShotEventEditModeTests
         float shotEvent = SkillAnimationDatabase.OfficialAttackShotSeconds("MagicShot", "MMagic", 1.875f);
         var cast = new MagicCastData();
         cast.SkillId = 1177;
-        SkillPlanTiming timing = new SkillPlanTiming(4000, 400f, new[] { 2.25f, 0.125f, 1.875f }, shotEvent, 2, false, 99, 0);
+        SkillPlanTiming timing = new SkillPlanTiming(4000, 400f, SkillPlanPhaseLength.Clips(new[] { 2.25f, 0.125f, 1.875f }), shotEvent, 2, false, 99, 0);
         cast.Setup(timing, false);
 
         Assert.AreEqual(3.6f, cast.AnimationShotAtSeconds, 0.02f);

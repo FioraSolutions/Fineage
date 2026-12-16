@@ -133,7 +133,8 @@ public sealed class SpAtkCombatClipEditModeTests
                             row.Tag + " race=" + race + " state=" + state + " path=" + resourcesPath);
 
                         string weaponSuffix = PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
-                        bool intAlias = LineageWarriorAnimAlias.TryGet(race, wantNumber, weaponSuffix, out string aliased)
+                        bool intAlias = LineageWarriorAnimAlias.TryWeaponIndex(weaponSuffix, out int slotWeapon)
+                            && LineageWarriorAnimAlias.TryGetSpAtk(race, wantNumber, slotWeapon, out string aliased)
                             && clip.name.IndexOf(aliased, StringComparison.OrdinalIgnoreCase) >= 0;
                         if (!intAlias && wantNumber != 1)
                         {

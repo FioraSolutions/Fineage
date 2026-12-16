@@ -149,7 +149,7 @@ public partial class AnimationManager
 
         if (!PlayerSpAtkAnim.TryParse(token, out _, out _, out stateName))
         {
-            string weapon = GetEquipAnimName(objectId);
+            string weapon = GetSpAtkEquipAnimName(objectId);
             if (string.IsNullOrEmpty(weapon))
             {
                 Debug.LogError(
@@ -164,7 +164,9 @@ public partial class AnimationManager
         }
 
         AnimationClip clip = SkillAnimationDatabase.GetSpAtkCombatClip(stateName, race);
-        if (clip == null)
+        // Same source as the plan (ResolveCombatPhase): a LineageWarrior.int slot that is not set plays nothing in
+        // retail (length 0) and is not a missing clip.
+        if (clip == null && !SkillAnimationDatabase.IsRetailEmptySpAtkSlot(stateName, race))
         {
             Entity entity = GetEntity(objectId);
             int skillId = entity != null && entity.GetMagicCastData() != null

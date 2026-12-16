@@ -134,74 +134,13 @@ public static class InterludeAnimationClipResolver
         return sb.ToString();
     }
 
-    public static AnimationClip TryLoadPlayerSpAtkCombat(
+    /// <summary>Loads a player SpAtk clip and returns the catalog status (not only null/non-null).</summary>
+    public static PlayerSpAtkLineageWarriorResolve.LoadResult LoadPlayerSpAtkCombat(
+        string stateName,
         string raceName,
-        int spAtkNumber,
-        string weaponToken,
-        string normalizedState,
-        out bool definitiveMiss,
-        bool logMissing = true)
-    {
-        // A null result is "definitive" only when the AnimTween catalog for this mesh is loaded, so a
-        // lookup made before the tables are ready is never remembered as absent.
-        definitiveMiss = false;
-        SkillAnimationDatabase.RaceClipProfile profile = SkillAnimationDatabase.ResolveRaceProfile(raceName);
-        if (profile == null)
-            return null;
-
-        string meshAnim = profile.Race + "_anim";
-        string query = BuildPlayerSpAtkQuery(spAtkNumber, weaponToken, profile.Race);
-        if (LineageWarriorAnimAlias.TryGet(profile.Race, spAtkNumber, weaponToken, out string aliased))
-        {
-            string aliasKey = meshAnim + "\0" + query;
-            if (LoggedAlias.Add(aliasKey))
-            {
-                Debug.Log(
-                    "[SkillAnimation] LineageWarrior.int alias mesh=" + meshAnim
-                    + " literal=" + query
-                    + " sequence=" + aliased
-                    + " state=" + normalizedState
-                    + " (the ukx has no sequence named " + query + ")");
-            }
-
-            query = aliased;
-        }
-
-        AnimTweenTable table = TablePacketServices.AnimTweens;
-        if (table == null || !table.TryResolveExactSequence(meshAnim, query, out string animTweenSequence))
-        {
-            definitiveMiss = table != null && table.HasMeshAnimation(meshAnim);
-            if (logMissing)
-            {
-                LogMissing(
-                    "AnimTween sequence mesh=" + meshAnim + " query=" + query + " state=" + normalizedState,
-                    null);
-            }
-
-            return null;
-        }
-
-        definitiveMiss = true;
-        string take = InterludeAnimResourceTakeTable.ResourcesTakeName(meshAnim, animTweenSequence);
-        string[] meshStems = SkillAnimationDatabase.MeshStemsForRaceProfile(profile);
-        for (int i = 0; i < meshStems.Length; i++)
-        {
-            string path = BuildResourcesPath(profile.Folder, meshStems[i], take);
-            AnimationClip clip = SkillAnimationDatabase.SpAtkClipLoader.Load(path);
-            if (clip != null)
-                return clip;
-        }
-
-        if (logMissing)
-        {
-            string expected = BuildResourcesPath(profile.Folder, meshStems[0], take);
-            LogMissing(
-                "player SpAtk animTween=" + animTweenSequence + " state=" + normalizedState,
-                expected);
-        }
-
-        return null;
-    }
+        bool logMissing,
+        out bool definitiveMiss) =>
+        PlayerSpAtkLineageWarriorResolve.LoadCombatClip(stateName, raceName, logMissing, out definitiveMiss);
 
     public static AnimationClip TryLoadCreatureLocomotion(
         string meshStem,

@@ -47,7 +47,7 @@ public static partial class MagicSkillPresentation
 
         // A Cast always carries its skillgrp row: Classify refuses a non-catalog skill without one.
         Skillgrp grp = dto.SkillGrp;
-        bool isMagic = grp.IsMagic == 1 || SetupDurationHelper.IsCastStyleCombo(dto);
+        bool isMagic = SkillExecutionPlanResolver.PlayerCastKindOf(dto) == SkillPlanKind.Magic;
         Debug.Log(
             "[CastSync] CAST.begin skill=" + dto.SkillId +
             " lv=" + dto.SkillLvl +

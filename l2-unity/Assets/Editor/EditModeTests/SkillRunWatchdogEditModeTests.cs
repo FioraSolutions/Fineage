@@ -52,7 +52,7 @@ public sealed class SkillRunWatchdogEditModeTests
     SkillExecutionPlan Plan() =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             1177, 1, SkillPlanKind.Magic, new[] { "clip" },
-            _ => new SkillPlanTiming(1000, 0f, new[] { 0.5f }, 0f, 1, false, 0, ServerCastTimeMs)));
+            _ => new SkillPlanTiming(1000, 0f, SkillPlanPhaseLength.Clips(new[] { 0.5f }), 0f, 1, false, 0, ServerCastTimeMs)));
 
     [Test]
     public void A_run_whose_phase_never_finishes_ends_once_as_expired_at_its_plan_deadline()

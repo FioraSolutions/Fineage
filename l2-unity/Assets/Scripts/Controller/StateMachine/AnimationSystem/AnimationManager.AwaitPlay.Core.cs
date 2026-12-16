@@ -29,7 +29,8 @@ public partial class AnimationManager
             // awaited for this pawn is superseded by this newer cast: drop it from the map first, then
             // end it as Preempted, so no completed await stays registered.
             _tracks.SkipPhase(run, planned.Index);
-            ReportUnplayablePhase(phase);
+            if (phase.Status != CombatPhaseStatus.RetailEmptySlot)
+                ReportUnplayablePhase(phase);
             return PhaseAwaitResult.Completed;
         }
 

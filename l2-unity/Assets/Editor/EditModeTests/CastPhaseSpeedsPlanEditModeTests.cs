@@ -6,6 +6,15 @@ using NUnit.Framework;
 /// </summary>
 public class CastPhaseSpeedsPlanEditModeTests
 {
+    /// <summary>The plan resolves SpAtk phases through the LineageWarrior → AnimTween catalog, which throws when it is not loaded.</summary>
+    [OneTimeSetUp]
+    public void LoadAnimCatalog()
+    {
+        AnimTweenTable.Instance.Initialize();
+        InterludeAnimResourceTakeTable.EnsureLoaded();
+        LineageWarriorAnimAlias.EnsureLoaded();
+    }
+
     [Test]
     public void Speed_of_a_state_is_mid_end_then_shot()
     {
@@ -29,7 +38,7 @@ public class CastPhaseSpeedsPlanEditModeTests
     [Test]
     public void Timing_derives_the_speeds_once_and_the_plan_phases_carry_them()
     {
-        var timing = new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0, 0);
+        var timing = new SkillPlanTiming(1733, 0f, SkillPlanPhaseLength.Clips(new[] { 0.7f, 0.65f, 0.8f }), 0.4f, 9, true, 0, 0);
         CastPhaseSpeeds speeds = timing.Cast.Speeds;
         Assert.Greater(speeds.Mid, 0f);
         Assert.AreNotEqual(speeds.Mid, speeds.Shot);
@@ -73,7 +82,7 @@ public class CastPhaseSpeedsPlanEditModeTests
     static SkillExecutionPlan TimedPlan() =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             1, 1, SkillPlanKind.Physical, new[] { "SpAtk08", "SpAtk13", "SpAtk22" },
-            _ => new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 0, 60000), DualFighter));
+            _ => new SkillPlanTiming(1733, 0f, SkillPlanPhaseLength.Clips(new[] { 0.7f, 0.65f, 0.8f }), 0.4f, 9, true, 0, 60000), DualFighter));
 
     static SkillBodyProfile DualFighter() =>
         new SkillBodyProfile(new EntityHandle(7, 1), "MFighter", "dual", _ => true, _ => null, new SkillAnimationMissLog(new UnityConsoleMissSink()));
