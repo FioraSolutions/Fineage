@@ -19,28 +19,35 @@ public sealed class SkinnedMeshSyncRestCaptureEditModeTests
         EntityType entityType,
         string nestedAnimPrefabName)
     {
-        string containerPath = ContainerResourcesPath(race, entityType);
-        GameObject prototype = Resources.Load<GameObject>(containerPath);
-        Assert.IsNotNull(
-            prototype,
-            "missing container Resources/" + containerPath);
-
-        GameObject entity = Object.Instantiate(prototype);
-        entity.SetActive(false);
-
-        SkinnedMeshSync.CaptureAnimRestPose(entity);
+        GameObject entity = BuildCharacterBaseInterludeLikeProduction(race, entityType);
+        Assert.IsNotNull(entity, "spawn failed race=" + race + " type=" + entityType);
 
         SkinnedMeshSync sync = entity.GetComponentInChildren<SkinnedMeshSync>(true);
         Assert.IsNotNull(
             sync,
             "nested anim prefab " + nestedAnimPrefabName + " must include SkinnedMeshSync");
         Assert.AreEqual(nestedAnimPrefabName, sync.gameObject.name);
-        Assert.IsTrue(sync.IsAnimRestPoseCaptured);
+        Assert.IsTrue(sync.IsAnimRestPoseCaptured, "factory must capture before any SyncMesh");
 
         Assert.That(() => sync.CaptureAnimRestPose(), Throws.InstanceOf<System.Exception>());
         Assert.DoesNotThrow(() => sync.SyncMesh());
 
         Object.DestroyImmediate(entity);
+    }
+
+    /// <summary>Same steps as <c>CharacterBuilder.BuildCharacterBaseInterlude</c> (Helpers.cs).</summary>
+    static GameObject BuildCharacterBaseInterludeLikeProduction(
+        CharacterRaceAnimation raceId,
+        EntityType entityType)
+    {
+        string containerPath = ContainerResourcesPath(raceId, entityType);
+        GameObject prototype = Resources.Load<GameObject>(containerPath);
+        if (prototype == null)
+            return null;
+
+        GameObject entity = Object.Instantiate(prototype);
+        SkinnedMeshSync.EnsureAnimRestPoseCaptured(entity);
+        return entity;
     }
 
     static string ContainerResourcesPath(CharacterRaceAnimation race, EntityType entityType)
