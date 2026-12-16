@@ -306,7 +306,8 @@ public static class L2Ue2MaterialApply
         bool stock = string.IsNullOrEmpty(sn)
             || sn.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)
             || sn == "Standard"
-            || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0;
+            || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0
+            || sn == "L2/World/StaticMeshModulate2X";
         if (!stock)
             return;
         Shader leaf = Shader.Find(TreeLeafShaderName);

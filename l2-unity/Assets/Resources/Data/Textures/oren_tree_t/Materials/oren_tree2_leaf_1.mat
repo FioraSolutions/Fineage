@@ -14,6 +14,8 @@ Material:
   m_ValidKeywords: []
   m_InvalidKeywords:
   - _ALPHATEST_ON
+  - _L2TREATASTWOSIDED_ON
+  - _ZWRITE_ON
   m_LightmapFlags: 2
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -38,8 +40,9 @@ Material:
     m_Floats:
     - _AlphaClip: 1
     - _Cull: 2
-    - _Cutoff: 0.03921569
+    - _Cutoff: 0.039215688
     - _DstBlend: 10
+    - _L2HasSunMask: 0
     - _L2TreatAsTwoSided: 1
     - _QueueControl: 1
     - _QueueOffset: 0

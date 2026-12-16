@@ -401,6 +401,17 @@ public static class L2InterludeMaterialBinder
                 n++;
                 continue;
             }
+            L2Ue2MaterialChain.Eval opacityEval = L2Ue2MaterialChain.Evaluate(m.name, props);
+            if (opacityEval.Errors.Count == 0 && !string.IsNullOrEmpty(opacityEval.OpacityTexture))
+            {
+                if (L2FoliageMaterialRebake.TryApply(m, out string rebakeError))
+                {
+                    n++;
+                    continue;
+                }
+                Debug.LogError(rebakeError);
+                continue;
+            }
             if (!Regex.IsMatch(txt, @"^\s*AlphaTest\s*=\s*false", RegexOptions.Multiline)) continue;
             if (!Regex.IsMatch(txt, @"^\s*ZWrite\s*=\s*true", RegexOptions.Multiline)) continue;
             if (tex == null)

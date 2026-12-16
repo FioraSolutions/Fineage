@@ -480,6 +480,9 @@ public static class L2TwoSidedMaterials
         {
             if (TryGetSource(package, key, out source))
                 return true;
+            string texturePackage = StaticMeshPackageToTexturePackage(package);
+            if (texturePackage != null && TryGetSource(texturePackage, key, out source))
+                return true;
             error = "[TwoSided] material " + name + " package " + package
                 + " has no " + key + ".props.txt under Data/Textures, Data/SysTextures, or Data/StaticMeshes";
             return false;
@@ -612,6 +615,16 @@ public static class L2TwoSidedMaterials
         if (string.IsNullOrEmpty(name))
             return name;
         return L2Ue2MaterialChain.ShortName(name);
+    }
+
+    /// <summary>Interlude pairs StaticMeshes/&lt;pkg&gt;_S with Textures/&lt;pkg&gt;_T shader dumps.</summary>
+    static string StaticMeshPackageToTexturePackage(string package)
+    {
+        if (string.IsNullOrEmpty(package) || package.Length < 3)
+            return null;
+        if (!package.EndsWith("_S", StringComparison.Ordinal))
+            return null;
+        return package.Substring(0, package.Length - 2) + "_T";
     }
 
     static string PackageFromMaterialAsset(Material material)
