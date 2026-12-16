@@ -1,4 +1,3 @@
-using System;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -38,7 +37,7 @@ public sealed class SkinnedMeshSyncRestCaptureEditModeTests
         Assert.AreEqual(nestedAnimPrefabName, sync.gameObject.name);
         Assert.IsTrue(sync.IsAnimRestPoseCaptured);
 
-        Assert.Throws<Exception>(() => sync.CaptureAnimRestPose());
+        Assert.Throws<System.Exception>(() => sync.CaptureAnimRestPose());
         Assert.DoesNotThrow(() => sync.SyncMesh());
 
         Object.DestroyImmediate(entity);
