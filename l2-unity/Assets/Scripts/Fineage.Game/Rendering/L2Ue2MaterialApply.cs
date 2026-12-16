@@ -307,15 +307,20 @@ public static class L2Ue2MaterialApply
     {
         if (material == null || eval == null)
             return;
-        if (IsGrassShader(material.shader))
-            return;
 
         if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, eval.MaterialName, out string role))
             return;
         if (role == L2StaticMeshMaterialRole.RoleActor)
             throw new InvalidDataException("[Ue2Material] material " + propsPackage + "." + eval.MaterialName + " actor role cannot use world cutout Apply");
 
-        if (role == L2StaticMeshMaterialRole.RoleTreeLeaf)
+        if (role == L2StaticMeshMaterialRole.RoleDecoGrass)
+        {
+            Shader grass = Shader.Find(GrassShaderName);
+            if (grass == null)
+                throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " shader " + GrassShaderName + " missing");
+            material.shader = grass;
+        }
+        else if (role == L2StaticMeshMaterialRole.RoleTreeLeaf)
         {
             Shader leaf = Shader.Find(TreeLeafShaderName);
             if (leaf == null)

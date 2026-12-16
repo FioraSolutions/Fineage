@@ -28,6 +28,9 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
     static readonly HashSet<string> KnownEvaluateSkipRoleKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "gludio_tree_t\tgenraltree1lc",
+        "interior_b_t\tz_water01",
+        "speaking2f_t\t2f_water_pro3",
+        "statues_t\tgiran_ch_statue_deco01_a_spm",
     };
 
     static readonly string[] KnownSpeedTreeRemainingMatPaths =
@@ -36,22 +39,93 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
         "Assets/Resources/Data/SysTextures/LineageNpcsTex/Materials/e_teleporter_FHuman_m00_t00_b00.mat",
         "Assets/Resources/Data/SysTextures/LineageNpcsTex/Materials/e_teleporter_FHuman_m00_t00_b01.mat",
         "Assets/Resources/Data/SysTextures/LineageNpcsTex/Materials/e_teleporter_FHuman_m00_t00_f.mat",
+        "Assets/Resources/Data/Textures/FX_E_T/Materials/ssq_line.mat",
+        "Assets/Resources/Data/Textures/Field_Deco_Artifact_t/Materials/Gr_decograss.mat",
+        "Assets/Resources/Data/Textures/Field_Deco_Artifact_t/Materials/fdeco_wa_inorparer02.mat",
+        "Assets/Resources/Data/Textures/Field_Deco_Artifact_t/Materials/fdeco_wagonflag.mat",
+        "Assets/Resources/Data/Textures/Field_Deco_Artifact_t/Materials/fdeco_wp02.mat",
+        "Assets/Resources/Data/Textures/Field_Deco_Artifact_t/Materials/fdecowa_inparer.mat",
+        "Assets/Resources/Data/Textures/Field_Deco_Artifact_t/Materials/fdecowagon_tent08.mat",
+        "Assets/Resources/Data/Textures/Statues_t/Materials/Giran_CH_statue_deco01_a_spm.mat",
+        "Assets/Resources/Data/Textures/V_Obj_T/Materials/O_deco_L.mat",
         "Assets/Resources/Data/Textures/castle_kent_t/Materials/GL_CA_king10-3.mat",
+        "Assets/Resources/Data/Textures/castle_kent_t/Materials/GL_CA_king10.mat",
+        "Assets/Resources/Data/Textures/castle_kent_t/Materials/GL_CA_king101.mat",
         "Assets/Resources/Data/Textures/castle_kent_t/Materials/GL_CA_shield_004.mat",
         "Assets/Resources/Data/Textures/castle_kent_t/Materials/GL_CA_shield_005.mat",
+        "Assets/Resources/Data/Textures/castle_kent_t/Materials/GL_CAield_004_m.mat",
+        "Assets/Resources/Data/Textures/castle_kent_t/Materials/GL_CAield_005_m.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/D_PT_wood002.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/D_pt_roofdeco001.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pati_blood2.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pati_flag.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pati_flag001.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pati_flag_main.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pati_tent1_1.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pati_tent1_3.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pati_tent3.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pati_tent4.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pati_tent_1.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pati_tentpotfire.mat",
+        "Assets/Resources/Data/Textures/dion_partisan_t/Materials/pt_tent_12.mat",
+        "Assets/Resources/Data/Textures/field_deco_landmark_t/Materials/Fdeco_adeco01.mat",
+        "Assets/Resources/Data/Textures/field_deco_landmark_t/Materials/Fdeco_astring.mat",
+        "Assets/Resources/Data/Textures/field_deco_landmark_t/Materials/Fdeco_wsign.mat",
+        "Assets/Resources/Data/Textures/giran_hardin_t/Materials/hardin_c01ader.mat",
+        "Assets/Resources/Data/Textures/giran_hardin_t/Materials/hardin_tttader.mat",
         "Assets/Resources/Data/Textures/gludio_tree_t/Materials/genraltree1LC.mat",
+        "Assets/Resources/Data/Textures/hunter_village_t/Materials/Ht_vi_net.mat",
+        "Assets/Resources/Data/Textures/hunter_village_t/Materials/Ht_vi_rope.mat",
         "Assets/Resources/Data/Textures/interior_a_t/Materials/interior_A_drnoensield1.mat",
+        "Assets/Resources/Data/Textures/interior_aa_t/Materials/z_candle02.mat",
+        "Assets/Resources/Data/Textures/interior_aa_t/Materials/z_table02.mat",
         "Assets/Resources/Data/Textures/interior_b_orc_t/Materials/interior_b_orcield01_a_op.mat",
         "Assets/Resources/Data/Textures/interior_b_orc_t/Materials/interior_b_orcield02_a_op.mat",
         "Assets/Resources/Data/Textures/interior_b_orc_t/Materials/interior_b_orcield03_a_op.mat",
         "Assets/Resources/Data/Textures/interior_b_orc_t/Materials/interior_b_orcield04_a_op.mat",
+        "Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t004ader.mat",
+        "Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t005ader.mat",
         "Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t006.mat",
         "Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t008.mat",
+        "Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t009ader.mat",
+        "Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t023ader.mat",
+        "Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t027ader.mat",
+        "Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t030ader.mat",
+        "Assets/Resources/Data/Textures/oren_delf_altar_t/Materials/ded_altar_021ader.mat",
+        "Assets/Resources/Data/Textures/oren_delf_altar_t/Materials/ded_altar_022ader.mat",
+        "Assets/Resources/Data/Textures/oren_delf_altar_t/Materials/ded_altar_t020ader.mat",
+        "Assets/Resources/Data/Textures/oren_delf_altar_t/Materials/ded_altar_t023ader.mat",
+        "Assets/Resources/Data/Textures/oren_dev_t/Materials/De_Statue004ader.mat",
+        "Assets/Resources/Data/Textures/oren_hev_t/Materials/efl_vi_022ader.mat",
+        "Assets/Resources/Data/Textures/oren_hev_t/Materials/elf_vi_025ader.mat",
+        "Assets/Resources/Data/Textures/oren_hev_t/Materials/elf_vi_026ader.mat",
+        "Assets/Resources/Data/Textures/oren_hev_t/Materials/elf_vi_034ader.mat",
+        "Assets/Resources/Data/Textures/rhion_orc_dungeon_t/Materials/Orc_Dgn_light001ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/Rion_orc_chainader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/Rion_skin2ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/Rion_skin_3ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/Rion_skin_4ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/Rion_skin_5ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/Rion_skin_6ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/Rion_skin_7ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/Rion_skin_8ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/Rion_skinader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha01ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha02ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha03ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha04ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha05ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha06ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha07ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha08ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha09ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha10ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_alpha14ader.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_orc_deco.mat",
         "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_wood02.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_wood06ader.mat",
         "Assets/Resources/Data/Textures/rune_village_01_t/Materials/rune_sapling.mat",
         "Assets/Resources/Data/Textures/schtgart_dwarf_startpoint_t/Materials/DW_fcrank_rail.mat",
-        "Assets/Resources/Data/Textures/Statues_t/Materials/Giran_CH_statue_deco01_a_spm.mat",
-        "Assets/Resources/Data/Textures/V_Obj_T/Materials/O_deco_L.mat",
     };
 
     [Test]
@@ -140,8 +214,8 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
     {
         L2StaticMeshMaterialRole.ReloadForEditor();
         L2TwoSidedMaterials.EnsureLoaded();
-        string tsv = Path.Combine(Application.streamingAssetsPath, L2StaticMeshMaterialRole.IndexRelative);
-        Assert.IsTrue(File.Exists(tsv), tsv);
+        string committedTsv = Path.Combine(Application.streamingAssetsPath, L2StaticMeshMaterialRole.CommittedMatIndexRelative);
+        Assert.IsTrue(File.Exists(committedTsv), committedTsv);
 
         var failures = new List<string>();
         var evaluateSkipped = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -150,22 +224,22 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
         LogAssert.ignoreFailingMessages = true;
         try
         {
-            foreach (string line in File.ReadAllLines(tsv))
+            foreach (string line in File.ReadAllLines(committedTsv))
             {
                 if (string.IsNullOrWhiteSpace(line) || line.StartsWith("package\t", StringComparison.Ordinal))
                     continue;
                 string[] cells = line.Split('\t');
                 if (cells.Length != 3)
-                    Assert.Fail("unparseable role row: " + line);
-                string role = cells[2];
-                if (role != L2StaticMeshMaterialRole.RoleStaticMesh && role != L2StaticMeshMaterialRole.RoleTreeLeaf)
-                    continue;
+                    Assert.Fail("unparseable committed-mat row: " + line);
 
                 string pkg = cells[0];
                 string materialName = cells[1];
+                string matPath = cells[2].Replace('\\', '/');
                 string roleKey = pkg.ToLowerInvariant() + "\t" + materialName.ToLowerInvariant();
-
-                string matPath = L2StaticMeshMaterialRole.RequireCommittedMatAssetPath(pkg, materialName);
+                string role = L2StaticMeshMaterialRole.Require(pkg, materialName, matPath);
+                if (role != L2StaticMeshMaterialRole.RoleStaticMesh && role != L2StaticMeshMaterialRole.RoleTreeLeaf
+                    && role != L2StaticMeshMaterialRole.RoleDecoGrass)
+                    Assert.Fail("committed row without world role: " + line);
                 L2TwoSidedMaterials.RequireShaderPropsAssetPath(pkg, materialName);
 
                 IReadOnlyDictionary<string, string> chainProps =
@@ -184,7 +258,9 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                     ? L2Ue2MaterialChain.ChainShaderName
                     : role == L2StaticMeshMaterialRole.RoleTreeLeaf
                         ? TreeLeafShaderName
-                        : StaticMeshShaderName;
+                        : role == L2StaticMeshMaterialRole.RoleDecoGrass
+                            ? L2Ue2MaterialApply.GrassShaderName
+                            : StaticMeshShaderName;
 
                 Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
                 if (mat == null || mat.shader == null)

@@ -222,7 +222,8 @@ public partial class L2MaterialBuilder
             throw new InvalidDataException("[MaterialBuilder] actor role cannot build world cutout " + texturePackage + "." + materialName);
 
         Material material;
-        if (role == L2StaticMeshMaterialRole.RoleStaticMesh || role == L2StaticMeshMaterialRole.RoleTreeLeaf)
+        if (role == L2StaticMeshMaterialRole.RoleStaticMesh || role == L2StaticMeshMaterialRole.RoleTreeLeaf
+            || role == L2StaticMeshMaterialRole.RoleDecoGrass)
             material = BuildWorldCutoutMaterial(texturePackage, materialName, propsDict);
         else if (isUnlit)
             material = BuildUnlitMaterial(isDoubleFace);

@@ -383,16 +383,16 @@ public class L2Ue2MaterialChainEditModeTests
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("grass05_1", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
         Assert.IsTrue(eval.AlphaTest);
-        const string staticMesh = "L2/World/StaticMeshModulate2X";
-        Shader modulate2X = Shader.Find(staticMesh);
-        Assert.IsNotNull(modulate2X);
-        var material = new Material(modulate2X);
+        const string grassShader = L2Ue2MaterialApply.GrassShaderName;
+        Shader shader = Shader.Find(grassShader);
+        Assert.IsNotNull(shader, grassShader + " missing");
+        var material = new Material(shader);
         try
         {
             L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "field_deco_T");
-            Assert.AreEqual(staticMesh, material.shader.name);
-            Assert.AreEqual(1f, material.GetFloat("_AlphaClip"), 1e-5f);
-            Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
+            Assert.AreEqual(grassShader, material.shader.name);
+            Assert.IsTrue(L2Ue2MaterialApply.TryGetAlphaClipThreshold(material, out float threshold), grassShader + " clip threshold");
+            Assert.AreEqual(10f / 255f, threshold, 1e-5f);
             Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), material.renderQueue);
         }
         finally
@@ -616,7 +616,13 @@ public class L2Ue2MaterialChainEditModeTests
     {
         // Committed original dumps of the login lobby ferns (lobby-pack field_deco_T/Shader):
         // OB_Normal, Opacity = the diffuse texture, AlphaTest false, ZWrite false, TwoSided.
-        foreach (string name in new[] { "dion_grass011_1", "Aden_gardengrass006_1", "Aden_mirror_grass01_1" })
+        var expectedShaderByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "dion_grass011_1", L2Ue2MaterialApply.GrassShaderName },
+            { "Aden_gardengrass006_1", L2StaticMeshMaterialRole.StaticMeshShaderName },
+            { "Aden_mirror_grass01_1", L2StaticMeshMaterialRole.StaticMeshShaderName },
+        };
+        foreach (string name in expectedShaderByName.Keys)
         {
             string path = Path.Combine(Application.dataPath,
                 "Resources/Data/Textures/field_deco_T/Shader/" + name + ".props.txt");
@@ -636,19 +642,29 @@ public class L2Ue2MaterialChainEditModeTests
             Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent,
                 L2Ue2MaterialApply.RenderQueueFor(eval), name);
 
-            Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
-            Assert.IsNotNull(leafShader, L2Ue2MaterialApply.TreeLeafShaderName + " missing");
-            var material = new Material(leafShader);
+            string wantShader = expectedShaderByName[name];
+            Shader startShader = Shader.Find(wantShader);
+            Assert.IsNotNull(startShader, wantShader + " missing");
+            var material = new Material(startShader);
             try
             {
                 material.SetFloat("_Cutoff", 0.5f);
                 L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "field_deco_T");
-                Assert.AreEqual(L2Ue2MaterialApply.TreeLeafShaderName, material.shader.name, name);
-                Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f, name);
-                Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f, name);
-                Assert.AreEqual(0f, material.GetFloat("_ZWrite"), 1e-5f, name);
-                Assert.AreEqual(0f, material.GetFloat("_Cutoff"), 1e-5f, name + " no AlphaTest: clip only alpha 0");
-                Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue, name);
+                Assert.AreEqual(wantShader, material.shader.name, name);
+                if (L2Ue2MaterialApply.IsGrassShader(material.shader))
+                {
+                    // Shader Graphs/L2Grass exposes wind/clip, not the Modulate2X blend property block.
+                    Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue, name);
+                    Assert.AreEqual(L2Ue2MaterialApply.RenderTypeFor(eval), material.GetTag("RenderType", false), name);
+                }
+                else
+                {
+                    Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f, name);
+                    Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f, name);
+                    Assert.AreEqual(0f, material.GetFloat("_ZWrite"), 1e-5f, name);
+                    Assert.AreEqual(0f, material.GetFloat("_Cutoff"), 1e-5f, name + " no AlphaTest: clip only alpha 0");
+                    Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue, name);
+                }
             }
             finally
             {

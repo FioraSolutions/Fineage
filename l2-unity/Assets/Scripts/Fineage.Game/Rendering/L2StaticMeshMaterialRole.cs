@@ -15,6 +15,7 @@ public static class L2StaticMeshMaterialRole
 
     public const string RoleStaticMesh = "static_mesh";
     public const string RoleTreeLeaf = "tree_leaf";
+    public const string RoleDecoGrass = "deco_grass";
     public const string RoleActor = "actor";
 
     public const string StaticMeshShaderName = "L2/World/StaticMeshModulate2X";
