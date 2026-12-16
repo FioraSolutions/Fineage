@@ -6,6 +6,15 @@ using NUnit.Framework;
 /// </summary>
 public class CastPhaseSpeedsPlanEditModeTests
 {
+    /// <summary>The plan resolves SpAtk phases through the LineageWarrior → AnimTween catalog, which throws when it is not loaded.</summary>
+    [OneTimeSetUp]
+    public void LoadAnimCatalog()
+    {
+        AnimTweenTable.Instance.Initialize();
+        InterludeAnimResourceTakeTable.EnsureLoaded();
+        LineageWarriorAnimAlias.EnsureLoaded();
+    }
+
     [Test]
     public void Speed_of_a_state_is_mid_end_then_shot()
     {
