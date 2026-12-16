@@ -7,9 +7,6 @@ using UnityEngine;
 /// </summary>
 public sealed class QuestArrowAnchorEditModeTests
 {
-    [TearDown]
-    public void TearDown() => PlayerCharInfoCollisionHeightCatalog.ResetForTests();
-
     [Test]
     public void Orc_collision_height_places_arrow_higher_than_human()
     {

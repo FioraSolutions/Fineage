@@ -88,7 +88,4 @@ public static class PlayerCharInfoCollisionHeightCatalog
         throw new InvalidOperationException("[QuestArrow] CharInfo collision catalog missing column '" + name + "'.");
     }
 
-#if UNITY_INCLUDE_TESTS
-    internal static void ResetForTests() => _byClassId = null;
-#endif
 }
