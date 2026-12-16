@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 public partial class SkinnedMeshSync : MonoBehaviour
@@ -9,14 +11,60 @@ public partial class SkinnedMeshSync : MonoBehaviour
     // the body skeleton; retarget uses this instead of the live pose.
     Dictionary<Transform, Matrix4x4> _restLocal;
 
-    void Awake()
-    {
-        CaptureRestLocal();
-    }
-
     void Start()
     {
         SyncMesh();
+    }
+
+    /// <summary>
+    /// Capture anim-hierarchy rest pose once, before gameplay animation or gear bind remap.
+    /// Called from <see cref="CaptureAnimRestPose(UnityEngine.GameObject)"/> at actor spawn.
+    /// </summary>
+    public void CaptureAnimRestPose()
+    {
+        if (_restLocal != null && _restLocal.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "[SkinnedMeshSync] anim rest cache already captured object="
+                + DescribeHierarchyPath(transform));
+        }
+
+        CaptureRestLocal();
+    }
+
+    /// <summary>Spawn entry: find <see cref="SkinnedMeshSync"/> under the actor and capture rest pose.</summary>
+    public static void CaptureAnimRestPose(GameObject actorRoot)
+    {
+        if (actorRoot == null)
+            throw new ArgumentNullException(nameof(actorRoot));
+        SkinnedMeshSync sync = actorRoot.GetComponentInChildren<SkinnedMeshSync>(true);
+        if (sync == null)
+        {
+            throw new InvalidOperationException(
+                "[SkinnedMeshSync] actor has no SkinnedMeshSync component object="
+                + DescribeHierarchyPath(actorRoot.transform));
+        }
+
+        sync.CaptureAnimRestPose();
+    }
+
+    static string DescribeHierarchyPath(Transform node)
+    {
+        if (node == null)
+            return "(null)";
+        var parts = new List<string>(8);
+        for (Transform walk = node; walk != null; walk = walk.parent)
+            parts.Add(walk.name);
+        parts.Reverse();
+        var sb = new StringBuilder();
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (i > 0)
+                sb.Append('/');
+            sb.Append(parts[i]);
+        }
+
+        return sb.ToString();
     }
 
     void CaptureRestLocal()
@@ -35,7 +83,12 @@ public partial class SkinnedMeshSync : MonoBehaviour
     public void SyncMesh()
     {
         if (_restLocal == null || _restLocal.Count == 0)
-            CaptureRestLocal();
+        {
+            throw new InvalidOperationException(
+                "[SkinnedMeshSync] anim rest cache missing object="
+                + DescribeHierarchyPath(transform)
+                + " path=SkinnedMeshSync.Lifecycle.cs");
+        }
 
         Transform gearContainer = transform.parent;
         if (gearContainer == null)
