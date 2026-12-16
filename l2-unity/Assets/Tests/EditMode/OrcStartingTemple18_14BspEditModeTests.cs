@@ -25,11 +25,6 @@ using UnityEngine;
 /// </summary>
 public sealed class OrcStartingTemple18_14BspEditModeTests
 {
-    static readonly HashSet<string> SkySubtractBrushes = new(StringComparer.Ordinal)
-    {
-        "Brush6", "Brush275",
-    };
-
     static string TileDir => Path.Combine(
         Path.GetFullPath(Path.Combine(Application.dataPath, "..")),
         "Assets", "Resources", "Data", "Maps", "18_14");
@@ -148,18 +143,15 @@ public sealed class OrcStartingTemple18_14BspEditModeTests
     public void Dump_world_geometry_is_compiled_model30_not_authored_subtract_carve()
     {
         var brushes = Load1814();
-        int worldSubtract = 0;
-        int skySubtract = 0;
+        Assert.GreaterOrEqual(brushes.Count, 2, "converted dump must include sky brushes");
+        Assert.AreEqual("Brush279", brushes[0].name, "sky Brush279 first (BuildSkyFromT3d)");
+        Assert.AreEqual("Brush281", brushes[1].name, "sky Brush281 second");
         foreach (var b in brushes)
         {
-            if (!string.Equals(b.csgOper, L2BspCsgCarver.CsgSubtract, StringComparison.Ordinal))
-                continue;
-            if (SkySubtractBrushes.Contains(b.name)) skySubtract++;
-            else worldSubtract++;
+            Assert.AreEqual(L2BspCsgCarver.CsgAdd, b.csgOper,
+                b.name + " must be CSG_Add in the compiled dump (merge omits sky subtract shells and "
+                + "hall subtract volumes; Model30 is the boundary)");
         }
-        Assert.AreEqual(2, skySubtract, "sky room subtract shells Brush6 and Brush275 only");
-        Assert.AreEqual(0, worldSubtract,
-            "hall/temple subtract brushes must not ship as carve volumes; use compiled Model30 boundary");
     }
 
     [Test]

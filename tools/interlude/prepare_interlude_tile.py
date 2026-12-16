@@ -17,11 +17,6 @@ UNITY = REPO_ROOT / "l2-unity"
 MAPS = UNITY / "Assets/Resources/Data/Maps"
 TEXTURES = UNITY / "Assets/Resources/Data/Textures"
 
-# Tiles whose committed dump ships only CSG_Add sky brushes (no sky-room subtract shells in t3d).
-# Playtest #2298 / DarkElfVillageBspCsgEditModeTests: 20_18 keeps Brush279+Brush281 only.
-OMIT_AUTHORED_SKY_SUBTRACT_SHELLS_TILES = frozenset({"20_18"})
-
-
 def unreal_rotator(deg: float) -> int:
     return int(round(deg * 65536.0 / 360.0))
 
@@ -468,19 +463,19 @@ def main() -> None:
                 f"alone lose every surface drawn on a CSG_Subtract brush"
             )
         merged_t3d = src / "brushes_merged.t3d"
-        merge_cmd = [
-            sys.executable,
-            str(REPO_ROOT / "tools/interlude/merge_level_bsp.py"),
-            "--authored",
-            str(brushes_t3d),
-            "--compiled",
-            str(level_bsp_t3d),
-            "--out",
-            str(merged_t3d),
-        ]
-        if tile_id in OMIT_AUTHORED_SKY_SUBTRACT_SHELLS_TILES:
-            merge_cmd.append("--omit-authored-sky-subtract-shells")
-        subprocess.run(merge_cmd, check=True)
+        subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "tools/interlude/merge_level_bsp.py"),
+                "--authored",
+                str(brushes_t3d),
+                "--compiled",
+                str(level_bsp_t3d),
+                "--out",
+                str(merged_t3d),
+            ],
+            check=True,
+        )
         merged_brush_text = merged_t3d.read_text(encoding="utf-8")
         t3d_body = append_merged_brush_dump(t3d_body, merged_brush_text)
         print(f"{tile_id}: appended BSP brushes (sky authored + compiled level BSP) from {merged_t3d}")

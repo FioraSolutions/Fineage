@@ -17,10 +17,13 @@ floor beside the brazier columns on 18_14. The cooked `.unr` also does not carry
 from the dump; the compiled model is the only lossless source.
 
 Sky is the one exception. `FSkySceneNode` renders the sky zone from its own
-child scene, and `L2BrushBuilder.Sky` deliberately rebuilds it from the authored
-sky brushes (playtest-confirmed by #2298: sky-room subtract shells are cut
-shapes, not a second visible shell). So sky actors keep their authored polygons
-verbatim and every other actor comes from the compiled model.
+child scene, and `L2BrushBuilder.BuildSkyFromT3d` rebuilds it from authored
+`CSG_Add` sky brushes only (`L2BrushBuilder.Sky.cs` skips `CSG_Subtract`).
+`BuildMerged` likewise never consumes subtract brushes for world mesh. Authored
+sky-room subtract shells (L2_Skies textures on a subtract volume) are therefore
+omitted from the merged dump; their compiled cap polygons are non-renderable and
+excluded from `compiled_world` by the sky-actor partition. Every other actor
+comes from the compiled model (renderable polygons only).
 
 Not losing anything silently: every actor of either source must appear in
 exactly one output group; an actor present in both sources is a partition error,
@@ -189,13 +192,6 @@ def main() -> None:
     ap.add_argument("--authored", type=Path, required=True, help="authored brush dump (BrushDump.java)")
     ap.add_argument("--compiled", type=Path, required=True, help="compiled level BSP dump (LevelBspDump.java)")
     ap.add_argument("--out", type=Path, required=True, help="brush dump written for the tile t3d")
-    ap.add_argument(
-        "--omit-authored-sky-subtract-shells",
-        action="store_true",
-        help="drop authored CSG_Subtract sky-room shells from the sky section (playtest #2298 20_18: "
-        "only Brush279/Brush281 CSG_Add sky brushes ship; L2BrushBuilder.Sky rebuilds the zone without "
-        "duplicating subtract shells that also appear as compiled world CSG_Add)",
-    )
     args = ap.parse_args()
 
     authored = split_actors(args.authored.read_text(encoding="utf-8"), args.authored)
@@ -211,15 +207,15 @@ def main() -> None:
                 "a compiled level BSP is a final boundary and must be CSG_Add"
             )
 
+    all_authored_sky_names = {n for n, b in authored if is_sky_block(b)}
     authored_sky = [(n, b) for n, b in authored if is_sky_block(b)]
-    if args.omit_authored_sky_subtract_shells:
-        omitted = [n for n, b in authored_sky if csg_oper(b) == "CSG_Subtract"]
-        authored_sky = [(n, b) for n, b in authored_sky if csg_oper(b) != "CSG_Subtract"]
-        if omitted:
-            print(
-                f"{args.authored.name}: omitted authored sky CSG_Subtract shell(s) {omitted} "
-                "(playtest Model500 sky: additive sky brushes only)"
-            )
+    omitted_sky_subtract = [n for n, b in authored_sky if csg_oper(b) == "CSG_Subtract"]
+    authored_sky = [(n, b) for n, b in authored_sky if csg_oper(b) != "CSG_Subtract"]
+    if omitted_sky_subtract:
+        print(
+            f"{args.authored.name}: omitted authored sky CSG_Subtract shell(s) {omitted_sky_subtract} "
+            "(L2BrushBuilder.BuildSkyFromT3d / BuildMerged skip subtract; compiled caps are non-renderable)"
+        )
     compiled_sky = [(n, b) for n, b in compiled if is_sky_block(b)]
     authored_world = [(n, b) for n, b in authored if not is_sky_block(b)]
     compiled_world = [(n, b) for n, b in compiled if not is_sky_block(b)]
@@ -228,8 +224,9 @@ def main() -> None:
     # and the original client never renders it as a wall inside the map. It is excluded by the same
     # exact rule the carver uses, from the authored dump, and the compiled copies are dropped with it.
     shells = world_shell_actors(authored, args.authored)
-    authored_sky_names = {n for n, _ in authored_sky}
-    compiled_world = [(n, b) for n, b in compiled_world if n not in shells and n not in authored_sky_names]
+    compiled_world = [
+        (n, b) for n, b in compiled_world if n not in shells and n not in all_authored_sky_names
+    ]
     shell_polys = sum(len(re.findall(r"Begin Polygon", b)) for n, b in compiled if n in shells)
     if shells:
         print(
@@ -238,9 +235,8 @@ def main() -> None:
         )
 
     # Sky geometry is rebuilt from the authored sky section (L2BrushBuilder.Sky). Every authored sky
-    # actor — including sky-room CSG_Subtract shells when kept — must not also ship as compiled CSG_Add
-    # world brushes (their compiled faces use interior/cap textures, not L2_Skies).
-    all_authored_sky_names = {n for n, b in authored if is_sky_block(b)}
+    # actor name is excluded from compiled_world (subtract shells included), so cap geometry is not
+    # duplicated as CSG_Add world brushes.
     compiled_sky_dup = sorted({n for n, _ in compiled_world if n in all_authored_sky_names})
     if compiled_sky_dup:
         raise SystemExit(
@@ -282,8 +278,9 @@ def main() -> None:
             f"({dropped_empty} actors omitted entirely; matches L2BspPolyFlags.ShouldRenderPolygon)"
         )
     if not compiled_world:
-        raise SystemExit(
-            f"ERROR {args.compiled}: no world geometry actor outside the sky zone; nothing to bake"
+        print(
+            f"WARN {args.compiled}: no renderable compiled world geometry after filtering; "
+            "output is authored sky additive brushes only (sky-room / backdrop tiles)"
         )
     # An authored brush with no surfaces in the compiled model is normal BSP output, not lost data: a
     # subtract volume fully filled by later additive geometry, or an additive brush enclosed by real
@@ -292,10 +289,7 @@ def main() -> None:
     compiled_names = {n for n, _ in compiled}
     absent = [n for n, _ in authored_world if n not in compiled_names and n not in shells]
 
-    # A world brush whose compiled surfaces are all portal caps or sky geometry would leave the tile with
-    # no floor/wall at all (22_21 is entirely a sky room in the compiled model). That is a dump/parse
-    # mismatch, not a map without a world, so refuse instead of baking an empty tile.
-    if not any(
+    if compiled_world and not any(
         not any(t.lower().startswith(SKY_TEXTURE_PREFIX.lower()) for t in re.findall(r"^\s+Begin Polygon Texture=(\S+)", b, re.M))
         for _, b in compiled_world
     ):
