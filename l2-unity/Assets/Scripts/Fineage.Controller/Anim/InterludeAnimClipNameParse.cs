@@ -14,22 +14,64 @@ public static class InterludeAnimClipNameParse
         return clipName;
     }
 
-    /// <summary>Official AnimTween sequence id carried by a clip display name or Resources take file name.</summary>
+    /// <summary>
+    /// Official AnimTween sequence id carried by a shipped clip display name or Resources take suffix.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Name is not a UKX pipe take, not a Resources <c>.ao_</c> take, and not a bare AnimTween sequence id.
+    /// </exception>
     public static string AnimTweenSequenceFromClipName(string clipName)
     {
         string stripped = StripCloneSuffix(clipName);
         if (string.IsNullOrEmpty(stripped))
-            return null;
+        {
+            throw new InvalidOperationException(
+                "InterludeAnimClipNameParse: empty clip name after stripping Clone suffix.");
+        }
 
         int pipe = stripped.LastIndexOf('|');
-        if (pipe >= 0 && pipe < stripped.Length - 1)
+        if (pipe >= 0)
+        {
+            if (pipe >= stripped.Length - 1)
+            {
+                throw new InvalidOperationException(
+                    "InterludeAnimClipNameParse: UKX pipe take has no sequence after '|' in clip=\""
+                    + clipName + "\".");
+            }
+
             return stripped.Substring(pipe + 1);
+        }
 
         int ao = stripped.LastIndexOf(".ao_", StringComparison.OrdinalIgnoreCase);
-        if (ao >= 0 && ao + 4 < stripped.Length)
-            return stripped.Substring(ao + 4);
+        if (ao >= 0)
+        {
+            if (ao + 4 >= stripped.Length)
+            {
+                throw new InvalidOperationException(
+                    "InterludeAnimClipNameParse: Resources take has empty suffix after '.ao_' in clip=\""
+                    + clipName + "\".");
+            }
 
-        return stripped;
+            return stripped.Substring(ao + 4);
+        }
+
+        // Player Animator slots and EditMode fixtures use AnimTween sequence ids directly as clip.name
+        // (e.g. Walk_1HS_FDarkElf) — no mesh.ao_ prefix in the Unity clip object name.
+        if (IsBareAnimTweenSequenceId(stripped))
+            return stripped;
+
+        throw new InvalidOperationException(
+            "InterludeAnimClipNameParse: clip name is not UKX mesh.ao|Seq, not Resources mesh.ao_take,"
+            + " and not a bare AnimTween sequence id. clip=\"" + clipName + "\".");
+    }
+
+    static bool IsBareAnimTweenSequenceId(string name)
+    {
+        if (name.IndexOf('.') >= 0)
+            return false;
+        if (name.IndexOf('\\') >= 0 || name.IndexOf('/') >= 0)
+            return false;
+        return true;
     }
 
     /// <summary>

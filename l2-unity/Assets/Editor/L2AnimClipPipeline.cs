@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -86,7 +87,7 @@ public static partial class L2AnimClipPipeline
     public static void PostProcessCreatureExportClip(AnimationClip clip)
     {
         if (clip == null)
-            return;
+            throw new ArgumentNullException(nameof(clip));
         StripRedundantEulerCurves(clip);
         ApplyStandardLoopSettings(clip, ShouldLoopCreatureLocomotion(clip.name));
     }
@@ -127,7 +128,6 @@ public static partial class L2AnimClipPipeline
         {
             "Assets/Resources/Data/Animations/LineageMonsters",
             "Assets/Resources/Data/Animations/LineageMonsters2",
-            "Assets/Resources/Data/Animations/LineageNpcs",
             "Assets/Resources/Data/Animations/LineageNPCs",
             "Assets/Resources/Data/Animations/LineageNPCs2",
             "Assets/Resources/Data/Animations/LineageNPCs4",

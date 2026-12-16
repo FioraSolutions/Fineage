@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Emit InterludeAnimResourceTake.tsv: AnimTween sequence id → shipped .anim take (after .ao_)."""
+"""Emit InterludeAnimResourceTake.tsv: AnimTween sequence id → shipped .anim take (after .ao_).
+
+Every (meshAnim, animTweenSequence) with a shipped take on disk gets a row, including identity
+(single-segment) takes. Runtime lookup has no passthrough — missing row is an error.
+"""
 from __future__ import annotations
 
 import re
@@ -59,17 +63,11 @@ def scan_shipped_by_mesh_sequence() -> dict[tuple[str, str], str]:
 
     for anim in ANIM_ROOT.rglob("*.anim"):
         stem = anim.stem
-        parent = anim.parent.name
-        mesh_folder = parent
-        if parent.lower() == "model":
-            mesh_folder = anim.parent.parent.name
-        if not mesh_folder:
+        ao = stem.lower().find(".ao_")
+        if ao <= 0:
             continue
-
-        prefix = mesh_folder + ".ao_"
-        if not stem.lower().startswith(prefix.lower()):
-            continue
-        resources_take = stem[len(prefix) :]
+        mesh_stem = stem[:ao]
+        resources_take = stem[ao + 4 :]
         if not resources_take:
             continue
 
@@ -77,7 +75,7 @@ def scan_shipped_by_mesh_sequence() -> dict[tuple[str, str], str]:
         if not seq:
             continue
 
-        mesh_anim = derive_mesh_anim_key(mesh_folder)
+        mesh_anim = derive_mesh_anim_key(mesh_stem)
         key = (mesh_anim.lower(), seq.lower())
         prev = found.get(key)
         if prev is None or prev == resources_take:
@@ -91,7 +89,7 @@ def scan_shipped_by_mesh_sequence() -> dict[tuple[str, str], str]:
 
 
 def scan_shipped_takes() -> dict[str, str]:
-    """normalized take -> canonical take as on disk."""
+    """normalized take -> canonical take as on disk (last .ao_ segment)."""
     takes: dict[str, str] = {}
     if not ANIM_ROOT.is_dir():
         return takes
@@ -109,15 +107,7 @@ def main() -> int:
     shipped_by_mesh = scan_shipped_by_mesh_sequence()
     shipped_tail = scan_shipped_takes()
     rows_dict: dict[tuple[str, str], str] = {}
-
     mesh_by_lower = {mesh.lower(): mesh for mesh in tween}
-
-    for mesh, sequences in sorted(tween.items()):
-        for seq in sorted(sequences):
-            canonical = shipped_tail.get(seq.lower())
-            if canonical is None or canonical == seq:
-                continue
-            rows_dict[(mesh, seq)] = canonical
 
     for (mesh_l, seq_l), take in shipped_by_mesh.items():
         mesh = mesh_by_lower.get(mesh_l)
@@ -126,9 +116,16 @@ def main() -> int:
         seq = next((s for s in tween[mesh] if s.lower() == seq_l), None)
         if seq is None:
             continue
-        if take == seq:
-            continue
         rows_dict[(mesh, seq)] = take
+
+    for mesh, sequences in sorted(tween.items()):
+        for seq in sorted(sequences):
+            if (mesh, seq) in rows_dict:
+                continue
+            canonical = shipped_tail.get(seq.lower())
+            if canonical is None or canonical == seq:
+                continue
+            rows_dict[(mesh, seq)] = canonical
 
     lines = [
         "# meshAnim\tanimTweenSequence\tresourcesTake (generated via scripts/interlude-anim-whitelist.py)",
@@ -137,7 +134,7 @@ def main() -> int:
         lines.append(f"{mesh}\t{seq}\t{take}")
 
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"wrote {OUT} ({len(rows_dict)} alias rows)")
+    print(f"wrote {OUT} ({len(rows_dict)} rows)")
     return 0
 
 

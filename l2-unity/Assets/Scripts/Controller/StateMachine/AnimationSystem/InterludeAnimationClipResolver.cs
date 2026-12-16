@@ -16,7 +16,6 @@ public static class InterludeAnimationClipResolver
         "LineageMonsters",
         "LineageNPCs",
         "LineageNPCs4",
-        "LineageNpcs",
     };
 
     /// <summary>

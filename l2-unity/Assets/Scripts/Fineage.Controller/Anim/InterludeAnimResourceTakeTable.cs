@@ -61,7 +61,12 @@ public static class InterludeAnimResourceTakeTable
         if (ByMeshSequence.TryGetValue(meshAnim + "\0" + animTweenSequence, out string take))
             return take;
 
-        return animTweenSequence;
+        string catalogPath = Path.Combine(Application.streamingAssetsPath, RelativePath);
+        throw new InvalidOperationException(
+            "InterludeAnimResourceTake: no catalog row"
+            + " meshAnim=\"" + meshAnim + "\""
+            + " animTweenSequence=\"" + animTweenSequence + "\""
+            + " path=\"" + catalogPath + "\"");
     }
 
     /// <summary>
