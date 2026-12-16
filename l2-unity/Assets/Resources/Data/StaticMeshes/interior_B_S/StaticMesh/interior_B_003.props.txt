@@ -1,0 +1,29 @@
+Materials[5] =
+{
+    Materials[0] = { Material=Shader'z_flag06', EnableCollision=true }
+    Materials[1] =
+    {
+        Material = Shader'z_paper01'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        Material = Texture'interior_B_board01'
+        EnableCollision = true
+    }
+    Materials[3] =
+    {
+        Material = Texture'interior_B_paper01'
+        EnableCollision = true
+    }
+    Materials[4] =
+    {
+        Material = Texture'interior_B_board01'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

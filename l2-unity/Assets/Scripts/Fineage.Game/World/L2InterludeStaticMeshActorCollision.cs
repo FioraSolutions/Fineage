@@ -7,6 +7,9 @@ using UnityEngine;
 /// </summary>
 public sealed class L2InterludeStaticMeshActorCollision : MonoBehaviour
 {
+    /// <summary>UE2 static mesh export name (Package.Group.Mesh), independent of the Unity object name.</summary>
+    public string meshRef;
+
     public bool bCollideActors = true;
     public bool bBlockActors = true;
     public bool bBlockPlayers = true;

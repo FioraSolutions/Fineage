@@ -1,0 +1,29 @@
+Materials[5] =
+{
+    Materials[0] =
+    {
+        Material = Texture'stone_altar.giran_stone_pose01_00'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = Shader'stone_altar.giran_stone_pose01_01_m'
+        EnableCollision = true
+    }
+    Materials[2] = { Material=None, EnableCollision=true }
+    Materials[3] =
+    {
+        Material = Texture'stone_altar.field_statues08'
+        EnableCollision = true
+    }
+    Materials[4] =
+    {
+        Material = Texture'stone_altar.field_statues02a'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

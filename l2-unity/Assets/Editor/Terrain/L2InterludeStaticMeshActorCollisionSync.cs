@@ -4,13 +4,13 @@ using UnityEngine;
 
 /// <summary>
 /// Attaches <see cref="L2InterludeStaticMeshActorCollision"/> from a tile t3d onto
-/// baked StaticMeshes.prefab instances (by mesh ref name + placement pose).
+/// baked StaticMeshes.prefab instances (by actor name or mesh ref + placement pose).
 /// </summary>
 public static class L2InterludeStaticMeshActorCollisionSync
 {
     const float PosTolerance = 1.5f;
 
-    public static int SyncPrefab(GameObject prefabRoot, string tileId, List<string> orphansOut = null)
+    public static int SyncPrefab(GameObject prefabRoot, string tileId)
     {
         L2StaticMeshActor actorSet = L2T3dStaticMeshActorImporter.GetL2StaticMeshActor(tileId);
         if (actorSet?.staticMeshes == null || actorSet.staticMeshes.Count == 0)
@@ -23,19 +23,22 @@ public static class L2InterludeStaticMeshActorCollisionSync
         {
             if (mf == null || mf.sharedMesh == null)
                 continue;
-            string meshRef = NormalizeActorMeshRef(mf.gameObject.name);
+            string meshRef = L2StaticMeshActorRef.GetMeshRef(mf.gameObject);
             if (meshRef.IndexOf('.') < 0)
                 continue;
             if (L2InterludeStaticMeshColliders.IsRenderOnlyLod(meshRef))
                 continue;
-            int matchIndex = FindMatchIndex(actors, used, meshRef, mf.transform);
+            int matchIndex = FindByActorName(actors, used, mf.gameObject.name);
             bool consumed = matchIndex >= 0;
+            if (matchIndex < 0)
+                matchIndex = FindMatchIndex(actors, used, meshRef, mf.transform);
             if (matchIndex < 0)
                 matchIndex = FindAnyByMeshRef(actors, meshRef);
             if (matchIndex < 0)
             {
-                orphansOut?.Add(meshRef + " (tile " + tileId + ", local " + mf.transform.localPosition + ")");
-                continue;
+                throw new System.InvalidOperationException("[Colliders] StaticMeshes.prefab orphan: mesh "
+                    + meshRef + " object '" + mf.gameObject.name + "' at local " + mf.transform.localPosition
+                    + " is not in Meta/" + tileId + ".t3d (legacy JSON drift — rebuild StaticMeshes from t3d only)");
             }
             if (consumed)
                 used[matchIndex] = true;
@@ -46,17 +49,24 @@ public static class L2InterludeStaticMeshActorCollisionSync
                 flags = mf.gameObject.AddComponent<L2InterludeStaticMeshActorCollision>();
                 attached++;
             }
+            flags.meshRef = match.staticMesh;
             flags.CopyFrom(match.collision);
         }
         return attached;
     }
 
-    static string NormalizeActorMeshRef(string gameObjectName)
+    static int FindByActorName(IList<L2StaticMesh> actors, bool[] used, string actorName)
     {
-        int dup = gameObjectName.LastIndexOf(" (", System.StringComparison.Ordinal);
-        if (dup > 0 && gameObjectName.EndsWith(")", System.StringComparison.Ordinal))
-            return gameObjectName.Substring(0, dup);
-        return gameObjectName;
+        if (string.IsNullOrEmpty(actorName))
+            return -1;
+        for (int i = 0; i < actors.Count; i++)
+        {
+            if (used[i])
+                continue;
+            if (string.Equals(actors[i].actorName, actorName, System.StringComparison.Ordinal))
+                return i;
+        }
+        return -1;
     }
 
     static int FindMatchIndex(IList<L2StaticMesh> actors, bool[] used, string meshRef, Transform t)

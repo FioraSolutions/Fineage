@@ -1,0 +1,37 @@
+Materials[9] =
+{
+    Materials[0] =
+    {
+        Material = Texture'interior_B_box03'
+        EnableCollision = true
+    }
+    Materials[1] = { Material=Shader'z_arm25', EnableCollision=true }
+    Materials[2] =
+    {
+        Material = Texture'interior_B_box02'
+        EnableCollision = true
+    }
+    Materials[3] =
+    {
+        Material = Texture'interior_B_box04'
+        EnableCollision = true
+    }
+    Materials[4] = { Material=Shader'z_arm08', EnableCollision=true }
+    Materials[5] = { Material=Shader'z_arm31', EnableCollision=true }
+    Materials[6] = { Material=Shader'z_arm22', EnableCollision=true }
+    Materials[7] =
+    {
+        Material = Texture'interior_B_tong02'
+        EnableCollision = true
+    }
+    Materials[8] =
+    {
+        Material = Texture'interior_B_tong01'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

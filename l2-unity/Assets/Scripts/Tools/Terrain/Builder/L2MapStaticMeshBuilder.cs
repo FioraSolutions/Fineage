@@ -45,19 +45,21 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
     public static void BuildSingleStaticMesh(L2StaticMesh staticMesh, GameObject container) {
         string who = string.IsNullOrEmpty(staticMesh.actorName) ? "StaticMeshActor" : staticMesh.actorName;
         if (!string.IsNullOrEmpty(staticMesh.unparsedStaticMesh)) {
-            Debug.LogError("[StaticMesh] " + who + " has an unparsed StaticMesh line: "
-                + staticMesh.unparsedStaticMesh + ". Skipping this actor.");
-            return;
+            throw new System.InvalidOperationException("[StaticMesh] " + who + " has an unparsed StaticMesh line: "
+                + staticMesh.unparsedStaticMesh);
         }
         if (string.IsNullOrEmpty(staticMesh.staticMesh)) {
-            Debug.LogError("[StaticMesh] " + who + " has no StaticMesh. Skipping this actor.");
-            return;
+            throw new System.InvalidOperationException("[StaticMesh] " + who + " has no StaticMesh");
+        }
+        if (string.IsNullOrEmpty(staticMesh.actorName)) {
+            throw new System.InvalidOperationException("[StaticMesh] " + staticMesh.staticMesh
+                + " has no StaticMeshActor Name= in t3d");
         }
         string meshPath = StaticMeshUtils.GetMeshPath(staticMesh.staticMesh);
         GameObject go = AssetDatabase.LoadAssetAtPath<GameObject>(meshPath);
         if (go == null) {
-            Debug.LogError("[StaticMesh] missing FBX for " + staticMesh.staticMesh + " at " + meshPath);
-            return;
+            throw new System.IO.FileNotFoundException("[StaticMesh] missing FBX for " + staticMesh.staticMesh
+                + " at " + meshPath, meshPath);
         }
 
         float drawScale = staticMesh.scaleX != 0f ? staticMesh.scaleX : staticMesh.scale;
@@ -76,12 +78,13 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
             go,
             pose.position,
             pose.rotation);
-        instantiated.name = staticMesh.staticMesh;
+        instantiated.name = staticMesh.actorName;
         instantiated.transform.localScale = pose.localScale;
         instantiated.transform.parent = container.transform;
         var collision = instantiated.GetComponent<L2InterludeStaticMeshActorCollision>();
         if (collision == null)
             collision = instantiated.AddComponent<L2InterludeStaticMeshActorCollision>();
+        collision.meshRef = staticMesh.staticMesh;
         collision.CopyFrom(staticMesh.collision);
         L2StaticMeshActorMaterialSlots.AssignMissingSlots(instantiated, meshPath, staticMesh.staticMesh);
     }

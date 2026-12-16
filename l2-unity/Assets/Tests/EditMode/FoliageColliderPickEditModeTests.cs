@@ -43,7 +43,8 @@ public sealed class FoliageColliderPickEditModeTests
         for (int i = 0; i < filters.Length; i++)
         {
             MeshFilter mf = filters[i];
-            if (mf == null || mf.sharedMesh == null || mf.gameObject.name != DarkElfTreeMeshName)
+            if (mf == null || mf.sharedMesh == null
+                || L2StaticMeshActorRef.GetMeshRef(mf.gameObject) != DarkElfTreeMeshName)
                 continue;
             var mc = mf.GetComponent<MeshCollider>();
             Assert.IsNotNull(mc, mf.gameObject.name + " missing MeshCollider");

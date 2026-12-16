@@ -33,13 +33,14 @@ public static class L2StaticMeshSwaySystem
         if (actors.Count == 0)
             return 0;
 
-        var byName = new Dictionary<string, List<Transform>>(StringComparer.OrdinalIgnoreCase);
+        var byMesh = new Dictionary<string, List<Transform>>(StringComparer.OrdinalIgnoreCase);
         Transform root = staticMeshesRoot.transform;
         for (int i = 0; i < root.childCount; i++)
         {
             Transform child = root.GetChild(i);
-            if (!byName.TryGetValue(child.name, out List<Transform> list))
-                byName[child.name] = list = new List<Transform>();
+            string meshKey = L2StaticMeshActorRef.GetMeshRef(child.gameObject);
+            if (!byMesh.TryGetValue(meshKey, out List<Transform> list))
+                byMesh[meshKey] = list = new List<Transform>();
             list.Add(child);
         }
 
@@ -60,7 +61,7 @@ public static class L2StaticMeshSwaySystem
             Vector3 expected = VectorUtils.ConvertPosToUnity(a.LocationUu);
             Transform best = null;
             float bestDistance = PositionTolerance;
-            if (byName.TryGetValue(a.Mesh, out List<Transform> candidates))
+            if (byMesh.TryGetValue(a.Mesh, out List<Transform> candidates))
             {
                 for (int c = 0; c < candidates.Count; c++)
                 {
