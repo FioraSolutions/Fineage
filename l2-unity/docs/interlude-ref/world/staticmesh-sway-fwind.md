@@ -1,31 +1,45 @@
 # StaticMesh actor sway (`FWind::Sway` / `UStaticMesh`)
 
-## Binary (`Engine.dll`, Interlude retail)
+## Source search (2026-12-16, ~20 min)
 
-| Item | Value |
-|------|--------|
-| Path | `Lineage II/system/engine.dll` (local: `~/Projects/l2-ref/interlude/...`) |
-| `ImageBase` | `0x10300000` (PE32; matches [L2AssetPipeline FINDINGS](https://github.com/jota2rz/L2AssetPipeline/blob/main/docs/FINDINGS.md)) |
-| Sections | One large packed region + `.rsrc` / `.idata` / **`Themida`** — no plain `.text` export |
-| Clayton cite `FUN_10588960` / VA `0x10588960` | File offset `0x288960`: repeating `37 88 5f 03` pattern; Capstone decodes as `aaa` / `mov byte [edi+3], bl` — **not** valid `FWind::Sway` code on this binary |
+| Attempt | Result |
+|---------|--------|
+| **(a) Interlude `engine.dll`** | `~/Projects/l2-ref/interlude/Lineage II/system/engine.dll` — Themida-packed; VA `0x10588960` not valid code (see run 1 report). **No export table symbol** `?Sway@FWind@@` (packed blob). |
+| **(a) H5 client** | `~/Projects/l2-ref/h5/` — **no `engine.dll`** (only installer `ISSetup.dll`; decrypted/extracted trees hold `.u` / `.dat`, not UE2 render DLLs). **Not used as sway source.** |
+| **(a) All DLLs under `~/Projects/l2-ref`** | 24 DLLs scanned (Interlude `system/*.dll` + H5 installer). **No** `FWind::Sway` / `Sway` export on `Engine.dll`/`Core.dll`/`D3DDrv.dll`; `Window.dll` false-positives on `FWindow*`. |
+| **(b) Clayton `l2unity`** | Public [`WindSway.cs`](https://github.com/claytonhmagalhaess/l2unity/blob/793413f46b84a67a1f41c26c75e923d232127f92/l2unity/Assets/L2Web/Scripts/Render/WindSway.cs) — **verbatim formula** (Portuguese header): |
 
-**Conclusion:** `FWind::Sway` cannot be disassembled from the shipped Interlude `Engine.dll` on this machine without unpacking Themida. Do not treat Ghidra notes tied to `0x10588960` as verified on retail.
+```text
+RenderStaticMesh … chama FWind::Sway (0x10588960) …
+Rotation = Orig + (R - Orig) * sin(pi S1 / F)
+S1 = float(S1 + 0,05); se S1 > F: S1 = 0, S0 = -S0, S2 = 0,5 M (appSRand() - 0,5)
+O passo e por quadro desenhado (nao por segundo)
+```
 
-## Script / data (confirmed without Engine.dll)
+C# implementation: `s1 = (float)(s1 + 0.05);` per `Step` call; Unity `Tick` accumulates **`StepRate = 60`** Hz (`acc * 60` steps). **Clayton does not use `DeltaSeconds` for S1.**
 
-| Source | What is confirmed |
-|--------|-------------------|
-| `tools/interlude-extract/ExportStaticMeshSway.java` + client `.usx` | Per-mesh `bSwayObject`, `Frequency`, `MaxSwayAngle` (licensee fields on `UStaticMesh`) |
-| `ue2-staticmesh-sway.tsv` | Example bush `field_deco_S.Aden_grass.Aden_gardengrass003`: `Frequency=1`, `MaxSwayAngle=1` |
-| `GameEngine.uc` (decompiled `Engine.u`) | `struct FWind { … float DeltaSeconds; }` — wind tick carries **seconds** |
-| UE rotator | `65536` units per full turn → `MaxSwayAngle` is **degrees** (`65536/360` per degree) |
+| Confirmed without disasm | Source |
+|--------------------------|--------|
+| Mesh fields | `ExportStaticMeshSway.java` / TSV — e.g. `Aden_gardengrass003`: `Frequency=1`, `MaxSwayAngle=1` |
+| `FWind` struct | `GameEngine.uc` lines 18–27 — includes `DeltaSeconds` (decompile under `l2-ref/interlude/decompiles/.../Engine.u/GameEngine.uc`) |
+| Rotator scale | 65536/turn; Clayton uses `m * 182` |
 
-## Fineage implementation (post #2348)
+## Fineage choice (run 2+, #2348)
 
-Retail draws each swaying `StaticMeshActor` once per frame and advances phase by that frame’s elapsed seconds (`FWind.DeltaSeconds` semantics). `Frequency` is the **half-wave duration in seconds** (phase reset when `S1 > Frequency`).
+**Retail `Engine.dll` disasm unavailable (Themida).** Clayton’s published path is **+0.05 per sway invocation per drawn frame** (fps-dependent unless normalized).
 
-`L2StaticMeshSwayStep.Step(..., deltaSeconds)` does `S1 += deltaSeconds` (not a fixed `0.05` per call and not a decoupled 60 Hz clock). `sin(π·S1/F)` and `MaxSwayAngle` scaling are unchanged from the prior Clayton-shaped model until a future unpacked `Engine.dll` cite revises them.
+Fineage **intentionally diverges** for fps-stable play:
 
-## Deco grass (`L2WorldWind` / terrain shader)
+- `L2StaticMeshSwayStep.Step(..., deltaSeconds)` → **`S1 += deltaSeconds`**
+- **`Frequency` treated as half-wave duration in seconds** (reset when `S1 > Frequency`)
+- `sin(π·S1/F)`, target rotator, `MaxSwayAngle` in degrees — still Clayton-shaped; **not verified** in retail binary
 
-Separate path; not covered by this document. Same **seconds vs tick** risk may apply there — audit separately.
+**Needs visual side-by-side with Interlude retail** to confirm period/amplitude. Do not treat EditMode expectations as ground truth from the client.
+
+## Behavioral tests
+
+Expectations live in `StaticMeshSwayFWindDeltaSecondsInterpretation` (values **derived from the DeltaSeconds interpretation above**, not from Clayton’s `+0.05`/frame).
+
+## Deco grass (`L2WorldWind`)
+
+Separate shader path — not fixed here; possible tick/unit mismatch worth a separate audit.

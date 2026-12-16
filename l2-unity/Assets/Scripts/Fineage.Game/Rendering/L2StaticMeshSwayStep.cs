@@ -15,27 +15,23 @@ using UnityEngine;
 ///   V = Normalize((Wind.Direction.Rotation() + Orig).Vector()) * S0
 ///   R = (ftol(V.X·M·K), ftol(Orig.Yaw + S2·M·K), ftol(V.Y·M·K))       [I] target
 ///   Rotation = Orig + (R − Orig) · sin(π·S1 / F)                       (FRotator ints, truncated)
-///   S1 = float(S1 + DeltaSeconds)                                        (per sway invocation)
+///   S1 = float(S1 + Δseconds) per invocation                             (Fineage #2348)
 ///   if (S1 &gt; F) { S1 = 0; S0 = −S0; S2 = 0.5·M·(appSRand() − 0.5) }   [I] condition and S2
 ///
-/// Phase advance uses <b>seconds</b> (<c>GameEngine.FWind.DeltaSeconds</c> in
-/// decompiled <c>Engine.u</c>; retail <c>Engine.dll</c> is Themida-packed — see
-/// <c>Docs/interlude-ref/world/staticmesh-sway-fwind.md</c>). The old <c>0.05</c> constant matched
-/// one 20 Hz frame step in Clayton’s notes, not a fixed rate independent of time.
+/// Clayton (<c>claytonhmagalhaess/l2unity</c> <c>WindSway.cs</c>) documents
+/// <c>S1 += 0.05</c> per <b>drawn frame</b>, not per second. Fineage uses wall-clock
+/// <c>deltaSeconds</c> per frame so sway is fps-independent; <c>GameEngine.FWind.DeltaSeconds</c>
+/// (decompiled <c>Engine.u</c>) motivates that choice but does not prove retail S1 integration.
+/// Retail <c>Engine.dll</c> is Themida-packed — see <c>Docs/interlude-ref/world/staticmesh-sway-fwind.md</c>.
+/// Visual retail parity still required.
 ///
-/// [I] = target rotator, flip/jitter — still inferred (binary not disassembled). Only
+/// [I] = target rotator, flip/jitter — inferred (binary not disassembled). Only
 /// <c>FWind.Direction</c> feeds this path; Speed, Accel, Force and LifeTime do not.
 /// </summary>
 public static class L2StaticMeshSwayStep
 {
     /// <summary>FRotator units per degree, 65536/360 = 182.0444 (MaxSwayAngle is in degrees).</summary>
     public const double RotatorUnitsPerDegree = 65536.0 / 360.0;
-
-    /// <summary>
-    /// Legacy Clayton increment per sway call at ~20 Hz; kept for tests that simulate discrete
-    /// invocations with a fixed step (see <see cref="TreeWindSwayEditModeTests"/>).
-    /// </summary>
-    public const float LegacyInvocationDeltaSeconds = 0.05f;
 
     /// <summary>Per-actor sway state (S0 side, S1 phase, S2 yaw jitter). Zero = never swayed.</summary>
     public struct State

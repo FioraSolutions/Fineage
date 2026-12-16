@@ -60,10 +60,10 @@ public sealed class FoliageWindSwayEditModeTests
 
     /// <summary>
     /// Drives production <see cref="L2StaticMeshSwaySystem"/> for the reference bush; period and
-    /// peak lean must match retail constants and match across frame rates (#2348).
+    /// peak lean must match <see cref="StaticMeshSwayFWindDeltaSecondsInterpretation"/> across frame rates (#2348).
     /// </summary>
     [Test]
-    public void Reference_bush_sway_period_and_lean_match_retail_at_multiple_frame_rates()
+    public void Reference_bush_sway_period_and_lean_match_delta_seconds_interpretation_at_multiple_frame_rates()
     {
         Assert.IsTrue(TryParseRetailMeshRow(ReferenceSmallBushMesh, out _, out float frequency, out float maxAngle,
             out _));
@@ -72,10 +72,10 @@ public sealed class FoliageWindSwayEditModeTests
         float period60 = SimulateFullCycleSeconds(1f / 60f, 6f, frequency, maxAngle, out float lean60);
         float period144 = SimulateFullCycleSeconds(1f / 144f, 6f, frequency, maxAngle, out float lean144);
 
-        float expectedPeriod = InterludeStaticMeshSwayRetailTiming.FullCycleSecondsAtFrequency1;
-        float expectedLean = InterludeStaticMeshSwayRetailTiming.MaxLeanDegreesAtMaxSwayAngle1;
-        float tolP = InterludeStaticMeshSwayRetailTiming.PeriodToleranceSeconds;
-        float tolL = InterludeStaticMeshSwayRetailTiming.LeanToleranceDegrees;
+        float expectedPeriod = StaticMeshSwayFWindDeltaSecondsInterpretation.FullCycleSecondsAtFrequency1;
+        float expectedLean = StaticMeshSwayFWindDeltaSecondsInterpretation.MaxLeanDegreesAtMaxSwayAngle1;
+        float tolP = StaticMeshSwayFWindDeltaSecondsInterpretation.PeriodToleranceSeconds;
+        float tolL = StaticMeshSwayFWindDeltaSecondsInterpretation.LeanToleranceDegrees;
 
         Assert.AreEqual(expectedPeriod, period30, tolP, "30 fps full cycle");
         Assert.AreEqual(expectedPeriod, period60, tolP, "60 fps full cycle");
