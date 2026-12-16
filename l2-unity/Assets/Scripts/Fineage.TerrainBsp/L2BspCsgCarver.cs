@@ -26,9 +26,13 @@ namespace Fineage.TerrainBsp
   ///  - A world-shell subtract (Brush527 idx17: pos zero, verts ±327680, the
   ///    UE2 "subtract the whole world" portal shell) was excluded only by the
   ///    position==zero accident in BrushUsable. It is now excluded by an
-  ///    explicit world-shell rule (IsWorldShellSubtract): every shell in the
-  ///    baked fleet spans 655360×524288×32768 UU, orders of magnitude beyond
-  ///    any room brush, and carving with it would delete the tile.
+  ///    exact rule (IsWorldShellSubtract): a CSG_Subtract whose world X
+  ///    bounds are exactly the UE2 world limit ±327680 (source: the retail
+  ///    dumps themselves, e.g. 21_18 Brush5 Meta/21_18.t3d:17315ff, and the
+  ///    fleet audit of all 42 dumps — 30 shells, every one with X span
+  ///    exactly 655360). Carving with it would delete the tile. A brush
+  ///    that looks like a shell but is not exactly at the bound throws
+  ///    instead of being silently skipped or silently carved.
   ///  - Position is never a usability signal: retail dumps carry hole-cutting
   ///    volumes at the origin (the Elven-Village door fixture, and real
   ///    world-space subtracts such as the lobby shell Brush5), so
@@ -56,19 +60,20 @@ namespace Fineage.TerrainBsp
     /// <summary>Convexity slack in UU: authoring noise on rotated boxes in the retail dumps (worst seen 7.0 UU on 23_12 Brush157).</summary>
     const float ConvexSlack = 16f;
     /// <summary>
-    /// World-shell span threshold in UU. The bound is the UE2 world extent
-    /// seen in every retail Conquest dump: the portal-shell subtract spans
-    /// exactly ±327680 on X (span 655360 = 2*327680), ±262144..±294912 on Y
-    /// and ±16384 on Z (fleet audit of all 42 committed dumps: 30 shells, all
-    /// X-span precisely 655360). 327680 = 2^15 * 10 is the signed-16k UE2
-    /// world-coordinate limit the shell brush is authored against
-    /// (e.g. 21_18 Brush5, Meta/21_18.t3d:17315ff: Origin
-    /// -327680,-262144,-16384 .. +327680,+262144,+16384). Any subtract
-    /// spanning >60000 UU on an axis is such a shell, orders of magnitude
-    /// beyond every genuine room brush (largest legit subtract span in the
-    /// fleet is far below this), so it never carves tile geometry.
+    /// UE2 world X bound in UU: the portal-shell subtract is authored to
+    /// exactly ±327680 on X (span 655360 = 2*327680). Source is the retail
+    /// dump geometry itself: 21_18 Brush5 (Meta/21_18.t3d:17315ff, Origin
+    /// -327680,-262144,-16384 .. +327680,+262144,+16384) and the fleet audit
+    /// of all 42 committed dumps — 30 world-shell subtracts, every one with
+    /// world X bounds exactly -327680..+327680 (Y spans 524288 or 589824,
+    /// Z span 32768). No public UE2 engine source with the constant was
+    /// found (checked UE2 mirrors + extracted Engine.u scripts); the dumps
+    /// are the evidence. The shell test is exact equality on X, never a
+    /// span threshold: a large subtract that is not exactly at this bound
+    /// is a real brush and carves (see the near-miss throw in
+    /// <see cref="IsWorldShellSubtract"/>).
     /// </summary>
-    const float WorldShellSpan = 60000f;
+    const float Ue2WorldXBound = 327680f;
     /// <summary>Fragment area below this (UU²) is dropped as degenerate sliver.</summary>
     const float MinFragmentArea = 0.5f;
 
@@ -120,43 +125,73 @@ namespace Fineage.TerrainBsp
     }
 
     /// <summary>
-    /// True for the UE2 world-shell subtract (the "subtract the entire world"
-    /// brush every Conquest map carries for its portal/zone shell): a
-    /// CSG_Subtract whose world span exceeds <see cref="WorldShellSpan"/> on
-    /// any axis, or whose local verts are the ±327680 shell box. Shells never
-    /// carve tile geometry.
+    /// True only for the UE2 world-shell subtract (the "subtract the entire
+    /// world" brush every Conquest map carries for its portal/zone shell):
+    /// a CSG_Subtract whose world X bounds are EXACTLY the UE2 world limit
+    /// ±<see cref="Ue2WorldXBound"/> (source: retail dumps, e.g. 21_18
+    /// Brush5 Meta/21_18.t3d:17315ff; fleet audit of 42 dumps — 30 shells,
+    /// all X == ±327680 exactly). Equality is exact (float ==), not a
+    /// threshold: the dump prints these coordinates with full precision
+    /// ("-327680.000000"), so an exact match is well-defined, and a brush
+    /// that merely comes close must not be silently reclassified.
+    /// Shells never carve tile geometry.
     /// </summary>
     public static bool IsWorldShellSubtract(L2BspBrush b)
     {
       if (b == null || !string.Equals(b.csgOper, CsgSubtract, StringComparison.Ordinal))
         return false;
-      if (BrushHasHugeVertices(b))
-        return true;
+      if (!BrushWorldXBounds(b, out float minX, out float maxX))
+        return false;
+      return minX == -Ue2WorldXBound && maxX == Ue2WorldXBound;
+    }
+
+    /// <summary>World-space X bounds over every vertex of the brush; false when it has no vertices.</summary>
+    static bool BrushWorldXBounds(L2BspBrush b, out float minX, out float maxX)
+    {
+      minX = float.MaxValue;
+      maxX = float.MinValue;
+      if (b == null || b.polygons == null)
+        return false;
       Vector3 basePos = b.position - b.prePivot;
-      float[] min = { float.MaxValue, float.MaxValue, float.MaxValue };
-      float[] max = { float.MinValue, float.MinValue, float.MinValue };
       bool any = false;
-      foreach (var pd in b.polygons ?? Array.Empty<L2BspPoly>())
+      foreach (var pd in b.polygons)
       {
         if (pd?.vertices == null) continue;
         foreach (var v in pd.vertices)
         {
-          Vector3 w = basePos + v;
+          float x = basePos.x + v.x;
           any = true;
-          for (int ax = 0; ax < 3; ax++)
-          {
-            float c = Axis(w, ax);
-            if (c < min[ax]) min[ax] = c;
-            if (c > max[ax]) max[ax] = c;
-          }
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
         }
       }
-      return any && (max[0] - min[0] > WorldShellSpan
-                     || max[1] - min[1] > WorldShellSpan
-                     || max[2] - min[2] > WorldShellSpan);
+      return any;
     }
 
-    /// <summary>Append this brush's convex volume when it is a usable, non-shell CSG_Subtract.</summary>
+    /// <summary>
+    /// True when a CSG_Subtract looks like a world shell but is not exactly
+    /// at the ±<see cref="Ue2WorldXBound"/> bound: either bound past the
+    /// world limit, or a vertex beyond it in world X. Such a brush is an
+    /// authoring/dump error — <see cref="AccumulateSubtract"/> throws on it
+    /// (naming brush and tile) instead of silently skipping it as a shell
+    /// or carving the tile away with it. Genuine large subtracts below the
+    /// bound (largest non-shell in the fleet: 25008 UU span, 20_20 Brush44)
+    /// are unaffected and carve normally.
+    /// </summary>
+    static bool IsNearMissWorldShell(L2BspBrush b)
+    {
+      if (b == null || !string.Equals(b.csgOper, CsgSubtract, StringComparison.Ordinal))
+        return false;
+      return BrushWorldXBounds(b, out float minX, out float maxX)
+             && (minX < -Ue2WorldXBound || maxX > Ue2WorldXBound);
+    }
+
+    /// <summary>
+    /// Append this brush's convex volume when it is a usable, non-shell
+    /// CSG_Subtract. A near-miss shell (world X past the ±327680 bound but
+    /// not exactly the shell) throws InvalidDataException naming the brush
+    /// and tile — never a silent skip, never silently carved.
+    /// </summary>
     public static void AccumulateSubtract(L2BspBrush brush, List<L2BspSubtractVolume> into, string tileId)
     {
       if (into == null)
@@ -165,6 +200,10 @@ namespace Fineage.TerrainBsp
         return;
       if (IsWorldShellSubtract(brush))
         return;
+      if (IsNearMissWorldShell(brush))
+        throw new InvalidDataException("[BspCsg] subtract brush '" + brush.name + "' (tile " + tileId
+            + ") reaches world X beyond the UE2 bound ±" + Ue2WorldXBound
+            + " but is not exactly the world shell — refusing to silently skip or carve it");
       if (!BrushUsable(brush))
         return;
       into.Add(BuildVolume(brush, tileId));
@@ -186,7 +225,7 @@ namespace Fineage.TerrainBsp
       if (!L2BspPolyFlags.ShouldRenderBrush(b.polyFlags))
         return "brush flags not rendered";
       if (BrushHasHugeVertices(b) && !IsWorldShellSubtract(b))
-        return "vertex exceeds 60000";
+        return "vertex beyond UE2 world bound ±" + Ue2WorldXBound;
       return null;
     }
 
@@ -627,14 +666,25 @@ namespace Fineage.TerrainBsp
       return !BrushHasHugeVertices(b);
     }
 
+    /// <summary>
+    /// True when any vertex sits beyond the UE2 world bound on an axis.
+    /// The exact world shell itself (world X == ±327680) is NOT huge: its
+    /// coordinates are the authored bound, and <see cref="IsWorldShellSubtract"/>
+    /// excludes it by rule where it matters. A subtract past the bound is a
+    /// near-miss shell (see <see cref="IsNearMissWorldShell"/>).
+    /// </summary>
     static bool BrushHasHugeVertices(L2BspBrush b)
     {
+      Vector3 basePos = b.position - b.prePivot;
       foreach (var pd in b.polygons)
       {
         if (pd?.vertices == null) continue;
         foreach (var v in pd.vertices)
-          if (Mathf.Abs(v.x) > 60000f || Mathf.Abs(v.y) > 60000f || Mathf.Abs(v.z) > 60000f)
+        {
+          Vector3 w = basePos + v;
+          if (Mathf.Abs(w.x) > Ue2WorldXBound || Mathf.Abs(w.y) > Ue2WorldXBound || Mathf.Abs(w.z) > Ue2WorldXBound)
             return true;
+        }
       }
       return false;
     }

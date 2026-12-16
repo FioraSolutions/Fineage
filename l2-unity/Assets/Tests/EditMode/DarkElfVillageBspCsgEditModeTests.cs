@@ -377,23 +377,56 @@ public sealed class DarkElfVillageBspCsgEditModeTests
     [Test]
     public void World_shell_subtract_is_excluded_by_rule_not_position_accident()
     {
-        // Synthetic world shell: CSG_Subtract at world origin spanning
-        // +-327680 UU (the UE2 "subtract the whole world" shell, e.g.
-        // 20_18's raw Brush527 before compilation). It must never become a
-        // carve volume; exclusion is by the explicit span/huge-vertex rule,
-        // not by the position==zero accident. A normal subtract IS kept.
-        var shell = BoxBrush("WorldShell", L2BspCsgCarver.CsgSubtract, 1, 1, 1,
-            new Vector3(0, 0, 0), new Vector3(655360, 524288, 32768));
+        // Synthetic world shell: CSG_Subtract spanning exactly the UE2
+        // world X bound +-327680 (the "subtract the whole world" portal
+        // shell, e.g. 21_18 Brush5). It must never become a carve volume;
+        // exclusion is by the exact-bound rule, not by position==zero and
+        // not by a span threshold. A normal subtract IS kept.
+        var shell = BoxBrush("WorldShell", L2BspCsgCarver.CsgSubtract, 0, 0, 0,
+            new Vector3(-327680, -262144, -16384), new Vector3(327680, 262144, 16384));
         var subtracts = new List<L2BspSubtractVolume>();
         L2BspCsgCarver.AccumulateSubtract(shell, subtracts, "20_18");
         Assert.IsEmpty(subtracts, "world-shell subtract must not become a carve volume");
-        Assert.IsTrue(L2BspCsgCarver.IsWorldShellSubtract(shell), "huge-span shell must classify as world shell");
+        Assert.IsTrue(L2BspCsgCarver.IsWorldShellSubtract(shell), "exact +-327680 shell must classify as world shell");
 
         var normalBrush = BoxBrush("DoorCut", L2BspCsgCarver.CsgSubtract, 400, 400, 400,
             new Vector3(400, 400, 400), new Vector3(600, 600, 600));
         var normal = new List<L2BspSubtractVolume>();
         L2BspCsgCarver.AccumulateSubtract(normalBrush, normal, "20_18");
         Assert.AreEqual(1, normal.Count, "normal subtract must be accumulated");
+    }
+
+    [Test]
+    public void Large_subtract_below_world_bound_carves_normally()
+    {
+        // A subtract with span 100000 UU is large but NOT the world shell
+        // (its world X bounds are not exactly +-327680): the exact-bound
+        // rule must keep it as a normal carve volume. The old
+        // span>60000 heuristic wrongly excluded such brushes.
+        var big = BoxBrush("BigCut", L2BspCsgCarver.CsgSubtract, 0, 0, 0,
+            new Vector3(-50000, -50000, -50000), new Vector3(50000, 50000, 50000));
+        Assert.IsFalse(L2BspCsgCarver.IsWorldShellSubtract(big),
+            "span-100000 subtract below the world bound is not the shell");
+        var volumes = new List<L2BspSubtractVolume>();
+        L2BspCsgCarver.AccumulateSubtract(big, volumes, "20_18");
+        Assert.AreEqual(1, volumes.Count, "large non-shell subtract must carve normally");
+    }
+
+    [Test]
+    public void Near_miss_world_shell_throws_naming_brush_and_tile()
+    {
+        // One bound past +-327680 but not exactly the shell pair: an
+        // authoring/dump error. AccumulateSubtract must throw (naming the
+        // brush and tile), never silently skip it as a shell and never
+        // carve the whole tile away with it.
+        var nearMiss = BoxBrush("NearShell", L2BspCsgCarver.CsgSubtract, 0, 0, 0,
+            new Vector3(-400000, -262144, -16384), new Vector3(327680, 262144, 16384));
+        Assert.IsFalse(L2BspCsgCarver.IsWorldShellSubtract(nearMiss),
+            "past-bound brush is not the exact shell");
+        var ex = Assert.Throws<InvalidDataException>(() =>
+            L2BspCsgCarver.AccumulateSubtract(nearMiss, new List<L2BspSubtractVolume>(), "21_18"));
+        StringAssert.Contains("NearShell", ex.Message);
+        StringAssert.Contains("21_18", ex.Message);
     }
 
     [Test]

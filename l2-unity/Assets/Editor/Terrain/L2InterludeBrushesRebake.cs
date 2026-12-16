@@ -99,13 +99,15 @@ public static class L2InterludeBrushesRebake
         foreach (string meshPath in Directory.EnumerateFiles(mapsRoot, "Brushes_Mesh.asset", SearchOption.AllDirectories))
         {
             string tile = Path.GetFileName(Path.GetDirectoryName(meshPath));
-            string t3d = Path.Combine(mapsRoot, tile, "Meta", tile + ".t3d");
-            if (!File.Exists(t3d))
+            // One resolver owns "which Meta placement dump does this tile have" (#2064).
+            L2MetaDump dump = L2MetaDumpResolver.ResolveFromMetaFolder(
+                Path.Combine(mapsRoot, tile, "Meta"), tile);
+            if (dump.T3dPath == null)
             {
-                yield return tile + " (no Meta dump at " + t3d + ")";
+                yield return tile + " (no Meta dump at " + dump.ExpectedT3dPath + ")";
                 continue;
             }
-            var brushes = L2T3DBrushParser.ParseFile(t3d);
+            var brushes = L2T3DBrushParser.ParseFile(dump.T3dPath);
             string reason = L2BspBrushBakeStamp.StaleReason("Assets/Resources/Data/Maps/" + tile, brushes, projectRoot);
             if (reason != null)
                 yield return tile + ": " + reason;
