@@ -237,6 +237,8 @@ public partial class L2GameUI
             gameObject.AddComponent<QuestArrowEffect>();
         if (GetComponent<TutorialQuestOverlay>() == null)
             gameObject.AddComponent<TutorialQuestOverlay>();
+        if (GetComponent<QuestTutorialClientEventBridge>() == null)
+            gameObject.AddComponent<QuestTutorialClientEventBridge>();
         HudNotificationButtons.Ensure().Attach(_rootVisualContainer);
     }
 }

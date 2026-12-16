@@ -293,5 +293,16 @@ public sealed class RequestTutorialPassCmdToServerCommand : INetworkCommand
     }
 }
 
+/// <summary>Mobius RequestTutorialClientEvent (Net 0x03FF / retail 0x7E): an armed tutorial detector fired.</summary>
+public sealed class RequestTutorialClientEventCommand : INetworkCommand
+{
+    public int EventId;
+
+    public RequestTutorialClientEventCommand(int eventId)
+    {
+        EventId = eventId;
+    }
+}
+
 /// <summary>Fineage Net TX opcode 32. Body key 0 is the clan name.</summary>
 

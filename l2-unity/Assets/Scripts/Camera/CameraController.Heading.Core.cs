@@ -8,6 +8,23 @@ public partial class CameraController
         _x = heading;
     }
 
+    /// <summary>Retail POV init (tutorial_05): align orbit yaw with the character facing.</summary>
+    public void InitializePovToCharacterFacing()
+    {
+        if (_target == null)
+            throw new InvalidOperationException("[Camera] InitializePovToCharacterFacing requires a camera target.");
+
+        _x = _target.eulerAngles.y;
+        _y = _pitchAngle;
+    }
+
+    public bool TryGetOrbitYawPitch(out float yaw, out float pitch)
+    {
+        yaw = _x;
+        pitch = _y;
+        return _target != null;
+    }
+
     Vector3 LookAtPoint()
     {
         float boneOffset = 0f;

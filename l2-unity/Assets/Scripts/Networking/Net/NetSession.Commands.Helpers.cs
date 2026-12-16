@@ -64,6 +64,9 @@ public sealed partial class NetSession
     public Task SendRequestTutorialPassCmdToServer(string text) =>
         _commandSender.SendRequestTutorialPassCmdToServerAsync(text);
 
+    public Task SendRequestTutorialClientEvent(int eventId) =>
+        _commandSender.SendRequestTutorialClientEventAsync(eventId);
+
     public Task SendPartyInviteRequest(int targetObjectId, int itemDistribution = 0) =>
         _commandSender.SendPartyInviteRequestAsync(targetObjectId, itemDistribution);
 
