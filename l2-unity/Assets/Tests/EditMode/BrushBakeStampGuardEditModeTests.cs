@@ -8,9 +8,10 @@ using UnityEngine;
 
 /// <summary>
 /// #2274: every committed Brushes_Mesh.asset must carry a bake stamp matching the
-/// current Meta dump and carver version. A stale bake (pre-CSG legacy mesh) fails
-/// here by tile id and asset path; rebake via Shnok/0.4. [Interlude] Rebuild BSP
-/// brushes for the named tile.
+/// current Meta dump and the SHA-256 of the carver/resolver/builder sources
+/// (any algorithm edit reddens this guard without a manual version bump). A
+/// stale bake (pre-CSG legacy mesh) fails here by tile id and asset path;
+/// rebake via Shnok/0.4. [Interlude] Rebake BSP brushes for tile...
 /// </summary>
 public sealed class BrushBakeStampGuardEditModeTests
 {
@@ -47,7 +48,7 @@ public sealed class BrushBakeStampGuardEditModeTests
                 failures.Add(tile + " (" + folder + "/Brushes_Mesh.asset): " + reason);
         }
         Assert.IsEmpty(failures,
-            "Stale brush bakes (rebake via Shnok/0.4. [Interlude] Rebuild BSP brushes):\n" + string.Join("\n", failures));
+            "Stale brush bakes (rebake via Shnok/0.4. [Interlude] Rebake BSP brushes for tile...):\n" + string.Join("\n", failures));
     }
 
     [Test]
@@ -66,13 +67,14 @@ public sealed class BrushBakeStampGuardEditModeTests
                 polygons = new[] { new L2BspPoly { texture = "sylen_temple_t.oren_sylen_001_1" } }
             }
         };
-        var stamp = L2BspBrushBakeStamp.BuildStamp(brushes);
+        var stamp = L2BspBrushBakeStamp.BuildStamp(brushes, ProjectRoot);
         Assert.AreEqual(2, stamp.BrushCount);
         Assert.AreEqual(1, stamp.SubtractBrushCount);
+        Assert.IsNotEmpty(stamp.AlgorithmSha256);
         var parsed = L2BspBrushBakeStamp.Parse(L2BspBrushBakeStamp.Format(stamp), "roundtrip.stamp.txt");
         Assert.AreEqual(stamp.BrushesSha256, parsed.BrushesSha256);
         Assert.AreEqual(stamp.CsgOrder, parsed.CsgOrder);
-        Assert.AreEqual(stamp.CarverVersion, parsed.CarverVersion);
+        Assert.AreEqual(stamp.AlgorithmSha256, parsed.AlgorithmSha256);
     }
 
     [Test]

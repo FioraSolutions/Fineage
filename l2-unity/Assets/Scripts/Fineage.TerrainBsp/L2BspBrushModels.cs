@@ -26,19 +26,34 @@ namespace Fineage.TerrainBsp
         public Vector3[] vertices;
     }
 
-    public struct L2BspAabb
+    /// <summary>
+    /// One convex CSG_Subtract volume in world (UE) space: the inward half-spaces
+    /// of the brush polyhedron. A point is inside the volume when
+    /// <c>Dot(Planes[i], p) &lt;= PlaneD[i]</c> for every plane. Carving splits a
+    /// face polygon by these planes and keeps the fragments outside.
+    /// </summary>
+    public struct L2BspSubtractVolume
     {
-        public float X0, X1, Y0, Y1, Z0, Z1;
+        public string BrushName;
+        public Vector3[] Planes;
+        public float[] PlaneD;
+        public Vector3 Min;
+        public Vector3 Max;
 
-        public bool IntersectsPlane(int axis, float plane, float eps = 2f)
+        /// <summary>
+        /// Broad-phase reject before plane splitting. Uses a 1 UU boundary
+        /// tolerance: authored brush planes are stored with ~0.01 UU float
+        /// quantization (e.g. Brush152 poly0 west face X=26327.992 vs doorway
+        /// subtract Brush89 X=26328.0), and strict <= would silently skip the
+        /// cut on coplanar/touching faces.
+        /// </summary>
+        public bool OverlapsAabb(Vector3 mn, Vector3 mx)
         {
-            float mn = axis == 0 ? X0 : axis == 1 ? Y0 : Z0;
-            float mx = axis == 0 ? X1 : axis == 1 ? Y1 : Z1;
-            return mn <= plane + eps && mx >= plane - eps;
+            const float slack = 1.0f;
+            return Min.x <= mx.x + slack && Max.x >= mn.x - slack
+                && Min.y <= mx.y + slack && Max.y >= mn.y - slack
+                && Min.z <= mx.z + slack && Max.z >= mn.z - slack;
         }
-
-        public float Min(int axis) => axis == 0 ? X0 : axis == 1 ? Y0 : Z0;
-        public float Max(int axis) => axis == 0 ? X1 : axis == 1 ? Y1 : Z1;
     }
 
     public struct L2BspPortalRect

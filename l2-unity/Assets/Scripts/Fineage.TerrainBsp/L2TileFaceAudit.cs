@@ -106,9 +106,9 @@ namespace Fineage.TerrainBsp
                 }
 
                 Vector3 basePos = brush.position - brush.prePivot;
-                var subtracts = new List<L2BspAabb>();
+                var subtracts = new List<L2BspSubtractVolume>();
                 for (int later = i + 1; later < brushes.Count; later++)
-                    L2BspCsgCarver.AccumulateSubtract(brushes[later], subtracts);
+                    L2BspCsgCarver.AccumulateSubtract(brushes[later], subtracts, tileId);
                 L2BspPoly[] polys = brush.polygons ?? Array.Empty<L2BspPoly>();
                 for (int p = 0; p < polys.Length; p++)
                 {

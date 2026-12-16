@@ -8,32 +8,46 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// #2274 rebake entry for the dark-elf village tiles: rebuilds Brushes.prefab +
-/// Brushes_Mesh.asset (and its bake stamp) through the current L2BspCsgCarver for
-/// the tiles named in the dialog / FINEAGE_INTERLUDE_TILES. The 20_18 tile ships a
-/// pre-CSG legacy bake (every additive and subtract polygon as solid geometry), so
-/// passages stay sealed until this menu runs. One tile at a time from the dialog;
-/// the env var path rebakes the comma list. No tile ids in production code: the
-/// dialog pre-fills the village tile but accepts any tile with a Meta dump.
+/// Generic BSP brush rebake for any tile (replaces the #2274 one-off menu):
+/// rebuilds Brushes.prefab + Brushes_Mesh.asset (and its bake stamp) through
+/// the current L2BspCsgCarver for the tile named in the dialog. No tile ids
+/// in production code: the dialog asks for the tile explicitly (no env var,
+/// no default), and the batchmode entry takes the tile list from
+/// FINEAGE_INTERLUDE_TILES. One tile per dialog run.
 /// </summary>
-public static class L2InterludeBrushesRebake2274
+public static class L2InterludeBrushesRebake
 {
-    [MenuItem("Shnok/0.4. [Interlude] Rebuild BSP brushes for tile...")]
+    [MenuItem("Shnok/0.4. [Interlude] Rebake BSP brushes for tile...")]
     public static void Menu()
     {
-        string prefill = Environment.GetEnvironmentVariable("FINEAGE_INTERLUDE_TILES") ?? "20_18";
-        string tile = EditorUtility.DisplayDialogComplex("Rebuild BSP brushes",
-            "Tile id (Meta/<tile>.t3d must exist):", prefill, "Cancel", "") == 0 ? prefill : null;
-        if (tile == null)
+        // The tile is chosen by the Meta/<tile>.t3d file itself: no free-text
+        // prompt and no default tile id. Cancelling the panel is a no-op.
+        string path = EditorUtility.OpenFilePanel("Choose Meta/<tile>.t3d to rebake",
+            Path.GetFullPath(Path.Combine(Application.dataPath, "Resources", "Data", "Maps")), "t3d");
+        if (string.IsNullOrEmpty(path))
             return;
-        if (!Rebake(tile))
-            Debug.LogError("[Rebake2274] failed for tile " + tile);
+        string metaDir = Path.GetDirectoryName(path);
+        string tileDir = string.IsNullOrEmpty(metaDir) ? null : Path.GetDirectoryName(metaDir);
+        if (!string.Equals(Path.GetFileName(path), Path.GetFileName(tileDir) + ".t3d", StringComparison.Ordinal))
+        {
+            Debug.LogError("[Rebake] pick a tile dump at Maps/<tile>/Meta/<tile>.t3d, got: " + path);
+            return;
+        }
+        string tileId = Path.GetFileNameWithoutExtension(path);
+        if (!Rebake(tileId))
+            Debug.LogError("[Rebake] failed for tile " + tileId);
     }
 
-    /// <summary>Batchmode / test entry: comma list in FINEAGE_INTERLUDE_TILES.</summary>
+    /// <summary>Batchmode / test entry: comma list in FINEAGE_INTERLUDE_TILES (explicit, no default).</summary>
     public static void RunCli()
     {
-        string tiles = Environment.GetEnvironmentVariable("FINEAGE_INTERLUDE_TILES") ?? "20_18";
+        string tiles = Environment.GetEnvironmentVariable("FINEAGE_INTERLUDE_TILES");
+        if (string.IsNullOrWhiteSpace(tiles))
+        {
+            Debug.LogError("[Rebake] FINEAGE_INTERLUDE_TILES is not set; refusing to guess a tile id");
+            EditorApplication.Exit(2);
+            return;
+        }
         bool ok = true;
         foreach (string raw in tiles.Split(','))
         {
@@ -57,12 +71,12 @@ public static class L2InterludeBrushesRebake2274
         }
         catch (InvalidDataException error)
         {
-            Debug.LogError("[Rebake2274] " + tile + ": " + error.Message);
+            Debug.LogError("[Rebake] " + tile + ": " + error.Message);
             return false;
         }
         if (dump.T3dPath == null)
         {
-            Debug.LogError("[Rebake2274] " + tile + ": missing dump " + dump.ExpectedT3dPath);
+            Debug.LogError("[Rebake] " + tile + ": missing dump " + dump.ExpectedT3dPath);
             return false;
         }
 
@@ -78,10 +92,10 @@ public static class L2InterludeBrushesRebake2274
         string reason = L2BspBrushBakeStamp.StaleReason(folder, brushes, projectRoot);
         if (reason != null)
         {
-            Debug.LogError("[Rebake2274] " + tile + ": bake still stale after rebuild: " + reason);
+            Debug.LogError("[Rebake] " + tile + ": bake still stale after rebuild: " + reason);
             return false;
         }
-        Debug.Log("[Rebake2274] " + tile + " rebaked + stamped -> " + prefab);
+        Debug.Log("[Rebake] " + tile + " rebaked + stamped -> " + prefab);
         return true;
     }
 
