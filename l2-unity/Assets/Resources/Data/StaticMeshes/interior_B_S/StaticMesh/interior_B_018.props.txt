@@ -1,19 +1,19 @@
 Materials[4] =
 {
-    Materials[0] = { Material=Shader'z_deco07', EnableCollision=true }
+    Materials[0] = { Material=Shader'interior_B_t.z_deco07', EnableCollision=true }
     Materials[1] =
     {
-        Material = Shader'z_deco07-1'
+        Material = Shader'interior_B_t.z_deco07-1'
         EnableCollision = true
     }
     Materials[2] =
     {
-        Material = Texture'interior_B_furniture05-1'
+        Material = Texture'interior_B_t.interior_B_furniture05-1'
         EnableCollision = true
     }
     Materials[3] =
     {
-        Material = Texture'interior_B_chair01'
+        Material = Texture'interior_B_t.interior_B_chair01'
         EnableCollision = true
     }
 }

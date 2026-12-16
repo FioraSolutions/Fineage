@@ -1,117 +1,136 @@
-Materials[25] =
+Materials[23] =
 {
     Materials[0] =
     {
-        Material = Texture'interior_B_spellbook'
+        Material = Texture'interior_B_t.interior_B_spellbook'
         EnableCollision = true
+        
     }
-    Materials[1] = { Material=Shader'z_flag03', EnableCollision=true }
-    Materials[2] = { Material=Shader'z_deco04', EnableCollision=true }
+    Materials[1] =
+    {
+        Material=Shader'interior_B_t.z_flag03', EnableCollision=true
+    }
+    Materials[2] =
+    {
+        Material=Shader'interior_B_t.z_deco04', EnableCollision=true
+    }
     Materials[3] =
     {
-        Material = Texture'interior_B_box15-1'
+        Material = Texture'interior_B_t.interior_B_box15-1'
         EnableCollision = true
+        
     }
     Materials[4] =
     {
-        Material = Texture'interior_B_pot16'
+        Material = Texture'interior_B_t.interior_B_pot16'
         EnableCollision = true
+        
     }
     Materials[5] =
     {
-        Material = Texture'interior_B_pot28'
+        Material = Texture'interior_B_t.interior_B_pot28'
         EnableCollision = true
+        
     }
     Materials[6] =
     {
-        Material = Shader'z_table03'
+        Material = Shader'interior_B_t.z_table03'
         EnableCollision = true
+        
     }
     Materials[7] =
     {
-        Material = Texture'interior_B_furniture09'
+        Material = Texture'interior_B_t.interior_B_furniture09'
         EnableCollision = true
+        
     }
     Materials[8] =
     {
-        Material = Shader'z_carpet01'
+        Material = Shader'interior_B_t.z_carpet01'
         EnableCollision = true
+        
     }
     Materials[9] =
     {
-        Material = Texture'interior_B_box01'
+        Material = Texture'interior_B_t.interior_B_box01'
         EnableCollision = true
+        
     }
     Materials[10] =
     {
-        Material = Texture'interior_B_box03'
+        Material = Texture'interior_B_t.interior_B_box03'
         EnableCollision = true
+        
     }
     Materials[11] =
     {
-        Material = Texture'interior_B_box01'
+        Material = Texture'interior_B_t.interior_B_box01'
         EnableCollision = true
+        
     }
     Materials[12] =
     {
-        Material = Texture'interior_B_box08'
+        Material = Texture'interior_B_t.interior_B_box08'
         EnableCollision = true
+        
     }
     Materials[13] =
     {
-        Material = Texture'interior_B_box09'
+        Material = Texture'interior_B_t.interior_B_box09'
         EnableCollision = true
+        
     }
     Materials[14] =
     {
-        Material = Texture'interior_B_box10'
+        Material = Texture'interior_B_t.interior_B_box10'
         EnableCollision = true
+        
     }
     Materials[15] =
     {
-        Material = Texture'interior_B_box01'
+        Material = Texture'interior_B_t.interior_B_box01'
         EnableCollision = true
+        
     }
     Materials[16] =
     {
-        Material = Texture'interior_B_bag01'
+        Material = Texture'interior_B_t.interior_B_bag01'
         EnableCollision = true
+        
     }
     Materials[17] =
     {
-        Material = Texture'interior_B_furniture08'
+        Material = Texture'interior_B_t.interior_B_furniture08'
         EnableCollision = true
+        
     }
     Materials[18] =
     {
-        Material = Texture'interior_B_pot01'
+        Material = Texture'interior_B_t.interior_B_pot01'
         EnableCollision = true
+        
     }
     Materials[19] =
     {
-        Material = Texture'interior_B_pot32'
+        Material = Texture'interior_B_t.interior_B_pot32'
         EnableCollision = true
+        
     }
     Materials[20] =
     {
-        Material = Shader'z_deco09-1'
+        Material = Shader'interior_B_t.z_deco09-1'
         EnableCollision = true
+        
     }
     Materials[21] =
     {
-        Material = Texture'interior_B_furniture05-1'
+        Material = Texture'interior_B_t.interior_B_furniture05-1'
         EnableCollision = true
+        
     }
-    Materials[22] = { Material=Shader'z_deco07', EnableCollision=true }
-    Materials[23] =
+    Materials[22] =
     {
-        Material = Shader'z_deco07-1'
-        EnableCollision = true
-    }
-    Materials[24] =
-    {
-        Material = Texture'interior_B_chair01'
-        EnableCollision = true
+        Material=Shader'interior_B_t.z_deco07', EnableCollision=true
     }
 }
 UseSimpleLineCollision = false
