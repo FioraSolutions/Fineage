@@ -12,6 +12,27 @@ ANIM_TWEEN = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/AnimTween.txt"
 OUT = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/InterludeAnimResourceTake.tsv"
 
 AO_PATTERN = re.compile(r"\.ao_([^./\\]+)\.anim$", re.IGNORECASE)
+MESH_LOD = re.compile(r"_[mM]\d")
+
+
+def derive_mesh_anim_key(mesh_stem: str) -> str:
+    stem = mesh_stem
+    m = MESH_LOD.search(stem)
+    if m:
+        stem = stem[: m.start()]
+    return stem + "_anim"
+
+
+def anim_tween_sequence_from_name(name: str) -> str | None:
+    if not name:
+        return None
+    if "|" in name:
+        return name.rsplit("|", 1)[-1]
+    lower = name.lower()
+    idx = lower.rfind(".ao_")
+    if idx >= 0:
+        return name[idx + 4 :]
+    return name
 
 
 def load_anim_tween_sequences() -> dict[str, set[str]]:
@@ -30,6 +51,45 @@ def load_anim_tween_sequences() -> dict[str, set[str]]:
     return by_mesh
 
 
+def scan_shipped_by_mesh_sequence() -> dict[tuple[str, str], str]:
+    """(mesh_anim lower, animtween_sequence lower) -> resources take suffix on disk."""
+    found: dict[tuple[str, str], str] = {}
+    if not ANIM_ROOT.is_dir():
+        return found
+
+    for anim in ANIM_ROOT.rglob("*.anim"):
+        stem = anim.stem
+        parent = anim.parent.name
+        mesh_folder = parent
+        if parent.lower() == "model":
+            mesh_folder = anim.parent.parent.name
+        if not mesh_folder:
+            continue
+
+        prefix = mesh_folder + ".ao_"
+        if not stem.lower().startswith(prefix.lower()):
+            continue
+        resources_take = stem[len(prefix) :]
+        if not resources_take:
+            continue
+
+        seq = anim_tween_sequence_from_name(resources_take)
+        if not seq:
+            continue
+
+        mesh_anim = derive_mesh_anim_key(mesh_folder)
+        key = (mesh_anim.lower(), seq.lower())
+        prev = found.get(key)
+        if prev is None or prev == resources_take:
+            found[key] = resources_take
+        elif prev.lower() != resources_take.lower():
+            print(
+                f"warning: duplicate take for {mesh_anim} seq={seq}: {prev!r} vs {resources_take!r}",
+                file=sys.stderr,
+            )
+    return found
+
+
 def scan_shipped_takes() -> dict[str, str]:
     """normalized take -> canonical take as on disk."""
     takes: dict[str, str] = {}
@@ -46,25 +106,38 @@ def scan_shipped_takes() -> dict[str, str]:
 
 def main() -> int:
     tween = load_anim_tween_sequences()
-    shipped = scan_shipped_takes()
-    rows: list[tuple[str, str, str]] = []
+    shipped_by_mesh = scan_shipped_by_mesh_sequence()
+    shipped_tail = scan_shipped_takes()
+    rows_dict: dict[tuple[str, str], str] = {}
+
+    mesh_by_lower = {mesh.lower(): mesh for mesh in tween}
+
     for mesh, sequences in sorted(tween.items()):
         for seq in sorted(sequences):
-            canonical = shipped.get(seq.lower())
-            if canonical is None:
+            canonical = shipped_tail.get(seq.lower())
+            if canonical is None or canonical == seq:
                 continue
-            if canonical == seq:
-                continue
-            rows.append((mesh, seq, canonical))
+            rows_dict[(mesh, seq)] = canonical
+
+    for (mesh_l, seq_l), take in shipped_by_mesh.items():
+        mesh = mesh_by_lower.get(mesh_l)
+        if mesh is None:
+            continue
+        seq = next((s for s in tween[mesh] if s.lower() == seq_l), None)
+        if seq is None:
+            continue
+        if take == seq:
+            continue
+        rows_dict[(mesh, seq)] = take
 
     lines = [
-        "# meshAnim\tanimTweenSequence\tresourcesTake (generated/curated via scripts/interlude-anim-whitelist.py)",
+        "# meshAnim\tanimTweenSequence\tresourcesTake (generated via scripts/interlude-anim-whitelist.py)",
     ]
-    for mesh, seq, take in rows:
+    for (mesh, seq), take in sorted(rows_dict.items()):
         lines.append(f"{mesh}\t{seq}\t{take}")
 
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"wrote {OUT} ({len(rows)} alias rows)")
+    print(f"wrote {OUT} ({len(rows_dict)} alias rows)")
     return 0
 
 

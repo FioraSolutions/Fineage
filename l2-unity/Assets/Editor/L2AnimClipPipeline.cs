@@ -58,7 +58,10 @@ public static partial class L2AnimClipPipeline
     {
         if (string.IsNullOrEmpty(clipName))
             return false;
-        string n = clipName.ToLowerInvariant();
+        string sequence = InterludeAnimClipNameParse.AnimTweenSequenceFromClipName(clipName);
+        if (string.IsNullOrEmpty(sequence))
+            return false;
+        string n = sequence.ToLowerInvariant();
         if (n.Contains("spwait") || n.Contains("social") || n.Contains("atk01"))
             return false;
         if (n.Contains("death") && !n.Contains("deathwait") && !n.Contains("atkwait"))
@@ -77,6 +80,15 @@ public static partial class L2AnimClipPipeline
         st.loopBlendPositionY = false;
         st.loopBlendPositionXZ = false;
         AnimationUtility.SetAnimationClipSettings(clip, st);
+    }
+
+    /// <summary>UKX / FBX export hygiene for NPC and monster standalone clips.</summary>
+    public static void PostProcessCreatureExportClip(AnimationClip clip)
+    {
+        if (clip == null)
+            return;
+        StripRedundantEulerCurves(clip);
+        ApplyStandardLoopSettings(clip, ShouldLoopCreatureLocomotion(clip.name));
     }
 
     /// <summary>True when any bone on <paramref name="clip"/> has both quaternion and Euler rotation curves.</summary>
@@ -116,6 +128,7 @@ public static partial class L2AnimClipPipeline
             "Assets/Resources/Data/Animations/LineageMonsters",
             "Assets/Resources/Data/Animations/LineageMonsters2",
             "Assets/Resources/Data/Animations/LineageNpcs",
+            "Assets/Resources/Data/Animations/LineageNPCs",
             "Assets/Resources/Data/Animations/LineageNPCs2",
             "Assets/Resources/Data/Animations/LineageNPCs4",
         };

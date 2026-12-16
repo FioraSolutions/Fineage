@@ -29,10 +29,11 @@ public static class AnimNotifySequenceResolver
         }
 
         string stripped = StripCloneSuffix(clipName);
+        string sequenceFromTake = InterludeAnimClipNameParse.AnimTweenSequenceFromClipName(stripped);
         // npcgrp mesh stem can invent keltir_anim while the ukx package is Fox_anim and
         // the baked take is young_fox_m00.ao_Walk — resolve an existing MeshAnimation first.
         string owner = ResolveExistingOwner(animationHint, stripped);
-        if (TryTakeExact(stripped, owner, clipName, out animation, out sequence, out error))
+        if (TryTakeExact(sequenceFromTake, owner, clipName, out animation, out sequence, out error))
             return sequence != null;
         if (error != null)
             return false;
@@ -44,7 +45,7 @@ public static class AnimNotifySequenceResolver
         {
             if (owner != null && !AnimNotifyTable.AnimationHasSequence(owner, name))
                 continue;
-            int score = Score(stripped, name, owner);
+            int score = Score(sequenceFromTake, name, owner);
             if (score < 0)
                 continue;
             if (score > bestScore)

@@ -159,6 +159,7 @@ public static class L2ElfTeleporterNpcPrefabBuilder
             if (existing != null)
             {
                 EditorUtility.CopySerialized(src, existing);
+                L2AnimClipPipeline.PostProcessCreatureExportClip(existing);
                 EditorUtility.SetDirty(existing);
                 map[Normalize(src.name)] = existing;
             }
@@ -166,6 +167,7 @@ public static class L2ElfTeleporterNpcPrefabBuilder
             {
                 var copy = Object.Instantiate(src);
                 copy.name = safe;
+                L2AnimClipPipeline.PostProcessCreatureExportClip(copy);
                 AssetDatabase.CreateAsset(copy, path);
                 map[Normalize(src.name)] = copy;
             }

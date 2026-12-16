@@ -110,6 +110,13 @@ public static class InterludeAnimationClipResolver
         return Resources.Load<AnimationClip>(resourcesPathWithoutExtension);
     }
 
+    static string AddExpectedPath(List<string> expectedPaths, string folder, string meshStem, string resourcesTake)
+    {
+        string path = BuildResourcesPath(folder, meshStem, resourcesTake);
+        expectedPaths.Add(path);
+        return path;
+    }
+
     public static void LogMissing(string context, string resourcesPath)
     {
         if (!LoggedMissing.Add(resourcesPath ?? context))
@@ -189,40 +196,38 @@ public static class InterludeAnimationClipResolver
         }
 
         string take = InterludeAnimResourceTakeTable.ResourcesTakeName(meshAnim, animTweenSequence);
+        var expectedPaths = new List<string>(CreaturePackages.Length * 4);
         for (int p = 0; p < CreaturePackages.Length; p++)
         {
             string folder = "Data/Animations/" + CreaturePackages[p] + "/" + folderStem + "/";
-            AnimationClip clip = LoadExact(BuildResourcesPath(folder, clipFileStem, take));
+            AnimationClip clip = LoadExact(AddExpectedPath(expectedPaths, folder, clipFileStem, take));
             if (clip != null)
                 return clip;
             if (!string.Equals(clipFileStem, folderStem, StringComparison.OrdinalIgnoreCase))
             {
-                clip = LoadExact(BuildResourcesPath(folder, folderStem, take));
+                clip = LoadExact(AddExpectedPath(expectedPaths, folder, folderStem, take));
                 if (clip != null)
                     return clip;
             }
 
             folder = "Data/Animations/" + CreaturePackages[p] + "/" + folderStem + "/Model/";
-            clip = LoadExact(BuildResourcesPath(folder, clipFileStem, take));
+            clip = LoadExact(AddExpectedPath(expectedPaths, folder, clipFileStem, take));
             if (clip != null)
                 return clip;
             if (!string.Equals(clipFileStem, folderStem, StringComparison.OrdinalIgnoreCase))
             {
-                clip = LoadExact(BuildResourcesPath(folder, folderStem, take));
+                clip = LoadExact(AddExpectedPath(expectedPaths, folder, folderStem, take));
                 if (clip != null)
                     return clip;
             }
         }
 
-        string expected = BuildResourcesPath(
-            "Data/Animations/LineageMonsters/" + folderStem + "/",
-            clipFileStem,
-            take);
         LogMissing(
             "creature locomotion animTween=" + animTweenSequence
             + " folderStem=" + folderStem
-            + " clipStem=" + clipFileStem,
-            expected);
+            + " clipStem=" + clipFileStem
+            + " meshAnim=" + meshAnim,
+            string.Join("; ", expectedPaths));
         return null;
     }
 
