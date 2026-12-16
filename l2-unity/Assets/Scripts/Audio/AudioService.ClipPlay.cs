@@ -52,6 +52,7 @@ public partial class AudioService
             return false;
         }
 
+        ZoneSessionAudio.RegisterClipChannel(bus);
         bus.PlayOneShot(clip, CategoryVolume(category) * volumeScale);
         Trace("play", idForLog, "Clip2D", null, 0, 0f, 0f, volumeScale, 0, "ui");
         return true;
