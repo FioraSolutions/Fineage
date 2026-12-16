@@ -367,8 +367,7 @@ public sealed class SkillPlanBodyMatrixEditModeTests
                         SkillPlanPhase phase = plan.Phases[i];
                         phasesChecked++;
                         float length = i < plan.Timing.ClipDurations.Count ? plan.Timing.ClipDurations[i] : 0f;
-                        bool retailEmpty = phase.Combat.HasValue &&
-                            phase.Combat.Value.Status == CombatPhaseStatus.RetailEmptySlot;
+                        bool retailEmpty = SkillPlanTimingResolver.IsRetailEmptyPhase(real.Manager, real.ObjectId, phase);
                         if (!(length > 0f) && !retailEmpty)
                         {
                             cellFailed = true;

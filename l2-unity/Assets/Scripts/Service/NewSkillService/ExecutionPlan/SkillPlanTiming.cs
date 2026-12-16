@@ -44,7 +44,8 @@ public sealed class SkillPlanTiming
 
     public SkillPlanTiming(
         int serverCastMs, float flightMs, float[] clipDurations, float shotEventSeconds,
-        int castStyle, bool mixCombo, int targetObjectId, int serverCastTimeMs)
+        int castStyle, bool mixCombo, int targetObjectId, int serverCastTimeMs,
+        bool retailEmptyZeroLengths = false)
     {
         if (serverCastTimeMs < 0)
             throw new ArgumentOutOfRangeException(nameof(serverCastTimeMs), serverCastTimeMs,
@@ -63,7 +64,9 @@ public sealed class SkillPlanTiming
         for (int i = 0; i < clipDurations.Length; i++)
         {
             float d = clipDurations[i];
-            if (float.IsNaN(d) || float.IsInfinity(d) || d <= 0f)
+            // A retail-empty LineageWarrior.int slot plays nothing and has length 0 (engine.dll 0x104ed47b);
+            // SkillPlanTimingResolver.Build lets only those phases through with 0.
+            if (float.IsNaN(d) || float.IsInfinity(d) || d < 0f || (d == 0f && !retailEmptyZeroLengths))
                 throw new ArgumentOutOfRangeException(nameof(clipDurations), d,
                     "clip " + i + " length must be a finite value > 0 (a phase without a clip cannot be timed)");
         }
@@ -136,9 +139,7 @@ public static class SkillPlanTimingResolver
                     (durations == null ? "null" : durations.Length + " lengths") + " for [" + string.Join(",", clips) + "]");
             for (int i = 0; i < durations.Length; i++)
             {
-                if (!(durations[i] > 0f) &&
-                    !(phases[i].Combat.HasValue &&
-                      phases[i].Combat.Value.Status == CombatPhaseStatus.RetailEmptySlot))
+                if (!(durations[i] > 0f) && !IsRetailEmptyPhase(animations, objectId, phases[i]))
                     throw new InvalidOperationException(
                         "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl + " objectId=" + objectId +
                         ": no clip for phase " + i + " '" + clips[i] +
@@ -152,8 +153,30 @@ public static class SkillPlanTimingResolver
         bool selfCast = magic.TargetId == objectId;
         float flightMs = SetupDurationHelper.ResolveMagicFlightTimeMs(magic.SkillId, magic.SkillLvl, selfCast);
 
+        bool retailEmptyZero = false;
+        for (int i = 0; i < durations.Length; i++)
+            if (!(durations[i] > 0f))
+                retailEmptyZero = true;
         return new SkillPlanTiming(
-            magic.HitTime, flightMs, durations, shotEvent, grp.CastStyle, IsMixCombo(grp), magic.TargetId, magic.CastTime);
+            magic.HitTime, flightMs, durations, shotEvent, grp.CastStyle, IsMixCombo(grp), magic.TargetId, magic.CastTime,
+            retailEmptyZero);
+    }
+
+    /// <summary>
+    /// A phase that plays nothing because its LineageWarrior.int slot is not set (RetailEmptySlot): a combat swing
+    /// carries it on the phase; a magic cast slot (CastOverride) names the SpAtk stem, resolved on the caster's body.
+    /// </summary>
+    public static bool IsRetailEmptyPhase(IAnimationManager animations, int objectId, SkillPlanPhase phase)
+    {
+        if (phase.Combat.HasValue)
+            return phase.Combat.Value.Status == CombatPhaseStatus.RetailEmptySlot;
+        if (phase.Playback != SkillPlanPlayback.CastOverride || string.IsNullOrEmpty(phase.Clip) ||
+            phase.Clip.IndexOf("SpAtk", StringComparison.OrdinalIgnoreCase) != 0)
+            return false;
+        SkillBodyProfile body = animations.BodyProfileOf(objectId);
+        string stem = phase.Clip.TrimEnd('_');
+        CombatPhaseResolution resolved = body.ResolveSwing(0, phase.Index, stem + "_");
+        return resolved.Status == CombatPhaseStatus.RetailEmptySlot;
     }
 
     static bool IsMixCombo(Skillgrp grp) =>

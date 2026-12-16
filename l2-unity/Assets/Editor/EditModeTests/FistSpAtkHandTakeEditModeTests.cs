@@ -130,7 +130,9 @@ public sealed class FistSpAtkHandTakeEditModeTests
             Pawn dual = RegisterPawn(objectId++, body, DualSwordItemId);
             Assert.AreEqual("dual", dual.Manager.GetEquipAnimName(dual.Id), body + " dual swords keep the dual stance");
             Pawn starter = RegisterPawn(objectId++, body, StarterFistItemId);
-            Assert.AreEqual("dual", starter.Manager.GetEquipAnimName(starter.Id), body + " starter fists (handness 3) keep the dual stance");
+            // 244 weapongrp weapon_type 0 -> WeaponType.shield -> gear token "hand"; the index-7 rule must not touch handness 3.
+            Assert.AreEqual(starter.Entity.Gear.WeaponAnim, starter.Manager.GetEquipAnimName(starter.Id),
+                body + " item " + StarterFistItemId + " (handness 3) keeps its gear weapon token");
         }
     }
 
