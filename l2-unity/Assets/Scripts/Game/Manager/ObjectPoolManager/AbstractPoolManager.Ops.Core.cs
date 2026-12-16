@@ -27,6 +27,8 @@ public abstract partial class AbstractPoolManager : MonoBehaviour
 
         EnsurePooledMeta(obj, tag, prefab);
         SanitizeCharacterControllerStepOffset(obj);
+        if (tag == ObjectType.User)
+            SkinnedMeshSync.CaptureAnimRestOnFreshContainer(obj);
         return obj;
     }
 

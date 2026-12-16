@@ -13,7 +13,7 @@ public partial class CharacterBuilder : MonoBehaviour
     }
 
     public GameObject ReplaceNewPawnFace(CharacterRaceAnimation raceId , byte _face , byte hairColor , byte hairStyle) {
-        GameObject entity = Instantiate(Models.GetContainer(raceId, EntityType.Pawn));
+        GameObject entity = InstantiateActorContainer(Models.GetContainer(raceId, EntityType.Pawn));
 
         Transform container = entity.transform;
         SpawnPiece(Models.GetFace(raceId, _face), container);
@@ -34,13 +34,7 @@ public partial class CharacterBuilder : MonoBehaviour
             return null;
         }
 
-<<<<<<< HEAD
-        return Instantiate(prototype);
-=======
-        GameObject entity = Instantiate(prototype);
-        SkinnedMeshSync.EnsureAnimRestPoseCaptured(entity);
-        return entity;
->>>>>>> 88d1fa290a ([agent 1] #2351 run6: EnsureAnimRestPose on User spawn; rest tests mirror BuildCharacterBaseInterlude)
+        return InstantiateActorContainer(prototype);
     }
 
     /// <summary>Spawn face/hair and Equip* after UserGear.Initialize (#933).</summary>

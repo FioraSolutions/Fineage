@@ -34,30 +34,23 @@ public partial class SkinnedMeshSync : MonoBehaviour
         CaptureRestLocal();
     }
 
-    /// <summary>Spawn entry: find <see cref="SkinnedMeshSync"/> under the actor and capture rest pose.</summary>
+    /// <summary>Diag / explicit actors: container must include <see cref="SkinnedMeshSync"/>.</summary>
     public static void CaptureAnimRestPose(GameObject actorRoot)
     {
         RequireSkinnedMeshSync(actorRoot).CaptureAnimRestPose();
     }
 
-    /// <summary>Capture once when <see cref="SkinnedMeshSync"/> is present; no-op when already captured or absent.</summary>
-    public static void EnsureAnimRestPoseCaptured(GameObject actorRoot)
+    /// <summary>
+    /// Called once immediately after <c>Instantiate(containerPrefab)</c> (#2351).
+    /// Races whose container prefab has no <see cref="SkinnedMeshSync"/> skip capture by design.
+    /// </summary>
+    public static void CaptureAnimRestOnFreshContainer(GameObject container)
     {
-        if (actorRoot == null)
-            return;
-        SkinnedMeshSync sync = actorRoot.GetComponentInChildren<SkinnedMeshSync>(true);
-        if (sync == null || sync.IsAnimRestPoseCaptured)
-            return;
-        sync.CaptureAnimRestPose();
-    }
-
-    /// <summary>Capture rest (when missing) and remap gear SMRs — same contract as spawn + <see cref="SyncMesh"/>.</summary>
-    public static void BindGearMeshes(GameObject actorRoot)
-    {
-        SkinnedMeshSync sync = RequireSkinnedMeshSync(actorRoot);
-        if (!sync.IsAnimRestPoseCaptured)
+        if (container == null)
+            throw new ArgumentNullException(nameof(container));
+        SkinnedMeshSync sync = container.GetComponentInChildren<SkinnedMeshSync>(true);
+        if (sync != null)
             sync.CaptureAnimRestPose();
-        sync.SyncMesh();
     }
 
     static SkinnedMeshSync RequireSkinnedMeshSync(GameObject actorRoot)
