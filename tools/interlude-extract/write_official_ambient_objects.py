@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import sys
 import gzip
 from pathlib import Path
@@ -13,6 +14,7 @@ from write_ambient_sounds_json import DUMPS, load_dump, first, import_unreal_pat
 ROOT = Path(__file__).resolve().parents[2]
 STREAM = ROOT / "l2-unity" / "Assets" / "StreamingAssets" / "Data" / "Meta" / "Sounds"
 DOCS = ROOT / "l2-unity" / "docs" / "interlude-ref" / "sounds"
+LOBBY_DUMP = ROOT / "l2-unity" / "docs" / "interlude-ref" / "world" / "env" / "Lobby.unr.json.gz"
 
 TYPE_NAMES = {
     0: "AST1_Always",
@@ -85,6 +87,12 @@ def collect(tile: str, data: dict) -> tuple[list[dict], int]:
     return rows, missing_sound
 
 
+def load_json_dump(path: Path) -> dict:
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as f:
+        return json.load(f)
+
+
 def main() -> int:
     dumps = sorted(set(DUMPS.glob("*.unr.json")) | set(DUMPS.glob("*.unr.json.gz")))
     # prefer .gz when both exist? load_dump checks gz first then json
@@ -99,6 +107,14 @@ def main() -> int:
         missing += miss
         all_rows.extend(rows)
         print(f"{tile}: {len(rows)}", file=sys.stderr)
+    if LOBBY_DUMP.exists():
+        data = load_json_dump(LOBBY_DUMP)
+        rows, miss = collect("Lobby", data)
+        missing += miss
+        all_rows.extend(rows)
+        print(f"Lobby: {len(rows)}", file=sys.stderr)
+    else:
+        raise SystemExit(f"ERROR missing Lobby ambient dump at {LOBBY_DUMP}")
     STREAM.mkdir(parents=True, exist_ok=True)
     dest = STREAM / "official-ambient-objects.tsv"
     with dest.open("w", encoding="utf-8", newline="") as f:
