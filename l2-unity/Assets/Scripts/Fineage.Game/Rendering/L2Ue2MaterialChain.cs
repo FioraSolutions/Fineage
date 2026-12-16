@@ -120,7 +120,7 @@ public static class L2Ue2MaterialChain
     static readonly HashSet<string> KnownOps = new HashSet<string>(StringComparer.Ordinal)
     {
         "Texture", "Shader", "Combiner", "FinalBlend", "ColorModifier", "FadeColor", "TexPanner", "TexPannerTriggered",
-        "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler",
+        "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler", "TexRotator",
     };
 
     static readonly HashSet<string> ShaderProps = new HashSet<string>(StringComparer.Ordinal)
@@ -187,6 +187,11 @@ public static class L2Ue2MaterialChain
     {
         "Material", "UScale", "VScale", "UOffset", "VOffset",
         "TexCoordSource", "TexCoordCount", "TexCoordProjected",
+    };
+
+    static readonly HashSet<string> RotatorProps = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "Material", "Rotation", "TexRotationType", "ConstantRotation",
     };
 
     /// <summary>
@@ -583,6 +588,9 @@ public static class L2Ue2MaterialChain
             case "TexScaler":
                 slot = ResolveScaler(ctx, props);
                 break;
+            case "TexRotator":
+                slot = Child(ctx, props, "TexRotator");
+                break;
             case "TexEnvMap":
                 slot = ResolveEnv(ctx, props);
                 break;
@@ -772,9 +780,13 @@ public static class L2Ue2MaterialChain
         }
         slot.AlphaOp = alpha;
 
-        if (CombinerUsesMaterial1(combineName) &&
-            props.TryGetValue("Material1", out string m1) && !IsNone(m1))
+        if (CombinerUsesMaterial1(combineName))
         {
+            if (!props.TryGetValue("Material1", out string m1) || IsNone(m1))
+            {
+                Error(ctx.Eval, ctx.Root, "Combiner", "property Material1 missing for " + combineName);
+                return slot;
+            }
             string operandOp = ObjRefRe.Match(m1.Trim()).Groups[1].Value;
             Slot a = ResolveRef(ctx, m1, "Combiner");
             if (!OperandSlotResolved(a, operandOp))
@@ -786,9 +798,13 @@ public static class L2Ue2MaterialChain
             slot.Uv = a.Uv;
         }
 
-        if (CombinerUsesMaterial2(combineName) &&
-            props.TryGetValue("Material2", out string m2) && !IsNone(m2))
+        if (CombinerUsesMaterial2(combineName))
         {
+            if (!props.TryGetValue("Material2", out string m2) || IsNone(m2))
+            {
+                Error(ctx.Eval, ctx.Root, "Combiner", "property Material2 missing for " + combineName);
+                return slot;
+            }
             string operandOp = ObjRefRe.Match(m2.Trim()).Groups[1].Value;
             Slot b = ResolveRef(ctx, m2, "Combiner");
             if (!OperandSlotResolved(b, operandOp))
@@ -1162,6 +1178,8 @@ public static class L2Ue2MaterialChain
     {
         "EnableCollision", "UseSimpleLineCollision", "UseSimpleBoxCollision", "UseSimpleKarmaCollision",
         "UseVertexColor", "InternalVersion",
+        // Cruma dump of TexModifier native matrix / jitter state — not UE2 editable props.
+        "M", "CurrentVJitter",
     };
 
     /// <summary>Every property name the chain knows anywhere, seeded from the per-operator sets.</summary>
@@ -1191,6 +1209,7 @@ public static class L2Ue2MaterialChain
         yield return OscProps;
         yield return EnvProps;
         yield return ScalerProps;
+        yield return RotatorProps;
         yield return TexModifierProps;
     }
 
@@ -1314,9 +1333,10 @@ public static class L2Ue2MaterialChain
         type = 0;
         if (!props.TryGetValue(key, out string raw))
             return false;
-        if (!TryEnum(raw, "OT_", out type, out string name))
-            return false;
-        return name == "OT_Pan" || name == "OT_Stretch" || name == "OT_StretchRepeat" || name == "OT_Jitter";
+        if (TryEnum(raw, "OT_", out type, out string name))
+            return name == "OT_Pan" || name == "OT_Stretch" || name == "OT_StretchRepeat" || name == "OT_Jitter";
+        return int.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out type)
+            && type >= 0 && type <= 3;
     }
 
     static bool TryEnum(string raw, string prefix, out int index, out string name)

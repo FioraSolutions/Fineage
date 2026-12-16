@@ -103,12 +103,12 @@ public static class L2Ue2MaterialApply
         SetFloat(material, "_CombineInvertMask", eval.CombineInvertMask ? 1f : 0f);
         bool combineColor = eval.HasCombineMaterial2Fade && string.IsNullOrEmpty(eval.CombineTexture);
         SetFloat(material, "_HasCombineMaterial2Color", combineColor ? 1f : 0f);
-        if (combineColor && material.HasProperty("_CombineMaterial2Color"))
+        if (combineColor)
         {
             Color c = L2Ue2MaterialChain.SampleFadeColor(
                 eval.CombineFadeColor1, eval.CombineFadeColor2, eval.CombineFadePeriod,
                 eval.CombineFadePhase, eval.CombineFadeType, time);
-            material.SetColor("_CombineMaterial2Color", c);
+            SetColor(material, "_CombineMaterial2Color", c);
         }
         SetFloat(material, "_DetailScale", eval.DetailScale <= 0f ? 1f : eval.DetailScale);
         SetFloat(material, "_Modulate2X", eval.ModulateStaticLighting2X ? 1f : 0f);
@@ -392,6 +392,12 @@ public static class L2Ue2MaterialApply
     {
         if (material.HasProperty(prop))
             material.SetFloat(prop, value);
+    }
+
+    static void SetColor(Material material, string prop, Color value)
+    {
+        if (material.HasProperty(prop))
+            material.SetColor(prop, value);
     }
 
     static void SetSt(Material material, string textureProp, L2Ue2MaterialChain.UvMod uv, float time)

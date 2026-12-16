@@ -137,7 +137,9 @@ public sealed class L2WaterMaterialEditModeTests
             "Textures/FX_E_T/Combiner/reflection.props.txt",
             "Textures/FX_E_T/Combiner/ocn_s.props.txt",
             "Textures/FX_E_T/Combiner/com.props.txt",
-            "Textures/FX_E_T/TexOscillator/TexOscillator0.props.txt");
+            "Textures/FX_E_T/TexOscillator/TexOscillator0.props.txt",
+            "Textures/FX_E_T/TexOscillatorTriggered/ocean-s.props.txt",
+            "Textures/FX_E_T/TexRotator/ocn_rot.props.txt");
         var eval = L2Ue2MaterialChain.Evaluate("WaterShader01", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
 
@@ -237,7 +239,9 @@ public sealed class L2WaterMaterialEditModeTests
             "Textures/FX_E_T/Combiner/reflection.props.txt",
             "Textures/FX_E_T/Combiner/ocn_s.props.txt",
             "Textures/FX_E_T/Combiner/com.props.txt",
-            "Textures/FX_E_T/TexOscillator/TexOscillator0.props.txt");
+            "Textures/FX_E_T/TexOscillator/TexOscillator0.props.txt",
+            "Textures/FX_E_T/TexOscillatorTriggered/ocean-s.props.txt",
+            "Textures/FX_E_T/TexRotator/ocn_rot.props.txt");
         var eval = L2Ue2MaterialChain.Evaluate("WaterShader01", props);
 
         var material = new Material(Shader.Find(L2WaterMaterial.ShaderName));

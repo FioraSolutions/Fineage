@@ -114,6 +114,16 @@ _FADECOLOR_DEFAULTS: dict[str, str] = {
     "bUseTextureAsHeat": "false",
     "HeatMaterial": "None",
 }
+# Native/matrix fields in a lossless TexModifier dump — not authorship props.
+_TEX_MODIFIER_DUMP_SKIP = frozenset({"M", "CurrentVJitter"})
+
+_OSC_TYPE = {
+    0: "OT_Pan",
+    1: "OT_Stretch",
+    2: "OT_StretchRepeat",
+    3: "OT_Jitter",
+}
+
 _FADECOLOR_ORDER = [
     "Color1",
     "Color2",
@@ -300,6 +310,8 @@ class Dump:
             return fmt_float(prop["value"])
         if kind in ("Int", "Byte"):
             value = int(prop["value"])
+            if name in ("UOscillationType", "VOscillationType") and value in _OSC_TYPE:
+                return f"{_OSC_TYPE[value]} ({value})"
             if ue_class == "Combiner" and name == "CombineOperation" and value in _COMBINE_OP:
                 return f"{_COMBINE_OP[value]} ({value})"
             if ue_class == "Combiner" and name == "AlphaOperation" and value in _ALPHA_OP:
@@ -356,6 +368,8 @@ class Dump:
         out: dict[str, str] = {}
         for prop in exp.get("properties") or []:
             name = str(prop["name"])
+            if name in _TEX_MODIFIER_DUMP_SKIP:
+                continue
             if "array_index" in prop and int(prop["array_index"]) == 0:
                 # UE2 stores Modulate2X on some combiners as a single-element array.
                 pass
@@ -382,6 +396,8 @@ class Dump:
         lines: list[str] = []
         for prop in exp.get("properties") or []:
             name = str(prop["name"])
+            if name in _TEX_MODIFIER_DUMP_SKIP:
+                continue
             if "array_index" in prop:
                 name = f"{name}[{int(prop['array_index'])}]"
             lines.append(f"{name} = {self.format_value(prop, ue_class)}")
