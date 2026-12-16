@@ -1333,10 +1333,9 @@ public static class L2Ue2MaterialChain
         type = 0;
         if (!props.TryGetValue(key, out string raw))
             return false;
-        if (TryEnum(raw, "OT_", out type, out string name))
-            return name == "OT_Pan" || name == "OT_Stretch" || name == "OT_StretchRepeat" || name == "OT_Jitter";
-        return int.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out type)
-            && type >= 0 && type <= 3;
+        if (!TryEnum(raw, "OT_", out type, out string name))
+            return false;
+        return name == "OT_Pan" || name == "OT_Stretch" || name == "OT_StretchRepeat" || name == "OT_Jitter";
     }
 
     static bool TryEnum(string raw, string prefix, out int index, out string name)
