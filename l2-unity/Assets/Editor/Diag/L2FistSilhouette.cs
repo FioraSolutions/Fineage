@@ -55,7 +55,8 @@ public static class L2FistSilhouette
             var piece = (GameObject)PrefabUtility.InstantiatePrefab(pf);
             piece.transform.SetParent(rig.transform.parent != null ? rig.transform.parent : rig.transform, false);
         }
-        rig.AddComponent<SkinnedMeshSync>().SyncMesh();
+        rig.AddComponent<SkinnedMeshSync>();
+        SkinnedMeshSync.BindGearMeshes(rig);
         Paint(rig, _grey);
 
         Transform wr = Find(rig, "Weapon_R_Bone");
