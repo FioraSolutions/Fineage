@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
@@ -63,5 +64,23 @@ public sealed class NpcAnimCatalogEditModeTests
     {
         Assert.IsTrue(L2AnimClipPipeline.ShouldLoopCreatureLocomotion("a_guard_MHuman_m00.ao|Run_1HS"));
         Assert.IsFalse(L2AnimClipPipeline.ShouldLoopCreatureLocomotion("a_guard_MHuman_m00.ao|SpWait01"));
+    }
+
+    [Test]
+    public void Resource_take_throws_when_catalog_has_no_mesh_sequence_row()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            InterludeAnimResourceTakeTable.ResourcesTakeName("totally_missing_mesh_anim", "Wait"));
+        StringAssert.Contains("totally_missing_mesh_anim", ex.Message);
+        StringAssert.Contains("Wait", ex.Message);
+        StringAssert.Contains("InterludeAnimResourceTake.tsv", ex.Message);
+    }
+
+    [Test]
+    public void Clip_name_parse_throws_on_unknown_format()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            InterludeAnimClipNameParse.AnimTweenSequenceFromClipName("not.a.shipped.l2.clip"));
+        StringAssert.Contains("not.a.shipped.l2.clip", ex.Message);
     }
 }
