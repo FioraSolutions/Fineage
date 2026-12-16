@@ -9,7 +9,8 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Dictionary<string, Transform> skeleton,
         SkinnedMeshRenderer skeletonMesh,
         Transform animRoot,
-        string raceContext)
+        string raceContext,
+        Dictionary<Transform, Matrix4x4> animRestLocal)
     {
         if (renderer == null)
             return;
@@ -34,7 +35,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
         {
             Transform src = srcBones[b];
             if (src == null)
-                ThrowUnresolvedBone(raceContext, renderer, "(null)", string.Empty, "null bind bone in mesh");
+                throw UnresolvedBoneException(raceContext, renderer, "(null)", string.Empty, "null bind bone in mesh");
 
             Transform donor;
             if (TryFindDuplicateBone(skeleton, src, out donor)
@@ -46,7 +47,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
             }
 
             donor = EnsurePartBoneOnAnimSkeleton(
-                skeleton, animRoot, src, renderer, skeletonMesh, raceContext, faceOrHair, bodyHead);
+                skeleton, animRoot, src, renderer, raceContext, faceOrHair, bodyHead, animRestLocal);
             mapped[b] = donor;
             hits++;
         }
@@ -59,7 +60,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 return;
             }
 
-            ThrowZeroBoneHits(raceContext, renderer);
+            throw ZeroBoneHitsException(raceContext, renderer);
         }
 
         if (faceOrHair && bodyHead != null
@@ -73,7 +74,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 renderer.rootBone = mappedRoot;
             else
                 renderer.rootBone = EnsurePartBoneOnAnimSkeleton(
-                    skeleton, animRoot, sourceRoot, renderer, skeletonMesh, raceContext, faceOrHair, bodyHead);
+                    skeleton, animRoot, sourceRoot, renderer, raceContext, faceOrHair, bodyHead, animRestLocal);
         }
 
         renderer.updateWhenOffscreen = true;

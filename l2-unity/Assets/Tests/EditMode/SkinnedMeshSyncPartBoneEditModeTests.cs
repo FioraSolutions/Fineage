@@ -55,6 +55,130 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             + string.Join(" || ", failures.Take(12)));
     }
 
+    /// <summary>
+    /// Back-hair part bones must be placed from anim rest + part bindposes, not live head pose mid-clip.
+    /// </summary>
+    [Test]
+    public void Part_hair_joint_local_unchanged_when_animator_not_at_rest()
+    {
+        const string actor = "FDarkElf";
+        const string familyFolder = "DarkElf";
+        const string bhFbx = AnimRootAssets + "/DarkElf/FDarkElf/Models/FDarkElf_m000_m00_bh.fbx";
+        const string walkClipPath =
+            AnimRootAssets + "/DarkElf/FDarkElf/Clips/FDarkElf_m000_b.ao_walk_1HS_FDarkElf.anim";
+
+        Assert.IsTrue(
+            TryLoadAnimSkeletonPrefab(familyFolder, actor, out GameObject animPrefab, out _),
+            "FDarkElf anim prefab missing");
+        AnimationClip walkClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(walkClipPath);
+        Assert.IsNotNull(walkClip, "walk clip missing: " + walkClipPath);
+        GameObject partPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(bhFbx);
+        Assert.IsNotNull(partPrefab, "bh fbx missing: " + bhFbx);
+
+        GameObject rigRoot = new GameObject("rig_hair_rest");
+        try
+        {
+            var model = new GameObject("model");
+            model.transform.SetParent(rigRoot.transform, false);
+
+            GameObject anim = Object.Instantiate(animPrefab);
+            anim.name = actor + "_anim";
+            anim.transform.SetParent(model.transform, false);
+            var sync = anim.GetComponent<SkinnedMeshSync>();
+            Assert.IsNotNull(sync);
+
+            const string partName = "FDarkElf_m000_m00_bh";
+            InstantiatePartAndSync(model, partPrefab, partName, sync);
+
+            Transform head = FindDeepChild(anim.transform, "Bip01_head")
+                ?? FindDeepChild(anim.transform, "Bip01 Head");
+            Assert.IsNotNull(head, "Bip01_head missing on anim");
+            Transform hairRest = FindMappedBoneOnBh(model, partName, "hair01");
+            Assert.IsNotNull(hairRest, "hair01 missing after rest sync");
+            Assert.AreEqual(head, hairRest.parent, "hair01 should parent to head after sync");
+
+            Vector3 restLocalPos = hairRest.localPosition;
+            Quaternion restLocalRot = hairRest.localRotation;
+            Vector3 restLocalScale = hairRest.localScale;
+            Quaternion headRotAtRest = head.rotation;
+
+            float sampleTime = walkClip.length * 0.5f;
+            walkClip.SampleAnimation(anim, sampleTime);
+            Assert.Greater(
+                Quaternion.Angle(headRotAtRest, head.rotation),
+                0.5f,
+                "walk clip should move Bip01_head away from rest");
+
+            DestroyChildNamed(model.transform, partName);
+            InstantiatePartAndSync(model, partPrefab, partName, sync);
+
+            Transform hairAnimated = FindMappedBoneOnBh(model, partName, "hair01");
+            Assert.IsNotNull(hairAnimated, "hair01 missing after mid-clip sync");
+
+            Assert.Less(Vector3.Distance(restLocalPos, hairAnimated.localPosition), 1e-4f);
+            Assert.Less(Quaternion.Angle(restLocalRot, hairAnimated.localRotation), 0.1f);
+            Assert.Less(Vector3.Distance(restLocalScale, hairAnimated.localScale), 1e-4f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(rigRoot);
+        }
+    }
+
+    static void InstantiatePartAndSync(GameObject model, GameObject partPrefab, string partName, SkinnedMeshSync sync)
+    {
+        GameObject partInst = Object.Instantiate(partPrefab);
+        partInst.name = partName;
+        partInst.transform.SetParent(model.transform, false);
+        sync.SyncMesh();
+    }
+
+    static void DestroyChildNamed(Transform parent, string childName)
+    {
+        for (int i = parent.childCount - 1; i >= 0; i--)
+        {
+            Transform child = parent.GetChild(i);
+            if (child != null && child.name == childName)
+                Object.DestroyImmediate(child.gameObject);
+        }
+    }
+
+    static Transform FindDeepChild(Transform root, string boneName)
+    {
+        if (root == null || string.IsNullOrEmpty(boneName))
+            return null;
+        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+        {
+            if (t != null && t.name == boneName)
+                return t;
+        }
+
+        return null;
+    }
+
+    static Transform FindMappedBoneOnBh(GameObject model, string partName, string boneName)
+    {
+        foreach (SkinnedMeshRenderer smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (smr == null || L2ActorMeshPolicy.IsSkeletonPlaceholder(smr.name))
+                continue;
+            if (smr.name.IndexOf(partName, System.StringComparison.OrdinalIgnoreCase) < 0
+                && smr.name.IndexOf("_bh", System.StringComparison.OrdinalIgnoreCase) < 0)
+                continue;
+            Transform[] bones = smr.bones;
+            if (bones == null)
+                continue;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                Transform bone = bones[i];
+                if (bone != null && bone.name == boneName)
+                    return bone;
+            }
+        }
+
+        return null;
+    }
+
     static void AssertPartFbxBindsToAnimSkeleton(
         string actor,
         GameObject animPrefab,

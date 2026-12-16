@@ -13,7 +13,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
         return mesh != null ? mesh.name : renderer.name;
     }
 
-    static void ThrowUnresolvedBone(
+    static SkinnedMeshBoneBindingException UnresolvedBoneException(
         string raceContext,
         SkinnedMeshRenderer renderer,
         string boneName,
@@ -29,7 +29,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
         if (reason == null)
             throw new ArgumentNullException(nameof(reason));
         string mesh = MeshLabel(renderer);
-        throw new SkinnedMeshBoneBindingException(
+        return new SkinnedMeshBoneBindingException(
             raceContext,
             mesh,
             renderer.name,
@@ -44,7 +44,10 @@ public partial class SkinnedMeshSync : MonoBehaviour
             " reason=" + reason);
     }
 
-    static void ThrowUnresolvedRootBone(string raceContext, SkinnedMeshRenderer renderer, string rootBoneName)
+    static SkinnedMeshBoneBindingException UnresolvedRootBoneException(
+        string raceContext,
+        SkinnedMeshRenderer renderer,
+        string rootBoneName)
     {
         if (raceContext == null)
             throw new ArgumentNullException(nameof(raceContext));
@@ -53,7 +56,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
         if (rootBoneName == null)
             throw new ArgumentNullException(nameof(rootBoneName));
         string mesh = MeshLabel(renderer);
-        throw new SkinnedMeshBoneBindingException(
+        return new SkinnedMeshBoneBindingException(
             raceContext,
             mesh,
             renderer.name,
@@ -66,14 +69,16 @@ public partial class SkinnedMeshSync : MonoBehaviour
             " rootBone=" + rootBoneName);
     }
 
-    static void ThrowZeroBoneHits(string raceContext, SkinnedMeshRenderer renderer)
+    static SkinnedMeshBoneBindingException ZeroBoneHitsException(
+        string raceContext,
+        SkinnedMeshRenderer renderer)
     {
         if (raceContext == null)
             throw new ArgumentNullException(nameof(raceContext));
         if (renderer == null)
             throw new ArgumentNullException(nameof(renderer));
         string mesh = MeshLabel(renderer);
-        throw new SkinnedMeshBoneBindingException(
+        return new SkinnedMeshBoneBindingException(
             raceContext,
             mesh,
             renderer.name,
@@ -83,5 +88,27 @@ public partial class SkinnedMeshSync : MonoBehaviour
             "[SkinnedMeshSync] no skeleton bones matched race=" + raceContext +
             " mesh=" + mesh +
             " smr=" + renderer.name);
+    }
+
+    static SkinnedMeshBoneBindingException AnimBoneRestPoseMissingException(
+        string raceContext,
+        Transform bone,
+        string sourcePath)
+    {
+        if (raceContext == null)
+            throw new ArgumentNullException(nameof(raceContext));
+        if (sourcePath == null)
+            throw new ArgumentNullException(nameof(sourcePath));
+        string boneName = bone != null ? bone.name : "(null)";
+        return new SkinnedMeshBoneBindingException(
+            raceContext,
+            string.Empty,
+            string.Empty,
+            boneName,
+            string.Empty,
+            sourcePath,
+            "[SkinnedMeshSync] anim skeleton rest pose missing race=" + raceContext +
+            " bone=" + boneName +
+            " path=" + sourcePath);
     }
 }

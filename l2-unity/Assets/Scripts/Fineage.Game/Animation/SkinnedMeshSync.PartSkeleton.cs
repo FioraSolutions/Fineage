@@ -4,6 +4,8 @@ using UnityEngine;
 
 public partial class SkinnedMeshSync : MonoBehaviour
 {
+    const string PartSkeletonSource = "SkinnedMeshSync.PartSkeleton.cs";
+
     static void RegisterSkeletonBone(Dictionary<string, Transform> skeleton, Transform bone)
     {
         if (skeleton == null)
@@ -65,10 +67,10 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Transform animRoot,
         Transform srcBone,
         SkinnedMeshRenderer renderer,
-        SkinnedMeshRenderer skeletonMesh,
         string raceContext,
         bool faceOrHair,
-        Transform bodyHead)
+        Transform bodyHead,
+        Dictionary<Transform, Matrix4x4> animRestLocal)
     {
         if (skeleton == null)
             throw new ArgumentNullException(nameof(skeleton));
@@ -88,7 +90,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 renderer.name,
                 string.Empty,
                 srcBone.parent != null ? srcBone.parent.name : string.Empty,
-                "SkinnedMeshSync.PartSkeleton.cs",
+                PartSkeletonSource,
                 "[SkinnedMeshSync] part mesh bone has empty name race=" + raceContext
                 + " mesh=" + MeshLabel(renderer));
         }
@@ -107,40 +109,44 @@ public partial class SkinnedMeshSync : MonoBehaviour
             animRoot,
             srcBone,
             renderer,
-            skeletonMesh,
             raceContext,
             faceOrHair,
             bodyHead,
-            out bool useHeadBindPose);
+            animRestLocal);
 
         var joint = new GameObject(srcBone.name);
         joint.transform.SetParent(donorParent, false);
-        if (useHeadBindPose)
+        if (!TryPlacePartBoneJointFromBind(
+                renderer,
+                srcBone,
+                donorParent,
+                joint.transform,
+                animRoot,
+                animRestLocal,
+                raceContext))
         {
-            if (!TryPlacePartBoneOnHeadBind(renderer, srcBone, joint.transform, bodyHead, skeletonMesh))
-            {
-                ThrowUnresolvedBone(
-                    raceContext,
-                    renderer,
-                    srcBone.name,
-                    srcBone.parent != null ? srcBone.parent.name : string.Empty,
-                    "part bone head bind placement failed");
-            }
-        }
-        else if (srcBone.parent == donorParent)
-        {
-            joint.transform.localPosition = srcBone.localPosition;
-            joint.transform.localRotation = srcBone.localRotation;
-            joint.transform.localScale = srcBone.localScale;
-        }
-        else
-        {
-            joint.transform.SetPositionAndRotation(srcBone.position, srcBone.rotation);
-            joint.transform.localScale = srcBone.localScale;
+            throw UnresolvedBoneException(
+                raceContext,
+                renderer,
+                srcBone.name,
+                srcBone.parent != null ? srcBone.parent.name : string.Empty,
+                "part bone bind placement failed");
         }
 
         RegisterSkeletonBone(skeleton, joint.transform);
+        RegisterAnimBoneRestPose(animRoot, animRestLocal, joint.transform);
         return joint.transform;
+    }
+
+    static void RegisterAnimBoneRestPose(
+        Transform animRoot,
+        Dictionary<Transform, Matrix4x4> animRestLocal,
+        Transform bone)
+    {
+        if (animRoot == null || animRestLocal == null || bone == null)
+            return;
+        Matrix4x4 toRoot = animRoot.worldToLocalMatrix;
+        animRestLocal[bone] = toRoot * bone.localToWorldMatrix;
     }
 
     static Transform ResolvePartBoneDonorParent(
@@ -148,14 +154,11 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Transform animRoot,
         Transform srcBone,
         SkinnedMeshRenderer renderer,
-        SkinnedMeshRenderer skeletonMesh,
         string raceContext,
         bool faceOrHair,
         Transform bodyHead,
-        out bool useHeadBindPose)
+        Dictionary<Transform, Matrix4x4> animRestLocal)
     {
-        useHeadBindPose = false;
-
         Transform walk = srcBone.parent;
         while (walk != null && IsPartMeshBone(walk, renderer) && !IsSkinnedBindBone(walk, renderer))
             walk = walk.parent;
@@ -173,42 +176,50 @@ public partial class SkinnedMeshSync : MonoBehaviour
                     animRoot,
                     walk,
                     renderer,
-                    skeletonMesh,
                     raceContext,
                     faceOrHair,
-                    bodyHead);
+                    bodyHead,
+                    animRestLocal);
             }
         }
 
         if (faceOrHair && bodyHead != null)
-        {
-            useHeadBindPose = true;
             return bodyHead;
-        }
 
-        ThrowUnresolvedBone(
+        throw UnresolvedBoneException(
             raceContext,
             renderer,
             srcBone.name,
             srcBone.parent != null ? srcBone.parent.name : string.Empty,
             "part bone parent not on body skeleton");
-        return animRoot;
     }
 
-  static bool TryPlacePartBoneOnHeadBind(
-        SkinnedMeshRenderer renderer,
-        Transform srcBindBone,
+    /// <summary>
+    /// Part joint local under a body parent: donorRestWorld<sup>-1</sup> × partBoneBindWorld.
+    /// Donor rest world comes only from <see cref="CaptureRestLocal"/> (anim prefab pose), never live bones.
+    /// </summary>
+    static bool TryPlacePartBoneJointFromBind(
+        SkinnedMeshRenderer partRenderer,
+        Transform srcBone,
+        Transform donorParent,
         Transform dstJoint,
-        Transform bodyHead,
-        SkinnedMeshRenderer skeletonMesh)
+        Transform animRoot,
+        Dictionary<Transform, Matrix4x4> animRestLocal,
+        string raceContext)
     {
-        if (renderer == null || srcBindBone == null || dstJoint == null || bodyHead == null)
+        if (partRenderer == null || srcBone == null || donorParent == null || dstJoint == null || animRoot == null)
             return false;
-        if (!TryBindWorld(renderer, srcBindBone, out Matrix4x4 hairWorld))
+        if (!TryBindWorld(partRenderer, srcBone, out Matrix4x4 boneBindWorld))
             return false;
-        if (!TrySkeletonBoneRestWorld(skeletonMesh, bodyHead, out Matrix4x4 headWorld))
+        if (!TryAnimBoneRestWorld(animRoot, animRestLocal, donorParent, out Matrix4x4 donorRestWorld))
+        {
+            if (raceContext != null)
+                throw AnimBoneRestPoseMissingException(raceContext, donorParent, PartSkeletonSource);
             return false;
-        if (!TryDecomposeHairLocal(headWorld.inverse * hairWorld, out Vector3 pos, out Quaternion rot, out Vector3 scale))
+        }
+
+        Matrix4x4 local = donorRestWorld.inverse * boneBindWorld;
+        if (!TryDecomposeHairLocal(local, out Vector3 pos, out Quaternion rot, out Vector3 scale))
             return false;
         dstJoint.localPosition = pos;
         dstJoint.localRotation = rot;
