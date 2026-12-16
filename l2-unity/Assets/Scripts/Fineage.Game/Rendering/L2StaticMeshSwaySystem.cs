@@ -4,20 +4,16 @@ using UnityEngine;
 
 /// <summary>
 /// The single StaticMesh sway path: binds every swaying actor of a loaded tile to its
-/// <see cref="L2StaticMeshSway"/> and steps all of them on one fixed 60 Hz clock
-/// (<see cref="L2StaticMeshSwayStep.CallsPerSecond"/>), independent of the frame rate.
+/// <see cref="L2StaticMeshSway"/> and steps each drawn instance once per rendered frame
+/// (<see cref="L2StaticMeshSwayStep.StepsPerRenderedFrame"/>), matching <c>RenderStaticMesh</c>.
 /// </summary>
 public static class L2StaticMeshSwaySystem
 {
     /// <summary>Match tolerance between the data Location and the baked child position (Unity units).</summary>
     public const float PositionTolerance = 0.05f;
 
-    /// <summary>Upper bound of catch-up calls in one frame after a hitch; the remainder is dropped.</summary>
-    const int MaxCallsPerFrame = 8;
-
     static readonly System.Random Rng = new System.Random();
     static readonly Func<float> Rand = () => (float)Rng.NextDouble();
-    static float _accumulator;
     static L2StaticMeshSwayDriver _driver;
 
     /// <summary>
@@ -103,16 +99,15 @@ public static class L2StaticMeshSwaySystem
         return bound;
     }
 
-    /// <summary>Advance every drawn swaying actor by the fixed-rate calls owed for <paramref name="deltaTime"/>.</summary>
+    /// <summary>Advance every drawn swaying actor by one <c>FWind::Sway</c> call when <paramref name="deltaTime"/> &gt; 0.</summary>
     public static void Tick(float deltaTime)
     {
-        _accumulator += Mathf.Max(0f, deltaTime) * L2StaticMeshSwayStep.CallsPerSecond;
-        int calls = (int)_accumulator;
-        if (calls <= 0)
+        if (deltaTime <= 0f)
             return;
-        _accumulator -= calls;
-        if (calls > MaxCallsPerFrame)
-            calls = MaxCallsPerFrame;
+
+        int steps = L2StaticMeshSwayStep.StepsPerRenderedFrame;
+        if (steps <= 0)
+            return;
 
         if (!TryWindRotation(out Vector3Int wind))
             return;
@@ -127,7 +122,7 @@ public static class L2StaticMeshSwaySystem
                 continue;
             }
             if (s.IsDrawn)
-                s.Advance(calls, wind, Rand);
+                s.Advance(steps, wind, Rand);
         }
     }
 

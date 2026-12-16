@@ -31,10 +31,11 @@ public static class L2StaticMeshSwayStep
     public const double S1PerCall = 0.05;
 
     /// <summary>
-    /// [I] The original steps once per drawn frame (vsync, 60 Hz). Fineage steps on a fixed
-    /// 60 Hz clock so the motion does not depend on FPS.
+    /// <c>RenderStaticMesh</c> invokes <c>FWind::Sway</c> once per drawn frame. Sway speed
+    /// therefore scales with frame rate; a fixed Hz decoupling makes bushes at 1.0 Frequency
+    /// look ~2× faster than retail when the client renders below 60 fps (#2348).
     /// </summary>
-    public const float CallsPerSecond = 60f;
+    public const int StepsPerRenderedFrame = 1;
 
     /// <summary>Per-actor sway state (S0 side, S1 phase, S2 yaw jitter). Zero = never swayed.</summary>
     public struct State
