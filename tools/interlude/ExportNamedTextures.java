@@ -27,9 +27,12 @@ public class ExportNamedTextures {
         Path utx = Path.of(a[0]);
         Path out = Path.of(a[1]);
         Files.createDirectories(out);
+        boolean exportAll = "*".equals(a[2]);
         Set<String> want = new HashSet<>();
-        for (String s : a[2].split(",")) {
-            if (!s.isBlank()) want.add(s.toLowerCase(Locale.ROOT));
+        if (!exportAll) {
+            for (String s : a[2].split(",")) {
+                if (!s.isBlank()) want.add(s.toLowerCase(Locale.ROOT));
+            }
         }
         Path tmp = Files.createTempFile("l2tex_", ".utx");
         int wrote = 0;
@@ -38,7 +41,7 @@ public class ExportNamedTextures {
             try (var pkg = new net.shrimpworks.unreal.packages.Package(new PackageReader(tmp))) {
                 for (Export export : pkg.exports) {
                     String name = export.name.name;
-                    if (!want.contains(name.toLowerCase(Locale.ROOT))) continue;
+                    if (!exportAll && !want.contains(name.toLowerCase(Locale.ROOT))) continue;
                     String cls = export.classIndex.get().name().name;
                     if (!"Texture".equals(cls)) {
                         System.out.println("SKIP class=" + cls + " " + name);
@@ -67,7 +70,11 @@ public class ExportNamedTextures {
         } finally {
             Files.deleteIfExists(tmp);
         }
-        System.out.println("done " + wrote + "/" + want.size() + " from " + utx.getFileName());
+        if (exportAll) {
+            System.out.println("done " + wrote + " textures from " + utx.getFileName());
+        } else {
+            System.out.println("done " + wrote + "/" + want.size() + " from " + utx.getFileName());
+        }
         if (wrote == 0) System.exit(1);
     }
 }
