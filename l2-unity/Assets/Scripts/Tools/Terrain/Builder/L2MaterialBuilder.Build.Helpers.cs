@@ -217,19 +217,13 @@ public partial class L2MaterialBuilder
             throw new InvalidDataException("[MaterialBuilder] props evaluate failed for " + texturePackage + "." + materialName);
         }
 
-        bool ue2WorldMaterial = isTransparent
-            || probe.AlphaTest
-            || L2Ue2MaterialApply.IsBlended(probe)
-            || L2Ue2MaterialChain.NeedsChainShader(probe);
+        string role = L2StaticMeshMaterialRole.Require(texturePackage, materialName, propsPath);
+        if (role == L2StaticMeshMaterialRole.RoleActor)
+            throw new InvalidDataException("[MaterialBuilder] actor role cannot build world cutout " + texturePackage + "." + materialName);
 
         Material material;
-        if (ue2WorldMaterial)
-        {
-            string role = L2StaticMeshMaterialRole.Require(texturePackage, materialName, propsPath);
-            if (role == L2StaticMeshMaterialRole.RoleActor)
-                throw new InvalidDataException("[MaterialBuilder] actor role cannot build world cutout " + texturePackage + "." + materialName);
+        if (role == L2StaticMeshMaterialRole.RoleStaticMesh || role == L2StaticMeshMaterialRole.RoleTreeLeaf)
             material = BuildWorldCutoutMaterial(texturePackage, materialName, propsDict);
-        }
         else if (isUnlit)
             material = BuildUnlitMaterial(isDoubleFace);
         else
@@ -248,93 +242,10 @@ public partial class L2MaterialBuilder
         L2BakedAssetWriter.WriteInPlace(material, materialPath);
     }
 
-    /// <summary>Masked Shader props in the package whose Diffuse points at <paramref name="textureName"/>.</summary>
-    public static string FindMaskedShaderPropsForDiffuseTexture(string texturePackage, string textureName)
+    /// <summary>Props path from <see cref="L2TwoSidedMaterials.PropsIndexRelative"/> for a shader-role row.</summary>
+    public static string ResolveShaderPropsPathForRoleEntry(string package, string shaderMaterialName)
     {
-        if (string.IsNullOrEmpty(texturePackage) || string.IsNullOrEmpty(textureName))
-            return null;
-        string shaderDir = "Assets/Resources/Data/Textures/" + texturePackage + "/Shader";
-        if (!Directory.Exists(shaderDir))
-            return null;
-        string[] files = Directory.GetFiles(shaderDir, "*.props.txt");
-        string hit = null;
-        for (int i = 0; i < files.Length; i++)
-        {
-            string propsPath = files[i].Replace('\\', '/');
-            string body = File.ReadAllText(propsPath);
-            if (body.IndexOf("OB_Masked", StringComparison.Ordinal) < 0
-                && body.IndexOf("AlphaTest = true", StringComparison.Ordinal) < 0)
-                continue;
-            if (body.IndexOf("Texture'" + textureName + "'", StringComparison.OrdinalIgnoreCase) < 0
-                && body.IndexOf("Texture'" + texturePackage + "." + textureName + "'", StringComparison.OrdinalIgnoreCase) < 0)
-                continue;
-            if (hit != null)
-            {
-                throw new InvalidDataException("[MaterialBuilder] multiple masked shaders reference diffuse "
-                    + texturePackage + "." + textureName + ": " + hit + " and " + propsPath);
-            }
-            hit = propsPath;
-        }
-        return hit;
-    }
-
-    public static bool TryResolveShaderPropsForMaterial(string matAssetPath, out string propsPath)
-    {
-        propsPath = null;
-        if (string.IsNullOrEmpty(matAssetPath))
-            return false;
-        string norm = matAssetPath.Replace('\\', '/');
-        if (!norm.EndsWith(".mat", StringComparison.OrdinalIgnoreCase))
-            return false;
-        string matName = Path.GetFileNameWithoutExtension(norm);
-        string pkg = L2StaticMeshMaterialRole.PackageFromResourcesPath(norm);
-        if (pkg == null)
-            return false;
-
-        string[] bases = { matName };
-        if (matName.EndsWith("ader", StringComparison.OrdinalIgnoreCase))
-            bases = new[] { matName, matName.Substring(0, matName.Length - 4) };
-        else if (matName.EndsWith("_shader", StringComparison.OrdinalIgnoreCase))
-            bases = new[] { matName, matName.Substring(0, matName.Length - 7) };
-
-        string shaderDir = norm.IndexOf("/SysTextures/", StringComparison.Ordinal) >= 0
-            ? "Assets/Resources/Data/SysTextures/" + pkg + "/Shader"
-            : "Assets/Resources/Data/Textures/" + pkg + "/Shader";
-        if (!Directory.Exists(shaderDir))
-            return false;
-
-        for (int b = 0; b < bases.Length; b++)
-        {
-            string baseName = bases[b];
-            string exact = shaderDir + "/" + baseName + ".props.txt";
-            if (File.Exists(exact))
-            {
-                propsPath = exact.Replace('\\', '/');
-                return true;
-            }
-            foreach (string f in Directory.GetFiles(shaderDir, "*.props.txt"))
-            {
-                string stem = Path.GetFileNameWithoutExtension(f).Replace(".props", "");
-                if (string.Equals(stem, baseName, StringComparison.OrdinalIgnoreCase))
-                {
-                    propsPath = f.Replace('\\', '/');
-                    return true;
-                }
-            }
-            string shaderSuffix = shaderDir + "/" + baseName + "_shader.props.txt";
-            if (File.Exists(shaderSuffix))
-            {
-                propsPath = shaderSuffix.Replace('\\', '/');
-                return true;
-            }
-            string masked = FindMaskedShaderPropsForDiffuseTexture(pkg, baseName);
-            if (!string.IsNullOrEmpty(masked))
-            {
-                propsPath = masked.Replace('\\', '/');
-                return true;
-            }
-        }
-        return false;
+        return L2TwoSidedMaterials.RequireShaderPropsAssetPath(package, shaderMaterialName);
     }
 
     static string MaterialPathForPropsTextAsset(string propsPath)

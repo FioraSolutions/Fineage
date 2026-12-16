@@ -21,7 +21,11 @@ RES = REPO / "l2-unity/Assets/Resources/Data"
 MAPS = RES / "Maps"
 STATIC_MESH_PROPS = RES / "StaticMeshes"
 OUT = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
+COMMITTED_MAT_OUT = (
+    REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-committed-mat.tsv"
+)
 PROPS_INDEX = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-props-index.tsv"
+ASSETS = REPO / "l2-unity/Assets"
 SWAY_TSV = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/World/ue2-staticmesh-sway.tsv"
 
 SHADER_SLOT = re.compile(
@@ -33,6 +37,20 @@ DIFFUSE_TEX = re.compile(
     r"Diffuse\s*=\s*Texture'(?:([A-Za-z0-9_]+)\.)?([A-Za-z0-9_.-]+)'",
     re.IGNORECASE,
 )
+
+
+def load_props_shader_keys() -> set[tuple[str, str]]:
+    keys: set[tuple[str, str]] = set()
+    if not PROPS_INDEX.is_file():
+        return keys
+    for line in PROPS_INDEX.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        cells = line.split("\t")
+        if len(cells) < 5 or cells[2] != "Shader":
+            continue
+        keys.add((cells[0].lower(), cells[1].lower()))
+    return keys
 
 
 def load_props_index() -> tuple[dict[str, list[str]], list[tuple[str, str, str]]]:
@@ -148,6 +166,45 @@ def deco_mesh_keys() -> set[tuple[str, str]]:
         for m in DECO_MESH.finditer(text):
             keys.add((m.group(1).lower(), m.group(3).lower()))
     return keys
+
+
+def find_committed_mat_asset(pkg: str, shader_name: str) -> str | None:
+    """Exact committed .mat for a shader-role row; no runtime name aliasing."""
+    pkg_key = pkg.lower()
+    shader_key = shader_name.lower()
+
+    def scan_materials_dir(mat_dir: Path) -> Path | None:
+        if not mat_dir.is_dir():
+            return None
+        exact = mat_dir / f"{shader_name}.mat"
+        if exact.is_file():
+            return exact
+        for mat in mat_dir.glob("*.mat"):
+            if mat.name.startswith("._"):
+                continue
+            if mat.stem.lower() == shader_key:
+                return mat
+        # Retail pairs Shader/foo_sh.props with Materials/foo.mat (explicit _sh, not *ader stripping).
+        if shader_key.endswith("_sh"):
+            short = shader_name[:-3]
+            candidate = mat_dir / f"{short}.mat"
+            if candidate.is_file():
+                return candidate
+        if shader_key.endswith("_m"):
+            short = shader_name[:-2]
+            for mat in mat_dir.glob("*.mat"):
+                if mat.name.startswith("._"):
+                    continue
+                if mat.stem.lower() == short.lower():
+                    return mat
+        return None
+
+    for root in ("Textures", "SysTextures"):
+        mat_dir = RES / root / pkg / "Materials"
+        hit = scan_materials_dir(mat_dir)
+        if hit is not None:
+            return ("Assets/" + hit.relative_to(ASSETS).as_posix())
+    return None
 
 
 def props_path_for_shader(pkg: str, name: str) -> Path | None:
@@ -547,9 +604,30 @@ def main(argv: list[str] | None = None) -> int:
     if not args.write_anyway and not args.strict and not args.check:
         args.write_anyway = True
     roles, missing = accumulate_with_missing()
+    props_shader_keys = load_props_shader_keys()
+    committed_lines = ["package\tshader_material\tcommitted_mat_asset\n"]
     lines = ["package\tmaterial\trole\n"]
+    emitted = 0
+    omitted_world = 0
     for (pkg, name), role in sorted(roles.items(), key=lambda x: (x[0][0], x[0][1])):
+        if role in ("static_mesh", "tree_leaf"):
+            key = (pkg.lower(), name.lower())
+            if key not in props_shader_keys:
+                omitted_world += 1
+                continue
+            mat_asset = find_committed_mat_asset(pkg, name)
+            if mat_asset is None:
+                omitted_world += 1
+                continue
+            committed_lines.append(f"{pkg}\t{name}\t{mat_asset}\n")
         lines.append(f"{pkg}\t{name}\t{role}\n")
+        emitted += 1
+    if omitted_world:
+        print(
+            f"note: omitted {omitted_world} static_mesh/tree_leaf rows "
+            f"(missing ue2-props-index Shader row and/or committed .mat)",
+            file=sys.stderr,
+        )
     strict = args.strict or (args.check and not args.write_anyway)
     if missing and strict:
         raise SystemExit(
@@ -572,7 +650,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text, encoding="utf-8")
-    print(f"wrote {len(roles)} rows to {OUT}")
+    COMMITTED_MAT_OUT.write_text("".join(committed_lines), encoding="utf-8")
+    print(f"wrote {emitted} rows to {OUT}")
+    print(f"wrote {len(committed_lines) - 1} rows to {COMMITTED_MAT_OUT}")
     return 0
 
 

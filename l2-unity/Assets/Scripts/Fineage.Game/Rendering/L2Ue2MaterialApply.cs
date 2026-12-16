@@ -73,7 +73,8 @@ public static class L2Ue2MaterialApply
                 material.shader = shader;
             }
         }
-        else if (!chain && (eval.AlphaTest || IsBlended(eval)))
+        else if (!chain && (eval.AlphaTest || IsBlended(eval)
+            || (eval.ModulateStaticLighting2X && !string.IsNullOrEmpty(propsPackage))))
             ApplyCutoutShaderFamily(material, eval, propsPackage);
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);

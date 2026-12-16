@@ -11,6 +11,7 @@ using UnityEngine;
 public static class L2StaticMeshMaterialRole
 {
     public const string IndexRelative = "Data/Meta/Materials/staticmesh-material-shader-role.tsv";
+    public const string CommittedMatIndexRelative = "Data/Meta/Materials/staticmesh-material-committed-mat.tsv";
 
     public const string RoleStaticMesh = "static_mesh";
     public const string RoleTreeLeaf = "tree_leaf";
@@ -19,6 +20,7 @@ public static class L2StaticMeshMaterialRole
     public const string StaticMeshShaderName = "L2/World/StaticMeshModulate2X";
 
     static Dictionary<string, string> _byKey;
+    static Dictionary<string, string> _committedMatByRoleKey;
     static bool _loaded;
 
     public static bool TryGetRole(string package, string materialName, out string role)
@@ -79,6 +81,7 @@ public static class L2StaticMeshMaterialRole
             return;
         _loaded = true;
         _byKey = new Dictionary<string, string>(StringComparer.Ordinal);
+        _committedMatByRoleKey = new Dictionary<string, string>(StringComparer.Ordinal);
         string path = Path.Combine(Application.streamingAssetsPath, IndexRelative);
         if (!File.Exists(path))
         {
@@ -100,6 +103,48 @@ public static class L2StaticMeshMaterialRole
             }
             _byKey[Key(cells[0], cells[1])] = cells[2];
         }
+
+        string committedPath = Path.Combine(Application.streamingAssetsPath, CommittedMatIndexRelative);
+        if (!File.Exists(committedPath))
+        {
+            Debug.LogError("[StaticMeshMaterialRole] committed mat index missing at " + committedPath);
+            return;
+        }
+        string[] committedLines = File.ReadAllLines(committedPath);
+        for (int i = 0; i < committedLines.Length; i++)
+        {
+            string line = committedLines[i];
+            if (string.IsNullOrEmpty(line) || (i == 0 && line.StartsWith("package\t", StringComparison.Ordinal)))
+                continue;
+            string[] cells = line.Split('\t');
+            if (cells.Length < 3 || cells[0].Length == 0 || cells[1].Length == 0 || cells[2].Length == 0)
+            {
+                Debug.LogError("[StaticMeshMaterialRole] " + committedPath + ":" + (i + 1) + " unparseable");
+                continue;
+            }
+            _committedMatByRoleKey[Key(cells[0], cells[1])] = cells[2].Replace('\\', '/');
+        }
+    }
+
+    /// <summary>Assets/Resources/.../*.mat path for a shader-role row (exact mapping from extraction index).</summary>
+    public static string RequireCommittedMatAssetPath(string package, string shaderMaterialName)
+    {
+        EnsureLoaded();
+        string id = package + "." + shaderMaterialName;
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(shaderMaterialName))
+            throw new InvalidDataException("[StaticMeshMaterialRole] " + id + ": empty package or shader material name");
+        if (!_committedMatByRoleKey.TryGetValue(Key(package, shaderMaterialName), out string matPath))
+        {
+            throw new InvalidDataException("[StaticMeshMaterialRole] " + id
+                + ": no committed .mat in " + CommittedMatIndexRelative
+                + "; re-run tools/interlude-extract/build_staticmesh_material_shader_roles.py");
+        }
+        if (!File.Exists(matPath))
+        {
+            throw new InvalidDataException("[StaticMeshMaterialRole] " + id + ": committed mat missing at " + matPath
+                + " (row in " + CommittedMatIndexRelative + ")");
+        }
+        return matPath;
     }
 
     /// <summary>Test-only: reload after replacing StreamingAssets index.</summary>
@@ -107,6 +152,7 @@ public static class L2StaticMeshMaterialRole
     {
         _loaded = false;
         _byKey = null;
+        _committedMatByRoleKey = null;
         EnsureLoaded();
     }
 

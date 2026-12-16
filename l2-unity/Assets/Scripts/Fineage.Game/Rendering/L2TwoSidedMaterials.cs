@@ -281,6 +281,43 @@ public static class L2TwoSidedMaterials
         return true;
     }
 
+    /// <summary>Committed props TextAsset path under Assets/Resources for a ue2-props-index row.</summary>
+    public static string RequireShaderPropsAssetPath(string package, string materialName)
+    {
+        EnsureLoaded();
+        string id = package + "." + materialName;
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(materialName))
+        {
+            throw new InvalidDataException("[TwoSided] material " + id
+                + " empty package or name; expected row in " + PropsIndexRelative);
+        }
+        if (!TryGetSource(package, materialName, out Source source))
+        {
+            throw new InvalidDataException("[TwoSided] material " + id
+                + " missing from " + PropsIndexRelative
+                + "; expected package\\t" + materialName + "\\tShader\\t...\\tData/Textures/" + package
+                + "/Shader/" + materialName + ".props");
+        }
+        string assetPath = "Assets/Resources/" + source.ResourcePath + ".txt";
+        if (!File.Exists(assetPath))
+        {
+            throw new InvalidDataException("[TwoSided] material " + id + " props file missing at " + assetPath
+                + " (index " + PropsIndexRelative + " resourcePath " + source.ResourcePath + ")");
+        }
+        return assetPath;
+    }
+
+    public static IReadOnlyDictionary<string, string> RequirePackageChainProps(string package, string materialName)
+    {
+        if (!TryGetPackageChainProps(package, materialName, out IReadOnlyDictionary<string, string> props))
+        {
+            string id = package + "." + materialName;
+            throw new InvalidDataException("[TwoSided] material " + id + " has no chain props in "
+                + PropsIndexRelative + "; RequireShaderPropsAssetPath must succeed first");
+        }
+        return props;
+    }
+
     /// <summary>
     /// Package-scoped chain bodies for <paramref name="material"/>, including
     /// globally unique short names from other packages so in-package refs resolve.
