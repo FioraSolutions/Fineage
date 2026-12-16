@@ -15,7 +15,8 @@ public class EffectDatabase : ScriptableObject
     public class EffectData
     {
         public int id;
-        public BaseEffect prefab;
+        [Tooltip("Prefab asset root (stable reference). Runtime resolves the single BaseEffect on this root via EffectPrefabRoot.")]
+        public GameObject prefab;
         [Tooltip("Use weapon_shot.int. The prefab is taken from the weapon section in StreamingAssets/Data/Meta/weapon_shot.int.")]
         public bool useWeaponShot;
         [Tooltip("Spiritshot. The same weapon section is used, but SpiritPrefab is taken instead of Prefab.")]
@@ -30,15 +31,26 @@ public class EffectDatabase : ScriptableObject
     [System.Obsolete("Editor SoT only. Runtime: EffectManager session registry / PlayEffect.")]
     public BaseEffect GetPrefab(int id)
     {
-        var data = effects.Find(e => e.id == id);
-        return data != null ? data.prefab : null;
+        EffectData data = effects.Find(e => e.id == id);
+        if (data == null || data.prefab == null)
+        {
+            return null;
+        }
+
+        string pathHint = string.IsNullOrEmpty(data.comment)
+            ? GlobalEffectDatabasePath
+            : data.comment;
+        return EffectPrefabRoot.RequireSingleBaseEffect(data.prefab, data.id, pathHint);
     }
+
+    public const string GlobalEffectDatabasePath =
+        "Assets/Scripts/Database/Effects/GlobalEffect.asset";
 
     [System.Obsolete("Editor SoT only. Runtime: EffectManager session registry / PlayEffect.")]
     public bool TryGetEffectData(int id, out EffectData data)
     {
         data = effects.Find(e => e.id == id);
-        return data != null && data.prefab != null;
+        return data != null && data.prefab != null && !data.useWeaponShot;
     }
 
     [System.Obsolete("Runtime: EffectManager.ShouldIgnoreFlightTimeForCast")]

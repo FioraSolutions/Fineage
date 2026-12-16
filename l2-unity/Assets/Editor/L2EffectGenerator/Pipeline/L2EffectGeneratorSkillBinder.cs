@@ -1,11 +1,12 @@
 #if UNITY_EDITOR
 using System;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
 public static class L2EffectGeneratorSkillBinder
 {
-    public const string EffectDatabaseAssetPath = "Assets/Scripts/Database/Effects/GlobalEffect.asset";
+    public const string EffectDatabaseAssetPath = EffectDatabase.GlobalEffectDatabasePath;
 
     public static bool TryBindComposite(
         int skillId,
@@ -28,22 +29,14 @@ public static class L2EffectGeneratorSkillBinder
             return false;
         }
 
-        GameObject prefabRoot = AssetDatabase.LoadAssetAtPath<GameObject>(compositePrefabPath);
-        if (prefabRoot == null)
+        GameObject prefabRoot;
+        try
         {
-            errorMessage = "Composite prefab not found: " + compositePrefabPath;
-            return false;
+            prefabRoot = RequirePrefabRootAsset(compositePrefabPath, skillId);
         }
-
-        BaseEffect effect = prefabRoot.GetComponent<CompositeEffectV2>();
-        if (effect == null)
+        catch (Exception exception)
         {
-            effect = prefabRoot.GetComponent<BaseEffect>();
-        }
-
-        if (effect == null)
-        {
-            errorMessage = "Composite prefab has no BaseEffect: " + compositePrefabPath;
+            errorMessage = exception.Message;
             return false;
         }
 
@@ -77,10 +70,10 @@ public static class L2EffectGeneratorSkillBinder
 
             bool sameId = data.id == skillId;
             bool sameCompositeName = data.prefab != null &&
-                string.Equals(data.prefab.gameObject.name, compositeName, StringComparison.OrdinalIgnoreCase);
+                string.Equals(data.prefab.name, compositeName, StringComparison.OrdinalIgnoreCase);
             if (sameId)
             {
-                data.prefab = effect;
+                data.prefab = prefabRoot;
                 if (string.IsNullOrWhiteSpace(data.comment))
                 {
                     data.comment = PathFileName(compositePrefabPath);
@@ -90,25 +83,21 @@ public static class L2EffectGeneratorSkillBinder
                 continue;
             }
 
-            // Regenerating a composite: refresh other rows that already point at it.
-            // Do NOT treat this as "skill id bound" — aliases need their own rows.
             if (sameCompositeName)
             {
-                data.prefab = effect;
+                data.prefab = prefabRoot;
                 refreshedSiblings++;
             }
         }
 
         if (!foundId)
         {
-            // New skill (e.g. Prominence 1230 / visual remap aliases): create row.
-            // Projectile skills keep flight timing; copy Wind Strike settings as a sane default.
             EffectSettings settings = AssetDatabase.LoadAssetAtPath<EffectSettings>(
                 "Assets/Scripts/Database/Effects/Data/Settings/Effect1177.asset");
             var row = new EffectDatabase.EffectData
             {
                 id = skillId,
-                prefab = effect,
+                prefab = prefabRoot,
                 useWeaponShot = false,
                 spiritShot = false,
                 comment = PathFileName(compositePrefabPath),
@@ -117,7 +106,7 @@ public static class L2EffectGeneratorSkillBinder
             };
             database.effects.Add(row);
             logLine = "created GlobalEffect row skill " + skillId +
-                      " prefab -> " + compositePrefabPath +
+                      " prefab root -> " + compositePrefabPath +
                       (refreshedSiblings > 0
                           ? " (refreshed " + refreshedSiblings + " sibling row(s))"
                           : string.Empty);
@@ -125,7 +114,7 @@ public static class L2EffectGeneratorSkillBinder
         else
         {
             logLine = "updated GlobalEffect row skill " + skillId +
-                      " prefab -> " + compositePrefabPath +
+                      " prefab root -> " + compositePrefabPath +
                       (refreshedSiblings > 0
                           ? " (refreshed " + refreshedSiblings + " sibling row(s))"
                           : string.Empty);
@@ -136,9 +125,6 @@ public static class L2EffectGeneratorSkillBinder
         return true;
     }
 
-    /// <summary>
-    /// Bind many server skill ids to the same composite (skillgrp visual remaps / aliases).
-    /// </summary>
     public static bool TryBindAliases(
         int[] skillIds,
         string compositePrefabPath,
@@ -191,11 +177,14 @@ public static class L2EffectGeneratorSkillBinder
             return false;
         }
 
-        GameObject prefabRoot = AssetDatabase.LoadAssetAtPath<GameObject>(compositePrefabPath);
-        BaseEffect effect = prefabRoot != null ? prefabRoot.GetComponent<BaseEffect>() : null;
-        if (effect == null)
+        GameObject prefabRoot;
+        try
         {
-            errorMessage = "Enter event composite missing: " + compositePrefabPath;
+            prefabRoot = RequirePrefabRootAsset(compositePrefabPath, EnterEventIdBase);
+        }
+        catch (Exception exception)
+        {
+            errorMessage = exception.Message;
             return false;
         }
 
@@ -229,7 +218,7 @@ public static class L2EffectGeneratorSkillBinder
             database.effects.Add(row);
         }
 
-        row.prefab = effect;
+        row.prefab = prefabRoot;
         row.useWeaponShot = false;
         row.spiritShot = false;
         row.ignoreFlightTimeForCast = true;
@@ -240,6 +229,21 @@ public static class L2EffectGeneratorSkillBinder
         AssetDatabase.SaveAssets();
         logLine = "EnterEventgrp row id=" + row.id + " " + comment + " -> " + compositePrefabPath;
         return true;
+    }
+
+    static GameObject RequirePrefabRootAsset(string compositePrefabPath, int globalEffectRowId)
+    {
+        string normalized = compositePrefabPath.Replace('\\', '/').Trim();
+        GameObject prefabRoot = AssetDatabase.LoadAssetAtPath<GameObject>(normalized);
+        if (prefabRoot == null)
+        {
+            throw new InvalidOperationException(
+                "[L2EffectGenerator] composite prefab root not found globalEffectRowId=" +
+                globalEffectRowId + " path=" + normalized);
+        }
+
+        EffectPrefabRoot.RequireSingleBaseEffect(prefabRoot, globalEffectRowId, normalized);
+        return prefabRoot;
     }
 
     private static string PathFileName(string assetPath)

@@ -72,10 +72,12 @@ public static class L2EffectGeneratorCompositeBuilder
             CompositeEffectV2 compositeEffect = compositeRoot.GetComponent<CompositeEffectV2>();
             if (compositeEffect == null)
             {
-                CompositePrefabEffect legacy = compositeRoot.GetComponent<CompositePrefabEffect>();
-                if (legacy != null)
+                if (compositeRoot.GetComponent<CompositePrefabEffect>() != null)
                 {
-                    Object.DestroyImmediate(legacy);
+                    errorMessage =
+                        "Composite still has CompositePrefabEffect at " + compositePath +
+                        "; run one-time legacy migration before regenerating.";
+                    return false;
                 }
 
                 compositeEffect = compositeRoot.AddComponent<CompositeEffectV2>();
