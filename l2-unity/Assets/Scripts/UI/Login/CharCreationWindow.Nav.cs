@@ -41,12 +41,6 @@ public partial class CharCreationWindow
 
     private void ToggleZoomin(bool removeOnly) {
         LobbyPawnViewManipulator pawnView = LoginPacketServices.PawnView;
-        if (pawnView == null)
-        {
-            throw new InvalidOperationException(
-                "[CharCreationWindow] ToggleZoomin: LobbyPawnViewManipulator missing from login scope.");
-        }
-
         pawnView.ToggleDetailZoom();
 
         if (pawnView.IsDetailZoomed)

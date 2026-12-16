@@ -1,7 +1,12 @@
 using System;
 using UnityEngine;
 
-/// <summary>Interlude lobby camera rig naming from <c>Cameras.prefab</c> (Lobby.unr export).</summary>
+/// <summary>
+/// Interlude lobby camera rig naming from <c>Cameras.prefab</c> (Lobby.unr export).
+/// Face zoom applies only on gender body cameras (<see cref="MaleChildName"/> / <see cref="FemaleChildName"/>),
+/// each with a direct <see cref="HeadCameraName"/> child. All other rig cameras (Login, CharSelect, race roots,
+/// Fighter, Mystic) intentionally have no Head — <see cref="LoginCameraManager"/> leaves detail zoom unset until a gender view.
+/// </summary>
 public static class LobbyCameraHierarchy
 {
     public const string RigRootName = "Cameras";

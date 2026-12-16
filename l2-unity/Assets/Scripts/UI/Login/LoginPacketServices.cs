@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public static partial class LoginPacketServices
@@ -50,8 +51,26 @@ public static partial class LoginPacketServices
     public static LoginCameraManager LoginCamera =>
         (_login != null ? _login.Camera : null) ?? LegacyLoginCameraInstance();
 
-    public static LobbyPawnViewManipulator PawnView =>
-        (_login != null ? _login.PawnView : null) ?? LegacyLobbyPawnViewInstance();
+    public static LobbyPawnViewManipulator PawnView
+    {
+        get
+        {
+            if (_login == null)
+            {
+                throw new InvalidOperationException(
+                    "[LoginPacketServices] PawnView: login scope is not bound — resolve LobbyPawnViewManipulator via LoginRuntime [Inject].");
+            }
+
+            LobbyPawnViewManipulator view = _login.PawnView;
+            if (view == null)
+            {
+                throw new InvalidOperationException(
+                    "[LoginPacketServices] PawnView: LobbyPawnViewManipulator missing from login scope (Cameras prefab / LoginLifetimeScope).");
+            }
+
+            return view;
+        }
+    }
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
 

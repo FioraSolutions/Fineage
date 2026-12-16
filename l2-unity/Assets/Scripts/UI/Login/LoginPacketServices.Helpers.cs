@@ -9,12 +9,4 @@ public static partial class LoginPacketServices
     static CharacterCreator LegacyCharacterCreatorInstance() => CharacterCreator.Instance;
 
     static LoginCameraManager LegacyLoginCameraInstance() => LoginCameraManager.Instance;
-
-    static LobbyPawnViewManipulator LegacyLobbyPawnViewInstance()
-    {
-        LoginCameraManager cameras = LoginCameraManager.Instance;
-        if (cameras == null)
-            return null;
-        return cameras.GetComponent<LobbyPawnViewManipulator>();
-    }
 }

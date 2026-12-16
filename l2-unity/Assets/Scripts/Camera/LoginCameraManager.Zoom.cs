@@ -7,9 +7,8 @@ public partial class LoginCameraManager : MonoBehaviour
     {
         if (bodyOrDetail == null)
         {
-            _zoomBodyCamera = null;
-            _detailZoomCamera = null;
-            return;
+            throw new InvalidOperationException(
+                "[LoginCameraManager] RefreshDetailZoomPair: camera argument is null.");
         }
 
         if (bodyOrDetail.name == LobbyCameraHierarchy.HeadCameraName)
@@ -34,15 +33,44 @@ public partial class LoginCameraManager : MonoBehaviour
         }
 
         _zoomBodyCamera = bodyOrDetail;
-        _detailZoomCamera = TryResolveDetailZoomCamera(bodyOrDetail);
+        _detailZoomCamera = ResolveDetailZoomCamera(bodyOrDetail);
     }
 
-    Camera TryResolveDetailZoomCamera(Camera body)
+    /// <summary>
+    /// Returns Head child for gender body cameras; null for views without face zoom (documented in <see cref="LobbyCameraHierarchy"/>).
+    /// </summary>
+    Camera ResolveDetailZoomCamera(Camera body)
     {
         Transform head = body.transform.Find(LobbyCameraHierarchy.HeadCameraName);
         if (head == null)
+        {
+            if (IsGenderBodyCamera(body))
+            {
+                throw new InvalidOperationException(
+                    "[LoginCameraManager] gender body camera '" + body.name + "' missing child '"
+                    + LobbyCameraHierarchy.HeadCameraName + "' path=" + BuildTransformPath(body.transform));
+            }
+
             return null;
-        return head.GetComponent<Camera>();
+        }
+
+        Camera headCamera = head.GetComponent<Camera>();
+        if (headCamera == null)
+        {
+            throw new InvalidOperationException(
+                "[LoginCameraManager] '" + LobbyCameraHierarchy.HeadCameraName + "' under '" + body.name
+                + "' has no Camera component path=" + BuildTransformPath(body.transform));
+        }
+
+        return headCamera;
+    }
+
+    static bool IsGenderBodyCamera(Camera camera)
+    {
+        if (camera == null)
+            return false;
+        string name = camera.name;
+        return name == LobbyCameraHierarchy.MaleChildName || name == LobbyCameraHierarchy.FemaleChildName;
     }
 
     Camera RequireDetailZoomCameraForActive()
@@ -56,13 +84,14 @@ public partial class LoginCameraManager : MonoBehaviour
         if (_detailZoomCamera != null && _zoomBodyCamera == _activeCamera)
             return _detailZoomCamera;
 
-        Camera head = TryResolveDetailZoomCamera(_activeCamera);
+        Camera head = ResolveDetailZoomCamera(_activeCamera);
         if (head == null)
         {
             throw new InvalidOperationException(
-                "[LoginCameraManager] detail zoom camera missing under active '" + _activeCamera.name
+                "[LoginCameraManager] ZoomIn not available on active '" + _activeCamera.name
                 + "' path=" + BuildTransformPath(_activeCamera.transform)
-                + " — expected child '" + LobbyCameraHierarchy.HeadCameraName + "'.");
+                + " — face zoom requires a gender body camera with child '"
+                + LobbyCameraHierarchy.HeadCameraName + "'.");
         }
 
         _zoomBodyCamera = _activeCamera;

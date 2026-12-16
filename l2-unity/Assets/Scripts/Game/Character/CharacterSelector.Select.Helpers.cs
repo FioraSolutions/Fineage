@@ -75,14 +75,27 @@ public partial class CharacterSelector
     void PublishSelectedPawnRotationTarget(int slot)
     {
         LobbyPawnViewManipulator pawnView = LoginPacketServices.PawnView;
-        if (pawnView == null)
-            return;
-        if (slot < 0 || slot >= _characterGameObjects.Count || _characterGameObjects[slot] == null)
+        if (_characterGameObjects == null)
         {
-            pawnView.SetRotationTarget(null);
-            return;
+            throw new InvalidOperationException(
+                "[CharacterSelector] PublishSelectedPawnRotationTarget: roster pawns list was not built.");
         }
 
-        pawnView.SetRotationTarget(_characterGameObjects[slot].transform);
+        if (slot < 0 || slot >= _characterGameObjects.Count)
+        {
+            throw new InvalidOperationException(
+                "[CharacterSelector] PublishSelectedPawnRotationTarget: slot " + slot + " out of range (count="
+                + _characterGameObjects.Count + ").");
+        }
+
+        GameObject pawn = _characterGameObjects[slot];
+        if (pawn == null)
+        {
+            throw new InvalidOperationException(
+                "[CharacterSelector] PublishSelectedPawnRotationTarget: empty roster slot " + slot
+                + " has no pawn GameObject — cannot rotate a selected character.");
+        }
+
+        pawnView.SetRotationTarget(pawn.transform);
     }
 }

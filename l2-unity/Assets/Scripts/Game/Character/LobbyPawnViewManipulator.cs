@@ -4,7 +4,8 @@ using VContainer;
 
 /// <summary>
 /// Single lobby path for pawn yaw (char create + char select) and detail zoom toggles on <see cref="LoginCameraManager"/>.
-/// Hold-to-rotate uses the same deg/s as legacy char-create (69f) tuned for Interlude lobby preview.
+/// Hold-to-rotate rate: 69°/s carried from pre-#2347 <c>CharacterCreator.Update</c> (no matching constant in
+/// committed <c>docs/interlude-ref</c> / nwindow character-create export in this repo).
 /// </summary>
 public sealed class LobbyPawnViewManipulator : MonoBehaviour
 {
@@ -58,10 +59,24 @@ public sealed class LobbyPawnViewManipulator : MonoBehaviour
 
     void Update()
     {
+        AdvanceHoldRotation(Time.deltaTime);
+    }
+
+    /// <summary>Applies the same hold-rotate step as <see cref="Update"/> for a fixed elapsed time (retail-linear yaw).</summary>
+    public void AdvanceHoldRotation(float elapsedSeconds)
+    {
         if (!_holdRotate || _rotationTarget == null)
             return;
 
-        float delta = LobbyPawnYawDegreesPerSecond * Time.deltaTime;
+        if (elapsedSeconds < 0f)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(elapsedSeconds),
+                elapsedSeconds,
+                "[LobbyPawnViewManipulator] AdvanceHoldRotation: elapsedSeconds must be non-negative.");
+        }
+
+        float delta = LobbyPawnYawDegreesPerSecond * elapsedSeconds;
         Vector3 euler = _rotationTarget.eulerAngles;
         float y = euler.y + (_holdRotateRight ? delta : -delta);
         _rotationTarget.eulerAngles = new Vector3(0f, y, 0f);
