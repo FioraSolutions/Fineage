@@ -66,8 +66,14 @@ public sealed class QuestArrowEffect : MonoBehaviour
         _arrow.transform.SetPositionAndRotation(anchor, VectorUtils.UeXForwardYaw(toTarget));
     }
 
+    /// <summary>DrawQuestArrow world position (same anchor as <see cref="LateUpdate"/>).</summary>
+    public static Vector3 WorldDrawAnchor(PlayerEntity player) => Anchor(player);
+
     static Vector3 Anchor(PlayerEntity player)
     {
+        if (player == null)
+            throw new System.ArgumentNullException(nameof(player));
+
         if (player.Appearance == null)
         {
             int id = player.Identity != null ? player.Identity.Id : 0;
