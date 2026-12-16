@@ -80,7 +80,7 @@ public sealed class FoliageWindSwayEditModeTests
         }
         finally
         {
-            Object.DestroyImmediate(go);
+            UnityEngine.Object.DestroyImmediate(go);
         }
     }
 
