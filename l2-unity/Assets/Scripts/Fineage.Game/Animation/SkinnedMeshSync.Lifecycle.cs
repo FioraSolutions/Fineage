@@ -11,6 +11,8 @@ public partial class SkinnedMeshSync : MonoBehaviour
     // the body skeleton; retarget uses this instead of the live pose.
     Dictionary<Transform, Matrix4x4> _restLocal;
 
+    public bool IsAnimRestPoseCaptured => _restLocal != null && _restLocal.Count > 0;
+
     void Start()
     {
         SyncMesh();
@@ -35,6 +37,20 @@ public partial class SkinnedMeshSync : MonoBehaviour
     /// <summary>Spawn entry: find <see cref="SkinnedMeshSync"/> under the actor and capture rest pose.</summary>
     public static void CaptureAnimRestPose(GameObject actorRoot)
     {
+        RequireSkinnedMeshSync(actorRoot).CaptureAnimRestPose();
+    }
+
+    /// <summary>Capture rest (when missing) and remap gear SMRs — same contract as spawn + <see cref="SyncMesh"/>.</summary>
+    public static void BindGearMeshes(GameObject actorRoot)
+    {
+        SkinnedMeshSync sync = RequireSkinnedMeshSync(actorRoot);
+        if (!sync.IsAnimRestPoseCaptured)
+            sync.CaptureAnimRestPose();
+        sync.SyncMesh();
+    }
+
+    static SkinnedMeshSync RequireSkinnedMeshSync(GameObject actorRoot)
+    {
         if (actorRoot == null)
             throw new ArgumentNullException(nameof(actorRoot));
         SkinnedMeshSync sync = actorRoot.GetComponentInChildren<SkinnedMeshSync>(true);
@@ -45,7 +61,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 + DescribeHierarchyPath(actorRoot.transform));
         }
 
-        sync.CaptureAnimRestPose();
+        return sync;
     }
 
     static string DescribeHierarchyPath(Transform node)
