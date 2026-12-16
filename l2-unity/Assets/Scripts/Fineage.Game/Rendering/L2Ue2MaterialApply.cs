@@ -337,22 +337,8 @@ public static class L2Ue2MaterialApply
         }
     }
 
-    /// <summary>Props texture package from the committed index (material asset or shader material id).</summary>
-    public static string RequirePropsPackage(Material material, string shaderMaterialName)
-    {
-        if (material != null
-            && L2TwoSidedMaterials.TryGetChainProps(material, out _, out string packageFromMat, out _))
-            return packageFromMat;
-        string packageFromId = L2Ue2MaterialChain.PackageName(shaderMaterialName);
-        string shortName = L2Ue2MaterialChain.ShortName(shaderMaterialName);
-        if (!string.IsNullOrEmpty(packageFromId) && !string.IsNullOrEmpty(shortName))
-        {
-            L2TwoSidedMaterials.RequireShaderPropsAssetPath(packageFromId, shortName);
-            return packageFromId;
-        }
-        throw new InvalidDataException("[Ue2Material] material " + shaderMaterialName
-            + " props package missing in " + L2TwoSidedMaterials.PropsIndexRelative);
-    }
+    public static string RequirePropsPackage(Material material, string shaderMaterialName) =>
+        L2StaticMeshMaterialRole.RequirePropsPackage(material, shaderMaterialName);
 
     public static bool IsLeafShader(Shader shader)
     {

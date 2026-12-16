@@ -190,6 +190,15 @@ public static class L2TwoSidedMaterials
         return 3;
     }
 
+    static bool IsChainCatalogKind(string kind)
+    {
+        if (string.Equals(kind, "StaticMesh", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (string.Equals(kind, "Materials", StringComparison.OrdinalIgnoreCase))
+            return false;
+        return true;
+    }
+
     static void BuildIndexes()
     {
         for (int i = 0; i < _sources.Count; i++)
@@ -216,8 +225,11 @@ public static class L2TwoSidedMaterials
             List<Source> list = pair.Value;
             if (list.Count == 1)
             {
-                _uniqueProps[pair.Key] = list[0].Body;
-                _agreedFlag[pair.Key] = list[0].Flag;
+                if (IsChainCatalogKind(list[0].Kind))
+                {
+                    _uniqueProps[pair.Key] = list[0].Body;
+                    _agreedFlag[pair.Key] = list[0].Flag;
+                }
                 continue;
             }
             bool agreed = true;
@@ -316,6 +328,20 @@ public static class L2TwoSidedMaterials
                 + PropsIndexRelative + "; RequireShaderPropsAssetPath must succeed first");
         }
         return props;
+    }
+
+    /// <summary>Package from ue2-props-index.tsv via the material asset (no shader-id parse).</summary>
+    public static bool TryGetPropsIndexPackage(Material material, string shaderMaterialName, out string package)
+    {
+        package = null;
+        if (material == null || string.IsNullOrEmpty(shaderMaterialName))
+            return false;
+        if (!TrySelectSource(material, out Source source, out _))
+            return false;
+        if (!string.Equals(source.Name, shaderMaterialName, StringComparison.OrdinalIgnoreCase))
+            return false;
+        package = source.Package;
+        return true;
     }
 
     /// <summary>
@@ -611,6 +637,15 @@ public static class L2TwoSidedMaterials
         {
             if (!combined.ContainsKey(pair.Key))
                 combined.Add(pair.Key, pair.Value);
+        }
+        for (int i = 0; i < _sources.Count; i++)
+        {
+            Source source = _sources[i];
+            if (!IsChainCatalogKind(source.Kind))
+                continue;
+            string qualified = source.Package + "." + source.Name;
+            if (!combined.ContainsKey(qualified))
+                combined.Add(qualified, source.Body);
         }
         return combined;
     }

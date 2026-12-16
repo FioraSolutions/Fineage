@@ -25,14 +25,6 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
     const string StaticMeshShaderName = "L2/World/StaticMeshModulate2X";
     const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
 
-    static readonly HashSet<string> KnownEvaluateSkipRoleKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "gludio_tree_t\tgenraltree1lc",
-        "interior_b_t\tz_water01",
-        "speaking2f_t\t2f_water_pro3",
-        "statues_t\tgiran_ch_statue_deco01_a_spm",
-    };
-
     static readonly string[] KnownSpeedTreeRemainingMatPaths =
     {
         "Assets/Resources/Data/SysTextures/LineageMonstersTex/Materials/werewolf_t01.mat",
@@ -46,7 +38,6 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
         "Assets/Resources/Data/Textures/Field_Deco_Artifact_t/Materials/fdeco_wp02.mat",
         "Assets/Resources/Data/Textures/Field_Deco_Artifact_t/Materials/fdecowa_inparer.mat",
         "Assets/Resources/Data/Textures/Field_Deco_Artifact_t/Materials/fdecowagon_tent08.mat",
-        "Assets/Resources/Data/Textures/Statues_t/Materials/Giran_CH_statue_deco01_a_spm.mat",
         "Assets/Resources/Data/Textures/V_Obj_T/Materials/O_deco_L.mat",
         "Assets/Resources/Data/Textures/castle_kent_t/Materials/GL_CA_king10-3.mat",
         "Assets/Resources/Data/Textures/castle_kent_t/Materials/GL_CA_king10.mat",
@@ -73,7 +64,6 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
         "Assets/Resources/Data/Textures/field_deco_landmark_t/Materials/Fdeco_wsign.mat",
         "Assets/Resources/Data/Textures/giran_hardin_t/Materials/hardin_c01ader.mat",
         "Assets/Resources/Data/Textures/giran_hardin_t/Materials/hardin_tttader.mat",
-        "Assets/Resources/Data/Textures/gludio_tree_t/Materials/genraltree1LC.mat",
         "Assets/Resources/Data/Textures/hunter_village_t/Materials/Ht_vi_net.mat",
         "Assets/Resources/Data/Textures/hunter_village_t/Materials/Ht_vi_rope.mat",
         "Assets/Resources/Data/Textures/interior_a_t/Materials/interior_A_drnoensield1.mat",
@@ -218,7 +208,6 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
         Assert.IsTrue(File.Exists(committedTsv), committedTsv);
 
         var failures = new List<string>();
-        var evaluateSkipped = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var knownSpeedTree = new HashSet<string>(KnownSpeedTreeRemainingMatPaths, StringComparer.OrdinalIgnoreCase);
         bool prevIgnoreLogs = LogAssert.ignoreFailingMessages;
         LogAssert.ignoreFailingMessages = true;
@@ -235,7 +224,6 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                 string pkg = cells[0];
                 string materialName = cells[1];
                 string matPath = cells[2].Replace('\\', '/');
-                string roleKey = pkg.ToLowerInvariant() + "\t" + materialName.ToLowerInvariant();
                 string role = L2StaticMeshMaterialRole.Require(pkg, materialName, matPath);
                 if (role != L2StaticMeshMaterialRole.RoleStaticMesh && role != L2StaticMeshMaterialRole.RoleTreeLeaf
                     && role != L2StaticMeshMaterialRole.RoleDecoGrass)
@@ -247,7 +235,7 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                 L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(materialName, chainProps);
                 if (eval.Errors.Count > 0)
                 {
-                    evaluateSkipped.Add(roleKey);
+                    failures.Add(matPath + " evaluate: " + string.Join("; ", eval.Errors));
                     continue;
                 }
 
@@ -277,20 +265,6 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
         finally
         {
             LogAssert.ignoreFailingMessages = prevIgnoreLogs;
-        }
-
-        if (!evaluateSkipped.SetEquals(KnownEvaluateSkipRoleKeys))
-        {
-            var extra = new List<string>();
-            foreach (string k in evaluateSkipped)
-                if (!KnownEvaluateSkipRoleKeys.Contains(k))
-                    extra.Add(k);
-            var missing = new List<string>();
-            foreach (string k in KnownEvaluateSkipRoleKeys)
-                if (!evaluateSkipped.Contains(k))
-                    missing.Add(k);
-            failures.Add("evaluate-skipped role keys mismatch: extra=[" + string.Join(", ", extra)
-                + "] missing=[" + string.Join(", ", missing) + "]");
         }
 
         var speedTreeRemain = CollectSpeedTreeMatPathsUnderResourcesData();

@@ -88,10 +88,17 @@ public final class ExportStaticMeshSway {
                         swayRows.add(path + "\t" + pkg + "\t" + sway + "\t" + freq + "\t" + angle);
                     }
                     UStaticMesh.Material[] materials = sm.getMaterials();
-                    if (materials == null) continue;
+                    if (materials == null) {
+                        failures.add(pkg + "\t" + path + "\tMaterials array null");
+                        continue;
+                    }
                     for (int slot = 0; slot < materials.length; slot++) {
                         UObjectRef ref = materials[slot].getMaterial();
-                        if (ref == null || ref.isNull()) continue;
+                        if (ref == null || ref.isNull()) {
+                            slotRows.add(path + "\t" + pkg + "\t" + sway + "\t" + freq + "\t" + angle + "\t" + slot
+                                + "\tNone\tNone");
+                            continue;
+                        }
                         String matClass = ref.peekClassName();
                         String matPath = ref.peekFullName();
                         if (matClass == null || matClass.isEmpty() || matPath == null || matPath.isEmpty()) {

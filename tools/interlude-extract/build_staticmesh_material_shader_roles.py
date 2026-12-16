@@ -292,13 +292,10 @@ def classify_remainder(
             in_slots += 1
         if (pkg_l, name_l) in roles:
             continue
-        hint = "no staticmesh slot"
         if (pkg_l, name_l) in exports:
-            hint = "textures.utx-only (BSP/brush/actor/UI)"
-        if name_l.startswith("z_") or "water" in name_l:
-            hint = "likely BSP water/special poly"
-        elif "effect" in name_l or name_l.endswith("_fx"):
-            hint = "likely FX/emitter"
+            hint = "textures.utx-only"
+        else:
+            hint = "no staticmesh slot"
         buckets[hint] += 1
         if len(examples[hint]) < 5:
             examples[hint].append(f"{canon} ({pkg_l})")

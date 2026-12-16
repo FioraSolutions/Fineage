@@ -14,13 +14,15 @@ public partial class L2MaterialBuilder
 
     public static void RunSetupMaterialsWithOverwrite(bool overwrite)
     {
-        string clearEnv = System.Environment.GetEnvironmentVariable("FINEAGE_MATERIAL_BUILD_CLEAR");
-        bool clearAll = clearEnv == "1" || string.Equals(clearEnv, "true", System.StringComparison.OrdinalIgnoreCase);
-        if (overwrite && clearAll)
-            ClearMaterials();
-
         ProcessProps(overwrite);
         CreateBaseMaterials(overwrite);
+    }
+
+    [MenuItem("Shnok/2. [Material] Clear generated materials then build staticmesh")]
+    static void SetupMaterialsClearThenBuildMenu()
+    {
+        ClearMaterials();
+        RunSetupMaterialsWithOverwrite(true);
     }
 }
 #endif

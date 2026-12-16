@@ -95,7 +95,10 @@ public partial class L2MaterialBuilder
             if (isTransparent) {
                 string role = L2StaticMeshMaterialRole.Require(texturePackage, materialName, propsPath);
                 if (role == L2StaticMeshMaterialRole.RoleActor)
-                    continue;
+                {
+                    throw new InvalidDataException("[MaterialBuilder] actor role cannot build world cutout "
+                        + texturePackage + "." + materialName + " (" + propsPath + ")");
+                }
                 material = BuildWorldCutoutMaterial(texturePackage, materialName, propsDict);
             } else if (isUnlit) {
                 material = BuildUnlitMaterial(isDoubleFace);

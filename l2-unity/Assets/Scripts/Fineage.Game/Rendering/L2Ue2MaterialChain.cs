@@ -111,7 +111,7 @@ public static class L2Ue2MaterialChain
     static readonly HashSet<string> KnownOps = new HashSet<string>(StringComparer.Ordinal)
     {
         "Texture", "Shader", "Combiner", "FinalBlend", "ColorModifier", "TexPanner", "TexPannerTriggered",
-        "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler",
+        "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler", "Cubemap",
     };
 
     static readonly HashSet<string> ShaderProps = new HashSet<string>(StringComparer.Ordinal)
@@ -492,6 +492,11 @@ public static class L2Ue2MaterialChain
         // Texture'Pkg.Name' identity is the reference itself. Object dumps are
         // optional (USize/VSize only). Missing dumps must not clear the name —
         // foliage AlphaTest still needs Diffuse/Opacity identity.
+        if (op == "Cubemap")
+        {
+            empty.Texture = full;
+            return empty;
+        }
         if (op == "Texture")
         {
             empty.Texture = full;
@@ -597,6 +602,8 @@ public static class L2Ue2MaterialChain
     /// </summary>
     static void ReadTexModifier(Ctx ctx, string op, Dictionary<string, string> props)
     {
+        if (string.Equals(op, "TexEnvMap", StringComparison.Ordinal))
+            return;
         if (props.TryGetValue("TexCoordSource", out string source)
             && TryEnum(source, "TCS_", out _, out string sourceName)
             && sourceName != "TCS_NoChange")
