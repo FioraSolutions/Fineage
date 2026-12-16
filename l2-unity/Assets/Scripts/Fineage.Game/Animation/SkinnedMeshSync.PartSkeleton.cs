@@ -30,9 +30,14 @@ public partial class SkinnedMeshSync : MonoBehaviour
         return skeleton.TryGetValue(boneName, out donor);
     }
 
-    static bool IsBoneUnderRenderer(Transform bone, SkinnedMeshRenderer renderer)
+    static bool IsPartMeshBone(Transform bone, SkinnedMeshRenderer renderer)
     {
-        return bone != null && renderer != null && bone.IsChildOf(renderer.transform);
+        if (bone == null || renderer == null)
+            return false;
+        if (bone.IsChildOf(renderer.transform))
+            return true;
+        // Skinned bones often sit under the FBX armature root, not under the SMR node (.mo).
+        return bone.IsChildOf(renderer.transform.root);
     }
 
     /// <summary>
@@ -70,7 +75,10 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 + " mesh=" + MeshLabel(renderer));
         }
 
-        if (TryFindMappedBone(skeleton, srcBone.name, out Transform mapped))
+        if (TryFindDuplicateBone(skeleton, srcBone, out Transform mapped))
+            return mapped;
+
+        if (TryFindMappedBone(skeleton, srcBone.name, out mapped))
             return mapped;
 
         if (TryFindExactBone(skeleton, srcBone.name, out mapped))
@@ -80,9 +88,11 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Transform donorParent = animRoot;
         if (srcParent != null)
         {
-            if (TryFindMappedBone(skeleton, srcParent.name, out Transform mappedParent))
+            if (TryFindDuplicateBone(skeleton, srcParent, out Transform mappedParent))
                 donorParent = mappedParent;
-            else if (IsBoneUnderRenderer(srcParent, renderer))
+            else if (TryFindMappedBone(skeleton, srcParent.name, out mappedParent))
+                donorParent = mappedParent;
+            else if (IsPartMeshBone(srcParent, renderer))
                 donorParent = EnsurePartBoneOnAnimSkeleton(skeleton, animRoot, srcParent, renderer, raceContext);
             else
             {

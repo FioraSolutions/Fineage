@@ -39,6 +39,14 @@ public partial class SkinnedMeshSync : MonoBehaviour
             if (TryFindBone(skeleton, trimmed, out donor))
                 return true;
         }
+        // FElf / FDarkElf back-hair lists hair01 as the head joint (#933, IsSkullBone).
+        if (name.Equals("hair01", StringComparison.OrdinalIgnoreCase))
+        {
+            if (TryFindBone(skeleton, "Bip01_head", out donor))
+                return true;
+            if (TryFindBone(skeleton, "Bip01 Head", out donor))
+                return true;
+        }
         // Spaces vs underscores (NPC clergy style vs player underscore style).
         string alt = name.IndexOf(' ') >= 0
             ? name.Replace(' ', '_')

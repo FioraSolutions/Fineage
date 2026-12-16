@@ -22,23 +22,15 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
         foreach (var layout in InterludeSocialAnimationCatalog.AllRaces())
         {
             string actor = layout.ClipRaceSuffix;
-            string actorDir = Path.Combine(AnimRootDisk, layout.FamilyFolder, actor);
-            if (!Directory.Exists(actorDir))
+            if (!TryResolveModelsDirectory(layout.FamilyFolder, actor, out string modelsDir, out string modelsFailure))
             {
-                failures.Add(actor + ": missing actor directory " + actorDir);
+                failures.Add(modelsFailure);
                 continue;
             }
 
             if (!TryLoadAnimSkeletonPrefab(layout.FamilyFolder, actor, out GameObject animPrefab, out string expectedPrefabPath))
             {
                 failures.Add(actor + ": missing anim skeleton prefab at MeterRig path " + expectedPrefabPath);
-                continue;
-            }
-
-            string modelsDir = actorDir + "/Models";
-            if (!Directory.Exists(modelsDir))
-            {
-                failures.Add(actor + ": missing Models at " + modelsDir);
                 continue;
             }
 
@@ -186,6 +178,42 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
     {
         string disk = Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? string.Empty, assetsPath);
         return File.Exists(disk);
+    }
+
+    /// <summary>
+    /// Clip/orc prefabs can live under <c>FamilyFolder</c> while Models sit under another pack folder
+    /// (MeterRig: Shaman/MShaman Models, Orc/MShaman clips). Locate Models by actor id under Animations/*.
+    /// </summary>
+    static bool TryResolveModelsDirectory(
+        string clipFamilyFolder,
+        string actor,
+        out string modelsDir,
+        out string failure)
+    {
+        string clipActorDir = Path.Combine(AnimRootDisk, clipFamilyFolder, actor);
+        string underClip = Path.Combine(clipActorDir, "Models");
+        if (Directory.Exists(underClip))
+        {
+            modelsDir = underClip;
+            failure = null;
+            return true;
+        }
+
+        foreach (string packDir in Directory.GetDirectories(AnimRootDisk))
+        {
+            string candidate = Path.Combine(packDir, actor, "Models");
+            if (Directory.Exists(candidate))
+            {
+                modelsDir = candidate;
+                failure = null;
+                return true;
+            }
+        }
+
+        modelsDir = null;
+        failure = actor + ": missing Models under " + underClip
+            + " or Animations/*/" + actor + "/Models (MeterRig split pack)";
+        return false;
     }
 
     static IEnumerable<string> PartMeshFbxPaths(string modelsDir)
