@@ -1,9 +1,8 @@
 using System;
 
 /// <summary>
-/// Parses original UE2 texture tokens (<c>Engine.Flare01</c>, <c>import:Engine:Texture:Sun01</c>).
-/// Storage folder selection uses <c>InterludeTextureExportIndex.tsv</c> (see
-/// <c>L2InterludeTextureExportIndex</c>).
+/// Parses UE2 texture tokens from dumps (<c>l2_skies.FlareSet.Sun01</c>).
+/// Storage is always <c>Data/Textures/&lt;rootPackage&gt;/&lt;leafName&gt;</c> (outer groups are not folders).
 /// </summary>
 public static class L2InterludeTextureReference
 {
@@ -12,15 +11,14 @@ public static class L2InterludeTextureReference
         if (string.IsNullOrEmpty(reference))
             throw new ArgumentException("texture reference is empty", nameof(reference));
         if (reference.StartsWith("import:", StringComparison.Ordinal))
-        {
-            string[] parts = reference.Split(':');
-            if (parts.Length != 4 || !string.Equals(parts[2], "Texture", StringComparison.Ordinal))
-                throw new ArgumentException("unsupported import texture reference " + reference, nameof(reference));
-            return parts[1] + "." + parts[3];
-        }
+            throw new ArgumentException(
+                "import ref must be resolved at extract time to a qualified_ref (outer import chain); got "
+                + reference,
+                nameof(reference));
         return reference;
     }
 
+    /// <summary>Root UE package folder + texture object name (last segment).</summary>
     public static string[] PackageFolderAndLeaf(string packageDotName)
     {
         if (string.IsNullOrEmpty(packageDotName))
@@ -32,10 +30,8 @@ public static class L2InterludeTextureReference
         name = name.Replace("StaticMesh'", string.Empty);
         name = name.Replace("'", string.Empty);
         string[] result = name.Split('.');
-        if (result.Length == 2)
-            return result;
-        if (result.Length > 2)
-            return new[] { result[0], result[2] };
-        throw new ArgumentException("texture reference is not package.name form: " + packageDotName, nameof(packageDotName));
+        if (result.Length < 2)
+            throw new ArgumentException("texture reference is not package.name form: " + packageDotName, nameof(packageDotName));
+        return new[] { result[0], result[^1] };
     }
 }

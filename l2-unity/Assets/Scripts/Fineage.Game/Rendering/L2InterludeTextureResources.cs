@@ -11,8 +11,7 @@ public static class L2InterludeTextureResources
     {
         string packageDot = L2InterludeTextureReference.ToPackageDotName(reference);
         string[] folderFile = L2InterludeTextureReference.PackageFolderAndLeaf(packageDot);
-        string storage = L2InterludeTextureExportIndex.ResolveStoragePackage(folderFile[0], folderFile[1]);
-        return "Data/Textures/" + storage + "/" + folderFile[1];
+        return "Data/Textures/" + folderFile[0] + "/" + folderFile[1];
     }
 
     public static Texture2D LoadTexture(string reference)

@@ -1,27 +1,28 @@
-using System;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 
 public class L2InterludeTextureResourcesEditModeTests
 {
-    [SetUp]
-    public void SetUp() => L2InterludeTextureExportIndex.ResetForTests();
-
     [Test]
-    public void Engine_Sun01_resolves_and_loads_from_l2_skies_storage()
+    public void LoginVista_NSun0_qualified_skin_resolves_and_loads_from_l2_skies()
     {
-        const string reference = "import:Engine:Texture:Sun01";
-        string path = L2InterludeTextureResources.ResourcesPath(reference);
+        string assets = Application.dataPath;
+        string json = File.ReadAllText(
+            Path.Combine(assets, "Resources/Data/Maps/l2_lobby/Meta/LoginVista.json"));
+        L2LoginVistaFile vista = L2LoginVistaPose.Parse(json);
+        string skin = vista.skySun.skin;
+        Assert.AreEqual("l2_skies.FlareSet.Sun01", skin);
+        string path = L2InterludeTextureResources.ResourcesPath(skin);
         Assert.AreEqual("Data/Textures/l2_skies/Sun01", path);
-        Texture2D texture = L2InterludeTextureResources.LoadTexture(reference);
+        Texture2D texture = L2InterludeTextureResources.LoadTexture(skin);
         Assert.IsNotNull(texture);
     }
 
     [Test]
-    public void Engine_Flare01_resolves_and_loads_from_l2_skies_storage()
+    public void Zone_render_lens_flare_qualified_ref_loads_from_l2_skies()
     {
-        const string reference = "Engine.Flare01";
+        const string reference = "l2_skies.FlareSet.Flare01";
         string path = L2InterludeTextureResources.ResourcesPath(reference);
         Assert.AreEqual("Data/Textures/l2_skies/Flare01", path);
         Texture2D texture = L2InterludeTextureResources.LoadTexture(reference);
@@ -29,21 +30,19 @@ public class L2InterludeTextureResourcesEditModeTests
     }
 
     [Test]
-    public void Engine_DefaultTexture_resolves_and_loads_from_Engine_u_storage()
+    public void Import_ref_without_qualified_chain_is_rejected()
     {
-        const string reference = "Engine.DefaultTexture";
-        string path = L2InterludeTextureResources.ResourcesPath(reference);
-        Assert.AreEqual("Data/Textures/Engine/DefaultTexture", path);
-        Texture2D texture = L2InterludeTextureResources.LoadTexture(reference);
-        Assert.IsNotNull(texture);
+        Assert.Throws<System.ArgumentException>(
+            () => L2InterludeTextureResources.ResourcesPath("import:Engine:Texture:Sun01"));
     }
 
     [Test]
     public void Missing_texture_throws_with_reference_and_resources_path()
     {
-        const string reference = "Engine.__missing_texture_fixture__";
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
-            () => L2InterludeTextureResources.ResourcesPath(reference));
+        const string reference = "l2_skies.FlareSet.__missing_texture_fixture__";
+        FileNotFoundException ex = Assert.Throws<FileNotFoundException>(
+            () => L2InterludeTextureResources.LoadTexture(reference));
         StringAssert.Contains(reference, ex.Message);
+        StringAssert.Contains("Data/Textures/l2_skies/__missing_texture_fixture__", ex.Message);
     }
 }
