@@ -50,6 +50,11 @@ public static class QuestTutorialClientEvents
         if (!_enabled.Remove(eventId))
             return;
 
-        ZoneCommands.Send(new RequestTutorialClientEventCommand(eventId));
+        if (!ZoneCommands.Send(new RequestTutorialClientEventCommand(eventId)))
+        {
+            throw new InvalidOperationException(
+                "[Tutorial] RequestTutorialClientEvent eventId=" + eventId
+                + " was not sent — ZoneCommands has no connected transport.");
+        }
     }
 }

@@ -8,7 +8,11 @@ public partial class CameraController
         _x = heading;
     }
 
-    /// <summary>Retail POV init (tutorial_05): align orbit yaw with the character facing.</summary>
+    /// <summary>
+    /// Retail POV init (tutorial_05.htm): point-of-view matches character facing.
+    /// Invoked from <see cref="InputManager"/> on RMB release without orbit drag
+    /// (Interlude <c>PlayerInput.uc</c>: <c>bCenterView</c> when look input is idle, lines 83–104).
+    /// </summary>
     public void InitializePovToCharacterFacing()
     {
         if (_target == null)
@@ -16,13 +20,7 @@ public partial class CameraController
 
         _x = _target.eulerAngles.y;
         _y = _pitchAngle;
-    }
-
-    public bool TryGetOrbitYawPitch(out float yaw, out float pitch)
-    {
-        yaw = _x;
-        pitch = _y;
-        return _target != null;
+        QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.PovInitialized);
     }
 
     Vector3 LookAtPoint()

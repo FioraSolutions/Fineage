@@ -3,27 +3,46 @@ using UnityEngine;
 
 public partial class CameraController
 {
+    bool _orbitDragTutorialArmed;
+
     private void UpdateInputs()
     {
         InputManager input = ControllerPacketServices.Input;
-        if (input == null || !input.TurnCamera)
+        if (input == null)
+            throw new InvalidOperationException("[Camera] ControllerPacketServices.Input is not bound.");
+
+        if (!input.TurnCamera)
         {
+            _orbitDragTutorialArmed = false;
             return;
         }
 
         Vector2 axis = input.CameraAxis;
-        _x += axis.x * _camSpeed;
-        _y -= axis.y * _camSpeed;
-        _y = ClampAngle(_y, -80f, 80f);
+        ApplyOrbitDrag(axis);
+    }
+
+    /// <summary>Orbit look while RMB is held (tutorial_03). Called from <see cref="UpdateInputs"/>.</summary>
+    public void ApplyOrbitDrag(Vector2 axis)
+    {
+        if (axis.x != 0f || axis.y != 0f)
+        {
+            if (!_orbitDragTutorialArmed)
+            {
+                _orbitDragTutorialArmed = true;
+                QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.CameraRotated);
+            }
+
+            _x += axis.x * _camSpeed;
+            _y -= axis.y * _camSpeed;
+            _y = ClampAngle(_y, -80f, 80f);
+        }
     }
 
     private void UpdateZoom()
     {
         InputManager input = ControllerPacketServices.Input;
         if (input == null)
-        {
-            return;
-        }
+            throw new InvalidOperationException("[Camera] ControllerPacketServices.Input is not bound.");
 
         float scrollAxis = input.ZoomAxis;
         _camDistance = Mathf.Clamp(_camDistance - scrollAxis * _zoomSpeed * 0.1f, _minDistance, _maxDistance);

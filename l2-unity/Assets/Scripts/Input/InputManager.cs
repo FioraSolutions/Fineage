@@ -78,6 +78,8 @@ public partial class InputManager : MonoBehaviour
     private PlayerInput _playerInput;
 
     private static InputManager _instance;
+
+    bool _rightClickOrbitDrag;
     [System.Obsolete("Use ControllerPacketServices.Input instead")]
         public static InputManager Instance { get { return _instance; } }
 

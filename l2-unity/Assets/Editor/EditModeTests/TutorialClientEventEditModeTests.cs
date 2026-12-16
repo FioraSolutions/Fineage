@@ -1,11 +1,12 @@
+using System;
 using System.Collections.Generic;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// #2360: armed Interlude tutorial client events must send RequestTutorialClientEvent (0x03FF)
-/// with the matching event id when the retail detector fires.
+/// #2360: tutorial client events must leave on the real gameplay send paths (move TX, orbit drag, POV init),
+/// not via polling or direct <see cref="QuestTutorialClientEvents.TryFireByTrigger"/> in tests.
 /// </summary>
 public sealed class TutorialClientEventEditModeTests
 {
@@ -20,7 +21,7 @@ public sealed class TutorialClientEventEditModeTests
         public PlayerInfoInterlude PlayerInfo { get; set; }
 
 #pragma warning disable 0067
-        public event System.Action OnDisconnected;
+        public event Action OnDisconnected;
 #pragma warning restore 0067
 
         public void BeginSession(string account, string password) { }
@@ -66,37 +67,133 @@ public sealed class TutorialClientEventEditModeTests
     }
 
     [Test]
-    public void Armed_event_8_sends_0x03FF_with_eventId_8_on_pov_initialized()
+    public void Move_to_command_while_armed_1_sends_single_0x03FF_eventId_1()
+    {
+        QuestTutorialClientEvents.SetEnabled(InterludeTutorialClientEventCatalog.PlayerMovedId, true);
+
+        var zoneTransport = new FineageZoneTransport();
+        Assert.Throws<InvalidOperationException>(() =>
+            zoneTransport.TrySendGameCommand(new MoveToCommand(Vector3.zero, Vector3.forward)));
+
+        Assert.AreEqual(1, CountClientEventCommands());
+        Assert.NotNull(FindClientEventCommand(1));
+    }
+
+    [Test]
+    public void Move_to_command_without_armed_1_sends_zero_RequestTutorialClientEvent()
+    {
+        var zoneTransport = new FineageZoneTransport();
+        Assert.Throws<InvalidOperationException>(() =>
+            zoneTransport.TrySendGameCommand(new MoveToCommand(Vector3.zero, Vector3.forward)));
+
+        Assert.AreEqual(0, CountClientEventCommands());
+    }
+
+    [Test]
+    public void Orbit_drag_while_armed_2_sends_single_0x03FF_eventId_2()
+    {
+        QuestTutorialClientEvents.SetEnabled(InterludeTutorialClientEventCatalog.CameraRotatedId, true);
+
+        var camGo = new GameObject("TutorialOrbitCam");
+        var cam = camGo.AddComponent<CameraController>();
+        var targetGo = new GameObject("TutorialOrbitTarget");
+        cam.SetTarget(targetGo);
+
+        try
+        {
+            cam.ApplyOrbitDrag(new Vector2(1f, 0f));
+            cam.ApplyOrbitDrag(new Vector2(1f, 0f));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(camGo);
+            UnityEngine.Object.DestroyImmediate(targetGo);
+        }
+
+        Assert.AreEqual(1, CountClientEventCommands());
+        Assert.NotNull(FindClientEventCommand(2));
+    }
+
+    [Test]
+    public void Orbit_drag_without_armed_2_sends_zero_RequestTutorialClientEvent()
+    {
+        var camGo = new GameObject("TutorialOrbitCamUnarmed");
+        var cam = camGo.AddComponent<CameraController>();
+        var targetGo = new GameObject("TutorialOrbitTargetUnarmed");
+        cam.SetTarget(targetGo);
+
+        try
+        {
+            cam.ApplyOrbitDrag(new Vector2(0.5f, 0f));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(camGo);
+            UnityEngine.Object.DestroyImmediate(targetGo);
+        }
+
+        Assert.AreEqual(0, CountClientEventCommands());
+    }
+
+    [Test]
+    public void Pov_initialize_while_armed_8_sends_single_0x03FF_eventId_8()
     {
         QuestTutorialClientEvents.SetEnabled(InterludeTutorialClientEventCatalog.PovInitializedId, true);
 
-        QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.PovInitialized);
+        var camGo = new GameObject("TutorialPovCam");
+        var cam = camGo.AddComponent<CameraController>();
+        var targetGo = new GameObject("TutorialPovTarget");
+        targetGo.transform.rotation = Quaternion.Euler(0f, 42f, 0f);
+        cam.SetTarget(targetGo);
 
+        try
+        {
+            cam.InitializePovToCharacterFacing();
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(camGo);
+            UnityEngine.Object.DestroyImmediate(targetGo);
+        }
+
+        Assert.AreEqual(1, CountClientEventCommands());
         RequestTutorialClientEventCommand sent = FindClientEventCommand(8);
-        Assert.NotNull(sent, "expected RequestTutorialClientEventCommand on the zone path");
-
+        Assert.NotNull(sent);
         byte[] body = NetCodec.EncodeRequestTutorialNumber(new RequestTutorialNumberNetMsg { Number = sent.EventId });
         Assert.AreEqual(8, NetCodec.DecodeRequestTutorialNumber(body).Number);
-        Assert.IsFalse(QuestTutorialClientEvents.IsEnabled(8), "detector is one-shot after fire");
+        Assert.IsFalse(QuestTutorialClientEvents.IsEnabled(8));
     }
 
     [Test]
-    public void Pov_initialized_without_armed_event_8_does_not_send_RequestTutorialClientEvent()
+    public void Pov_initialize_without_armed_8_sends_zero_RequestTutorialClientEvent()
     {
-        QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.PovInitialized);
-        Assert.IsNull(FindClientEventCommand(8));
+        var camGo = new GameObject("TutorialPovCamUnarmed");
+        var cam = camGo.AddComponent<CameraController>();
+        var targetGo = new GameObject("TutorialPovTargetUnarmed");
+        cam.SetTarget(targetGo);
+
+        try
+        {
+            cam.InitializePovToCharacterFacing();
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(camGo);
+            UnityEngine.Object.DestroyImmediate(targetGo);
+        }
+
+        Assert.AreEqual(0, CountClientEventCommands());
     }
 
-    [Test]
-    public void Armed_event_1_and_2_use_the_same_fire_path_as_event_8()
+    int CountClientEventCommands()
     {
-        QuestTutorialClientEvents.SetEnabled(InterludeTutorialClientEventCatalog.PlayerMovedId, true);
-        QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.PlayerMoved);
-        Assert.NotNull(FindClientEventCommand(1));
-
-        QuestTutorialClientEvents.SetEnabled(InterludeTutorialClientEventCatalog.CameraRotatedId, true);
-        QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.CameraRotated);
-        Assert.NotNull(FindClientEventCommand(2));
+        int count = 0;
+        for (int i = 0; i < _transport.Commands.Count; i++)
+        {
+            if (_transport.Commands[i] is RequestTutorialClientEventCommand)
+                count++;
+        }
+        return count;
     }
 
     RequestTutorialClientEventCommand FindClientEventCommand(int eventId)
