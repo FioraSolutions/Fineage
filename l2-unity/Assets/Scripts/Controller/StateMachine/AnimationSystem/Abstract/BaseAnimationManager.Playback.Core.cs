@@ -99,7 +99,7 @@ public abstract partial class BaseAnimationManager
     /// Weapon suffix for SpAtk skill phases. The key is weapongrp handness, as in retail stances
     /// (Lineage2Elbera docs/character-pipeline.md 7.4: handness 7 DUALFIST -> Hand, handness 3 DUAL -> dual,
     /// including the FIST starter items 244-252 which are handness 3). When the pawn's gear holds the equipped
-    /// weapon, handness 7 gives the Hand take (WeaponTypeParser.GetSpAtkWeaponAnim) and any other handness keeps the
+    /// weapon, handness 7 uses the LineageWarrior.int index-7 token dualfist; any other handness keeps the
     /// normal-attack token. Gear with no weapon in hand (bare hands, a legitimate production state) keeps the
     /// locomotion token, which is "hand". A pawn without gear (char-select, EditMode timing pawns) carries only its
     /// locomotion token. There is no WeaponType fallback: the decision reads only the equipped weapon's weapongrp.
