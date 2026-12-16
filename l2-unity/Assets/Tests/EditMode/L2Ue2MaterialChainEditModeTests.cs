@@ -198,6 +198,45 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Combiner_modulate2x_evaluates_without_chain_error()
+    {
+        var props = Props(
+            "glow", "Class=Combiner\nCombineOperation = CO_Multiply (2)\nAlphaOperation = AO_Multiply (1)\n"
+                + "Material1 = Texture'FX_E_T.glow_a'\nMaterial2 = Texture'FX_E_T.glow_b'\nModulate2X = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual(2, eval.CombineOp);
+    }
+
+    [Test]
+    public void Combiner_invert_mask_evaluates_without_chain_error()
+    {
+        var props = Props(
+            "blend", "Class=Combiner\nCombineOperation = CO_AlphaBlend_With_Mask (5)\nAlphaOperation = AO_Use_Mask (0)\n"
+                + "Material1 = Texture'FX_E_T.m1'\nMaterial2 = Texture'FX_E_T.m2'\nMask = Texture'FX_E_T.mask'\n"
+                + "InvertMask = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("blend", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual(5, eval.CombineOp);
+    }
+
+    [Test]
+    public void Committed_de_fire_glow_combiner_resolves_modulate2x_and_canonical_texture()
+    {
+        string combinerPath = Path.Combine(Application.dataPath,
+            "Resources/Data/Textures/FX_E_T/Combiner/de_fire_glow_s.props.txt");
+        Assert.IsTrue(File.Exists(combinerPath), combinerPath);
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "de_fire_glow_s", File.ReadAllText(combinerPath) },
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("de_fire_glow_s", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual(2, eval.CombineOp);
+        Assert.AreEqual("FX_E_T.de_fire_glow", eval.DiffuseTexture);
+    }
+
+    [Test]
     public void Combiner_multiply_reads_both_materials_and_mask()
     {
         var props = Props(
