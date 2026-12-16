@@ -9,7 +9,8 @@ not in that list, so umodel reports "Unknown class" and writes no props.
 
 Every Material subclass is rendered from an ExportPackageProperties dump
 (the same reader that writes docs/interlude-ref). Object references use the
-committed props form Class'Group.Name'. umodel is not called. Base Texture
+committed props form Class'Package.Group.Name' (export outer chain) or the
+import package chain from qualified_ref / import table. umodel is not called. Base Texture
 pixels stay on ExportNamedTextures.
 """
 from __future__ import annotations
@@ -75,6 +76,9 @@ class Dump:
         self.by_index: dict[int, dict] = {}
         for exp in self.exports:
             self.by_index[int(exp["export_index"])] = exp
+        self.import_by_slot: dict[int, dict] = {}
+        for imp in self.imports:
+            self.import_by_slot[int(imp["import_index"])] = imp
 
     @classmethod
     def load(cls, path: Path) -> "Dump":
@@ -113,20 +117,88 @@ class Dump:
             return None
         return hits[0]
 
-    def object_token(self, ref: str) -> str:
+    def _parent_export(self, exp: dict) -> dict | None:
+        outer_idx = exp.get("outer_index")
+        if outer_idx is not None and int(outer_idx) > 0:
+            return self.by_index.get(int(outer_idx) - 1)
+        outer = exp.get("outer") or "none"
+        match = _EXPORT_REF.match(outer)
+        if match:
+            return self.by_index.get(int(match.group(2)))
+        return None
+
+    def qualified_export_path(self, exp: dict) -> str:
+        """Package.Group.Name from export outer chain (same idea as terrain_map_ref._object_path)."""
+        groups: list[str] = []
+        seen: set[int] = set()
+        parent = self._parent_export(exp)
+        while parent is not None:
+            idx = int(parent["export_index"])
+            if idx in seen:
+                break
+            seen.add(idx)
+            name = str(parent.get("name") or "")
+            if name:
+                groups.insert(0, name)
+            if (parent.get("outer") or "none") == "none" and int(parent.get("outer_index") or 0) == 0:
+                break
+            parent = self._parent_export(parent)
+        tail = [g for g in groups if g] + [str(exp.get("name") or "")]
+        return ".".join([p for p in [self.package, *tail] if p])
+
+    def qualified_import_path(self, class_package: str, cls: str, name: str) -> str:
+        hits = [
+            imp for imp in self.imports
+            if imp.get("class_package") == class_package
+            and imp.get("class_name") == cls
+            and imp.get("object_name") == name
+        ]
+        if len(hits) != 1:
+            return ""
+        parts: list[str] = []
+        seen: set[int] = set()
+        current = hits[0]
+        for _ in range(32):
+            slot = int(current["import_index"])
+            if slot in seen:
+                break
+            seen.add(slot)
+            parts.insert(0, str(current.get("object_name") or ""))
+            pkg_idx = int(current.get("package_index") or 0)
+            if pkg_idx == 0:
+                break
+            if pkg_idx > 0:
+                raise ValueError(f"import outer {pkg_idx} is export in {self.package}")
+            current = self.import_by_slot[-pkg_idx - 1]
+        if not parts:
+            return ""
+        if parts[0] == "L2_Skies":
+            parts[0] = "l2_skies"
+        return ".".join(p for p in parts if p)
+
+    def object_token(self, ref: str, prop: dict | None = None) -> str:
         if not ref or ref == "none":
             return "None"
+        if prop is not None:
+            qualified = prop.get("qualified_ref")
+            if qualified:
+                imported = _IMPORT_REF.match(ref)
+                if imported:
+                    cls = imported.group(2)
+                    return f"{cls}'{qualified}'"
         export = _EXPORT_REF.match(ref)
         if export:
             _pkg, idx, cls, name = export.groups()
             target = self.by_index.get(int(idx))
-            group = self.group_of(target) if target is not None else ""
-            if group:
-                return f"{cls}'{group}.{name}'"
+            if target is not None:
+                return f"{cls}'{self.qualified_export_path(target)}'"
             return f"{cls}'{name}'"
         imported = _IMPORT_REF.match(ref)
         if imported:
             class_package, cls, name = imported.groups()
+            qualified = self.qualified_import_path(class_package, cls, name)
+            if qualified:
+                return f"{cls}'{qualified}'"
             group = self._import_group(class_package, cls, name)
             if group:
                 return f"{cls}'{group}.{name}'"
@@ -162,7 +234,7 @@ class Dump:
                 raise ValueError(f"property {prop.get('name')} has no value")
             return str(value)
         if kind == "Object":
-            return self.object_token(str(prop.get("ref") or "none"))
+            return self.object_token(str(prop.get("ref") or "none"), prop)
         if kind == "Vector" or (kind == "Struct" and prop.get("vector")):
             vec = prop.get("vector") or prop.get("value") or {}
             return "(X={x},Y={y},Z={z})".format(**{k: fmt_float(vec[k]) for k in ("x", "y", "z")})
@@ -193,7 +265,7 @@ class Dump:
         objects = prop.get("object_array") or []
         ints = prop.get("int_array") or []
         if objects:
-            tokens = [self.object_token(str(item.get("ref") or "none")) for item in objects]
+            tokens = [self.object_token(str(item.get("ref") or "none"), item) for item in objects]
             return "( " + ", ".join(tokens) + " )"
         if ints:
             return "( " + ", ".join(str(int(v)) for v in ints) + " )"

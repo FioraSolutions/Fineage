@@ -503,7 +503,7 @@ public static class L2Ue2MaterialChain
         // foliage AlphaTest still needs Diffuse/Opacity identity.
         if (op == "Texture")
         {
-            empty.Texture = L2Ue2MaterialApply.CanonicalTextureReference(full, null, null);
+            empty.Texture = full;
             if (full.StartsWith("export:", StringComparison.Ordinal)
                 && stored != null)
             {
@@ -512,7 +512,7 @@ public static class L2Ue2MaterialChain
                 string propsName = ParseProps(Body(stored), ctx.Eval, qualified, "Texture")
                     .TryGetValue("Name", out string exportedName) ? exportedName : null;
                 if (!string.IsNullOrEmpty(propsName))
-                    empty.Texture = L2Ue2MaterialApply.CanonicalTextureReference(propsName, null, null);
+                    empty.Texture = propsName;
             }
             if (stored != null)
             {
@@ -723,14 +723,23 @@ public static class L2Ue2MaterialChain
         Slot a = ResolveRef(ctx, m1, "Combiner");
         if (string.IsNullOrEmpty(a.Texture))
             throw CombinerFailure(ctx, "property Material1 unresolved: " + m1);
-        Slot b = props.TryGetValue("Material2", out string m2) && !IsNone(m2)
-            ? ResolveRef(ctx, m2, "Combiner")
-            : default;
+        bool hasM2 = props.TryGetValue("Material2", out string m2) && !IsNone(m2);
+        Slot b = hasM2 ? ResolveRef(ctx, m2, "Combiner") : default;
+        if (combine != 2)
+        {
+            if (!hasM2)
+                throw CombinerFailure(ctx, "property Material2 missing for " + combineName);
+            if (string.IsNullOrEmpty(b.Texture))
+                throw CombinerFailure(ctx, "property Material2 unresolved: " + m2);
+        }
         slot.Texture = a.Texture;
         slot.Uv = a.Uv;
         slot.CombineOp = combine;
-        slot.CombineTexture = b.Texture;
-        slot.CombineUv = b.Uv.ScaleU == 0f ? UvMod.Identity : b.Uv;
+        if (hasM2 && !string.IsNullOrEmpty(b.Texture))
+        {
+            slot.CombineTexture = b.Texture;
+            slot.CombineUv = b.Uv.ScaleU == 0f ? UvMod.Identity : b.Uv;
+        }
         if (props.TryGetValue("Mask", out string mask) && !IsNone(mask))
         {
             Slot ms = ResolveRef(ctx, mask, "Combiner");
@@ -744,71 +753,6 @@ public static class L2Ue2MaterialChain
         if (slot.CombineModulate2X && slot.CombineModulate4X)
             throw CombinerFailure(ctx, "properties Modulate2X and Modulate4X are both set");
         return slot;
-    }
-
-    /// <summary>
-    /// UE2 <c>Combiner</c> color path (Engine.u/Combiner.uc: CombineOperation, InvertMask,
-    /// Modulate2X, Modulate4X). Mirrors <c>L2_Combine</c> in L2Ue2Chain.shader.
-    /// </summary>
-    public static Color CombineColor(
-        Color material1,
-        Color material2,
-        Color mask,
-        int combineOp,
-        int alphaOp,
-        bool invertMask,
-        bool modulate2X,
-        bool modulate4X)
-    {
-        if (modulate2X && modulate4X)
-            throw new ArgumentException("Combiner Modulate2X and Modulate4X are both set");
-        if (invertMask)
-        {
-            mask.a = 1f - mask.a;
-        }
-        Color c = material1;
-        if (combineOp == 1)
-            c = material2;
-        else if (combineOp == 2)
-            c = new Color(material1.r * material2.r, material1.g * material2.g, material1.b * material2.b, material1.a * material2.a);
-        else if (combineOp == 3)
-            c = new Color(material1.r + material2.r, material1.g + material2.g, material1.b + material2.b, material1.a + material2.a);
-        else if (combineOp == 4)
-            c = new Color(material1.r - material2.r, material1.g - material2.g, material1.b - material2.b, material1.a - material2.a);
-        else if (combineOp == 5)
-            c = Color.Lerp(material1, material2, mask.a);
-        else if (combineOp == 6)
-            c = new Color(material1.r + material2.r * mask.a, material1.g + material2.g * mask.a, material1.b + material2.b * mask.a, material1.a + material2.a * mask.a);
-        else if (combineOp == 7)
-            c = new Color(mask.r, mask.g, mask.b, c.a);
-
-        if (modulate4X)
-            c = ScaleRgb(c, 4f);
-        else if (modulate2X)
-            c = ScaleRgb(c, 2f);
-
-        float alpha = c.a;
-        if (alphaOp == 0)
-            alpha = mask.a;
-        else if (alphaOp == 1)
-            alpha = material1.a * material2.a;
-        else if (alphaOp == 2)
-            alpha = Mathf.Clamp01(material1.a + material2.a);
-        else if (alphaOp == 3)
-            alpha = material1.a;
-        else if (alphaOp == 4)
-            alpha = material2.a;
-        c.a = alpha;
-        return c;
-    }
-
-    static Color ScaleRgb(Color c, float scale)
-    {
-        return new Color(
-            Mathf.Clamp01(c.r * scale),
-            Mathf.Clamp01(c.g * scale),
-            Mathf.Clamp01(c.b * scale),
-            c.a);
     }
 
     static InvalidOperationException CombinerFailure(Ctx ctx, string detail)

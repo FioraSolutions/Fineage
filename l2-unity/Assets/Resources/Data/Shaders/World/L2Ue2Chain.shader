@@ -140,10 +140,6 @@ Shader "L2/World/Ue2Chain"
                 : float4(1, 1, 1, 1);
             diff = L2_Combine(diff, b, mask);
         }
-        else if (_CombineModulateScale > 3.5)
-            diff.rgb = saturate(diff.rgb * 4.0);
-        else if (_CombineModulateScale > 1.5)
-            diff.rgb = saturate(diff.rgb * 2.0);
         return diff;
     }
 

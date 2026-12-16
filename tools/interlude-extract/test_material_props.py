@@ -95,16 +95,16 @@ class ColorModifierFixtureTest(unittest.TestCase):
     def test_fixture_renders_umodel_style_props(self):
         dump = props.Dump(FIXTURE, Path("fixture.json"))
         cloud = dump.render(dump.find("Cloud_Final", "ColorModifier", "Shaders"))
-        self.assertIn("Material = Shader'Shaders.Cloud'", cloud)
+        self.assertIn("Material = Shader'l2_skies.Shaders.Cloud'", cloud)
         self.assertIn("Color = (B=151,G=192,R=255,A=255)", cloud)
         self.assertIn("RenderTwoSided = false", cloud)
 
         haze = dump.render(dump.find("HazeRing_Final", "ColorModifier", "Shaders"))
-        self.assertIn("Material = Shader'Shaders.HazeRing'", haze)
+        self.assertIn("Material = Shader'l2_skies.Shaders.HazeRing'", haze)
         self.assertIn("Color = (B=149,G=228,R=255,A=255)", haze)
 
         sky = dump.render(dump.find("SkybackgroundColor", "ColorModifier", "Shaders"))
-        self.assertIn("Material = Texture'Textures.WhiteChip'", sky)
+        self.assertIn("Material = Texture'l2_skies.Textures.WhiteChip'", sky)
         self.assertIn("AlphaBlend = false", sky)
         self.assertIn("Color = (B=206,G=150,R=0,A=255)", sky)
 
@@ -120,9 +120,9 @@ class ColorModifierFixtureTest(unittest.TestCase):
         dump = props.Dump.load(SKIES)
         shaders = dump.render(dump.find("TexPanner0", "TexPanner", "Shaders"))
         moon = dump.render(dump.find("TexPanner0", "TexPanner", "moon"))
-        self.assertIn("Material = Texture'Textures.WhiteCloud'", shaders)
+        self.assertIn("Material = Texture'l2_skies.Textures.WhiteCloud'", shaders)
         self.assertIn("PanRate = 0.002", shaders)
-        self.assertIn("Material = Texture'moon.OpenEyeMoon_myst_bitmap4'", moon)
+        self.assertIn("Material = Texture'l2_skies.moon.OpenEyeMoon_myst_bitmap4'", moon)
         self.assertIn("PanRate = -0.05", moon)
         self.assertIsNone(dump.find("TexPanner0", "TexPanner", ""))
 
