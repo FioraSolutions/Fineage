@@ -50,9 +50,9 @@ public sealed partial class AppLifetimeScope : LifetimeScope
             IZoneTransport transport = container.Resolve<IZoneTransport>();
             ZoneCommands.Bind(transport);
             // Single NetSession host owned by composition root (GPT A02) — not FineageZoneTransport.Ensure.
-            NetSession netSession = NetSession.CreateForCompositionRoot();
+            IZoneSessionClipAudio zoneClipAudio = NetSession.RequireZoneClipAudioForSessionHost(container);
+            NetSession netSession = NetSession.CreateForCompositionRoot(zoneClipAudio);
             NetworkingPacketServices.Bind(session: netSession);
-            NetSession.RegisterApplicationQuittingTeardown();
             IGameManager manager = container.Resolve<IGameManager>();
             GameManager gameManager = container.Resolve<GameManager>();
             LoginClient login = container.Resolve<LoginClient>();

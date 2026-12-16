@@ -148,7 +148,10 @@ public sealed partial class GameLifetimeScope
                 // NetSession lives outside the scope, so it must be injected explicitly.
                 NetSession netSession = NetworkingPacketServices.Session;
                 if (netSession == null)
-                    netSession = NetSession.CreateForCompositionRoot();
+                {
+                    IZoneSessionClipAudio zoneClipAudio = NetSession.RequireZoneClipAudioForSessionHost(container);
+                    netSession = NetSession.CreateForCompositionRoot(zoneClipAudio);
+                }
                 NetworkingPacketServices.Bind(session: netSession);
                 container.InjectGameObject(netSession.gameObject);
                 ApplyServices.Bind(

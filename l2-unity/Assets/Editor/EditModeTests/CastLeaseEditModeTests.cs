@@ -244,7 +244,9 @@ public sealed class CastLeaseEditModeTests
         var host = new GameObject("CastLeaseSessionHost");
         try
         {
+            NetSession.PrepareHostWithZoneClipAudio(NoOpZoneSessionClipAudio.Instance);
             var session = host.AddComponent<NetSession>();
+            typeof(NetSession).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(session, null);
             typeof(NetSession).GetMethod("OnDestroy", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(session, null);
         }
         finally

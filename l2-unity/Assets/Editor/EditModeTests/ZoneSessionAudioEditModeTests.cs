@@ -66,8 +66,7 @@ public sealed class ZoneSessionAudioEditModeTests
         Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
         Assert.NotNull(AudioPacketServices.Service, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
 
-        NetSession.RegisterApplicationQuittingTeardown();
-        _sessionHost = NetSession.CreateForCompositionRoot().gameObject;
+        _sessionHost = NetSession.CreateForCompositionRoot(AudioPacketServices.Service).gameObject;
         NetworkingPacketServices.Bind(session: _sessionHost.GetComponent<NetSession>());
 
         QuestInterludeSound.Play("tutorial_voice_001a", 0);
@@ -87,8 +86,7 @@ public sealed class ZoneSessionAudioEditModeTests
         Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
         Assert.NotNull(AudioPacketServices.Service, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
 
-        NetSession.RegisterApplicationQuittingTeardown();
-        _sessionHost = NetSession.CreateForCompositionRoot().gameObject;
+        _sessionHost = NetSession.CreateForCompositionRoot(AudioPacketServices.Service).gameObject;
         NetworkingPacketServices.Bind(session: _sessionHost.GetComponent<NetSession>());
 
         InterludeSfx.PlayAfter(DelayedPlaySeconds, () => InterludeSfx.PlayVoice(_clip, 1f));

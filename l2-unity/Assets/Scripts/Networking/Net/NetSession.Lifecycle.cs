@@ -12,15 +12,25 @@ public sealed partial class NetSession : MonoBehaviour
     /// Play mode marks the host DontDestroyOnLoad. EditMode cannot: Unity throws
     /// when a script calls it outside play mode, which is how the game-scope graph test builds this callback.
     /// </summary>
-    public static NetSession CreateForCompositionRoot()
+    public static NetSession CreateForCompositionRoot(IZoneSessionClipAudio zoneClipAudio)
     {
+        if (zoneClipAudio == null)
+            throw new ArgumentNullException(nameof(zoneClipAudio));
         if (Instance != null)
             return Instance;
-        var go = new GameObject("NetSession");
-        if (Application.isPlaying)
-            DontDestroyOnLoad(go);
-        Instance = go.AddComponent<NetSession>();
-        return Instance;
+        PrepareHostWithZoneClipAudio(zoneClipAudio);
+        try
+        {
+            var go = new GameObject("NetSession");
+            if (Application.isPlaying)
+                DontDestroyOnLoad(go);
+            Instance = go.AddComponent<NetSession>();
+            return Instance;
+        }
+        finally
+        {
+            _compositionRootZoneClipAudio = null;
+        }
     }
 
     /// <summary>
@@ -32,7 +42,14 @@ public sealed partial class NetSession : MonoBehaviour
     {
         Debug.LogWarning(
             "[Net] NetSession.Ensure() bypasses DI — migrate caller to NetworkingPacketServices.Session");
-        return CreateForCompositionRoot();
+        AudioService audio = AudioPacketServices.Service;
+        if (audio == null)
+        {
+            throw new InvalidOperationException(
+                "[Net] NetSession.Ensure() requires AudioPacketServices.Service — bootstrap audio before the session host.");
+        }
+
+        return CreateForCompositionRoot(audio);
     }
 
     /// <summary>Bound session host, or null if composition has not created one yet.</summary>
@@ -47,6 +64,8 @@ public sealed partial class NetSession : MonoBehaviour
         }
 
         Instance = this;
+        _zoneClipAudio = ConsumeZoneClipAudioFromCompositionRoot();
+        Application.quitting += SynchronizeDestroyOnApplicationQuitting;
         _commandSender = new NetCommandSender(() => _zone, NextSeq);
         _lobbyFlow = new NetLobbyFlow(
             NextSeq,

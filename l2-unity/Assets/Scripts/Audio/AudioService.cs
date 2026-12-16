@@ -75,7 +75,6 @@ public partial class AudioService : MonoBehaviour
         }
 
         _instance = this;
-        AudioService.MarkSoundSessionInstantiated();
         _pool = new AudioEmitterPool();
         EnsureClipHierarchy();
         AudioPacketServices.Bind(service: this);

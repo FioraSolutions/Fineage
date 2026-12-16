@@ -54,6 +54,7 @@ public sealed class LocalCastStopApproachEditModeTests
         // drives the press path, never the network. Without a bound session the static Session
         // getter would throw on NetSession.Instance.
         _sessionGo = new GameObject("LocalCastStopTestSession");
+        NetSession.PrepareHostWithZoneClipAudio(NoOpZoneSessionClipAudio.Instance);
         _session = _sessionGo.AddComponent<NetSession>();
         typeof(NetSession).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic)
             ?.Invoke(_session, null);
