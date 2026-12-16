@@ -1,9 +1,9 @@
 using System;
 
 /// <summary>
-/// Maps an original UE2 texture token (<c>Engine.Flare01</c>, <c>import:Engine:Texture:Sun01</c>)
-/// to <c>Data/Textures/&lt;package&gt;/&lt;leaf&gt;</c>. Same split rule as
-/// <c>L2MetaDataUtils.GetFolderAndFileFromInfo</c> and <c>TextureUtils.GetTexturePath</c>.
+/// Parses original UE2 texture tokens (<c>Engine.Flare01</c>, <c>import:Engine:Texture:Sun01</c>).
+/// Storage folder selection uses <c>InterludeTextureExportIndex.tsv</c> (see
+/// <c>L2InterludeTextureExportIndex</c>).
 /// </summary>
 public static class L2InterludeTextureReference
 {
@@ -19,13 +19,6 @@ public static class L2InterludeTextureReference
             return parts[1] + "." + parts[3];
         }
         return reference;
-    }
-
-    public static string ResourcesDataPath(string reference)
-    {
-        string packageDot = ToPackageDotName(reference);
-        string[] folderFile = PackageFolderAndLeaf(packageDot);
-        return "Data/Textures/" + folderFile[0] + "/" + folderFile[1];
     }
 
     public static string[] PackageFolderAndLeaf(string packageDotName)

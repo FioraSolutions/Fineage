@@ -7,8 +7,13 @@ using UnityEngine;
 /// </summary>
 public static class L2InterludeTextureResources
 {
-    public static string ResourcesPath(string reference) =>
-        L2InterludeTextureReference.ResourcesDataPath(reference);
+    public static string ResourcesPath(string reference)
+    {
+        string packageDot = L2InterludeTextureReference.ToPackageDotName(reference);
+        string[] folderFile = L2InterludeTextureReference.PackageFolderAndLeaf(packageDot);
+        string storage = L2InterludeTextureExportIndex.ResolveStoragePackage(folderFile[0], folderFile[1]);
+        return "Data/Textures/" + storage + "/" + folderFile[1];
+    }
 
     public static Texture2D LoadTexture(string reference)
     {
