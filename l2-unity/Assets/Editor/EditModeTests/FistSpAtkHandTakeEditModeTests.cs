@@ -119,6 +119,9 @@ public sealed class FistSpAtkHandTakeEditModeTests
             throw new InvalidOperationException("FistSpAtk test: PlayerGear has no serialized _weaponAnim");
         anim.stringValue = weaponAnim;
         so.ApplyModifiedPropertiesWithoutUndo();
+        entity.Initialize();
+        if (entity.Gear != gear)
+            throw new InvalidOperationException("FistSpAtk test: PlayerEntity.Initialize did not bind its PlayerGear");
         go.SetActive(true);
         controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
         Assert.AreEqual(weaponType, gear.WeaponType, "gear WeaponType after setup");
