@@ -134,19 +134,6 @@ public static class InterludeAnimationClipResolver
         return sb.ToString();
     }
 
-    public static AnimationClip TryLoadPlayerSpAtkCombat(
-        string raceName,
-        int spAtkNumber,
-        string weaponToken,
-        string normalizedState,
-        out bool definitiveMiss,
-        bool logMissing = true)
-    {
-        PlayerSpAtkLineageWarriorResolve.LoadResult load = PlayerSpAtkLineageWarriorResolve.LoadCombatClip(
-            normalizedState, raceName, logMissing, out definitiveMiss);
-        return load.Clip;
-    }
-
     /// <summary>Loads a player SpAtk clip and returns the catalog status (not only null/non-null).</summary>
     public static PlayerSpAtkLineageWarriorResolve.LoadResult LoadPlayerSpAtkCombat(
         string stateName,

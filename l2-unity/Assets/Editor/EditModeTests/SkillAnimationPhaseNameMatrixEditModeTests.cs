@@ -678,12 +678,19 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         string weaponToken = PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
         string weaponLower = string.IsNullOrEmpty(weaponToken) ? "hand" : weaponToken.TrimStart('_').ToLowerInvariant();
         string meshAnim = race + "_anim";
-        if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int slotWeapon) ||
-            !LineageWarriorAnimAlias.TryGetSpAtk(race, number, slotWeapon, out string query))
+        if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int slotWeapon))
+            throw new InvalidOperationException(
+                "Oracle: state " + stateName + " body " + race + ": weapon token '" + weaponToken +
+                "' is not a retail weapon index (LineageWarriorAnimAlias.tsv)");
+        if (!LineageWarriorAnimAlias.TryGetSpAtk(race, number, slotWeapon, out string query))
             return null;
 
         AnimTweenTable table = TablePacketServices.AnimTweens;
-        if (table == null || !table.TryResolveExactSequence(meshAnim, query, out string sequence))
+        if (table == null || table.Count == 0)
+            throw new InvalidOperationException(
+                "Oracle: state " + stateName + " body " + race + " meshAnim " + meshAnim +
+                ": AnimTween table is not loaded (StreamingAssets/Data/Meta/AnimTween.txt)");
+        if (!table.TryResolveExactSequence(meshAnim, query, out string sequence))
             return null;
 
         hasSequence = true;

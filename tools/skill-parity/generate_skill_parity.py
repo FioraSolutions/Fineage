@@ -328,9 +328,11 @@ def load_warrior_alias() -> dict[tuple[str, int, str], str]:
         if len(cols) < 4:
             raise SystemExit(f"{WARRIOR_ALIAS}: bad row {line!r}")
         m = slot_re.match(cols[1].strip())
+        if not m:
+            continue  # not a SpAtkNNAnimName slot (Wait/Run/Atk... rows of the same table)
         token = index_token.get(cols[2].strip())
-        if not m or token is None:
-            continue
+        if token is None:
+            raise SystemExit(f"{WARRIOR_ALIAS}: SpAtk row has unknown weapon index {cols[2].strip()!r}: {line!r}")
         out[(cols[0].strip(), int(m.group(1)), token)] = cols[3].strip()
     return out
 

@@ -94,16 +94,17 @@ public static class PlayerSpAtkLineageWarriorResolve
         }
 
         string meshAnim = body + "_anim";
-        AnimTweenTable table = TablePacketServices.AnimTweens;
-        if (table == null || !table.TryResolveExactSequence(meshAnim, query, out string animTweenSequence))
+        AnimTweenTable table = RequireLoadedAnimTweens(normalizedState, body, meshAnim);
+        if (!table.HasMeshAnimation(meshAnim))
         {
-            if (table != null && table.HasMeshAnimation(meshAnim))
-            {
-                return new Lookup(
-                    true, normalizedState, weaponToken, spAtkNumber, body,
-                    CatalogStatus.MissingInMesh, query, null);
-            }
+            throw new InvalidOperationException(
+                "[SkillAnimation] SpAtk state " + normalizedState + " body " + body +
+                ": AnimTween has no MeshAnimation '" + meshAnim + "' (retail FindSeq on an unknown mesh has no data; " +
+                "expected rows in StreamingAssets/Data/Meta/AnimTween.txt)");
+        }
 
+        if (!table.TryResolveExactSequence(meshAnim, query, out string animTweenSequence))
+        {
             return new Lookup(true, normalizedState, weaponToken, spAtkNumber, body, CatalogStatus.MissingInMesh, query, null);
         }
 
@@ -113,6 +114,19 @@ public static class PlayerSpAtkLineageWarriorResolve
         return new Lookup(
             true, normalizedState, weaponToken, spAtkNumber, body,
             CatalogStatus.SequenceResolved, animTweenSequence, resourcesPath);
+    }
+
+    static AnimTweenTable RequireLoadedAnimTweens(string normalizedState, string body, string meshAnim)
+    {
+        AnimTweenTable table = TablePacketServices.AnimTweens;
+        if (table == null || table.Count == 0)
+        {
+            throw new InvalidOperationException(
+                "[SkillAnimation] SpAtk state " + normalizedState + " body " + body + " meshAnim " + meshAnim +
+                ": AnimTween table is not loaded (StreamingAssets/Data/Meta/AnimTween.txt); call AnimTweenTable.Initialize first");
+        }
+
+        return table;
     }
 
     public static bool IsRetailEmptyPlayback(string stateName, string raceName)
@@ -177,9 +191,7 @@ public static class PlayerSpAtkLineageWarriorResolve
 
         if (lookup.CatalogStatus == CatalogStatus.MissingInMesh)
         {
-            AnimTweenTable table = TablePacketServices.AnimTweens;
-            string meshAnim = lookup.Body + "_anim";
-            definitiveMiss = table != null && table.HasMeshAnimation(meshAnim);
+            definitiveMiss = true;
             return new LoadResult(CatalogStatus.MissingInMesh, null, null);
         }
 

@@ -152,15 +152,7 @@ public partial class SkillAnimationDatabase
 
     public static AnimationClip GetSpAtkCombatClip(string stateName, string raceName)
     {
-        PlayerSpAtkLineageWarriorResolve.Lookup lookup;
-        try
-        {
-            lookup = PlayerSpAtkLineageWarriorResolve.Analyze(stateName, raceName);
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
+        PlayerSpAtkLineageWarriorResolve.Lookup lookup = PlayerSpAtkLineageWarriorResolve.Analyze(stateName, raceName);
 
         if (!lookup.IsPlayerSpAtk)
             return null;
