@@ -26,11 +26,9 @@ public sealed partial class NetSession : MonoBehaviour
 
     void OnDestroy()
     {
-        if (_zoneClipAudioBound)
-        {
-            Application.quitting -= SynchronizeDestroyOnApplicationQuitting;
-            _zoneClipAudio.EndZoneSession();
-        }
+        RequireZoneClipAudioBoundForTeardown();
+        Application.quitting -= SynchronizeDestroyOnApplicationQuitting;
+        _zoneClipAudio.EndZoneSession();
 
         BumpZoneEpoch("session-destroy");
         // The one end of a session (restart / disconnect / quit all destroy this component): drop the static cast state.

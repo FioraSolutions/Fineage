@@ -5,19 +5,18 @@ using VContainer.Unity;
 
 public sealed partial class AppLifetimeScope : LifetimeScope
 {
-    protected override void Configure(IContainerBuilder builder) => Install(builder);
+    protected override void Configure(IContainerBuilder builder)
+    {
+        Install(builder);
+        RegisterBootstrapZoneSessionClipAudio(builder);
+    }
 
     /// <summary>
     /// Registrations <see cref="Configure"/> uses. EditMode builds from here
     /// so a deferred <see cref="LifetimeScope.Awake"/> is not the only path.
     /// </summary>
-    /// <param name="registerBootstrapZoneSessionClipAudio">
-    /// When false, the caller must register <see cref="IZoneSessionClipAudio"/> (EditMode graph tests use <c>NoOp</c>).
-    /// </param>
-    public void Install(IContainerBuilder builder, bool registerBootstrapZoneSessionClipAudio = true)
+    public void Install(IContainerBuilder builder)
     {
-        if (registerBootstrapZoneSessionClipAudio)
-            RegisterBootstrapZoneSessionClipAudio(builder);
         RegisterAppEventProcessor(builder);
         RegisterGameManager(builder);
         RegisterSceneLoader(builder);
@@ -85,8 +84,8 @@ public sealed partial class AppLifetimeScope : LifetimeScope
 
     /// <summary>
     /// Resolved in the app build callback after <see cref="AudioSessionBootstrap.EnsureSession"/>.
-    /// EditMode graph tests register <see cref="IZoneSessionClipAudio"/> themselves and pass
-    /// <paramref name="registerBootstrapZoneSessionClipAudio"/> false to <see cref="Install"/>.
+    /// Production: called from <see cref="Configure"/> after <see cref="Install"/>.
+    /// EditMode graph tests call <see cref="Install"/> only and register <see cref="IZoneSessionClipAudio"/> themselves.
     /// </summary>
     internal static void RegisterBootstrapZoneSessionClipAudio(IContainerBuilder builder)
     {
