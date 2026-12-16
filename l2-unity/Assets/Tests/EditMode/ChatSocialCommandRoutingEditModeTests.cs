@@ -2,7 +2,6 @@ using NUnit.Framework;
 
 /// <summary>
 /// #2115: slash socials and sit/stand must leave through RequestActionUse (ActionWnd path), not RequestUserCommand.
-/// Without <see cref="ChatPlayerCommandRoutes"/>, /social* only hit TryRunSitStandFromChat and were dropped on the wire.
 /// </summary>
 public sealed class ChatSocialCommandRoutingEditModeTests
 {
@@ -34,25 +33,10 @@ public sealed class ChatSocialCommandRoutingEditModeTests
     }
 
     [Test]
-    public void Legacy_sit_stand_only_gate_would_drop_social_slash_commands()
-    {
-        PlayerCommandData social = PlayerCommands.FindByText("/socialhello");
-        Assert.NotNull(social);
-        Assert.IsFalse(LegacySitStandChatGateOnly(social.Type));
-    }
-
-    [Test]
     public void Party_invite_stays_on_RequestUserCommand_path()
     {
         PlayerCommandData command = PlayerCommands.FindByText("/invite");
         Assert.NotNull(command);
         Assert.IsFalse(ChatPlayerCommandRoutes.TryGetRequestActionUseId(command, out _));
-    }
-
-    static bool LegacySitStandChatGateOnly(PlayerCommand type)
-    {
-        return type == PlayerCommand.SIT ||
-               type == PlayerCommand.STAND ||
-               type == PlayerCommand.SITSTAND;
     }
 }
