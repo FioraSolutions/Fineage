@@ -36,7 +36,6 @@ public partial class SkinnedMeshSync : MonoBehaviour
             if (src == null)
                 ThrowUnresolvedBone(raceContext, renderer, "(null)", string.Empty, "null bind bone in mesh");
 
-            string parentName = src.parent != null ? src.parent.name : string.Empty;
             Transform donor;
             if (TryFindDuplicateBone(skeleton, src, out donor)
                 || TryFindMappedBone(skeleton, src.name, out donor))
@@ -46,7 +45,8 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 continue;
             }
 
-            donor = EnsurePartBoneOnAnimSkeleton(skeleton, animRoot, src, renderer, raceContext);
+            donor = EnsurePartBoneOnAnimSkeleton(
+                skeleton, animRoot, src, renderer, skeletonMesh, raceContext, faceOrHair, bodyHead);
             mapped[b] = donor;
             hits++;
         }
@@ -73,7 +73,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 renderer.rootBone = mappedRoot;
             else
                 renderer.rootBone = EnsurePartBoneOnAnimSkeleton(
-                    skeleton, animRoot, sourceRoot, renderer, raceContext);
+                    skeleton, animRoot, sourceRoot, renderer, skeletonMesh, raceContext, faceOrHair, bodyHead);
         }
 
         renderer.updateWhenOffscreen = true;

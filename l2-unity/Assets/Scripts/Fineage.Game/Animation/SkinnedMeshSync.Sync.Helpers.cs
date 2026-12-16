@@ -39,14 +39,6 @@ public partial class SkinnedMeshSync : MonoBehaviour
             if (TryFindBone(skeleton, trimmed, out donor))
                 return true;
         }
-        // FElf / FDarkElf back-hair lists hair01 as the head joint (#933, IsSkullBone).
-        if (name.Equals("hair01", StringComparison.OrdinalIgnoreCase))
-        {
-            if (TryFindBone(skeleton, "Bip01_head", out donor))
-                return true;
-            if (TryFindBone(skeleton, "Bip01 Head", out donor))
-                return true;
-        }
         // Spaces vs underscores (NPC clergy style vs player underscore style).
         string alt = name.IndexOf(' ') >= 0
             ? name.Replace(' ', '_')
@@ -161,7 +153,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
     {
         if (!TryBindWorld(renderer, bone, out Matrix4x4 hairWorld))
             return false;
-        if (!TryBindWorld(skeletonMesh, head, out Matrix4x4 headWorld))
+        if (!TrySkeletonBoneRestWorld(skeletonMesh, head, out Matrix4x4 headWorld))
             return false;
 
         Matrix4x4 local = headWorld.inverse * hairWorld;
@@ -538,5 +530,23 @@ public partial class SkinnedMeshSync : MonoBehaviour
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Body anim prefabs often ship a bone-hint SMR without mesh data; bindposes come from opaque body pieces.
+    /// Part hair placement still needs the head joint in its rest pose on the actor rig.
+    /// </summary>
+    static bool TrySkeletonBoneRestWorld(SkinnedMeshRenderer skeletonMesh, Transform bone, out Matrix4x4 world)
+    {
+        if (TryBindWorld(skeletonMesh, bone, out world))
+            return true;
+        if (bone == null)
+        {
+            world = Matrix4x4.identity;
+            return false;
+        }
+
+        world = bone.localToWorldMatrix;
+        return true;
     }
 }

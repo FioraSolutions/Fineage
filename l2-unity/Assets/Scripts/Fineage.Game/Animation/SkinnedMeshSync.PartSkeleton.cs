@@ -40,6 +40,21 @@ public partial class SkinnedMeshSync : MonoBehaviour
         return bone.IsChildOf(renderer.transform.root);
     }
 
+    static bool IsSkinnedBindBone(Transform bone, SkinnedMeshRenderer renderer)
+    {
+        if (bone == null || renderer == null)
+            return false;
+        Transform[] bones = renderer.bones;
+        if (bones == null)
+            return false;
+        for (int i = 0; i < bones.Length; i++)
+        {
+            if (bones[i] == bone)
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>
     /// Interlude armor and hair meshes may list cosmetic bones (MOrc <c>Sword Bone</c> / <c>Dummy*</c>
     /// chains) that are not on the anim FBX but are parented under bones that are. Retail keeps those
@@ -50,7 +65,10 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Transform animRoot,
         Transform srcBone,
         SkinnedMeshRenderer renderer,
-        string raceContext)
+        SkinnedMeshRenderer skeletonMesh,
+        string raceContext,
+        bool faceOrHair,
+        Transform bodyHead)
     {
         if (skeleton == null)
             throw new ArgumentNullException(nameof(skeleton));
@@ -84,33 +102,117 @@ public partial class SkinnedMeshSync : MonoBehaviour
         if (TryFindExactBone(skeleton, srcBone.name, out mapped))
             return mapped;
 
-        Transform srcParent = srcBone.parent;
-        Transform donorParent = animRoot;
-        if (srcParent != null)
+        Transform donorParent = ResolvePartBoneDonorParent(
+            skeleton,
+            animRoot,
+            srcBone,
+            renderer,
+            skeletonMesh,
+            raceContext,
+            faceOrHair,
+            bodyHead,
+            out bool useHeadBindPose);
+
+        var joint = new GameObject(srcBone.name);
+        joint.transform.SetParent(donorParent, false);
+        if (useHeadBindPose)
         {
-            if (TryFindDuplicateBone(skeleton, srcParent, out Transform mappedParent))
-                donorParent = mappedParent;
-            else if (TryFindMappedBone(skeleton, srcParent.name, out mappedParent))
-                donorParent = mappedParent;
-            else if (IsPartMeshBone(srcParent, renderer))
-                donorParent = EnsurePartBoneOnAnimSkeleton(skeleton, animRoot, srcParent, renderer, raceContext);
-            else
+            if (!TryPlacePartBoneOnHeadBind(renderer, srcBone, joint.transform, bodyHead, skeletonMesh))
             {
                 ThrowUnresolvedBone(
                     raceContext,
                     renderer,
                     srcBone.name,
-                    srcParent.name,
-                    "part bone parent not on body skeleton");
+                    srcBone.parent != null ? srcBone.parent.name : string.Empty,
+                    "part bone head bind placement failed");
+            }
+        }
+        else if (srcBone.parent == donorParent)
+        {
+            joint.transform.localPosition = srcBone.localPosition;
+            joint.transform.localRotation = srcBone.localRotation;
+            joint.transform.localScale = srcBone.localScale;
+        }
+        else
+        {
+            joint.transform.SetPositionAndRotation(srcBone.position, srcBone.rotation);
+            joint.transform.localScale = srcBone.localScale;
+        }
+
+        RegisterSkeletonBone(skeleton, joint.transform);
+        return joint.transform;
+    }
+
+    static Transform ResolvePartBoneDonorParent(
+        Dictionary<string, Transform> skeleton,
+        Transform animRoot,
+        Transform srcBone,
+        SkinnedMeshRenderer renderer,
+        SkinnedMeshRenderer skeletonMesh,
+        string raceContext,
+        bool faceOrHair,
+        Transform bodyHead,
+        out bool useHeadBindPose)
+    {
+        useHeadBindPose = false;
+
+        Transform walk = srcBone.parent;
+        while (walk != null && IsPartMeshBone(walk, renderer) && !IsSkinnedBindBone(walk, renderer))
+            walk = walk.parent;
+
+        if (walk != null)
+        {
+            if (TryFindDuplicateBone(skeleton, walk, out Transform mappedParent))
+                return mappedParent;
+            if (TryFindMappedBone(skeleton, walk.name, out mappedParent))
+                return mappedParent;
+            if (IsSkinnedBindBone(walk, renderer))
+            {
+                return EnsurePartBoneOnAnimSkeleton(
+                    skeleton,
+                    animRoot,
+                    walk,
+                    renderer,
+                    skeletonMesh,
+                    raceContext,
+                    faceOrHair,
+                    bodyHead);
             }
         }
 
-        var joint = new GameObject(srcBone.name);
-        joint.transform.SetParent(donorParent, false);
-        joint.transform.localPosition = srcBone.localPosition;
-        joint.transform.localRotation = srcBone.localRotation;
-        joint.transform.localScale = srcBone.localScale;
-        RegisterSkeletonBone(skeleton, joint.transform);
-        return joint.transform;
+        if (faceOrHair && bodyHead != null)
+        {
+            useHeadBindPose = true;
+            return bodyHead;
+        }
+
+        ThrowUnresolvedBone(
+            raceContext,
+            renderer,
+            srcBone.name,
+            srcBone.parent != null ? srcBone.parent.name : string.Empty,
+            "part bone parent not on body skeleton");
+        return animRoot;
+    }
+
+  static bool TryPlacePartBoneOnHeadBind(
+        SkinnedMeshRenderer renderer,
+        Transform srcBindBone,
+        Transform dstJoint,
+        Transform bodyHead,
+        SkinnedMeshRenderer skeletonMesh)
+    {
+        if (renderer == null || srcBindBone == null || dstJoint == null || bodyHead == null)
+            return false;
+        if (!TryBindWorld(renderer, srcBindBone, out Matrix4x4 hairWorld))
+            return false;
+        if (!TrySkeletonBoneRestWorld(skeletonMesh, bodyHead, out Matrix4x4 headWorld))
+            return false;
+        if (!TryDecomposeHairLocal(headWorld.inverse * hairWorld, out Vector3 pos, out Quaternion rot, out Vector3 scale))
+            return false;
+        dstJoint.localPosition = pos;
+        dstJoint.localRotation = rot;
+        dstJoint.localScale = SanitizeHairScale(scale);
+        return true;
     }
 }
