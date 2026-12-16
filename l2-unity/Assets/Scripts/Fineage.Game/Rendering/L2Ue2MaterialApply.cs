@@ -101,6 +101,15 @@ public static class L2Ue2MaterialApply
         float combineScale = eval.CombineModulate4X ? 4f : eval.CombineModulate2X ? 2f : 1f;
         SetFloat(material, "_CombineModulateScale", combineScale);
         SetFloat(material, "_CombineInvertMask", eval.CombineInvertMask ? 1f : 0f);
+        bool combineColor = eval.HasCombineMaterial2Fade && string.IsNullOrEmpty(eval.CombineTexture);
+        SetFloat(material, "_HasCombineMaterial2Color", combineColor ? 1f : 0f);
+        if (combineColor && material.HasProperty("_CombineMaterial2Color"))
+        {
+            Color c = L2Ue2MaterialChain.SampleFadeColor(
+                eval.CombineFadeColor1, eval.CombineFadeColor2, eval.CombineFadePeriod,
+                eval.CombineFadePhase, eval.CombineFadeType, time);
+            material.SetColor("_CombineMaterial2Color", c);
+        }
         SetFloat(material, "_DetailScale", eval.DetailScale <= 0f ? 1f : eval.DetailScale);
         SetFloat(material, "_Modulate2X", eval.ModulateStaticLighting2X ? 1f : 0f);
         SetFloat(material, "_ModulateSpecular2X", eval.ModulateSpecular2X ? 1f : 0f);
@@ -212,12 +221,6 @@ public static class L2Ue2MaterialApply
             if (packagedCount > 1)
             {
                 errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
-                return null;
-            }
-            if (packagedCount == 0)
-            {
-                errors?.Add("[Ue2Material] material " + material + " texture " + reference + " package "
-                    + package + " missing");
                 return null;
             }
         }

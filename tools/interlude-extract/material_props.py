@@ -56,6 +56,77 @@ _EXPORT_REF = re.compile(r"^export:([^:]+):(\d+):([^:]+):(.*)$")
 _IMPORT_REF = re.compile(r"^import:([^:]*):([^:]+):(.*)$")
 _SKIN_REF = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)'[^']+'")
 
+_COMBINE_OP = {
+    0: "CO_Use_Color_From_Material1",
+    1: "CO_Use_Color_From_Material2",
+    2: "CO_Multiply",
+    3: "CO_Add",
+    4: "CO_Subtract",
+    5: "CO_AlphaBlend_With_Mask",
+    6: "CO_Add_With_Mask_Modulation",
+    7: "CO_Use_Color_From_Mask",
+}
+_ALPHA_OP = {
+    0: "AO_Use_Mask",
+    1: "AO_Multiply",
+    2: "AO_Add",
+    3: "AO_Use_Alpha_From_Material1",
+    4: "AO_Use_Alpha_From_Material2",
+}
+_FADE_TYPE = {0: "FC_Linear", 1: "FC_Sinusoidal"}
+
+_COMBINER_DEFAULTS: dict[str, str] = {
+    "CombineOperation": "CO_Use_Color_From_Material1 (0)",
+    "AlphaOperation": "AO_Use_Mask (0)",
+    "Material1": "None",
+    "Material2": "None",
+    "Mask": "None",
+    "InvertMask": "false",
+    "Modulate2X": "false",
+    "Modulate4X": "false",
+}
+_COMBINER_ORDER = [
+    "CombineOperation",
+    "AlphaOperation",
+    "Material1",
+    "Material2",
+    "Mask",
+    "InvertMask",
+    "Modulate2X",
+    "Modulate4X",
+]
+_MATERIAL_TAIL = [
+    "FallbackMaterial = None",
+    "DefaultMaterial = None",
+    "SurfaceType = 0",
+    "bUseTextureAsHeat = false",
+    "HeatMaterial = None",
+]
+_FADECOLOR_DEFAULTS: dict[str, str] = {
+    "Color1": "(B=255,G=255,R=255,A=255)",
+    "Color2": "(B=255,G=255,R=255,A=255)",
+    "FadePeriod": "1",
+    "FadePhase": "0",
+    "ColorFadeType": "FC_Linear (0)",
+    "FallbackMaterial": "None",
+    "DefaultMaterial": "None",
+    "SurfaceType": "0",
+    "bUseTextureAsHeat": "false",
+    "HeatMaterial": "None",
+}
+_FADECOLOR_ORDER = [
+    "Color1",
+    "Color2",
+    "FadePeriod",
+    "FadePhase",
+    "ColorFadeType",
+    "FallbackMaterial",
+    "DefaultMaterial",
+    "SurfaceType",
+    "bUseTextureAsHeat",
+    "HeatMaterial",
+]
+
 
 def ubyte(value: int) -> int:
     return int(value) & 0xFF
@@ -220,14 +291,22 @@ class Dump:
             return match.group(3)
         return ""
 
-    def format_value(self, prop: dict) -> str:
+    def format_value(self, prop: dict, ue_class: str = "") -> str:
         kind = prop.get("type")
+        name = str(prop.get("name") or "")
         if kind == "Bool":
             return "true" if prop.get("value") else "false"
         if kind == "Float":
             return fmt_float(prop["value"])
         if kind in ("Int", "Byte"):
-            return str(int(prop["value"]))
+            value = int(prop["value"])
+            if ue_class == "Combiner" and name == "CombineOperation" and value in _COMBINE_OP:
+                return f"{_COMBINE_OP[value]} ({value})"
+            if ue_class == "Combiner" and name == "AlphaOperation" and value in _ALPHA_OP:
+                return f"{_ALPHA_OP[value]} ({value})"
+            if ue_class == "FadeColor" and name == "ColorFadeType" and value in _FADE_TYPE:
+                return f"{_FADE_TYPE[value]} ({value})"
+            return str(value)
         if kind in ("Name", "Str", "Class"):
             value = prop.get("value")
             if value is None:
@@ -272,13 +351,40 @@ class Dump:
         size = prop.get("array_size", 0)
         return f"(array size={size}; elements not stored in the property dump)"
 
+    def _props_map(self, exp: dict) -> dict[str, str]:
+        ue_class = str(exp.get("class") or "")
+        out: dict[str, str] = {}
+        for prop in exp.get("properties") or []:
+            name = str(prop["name"])
+            if "array_index" in prop and int(prop["array_index"]) == 0:
+                # UE2 stores Modulate2X on some combiners as a single-element array.
+                pass
+            elif "array_index" in prop:
+                name = f"{name}[{int(prop['array_index'])}]"
+            out[name] = self.format_value(prop, ue_class)
+            if "array_index" in prop and int(prop["array_index"]) == 0:
+                out[str(prop["name"])] = out[name]
+        return out
+
     def render(self, exp: dict) -> str:
+        ue_class = str(exp.get("class") or "")
+        if ue_class == "Combiner":
+            merged = dict(_COMBINER_DEFAULTS)
+            merged.update(self._props_map(exp))
+            lines = [f"{key} = {merged[key]}" for key in _COMBINER_ORDER if key in merged]
+            lines.extend(_MATERIAL_TAIL)
+            return "\n".join(lines) + "\n"
+        if ue_class == "FadeColor":
+            merged = dict(_FADECOLOR_DEFAULTS)
+            merged.update(self._props_map(exp))
+            lines = [f"{key} = {merged[key]}" for key in _FADECOLOR_ORDER]
+            return "\n".join(lines) + "\n"
         lines: list[str] = []
         for prop in exp.get("properties") or []:
             name = str(prop["name"])
             if "array_index" in prop:
                 name = f"{name}[{int(prop['array_index'])}]"
-            lines.append(f"{name} = {self.format_value(prop)}")
+            lines.append(f"{name} = {self.format_value(prop, ue_class)}")
         return "\n".join(lines) + ("\n" if lines else "")
 
 

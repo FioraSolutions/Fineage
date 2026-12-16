@@ -31,6 +31,8 @@ Shader "L2/World/Ue2Chain"
         _HasCombineMask ("Has Combine Mask", Float) = 0
         _CombineModulateScale ("Combiner Modulate Scale", Float) = 1
         _CombineInvertMask ("Combiner Invert Mask", Float) = 0
+        _HasCombineMaterial2Color ("Combiner Material2 Is Color", Float) = 0
+        _CombineMaterial2Color ("Combiner Material2 Color", Color) = (1, 1, 1, 1)
         _Modulate2X ("Modulate 2X", Float) = 1
         _ModulateSpecular2X ("Modulate Specular 2X", Float) = 0
         _LightSpecular ("Light Specular", Float) = 0
@@ -84,6 +86,8 @@ Shader "L2/World/Ue2Chain"
         float _HasCombineMask;
         float _CombineModulateScale;
         float _CombineInvertMask;
+        float _HasCombineMaterial2Color;
+        float4 _CombineMaterial2Color;
         float _Modulate2X;
         float _ModulateSpecular2X;
         float _LightSpecular;
@@ -139,7 +143,9 @@ Shader "L2/World/Ue2Chain"
         float4 diff = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, TRANSFORM_TEX(uv, _BaseMap)) * _BaseColor;
         if (_HasCombine > 0.5)
         {
-            float4 b = SAMPLE_TEXTURE2D(_CombineMap, sampler_CombineMap, TRANSFORM_TEX(uv, _CombineMap));
+            float4 b = _HasCombineMaterial2Color > 0.5
+                ? _CombineMaterial2Color
+                : SAMPLE_TEXTURE2D(_CombineMap, sampler_CombineMap, TRANSFORM_TEX(uv, _CombineMap));
             float4 mask = _HasCombineMask > 0.5
                 ? SAMPLE_TEXTURE2D(_CombineMask, sampler_CombineMask, TRANSFORM_TEX(uv, _CombineMask))
                 : float4(1, 1, 1, 1);

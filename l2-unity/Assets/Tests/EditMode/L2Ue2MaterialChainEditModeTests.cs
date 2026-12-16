@@ -198,19 +198,28 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
-    public void Committed_de_fire_glow_combiner_throws_when_material2_is_none()
+    public void Committed_de_fire_glow_combiner_matches_export_uniforms()
     {
-        string combinerPath = Path.Combine(Application.dataPath,
-            "Resources/Data/Textures/FX_E_T/Combiner/de_fire_glow_s.props.txt");
+        string texRoot = Path.Combine(Application.dataPath, "Resources/Data/Textures/FX_E_T");
+        string combinerPath = Path.Combine(texRoot, "Combiner/de_fire_glow_s.props.txt");
+        string fadePath = Path.Combine(texRoot, "FadeColor/Flameset/FadeColor0.props.txt");
         Assert.IsTrue(File.Exists(combinerPath), combinerPath);
+        Assert.IsTrue(File.Exists(fadePath), fadePath);
+        string combinerText = File.ReadAllText(combinerPath);
+        StringAssert.Contains("CO_Multiply (2)", combinerText);
+        StringAssert.Contains("Material2 = FadeColor'FX_E_T.Flameset.FadeColor0'", combinerText);
+        StringAssert.Contains("Modulate2X = true", combinerText);
         var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { "de_fire_glow_s", File.ReadAllText(combinerPath) },
+            { "de_fire_glow_s", combinerText },
+            { "FadeColor0", File.ReadAllText(fadePath) },
         };
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            L2Ue2MaterialChain.Evaluate("de_fire_glow_s", props));
-        StringAssert.Contains("Material2 missing", ex.Message);
-        StringAssert.Contains("de_fire_glow_s", ex.Message);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("de_fire_glow_s", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual(2, eval.CombineOp);
+        Assert.AreEqual(0, eval.AlphaOp);
+        Assert.AreEqual("FX_E_T.Flameset.de_fire_glow", eval.DiffuseTexture);
+        AssertCombinerApply(eval, 2f, 0f);
     }
 
     [Test]
