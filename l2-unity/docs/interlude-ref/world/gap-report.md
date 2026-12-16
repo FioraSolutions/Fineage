@@ -115,7 +115,7 @@ plus Fineage's `Music.bank`. Track files themselves were not in `~/Downloads/L2_
 - Starting-zone emitter counts are listed below. Full table: `world/map-actors.tsv` (class contains Emitter). Report: `world/official-world-emitters-report.md`.
 
 ### 2. Ambient sounds (AmbientSound / AmbientSoundObject)
-- Official ambient placement table: **183810** playable `AmbientSoundObject` rows in `StreamingAssets/Data/Meta/Sounds/official-ambient-objects.tsv.gz` (grid dumps plus `Lobby` from `map-actors.tsv.gz`). **1353** map exports omit `AmbientSound` (class default None) and are excluded — same rule as `L2WorldExportClassifier` bake classification.
+- Original ambient actors: **185277**, all shipped in `StreamingAssets/Data/Meta/Sounds/official-ambient-objects.tsv.gz` (grid dumps plus `Lobby` from `map-actors.tsv.gz`).
 - Runtime playback is `OfficialAmbientSoundPlayback`: official Resources clips, authored type / volume / radius / pitch / start, day/night `AmbientSoundType`. `L2TownAmbience` name-matching is disabled when the official table is present, and baked `AmbientSoundEmitter` FMOD events are not started.
 - Official `ambsound` (393) and `AmbSound2` (34) waves are Resources clips. A missing wave logs package + name and is not replaced by an FMOD event.
 

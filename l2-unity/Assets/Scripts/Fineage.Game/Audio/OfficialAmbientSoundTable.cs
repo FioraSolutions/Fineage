@@ -69,18 +69,15 @@ public static class OfficialAmbientSoundTable
     public static bool HasActors => Count > 0;
     public static string LoadError => _loadError;
 
-    /// <summary>
-    /// Interlude <c>AmbientSoundObject</c> without <c>AmbientSound</c> keeps the class default
-    /// <c>None</c> and places no sound (see <c>L2WorldExportClassifier</c>).
-    /// </summary>
-    public static bool PlacesSound(string ambientSoundToken) =>
-        !string.IsNullOrEmpty(ambientSoundToken);
-
     public static string FormatMissingTableError(string path) =>
         "OfficialAmbientSoundTable: missing ambient object table path=\"" + path + "\"";
 
     public static string FormatParseError(string path, int line, string detail) =>
         "OfficialAmbientSoundTable: parse error path=\"" + path + "\" line=" + line + " " + detail;
+
+    public static string FormatEmptySoundRowError(string path, int line, string map, string name) =>
+        "OfficialAmbientSoundTable: empty sound column path=\"" + path + "\" line=" + line
+        + " map=\"" + (map ?? "") + "\" name=\"" + (name ?? "") + "\"";
 
     public static void ClearForTests()
     {
@@ -167,13 +164,16 @@ public static class OfficialAmbientSoundTable
                     type = AmbientSoundType.AST1_Always;
                 }
 
+                string map = Cell(cells, mapIdx);
+                string actorName = Cell(cells, nameIdx);
                 string sound = Cell(cells, soundIdx);
-                if (!PlacesSound(sound))
-                    continue;
+                if (string.IsNullOrEmpty(sound))
+                    throw new InvalidOperationException(
+                        FormatEmptySoundRowError(pathForErrors, lineNo, map, actorName));
 
                 var entry = new Entry(
-                    Cell(cells, mapIdx),
-                    Cell(cells, nameIdx),
+                    map,
+                    actorName,
                     sound,
                     new Vector3(Float(cells, xIdx), Float(cells, yIdx), Float(cells, zIdx)),
                     Float(cells, radiusIdx),

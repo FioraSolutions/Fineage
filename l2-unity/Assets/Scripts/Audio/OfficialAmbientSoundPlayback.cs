@@ -157,13 +157,6 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
     bool TryCreateVoice(OfficialAmbientSoundTable.Entry entry, float distance, out Voice voice)
     {
         voice = null;
-        if (!OfficialAmbientSoundTable.PlacesSound(entry.Sound))
-        {
-            throw new System.InvalidOperationException(
-                "OfficialAmbientSoundTable row map=\"" + entry.Map + "\" name=\"" + entry.Name
-                + "\" has no AmbientSound; such actors must not be in official-ambient-objects.tsv.gz.");
-        }
-
         string resourcesPath;
         string error;
         if (entry.Sound.IndexOf('.') >= 0)
