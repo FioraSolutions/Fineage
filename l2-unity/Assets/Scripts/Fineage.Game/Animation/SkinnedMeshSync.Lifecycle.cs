@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -9,14 +10,36 @@ public partial class SkinnedMeshSync : MonoBehaviour
     // the body skeleton; retarget uses this instead of the live pose.
     Dictionary<Transform, Matrix4x4> _restLocal;
 
-    void Awake()
-    {
-        CaptureRestLocal();
-    }
-
     void Start()
     {
         SyncMesh();
+    }
+
+    /// <summary>
+    /// Capture anim-hierarchy rest pose once, before gameplay animation or gear bind remap.
+    /// Called from <see cref="CaptureAnimRestPose(UnityEngine.GameObject)"/> at actor spawn.
+    /// </summary>
+    public void CaptureAnimRestPose()
+    {
+        if (_restLocal != null && _restLocal.Count > 0)
+            throw AnimRestCacheAlreadyCapturedException(transform, "SkinnedMeshSync.Lifecycle.cs");
+        CaptureRestLocal();
+    }
+
+    /// <summary>Spawn entry: find <see cref="SkinnedMeshSync"/> under the actor and capture rest pose.</summary>
+    public static void CaptureAnimRestPose(GameObject actorRoot)
+    {
+        if (actorRoot == null)
+            throw new ArgumentNullException(nameof(actorRoot));
+        SkinnedMeshSync sync = actorRoot.GetComponentInChildren<SkinnedMeshSync>(true);
+        if (sync == null)
+        {
+            throw new InvalidOperationException(
+                "[SkinnedMeshSync] actor has no SkinnedMeshSync component object="
+                + DescribeHierarchyPath(actorRoot.transform));
+        }
+
+        sync.CaptureAnimRestPose();
     }
 
     void CaptureRestLocal()

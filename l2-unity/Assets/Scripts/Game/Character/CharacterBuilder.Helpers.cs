@@ -34,7 +34,9 @@ public partial class CharacterBuilder : MonoBehaviour
             return null;
         }
 
-        return Instantiate(prototype);
+        GameObject entity = Instantiate(prototype);
+        SkinnedMeshSync.CaptureAnimRestPose(entity);
+        return entity;
     }
 
     /// <summary>Spawn face/hair and Equip* after UserGear.Initialize (#933).</summary>

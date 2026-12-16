@@ -112,6 +112,24 @@ public partial class SkinnedMeshSync : MonoBehaviour
             " path=" + sourcePath);
     }
 
+    static SkinnedMeshBoneBindingException AnimRestCacheAlreadyCapturedException(Transform animRoot, string sourcePath)
+    {
+        if (sourcePath == null)
+            throw new ArgumentNullException(nameof(sourcePath));
+        string race = animRoot != null ? animRoot.name : "(null)";
+        string objectPath = DescribeHierarchyPath(animRoot);
+        return new SkinnedMeshBoneBindingException(
+            race,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            sourcePath,
+            "[SkinnedMeshSync] anim rest cache already captured race=" + race +
+            " object=" + objectPath +
+            " path=" + sourcePath);
+    }
+
     static SkinnedMeshBoneBindingException AnimRestCacheMissingException(Transform animRoot, string sourcePath)
     {
         if (sourcePath == null)

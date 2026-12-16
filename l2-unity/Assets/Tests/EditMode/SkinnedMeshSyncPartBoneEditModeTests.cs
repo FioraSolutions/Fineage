@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -87,7 +86,7 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             anim.transform.SetParent(model.transform, false);
             var sync = anim.GetComponent<SkinnedMeshSync>();
             Assert.IsNotNull(sync);
-            BootstrapAnimRestCache(sync);
+            sync.CaptureAnimRestPose();
 
             const string partName = "FDarkElf_m000_m00_bh";
             InstantiatePartAndSync(model, partPrefab, partName, sync);
@@ -163,17 +162,6 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
         sync.SyncMesh();
     }
 
-    /// <summary>Edit Mode does not run <see cref="MonoBehaviour"/> Awake on Instantiate; runtime captures rest there once.</summary>
-    static void BootstrapAnimRestCache(SkinnedMeshSync sync)
-    {
-        Assert.IsNotNull(sync);
-        MethodInfo awake = typeof(SkinnedMeshSync).GetMethod(
-            "Awake",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(awake, "SkinnedMeshSync.Awake");
-        awake.Invoke(sync, null);
-    }
-
     static void DestroyChildNamed(Transform parent, string childName)
     {
         for (int i = parent.childCount - 1; i >= 0; i--)
@@ -244,11 +232,11 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
 
             try
             {
-                BootstrapAnimRestCache(sync);
+                sync.CaptureAnimRestPose();
             }
             catch (System.Exception ex)
             {
-                failures.Add(actor + " anim rest bootstrap failed: " + ex.Message);
+                failures.Add(actor + " CaptureAnimRestPose failed: " + ex.Message);
                 return;
             }
 

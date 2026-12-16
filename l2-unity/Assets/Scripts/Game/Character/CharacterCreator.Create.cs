@@ -89,11 +89,16 @@ public partial class CharacterCreator : MonoBehaviour
                 selectable.WeaponAnim = LineageWarriorBodyWeapon.Token(
                     animController != null ? animController.GetAnimatorName() : null, gear, gear.WeaponAnim);
             selectable.AnimationHandle = Animations.RegisterController(selectable.AnimationObjectId, animController, selectable);
+            SkinnedMeshSync sync = pawnObject.GetComponentInChildren<SkinnedMeshSync>(true);
+            sync?.SyncMesh();
+
             Animations.PlayAnimation(selectable.AnimationObjectId, AnimationNames.WAIT.ToString(), false);
         }
-
-        SkinnedMeshSync sync = pawnObject.GetComponentInChildren<SkinnedMeshSync>(true);
-        sync?.SyncMesh();
+        else
+        {
+            SkinnedMeshSync sync = pawnObject.GetComponentInChildren<SkinnedMeshSync>(true);
+            sync?.SyncMesh();
+        }
         L2ActorPointLights.TryRegisterActorRoot(pawnObject.transform);
     }
 }
