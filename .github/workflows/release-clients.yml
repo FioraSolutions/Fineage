@@ -343,7 +343,7 @@ jobs:
   # A runner retry must not list the cancelled reusable-workflow job in `needs`:
   # when that job ends cancelled, GitHub skips every dependent in the chain before
   # evaluating `always()` on the retry (issue #2369). Record the primary result in
-  # `after-build-*` (still depends on the primary, uses always() + !cancelled()), then
+  # `after-build-*` (still depends on the primary, gated by always() only: a cancelled `needs` makes cancelled() true for dependents, which would skip the outcome job too), then
   # start the retry from that outcome job only.
 
   build-windows:
@@ -373,7 +373,7 @@ jobs:
   after-build-windows:
     name: Windows primary outcome
     needs: [prepare, build-windows]
-    if: ${{ always() && !cancelled() && needs.prepare.result == 'success' }}
+    if: ${{ always() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     outputs:
       run_retry: ${{ steps.outcome.outputs.run_retry }}
@@ -449,7 +449,7 @@ jobs:
   after-build-macos:
     name: macOS primary outcome
     needs: [prepare, build-macos]
-    if: ${{ always() && !cancelled() && needs.prepare.result == 'success' }}
+    if: ${{ always() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     outputs:
       run_retry: ${{ steps.outcome.outputs.run_retry }}

@@ -69,12 +69,14 @@ class PlatformRetryGraphTest(unittest.TestCase):
         self.assertIn("needs.build-macos.result", after)
         self.assertIn("failure|cancelled", after)
         self.assertRegex(after, r"if:\s*\$\{\{\s*always\(\)")
+        self.assertNotIn("cancelled()", after, "a cancelled primary makes cancelled() true here and skips the outcome job")
 
     def test_after_build_windows_reads_primary_result(self) -> None:
         after = job_block(self.text, "after-build-windows")
         self.assertIn("needs.build-windows.result", after)
         self.assertIn("failure|cancelled", after)
         self.assertRegex(after, r"if:\s*\$\{\{\s*always\(\)")
+        self.assertNotIn("cancelled()", after, "a cancelled primary makes cancelled() true here and skips the outcome job")
 
 
 def main() -> int:
