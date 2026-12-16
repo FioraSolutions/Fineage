@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using UnityEngine;
 
 /// <summary>
 /// Chat slash command → ActionWnd / <c>RequestActionUse</c> id, built from the Interlude actionname table
@@ -40,10 +39,9 @@ public static class InterludeActionChatCommands
 
         if (!InterludeActionNameFile.TryLoad(out InterludeActionNameFile.Row[] rows))
         {
-            Debug.LogError(
+            throw new InvalidOperationException(
                 "[ActionChat] Cannot map chat commands to actions: StreamingAssets/" +
                 InterludeActionNameFile.RelativePath + " not loaded.");
-            return;
         }
 
         _byCommand = Build(rows);
@@ -86,18 +84,14 @@ public static class InterludeActionChatCommands
 
     static void Add(Dictionary<string, int> map, string command, int actionId)
     {
-        if (map.TryGetValue(command, out int existing))
+        if (map.TryGetValue(command, out int existing) && existing != actionId)
         {
-            if (existing != actionId)
-            {
-                Debug.LogError(
-                    "[ActionChat] chat command '/" + command + "' maps to two ActionWnd ids: " + existing +
-                    " and " + actionId + " in StreamingAssets/" + InterludeActionNameFile.RelativePath +
-                    "; keeping " + existing + ".");
-            }
-            return;
+            throw new InvalidOperationException(
+                "[ActionChat] chat command '/" + command + "' maps to two ActionWnd ids: " + existing +
+                " and " + actionId + " in StreamingAssets/" + InterludeActionNameFile.RelativePath + ".");
         }
 
-        map.Add(command, actionId);
+        if (!map.ContainsKey(command))
+            map.Add(command, actionId);
     }
 }
