@@ -7,12 +7,14 @@ using UnityEngine;
 /// </summary>
 public sealed class QuestArrowAnchorEditModeTests
 {
+    [TearDown]
+    public void TearDown() => PlayerCharInfoCollisionHeightCatalog.ResetForTests();
+
     [Test]
     public void Orc_collision_height_places_arrow_higher_than_human()
     {
-        // Typical Interlude UserInfo collision cylinder half-heights in UU (CharInfo / UserInfo packet).
-        const float humanUu = 23.0f;
-        const float orcUu = 31.0f;
+        float humanUu = PlayerCharInfoCollisionHeightCatalog.CollisionHeightUu(0);
+        float orcUu = PlayerCharInfoCollisionHeightCatalog.CollisionHeightUu((int)ClassId.ORC_FIGHTER);
         Vector3 feet = Vector3.zero;
         Vector3 human = QuestArrowAnchor.WorldPositionFromFeet(feet, humanUu);
         Vector3 orc = QuestArrowAnchor.WorldPositionFromFeet(feet, orcUu);
