@@ -54,8 +54,10 @@ public static class L2Ue2MaterialApply
 
     public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures)
     {
-        if (material == null || eval == null)
-            return;
+        if (material == null)
+            throw new ArgumentNullException(nameof(material));
+        if (eval == null)
+            throw new ArgumentNullException(nameof(eval));
         bool chain = L2Ue2MaterialChain.NeedsChainShader(eval);
         if (chain && (material.shader == null || material.shader.name != L2Ue2MaterialChain.ChainShaderName))
         {

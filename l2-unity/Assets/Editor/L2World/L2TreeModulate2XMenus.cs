@@ -128,10 +128,7 @@ public static class L2TreeModulate2XMenus
             // its UE2 props, bark is a bare UTexture (one-sided opaque). Both go through
             // L2Ue2MaterialApply, the one writer of that state.
             if (isLeaf)
-            {
-                if (!L2FoliageMaterialRebake.TryApply(mat, out string rebakeError))
-                    Debug.LogError(rebakeError);
-            }
+                L2FoliageMaterialRebake.Apply(mat);
             else
             {
                 L2Ue2MaterialApply.Apply(mat, L2Ue2MaterialChain.BareTexture(mat.name), 0f, _ => null);
