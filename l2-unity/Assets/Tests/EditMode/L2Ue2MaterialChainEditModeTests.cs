@@ -198,30 +198,7 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
-    public void Combiner_modulate2x_evaluates_without_chain_error()
-    {
-        var props = Props(
-            "glow", "Class=Combiner\nCombineOperation = CO_Multiply (2)\nAlphaOperation = AO_Multiply (1)\n"
-                + "Material1 = Texture'FX_E_T.glow_a'\nMaterial2 = Texture'FX_E_T.glow_b'\nModulate2X = true\n");
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
-        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
-        Assert.AreEqual(2, eval.CombineOp);
-    }
-
-    [Test]
-    public void Combiner_invert_mask_evaluates_without_chain_error()
-    {
-        var props = Props(
-            "blend", "Class=Combiner\nCombineOperation = CO_AlphaBlend_With_Mask (5)\nAlphaOperation = AO_Use_Mask (0)\n"
-                + "Material1 = Texture'FX_E_T.m1'\nMaterial2 = Texture'FX_E_T.m2'\nMask = Texture'FX_E_T.mask'\n"
-                + "InvertMask = true\n");
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("blend", props);
-        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
-        Assert.AreEqual(5, eval.CombineOp);
-    }
-
-    [Test]
-    public void Committed_de_fire_glow_combiner_resolves_modulate2x_and_canonical_texture()
+    public void Committed_de_fire_glow_combiner_resolves_modulate2x_and_qualified_material1()
     {
         string combinerPath = Path.Combine(Application.dataPath,
             "Resources/Data/Textures/FX_E_T/Combiner/de_fire_glow_s.props.txt");
@@ -232,8 +209,64 @@ public class L2Ue2MaterialChainEditModeTests
         };
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("de_fire_glow_s", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.IsTrue(eval.CombineModulate2X);
         Assert.AreEqual(2, eval.CombineOp);
-        Assert.AreEqual("FX_E_T.de_fire_glow", eval.DiffuseTexture);
+        Assert.AreEqual("FX_E_T.Flameset.de_fire_glow", eval.DiffuseTexture);
+        Assert.IsTrue(string.IsNullOrEmpty(eval.CombineTexture));
+        AssertCombinerApply(eval, 2f, 0f);
+    }
+
+    [Test]
+    public void Combiner_modulate4x_maps_combine_scale_uniform()
+    {
+        var props = Props(
+            "glow", "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = Texture'T.glow_b'\nModulate4X = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.IsTrue(eval.CombineModulate4X);
+        AssertCombinerApply(eval, 4f, 0f);
+    }
+
+    [Test]
+    public void Combiner_invert_mask_sets_invert_uniform()
+    {
+        var props = Props(
+            "blend", "Class=Combiner\nCombineOperation = CO_AlphaBlend_With_Mask (5)\nAlphaOperation = AO_Use_Mask (0)\n"
+                + "Material1 = Texture'T.m1'\nMaterial2 = Texture'T.m2'\nMask = Texture'T.mask'\n"
+                + "InvertMask = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("blend", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.IsTrue(eval.CombineInvertMask);
+        Assert.AreEqual(5, eval.CombineOp);
+        AssertCombinerApply(eval, 1f, 1f);
+    }
+
+    [Test]
+    public void Committed_developer_floor2_cube_mask_blend_apply_uniforms()
+    {
+        string path = Path.Combine(Application.dataPath,
+            "Resources/Data/Textures/Field_Deco_Artifact_t/Combiner/developer_floor2_Cube.props.txt");
+        Assert.IsTrue(File.Exists(path), path);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(
+            "developer_floor2_Cube", Props("developer_floor2_Cube", File.ReadAllText(path)));
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual(5, eval.CombineOp);
+        Assert.IsFalse(eval.CombineInvertMask);
+        AssertCombinerApply(eval, 1f, 0f);
+    }
+
+    [Test]
+    public void Qualified_texture_reference_resolves_by_root_package_not_group_alias()
+    {
+        var names = new List<string> { "de_fire_glow" };
+        var packages = new List<string> { "FX_E_T" };
+        var paths = new List<string> { "Data/Textures/FX_E_T/de_fire_glow" };
+        var errors = new List<string>();
+        string picked = L2Ue2MaterialApply.PickTexturePath(
+            names, packages, paths, "FX_E_T.Flameset.de_fire_glow", errors, "de_fire_glow_s");
+        Assert.AreEqual("Data/Textures/FX_E_T/de_fire_glow", picked);
+        Assert.AreEqual(0, errors.Count);
     }
 
     [Test]
@@ -733,5 +766,24 @@ public class L2Ue2MaterialChainEditModeTests
         for (int i = 0; i + 1 < pairs.Length; i += 2)
             map[pairs[i]] = pairs[i + 1];
         return map;
+    }
+
+    static void AssertCombinerApply(L2Ue2MaterialChain.Eval eval, float combineScale, float invertMask, float hasCombine = 1f)
+    {
+        Shader chain = Shader.Find(L2Ue2MaterialChain.ChainShaderName);
+        Assert.IsNotNull(chain, L2Ue2MaterialChain.ChainShaderName + " missing");
+        var material = new Material(chain);
+        try
+        {
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+            Assert.AreEqual(combineScale, material.GetFloat("_CombineModulateScale"), 1e-5f);
+            Assert.AreEqual(invertMask, material.GetFloat("_CombineInvertMask"), 1e-5f);
+            Assert.AreEqual(hasCombine, material.GetFloat("_HasCombine"), 1e-5f);
+            Assert.AreEqual(eval.CombineOp, material.GetFloat("_CombineOp"), 1e-5f);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
     }
 }
