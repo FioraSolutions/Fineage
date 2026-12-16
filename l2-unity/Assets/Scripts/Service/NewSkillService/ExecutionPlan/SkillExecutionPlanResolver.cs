@@ -230,10 +230,19 @@ public static class SkillExecutionPlanResolver
         SkillBodyProfile body = null;
         for (int i = 0; i < phases.Length; i++)
         {
-            if (phases[i].Playback != SkillPlanPlayback.CombatTrigger)
+            if (phases[i].Playback == SkillPlanPlayback.CombatTrigger)
+            {
+                body = body ?? BodyOf(request);
+                phases[i] = phases[i].WithCombat(body.ResolveSwing(request.SkillId, i, phases[i].Trigger));
                 continue;
-            body = body ?? BodyOf(request);
-            phases[i] = phases[i].WithCombat(body.ResolveSwing(request.SkillId, i, phases[i].Trigger));
+            }
+            // A magic cast slot whose cycle entry is an SpAtk stem plays the body's SpAtk state: resolve it once here
+            // too (same resolver), so the timing reads the retail-empty slot from the phase and never re-resolves it.
+            if (phases[i].Playback == SkillPlanPlayback.CastOverride && IsSpAtkEntry(phases[i].Clip))
+            {
+                body = body ?? BodyOf(request);
+                phases[i] = phases[i].WithCombat(body.ResolveSwing(request.SkillId, i, phases[i].Clip.TrimEnd('_') + "_"));
+            }
         }
 
         SkillPlanTiming timing = request.TimingOf(Array.AsReadOnly(phases));

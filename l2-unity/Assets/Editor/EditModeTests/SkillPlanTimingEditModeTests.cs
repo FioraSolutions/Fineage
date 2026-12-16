@@ -45,7 +45,7 @@ public sealed class SkillPlanTimingEditModeTests
     public void DestroyCaster() => UnityEngine.Object.DestroyImmediate(_root);
 
     static SkillPlanTiming Timing(int serverMs, float flightMs = 0f, float[] clips = null, int target = 0, float shot = 0f) =>
-        new SkillPlanTiming(serverMs, flightMs, clips ?? Array.Empty<float>(), shot, 1, false, target, 0);
+        new SkillPlanTiming(serverMs, flightMs, SkillPlanPhaseLength.Clips(clips ?? Array.Empty<float>()), shot, 1, false, target, 0);
 
     static MagicSkillUseDto Use(int skillId, int targetId, int hitTimeMs)
     {

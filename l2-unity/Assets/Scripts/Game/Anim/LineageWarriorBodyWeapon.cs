@@ -27,6 +27,10 @@ public static class LineageWarriorBodyWeapon
     /// (WeaponTypeParser.FromInterlude case 0), so the starter fists 244-252 (weapon_type 0, handness 3, bodypart 7)
     /// get gear token "hand" while LineageWarrior.int [3] is *_Dual_*; handness 7 (DUALFIST) is "dual" in gear
     /// and *_Hand_* in the .int (#2331). Gear without a weapon object (bare hands) keeps its token.
+    /// Handness 6 (WT_THROW, Pawn.uc:30-41): Weapongrp_interlude.txt has 4 rows, 2507 Lizardspear, 4028 Giant Cannon,
+    /// 5127 Dailaon Knife, 6917 Monster Only (Poison Sting). In Mobius CT0 Interlude they appear only as NPC
+    /// <equipment rhand> (stats/npcs/*.xml), never in a drop, spoil or buylist, so a player pawn cannot wear them.
+    /// LineageWarrior.int has no WaitAnimName[6] on any body: an equipped one throws naming body, item and slot.
     /// </summary>
     public static string Token(string controllerName, Gear gear, string token)
     {

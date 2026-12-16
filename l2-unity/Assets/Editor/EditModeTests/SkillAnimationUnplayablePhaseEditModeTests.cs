@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 public sealed class SkillAnimationUnplayablePhaseEditModeTests
 {
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, 60000)));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, SkillPlanPhaseLength.Clips(System.Array.Empty<float>()), 0f, 1, false, 0, 60000)));
 
     const int ObjectId = 900001;
 
@@ -87,7 +87,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         // The plan resolves the swing from the pawn's body once (#2168); the runner plays the plan's phase.
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             1, 1, SkillPlanKind.Physical, new[] { "SpAtk13" },
-            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, 60000),
+            _ => new SkillPlanTiming(0, 0f, SkillPlanPhaseLength.Clips(System.Array.Empty<float>()), 0f, 1, false, 0, 60000),
             () => manager.BodyProfileOf(ObjectId)));
         Assert.AreEqual(CombatPhaseStatus.RetailEmptySlot, plan.Phases[0].Combat.Value.Status, "the retail-empty slot is on the plan's phase");
         Task<PhaseAwaitResult> task = manager.AsyncPlayPlannedPhase(manager.BeginRun(ObjectId, runId: 1), plan.Phases[0]);
