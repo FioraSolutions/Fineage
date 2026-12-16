@@ -35,7 +35,7 @@ public partial class CharacterBuilder : MonoBehaviour
         }
 
         GameObject entity = Instantiate(prototype);
-        SkinnedMeshSync.CaptureAnimRestPose(entity);
+        SkinnedMeshSync.EnsureAnimRestPoseCaptured(entity);
         return entity;
     }
 

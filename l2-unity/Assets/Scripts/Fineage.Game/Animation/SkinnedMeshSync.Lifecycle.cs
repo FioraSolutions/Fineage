@@ -34,6 +34,17 @@ public partial class SkinnedMeshSync : MonoBehaviour
         RequireSkinnedMeshSync(actorRoot).CaptureAnimRestPose();
     }
 
+    /// <summary>Capture once when <see cref="SkinnedMeshSync"/> is present; no-op when already captured or absent.</summary>
+    public static void EnsureAnimRestPoseCaptured(GameObject actorRoot)
+    {
+        if (actorRoot == null)
+            return;
+        SkinnedMeshSync sync = actorRoot.GetComponentInChildren<SkinnedMeshSync>(true);
+        if (sync == null || sync.IsAnimRestPoseCaptured)
+            return;
+        sync.CaptureAnimRestPose();
+    }
+
     /// <summary>Capture rest (when missing) and remap gear SMRs — same contract as spawn + <see cref="SyncMesh"/>.</summary>
     public static void BindGearMeshes(GameObject actorRoot)
     {

@@ -36,6 +36,7 @@ public partial class CharacterBuilder : MonoBehaviour
             SpawnFrameBudget.NoteReused();
             ApplyFaceHair(gear, container, raceId, appearance, visual);
             RecaptureMaterials(entity);
+            SkinnedMeshSync.EnsureAnimRestPoseCaptured(entity);
             return entity;
         }
 
@@ -50,6 +51,7 @@ public partial class CharacterBuilder : MonoBehaviour
             RememberVisual(visual, appearance);
 
         RecaptureMaterials(entity);
+        SkinnedMeshSync.EnsureAnimRestPoseCaptured(entity);
         return entity;
     }
 }
