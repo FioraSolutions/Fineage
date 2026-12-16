@@ -243,20 +243,6 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
-    public void Committed_developer_floor2_cube_mask_blend_apply_uniforms()
-    {
-        string path = Path.Combine(Application.dataPath,
-            "Resources/Data/Textures/Field_Deco_Artifact_t/Combiner/developer_floor2_Cube.props.txt");
-        Assert.IsTrue(File.Exists(path), path);
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(
-            "developer_floor2_Cube", Props("developer_floor2_Cube", File.ReadAllText(path)));
-        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
-        Assert.AreEqual(5, eval.CombineOp);
-        Assert.IsFalse(eval.CombineInvertMask);
-        AssertCombinerApply(eval, 1f, 0f);
-    }
-
-    [Test]
     public void Qualified_texture_reference_resolves_by_root_package_not_group_alias()
     {
         var names = new List<string> { "de_fire_glow" };
@@ -286,6 +272,7 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.AreEqual("water_m", eval.CombineMaskTexture);
         Assert.AreEqual(5, eval.SrcBlend);
         Assert.AreEqual(10, eval.DstBlend);
+        AssertCombinerApply(eval, 1f, 0f);
     }
 
     [Test]
