@@ -136,7 +136,9 @@ public static class SkillPlanTimingResolver
                     (durations == null ? "null" : durations.Length + " lengths") + " for [" + string.Join(",", clips) + "]");
             for (int i = 0; i < durations.Length; i++)
             {
-                if (!(durations[i] > 0f))
+                if (!(durations[i] > 0f) &&
+                    !(phases[i].Combat.HasValue &&
+                      phases[i].Combat.Value.Status == CombatPhaseStatus.RetailEmptySlot))
                     throw new InvalidOperationException(
                         "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl + " objectId=" + objectId +
                         ": no clip for phase " + i + " '" + clips[i] +

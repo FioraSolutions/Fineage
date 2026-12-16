@@ -11,10 +11,10 @@ public partial class Entity : ILocomotionActor
     protected string LocomotionWeaponSuffix()
     {
         if (_gear != null && !string.IsNullOrEmpty(_gear.WeaponAnim))
-            return _gear.WeaponAnim;
+            return LineageWarriorAnimAlias.BodyWeaponToken(LocomotionBodyName(), _gear, _gear.WeaponAnim);
         UserEntity user = this as UserEntity;
         if (user != null && !string.IsNullOrEmpty(user.WeaponAnim))
-            return user.WeaponAnim;
+            return LineageWarriorAnimAlias.BodyWeaponToken(LocomotionBodyName(), user.Gear, user.WeaponAnim);
         return "hand";
     }
 
@@ -61,6 +61,14 @@ public partial class Entity : ILocomotionActor
         if (raw <= 0)
             return 0f;
         return StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, raw);
+    }
+
+    string LocomotionBodyName()
+    {
+        string name = LocomotionAnimationController != null ? LocomotionAnimationController.GetAnimatorName() : null;
+        if (string.IsNullOrEmpty(name) && _networkAnimationReceive != null)
+            name = _networkAnimationReceive.GetAnimatorName();
+        return name;
     }
 
     int ILocomotionActor.LocomotionObjectId => Identity != null ? Identity.Id : 0;

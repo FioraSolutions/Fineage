@@ -20,6 +20,13 @@ public enum CombatPhaseStatus
     /// "nothing": no clip is substituted and no runner may wait for a finish that cannot come.
     /// </summary>
     MissingClip = 3,
+
+    /// <summary>
+    /// The LineageWarrior.int slot SpAtkNNAnimName[weapon] of this body is not set (NAME_None): retail plays
+    /// nothing for the phase and gives it length 0 (engine.dll FindSeq 0x104ed3fa, null -> 0x104ed47b).
+    /// A retail path, not a missing asset.
+    /// </summary>
+    RetailEmptySlot = 4,
 }
 
 /// <summary>
@@ -71,7 +78,7 @@ public readonly struct CombatPhaseResolution
     public bool IsPlayable => Status == CombatPhaseStatus.AnimatorState || Status == CombatPhaseStatus.Clip;
 
     /// <summary>True when the phase cannot play and no finish event will ever arrive for it.</summary>
-    public bool IsUnplayable => Status == CombatPhaseStatus.MissingClip;
+    public bool IsUnplayable => Status == CombatPhaseStatus.MissingClip || Status == CombatPhaseStatus.RetailEmptySlot;
 
     public override string ToString()
     {
@@ -109,6 +116,12 @@ public static partial class SkillAnimationResolver
         {
             return new CombatPhaseResolution(
                 stateName, null, false, null, CombatPhaseStatus.Unresolved, skillId, raceName);
+        }
+
+        if (IsSpAtkState(stateName) && SkillAnimationDatabase.IsRetailEmptySpAtkSlot(stateName, raceName))
+        {
+            return new CombatPhaseResolution(
+                stateName, null, false, null, CombatPhaseStatus.RetailEmptySlot, skillId, raceName);
         }
 
         if (hasState != null && hasState(stateName))

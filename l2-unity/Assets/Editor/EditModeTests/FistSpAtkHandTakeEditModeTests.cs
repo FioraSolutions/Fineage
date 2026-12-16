@@ -38,10 +38,10 @@ public sealed class FistSpAtkHandTakeEditModeTests
     [Test]
     public void SpAtk_suffix_is_Hand_for_fists_and_unchanged_for_dual_swords()
     {
-        Assert.AreEqual("dual", WeaponTypeParser.GetWeaponAnim(WeaponType.fist), "normal attack of fists stays dual");
-        Assert.AreEqual("dual", WeaponTypeParser.GetWeaponAnim(WeaponType.dualfist), "normal attack of dual fists stays dual");
-        Assert.AreEqual("hand", WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.fist));
-        Assert.AreEqual("hand", WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.dualfist));
+        Assert.AreEqual("dual", WeaponTypeParser.GetWeaponAnim(WeaponType.fist), "gear token of fists stays dual (attack style)");
+        Assert.AreEqual("dual", WeaponTypeParser.GetWeaponAnim(WeaponType.dualfist), "gear token of dual fists stays dual (attack style)");
+        Assert.AreEqual("dualfist", WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.fist));
+        Assert.AreEqual("dualfist", WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.dualfist));
         foreach (WeaponType t in new[] { WeaponType.dual, WeaponType.sword, WeaponType.bigword, WeaponType.pole, WeaponType.bow, WeaponType.blunt, WeaponType.dagger })
             Assert.AreEqual(WeaponTypeParser.GetWeaponAnim(t), WeaponTypeParser.GetSpAtkWeaponAnim(t), "SpAtk suffix of " + t);
     }
@@ -57,8 +57,9 @@ public sealed class FistSpAtkHandTakeEditModeTests
             foreach (int fists in new[] { DualfistItemId })
             {
                 Pawn pawn = RegisterPawn(objectId++, body, fists);
-                Assert.AreEqual("dual", pawn.Manager.GetEquipAnimName(pawn.Id), body + " item " + fists + ": locomotion/normal attack token");
-                Assert.AreEqual("hand", pawn.Manager.GetSpAtkEquipAnimName(pawn.Id), body + " item " + fists + ": SpAtk token");
+                // LineageWarrior.int: MOrc/FOrc Wait/Atk*[7] = *_Hand_*; the gear token "dual" is the attack style only.
+                Assert.AreEqual("hand", pawn.Manager.GetEquipAnimName(pawn.Id), body + " item " + fists + ": locomotion/normal attack token");
+                Assert.AreEqual("dualfist", pawn.Manager.GetSpAtkEquipAnimName(pawn.Id), body + " item " + fists + ": SpAtk token (LineageWarrior.int index 7)");
                 foreach (int skillId in skills)
                 {
                     MagicSkillUseDto use = Use(pawn.Id, skillId);
@@ -99,6 +100,37 @@ public sealed class FistSpAtkHandTakeEditModeTests
             string normal = pawn.Manager.GetEquipAnimName(pawn.Id);
             Assert.AreEqual(normal, pawn.Manager.GetSpAtkEquipAnimName(pawn.Id),
                 body + " starter fist (handness 3) must keep its normal-attack suffix for SpAtk, got normal " + normal);
+        }
+    }
+
+    /// <summary>
+    /// #2331: MOrc with fists (handness 7) idled like a woman. LineageWarrior.int MOrc: WaitAnimName[7]=wait_Hand_MOrc,
+    /// AtkWaitAnimName[7]=atkWait_Hand_MOrc, Walk/Run[7]=*_Hand_MOrc, Atk01-03[7]=Atk0N_Hand_MOrc. The body token must be
+    /// "hand" for the world pawn (GetEquipAnimName, locomotion rates) and for every SpAtk-independent stance.
+    /// Dual swords (handness 3) keep "dual"; starter fists (handness 3) keep "dual".
+    /// </summary>
+    [Test]
+    public void Dualfist_body_token_is_the_LineageWarrior_int_index7_stance_on_all_bodies()
+    {
+        int objectId = 900689;
+        string[] bodies = { "MFighter", "FFighter", "MMagic", "FMagic", "MElf", "FElf", "MDarkElf", "FDarkElf",
+            "MOrc", "FOrc", "MShaman", "FShaman", "MDwarf", "FDwarf" };
+        foreach (string body in bodies)
+        {
+            Assert.IsTrue(LineageWarriorAnimAlias.TryGetSlot(body, "WaitAnimName", 7, out string wait7), body + " WaitAnimName[7]");
+            string retail = wait7.Split('_')[1].ToLowerInvariant();
+            Pawn fists = RegisterPawn(objectId++, body, DualfistItemId);
+            Assert.AreEqual(retail, fists.Manager.GetEquipAnimName(fists.Id),
+                body + " item " + DualfistItemId + ": body token must follow LineageWarrior.int WaitAnimName[7]=" + wait7);
+            Assert.AreEqual(retail, ((ILocomotionActor)fists.Entity).LocomotionWeaponToken,
+                body + " item " + DualfistItemId + ": locomotion token");
+            if (body == "MOrc")
+                Assert.AreEqual("hand", retail, "MOrc WaitAnimName[7]");
+
+            Pawn dual = RegisterPawn(objectId++, body, DualSwordItemId);
+            Assert.AreEqual("dual", dual.Manager.GetEquipAnimName(dual.Id), body + " dual swords keep the dual stance");
+            Pawn starter = RegisterPawn(objectId++, body, StarterFistItemId);
+            Assert.AreEqual("dual", starter.Manager.GetEquipAnimName(starter.Id), body + " starter fists (handness 3) keep the dual stance");
         }
     }
 

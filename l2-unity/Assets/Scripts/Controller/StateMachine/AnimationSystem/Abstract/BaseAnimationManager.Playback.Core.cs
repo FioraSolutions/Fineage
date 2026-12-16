@@ -57,15 +57,22 @@ public abstract partial class BaseAnimationManager
         return animationName + GetEquipAnimName(objectId);
     }
 
+    /// <summary>Player body name (the override controller name, e.g. MOrc) of a world pawn; null without a controller.</summary>
+    static string BodyNameOf(Entity entity)
+    {
+        IAnimationController controller = entity != null ? GetRegisteredController(entity.Identity.Id) : null;
+        return controller != null ? controller.GetAnimatorName() : null;
+    }
+
     public string GetEquipAnimName(int objectId)
     {
         Entity entity = GetEntity(objectId);
         if (entity is PlayerEntity player)
-            return player.GetEquippedWeaponName();
+            return LineageWarriorAnimAlias.BodyWeaponToken(BodyNameOf(entity), player.Gear, player.GetEquippedWeaponName());
 
         UserEntity user = entity as UserEntity;
         if (user != null)
-            return user.WeaponAnim;
+            return LineageWarriorAnimAlias.BodyWeaponToken(BodyNameOf(entity), user.Gear, user.WeaponAnim);
 
         // Char-select pawn: not an Entity, the actor itself carries the weapon token.
         if (entity == null)

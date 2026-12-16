@@ -53,7 +53,8 @@ public sealed class SkillPlanBodyMatrixEditModeTests
     /// </summary>
     static List<string> WeaponTokens()
     {
-        var tokens = new SortedSet<string>(StringComparer.Ordinal) { CombatStyleProfile.BareHand.AnimSuffix };
+        // "dualfist" is the LineageWarrior.int weapon index 7 (handness 7), distinct from the bare hand (index 0).
+        var tokens = new SortedSet<string>(StringComparer.Ordinal) { CombatStyleProfile.BareHand.AnimSuffix, "dualfist" };
         foreach (WeaponType t in Enum.GetValues(typeof(WeaponType)))
         {
             string token = WeaponTypeParser.GetWeaponAnim(t);
@@ -366,7 +367,9 @@ public sealed class SkillPlanBodyMatrixEditModeTests
                         SkillPlanPhase phase = plan.Phases[i];
                         phasesChecked++;
                         float length = i < plan.Timing.ClipDurations.Count ? plan.Timing.ClipDurations[i] : 0f;
-                        if (!(length > 0f))
+                        bool retailEmpty = phase.Combat.HasValue &&
+                            phase.Combat.Value.Status == CombatPhaseStatus.RetailEmptySlot;
+                        if (!(length > 0f) && !retailEmpty)
                         {
                             cellFailed = true;
                             failures.Add(where + " phase=" + i + " '" + phase.Clip + "' kind=" + plan.Kind +
@@ -383,7 +386,7 @@ public sealed class SkillPlanBodyMatrixEditModeTests
                         }
                         CombatPhaseResolution combat = phase.Combat.Value;
                         bool clipMissing = combat.Status == CombatPhaseStatus.Clip && (combat.Clip == null || !(combat.Clip.length > 0f));
-                        if (!combat.IsPlayable || clipMissing)
+                        if ((!combat.IsPlayable && combat.Status != CombatPhaseStatus.RetailEmptySlot) || clipMissing)
                         {
                             cellFailed = true;
                             failures.Add(where + " phase=" + i + " '" + phase.Clip + "' combat=" + combat.StateName +

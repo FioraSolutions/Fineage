@@ -103,16 +103,12 @@ public partial class SkillAnimationDatabase
             return false;
 
         PlayerSpAtkAnim.TryParse(normalizedState, out int spAtkNumber, out _, out _);
-        if (LineageWarriorAnimAlias.TryGet(profile.Race, spAtkNumber, weaponToken, out string aliased))
-        {
-            string take = InterludeAnimResourceTakeTable.ResourcesTakeName(profile.Race + "_anim", aliased);
-            resourcesPath = profile.Folder + profile.MeshStem + ".ao_" + take;
-            return true;
-        }
+        if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int weaponIndex) ||
+            !LineageWarriorAnimAlias.TryGetSpAtk(profile.Race, spAtkNumber, weaponIndex, out string aliased))
+            return false;
 
-        string weaponStem = CanonicalClipWeaponStem(weaponToken);
-        string stem = spatkStem + "_" + weaponStem;
-        resourcesPath = profile.Folder + profile.MeshStem + ".ao_" + stem + "_" + profile.Race;
+        string take = InterludeAnimResourceTakeTable.ResourcesTakeName(profile.Race + "_anim", aliased);
+        resourcesPath = profile.Folder + profile.MeshStem + ".ao_" + take;
         return true;
     }
 
@@ -158,6 +154,31 @@ public partial class SkillAnimationDatabase
     /// (SpAtk03..SpAtk28). Resources path:
     /// Data/Animations/.../{mesh}.ao_SpAtk18_Dual_MFighter
     /// </summary>
+    /// <summary>
+    /// True when the state is a player SpAtk swing whose LineageWarrior.int slot is not set (or names a sequence
+    /// the body's MeshAnimation does not have): retail plays nothing there. False for NPCs and non-SpAtk states.
+    /// </summary>
+    public static bool IsRetailEmptySpAtkSlot(string stateName, string raceName)
+    {
+        if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalizedState) &&
+            !PlayerSpAtkAnim.TryParse(stateName, out _, out _, out normalizedState))
+            return false;
+        if (!TrySplitSpAtkState(normalizedState, out _, out string weaponToken))
+            return false;
+        PlayerSpAtkAnim.TryParse(normalizedState, out int spAtkNumber, out _, out _);
+        RaceClipProfile profile = ResolveRaceProfile(raceName);
+        if (profile == null || !LineageWarriorAnimAlias.IsPlayerBody(profile.Race))
+            return false;
+        if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int weaponIndex))
+            return false;
+        if (!LineageWarriorAnimAlias.TryGetSpAtk(profile.Race, spAtkNumber, weaponIndex, out string sequence))
+            return true;
+        AnimTweenTable table = TablePacketServices.AnimTweens;
+        string meshAnim = profile.Race + "_anim";
+        return table != null && table.HasMeshAnimation(meshAnim) &&
+               !table.TryResolveExactSequence(meshAnim, sequence, out _);
+    }
+
     public static AnimationClip GetSpAtkCombatClip(string stateName, string raceName)
     {
         if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalizedState) &&
@@ -253,9 +274,9 @@ public partial class SkillAnimationDatabase
                 return 0f;
 
             PlayerSpAtkAnim.TryParse(stateName, out int spAtkNumber, out _, out _);
-            sequence = spatkStem + "_" + CanonicalClipWeaponStem(weaponToken) + "_" + profile.Race;
-            if (LineageWarriorAnimAlias.TryGet(profile.Race, spAtkNumber, weaponToken, out string aliased))
-                sequence = aliased;
+            if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int weaponIndex) ||
+                !LineageWarriorAnimAlias.TryGetSpAtk(profile.Race, spAtkNumber, weaponIndex, out sequence))
+                return 0f;
             mesh = profile.Race + "_anim";
         }
         else

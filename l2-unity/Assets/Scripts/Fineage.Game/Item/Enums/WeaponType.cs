@@ -94,7 +94,7 @@ public class WeaponTypeParser {
     /// </summary>
     public static string GetSpAtkWeaponAnim(WeaponType weaponType) {
         if (weaponType == WeaponType.fist || weaponType == WeaponType.dualfist)
-            return "hand";
+            return "dualfist";
         return GetWeaponAnim(weaponType);
     }
 

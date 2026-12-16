@@ -150,27 +150,28 @@ public static class InterludeAnimationClipResolver
             return null;
 
         string meshAnim = profile.Race + "_anim";
-        string query = BuildPlayerSpAtkQuery(spAtkNumber, weaponToken, profile.Race);
-        if (LineageWarriorAnimAlias.TryGet(profile.Race, spAtkNumber, weaponToken, out string aliased))
+        // LineageWarrior.int is the one source of the SpAtk sequence: SpAtkNNAnimName[weapon index].
+        // A slot the .int does not set is NAME_None in retail: nothing plays, no literal-name fallback.
+        if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int weaponIndex))
+            throw new InvalidOperationException(
+                "[SkillAnimation] SpAtk state " + normalizedState + " body " + profile.Race +
+                ": weapon token '" + weaponToken + "' is not a retail weapon index (hand/1HS/2HS/dual/pole/bow/dualfist)");
+        if (!LineageWarriorAnimAlias.TryGetSpAtk(profile.Race, spAtkNumber, weaponIndex, out string query))
         {
-            string aliasKey = meshAnim + "\0" + query;
-            if (LoggedAlias.Add(aliasKey))
-            {
-                Debug.Log(
-                    "[SkillAnimation] LineageWarrior.int alias mesh=" + meshAnim
-                    + " literal=" + query
-                    + " sequence=" + aliased
-                    + " state=" + normalizedState
-                    + " (the ukx has no sequence named " + query + ")");
-            }
-
-            query = aliased;
+            definitiveMiss = true;
+            return null;
         }
 
         AnimTweenTable table = TablePacketServices.AnimTweens;
         if (table == null || !table.TryResolveExactSequence(meshAnim, query, out string animTweenSequence))
         {
             definitiveMiss = table != null && table.HasMeshAnimation(meshAnim);
+            if (definitiveMiss && LineageWarriorAnimAlias.IsPlayerBody(profile.Race))
+            {
+                // LineageWarrior.int names a sequence the body's MeshAnimation does not have
+                // (MElf SpAtk03AnimName[7]=shieldatk1HS_MElf): retail FindSeq fails and plays nothing.
+                return null;
+            }
             if (logMissing)
             {
                 LogMissing(
@@ -192,12 +193,16 @@ public static class InterludeAnimationClipResolver
                 return clip;
         }
 
+        string expectedPath = BuildResourcesPath(profile.Folder, meshStems[0], take);
+        if (LineageWarriorAnimAlias.IsPlayerBody(profile.Race))
+            throw new InvalidOperationException(
+                "[SkillAnimation] body " + profile.Race + " state " + normalizedState + ": LineageWarrior.int names sequence " +
+                animTweenSequence + " but its clip is not imported (expected Resources/" + expectedPath + ")");
         if (logMissing)
         {
-            string expected = BuildResourcesPath(profile.Folder, meshStems[0], take);
             LogMissing(
                 "player SpAtk animTween=" + animTweenSequence + " state=" + normalizedState,
-                expected);
+                expectedPath);
         }
 
         return null;

@@ -13,6 +13,7 @@ public abstract partial class PlayerAnimStateMapBase
             case PlayerAnimWeapon.Pole: return "pole";
             case PlayerAnimWeapon.Dual: return "dual";
             case PlayerAnimWeapon.Bow: return "bow";
+            case PlayerAnimWeapon.DualFist: return "dualfist";
             default: return "hand";
         }
     }
@@ -44,6 +45,9 @@ public abstract partial class PlayerAnimStateMapBase
                 return true;
             case "bow":
                 weapon = PlayerAnimWeapon.Bow;
+                return true;
+            case "dualfist":
+                weapon = PlayerAnimWeapon.DualFist;
                 return true;
             default:
                 return false;

@@ -662,10 +662,9 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         string weaponToken = PlayerAnimStateMapBase.ToWeaponSuffix(weapon);
         string weaponLower = string.IsNullOrEmpty(weaponToken) ? "hand" : weaponToken.TrimStart('_').ToLowerInvariant();
         string meshAnim = race + "_anim";
-        string query = "spatk" + number.ToString("00", System.Globalization.CultureInfo.InvariantCulture)
-                       + "_" + weaponLower + "_" + race;
-        if (LineageWarriorAnimAlias.TryGet(race, number, weaponToken, out string aliased))
-            query = aliased;
+        if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int slotWeapon) ||
+            !LineageWarriorAnimAlias.TryGetSpAtk(race, number, slotWeapon, out string query))
+            return null;
 
         AnimTweenTable table = TablePacketServices.AnimTweens;
         if (table == null || !table.TryResolveExactSequence(meshAnim, query, out string sequence))
