@@ -12,6 +12,11 @@ public static class L2Ue2MaterialApply
     /// <summary>The one leaf shader. Bark is L2/World/TreeModulate2X, deco grass Shader Graphs/L2Grass.</summary>
     public const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
 
+    /// <summary>UE2 field-deco grass cards (field_deco_T Grass.*, AlphaTest cutout).</summary>
+    public const string GrassShaderName = "Shader Graphs/L2Grass";
+
+    const string StaticMeshModulate2XShaderName = "L2/World/StaticMeshModulate2X";
+
     /// <summary>
     /// Properties a bound shader may use as the D3D9 AlphaRef. Apply writes the same
     /// AlphaRef/255 to every one the material exposes, so the clip, the mip coverage
@@ -71,7 +76,7 @@ public static class L2Ue2MaterialApply
             }
         }
         else if (!chain && (eval.AlphaTest || IsBlended(eval)))
-            EnsureTreeLeafShader(material, eval.MaterialName);
+            EnsureFoliageShader(material, eval);
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);
         SetTex(material, eval, "_MainTex", eval.DiffuseTexture, textures);
@@ -295,27 +300,59 @@ public static class L2Ue2MaterialApply
     }
 
     /// <summary>
-    /// Imported URP Lit / SpeedTree foliage keeps opaque quads: Interlude leaves
-    /// use TreeLeafModulate2X (alphatest; blend and ZWrite from the props). Swap only stock imports.
+    /// Deco grass uses <see cref="GrassShaderName"/>; trees and blended ferns use
+    /// <see cref="TreeLeafShaderName"/>. The choice comes from the UE2 props (AlphaTest
+    /// cutout in a Grass.* texture package vs tree/leaves), not from the login scene.
     /// </summary>
-    static void EnsureTreeLeafShader(Material material, string materialName)
+    public static bool UsesGrassShader(L2Ue2MaterialChain.Eval eval)
     {
-        if (material.shader != null && material.shader.name == TreeLeafShaderName)
+        if (eval == null || !eval.AlphaTest || eval.TreatAsTwoSided)
+            return false;
+        string diffuse = eval.DiffuseTexture;
+        if (string.IsNullOrEmpty(diffuse))
+            return false;
+        string package = L2Ue2MaterialChain.PackageName(diffuse);
+        if (!string.IsNullOrEmpty(package)
+            && package.IndexOf("grass", StringComparison.OrdinalIgnoreCase) >= 0)
+            return true;
+        string shortName = L2Ue2MaterialChain.ShortName(diffuse);
+        return !string.IsNullOrEmpty(shortName)
+            && shortName.IndexOf("grass", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    static string FoliageShaderName(L2Ue2MaterialChain.Eval eval)
+    {
+        return UsesGrassShader(eval) ? GrassShaderName : TreeLeafShaderName;
+    }
+
+    /// <summary>
+    /// Imported URP Lit / SpeedTree foliage, or a wrong L2 StaticMeshModulate2X bake
+    /// on a grass card, must land on the same shader family as the rest of the world.
+    /// </summary>
+    static void EnsureFoliageShader(Material material, L2Ue2MaterialChain.Eval eval)
+    {
+        if (material == null || eval == null)
+            return;
+        string targetName = FoliageShaderName(eval);
+        if (material.shader != null && material.shader.name == targetName)
             return;
         string sn = material.shader != null ? material.shader.name : "";
         bool stock = string.IsNullOrEmpty(sn)
             || sn.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)
             || sn == "Standard"
             || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0;
-        if (!stock)
+        bool wrongGrassOnModulate2X = sn == StaticMeshModulate2XShaderName && UsesGrassShader(eval);
+        bool wrongLeafShader = sn == TreeLeafShaderName && targetName == GrassShaderName
+            || sn == GrassShaderName && targetName == TreeLeafShaderName;
+        if (!stock && !wrongGrassOnModulate2X && !wrongLeafShader)
             return;
-        Shader leaf = Shader.Find(TreeLeafShaderName);
-        if (leaf == null)
+        Shader target = Shader.Find(targetName);
+        if (target == null)
         {
-            Debug.LogError("[Ue2Material] material " + materialName + " shader " + TreeLeafShaderName + " missing");
+            Debug.LogError("[Ue2Material] material " + eval.MaterialName + " shader " + targetName + " missing");
             return;
         }
-        material.shader = leaf;
+        material.shader = target;
     }
 
     public static bool IsLeafShader(Shader shader)
@@ -323,6 +360,13 @@ public static class L2Ue2MaterialApply
         if (shader == null)
             return false;
         return shader.name == TreeLeafShaderName;
+    }
+
+    public static bool IsGrassShader(Shader shader)
+    {
+        if (shader == null)
+            return false;
+        return shader.name == GrassShaderName;
     }
 
     /// <summary>The 0..1 clip threshold the bound shader actually tests, or false if it has none.</summary>
