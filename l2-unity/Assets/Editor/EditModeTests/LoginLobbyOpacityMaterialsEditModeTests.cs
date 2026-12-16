@@ -13,6 +13,23 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class LoginLobbyOpacityMaterialsEditModeTests
 {
+    static readonly string[] LoginTextureMaterialRoots =
+    {
+        "Assets/Resources/Data/Textures/L2_Lobby_T/Materials",
+        "Assets/Resources/Data/Textures/Primitive_FieldOBJ_T/Materials",
+        "Assets/Resources/Data/Textures/field_deco_T/Materials",
+        "Assets/Resources/Data/Textures/field_deco_S/Materials",
+        "Assets/Resources/Data/Textures/oren_tree_t/Materials",
+        "Assets/Resources/Data/Textures/speaking_tree_t/Materials",
+        "Assets/Resources/Data/Textures/V_Obj_T/Materials",
+        "Assets/Resources/Data/Textures/dion_tree_t/Materials",
+        "Assets/Resources/Data/Textures/FX_E_T/Materials",
+        "Assets/Resources/Data/Textures/lobby_terrain_t/Materials",
+        "Assets/Resources/Data/StaticMeshes/Primitive_FieldOBJ_S/Materials",
+        "Assets/Resources/Data/StaticMeshes/field_deco_S/Materials",
+        "Assets/Resources/Data/StaticMeshes/L2_Lobby/Materials",
+    };
+
     [Test]
     public void Login_indecotree_leaf_and_grass_shader_materials_alpha_blend_on_commit()
     {
@@ -28,7 +45,7 @@ public sealed class LoginLobbyOpacityMaterialsEditModeTests
         LogAssert.ignoreFailingMessages = true;
         try
         {
-        foreach (string root in L2FoliageMaterialRebake.LoginTextureMaterialRoots)
+        foreach (string root in LoginTextureMaterialRoots)
         {
             if (!AssetDatabase.IsValidFolder(root))
                 continue;
@@ -75,7 +92,7 @@ public sealed class LoginLobbyOpacityMaterialsEditModeTests
         }
 
         Assert.Greater(checkedMaterials, 5,
-            "expected several Opacity shader materials under " + string.Join(", ", L2FoliageMaterialRebake.LoginTextureMaterialRoots));
+            "expected several Opacity shader materials under login vista texture roots");
         }
         finally
         {
