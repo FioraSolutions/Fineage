@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 public partial class EffectManager
 {
@@ -33,15 +30,16 @@ public partial class EffectManager
             {
                 throw new InvalidOperationException(
                     "[EffectManager] BuildRegistry missing prefab root id=" + row.id +
-                    " comment=" + row.comment + " database=" +
-                    GlobalEffectDatabaseAssetPath);
+                    " comment=" + row.comment);
             }
 
             BaseEffect playable = null;
             if (!row.useWeaponShot)
             {
-                string prefabPath = ResolvePrefabPathForRegistry(row);
-                playable = EffectPrefabRoot.RequireSingleBaseEffect(row.prefab, row.id, prefabPath);
+                playable = EffectPrefabRoot.RequireSingleBaseEffect(
+                    row.prefab,
+                    row.id,
+                    PrefabRootLabel(row));
             }
 
             var entry = new RuntimeEffect
@@ -74,21 +72,14 @@ public partial class EffectManager
         _registryBuilt = _byId.Count > 0;
     }
 
-    static string ResolvePrefabPathForRegistry(EffectDatabase.EffectData row)
+    static string PrefabRootLabel(EffectDatabase.EffectData row)
     {
-#if UNITY_EDITOR
-        string path = AssetDatabase.GetAssetPath(row.prefab);
-        if (!string.IsNullOrEmpty(path))
+        if (row.prefab != null)
         {
-            return path;
-        }
-#endif
-        if (!string.IsNullOrEmpty(row.comment))
-        {
-            return row.comment;
+            return row.prefab.name;
         }
 
-        return GlobalEffectDatabaseAssetPath + "#id=" + row.id;
+        return "comment=" + row.comment;
     }
 
     void EnsureRegistry()

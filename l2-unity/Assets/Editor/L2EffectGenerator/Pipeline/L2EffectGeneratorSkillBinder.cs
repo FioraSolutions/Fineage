@@ -1,8 +1,6 @@
 #if UNITY_EDITOR
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
@@ -125,97 +123,6 @@ public static class L2EffectGeneratorSkillBinder
         EditorUtility.SetDirty(database);
         AssetDatabase.SaveAssets();
         return true;
-    }
-
-    /// <summary>
-    /// One-shot after prefab-field migration: bind each row to the prefab asset root via authored GUID in GlobalEffect.asset.
-    /// </summary>
-    public static int BindAllGlobalEffectPrefabRoots(out string summary)
-    {
-        EffectDatabase database = AssetDatabase.LoadAssetAtPath<EffectDatabase>(EffectDatabaseAssetPath);
-        if (database == null || database.effects == null)
-        {
-            throw new InvalidOperationException(
-                "Effect database not found: " + EffectDatabaseAssetPath);
-        }
-
-        IReadOnlyDictionary<int, string> rowGuid = ParseAuthoringPrefabGuidsFromGlobalEffectAsset();
-        int bound = 0;
-        int skippedWeaponShot = 0;
-        for (int i = 0; i < database.effects.Count; i++)
-        {
-            EffectDatabase.EffectData row = database.effects[i];
-            if (row == null)
-            {
-                continue;
-            }
-
-            if (row.useWeaponShot)
-            {
-                skippedWeaponShot++;
-                continue;
-            }
-
-            if (!rowGuid.TryGetValue(row.id, out string guid) || string.IsNullOrEmpty(guid))
-            {
-                throw new InvalidOperationException(
-                    "GlobalEffect row id=" + row.id + " has no prefab guid in " + EffectDatabaseAssetPath);
-            }
-
-            string assetPath = AssetDatabase.GUIDToAssetPath(guid);
-            if (string.IsNullOrEmpty(assetPath))
-            {
-                throw new InvalidOperationException(
-                    "GlobalEffect row id=" + row.id + " guid=" + guid + " does not resolve under Assets/");
-            }
-
-            GameObject prefabRoot = RequirePrefabRootAsset(assetPath, row.id);
-            row.prefab = prefabRoot;
-            bound++;
-        }
-
-        EditorUtility.SetDirty(database);
-        AssetDatabase.SaveAssets();
-        summary = "bound " + bound + " prefab root(s), skipped weapon_shot=" + skippedWeaponShot;
-        return bound;
-    }
-
-    /// <summary>
-    /// Reads authored GUID lines from GlobalEffect.asset (migration / bind CLI only; not a runtime fallback).
-    /// </summary>
-    internal static IReadOnlyDictionary<int, string> ParseAuthoringPrefabGuidsFromGlobalEffectAsset()
-    {
-        string fullPath = Path.GetFullPath(EffectDatabaseAssetPath);
-        if (!File.Exists(fullPath))
-        {
-            throw new FileNotFoundException("GlobalEffect asset not found", fullPath);
-        }
-
-        string text = File.ReadAllText(fullPath);
-        var blockStart = new Regex(
-            @"^\s*-\s*id:\s*(\d+)\s*$",
-            RegexOptions.Compiled | RegexOptions.Multiline);
-        var prefabGuidLine = new Regex(
-            @"^\s*prefab:\s*\{fileID:\s*-?\d+,\s*guid:\s*([a-f0-9]+)",
-            RegexOptions.Compiled | RegexOptions.Multiline | RegexOptions.IgnoreCase);
-
-        var map = new Dictionary<int, string>();
-        MatchCollection blocks = blockStart.Matches(text);
-        for (int i = 0; i < blocks.Count; i++)
-        {
-            Match block = blocks[i];
-            int id = int.Parse(block.Groups[1].Value);
-            int bodyStart = block.Index;
-            int bodyEnd = i + 1 < blocks.Count ? blocks[i + 1].Index : text.Length;
-            string body = text.Substring(bodyStart, bodyEnd - bodyStart);
-            Match guidMatch = prefabGuidLine.Match(body);
-            if (guidMatch.Success)
-            {
-                map[id] = guidMatch.Groups[1].Value;
-            }
-        }
-
-        return map;
     }
 
     public static bool TryBindAliases(
