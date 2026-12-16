@@ -35,22 +35,43 @@ public static class LineageWarriorBodyWeapon
     public static string Token(string controllerName, Gear gear, string token)
     {
         string body = BodyOf(controllerName);
-        if (gear == null)
+        Weapon equipped = EquippedWeapon(gear);
+        if (equipped == null || string.IsNullOrEmpty(body))
             return token;
-        Weapon equipped = gear.EquippedRightHandWeapon != null ? gear.EquippedRightHandWeapon
+        return BodyToken(body, equipped.Id, equipped.Weapongrp);
+    }
+
+    /// <summary>
+    /// The weapon the pawn holds for its stance: right hand, else left-hand weapon (bow, dual off-hand), else shield.
+    /// Null for no gear or bare hands.
+    /// </summary>
+    public static Weapon EquippedWeapon(Gear gear)
+    {
+        if (gear == null)
+            return null;
+        return gear.EquippedRightHandWeapon != null ? gear.EquippedRightHandWeapon
             : gear.EquippedLeftHandWeapon != null ? gear.EquippedLeftHandWeapon
             : gear.EquippedLeftHandShield;
-        if (equipped == null || string.IsNullOrEmpty(body) || !LineageWarriorAnimAlias.IsPlayerBody(body))
-            return token;
-        if (equipped.Weapongrp == null)
+    }
+
+    /// <summary>
+    /// Body stance token of player body <paramref name="body"/> holding weapon item <paramref name="itemId"/>:
+    /// weapon part of LineageWarrior.int WaitAnimName[weapongrp handness] (see <see cref="Token"/>).
+    /// </summary>
+    public static string BodyToken(string body, int itemId, Weapongrp weapongrp)
+    {
+        if (!LineageWarriorAnimAlias.IsPlayerBody(body))
             throw new InvalidOperationException(
-                "[LineageWarrior] body " + body + ": equipped weapon item " + equipped.Id +
+                "[LineageWarrior] '" + body + "' is not a LineageWarrior.int player body: weapon item " + itemId + " has no body stance token");
+        if (weapongrp == null)
+            throw new InvalidOperationException(
+                "[LineageWarrior] body " + body + ": equipped weapon item " + itemId +
                 " has no weapongrp row (Weapongrp_interlude.txt): its body weapon token cannot be resolved");
-        int handness = equipped.Weapongrp.Handness;
+        int handness = weapongrp.Handness;
         if (!LineageWarriorAnimAlias.TryGetSlot(body, "WaitAnimName", handness, out string sequence))
             throw new InvalidOperationException(
                 "[LineageWarrior] body " + body + ": LineageWarrior.int has no WaitAnimName[" + handness +
-                "] for equipped weapon item " + equipped.Id + " (" + LineageWarriorAnimAlias.RelativePath + ")");
+                "] for equipped weapon item " + itemId + " (" + LineageWarriorAnimAlias.RelativePath + ")");
         string[] parts = sequence.Split('_');
         if (parts.Length != 3)
             throw new InvalidOperationException(
@@ -58,4 +79,20 @@ public static class LineageWarriorBodyWeapon
         return LineageWarriorAnimAlias.CanonicalWeaponToken(parts[1]);
     }
 
+    /// <summary>weapongrp handness of DUALFIST weapons (75 items, all weapon_type 5).</summary>
+    public const int DualfistHandness = 7;
+
+    /// <summary>
+    /// SpAtk skill-phase weapon suffix for weapon item <paramref name="itemId"/>: handness 7 (DUALFIST) uses the
+    /// LineageWarrior.int index-7 token "dualfist"; any other handness keeps the pawn's body/normal-attack token
+    /// <paramref name="bodyToken"/> (Lineage2Elbera docs/character-pipeline.md 7.4).
+    /// </summary>
+    public static string SpAtkToken(string bodyToken, int itemId, Weapongrp weapongrp)
+    {
+        if (weapongrp == null)
+            throw new InvalidOperationException(
+                "[SkillAnimation] equipped weapon item " + itemId +
+                " has no weapongrp row (Weapongrp_interlude.txt): its SpAtk weapon suffix cannot be resolved");
+        return weapongrp.Handness == DualfistHandness ? "dualfist" : bodyToken;
+    }
 }
