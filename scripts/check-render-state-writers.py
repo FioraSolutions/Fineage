@@ -46,8 +46,8 @@ OWN_STATE = {
     "Scripts/Fineage.Game/Rendering/Terrain/L2TerrainLayerStack.cs": (1, "terrain layer stack material"),
 }
 TO_ROUTE = {
-    "Editor/Terrain/L2InterludeMaterialBinder.cs": (17, "bake binder writes cull/clip/blend/ZWrite from props itself "
-                                                       "(incl. a 0.5 AlphaRef default); route through L2Ue2MaterialApply"),
+    "Editor/Terrain/L2InterludeMaterialBinder.cs": (9, "legacy bind path (FixTranslucent water + empty-mesh URP Lit); "
+                                                      "foliage/water render state via L2Ue2MaterialApply / L2WaterMaterial"),
     "Scripts/Tools/Terrain/Builder/L2MaterialBuilder.Save.Helpers.cs": (6, "terrain/brush builder writes _Cull/_Surface/_DstBlend"),
     "Scripts/Tools/Terrain/Builder/L2MaterialBuilder.Save.Core.cs": (2, "terrain/brush builder writes _AlphaClip"),
     "Editor/L2ActorMaterialSetup.Editor.cs": (8, "actor skins: blend/ZWrite kept local; cull+clip already shared"),

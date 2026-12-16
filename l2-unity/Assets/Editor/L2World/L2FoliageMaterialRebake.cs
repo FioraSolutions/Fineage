@@ -20,6 +20,12 @@ public static class L2FoliageMaterialRebake
             throw new ArgumentNullException(nameof(material));
         string path = AssetDatabase.GetAssetPath(material);
         string id = MaterialId(material, path);
+        if (L2WaterMaterial.IsWaterMaterialName(material.name))
+        {
+            throw new InvalidOperationException(
+                "[FoliageRebake] " + id + " is a water material; bind with L2WaterMaterial.Bind, not L2Ue2MaterialApply");
+        }
+
         if (!L2TwoSidedMaterials.TryGetChainProps(material, out string name, out IReadOnlyDictionary<string, string> props))
         {
             throw new InvalidOperationException(
@@ -121,6 +127,8 @@ public static class L2FoliageMaterialRebake
                     continue;
                 L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
                 if (eval.Errors.Count > 0 || string.IsNullOrEmpty(eval.OpacityTexture))
+                    continue;
+                if (L2WaterMaterial.IsWaterMaterialName(name))
                     continue;
                 Apply(material);
                 applied++;
