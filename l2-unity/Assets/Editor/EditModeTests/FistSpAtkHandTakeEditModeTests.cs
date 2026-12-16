@@ -86,6 +86,20 @@ public sealed class FistSpAtkHandTakeEditModeTests
         }
     }
 
+    [Test]
+    public void Starter_fist_items_handness_3_keep_the_dual_SpAtk_suffix()
+    {
+        // weapongrp: 244-252 (race "Fighter Fist") are handness 3, weapon_type 0; the client classifies them as shield.
+        // Retail stance for handness 3 is dual (Lineage2Elbera character-pipeline 7.4), so SpAtk keeps dual.
+        int objectId = 900589;
+        foreach (WeaponType classified in new[] { WeaponType.shield, WeaponType.dual })
+        {
+            Pawn pawn = RegisterPawn(objectId++, "MOrc", classified, "dual");
+            Assert.AreEqual("dual", pawn.Manager.GetSpAtkEquipAnimName(pawn.Id),
+                "starter fist classified as " + classified + " with dual token must keep dual for SpAtk");
+        }
+    }
+
     sealed class Pawn
     {
         public int Id;

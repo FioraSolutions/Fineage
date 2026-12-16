@@ -78,17 +78,32 @@ public abstract partial class BaseAnimationManager
         return "";
     }
 
+    /// <summary>weapongrp handness of DUALFIST weapons (75 items, all weapon_type 5).</summary>
+    const int DualfistHandness = 7;
+
     /// <summary>
-    /// Weapon suffix for SpAtk skill phases. A pawn with gear answers from its equipped WeaponType through
-    /// WeaponTypeParser.GetSpAtkWeaponAnim (fists -&gt; Hand take, see there); a pawn without gear (char-select,
-    /// EditMode timing pawns) carries only its locomotion token, which is returned as is.
+    /// Weapon suffix for SpAtk skill phases. The key is weapongrp handness, as in retail stances
+    /// (Lineage2Elbera docs/character-pipeline.md 7.4: handness 7 DUALFIST -> Hand, handness 3 DUAL -> dual,
+    /// including the FIST starter items 244-252 which are handness 3). When the pawn's gear holds the equipped
+    /// weapon, handness 7 gives the Hand take (WeaponTypeParser.GetSpAtkWeaponAnim) and any other handness keeps the
+    /// normal-attack token. Gear without the weapon object (EditMode) falls back to its WeaponType, which is fist only
+    /// for handness 7. A pawn without gear (char-select, EditMode timing pawns) carries only its locomotion token.
     /// </summary>
     public string GetSpAtkEquipAnimName(int objectId)
     {
         Entity entity = GetEntity(objectId);
-        if (entity != null && entity.Gear != null && entity.Gear.WeaponType != WeaponType.none
-            && entity.Gear.WeaponType != WeaponType.hand)
-            return WeaponTypeParser.GetSpAtkWeaponAnim(entity.Gear.WeaponType);
+        Gear gear = entity != null ? entity.Gear : null;
+        if (gear == null)
+            return GetEquipAnimName(objectId);
+
+        Weapon equipped = gear.EquippedRightHandWeapon != null ? gear.EquippedRightHandWeapon : gear.EquippedLeftHandShield;
+        if (equipped != null && equipped.Weapongrp != null)
+            return equipped.Weapongrp.Handness == DualfistHandness
+                ? WeaponTypeParser.GetSpAtkWeaponAnim(WeaponType.dualfist)
+                : GetEquipAnimName(objectId);
+
+        if (gear.WeaponType == WeaponType.fist || gear.WeaponType == WeaponType.dualfist)
+            return WeaponTypeParser.GetSpAtkWeaponAnim(gear.WeaponType);
         return GetEquipAnimName(objectId);
     }
 

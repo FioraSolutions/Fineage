@@ -87,6 +87,10 @@ public class WeaponTypeParser {
     /// skill 29 Iron Punch 00000-00099.xml:2000, skill 346 Raging Force 00300-00399.xml:2362
     /// (docs/interlude-ref/skills/skill-weapon-conditions.tsv).
     /// Every other weapon keeps its normal-attack suffix.
+    /// The retail key is weapongrp handness, not weapon_type (Lineage2Elbera docs/character-pipeline.md 7.3-7.4):
+    /// handness 7 (DUALFIST, 75 items) -> Hand stance, and no package ships a _DualFist_ suffix; handness 3 (DUAL)
+    /// -> dual, including the FIST starter items (244 Elven Fighter Fist ... 252), which stay dual.
+    /// AnimationManager.GetSpAtkEquipAnimName applies this rule by the equipped weapon's handness.
     /// </summary>
     public static string GetSpAtkWeaponAnim(WeaponType weaponType) {
         if (weaponType == WeaponType.fist || weaponType == WeaponType.dualfist)
