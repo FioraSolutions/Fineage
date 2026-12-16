@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 using NUnit.Framework;
 using UnityEngine;
@@ -62,6 +63,23 @@ public class OfficialAmbientSoundTableEditModeTests
         Assert.AreEqual("Data/Sounds/AmbSound2/Weather/rain_01", rain2);
         Assert.IsFalse(OfficialWaveTable.TryResolve("rain_01", out _, out string error));
         Assert.IsTrue(error.Contains("ambiguous") || error.Contains("rain_01"), error);
+    }
+
+    [Test]
+    public void Row_without_AmbientSound_throws_with_map_name_and_path()
+    {
+        const string path = "test://official-ambient-objects.tsv";
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            OfficialAmbientSoundTable.LoadFrom(
+                "map\tname\tsound\tx\ty\tz\tradius\tvolume\tpitch\ttype\trandom\tstart\n"
+                + "20_18\tAmbientSoundObject347\t\t1\t2\t3\t80\t250\t0\tAST1_Always\t0\t0\n",
+                path));
+        string message = ex.Message;
+        Assert.IsTrue(message.Contains("path=\"" + path + "\""), message);
+        Assert.IsTrue(message.Contains("line=2"), message);
+        Assert.IsTrue(message.Contains("map=\"20_18\""), message);
+        Assert.IsTrue(message.Contains("name=\"AmbientSoundObject347\""), message);
+        Assert.IsTrue(message.Contains("empty sound"), message);
     }
 
     [Test]

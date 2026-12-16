@@ -75,6 +75,10 @@ public static class OfficialAmbientSoundTable
     public static string FormatParseError(string path, int line, string detail) =>
         "OfficialAmbientSoundTable: parse error path=\"" + path + "\" line=" + line + " " + detail;
 
+    public static string FormatEmptySoundRowError(string path, int line, string map, string name) =>
+        "OfficialAmbientSoundTable: empty sound column path=\"" + path + "\" line=" + line
+        + " map=\"" + (map ?? "") + "\" name=\"" + (name ?? "") + "\"";
+
     public static void ClearForTests()
     {
         ByMap.Clear();
@@ -160,10 +164,17 @@ public static class OfficialAmbientSoundTable
                     type = AmbientSoundType.AST1_Always;
                 }
 
+                string map = Cell(cells, mapIdx);
+                string actorName = Cell(cells, nameIdx);
+                string sound = Cell(cells, soundIdx);
+                if (string.IsNullOrEmpty(sound))
+                    throw new InvalidOperationException(
+                        FormatEmptySoundRowError(pathForErrors, lineNo, map, actorName));
+
                 var entry = new Entry(
-                    Cell(cells, mapIdx),
-                    Cell(cells, nameIdx),
-                    Cell(cells, soundIdx),
+                    map,
+                    actorName,
+                    sound,
                     new Vector3(Float(cells, xIdx), Float(cells, yIdx), Float(cells, zIdx)),
                     Float(cells, radiusIdx),
                     Float(cells, volumeIdx),
