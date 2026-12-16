@@ -8,6 +8,8 @@ import json
 import re
 import shutil
 import struct
+import subprocess
+import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -428,8 +430,26 @@ def main() -> None:
     # StaticMeshes (e.g. Elven Village bridge decks over O_E_Brg). L2BrushBuilder bakes them into Brushes.prefab.
     brushes_t3d = src / "brushes.t3d"
     if brushes_t3d.is_file():
-        t3d_body = t3d_body.rstrip("\n") + "\n" + brushes_t3d.read_text(encoding="utf-8")
-        print(f"{tile_id}: appended BSP brushes from {brushes_t3d}")
+        level_bsp_t3d = src / "level_bsp.t3d"
+        if not level_bsp_t3d.is_file():
+            raise SystemExit(
+                f"ERROR {tile_id}: {level_bsp_t3d} is missing; the compiled level BSP is the source of the "
+                f"tile's CSG boundary (tools/interlude/LevelBspDump.java) and the authored brush polygons "
+                f"alone lose every surface drawn on a CSG_Subtract brush"
+            )
+        merged_t3d = src / "brushes_merged.t3d"
+        subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "tools/interlude/merge_level_bsp.py"),
+                "--authored", str(brushes_t3d),
+                "--compiled", str(level_bsp_t3d),
+                "--out", str(merged_t3d),
+            ],
+            check=True,
+        )
+        t3d_body = t3d_body.rstrip("\n") + "\n" + merged_t3d.read_text(encoding="utf-8")
+        print(f"{tile_id}: appended BSP brushes (sky authored + compiled level BSP) from {merged_t3d}")
     else:
         print(f"WARN {tile_id}: no {brushes_t3d} (BSP decks/floors will be missing)")
     uniq_individuals = sorted(set(individuals))

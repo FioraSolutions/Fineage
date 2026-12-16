@@ -56,9 +56,13 @@ phase_a() {
   # (official bounds + the map's water shader from the #1670 dump). A second coarser dump here
   # overwrote the official file and broke the water on 17_25 (#2050).
   # BSP brushes (bridge decks, floors) -> brushes.t3d, appended to the tile t3d by prepare_interlude_tile.py.
+  # Two dumps: the AUTHORED brushes (sky zone, brush names / PolyFlags) and the COMPILED level BSP, which is
+  # the final CSG boundary the original client renders (tools/interlude/LevelBspDump.java, #2333).
   if [[ -n "$jar" ]]; then
     java -cp "$jar" "$REPO/tools/interlude/BrushDump.java" "$unr" "$EXTRACT/$TILE/brushes.t3d" \
       || echo "WARN: BrushDump failed for $TILE (no BSP brushes)" >&2
+    java -cp "$jar" "$REPO/tools/interlude/LevelBspDump.java" "$unr" "$EXTRACT/$TILE/level_bsp.t3d" \
+      || { echo "ERROR: LevelBspDump failed for $TILE (tile cannot be baked losslessly)" >&2; exit 1; }
   fi
   echo "== Phase A: prepare_interlude_tile.py"
   python3 "$REPO/tools/interlude/prepare_interlude_tile.py" "$TILE" --extract-dir "$EXTRACT"
