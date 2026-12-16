@@ -225,15 +225,7 @@ public static class SkillExecutionPlanResolver
             }
         }
 
-        SkillPlanTiming timing = request.TimingOf(Array.AsReadOnly(phases));
-        if (timing == null)
-        {
-            throw new ArgumentException(
-                "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " kind=" + request.Kind +
-                " timing builder returned no timing (MagicSkillUse.hitTime → SkillPlanTimingResolver)");
-        }
-
-        // The combat state of every swing is resolved once, here, from the caster's body (#2168): the play side plays
+        // The combat state of every swing is resolved once, here before the timing, from the caster's body (#2168): the play side plays
         // exactly this state and awaits its finish; it never re-resolves race/weapon from the pawn.
         SkillBodyProfile body = null;
         for (int i = 0; i < phases.Length; i++)
@@ -242,6 +234,14 @@ public static class SkillExecutionPlanResolver
                 continue;
             body = body ?? BodyOf(request);
             phases[i] = phases[i].WithCombat(body.ResolveSwing(request.SkillId, i, phases[i].Trigger));
+        }
+
+        SkillPlanTiming timing = request.TimingOf(Array.AsReadOnly(phases));
+        if (timing == null)
+        {
+            throw new ArgumentException(
+                "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " kind=" + request.Kind +
+                " timing builder returned no timing (MagicSkillUse.hitTime → SkillPlanTimingResolver)");
         }
 
         for (int i = 0; i < phases.Length; i++)

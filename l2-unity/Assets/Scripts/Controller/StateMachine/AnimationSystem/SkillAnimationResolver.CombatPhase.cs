@@ -162,6 +162,7 @@ public static partial class SkillAnimationResolver
             }
 
             string expected = ExpectedSpAtkClipPath(stateName, raceName);
+            SkillAnimationDatabase.ThrowIfRetailSpAtkClipNotImported(stateName, raceName, expected);
             LogMissingCombatClip(misses, skillId, raceName, stateName);
             return new CombatPhaseResolution(
                 stateName, null, false, expected, CombatPhaseStatus.MissingClip, skillId, raceName);

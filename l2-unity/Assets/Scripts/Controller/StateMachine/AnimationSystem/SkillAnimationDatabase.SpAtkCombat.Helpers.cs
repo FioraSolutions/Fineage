@@ -179,6 +179,35 @@ public partial class SkillAnimationDatabase
                !table.TryResolveExactSequence(meshAnim, sequence, out _);
     }
 
+    /// <summary>
+    /// A player SpAtk phase whose LineageWarrior.int slot names a sequence that the body's MeshAnimation has
+    /// (AnimTween) but whose clip is not imported is a broken import, not a retail miss: throw naming body, state,
+    /// sequence and the expected Resources path.
+    /// </summary>
+    public static void ThrowIfRetailSpAtkClipNotImported(string stateName, string raceName, string expectedPath)
+    {
+        if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalizedState) &&
+            !PlayerSpAtkAnim.TryParse(stateName, out _, out _, out normalizedState))
+            return;
+        if (!TrySplitSpAtkState(normalizedState, out _, out string weaponToken))
+            return;
+        PlayerSpAtkAnim.TryParse(normalizedState, out int spAtkNumber, out _, out _);
+        RaceClipProfile profile = ResolveRaceProfile(raceName);
+        if (profile == null || !LineageWarriorAnimAlias.IsPlayerBody(profile.Race))
+            return;
+        if (!LineageWarriorAnimAlias.TryWeaponIndex(weaponToken, out int weaponIndex) ||
+            !LineageWarriorAnimAlias.TryGetSpAtk(profile.Race, spAtkNumber, weaponIndex, out string sequence))
+            return;
+        AnimTweenTable table = TablePacketServices.AnimTweens;
+        string meshAnim = profile.Race + "_anim";
+        if (table == null || !table.HasMeshAnimation(meshAnim) ||
+            !table.TryResolveExactSequence(meshAnim, sequence, out string animTweenSequence))
+            return;
+        throw new InvalidOperationException(
+            "[SkillAnimation] body " + profile.Race + " state " + normalizedState + ": LineageWarrior.int names sequence " +
+            animTweenSequence + " but its clip is not imported (expected Resources/" + expectedPath + ")");
+    }
+
     public static AnimationClip GetSpAtkCombatClip(string stateName, string raceName)
     {
         if (!PlayerSpAtkAnim.TryResolve(stateName, out string normalizedState) &&

@@ -68,6 +68,12 @@ public partial class Entity : ILocomotionActor
         string name = LocomotionAnimationController != null ? LocomotionAnimationController.GetAnimatorName() : null;
         if (string.IsNullOrEmpty(name) && _networkAnimationReceive != null)
             name = _networkAnimationReceive.GetAnimatorName();
+        if (string.IsNullOrEmpty(name))
+        {
+            Animator animator = GetComponentInChildren<Animator>(true);
+            if (animator != null && animator.runtimeAnimatorController != null)
+                name = animator.runtimeAnimatorController.name;
+        }
         return name;
     }
 

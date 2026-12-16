@@ -194,10 +194,6 @@ public static class InterludeAnimationClipResolver
         }
 
         string expectedPath = BuildResourcesPath(profile.Folder, meshStems[0], take);
-        if (LineageWarriorAnimAlias.IsPlayerBody(profile.Race))
-            throw new InvalidOperationException(
-                "[SkillAnimation] body " + profile.Race + " state " + normalizedState + ": LineageWarrior.int names sequence " +
-                animTweenSequence + " but its clip is not imported (expected Resources/" + expectedPath + ")");
         if (logMissing)
         {
             LogMissing(

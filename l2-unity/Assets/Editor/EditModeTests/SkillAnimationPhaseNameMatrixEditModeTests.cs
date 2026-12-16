@@ -182,6 +182,13 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
         if (stateName.IndexOf("SpAtk", StringComparison.Ordinal) != 0)
             return false;
 
+        // A LineageWarrior.int slot that is not set, or names a sequence the body's MeshAnimation lacks, is
+        // RetailEmptySlot: retail plays nothing and nothing is reported. Only a sequence the mesh has whose clip
+        // is not imported is a reported miss.
+        OracleTakeName(stateName, race, out bool oracleHasSequence);
+        if (!oracleHasSequence)
+            return false;
+
         return !OracleClipExists(stateName, race);
     }
 
@@ -380,7 +387,8 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             if (!hand.Value.IsPlayable)
             {
                 // No imported take for this body: a real miss, reported as one.
-                Assert.AreEqual(CombatPhaseStatus.MissingClip, hand.Value.Status, "hand gesture body=" + race);
+                // LineageWarrior.int SpAtk06AnimName[0] is not set on this body: retail plays nothing (RetailEmptySlot).
+                Assert.AreEqual(CombatPhaseStatus.RetailEmptySlot, hand.Value.Status, "hand gesture body=" + race);
                 continue;
             }
 
@@ -426,8 +434,10 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             MatrixCase row = _matrix[rowIndex];
             CombatPhaseResolution? phase = SkillAnimationResolver.ResolveCombatPhaseForTrigger(
                 row.FinalName, row.Race, row.SkillId, TemplateHasState, _misses);
-            if (!phase.HasValue || phase.Value.Status != CombatPhaseStatus.MissingClip)
+            if (!phase.HasValue ||
+                (phase.Value.Status != CombatPhaseStatus.MissingClip && phase.Value.Status != CombatPhaseStatus.RetailEmptySlot))
                 continue;
+            bool retailEmpty = phase.Value.Status == CombatPhaseStatus.RetailEmptySlot;
 
             sawMissing = true;
             CombatPhaseResolution value = phase.Value;
@@ -440,6 +450,12 @@ public sealed class SkillAnimationPhaseNameMatrixEditModeTests
             Assert.IsNull(value.Clip, "a missing take must not borrow a clip: " + context);
             Assert.IsFalse(value.IsPlayable, "a missing take must not be playable: " + context);
             Assert.IsTrue(value.IsUnplayable, "a missing take must be flagged unplayable: " + context);
+            if (retailEmpty)
+            {
+                // Retail slot not set: nothing played, nothing borrowed, nothing reported.
+                Assert.IsNull(value.ExpectedClipPath, "a retail-empty slot names no expected clip: " + context);
+                continue;
+            }
             Assert.IsFalse(
                 string.IsNullOrEmpty(value.ExpectedClipPath),
                 "a missing take must name the expected clip path: " + context);
