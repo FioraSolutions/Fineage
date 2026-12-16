@@ -150,53 +150,6 @@ public sealed class LoginForestPresenter : MonoBehaviour
     {
         yield return null;
         L2Ue2MaterialRuntime.RebuildAll();
-        LogFoliageCutoutSample();
-    }
-
-    static void LogFoliageCutoutSample()
-    {
-        Renderer[] rends = FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-        int checkedN = 0;
-        int cutout = 0;
-        int opaque = 0;
-        for (int i = 0; i < rends.Length; i++)
-        {
-            Renderer r = rends[i];
-            if (r == null || r.sharedMaterial == null)
-                continue;
-            string n = r.sharedMaterial.name;
-            if (n.IndexOf("BigLeaf", StringComparison.OrdinalIgnoreCase) < 0
-                && n.IndexOf("INDeco", StringComparison.OrdinalIgnoreCase) < 0
-                && n.IndexOf("grass", StringComparison.OrdinalIgnoreCase) < 0)
-                continue;
-            // A material without a UE2 Shader dump is a raw texture in the original (e.g.
-            // Primitive_INDecotree_01, an RGB trunk): it has no Opacity/AlphaTest state to apply.
-            if (!L2TwoSidedMaterials.Props.ContainsKey(L2TwoSidedMaterials.BaseName(n)))
-                continue;
-            checkedN++;
-            Material m = r.sharedMaterial;
-            string shaderName = m.shader != null ? m.shader.name : "null";
-            bool treeLeaf = shaderName == L2Ue2MaterialApply.TreeLeafShaderName;
-            bool urpClip = m.HasProperty("_AlphaClip") && m.GetFloat("_AlphaClip") > 0.5f
-                && m.IsKeywordEnabled("_ALPHATEST_ON");
-            bool l2Grass = shaderName.IndexOf("L2Grass", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (treeLeaf || urpClip)
-                cutout++;
-            else if (l2Grass)
-            {
-                // L2Grass has its own alpha threshold + wind; not URP _AlphaClip.
-            }
-            else
-            {
-                opaque++;
-                if (opaque <= 8)
-                    Debug.LogError("[LoginForest] foliage still opaque mat=" + m.name
-                        + " shader=" + shaderName
-                        + " renderer=" + r.name);
-            }
-        }
-        Debug.Log("[LoginForest] foliage cutout sample checked=" + checkedN
-            + " cutout=" + cutout + " opaque=" + opaque);
     }
 
     // StaticMeshActor73 has no MaterialOverride or texture modifier in the

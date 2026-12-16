@@ -12,7 +12,7 @@ EditMode: `LoginLobbyDumpEditModeTests`.
 | Location UU | (-8316.73828, 238312.094, -6687.98975) | (4539.2780, -127.3903, -158.4141) m |
 | Rotation UU (pitch, yaw, roll) | (65508, 98304, 0) | euler (-359.846, 540.000, -0.000) ° |
 | FOV | 50° horizontal (`PlayerController.uc` FovAngle) | vertical 29.395° at 16:9, 38.553° at 4:3 |
-| why this actor | SceneManager0 Tag=Logon_Warp Actions[0]=ActionWarp0 (ActionWarp), IntPoint=InterpolationPoint5 (decoded from Lobby.unr by repair_dump_arrays.py). Check: its horizontal forward is 1.98 deg off StaticMeshActor73 lobby_back at 1474 UU. Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate. | |
+| why this actor | SceneManager0 Tag=Logon_Warp Actions[0]=ActionWarp0 (ActionWarp), IntPoint=InterpolationPoint5 (decoded from Lobby.unr by repair_dump_arrays.py). `LoginVista.json` sets `actionsObjectArray` from Lobby.json Actions `object_array`. Check: its horizontal forward is 1.98 deg off StaticMeshActor73 lobby_back at 1474 UU. Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate. | |
 
 Check only: the camera's horizontal forward is 1.98° off `StaticMeshActor73` lobby_back. The old presenter used Camera25 (Tag `U2Viewport2`) and a vertical FOV of 35 with no source.
 

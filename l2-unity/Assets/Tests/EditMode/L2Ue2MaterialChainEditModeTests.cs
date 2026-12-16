@@ -371,6 +371,37 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Alpha_test_grass_on_static_mesh_modulate2x_keeps_shader_and_clip()
+    {
+        string propsPath = Path.Combine(Application.dataPath,
+            "Resources/Data/Textures/field_deco_T/Shader/grass05_1.props.txt");
+        Assert.IsTrue(File.Exists(propsPath), propsPath);
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "grass05_1", File.ReadAllText(propsPath) },
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("grass05_1", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
+        Assert.IsTrue(eval.AlphaTest);
+        const string staticMesh = "L2/World/StaticMeshModulate2X";
+        Shader modulate2X = Shader.Find(staticMesh);
+        Assert.IsNotNull(modulate2X);
+        var material = new Material(modulate2X);
+        try
+        {
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+            Assert.AreEqual(staticMesh, material.shader.name);
+            Assert.AreEqual(1f, material.GetFloat("_AlphaClip"), 1e-5f);
+            Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
+            Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), material.renderQueue);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
+    }
+
+    [Test]
     public void Alpha_test_swaps_stock_lit_to_tree_leaf_modulate2x()
     {
         var props = Props("leaf", "Diffuse = Texture'Leaf_T.leaf'\n"

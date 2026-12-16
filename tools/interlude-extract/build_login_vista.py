@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Write LoginVista.json and Docs/LOGIN_LOBBY_VERIFY.md from the Lobby.unr dump.
 
-The login camera is SceneManager Tag=Logon_Warp's action target. This dump's
-Actions array has no object_array (Cruma omitted the inline ref). The script
-then keeps the single InterpolationPoint whose horizontal forward aims at
+The login camera is SceneManager Tag=Logon_Warp's first Actions entry: an
+ActionWarp / ActionMoveCamera whose IntPoint is the InterpolationPoint camera
+(repaired object_array in Lobby.json). When object_array is still missing, the
+script keeps the single InterpolationPoint whose horizontal forward aims at
 StaticMeshActor lobby_back within 3 degrees, and exits 1 if that is not unique.
 Camera actors tagged U2Viewport* are UnrealEd viewports and are not candidates.
 
@@ -91,12 +92,8 @@ def forward(rotator):
     )
 
 
-def main() -> None:
-    if not DUMP.is_file():
-        die(f"missing lossless dump {DUMP}")
-    data = json.loads(DUMP.read_text())
+def resolve_logon_camera(data: dict) -> tuple[dict, dict, dict, str, bool]:
     by_name = {e["name"]: e for e in data["exports"]}
-
     sm = by_name.get("SceneManager0")
     if sm is None:
         die("SceneManager0 is not in the dump")
@@ -106,8 +103,46 @@ def main() -> None:
     actions = smp.get("Actions") or {}
     object_array = actions.get("object_array") or []
     if object_array:
-        die("Actions object_array is present; follow that ref instead of the aim rule (not implemented)")
+        if actions.get("array_size") not in (None, len(object_array)) and actions.get("array_size") != len(object_array):
+            die(f"Actions array_size {actions.get('array_size')} != object_array len {len(object_array)}")
+        if len(object_array) != 1:
+            die(f"SceneManager0 Logon_Warp Actions has {len(object_array)} entries, expected 1")
+        entry = object_array[0]
+        idx = entry.get("index")
+        if idx is None:
+            die("Actions object_array[0] is missing export index")
+        act = data["exports"][idx - 1]
+        if act["class"] not in ("ActionWarp", "ActionMoveCamera"):
+            die(f"Logon_Warp action export is {act['class']}, expected ActionWarp or ActionMoveCamera")
+        act_p = props(act)
+        ip_prop = act_p.get("IntPoint") or {}
+        ip_idx = ip_prop.get("index")
+        if ip_idx is None:
+            die(f"{act['name']} IntPoint is missing in the dump")
+        cam_e = data["exports"][ip_idx - 1]
+        if cam_e["class"] != "InterpolationPoint":
+            die(f"{act['name']} IntPoint is {cam_e['class']}, expected InterpolationPoint")
+        cam_p = props(cam_e)
+        cam_loc = vec(cam_p.get("Location"))
+        cam_rot = rot(cam_p.get("Rotation"))
+        if not cam_loc:
+            die(f"{cam_e['name']} Location is missing")
+        reason = (
+            f"SceneManager0 Tag=Logon_Warp Actions[0]={act['name']} IntPoint={cam_e['name']} "
+            f"(object_array ref {entry.get('ref') or idx})."
+        )
+        return cam_e, cam_loc, cam_rot, reason, True
 
+    return None, None, None, "", False
+
+
+def main() -> None:
+    if not DUMP.is_file():
+        die(f"missing lossless dump {DUMP}")
+    data = json.loads(DUMP.read_text())
+    by_name = {e["name"]: e for e in data["exports"]}
+
+    cam_e, cam_loc, cam_rot, camera_reason, actions_object_array = resolve_logon_camera(data)
     arch_e = None
     for e in data["exports"]:
         if e["class"] != "StaticMeshActor":
@@ -120,27 +155,36 @@ def main() -> None:
         die("no StaticMeshActor uses lobby_back")
     arch = vec(props(arch_e).get("Location"))
 
-    aimed = []
-    for e in data["exports"]:
-        if e["class"] != "InterpolationPoint":
-            continue
-        p = props(e)
-        loc = vec(p.get("Location"))
-        r = rot(p.get("Rotation"))
-        if not loc:
-            continue
-        fx, fy, fz = forward(r)
-        dx, dy = arch["x"] - loc["x"], arch["y"] - loc["y"]
-        dist = math.hypot(dx, dy)
-        if dist < 1:
-            continue
-        fhl = math.hypot(fx, fy) or 1.0
-        hang = math.degrees(math.acos(max(-1.0, min(1.0, (fx * dx + fy * dy) / (fhl * dist)))))
-        if hang <= AIM_DEG and dist < 8000:
-            aimed.append((hang, dist, e, loc, r))
-    if len(aimed) != 1:
-        die(f"expected one InterpolationPoint aimed at lobby_back within {AIM_DEG} deg, found {len(aimed)}")
-    hang, dist, cam_e, cam_loc, cam_rot = aimed[0]
+    hang = dist = 0.0
+    if not actions_object_array:
+        aimed = []
+        for e in data["exports"]:
+            if e["class"] != "InterpolationPoint":
+                continue
+            p = props(e)
+            loc = vec(p.get("Location"))
+            r = rot(p.get("Rotation"))
+            if not loc:
+                continue
+            fx, fy, fz = forward(r)
+            dx, dy = arch["x"] - loc["x"], arch["y"] - loc["y"]
+            dist = math.hypot(dx, dy)
+            if dist < 1:
+                continue
+            fhl = math.hypot(fx, fy) or 1.0
+            hang = math.degrees(math.acos(max(-1.0, min(1.0, (fx * dx + fy * dy) / (fhl * dist)))))
+            if hang <= AIM_DEG and dist < 8000:
+                aimed.append((hang, dist, e, loc, r))
+        if len(aimed) != 1:
+            die(f"expected one InterpolationPoint aimed at lobby_back within {AIM_DEG} deg, found {len(aimed)}")
+        hang, dist, cam_e, cam_loc, cam_rot = aimed[0]
+        camera_reason = (
+            "SceneManager0 Tag=Logon_Warp Actions has array_size but no object_array. "
+            f"{cam_e['name']} is the only InterpolationPoint whose horizontal forward "
+            f"aims at {arch_e['name']} lobby_back within {AIM_DEG:.0f} deg "
+            f"(error {hang:.2f} deg, distance {dist:.0f} UU). "
+            "Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate."
+        )
 
     zone = "ZoneInfo0"
     region = props(cam_e).get("Region") or {}
@@ -249,14 +293,8 @@ def main() -> None:
 
     vista = {
         "cameraActor": cam_e["name"],
-        "cameraReason": (
-            "SceneManager0 Tag=Logon_Warp Actions has array_size but no object_array. "
-            f"{cam_e['name']} is the only InterpolationPoint whose horizontal forward "
-            f"aims at {arch_e['name']} lobby_back within {AIM_DEG:.0f} deg "
-            f"(error {hang:.2f} deg, distance {dist:.0f} UU). "
-            "Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate."
-        ),
-        "actionsObjectArray": False,
+        "cameraReason": camera_reason,
+        "actionsObjectArray": actions_object_array,
         "zoneActor": zone,
         "horizontalFov": 60.0,
         "fovSource": (

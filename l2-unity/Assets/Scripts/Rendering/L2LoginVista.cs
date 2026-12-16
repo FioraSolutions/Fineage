@@ -110,7 +110,6 @@ public static class L2LoginVista
         // heights vary by X) across the FOV. Official DrawScale stays until
         // JungleFill/FakeBackdrop framing is correct.
         SuppressWorldHazeOverlays();
-        LoginStripProbe.Ensure(cam);
         PushLoginFogGlobals(file);
     }
 
