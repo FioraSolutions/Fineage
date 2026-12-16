@@ -35,7 +35,7 @@ public sealed class ChatSocialCommandRoutingEditModeTests
     [Test]
     public void Party_invite_stays_on_RequestUserCommand_path()
     {
-        PlayerCommandData command = PlayerCommands.FindByText("/invite");
+        PlayerCommandData command = PlayerCommands.FindByText("/Invite");
         Assert.NotNull(command);
         Assert.IsFalse(ChatPlayerCommandRoutes.TryGetRequestActionUseId(command, out _));
     }
