@@ -10,7 +10,7 @@ using UnityEngine;
 /// SpAtk skill phases play the retail Hand take (Orc.ukx has no SpAtk*_Dual_*; SpAtk06..26 exist only as _Hand_).
 /// The tokens come from the production functions the pawn uses for its equipped weapon's weapongrp row:
 /// LineageWarriorBodyWeapon.BodyToken (AnimationManager.GetEquipAnimName, Entity locomotion token) and
-/// LineageWarriorBodyWeapon.SpAtkToken (AnimationManager.GetSpAtkEquipAnimName → BodyProfileOf).
+/// LineageWarriorBodyWeapon.SpAtkToken (AnimationManager.GetSpAtkEquipAnimName → BodyProfileOf and the timing clip lookup).
 /// </summary>
 public sealed class FistSpAtkHandTakeEditModeTests
 {
@@ -51,7 +51,8 @@ public sealed class FistSpAtkHandTakeEditModeTests
                 Assert.AreEqual("hand", bodyToken, body + " item " + fists + ": locomotion/normal attack token");
                 string spAtkToken = SpAtkToken(bodyToken, fists);
                 Assert.AreEqual("dualfist", spAtkToken, body + " item " + fists + ": SpAtk token (LineageWarrior.int index 7)");
-                using (var real = new SkillPlanRealTiming(objectId++, body, bodyToken))
+                // A gear-less timing pawn carries one token for both reads; it is the SpAtk token, the one the cast plan uses.
+                using (var real = new SkillPlanRealTiming(objectId++, body, spAtkToken))
                 {
                     foreach (int skillId in skills)
                     {
@@ -61,7 +62,7 @@ public sealed class FistSpAtkHandTakeEditModeTests
                         AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(use);
                         SkillExecutionPlan plan = real.Build(
                             use, SkillExecutionPlanResolver.PlayerCastKindOf(use), combo.GetAnimCycle(),
-                            () => real.Manager.BodyProfileOf(real.ObjectId, spAtkToken));
+                            () => real.Manager.BodyProfileOf(real.ObjectId));
                         Assert.IsNotEmpty(plan.Phases, "skill " + skillId + " on " + body + " has no phase");
                         for (int i = 0; i < plan.Phases.Count; i++)
                         {

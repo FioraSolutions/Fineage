@@ -156,33 +156,6 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
 
     public SkillBodyProfile BodyProfileOf(int objectId)
     {
-        RequirePlanBody(objectId, out _);
-        return BodyProfileOf(objectId, GetSpAtkEquipAnimName(objectId));
-    }
-
-    /// <summary>
-    /// The combat body of the registered pawn with SpAtk weapon suffix <paramref name="spAtkWeaponToken"/>
-    /// (production: <see cref="BaseAnimationManager.GetSpAtkEquipAnimName"/> of the pawn's equipped weapon).
-    /// </summary>
-    public SkillBodyProfile BodyProfileOf(int objectId, string spAtkWeaponToken)
-    {
-        IAnimationController controller = RequirePlanBody(objectId, out EntityHandle pawn);
-        if (string.IsNullOrEmpty(spAtkWeaponToken))
-            throw new ArgumentException(
-                "[SkillPlan] objectId=" + objectId + ": no SpAtk weapon token for the body profile", nameof(spAtkWeaponToken));
-
-        string race = controller.GetAnimatorName();
-        return new SkillBodyProfile(
-            pawn,
-            race,
-            spAtkWeaponToken,
-            s => HasCombatState(controller, s),
-            s => SkillAnimationDatabase.GetSpAtkCombatClip(s, race),
-            _skillAnimationMisses);
-    }
-
-    IAnimationController RequirePlanBody(int objectId, out EntityHandle pawn)
-    {
         IAnimationController controller = GetRegisteredController(objectId);
         if (controller == null)
         {
@@ -191,13 +164,20 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
                 " has no registered animation body (AnimationManager.RegisterController): its combat phases cannot be planned");
         }
 
-        if (!TryGetEntityHandle(objectId, out pawn))
+        if (!TryGetEntityHandle(objectId, out EntityHandle pawn))
         {
             throw new InvalidOperationException(
                 "[SkillPlan] objectId=" + objectId + " has a controller but no pawn generation (AnimationManager.RegisterController)");
         }
 
-        return controller;
+        string race = controller.GetAnimatorName();
+        return new SkillBodyProfile(
+            pawn,
+            race,
+            GetSpAtkEquipAnimName(objectId),
+            s => HasCombatState(controller, s),
+            s => SkillAnimationDatabase.GetSpAtkCombatClip(s, race),
+            _skillAnimationMisses);
     }
 
     static bool HasCombatState(IAnimationController controller, string stateName)
