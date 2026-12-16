@@ -334,10 +334,17 @@ jobs:
   # which holds the single build body. A retry is a new job on a new runner
   # because both observed failures kill the job outright:
   #   - macOS arm64: "The job was not acquired by Runner of type hosted"
-  #     (capacity; several runs never executed a single step)
+  #     (capacity; several runs never executed a single step; GitHub then
+  #     cancels the queued job after ~15 min — runner_id 0, zero steps)
   #   - Ubuntu: "The hosted runner lost communication with the server" ~1h into
   #     the cold import on a 4 vCPU / 16 GB box
   # Neither leaves a process behind to retry inside.
+  #
+  # A runner retry must not list the cancelled reusable-workflow job in `needs`:
+  # when that job ends cancelled, GitHub skips every dependent in the chain before
+  # evaluating `always()` on the retry (issue #2369). Record the primary result in
+  # `after-build-*` (still depends on the primary, uses always() + !cancelled()), then
+  # start the retry from that outcome job only.
 
   build-windows:
     name: Fineage-Windows-x64
@@ -363,13 +370,27 @@ jobs:
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
       UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
 
+  after-build-windows:
+    name: Windows primary outcome
+    needs: [prepare, build-windows]
+    if: ${{ always() && !cancelled() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      run_retry: ${{ steps.outcome.outputs.run_retry }}
+    steps:
+      - id: outcome
+        env:
+          PRIMARY: ${{ needs.build-windows.result }}
+        run: |
+          case "$PRIMARY" in
+            failure|cancelled) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
+            *) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
+          esac
+
   build-windows-retry:
     name: Fineage-Windows-x64 (runner retry)
-    needs: [prepare, build-windows]
-    if: >-
-      always() &&
-      needs.prepare.result == 'success' &&
-      (needs.build-windows.result == 'failure' || needs.build-windows.result == 'cancelled')
+    needs: [prepare, after-build-windows]
+    if: ${{ needs.after-build-windows.outputs.run_retry == 'true' }}
     uses: ./.github/workflows/release-client-platform.yml
     with:
       runner: ubuntu-latest
@@ -425,16 +446,30 @@ jobs:
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
       UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
 
+  after-build-macos:
+    name: macOS primary outcome
+    needs: [prepare, build-macos]
+    if: ${{ always() && !cancelled() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      run_retry: ${{ steps.outcome.outputs.run_retry }}
+    steps:
+      - id: outcome
+        env:
+          PRIMARY: ${{ needs.build-macos.result }}
+        run: |
+          case "$PRIMARY" in
+            failure|cancelled) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
+            *) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
+          esac
+
   build-macos-retry:
     name: Fineage-macOS (runner retry)
     # macos-26-intel: 4 vCPU / 14 GB and a separate pool, so it still builds
     # when arm64 capacity is exhausted. The player is then x86_64 (Rosetta 2 on
     # Apple Silicon), which Docs/PLAYTEST_RELEASE.md records as the fallback.
-    needs: [prepare, build-macos]
-    if: >-
-      always() &&
-      needs.prepare.result == 'success' &&
-      (needs.build-macos.result == 'failure' || needs.build-macos.result == 'cancelled')
+    needs: [prepare, after-build-macos]
+    if: ${{ needs.after-build-macos.outputs.run_retry == 'true' }}
     uses: ./.github/workflows/release-client-platform.yml
     with:
       runner: macos-26-intel
