@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
@@ -23,7 +22,7 @@ public sealed class LoginForestFoliageEditModeTests
             "Resources/Data/Textures/field_deco_T/Shader/Aden_gardengrass006_1.props.txt");
         Assert.IsTrue(File.Exists(propsPath), propsPath);
         const string shaderObjectName = "Aden_gardengrass006_1";
-        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var props = new Dictionary<string, string>(global::System.StringComparer.OrdinalIgnoreCase)
         {
             { shaderObjectName, File.ReadAllText(propsPath) },
         };
@@ -58,7 +57,7 @@ public sealed class LoginForestFoliageEditModeTests
         }
         finally
         {
-            Object.DestroyImmediate(instance);
+            UnityEngine.Object.DestroyImmediate(instance);
         }
     }
 
