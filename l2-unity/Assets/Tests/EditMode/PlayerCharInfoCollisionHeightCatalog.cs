@@ -5,7 +5,7 @@ using System.IO;
 using UnityEngine;
 
 /// <summary>
-/// CharInfo / UserInfo <c>CollisionHeight</c> (appearance double) per base class, from
+/// EditMode-only CharInfo / UserInfo <c>CollisionHeight</c> rows from
 /// <c>docs/interlude-ref/dats/player-charinfo-collision-height.tsv</c>.
 /// </summary>
 public static class PlayerCharInfoCollisionHeightCatalog
@@ -87,5 +87,4 @@ public static class PlayerCharInfoCollisionHeightCatalog
 
         throw new InvalidOperationException("[QuestArrow] CharInfo collision catalog missing column '" + name + "'.");
     }
-
 }
