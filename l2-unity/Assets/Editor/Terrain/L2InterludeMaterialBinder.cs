@@ -73,7 +73,7 @@ public static class L2InterludeMaterialBinder
             if (!tex.TryGetValue(n, out var l)) tex[n] = l = new List<string>();
             l.Add(p);
         }
-        BuildChainIndex(tex);
+        L2Ue2ChainTextureResolve.BuildIndex(tex);
 
         int fixedN = 0, missing = 0;
         var missingNames = new List<string>();
@@ -134,8 +134,10 @@ public static class L2InterludeMaterialBinder
                 if (info.twoSided) { m.SetFloat("_Cull", 0f); m.doubleSidedGI = true; }
                 if (props.ContainsKey(m.name))
                 {
-                    L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.Evaluate(m.name, props);
-                    L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name));
+                    L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.EvaluateRequired(
+                        m.name, props, "binder " + mp);
+                    L2Ue2MaterialApply.Apply(m, chain, 0f,
+                        reference => LoadChainTexture(reference, tex, m.name));
                 }
                 EditorUtility.SetDirty(m);
                 fixedN++;
@@ -287,14 +289,8 @@ public static class L2InterludeMaterialBinder
             // on SpeedTree8, and a non-water shader is never accepted here.
             if (L2Ue2ChainMaterialBind.IsWaterChain(m.name))
             {
-                var eval = L2Ue2MaterialChain.Evaluate(m.name, props);
-                if (eval.Errors.Count > 0)
-                {
-                    throw new InvalidOperationException(
-                        "[MatBinder] material " + m.name + " (" + mp + ") water chain evaluation failed: "
-                        + string.Join("; ", eval.Errors));
-                }
-                string binderCtx = "binder " + Path.GetFileName(mp);
+                string binderCtx = "binder " + mp;
+                var eval = L2Ue2MaterialChain.EvaluateRequired(m.name, props, binderCtx);
                 L2Ue2ChainMaterialBind.ApplyEvaluated(m, eval, 0f,
                     reference => LoadChainTexture(reference, tex, m.name), binderCtx, waterUvFromMesh: true);
                 EditorUtility.SetDirty(m);
@@ -384,56 +380,10 @@ public static class L2InterludeMaterialBinder
         return n;
     }
 
-    static readonly Dictionary<string, string> ChainAssets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-    static readonly List<string> ChainNames = new List<string>();
-    static readonly List<string> ChainPackages = new List<string>();
-    static readonly List<string> ChainResources = new List<string>();
-
-    static void BuildChainIndex(Dictionary<string, List<string>> tex)
-    {
-        ChainAssets.Clear();
-        ChainNames.Clear();
-        ChainPackages.Clear();
-        ChainResources.Clear();
-        foreach (var kv in tex)
-        {
-            for (int i = 0; i < kv.Value.Count; i++)
-            {
-                string assetPath = kv.Value[i].Replace('\\', '/');
-                const string marker = "/Textures/";
-                int at = assetPath.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-                if (at < 0)
-                    continue;
-                string rel = assetPath.Substring(at + marker.Length);
-                int slash = rel.IndexOf('/');
-                string package = slash > 0 ? rel.Substring(0, slash) : "";
-                string noExt = Path.ChangeExtension(rel, null).Replace('\\', '/');
-                string resource = "Data/Textures/" + noExt;
-                ChainNames.Add(kv.Key);
-                ChainPackages.Add(package);
-                ChainResources.Add(resource);
-                if (!ChainAssets.ContainsKey(resource))
-                    ChainAssets.Add(resource, assetPath);
-            }
-        }
-    }
-
     static Texture LoadChainTexture(string reference, Dictionary<string, List<string>> tex, string material)
     {
-        if (ChainNames.Count == 0)
-            BuildChainIndex(tex);
-        var errors = new List<string>();
-        string resource = L2Ue2MaterialApply.PickTexturePath(ChainNames, ChainPackages, ChainResources, reference, errors, material);
-        for (int i = 0; i < errors.Count; i++)
-            Debug.LogError(errors[i]);
-        if (resource == null)
-            return null;
-        if (!ChainAssets.TryGetValue(resource, out string assetPath))
-        {
-            Debug.LogError("[Ue2Material] material " + material + " texture " + reference + " missing");
-            return null;
-        }
-        return AssetDatabase.LoadAssetAtPath<Texture>(assetPath);
+        L2Ue2ChainTextureResolve.BuildIndex(tex);
+        return L2Ue2ChainTextureResolve.Load(reference, material);
     }
 
     struct Info { public string tex; public bool cutout, twoSided; }

@@ -151,10 +151,8 @@ public sealed class L2SkyBackdropRuntime : MonoBehaviour
                 if (material == null)
                     throw new InvalidOperationException("[L2Sky] null material on baked sky shell");
                 string leaf = material.name.Replace("L2Sky_", "");
-                L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(leaf, props);
-                if (eval.Errors.Count > 0)
-                    throw new InvalidOperationException("[L2Sky] baked material " + leaf
-                        + ": " + string.Join("; ", eval.Errors));
+                L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.EvaluateRequired(
+                    leaf, props, "[L2Sky] baked material " + leaf);
                 _materials.Add(new MaterialRuntime { material = material, eval = eval });
             }
         }

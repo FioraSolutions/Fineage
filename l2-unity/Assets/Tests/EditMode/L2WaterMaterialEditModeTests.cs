@@ -221,7 +221,7 @@ public sealed class L2WaterMaterialEditModeTests
 
         var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
         Shader before = material.shader;
-        LogAssert.Expect(LogType.Error, new Regex("waterfall001_shader is not one of the original water materials"));
+        LogAssert.Expect(LogType.Error, new Regex("waterfall001_shader was not classified as a water chain"));
         bool ok = L2WaterMaterial.Bind(material, eval, _ => null, "test", uvFromMesh: false);
 
         Assert.IsFalse(ok);

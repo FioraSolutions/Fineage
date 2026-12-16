@@ -319,7 +319,8 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         }
         else
         {
-            L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(texStem, L2TwoSidedMaterials.Props);
+            L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.EvaluateRequired(
+                texStem, L2TwoSidedMaterials.Props, "weapon material " + texStem);
             L2TwoSidedMaterials.Apply(mat, eval.TwoSided, texStem);
         }
 

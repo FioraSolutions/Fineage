@@ -102,7 +102,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 }
                 if (!_evalByName.TryGetValue(name, out L2Ue2MaterialChain.Eval eval))
                 {
-                    eval = L2Ue2MaterialChain.Evaluate(name, _props);
+                    eval = L2Ue2MaterialChain.EvaluateRequired(name, _props, "L2Ue2MaterialRuntime");
                     _evalByName[name] = eval;
                 }
                 L2TwoSidedMaterials.Apply(source, eval.TwoSided, name);

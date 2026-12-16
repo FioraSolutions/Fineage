@@ -130,10 +130,9 @@ public sealed class L2BrushMaterialResolver
         if (!props.ContainsKey(shortName))
             return null;
 
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(shortName, props);
-        if (eval.Errors.Count > 0)
-            throw new InvalidDataException("[Brushes] BSP shader '" + textureReference + "' on brush '" + brushName
-                + "' (tile " + tileId + "): props evaluation failed: " + string.Join("; ", eval.Errors));
+        string brushContext = "[Brushes] BSP shader '" + textureReference + "' on brush '" + brushName
+                              + "' (tile " + tileId + ")";
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.EvaluateRequired(shortName, props, brushContext);
         if (string.IsNullOrEmpty(eval.DiffuseTexture))
             throw new InvalidDataException("[Brushes] BSP shader '" + textureReference + "' on brush '" + brushName
                 + "' (tile " + tileId + "): no diffuse texture in its props chain");

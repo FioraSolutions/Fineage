@@ -30,14 +30,9 @@ public static class L2FoliageMaterialRebake
                 + "expected Data/Textures/<package>/<Group>/" + material.name + ".props.txt");
         }
 
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
-        if (eval.Errors.Count > 0)
-        {
-            throw new InvalidOperationException(
-                "[FoliageRebake] " + id + " props evaluation failed: " + string.Join("; ", eval.Errors));
-        }
-
-        L2Ue2ChainMaterialBind.ApplyEvaluated(material, eval, 0f, _ => null, id, waterUvFromMesh);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.EvaluateRequired(name, props, id);
+        L2Ue2ChainMaterialBind.ApplyEvaluated(
+            material, eval, 0f, (reference) => L2Ue2ChainTextureResolve.Load(reference, name), id, waterUvFromMesh);
         EditorUtility.SetDirty(material);
     }
 
@@ -125,13 +120,12 @@ public static class L2FoliageMaterialRebake
                 L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, props);
                 if (string.IsNullOrEmpty(eval.OpacityTexture))
                     continue;
-                if (eval.Errors.Count > 0)
-                {
-                    throw new InvalidOperationException(
-                        "[FoliageRebake] material " + name + " (" + path + ") props evaluation failed: "
-                        + string.Join("; ", eval.Errors));
-                }
-                RebindFromProps(material, waterUvFromMesh: true);
+                string scanId = "material " + name + " (" + path + ")";
+                L2Ue2MaterialChain.EnsureRequired(eval, scanId);
+                L2Ue2ChainMaterialBind.ApplyEvaluated(
+                    material, eval, 0f, reference => L2Ue2ChainTextureResolve.Load(reference, name),
+                    scanId, waterUvFromMesh: true);
+                EditorUtility.SetDirty(material);
                 applied++;
             }
         }

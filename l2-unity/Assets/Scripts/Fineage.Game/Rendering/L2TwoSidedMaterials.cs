@@ -545,7 +545,8 @@ public static class L2TwoSidedMaterials
     static bool EvaluateFlag(Source source)
     {
         IReadOnlyDictionary<string, string> props = PropsForPackage(source.Package);
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(source.Name, props);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.EvaluateRequired(
+            source.Name, props, "TwoSided catalog " + source.Package + "/" + source.Name);
         return eval.TwoSided;
     }
 

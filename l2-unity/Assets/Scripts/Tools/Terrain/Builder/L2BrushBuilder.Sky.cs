@@ -78,9 +78,8 @@ public partial class L2BrushBuilder
                 int submesh = mats.IndexOf(mat);
                 // UV divisors are the original material's diffuse USize/VSize,
                 // not Unity's possibly reimported pixel dimensions.
-                L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(poly.texture, props);
-                if (eval.Errors.Count > 0)
-                    throw new InvalidOperationException("[L2Sky] " + poly.texture + ": " + string.Join("; ", eval.Errors));
+                L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.EvaluateRequired(
+                    poly.texture, props, "[L2Sky] brush " + poly.texture);
                 if (eval.DiffuseUSize <= 0 || eval.DiffuseVSize <= 0)
                     throw new InvalidOperationException("[L2Sky] original U/V size missing on " + poly.texture);
                 // TextureU/V projection uses the same world coordinates as

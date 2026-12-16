@@ -202,6 +202,30 @@ public static class L2Ue2MaterialChain
     }
 
     /// <summary>
+    /// <see cref="Evaluate"/> and throws when <see cref="Eval.Errors"/> is non-empty.
+    /// Every production bind path uses this; only tests that assert on the error list
+    /// call <see cref="Evaluate"/> directly.
+    /// </summary>
+    public static Eval EvaluateRequired(string materialName, IReadOnlyDictionary<string, string> propsByName, string context)
+    {
+        Eval eval = Evaluate(materialName, propsByName);
+        EnsureRequired(eval, context);
+        return eval;
+    }
+
+    /// <summary>Throws when <paramref name="eval"/> carries chain errors (see <see cref="EvaluateRequired"/>).</summary>
+    public static void EnsureRequired(Eval eval, string context)
+    {
+        if (eval == null)
+            throw new ArgumentNullException(nameof(eval));
+        if (eval.Errors.Count == 0)
+            return;
+        throw new InvalidOperationException(
+            "[Ue2Material] " + context + ": material " + eval.MaterialName
+            + " chain evaluation failed: " + string.Join("; ", eval.Errors));
+    }
+
+    /// <summary>
     /// The world chain upgrades imported materials (Standard, SpeedTree, and other
     /// non-pipeline shaders). Sky, UI, effects, terrain splats, and water already
     /// have a client shader and must not be retargeted to another package's diffuse.

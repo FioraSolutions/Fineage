@@ -60,12 +60,10 @@ public static class L2WaterMaterialCli
                 missing.Add(mp);
                 continue;
             }
-            var eval = L2Ue2MaterialChain.Evaluate(material.name, props);
-            for (int i = 0; i < eval.Errors.Count; i++)
-                Debug.LogError("[Water] " + eval.Errors[i]);
-            if (!L2WaterMaterial.Bind(material, eval, reference => Load(reference, tex, material.name),
-                    "rebind " + mp, uvFromMesh: true))
-                continue;
+            string rebindCtx = "rebind " + mp;
+            var eval = L2Ue2MaterialChain.EvaluateRequired(material.name, props, rebindCtx);
+            L2Ue2ChainMaterialBind.ApplyEvaluated(material, eval, 0f,
+                reference => Load(reference, tex, material.name), rebindCtx, waterUvFromMesh: true);
             EditorUtility.SetDirty(material);
             bound++;
         }
@@ -114,11 +112,12 @@ public static class L2WaterMaterialCli
             error = "material " + materialName + " has no props chain in " + L2TwoSidedMaterials.PropsIndexRelative;
             return false;
         }
-        var eval = L2Ue2MaterialChain.Evaluate(materialName, props);
-        // Chain errors are reported the same way RebindAll reports them; the
-        // divisor only needs the diffuse texture identity.
-        for (int i = 0; i < eval.Errors.Count; i++)
-            Debug.LogError("[Water] " + eval.Errors[i]);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(materialName, props);
+        if (eval.Errors.Count > 0)
+        {
+            error = "material " + materialName + " chain evaluation failed: " + string.Join("; ", eval.Errors);
+            return false;
+        }
         if (string.IsNullOrEmpty(eval.DiffuseTexture))
         {
             error = "material " + materialName + " has no diffuse texture in its chain";

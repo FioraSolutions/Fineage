@@ -17,10 +17,7 @@ public static class L2SkyBackdropMaterial
     {
         if (props == null)
             throw new ArgumentNullException(nameof(props));
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(reference, props);
-        if (eval.Errors.Count > 0)
-            throw new InvalidOperationException("[L2Sky] original material failed: " + reference
-                + ": " + string.Join("; ", eval.Errors));
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.EvaluateRequired(reference, props, "[L2Sky] " + reference);
         return Create(eval, LoadTexture);
     }
 
