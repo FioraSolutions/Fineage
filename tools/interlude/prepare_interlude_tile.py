@@ -305,15 +305,23 @@ def fill_missing_fields(lines: list[str], terrain_info0: str, indent: str = "") 
 
 
 def strip_brush_actors(text: str) -> str:
-    """Drop every Begin Actor Class=Brush … End Actor block; the merged dump replaces them all."""
+    """Remove every top-level Brush actor block; static meshes may sit after early sky brushes (#2064 17_25)."""
     lines = text.splitlines()
-    for i, line in enumerate(lines):
-        if line.startswith("Begin Actor Class=Brush Name="):
-            out = "\n".join(lines[:i])
-            if out:
-                out += "\n"
-            return out
-    return text
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith("Begin Actor Class=Brush Name="):
+            while i < len(lines) and lines[i].strip() != "End Actor":
+                i += 1
+            if i < len(lines):
+                i += 1
+            continue
+        out.append(lines[i])
+        i += 1
+    body = "\n".join(out)
+    if text.endswith("\n") and body and not body.endswith("\n"):
+        body += "\n"
+    return body
 
 
 def append_merged_brush_dump(base_t3d: str, merged_brush_text: str) -> str:
