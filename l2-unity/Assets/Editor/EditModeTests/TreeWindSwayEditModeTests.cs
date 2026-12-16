@@ -121,7 +121,8 @@ public sealed class TreeWindSwayEditModeTests
                         for (int i = 0; i < 3; i++)
                         {
                             var local = states[i];
-                            drawn[i] = L2StaticMeshSwayStep.Step(origins[i], Wind, ref local, 15f, m, () => seed);
+                            drawn[i] = L2StaticMeshSwayStep.Step(origins[i], Wind, ref local, 15f, m,
+                                L2StaticMeshSwayStep.LegacyInvocationDeltaSeconds, () => seed);
                             states[i] = local;
                         }
                         for (int i = 1; i < 3; i++)
@@ -153,7 +154,8 @@ public sealed class TreeWindSwayEditModeTests
             var orig = new Vector3Int(0, 0, 0);
             for (int call = 1; call <= 2 * halfWave; call++)
             {
-                Vector3Int rot = L2StaticMeshSwayStep.Step(orig, Wind, ref state, f, 1f, () => 0.25f);
+                Vector3Int rot = L2StaticMeshSwayStep.Step(orig, Wind, ref state, f, 1f,
+                    L2StaticMeshSwayStep.LegacyInvocationDeltaSeconds, () => 0.25f);
                 // Wind yaw 90 deg on an unturned actor: V = (0, S0, 0), so the lean is all roll.
                 if (call == halfWave / 2)
                     Assert.Greater(rot.z, 0, "F=" + f + ": first half-wave leans to S0=+1");
@@ -181,7 +183,8 @@ public sealed class TreeWindSwayEditModeTests
                 Vector3 up0 = L2StaticMeshSwayStep.ToUnity(orig) * Vector3.up;
                 for (int call = 0; call < 40 * 15 * 2; call++)
                 {
-                    Vector3Int rot = L2StaticMeshSwayStep.Step(orig, Wind, ref state, 15f, m, rand);
+                    Vector3Int rot = L2StaticMeshSwayStep.Step(orig, Wind, ref state, 15f, m,
+                        L2StaticMeshSwayStep.LegacyInvocationDeltaSeconds, rand);
                     double tilt = Math.Sqrt((double)rot.x * rot.x + (double)rot.z * rot.z);
                     Assert.LessOrEqual(tilt, m * K + 1e-6, "pitch+roll is one lean of at most M");
                     // [I] S2 = 0.5·M·(rand − 0.5) and R.Yaw = Orig.Yaw + S2·M·K, so the jitter is ≤ M²/4.
@@ -205,7 +208,7 @@ public sealed class TreeWindSwayEditModeTests
             var sway = tree.AddComponent<L2StaticMeshSway>();
             sway.Init("speaking_tree_s.tree.splandtree1", 15f, 1f, Vector3Int.zero, tree.transform.localPosition);
             Quaternion before = tree.transform.localRotation;
-            sway.Advance(150, Wind, () => 0.25f);
+            sway.Advance(150f * L2StaticMeshSwayStep.LegacyInvocationDeltaSeconds, Wind, () => 0.25f);
             Assert.AreEqual(new Vector3(10f, 2f, 3f), tree.transform.localPosition, "pivot stays at the Location");
             float angle = Quaternion.Angle(before, tree.transform.localRotation);
             Assert.Greater(angle, 0.5f);

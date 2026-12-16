@@ -3,8 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// One swaying StaticMeshActor (mesh with <c>bSwayObject</c>). Holds the per-instance FWind::Sway
-/// state (S0/S1/S2) and the placed pose; <see cref="L2StaticMeshSwaySystem"/> steps it on a fixed
-/// 60 Hz clock and turns the whole transform around the actor Location, so bark and leaves move
+/// state (S0/S1/S2) and the placed pose; <see cref="L2StaticMeshSwaySystem"/> steps it each frame
+/// by elapsed seconds and turns the whole transform around the actor Location, so bark and leaves move
 /// as one. Added at tile load by <see cref="L2StaticMeshSwaySystem.BindTile"/>, never by hand.
 /// </summary>
 [DisallowMultipleComponent]
@@ -91,12 +91,11 @@ public sealed class L2StaticMeshSway : MonoBehaviour
     /// <summary>The original only sways an actor when it is drawn.</summary>
     internal bool IsDrawn => _renderer == null || _renderer.isVisible;
 
-    /// <summary>Runs <paramref name="calls"/> FWind::Sway calls and applies the last rotator.</summary>
-    public void Advance(int calls, Vector3Int windRotation, System.Func<float> rand)
+    /// <summary>One <c>FWind::Sway</c> step for <paramref name="deltaSeconds"/> and apply the rotator.</summary>
+    public void Advance(float deltaSeconds, Vector3Int windRotation, System.Func<float> rand)
     {
-        Vector3Int rot = origRotation;
-        for (int i = 0; i < calls; i++)
-            rot = L2StaticMeshSwayStep.Step(origRotation, windRotation, ref _state, frequency, maxSwayAngle, rand);
+        Vector3Int rot = L2StaticMeshSwayStep.Step(origRotation, windRotation, ref _state, frequency, maxSwayAngle,
+            deltaSeconds, rand);
 
         Quaternion delta = L2StaticMeshSwayStep.ToUnity(rot) * _invOrig;
         transform.localRotation = delta * _baseLocalRotation;

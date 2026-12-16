@@ -15,27 +15,27 @@ using UnityEngine;
 ///   V = Normalize((Wind.Direction.Rotation() + Orig).Vector()) * S0
 ///   R = (ftol(V.X·M·K), ftol(Orig.Yaw + S2·M·K), ftol(V.Y·M·K))       [I] target
 ///   Rotation = Orig + (R − Orig) · sin(π·S1 / F)                       (FRotator ints, truncated)
-///   S1 = float(S1 + 0.05)
+///   S1 = float(S1 + DeltaSeconds)                                        (per sway invocation)
 ///   if (S1 &gt; F) { S1 = 0; S0 = −S0; S2 = 0.5·M·(appSRand() − 0.5) }   [I] condition and S2
 ///
-/// [I] = inferred, not proven from the binary (the Ghidra compare reads differently; the
-/// decompile also has a <c>param_2 &lt;= 0</c> branch that is deliberately NOT implemented).
-/// Only <c>FWind.Direction</c> feeds this path; Speed, Accel, Force and LifeTime do not.
+/// Phase advance uses <b>seconds</b> (<c>GameEngine.FWind.DeltaSeconds</c> in
+/// decompiled <c>Engine.u</c>; retail <c>Engine.dll</c> is Themida-packed — see
+/// <c>Docs/interlude-ref/world/staticmesh-sway-fwind.md</c>). The old <c>0.05</c> constant matched
+/// one 20 Hz frame step in Clayton’s notes, not a fixed rate independent of time.
+///
+/// [I] = target rotator, flip/jitter — still inferred (binary not disassembled). Only
+/// <c>FWind.Direction</c> feeds this path; Speed, Accel, Force and LifeTime do not.
 /// </summary>
 public static class L2StaticMeshSwayStep
 {
     /// <summary>FRotator units per degree, 65536/360 = 182.0444 (MaxSwayAngle is in degrees).</summary>
     public const double RotatorUnitsPerDegree = 65536.0 / 360.0;
 
-    /// <summary>S1 advance per FWind::Sway call.</summary>
-    public const double S1PerCall = 0.05;
-
     /// <summary>
-    /// <c>RenderStaticMesh</c> invokes <c>FWind::Sway</c> once per drawn frame. Sway speed
-    /// therefore scales with frame rate; a fixed Hz decoupling makes bushes at 1.0 Frequency
-    /// look ~2× faster than retail when the client renders below 60 fps (#2348).
+    /// Legacy Clayton increment per sway call at ~20 Hz; kept for tests that simulate discrete
+    /// invocations with a fixed step (see <see cref="TreeWindSwayEditModeTests"/>).
     /// </summary>
-    public const int StepsPerRenderedFrame = 1;
+    public const float LegacyInvocationDeltaSeconds = 0.05f;
 
     /// <summary>Per-actor sway state (S0 side, S1 phase, S2 yaw jitter). Zero = never swayed.</summary>
     public struct State
@@ -87,6 +87,7 @@ public static class L2StaticMeshSwayStep
         ref State state,
         float frequency,
         float maxSwayAngle,
+        float deltaSeconds,
         Func<float> rand)
     {
         if (state.S0 == 0f)
@@ -125,7 +126,7 @@ public static class L2StaticMeshSwayStep
             orig.y + (int)(ShortestArc(orig.y, target.y) * s),
             orig.z + (int)(ShortestArc(orig.z, target.z) * s));
 
-        state.S1 = (float)(state.S1 + S1PerCall);
+        state.S1 += deltaSeconds;
         // [I] half-wave switch and S2 jitter, after Clayton.
         if (state.S1 > frequency)
         {

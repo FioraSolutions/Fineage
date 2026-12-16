@@ -4,8 +4,8 @@ using UnityEngine;
 
 /// <summary>
 /// The single StaticMesh sway path: binds every swaying actor of a loaded tile to its
-/// <see cref="L2StaticMeshSway"/> and steps each drawn instance once per rendered frame
-/// (<see cref="L2StaticMeshSwayStep.StepsPerRenderedFrame"/>), matching <c>RenderStaticMesh</c>.
+/// <see cref="L2StaticMeshSway"/> and steps each drawn instance once per frame with wall-clock
+/// <paramref name="deltaTime"/> (retail <c>FWind.DeltaSeconds</c> semantics).
 /// </summary>
 public static class L2StaticMeshSwaySystem
 {
@@ -105,10 +105,6 @@ public static class L2StaticMeshSwaySystem
         if (deltaTime <= 0f)
             return;
 
-        int steps = L2StaticMeshSwayStep.StepsPerRenderedFrame;
-        if (steps <= 0)
-            return;
-
         if (!TryWindRotation(out Vector3Int wind))
             return;
 
@@ -122,7 +118,7 @@ public static class L2StaticMeshSwaySystem
                 continue;
             }
             if (s.IsDrawn)
-                s.Advance(steps, wind, Rand);
+                s.Advance(deltaTime, wind, Rand);
         }
     }
 

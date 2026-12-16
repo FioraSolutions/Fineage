@@ -7,17 +7,11 @@ using UnityEngine;
 
 /// <summary>
 /// Small field-deco bushes (<c>bSwayObject</c> StaticMeshes) sway through
-/// <see cref="L2StaticMeshSwaySystem"/> / <see cref="L2StaticMeshSwayStep"/> only — not shader wind.
-/// Retail: mesh Frequency / MaxSwayAngle from <c>ue2-staticmesh-sway.tsv</c>; one <c>FWind::Sway</c>
-/// per rendered frame (#2348).
+/// <see cref="L2StaticMeshSwaySystem"/> only — not shader wind.
 /// </summary>
 public sealed class FoliageWindSwayEditModeTests
 {
     const string ReferenceSmallBushMesh = "field_deco_S.Aden_grass.Aden_gardengrass003";
-
-    static string SwaySystemSource =>
-        Path.GetFullPath(Path.Combine(Application.dataPath, "Scripts", "Fineage.Game", "Rendering",
-            "L2StaticMeshSwaySystem.cs"));
 
     static string MeshTablePath =>
         Path.Combine(Application.streamingAssetsPath, L2StaticMeshSwayData.MeshTableRelative);
@@ -60,65 +54,88 @@ public sealed class FoliageWindSwayEditModeTests
             out float maxAngle, out string pkg), ReferenceSmallBushMesh + " missing from " + MeshTablePath);
         Assert.IsTrue(sways, ReferenceSmallBushMesh + " must have bSwayObject in the retail bake");
         Assert.AreEqual("field_deco_S", pkg);
-        // tools/interlude-extract/ExportStaticMeshSway.java + ~/Projects/l2-ref/interlude/StaticMeshes/field_deco_S.json
         Assert.AreEqual(1f, frequency, 1e-5f);
         Assert.AreEqual(1f, maxAngle, 1e-5f);
     }
 
+    /// <summary>
+    /// Drives production <see cref="L2StaticMeshSwaySystem"/> for the reference bush; period and
+    /// peak lean must match retail constants and match across frame rates (#2348).
+    /// </summary>
     [Test]
-    public void Init_passes_retail_mesh_sway_params_to_the_actor_component()
+    public void Reference_bush_sway_period_and_lean_match_retail_at_multiple_frame_rates()
     {
         Assert.IsTrue(TryParseRetailMeshRow(ReferenceSmallBushMesh, out _, out float frequency, out float maxAngle,
             out _));
-        var go = new GameObject("bush");
+
+        float period30 = SimulateFullCycleSeconds(1f / 30f, 6f, frequency, maxAngle, out float lean30);
+        float period60 = SimulateFullCycleSeconds(1f / 60f, 6f, frequency, maxAngle, out float lean60);
+        float period144 = SimulateFullCycleSeconds(1f / 144f, 6f, frequency, maxAngle, out float lean144);
+
+        float expectedPeriod = InterludeStaticMeshSwayRetailTiming.FullCycleSecondsAtFrequency1;
+        float expectedLean = InterludeStaticMeshSwayRetailTiming.MaxLeanDegreesAtMaxSwayAngle1;
+        float tolP = InterludeStaticMeshSwayRetailTiming.PeriodToleranceSeconds;
+        float tolL = InterludeStaticMeshSwayRetailTiming.LeanToleranceDegrees;
+
+        Assert.AreEqual(expectedPeriod, period30, tolP, "30 fps full cycle");
+        Assert.AreEqual(expectedPeriod, period60, tolP, "60 fps full cycle");
+        Assert.AreEqual(expectedPeriod, period144, tolP, "144 fps full cycle");
+
+        Assert.AreEqual(expectedLean, lean30, tolL, "30 fps peak lean");
+        Assert.AreEqual(expectedLean, lean60, tolL, "60 fps peak lean");
+        Assert.AreEqual(expectedLean, lean144, tolL, "144 fps peak lean");
+    }
+
+    static float SimulateFullCycleSeconds(float frameDelta, float maxSeconds, float frequency, float maxAngle,
+        out float peakLeanDegrees)
+    {
+        var go = new GameObject("foliage-sway-sim");
         try
         {
             var sway = go.AddComponent<L2StaticMeshSway>();
             sway.Init(ReferenceSmallBushMesh, frequency, maxAngle, Vector3Int.zero, Vector3.zero);
-            Assert.AreEqual(frequency, sway.Frequency, 1e-5f);
-            Assert.AreEqual(maxAngle, sway.MaxSwayAngle, 1e-5f);
+
+            float t = 0f;
+            float initialSign = 0f;
+            bool sawOppositeSign = false;
+            float fullCycleSeconds = -1f;
+            peakLeanDegrees = 0f;
+            Vector3 up0 = Vector3.up;
+
+            while (t < maxSeconds && fullCycleSeconds < 0f)
+            {
+                L2StaticMeshSwaySystem.Tick(frameDelta);
+                t += frameDelta;
+
+                float lean = Vector3.Angle(up0, sway.transform.up);
+                if (lean > peakLeanDegrees)
+                    peakLeanDegrees = lean;
+
+                float s0 = sway.State.S0;
+                if (s0 == 0f)
+                    continue;
+                if (initialSign == 0f)
+                {
+                    initialSign = s0;
+                    continue;
+                }
+                if (!sawOppositeSign)
+                {
+                    if (Math.Sign(s0) != Math.Sign(initialSign))
+                        sawOppositeSign = true;
+                    continue;
+                }
+                if (Math.Sign(s0) == Math.Sign(initialSign))
+                    fullCycleSeconds = t;
+            }
+
+            Assert.Greater(fullCycleSeconds, 0f,
+                "full S0 cycle not observed in " + maxSeconds + "s at dt=" + frameDelta);
+            return fullCycleSeconds;
         }
         finally
         {
             UnityEngine.Object.DestroyImmediate(go);
         }
-    }
-
-    /// <summary>
-    /// Fails on the fixed 60 Hz sway clock (prod before #2348): that path stepped ~60 times per
-    /// second regardless of frame rate, so at 30 fps S1 advanced twice as fast as retail.
-    /// </summary>
-    [Test]
-    public void Sway_system_steps_once_per_rendered_frame_not_fixed_sixty_hertz()
-    {
-        string src = File.ReadAllText(SwaySystemSource);
-        StringAssert.Contains("StepsPerRenderedFrame", src,
-            "L2StaticMeshSwaySystem must use StepsPerRenderedFrame (one FWind::Sway per frame, #2348)");
-        StringAssert.DoesNotContain("CallsPerSecond", src,
-            "fixed CallsPerSecond decouples sway from frame rate and speeds up small bushes (#2348)");
-    }
-
-    [Test]
-    public void Half_sway_period_call_count_is_frequency_over_S1_per_call()
-    {
-        Assert.IsTrue(TryParseRetailMeshRow(ReferenceSmallBushMesh, out _, out float frequency, out float maxAngle,
-            out _));
-        float expectedCalls = frequency / (float)L2StaticMeshSwayStep.S1PerCall;
-        Assert.AreEqual(20, expectedCalls, 1e-4f);
-
-        var state = default(L2StaticMeshSwayStep.State);
-        float side0 = 0f;
-        var wind = new Vector3Int(0, 16384, 0);
-        for (int call = 0; call < (int)expectedCalls; call++)
-        {
-            if (call == 0)
-            {
-                L2StaticMeshSwayStep.Step(Vector3Int.zero, wind, ref state, frequency, maxAngle, () => 0.5f);
-                side0 = state.S0;
-                continue;
-            }
-            L2StaticMeshSwayStep.Step(Vector3Int.zero, wind, ref state, frequency, maxAngle, () => 0.5f);
-        }
-        Assert.AreNotEqual(side0, state.S0, "FWind::Sway flips S0 after S1 exceeds Frequency");
     }
 }
