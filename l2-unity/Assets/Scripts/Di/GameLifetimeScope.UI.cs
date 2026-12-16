@@ -149,8 +149,7 @@ public sealed partial class GameLifetimeScope
                 NetSession netSession = NetworkingPacketServices.Session;
                 if (netSession == null)
                 {
-                    IZoneSessionClipAudio zoneClipAudio = NetSession.RequireZoneClipAudioForSessionHost(container);
-                    netSession = NetSession.CreateForCompositionRoot(zoneClipAudio);
+                    netSession = NetSession.CreateForCompositionRoot(container.Resolve<IZoneSessionClipAudio>());
                 }
                 NetworkingPacketServices.Bind(session: netSession);
                 container.InjectGameObject(netSession.gameObject);

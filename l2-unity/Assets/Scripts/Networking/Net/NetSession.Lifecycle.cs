@@ -18,38 +18,13 @@ public sealed partial class NetSession : MonoBehaviour
             throw new ArgumentNullException(nameof(zoneClipAudio));
         if (Instance != null)
             return Instance;
-        PrepareHostWithZoneClipAudio(zoneClipAudio);
-        try
-        {
-            var go = new GameObject("NetSession");
-            if (Application.isPlaying)
-                DontDestroyOnLoad(go);
-            Instance = go.AddComponent<NetSession>();
-            return Instance;
-        }
-        finally
-        {
-            _compositionRootZoneClipAudio = null;
-        }
-    }
-
-    /// <summary>
-    /// Legacy self-create path. Prefer <see cref="NetworkingPacketServices.Session"/> after
-    /// AppLifetimeScope binds the composition-root host.
-    /// </summary>
-    [System.Obsolete("Use NetworkingPacketServices.Session (bound by AppLifetimeScope). Composition root may call CreateForCompositionRoot.")]
-    public static NetSession Ensure()
-    {
-        Debug.LogWarning(
-            "[Net] NetSession.Ensure() bypasses DI — migrate caller to NetworkingPacketServices.Session");
-        AudioService audio = AudioPacketServices.Service;
-        if (audio == null)
-        {
-            throw new InvalidOperationException(
-                "[Net] NetSession.Ensure() requires AudioPacketServices.Service — bootstrap audio before the session host.");
-        }
-
-        return CreateForCompositionRoot(audio);
+        var go = new GameObject("NetSession");
+        if (Application.isPlaying)
+            DontDestroyOnLoad(go);
+        var session = go.AddComponent<NetSession>();
+        session.BindZoneClipAudio(zoneClipAudio);
+        Instance = session;
+        return session;
     }
 
     /// <summary>Bound session host, or null if composition has not created one yet.</summary>
@@ -64,8 +39,6 @@ public sealed partial class NetSession : MonoBehaviour
         }
 
         Instance = this;
-        _zoneClipAudio = ConsumeZoneClipAudioFromCompositionRoot();
-        Application.quitting += SynchronizeDestroyOnApplicationQuitting;
         _commandSender = new NetCommandSender(() => _zone, NextSeq);
         _lobbyFlow = new NetLobbyFlow(
             NextSeq,

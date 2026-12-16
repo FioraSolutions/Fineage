@@ -54,6 +54,7 @@ public sealed partial class GameLifetimeScope
         RegisterIfFound<Geodata>(builder);
         RegisterLateBound<AudioManager>(builder);
         RegisterLateBound<AudioService>(builder);
+        builder.Register<IZoneSessionClipAudio>(resolver => resolver.Resolve<AudioService>(), Lifetime.Singleton);
         RegisterLateBound<MusicManager>(builder);
         RegisterLateBound<ThirdPersonListener>(builder);
         RegisterIfFound<SurfaceDetector>(builder);
