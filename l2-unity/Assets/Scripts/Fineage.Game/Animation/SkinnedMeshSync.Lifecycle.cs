@@ -35,7 +35,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
     public void SyncMesh()
     {
         if (_restLocal == null || _restLocal.Count == 0)
-            CaptureRestLocal();
+            throw AnimRestCacheMissingException(transform, "SkinnedMeshSync.Lifecycle.cs");
 
         Transform gearContainer = transform.parent;
         if (gearContainer == null)

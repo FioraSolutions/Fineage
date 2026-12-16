@@ -134,19 +134,22 @@ public partial class SkinnedMeshSync : MonoBehaviour
         }
 
         RegisterSkeletonBone(skeleton, joint.transform);
-        RegisterAnimBoneRestPose(animRoot, animRestLocal, joint.transform);
+        RegisterAnimBoneRestPose(animRestLocal, joint.transform, raceContext);
         return joint.transform;
     }
 
     static void RegisterAnimBoneRestPose(
-        Transform animRoot,
         Dictionary<Transform, Matrix4x4> animRestLocal,
-        Transform bone)
+        Transform bone,
+        string raceContext)
     {
-        if (animRoot == null || animRestLocal == null || bone == null)
-            return;
-        Matrix4x4 toRoot = animRoot.worldToLocalMatrix;
-        animRestLocal[bone] = toRoot * bone.localToWorldMatrix;
+        Transform parent = bone.parent;
+        if (parent == null)
+            throw AnimBoneRestPoseMissingException(raceContext, bone, PartSkeletonSource);
+        if (!animRestLocal.TryGetValue(parent, out Matrix4x4 parentRest))
+            throw AnimBoneRestPoseMissingException(raceContext, parent, PartSkeletonSource);
+        Matrix4x4 local = Matrix4x4.TRS(bone.localPosition, bone.localRotation, bone.localScale);
+        animRestLocal[bone] = parentRest * local;
     }
 
     static Transform ResolvePartBoneDonorParent(

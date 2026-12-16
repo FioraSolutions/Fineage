@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -86,20 +87,22 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             anim.transform.SetParent(model.transform, false);
             var sync = anim.GetComponent<SkinnedMeshSync>();
             Assert.IsNotNull(sync);
+            BootstrapAnimRestCache(sync);
 
             const string partName = "FDarkElf_m000_m00_bh";
             InstantiatePartAndSync(model, partPrefab, partName, sync);
 
-            Transform head = FindDeepChild(anim.transform, "Bip01_head")
-                ?? FindDeepChild(anim.transform, "Bip01 Head");
-            Assert.IsNotNull(head, "Bip01_head missing on anim");
+            Transform head = FindDeepChild(anim.transform, "Bip01_head");
+            Assert.IsNotNull(head, "Bip01_head missing on FDarkElf anim");
             Transform hairRest = FindMappedBoneOnBh(model, partName, "hair01");
             Assert.IsNotNull(hairRest, "hair01 missing after rest sync");
             Assert.AreEqual(head, hairRest.parent, "hair01 should parent to head after sync");
+            Transform hairChildRest = FindMappedBoneOnBh(model, partName, "Hair02");
+            Assert.IsNotNull(hairChildRest, "Hair02 missing after rest sync");
+            Assert.AreEqual(hairRest, hairChildRest.parent, "Hair02 should parent to hair01");
 
-            Vector3 restLocalPos = hairRest.localPosition;
-            Quaternion restLocalRot = hairRest.localRotation;
-            Vector3 restLocalScale = hairRest.localScale;
+            HairJointLocals restHair01 = HairJointLocals.Capture(hairRest);
+            HairJointLocals restHair02 = HairJointLocals.Capture(hairChildRest);
             Quaternion headRotAtRest = head.rotation;
 
             float sampleTime = walkClip.length * 0.5f;
@@ -114,14 +117,41 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
 
             Transform hairAnimated = FindMappedBoneOnBh(model, partName, "hair01");
             Assert.IsNotNull(hairAnimated, "hair01 missing after mid-clip sync");
+            Transform hairChildAnimated = FindMappedBoneOnBh(model, partName, "Hair02");
+            Assert.IsNotNull(hairChildAnimated, "Hair02 missing after mid-clip sync");
 
-            Assert.Less(Vector3.Distance(restLocalPos, hairAnimated.localPosition), 1e-4f);
-            Assert.Less(Quaternion.Angle(restLocalRot, hairAnimated.localRotation), 0.1f);
-            Assert.Less(Vector3.Distance(restLocalScale, hairAnimated.localScale), 1e-4f);
+            restHair01.AssertMatches(hairAnimated, "hair01");
+            restHair02.AssertMatches(hairChildAnimated, "Hair02");
         }
         finally
         {
             Object.DestroyImmediate(rigRoot);
+        }
+    }
+
+    readonly struct HairJointLocals
+    {
+        public readonly Vector3 LocalPosition;
+        public readonly Quaternion LocalRotation;
+        public readonly Vector3 LocalScale;
+
+        HairJointLocals(Vector3 localPosition, Quaternion localRotation, Vector3 localScale)
+        {
+            LocalPosition = localPosition;
+            LocalRotation = localRotation;
+            LocalScale = localScale;
+        }
+
+        public static HairJointLocals Capture(Transform bone)
+        {
+            return new HairJointLocals(bone.localPosition, bone.localRotation, bone.localScale);
+        }
+
+        public void AssertMatches(Transform bone, string label)
+        {
+            Assert.Less(Vector3.Distance(LocalPosition, bone.localPosition), 1e-4f, label + " localPosition");
+            Assert.Less(Quaternion.Angle(LocalRotation, bone.localRotation), 0.1f, label + " localRotation");
+            Assert.Less(Vector3.Distance(LocalScale, bone.localScale), 1e-4f, label + " localScale");
         }
     }
 
@@ -131,6 +161,17 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
         partInst.name = partName;
         partInst.transform.SetParent(model.transform, false);
         sync.SyncMesh();
+    }
+
+    /// <summary>Edit Mode does not run <see cref="MonoBehaviour"/> Awake on Instantiate; runtime captures rest there once.</summary>
+    static void BootstrapAnimRestCache(SkinnedMeshSync sync)
+    {
+        Assert.IsNotNull(sync);
+        MethodInfo awake = typeof(SkinnedMeshSync).GetMethod(
+            "Awake",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(awake, "SkinnedMeshSync.Awake");
+        awake.Invoke(sync, null);
     }
 
     static void DestroyChildNamed(Transform parent, string childName)
@@ -198,6 +239,16 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             if (sync == null)
             {
                 failures.Add(actor + " anim prefab missing SkinnedMeshSync");
+                return;
+            }
+
+            try
+            {
+                BootstrapAnimRestCache(sync);
+            }
+            catch (System.Exception ex)
+            {
+                failures.Add(actor + " anim rest bootstrap failed: " + ex.Message);
                 return;
             }
 

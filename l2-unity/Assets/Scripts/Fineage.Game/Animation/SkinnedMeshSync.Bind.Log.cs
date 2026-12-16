@@ -111,4 +111,33 @@ public partial class SkinnedMeshSync : MonoBehaviour
             " bone=" + boneName +
             " path=" + sourcePath);
     }
+
+    static SkinnedMeshBoneBindingException AnimRestCacheMissingException(Transform animRoot, string sourcePath)
+    {
+        if (sourcePath == null)
+            throw new ArgumentNullException(nameof(sourcePath));
+        string race = animRoot != null ? animRoot.name : "(null)";
+        string objectPath = DescribeHierarchyPath(animRoot);
+        return new SkinnedMeshBoneBindingException(
+            race,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            sourcePath,
+            "[SkinnedMeshSync] anim rest cache missing race=" + race +
+            " object=" + objectPath +
+            " path=" + sourcePath);
+    }
+
+    static string DescribeHierarchyPath(Transform node)
+    {
+        if (node == null)
+            return "(null)";
+        var parts = new System.Collections.Generic.List<string>(8);
+        for (Transform walk = node; walk != null; walk = walk.parent)
+            parts.Add(walk.name);
+        parts.Reverse();
+        return string.Join("/", parts);
+    }
 }
