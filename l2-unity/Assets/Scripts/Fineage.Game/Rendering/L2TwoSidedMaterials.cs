@@ -246,6 +246,24 @@ public static class L2TwoSidedMaterials
     }
 
     /// <summary>
+    /// Props body scoped to one package: the entry named <paramref name="name"/> in
+    /// <paramref name="package"/>, package-scoped like the runtime chain. Used by the
+    /// BSP bake for Shader-object references (Oren_DEV_T.Iron_net_1), where the short
+    /// name alone could collide across packages. False when the package has no such
+    /// entry; never falls back to another package.
+    /// </summary>
+    public static bool TryGetPackageProps(string package, string name, out string body)
+    {
+        EnsureLoaded();
+        body = null;
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(name))
+            return false;
+        if (!_propsByPackage.TryGetValue(package, out Dictionary<string, string> byName))
+            return false;
+        return byName.TryGetValue(name, out body);
+    }
+
+    /// <summary>
     /// Package-scoped chain bodies for <paramref name="material"/>, including
     /// globally unique short names from other packages so in-package refs resolve.
     /// </summary>

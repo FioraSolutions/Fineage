@@ -36,11 +36,13 @@ public sealed class ElvenVillageBspCsgEditModeTests
     {
         string path = Path.Combine(FixtureRoot, "20_20", "brushes.t3d");
         var brushes = L2T3DBrushParser.ParseFile(path);
-        var subtracts = L2BspCsgCarver.CollectSubtractVolumes(brushes);
+        var subtracts = new System.Collections.Generic.List<L2BspSubtractVolume>();
+        for (int i = 0; i < brushes.Count; i++)
+            L2BspCsgCarver.AccumulateSubtract(brushes[i], subtracts, "20_20");
         Assert.Greater(subtracts.Count, 400);
         // AntiPortal brush609 region (~ shop row Y 95k X 11k)
         bool hit = subtracts.Any(b =>
-            b.Y0 < 96000f && b.Y1 > 94000f && b.X0 < 12000f && b.X1 > 9000f);
+            b.Min.y < 96000f && b.Max.y > 94000f && b.Min.x < 12000f && b.Max.x > 9000f);
         Assert.IsTrue(hit, "expected subtract volume near doorway AntiPortal cluster");
     }
 
@@ -73,14 +75,53 @@ public sealed class ElvenVillageBspCsgEditModeTests
                 }
             }
         };
-        var subtracts = new System.Collections.Generic.List<L2BspAabb>
+        var door = new L2BspBrush
         {
-            new L2BspAabb { X0 = 150, X1 = 350, Y0 = -64, Y1 = 64, Z0 = 50, Z1 = 200 }
+            name = "DoorCut",
+            csgOper = L2BspCsgCarver.CsgSubtract,
+            position = Vector3.zero,
+            prePivot = Vector3.zero,
+            polyFlags = new[] { "PF_Default" },
+            polygons = new[]
+            {
+                new L2BspPoly { texture = "T.A", polyFlags = new[] { "PF_Default" }, vertices = new[]
+                {
+                    new Vector3(150, -64, 50), new Vector3(350, -64, 50),
+                    new Vector3(350, -64, 200), new Vector3(150, -64, 200)
+                } },
+                new L2BspPoly { texture = "T.A", polyFlags = new[] { "PF_Default" }, vertices = new[]
+                {
+                    new Vector3(150, 64, 50), new Vector3(350, 64, 50),
+                    new Vector3(350, 64, 200), new Vector3(150, 64, 200)
+                } },
+                new L2BspPoly { texture = "T.A", polyFlags = new[] { "PF_Default" }, vertices = new[]
+                {
+                    new Vector3(150, -64, 50), new Vector3(150, 64, 50),
+                    new Vector3(150, 64, 200), new Vector3(150, -64, 200)
+                } },
+                new L2BspPoly { texture = "T.A", polyFlags = new[] { "PF_Default" }, vertices = new[]
+                {
+                    new Vector3(350, -64, 50), new Vector3(350, 64, 50),
+                    new Vector3(350, 64, 200), new Vector3(350, -64, 200)
+                } },
+                new L2BspPoly { texture = "T.A", polyFlags = new[] { "PF_Default" }, vertices = new[]
+                {
+                    new Vector3(150, -64, 200), new Vector3(350, -64, 200),
+                    new Vector3(350, 64, 200), new Vector3(150, 64, 200)
+                } },
+                new L2BspPoly { texture = "T.A", polyFlags = new[] { "PF_Default" }, vertices = new[]
+                {
+                    new Vector3(150, -64, 50), new Vector3(350, -64, 50),
+                    new Vector3(350, 64, 50), new Vector3(150, 64, 50)
+                } }
+            }
         };
+        var subtracts = new System.Collections.Generic.List<L2BspSubtractVolume>();
+        L2BspCsgCarver.AccumulateSubtract(door, subtracts, "elven-wall");
         var pieces = L2BspCsgCarver.CarveFacePieces(add, add.polygons[0], Vector3.zero,
             new System.Collections.Generic.List<L2BspPortalRect>(), subtracts);
         Assert.IsNotNull(pieces);
-        Assert.Greater(pieces.Count, 1, "subtract AABB should split the wall into frame pieces");
+        Assert.Greater(pieces.Count, 1, "subtract volume should split the wall into frame pieces");
     }
 
 }

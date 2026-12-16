@@ -360,7 +360,8 @@ public final class TextureUtils {
             int size = readCompactIndex(export, p);
             if (size <= 0) return null;
             int indexLen = compactIndexLength(size);
-            if (p + indexLen + size + 10 > export.length) return null;
+            if (indexLen <= 0 || indexLen > export.length - p) return null;
+            if (size > export.length - p - indexLen - 10) return null;
             p += indexLen;
             int off = p;
             p += size;
@@ -426,7 +427,8 @@ public final class TextureUtils {
             int indexLen = compactIndexLength(size);
             int expect = expectedMipBytes(mipW, mipH, formatByte);
             if (expect >= 0 && size != expect) return null;
-            if (p + indexLen + size + 10 > export.length) return null;
+            if (indexLen <= 0 || indexLen > export.length - p) return null;
+            if (size > export.length - p - indexLen - 10) return null;
             p += indexLen;
             int off = p;
             p += size;
