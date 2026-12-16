@@ -3,6 +3,8 @@ using UnityEngine;
 
 public partial class AudioService
 {
+    static bool _soundSessionWasInstantiated;
+
     int _zoneClipSessionEpoch;
 
     /// <summary>
@@ -19,15 +21,22 @@ public partial class AudioService
 
     /// <summary>
     /// Called from <see cref="NetSession"/> <c>OnDestroy</c> when the zone session host is torn down.
-    /// <see cref="AudioService"/> outlives the session in normal play; if it is already gone, the session
-    /// must not still be running (see <see cref="AudioService.OnDestroy"/> teardown order).
+    /// Play mode exit / app quit must call <see cref="NetSession.RegisterApplicationQuittingTeardown"/> so the
+    /// session host is destroyed synchronously on <see cref="Application.quitting"/> before this service is destroyed.
     /// </summary>
+    internal static void MarkSoundSessionInstantiated() => _soundSessionWasInstantiated = true;
+
     public static void EndZoneSessionOnNetTeardown()
     {
-        if (_instance == null)
+        if (_instance != null)
+        {
+            _instance.EndZoneSession();
+            return;
+        }
+
+        if (_soundSessionWasInstantiated)
             throw new InvalidOperationException(
                 "[AudioService] Net session ended after AudioService was destroyed — " +
-                "release the session host before tearing down the Sound session (AudioService.OnDestroy).");
-        _instance.EndZoneSession();
+                "register NetSession.RegisterApplicationQuittingTeardown() from the composition root.");
     }
 }

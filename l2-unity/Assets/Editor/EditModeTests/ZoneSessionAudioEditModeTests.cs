@@ -66,6 +66,7 @@ public sealed class ZoneSessionAudioEditModeTests
         Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
         Assert.NotNull(AudioPacketServices.Service, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
 
+        NetSession.RegisterApplicationQuittingTeardown();
         _sessionHost = NetSession.CreateForCompositionRoot().gameObject;
         NetworkingPacketServices.Bind(session: _sessionHost.GetComponent<NetSession>());
 
@@ -86,6 +87,7 @@ public sealed class ZoneSessionAudioEditModeTests
         Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
         Assert.NotNull(AudioPacketServices.Service, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
 
+        NetSession.RegisterApplicationQuittingTeardown();
         _sessionHost = NetSession.CreateForCompositionRoot().gameObject;
         NetworkingPacketServices.Bind(session: _sessionHost.GetComponent<NetSession>());
 

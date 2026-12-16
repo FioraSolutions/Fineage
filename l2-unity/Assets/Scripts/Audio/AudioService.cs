@@ -75,6 +75,7 @@ public partial class AudioService : MonoBehaviour
         }
 
         _instance = this;
+        AudioService.MarkSoundSessionInstantiated();
         _pool = new AudioEmitterPool();
         EnsureClipHierarchy();
         AudioPacketServices.Bind(service: this);
@@ -85,16 +86,8 @@ public partial class AudioService : MonoBehaviour
 
     void OnDestroy()
     {
-        if (_instance != this)
-            return;
-
-        // Zone clip buses live on this component; end the net session first so NetSession.OnDestroy
-        // can call EndZoneSession while _instance is still valid (play mode exit / app quit ordering).
-        NetSession bound = NetworkingPacketServices.BoundSession;
-        if (bound != null)
-            Destroy(bound.gameObject);
-
-        _instance = null;
+        if (_instance == this)
+            _instance = null;
     }
 
     void Start()
