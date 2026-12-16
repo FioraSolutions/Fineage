@@ -1,6 +1,7 @@
 ﻿#if (UNITY_EDITOR) 
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public static class MeshSaverEditor {
 
@@ -31,8 +32,17 @@ public static class MeshSaverEditor {
 
         Mesh meshToSave = (makeNewInstance) ? Object.Instantiate(mesh) as Mesh : mesh;
 
-        if(optimizeMesh)
+        if (optimizeMesh)
             MeshUtility.Optimize(meshToSave);
+
+        IndexFormat required = meshToSave.vertexCount <= 0xFFFF
+            ? IndexFormat.UInt16
+            : IndexFormat.UInt32;
+        if (meshToSave.indexFormat != required) {
+            int[] triangles = meshToSave.triangles;
+            meshToSave.indexFormat = required;
+            meshToSave.triangles = triangles;
+        }
 
         // In place: an existing mesh asset keeps its guid (see L2BakedAssetWriter).
         return L2BakedAssetWriter.WriteInPlace(meshToSave, path);
