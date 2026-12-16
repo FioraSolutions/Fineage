@@ -1,4 +1,6 @@
 ﻿#if (UNITY_EDITOR) 
+using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -68,12 +70,26 @@ public partial class L2MaterialBuilder
             }
 
             Material material;
+            string texturePackage = Path.GetFileName(Path.GetDirectoryName(texturePath));
+            string baseName = Path.GetFileNameWithoutExtension(texturePath);
             if (materialPath.EndsWith("_h.mat") || 
                 materialPath.EndsWith("_ah.mat") || 
                 materialPath.EndsWith("_bh.mat") || 
                 materialPath.EndsWith("_ah_u00.mat") || 
                 materialPath.EndsWith("_bh_u00.mat")) {
-                material = BuildTransprentMaterial();
+                string shaderProps = Path.Combine(Path.GetDirectoryName(texturePath), "Shader", baseName + ".props.txt");
+                if (!File.Exists(shaderProps))
+                {
+                    Debug.LogError("[MaterialBuilder] missing shader props for hair material " + baseName
+                        + " at " + shaderProps);
+                    continue;
+                }
+                string hairRole = L2StaticMeshMaterialRole.Require(texturePackage, baseName, shaderProps);
+                if (hairRole == L2StaticMeshMaterialRole.RoleActor)
+                    continue;
+                if (!L2TwoSidedMaterials.TryGetPackageChainProps(texturePackage, baseName, out IReadOnlyDictionary<string, string> hairProps))
+                    throw new InvalidDataException("[MaterialBuilder] hair material " + baseName + " missing package chain props at " + shaderProps);
+                material = BuildWorldCutoutMaterial(texturePackage, baseName, hairProps);
             } else {
                 material = BuildLitMaterial(null, false);
             }

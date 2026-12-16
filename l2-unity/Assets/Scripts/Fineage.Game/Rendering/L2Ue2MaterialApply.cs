@@ -15,8 +15,6 @@ public static class L2Ue2MaterialApply
     /// <summary>UE2 deco grass on TerrainInfo DecoLayers (shader-graph wind path).</summary>
     public const string GrassShaderName = "Shader Graphs/L2Grass";
 
-    const string StaticMeshModulate2XShaderName = "L2/World/StaticMeshModulate2X";
-
     /// <summary>
     /// Properties a bound shader may use as the D3D9 AlphaRef. Apply writes the same
     /// AlphaRef/255 to every one the material exposes, so the clip, the mip coverage
@@ -57,7 +55,7 @@ public static class L2Ue2MaterialApply
         return eval.AlphaTest ? "TransparentCutout" : "Opaque";
     }
 
-    public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures)
+    public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures, string propsPackage = null)
     {
         if (material == null || eval == null)
             return;
@@ -76,12 +74,7 @@ public static class L2Ue2MaterialApply
             }
         }
         else if (!chain && (eval.AlphaTest || IsBlended(eval)))
-        {
-            // Static mesh Modulate2X keeps its shader; alpha/blend/ZWrite come from Apply below.
-            string shaderName = material.shader != null ? material.shader.name : "";
-            if (shaderName != StaticMeshModulate2XShaderName)
-                EnsureFoliageShader(material, eval);
-        }
+            ApplyCutoutShaderFamily(material, eval, propsPackage);
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);
         SetTex(material, eval, "_MainTex", eval.DiffuseTexture, textures);
@@ -304,14 +297,52 @@ public static class L2Ue2MaterialApply
         }
     }
 
-    /// <summary>
-    /// Imported URP Lit / SpeedTree foliage must land on <see cref="TreeLeafShaderName"/>.
-    /// L2/World/StaticMeshModulate2X is upgraded in place by <see cref="Apply"/> (alpha, blend, queue).
-    /// </summary>
-    static void EnsureFoliageShader(Material material, L2Ue2MaterialChain.Eval eval)
+    static void ApplyCutoutShaderFamily(Material material, L2Ue2MaterialChain.Eval eval, string propsPackage)
     {
         if (material == null || eval == null)
             return;
+
+        string sn = material.shader != null ? material.shader.name : "";
+        if (sn == TreeLeafShaderName
+            || sn == L2StaticMeshMaterialRole.StaticMeshShaderName
+            || sn == GrassShaderName)
+            return;
+
+        string package = propsPackage;
+        if (string.IsNullOrEmpty(package) && material != null)
+            L2TwoSidedMaterials.TryGetChainProps(material, out _, out package, out _);
+        if (string.IsNullOrEmpty(package))
+            throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " cutout apply missing props package");
+
+        string role = L2StaticMeshMaterialRole.Require(package, eval.MaterialName, material != null ? material.name : null);
+        if (role == L2StaticMeshMaterialRole.RoleActor)
+            throw new InvalidDataException("[Ue2Material] material " + package + "." + eval.MaterialName + " cutout has actor role");
+
+        if (role == L2StaticMeshMaterialRole.RoleTreeLeaf)
+            EnsureTreeLeafShader(material, eval.MaterialName);
+        else if (role == L2StaticMeshMaterialRole.RoleStaticMesh)
+            EnsureStaticMeshShader(material, eval.MaterialName);
+    }
+
+    static void EnsureStaticMeshShader(Material material, string materialName)
+    {
+        if (material.shader != null && material.shader.name == L2StaticMeshMaterialRole.StaticMeshShaderName)
+            return;
+        string sn = material.shader != null ? material.shader.name : "";
+        bool stock = string.IsNullOrEmpty(sn)
+            || sn.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)
+            || sn == "Standard"
+            || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (!stock)
+            return;
+        Shader shader = Shader.Find(L2StaticMeshMaterialRole.StaticMeshShaderName);
+        if (shader == null)
+            throw new InvalidDataException("[Ue2Material] material " + materialName + " shader " + L2StaticMeshMaterialRole.StaticMeshShaderName + " missing");
+        material.shader = shader;
+    }
+
+    static void EnsureTreeLeafShader(Material material, string materialName)
+    {
         if (material.shader != null && material.shader.name == TreeLeafShaderName)
             return;
         string sn = material.shader != null ? material.shader.name : "";
@@ -321,13 +352,10 @@ public static class L2Ue2MaterialApply
             || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0;
         if (!stock)
             return;
-        Shader target = Shader.Find(TreeLeafShaderName);
-        if (target == null)
-        {
-            Debug.LogError("[Ue2Material] material " + eval.MaterialName + " shader " + TreeLeafShaderName + " missing");
-            return;
-        }
-        material.shader = target;
+        Shader leaf = Shader.Find(TreeLeafShaderName);
+        if (leaf == null)
+            throw new InvalidDataException("[Ue2Material] material " + materialName + " shader " + TreeLeafShaderName + " missing");
+        material.shader = leaf;
     }
 
     public static bool IsLeafShader(Shader shader)

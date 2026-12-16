@@ -161,7 +161,8 @@ public sealed class L2BrushMaterialResolver
         L2Ue2MaterialApply.Apply(mat, eval, 0f, reference =>
             string.Equals(reference, eval.DiffuseTexture, StringComparison.OrdinalIgnoreCase)
                 ? (Texture)diffuse
-                : AssetDatabase.LoadAssetAtPath<Texture2D>(ResolveChainTexturePath(reference, textureReference, brushName)));
+                : AssetDatabase.LoadAssetAtPath<Texture2D>(ResolveChainTexturePath(reference, textureReference, brushName)),
+            package);
         EditorUtility.SetDirty(mat);
         return mat;
     }

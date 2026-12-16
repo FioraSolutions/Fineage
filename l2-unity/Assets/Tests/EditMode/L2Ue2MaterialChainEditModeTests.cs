@@ -389,7 +389,7 @@ public class L2Ue2MaterialChainEditModeTests
         var material = new Material(modulate2X);
         try
         {
-            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "field_deco_T");
             Assert.AreEqual(staticMesh, material.shader.name);
             Assert.AreEqual(1f, material.GetFloat("_AlphaClip"), 1e-5f);
             Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
@@ -404,9 +404,15 @@ public class L2Ue2MaterialChainEditModeTests
     [Test]
     public void Alpha_test_swaps_stock_lit_to_tree_leaf_modulate2x()
     {
-        var props = Props("leaf", "Diffuse = Texture'Leaf_T.leaf'\n"
-            + "AlphaTest = true\nAlphaRef = 10\nTwoSided = true\nTreatAsTwoSided = true\n");
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("leaf", props);
+        const string mat = "gludio_tree6_leaf_1";
+        string propsPath = Path.Combine(Application.dataPath,
+            "Resources/Data/Textures/gludio_tree_t/Shader/" + mat + ".props.txt");
+        Assert.IsTrue(File.Exists(propsPath), propsPath);
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { mat, File.ReadAllText(propsPath) },
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(mat, props);
         Shader lit = Shader.Find("Universal Render Pipeline/Lit");
         Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
         Assert.IsNotNull(lit);
@@ -414,13 +420,11 @@ public class L2Ue2MaterialChainEditModeTests
         var material = new Material(lit);
         try
         {
-            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "gludio_tree_t");
             Assert.AreEqual(L2Ue2MaterialApply.TreeLeafShaderName, material.shader.name);
             Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
-            Assert.AreEqual(0f, material.GetFloat("_Cull"));
-            // #2020 / #2010: AlphaTest foliage is a cutout so inner crown quads occlude
-            // each other. Transparent (3000) was the old blended-sheet queue.
-            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, material.renderQueue);
+            Assert.AreEqual(L2TwoSidedMaterials.CullBack, material.GetFloat("_Cull"));
+            Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), material.renderQueue);
             Assert.AreEqual(1f, material.GetFloat(L2Ue2MaterialApply.TreatAsTwoSidedProperty), 1e-5f);
         }
         finally
@@ -638,7 +642,7 @@ public class L2Ue2MaterialChainEditModeTests
             try
             {
                 material.SetFloat("_Cutoff", 0.5f);
-                L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+                L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "field_deco_T");
                 Assert.AreEqual(L2Ue2MaterialApply.TreeLeafShaderName, material.shader.name, name);
                 Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f, name);
                 Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f, name);

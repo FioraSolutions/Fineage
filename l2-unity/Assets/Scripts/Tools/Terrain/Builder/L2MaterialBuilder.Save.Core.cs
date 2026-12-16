@@ -1,4 +1,6 @@
 ﻿#if (UNITY_EDITOR) 
+using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -15,23 +17,28 @@ public partial class L2MaterialBuilder
         return texture;
     }
 
-    static Material BuildTransprentMaterial() {
-        Material material = new Material(Shader.Find("Universal Render Pipeline/Nature/SpeedTree8_PBRLit"));
-        material.SetFloat("_AlphaClip", 0.5f);
-        material.SetInt("_WindQuality", 0);
-        material.SetInt("EFFECT_EXTRA_TEX", 0);
-        material.SetInt("_NormalMapKwToggle", 0);
-        material.SetInt("_HueVariationKwToggle", 0);
-        material.SetFloat("_AlphaClipThreshold", 0.5f);
-        material.SetFloat("_Glossiness", 0f);
-        // Debug.Log($"_AlphaClip: {material.GetFloat("_AlphaClip")}");
-        // Debug.Log($"_WindQuality: {material.GetInt("_WindQuality")}");
-        // Debug.Log($"EFFECT_EXTRA_TEX: {material.GetInt("EFFECT_EXTRA_TEX")}");
-        // Debug.Log($"_NormalMapKwToggle: {material.GetInt("_NormalMapKwToggle")}");
-        // Debug.Log($"_HueVariationKwToggle: {material.GetInt("_HueVariationKwToggle")}");
-        // Debug.Log($"_AlphaClipThreshold: {material.GetFloat("_AlphaClipThreshold")}");
-
+    static Material BuildWorldCutoutMaterial(string texturePackage, string materialName, IReadOnlyDictionary<string, string> props)
+    {
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(materialName, props);
+        if (eval.Errors.Count > 0)
+        {
+            Debug.LogError("[MaterialBuilder] " + texturePackage + "." + materialName + ": "
+                + string.Join("; ", eval.Errors));
+            throw new InvalidDataException("[MaterialBuilder] props evaluate failed for " + texturePackage + "." + materialName);
+        }
+        Material material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        L2Ue2MaterialApply.Apply(material, eval, 0f, reference => LoadTextureForEval(reference, texturePackage), texturePackage);
         return material;
+    }
+
+    static Texture2D LoadTextureForEval(string reference, string texturePackage)
+    {
+        if (string.IsNullOrEmpty(reference))
+            return null;
+        string[] parts = reference.Split('.');
+        string texName = parts[parts.Length - 1];
+        string path = "Assets/Resources/Data/Textures/" + texturePackage + "/" + texName + ".png";
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 }
 #endif

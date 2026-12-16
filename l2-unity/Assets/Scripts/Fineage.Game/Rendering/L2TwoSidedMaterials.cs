@@ -264,6 +264,24 @@ public static class L2TwoSidedMaterials
     }
 
     /// <summary>
+    /// Chain props for a texture package and material name (Shnok/2 / BSP shader placement).
+    /// </summary>
+    public static bool TryGetPackageChainProps(
+        string package,
+        string materialName,
+        out IReadOnlyDictionary<string, string> props)
+    {
+        EnsureLoaded();
+        props = null;
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(materialName))
+            return false;
+        if (!TryGetPackageProps(package, materialName, out _))
+            return false;
+        props = PropsForPackage(package);
+        return true;
+    }
+
+    /// <summary>
     /// Package-scoped chain bodies for <paramref name="material"/>, including
     /// globally unique short names from other packages so in-package refs resolve.
     /// </summary>
