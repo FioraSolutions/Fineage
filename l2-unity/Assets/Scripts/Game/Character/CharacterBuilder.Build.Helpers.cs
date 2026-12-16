@@ -5,13 +5,20 @@ using VContainer;
 public partial class CharacterBuilder : MonoBehaviour
 {
     /// <summary>Single <c>Instantiate</c> entry for actor container prefabs; captures anim rest when the prefab includes <see cref="SkinnedMeshSync"/>.</summary>
-    GameObject InstantiateActorContainer(GameObject prototype)
+    public static GameObject InstantiateActorContainer(GameObject prototype, Transform parent = null)
     {
         if (prototype == null)
             throw new ArgumentNullException(nameof(prototype));
-        GameObject entity = Instantiate(prototype);
+        GameObject entity = parent != null
+            ? Instantiate(prototype, parent)
+            : Instantiate(prototype);
         SkinnedMeshSync.CaptureAnimRestOnFreshContainer(entity);
         return entity;
+    }
+
+    GameObject InstantiateActorContainer(GameObject prototype)
+    {
+        return InstantiateActorContainer(prototype, null);
     }
 
     GameObject AcquireUserContainer(GameObject prototype, EntityType entityType, out bool reused)
