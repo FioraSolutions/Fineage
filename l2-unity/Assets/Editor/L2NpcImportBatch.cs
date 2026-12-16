@@ -547,15 +547,8 @@ public static class L2NpcImportBatch
         return map;
     }
 
-    static void PostProcessNpcClip(AnimationClip clip)
-    {
-        if (clip == null)
-            return;
-        L2AnimClipPipeline.StripRedundantEulerCurves(clip);
-        L2AnimClipPipeline.ApplyStandardLoopSettings(
-            clip,
-            L2AnimClipPipeline.ShouldLoopNpcLocomotion(clip.name));
-    }
+    static void PostProcessNpcClip(AnimationClip clip) =>
+        L2AnimClipPipeline.PostProcessCreatureExportClip(clip);
 
     static string Normalize(string n)
     {
