@@ -42,6 +42,6 @@ public partial class CharacterCreator
 
         currentPawn = null;
         currentPawnIndex = -1;
-        _pawnRotating = false;
+        PublishRotationTarget();
     }
 }

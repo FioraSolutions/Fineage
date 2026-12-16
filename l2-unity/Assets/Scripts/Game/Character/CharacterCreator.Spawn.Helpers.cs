@@ -30,6 +30,7 @@ public partial class CharacterCreator
         SetGalleryVisible(baseIndex, count, selectedIndex: -1);
         currentPawn = null;
         currentPawnIndex = -1;
+        PublishRotationTarget();
     }
 
     /// <summary>Interlude class stage (#933): show Male + Female for the chosen class.</summary>
@@ -45,6 +46,7 @@ public partial class CharacterCreator
         SetGalleryVisible(classBase, 2, selectedIndex: -1);
         currentPawn = null;
         currentPawnIndex = -1;
+        PublishRotationTarget();
     }
 
     public void SelectPawn(string race, string pawnClass, string gender) {
@@ -63,12 +65,15 @@ public partial class CharacterCreator
         {
             currentPawn.SetActive(true);
         }
+
+        PublishRotationTarget();
     }
 
     public void ResetPawnSelection() {
         HideAllCharCreatePawns();
         currentPawn = null;
         currentPawnIndex = -1;
+        PublishRotationTarget();
     }
 
     void SetGalleryVisible(int baseIndex, int count, int selectedIndex)

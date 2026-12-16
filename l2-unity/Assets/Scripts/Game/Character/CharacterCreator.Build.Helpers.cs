@@ -17,13 +17,26 @@ public partial class CharacterCreator
             selectable.SetDestination(pawnData);
     }
 
-    public void RotatePawn(bool right) {
-        _pawnRotating = true;
-        _pawnRotatingRight = right;
+    public void RotatePawn(bool right)
+    {
+        if (_pawnView == null)
+        {
+            throw new InvalidOperationException(
+                "[CharacterCreator] RotatePawn: LobbyPawnViewManipulator missing — login scope did not register the lobby pawn view.");
+        }
+
+        _pawnView.BeginRotateRight(right);
     }
 
-    public void StopRotatingPawn() {
-        _pawnRotating = false;
+    public void StopRotatingPawn()
+    {
+        if (_pawnView == null)
+        {
+            throw new InvalidOperationException(
+                "[CharacterCreator] StopRotatingPawn: LobbyPawnViewManipulator missing — login scope did not register the lobby pawn view.");
+        }
+
+        _pawnView.EndRotate();
     }
 
     public GameObject FallbackPawn() {

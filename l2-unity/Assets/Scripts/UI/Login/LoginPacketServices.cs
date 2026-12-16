@@ -50,6 +50,9 @@ public static partial class LoginPacketServices
     public static LoginCameraManager LoginCamera =>
         (_login != null ? _login.Camera : null) ?? LegacyLoginCameraInstance();
 
+    public static LobbyPawnViewManipulator PawnView =>
+        (_login != null ? _login.PawnView : null) ?? LegacyLobbyPawnViewInstance();
+
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
 
 

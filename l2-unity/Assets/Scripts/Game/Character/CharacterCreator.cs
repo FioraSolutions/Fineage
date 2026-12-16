@@ -15,6 +15,7 @@ public partial class CharacterCreator : MonoBehaviour
     [Inject] private LogongrpTable _logonGrps;
     [Inject] private IAnimationManager _animations;
     [Inject] private IObjectResolver _lobbyScope;
+    [Inject] private LobbyPawnViewManipulator _pawnView;
 
     private IAnimationManager Animations
     {
@@ -32,9 +33,6 @@ public partial class CharacterCreator : MonoBehaviour
     }
 
     private List<Logongrp> LogonGrps => TablePacketServices.LogonGrps.LogonGrps;
-
-    private bool _pawnRotating = false;
-    private bool _pawnRotatingRight = true;
 
     private GameObject _pawnContainer;
     public int PawnIndex { get { return currentPawnIndex; } }

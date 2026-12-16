@@ -11,6 +11,7 @@ public sealed partial class LoginRuntime
     public CharSelectWindow CharSelect => Get<CharSelectWindow>();
     public CharCreationWindow CharCreate => Get<CharCreationWindow>();
     public LoginCameraManager Camera => Get<LoginCameraManager>();
+    public LobbyPawnViewManipulator PawnView => Get<LobbyPawnViewManipulator>();
     public CharacterSelector Selector => Get<CharacterSelector>();
     public CharacterCreator Creator => Get<CharacterCreator>();
 }

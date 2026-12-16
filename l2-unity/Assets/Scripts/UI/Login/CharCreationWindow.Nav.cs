@@ -40,16 +40,19 @@ public partial class CharCreationWindow
     }
 
     private void ToggleZoomin(bool removeOnly) {
-        if(pawnZoominButton.ClassListContains("toggle")) {
-            LoginCamera.ZoomOut();
-
-            pawnZoominButton.RemoveFromClassList("toggle");
-        } else {
-
-            LoginCamera.ZoomIn();
-
-            pawnZoominButton.AddToClassList("toggle");
+        LobbyPawnViewManipulator pawnView = LoginPacketServices.PawnView;
+        if (pawnView == null)
+        {
+            throw new InvalidOperationException(
+                "[CharCreationWindow] ToggleZoomin: LobbyPawnViewManipulator missing from login scope.");
         }
+
+        pawnView.ToggleDetailZoom();
+
+        if (pawnView.IsDetailZoomed)
+            pawnZoominButton.AddToClassList("toggle");
+        else
+            pawnZoominButton.RemoveFromClassList("toggle");
     }
 
 }

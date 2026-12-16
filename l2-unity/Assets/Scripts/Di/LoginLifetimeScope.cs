@@ -21,6 +21,7 @@ public sealed class LoginLifetimeScope : LifetimeScope
         LifetimeScopeMonoRegistration.RegisterIfFound<CharSelectWindow>(builder);
         LifetimeScopeMonoRegistration.RegisterIfFound<CharCreationWindow>(builder);
         LifetimeScopeMonoRegistration.RegisterIfFound<LoginCameraManager>(builder);
+        LifetimeScopeMonoRegistration.RegisterIfFound<LobbyPawnViewManipulator>(builder);
         LifetimeScopeMonoRegistration.RegisterIfFound<CharacterSelector>(builder);
         LifetimeScopeMonoRegistration.RegisterIfFound<CharacterBuilder>(builder);
         LifetimeScopeMonoRegistration.RegisterIfFound<CharacterCreator>(builder);

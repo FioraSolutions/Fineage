@@ -20,6 +20,7 @@ public partial class CharacterSelector
 
             _selectedCharacterSlot = slot;
             _selectedCharacter = _characters[slot];
+            PublishSelectedPawnRotationTarget(slot);
 
             LoginPacketServices.CharSelect.SelectSlot(slot);
         }
@@ -43,6 +44,7 @@ public partial class CharacterSelector
 
             _selectedCharacterSlot = slot;
             _selectedCharacterInterlude = _charactersInterlude[slot];
+            PublishSelectedPawnRotationTarget(slot);
 
             LoginPacketServices.CharSelect.SelectInterludeSlot(slot);
         }

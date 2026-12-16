@@ -6,19 +6,11 @@ using VContainer;
 
 public partial class CharacterCreator : MonoBehaviour
 {
-    private void Update() {
-        if (currentPawn == null) {
-            _pawnRotating = false;
+    void PublishRotationTarget()
+    {
+        if (_pawnView == null)
             return;
-        }
-
-        if(_pawnRotating) {
-            if (_pawnRotatingRight) {
-                currentPawn.transform.eulerAngles = new Vector3(0, currentPawn.transform.eulerAngles.y + Time.deltaTime * 69f, 0);
-            } else {
-                currentPawn.transform.eulerAngles = new Vector3(0, currentPawn.transform.eulerAngles.y - Time.deltaTime * 69f, 0);
-            }
-        }
+        _pawnView.SetRotationTarget(currentPawn != null ? currentPawn.transform : null);
     }
 
     GameObject EnsureCharCreatePawn(int index)

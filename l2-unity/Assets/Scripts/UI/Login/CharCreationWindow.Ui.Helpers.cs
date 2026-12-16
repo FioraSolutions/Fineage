@@ -48,11 +48,11 @@ public partial class CharCreationWindow : L2Window
         pawnZoominButton.AddManipulator(new ButtonClickSoundManipulator(pawnZoominButton));
 
         pawnRotateLeftButton.RegisterCallback<PointerDownEvent>((evt) => {
-            Creator.RotatePawn(true);
+            Creator.RotatePawn(false);
         }, TrickleDown.TrickleDown);
 
         pawnRotateRightButton.RegisterCallback<PointerDownEvent>((evt) => {
-            Creator.RotatePawn(false);
+            Creator.RotatePawn(true);
         }, TrickleDown.TrickleDown);
 
         pawnRotateLeftButton.RegisterCallback<PointerUpEvent>((evt) => {

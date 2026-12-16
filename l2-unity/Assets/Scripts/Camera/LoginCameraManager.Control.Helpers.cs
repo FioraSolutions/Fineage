@@ -27,11 +27,27 @@ public partial class LoginCameraManager : MonoBehaviour
         AudioListenerLifecycle.Attach(cam);
     }
 
-    public void ZoomIn() {
-        SwitchCamera(_activeCamera.transform.GetChild(0).GetComponent<Camera>());
+    public void ZoomIn()
+    {
+        Camera detail = RequireDetailZoomCameraForActive();
+        SwitchCamera(detail);
     }
 
-    public void ZoomOut() {
-        SwitchCamera(_activeCamera.transform.parent.GetComponent<Camera>());
+    public void ZoomOut()
+    {
+        if (_activeCamera == null)
+        {
+            throw new InvalidOperationException(
+                "[LoginCameraManager] ZoomOut: no active lobby camera.");
+        }
+
+        if (_zoomBodyCamera == null)
+        {
+            throw new InvalidOperationException(
+                "[LoginCameraManager] ZoomOut: body camera unknown for active '" + _activeCamera.name
+                + "' path=" + BuildTransformPath(_activeCamera.transform) + "'.");
+        }
+
+        SwitchCamera(_zoomBodyCamera);
     }
 }

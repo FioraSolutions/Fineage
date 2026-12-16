@@ -17,6 +17,7 @@ public partial class LoginCameraManager : MonoBehaviour
             _activeCamera = obj;
 
             LoginLobbyPresentation.OnSwitchCamera(obj);
+            RefreshDetailZoomPair(obj);
 
             if (camera == "CharSelect")
             {

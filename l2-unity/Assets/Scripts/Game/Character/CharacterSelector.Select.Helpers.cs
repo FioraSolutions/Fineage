@@ -71,4 +71,18 @@ public partial class CharacterSelector
             SelectInterludeCharacter(entity.CharacterInfoInterlude.Slot);
         }
     }
+
+    void PublishSelectedPawnRotationTarget(int slot)
+    {
+        LobbyPawnViewManipulator pawnView = LoginPacketServices.PawnView;
+        if (pawnView == null)
+            return;
+        if (slot < 0 || slot >= _characterGameObjects.Count || _characterGameObjects[slot] == null)
+        {
+            pawnView.SetRotationTarget(null);
+            return;
+        }
+
+        pawnView.SetRotationTarget(_characterGameObjects[slot].transform);
+    }
 }
