@@ -11,10 +11,10 @@ public partial class Entity : ILocomotionActor
     protected string LocomotionWeaponSuffix()
     {
         if (_gear != null && !string.IsNullOrEmpty(_gear.WeaponAnim))
-            return LineageWarriorAnimAlias.BodyWeaponToken(LocomotionBodyName(), _gear, _gear.WeaponAnim);
+            return LineageWarriorBodyWeapon.Token(LocomotionBodyName(), _gear, _gear.WeaponAnim);
         UserEntity user = this as UserEntity;
         if (user != null && !string.IsNullOrEmpty(user.WeaponAnim))
-            return LineageWarriorAnimAlias.BodyWeaponToken(LocomotionBodyName(), user.Gear, user.WeaponAnim);
+            return LineageWarriorBodyWeapon.Token(LocomotionBodyName(), user.Gear, user.WeaponAnim);
         return "hand";
     }
 

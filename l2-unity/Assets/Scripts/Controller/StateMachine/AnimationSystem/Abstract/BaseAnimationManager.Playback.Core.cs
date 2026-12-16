@@ -68,11 +68,11 @@ public abstract partial class BaseAnimationManager
     {
         Entity entity = GetEntity(objectId);
         if (entity is PlayerEntity player)
-            return LineageWarriorAnimAlias.BodyWeaponToken(BodyNameOf(entity), player.Gear, player.GetEquippedWeaponName());
+            return LineageWarriorBodyWeapon.Token(BodyNameOf(entity), player.Gear, player.GetEquippedWeaponName());
 
         UserEntity user = entity as UserEntity;
         if (user != null)
-            return LineageWarriorAnimAlias.BodyWeaponToken(BodyNameOf(entity), user.Gear, user.WeaponAnim);
+            return LineageWarriorBodyWeapon.Token(BodyNameOf(entity), user.Gear, user.WeaponAnim);
 
         // Char-select pawn: not an Entity, the actor itself carries the weapon token.
         if (entity == null)

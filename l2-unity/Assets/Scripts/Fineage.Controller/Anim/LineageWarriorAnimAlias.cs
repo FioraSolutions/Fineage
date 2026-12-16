@@ -118,48 +118,6 @@ public static class LineageWarriorAnimAlias
     /// Atk01AnimName[7]=Atk01_Hand_MOrc; index 3 = *_Dual_*). So a handness-7 weapon uses the weapon part of
     /// WaitAnimName[7] ("hand"). Other weapons keep their token. Gear without a weapon object keeps its token.
     /// </summary>
-    /// <summary>
-    /// The .int body section of an animator/override controller name ("MOrc", "MOrc (Override)"): the RaceClipTable
-    /// profile of that name. Null when the name is not a player body.
-    /// </summary>
-    public static string PlayerBodyOf(string controllerName)
-    {
-        if (string.IsNullOrEmpty(controllerName))
-            return null;
-        SkillAnimationDatabase.RaceClipProfile profile = SkillAnimationDatabase.ResolveRaceProfile(controllerName);
-        return profile != null && IsPlayerBody(profile.Race) ? profile.Race : null;
-    }
-
-    public static string BodyWeaponToken(string controllerName, Gear gear, string token)
-    {
-        string body = PlayerBodyOf(controllerName);
-        if (gear == null)
-            return token;
-        Weapon equipped = gear.EquippedRightHandWeapon != null ? gear.EquippedRightHandWeapon
-            : gear.EquippedLeftHandWeapon != null ? gear.EquippedLeftHandWeapon
-            : gear.EquippedLeftHandShield;
-        if (equipped == null || string.IsNullOrEmpty(body) || !IsPlayerBody(body))
-            return token;
-        if (equipped.Weapongrp == null)
-            throw new InvalidOperationException(
-                "[LineageWarrior] body " + body + ": equipped weapon item " + equipped.Id +
-                " has no weapongrp row (Weapongrp_interlude.txt): its body weapon token cannot be resolved");
-        if (equipped.Weapongrp.Handness != WeaponDualFist)
-            return token;
-        if (!TryGetSlot(body, "WaitAnimName", WeaponDualFist, out string sequence))
-            throw new InvalidOperationException(
-                "[LineageWarrior] body " + body + ": LineageWarrior.int has no WaitAnimName[7] (" + RelativePath + ")");
-        string[] parts = sequence.Split('_');
-        if (parts.Length != 3)
-            throw new InvalidOperationException(
-                "[LineageWarrior] body " + body + ": WaitAnimName[7] names '" + sequence + "', not <slot>_<weapon>_<body>");
-        string stance = parts[1].ToLowerInvariant();
-        if (!TryWeaponIndex(stance, out int _))
-            throw new InvalidOperationException(
-                "[LineageWarrior] body " + body + ": WaitAnimName[7] names '" + sequence + "' with unknown weapon '" + parts[1] + "'");
-        return stance;
-    }
-
     public static string NormalizeWeapon(string weaponToken)
     {
         if (string.IsNullOrEmpty(weaponToken))

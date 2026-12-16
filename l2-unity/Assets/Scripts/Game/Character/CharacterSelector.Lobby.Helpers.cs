@@ -26,7 +26,7 @@ public partial class CharacterSelector
         entity.CharacterInfoInterlude = info;
         UserGear gear = pawnObject.GetComponent<UserGear>();
         if (gear != null)
-            entity.WeaponAnim = LineageWarriorAnimAlias.BodyWeaponToken(info.CharacterRaceAnimation, gear, gear.WeaponAnim);
+            entity.WeaponAnim = LineageWarriorBodyWeapon.Token(info.CharacterRaceAnimation, gear, gear.WeaponAnim);
         creator.PlacePawn(pawnObject, _pawnData[index], character.Name, _container);
     }
 
