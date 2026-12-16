@@ -132,11 +132,12 @@ public static class L2InterludeStaticMeshColliders
             {
                 string tileId = TileIdFromPrefabPath(p);
                 if (!string.IsNullOrEmpty(tileId))
-                    flagsAttached += L2InterludeStaticMeshActorCollisionSync.SyncPrefab(root, tileId);
+                    flagsAttached += L2InterludeStaticMeshActorCollisionSync.SyncPrefab(root, tileId, p);
 
                 foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
                 {
                     if (mf.sharedMesh == null) continue;
+                    L2InterludeOfficialWaterSheet.RequireMarkerOrThrow(tileId, mf, p);
                     if (L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
                         continue;
                     string placementMeshRef = L2StaticMeshActorRef.GetMeshRef(mf.gameObject);

@@ -1,34 +1,33 @@
+using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// #2309: zero-extent click/move rays must pass through tree crown (AlphaTest foliage)
-/// and hit walkable geometry behind; trunk submeshes still block (UE2 StaticMeshActor defaults:
-/// bBlockZeroExtentTraces on Actor.uc, solid shell on mesh — see L2StaticMeshColliderBake).
+/// #2309 red-proof / fix gate: uses only committed <c>StaticMeshes.prefab</c> geometry and
+/// <see cref="MeshCollider"/> shells (present on <c>origin/dev</c>). On dev the collider mesh equals
+/// the render mesh, so a vertical ray through the leaf submesh hits the tree before the ground.
+/// After solid-subset collider bake, the same ray reaches walkable geometry; a horizontal ray through
+/// the bark submesh still hits the trunk collider.
 /// </summary>
 public sealed class FoliageColliderPickEditModeTests
 {
-    const string BarkMaterialPath =
-        "Assets/Resources/Data/Textures/oren_tree_t/Materials/Oren_Darkelf_bark006.mat";
-    const string LeafMaterialPath =
-        "Assets/Resources/Data/StaticMeshes/Oren_tree_S/Materials/Oren_Darkelf_Leaf004_1.mat";
     const string DarkElfTilePrefabPath = "Assets/Resources/Data/Maps/20_18/StaticMeshes.prefab";
     const string DarkElfTreeMeshName = "Oren_tree_S.DarkElf.Oren_Darkelf_tree11";
 
-    readonly List<Object> _cleanup = new List<Object>();
+    readonly List<UnityEngine.Object> _cleanup = new List<UnityEngine.Object>();
     GameObject _root;
 
     [TearDown]
     public void TearDown()
     {
         if (_root != null)
-            Object.DestroyImmediate(_root);
+            UnityEngine.Object.DestroyImmediate(_root);
         for (int i = _cleanup.Count - 1; i >= 0; i--)
         {
             if (_cleanup[i] != null)
-                Object.DestroyImmediate(_cleanup[i]);
+                UnityEngine.Object.DestroyImmediate(_cleanup[i]);
         }
         _cleanup.Clear();
     }
@@ -36,104 +35,143 @@ public sealed class FoliageColliderPickEditModeTests
     [Test]
     public void Zero_extent_ray_through_crown_hits_ground_trunk_ray_is_blocked()
     {
-        Material bark = AssetDatabase.LoadAssetAtPath<Material>(BarkMaterialPath);
-        Material leaf = AssetDatabase.LoadAssetAtPath<Material>(LeafMaterialPath);
-        Assert.IsNotNull(bark, BarkMaterialPath);
-        Assert.IsNotNull(leaf, LeafMaterialPath);
-        Assert.IsFalse(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(leaf));
-        Assert.IsTrue(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(bark));
+        GameObject prefabRoot = AssetDatabase.LoadAssetAtPath<GameObject>(DarkElfTilePrefabPath);
+        Assert.IsNotNull(prefabRoot, DarkElfTilePrefabPath);
+        Assert.IsTrue(
+            TryPickBakedTreeActor(prefabRoot.transform, DarkElfTreeMeshName, out Transform treeInPrefab),
+            "no " + DarkElfTreeMeshName + " with MeshCollider in " + DarkElfTilePrefabPath);
 
-        Mesh renderMesh = BuildDarkElfTreeStandInMesh();
-        _cleanup.Add(renderMesh);
+        var tree = UnityEngine.Object.Instantiate(treeInPrefab.gameObject);
+        _cleanup.Add(tree);
+        tree.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
 
-        var colliderResult = L2StaticMeshColliderBake.ResolveColliderMesh(
-            renderMesh, new[] { bark, leaf }, "FoliageColliderPickEditModeTests.tree");
-        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.SolidSubset, colliderResult.Kind);
-        Assert.IsNotNull(colliderResult.Mesh);
-        Assert.AreNotSame(renderMesh, colliderResult.Mesh);
-        Mesh colliderMesh = colliderResult.Mesh;
+        MeshFilter mf = tree.GetComponent<MeshFilter>();
+        MeshRenderer mr = tree.GetComponent<MeshRenderer>();
+        MeshCollider treeMc = tree.GetComponent<MeshCollider>();
+        Assert.IsNotNull(mf);
+        Assert.IsNotNull(mr);
+        Assert.IsNotNull(treeMc);
+        Assert.IsNotNull(mf.sharedMesh);
+        Assert.IsNotNull(treeMc.sharedMesh);
+        Assert.IsTrue(treeMc.enabled);
+
+        int leafSubmesh = FindSubmeshIndexByMaterialToken(mr.sharedMaterials, "Leaf");
+        int barkSubmesh = FindSubmeshIndexByMaterialToken(mr.sharedMaterials, "bark");
+        Assert.GreaterOrEqual(leafSubmesh, 0, "tree has no leaf (AlphaTest) material slot");
+        Assert.GreaterOrEqual(barkSubmesh, 0, "tree has no bark material slot");
+
+        Bounds leafLocal = ComputeSubmeshBounds(mf.sharedMesh, leafSubmesh);
+        Bounds barkLocal = ComputeSubmeshBounds(mf.sharedMesh, barkSubmesh);
+        Assert.Greater(leafLocal.size.y, 0.01f, "leaf submesh bounds empty");
+        Assert.Greater(barkLocal.size.magnitude, 0.01f, "bark submesh bounds empty");
 
         int groundLayer = LayerMask.NameToLayer("Default");
-        int staticMeshLayer = LayerMask.NameToLayer("StaticMesh");
         Assert.GreaterOrEqual(groundLayer, 0);
-        Assert.GreaterOrEqual(staticMeshLayer, 0);
 
         _root = new GameObject("foliage_pick_test_root");
+        Bounds treeWorld = TransformBounds(tree.transform, mf.sharedMesh.bounds);
+        float groundY = treeWorld.min.y - 1f;
         var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
         ground.name = "ground";
         ground.transform.SetParent(_root.transform, false);
-        ground.transform.localScale = new Vector3(40f, 0.5f, 40f);
-        ground.transform.localPosition = new Vector3(0f, -0.25f, 0f);
+        ground.transform.localScale = new Vector3(80f, 0.5f, 80f);
+        ground.transform.position = new Vector3(treeWorld.center.x, groundY - 0.25f, treeWorld.center.z);
         ground.layer = groundLayer;
+        Collider groundCol = ground.GetComponent<Collider>();
 
-        var treeGo = new GameObject("tree");
-        treeGo.transform.SetParent(_root.transform, false);
-        treeGo.transform.localPosition = Vector3.zero;
-        treeGo.layer = staticMeshLayer;
-        var mf = treeGo.AddComponent<MeshFilter>();
-        mf.sharedMesh = renderMesh;
-        var mr = treeGo.AddComponent<MeshRenderer>();
-        mr.sharedMaterials = new[] { bark, leaf };
-        var mc = treeGo.AddComponent<MeshCollider>();
-        mc.sharedMesh = colliderMesh;
-
+        tree.transform.SetParent(_root.transform, true);
         Physics.SyncTransforms();
 
-        // Above crown foliage, outside the narrow trunk column (x=0 would hit bark shell first).
-        Vector3 crownProbe = new Vector3(2.5f, 4.5f, 0f);
-        Ray crownRay = new Ray(crownProbe + Vector3.up * 5f, Vector3.down);
-        LayerMask moveMask = ~LayerMask.GetMask("EntityClick");
-        Assert.IsTrue(
-            Physics.Raycast(crownRay, out RaycastHit crownHit, 50f, moveMask),
-            "expected a hit through foliage to walkable geometry");
-        Assert.AreSame(ground.GetComponent<Collider>(), crownHit.collider, "crown ray must reach the ground, not foliage");
+        // Crown: near top-center of leaf submesh AABB (see FoliageColliderPickEditModeTests.cs ~91–96).
+        Vector3 crownLocal = new Vector3(
+            leafLocal.center.x,
+            leafLocal.max.y - 0.05f * leafLocal.size.y,
+            leafLocal.center.z);
+        Vector3 crownWorld = tree.transform.TransformPoint(crownLocal);
+        float crownRayStart = crownWorld.y + Mathf.Max(8f, leafLocal.extents.y * 2f);
+        Ray crownRay = new Ray(new Vector3(crownWorld.x, crownRayStart, crownWorld.z), Vector3.down);
 
-        Vector3 trunkProbe = new Vector3(0f, 1.2f, 0f);
-        Ray trunkRay = new Ray(trunkProbe + Vector3.forward * 8f, Vector3.back);
-        Assert.IsTrue(
-            Physics.Raycast(trunkRay, out RaycastHit trunkHit, 50f, moveMask),
+        // Trunk: through bark submesh center from +Z (horizontal zero-extent pick).
+        Vector3 barkWorldCenter = tree.transform.TransformPoint(barkLocal.center);
+        Vector3 trunkRayOrigin = barkWorldCenter + tree.transform.forward * (barkLocal.extents.z + 4f);
+        Ray trunkRay = new Ray(trunkRayOrigin, -tree.transform.forward);
+
+        LayerMask moveMask = ~LayerMask.GetMask("EntityClick");
+        Assert.IsTrue(Physics.Raycast(crownRay, out RaycastHit crownHit, crownRayStart - groundY + 20f, moveMask),
+            "expected a hit through foliage to walkable geometry");
+        Assert.AreSame(groundCol, crownHit.collider,
+            "crown ray must reach the ground, not tree MeshCollider (dev uses full render mesh on collider)");
+
+        Assert.IsTrue(Physics.Raycast(trunkRay, out RaycastHit trunkHit, 50f, moveMask),
             "expected trunk shell to block the ray");
-        Assert.AreSame(mc, trunkHit.collider, "trunk ray must hit solid bark collider");
+        Assert.AreSame(treeMc, trunkHit.collider, "trunk ray must hit solid bark collider");
     }
 
-    static Mesh BuildDarkElfTreeStandInMesh()
+    static bool TryPickBakedTreeActor(Transform prefabRoot, string actorName, out Transform tree)
     {
-        // Submesh 0: narrow trunk column. Submesh 1: wide crown sheet above trunk.
-        Vector3[] verts =
+        tree = null;
+        foreach (Transform t in prefabRoot.GetComponentsInChildren<Transform>(true))
         {
-            new Vector3(-0.35f, 0f, -0.35f),
-            new Vector3(0.35f, 0f, -0.35f),
-            new Vector3(0.35f, 3f, -0.35f),
-            new Vector3(-0.35f, 3f, -0.35f),
-            new Vector3(-0.35f, 0f, 0.35f),
-            new Vector3(0.35f, 0f, 0.35f),
-            new Vector3(0.35f, 3f, 0.35f),
-            new Vector3(-0.35f, 3f, 0.35f),
-            new Vector3(-3f, 3.2f, -3f),
-            new Vector3(3f, 3.2f, -3f),
-            new Vector3(3f, 6f, -3f),
-            new Vector3(-3f, 6f, -3f),
-        };
-        int[] trunk =
+            if (t.name != actorName)
+                continue;
+            var mc = t.GetComponent<MeshCollider>();
+            var mf = t.GetComponent<MeshFilter>();
+            var mr = t.GetComponent<MeshRenderer>();
+            if (mc == null || mf == null || mr == null || mc.sharedMesh == null || mf.sharedMesh == null)
+                continue;
+            tree = t;
+            return true;
+        }
+        return false;
+    }
+
+    static int FindSubmeshIndexByMaterialToken(Material[] materials, string token)
+    {
+        for (int i = 0; i < materials.Length; i++)
         {
-            0, 1, 2, 0, 2, 3,
-            5, 4, 7, 5, 7, 6,
-            0, 4, 5, 0, 5, 1,
-            1, 5, 6, 1, 6, 2,
-            2, 6, 7, 2, 7, 3,
-            3, 7, 4, 3, 4, 0,
-        };
-        int[] crown =
+            if (materials[i] == null)
+                continue;
+            if (materials[i].name.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
+                return i;
+        }
+        return -1;
+    }
+
+    static Bounds ComputeSubmeshBounds(Mesh mesh, int submeshIndex)
+    {
+        int[] tris = mesh.GetTriangles(submeshIndex);
+        if (tris == null || tris.Length == 0)
+            return new Bounds();
+        Vector3[] verts = mesh.vertices;
+        Vector3 min = verts[tris[0]];
+        Vector3 max = verts[tris[0]];
+        for (int i = 1; i < tris.Length; i++)
         {
-            8, 9, 10, 8, 10, 11,
-        };
-        var mesh = new Mesh { name = "DarkElfTreeStandIn" };
-        mesh.vertices = verts;
-        mesh.subMeshCount = 2;
-        mesh.SetTriangles(trunk, 0);
-        mesh.SetTriangles(crown, 1);
-        mesh.RecalculateBounds();
-        mesh.RecalculateNormals();
-        return mesh;
+            Vector3 v = verts[tris[i]];
+            min = Vector3.Min(min, v);
+            max = Vector3.Max(max, v);
+        }
+        var b = new Bounds();
+        b.SetMinMax(min, max);
+        return b;
+    }
+
+    static Bounds TransformBounds(Transform t, Bounds local)
+    {
+        Vector3 c = local.center;
+        Vector3 e = local.extents;
+        Vector3 wMin = t.TransformPoint(c);
+        Vector3 wMax = wMin;
+        for (int xi = -1; xi <= 1; xi += 2)
+        for (int yi = -1; yi <= 1; yi += 2)
+        for (int zi = -1; zi <= 1; zi += 2)
+        {
+            Vector3 corner = t.TransformPoint(c + Vector3.Scale(e, new Vector3(xi, yi, zi)));
+            wMin = Vector3.Min(wMin, corner);
+            wMax = Vector3.Max(wMax, corner);
+        }
+        var b = new Bounds();
+        b.SetMinMax(wMin, wMax);
+        return b;
     }
 }

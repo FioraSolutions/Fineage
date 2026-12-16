@@ -21,6 +21,7 @@ public static class FineageEditModeTestRunnerCli
         public int PassCount;
         public int SkipCount;
         public readonly List<string> Failures = new List<string>();
+        public readonly List<string> Passed = new List<string>();
 
         public void RunStarted(ITestAdaptor testsToRun) { }
 
@@ -36,8 +37,12 @@ public static class FineageEditModeTestRunnerCli
 
         public void TestFinished(ITestResultAdaptor result)
         {
-            if (result.Test != null && !result.Test.IsSuite && result.ResultState == "Failed")
+            if (result.Test == null || result.Test.IsSuite)
+                return;
+            if (result.ResultState == "Failed")
                 Failures.Add(result.Test.FullName + ": " + result.Message);
+            else if (result.ResultState == "Passed")
+                Passed.Add(result.Test.FullName);
         }
     }
 
@@ -110,6 +115,13 @@ public static class FineageEditModeTestRunnerCli
         doc.AppendChild(testRun);
         var suite = doc.CreateElement("test-suite");
         testRun.AppendChild(suite);
+        foreach (string pass in cb.Passed)
+        {
+            var caseNode = doc.CreateElement("test-case");
+            caseNode.SetAttribute("fullname", pass);
+            caseNode.SetAttribute("result", "Passed");
+            suite.AppendChild(caseNode);
+        }
         foreach (string fail in cb.Failures)
         {
             var caseNode = doc.CreateElement("test-case");

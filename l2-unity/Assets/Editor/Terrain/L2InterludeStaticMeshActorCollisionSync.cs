@@ -8,8 +8,12 @@ using UnityEngine;
 /// </summary>
 public static class L2InterludeStaticMeshActorCollisionSync
 {
-    public static int SyncPrefab(GameObject prefabRoot, string tileId)
+    public static int SyncPrefab(GameObject prefabRoot, string tileId, string staticMeshesPrefabPath = null)
     {
+        string prefabPath = staticMeshesPrefabPath ?? ("Assets/Resources/Data/Maps/" + tileId + "/StaticMeshes.prefab");
+        foreach (MeshFilter mf in prefabRoot.GetComponentsInChildren<MeshFilter>(true))
+            L2InterludeOfficialWaterSheet.RequireMarkerOrThrow(tileId, mf, prefabPath);
+
         L2StaticMeshActor actorSet = L2T3dStaticMeshActorImporter.GetL2StaticMeshActor(tileId);
         int prefabPlacementCount = CountBakedPlacements(prefabRoot);
         if (actorSet?.staticMeshes == null || actorSet.staticMeshes.Count == 0)

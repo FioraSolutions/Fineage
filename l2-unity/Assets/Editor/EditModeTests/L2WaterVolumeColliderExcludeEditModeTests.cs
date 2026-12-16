@@ -1,52 +1,54 @@
+using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// #2309: WaterVolume sheets under StaticMeshes.prefab are tagged with
-/// <see cref="L2WaterVolumeSurface"/> and must never receive t3d collision or MeshColliders.
+/// #2309: every official <c>&lt;tile&gt;_Water.asset</c> sheet in StaticMeshes.prefab is tagged with
+/// <see cref="L2WaterVolumeSurface"/> and must not carry a <see cref="MeshCollider"/>.
 /// </summary>
 public sealed class L2WaterVolumeColliderExcludeEditModeTests
 {
-    const string Tile17_25Prefab = "Assets/Resources/Data/Maps/17_25/StaticMeshes.prefab";
+    const string MapsRoot = "Assets/Resources/Data/Maps";
 
     [Test]
-    public void Tile_17_25_water_has_marker_no_mesh_collider_sync_and_bake_succeed()
+    public void Every_official_water_sheet_has_marker_and_no_mesh_collider()
     {
-        GameObject prefabRoot = AssetDatabase.LoadAssetAtPath<GameObject>(Tile17_25Prefab);
-        Assert.IsNotNull(prefabRoot, Tile17_25Prefab);
-
-        var marker = prefabRoot.GetComponentInChildren<L2WaterVolumeSurface>(true);
-        Assert.IsNotNull(marker, "run L2InterludeWaterVolumes to rebuild water with L2WaterVolumeSurface");
-
-        foreach (MeshFilter mf in prefabRoot.GetComponentsInChildren<MeshFilter>(true))
+        string mapsAbs = Path.Combine(Application.dataPath, "Resources/Data/Maps");
+        Assert.IsTrue(Directory.Exists(mapsAbs), mapsAbs);
+        int tilesChecked = 0;
+        foreach (string tileDir in Directory.GetDirectories(mapsAbs))
         {
-            if (mf.sharedMesh == null || !L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
+            string tileId = Path.GetFileName(tileDir);
+            string waterAsset = MapsRoot + "/" + tileId + "/" + tileId + "_Water.asset";
+            if (!File.Exists(Path.Combine(Application.dataPath, "Resources/Data/Maps", tileId, tileId + "_Water.asset")))
                 continue;
-            Assert.IsNull(mf.GetComponent<MeshCollider>(),
-                mf.gameObject.name + " must not have MeshCollider (water sheet)");
-        }
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Mesh>(waterAsset), waterAsset);
 
-        GameObject root = PrefabUtility.LoadPrefabContents(Tile17_25Prefab);
-        try
-        {
-            Assert.DoesNotThrow(() => L2InterludeStaticMeshActorCollisionSync.SyncPrefab(root, "17_25"));
-            foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
+            string prefabPath = MapsRoot + "/" + tileId + "/StaticMeshes.prefab";
+            GameObject prefabRoot = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.IsNotNull(prefabRoot, prefabPath);
+
+            foreach (MeshFilter mf in prefabRoot.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (mf.sharedMesh == null)
                     continue;
-                Assert.IsFalse(
-                    L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject)
-                    && mf.GetComponent<L2InterludeStaticMeshActorCollision>() != null,
-                    "water sheets must not get t3d StaticMeshActor collision flags");
-                if (!L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
+                string meshPath = AssetDatabase.GetAssetPath(mf.sharedMesh).Replace('\\', '/');
+                if (!meshPath.EndsWith("/" + tileId + "_Water.asset", System.StringComparison.OrdinalIgnoreCase))
                     continue;
-                Assert.IsNull(mf.GetComponent<MeshCollider>(), "water must not get MeshCollider during bake");
+
+                Assert.IsNotNull(
+                    mf.GetComponentInParent<L2WaterVolumeSurface>(true),
+                    tileId + ": water MeshFilter on '" + mf.gameObject.name + "' in " + prefabPath
+                    + " missing " + nameof(L2WaterVolumeSurface));
+                Assert.IsNull(
+                    mf.GetComponent<MeshCollider>(),
+                    tileId + ": water must not have MeshCollider (" + prefabPath + ")");
             }
+
+            tilesChecked++;
         }
-        finally
-        {
-            PrefabUtility.UnloadPrefabContents(root);
-        }
+
+        Assert.Greater(tilesChecked, 0, "expected at least one map with " + MapsRoot + "/*/*_Water.asset");
     }
 }
