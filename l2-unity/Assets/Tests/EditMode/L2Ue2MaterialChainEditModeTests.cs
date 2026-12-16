@@ -271,6 +271,21 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Combiner_multiply_errors_when_material2_is_none()
+    {
+        LogAssert.Expect(LogType.Error,
+            "[Ue2Material] material glow_gap op Combiner property Material2 missing for CO_Multiply");
+        var props = Props(
+            "glow_gap",
+            "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = None\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow_gap", props);
+        Assert.AreEqual(1, eval.Errors.Count, string.Join("\n", eval.Errors));
+        StringAssert.Contains("glow_gap", eval.Errors[0]);
+        StringAssert.Contains("Material2 missing", eval.Errors[0]);
+    }
+
+    [Test]
     public void Combiner_multiply_reads_both_materials_and_mask()
     {
         var props = Props(
