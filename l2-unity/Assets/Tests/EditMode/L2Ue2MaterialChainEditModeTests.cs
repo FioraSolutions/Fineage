@@ -380,15 +380,15 @@ public class L2Ue2MaterialChainEditModeTests
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("grass05_1", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
         Assert.IsTrue(eval.AlphaTest);
-        const string grassShader = L2Ue2MaterialApply.GrassShaderName;
-        Shader shader = Shader.Find(grassShader);
-        Assert.IsNotNull(shader, grassShader + " missing");
+        const string wantShader = L2StaticMeshMaterialRole.StaticMeshShaderName;
+        Shader shader = Shader.Find(wantShader);
+        Assert.IsNotNull(shader, wantShader + " missing");
         var material = new Material(shader);
         try
         {
             L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "field_deco_T");
-            Assert.AreEqual(grassShader, material.shader.name);
-            Assert.IsTrue(L2Ue2MaterialApply.TryGetAlphaClipThreshold(material, out float threshold), grassShader + " clip threshold");
+            Assert.AreEqual(wantShader, material.shader.name);
+            Assert.IsTrue(L2Ue2MaterialApply.TryGetAlphaClipThreshold(material, out float threshold), wantShader + " clip threshold");
             Assert.AreEqual(10f / 255f, threshold, 1e-5f);
             Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), material.renderQueue);
         }
@@ -636,7 +636,7 @@ public class L2Ue2MaterialChainEditModeTests
         // OB_Normal, Opacity = the diffuse texture, AlphaTest false, ZWrite false, TwoSided.
         var expectedShaderByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { "dion_grass011_1", L2Ue2MaterialApply.GrassShaderName },
+            { "dion_grass011_1", L2StaticMeshMaterialRole.StaticMeshShaderName },
             { "Aden_gardengrass006_1", L2StaticMeshMaterialRole.StaticMeshShaderName },
             { "Aden_mirror_grass01_1", L2StaticMeshMaterialRole.StaticMeshShaderName },
         };

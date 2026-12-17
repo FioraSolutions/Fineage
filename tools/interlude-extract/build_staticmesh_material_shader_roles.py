@@ -48,16 +48,18 @@ RoleTreeLeaf = "tree_leaf"
 RoleDecoGrass = "deco_grass"
 RoleActor = "actor"
 
-# StaticMeshActors on login / SMA that share field_deco grass shaders but stay StaticMeshModulate2X (#2355).
-# Deco-layer grass that keeps L2/World/StaticMeshModulate2X on sway meshes (login / field_deco).
-SMA_STATIC_MESH_GRASS_SHADERS = frozenset(
-    {
-        "aden_gardengrass006_1",
-        "aden_mirror_grass01_1",
-        "aden_mirror_grass02_1",
-        "aden_mirror_grass03_1",
-    }
-)
+
+def load_static_mesh_actor_mesh_keys() -> set[str]:
+    """Mesh paths (pkg.group.name, lower) from map Meta/StaticMeshActorIndividuals.txt exports."""
+    keys: set[str] = set()
+    if not MAPS.is_dir():
+        return keys
+    for path in sorted(MAPS.glob("*/Meta/StaticMeshActorIndividuals.txt")):
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            mesh = line.strip()
+            if mesh:
+                keys.add(mesh.lower())
+    return keys
 
 
 def load_props_shader_keys() -> set[tuple[str, str]]:
@@ -140,7 +142,9 @@ def role_from_mesh_slot(sway: str, _mesh_path: str, _shader_name: str) -> str:
 
 
 def roles_from_slots(
-    slots: list[dict[str, str]], props_keys: set[tuple[str, str]]
+    slots: list[dict[str, str]],
+    props_keys: set[tuple[str, str]],
+    sma_mesh_keys: set[str],
 ) -> dict[tuple[str, str], str]:
     per_key: dict[tuple[str, str], set[str]] = defaultdict(set)
     for row in slots:
@@ -150,7 +154,12 @@ def roles_from_slots(
         key = (pkg.lower(), name.lower())
         if key not in props_keys:
             continue
-        per_key[key].add(role_from_mesh_slot(row["bSwayObject"], row["mesh"], name))
+        mesh_l = row["mesh"].lower()
+        if mesh_l in sma_mesh_keys and row["mesh_package"].lower() == "field_deco_s":
+            role = RoleStaticMesh
+        else:
+            role = role_from_mesh_slot(row["bSwayObject"], row["mesh"], name)
+        per_key[key].add(role)
     roles: dict[tuple[str, str], str] = {}
     for key, rs in per_key.items():
         if RoleStaticMesh in rs and RoleTreeLeaf in rs:
@@ -187,9 +196,10 @@ def deco_shader_roles(
     slots: list[dict[str, str]],
     props_keys: set[tuple[str, str]],
     slot_roles: dict[tuple[str, str], str],
-) -> dict[tuple[str, str], str]:
+) -> tuple[dict[tuple[str, str], str], set[tuple[str, str]], dict[tuple[str, str], set[str]]]:
     roles: dict[tuple[str, str], str] = {}
     deco_grass_keys: set[tuple[str, str]] = set()
+    shader_deco_meshes: dict[tuple[str, str], set[str]] = defaultdict(set)
     for mesh_pkg, group, mesh_name in deco_mesh_keys():
         target = f"{mesh_pkg}.{group}.{mesh_name}".lower()
         mesh_rows = [r for r in slots if r["mesh"].lower() == target]
@@ -203,11 +213,12 @@ def deco_shader_roles(
             if key not in props_keys:
                 continue
             deco_grass_keys.add(key)
+            shader_deco_meshes[key].add(target)
             if key in slot_roles:
                 continue
             role = RoleDecoGrass
             roles[key] = role_merge(roles.get(key), role, f"deco {mesh_pkg}.{mesh_name} Shader'{row['material_path']}'")
-    return roles, deco_grass_keys
+    return roles, deco_grass_keys, dict(shader_deco_meshes)
 
 
 def sys_texture_actor_roles() -> dict[tuple[str, str], str]:
@@ -417,17 +428,31 @@ def classify_remainder(
 def accumulate_roles() -> tuple[dict[tuple[str, str], str], list[tuple[str, str, str]]]:
     slots = load_slots()
     props_keys = load_props_shader_keys()
-    roles = roles_from_slots(slots, props_keys)
-    deco_overlay, deco_grass_keys = deco_shader_roles(slots, props_keys, roles)
+    sma_mesh_keys = load_static_mesh_actor_mesh_keys()
+    roles = roles_from_slots(slots, props_keys, sma_mesh_keys)
+    deco_overlay, deco_grass_keys, shader_deco_meshes = deco_shader_roles(slots, props_keys, roles)
     for key, role in deco_overlay.items():
         roles[key] = role_merge(roles.get(key), role, f"deco merge {key}")
+    sma_static_mesh_deco: list[tuple[str, str]] = []
     for key in deco_grass_keys:
-        if key[1] in SMA_STATIC_MESH_GRASS_SHADERS:
+        deco_meshes = shader_deco_meshes.get(key, set())
+        if deco_meshes & sma_mesh_keys:
+            roles[key] = RoleStaticMesh
+            sma_static_mesh_deco.append(key)
             continue
         roles[key] = RoleDecoGrass
-    for key in list(roles.keys()):
-        if key[1] in SMA_STATIC_MESH_GRASS_SHADERS:
-            roles[key] = RoleStaticMesh
+    if sma_static_mesh_deco:
+        display, _shader_rows = load_props_index()
+        samples = []
+        for pkg_l, name_l in sorted(sma_static_mesh_deco)[:8]:
+            pkg_out, name_out = display.get((pkg_l, name_l), (pkg_l, name_l))
+            samples.append(f"{pkg_out}.{name_out}")
+        print(
+            f"deco_grass_skipped_static_mesh_actor: {len(sma_static_mesh_deco)} shaders "
+            f"(TerrainInfo DecoLayer mesh also in StaticMeshActorIndividuals) "
+            f"e.g. {', '.join(samples)}",
+            file=sys.stderr,
+        )
     for key, role in sys_texture_actor_roles().items():
         if key in roles and roles[key] != RoleActor:
             raise SystemExit(f"SysTextures {key[0]}.{key[1]} conflicts with role {roles[key]}")

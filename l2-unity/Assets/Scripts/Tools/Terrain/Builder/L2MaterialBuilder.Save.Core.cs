@@ -72,8 +72,6 @@ public partial class L2MaterialBuilder
         string resourcePath = L2Ue2MaterialApply.PickTexturePath(
             _texIndexNames, _texIndexPackages, _texIndexPaths, reference, errors, resolvingMaterialPackage);
         if (resourcePath == null)
-            resourcePath = TryResolveTextureResourcePathFromReference(reference, errors);
-        if (resourcePath == null)
         {
             string detail = errors.Count > 0 ? string.Join("; ", errors) : "not listed in " + TextureIndexRelative;
             throw new InvalidDataException("[MaterialBuilder] texture reference '" + reference + "' missing (" + detail + ")");
@@ -92,35 +90,6 @@ public partial class L2MaterialBuilder
         }
         throw new InvalidDataException("[MaterialBuilder] texture reference '" + reference + "' index path Assets/Resources/"
             + resourcePath + " has no committed image on disk");
-    }
-
-    static string TryResolveTextureResourcePathFromReference(string reference, List<string> errors)
-    {
-        string package = L2Ue2MaterialChain.PackageName(reference);
-        string shortName = L2Ue2MaterialChain.ShortName(reference);
-        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(shortName))
-            return null;
-        string group = L2Ue2MaterialChain.GroupSegment(reference);
-        var relativeCandidates = new List<string>();
-        if (!string.IsNullOrEmpty(group))
-            relativeCandidates.Add("Data/Textures/" + package + "/" + group + "/" + shortName);
-        relativeCandidates.Add("Data/Textures/" + package + "/" + shortName);
-        string resourcesRoot = Path.Combine(Application.dataPath, "Resources");
-        for (int c = 0; c < relativeCandidates.Count; c++)
-        {
-            string rel = relativeCandidates[c];
-            string relUnderResources = rel.Substring("Data/".Length);
-            for (int i = 0; i < TextureResourceExtensions.Length; i++)
-            {
-                string ext = TextureResourceExtensions[i];
-                string diskPath = Path.Combine(resourcesRoot, relUnderResources + ext);
-                if (File.Exists(diskPath))
-                    return rel;
-            }
-        }
-        errors?.Add("[Ue2Material] no image on disk for qualified texture " + reference
-            + " under Assets/Resources/Data/Textures/" + package);
-        return null;
     }
 }
 #endif

@@ -270,12 +270,6 @@ public partial class L2MaterialBuilder
             packageRoot = "Assets/Resources/Data/SysTextures/" + package;
         else
             throw new InvalidDataException("[MaterialBuilder] props outside Textures/SysTextures: " + propsPath);
-        if (materialName.EndsWith("_sh", StringComparison.OrdinalIgnoreCase))
-        {
-            string legacy = packageRoot + "/Materials/" + materialName.Substring(0, materialName.Length - 3) + ".mat";
-            if (File.Exists(legacy))
-                return legacy;
-        }
         return packageRoot + "/Materials/" + materialName + ".mat";
     }
 }
