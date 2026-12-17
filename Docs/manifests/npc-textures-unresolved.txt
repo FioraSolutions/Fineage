@@ -3,7 +3,3 @@
 # its own materials. scripts/check-npc-material-coverage.py fails on a missing texture that is not here
 # and on a line here that has a material now. Fix the cause, then delete the line.
 #
-# Present in the original but not a plain skin: LineageNpcsTex.heart_of_warding_t00 is a TexEnvMap
-# (EM_CameraSpace cubemap reflection, Cubemap 'Heart_of_Wading.d_vally_cube'). The actor material has no
-# environment-map path yet; needs a material-chain decision, not a texture import.
-LineageNPCsTex.heart_of_warding_t00

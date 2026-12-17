@@ -10,6 +10,17 @@ public static class AudioListenerLifecycle
 
     static AudioListener _singleton;
 
+    /// <summary>
+    /// Play Mode may run clip/FMOD probes before any scene camera exists; ensure one DDOL listener
+    /// so Unity does not log "no audio listeners" during Menu boot.
+    /// </summary>
+    public static void EnsureStartupListener()
+    {
+        AudioListener listener = ResolveSingleton();
+        EnsureRootDdol(listener.transform);
+        listener.enabled = true;
+    }
+
     public static bool TryPrepare()
     {
         Camera camera = Camera.main;
