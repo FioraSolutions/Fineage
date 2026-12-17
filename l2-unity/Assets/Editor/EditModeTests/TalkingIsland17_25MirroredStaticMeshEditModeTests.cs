@@ -11,6 +11,8 @@ public sealed class TalkingIsland17_25MirroredStaticMeshEditModeTests
 {
     const string Tile = "17_25";
 
+    static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+
     static readonly string[] MirroredChurchMeshRefs =
     {
         "SI_V_S.SI_CH_Body",
@@ -30,7 +32,8 @@ public sealed class TalkingIsland17_25MirroredStaticMeshEditModeTests
     [Test]
     public void T3d_StaticMeshActor6_carries_mirror_on_X_only()
     {
-        L2InterludeMapPaths.RequireT3dAbsolutePath(Tile);
+        L2MetaDump placementDump = L2MetaDumpResolver.Resolve(RepoRoot, Tile);
+        L2MetaDumpResolver.RequireT3dPath(placementDump);
         L2StaticMeshActor dump = L2T3dStaticMeshActorImporter.GetL2StaticMeshActor(Tile);
         L2StaticMesh actor6 = null;
         for (int i = 0; i < dump.staticMeshes.Count; i++)
