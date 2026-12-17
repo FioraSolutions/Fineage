@@ -12,6 +12,9 @@ public static class L2InterludeMapPaths
     public static string MetaFolder(string tileId) =>
         Path.Combine(TileAssetFolder(tileId), "Meta").Replace("\\", "/");
 
+    public static string StaticMeshesPrefabAssetPath(string tileId) =>
+        Path.Combine(TileAssetFolder(tileId), "StaticMeshes.prefab").Replace("\\", "/");
+
     /// <summary>
     /// The tile's t3d, located by the one resolver that owns Meta placement dumps. No caller
     /// builds this path itself: that is what let a second dump (the retired

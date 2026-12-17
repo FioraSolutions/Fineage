@@ -1,32 +1,29 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Interlude-baked tiles' StaticMeshes.prefab had ZERO MeshColliders (legacy tiles 16_24/16_25 have one per
-/// MeshFilter on layer StaticMesh). The terrain has holes under HEV structures (Mother Tree basin), so the player
-/// fell through rims/walkways. Adds a non-convex MeshCollider to every StaticMesh MeshFilter (except water/fx
-/// surfaces) and puts it on the StaticMesh layer used by GroundSnapHelper. Idempotent.
+/// Syncs t3d StaticMeshActor collision flags and bakes MeshColliders on Interlude
+/// <c>StaticMeshes.prefab</c> placements (one pass per prefab).
 /// </summary>
 public static class L2InterludeStaticMeshColliders
 {
-    static bool NoCollide(string n)
-    {
-        n = n.ToLowerInvariant();
-        return n.Contains("water") || n.Contains("waterfall") || n.Contains("_fx") || n.Contains("light") && n.Contains("beam");
-    }
+    const string SolidColliderCacheRoot = "Assets/Resources/Data/Meta/StaticMeshSolidColliders";
 
-    /// <summary>
-    /// Render-only LOD stand-ins never get collision. The original client draws a low-detail mesh only
-    /// at distance; its silhouette hangs outside/inside the full-detail shell (temple archways, tower
-    /// bases) and, as a solid MeshCollider, seals openings the player walks through. Names come from the
-    /// Interlude static-mesh packages: "..._LOD1", "entrance1_LOD1", "SI_Fighter_Hall_LOD".
-    /// </summary>
-    static bool IsRenderOnlyLod(string n)
+    /// <summary>Unity -batchmode -quit -executeMethod L2InterludeStaticMeshColliders.RunCli</summary>
+    public static void RunCli()
     {
-        n = n.ToLowerInvariant();
-        return System.Text.RegularExpressions.Regex.IsMatch(n, @"(^|[^a-z0-9])lod[0-9]*($|[^a-z0-9])");
+        string tilesEnv = System.Environment.GetEnvironmentVariable("FINEAGE_INTERLUDE_TILES");
+        IEnumerable<string> tiles = null;
+        if (!string.IsNullOrWhiteSpace(tilesEnv))
+            tiles = tilesEnv.Split(',').Select(t => t.Trim()).Where(t => t.Length > 0);
+        AssetDatabase.StartAssetEditing();
+        try { Debug.Log("[Colliders] " + Run(tiles)); }
+        finally { AssetDatabase.StopAssetEditing(); }
+        AssetDatabase.SaveAssets();
+        EditorApplication.Exit(0);
     }
 
     [MenuItem("Shnok/0.3. [Interlude] Add StaticMesh colliders (all tiles)")]
@@ -35,42 +32,378 @@ public static class L2InterludeStaticMeshColliders
     /// <param name="tiles">null = all Maps/*/StaticMeshes.prefab</param>
     public static string Run(IEnumerable<string> tiles)
     {
-        int layer = LayerMask.NameToLayer("StaticMesh");
         var paths = new List<string>();
         if (tiles == null)
         {
-            foreach (var d in Directory.GetDirectories("Assets/Resources/Data/Maps"))
-                paths.Add(Path.Combine(d, "StaticMeshes.prefab").Replace('\\', '/'));
+            foreach (string d in Directory.GetDirectories(L2InterludeMapPaths.MapsAssetRoot))
+                paths.Add(L2InterludeMapPaths.StaticMeshesPrefabAssetPath(Path.GetFileName(d)));
         }
-        else foreach (var t in tiles) paths.Add("Assets/Resources/Data/Maps/" + t.Trim() + "/StaticMeshes.prefab");
-
-        int added = 0, removedLod = 0, prefabs = 0;
-        foreach (var p in paths)
+        else
         {
-            if (!File.Exists(p)) continue;
-            var root = PrefabUtility.LoadPrefabContents(p);
+            foreach (string tile in tiles)
+            {
+                if (string.IsNullOrWhiteSpace(tile))
+                    throw new System.InvalidOperationException("[Colliders] empty tile id in tile list");
+                paths.Add(L2InterludeMapPaths.StaticMeshesPrefabAssetPath(tile.Trim()));
+            }
+        }
+
+        int added = 0, removedLod = 0, meshSwapped = 0, prefabs = 0, flagsAttached = 0;
+        foreach (string prefabPath in paths)
+        {
+            if (!File.Exists(prefabPath))
+            {
+                throw new System.IO.FileNotFoundException(
+                    "[Colliders] missing StaticMeshes.prefab at '" + prefabPath + "'");
+            }
+
+            string tileId = RequireTileIdForStaticMeshesPrefab(prefabPath);
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
             int before = added;
             int removedBefore = removedLod;
+            int swappedBefore = meshSwapped;
+            int flagsBefore = flagsAttached;
             try
             {
-                foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+                flagsAttached += BakeCollidersForPrefab(root, tileId, prefabPath, ref added, ref removedLod, ref meshSwapped);
+                if (added != before || removedLod != removedBefore || meshSwapped != swappedBefore
+                    || flagsAttached != flagsBefore)
                 {
-                    if (mf.sharedMesh == null || NoCollide(mf.gameObject.name)) continue;
-                    if (IsRenderOnlyLod(mf.gameObject.name))
-                    {
-                        var lodExisting = mf.GetComponent<MeshCollider>();
-                        if (lodExisting != null) { Object.DestroyImmediate(lodExisting, true); removedLod++; }
-                        continue;
-                    }
-                    if (layer >= 0 && mf.gameObject.layer == 0) mf.gameObject.layer = layer;
-                    var mc = mf.GetComponent<MeshCollider>();
-                    if (mc == null) { mc = mf.gameObject.AddComponent<MeshCollider>(); added++; }
-                    if (mc.sharedMesh == null) mc.sharedMesh = mf.sharedMesh;
+                    PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                    prefabs++;
                 }
-                if (added != before || removedLod != removedBefore) { PrefabUtility.SaveAsPrefabAsset(root, p); prefabs++; }
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }
-        return "StaticMesh colliders added: " + added + " in " + prefabs + " prefab(s); render-only LOD colliders removed: " + removedLod;
+
+        return "StaticMesh colliders added: " + added + " in " + prefabs + " prefab(s); collider meshes swapped: "
+            + meshSwapped + "; render-only LOD colliders removed: " + removedLod
+            + "; collision flags synced: " + flagsAttached;
+    }
+
+    internal static string RequireTileIdForStaticMeshesPrefab(string prefabAssetPath)
+    {
+        if (string.IsNullOrEmpty(prefabAssetPath))
+            throw new System.ArgumentException("prefabAssetPath is empty");
+        string norm = prefabAssetPath.Replace('\\', '/');
+        string prefix = L2InterludeMapPaths.MapsAssetRoot + "/";
+        if (!norm.StartsWith(prefix, System.StringComparison.Ordinal))
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] StaticMeshes.prefab path '" + prefabAssetPath
+                + "' must start with '" + prefix + "'");
+        }
+        int afterMaps = prefix.Length;
+        int slash = norm.IndexOf('/', afterMaps);
+        if (slash <= afterMaps)
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] cannot parse tile id from StaticMeshes.prefab path '" + prefabAssetPath + "'");
+        }
+        string tileId = norm.Substring(afterMaps, slash - afterMaps);
+        string expected = L2InterludeMapPaths.StaticMeshesPrefabAssetPath(tileId);
+        if (!string.Equals(norm, expected, System.StringComparison.Ordinal))
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] StaticMeshes.prefab path '" + prefabAssetPath + "' does not match "
+                + expected);
+        }
+        return tileId;
+    }
+
+    static int BakeCollidersForPrefab(
+        GameObject prefabRoot,
+        string tileId,
+        string prefabPath,
+        ref int added,
+        ref int removedLod,
+        ref int meshSwapped)
+    {
+        string t3dAssetPath = L2InterludeMapPaths.T3dAssetPath(tileId);
+        L2StaticMeshActor actorSet = L2T3dStaticMeshActorImporter.GetL2StaticMeshActor(tileId);
+        if (actorSet == null || actorSet.staticMeshes == null)
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] tile " + tileId + ": no StaticMeshActor list from " + t3dAssetPath);
+        }
+
+        var actors = actorSet.staticMeshes;
+        int placementCount = 0;
+        var used = actors.Count > 0 ? new bool[actors.Count] : System.Array.Empty<bool>();
+        int flagsAttached = 0;
+
+        foreach (MeshFilter mf in prefabRoot.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf == null)
+                throw new System.InvalidOperationException("[Colliders] null MeshFilter in " + prefabPath);
+
+            if (mf.sharedMesh == null)
+            {
+                if (L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
+                    continue;
+                throw new System.InvalidOperationException(
+                    "[Colliders] " + mf.gameObject.name + " in " + prefabPath + " has null sharedMesh");
+            }
+
+            if (L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
+            {
+                MeshCollider waterMc = mf.GetComponent<MeshCollider>();
+                if (waterMc != null)
+                {
+                    Object.DestroyImmediate(waterMc, true);
+                    removedLod++;
+                }
+                continue;
+            }
+
+            string meshRef = RequireQualifiedMeshRef(mf.gameObject, tileId, prefabPath);
+
+            if (IsRenderOnlyLodMeshRef(meshRef))
+            {
+                MeshCollider lodMc = mf.GetComponent<MeshCollider>();
+                if (lodMc != null)
+                {
+                    Object.DestroyImmediate(lodMc, true);
+                    removedLod++;
+                }
+                continue;
+            }
+
+            placementCount++;
+
+            string actorName = mf.gameObject.name;
+            if (string.IsNullOrEmpty(actorName))
+            {
+                throw new System.InvalidOperationException(
+                    "[Colliders] unnamed StaticMesh placement in " + prefabPath + " meshRef " + meshRef);
+            }
+
+            int matchIndex = FindActorIndexByName(actors, used, actorName);
+            L2StaticMesh match = actors[matchIndex];
+            if (!string.Equals(match.staticMesh, meshRef, System.StringComparison.Ordinal))
+            {
+                throw new System.InvalidOperationException(
+                    "[Colliders] StaticMeshes.prefab actor '" + actorName + "' meshRef " + meshRef
+                    + " does not match t3d StaticMesh " + match.staticMesh + " (tile " + tileId + ")");
+            }
+            used[matchIndex] = true;
+
+            L2InterludeStaticMeshActorCollision actorFlags = mf.GetComponent<L2InterludeStaticMeshActorCollision>();
+            if (actorFlags == null)
+            {
+                actorFlags = mf.gameObject.AddComponent<L2InterludeStaticMeshActorCollision>();
+                flagsAttached++;
+            }
+            actorFlags.meshRef = match.staticMesh;
+            actorFlags.CopyFrom(match.collision);
+
+            if (!actorFlags.WantsMeshCollider)
+            {
+                MeshCollider noCol = mf.GetComponent<MeshCollider>();
+                if (noCol != null)
+                {
+                    Object.DestroyImmediate(noCol, true);
+                    removedLod++;
+                }
+                continue;
+            }
+
+            MeshRenderer mr = mf.GetComponent<MeshRenderer>();
+            if (mr == null)
+            {
+                throw new System.InvalidOperationException(
+                    "[Colliders] " + mf.gameObject.name + " in " + prefabPath + " has MeshFilter but no MeshRenderer");
+            }
+
+            EnsureRendererMaterials(mf, prefabPath, meshRef);
+            L2StaticMeshColliderBake.L2StaticMeshColliderMeshResult colliderResult;
+            try
+            {
+                colliderResult = L2StaticMeshColliderBake.ResolveColliderMesh(
+                    mf.sharedMesh, mr.sharedMaterials, meshRef);
+            }
+            catch (System.Exception ex)
+            {
+                throw new System.InvalidOperationException(
+                    "[Colliders] " + mf.gameObject.name + " in " + prefabPath + ": " + ex.Message, ex);
+            }
+
+            if (colliderResult.Kind == L2StaticMeshColliderBake.ColliderMeshKind.FoliageOnly)
+            {
+                MeshCollider foliageOnly = mf.GetComponent<MeshCollider>();
+                if (foliageOnly != null)
+                {
+                    Object.DestroyImmediate(foliageOnly, true);
+                    removedLod++;
+                }
+                continue;
+            }
+
+            Mesh colliderMesh = PersistSolidColliderMesh(mf.sharedMesh, colliderResult.Mesh);
+            string layerName = actorFlags.bBlockZeroExtentTraces ? "StaticMesh" : "Ignore Raycast";
+            int wantLayer = LayerMask.NameToLayer(layerName);
+            if (wantLayer < 0)
+            {
+                throw new System.InvalidOperationException(
+                    "[Colliders] " + mf.gameObject.name + " in " + prefabPath
+                    + ": Unity layer '" + layerName + "' is missing (Project Settings > Tags and Layers)");
+            }
+            mf.gameObject.layer = wantLayer;
+            MeshCollider mc = mf.GetComponent<MeshCollider>();
+            if (mc == null)
+            {
+                mc = mf.gameObject.AddComponent<MeshCollider>();
+                added++;
+            }
+            if (mc.sharedMesh != colliderMesh)
+            {
+                mc.sharedMesh = colliderMesh;
+                meshSwapped++;
+            }
+        }
+
+        if (placementCount > 0 && actors.Count == 0)
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] tile " + tileId + " has StaticMeshes.prefab with " + placementCount
+                + " placement(s) but " + t3dAssetPath + " lists zero StaticMeshActor entries");
+        }
+
+        return flagsAttached;
+    }
+
+    static Mesh PersistSolidColliderMesh(Mesh renderMesh, Mesh resolvedColliderMesh)
+    {
+        if (ReferenceEquals(renderMesh, resolvedColliderMesh))
+            return resolvedColliderMesh;
+        if (resolvedColliderMesh == null)
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] solid collider bake returned null mesh for render mesh " + renderMesh.name);
+        }
+        string renderPath = AssetDatabase.GetAssetPath(renderMesh);
+        if (string.IsNullOrEmpty(renderPath))
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] cannot cache solid collider for unnamed mesh " + renderMesh.name);
+        }
+        string renderGuid = AssetDatabase.AssetPathToGUID(renderPath);
+        if (string.IsNullOrEmpty(renderGuid))
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] cannot cache solid collider for mesh at " + renderPath);
+        }
+        Directory.CreateDirectory(SolidColliderCacheRoot);
+        string assetPath = SolidColliderCacheRoot + "/" + renderGuid + "_solid.asset";
+        Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+        if (existing != null)
+        {
+            if (!ColliderMeshesMatch(existing, resolvedColliderMesh))
+            {
+                Object.DestroyImmediate(existing, true);
+                AssetDatabase.DeleteAsset(assetPath);
+                existing = null;
+            }
+        }
+        if (existing != null)
+            return existing;
+        Mesh assetMesh = Object.Instantiate(resolvedColliderMesh);
+        assetMesh.name = renderMesh.name + "_SolidCollider";
+        AssetDatabase.CreateAsset(assetMesh, assetPath);
+        return assetMesh;
+    }
+
+    static bool ColliderMeshesMatch(Mesh cached, Mesh expected)
+    {
+        if (cached.vertexCount != expected.vertexCount)
+            return false;
+        if (cached.triangles.Length != expected.triangles.Length)
+            return false;
+        return true;
+    }
+
+    static void EnsureRendererMaterials(MeshFilter mf, string prefabPath, string meshRef)
+    {
+        MeshRenderer mr = mf.GetComponent<MeshRenderer>();
+        if (mr == null)
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] " + mf.gameObject.name + " in " + prefabPath + " has MeshFilter but no MeshRenderer");
+        }
+        Material[] mats = mr.sharedMaterials;
+        if (mats == null)
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] " + mf.gameObject.name + " in " + prefabPath + " has null sharedMaterials");
+        }
+        bool needsSlots = mf.sharedMesh != null && mats.Length < mf.sharedMesh.subMeshCount;
+        for (int i = 0; i < mats.Length && !needsSlots; i++)
+        {
+            if (mats[i] == null)
+                needsSlots = true;
+        }
+        if (!needsSlots)
+            return;
+        string meshPath = StaticMeshUtils.GetMeshPath(meshRef);
+        try
+        {
+            L2StaticMeshActorMaterialSlots.AssignMissingSlots(mf.gameObject, meshPath, meshRef);
+        }
+        catch (System.Exception ex)
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] " + mf.gameObject.name + " in " + prefabPath + " mesh " + meshRef + " (" + meshPath + "): "
+                + ex.Message, ex);
+        }
+    }
+
+    /// <summary>
+    /// Render-only LOD stand-ins never get collision (Interlude package naming convention).
+    /// </summary>
+    static bool IsRenderOnlyLodMeshRef(string meshRef)
+    {
+        string n = meshRef.ToLowerInvariant();
+        return System.Text.RegularExpressions.Regex.IsMatch(n, @"(^|[^a-z0-9])lod[0-9]*($|[^a-z0-9])");
+    }
+
+    static string RequireQualifiedMeshRef(GameObject go, string tileId, string prefabPath)
+    {
+        string meshRef = L2StaticMeshActorRef.GetMeshRef(go);
+        if (string.IsNullOrEmpty(meshRef) || meshRef.IndexOf('.') < 0)
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] tile " + tileId + " object '" + go.name + "' in " + prefabPath
+                + " has unqualified meshRef '" + meshRef + "' (expected Package.Mesh)");
+        }
+        return meshRef;
+    }
+
+    static int FindActorIndexByName(IList<L2StaticMesh> actors, bool[] used, string actorName)
+    {
+        int found = -1;
+        for (int i = 0; i < actors.Count; i++)
+        {
+            if (!string.Equals(actors[i].actorName, actorName, System.StringComparison.Ordinal))
+                continue;
+            if (used[i])
+            {
+                throw new System.InvalidOperationException(
+                    "[Colliders] duplicate StaticMeshActor Name=" + actorName + " in t3d and prefab");
+            }
+            if (found >= 0)
+            {
+                throw new System.InvalidOperationException(
+                    "[Colliders] ambiguous StaticMeshActor Name=" + actorName + " in t3d ("
+                    + actors[found].staticMesh + " vs " + actors[i].staticMesh + ")");
+            }
+            found = i;
+        }
+        if (found < 0)
+        {
+            throw new System.InvalidOperationException(
+                "[Colliders] StaticMeshes.prefab orphan: object '" + actorName
+                + "' has no StaticMeshActor Name=" + actorName + " in t3d");
+        }
+        return found;
     }
 }

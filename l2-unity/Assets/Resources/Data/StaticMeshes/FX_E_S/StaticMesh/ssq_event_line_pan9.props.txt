@@ -2,7 +2,9 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material = Shader'Etc.ssq_line_sh'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'FX_E_T.Etc.ssq_line_sh'
         EnableCollision = true
     }
 }
