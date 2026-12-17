@@ -28,6 +28,20 @@ SLOTS_TSV = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/World/ue2-staticme
 EXPORTS_GLOB = REPO / "l2-unity/docs/interlude-ref/packages/exports.part*.tsv"
 
 DECO_MESH = re.compile(r"StaticMesh=StaticMesh'([A-Za-z0-9_]+)\.([A-Za-z0-9_.]+)\.([A-Za-z0-9_.]+)'")
+OBJ_REF_RE = re.compile(r"(\w+)'([^']+)'")
+CHAIN_MATERIAL_OPS = frozenset(
+    {
+        "Shader",
+        "TexEnvMap",
+        "Combiner",
+        "FinalBlend",
+        "ColorModifier",
+        "TexPanner",
+        "TexOscillator",
+        "TexScaler",
+        "Cubemap",
+    }
+)
 
 RoleStaticMesh = "static_mesh"
 RoleTreeLeaf = "tree_leaf"
@@ -216,6 +230,71 @@ def sys_texture_actor_roles() -> dict[tuple[str, str], str]:
     return roles
 
 
+def load_props_catalog() -> tuple[dict[tuple[str, str], tuple[str, str, str]], dict[tuple[str, str], str]]:
+    """(pkg_l,name_l) -> (package, name, kind); bodies keyed lowercase."""
+    meta: dict[tuple[str, str], tuple[str, str, str]] = {}
+    bodies: dict[tuple[str, str], str] = {}
+    if not PROPS_INDEX.is_file():
+        return meta, bodies
+    for line in PROPS_INDEX.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        cells = line.split("\t")
+        if len(cells) < 5:
+            continue
+        if len(cells) < 5:
+            continue
+        pkg, name, kind, resource = cells[0], cells[1], cells[2], cells[4]
+        key = (pkg.lower(), name.lower())
+        meta[key] = (pkg, name, kind)
+        path = REPO / "l2-unity/Assets/Resources" / (resource + ".txt")
+        if path.is_file():
+            bodies[key] = path.read_text(encoding="utf-8", errors="replace")
+    return meta, bodies
+
+
+def resolve_material_ref(ref: str, context_pkg: str) -> tuple[str, str]:
+    if "." in ref:
+        pkg, name = ref.split(".", 1)
+        return pkg, name
+    return context_pkg, ref
+
+
+def props_body_uses_camera_texenv(body: str, kind: str) -> bool:
+    if kind != "TexEnvMap":
+        return False
+    return "TCS_CameraEnvMapCoords" in body or "TexCoordSource = 11" in body
+
+
+def chain_has_unimplemented_camera_texenv(
+    pkg_l: str,
+    name_l: str,
+    meta: dict[tuple[str, str], tuple[str, str, str]],
+    bodies: dict[tuple[str, str], str],
+) -> bool:
+    """True when a TexEnvMap in the props chain needs camera env coords (not executed in Ue2Chain yet)."""
+    visited: set[tuple[str, str]] = set()
+    stack: list[tuple[str, str]] = [(pkg_l, name_l)]
+    while stack:
+        key = stack.pop()
+        if key in visited:
+            continue
+        visited.add(key)
+        body = bodies.get(key)
+        if body is None:
+            continue
+        kind = meta.get(key, (key[0], key[1], ""))[2]
+        if props_body_uses_camera_texenv(body, kind):
+            return True
+        context_pkg = meta.get(key, (key[0], key[1], ""))[0]
+        for op, ref in OBJ_REF_RE.findall(body):
+            if op not in CHAIN_MATERIAL_OPS:
+                continue
+            rp, rn = resolve_material_ref(ref, context_pkg)
+            stack.append((rp.lower(), rn.lower()))
+    return False
+
+
 def props_path_for_shader(pkg_l: str, name_l: str) -> Path | None:
     tex_root = RES / "Textures"
     for child in tex_root.iterdir():
@@ -354,6 +433,8 @@ def main(argv: list[str] | None = None) -> int:
     roles, missing_cutout = accumulate_roles()
     props_keys = load_props_shader_keys()
     display, shader_rows = load_props_index()
+    props_meta, props_bodies = load_props_catalog()
+    committed_skip_texenv = 0
 
     committed_lines = ["package\tshader_material\tcommitted_mat_asset\n"]
     lines = ["package\tmaterial\trole\n"]
@@ -369,6 +450,14 @@ def main(argv: list[str] | None = None) -> int:
             if (pkg_l, name_l) not in props_keys:
                 omitted += 1
                 continue
+            if chain_has_unimplemented_camera_texenv(pkg_l, name_l, props_meta, props_bodies):
+                omitted += 1
+                committed_skip_texenv += 1
+                print(
+                    f"committed-mat skip (TexEnvMap camera coords in chain): {pkg_out}.{name_out}",
+                    file=sys.stderr,
+                )
+                continue
             root = next(r for p, n, r in shader_rows if p == pkg_l and n == name_l)
             mat_asset = builder_mat_asset_path(pkg_l, name_out, root)
             if not mat_asset:
@@ -381,7 +470,11 @@ def main(argv: list[str] | None = None) -> int:
         file=sys.stderr,
     )
     if omitted:
-        print(f"note: omitted {omitted} committed-mat rows (no props row or .mat)", file=sys.stderr)
+        print(
+            f"note: omitted {omitted} committed-mat rows "
+            f"(no props/.mat or TexEnvMap camera chain: {committed_skip_texenv})",
+            file=sys.stderr,
+        )
     if missing_cutout and not args.write_anyway and not args.check:
         args.write_anyway = True
     if missing_cutout and not args.write_anyway:

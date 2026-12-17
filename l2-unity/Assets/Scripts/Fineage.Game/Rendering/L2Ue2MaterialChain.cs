@@ -492,12 +492,8 @@ public static class L2Ue2MaterialChain
         // Texture'Pkg.Name' identity is the reference itself. Object dumps are
         // optional (USize/VSize only). Missing dumps must not clear the name —
         // foliage AlphaTest still needs Diffuse/Opacity identity.
-        if (op == "Cubemap")
-        {
-            empty.Texture = full;
-            return empty;
-        }
-        if (op == "Texture")
+        // Engine.u: UCubemap extends UTexture — leaf env-map payload, same as Texture identity.
+        if (op == "Texture" || op == "Cubemap")
         {
             empty.Texture = full;
             if (full.StartsWith("export:", StringComparison.Ordinal)
@@ -602,8 +598,6 @@ public static class L2Ue2MaterialChain
     /// </summary>
     static void ReadTexModifier(Ctx ctx, string op, Dictionary<string, string> props)
     {
-        if (string.Equals(op, "TexEnvMap", StringComparison.Ordinal))
-            return;
         if (props.TryGetValue("TexCoordSource", out string source)
             && TryEnum(source, "TCS_", out _, out string sourceName)
             && sourceName != "TCS_NoChange")

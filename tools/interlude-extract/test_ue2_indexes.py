@@ -61,6 +61,20 @@ class Ue2IndexTests(unittest.TestCase):
         keys = [tuple(r) for r in rows("ue2-texture-index.tsv")]
         self.assertEqual(len(keys), len(set(keys)), "a texture row is listed twice")
 
+    def test_committed_world_mat_rows_have_matching_props_index_package(self) -> None:
+        props_keys = {(r[0].lower(), r[1].lower()) for r in rows("ue2-props-index.tsv") if r[2] == "Shader"}
+        committed = META / "staticmesh-material-committed-mat.tsv"
+        if not committed.is_file():
+            self.skipTest("no committed-mat index")
+        problems = []
+        for line in committed.read_text(encoding="utf-8").splitlines()[1:]:
+            if not line.strip():
+                continue
+            pkg, shader, mat = line.split("\t")
+            if (pkg.lower(), shader.lower()) not in props_keys:
+                problems.append(f"{pkg}.{shader}: no Shader row in ue2-props-index.tsv (mat {mat})")
+        self.assertEqual([], problems[:20], f"{len(problems)} committed rows missing props index")
+
 
 if __name__ == "__main__":
     unittest.main()

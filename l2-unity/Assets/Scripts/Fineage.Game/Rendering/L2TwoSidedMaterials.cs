@@ -330,18 +330,63 @@ public static class L2TwoSidedMaterials
         return props;
     }
 
-    /// <summary>Package from ue2-props-index.tsv via the material asset (no shader-id parse).</summary>
+    /// <summary>Package from <see cref="PropsIndexRelative"/> Shader rows only (no material-path heuristic).</summary>
     public static bool TryGetPropsIndexPackage(Material material, string shaderMaterialName, out string package)
     {
         package = null;
-        if (material == null || string.IsNullOrEmpty(shaderMaterialName))
+        if (string.IsNullOrEmpty(shaderMaterialName))
             return false;
-        if (!TrySelectSource(material, out Source source, out _))
+        EnsureLoaded();
+        string shortName = ShortKey(shaderMaterialName);
+        if (string.IsNullOrEmpty(shortName))
             return false;
-        if (!string.Equals(source.Name, shaderMaterialName, StringComparison.OrdinalIgnoreCase))
+
+        string statedPackage = L2Ue2MaterialChain.PackageName(shaderMaterialName);
+        if (string.IsNullOrEmpty(statedPackage) && material != null)
+            statedPackage = L2Ue2MaterialChain.PackageName(BaseName(material.name));
+        if (!string.IsNullOrEmpty(statedPackage)
+            && TryGetSource(statedPackage, shortName, out Source stated)
+            && string.Equals(stated.Kind, "Shader", StringComparison.Ordinal))
+        {
+            package = stated.Package;
+            return true;
+        }
+
+        Source unique = null;
+        for (int i = 0; i < _sources.Count; i++)
+        {
+            Source row = _sources[i];
+            if (!string.Equals(row.Kind, "Shader", StringComparison.Ordinal))
+                continue;
+            if (!string.Equals(row.Name, shortName, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (unique != null)
+                return false;
+            unique = row;
+        }
+        if (unique == null)
             return false;
-        package = source.Package;
+        package = unique.Package;
         return true;
+    }
+
+    /// <summary>Props texture package from <see cref="PropsIndexRelative"/> only (Editor + runtime).</summary>
+    public static string RequirePropsPackage(Material material, string shaderMaterialName)
+    {
+        if (material == null)
+        {
+            throw new InvalidDataException("[TwoSided] material "
+                + (shaderMaterialName ?? "<null>")
+                + " RequirePropsPackage needs Material asset");
+        }
+        string id = shaderMaterialName ?? material.name ?? "<null>";
+        if (!TryGetPropsIndexPackage(material, shaderMaterialName, out string package))
+        {
+            throw new InvalidDataException("[TwoSided] material " + id
+                + " has no row in " + PropsIndexRelative
+                + "; expected package\\t" + shaderMaterialName + "\\tShader\\t... in index");
+        }
+        return package;
     }
 
     /// <summary>

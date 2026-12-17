@@ -22,7 +22,6 @@ public static class L2StaticMeshMaterialRole
 
     static Dictionary<string, string> _byKey;
     static Dictionary<string, string> _committedMatByRoleKey;
-    static Dictionary<string, (string Package, string ShaderName)> _committedMatByAssetPath;
     static bool _loaded;
 
     public static bool TryGetRole(string package, string materialName, out string role)
@@ -72,7 +71,6 @@ public static class L2StaticMeshMaterialRole
         _loaded = true;
         _byKey = new Dictionary<string, string>(StringComparer.Ordinal);
         _committedMatByRoleKey = new Dictionary<string, string>(StringComparer.Ordinal);
-        _committedMatByAssetPath = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
         string path = Path.Combine(Application.streamingAssetsPath, IndexRelative);
         if (!File.Exists(path))
         {
@@ -113,49 +111,8 @@ public static class L2StaticMeshMaterialRole
                 Debug.LogError("[StaticMeshMaterialRole] " + committedPath + ":" + (i + 1) + " unparseable");
                 continue;
             }
-            string matPath = cells[2].Replace('\\', '/');
-            _committedMatByRoleKey[Key(cells[0], cells[1])] = matPath;
-            if (!_committedMatByAssetPath.ContainsKey(matPath))
-                _committedMatByAssetPath.Add(matPath, (cells[0], cells[1]));
+            _committedMatByRoleKey[Key(cells[0], cells[1])] = cells[2].Replace('\\', '/');
         }
-    }
-
-    /// <summary>
-    /// Texture package for Apply from committed-mat or ue2-props-index only (no chain fallback, no id parse).
-    /// </summary>
-    public static string RequirePropsPackage(UnityEngine.Material material, string shaderMaterialName)
-    {
-        if (material == null)
-        {
-            throw new InvalidDataException("[StaticMeshMaterialRole] material "
-                + (shaderMaterialName ?? "<null>")
-                + " RequirePropsPackage needs Material asset; no row without asset path");
-        }
-
-        EnsureLoaded();
-        string id = shaderMaterialName ?? material.name ?? "<null>";
-#if UNITY_EDITOR
-        string matPath = UnityEditor.AssetDatabase.GetAssetPath(material);
-        if (!string.IsNullOrEmpty(matPath)
-            && _committedMatByAssetPath.TryGetValue(matPath.Replace('\\', '/'), out var row))
-        {
-            if (!string.Equals(row.ShaderName, shaderMaterialName, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidDataException("[StaticMeshMaterialRole] material " + id
-                    + " committed row " + row.Package + "." + row.ShaderName + " at " + matPath
-                    + " disagrees with shader name " + shaderMaterialName
-                    + " (" + CommittedMatIndexRelative + ")");
-            }
-            return row.Package;
-        }
-#endif
-        if (!L2TwoSidedMaterials.TryGetPropsIndexPackage(material, shaderMaterialName, out string package))
-        {
-            throw new InvalidDataException("[StaticMeshMaterialRole] material " + id
-                + " has no props package in " + CommittedMatIndexRelative
-                + " or " + L2TwoSidedMaterials.PropsIndexRelative);
-        }
-        return package;
     }
 
     /// <summary>Assets/Resources/.../*.mat path for a shader-role row (exact mapping from extraction index).</summary>
@@ -185,7 +142,6 @@ public static class L2StaticMeshMaterialRole
         _loaded = false;
         _byKey = null;
         _committedMatByRoleKey = null;
-        _committedMatByAssetPath = null;
         EnsureLoaded();
     }
 

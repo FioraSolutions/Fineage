@@ -338,7 +338,7 @@ public static class L2Ue2MaterialApply
     }
 
     public static string RequirePropsPackage(Material material, string shaderMaterialName) =>
-        L2StaticMeshMaterialRole.RequirePropsPackage(material, shaderMaterialName);
+        L2TwoSidedMaterials.RequirePropsPackage(material, shaderMaterialName);
 
     public static bool IsLeafShader(Shader shader)
     {

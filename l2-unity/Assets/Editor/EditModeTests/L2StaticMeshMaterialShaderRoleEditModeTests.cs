@@ -200,6 +200,46 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
     }
 
     [Test]
+    public void Committed_mat_index_rows_match_props_index_shader_package()
+    {
+        L2TwoSidedMaterials.EnsureLoaded();
+        string committedTsv = Path.Combine(Application.streamingAssetsPath, L2StaticMeshMaterialRole.CommittedMatIndexRelative);
+        Assert.IsTrue(File.Exists(committedTsv), committedTsv);
+        var failures = new List<string>();
+        foreach (string line in File.ReadAllLines(committedTsv))
+        {
+            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("package\t", StringComparison.Ordinal))
+                continue;
+            string[] cells = line.Split('\t');
+            if (cells.Length != 3)
+                Assert.Fail("unparseable committed-mat row: " + line);
+            string pkg = cells[0];
+            string shaderName = cells[1];
+            string matPath = cells[2].Replace('\\', '/');
+            try
+            {
+                L2TwoSidedMaterials.RequireShaderPropsAssetPath(pkg, shaderName);
+            }
+            catch (System.Exception ex)
+            {
+                failures.Add(matPath + ": " + ex.Message);
+                continue;
+            }
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                failures.Add(matPath + " missing Material asset");
+                continue;
+            }
+            string stem = Path.GetFileNameWithoutExtension(matPath);
+            if (!string.Equals(stem, shaderName, StringComparison.OrdinalIgnoreCase))
+                failures.Add(matPath + " asset stem '" + stem + "' != shader '" + shaderName + "'");
+        }
+        if (failures.Count > 0)
+            Assert.Fail(string.Join("\n", failures));
+    }
+
+    [Test]
     public void Role_index_committed_mats_match_role_shader_when_evaluate_ok()
     {
         L2StaticMeshMaterialRole.ReloadForEditor();
