@@ -88,7 +88,6 @@ public sealed partial class UserSpawner
 
         NetworkAnimationController animation = EntitySpawnShared.RequireAnimation<NetworkAnimationController>(
             "UserSpawner", "user objectId=" + identity.Id + " name=" + identity.Name + " raceId=" + raceId, go);
-        animation.Initialize();
 
         user.Initialize();
         // Fade swaps in material instances. Snapshot must include armor/weapons equipped above,
@@ -98,6 +97,7 @@ public sealed partial class UserSpawner
             pooled.RecaptureSharedMaterials();
 
         EntitySpawnShared.RegisterAnimation(world, identity.Id, animation, user);
+        EntitySpawnShared.InitializePlayerAnimation(animation, user);
 
         // Gear and animator are up: verify the race's sole-at-root contract once. No gravity for remotes —
         // the replicated root is placed, not simulated.
