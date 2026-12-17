@@ -8,6 +8,24 @@ using VContainer;
 
 public partial class HtmlWindow
 {
+    public bool IsCommunityBoardShowing =>
+        _isCommunityBoardOpen && _windowEle != null && _windowEle.style.display == DisplayStyle.Flex;
+
+    /// <summary>Interlude Alt+B / System Menu → Community: toggle board or request HTML from zone.</summary>
+    public void OnCommunityBoardHotkey()
+    {
+        if (_windowEle == null)
+        {
+            Debug.LogError("[HtmlWindow] OnCommunityBoardHotkey: window is not built.");
+            return;
+        }
+
+        if (IsCommunityBoardShowing)
+            ToggleCommunityBoard(close: true);
+        else
+            ZoneCommands.Send(new RequestShowBoardCommand());
+    }
+
     public void ToggleCommunityBoard(bool close)
     {
         if (_windowEle == null)

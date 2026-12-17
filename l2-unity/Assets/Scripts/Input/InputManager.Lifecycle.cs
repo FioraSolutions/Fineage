@@ -51,6 +51,8 @@ public partial class InputManager : MonoBehaviour
         _clanAction = _playerInput.actions["Clan"];
         _validateAction = _playerInput.actions["Validate"];
         _questJournalAction = _playerInput.actions.FindAction("QuestJournal", false);
+        _communityBoardAction = _playerInput.actions.FindAction("CommunityBoard", false);
+        _macroAction = _playerInput.actions.FindAction("Macro", false);
 
         SkillbarActions = new InputAction[5, 12];
 

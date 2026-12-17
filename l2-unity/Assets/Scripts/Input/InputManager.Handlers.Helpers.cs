@@ -75,6 +75,8 @@ public partial class InputManager : MonoBehaviour
             OpenCharacerStatus = _characterStatusAction.WasPerformedThisFrame();
             OpenInventory = _inventoryAction.WasPerformedThisFrame();
             OpenSystemMenu = _systemMenuAction.WasPerformedThisFrame();
+            OpenCommunityBoard = _communityBoardAction != null && _communityBoardAction.WasPerformedThisFrame();
+            OpenMacro = _macroAction != null && _macroAction.WasPerformedThisFrame();
             OpenActions = _actionsAction.WasPerformedThisFrame();
             OpenMap = _mapAction != null && _mapAction.WasPerformedThisFrame();
             OpenClan = _clanAction != null && _clanAction.WasPerformedThisFrame();
@@ -88,6 +90,8 @@ public partial class InputManager : MonoBehaviour
             OpenMap = false;
             OpenClan = false;
             OpenQuestJournal = false;
+            OpenCommunityBoard = false;
+            OpenMacro = false;
         }
 
         MoveForward = LeftClickHeld && RightClickHeld;

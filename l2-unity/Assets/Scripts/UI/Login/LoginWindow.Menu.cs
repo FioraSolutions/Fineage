@@ -10,6 +10,7 @@ public partial class LoginWindow
     const string LostAccountUrlEnv = "FINEAGE_LOST_ACCOUNT_URL";
 
     OptionsPanel _options;
+    readonly OptionsPanelOpenState _optionsState = new OptionsPanelOpenState();
 
     void WireLoginMenu(VisualElement root)
     {
@@ -55,18 +56,7 @@ public partial class LoginWindow
         VisualElement host = _root != null && _root.panel != null
             ? _root.panel.visualTree
             : _root;
-        if (host == null)
-            return;
-
-        if (_options != null && _options.parent != null)
-        {
-            _options.RemoveFromHierarchy();
-            _options = null;
-            return;
-        }
-
-        _options = new OptionsPanel();
-        host.Add(_options);
+        OptionsPanelToggle.Toggle(host, ref _options, _optionsState);
     }
 
     void OnProductionTeamPressed()

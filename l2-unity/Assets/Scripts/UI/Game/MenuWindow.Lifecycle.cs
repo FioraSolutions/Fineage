@@ -53,6 +53,10 @@ public partial class MenuWindow : L2Window
         WireMenuButton("MapButton", () => HudCorePacketServices.Map.ToggleHideWindow());
         WireMenuButton("SystemMenuButton", () => SystemUIPacketServices.Menu.ToggleHideWindow());
 
+        Button systemMenuButton = _windowEle.Q<Button>("SystemMenuButton");
+        if (systemMenuButton != null)
+            systemMenuButton.AddManipulator(new TooltipManipulator(systemMenuButton, "System (Alt+X)"));
+
         yield return new WaitForEndOfFrame();
         DockToBottomRight();
     }

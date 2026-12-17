@@ -150,6 +150,24 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "CommunityBoard",
+                    "type": "Button",
+                    "id": "a2266101-0001-4a66-8c12-1f0a9b8c4d11",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Macro",
+                    "type": "Button",
+                    "id": "a2266102-0002-4a66-8c12-1f0a9b8c4d11",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Validate",
                     "type": "Button",
                     "id": "ff8bc067-3f59-439d-bd9f-c200524e700f",
@@ -932,15 +950,103 @@
                     "isPartOfComposite": false
                 },
                 {
-                    "name": "",
-                    "id": "d9f3cedd-4c0d-4e75-bf81-21e6c60bc3a1",
+                    "name": "Alt+X",
+                    "id": "a2266103-0003-4a66-8c12-1f0a9b8c4d01",
+                    "path": "OneModifier",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "SystemMenu",
+                    "isComposite": true,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "modifier",
+                    "id": "a2266103-0003-4a66-8c12-1f0a9b8c4d02",
+                    "path": "<Keyboard>/alt",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "SystemMenu",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "binding",
+                    "id": "a2266103-0003-4a66-8c12-1f0a9b8c4d03",
                     "path": "<Keyboard>/x",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "SystemMenu",
                     "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "Alt+B",
+                    "id": "a2266104-0004-4a66-8c12-1f0a9b8c4d01",
+                    "path": "OneModifier",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "CommunityBoard",
+                    "isComposite": true,
                     "isPartOfComposite": false
+                },
+                {
+                    "name": "modifier",
+                    "id": "a2266104-0004-4a66-8c12-1f0a9b8c4d02",
+                    "path": "<Keyboard>/alt",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "CommunityBoard",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "binding",
+                    "id": "a2266104-0004-4a66-8c12-1f0a9b8c4d03",
+                    "path": "<Keyboard>/b",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "CommunityBoard",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "Alt+R",
+                    "id": "a2266105-0005-4a66-8c12-1f0a9b8c4d01",
+                    "path": "OneModifier",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Macro",
+                    "isComposite": true,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "modifier",
+                    "id": "a2266105-0005-4a66-8c12-1f0a9b8c4d02",
+                    "path": "<Keyboard>/alt",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Macro",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "binding",
+                    "id": "a2266105-0005-4a66-8c12-1f0a9b8c4d03",
+                    "path": "<Keyboard>/r",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Macro",
+                    "isComposite": false,
+                    "isPartOfComposite": true
                 },
                 {
                     "name": "",

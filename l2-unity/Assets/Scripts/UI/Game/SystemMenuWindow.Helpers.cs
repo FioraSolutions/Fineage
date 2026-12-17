@@ -1,33 +1,23 @@
 using System;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.PlayerLoop;
 using UnityEngine.UIElements;
 using VContainer;
 
 public partial class SystemMenuWindow : L2PopupWindow
 {
+    readonly OptionsPanelOpenState _optionsState = new OptionsPanelOpenState();
+
     protected override IEnumerator BuildWindow(VisualElement root)
     {
         InitWindow(root);
         _root = root;
 
-        // root.Add(_windowEle);
-
         yield return new WaitForEndOfFrame();
 
-        VisualElement exitButton = GetElementByClass("exit-btn");
-        exitButton.AddManipulator(new ButtonClickSoundManipulator(exitButton));
-        exitButton.RegisterCallback<ClickEvent>((evt) => HandleExitButtonClick());
-        VisualElement optionsButton = GetElementByClass("options-btn");
-        if (optionsButton != null)
-        {
-            optionsButton.AddManipulator(new ButtonClickSoundManipulator(optionsButton));
-            optionsButton.RegisterCallback<ClickEvent>((evt) => HandleOptionsButtonClick());
-        }
-        VisualElement restartButton = GetElementByClass("restart-btn");
-        restartButton.AddManipulator(new ButtonClickSoundManipulator(restartButton));
-        restartButton.RegisterCallback<ClickEvent>((evt) => HandleRestartButtonClick());
+        ApplyCatalogPresentation();
+        WireCatalogRows();
+        RegisterCloseWindowEventByName("CloseButton");
 
         _windowHeight = _windowEle.worldBound.height;
         RegisterClickWindowEvent(_windowEle, null);
@@ -35,24 +25,59 @@ public partial class SystemMenuWindow : L2PopupWindow
         HideWindow();
     }
 
-    private void HandleOptionsButtonClick()
+    void ApplyCatalogPresentation()
     {
-        HideWindow();
-        if (_options != null && _options.parent != null) { _options.RemoveFromHierarchy(); return; }
-        _options = new OptionsPanel();
-        (_root.panel != null ? _root.panel.visualTree : _root).Add(_options);
+        foreach (SystemMenuCatalog.Entry entry in SystemMenuCatalog.Entries)
+        {
+            Button row = _windowEle.Q<Button>(entry.RowName);
+            if (row == null)
+            {
+                Debug.LogError("[SystemMenu] Missing row UI element " + entry.RowName + " in SystemMenuWindow.uxml");
+                continue;
+            }
+
+            Label label = row.Q<Label>("text");
+            if (label != null)
+                label.text = entry.Label;
+
+            VisualElement icon = row.Q<VisualElement>("icon");
+            if (icon != null)
+                Texture2D tex = L2UiResources.LoadTexture(entry.IconResourcePath);
+                if (tex != null)
+                    icon.style.backgroundImage = new StyleBackground(tex);
+        }
     }
 
-    private void HandleExitButtonClick()
+    void WireCatalogRows()
     {
-        HideWindow();
-        SystemUIPacketServices.Exit.OpenWindow(true);
+        foreach (SystemMenuCatalog.Entry entry in SystemMenuCatalog.Entries)
+        {
+            Button row = _windowEle.Q<Button>(entry.RowName);
+            if (row == null)
+                continue;
+
+            row.AddManipulator(new ButtonClickSoundManipulator(row));
+            SystemMenuItemId captured = entry.Id;
+            row.RegisterCallback<ClickEvent>(_ => OnMenuRowClicked(captured));
+        }
     }
 
-    private void HandleRestartButtonClick()
+    void OnMenuRowClicked(SystemMenuItemId item)
     {
         HideWindow();
-        SystemUIPacketServices.Exit.OpenWindow(false);
+        if (item == SystemMenuItemId.Options)
+        {
+            HandleOptionsButtonClick();
+            return;
+        }
+
+        SystemMenuCommands.Execute(item);
+    }
+
+    void HandleOptionsButtonClick()
+    {
+        VisualElement host = _root.panel != null ? _root.panel.visualTree : _root;
+        OptionsPanelToggle.Toggle(host, ref _options, _optionsState);
     }
 
     public override void ToggleHideWindow()
