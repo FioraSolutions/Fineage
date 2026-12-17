@@ -1,4 +1,5 @@
 ﻿#if (UNITY_EDITOR)
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -31,9 +32,14 @@ public partial class TerrainConverter
         L2TerrainLayerContract.Apply(destObject, mapToConvert);
 
 
-        // Apply material to terrain
-        if(terrainMat != null) {
-            destObject.GetComponent<Renderer>().material = terrainMat;
+        // Apply material to terrain (shared slot only; .material creates a non-asset instance that
+        // PrefabUtility.SaveAsPrefabAsset serializes as {fileID: 0}).
+        if (terrainMat != null) {
+            MeshRenderer renderer = destObject.GetComponent<MeshRenderer>();
+            if (renderer == null)
+                throw new InvalidOperationException(
+                    "[Interlude terrain] " + mapToConvert + ": terrain mesh has no MeshRenderer");
+            renderer.sharedMaterial = terrainMat;
         }
 
         return destObject;
