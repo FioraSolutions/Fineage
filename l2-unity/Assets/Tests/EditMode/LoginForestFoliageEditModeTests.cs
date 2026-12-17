@@ -129,5 +129,7 @@ public sealed class LoginForestFoliageEditModeTests
         string txt = File.ReadAllText(propsPath);
         StringAssert.Contains("Diffuse = Texture'field_deco_T.Aden_grass.Aden_gardengrass006'", txt);
         StringAssert.Contains("Opacity = Texture'field_deco_T.Aden_grass.Aden_gardengrass006'", txt);
+        StringAssert.Contains("AlphaTest = false", txt);
+        StringAssert.Contains("ZWrite = false", txt);
     }
 }
