@@ -33,7 +33,6 @@ public sealed class PlayerPawnCollisionSpawnEditModeTests
     }
 
     [Test]
-    [Test]
     public void BindCharacterController_sets_retail_capsule_from_class_template()
     {
         var appearance = new PlayerAppearance();

@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Local hero spawn uses the shared user placement path after retail CC bind + feet settle (not only on first move).
@@ -8,6 +9,7 @@ public sealed class UserPawnSpawnPlacementEditModeTests
 {
     GameObject _floor;
     GameObject _pawn;
+    GameObject _worldHost;
 
     [TearDown]
     public void TearDown()
@@ -16,6 +18,8 @@ public sealed class UserPawnSpawnPlacementEditModeTests
             Object.DestroyImmediate(_floor);
         if (_pawn != null)
             Object.DestroyImmediate(_pawn);
+        if (_worldHost != null)
+            Object.DestroyImmediate(_worldHost);
         PawnFeetProfile.ResetForTests();
     }
 
@@ -77,6 +81,39 @@ public sealed class UserPawnSpawnPlacementEditModeTests
 
         EntitySpawnShared.ReapplyUserGround(player, false);
         Assert.AreEqual(10f, _pawn.transform.position.y, 1e-3f);
+    }
+
+    [Test]
+    public void PlaceUserPawnForSpawn_on_inactive_pawn_without_ground_does_not_fail_coroutine_host()
+    {
+        _worldHost = new GameObject("world-host");
+        var world = _worldHost.AddComponent<World>();
+        WorldApplyPacketServices.Bind(gameWorld: world);
+
+        _pawn = new GameObject("hero");
+        _pawn.SetActive(false);
+        _pawn.AddComponent<UserEntity>();
+
+        var identity = new EntityIdentity { Id = 990004, Name = "Hero", PlayerClass = (int)ClassId.ORC_FIGHTER };
+        var appearance = new PlayerAppearance { Sex = 0 };
+        Vector3 nowhere = new Vector3(8000f, 8000f, 8000f);
+
+        Assert.DoesNotThrow(() =>
+        {
+            Assert.IsFalse(EntitySpawnShared.PlaceUserPawnForSpawn(
+                _pawn,
+                identity,
+                CharacterRaceAnimation.MOrc,
+                appearance,
+                identity.PlayerClass,
+                appearance.Sex,
+                nowhere,
+                Quaternion.identity,
+                localSimulatedCharacterController: false));
+        });
+
+        LogAssert.NoUnexpectedReceived();
+        EntitySpawnShared.ForgetUserGround(identity.Id);
     }
 
     [Test]

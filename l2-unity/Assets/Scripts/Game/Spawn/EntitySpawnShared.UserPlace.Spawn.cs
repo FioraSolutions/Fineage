@@ -77,9 +77,7 @@ public static partial class EntitySpawnShared
         if (identity == null || !_awaitingUserGroundSnap.Add(identity.Id))
             return;
 
-        MonoBehaviour host = go != null ? go.GetComponent<Entity>() : null;
-        if (host == null)
-            host = WorldApplyPacketServices.GameWorld;
+        MonoBehaviour host = ResolveUserGroundSnapCoroutineHost(go);
         if (host == null)
         {
             _awaitingUserGroundSnap.Remove(identity.Id);
@@ -88,6 +86,22 @@ public static partial class EntitySpawnShared
 
         host.StartCoroutine(AwaitUserGroundSnap(
             go, identity, race, appearance, classId, sex, localSimulatedCharacterController));
+    }
+
+    /// <summary>
+    /// Spawn calls <see cref="PlaceUserPawnForSpawn"/> before the pawn is active; only an active host can run the await coroutine.
+    /// </summary>
+    static MonoBehaviour ResolveUserGroundSnapCoroutineHost(GameObject go)
+    {
+        Entity entity = go != null ? go.GetComponent<Entity>() : null;
+        if (entity != null && entity.isActiveAndEnabled)
+            return entity;
+
+        World world = WorldApplyPacketServices.GameWorld;
+        if (world != null && world.isActiveAndEnabled)
+            return world;
+
+        return null;
     }
 
     static IEnumerator AwaitUserGroundSnap(
