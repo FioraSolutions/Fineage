@@ -3,6 +3,9 @@
 
 Every (meshAnim, animTweenSequence) with a shipped take on disk gets a row, including identity
 (single-segment) takes. Runtime lookup has no passthrough — missing row is an error.
+
+Scan rules mirror Fineage.Controller Anim/InterludeAnimClipNameParse and
+InterludeAnimationClipResolver (last `.ao_` sequence, nested LineageNPCs takes, creature meshAnim remap).
 """
 from __future__ import annotations
 
@@ -16,15 +19,51 @@ ANIM_TWEEN = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/AnimTween.txt"
 OUT = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/InterludeAnimResourceTake.tsv"
 
 AO_PATTERN = re.compile(r"\.ao_([^./\\]+)\.anim$", re.IGNORECASE)
-MESH_LOD = re.compile(r"_[mM]\d")
+
+
+def index_of_mesh_lod_suffix(stem: str) -> int:
+    if not stem:
+        return -1
+    for i in range(len(stem) - 2):
+        if stem[i] != "_":
+            continue
+        c = stem[i + 1]
+        if c not in ("m", "M"):
+            continue
+        if stem[i + 2].isdigit():
+            return i
+    return -1
 
 
 def derive_mesh_anim_key(mesh_stem: str) -> str:
     stem = mesh_stem
-    m = MESH_LOD.search(stem)
-    if m:
-        stem = stem[: m.start()]
+    m = index_of_mesh_lod_suffix(stem)
+    if m > 0:
+        stem = stem[:m]
     return stem + "_anim"
+
+
+def clip_mesh_stem(clip_name: str) -> str | None:
+    if not clip_name:
+        return None
+    lower = clip_name.lower()
+    idx = lower.find(".ao_")
+    if idx <= 0:
+        return None
+    return clip_name[:idx]
+
+
+def anim_tween_sequence_from_shipped_clip(clip_stem: str, resources_take: str) -> str | None:
+    """AnimTween sequence id for a shipped clip (handles LineageNPCs `.ao_ao_` export stems)."""
+    if resources_take:
+        lower_rt = resources_take.lower()
+        marker = ".ao_ao_"
+        idx = lower_rt.rfind(marker)
+        if idx >= 0:
+            seq = resources_take[idx + len(marker) :]
+            if seq:
+                return seq
+    return anim_tween_sequence_from_name(clip_stem)
 
 
 def anim_tween_sequence_from_name(name: str) -> str | None:
@@ -35,8 +74,50 @@ def anim_tween_sequence_from_name(name: str) -> str | None:
     lower = name.lower()
     idx = lower.rfind(".ao_")
     if idx >= 0:
+        if idx + 4 >= len(name):
+            return None
         return name[idx + 4 :]
+    if "." in name or "\\" in name or "/" in name:
+        return None
     return name
+
+
+def try_resources_take_suffix(clip_file_stem: str, clip_file_name_without_extension: str) -> str | None:
+    if not clip_file_stem or not clip_file_name_without_extension:
+        return None
+    prefix = clip_file_stem + ".ao_"
+    if not clip_file_name_without_extension.lower().startswith(prefix.lower()):
+        return None
+    take = clip_file_name_without_extension[len(prefix) :]
+    return take if take else None
+
+
+def canonical_mesh_animation(mesh_anim: str, mesh_by_lower: dict[str, str]) -> str | None:
+    return mesh_by_lower.get(mesh_anim.lower())
+
+
+def resolve_creature_mesh_animation(
+    mesh_stem: str,
+    clip_name_hint: str | None,
+    mesh_by_lower: dict[str, str],
+) -> str:
+    derived = derive_mesh_anim_key(mesh_stem)
+    canonical = canonical_mesh_animation(derived, mesh_by_lower)
+    if canonical is not None:
+        return canonical
+
+    stem = clip_mesh_stem(clip_name_hint or "") or mesh_stem
+    while stem:
+        key = derive_mesh_anim_key(stem)
+        canonical = canonical_mesh_animation(key, mesh_by_lower)
+        if canonical is not None:
+            return canonical
+        us = stem.find("_")
+        if us <= 0 or us >= len(stem) - 1:
+            break
+        stem = stem[us + 1 :]
+
+    return derived
 
 
 def load_anim_tween_sequences() -> dict[str, set[str]]:
@@ -55,34 +136,42 @@ def load_anim_tween_sequences() -> dict[str, set[str]]:
     return by_mesh
 
 
-def scan_shipped_by_mesh_sequence() -> dict[tuple[str, str], str]:
-    """(mesh_anim lower, animtween_sequence lower) -> resources take suffix on disk."""
+def scan_shipped_by_mesh_sequence(mesh_by_lower: dict[str, str]) -> dict[tuple[str, str], str]:
+    """(mesh_anim canonical, animtween_sequence lower) -> resources take suffix on disk."""
     found: dict[tuple[str, str], str] = {}
     if not ANIM_ROOT.is_dir():
         return found
 
     for anim in ANIM_ROOT.rglob("*.anim"):
         stem = anim.stem
-        ao = stem.lower().find(".ao_")
-        if ao <= 0:
-            continue
-        mesh_stem = stem[:ao]
-        resources_take = stem[ao + 4 :]
-        if not resources_take:
+        file_mesh_stem = clip_mesh_stem(stem)
+        if not file_mesh_stem:
             continue
 
-        seq = anim_tween_sequence_from_name(resources_take)
+        resources_take = try_resources_take_suffix(file_mesh_stem, stem)
+        if resources_take is None:
+            continue
+
+        seq = anim_tween_sequence_from_shipped_clip(stem, resources_take)
         if not seq:
             continue
 
-        mesh_anim = derive_mesh_anim_key(mesh_stem)
-        key = (mesh_anim.lower(), seq.lower())
+        mesh_anim = resolve_creature_mesh_animation(file_mesh_stem, stem, mesh_by_lower)
+        canonical_mesh = canonical_mesh_animation(mesh_anim, mesh_by_lower)
+        if canonical_mesh is None:
+            continue
+
+        key = (canonical_mesh, seq.lower())
         prev = found.get(key)
         if prev is None or prev == resources_take:
             found[key] = resources_take
         elif prev.lower() != resources_take.lower():
+            # Same AnimTween row from two on-disk exports: keep the nested LineageNPCs take path.
+            chosen = resources_take if len(resources_take) > len(prev) else prev
+            if chosen != prev:
+                found[key] = chosen
             print(
-                f"warning: duplicate take for {mesh_anim} seq={seq}: {prev!r} vs {resources_take!r}",
+                f"warning: duplicate take for {canonical_mesh} seq={seq}: kept {chosen!r}, dropped {prev if chosen == resources_take else resources_take!r}",
                 file=sys.stderr,
             )
     return found
@@ -104,13 +193,13 @@ def scan_shipped_takes() -> dict[str, str]:
 
 def main() -> int:
     tween = load_anim_tween_sequences()
-    shipped_by_mesh = scan_shipped_by_mesh_sequence()
+    mesh_by_lower = {mesh.lower(): mesh for mesh in tween}
+    shipped_by_mesh = scan_shipped_by_mesh_sequence(mesh_by_lower)
     shipped_tail = scan_shipped_takes()
     rows_dict: dict[tuple[str, str], str] = {}
-    mesh_by_lower = {mesh.lower(): mesh for mesh in tween}
 
-    for (mesh_l, seq_l), take in shipped_by_mesh.items():
-        mesh = mesh_by_lower.get(mesh_l)
+    for (canonical_mesh, seq_l), take in shipped_by_mesh.items():
+        mesh = mesh_by_lower.get(canonical_mesh.lower())
         if mesh is None:
             continue
         seq = next((s for s in tween[mesh] if s.lower() == seq_l), None)
