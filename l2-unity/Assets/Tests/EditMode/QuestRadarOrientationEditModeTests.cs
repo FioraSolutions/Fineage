@@ -62,4 +62,42 @@ public sealed class QuestRadarOrientationEditModeTests
         float fromTarget = QuestRadarOrientation.TargetBearingRad(0f, 0f, 1f, 0f);
         Assert.AreEqual(fromCamera, fromTarget, Epsilon);
     }
+
+    [Test]
+    public void NorthRimOrbitsEllipseWhenCameraYaws()
+    {
+        float container = QuestRadarLayout.ContainerPx;
+        float center = container * 0.5f;
+
+        QuestRadarOrientation.RimBlipRect(container, QuestRadarOrientation.NorthRimBearingRad(0f), 1f,
+            QuestRadarLayout.NorthPx, out _, out float topNorth, out _);
+        Assert.AreEqual(
+            center - QuestRadarLayout.RimRadiusPx * QuestRadarOrientation.DiscVerticalScale - 8f,
+            topNorth,
+            Epsilon);
+
+        float faceEast = QuestRadarOrientation.CameraForwardAngleRad(Vector3.forward);
+        QuestRadarOrientation.RimBlipRect(container, QuestRadarOrientation.NorthRimBearingRad(faceEast), 1f,
+            QuestRadarLayout.NorthPx, out float leftEast, out float topEast, out _);
+        Assert.Less(leftEast, center - 8f);
+        Assert.AreEqual(center - 8f, topEast, Epsilon);
+    }
+
+    [Test]
+    public void ArrowAndBackUseSeparateRotationsNotSum()
+    {
+        float face = QuestRadarOrientation.CameraForwardAngleRad(Vector3.forward);
+        float toAng = QuestRadarOrientation.TargetBearingRad(0f, 0f, 0f, 1000f);
+        float rel = toAng - face;
+
+        float backOnly = QuestRadarOrientation.DialRotationDegrees(face);
+        float arrowOnly = QuestRadarOrientation.TargetArrowRotationDegrees(toAng, face);
+        float wrongDoubleOnArrow = backOnly + arrowOnly;
+
+        Assert.AreEqual(-rel * Mathf.Rad2Deg, arrowOnly, Epsilon);
+        Assert.AreNotEqual(wrongDoubleOnArrow, arrowOnly,
+            "arrow must not inherit dial rotation from a shared parent");
+        Assert.AreNotEqual(backOnly, arrowOnly,
+            "facing east with target north: back and arrow need different Z angles");
+    }
 }

@@ -38,17 +38,26 @@ public static class QuestRadarOrientation
     public static float DialRotationDegrees(float cameraForwardAngleRad) =>
         -cameraForwardAngleRad * Mathf.Rad2Deg;
 
-    /// <summary>Quest heading arrow rotation inside the already-rotated dial.</summary>
+    /// <summary>
+    /// Quest-arrow Z rotation on the tilted disc layer. Applied only to <c>radar_arrow</c> — never added
+    /// on top of <see cref="DialRotationDegrees"/> (that rotation belongs on <c>radar_back</c> alone).
+    /// </summary>
     public static float TargetArrowRotationDegrees(float targetBearingRad, float cameraForwardAngleRad)
     {
         float relative = targetBearingRad - cameraForwardAngleRad;
         return -relative * Mathf.Rad2Deg;
     }
 
-    /// <summary>North mark at the top of the elliptical rim (bearing 0).</summary>
+    /// <summary>
+    /// Bearing for the north rim blip drawn on the static compass (no parent rotation): world north
+    /// slides around the ellipse as <c>-cameraForward</c>.
+    /// </summary>
+    public static float NorthRimBearingRad(float cameraForwardAngleRad) => -cameraForwardAngleRad;
+
+    /// <summary>North at world bearing 0 (camera facing north).</summary>
     public static void NorthMarkRect(float containerPx, out float left, out float top, out float sizePx)
     {
-        RimBlipRect(containerPx, 0f, 1f, QuestRadarLayout.NorthPx, out left, out top);
+        RimBlipRect(containerPx, NorthRimBearingRad(0f), 1f, QuestRadarLayout.NorthPx, out left, out top);
         sizePx = QuestRadarLayout.NorthPx;
     }
 
