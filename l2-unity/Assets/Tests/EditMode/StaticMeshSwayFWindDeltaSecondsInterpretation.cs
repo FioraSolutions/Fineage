@@ -1,21 +1,24 @@
 /// <summary>
-/// Expected period/lean for <c>field_deco_S.Aden_grass.Aden_gardengrass003</c>
-/// (<c>Frequency=1</c>, <c>MaxSwayAngle=1</c> from <c>ue2-staticmesh-sway.tsv</c>) when prod uses
-/// <c>S1 += deltaSeconds</c> and <c>Frequency</c> = half-wave seconds (see
-/// <c>Docs/interlude-ref/world/staticmesh-sway-fwind.md</c> — interpretation, not Clayton/disasm).
-/// Not copied from <see cref="L2StaticMeshSwayStep"/> math in tests.
+/// Timing expectations for Fineage #2348: same phase rate as pre-fix <c>dev</c> at 60 Hz
+/// (<c>0.05</c> S1 units per reference frame, 60 frames/s → 3 S1 units/s), integrated in
+/// wall-clock seconds. See <c>Docs/interlude-ref/world/staticmesh-sway-fwind.md</c>.
 /// </summary>
 public static class StaticMeshSwayFWindDeltaSecondsInterpretation
 {
-    /// <summary>Half-wave duration when <c>Frequency == 1</c> under the interpretation above.</summary>
-    public const float HalfWaveSecondsAtFrequency1 = 1f;
+    public const float PhaseUnitsPerSecond = 3f;
 
-    /// <summary>Full S0 cycle when <c>Frequency == 1</c>.</summary>
-    public const float FullCycleSecondsAtFrequency1 = 2f * HalfWaveSecondsAtFrequency1;
+    public const float ReferenceMeshFrequency = 1f;
 
-    /// <summary>Peak lean in degrees when <c>MaxSwayAngle == 1</c> (mesh field is degrees).</summary>
+    /// <summary><c>Frequency / PhaseUnitsPerSecond</c> — e.g. F=2 → ≈0.67 s (matches dev 60 Hz feel).</summary>
+    public static float HalfWaveSeconds(float frequency) => frequency / PhaseUnitsPerSecond;
+
+    public const float HalfWaveSecondsAtFrequency2 = 2f / PhaseUnitsPerSecond;
+
+    public const float FullCycleSecondsAtFrequency1 = 2f * ReferenceMeshFrequency / PhaseUnitsPerSecond;
+
     public const float MaxLeanDegreesAtMaxSwayAngle1 = 1f;
 
-    public const float PeriodToleranceSeconds = 0.12f;
+    public const float PeriodToleranceSeconds = 0.05f;
     public const float LeanToleranceDegrees = 0.08f;
+    public const float PhaseTolerance = 1e-3f;
 }

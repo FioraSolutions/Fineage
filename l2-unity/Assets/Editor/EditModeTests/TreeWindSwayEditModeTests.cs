@@ -26,8 +26,8 @@ public sealed class TreeWindSwayEditModeTests
     static readonly Vector3Int Wind = new Vector3Int(0, 16384, 0);
     static readonly double K = L2StaticMeshSwayStep.RotatorUnitsPerDegree;
 
-    /// <summary>Elapsed seconds passed to each direct <see cref="L2StaticMeshSwayStep.Step"/> call in this fixture.</summary>
-    const float SimulationStepSeconds = 0.05f;
+    /// <summary>One reference sway frame at 60 Hz (see <see cref="L2StaticMeshSwayStep.ReferenceFrameRate"/>).</summary>
+    static float SimulationStepSeconds => 1f / L2StaticMeshSwayStep.ReferenceFrameRate;
 
     static string ShaderPath(string file) => Path.Combine(Application.dataPath, WorldShaders, file);
 
@@ -153,7 +153,7 @@ public sealed class TreeWindSwayEditModeTests
         foreach (float f in new[] { 1f, 5f, 10f, 15f, 18f })
         {
             var state = default(L2StaticMeshSwayStep.State);
-            int halfWaveSteps = Mathf.RoundToInt(f / SimulationStepSeconds);
+            int halfWaveSteps = Mathf.RoundToInt(f / L2StaticMeshSwayStep.StepPerReferenceFrame);
             float elapsed = 0f;
             var orig = new Vector3Int(0, 0, 0);
             for (int step = 1; step <= 2 * halfWaveSteps; step++)
@@ -169,7 +169,8 @@ public sealed class TreeWindSwayEditModeTests
                 if (step == halfWaveSteps)
                     Assert.AreEqual(-1f, state.S0, "F=" + f + ": side flips after F seconds of phase");
                 if (step == 2 * halfWaveSteps)
-                    Assert.AreEqual(2f * f, elapsed, 0.01f, "F=" + f + ": two half-waves in seconds");
+                    Assert.AreEqual(2f * f / L2StaticMeshSwayStep.UnitsPerSecond, elapsed, 0.01f,
+                        "F=" + f + ": two half-waves in seconds");
             }
             Assert.AreEqual(1f, state.S0, "F=" + f + ": a full cycle restores S0");
             Assert.AreEqual(0f, state.S1, "F=" + f + ": phase restarts after a full cycle");

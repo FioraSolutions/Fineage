@@ -13,6 +13,8 @@ public sealed class FoliageWindSwayEditModeTests
 {
     const string ReferenceSmallBushMesh = "field_deco_S.Aden_grass.Aden_gardengrass003";
 
+    static readonly Vector3Int Wind = new Vector3Int(0, 16384, 0);
+
     static string MeshTablePath =>
         Path.Combine(Application.streamingAssetsPath, L2StaticMeshSwayData.MeshTableRelative);
 
@@ -58,19 +60,42 @@ public sealed class FoliageWindSwayEditModeTests
         Assert.AreEqual(1f, maxAngle, 1e-5f);
     }
 
-    /// <summary>
-    /// Drives production <see cref="L2StaticMeshSwaySystem"/> for the reference bush; period and
-    /// peak lean must match <see cref="StaticMeshSwayFWindDeltaSecondsInterpretation"/> across frame rates (#2348).
-    /// </summary>
     [Test]
-    public void Reference_bush_sway_period_and_lean_match_delta_seconds_interpretation_at_multiple_frame_rates()
+    public void Half_wave_at_frequency_2_matches_dev_sixty_fps_phase_rate()
+    {
+        const float frequency = 2f;
+        float halfWave = MeasureHalfWaveSeconds(frequency, 1f, () => 0.25f);
+        Assert.AreEqual(StaticMeshSwayFWindDeltaSecondsInterpretation.HalfWaveSecondsAtFrequency2, halfWave,
+            StaticMeshSwayFWindDeltaSecondsInterpretation.PeriodToleranceSeconds);
+    }
+
+    [Test]
+    public void Step_phase_and_pose_match_for_equal_wall_time_at_30_60_and_120_steps_per_second()
+    {
+        const float wallSeconds = 1f;
+        const float frequency = 1f;
+        const float maxAngle = 1f;
+        float tol = StaticMeshSwayFWindDeltaSecondsInterpretation.PhaseTolerance;
+
+        SimulateDirectSteps(30, wallSeconds, frequency, maxAngle, out float s1_30, out Vector3Int rot30);
+        SimulateDirectSteps(60, wallSeconds, frequency, maxAngle, out float s1_60, out Vector3Int rot60);
+        SimulateDirectSteps(120, wallSeconds, frequency, maxAngle, out float s1_120, out Vector3Int rot120);
+
+        Assert.AreEqual(s1_60, s1_30, tol, "S1 after 1s at 30 vs 60 steps/s");
+        Assert.AreEqual(s1_120, s1_60, tol, "S1 after 1s at 60 vs 120 steps/s");
+        Assert.AreEqual(rot60, rot30, "pose after 1s at 30 vs 60 steps/s");
+        Assert.AreEqual(rot120, rot60, "pose after 1s at 60 vs 120 steps/s");
+    }
+
+    [Test]
+    public void Reference_bush_sway_period_and_lean_match_dev_sixty_hz_in_seconds_at_multiple_frame_rates()
     {
         Assert.IsTrue(TryParseRetailMeshRow(ReferenceSmallBushMesh, out _, out float frequency, out float maxAngle,
             out _));
 
-        float period30 = SimulateFullCycleSeconds(1f / 30f, 6f, frequency, maxAngle, out float lean30);
-        float period60 = SimulateFullCycleSeconds(1f / 60f, 6f, frequency, maxAngle, out float lean60);
-        float period144 = SimulateFullCycleSeconds(1f / 144f, 6f, frequency, maxAngle, out float lean144);
+        float period30 = SimulateFullCycleSeconds(1f / 30f, 3f, frequency, maxAngle, out float lean30);
+        float period60 = SimulateFullCycleSeconds(1f / 60f, 3f, frequency, maxAngle, out float lean60);
+        float period120 = SimulateFullCycleSeconds(1f / 120f, 3f, frequency, maxAngle, out float lean120);
 
         float expectedPeriod = StaticMeshSwayFWindDeltaSecondsInterpretation.FullCycleSecondsAtFrequency1;
         float expectedLean = StaticMeshSwayFWindDeltaSecondsInterpretation.MaxLeanDegreesAtMaxSwayAngle1;
@@ -79,11 +104,47 @@ public sealed class FoliageWindSwayEditModeTests
 
         Assert.AreEqual(expectedPeriod, period30, tolP, "30 fps full cycle");
         Assert.AreEqual(expectedPeriod, period60, tolP, "60 fps full cycle");
-        Assert.AreEqual(expectedPeriod, period144, tolP, "144 fps full cycle");
+        Assert.AreEqual(expectedPeriod, period120, tolP, "120 fps full cycle");
 
         Assert.AreEqual(expectedLean, lean30, tolL, "30 fps peak lean");
         Assert.AreEqual(expectedLean, lean60, tolL, "60 fps peak lean");
-        Assert.AreEqual(expectedLean, lean144, tolL, "144 fps peak lean");
+        Assert.AreEqual(expectedLean, lean120, tolL, "120 fps peak lean");
+    }
+
+    static void SimulateDirectSteps(int stepsPerSecond, float wallSeconds, float frequency, float maxAngle,
+        out float s1, out Vector3Int rot)
+    {
+        float dt = wallSeconds / stepsPerSecond;
+        var state = default(L2StaticMeshSwayStep.State);
+        rot = Vector3Int.zero;
+        for (int i = 0; i < stepsPerSecond; i++)
+            rot = L2StaticMeshSwayStep.Step(Vector3Int.zero, Wind, ref state, frequency, maxAngle, dt, () => 0.25f);
+        s1 = state.S1;
+    }
+
+    static float MeasureHalfWaveSeconds(float frequency, float maxAngle, Func<float> rand)
+    {
+        var state = default(L2StaticMeshSwayStep.State);
+        float side0 = 0f;
+        float t = 0f;
+        const float dt = 1f / 120f;
+        var orig = Vector3Int.zero;
+        while (t < 5f)
+        {
+            L2StaticMeshSwayStep.Step(orig, Wind, ref state, frequency, maxAngle, dt, rand);
+            t += dt;
+            if (state.S0 == 0f)
+                continue;
+            if (side0 == 0f)
+            {
+                side0 = state.S0;
+                continue;
+            }
+            if (Math.Sign(state.S0) != Math.Sign(side0))
+                return t;
+        }
+        Assert.Fail("half-wave not observed for F=" + frequency);
+        return -1f;
     }
 
     static float SimulateFullCycleSeconds(float frameDelta, float maxSeconds, float frequency, float maxAngle,
