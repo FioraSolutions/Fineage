@@ -21,12 +21,13 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: grass01_1
-  m_Shader: {fileID: 4800000, guid: 6461d5134e88a394a853599c274eba57, type: 3}
+  m_Shader: {fileID: 4800000, guid: c4d8a2e17b5f4c93a6e0d1f284b7590a, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
   m_InvalidKeywords:
   - _ALPHATEST_ON
+  - _L2TREATASTWOSIDED_ON
   - _ZWRITE_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -98,7 +99,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AddPrecomputedVelocity: 0
-    - _AlphaClip: 1
+    - _AlphaClip: 0
     - _AlphaToMask: 0
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
@@ -115,9 +116,8 @@ Material:
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
-    - _L2FloorMode: 0
     - _L2HasSunMask: 0
-    - _L2WorldUvPerTileUu: 128
+    - _L2TreatAsTwoSided: 0
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005

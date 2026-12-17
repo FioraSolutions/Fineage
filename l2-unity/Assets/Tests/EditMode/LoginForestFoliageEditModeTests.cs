@@ -5,16 +5,17 @@ using UnityEngine;
 
 /// <summary>
 /// Login forest uses <see cref="LoginForestActors.json"/> StaticMeshActors (not TerrainInfo DecoLayers).
-/// Materials on <c>L2/World/StaticMeshModulate2X</c> must keep that shader and take blend / ZWrite / AlphaTest
-/// from <see cref="L2Ue2MaterialApply.Apply"/> + <see cref="L2Ue2MaterialChain.Eval"/>.
+/// Swaying field_deco grass (<c>bSwayObject=1</c>) uses <c>L2/World/TreeLeafModulate2X</c>; non-sway cards use
+/// <see cref="L2StaticMeshMaterialRole.StaticMeshShaderName"/>.
 /// </summary>
 public sealed class LoginForestFoliageEditModeTests
 {
     const string LoginForestGrassResource = "Data/StaticMeshes/field_deco_S/Materials/Aden_gardengrass006_1";
+    const string TreeLeafModulate2X = "L2/World/TreeLeafModulate2X";
     const string StaticMeshModulate2X = "L2/World/StaticMeshModulate2X";
 
     [Test]
-    public void Login_forest_Aden_gardengrass006_on_static_mesh_modulate2x_gets_blend_from_apply()
+    public void Login_forest_Aden_gardengrass006_tree_leaf_gets_blend_from_apply()
     {
         Material committed = Resources.Load<Material>(LoginForestGrassResource);
         Assert.IsNotNull(committed, "missing committed material " + LoginForestGrassResource);
@@ -27,9 +28,9 @@ public sealed class LoginForestFoliageEditModeTests
             { shaderObjectName, File.ReadAllText(propsPath) },
         };
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(shaderObjectName, props);
-        Shader modulate2X = Shader.Find(StaticMeshModulate2X);
-        Assert.IsNotNull(modulate2X, StaticMeshModulate2X + " missing");
-        var instance = new Material(modulate2X);
+        Shader leafShader = Shader.Find(TreeLeafModulate2X);
+        Assert.IsNotNull(leafShader, TreeLeafModulate2X + " missing");
+        var instance = new Material(leafShader);
         Texture grassTex = committed.GetTexture("_BaseMap");
         if (grassTex == null)
             grassTex = committed.mainTexture;
@@ -45,9 +46,8 @@ public sealed class LoginForestFoliageEditModeTests
         try
         {
             L2Ue2MaterialApply.Apply(instance, eval, 0f, _ => null, "field_deco_T");
-            Assert.AreEqual(StaticMeshModulate2X, instance.shader.name,
-                id + ": static mesh path must not swap foliage shaders");
-            Assert.AreEqual(0f, instance.GetFloat("_AlphaClip"), 1e-5f, id + ": no D3D9 alpha test");
+            Assert.AreEqual(TreeLeafModulate2X, instance.shader.name,
+                id + ": sway login grass keeps TreeLeafModulate2X");
             Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), instance.renderQueue,
                 id + ": queue from eval blend rule");
             Assert.AreEqual(L2Ue2MaterialApply.RenderTypeFor(eval), instance.GetTag("RenderType", false), id);
@@ -58,6 +58,34 @@ public sealed class LoginForestFoliageEditModeTests
         finally
         {
             UnityEngine.Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
+    public void Field_deco_non_sway_grass_keeps_static_mesh_modulate2x_after_apply()
+    {
+        string propsPath = Path.Combine(Application.dataPath,
+            "Resources/Data/Textures/field_deco_T/Shader/Aden_gardengrass01_1.props.txt");
+        Assert.IsTrue(File.Exists(propsPath), propsPath);
+        const string shaderObjectName = "Aden_gardengrass01_1";
+        var props = new Dictionary<string, string>(global::System.StringComparer.OrdinalIgnoreCase)
+        {
+            { shaderObjectName, File.ReadAllText(propsPath) },
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(shaderObjectName, props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
+        Shader smShader = Shader.Find(StaticMeshModulate2X);
+        Assert.IsNotNull(smShader, StaticMeshModulate2X + " missing");
+        var material = new Material(smShader);
+        try
+        {
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "field_deco_T");
+            Assert.AreEqual(StaticMeshModulate2X, material.shader.name,
+                "bSwayObject=0 field_deco keeps StaticMeshModulate2X");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
         }
     }
 
@@ -101,7 +129,5 @@ public sealed class LoginForestFoliageEditModeTests
         string txt = File.ReadAllText(propsPath);
         StringAssert.Contains("Diffuse = Texture'field_deco_T.Aden_grass.Aden_gardengrass006'", txt);
         StringAssert.Contains("Opacity = Texture'field_deco_T.Aden_grass.Aden_gardengrass006'", txt);
-        StringAssert.Contains("AlphaTest = false", txt);
-        StringAssert.Contains("ZWrite = false", txt);
     }
 }

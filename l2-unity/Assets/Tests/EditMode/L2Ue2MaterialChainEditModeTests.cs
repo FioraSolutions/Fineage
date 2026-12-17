@@ -380,7 +380,7 @@ public class L2Ue2MaterialChainEditModeTests
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("grass05_1", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
         Assert.IsTrue(eval.AlphaTest);
-        const string wantShader = L2StaticMeshMaterialRole.StaticMeshShaderName;
+        const string wantShader = L2Ue2MaterialApply.TreeLeafShaderName;
         Shader shader = Shader.Find(wantShader);
         Assert.IsNotNull(shader, wantShader + " missing");
         var material = new Material(shader);
@@ -636,9 +636,9 @@ public class L2Ue2MaterialChainEditModeTests
         // OB_Normal, Opacity = the diffuse texture, AlphaTest false, ZWrite false, TwoSided.
         var expectedShaderByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { "dion_grass011_1", L2StaticMeshMaterialRole.StaticMeshShaderName },
-            { "Aden_gardengrass006_1", L2StaticMeshMaterialRole.StaticMeshShaderName },
-            { "Aden_mirror_grass01_1", L2StaticMeshMaterialRole.StaticMeshShaderName },
+            { "dion_grass011_1", L2Ue2MaterialApply.TreeLeafShaderName },
+            { "Aden_gardengrass006_1", L2Ue2MaterialApply.TreeLeafShaderName },
+            { "Aden_mirror_grass01_1", L2Ue2MaterialApply.TreeLeafShaderName },
         };
         foreach (string name in expectedShaderByName.Keys)
         {

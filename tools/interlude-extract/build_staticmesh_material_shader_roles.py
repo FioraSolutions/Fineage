@@ -142,9 +142,7 @@ def role_from_mesh_slot(sway: str, _mesh_path: str, _shader_name: str) -> str:
 
 
 def roles_from_slots(
-    slots: list[dict[str, str]],
-    props_keys: set[tuple[str, str]],
-    sma_mesh_keys: set[str],
+    slots: list[dict[str, str]], props_keys: set[tuple[str, str]]
 ) -> dict[tuple[str, str], str]:
     per_key: dict[tuple[str, str], set[str]] = defaultdict(set)
     for row in slots:
@@ -154,12 +152,7 @@ def roles_from_slots(
         key = (pkg.lower(), name.lower())
         if key not in props_keys:
             continue
-        mesh_l = row["mesh"].lower()
-        if mesh_l in sma_mesh_keys and row["mesh_package"].lower() == "field_deco_s":
-            role = RoleStaticMesh
-        else:
-            role = role_from_mesh_slot(row["bSwayObject"], row["mesh"], name)
-        per_key[key].add(role)
+        per_key[key].add(role_from_mesh_slot(row["bSwayObject"], row["mesh"], name))
     roles: dict[tuple[str, str], str] = {}
     for key, rs in per_key.items():
         if RoleStaticMesh in rs and RoleTreeLeaf in rs:
@@ -429,27 +422,26 @@ def accumulate_roles() -> tuple[dict[tuple[str, str], str], list[tuple[str, str,
     slots = load_slots()
     props_keys = load_props_shader_keys()
     sma_mesh_keys = load_static_mesh_actor_mesh_keys()
-    roles = roles_from_slots(slots, props_keys, sma_mesh_keys)
+    roles = roles_from_slots(slots, props_keys)
     deco_overlay, deco_grass_keys, shader_deco_meshes = deco_shader_roles(slots, props_keys, roles)
     for key, role in deco_overlay.items():
         roles[key] = role_merge(roles.get(key), role, f"deco merge {key}")
-    sma_static_mesh_deco: list[tuple[str, str]] = []
+    deco_grass_skipped_sma: list[tuple[str, str]] = []
     for key in deco_grass_keys:
         deco_meshes = shader_deco_meshes.get(key, set())
         if deco_meshes & sma_mesh_keys:
-            roles[key] = RoleStaticMesh
-            sma_static_mesh_deco.append(key)
+            deco_grass_skipped_sma.append(key)
             continue
         roles[key] = RoleDecoGrass
-    if sma_static_mesh_deco:
+    if deco_grass_skipped_sma:
         display, _shader_rows = load_props_index()
         samples = []
-        for pkg_l, name_l in sorted(sma_static_mesh_deco)[:8]:
+        for pkg_l, name_l in sorted(deco_grass_skipped_sma)[:8]:
             pkg_out, name_out = display.get((pkg_l, name_l), (pkg_l, name_l))
             samples.append(f"{pkg_out}.{name_out}")
         print(
-            f"deco_grass_skipped_static_mesh_actor: {len(sma_static_mesh_deco)} shaders "
-            f"(TerrainInfo DecoLayer mesh also in StaticMeshActorIndividuals) "
+            f"deco_grass_skipped_static_mesh_actor: {len(deco_grass_skipped_sma)} shaders "
+            f"(DecoLayer mesh also in StaticMeshActorIndividuals; keep slot role) "
             f"e.g. {', '.join(samples)}",
             file=sys.stderr,
         )
