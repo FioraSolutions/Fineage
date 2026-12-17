@@ -42,9 +42,11 @@ public partial class SystemMenuWindow : L2PopupWindow
 
             VisualElement icon = row.Q<VisualElement>("icon");
             if (icon != null)
+            {
                 Texture2D tex = L2UiResources.LoadTexture(entry.IconResourcePath);
                 if (tex != null)
                     icon.style.backgroundImage = new StyleBackground(tex);
+            }
         }
     }
 
