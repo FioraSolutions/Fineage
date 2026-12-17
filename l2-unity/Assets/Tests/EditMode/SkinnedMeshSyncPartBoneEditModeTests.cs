@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -230,7 +229,7 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             SkinnedMeshRenderer bhSmr = null;
             foreach (SkinnedMeshRenderer smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                if (smr != null && smr.name.IndexOf("_bh", StringComparison.OrdinalIgnoreCase) >= 0)
+                if (smr != null && smr.name.IndexOf("_bh", System.StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     bhSmr = smr;
                     break;
