@@ -96,10 +96,9 @@ public static class L2StaticMeshSwayStep
         float deltaSeconds,
         Func<float> rand)
     {
-        if (frequency <= 0f)
-            throw new ArgumentOutOfRangeException(nameof(frequency));
-        if (deltaSeconds < 0f || float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds))
-            throw new ArgumentOutOfRangeException(nameof(deltaSeconds));
+        ValidateFrequency(frequency);
+        ValidateMaxSwayAngle(maxSwayAngle);
+        ValidateDeltaSeconds(deltaSeconds);
 
         if (state.S0 == 0f)
         {
@@ -109,17 +108,19 @@ public static class L2StaticMeshSwayStep
             state.ElapsedSeconds = 0d;
         }
 
+        double frequencyD = frequency;
+
         // Pose at phase now (same order as retail: sin before advancing this frame’s seconds).
         double phaseBefore = state.ElapsedSeconds * UnitsPerSecond;
-        int halfWavesBefore = (int)(phaseBefore / frequency);
-        state.S1 = (float)(phaseBefore - halfWavesBefore * frequency);
+        int halfWavesBefore = (int)(phaseBefore / frequencyD);
+        state.S1 = (float)(phaseBefore - halfWavesBefore * frequencyD);
         Vector3Int result = InterpolateSway(orig, windRotation, ref state, frequency, maxSwayAngle);
 
         // O(1) fold: ElapsedSeconds + rate matches repeated S1 += deltaSeconds * UnitsPerSecond across subdivisions.
         state.ElapsedSeconds += deltaSeconds;
         double phaseAfter = state.ElapsedSeconds * UnitsPerSecond;
-        int flips = (int)(phaseAfter / frequency);
-        state.S1 = (float)(phaseAfter - flips * frequency);
+        int flips = (int)(phaseAfter / frequencyD);
+        state.S1 = (float)(phaseAfter - flips * frequencyD);
         int halfWavesCrossed = flips - halfWavesBefore;
         if (halfWavesCrossed > 0)
         {
@@ -129,6 +130,24 @@ public static class L2StaticMeshSwayStep
         }
 
         return result;
+    }
+
+    static void ValidateFrequency(float frequency)
+    {
+        if (!(frequency > 0f) || float.IsInfinity(frequency))
+            throw new ArgumentOutOfRangeException(nameof(frequency));
+    }
+
+    static void ValidateMaxSwayAngle(float maxSwayAngle)
+    {
+        if (!(maxSwayAngle >= 0f) || float.IsInfinity(maxSwayAngle))
+            throw new ArgumentOutOfRangeException(nameof(maxSwayAngle));
+    }
+
+    static void ValidateDeltaSeconds(float deltaSeconds)
+    {
+        if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
+            throw new ArgumentOutOfRangeException(nameof(deltaSeconds));
     }
 
     static Vector3Int InterpolateSway(

@@ -102,7 +102,9 @@ public static class L2StaticMeshSwaySystem
     /// <summary>Advance every drawn swaying actor by one <c>FWind::Sway</c> call when <paramref name="deltaTime"/> &gt; 0.</summary>
     public static void Tick(float deltaTime)
     {
-        if (deltaTime <= 0f)
+        if (!(deltaTime >= 0f) || float.IsInfinity(deltaTime))
+            throw new ArgumentOutOfRangeException(nameof(deltaTime));
+        if (deltaTime == 0f)
             return;
 
         if (!TryWindRotation(out Vector3Int wind))
@@ -147,4 +149,14 @@ public static class L2StaticMeshSwaySystem
         UnityEngine.Object.DontDestroyOnLoad(host);
         _driver = host.AddComponent<L2StaticMeshSwayDriver>();
     }
+
+#if UNITY_INCLUDE_TESTS
+    /// <summary>Clears cached wind from <see cref="TryWindRotation"/> so EditMode tests read StreamingAssets fresh.</summary>
+    public static void ResetWindCacheForTests()
+    {
+        _windResolved = false;
+        _hasWind = false;
+        _windRotation = default;
+    }
+#endif
 }

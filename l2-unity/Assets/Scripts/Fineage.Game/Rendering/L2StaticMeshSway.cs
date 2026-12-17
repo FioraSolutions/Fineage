@@ -8,9 +8,14 @@ using UnityEngine;
 /// as one. Added at tile load by <see cref="L2StaticMeshSwaySystem.BindTile"/>, never by hand.
 /// </summary>
 [DisallowMultipleComponent]
+[ExecuteAlways]
 public sealed class L2StaticMeshSway : MonoBehaviour
 {
     internal static readonly List<L2StaticMeshSway> Active = new List<L2StaticMeshSway>();
+
+#if UNITY_INCLUDE_TESTS
+    public static int ActiveCountForTests => Active.Count;
+#endif
 
     [SerializeField] string mesh;
     [SerializeField] float frequency;

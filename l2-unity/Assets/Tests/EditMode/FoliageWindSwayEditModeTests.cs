@@ -2,7 +2,6 @@ using System;
 using System.Globalization;
 using System.IO;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -14,6 +13,9 @@ public sealed class FoliageWindSwayEditModeTests
     const string ReferenceSmallBushMesh = "field_deco_S.Aden_grass.Aden_gardengrass003";
 
     static readonly Vector3Int Wind = new Vector3Int(0, 16384, 0);
+
+    [SetUp]
+    public void SetUp() => L2StaticMeshSwaySystem.ResetWindCacheForTests();
 
     static string MeshTablePath =>
         Path.Combine(Application.streamingAssetsPath, L2StaticMeshSwayData.MeshTableRelative);
@@ -98,7 +100,7 @@ public sealed class FoliageWindSwayEditModeTests
 
         Assert.Less(sw.ElapsedMilliseconds, 50, "600 s hitch must not iterate per reference tick");
         Assert.GreaterOrEqual(state.S1, 0f);
-        Assert.LessOrEqual(state.S1, frequency);
+        Assert.Less(state.S1, frequency);
     }
 
     [Test]
