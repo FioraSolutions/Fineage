@@ -1,8 +1,8 @@
 # Race-armour textures that Armorgrp_interlude.txt names but the ORIGINAL Interlude client does not contain.
 #
-# Checked against the original packages (systextures/MMagic.utx, MShaman.utx: the name is not in the
-# package at all, so neither umodel nor the retail client can bind it). The slot renders unbound in the
-# original too. Runtime reports each of these exactly once per session (ArmorMaterialSlots).
+# Checked against the original packages (systextures/*.utx: the name is not in the package at all, so
+# neither umodel nor the retail client can bind it). The slot renders unbound in the original too.
+# Runtime reports each of these exactly once per session (ArmorMaterialSlots).
 #
 # Guard: scripts/check-armor-material-coverage.py. An entry here must still be absent: once a
 # material is imported for it, delete the line (the guard fails on stale entries).
