@@ -29,6 +29,8 @@ public partial class InputManager : MonoBehaviour
     private InputAction _clanAction;
     private InputAction _validateAction;
     private InputAction _questJournalAction;
+    private InputAction _communityBoardAction;
+    private InputAction _macroAction;
 
     #endregion
 
@@ -67,6 +69,8 @@ public partial class InputManager : MonoBehaviour
     [field: SerializeField] public bool OpenMap { get; private set; }
     [field: SerializeField] public bool OpenClan { get; private set; }
     [field: SerializeField] public bool OpenQuestJournal { get; private set; }
+    [field: SerializeField] public bool OpenCommunityBoard { get; private set; }
+    [field: SerializeField] public bool OpenMacro { get; private set; }
     [field: SerializeField] public bool CloseWindow { get; private set; }
     [field: SerializeField] public bool Validate { get; private set; }
 

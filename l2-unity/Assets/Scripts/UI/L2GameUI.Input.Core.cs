@@ -57,6 +57,12 @@ public partial class L2GameUI
             }
         }
 
+        if (input.OpenCommunityBoard)
+            SystemMenuCommands.OnCommunityHotkey();
+
+        if (input.OpenMacro)
+            SystemMenuCommands.OnMacroHotkey();
+
         if (input.OpenActions)
         {
             if (HudCorePacketServices.Action != null)
