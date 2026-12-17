@@ -7,7 +7,7 @@ public partial class SelectableCharacterEntity : MonoBehaviour
 {
     [Inject] IAnimationManager _animations;
 
-    private IAnimationManager Animations
+    public IAnimationManager Animations
     {
         get { return _animations != null ? _animations : CharacterPacketServices.Animations; }
     }

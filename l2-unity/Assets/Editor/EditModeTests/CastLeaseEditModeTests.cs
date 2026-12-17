@@ -241,15 +241,15 @@ public sealed class CastLeaseEditModeTests
         AnimChannel.Begin(AnimChannel.Kind.Cast, _pawn);
         Assert.IsTrue(CastMoveLock.IsLockedFor(Owner), "precondition: the old session left a live lease");
 
-        var host = new GameObject("CastLeaseSessionHost");
+        NetSession session = NetSession.CreateForCompositionRoot(NoOpZoneSessionClipAudio.Instance);
         try
         {
-            var session = host.AddComponent<NetSession>();
+            // EditMode may not run OnDestroy from DestroyImmediate alone; invoke once, then destroy (OnDestroy is idempotent).
             typeof(NetSession).GetMethod("OnDestroy", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(session, null);
         }
         finally
         {
-            Object.DestroyImmediate(host);
+            Object.DestroyImmediate(session.gameObject);
         }
 
         Assert.IsFalse(CastLease.IsHeld, "the session end cleared the lease");

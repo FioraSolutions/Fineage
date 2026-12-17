@@ -15,26 +15,31 @@ using UnityEngine;
 ///   V = Normalize((Wind.Direction.Rotation() + Orig).Vector()) * S0
 ///   R = (ftol(V.X·M·K), ftol(Orig.Yaw + S2·M·K), ftol(V.Y·M·K))       [I] target
 ///   Rotation = Orig + (R − Orig) · sin(π·S1 / F)                       (FRotator ints, truncated)
-///   S1 = float(S1 + 0.05)
-///   if (S1 &gt; F) { S1 = 0; S0 = −S0; S2 = 0.5·M·(appSRand() − 0.5) }   [I] condition and S2
+///   S1 += Δseconds · <see cref="UnitsPerSecond"/> per invocation        (Fineage #2348)
+///   if (S1 &gt; F) fold phase mod F; odd half-waves flip S0            [I] condition and S2
 ///
-/// [I] = inferred, not proven from the binary (the Ghidra compare reads differently; the
-/// decompile also has a <c>param_2 &lt;= 0</c> branch that is deliberately NOT implemented).
-/// Only <c>FWind.Direction</c> feeds this path; Speed, Accel, Force and LifeTime do not.
+/// Clayton (<c>WindSway.cs</c>) documents <c>S1 += 0.05</c> per drawn frame; pre-#2348 Fineage
+/// <c>dev</c> advanced <c>0.05</c> sixty times per second via a fixed Hz clock. #2348 keeps that
+/// phase rate (<see cref="UnitsPerSecond"/> = 3 S1 units/s) in wall-clock seconds so motion does
+/// not depend on Unity fps, without re-simulating missed ticks in a loop. Retail binary not
+/// disassembled — see <c>Docs/interlude-ref/world/staticmesh-sway-fwind.md</c>.
+///
+/// [I] = target rotator, flip/jitter — inferred (binary not disassembled). Only
+/// <c>FWind.Direction</c> feeds this path; Speed, Accel, Force and LifeTime do not.
 /// </summary>
 public static class L2StaticMeshSwayStep
 {
     /// <summary>FRotator units per degree, 65536/360 = 182.0444 (MaxSwayAngle is in degrees).</summary>
     public const double RotatorUnitsPerDegree = 65536.0 / 360.0;
 
-    /// <summary>S1 advance per FWind::Sway call.</summary>
-    public const double S1PerCall = 0.05;
+    /// <summary>Phase advance per sway call on pre-#2348 <c>dev</c> at 60 Hz (Clayton / fixed clock).</summary>
+    public const float StepPerReferenceFrame = 0.05f;
 
-    /// <summary>
-    /// [I] The original steps once per drawn frame (vsync, 60 Hz). Fineage steps on a fixed
-    /// 60 Hz clock so the motion does not depend on FPS.
-    /// </summary>
-    public const float CallsPerSecond = 60f;
+    /// <summary>Nominal rendered frames per second for the reference clock above.</summary>
+    public const float ReferenceFrameRate = 60f;
+
+    /// <summary>S1 units per wall-clock second: <see cref="StepPerReferenceFrame"/> × <see cref="ReferenceFrameRate"/>.</summary>
+    public const float UnitsPerSecond = StepPerReferenceFrame * ReferenceFrameRate;
 
     /// <summary>Per-actor sway state (S0 side, S1 phase, S2 yaw jitter). Zero = never swayed.</summary>
     public struct State
@@ -42,6 +47,8 @@ public static class L2StaticMeshSwayStep
         public float S0;
         public float S1;
         public float S2;
+        /// <summary>Integrated wall time for phase (<see cref="UnitsPerSecond"/>); double avoids fps subdivision drift (#2348).</summary>
+        public double ElapsedSeconds;
     }
 
     /// <summary>Rotator units in one full turn: UE rotators are <c>int</c> with 65536 per circle.</summary>
@@ -86,15 +93,70 @@ public static class L2StaticMeshSwayStep
         ref State state,
         float frequency,
         float maxSwayAngle,
+        float deltaSeconds,
         Func<float> rand)
     {
+        ValidateFrequency(frequency);
+        ValidateMaxSwayAngle(maxSwayAngle);
+        ValidateDeltaSeconds(deltaSeconds);
+
         if (state.S0 == 0f)
         {
             state.S0 = rand() < 0.5f ? 1f : -1f;
             state.S1 = 0f;
             state.S2 = 0f;
+            state.ElapsedSeconds = 0d;
         }
 
+        double frequencyD = frequency;
+
+        // Pose at phase now (same order as retail: sin before advancing this frame’s seconds).
+        double phaseBefore = state.ElapsedSeconds * UnitsPerSecond;
+        int halfWavesBefore = (int)(phaseBefore / frequencyD);
+        state.S1 = (float)(phaseBefore - halfWavesBefore * frequencyD);
+        Vector3Int result = InterpolateSway(orig, windRotation, ref state, frequency, maxSwayAngle);
+
+        // O(1) fold: ElapsedSeconds + rate matches repeated S1 += deltaSeconds * UnitsPerSecond across subdivisions.
+        state.ElapsedSeconds += deltaSeconds;
+        double phaseAfter = state.ElapsedSeconds * UnitsPerSecond;
+        int flips = (int)(phaseAfter / frequencyD);
+        state.S1 = (float)(phaseAfter - flips * frequencyD);
+        int halfWavesCrossed = flips - halfWavesBefore;
+        if (halfWavesCrossed > 0)
+        {
+            if ((halfWavesCrossed & 1) != 0)
+                state.S0 = -state.S0;
+            state.S2 = 0.5f * maxSwayAngle * (rand() - 0.5f);
+        }
+
+        return result;
+    }
+
+    static void ValidateFrequency(float frequency)
+    {
+        if (!(frequency > 0f) || float.IsInfinity(frequency))
+            throw new ArgumentOutOfRangeException(nameof(frequency));
+    }
+
+    static void ValidateMaxSwayAngle(float maxSwayAngle)
+    {
+        if (!(maxSwayAngle >= 0f) || float.IsInfinity(maxSwayAngle))
+            throw new ArgumentOutOfRangeException(nameof(maxSwayAngle));
+    }
+
+    static void ValidateDeltaSeconds(float deltaSeconds)
+    {
+        if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
+            throw new ArgumentOutOfRangeException(nameof(deltaSeconds));
+    }
+
+    static Vector3Int InterpolateSway(
+        Vector3Int orig,
+        Vector3Int windRotation,
+        ref State state,
+        float frequency,
+        float maxSwayAngle)
+    {
         const double toRadians = Math.PI * 2.0 / 65536.0;
         double pitch = (windRotation.x + orig.x) * toRadians;
         double yaw = (windRotation.y + orig.y) * toRadians;
@@ -106,34 +168,16 @@ public static class L2StaticMeshSwayStep
         vy = vy / n * state.S0;
 
         double mk = maxSwayAngle * RotatorUnitsPerDegree;
-        // [I] target rotator, after Clayton. The yaw target is formed as a relative offset, not as
-        // `(int)(orig.y + S2·mk)`: integer truncation of a sum depends on which turn the dump
-        // happened to write (0 and 65536 truncate a negative fraction differently), so the arc
-        // below would start from a value off by one. Offsetting trivially is also what the
-        // reference says: R.Yaw = Orig.Yaw + S2·M·K.
         var target = new Vector3Int(
             (int)(vx * mk),
             orig.y + (int)(state.S2 * mk),
             (int)(vy * mk));
 
         float s = (float)Math.Sin(Math.PI * state.S1 / frequency);
-        // Rotators are angles, so the step from Orig to R is the shortest arc on each axis, not an
-        // arithmetic difference: Orig and Orig ± 65536 are the same pose and must stay that way.
-        var result = new Vector3Int(
+        return new Vector3Int(
             orig.x + (int)(ShortestArc(orig.x, target.x) * s),
             orig.y + (int)(ShortestArc(orig.y, target.y) * s),
             orig.z + (int)(ShortestArc(orig.z, target.z) * s));
-
-        state.S1 = (float)(state.S1 + S1PerCall);
-        // [I] half-wave switch and S2 jitter, after Clayton.
-        if (state.S1 > frequency)
-        {
-            state.S1 = 0f;
-            state.S0 = -state.S0;
-            state.S2 = 0.5f * maxSwayAngle * (rand() - 0.5f);
-        }
-
-        return result;
     }
 
     /// <summary>UE rotator to the Unity rotation the map builder uses (L2Ue2ActorXform).</summary>

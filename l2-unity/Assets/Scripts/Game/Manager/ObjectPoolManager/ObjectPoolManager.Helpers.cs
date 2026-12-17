@@ -7,6 +7,15 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
 {
     void Start()
     {
+        InitializePoolDictionaries();
+    }
+
+    /// <summary>Production <see cref="Start"/> and EditMode tests share this setup.</summary>
+    public void InitializePoolDictionaries()
+    {
+        if (poolDictionary != null)
+            return;
+
         poolDictionary = new Dictionary<ObjectType, Dictionary<GameObject, Queue<GameObject>>>();
         tagToPrefabMap = new Dictionary<ObjectType, GameObject>();
         createdInstancesTracker = new Dictionary<GameObject, int>();

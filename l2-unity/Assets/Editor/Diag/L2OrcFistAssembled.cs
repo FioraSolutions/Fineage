@@ -4,7 +4,6 @@
 // SetParentGo path, and measure where the claw sits relative to the fist.
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
@@ -35,9 +34,9 @@ public static class L2OrcFistAssembled
         }
 
         // drive the real remap
-        var sync = rig.AddComponent<SkinnedMeshSync>();
-        var m = typeof(SkinnedMeshSync).GetMethod("SyncMesh", BindingFlags.Public | BindingFlags.Instance);
-        if (m != null) m.Invoke(sync, null);
+        SkinnedMeshSync sync = rig.AddComponent<SkinnedMeshSync>();
+        SkinnedMeshSync.CaptureAnimRestPose(rig);
+        sync.SyncMesh();
 
         Transform wr = Find(rig, "Weapon_R_Bone");
         Transform hand = Find(rig, "Bip01_R_Hand");
