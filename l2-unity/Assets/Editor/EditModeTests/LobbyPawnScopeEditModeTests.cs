@@ -23,6 +23,8 @@ public sealed class LobbyPawnScopeEditModeTests
     IObjectResolver _savedApp;
     IObjectResolver _savedGame;
     CharacterCreator _creator;
+    CharacterBuilder _builder;
+    ModelTable _models;
 
     [SetUp]
     public void SetUp()
@@ -32,20 +34,34 @@ public sealed class LobbyPawnScopeEditModeTests
         App.Container = null;
         App.GameContainer = null;
 
+        _models = new ModelTable();
+        InvokeModelCache(_models, "CacheRaceContainers");
+
         _host = new GameObject("lobby-scope");
         _creator = _host.AddComponent<CharacterCreator>();
-        CharacterBuilder builder = _host.AddComponent<CharacterBuilder>();
+        _builder = _host.AddComponent<CharacterBuilder>();
 
         var appBuilder = new ContainerBuilder();
         MotionPipelineRegistration.Register(appBuilder);
-        appBuilder.Register<ModelTable>(Lifetime.Singleton);
+        appBuilder.RegisterInstance(_models);
         appBuilder.Register<LogongrpTable>(Lifetime.Singleton);
         _app = appBuilder.Build();
         _lobby = _app.CreateScope(child =>
         {
             child.RegisterComponent(_creator);
-            child.RegisterComponent(builder);
+            child.RegisterComponent(_builder);
         });
+        _lobby.Inject(_creator);
+        _lobby.Inject(_builder);
+    }
+
+    static void InvokeModelCache(ModelTable models, string methodName)
+    {
+        MethodInfo method = typeof(ModelTable).GetMethod(
+            methodName,
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(method, "ModelTable." + methodName);
+        method.Invoke(models, null);
     }
 
     [TearDown]
@@ -84,7 +100,11 @@ public sealed class LobbyPawnScopeEditModeTests
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath);
         Assert.IsNotNull(prefab, PawnPath + " missing — the lobby pawn prefab was not loaded.");
-        _pawn = UnityEngine.Object.Instantiate(prefab);
+        _pawn = _builder.BuildCharacterBaseInterlude(
+            CharacterRaceAnimation.FFighter,
+            new PlayerAppearance(),
+            EntityType.Pawn);
+        Assert.IsNotNull(_pawn, "BuildCharacterBaseInterlude returned null for lobby FFighter pawn.");
         Assert.IsFalse(_pawn.activeSelf, "Pawn_FFighter starts inactive so PlacePawn is the activation path.");
 
         UserGear gear = _pawn.GetComponent<UserGear>();
