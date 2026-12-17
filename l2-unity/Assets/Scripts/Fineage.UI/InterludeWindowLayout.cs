@@ -694,6 +694,13 @@ public static class InterludeWindowLayout
     /// native, not xdat), it has content, nothing is authored at <c>x = 0</c>, and the leftmost
     /// content starts at a positive x. That last number is the gutter width the rail must fill.
     /// </summary>
+    /// <summary>
+    /// Interlude SmallWnd HUD windows inset their plate trio at x = 12; the column to the left is the
+    /// native frame rail (<see cref="InterludeSmallWndLeftRail"/>). Controls such as PetStatusWnd.btnBuff
+    /// sit in that gutter at x &gt; 0 but must not shrink the rail below the plate inset.
+    /// </summary>
+    const float SmallWndPlateInsetPx = 12f;
+
     static bool TryResolveRootGutter(InterludeLayoutWindow window, out float gutter)
     {
         gutter = 0f;
@@ -705,6 +712,7 @@ public static class InterludeWindowLayout
             return false;
 
         float leftmost = float.MaxValue;
+        float plateInset = 0f;
         bool anyAtZero = false;
         for (int i = 1; i < window.controls.Length; i++)
         {
@@ -718,12 +726,21 @@ public static class InterludeWindowLayout
             }
             if (control.x > 0f && control.x < leftmost)
                 leftmost = control.x;
+
+            string type = control.type ?? "";
+            if (type == "Texture" || type == "Window")
+            {
+                if (control.x >= SmallWndPlateInsetPx && (plateInset <= 0f || control.x < plateInset))
+                    plateInset = control.x;
+            }
         }
 
         if (anyAtZero || leftmost == float.MaxValue)
             return false;
 
         gutter = leftmost;
+        if (plateInset >= SmallWndPlateInsetPx && gutter < plateInset)
+            gutter = plateInset;
         return true;
     }
 
@@ -1034,7 +1051,7 @@ public static class InterludeWindowLayout
             label.style.top = 0f;
             label.style.right = 0f;
             label.style.bottom = 0f;
-            ApplyTextStyle(windowName, control, label);
+            InterludeHudGaugeBarLabelStyle.Apply(label);
             element.Add(label);
 
             return;
