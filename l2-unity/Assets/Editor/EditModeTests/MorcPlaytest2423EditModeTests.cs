@@ -60,8 +60,12 @@ public sealed class MorcPlaytest2423EditModeTests
         float rate = AnimPlayback.PostureAnimatorRate(clip.length, officialSeconds);
         Assert.Less(rate, 1f, "ChairSit Unity clip is shorter than retail; animator must slow down");
         Assert.AreEqual(clip.length / officialSeconds, rate, 0.02f);
-        Assert.GreaterOrEqual(officialSeconds / clip.length, 0.9f);
-        Assert.LessOrEqual(officialSeconds / clip.length, 1.1f);
+        float unityToRetailSkew = officialSeconds / clip.length;
+        Assert.LessOrEqual(
+            unityToRetailSkew,
+            AnimPlayback.AuthoredRate * 1.02f,
+            "ChairSit notify wall-clock vs Unity clip must stay within 24fps-import skew (AuthoredRate)");
+        Assert.GreaterOrEqual(unityToRetailSkew, AnimPlayback.AuthoredRate * 0.92f);
     }
 
     [Test]

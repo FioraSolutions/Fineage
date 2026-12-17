@@ -32,6 +32,10 @@ public partial class SkinnedMeshSync : MonoBehaviour
         return skeleton.TryGetValue(boneName, out donor);
     }
 
+    static bool IsCosmeticHairDummyBone(string boneName) =>
+        !string.IsNullOrEmpty(boneName)
+        && boneName.StartsWith("Dummy", StringComparison.OrdinalIgnoreCase);
+
     static Transform PartMeshArmatureRoot(SkinnedMeshRenderer renderer)
     {
         if (renderer == null)
@@ -196,6 +200,16 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Transform bodyHead,
         Dictionary<Transform, Matrix4x4> animRestLocal)
     {
+        Transform srcParent = srcBone.parent;
+        if (IsHairRenderer(renderer)
+            && faceOrHair
+            && bodyHead != null
+            && srcParent != null
+            && IsSkinnedBindBone(srcParent, renderer)
+            && !IsSkullBone(srcParent, renderer)
+            && IsCosmeticHairDummyBone(srcBone.name))
+            return bodyHead;
+
         Transform walk = srcBone.parent;
         while (walk != null && IsPartMeshBone(walk, renderer) && !IsSkinnedBindBone(walk, renderer))
         {
