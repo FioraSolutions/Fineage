@@ -33,6 +33,27 @@ public sealed class PlayerPawnCollisionSpawnEditModeTests
     }
 
     [Test]
+    [Test]
+    public void BindCharacterController_sets_retail_capsule_from_class_template()
+    {
+        var appearance = new PlayerAppearance();
+        PlayerPawnCollisionApply.Ensure(appearance, (int)ClassId.ORC_FIGHTER, sex: 0);
+        var go = new GameObject("pawn");
+        var cc = go.AddComponent<CharacterController>();
+        try
+        {
+            PlayerPawnCollisionApply.BindCharacterController(go, appearance);
+            float expectedH = L2NameplateAnchor.CollisionHeightToUnityMeters(appearance.CollisionHeight);
+            Assert.AreEqual(expectedH, cc.height, 1e-4f);
+            Assert.AreEqual(new Vector3(0f, expectedH * 0.5f, 0f), cc.center);
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
     public void Net_zone_self_spawn_appearance_shape_gets_collision_before_world_spawn()
     {
         var appearance = new PlayerAppearance
