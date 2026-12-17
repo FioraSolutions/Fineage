@@ -699,7 +699,7 @@ public static class InterludeWindowLayout
     /// native frame rail (<see cref="InterludeSmallWndLeftRail"/>). Controls such as PetStatusWnd.btnBuff
     /// sit in that gutter at x &gt; 0 but must not shrink the rail below the plate inset.
     /// </summary>
-    const float SmallWndPlateInsetPx = 12f;
+    const float SmallWndPlateInsetPx = InterludeSmallWndLeftRail.StandardGutterWidthPx;
 
     static bool TryResolveRootGutter(InterludeLayoutWindow window, out float gutter)
     {

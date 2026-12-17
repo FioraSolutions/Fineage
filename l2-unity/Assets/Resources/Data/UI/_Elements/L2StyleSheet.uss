@@ -1309,15 +1309,14 @@
 }
 
 .menu-window-back-left {
-    /* Interlude left cap ? keep thin so icons sit in the corner, not inset. */
+    /* Reserved for the shared frame rail (InterludeSmallWndLeftRail); plate Back1 is not painted here. */
     width: 12px;
     height: 46px;
     min-width: 12px;
     max-width: 12px;
     flex-grow: 0;
     flex-shrink: 0;
-    background-image: resource('Data/UI/Menu/Interlude/Menu_Interlude_Smallwindow_Back1');
-    -unity-background-scale-mode: stretch-to-fill;
+    background-color: rgba(0, 0, 0, 0);
 }
 
 .menu-window-back-mid {

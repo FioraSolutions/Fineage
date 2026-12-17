@@ -211,8 +211,7 @@ public sealed class InterludeWindowLayoutEditModeTests
         Assert.Greater(mid.height, (int)InterludeSmallWndLeftRail.BevelDepth, "padding rows below the bevel");
     }
 
-    [TestCase("StatusWnd")]
-    [TestCase("AbnormalStatusWnd")]
+    [TestCaseSource(typeof(InterludeHudLeftFrameRail), nameof(InterludeHudLeftFrameRail.XdatWindowsWithRootGutter))]
     public void Every_inset_root_smallwindow_gets_the_same_frame_rail(string windowName)
     {
         VisualElement host = new VisualElement();

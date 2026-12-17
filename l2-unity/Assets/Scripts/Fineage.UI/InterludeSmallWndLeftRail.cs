@@ -60,6 +60,12 @@ public static class InterludeSmallWndLeftRail
     /// </summary>
     public const float CapLength = 4f;
 
+    /// <summary>
+    /// Interlude SmallWnd HUD gutters: plates and controls start at <c>x = 12</c> and the column to
+    /// their left is the native <c>NCFrameWnd</c> vertical rail.
+    /// </summary>
+    public const float StandardGutterWidthPx = 12f;
+
 
     /// <summary>
     /// Paints the vertical frame rail of <paramref name="inset"/> px at <paramref name="left"/>
