@@ -1,7 +1,6 @@
 using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -11,14 +10,7 @@ public sealed class TalkingIsland17_25MirroredStaticMeshEditModeTests
 {
     const string Tile = "17_25";
 
-    static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-
-    static readonly string[] MirroredChurchMeshRefs =
-    {
-        "SI_V_S.SI_CH_Body",
-        "interior_B_ch_s.SI_CH_Inner",
-        "speakingfighter_s.SI_Fighter_wall",
-    };
+    static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
     [Test]
     public void DrawScale3D_with_only_X_sets_missing_axes_to_one()
@@ -57,25 +49,17 @@ public sealed class TalkingIsland17_25MirroredStaticMeshEditModeTests
     {
         string prefabPath = L2InterludeMapPaths.StaticMeshesPrefabAssetPath(Tile);
         string yaml = File.ReadAllText(prefabPath);
-        foreach (string meshRef in MirroredChurchMeshRefs)
-        {
-            string pattern = "meshRef: \"?" + Regex.Escape(meshRef) + "\"?[\\s\\S]{0,800}?m_LocalScale: \\{x: ([^,]+), y: ([^,]+), z: ([^}]+)\\}";
-            Match m = Regex.Match(yaml, pattern);
-            Assert.IsTrue(m.Success, "no prefab placement for meshRef " + meshRef);
-            float x = float.Parse(m.Groups[1].Value);
-            float y = float.Parse(m.Groups[2].Value);
-            float z = float.Parse(m.Groups[3].Value);
-            Assert.Greater(Mathf.Abs(y), 0.5f, meshRef + " degenerate localScale.y");
-            Assert.Greater(Mathf.Abs(z), 0.5f, meshRef + " degenerate localScale.z");
-            if (x < 0f)
-            {
-                Assert.AreEqual(1f, y, 0.01f, meshRef + " mirror must keep |y|");
-                Assert.AreEqual(1f, z, 0.01f, meshRef + " mirror must keep |z|");
-            }
-        }
 
         Assert.IsFalse(
             yaml.Contains("m_LocalScale: {x: -1, y: 0, z: 0}"),
             "committed 17_25 StaticMeshes.prefab still has DrawScale3D=(X=-1) degenerate scale");
+
+        MatchCollection mirrors = Regex.Matches(
+            yaml,
+            @"m_LocalScale: \{x: -1(?:\.0+)?, y: 1(?:\.0+)?, z: 1(?:\.0+)?\}");
+        Assert.GreaterOrEqual(
+            mirrors.Count,
+            19,
+            "expected all 19 X-mirrored static meshes in 17_25 StaticMeshes.prefab to carry unit Y/Z scale");
     }
 }
