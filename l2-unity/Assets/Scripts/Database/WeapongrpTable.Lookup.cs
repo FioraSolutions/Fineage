@@ -109,7 +109,8 @@ public partial class WeapongrpTable
         if (TryReadInt(ids, InterludeWeight, out int weight))
             grp.Weight = weight;
 
-        grp.BodyPart = BodyPartFromInterlude(handness);
+        int bodyPartCode = TryReadInt(ids, InterludeBodyPart, out int bodyPartValue) ? bodyPartValue : handness;
+        grp.BodyPart = BodyPartFromInterlude(bodyPartCode);
         grp.Grade = GradeFromInterlude(crystalType);
 
         int weaponTypeCode = TryReadInt(ids, InterludeWeaponType, out int typeValue) ? typeValue : 0;

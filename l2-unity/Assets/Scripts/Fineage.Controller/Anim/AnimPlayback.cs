@@ -72,6 +72,29 @@ public static class AnimPlayback
         controller.SetPAtkSpeed(GestureRate);
     }
 
+    /// <summary>Posture transitions (sit / stand / chair*) use ukx sequence rate, not gesture default 1.</summary>
+    public static bool IsPostureAnimatorState(string stateName)
+    {
+        if (string.IsNullOrEmpty(stateName))
+            return false;
+        return string.Equals(stateName, "sit", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(stateName, "stand", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(stateName, "sitwait", System.StringComparison.OrdinalIgnoreCase)
+            || stateName.IndexOf("ChairSit", System.StringComparison.OrdinalIgnoreCase) >= 0
+            || stateName.IndexOf("ChairStand", System.StringComparison.OrdinalIgnoreCase) >= 0
+            || stateName.IndexOf("ChairWait", System.StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    /// <summary>
+    /// Animator.speed so a Unity clip matches retail wall-clock (frameCount / sequence rate from anim-notifies).
+    /// </summary>
+    public static float PostureAnimatorRate(float unityClipLength, float officialWallClockSeconds)
+    {
+        if (unityClipLength < 0.01f || officialWallClockSeconds <= 0.001f)
+            return GestureRate;
+        return Mathf.Clamp(unityClipLength / officialWallClockSeconds, 0.05f, 4f);
+    }
+
     /// <summary>Authored PicItem length (no time-stretch). Used for gait resume wait.</summary>
     public static float PickupPlaySeconds(float clipLength)
     {
