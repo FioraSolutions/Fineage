@@ -439,13 +439,16 @@ def asset_package_name(package: str, root: Path = TEX_ASSETS) -> str:
     return package
 
 
-def props_dest(root: Path, package: str, ue_class: str, name: str, group: str = "") -> Path:
+def props_dest(
+    root: Path, package: str, ue_class: str, name: str, group: str = "", *, use_group_folder: bool = True,
+) -> Path:
     # Match the folder case already committed under Textures/, so a
     # case-sensitive checkout does not grow a second L2_Skies next to l2_skies.
-    # A non-empty group is its own directory: two exports can share a name
-    # (TexPanner0 in Shaders and in moon) and must not share a file.
+    # Committed props use <package>/<Class>/<Name>.props.txt so ue2-props-index kind
+    # matches the UE2 class. A group subfolder is only for name collisions (two
+    # TexPanner0 exports); see write_package copy into class/group/name.
     dest = root / asset_package_name(package) / ue_class
-    if group:
+    if group and use_group_folder:
         dest = dest / group
     return dest / f"{name}.props.txt"
 
@@ -577,20 +580,21 @@ def write_package(dump: Dump, props_out: Path, existing_roots: list[Path]) -> li
             )
             continue
         have = props_satisfied(roots, dump.package, name, group, text)
-        dest = props_dest(props_out, dump.package, ue_class, name, group)
+        dest = props_dest(props_out, dump.package, ue_class, name, group, use_group_folder=False)
         if have is not None:
             # Copy a group-less file into class/group/ only when the name is
             # shared. A unique name is already found by the group-less fallback.
             same_name = list(iter_named(roots, dump.package, name + ".props.txt"))
+            grouped_dest = props_dest(props_out, dump.package, ue_class, name, group)
             if (
                 group
                 and not _in_group(have, group)
                 and len(same_name) > 1
-                and not dest.is_file()
+                and not grouped_dest.is_file()
             ):
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(have.read_bytes())
-                written.append(dest)
+                grouped_dest.parent.mkdir(parents=True, exist_ok=True)
+                grouped_dest.write_bytes(have.read_bytes())
+                written.append(grouped_dest)
             continue
         prior = rendered_at.get(dest)
         if prior is not None and prior != text:
