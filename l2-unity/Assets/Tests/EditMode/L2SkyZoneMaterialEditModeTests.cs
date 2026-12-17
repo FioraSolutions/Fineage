@@ -90,9 +90,11 @@ public class L2SkyZoneMaterialEditModeTests
                 string token = flares[i];
                 if (token.Length == 0)
                     continue;
+                string root = token.Split('.')[0];
                 Assert.IsTrue(
-                    L2BspPolyFlags.IsSkyZoneLensFlareReference(token),
-                    cells[0] + " flare " + token);
+                    string.Equals(root, L2InterludeTextureReference.SkyTexturesStoragePackage, System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(root, "Engine", System.StringComparison.OrdinalIgnoreCase),
+                    cells[0] + " flare " + token + " root package " + root);
                 Assert.IsFalse(L2BspPolyFlags.IsBrushTextureRenderable(token), cells[0] + " " + token);
             }
         }

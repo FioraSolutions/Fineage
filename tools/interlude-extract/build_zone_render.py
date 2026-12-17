@@ -88,14 +88,10 @@ def color_cells(props: dict) -> tuple[str, str, str, str]:
 def flare_names(props: dict, imports: list[dict]) -> str:
     names = []
     for prop in props.get("LensFlare") or []:
-        qref = prop.get("qualified_ref")
-        if qref:
-            names.append(str(qref))
-            continue
         idx = prop.get("index")
         if idx is None:
-            raise ValueError("LensFlare property missing index and qualified_ref")
-        names.append(ue2_qual.qualified_import_ref(imports, int(idx)))
+            raise ValueError("LensFlare property missing import index")
+        names.append(ue2_qual.assert_qualified_matches(prop, imports, int(idx)))
     return "|".join(names)
 
 
@@ -150,10 +146,13 @@ def main() -> None:
             map_name = path.name[: -len(".unr.json.gz")]
             with gzip.open(path, "rt", encoding="utf-8") as handle:
                 data = json.load(handle, parse_float=str)
+            if "imports" not in data:
+                raise ValueError(f"{path}: missing imports table")
+            imports = data["imports"]
             for export in data.get("exports") or []:
                 if export.get("class") not in CLASSES:
                     continue
-                rows.append(row_for(map_name, export, data.get("imports") or []))
+                rows.append(row_for(map_name, export, imports))
     rows.sort(key=lambda r: (r[0], r[1], r[2]))
     body = "\t".join(HEADER) + "\n" + "".join("\t".join(r) + "\n" for r in rows)
     DOCS.parent.mkdir(parents=True, exist_ok=True)

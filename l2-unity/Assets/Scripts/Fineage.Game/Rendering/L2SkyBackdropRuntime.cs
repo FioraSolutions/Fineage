@@ -164,7 +164,7 @@ public sealed class L2SkyBackdropRuntime : MonoBehaviour
     {
         if (data == null || data.location == null)
             throw new InvalidOperationException("[L2Sky] original SkyZone NSun0 is missing; run build_login_vista.py");
-        if (data.skin != "l2_skies.FlareSet.Sun01")
+        if (data.skin != L2InterludeTextureReference.QualifiedNsun0Skin)
             throw new InvalidOperationException("[L2Sky] unsupported NSun0 skin " + data.skin);
         Texture2D texture = L2InterludeTextureResources.LoadTexture(data.skin);
         _sunMesh = L2SkyBackdropMaterial.CreateSunQuad(data.radius, data.sunScale);

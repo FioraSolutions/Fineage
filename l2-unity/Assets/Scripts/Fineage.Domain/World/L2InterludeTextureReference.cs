@@ -6,8 +6,11 @@ using System;
 /// </summary>
 public static class L2InterludeTextureReference
 {
-    /// <summary>Committed Resources folder for original sky sun / lens-flare PNGs.</summary>
+    /// <summary>Committed Resources folder for original sky sun / lens-flare PNGs (case-sensitive path).</summary>
     public const string SkyTexturesStoragePackage = "l2_skies";
+
+    /// <summary>NSun0 skin from Lobby import outer chain (LoginVista / runtime).</summary>
+    public const string QualifiedNsun0Skin = "l2_skies.FlareSet.Sun01";
 
     public static string ToPackageDotName(string reference)
     {
@@ -21,7 +24,15 @@ public static class L2InterludeTextureReference
         return reference;
     }
 
-    /// <summary>Root UE package folder + texture object name (last segment).</summary>
+    /// <summary>Maps UE package names to committed Resources folder names.</summary>
+    public static string NormalizeStoragePackageFolder(string packageRoot)
+    {
+        if (string.Equals(packageRoot, "L2_Skies", StringComparison.Ordinal))
+            return SkyTexturesStoragePackage;
+        return packageRoot;
+    }
+
+    /// <summary>Root UE package folder + texture object name (last segment), storage folder normalized.</summary>
     public static string[] PackageFolderAndLeaf(string packageDotName)
     {
         if (string.IsNullOrEmpty(packageDotName))
@@ -35,7 +46,46 @@ public static class L2InterludeTextureReference
         string[] result = name.Split('.');
         if (result.Length < 2)
             throw new ArgumentException("texture reference is not package.name form: " + packageDotName, nameof(packageDotName));
-        return new[] { result[0], result[^1] };
+        return new[] { NormalizeStoragePackageFolder(result[0]), result[^1] };
+    }
+
+    /// <summary>
+    /// Qualified multi-segment refs only. Returns false when the token has no <c>.</c> (BSP package names).
+    /// Throws on unresolved <c>import:</c> tokens.
+    /// </summary>
+    public static bool TryParseStorageFolderAndLeaf(string reference, out string storageFolder, out string leaf)
+    {
+        storageFolder = null;
+        leaf = null;
+        if (string.IsNullOrEmpty(reference))
+            return false;
+        if (reference.StartsWith("import:", StringComparison.Ordinal))
+            throw new ArgumentException(
+                "import ref must be resolved at extract time to qualified_ref; got " + reference,
+                nameof(reference));
+        if (reference.IndexOf('.') < 0)
+            return false;
+        string packageDot;
+        try
+        {
+            packageDot = ToPackageDotName(reference);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        string[] parts;
+        try
+        {
+            parts = PackageFolderAndLeaf(packageDot);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        storageFolder = parts[0];
+        leaf = parts[1];
+        return true;
     }
 
     public static string StoragePackageRoot(string reference)
@@ -45,9 +95,8 @@ public static class L2InterludeTextureReference
 
     public static bool IsSkyTexturesStorageReference(string reference)
     {
-        return string.Equals(
-            StoragePackageRoot(reference),
-            SkyTexturesStoragePackage,
-            StringComparison.OrdinalIgnoreCase);
+        if (!TryParseStorageFolderAndLeaf(reference, out string folder, out _))
+            return false;
+        return string.Equals(folder, SkyTexturesStoragePackage, StringComparison.Ordinal);
     }
 }

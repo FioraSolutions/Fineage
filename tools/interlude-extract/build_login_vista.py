@@ -233,9 +233,9 @@ def main() -> None:
     skin_idx = skins[0].get("index")
     if skin_idx is None:
         die("NSun0 Skins[0] is missing import index")
-    skin = skins[0].get("qualified_ref") or ue2_qual.qualified_import_ref(
-        data.get("imports") or [], int(skin_idx)
-    )
+    if "imports" not in data:
+        die(f"{DUMP.name}: dump is missing imports table")
+    skin = ue2_qual.assert_qualified_matches(skins[0], data["imports"], int(skin_idx))
     if skin != "l2_skies.FlareSet.Sun01":
         die(f"NSun0 skin is {skin}, expected l2_skies.FlareSet.Sun01 from import outer chain")
     region = (sky_sun_p.get("Region") or {}).get("subproperties") or [[]]

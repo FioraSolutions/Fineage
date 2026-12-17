@@ -4,7 +4,15 @@ from __future__ import annotations
 
 
 def imports_by_index(imports: list[dict]) -> dict[int, dict]:
-    return {int(row["import_index"]): row for row in imports}
+    by_idx: dict[int, dict] = {}
+    for row in imports:
+        i = int(row["import_index"])
+        if i in by_idx:
+            raise ValueError(
+                f"duplicate import_index {i}: {by_idx[i].get('object_name')!r} vs {row.get('object_name')!r}"
+            )
+        by_idx[i] = row
+    return by_idx
 
 
 def normalize_package_folder(name: str) -> str:
@@ -28,7 +36,12 @@ def qualified_import_ref(imports: list[dict], index: int) -> str:
     current = by_idx[imp_idx]
     for _ in range(32):
         parts.insert(0, current["object_name"])
-        pkg_i = int(current.get("package_index", 0))
+        if "package_index" not in current:
+            raise ValueError(
+                f"import[{current.get('import_index')}] {current.get('object_name')!r} "
+                "missing package_index"
+            )
+        pkg_i = int(current["package_index"])
         if pkg_i == 0:
             break
         if pkg_i > 0:
@@ -47,3 +60,12 @@ def qualified_import_ref(imports: list[dict], index: int) -> str:
 
     parts[0] = normalize_package_folder(parts[0])
     return ".".join(parts)
+
+
+def assert_qualified_matches(prop: dict, imports: list[dict], index: int) -> str:
+    """Single source of truth: outer chain from import index; optional dump field must match."""
+    computed = qualified_import_ref(imports, index)
+    qref = prop.get("qualified_ref")
+    if qref is not None and str(qref) != computed:
+        raise ValueError(f"qualified_ref {qref!r} != import outer chain {computed!r}")
+    return computed
