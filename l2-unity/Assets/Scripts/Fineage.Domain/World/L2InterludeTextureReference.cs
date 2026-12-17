@@ -6,6 +6,9 @@ using System;
 /// </summary>
 public static class L2InterludeTextureReference
 {
+    /// <summary>Committed Resources folder for original sky sun / lens-flare PNGs.</summary>
+    public const string SkyTexturesStoragePackage = "l2_skies";
+
     public static string ToPackageDotName(string reference)
     {
         if (string.IsNullOrEmpty(reference))
@@ -33,5 +36,18 @@ public static class L2InterludeTextureReference
         if (result.Length < 2)
             throw new ArgumentException("texture reference is not package.name form: " + packageDotName, nameof(packageDotName));
         return new[] { result[0], result[^1] };
+    }
+
+    public static string StoragePackageRoot(string reference)
+    {
+        return PackageFolderAndLeaf(ToPackageDotName(reference))[0];
+    }
+
+    public static bool IsSkyTexturesStorageReference(string reference)
+    {
+        return string.Equals(
+            StoragePackageRoot(reference),
+            SkyTexturesStoragePackage,
+            StringComparison.OrdinalIgnoreCase);
     }
 }

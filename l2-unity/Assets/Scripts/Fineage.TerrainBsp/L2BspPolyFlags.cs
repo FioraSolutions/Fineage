@@ -127,6 +127,8 @@ namespace Fineage.TerrainBsp
                 return false;
             if (IsSkyZoneTexture(texture))
                 return false;
+            if (IsSkyZoneLensFlareReference(texture))
+                return false;
             if (texture.StartsWith("L2_ETC_Textures", StringComparison.OrdinalIgnoreCase))
                 return false;
             if (texture.StartsWith("Engine.", StringComparison.OrdinalIgnoreCase))
@@ -134,6 +136,18 @@ namespace Fineage.TerrainBsp
             if (texture.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0)
                 return false;
             return true;
+        }
+
+        /// <summary>Lens-flare / sun tokens from zone-render (qualified import outer chain).</summary>
+        public static bool IsSkyZoneLensFlareReference(string reference)
+        {
+            if (string.IsNullOrEmpty(reference))
+                return false;
+            if (reference.StartsWith("import:", StringComparison.Ordinal))
+                return false;
+            if (reference.StartsWith("T_", StringComparison.Ordinal))
+                return false;
+            return L2InterludeTextureReference.IsSkyTexturesStorageReference(reference);
         }
     }
 }
