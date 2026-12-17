@@ -16,6 +16,138 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
     const string AnimRootAssets = "Assets/Resources/Data/Animations";
 
     [Test]
+    public void Attached_paperdoll_m010_upper_binds_to_anim_skeleton()
+    {
+        const string actor = "MFighter";
+        const string familyFolder = "Fighter";
+        const string fbx = AnimRootAssets + "/Fighter/MFighter/Models/MFighter_m010_u.fbx";
+        Assert.IsTrue(AssetExists(fbx), "MFighter_m010_u.fbx missing: " + fbx);
+
+        Assert.IsTrue(
+            TryLoadAnimSkeletonPrefab(familyFolder, actor, out GameObject animPrefab, out _),
+            "MFighter anim prefab missing");
+
+        var failures = new List<string>();
+        AssertPartFbxBindsToAnimSkeleton(actor, animPrefab, fbx, failures);
+        CollectionAssert.IsEmpty(failures, string.Join(" || ", failures));
+    }
+
+    [Test]
+    public void SyncMesh_skips_smr_parented_under_anim_root()
+    {
+        const string actor = "MFighter";
+        const string fbx = AnimRootAssets + "/Fighter/MFighter/Models/MFighter_m010_u.fbx";
+        Assert.IsTrue(
+            TryLoadAnimSkeletonPrefab("Fighter", actor, out GameObject animPrefab, out _),
+            "MFighter anim prefab missing");
+
+        GameObject rigRoot = new GameObject("rig_anim_skip");
+        try
+        {
+            var model = new GameObject("model");
+            model.transform.SetParent(rigRoot.transform, false);
+
+            GameObject anim = Object.Instantiate(animPrefab);
+            anim.name = actor + "_anim";
+            anim.transform.SetParent(model.transform, false);
+            var sync = anim.GetComponent<SkinnedMeshSync>();
+            Assert.IsNotNull(sync);
+            sync.CaptureAnimRestPose();
+
+            GameObject partPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+            Assert.IsNotNull(partPrefab, fbx);
+            GameObject onAnim = Object.Instantiate(partPrefab);
+            onAnim.name = "MFighter_m010_u_on_anim";
+            onAnim.transform.SetParent(anim.transform, false);
+            GameObject onGear = Object.Instantiate(partPrefab);
+            onGear.name = "MFighter_m010_u_on_gear";
+            onGear.transform.SetParent(model.transform, false);
+
+            SkinnedMeshRenderer onAnimSmr = onAnim.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            SkinnedMeshRenderer onGearSmr = onGear.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            Assert.IsNotNull(onAnimSmr);
+            Assert.IsNotNull(onGearSmr);
+            Assert.IsNotEmpty(onAnimSmr.bones);
+            Assert.IsNotEmpty(onGearSmr.bones);
+
+            Transform onAnimBoneBefore = onAnimSmr.bones[0];
+            Transform onGearBoneBefore = onGearSmr.bones[0];
+
+            sync.SyncMesh();
+
+            Assert.AreSame(
+                onAnimBoneBefore,
+                onAnimSmr.bones[0],
+                "SMR under anim root must not be remapped by SyncMesh");
+            Assert.AreNotSame(
+                onGearBoneBefore,
+                onGearSmr.bones[0],
+                "gear sibling SMR must remap onto anim skeleton");
+        }
+        finally
+        {
+            Object.DestroyImmediate(rigRoot);
+        }
+    }
+
+    [Test]
+    public void Skeleton_placeholder_gear_smr_unmapped_bone_throws_binding_exception()
+    {
+        const string actor = "MOrc";
+        Assert.IsTrue(
+            TryLoadAnimSkeletonPrefab("Orc", actor, out GameObject animPrefab, out _),
+            "MOrc anim prefab missing");
+
+        GameObject rigRoot = new GameObject("rig_placeholder_throw");
+        try
+        {
+            var model = new GameObject("model");
+            model.transform.SetParent(rigRoot.transform, false);
+
+            GameObject anim = Object.Instantiate(animPrefab);
+            anim.name = actor + "_anim";
+            anim.transform.SetParent(model.transform, false);
+            var sync = anim.GetComponent<SkinnedMeshSync>();
+            Assert.IsNotNull(sync);
+            sync.CaptureAnimRestPose();
+
+            SkinnedMeshRenderer placeholder = null;
+            foreach (SkinnedMeshRenderer smr in anim.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr != null && L2ActorMeshPolicy.IsSkeletonPlaceholder(smr.name))
+                {
+                    placeholder = smr;
+                    break;
+                }
+            }
+
+            Assert.IsNotNull(placeholder, "MOrc anim missing skeleton placeholder SMR");
+
+            var slot = new GameObject("gear_placeholder_slot");
+            slot.transform.SetParent(model.transform, false);
+            GameObject placeholderGear = Object.Instantiate(placeholder.gameObject);
+            placeholderGear.transform.SetParent(slot.transform, false);
+            SkinnedMeshRenderer gearSmr = placeholderGear.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            Assert.IsNotNull(gearSmr);
+
+            Transform orphan = new GameObject("OrphanPlaceholderBone").transform;
+            orphan.SetParent(gearSmr.transform, false);
+            Transform[] bones = gearSmr.bones;
+            Assert.IsNotEmpty(bones);
+            bones[0] = orphan;
+            gearSmr.bones = bones;
+
+            Assert.That(
+                () => sync.SyncMesh(),
+                Throws.InstanceOf<SkinnedMeshBoneBindingException>());
+        }
+        finally
+        {
+            Object.DestroyImmediate(rigRoot);
+        }
+    }
+
+    [Test]
     public void Player_part_mesh_bones_bind_to_anim_skeleton()
     {
         var failures = new List<string>();

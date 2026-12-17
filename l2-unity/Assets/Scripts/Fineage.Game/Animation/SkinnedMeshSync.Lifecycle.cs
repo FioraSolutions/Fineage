@@ -94,7 +94,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
 
         string raceContext = transform != null ? transform.name : "unknown";
         for (int i = 0; i < destinations.Count; i++)
-            RemapToSkeleton(destinations[i], skeleton, _rootSkinnedRenderer, transform, raceContext, _restLocal);
+            RemapToSkeleton(destinations[i], skeleton, _rootSkinnedRenderer, transform, gearContainer, raceContext, _restLocal);
 
         L2ActorMeshPolicy.DisableSkeletonPlaceholders(transform);
         L2ActorMeshPolicy.DisableAlphaOverlays(gearContainer);

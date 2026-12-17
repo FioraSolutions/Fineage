@@ -9,6 +9,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Dictionary<string, Transform> skeleton,
         SkinnedMeshRenderer skeletonMesh,
         Transform animRoot,
+        Transform gearContainer,
         string raceContext,
         Dictionary<Transform, Matrix4x4> animRestLocal)
     {
@@ -46,7 +47,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 continue;
             }
 
-            if (AllowsSynthesizedPartBones(renderer) && IsPartMeshBone(src, renderer))
+            if (AllowsSynthesizedPartBones(renderer, animRoot, gearContainer) && IsPartMeshBone(src, renderer))
             {
                 donor = EnsurePartBoneOnAnimSkeleton(
                     skeleton, animRoot, src, renderer, raceContext, faceOrHair, bodyHead, animRestLocal);
@@ -85,7 +86,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
             {
                 renderer.rootBone = mappedRoot;
             }
-            else if (AllowsSynthesizedPartBones(renderer) && IsPartMeshBone(sourceRoot, renderer))
+            else if (AllowsSynthesizedPartBones(renderer, animRoot, gearContainer) && IsPartMeshBone(sourceRoot, renderer))
             {
                 renderer.rootBone = EnsurePartBoneOnAnimSkeleton(
                     skeleton, animRoot, sourceRoot, renderer, raceContext, faceOrHair, bodyHead, animRestLocal);

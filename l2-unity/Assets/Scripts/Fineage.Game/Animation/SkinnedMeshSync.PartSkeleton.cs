@@ -56,27 +56,24 @@ public partial class SkinnedMeshSync : MonoBehaviour
         return armature != null && bone != armature && bone.IsChildOf(armature);
     }
 
-    /// <summary>Paperdoll / face / hair SMRs may synthesize cosmetic bone chains; body (_b) and placeholders may not.</summary>
-    static bool AllowsSynthesizedPartBones(SkinnedMeshRenderer renderer)
+    /// <summary>
+    /// Paperdoll SMRs parented under the gear container (siblings of <paramref name="animRoot"/>) may synthesize
+    /// cosmetic chains. Meshes on the anim hierarchy or skeleton placeholders may not.
+    /// </summary>
+    static bool AllowsSynthesizedPartBones(
+        SkinnedMeshRenderer renderer,
+        Transform animRoot,
+        Transform gearContainer)
     {
-        if (renderer == null)
+        if (renderer == null || animRoot == null)
             return false;
-        string n = renderer.name;
-        if (string.IsNullOrEmpty(n))
+        if (L2ActorMeshPolicy.IsSkeletonPlaceholder(renderer.name))
             return false;
-        if (L2ActorMeshPolicy.IsSkeletonPlaceholder(n))
+        if (renderer.transform.IsChildOf(animRoot))
             return false;
-        if (n.EndsWith("_b", StringComparison.OrdinalIgnoreCase))
+        if (gearContainer == null)
             return false;
-        if (IsFaceOrHairRenderer(renderer))
-            return true;
-        if (n.EndsWith(".mo", StringComparison.OrdinalIgnoreCase))
-        {
-            return n.IndexOf("_m000_", StringComparison.OrdinalIgnoreCase) >= 0
-                || n.IndexOf("_m001_", StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-        return n.IndexOf("_m000_", StringComparison.OrdinalIgnoreCase) >= 0
-            || n.IndexOf("_m001_", StringComparison.OrdinalIgnoreCase) >= 0;
+        return renderer.transform.IsChildOf(gearContainer);
     }
 
     static bool IsSkinnedBindBone(Transform bone, SkinnedMeshRenderer renderer)
