@@ -149,14 +149,4 @@ public static class L2StaticMeshSwaySystem
         UnityEngine.Object.DontDestroyOnLoad(host);
         _driver = host.AddComponent<L2StaticMeshSwayDriver>();
     }
-
-#if UNITY_INCLUDE_TESTS
-    /// <summary>Clears cached wind from <see cref="TryWindRotation"/> so EditMode tests read StreamingAssets fresh.</summary>
-    public static void ResetWindCacheForTests()
-    {
-        _windResolved = false;
-        _hasWind = false;
-        _windRotation = default;
-    }
-#endif
 }

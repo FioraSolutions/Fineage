@@ -9,9 +9,6 @@ public sealed class L2StaticMeshSwayEditModeTests
 {
     static readonly Vector3Int Wind = new Vector3Int(0, 16384, 0);
 
-    [SetUp]
-    public void SetUp() => L2StaticMeshSwaySystem.ResetWindCacheForTests();
-
     [Test]
     public void Wind_rotation_matches_committed_streaming_assets_before_tick()
     {
@@ -23,20 +20,20 @@ public sealed class L2StaticMeshSwayEditModeTests
     [Test]
     public void DestroyImmediate_unregisters_from_active_list()
     {
-        int baseline = L2StaticMeshSway.ActiveCountForTests;
+        int baseline = L2StaticMeshSway.ActiveCount;
         var go = new GameObject("sway-unregister");
         try
         {
             var sway = go.AddComponent<L2StaticMeshSway>();
             sway.Init("test.mesh", 1f, 1f, Vector3Int.zero, Vector3.zero);
-            Assert.AreEqual(baseline + 1, L2StaticMeshSway.ActiveCountForTests);
+            Assert.AreEqual(baseline + 1, L2StaticMeshSway.ActiveCount);
         }
         finally
         {
             go.SetActive(false);
             Object.DestroyImmediate(go);
         }
-        Assert.AreEqual(baseline, L2StaticMeshSway.ActiveCountForTests);
+        Assert.AreEqual(baseline, L2StaticMeshSway.ActiveCount);
     }
 
     [Test]

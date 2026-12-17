@@ -13,9 +13,8 @@ public sealed class L2StaticMeshSway : MonoBehaviour
 {
     internal static readonly List<L2StaticMeshSway> Active = new List<L2StaticMeshSway>();
 
-#if UNITY_INCLUDE_TESTS
-    public static int ActiveCountForTests => Active.Count;
-#endif
+    /// <summary>Drawn sway instances registered with <see cref="L2StaticMeshSwaySystem"/>.</summary>
+    public static int ActiveCount => Active.Count;
 
     [SerializeField] string mesh;
     [SerializeField] float frequency;

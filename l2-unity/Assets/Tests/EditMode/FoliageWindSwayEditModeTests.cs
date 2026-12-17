@@ -14,9 +14,6 @@ public sealed class FoliageWindSwayEditModeTests
 
     static readonly Vector3Int Wind = new Vector3Int(0, 16384, 0);
 
-    [SetUp]
-    public void SetUp() => L2StaticMeshSwaySystem.ResetWindCacheForTests();
-
     static string MeshTablePath =>
         Path.Combine(Application.streamingAssetsPath, L2StaticMeshSwayData.MeshTableRelative);
 
