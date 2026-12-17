@@ -42,6 +42,7 @@ public class ChatTab
         _tabContainer = tabContainer;
         _tabHeader = tabHeader;
         _scrollView = tabContainer.Q<ScrollView>("ScrollView");
+        L2InterludeScrollView.ApplyLeftColumn(_scrollView);
         _scroller = _scrollView.verticalScroller;
         _content = tabContainer.Q<VisualElement>("Content");
         // Interlude draws the lines against the tab row, not the top of the frame.

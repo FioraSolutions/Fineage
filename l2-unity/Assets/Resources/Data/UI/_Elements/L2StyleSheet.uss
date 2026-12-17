@@ -313,9 +313,10 @@
 }
 
 .chat-window .chat-content {
-    padding: 4px 2px 0 0;
+    padding: 4px 2px 0 2px;
     margin: 0;
     color: rgb(220, 220, 220);
+    overflow: hidden;
 }
 
 .chat-window .chatting-fontsize {
@@ -437,6 +438,8 @@
 
 .l2-scroll-view .unity-base-slider__tracker {
     background-color: transparent;
+    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarBack');
+    -unity-background-scale-mode: stretch-to-fill;
     min-width: 14px;
     width: 14px;
     padding: 0;
@@ -591,9 +594,6 @@
     width: 14px;
     height: 14px;
     border-width: 0;
-}
-
-.l2-scroll-view .unity-base-slider__tracker {
 }
 
 .l2-scroll-view .unity-scroller__high-button {
@@ -788,6 +788,7 @@
 .chat-window .unity-scroll-view__content-viewport,
 .system-msg-window .unity-scroll-view__content-viewport {
     background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
 }
 
 .chat-window .unity-base-slider__dragger-border {
@@ -886,8 +887,17 @@
     -unity-text-align: middle-center;
 }
 
-.chat-window .l2-scroll-view .unity-scroll-view__content-and-vertical-scroll-container {
+.l2-scroll-view--left-column .unity-scroll-view__content-and-vertical-scroll-container {
     flex-direction: row;
+}
+
+.l2-scroll-view--left-column .unity-scroller {
+    flex-shrink: 0;
+}
+
+.chat-window .l2-scroll-view .unity-scroll-view__content-viewport {
+    margin-top: 2px;
+    margin-bottom: 2px;
 }
 
 .chat-window .tab-header-label {
@@ -1439,9 +1449,9 @@
     padding: 0;
 }
 
-.system-msg-window .unity-scroller,
-.system-msg-window .unity-scroller--vertical {
-    display: none;
+.system-msg-window .l2-scroll-view--left-column .unity-scroll-view__content-viewport {
+    margin-top: 0;
+    margin-bottom: 0;
 }
 
 .system-msg-list {
@@ -1462,7 +1472,8 @@
     padding-top: 0;
     padding-right: 2px;
     padding-bottom: 0;
-    padding-left: 0;
+    padding-left: 2px;
+    overflow: hidden;
     font-size: 11px;
     color: rgb(220, 220, 220);
     white-space: normal;

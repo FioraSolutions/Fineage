@@ -50,6 +50,8 @@ public partial class SystemMsgWindow : L2Window
         yield return new WaitForEndOfFrame();
 
         _list = _windowEle.Q<ScrollView>("SystemMsgList");
+        L2InterludeScrollView.ApplyLeftColumn(_list);
+        L2InterludeScrollView.ValidateInterludeTextures(nameof(SystemMsgWindow));
         _content = _windowEle.Q<VisualElement>("SystemMsgContent");
         _windowEle.style.position = Position.Absolute;
         FitHeight();

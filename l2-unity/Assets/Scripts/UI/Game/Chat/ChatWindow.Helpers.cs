@@ -77,5 +77,6 @@ public partial class ChatWindow : L2Window
         L2InterludeHudSkinPipeline.ValidateTextures(
             InterludeHudWindowCatalog.ChatWnd,
             nameof(ChatWindow));
+        L2InterludeScrollView.ValidateInterludeTextures(nameof(ChatWindow));
     }
 }
