@@ -910,7 +910,7 @@ public class L2Ue2MaterialChainEditModeTests
 
     static void AssertCombinerApply(
         L2Ue2MaterialChain.Eval eval, float combineScale, float invertMask,
-        Color? combineMaterial2Color = null, float hasCombine = 1f)
+        Color? combineMaterial2Color = null, float hasCombine = 1f, string propsPackage = "FX_E_T")
     {
         Shader chain = Shader.Find(L2Ue2MaterialChain.ChainShaderName);
         Assert.IsNotNull(chain, L2Ue2MaterialChain.ChainShaderName + " missing");
@@ -918,7 +918,7 @@ public class L2Ue2MaterialChainEditModeTests
         try
         {
             float time = combineMaterial2Color.HasValue ? 2f : 0f;
-            L2Ue2MaterialApply.Apply(material, eval, time, _ => null);
+            L2Ue2MaterialApply.Apply(material, eval, time, _ => null, propsPackage);
             Assert.AreEqual(combineScale, material.GetFloat("_CombineModulateScale"), 1e-5f);
             Assert.AreEqual(invertMask, material.GetFloat("_CombineInvertMask"), 1e-5f);
             Assert.AreEqual(hasCombine, material.GetFloat("_HasCombine"), 1e-5f);
