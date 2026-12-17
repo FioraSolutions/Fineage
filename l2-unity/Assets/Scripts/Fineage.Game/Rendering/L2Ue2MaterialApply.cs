@@ -108,6 +108,18 @@ public static class L2Ue2MaterialApply
         SetFloat(material, "_HasEnv", string.IsNullOrEmpty(eval.EnvTexture) ? 0f : 1f);
         SetFloat(material, "_HasCombine", eval.CombineOp >= 0 ? 1f : 0f);
         SetFloat(material, "_HasCombineMask", string.IsNullOrEmpty(eval.CombineMaskTexture) ? 0f : 1f);
+        float combineScale = eval.CombineModulate4X ? 4f : eval.CombineModulate2X ? 2f : 1f;
+        SetFloat(material, "_CombineModulateScale", combineScale);
+        SetFloat(material, "_CombineInvertMask", eval.CombineInvertMask ? 1f : 0f);
+        bool combineColor = eval.CombineMaterial2 == L2Ue2MaterialChain.CombineMaterial2Kind.FadeColor;
+        SetFloat(material, "_HasCombineMaterial2Color", combineColor ? 1f : 0f);
+        if (combineColor)
+        {
+            Color c = L2Ue2MaterialChain.SampleFadeColor(
+                eval.CombineFadeColor1, eval.CombineFadeColor2, eval.CombineFadePeriod,
+                eval.CombineFadePhase, eval.CombineFadeType, time);
+            SetColor(material, "_CombineMaterial2Color", c);
+        }
         SetFloat(material, "_DetailScale", eval.DetailScale <= 0f ? 1f : eval.DetailScale);
         SetFloat(material, "_Modulate2X", eval.ModulateStaticLighting2X ? 1f : 0f);
         SetFloat(material, "_ModulateSpecular2X", eval.ModulateSpecular2X ? 1f : 0f);
@@ -222,8 +234,6 @@ public static class L2Ue2MaterialApply
                 return null;
             }
         }
-        // One distinct asset path (index may list it twice). Props packages
-        // Deco_T / LandMark often rename to Primitive_FieldOBJ_T on disk.
         if (uniquePaths.Count == 1)
             return uniquePaths[0];
         errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
@@ -401,6 +411,12 @@ public static class L2Ue2MaterialApply
     {
         if (material.HasProperty(prop))
             material.SetFloat(prop, value);
+    }
+
+    static void SetColor(Material material, string prop, Color value)
+    {
+        if (material.HasProperty(prop))
+            material.SetColor(prop, value);
     }
 
     static void SetSt(Material material, string textureProp, L2Ue2MaterialChain.UvMod uv, float time)

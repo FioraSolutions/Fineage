@@ -95,16 +95,16 @@ class ColorModifierFixtureTest(unittest.TestCase):
     def test_fixture_renders_umodel_style_props(self):
         dump = props.Dump(FIXTURE, Path("fixture.json"))
         cloud = dump.render(dump.find("Cloud_Final", "ColorModifier", "Shaders"))
-        self.assertIn("Material = Shader'Shaders.Cloud'", cloud)
+        self.assertIn("Material = Shader'l2_skies.Shaders.Cloud'", cloud)
         self.assertIn("Color = (B=151,G=192,R=255,A=255)", cloud)
         self.assertIn("RenderTwoSided = false", cloud)
 
         haze = dump.render(dump.find("HazeRing_Final", "ColorModifier", "Shaders"))
-        self.assertIn("Material = Shader'Shaders.HazeRing'", haze)
+        self.assertIn("Material = Shader'l2_skies.Shaders.HazeRing'", haze)
         self.assertIn("Color = (B=149,G=228,R=255,A=255)", haze)
 
         sky = dump.render(dump.find("SkybackgroundColor", "ColorModifier", "Shaders"))
-        self.assertIn("Material = Texture'Textures.WhiteChip'", sky)
+        self.assertIn("Material = Texture'l2_skies.Textures.WhiteChip'", sky)
         self.assertIn("AlphaBlend = false", sky)
         self.assertIn("Color = (B=206,G=150,R=0,A=255)", sky)
 
@@ -120,9 +120,9 @@ class ColorModifierFixtureTest(unittest.TestCase):
         dump = props.Dump.load(SKIES)
         shaders = dump.render(dump.find("TexPanner0", "TexPanner", "Shaders"))
         moon = dump.render(dump.find("TexPanner0", "TexPanner", "moon"))
-        self.assertIn("Material = Texture'Textures.WhiteCloud'", shaders)
+        self.assertIn("Material = Texture'l2_skies.Textures.WhiteCloud'", shaders)
         self.assertIn("PanRate = 0.002", shaders)
-        self.assertIn("Material = Texture'moon.OpenEyeMoon_myst_bitmap4'", moon)
+        self.assertIn("Material = Texture'l2_skies.moon.OpenEyeMoon_myst_bitmap4'", moon)
         self.assertIn("PanRate = -0.05", moon)
         self.assertIsNone(dump.find("TexPanner0", "TexPanner", ""))
 
@@ -203,6 +203,72 @@ class UmodelClassAuditTest(unittest.TestCase):
         # when the StaticMeshes tree exists.
         _skins, missing = props.lobby_skin_classes()
         self.assertTrue(missing or _skins)
+
+
+class WritePackageCollisionTest(unittest.TestCase):
+    def test_same_name_in_two_groups_writes_distinct_props_text(self):
+        doc = {
+            "package": "Mini",
+            "exports": [
+                {"export_index": 1, "class": "Package", "name": "Shaders", "outer": "none", "properties": []},
+                {"export_index": 2, "class": "Package", "name": "moon", "outer": "none", "properties": []},
+                {
+                    "export_index": 10,
+                    "class": "TexPanner",
+                    "name": "TexPanner0",
+                    "outer": "export:Mini:1:Package:Shaders",
+                    "properties": [
+                        {"name": "PanRate", "type": "Float", "value": 0.2},
+                        {"name": "Material", "type": "Object", "ref": "import:Engine:Texture:cloud_a"},
+                    ],
+                },
+                {
+                    "export_index": 11,
+                    "class": "TexPanner",
+                    "name": "TexPanner0",
+                    "outer": "export:Mini:2:Package:moon",
+                    "properties": [
+                        {"name": "PanRate", "type": "Float", "value": 0.9},
+                        {"name": "Material", "type": "Object", "ref": "import:Engine:Texture:cloud_b"},
+                    ],
+                },
+            ],
+            "imports": [
+                {
+                    "import_index": 0,
+                    "object_name": "Engine",
+                    "class_name": "Package",
+                    "class_package": "Core",
+                    "package_index": 0,
+                },
+                {
+                    "import_index": 1,
+                    "object_name": "cloud_a",
+                    "class_name": "Texture",
+                    "class_package": "Engine",
+                    "package_index": -1,
+                },
+                {
+                    "import_index": 2,
+                    "object_name": "cloud_b",
+                    "class_name": "Texture",
+                    "class_package": "Engine",
+                    "package_index": -1,
+                },
+            ],
+        }
+        dump = props.Dump(doc, Path("Mini.json"))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            written = props.write_package(dump, out, [])
+            self.assertEqual(2, len(written))
+            shaders = out / "Mini" / "TexPanner" / "Shaders" / "TexPanner0.props.txt"
+            moon = out / "Mini" / "TexPanner" / "moon" / "TexPanner0.props.txt"
+            self.assertTrue(shaders.is_file(), shaders)
+            self.assertTrue(moon.is_file(), moon)
+            self.assertIn("0.2", shaders.read_text(encoding="utf-8"))
+            self.assertIn("0.9", moon.read_text(encoding="utf-8"))
+            self.assertNotEqual(shaders.read_bytes(), moon.read_bytes())
 
 
 class LeafTexturePlacementTest(unittest.TestCase):
