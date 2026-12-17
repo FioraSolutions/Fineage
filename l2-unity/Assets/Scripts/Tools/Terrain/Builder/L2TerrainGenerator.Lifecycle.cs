@@ -18,7 +18,7 @@ public partial class L2TerrainGenerator
             GenerateStaticMeshes(terrainInfo);
         }
 
-        if (!generationData.generateDecoLayers && !generationData.generateUVLayers && !generationData.generateHeightmaps) {
+        if (!generationData.generateUVLayers && !generationData.generateHeightmaps) {
             return null;
         }
 
@@ -41,8 +41,6 @@ public partial class L2TerrainGenerator
         terrainData.baseMapResolution = L2TerrainGeneratorTool.UV_LAYER_ALPHAMAP_SIZE;
         terrainData.alphamapResolution = L2TerrainGeneratorTool.UV_LAYER_ALPHAMAP_SIZE;
 
-        terrainData.SetDetailResolution(512, 32);
-
         // Just to initialize
         terrainData.size = new Vector3(1015f, 603f, 1015f);
 
@@ -64,10 +62,6 @@ public partial class L2TerrainGenerator
 
         if (generationData.generateHeightmaps) {
             GenerateHeightmaps(terrainData, terrainInfo, grid);
-        }
-
-        if (generationData.generateDecoLayers) {
-            GenerateDecoLayers(terrainData, terrainInfo);
         }
 
         float tx = terrainInfo.generatedSectorCounter * terrainInfo.terrainScale.y;

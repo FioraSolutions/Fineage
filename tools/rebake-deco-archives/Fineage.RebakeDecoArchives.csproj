@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Fineage.RebakeDecoArchives</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.11" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2AssetPathCase.cs"
+             Link="Domain\L2AssetPathCase.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoArchiveBakeCore.cs"
+             Link="Domain\L2DecoArchiveBakeCore.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoLayerArchive.cs"
+             Link="Domain\L2DecoLayerArchive.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoMapReader.cs"
+             Link="Domain\L2DecoMapReader.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoMapPngCodec.cs"
+             Link="Domain\L2DecoMapPngCodec.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoTerrainInfo0Reader.cs"
+             Link="Domain\L2DecoTerrainInfo0Reader.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoTextureRefs.cs"
+             Link="Domain\L2DecoTextureRefs.cs" />
+  </ItemGroup>
+</Project>
