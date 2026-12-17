@@ -8,20 +8,14 @@ using UnityEngine.UIElements;
 public static class InterludeHudLeftFrameRail
 {
     /// <summary>
-    /// Windows whose layout extract paints the rail on the window root (empty root <c>backTex</c>,
-    /// content inset <see cref="InterludeSmallWndLeftRail.StandardGutterWidthPx"/>).
+    /// XDAT HUD windows that receive the shared rail on the window root via
+    /// <see cref="InterludeWindowLayout"/> (root gutter and inset-plate windows such as
+    /// <c>TargetStatusWnd</c>, where <c>PaintInsetBodyRails</c> paints once on the root).
     /// </summary>
     public static readonly string[] XdatWindowsWithRootGutter =
     {
         "StatusWnd",
         "AbnormalStatusWnd",
-    };
-
-    /// <summary>
-    /// Windows whose rail hangs off an inset plate group at <c>x = 12</c> inside the window.
-    /// </summary>
-    public static readonly string[] XdatWindowsWithPlateGutter =
-    {
         "TargetStatusWnd",
     };
 
