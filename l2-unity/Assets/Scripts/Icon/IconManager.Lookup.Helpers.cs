@@ -20,35 +20,30 @@ public partial class IconManager
 
     public Texture2D GetIcon(int id)
     {
-        Texture2D icon;
-        _icons.TryGetValue(id, out icon);
+        if (_icons.TryGetValue(id, out Texture2D icon) && icon != null)
+            return icon;
 
-        if (icon == null)
-        {
-            _icons.Add(id, _noImageIcon);
-            return _noImageIcon;
-        }
-
-        return icon;
+        throw new InterludeDataMissingException(
+            "itemicon",
+            id.ToString(),
+            "IconManager cache",
+            "no cached icon (empty reference, enumerated Interlude gap, or not loaded at boot)");
     }
 
     public Texture2D GetOtherIcon(int id , int indexIcon)
     {
-        Texture2D[] alIcon;
-        _otherIcons.TryGetValue(id, out alIcon);
-
-        if (alIcon == null)
-        {
-            _icons.Add(id, _noImageIcon);
-            return _noImageIcon;
-        }
+        if (!_otherIcons.TryGetValue(id, out Texture2D[] alIcon) || alIcon == null)
+            throw new InterludeDataMissingException("itemicon", id.ToString(), "IconManager other-icons cache", "no alternate icon array");
 
         if(ArrayUtils.IsValidIndexArray(alIcon, indexIcon))
         {
-            return alIcon[indexIcon];
+            Texture2D icon = alIcon[indexIcon];
+            if (icon == null)
+                throw new InterludeDataMissingException("itemicon", id.ToString(), "IconManager other-icons cache", "alternate icon index " + indexIcon + " is null");
+            return icon;
         }
 
-        return null;
+        throw new InterludeDataMissingException("itemicon", id.ToString(), "IconManager other-icons cache", "alternate icon index " + indexIcon + " out of range");
     }
 
     public Texture2D GetOtherIconByType(int id , int type)
@@ -56,10 +51,4 @@ public partial class IconManager
         return type == 0 && _otherIconsCooltime.TryGetValue(id, out Texture2D icon) ? icon : null;
     }
 
-    private Texture2D GetNoImageIcon()
-    {
-        return ItemIconResolver.Resolve(0, "NOIMAGE",
-            path => Resources.Load<Texture2D>(path), null,
-            message => FineageLog.Error(FineageLogCategory.World, message));
-    }
 }

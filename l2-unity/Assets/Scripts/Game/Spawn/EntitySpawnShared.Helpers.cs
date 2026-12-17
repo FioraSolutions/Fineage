@@ -9,9 +9,11 @@ public static partial class EntitySpawnShared
         if (!ReportedUnresolvedNpcIds.Add(npcId))
             return;
 
-        FineageLog.Warn(
-            FineageLogCategory.World,
-            "NpcInfo npcId=" + npcId + " not rendered: " + reason);
+        throw new InterludeDataMissingException(
+            "npcspawn",
+            npcId.ToString(),
+            "Npcgrp_Classic.txt / NpcName_Classic-eu.txt / imported mesh folders",
+            reason);
     }
 
     static void ReportSubstituted(int npcId, string wanted, string used)

@@ -16,7 +16,7 @@ public partial class IconManager
             string iconName = $"{coolTimeName}{i}";
             Texture2D icon = LoadTextureByName(iconName, cooldownPath);
 
-            if (icon == null || icon.name == "NOIMAGE")
+            if (icon == null)
                 continue;
 
             if (!_otherIconsCooltime.ContainsKey(i))
@@ -49,12 +49,18 @@ public partial class IconManager
         {
             return _interfaceIcon[nameIcon];
         }
-        return _noImageIcon;
+        throw new InterludeDataMissingException("interface-icon", nameIcon, "IconManager interface cache", "no interface icon cached");
     }
 
     public Texture2D LoadTextureByName(string name , string iconFolder = null)
     {
         Texture2D found = TryLoadTextureByName(name, iconFolder);
-        return found != null ? found : _noImageIcon;
+        if (found != null)
+            return found;
+        throw new InterludeDataMissingException(
+            "texture",
+            name ?? "",
+            iconFolder ?? ItemIconResolver.IconFolder,
+            "named texture did not load");
     }
 }

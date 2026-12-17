@@ -40,15 +40,23 @@ def main(argv):
             continue
         npc_id = m.group(1)
         mesh = MESH.search(line).group(1)
-        if orig.mesh_in_original(meshes, mesh):
-            continue
         row = grp_rows.get(npc_id)
         if row is None:
             continue
-        if mesh == "None" and not row[2]:
+        interlude_mesh = row[2]
+        if mesh == "None" and not interlude_mesh:
             continue  # meshless in both tables (DT_Custom teleport cubes): nothing to reconcile
-        if not orig.mesh_in_original(meshes, row[2]):
-            raise SystemExit("Interlude npcgrp row %s mesh %s is not in the original packages" % (npc_id, row[2]))
+        prefer_interlude = False
+        if not orig.mesh_in_original(meshes, mesh):
+            prefer_interlude = True
+        elif interlude_mesh and mesh != interlude_mesh and orig.mesh_in_original(meshes, interlude_mesh):
+            # Classic/Interlude id collision: same npc_id, both meshes exist in the Interlude
+            # client — the Interlude dat row is authoritative for this client.
+            prefer_interlude = True
+        if not prefer_interlude:
+            continue
+        if not orig.mesh_in_original(meshes, interlude_mesh):
+            raise SystemExit("Interlude npcgrp row %s mesh %s is not in the original packages" % (npc_id, interlude_mesh))
         new = a.grp_line(row)
         if new != line:
             lines[i] = new
