@@ -27,23 +27,21 @@ public partial class IconManager
         return texture;
     }
 
-    public bool IsNoImage(Texture2D texture) =>
-        texture != null && _noImageIcon != null && ReferenceEquals(texture, _noImageIcon);
-
     public Texture2D LoadTextureOtherSources(string href)
     {
         var result = Resources.Load<Texture2D>(href);
 
-        //Debug.Log($"Loading icon {name}.");
         if (result != null)
         {
             ApplyUiSampling(result);
             return result;
         }
 
-        FineageLog.Error(FineageLogCategory.World, "IconManager: missing texture href='" + href + "'");
-
-        return _noImageIcon;
+        throw new InterludeDataMissingException(
+            "texture",
+            href ?? "",
+            "Resources/" + href + ".png",
+            "Resources.Load returned null");
     }
 
     public Texture2D GetInvetoryDefaultBackground()

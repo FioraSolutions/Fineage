@@ -6,7 +6,6 @@ public partial class IconManager
 {
     public void Initialize()
     {
-        _noImageIcon = GetNoImageIcon();
     }
 
     public void CacheIcons()
@@ -16,41 +15,30 @@ public partial class IconManager
         var etcalues = TablePacketServices.Items.EtcItems.Values;
 
         foreach (Weapon weapon in TablePacketServices.Items.Weapons.Values)
-        {
-            Texture2D icon = LoadItemIcon(weapon.Id, weapon.Icon);
-            _icons.Add(weapon.Id, icon);
-        }
+            CacheOneItemIcon(weapon.Id, weapon.Icon);
 
         foreach (Armor armor in TablePacketServices.Items.Armors.Values)
-        {
-            if(armor.Id == 1146)
-            {
-                // Debug.Log("");
-            }
-            Texture2D icon = LoadItemIcon(armor.Id, armor.Icon);
-            _icons.Add(armor.Id, icon);
-        }
+            CacheOneItemIcon(armor.Id, armor.Icon);
 
         foreach (EtcItem etcItem in TablePacketServices.Items.EtcItems.Values)
         {
-            Texture2D icon = LoadItemIcon(etcItem.Id, etcItem.Icon);
             if (!_icons.ContainsKey(etcItem.Id))
-            {
-                _icons.Add(etcItem.Id, icon);
-            }
-            
+                CacheOneItemIcon(etcItem.Id, etcItem.Icon);
         }
     }
 
-    // An item without a texture still shows the NOIMAGE placeholder, but never silently:
-    // the log names the item id and the exact Resources path the PNG is expected at.
-    private Texture2D LoadItemIcon(int itemId, string iconName) =>
-        ItemIconResolver.Resolve(
+    void CacheOneItemIcon(int itemId, string iconName)
+    {
+        if (string.IsNullOrEmpty(iconName))
+            return;
+        if (ItemIconExceptionTable.IsEnumeratedReference(iconName))
+            return;
+        Texture2D icon = ItemIconResolver.Resolve(
             itemId,
             iconName,
-            path => Resources.Load<Texture2D>(path),
-            _noImageIcon,
-            message => FineageLog.Error(FineageLogCategory.World, message));
+            path => Resources.Load<Texture2D>(path));
+        _icons.Add(itemId, icon);
+    }
 
     public void CacheOtherIcons()
     {
