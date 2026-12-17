@@ -15,14 +15,14 @@ using UnityEngine;
 ///   V = Normalize((Wind.Direction.Rotation() + Orig).Vector()) * S0
 ///   R = (ftol(V.X·M·K), ftol(Orig.Yaw + S2·M·K), ftol(V.Y·M·K))       [I] target
 ///   Rotation = Orig + (R − Orig) · sin(π·S1 / F)                       (FRotator ints, truncated)
-///   S1 += <see cref="StepPerReferenceFrame"/> per reference tick         (Fineage #2348, 60 Hz bank)
-///   if (S1 &gt; F) { S1 = 0; S0 = −S0; S2 = 0.5·M·(appSRand() − 0.5) }   [I] condition and S2
+///   S1 += Δseconds · <see cref="UnitsPerSecond"/> per invocation        (Fineage #2348)
+///   if (S1 &gt; F) fold phase mod F; odd half-waves flip S0            [I] condition and S2
 ///
 /// Clayton (<c>WindSway.cs</c>) documents <c>S1 += 0.05</c> per drawn frame; pre-#2348 Fineage
 /// <c>dev</c> advanced <c>0.05</c> sixty times per second via a fixed Hz clock. #2348 keeps that
-/// phase rate (<see cref="StepPerReferenceFrame"/> at <see cref="ReferenceFrameRate"/> Hz) in
-/// wall-clock seconds so motion does not depend on Unity fps. Retail binary not disassembled — see
-/// <c>Docs/interlude-ref/world/staticmesh-sway-fwind.md</c>.
+/// phase rate (<see cref="UnitsPerSecond"/> = 3 S1 units/s) in wall-clock seconds so motion does
+/// not depend on Unity fps, without re-simulating missed ticks in a loop. Retail binary not
+/// disassembled — see <c>Docs/interlude-ref/world/staticmesh-sway-fwind.md</c>.
 ///
 /// [I] = target rotator, flip/jitter — inferred (binary not disassembled). Only
 /// <c>FWind.Direction</c> feeds this path; Speed, Accel, Force and LifeTime do not.
@@ -47,8 +47,8 @@ public static class L2StaticMeshSwayStep
         public float S0;
         public float S1;
         public float S2;
-        /// <summary>Wall seconds banked toward the next <see cref="ReferenceFrameRate"/> Hz tick (#2348).</summary>
-        public float ReferenceClockRemainder;
+        /// <summary>Integrated wall time for phase (<see cref="UnitsPerSecond"/>); double avoids fps subdivision drift (#2348).</summary>
+        public double ElapsedSeconds;
     }
 
     /// <summary>Rotator units in one full turn: UE rotators are <c>int</c> with 65536 per circle.</summary>
@@ -96,30 +96,36 @@ public static class L2StaticMeshSwayStep
         float deltaSeconds,
         Func<float> rand)
     {
+        if (frequency <= 0f)
+            throw new ArgumentOutOfRangeException(nameof(frequency));
+        if (deltaSeconds < 0f || float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds))
+            throw new ArgumentOutOfRangeException(nameof(deltaSeconds));
+
         if (state.S0 == 0f)
         {
             state.S0 = rand() < 0.5f ? 1f : -1f;
             state.S1 = 0f;
             state.S2 = 0f;
-            state.ReferenceClockRemainder = 0f;
+            state.ElapsedSeconds = 0d;
         }
 
-        state.ReferenceClockRemainder += deltaSeconds;
-        float referencePeriod = 1f / ReferenceFrameRate;
+        // Pose at phase now (same order as retail: sin before advancing this frame’s seconds).
+        double phaseBefore = state.ElapsedSeconds * UnitsPerSecond;
+        int halfWavesBefore = (int)(phaseBefore / frequency);
+        state.S1 = (float)(phaseBefore - halfWavesBefore * frequency);
         Vector3Int result = InterpolateSway(orig, windRotation, ref state, frequency, maxSwayAngle);
 
-        while (state.ReferenceClockRemainder >= referencePeriod)
+        // O(1) fold: ElapsedSeconds + rate matches repeated S1 += deltaSeconds * UnitsPerSecond across subdivisions.
+        state.ElapsedSeconds += deltaSeconds;
+        double phaseAfter = state.ElapsedSeconds * UnitsPerSecond;
+        int flips = (int)(phaseAfter / frequency);
+        state.S1 = (float)(phaseAfter - flips * frequency);
+        int halfWavesCrossed = flips - halfWavesBefore;
+        if (halfWavesCrossed > 0)
         {
-            state.ReferenceClockRemainder -= referencePeriod;
-            result = InterpolateSway(orig, windRotation, ref state, frequency, maxSwayAngle);
-            state.S1 += StepPerReferenceFrame;
-            // [I] half-wave switch and S2 jitter, after Clayton.
-            if (state.S1 > frequency)
-            {
-                state.S1 = 0f;
+            if ((halfWavesCrossed & 1) != 0)
                 state.S0 = -state.S0;
-                state.S2 = 0.5f * maxSwayAngle * (rand() - 0.5f);
-            }
+            state.S2 = 0.5f * maxSwayAngle * (rand() - 0.5f);
         }
 
         return result;

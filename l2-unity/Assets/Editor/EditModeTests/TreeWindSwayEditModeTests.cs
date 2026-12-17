@@ -173,7 +173,7 @@ public sealed class TreeWindSwayEditModeTests
                         "F=" + f + ": two half-waves in seconds");
             }
             Assert.AreEqual(1f, state.S0, "F=" + f + ": a full cycle restores S0");
-            Assert.AreEqual(0f, state.S1, "F=" + f + ": phase restarts after a full cycle");
+            Assert.AreEqual(0f, state.S1, 1e-4f, "F=" + f + ": phase folds to start after a full cycle");
         }
     }
 

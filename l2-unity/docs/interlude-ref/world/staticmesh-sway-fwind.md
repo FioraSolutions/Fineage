@@ -20,9 +20,9 @@ Pre-#2348 **`dev`** used a **fixed 60 Hz** sway clock: each tick added **`0.05`*
 | `ReferenceFrameRate` | `60f` |
 | `UnitsPerSecond` | `3f` (`0.05 × 60`) |
 
-Each rendered frame banks wall time; every **`1 / ReferenceFrameRate`** seconds consumed in the bank runs one reference tick: **`S1 += StepPerReferenceFrame`** (same phase rate as **`deltaSeconds × UnitsPerSecond`** averaged over time; identical to pre-#2348 `dev` at 60 Hz across 30/60/120 fps).
+Each rendered frame calls `FWind::Sway` once with that frame’s wall-clock `deltaSeconds`. Phase rate **`UnitsPerSecond`** (3 S1 units/s): integrate wall time in **`ElapsedSeconds`** (double), set folded **`S1`** from `ElapsedSeconds × UnitsPerSecond mod F`, and apply **`S0`/`S2` updates in O(1)** when half-wave count increases (same outcome as `S1 += deltaSeconds × UnitsPerSecond` with modulo fold, without per-tick loops or 60 Hz banking). Smooth every frame at any fps; 600 s hitches do not spin on `Math.Sin`.
 
-Half-wave wall time when `S1` resets at `S1 > F`: **`t ≈ F / UnitsPerSecond`**. Examples:
+Half-wave wall time when `S1` crosses `F`: **`t ≈ F / UnitsPerSecond`**. Examples:
 
 - `F = 1` → half-wave ≈ **0.333 s**, full S0 cycle ≈ **0.67 s** (matches old dev at 60 Hz).
 - `F = 2` → half-wave ≈ **0.67 s**.

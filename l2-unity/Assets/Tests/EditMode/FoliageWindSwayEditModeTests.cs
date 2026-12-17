@@ -77,14 +77,28 @@ public sealed class FoliageWindSwayEditModeTests
         const float maxAngle = 1f;
         float tol = StaticMeshSwayFWindDeltaSecondsInterpretation.PhaseTolerance;
 
-        SimulateDirectSteps(30, wallSeconds, frequency, maxAngle, out float s1_30, out Vector3Int rot30);
-        SimulateDirectSteps(60, wallSeconds, frequency, maxAngle, out float s1_60, out Vector3Int rot60);
-        SimulateDirectSteps(120, wallSeconds, frequency, maxAngle, out float s1_120, out Vector3Int rot120);
+        SimulateDirectSteps(60, wallSeconds, frequency, maxAngle, out float s1_60, out _, out Vector3Int pose60);
+        foreach (int stepsPerSecond in new[] { 30, 120, 240 })
+        {
+            SimulateDirectSteps(stepsPerSecond, wallSeconds, frequency, maxAngle, out float s1, out _, out Vector3Int pose);
+            Assert.AreEqual(s1_60, s1, tol, "S1 after 1s at " + stepsPerSecond + " vs 60 steps/s");
+            Assert.AreEqual(pose60, pose, "pose at folded phase after 1s at " + stepsPerSecond + " vs 60 steps/s");
+        }
+    }
 
-        Assert.AreEqual(s1_60, s1_30, tol, "S1 after 1s at 30 vs 60 steps/s");
-        Assert.AreEqual(s1_120, s1_60, tol, "S1 after 1s at 60 vs 120 steps/s");
-        Assert.AreEqual(rot60, rot30, "pose after 1s at 30 vs 60 steps/s");
-        Assert.AreEqual(rot120, rot60, "pose after 1s at 60 vs 120 steps/s");
+    [Test]
+    public void Large_hitch_advances_phase_in_O1_without_hanging()
+    {
+        const float frequency = 2f;
+        const float maxAngle = 1f;
+        var state = default(L2StaticMeshSwayStep.State);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        L2StaticMeshSwayStep.Step(Vector3Int.zero, Wind, ref state, frequency, maxAngle, 600f, () => 0.25f);
+        sw.Stop();
+
+        Assert.Less(sw.ElapsedMilliseconds, 50, "600 s hitch must not iterate per reference tick");
+        Assert.GreaterOrEqual(state.S1, 0f);
+        Assert.LessOrEqual(state.S1, frequency);
     }
 
     [Test]
@@ -112,14 +126,15 @@ public sealed class FoliageWindSwayEditModeTests
     }
 
     static void SimulateDirectSteps(int stepsPerSecond, float wallSeconds, float frequency, float maxAngle,
-        out float s1, out Vector3Int rot)
+        out float s1, out float s0, out Vector3Int poseAtPhase)
     {
         float dt = wallSeconds / stepsPerSecond;
         var state = default(L2StaticMeshSwayStep.State);
-        rot = Vector3Int.zero;
         for (int i = 0; i < stepsPerSecond; i++)
-            rot = L2StaticMeshSwayStep.Step(Vector3Int.zero, Wind, ref state, frequency, maxAngle, dt, () => 0.25f);
+            L2StaticMeshSwayStep.Step(Vector3Int.zero, Wind, ref state, frequency, maxAngle, dt, () => 0.25f);
         s1 = state.S1;
+        s0 = state.S0;
+        poseAtPhase = L2StaticMeshSwayStep.Step(Vector3Int.zero, Wind, ref state, frequency, maxAngle, 0f, () => 0.25f);
     }
 
     static float MeasureHalfWaveSeconds(float frequency, float maxAngle, Func<float> rand)
