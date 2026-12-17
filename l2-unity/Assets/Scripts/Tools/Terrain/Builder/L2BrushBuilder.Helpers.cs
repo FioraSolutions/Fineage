@@ -131,7 +131,7 @@ public partial class L2BrushBuilder
                     nrm.Normalize();
                     if (!subs.TryGetValue(mat, out var tris)) subs[mat] = tris = new List<int>();
                     int colliderStart = verts.Count;
-                    for (int side = 0; side < 2; side++) {
+                    for (int side = 0; side < L2BspBrushMeshEmit.SidesPerFace; side++) {
                         int s0 = verts.Count;
                         for (int i = 0; i < n; i++) {
                             verts.Add(w[i]);
@@ -203,7 +203,9 @@ public partial class L2BrushBuilder
         int layer = LayerMask.NameToLayer("Brush"); if (layer < 0) layer = LayerMask.NameToLayer("StaticMesh");
         if (layer >= 0) { go.layer = layer; root.layer = layer; }
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        go.AddComponent<MeshRenderer>().sharedMaterials = mats.ToArray();
+        MeshRenderer bspRenderer = go.AddComponent<MeshRenderer>();
+        bspRenderer.sharedMaterials = mats.ToArray();
+        L2BspBrushShadowCasting.ApplyToRenderer(bspRenderer);
         go.AddComponent<MeshCollider>().sharedMesh = colliderMesh;
         go.isStatic = true;
         Debug.Log("[Brushes] BSP polys " + polyN + ", carve cuts " + carved + ", portal caps " + portals.Count

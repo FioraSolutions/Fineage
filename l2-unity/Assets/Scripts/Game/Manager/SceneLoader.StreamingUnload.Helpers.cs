@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Fineage.TerrainBsp;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using VContainer;
@@ -14,6 +15,8 @@ public partial class SceneLoader
     static void BindMapTilePart(string tile, string part, GameObject go)
     {
         L2TwoSidedMaterials.BindHierarchy(go, logIfPropsMissing: false, "map tile " + tile);
+        if (part == "Brushes")
+            L2BspBrushShadowCasting.ApplyToBspHierarchy(go);
         if (part == "StaticMeshes")
             L2StaticMeshSwaySystem.BindTile(tile, go);
     }
