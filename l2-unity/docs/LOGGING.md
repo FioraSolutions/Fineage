@@ -8,6 +8,7 @@
 | Game net | `l2-unity/logs/diag/game-net.txt` | Optional GameNet category |
 | Login stub (server) | `tools/login-stub/logs/stub.log` | Init → LoginOk → PlayOk → EnterWorld → Move |
 | Zone server v2 | `tools/zone-server/logs/zone.log` | Hello → Auth → EnterWorld → MoveTo |
+| Client perf overlay / hitches | `l2-unity/logs/diag/client-perf.txt` (+ numbered backups) | F11 overlay; `-perfLog` / `FINEAGE_PERF_LOG`; Ctrl+Shift+P dump |
 | Unity Editor | `~/Library/Logs/Unity/Editor.log` (macOS) | Engine + URP; can grow huge |
 
 Console filters: `[LOBBY]`, `[LoginNet]`, `[GameNet]`, `[Net]`, `[World]`, `[STUB]`, `[ZONE]`.

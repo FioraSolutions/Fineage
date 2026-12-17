@@ -28,6 +28,7 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
             gameObject.AddComponent<OfficialWorldEmitterPlayback>();
         if (GetComponent<L2FlameAnim>() == null)
             gameObject.AddComponent<L2FlameAnim>();
+        BindPerfMetricsContext();
         UpdateMasks();
     }
 
