@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
-using System.Text.Json;
+using System.Text;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -33,33 +35,19 @@ public sealed class DwarfStartingGremlinGroundingEditModeTests
             "23_12.unr.json.gz"));
         Assert.IsTrue(File.Exists(gz), "missing catalog dump " + gz);
 
-        using var stream = File.OpenRead(gz);
-        using var gzip = new GZipStream(stream, CompressionMode.Decompress);
-        using var doc = JsonDocument.Parse(gzip);
-        float? z = null;
-        foreach (JsonElement ex in doc.RootElement.GetProperty("exports").EnumerateArray())
-        {
-            if (ex.GetProperty("class").GetString() != "StaticMeshActor")
-                continue;
-            foreach (JsonElement prop in ex.GetProperty("properties").EnumerateArray())
-            {
-                if (prop.GetProperty("name").GetString() != "StaticMesh")
-                    continue;
-                string meshRef = prop.GetProperty("ref").GetString() ?? "";
-                if (!meshRef.EndsWith("DW_plane", System.StringComparison.Ordinal))
-                    continue;
-                foreach (JsonElement locProp in ex.GetProperty("properties").EnumerateArray())
-                {
-                    if (locProp.GetProperty("name").GetString() != "Location")
-                        continue;
-                    JsonElement vec = locProp.GetProperty("vector");
-                    z = vec.GetProperty("z").GetSingle();
-                }
-            }
-        }
+        string text;
+        using (var stream = File.OpenRead(gz))
+        using (var gzip = new GZipStream(stream, CompressionMode.Decompress))
+        using (var reader = new StreamReader(gzip, Encoding.UTF8))
+            text = reader.ReadToEnd();
 
-        Assert.IsTrue(z.HasValue, "DW_plane StaticMeshActor missing from 23_12.unr.json.gz");
-        Assert.AreEqual(DwPlaneZ, z.Value, 0.05f);
+        Match m = Regex.Match(
+            text,
+            @"""ref""\s*:\s*""[^""]*DW_plane""[\s\S]*?""name""\s*:\s*""Location""[\s\S]*?""z""\s*:\s*(-?\d+(?:\.\d+)?)",
+            RegexOptions.CultureInvariant);
+        Assert.IsTrue(m.Success, "DW_plane StaticMeshActor missing from 23_12.unr.json.gz");
+        float z = float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+        Assert.AreEqual(DwPlaneZ, z, 0.05f);
     }
 
     [Test]
