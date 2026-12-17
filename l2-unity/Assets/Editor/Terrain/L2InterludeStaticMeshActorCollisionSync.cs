@@ -11,6 +11,7 @@ public static class L2InterludeStaticMeshActorCollisionSync
     public static int SyncPrefab(GameObject prefabRoot, string tileId, string staticMeshesPrefabPath = null)
     {
         string prefabPath = staticMeshesPrefabPath ?? ("Assets/Resources/Data/Maps/" + tileId + "/StaticMeshes.prefab");
+        string t3dAssetPath = L2InterludeMapPaths.T3dAssetPath(tileId);
         foreach (MeshFilter mf in prefabRoot.GetComponentsInChildren<MeshFilter>(true))
             L2InterludeOfficialWaterSheet.RequireMarkerOrThrow(tileId, mf, prefabPath);
 
@@ -21,8 +22,8 @@ public static class L2InterludeStaticMeshActorCollisionSync
             if (prefabPlacementCount > 0)
             {
                 throw new System.InvalidOperationException("[Colliders] tile " + tileId
-                    + " has StaticMeshes.prefab with " + prefabPlacementCount + " placement(s) but Meta/"
-                    + tileId + ".t3d lists zero StaticMeshActor entries");
+                    + " has StaticMeshes.prefab with " + prefabPlacementCount + " placement(s) but "
+                    + t3dAssetPath + " lists zero StaticMeshActor entries");
             }
             return 0;
         }
@@ -46,7 +47,7 @@ public static class L2InterludeStaticMeshActorCollisionSync
             {
                 throw new System.InvalidOperationException("[Colliders] StaticMeshes.prefab orphan: object '"
                     + actorName + "' meshRef " + meshRef + " at local " + mf.transform.localPosition
-                    + " has no StaticMeshActor Name=" + actorName + " in Meta/" + tileId + ".t3d");
+                    + " has no StaticMeshActor Name=" + actorName + " in " + t3dAssetPath);
             }
             used[matchIndex] = true;
             L2StaticMesh match = actors[matchIndex];

@@ -62,7 +62,13 @@ public static class FineageEditModeTestRunnerCli
         var cb = new Callbacks();
         api.RegisterCallbacks(cb);
 
-        var filter = new Filter { testMode = TestMode.EditMode };
+        string platform = Environment.GetEnvironmentVariable("FINEAGE_UNITY_TEST_PLATFORM");
+        var filter = new Filter
+        {
+            testMode = string.Equals(platform, "playmode", StringComparison.OrdinalIgnoreCase)
+                ? TestMode.PlayMode
+                : TestMode.EditMode,
+        };
         if (names.Length > 0)
             filter.testNames = names;
 
