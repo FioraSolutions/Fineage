@@ -427,6 +427,7 @@ public sealed class L2DecoInstancedRenderer : MonoBehaviour
             Material material = sub < slot.Materials.Length ? slot.Materials[sub] : slot.Materials[0];
             if (material == null)
                 continue;
+            L2DecoGrassWindGlobals.ApplyTo(material, block);
             var rp = new RenderParams(material)
             {
                 worldBounds = _ground.bounds,
