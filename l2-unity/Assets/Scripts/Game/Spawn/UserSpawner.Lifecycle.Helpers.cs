@@ -10,7 +10,6 @@ public sealed partial class UserSpawner
 
         EntityIdentity identity = info.Identity;
         PlayerAppearance appearance = info.Appearance;
-        PlayerPawnCollisionApply.Ensure(appearance, identity.PlayerClass, appearance.Sex);
         identity.RememberServerPosition();
         identity.EntityType = EntityType.User;
 
@@ -41,7 +40,6 @@ public sealed partial class UserSpawner
         // Root only: server XYZ onto the walk mesh. Nothing here depends on gear or the animator, so the order of
         // visual init below cannot move the pawn (the old feet settle read bounds of a body that had no meshes yet).
         EntitySpawnShared.AdoptPawn(go, world.UsersContainer, identity.Name);
-        EntitySpawnShared.PlaceUserPawnAtServer(go, identity, raceId, identity.Position, identity.Heading);
 
         UserEntity user = go.GetComponent<UserEntity>();
         if (user == null)
@@ -77,9 +75,18 @@ public sealed partial class UserSpawner
         if (share != null)
             share.enabled = false;
 
-        EntitySpawnShared.SanitizeCharacterControllerStepOffset(go);
         EntitySpawnShared.DisableLegacyPositionSync(go);
         App.InjectGameObject(go);
+        EntitySpawnShared.PlaceUserPawnForSpawn(
+            go,
+            identity,
+            raceId,
+            appearance,
+            identity.PlayerClass,
+            appearance.Sex,
+            identity.Position,
+            identity.Heading,
+            localSimulatedCharacterController: false);
         go.SetActive(true);
 
         UserGear gear = go.GetComponent<UserGear>();

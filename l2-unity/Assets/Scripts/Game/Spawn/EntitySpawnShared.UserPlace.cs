@@ -58,19 +58,23 @@ public static partial class EntitySpawnShared
     /// replicated height. <paramref name="reportMissing"/> is true after a tile finished loading: a pawn still
     /// without ground then is an error naming the tile and coordinates, once per object.
     /// </summary>
-    public static void ReapplyUserGround(UserEntity user, bool reportMissing)
+    public static void ReapplyUserGround(Entity entity, bool reportMissing)
     {
-        if (user == null || user.Identity == null)
+        if (entity == null || entity.Identity == null)
             return;
 
-        EntityIdentity identity = user.Identity;
+        EntityIdentity identity = entity.Identity;
         if (!_pendingUserGround.TryGetValue(identity.Id, out bool reported))
             return;
 
         Vector3 reference = new Vector3(
-            user.transform.position.x, identity.ServerPosition.y, user.transform.position.z);
-        if (PlaceUserPawn(user.gameObject, identity, user.RaceId, reference, user.transform.rotation))
+            entity.transform.position.x, identity.ServerPosition.y, entity.transform.position.z);
+        if (PlaceUserPawn(entity.gameObject, identity, entity.RaceId, reference, entity.transform.rotation))
+        {
+            if (entity is PlayerEntity)
+                SettleLocalUserPawnFeet(entity.gameObject, identity);
             return;
+        }
 
         if (reportMissing && !reported)
         {
@@ -82,5 +86,6 @@ public static partial class EntitySpawnShared
     public static void ForgetUserGround(int objectId)
     {
         _pendingUserGround.Remove(objectId);
+        _awaitingUserGroundSnap.Remove(objectId);
     }
 }
