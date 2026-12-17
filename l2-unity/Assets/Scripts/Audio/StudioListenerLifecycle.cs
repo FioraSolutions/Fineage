@@ -3,15 +3,14 @@ using FMODUnity;
 using UnityEngine;
 
 /// <summary>
-/// One FMOD <see cref="StudioListener"/> for the whole client: a dedicated DDOL object is reparented under
-/// the active camera instead of adding listeners per scene/camera.
+/// One FMOD <see cref="StudioListener"/> for the whole client: a dedicated root DDOL object follows
+/// the active camera via <see cref="ListenerCameraFollower"/> instead of parenting into scene cameras.
 /// </summary>
 public static class StudioListenerLifecycle
 {
     const string ListenerObjectName = "FineageStudioListener";
 
     static StudioListener _singleton;
-    static int _purgeFrame = -1;
 
     public static void EnsureBootstrapHost(GameObject host)
     {
@@ -19,7 +18,7 @@ public static class StudioListenerLifecycle
             throw new ArgumentNullException(nameof(host), "StudioListenerLifecycle.EnsureBootstrapHost requires a persistent host GameObject.");
 
         StudioListener listener = ResolveSingleton();
-        DetachFromForeignHost(listener, host);
+        EnsureRootDdol(listener.transform);
         listener.enabled = true;
         PurgeDuplicates(listener);
     }
@@ -37,7 +36,8 @@ public static class StudioListenerLifecycle
             throw new ArgumentNullException(nameof(camera), "StudioListenerLifecycle.Attach requires a camera.");
 
         StudioListener listener = ResolveSingleton();
-        ReparentToCamera(listener, camera);
+        EnsureRootDdol(listener.transform);
+        EnsureFollower(listener.gameObject).Bind(camera);
         listener.enabled = true;
         PurgeDuplicates(listener);
     }
@@ -51,61 +51,60 @@ public static class StudioListenerLifecycle
         if (_singleton != null)
             return EnsureOnDedicatedObject(_singleton);
 
-        GameObject listenerObject = new GameObject(ListenerObjectName);
-        UnityEngine.Object.DontDestroyOnLoad(listenerObject);
+        GameObject listenerObject = CreateDedicatedListenerObject();
         _singleton = listenerObject.AddComponent<StudioListener>();
         return _singleton;
     }
 
+    static GameObject CreateDedicatedListenerObject()
+    {
+        GameObject listenerObject = new GameObject(ListenerObjectName);
+        UnityEngine.Object.DontDestroyOnLoad(listenerObject);
+        listenerObject.AddComponent<ListenerCameraFollower>();
+        return listenerObject;
+    }
+
     static StudioListener EnsureOnDedicatedObject(StudioListener existing)
     {
-        if (existing.gameObject.name == ListenerObjectName
-            && existing.GetComponents<Component>().Length <= 2)
+        if (IsDedicatedRoot(existing))
         {
-            UnityEngine.Object.DontDestroyOnLoad(existing.gameObject);
             _singleton = existing;
             return existing;
         }
 
-        GameObject listenerObject = new GameObject(ListenerObjectName);
-        UnityEngine.Object.DontDestroyOnLoad(listenerObject);
+        GameObject listenerObject = CreateDedicatedListenerObject();
         StudioListener moved = listenerObject.AddComponent<StudioListener>();
         UnityEngine.Object.Destroy(existing);
         _singleton = moved;
         return moved;
     }
 
-    static void DetachFromForeignHost(StudioListener listener, GameObject bootstrapHost)
+    static bool IsDedicatedRoot(StudioListener listener)
     {
-        Transform listenerTransform = listener.transform;
-        if (listenerTransform.parent == null)
-            return;
-        if (listenerTransform.parent != bootstrapHost.transform)
-            return;
-        if (listener.gameObject == bootstrapHost)
-            return;
-
-        listenerTransform.SetParent(null, false);
+        if (listener.gameObject.name != ListenerObjectName)
+            return false;
+        if (listener.transform.parent != null)
+            return false;
+        return listener.GetComponent<ListenerCameraFollower>() != null;
     }
 
-    static void ReparentToCamera(StudioListener listener, Camera camera)
+    static void EnsureRootDdol(Transform listenerTransform)
     {
-        Transform listenerTransform = listener.transform;
-        Transform cameraTransform = camera.transform;
-        if (listenerTransform.parent == cameraTransform)
-            return;
+        if (listenerTransform.parent != null)
+            listenerTransform.SetParent(null, false);
+        UnityEngine.Object.DontDestroyOnLoad(listenerTransform.gameObject);
+    }
 
-        listenerTransform.SetParent(cameraTransform, false);
-        listenerTransform.localPosition = Vector3.zero;
-        listenerTransform.localRotation = Quaternion.identity;
+    static ListenerCameraFollower EnsureFollower(GameObject listenerObject)
+    {
+        ListenerCameraFollower follower = listenerObject.GetComponent<ListenerCameraFollower>();
+        if (follower == null)
+            follower = listenerObject.AddComponent<ListenerCameraFollower>();
+        return follower;
     }
 
     static void PurgeDuplicates(StudioListener keep)
     {
-        if (_purgeFrame == Time.frameCount)
-            return;
-        _purgeFrame = Time.frameCount;
-
         StudioListener[] all = UnityEngine.Object.FindObjectsByType<StudioListener>(
             FindObjectsInactive.Include,
             FindObjectsSortMode.None);
@@ -114,6 +113,7 @@ public static class StudioListenerLifecycle
             StudioListener other = all[i];
             if (other == null || other == keep)
                 continue;
+            other.enabled = false;
             UnityEngine.Object.Destroy(other);
         }
     }

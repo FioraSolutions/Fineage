@@ -59,7 +59,6 @@ public sealed class ClientAudioListenerLifecycleEditModeTests
         Camera camA = _cameraAHost.GetComponent<Camera>();
         Camera camB = _cameraBHost.GetComponent<Camera>();
 
-        // Simulate legacy bug: extra listeners on each camera.
         camA.gameObject.AddComponent<StudioListener>();
         camB.gameObject.AddComponent<StudioListener>();
         Assert.Greater(CountStudioListeners(), 1, "precondition: duplicate StudioListeners exist before fix path runs");
@@ -67,7 +66,9 @@ public sealed class ClientAudioListenerLifecycleEditModeTests
         StudioListenerLifecycle.Attach(camA);
         yield return null;
         Assert.AreEqual(1, CountStudioListeners(), "after login camera bind");
-        Assert.AreEqual(camA.transform, GetSingletonStudioListener().transform.parent);
+        StudioListener studio = GetSingletonStudioListener();
+        Assert.IsNull(studio.transform.parent, "StudioListener must stay a root DDOL object");
+        AssertAreAligned(studio.transform, camA.transform);
 
         camA.enabled = false;
         camB.enabled = true;
@@ -77,7 +78,9 @@ public sealed class ClientAudioListenerLifecycleEditModeTests
         yield return null;
 
         Assert.AreEqual(1, CountStudioListeners(), "after world camera bind");
-        Assert.AreEqual(camB.transform, GetSingletonStudioListener().transform.parent);
+        studio = GetSingletonStudioListener();
+        Assert.IsNull(studio.transform.parent, "StudioListener must stay a root DDOL object after rebind");
+        AssertAreAligned(studio.transform, camB.transform);
     }
 
     [UnityTest]
@@ -94,6 +97,9 @@ public sealed class ClientAudioListenerLifecycleEditModeTests
         Assert.IsTrue(AudioListenerLifecycle.Attach(camA));
         yield return null;
         Assert.AreEqual(1, CountAudioListeners());
+        AudioListener listener = GetSingletonAudioListener();
+        Assert.IsNull(listener.transform.parent);
+        AssertAreAligned(listener.transform, camA.transform);
 
         camA.enabled = false;
         camB.enabled = true;
@@ -103,9 +109,45 @@ public sealed class ClientAudioListenerLifecycleEditModeTests
         yield return null;
 
         Assert.AreEqual(1, CountAudioListeners());
-        AudioListener listener = GetSingletonAudioListener();
+        listener = GetSingletonAudioListener();
         Assert.IsTrue(listener.enabled);
-        Assert.AreEqual(camB.transform, listener.transform.parent);
+        Assert.IsNull(listener.transform.parent);
+        AssertAreAligned(listener.transform, camB.transform);
+    }
+
+    [UnityTest]
+    public IEnumerator Attach_listeners_survive_destroyed_bound_camera_as_DDOL_roots()
+    {
+        yield return null;
+
+        Camera camA = _cameraAHost.GetComponent<Camera>();
+        StudioListenerLifecycle.Attach(camA);
+        Assert.IsTrue(AudioListenerLifecycle.Attach(camA));
+        yield return null;
+
+        StudioListener studio = GetSingletonStudioListener();
+        AudioListener audio = GetSingletonAudioListener();
+        Assert.IsNull(studio.transform.parent);
+        Assert.IsNull(audio.transform.parent);
+
+        Object.Destroy(_cameraAHost);
+        _cameraAHost = null;
+        yield return null;
+
+        Assert.AreEqual(1, CountStudioListeners(), "StudioListener must survive camera scene object destroy");
+        Assert.AreEqual(1, CountAudioListeners(), "AudioListener must survive camera scene object destroy");
+        studio = GetSingletonStudioListener();
+        audio = GetSingletonAudioListener();
+        Assert.IsNull(studio.transform.parent);
+        Assert.IsNull(audio.transform.parent);
+        Assert.AreEqual("DontDestroyOnLoad", studio.gameObject.scene.name);
+        Assert.AreEqual("DontDestroyOnLoad", audio.gameObject.scene.name);
+    }
+
+    static void AssertAreAligned(Transform listener, Transform camera)
+    {
+        Assert.AreEqual(camera.position, listener.position);
+        Assert.AreEqual(camera.rotation.eulerAngles, listener.rotation.eulerAngles);
     }
 
     static GameObject CreateMainCamera(string name)
