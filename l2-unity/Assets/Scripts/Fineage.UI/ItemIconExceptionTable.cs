@@ -4,9 +4,10 @@ using System.IO;
 using UnityEngine;
 
 /// <summary>
-/// Icon references the shipped Interlude Icon.utx cannot serve, enumerated in
-/// <c>l2-unity/docs/interlude-ref/world/icon-exceptions.tsv</c>. Boot does not cache them;
-/// <see cref="IconManager.GetIcon"/> fails with <see cref="InterludeDataMissingException"/>.
+/// Icon references the shipped Interlude Icon.utx cannot serve, listed in
+/// <c>l2-unity/docs/interlude-ref/world/icon-exceptions.tsv</c>. Boot does not cache enumerated
+/// names; <see cref="IconManager.GetIcon"/> fails with <see cref="InterludeDataMissingException"/>.
+/// An empty table is valid when every Interlude item icon resolves.
 /// </summary>
 public static class ItemIconExceptionTable
 {
@@ -30,8 +31,6 @@ public static class ItemIconExceptionTable
             if (tab > 0)
                 _references.Add(line.Substring(0, tab));
         }
-        if (_references.Count == 0)
-            throw new InterludeDataMissingException("itemicon-table", "icon-exceptions.tsv", path, "exception table is empty");
         return _references;
     }
 
