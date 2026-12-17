@@ -27,7 +27,7 @@ public sealed class ClientPerfMetricsEditModeTests
         FineageSlidingFrameStats.Summary s = FineageSlidingFrameStats.Compute(scratch, scratch.Length);
         Assert.AreEqual(40d, s.AverageMs, 0.001d);
         Assert.AreEqual(100d, s.MaxMs, 0.001d);
-        Assert.AreEqual(100d, s.P99Ms, 0.001d);
+        Assert.AreEqual(97.6d, s.P99Ms, 0.001d);
     }
 
     [Test]

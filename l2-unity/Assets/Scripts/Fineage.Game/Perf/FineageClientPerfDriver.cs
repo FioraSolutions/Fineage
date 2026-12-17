@@ -65,7 +65,10 @@ public sealed class FineageClientPerfDriver : MonoBehaviour
             return;
 
         if (keyboard.f11Key.wasPressedThisFrame)
+        {
             service.OverlayToggle.Toggle();
+            FineageClientPerfOverlayHostRegistry.NotifyRefresh(service.Latest);
+        }
 
         bool ctrl = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
         bool shift = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;

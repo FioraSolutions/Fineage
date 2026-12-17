@@ -5,6 +5,7 @@ using UnityEngine.UIElements;
 public sealed class FineagePerfMetricsOverlayHost : MonoBehaviour
 {
     UIDocument _document;
+    PanelSettings _runtimePanelSettings;
     VisualElement _root;
     Label _label;
 
@@ -26,7 +27,15 @@ public sealed class FineagePerfMetricsOverlayHost : MonoBehaviour
         FineageClientPerfOverlayHostRegistry.Bind(OnSnapshot);
     }
 
-    void OnDestroy() => FineageClientPerfOverlayHostRegistry.Clear();
+    void OnDestroy()
+    {
+        FineageClientPerfOverlayHostRegistry.Clear();
+        if (_runtimePanelSettings != null)
+        {
+            Destroy(_runtimePanelSettings);
+            _runtimePanelSettings = null;
+        }
+    }
 
     void EnsureUi()
     {
@@ -34,7 +43,10 @@ public sealed class FineagePerfMetricsOverlayHost : MonoBehaviour
             return;
 
         _document = gameObject.AddComponent<UIDocument>();
+        _document.panelSettings = ResolvePanelSettings(_document);
         _document.sortingOrder = 32000;
+        if (_document.rootVisualElement == null)
+            return;
 
         _root = new VisualElement { name = "FineagePerfOverlayRoot" };
         _root.style.position = Position.Absolute;
@@ -70,7 +82,22 @@ public sealed class FineagePerfMetricsOverlayHost : MonoBehaviour
         }
 
         EnsureUi();
+        if (_root == null || _label == null)
+            return;
         _root.style.display = DisplayStyle.Flex;
         _label.text = FineagePerfMetricsFormatter.FormatOverlayBlock(snapshot);
+    }
+
+    PanelSettings ResolvePanelSettings(UIDocument self)
+    {
+        foreach (UIDocument doc in Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+        {
+            if (doc != self && doc.panelSettings != null)
+                return doc.panelSettings;
+        }
+
+        _runtimePanelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+        _runtimePanelSettings.hideFlags = HideFlags.HideAndDontSave;
+        return _runtimePanelSettings;
     }
 }
