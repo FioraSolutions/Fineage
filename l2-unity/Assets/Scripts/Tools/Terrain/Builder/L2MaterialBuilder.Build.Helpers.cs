@@ -147,6 +147,8 @@ public partial class L2MaterialBuilder
 
         string texturePackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(propsPath.Replace('\\', '/'));
         string materialName = Path.GetFileNameWithoutExtension(propsPath).Replace(".props", string.Empty);
+        if (L2WaterMaterial.IsWaterMaterialName(materialName))
+            return;
         string materialPath = MaterialPathForPropsTextAsset(propsPath, texturePackage, materialName);
         bool isTransparent = false;
         bool isSpecular = false;
@@ -271,6 +273,22 @@ public partial class L2MaterialBuilder
         else
             throw new InvalidDataException("[MaterialBuilder] props outside Textures/SysTextures: " + propsPath);
         return packageRoot + "/Materials/" + materialName + ".mat";
+    }
+
+    /// <summary>Batchmode: rebake one shader-role row (FINEAGE_ROLE_PACKAGE + FINEAGE_ROLE_SHADER).</summary>
+    public static void RebakeRoleShaderCli()
+    {
+        string package = Environment.GetEnvironmentVariable("FINEAGE_ROLE_PACKAGE");
+        string shader = Environment.GetEnvironmentVariable("FINEAGE_ROLE_SHADER");
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(shader))
+        {
+            Debug.LogError("[MaterialBuilder] set FINEAGE_ROLE_PACKAGE and FINEAGE_ROLE_SHADER");
+            EditorApplication.Exit(2);
+            return;
+        }
+        RebakeCommittedShaderMaterial(ResolveShaderPropsPathForRoleEntry(package, shader));
+        AssetDatabase.SaveAssets();
+        EditorApplication.Exit(0);
     }
 }
 #endif

@@ -75,7 +75,7 @@ public static class L2Ue2MaterialApply
                 material.shader = shader;
             }
         }
-        else if (!chain)
+        else if (!chain && !eval.IsBareTexture)
             ApplyWorldShaderForRole(material, eval, propsPackage);
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);

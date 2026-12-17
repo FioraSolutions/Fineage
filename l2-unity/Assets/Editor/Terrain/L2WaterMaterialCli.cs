@@ -16,7 +16,7 @@ using UnityEngine;
 /// entry point applies the same shared path without re-importing a whole tile.
 ///
 /// Unity -batchmode -quit -projectPath l2-unity \
-///   -executeMethod L2WaterMaterialCli.Run -logFile -
+///   -executeMethod L2WaterMaterialCli.RunCli -logFile -
 /// </summary>
 public static class L2WaterMaterialCli
 {
@@ -41,10 +41,6 @@ public static class L2WaterMaterialCli
 
     public static string RebindAll()
     {
-        var props = LoadProps();
-        if (props == null)
-            return "props index missing; no material rebound";
-
         var missing = new List<string>();
         var tex = TextureIndex();
 
@@ -55,7 +51,7 @@ public static class L2WaterMaterialCli
             var material = AssetDatabase.LoadAssetAtPath<Material>(mp);
             if (material == null || !L2WaterMaterial.IsWaterMaterialName(material.name))
                 continue;
-            if (!props.ContainsKey(material.name))
+            if (!TryLoadWaterChain(material.name, mp, out IReadOnlyDictionary<string, string> props, out string package))
             {
                 missing.Add(mp);
                 continue;
@@ -74,6 +70,44 @@ public static class L2WaterMaterialCli
             Debug.LogError("[Water] material " + missing[i] + " is an original water material with no props chain");
         return "water materials rebound: " + bound
                + (missing.Count > 0 ? ", without props: " + missing.Count : "");
+    }
+
+    /// <summary>Chain bodies for a water shader from <see cref="L2TwoSidedMaterials.PropsIndexRelative"/>.</summary>
+    public static bool TryLoadWaterChain(
+        string materialName,
+        out IReadOnlyDictionary<string, string> props,
+        out string package) =>
+        TryLoadWaterChain(materialName, null, out props, out package);
+
+    public static bool TryLoadWaterChain(
+        string materialName,
+        string materialAssetPath,
+        out IReadOnlyDictionary<string, string> props,
+        out string package)
+    {
+        props = null;
+        package = null;
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        if (!string.IsNullOrEmpty(materialAssetPath))
+            package = L2StaticMeshMaterialRole.PackageFromResourcesPath(materialAssetPath);
+        if (string.IsNullOrEmpty(package))
+        {
+            var probe = new Material(Shader.Find(L2WaterMaterial.ShaderName) ?? Shader.Find("Hidden/InternalErrorShader"));
+            probe.name = materialName;
+            try
+            {
+                if (!L2TwoSidedMaterials.TryGetPropsIndexPackage(probe, materialName, out package))
+                    return false;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(probe);
+            }
+        }
+        if (!L2TwoSidedMaterials.TryGetPackageChainProps(package, materialName, out props))
+            return false;
+        return true;
     }
 
     static Dictionary<string, List<string>> TextureIndex()
@@ -103,20 +137,12 @@ public static class L2WaterMaterialCli
     {
         uSize = vSize = 0;
         error = null;
-        var props = LoadProps();
-        if (props == null)
-        {
-            error = "props index missing";
-            return false;
-        }
-        if (!props.ContainsKey(materialName))
+        if (!TryLoadWaterChain(materialName, out IReadOnlyDictionary<string, string> props, out _))
         {
             error = "material " + materialName + " has no props chain in " + L2TwoSidedMaterials.PropsIndexRelative;
             return false;
         }
         var eval = L2Ue2MaterialChain.Evaluate(materialName, props);
-        // Chain errors are reported the same way RebindAll reports them; the
-        // divisor only needs the diffuse texture identity.
         for (int i = 0; i < eval.Errors.Count; i++)
             Debug.LogError("[Water] " + eval.Errors[i]);
         if (string.IsNullOrEmpty(eval.DiffuseTexture))
@@ -133,49 +159,16 @@ public static class L2WaterMaterialCli
         return true;
     }
 
-    static Dictionary<string, string> LoadProps()
-    {
-        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        string index = Path.Combine(Application.streamingAssetsPath, L2TwoSidedMaterials.PropsIndexRelative);
-        if (!File.Exists(index))
-        {
-            Debug.LogError("[Water] props index missing " + index);
-            return null;
-        }
-        string[] lines = File.ReadAllLines(index);
-        for (int i = 1; i < lines.Length; i++)
-        {
-            string line = lines[i];
-            if (string.IsNullOrEmpty(line))
-                continue;
-            string[] cells = line.Split('\t');
-            if (cells.Length < 6)
-                continue;
-            string path = "Assets/Resources/" + cells[5] + ".txt";
-            if (!File.Exists(path))
-            {
-                Debug.LogError("[Water] props chain " + path + " listed in the index is missing on disk");
-                continue;
-            }
-            props[cells[1]] = File.ReadAllText(path);
-        }
-        return props;
-    }
-
     static Texture Load(string reference, Dictionary<string, List<string>> tex, string material)
     {
         if (string.IsNullOrEmpty(reference))
             return null;
-        string leaf = reference;
-        int dot = leaf.LastIndexOf('.');
-        if (dot >= 0)
-            leaf = leaf.Substring(dot + 1);
+        string leaf = L2Ue2MaterialChain.ShortName(reference);
         if (!tex.TryGetValue(leaf, out List<string> paths) || paths.Count == 0)
         {
             Debug.LogError("[Water] material " + material + " texture " + reference + " is not in the project");
             return null;
         }
-        // Prefer FX_E_T: water sheets are all authored in that package.
         foreach (string p in paths)
             if (p.IndexOf("/FX_E_T/", StringComparison.OrdinalIgnoreCase) >= 0)
                 return AssetDatabase.LoadAssetAtPath<Texture>(p);

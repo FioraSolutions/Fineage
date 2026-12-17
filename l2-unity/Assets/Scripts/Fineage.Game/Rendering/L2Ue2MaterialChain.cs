@@ -94,6 +94,8 @@ public static class L2Ue2MaterialChain
         public bool HasColor;
         public Color Color = Color.white;
         public readonly List<string> Errors = new List<string>();
+        /// <summary>UTexture without a Shader object (bark, stumps); <see cref="BareTexture"/>.</summary>
+        public bool IsBareTexture;
     }
 
     static readonly Regex LineRe = new Regex(
@@ -181,7 +183,7 @@ public static class L2Ue2MaterialChain
     /// </summary>
     public static Eval BareTexture(string materialName)
     {
-        return new Eval { MaterialName = materialName ?? "", HasZWrite = true, ZWrite = true };
+        return new Eval { MaterialName = materialName ?? "", HasZWrite = true, ZWrite = true, IsBareTexture = true };
     }
 
     public static Eval Evaluate(string materialName, IReadOnlyDictionary<string, string> propsByName)

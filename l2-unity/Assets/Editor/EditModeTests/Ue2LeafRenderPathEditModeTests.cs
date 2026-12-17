@@ -168,9 +168,10 @@ public sealed class Ue2LeafRenderPathEditModeTests
             var instance = new Material(source);
             try
             {
-                L2Ue2MaterialApply.Apply(instance, L2Ue2MaterialChain.BareTexture(source.name), 0f, _ => null,
-                    L2Ue2MaterialApply.RequirePropsPackage(source, source.name));
                 string id = "bark " + source.name + " (" + path + ")";
+                string pkg = L2StaticMeshMaterialRole.PackageFromResourcesPath(path);
+                Assert.IsNotNull(pkg, id + ": cannot derive texture package from asset path");
+                L2Ue2MaterialApply.Apply(instance, L2Ue2MaterialChain.BareTexture(source.name), 0f, _ => null, pkg);
                 Assert.AreEqual(L2TwoSidedMaterials.CullFor(false), instance.GetFloat("_Cull"), 0.001f, id + ": bare texture is one-sided");
                 Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Geometry, instance.renderQueue, id + ": bare texture is opaque");
                 Assert.AreEqual(instance.GetFloat("_Cull"), source.GetFloat("_Cull"), 0.001f, id + ": committed _Cull differs from Apply");

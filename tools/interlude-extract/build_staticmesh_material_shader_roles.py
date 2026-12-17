@@ -48,6 +48,22 @@ RoleTreeLeaf = "tree_leaf"
 RoleDecoGrass = "deco_grass"
 RoleActor = "actor"
 
+# Keep in sync with L2WaterMaterial.KnownWaterMaterials (committed mats use L2/World/Water*, not static-mesh rebake).
+KNOWN_WATER_MATERIALS = frozenset(
+    {
+        "WaterShader01",
+        "WaterShaderPan01",
+        "WaterFinal",
+        "ssq_water_01sh",
+        "elf_water_01sh",
+        "evil_fallwater_sh",
+        "z_water01",
+        "interior_b_orc_water01_op",
+    }
+)
+
+BSP_POLY_TEXTURE = re.compile(r"Begin Polygon Texture=([A-Za-z0-9_]+)\.([A-Za-z0-9_.]+)")
+
 
 def load_static_mesh_actor_mesh_keys() -> set[str]:
     """Mesh paths (pkg.group.name, lower) from map Meta/StaticMeshActorIndividuals.txt exports."""
@@ -161,6 +177,24 @@ def roles_from_slots(
             roles[key] = next(iter(rs))
         else:
             raise SystemExit(f"conflicting slot roles {rs} for shader {key}")
+    return roles
+
+
+def bsp_shader_roles(
+    props_meta: dict[tuple[str, str], tuple[str, str, str, str]],
+) -> dict[tuple[str, str], str]:
+    """BSP brush polygons referencing a UE2 Shader (e.g. Oren_DEV_T.Iron_net_1) -> static_mesh."""
+    roles: dict[tuple[str, str], str] = {}
+    for t3d in MAPS.glob("*/Meta/*.t3d"):
+        text = t3d.read_text(encoding="utf-8", errors="replace")
+        for m in BSP_POLY_TEXTURE.finditer(text):
+            pkg_l = m.group(1).lower()
+            name_l = m.group(2).split(".")[-1].lower()
+            key = (pkg_l, name_l)
+            meta = props_meta.get(key)
+            if meta is None or meta[2] != "Shader":
+                continue
+            roles[key] = RoleStaticMesh
     return roles
 
 
@@ -441,6 +475,10 @@ def accumulate_roles() -> tuple[dict[tuple[str, str], str], list[tuple[str, str,
             raise SystemExit(f"SysTextures {key[0]}.{key[1]} conflicts with role {roles[key]}")
         roles[key] = RoleActor
 
+    props_meta, _bodies = load_props_catalog()
+    for key, role in bsp_shader_roles(props_meta).items():
+        roles[key] = role_merge(roles.get(key), role, f"bsp brush {key}")
+
     world_cutout: list[tuple[str, str, str]] = []
     display, shader_rows = load_props_index()
     slot_shaders = set()
@@ -483,6 +521,9 @@ def main(argv: list[str] | None = None) -> int:
         emitted += 1
         role_counts[role] += 1
         if role in (RoleStaticMesh, RoleTreeLeaf, RoleDecoGrass):
+            if name_out in KNOWN_WATER_MATERIALS:
+                omitted += 1
+                continue
             if (pkg_l, name_l) not in props_keys:
                 omitted += 1
                 continue
