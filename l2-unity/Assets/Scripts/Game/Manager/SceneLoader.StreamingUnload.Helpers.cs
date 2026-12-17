@@ -73,7 +73,7 @@ public partial class SceneLoader
 
     IEnumerator InstantiateMapTilePrefabsCoreAsync(string tile)
     {
-        string terrainPath = "Data/Maps/" + tile + "/" + tile;
+        string terrainPath = MapTilePrefabInstantiationOrder.TerrainResourcePath(tile);
         ResourceRequest terrainReq = Resources.LoadAsync<GameObject>(terrainPath);
         yield return terrainReq;
         GameObject terrain = terrainReq.asset as GameObject;
@@ -89,23 +89,23 @@ public partial class SceneLoader
         if (game.IsValid() && game.isLoaded)
             SceneManager.MoveGameObjectToScene(root, game);
 
-        string[] parts =
-        {
-            tile,
-            tile + "_DecoLayer",
-            "StaticMeshes",
-            "Brushes",
-            tile + "_AmbientSounds"
-        };
-        string decoBytesPath = "Data/Maps/" + tile + "/" + tile + "_Deco";
+        IReadOnlyList<string> parts = MapTilePrefabInstantiationOrder.PrefabParts(tile);
+        string decoBytesPath = MapTilePrefabInstantiationOrder.DecoBytesResourcePath(tile);
         ResourceRequest decoReq = Resources.LoadAsync<TextAsset>(decoBytesPath);
         yield return decoReq;
         TextAsset decoArchive = decoReq.asset as TextAsset;
         bool skipDecoPrefab = decoArchive != null;
         int placed = 0;
+
+        GameObject terrainGo = UnityEngine.Object.Instantiate(terrain, root.transform);
+        terrainGo.name = terrain.name;
+        terrainGo.transform.SetPositionAndRotation(terrain.transform.position, terrain.transform.rotation);
+        BindMapTilePart(tile, tile, terrainGo);
+        placed++;
+
         if (skipDecoPrefab)
         {
-            var decoGo = new GameObject(tile + "_Deco");
+            var decoGo = new GameObject(tile + MapTilePrefabInstantiationOrder.DecoArchiveSuffix);
             decoGo.transform.SetParent(root.transform, false);
             int decoLayer = LayerMask.NameToLayer("Deco");
             if (decoLayer < 0)
@@ -119,17 +119,20 @@ public partial class SceneLoader
             decoGo.AddComponent<L2DecoInstancedRenderer>().SetArchive(decoArchive);
             placed++;
         }
-        for (int i = 0; i < parts.Length; i++)
+        for (int i = 0; i < parts.Count; i++)
         {
-            if (skipDecoPrefab && parts[i] == tile + "_DecoLayer")
+            string part = parts[i];
+            if (MapTilePrefabInstantiationOrder.IsTerrainPart(tile, part))
                 continue;
-            string path = "Data/Maps/" + tile + "/" + parts[i];
+            if (skipDecoPrefab && MapTilePrefabInstantiationOrder.IsDecoLayerPart(tile, part))
+                continue;
+            string path = "Data/Maps/" + tile + "/" + part;
             ResourceRequest req = Resources.LoadAsync<GameObject>(path);
             yield return req;
             GameObject prefab = req.asset as GameObject;
             if (prefab == null)
                 continue;
-            if (!skipDecoPrefab && parts[i] == tile + "_DecoLayer")
+            if (!skipDecoPrefab && MapTilePrefabInstantiationOrder.IsDecoLayerPart(tile, part))
             {
                 FineageLog.Error(
                     FineageLogCategory.World,
@@ -139,7 +142,7 @@ public partial class SceneLoader
             GameObject go = UnityEngine.Object.Instantiate(prefab, root.transform);
             go.name = prefab.name;
             go.transform.SetPositionAndRotation(prefab.transform.position, prefab.transform.rotation);
-            BindMapTilePart(tile, parts[i], go);
+            BindMapTilePart(tile, part, go);
             placed++;
         }
 

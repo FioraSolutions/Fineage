@@ -63,7 +63,8 @@ public static class AnimNotifySoundResolver
         int soundSlot = 0,
         string idForLog = null,
         string sourceSystem = null,
-        string ownerName = null)
+        string ownerName = null,
+        AnimNotifyBinding notifyBinding = null)
     {
         error = null;
         if (service == null)
@@ -78,7 +79,20 @@ public static class AnimNotifySoundResolver
         }
 
         string id = string.IsNullOrEmpty(idForLog) ? wave : idForLog;
-        if (OfficialWaveTable.TryResolve(wave, out OfficialWaveTable.Entry official, out string resolveError, contextHint: contextHint)
+        string packageHint = null;
+        string groupHint = null;
+        if (notifyBinding != null
+            && OfficialUkxSoundImports.TryGetImport(
+                notifyBinding.Package, notifyBinding.NotifyName, wave, out string pkg, out string grp))
+        {
+            if (!string.IsNullOrEmpty(pkg))
+                packageHint = pkg;
+            groupHint = grp;
+        }
+
+        if (OfficialWaveTable.TryResolve(
+                wave, out OfficialWaveTable.Entry official, out string resolveError,
+                packageHint: packageHint, groupHint: groupHint, contextHint: contextHint)
             && official != null
             && service.PlayClipAtWorld(
                 official.ResourcesPath, position, AudioCategory.Sfx, volumeScale, atListener: false,
@@ -181,30 +195,20 @@ public static class AnimNotifySoundResolver
     static string SurfacePrefix(string surfaceTag, AnimNotifyBinding binding, out string log)
     {
         log = null;
-        string tag = string.IsNullOrEmpty(surfaceTag) ? "" : surfaceTag.Trim().ToLowerInvariant();
-        switch (tag)
+        if (!AnimNotifySurfaceTagPolicy.TryGetStepArrayPrefix(surfaceTag, out string prefix, out bool logDefault))
         {
-            case "grass":
-                return "Grass";
-            case "water":
-            case "water_shallow":
-            case "water_shalow":
-            case "water_deep":
-                return "Water";
-            case "stone":
-            case "stone_hard":
-            case "defaultactor":
-                return "DefaultActor";
-            case "dirt":
-            case "default":
-            case "":
-                return "Default";
-            default:
-                log = "AnimNotifyPlayback: surface tag=\"" + surfaceTag
-                    + "\" has no dedicated array on notify=" + binding.Id
-                    + ", using authored DefaultWalk/RunSound.";
-                return "Default";
+            prefix = "Default";
+            logDefault = true;
         }
+
+        if (logDefault)
+        {
+            log = "AnimNotifyPlayback: surface tag=\"" + surfaceTag
+                + "\" has no dedicated array on notify=" + binding.Id
+                + ", using authored DefaultWalk/RunSound.";
+        }
+
+        return prefix;
     }
 
     static string PickVariant(string key, string[] variants)

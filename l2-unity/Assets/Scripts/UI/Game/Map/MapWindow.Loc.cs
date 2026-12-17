@@ -17,6 +17,7 @@ public partial class MapWindow
     int _lastCurLocCellY = int.MinValue;
     readonly List<VisualElement> _worldPartyPins = new();
     VisualElement _worldQuestPin;
+    bool _deferPlayerSnap;
 
     void WireLocButtons(Button myLoc, Button partyLoc, Button targetLoc)
     {
@@ -75,11 +76,23 @@ public partial class MapWindow
     {
         if (!L2MapLocalPlayer.TryMapPlaneFromLocalPlayer(out Vector2 l2XY))
         {
-            Debug.LogError("[MapWindow] Local player missing; cannot AdjustMapView to player.");
+            if (MapPlayerAdjustViewPolicy.ShouldDeferSnapUntilLocalPlayer(localPlayerOnMap: false))
+                _deferPlayerSnap = true;
             return;
         }
 
+        _deferPlayerSnap = false;
         SnapToWorldPoint(l2XY.x, l2XY.y, zoomToTown);
+    }
+
+    internal void TryApplyDeferredPlayerSnap()
+    {
+        if (!_deferPlayerSnap)
+            return;
+        if (!L2MapLocalPlayer.TryMapPlaneFromLocalPlayer(out Vector2 l2XY))
+            return;
+        _deferPlayerSnap = false;
+        SnapToWorldPoint(l2XY.x, l2XY.y, zoomToTown: true);
     }
 
     /// <summary>

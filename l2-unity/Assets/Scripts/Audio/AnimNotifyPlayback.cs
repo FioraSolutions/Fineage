@@ -523,7 +523,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         if (!AnimNotifySoundResolver.TryPlayWave(
             service, wave, transform.position, volume, binding.Radius, out string playError, contextHint,
             GetInstanceID(), Ue2SoundAudibility.SlotForNotifyClass(binding.ClassName), id,
-            "AnimNotify", name))
+            "AnimNotify", name, notifyBinding: binding))
         {
             if (_logged.Add("wave:" + wave))
                 Log(playError ?? AnimNotifySoundResolver.FormatMissingWaveError(wave, binding.Id));

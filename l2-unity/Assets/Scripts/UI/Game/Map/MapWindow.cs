@@ -233,6 +233,7 @@ public partial class MapWindow : L2PopupWindow
         _detailedMap?.UpdateMarkers();
         RefreshCurrentPositionLabel();
         RefreshWorldOverlayPins();
+        TryApplyDeferredPlayerSnap();
         // Orbit look yaw from CameraController (not Camera.main) — same as QuestRadarHud.
         if (!_isWindowHidden)
             _mapMarkerFollowCamera.TurnUpdate(false, ResolveLookYaw());
