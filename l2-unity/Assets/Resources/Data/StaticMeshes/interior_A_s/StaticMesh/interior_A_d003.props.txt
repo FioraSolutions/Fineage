@@ -2,7 +2,9 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material = Texture'interior_A_s.interior_A_d_deco1'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'interior_A_t.interior_A_d_deco1'
         EnableCollision = true
     }
 }

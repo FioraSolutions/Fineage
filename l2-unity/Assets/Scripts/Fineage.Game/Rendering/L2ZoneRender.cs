@@ -91,7 +91,7 @@ public static class L2ZoneRender
             string name = flares[i];
             if (string.IsNullOrEmpty(name) || !_logged.Add("flare:" + name))
                 continue;
-            string resource = "Data/Textures/" + name.Replace('.', '/');
+            string resource = L2InterludeTextureResources.ResourcesPath(name);
             if (Resources.Load<Texture>(resource) != null)
                 continue;
             Debug.LogError("[ZoneFog] SkyZoneInfo " + map + " LensFlare texture " + name + " missing");

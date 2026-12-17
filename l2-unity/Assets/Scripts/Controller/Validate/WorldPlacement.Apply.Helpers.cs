@@ -204,7 +204,7 @@ public static partial class WorldPlacement
             return false;
         if (hit.normal.y < 0.5f)
             return false;
-        if (IsWaterCollider(hit.collider) || IsFoliageCollider(hit.collider) || IsActorCollider(hit.collider))
+        if (IsWaterCollider(hit.collider) || IsActorCollider(hit.collider))
             return false;
         return true;
     }
@@ -230,33 +230,6 @@ public static partial class WorldPlacement
                 || lower.Contains("waterplane")
                 || lower.Contains("watersurface")
                 || lower.Contains("water_surface"))
-                return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Import stopgap: tree/bush mesh names on StaticMesh until colliders leave the walk mask.
-    /// </summary>
-    static bool IsFoliageCollider(Collider collider)
-    {
-        if (collider == null)
-            return false;
-
-        Transform t = collider.transform;
-        for (int depth = 0; depth < 4 && t != null; depth++, t = t.parent)
-        {
-            string n = t.name;
-            if (string.IsNullOrEmpty(n))
-                continue;
-            string lower = n.ToLowerInvariant();
-            if (lower.Contains("tree")
-                || lower.Contains("bush")
-                || lower.Contains("foliage")
-                || lower.Contains("grass")
-                || lower.Contains("leaf")
-                || lower.Contains("plant"))
                 return true;
         }
 

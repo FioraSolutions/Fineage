@@ -10,7 +10,11 @@ from __future__ import annotations
 
 import gzip
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ue2_import_qualified as ue2_qual
 
 ROOT = Path(__file__).resolve().parents[2]
 WORLD = ROOT / "l2-unity" / "docs" / "interlude-ref" / "world"
@@ -81,15 +85,13 @@ def color_cells(props: dict) -> tuple[str, str, str, str]:
     return tuple(unsigned_byte(color.get(ch, 0)) for ch in ("r", "g", "b", "a"))
 
 
-def flare_names(props: dict) -> str:
+def flare_names(props: dict, imports: list[dict]) -> str:
     names = []
     for prop in props.get("LensFlare") or []:
-        ref = str(prop.get("ref") or "")
-        parts = ref.split(":")
-        if len(parts) >= 4 and parts[1] and parts[-1]:
-            names.append(parts[1] + "." + parts[-1])
-        elif ref:
-            names.append(ref)
+        idx = prop.get("index")
+        if idx is None:
+            raise ValueError("LensFlare property missing import index")
+        names.append(ue2_qual.assert_qualified_matches(prop, imports, int(idx)))
     return "|".join(names)
 
 
@@ -109,7 +111,7 @@ def rotator_cells(props: dict) -> tuple[str, str, str]:
     return tuple(str(int(rot.get(ch, 0))) for ch in ("pitch", "yaw", "roll"))
 
 
-def row_for(map_name: str, export: dict) -> list[str]:
+def row_for(map_name: str, export: dict, imports: list[dict]) -> list[str]:
     props = collect(export)
     r, g, b, a = color_cells(props)
     pitch, yaw, roll = rotator_cells(props)
@@ -125,7 +127,7 @@ def row_for(map_name: str, export: dict) -> list[str]:
         r, g, b, a,
         float_cell(props, "TexUPanSpeed"),
         float_cell(props, "TexVPanSpeed"),
-        flare_names(props),
+        flare_names(props, imports),
         float_list(props, "LensFlareOffset"),
         float_list(props, "LensFlareScale"),
         float_cell(props, "Radius"),
@@ -144,10 +146,13 @@ def main() -> None:
             map_name = path.name[: -len(".unr.json.gz")]
             with gzip.open(path, "rt", encoding="utf-8") as handle:
                 data = json.load(handle, parse_float=str)
+            if "imports" not in data:
+                raise ValueError(f"{path}: missing imports table")
+            imports = data["imports"]
             for export in data.get("exports") or []:
                 if export.get("class") not in CLASSES:
                     continue
-                rows.append(row_for(map_name, export))
+                rows.append(row_for(map_name, export, imports))
     rows.sort(key=lambda r: (r[0], r[1], r[2]))
     body = "\t".join(HEADER) + "\n" + "".join("\t".join(r) + "\n" for r in rows)
     DOCS.parent.mkdir(parents=True, exist_ok=True)
@@ -170,7 +175,7 @@ def main() -> None:
             "`NSun` rotation and `NMovableSunLight` brightness stay in the table.",
             "Disc direction and color stay on the day/night LUT. `Radius` is a light radius;",
             "the runtime scales the captured disc by `tileRadius / catalogMode`.",
-            "`Engine.Flare*` textures are not in Resources. A missing flare is logged by name.",
+            "Lens-flare cells use `qualified_ref` import chains (e.g. `l2_skies.FlareSet.Flare01`).",
             "",
         ]),
         encoding="utf-8",

@@ -1079,21 +1079,23 @@ public static class InterludeWindowLayout
 
     static void ApplyTextStyle(string windowName, InterludeLayoutControl control, VisualElement element)
     {
-        if (control.fontType != -9999)
-        {
-            LogOnce(
-                "font:" + windowName + "/" + control.name,
-                "[InterludeLayout] window '" + windowName + "' control '" + control.name +
-                "' fontType " + control.fontType + " has no face in the extracted layout.");
-        }
+        string fontResource = null;
+        if (control.fontType == -9999)
+            fontResource = DefaultFontResource;
+        else if (InterludeFontTypeTable.TryGetResourcesFontPath(control.fontType, out string typed))
+            fontResource = typed;
         else
+            Debug.LogError(InterludeFontTypeTable.FormatMissingFontTypeError(control.fontType));
+
+        if (!string.IsNullOrEmpty(fontResource))
         {
-            Font font = Resources.Load<Font>(DefaultFontResource);
+            Font font = Resources.Load<Font>(fontResource);
             if (font == null)
             {
                 LogOnce(
-                    "font-missing",
-                    "[InterludeLayout] default font resource '" + DefaultFontResource + "' did not load.");
+                    "font-missing:" + fontResource,
+                    "[InterludeLayout] window '" + windowName + "' control '" + control.name +
+                    "' font resource '" + fontResource + "' did not load.");
             }
             else
             {
@@ -1412,14 +1414,6 @@ public static class InterludeWindowLayout
     {
         if (string.IsNullOrEmpty(path))
             return null;
-        Texture2D texture = Resources.Load<Texture2D>(path);
-        if (texture == null)
-        {
-            Debug.LogError(
-                "[InterludeLayout] window '" + windowName + "' control '" + controlName +
-                "' " + slot + " '" + path + "' did not load.");
-        }
-
-        return texture;
+        return L2UiResources.LoadTexture(path);
     }
 }

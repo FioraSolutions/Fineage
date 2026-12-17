@@ -2,12 +2,16 @@ Materials[2] =
 {
     Materials[0] =
     {
-        Material = Texture'speaking2F_S.Wall.sp_2fw'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'speaking2F_t.Wall.sp_2fw'
         EnableCollision = true
     }
     Materials[1] =
     {
-        Material = Texture'speaking2F_S.Wall.sp2f_003'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'speaking2F_t.Wall.sp2f_003'
         EnableCollision = true
     }
 }

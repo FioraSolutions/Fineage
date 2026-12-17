@@ -108,6 +108,7 @@ public static class L2InterludeWaterVolumes
                 if (mesh != null)
                 {
                     var go = new GameObject(ChildName);
+                    go.AddComponent<L2WaterVolumeSurface>();
                     go.transform.SetParent(root.transform, false);
                     go.transform.position = Vector3.zero; go.transform.rotation = Quaternion.identity;
                     var ls = root.transform.lossyScale;

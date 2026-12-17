@@ -198,6 +198,148 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Committed_de_fire_glow_combiner_matches_export_uniforms()
+    {
+        string texRoot = Path.Combine(Application.dataPath, "Resources/Data/Textures/FX_E_T");
+        string combinerPath = Path.Combine(texRoot, "Combiner/de_fire_glow_s.props.txt");
+        string fadePath = Path.Combine(texRoot, "FadeColor/FadeColor0.props.txt");
+        Assert.IsTrue(File.Exists(combinerPath), combinerPath);
+        Assert.IsTrue(File.Exists(fadePath), fadePath);
+        string combinerText = File.ReadAllText(combinerPath);
+        StringAssert.Contains("CO_Multiply (2)", combinerText);
+        StringAssert.Contains("Material2 = FadeColor'FX_E_T.Flameset.FadeColor0'", combinerText);
+        StringAssert.Contains("Modulate2X = true", combinerText);
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "de_fire_glow_s", combinerText },
+            { "FadeColor0", File.ReadAllText(fadePath) },
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("de_fire_glow_s", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual(2, eval.CombineOp);
+        Assert.AreEqual(0, eval.AlphaOp);
+        Assert.AreEqual("FX_E_T.Flameset.de_fire_glow", eval.DiffuseTexture);
+        Assert.AreEqual(L2Ue2MaterialChain.CombineMaterial2Kind.FadeColor, eval.CombineMaterial2);
+        Color fadeAt2 = L2Ue2MaterialChain.SampleFadeColor(
+            eval.CombineFadeColor1, eval.CombineFadeColor2, eval.CombineFadePeriod,
+            eval.CombineFadePhase, eval.CombineFadeType, 2f);
+        AssertCombinerApply(eval, 2f, 0f, fadeAt2);
+    }
+
+    [Test]
+    public void SampleFadeColor_sinusoidal_is_between_endpoints()
+    {
+        var c1 = Color.red;
+        var c2 = Color.blue;
+        Color mid = L2Ue2MaterialChain.SampleFadeColor(c1, c2, 1f, 0f, 0, 0.3f);
+        Assert.Greater(mid.r, 0f);
+        Assert.Less(mid.r, 1f);
+        Assert.Greater(mid.b, 0f);
+        Assert.Less(mid.b, 1f);
+    }
+
+    [Test]
+    public void Combiner_modulate2x_maps_combine_scale_uniform_on_multiply()
+    {
+        var props = Props(
+            "glow", "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = Texture'T.glow_b'\nModulate2X = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        AssertCombinerApply(eval, 2f, 0f);
+    }
+
+    [Test]
+    public void Combiner_modulate4x_maps_combine_scale_uniform()
+    {
+        var props = Props(
+            "glow", "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = Texture'T.glow_b'\nModulate4X = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        AssertCombinerApply(eval, 4f, 0f);
+    }
+
+    [Test]
+    public void Combiner_invert_mask_sets_invert_uniform()
+    {
+        var props = Props(
+            "blend", "Class=Combiner\nCombineOperation = CO_AlphaBlend_With_Mask (5)\nAlphaOperation = AO_Use_Mask (0)\n"
+                + "Material1 = Texture'T.m1'\nMaterial2 = Texture'T.m2'\nMask = Texture'T.mask'\n"
+                + "InvertMask = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("blend", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual(5, eval.CombineOp);
+        AssertCombinerApply(eval, 1f, 1f);
+    }
+
+    [Test]
+    public void Qualified_texture_reference_resolves_by_root_package_not_group_alias()
+    {
+        var names = new List<string> { "de_fire_glow" };
+        var packages = new List<string> { "FX_E_T" };
+        var paths = new List<string> { "Data/Textures/FX_E_T/de_fire_glow" };
+        var errors = new List<string>();
+        string picked = L2Ue2MaterialApply.PickTexturePath(
+            names, packages, paths, "FX_E_T.Flameset.de_fire_glow", errors, "de_fire_glow_s");
+        Assert.AreEqual("Data/Textures/FX_E_T/de_fire_glow", picked);
+        Assert.AreEqual(0, errors.Count);
+    }
+
+    [Test]
+    public void Combiner_multiply_errors_when_material2_is_none()
+    {
+        var props = Props(
+            "glow_gap",
+            "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = None\n");
+        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+            () => L2Ue2MaterialChain.Evaluate("glow_gap", props));
+        StringAssert.Contains("glow_gap", ex.Message);
+        StringAssert.Contains("Material2 missing", ex.Message);
+    }
+
+    [Test]
+    public void Combiner_rejects_fade_color_on_material1()
+    {
+        var props = Props(
+            "bad",
+            "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = FadeColor'fade'\nMaterial2 = Texture'tex'\n",
+            "fade", "Class=FadeColor\nColor1 = (B=0,G=0,R=0,A=255)\nColor2 = (B=255,G=255,R=255,A=255)\n",
+            "tex", "ignored\n");
+        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+            () => L2Ue2MaterialChain.Evaluate("bad", props));
+        StringAssert.Contains("Material1 FadeColor is not supported", ex.Message);
+    }
+
+    [Test]
+    public void Combiner_nested_combiner_on_material2_keeps_inner_combine_texture()
+    {
+        var props = Props(
+            "outer",
+            "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'Pkg.a'\nMaterial2 = Combiner'inner'\n",
+            "inner",
+            "CombineOperation = CO_Multiply (2)\nMaterial1 = Texture'Pkg.b'\nMaterial2 = Texture'Pkg.c'\n");
+        var eval = L2Ue2MaterialChain.Evaluate("outer", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual("Pkg.a", eval.DiffuseTexture);
+        Assert.AreEqual("Pkg.c", eval.CombineTexture);
+    }
+
+    [Test]
+    public void Material_chain_cycle_throws()
+    {
+        var props = Props(
+            "loop",
+            "Diffuse = TexPanner'a'\n",
+            "a", "Material = TexPanner'b'\n",
+            "b", "Material = TexPanner'a'\n");
+        Assert.Throws<InvalidOperationException>(() => L2Ue2MaterialChain.Evaluate("loop", props));
+    }
+
+    [Test]
     public void Combiner_multiply_reads_both_materials_and_mask()
     {
         var props = Props(
@@ -214,6 +356,7 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.AreEqual("water_m", eval.CombineMaskTexture);
         Assert.AreEqual(5, eval.SrcBlend);
         Assert.AreEqual(10, eval.DstBlend);
+        AssertCombinerApply(eval, 1f, 0f);
     }
 
     [Test]
@@ -252,11 +395,11 @@ public class L2Ue2MaterialChainEditModeTests
     [Test]
     public void Unknown_op_logs_material_and_op()
     {
-        var props = Props("spinmat", "Diffuse = TexRotator'spin'\n");
-        LogAssert.Expect(LogType.Error, "[Ue2Material] material spinmat op TexRotator 'spin' unknown op");
+        var props = Props("spinmat", "Diffuse = TexMatrix'spin'\n");
+        LogAssert.Expect(LogType.Error, "[Ue2Material] material spinmat op TexMatrix 'spin' unknown op");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("spinmat", props);
         Assert.AreEqual(1, eval.Errors.Count);
-        Assert.IsTrue(eval.Errors[0].Contains("TexRotator"));
+        Assert.IsTrue(eval.Errors[0].Contains("TexMatrix"));
         Assert.IsTrue(eval.Errors[0].Contains("spinmat"));
     }
 
@@ -763,5 +906,36 @@ public class L2Ue2MaterialChainEditModeTests
         for (int i = 0; i + 1 < pairs.Length; i += 2)
             map[pairs[i]] = pairs[i + 1];
         return map;
+    }
+
+    static void AssertCombinerApply(
+        L2Ue2MaterialChain.Eval eval, float combineScale, float invertMask,
+        Color? combineMaterial2Color = null, float hasCombine = 1f)
+    {
+        Shader chain = Shader.Find(L2Ue2MaterialChain.ChainShaderName);
+        Assert.IsNotNull(chain, L2Ue2MaterialChain.ChainShaderName + " missing");
+        var material = new Material(chain);
+        try
+        {
+            float time = combineMaterial2Color.HasValue ? 2f : 0f;
+            L2Ue2MaterialApply.Apply(material, eval, time, _ => null);
+            Assert.AreEqual(combineScale, material.GetFloat("_CombineModulateScale"), 1e-5f);
+            Assert.AreEqual(invertMask, material.GetFloat("_CombineInvertMask"), 1e-5f);
+            Assert.AreEqual(hasCombine, material.GetFloat("_HasCombine"), 1e-5f);
+            Assert.AreEqual(eval.CombineOp, material.GetFloat("_CombineOp"), 1e-5f);
+            if (combineMaterial2Color.HasValue)
+            {
+                Assert.AreEqual(1f, material.GetFloat("_HasCombineMaterial2Color"), 1e-5f);
+                Color applied = material.GetColor("_CombineMaterial2Color");
+                Color want = combineMaterial2Color.Value;
+                Assert.AreEqual(want.r, applied.r, 1e-3f);
+                Assert.AreEqual(want.g, applied.g, 1e-3f);
+                Assert.AreEqual(want.b, applied.b, 1e-3f);
+            }
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
     }
 }

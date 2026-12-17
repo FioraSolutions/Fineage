@@ -32,16 +32,20 @@ public sealed partial class NpcSpawner
             : identity.Name;
         EntitySpawnShared.SanitizeCharacterControllerStepOffset(npcGo);
         EntitySpawnShared.DisableLegacyPositionSync(npcGo);
-        npcGo.SetActive(true);
-        EntitySpawnShared.ReapplyGroundAfterActivate(npcGo, identity);
 
-        InitNpc(npc, request.Npcgrp, npcGo, world);
-        PetSummonRise.TryBegin(npc);
-        _deco.Start(npc);
-        world.RegisterNpc(npc);
-        if (_appearFade != null && !npc.IsDead())
-            _appearFade.Begin(npc);
-        return npc;
+        return EntitySpawnShared.FinalizeNpcSpawnAfterInit(
+            npcGo,
+            identity,
+            npc,
+            () => InitNpc(npc, request.Npcgrp, npcGo, world),
+            entity =>
+            {
+                PetSummonRise.TryBegin(entity);
+                _deco.Start(entity);
+                if (_appearFade != null && !entity.IsDead())
+                    _appearFade.Begin(entity);
+            },
+            world.RegisterNpc);
     }
 
     private static void InitNpc(Entity npc, Npcgrp npcgrp, GameObject npcGo, IWorldSpawnRegistration world)

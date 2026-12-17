@@ -1,59 +1,60 @@
-Materials[11] =
+Materials[7] =
 {
     Materials[0] =
     {
-        Material = Texture'GL_V_S.Gl_C_wall02'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wall02'
         EnableCollision = true
+        
     }
     Materials[1] =
     {
-        Material = Texture'GL_V_S.Gl_C_roof03'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wood02'
         EnableCollision = true
+        
     }
     Materials[2] =
     {
-        Material = Texture'GL_V_S.Gl_C_wood02'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wood04'
         EnableCollision = true
+        
     }
     Materials[3] =
     {
-        Material = Texture'GL_V_S.Gl_C_wood_win02'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wood06'
         EnableCollision = true
+        
     }
     Materials[4] =
     {
-        Material = Texture'GL_V_S.Gl_C_wood04'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wood01'
         EnableCollision = true
+        
     }
     Materials[5] =
     {
-        Material = Texture'GL_V_S.Gl_C_wood06'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'GL_V_T.Gl_C_wood_win04_light'
         EnableCollision = true
+        
     }
     Materials[6] =
     {
-        Material = Texture'GL_V_S.Gl_C_wood01'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wood05'
         EnableCollision = true
-    }
-    Materials[7] =
-    {
-        Material = Texture'GL_V_S.Gl_C_wood_win03'
-        EnableCollision = true
-    }
-    Materials[8] =
-    {
-        Material = Shader'GL_V_S.Gl_C_wood_win04_light'
-        EnableCollision = true
-    }
-    Materials[9] =
-    {
-        Material = Texture'GL_V_S.Gl_C_wood05'
-        EnableCollision = true
-    }
-    Materials[10] =
-    {
-        Material = Texture'GL_V_S.Gl_C_deco02'
-        EnableCollision = true
+        
     }
 }
 UseSimpleLineCollision = false

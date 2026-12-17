@@ -1,0 +1,22 @@
+Materials[2] =
+{
+    Materials[0] =
+    {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'FX_E_T.Flameset.Default_Flame_Final'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'FX_E_T.Flameset.de_fire_glow_shader'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

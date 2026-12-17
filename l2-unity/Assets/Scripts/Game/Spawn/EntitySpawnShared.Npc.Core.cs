@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
@@ -69,6 +70,40 @@ public static partial class EntitySpawnShared
         npc.LastTarget = null;
         npc.AttackTarget = null;
         npc.ActionSlot.Clear();
+    }
+
+    /// <summary>
+    /// Run initialization while the instance stays inactive, then activate and register.
+    /// On any failure the GameObject is destroyed and the exception propagates — no ghost clickable NPC.
+    /// </summary>
+    public static TEntity FinalizeNpcSpawnAfterInit<TEntity>(
+        GameObject npcGo,
+        EntityIdentity identity,
+        TEntity npc,
+        Action initializeWhileInactive,
+        Action<TEntity> afterActivated,
+        Action<TEntity> registerInWorld) where TEntity : Entity
+    {
+        if (npcGo == null)
+            throw new ArgumentNullException(nameof(npcGo));
+        if (initializeWhileInactive == null)
+            throw new ArgumentNullException(nameof(initializeWhileInactive));
+
+        try
+        {
+            initializeWhileInactive();
+            npcGo.SetActive(true);
+            ReapplyGroundAfterActivate(npcGo, identity);
+            afterActivated?.Invoke(npc);
+            registerInWorld?.Invoke(npc);
+            return npc;
+        }
+        catch
+        {
+            npcGo.SetActive(false);
+            UnityEngine.Object.Destroy(npcGo);
+            throw;
+        }
     }
 
     public static void InitializeNpcAnimation(NetworkAnimationController controller)

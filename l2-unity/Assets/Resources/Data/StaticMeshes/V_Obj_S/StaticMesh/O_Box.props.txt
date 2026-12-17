@@ -2,7 +2,9 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material = Texture'V_Obj_S.Wood.O_wood06'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'V_Obj_T.Wood.O_wood06'
         EnableCollision = true
     }
 }

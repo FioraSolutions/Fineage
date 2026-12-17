@@ -40,14 +40,18 @@ public sealed partial class MonsterSpawner
             : identity.Name;
         EntitySpawnShared.SanitizeCharacterControllerStepOffset(npcGo);
         EntitySpawnShared.DisableLegacyPositionSync(npcGo);
-        npcGo.SetActive(true);
-        EntitySpawnShared.ReapplyGroundAfterActivate(npcGo, identity);
 
-        InitMonster(npc, request.Npcgrp, npcGo, world, _gravity);
-        PetSummonRise.TryBegin(npc);
-        _deco.Start(npc);
-        // CharInfoSpeedLog.LogNpcPacket(npc, "OnNpcInfo spawn");
-        world.RegisterNpc(npc);
-        return npc;
+        return EntitySpawnShared.FinalizeNpcSpawnAfterInit(
+            npcGo,
+            identity,
+            npc,
+            () => InitMonster(npc, request.Npcgrp, npcGo, world, _gravity),
+            entity =>
+            {
+                PetSummonRise.TryBegin(entity);
+                _deco.Start(entity);
+                // CharInfoSpeedLog.LogNpcPacket(npc, "OnNpcInfo spawn");
+            },
+            world.RegisterNpc);
     }
 }

@@ -144,6 +144,25 @@ public final class ExportPackageProperties {
         return index == 0 ? "none" : ("index:" + index);
     }
 
+    /** Walk import.package_index outers → <code>l2_skies.FlareSet.Sun01</code> (not classPackage). */
+    static String resolveQualifiedImport(UArchive a, int index) {
+        if (index >= 0) return resolve(a, index);
+        if (index == 0 || (-index) > a.getImportMap().size()) return resolve(a, index);
+        java.util.ArrayList<String> parts = new java.util.ArrayList<>();
+        UObjectImport current = a.getImportMap().get(-index - 1);
+        for (int guard = 0; guard < 32; guard++) {
+            parts.add(0, current.getObjectName());
+            int pkg = current.getPackageIndex();
+            if (pkg == 0) break;
+            if (pkg > 0) throw new IllegalStateException("import outer " + pkg + " is export");
+            current = a.getImportMap().get(-pkg - 1);
+        }
+        if (parts.isEmpty()) throw new IllegalStateException("empty import chain for " + index);
+        String root = parts.get(0);
+        if ("L2_Skies".equals(root)) parts.set(0, "l2_skies");
+        return String.join(".", parts);
+    }
+
     static String importClassName(UArchive a, int index) {
         if (index >= 0 || (-index) > a.getImportMap().size()) return null;
         return a.getImportMap().get(-index - 1).getObjectName();
@@ -201,8 +220,10 @@ public final class ExportPackageProperties {
             }
             case "Str", "Class" -> j.keyVal("value", p.getStringValue());
             case "Object" -> {
-                j.keyVal("index", p.getIndexValue());
-                j.keyVal("ref", resolve(a, p.getIndexValue()));
+                int idx = p.getIndexValue();
+                j.keyVal("index", idx);
+                j.keyVal("ref", resolve(a, idx));
+                if (idx < 0) j.keyVal("qualified_ref", resolveQualifiedImport(a, idx));
                 if (p.getStringValue() != null) j.keyVal("value", p.getStringValue());
             }
             case "Vector" -> writeVec(j, "value", p.getVectorValue());
@@ -229,6 +250,7 @@ public final class ExportPackageProperties {
                         j.startObj();
                         j.keyVal("index", idx);
                         j.keyVal("ref", resolve(a, idx));
+                        if (idx < 0) j.keyVal("qualified_ref", resolveQualifiedImport(a, idx));
                         j.endObj();
                     }
                     j.endArr();

@@ -91,5 +91,7 @@ public static partial class NetGearSession
         info.Stats.Karma = user.Karma;
         if (info.Status != null)
             info.Status.PvpFlag = user.PvpFlag;
+
+        PlayerPawnCollisionApply.Ensure(info.Appearance, user.ClassId, user.Sex);
     }
 }

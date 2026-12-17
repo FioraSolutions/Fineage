@@ -1,19 +1,20 @@
-Materials[3] =
+Materials[2] =
 {
     Materials[0] =
     {
-        Material = Texture'Gludio_Port_S.gl_p_wood'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'Gludio_Port_T.gl_p_tent02a_2s'
         EnableCollision = true
+        
     }
     Materials[1] =
     {
-        Material = Shader'Gludio_Port_S.gl_p_tent02a_2s'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Gludio_Port_T.GL_p_wood07'
         EnableCollision = true
-    }
-    Materials[2] =
-    {
-        Material = Texture'Gludio_Port_S.GL_p_wood07'
-        EnableCollision = true
+        
     }
 }
 UseSimpleLineCollision = false

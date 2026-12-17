@@ -114,7 +114,7 @@ public class L2ZoneRenderEditModeTests
         Assert.AreEqual(0, errors.Count);
         string[] flares = table.LensFlares("20_22");
         Assert.IsTrue(flares.Length > 0);
-        Assert.AreEqual("Engine.Flare02", flares[0]);
+        Assert.AreEqual("l2_skies.FlareSet.Flare02", flares[0]);
     }
 
     [Test]

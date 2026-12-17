@@ -1,89 +1,108 @@
-Materials[17] =
+Materials[13] =
 {
     Materials[0] =
     {
-        Material = Texture'GL_V_S.Gl_C_wall01'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wall01'
         EnableCollision = true
+        
     }
     Materials[1] =
     {
-        Material = Texture'GL_V_S.Gl_C_roof01'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_roof01'
         EnableCollision = true
+        
     }
     Materials[2] =
     {
-        Material = Texture'GL_V_S.Gl_C_deco'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_deco'
         EnableCollision = true
+        
     }
     Materials[3] =
     {
-        Material = Texture'GL_V_S.Gl_C_wall01a'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wall01a'
         EnableCollision = true
+        
     }
     Materials[4] =
     {
-        Material = Texture'GL_V_S.Gl_C_wall02'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wall02'
         EnableCollision = true
+        
     }
     Materials[5] =
     {
-        Material = Texture'GL_V_S.Gl_C_wall01b'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_wall01b'
         EnableCollision = true
+        
     }
     Materials[6] =
     {
-        Material = Shader'GL_V_S.Gl_C_wall01b_wina_light'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'GL_V_T.Gl_C_wall01b_wina_light'
         EnableCollision = true
+        
     }
     Materials[7] =
     {
-        Material = Texture'GL_V_S.Gl_C_pillar01'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_pillar01'
         EnableCollision = true
+        
     }
     Materials[8] =
     {
-        Material = Texture'GL_V_S.Gl_C_pillar01a'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_pillar01a'
         EnableCollision = true
+        
     }
     Materials[9] =
     {
-        Material = Texture'GL_V_S.Gl_C_wall01c_win'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'GL_V_T.Gl_C_pilla03'
         EnableCollision = true
+        
     }
     Materials[10] =
     {
-        Material = Texture'GL_V_S.Gl_C_pilla03'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'GL_V_T.Gl_C_wall01c_win02_light'
         EnableCollision = true
+        
     }
     Materials[11] =
     {
-        Material = Texture'GL_V_S.Gl_C_wall01c_win01'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'GL_V_T.Gl_C_wall01b_m'
         EnableCollision = true
+        
     }
     Materials[12] =
     {
-        Material = Shader'GL_V_S.Gl_C_wall01c_win02_light'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'interior_A_t.interior_A_wall02'
         EnableCollision = true
-    }
-    Materials[13] =
-    {
-        Material = Texture'GL_V_S.Gl_C_wood01'
-        EnableCollision = true
-    }
-    Materials[14] =
-    {
-        Material = Shader'GL_V_S.Gl_C_wall01b_m'
-        EnableCollision = true
-    }
-    Materials[15] =
-    {
-        Material = Texture'GL_V_S.Gl_C_deco02'
-        EnableCollision = true
-    }
-    Materials[16] =
-    {
-        Material = Texture'GL_V_S.interior_A_wall02'
-        EnableCollision = true
+        
     }
 }
 UseSimpleLineCollision = false

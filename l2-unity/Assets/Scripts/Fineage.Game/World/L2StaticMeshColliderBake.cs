@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEngine;
+using UnityEngine.Rendering;
+/// <summary>
+/// Builds physics meshes for Interlude static meshes. Foliage submeshes use
+/// <see cref="L2Ue2MaterialApply.TreeLeafShaderName"/> / UE2 AlphaTest props (retail
+/// zero-extent traces skip them — Actor.uc <c>bBlockZeroExtentTraces</c>, foliage actors
+/// in .t3d set it false) while opaque bark/trunk submeshes stay solid.
+/// </summary>
+public static class L2StaticMeshColliderBake
+{
+    public enum ColliderMeshKind
+    {
+        /// <summary>Every submesh is solid; use the render mesh as-is.</summary>
+        FullRenderMesh,
+        /// <summary>Mix of solid and foliage; use <see cref="L2StaticMeshColliderMeshResult.Mesh"/> (baked shell).</summary>
+        SolidSubset,
+        /// <summary>Every submesh is foliage / alpha-tested; no pawn-blocking shell.</summary>
+        FoliageOnly,
+    }
+
+    public readonly struct L2StaticMeshColliderMeshResult
+    {
+        public ColliderMeshKind Kind { get; }
+        public Mesh Mesh { get; }
+
+        public L2StaticMeshColliderMeshResult(ColliderMeshKind kind, Mesh mesh)
+        {
+            Kind = kind;
+            Mesh = mesh;
+        }
+    }
+
+    /// <summary>
+    /// True when this submesh should participate in <see cref="MeshCollider"/> / pawn blocking.
+    /// </summary>
+    public static bool SubmeshBlocksSolidCollision(Material material)
+    {
+        if (material == null)
+            throw new ArgumentNullException(nameof(material));
+        if (material.shader == null)
+            throw new InvalidDataException("[StaticMeshCollider] material \"" + material.name + "\" has no shader");
+        if (L2Ue2MaterialApply.IsLeafShader(material.shader))
+            return false;
+        string shaderName = material.shader.name;
+        if (shaderName.IndexOf("L2Grass", StringComparison.Ordinal) >= 0)
+            return false;
+        if (TryEvaluateAlphaTest(material, out bool alphaTest))
+        {
+            if (alphaTest)
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Collider mesh for <paramref name="renderMesh"/> and its renderer materials.
+    /// </summary>
+    public static L2StaticMeshColliderMeshResult ResolveColliderMesh(Mesh renderMesh, Material[] materials, string ownerId)
+    {
+        if (renderMesh == null)
+            throw new ArgumentNullException(nameof(renderMesh));
+        if (string.IsNullOrEmpty(ownerId))
+            throw new ArgumentNullException(nameof(ownerId));
+        if (materials == null || materials.Length == 0)
+            throw new InvalidDataException("[StaticMeshCollider] " + ownerId + " has no renderer materials");
+
+        using Mesh.MeshDataArray dataArray = Mesh.AcquireReadOnlyMeshData(renderMesh);
+        if (dataArray.Length != 1)
+        {
+            throw new InvalidDataException("[StaticMeshCollider] " + ownerId + " mesh data length "
+                + dataArray.Length + " (expected 1)");
+        }
+
+        Mesh.MeshData meshData = dataArray[0];
+        if (materials.Length != meshData.subMeshCount)
+        {
+            throw new InvalidDataException("[StaticMeshCollider] " + ownerId + " material count " + materials.Length
+                + " != mesh submesh count " + meshData.subMeshCount);
+        }
+
+        var solidTriangles = new List<int>(renderMesh.triangles.Length);
+        bool anyFoliage = false;
+        bool anySolid = false;
+        for (int submesh = 0; submesh < materials.Length; submesh++)
+        {
+            Material submeshMaterial = materials[submesh];
+            if (submeshMaterial == null)
+            {
+                throw new InvalidDataException("[StaticMeshCollider] " + ownerId + " submesh " + submesh
+                    + " material is null (renderer material slot missing)");
+            }
+            if (SubmeshBlocksSolidCollision(submeshMaterial))
+            {
+                anySolid = true;
+                SubMeshDescriptor subDesc = meshData.GetSubMesh(submesh);
+                if (meshData.indexFormat == IndexFormat.UInt16)
+                {
+                    NativeArray<ushort> indices = meshData.GetIndexData<ushort>();
+                    int end = subDesc.indexStart + subDesc.indexCount;
+                    for (int i = subDesc.indexStart; i < end; i++)
+                        solidTriangles.Add(indices[i]);
+                }
+                else
+                {
+                    NativeArray<uint> indices = meshData.GetIndexData<uint>();
+                    int end = subDesc.indexStart + subDesc.indexCount;
+                    for (int i = subDesc.indexStart; i < end; i++)
+                        solidTriangles.Add((int)indices[i]);
+                }
+            }
+            else
+                anyFoliage = true;
+        }
+
+        if (!anySolid)
+            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FoliageOnly, null);
+        if (!anyFoliage)
+            return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FullRenderMesh, renderMesh);
+
+        var colliderMesh = new Mesh
+        {
+            name = renderMesh.name + "_SolidCollider",
+            indexFormat = meshData.indexFormat,
+        };
+        NativeArray<Vector3> positions = meshData.GetVertexData<Vector3>(0);
+        var verts = new Vector3[positions.Length];
+        positions.CopyTo(verts);
+        colliderMesh.vertices = verts;
+        colliderMesh.triangles = solidTriangles.ToArray();
+        colliderMesh.RecalculateBounds();
+        return new L2StaticMeshColliderMeshResult(ColliderMeshKind.SolidSubset, colliderMesh);
+    }
+
+    static bool TryEvaluateAlphaTest(Material material, out bool alphaTest)
+    {
+        alphaTest = false;
+        if (L2TwoSidedMaterials.TryGetChainProps(material, out string materialName, out IReadOnlyDictionary<string, string> props))
+        {
+            alphaTest = L2Ue2MaterialChain.Evaluate(materialName, props).AlphaTest;
+            return true;
+        }
+        if (!L2TwoSidedMaterials.TryGetProps(material.name, out _))
+            return false;
+        string key = L2TwoSidedMaterials.BaseName(material.name);
+        alphaTest = L2Ue2MaterialChain.Evaluate(key, L2TwoSidedMaterials.Props).AlphaTest;
+        return true;
+    }
+}

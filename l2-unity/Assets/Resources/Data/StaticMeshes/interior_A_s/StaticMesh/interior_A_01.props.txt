@@ -2,7 +2,9 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material = Shader'interior_A_s.interior_A_table03-z'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_A_t.interior_A_table03-z'
         EnableCollision = true
     }
 }

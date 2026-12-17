@@ -2,7 +2,9 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material = Texture'V_Obj_S.Speaking_Town_T.O_roof04_L'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'V_Obj_T.Speaking_Town_T.O_roof04_L'
         EnableCollision = true
     }
 }

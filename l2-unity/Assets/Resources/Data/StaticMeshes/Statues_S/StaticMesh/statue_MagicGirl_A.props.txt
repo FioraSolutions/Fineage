@@ -2,12 +2,14 @@ Materials[2] =
 {
     Materials[0] =
     {
-        Material = Texture'Statues_S.magic_statue02'
+        EnableCollisionforShadow = false
+        Material = Texture'Statues_T.magic_statue02'
         EnableCollision = true
     }
     Materials[1] =
     {
-        Material = Texture'Statues_S.magic_statue01'
+        EnableCollisionforShadow = false
+        Material = Texture'Statues_T.magic_statue01'
         EnableCollision = true
     }
 }

@@ -2,7 +2,9 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material = Texture'field_deco_S.Gludio_Stone.Gludio_coastal_stone006'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'field_deco_T.Gludio_Stone.Gludio_coastal_stone006'
         EnableCollision = true
     }
 }
