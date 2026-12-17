@@ -107,7 +107,7 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
             "Expected retail HUD light gauge text, got rgba(" + color.r + "," + color.g + "," + color.b + ")");
         Assert.AreEqual(
             InterludeHudGaugeBarLabelStyle.RetailOutlineWidthPx,
-            label.style.unityTextOutlineWidth.value.value,
+            label.style.unityTextOutlineWidth.value,
             0.01f);
         Assert.AreEqual(
             InterludeHudGaugeBarLabelStyle.RetailFontSizePx,
