@@ -83,7 +83,8 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
 
     static void ExpectStatusWndKnownLayoutErrors()
     {
-        LogAssert.Expect(LogType.Error, new Regex("StatusWnd_LevelTextBox.*fontType 6"));
+        // Emitted in layout tree order when StatusWnd is built (fontType 6 maps via InterludeFontTypeTable).
+        LogAssert.Expect(LogType.Error, new Regex("StatusWndRightTex.*does not fit texture"));
         LogAssert.Expect(LogType.Error, new Regex("UserName.*height"));
     }
 
