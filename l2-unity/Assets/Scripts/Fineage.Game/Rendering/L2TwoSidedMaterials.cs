@@ -621,7 +621,7 @@ public static class L2TwoSidedMaterials
                 clash.Add(list[i]);
         }
         throw new InvalidDataException("[TwoSided] material " + package + "." + name
-            + " is ambiguous in " + PropsIndexRelative + ": " + FormatSources(clash));
+            + " is ambiguous in " + PropsIndexRelative + ": " + FormatSources(clash.Count > 0 ? clash : list));
     }
 
     static bool EvaluateFlag(Source source)

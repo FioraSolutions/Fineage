@@ -73,10 +73,7 @@ public static class L2StaticMeshMaterialRole
         _committedMatByRoleKey = new Dictionary<string, string>(StringComparer.Ordinal);
         string path = Path.Combine(Application.streamingAssetsPath, IndexRelative);
         if (!File.Exists(path))
-        {
-            Debug.LogError("[StaticMeshMaterialRole] index missing at " + path);
-            return;
-        }
+            throw new FileNotFoundException("[StaticMeshMaterialRole] index missing", path);
 
         string[] lines = File.ReadAllLines(path);
         for (int i = 0; i < lines.Length; i++)
@@ -87,18 +84,20 @@ public static class L2StaticMeshMaterialRole
             string[] cells = line.Split('\t');
             if (cells.Length != 3 || cells[0].Length == 0 || cells[1].Length == 0)
             {
-                Debug.LogError("[StaticMeshMaterialRole] " + path + ":" + (i + 1) + " unparseable");
-                continue;
+                throw new InvalidDataException("[StaticMeshMaterialRole] " + path + ":" + (i + 1) + " unparseable");
             }
-            _byKey[Key(cells[0], cells[1])] = cells[2];
+            string rowKey = Key(cells[0], cells[1]);
+            if (_byKey.ContainsKey(rowKey))
+            {
+                throw new InvalidDataException("[StaticMeshMaterialRole] duplicate role row " + cells[0] + "\t" + cells[1]
+                    + " in " + IndexRelative + " at " + path + ":" + (i + 1));
+            }
+            _byKey.Add(rowKey, cells[2]);
         }
 
         string committedPath = Path.Combine(Application.streamingAssetsPath, CommittedMatIndexRelative);
         if (!File.Exists(committedPath))
-        {
-            Debug.LogError("[StaticMeshMaterialRole] committed mat index missing at " + committedPath);
-            return;
-        }
+            throw new FileNotFoundException("[StaticMeshMaterialRole] committed mat index missing", committedPath);
         string[] committedLines = File.ReadAllLines(committedPath);
         for (int i = 0; i < committedLines.Length; i++)
         {
@@ -108,10 +107,15 @@ public static class L2StaticMeshMaterialRole
             string[] cells = line.Split('\t');
             if (cells.Length < 3 || cells[0].Length == 0 || cells[1].Length == 0 || cells[2].Length == 0)
             {
-                Debug.LogError("[StaticMeshMaterialRole] " + committedPath + ":" + (i + 1) + " unparseable");
-                continue;
+                throw new InvalidDataException("[StaticMeshMaterialRole] " + committedPath + ":" + (i + 1) + " unparseable");
             }
-            _committedMatByRoleKey[Key(cells[0], cells[1])] = cells[2].Replace('\\', '/');
+            string rowKey = Key(cells[0], cells[1]);
+            if (_committedMatByRoleKey.ContainsKey(rowKey))
+            {
+                throw new InvalidDataException("[StaticMeshMaterialRole] duplicate committed-mat row " + cells[0] + "\t" + cells[1]
+                    + " in " + CommittedMatIndexRelative + " at " + committedPath + ":" + (i + 1));
+            }
+            _committedMatByRoleKey.Add(rowKey, cells[2].Replace('\\', '/'));
         }
     }
 

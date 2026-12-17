@@ -53,7 +53,7 @@ def load_static_mesh_actor_mesh_keys() -> set[str]:
     """Mesh paths (pkg.group.name, lower) from map Meta/StaticMeshActorIndividuals.txt exports."""
     keys: set[str] = set()
     if not MAPS.is_dir():
-        return keys
+        raise FileNotFoundError(MAPS)
     for path in sorted(MAPS.glob("*/Meta/StaticMeshActorIndividuals.txt")):
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             mesh = line.strip()
@@ -65,7 +65,7 @@ def load_static_mesh_actor_mesh_keys() -> set[str]:
 def load_props_shader_keys() -> set[tuple[str, str]]:
     keys: set[tuple[str, str]] = set()
     if not PROPS_INDEX.is_file():
-        return keys
+        raise FileNotFoundError(PROPS_INDEX)
     for line in PROPS_INDEX.read_text(encoding="utf-8").splitlines()[1:]:
         if not line.strip():
             continue
@@ -81,7 +81,7 @@ def load_props_index() -> tuple[dict[tuple[str, str], tuple[str, str]], list[tup
     display: dict[tuple[str, str], tuple[str, str]] = {}
     shader_rows: list[tuple[str, str, str]] = []
     if not PROPS_INDEX.is_file():
-        return display, shader_rows
+        raise FileNotFoundError(PROPS_INDEX)
     for line in PROPS_INDEX.read_text(encoding="utf-8").splitlines()[1:]:
         if not line.strip():
             continue
@@ -164,15 +164,6 @@ def roles_from_slots(
     return roles
 
 
-def mesh_paths_by_pkg_name(slots: list[dict[str, str]]) -> dict[tuple[str, str], set[str]]:
-    out: dict[tuple[str, str], set[str]] = defaultdict(set)
-    for row in slots:
-        mpkg = row["mesh_package"]
-        short = row["mesh"].split(".")[-1]
-        out[(mpkg.lower(), short.lower())].add(row["mesh"])
-    return out
-
-
 def deco_mesh_keys() -> set[tuple[str, str, str]]:
     """(mesh_package, group, mesh_name) from TerrainInfo."""
     keys: set[tuple[str, str, str]] = set()
@@ -233,7 +224,7 @@ def load_props_catalog() -> tuple[dict[tuple[str, str], tuple[str, str, str, str
     meta: dict[tuple[str, str], tuple[str, str, str, str]] = {}
     bodies: dict[tuple[str, str], str] = {}
     if not PROPS_INDEX.is_file():
-        return meta, bodies
+        raise FileNotFoundError(PROPS_INDEX)
     for line in PROPS_INDEX.read_text(encoding="utf-8").splitlines()[1:]:
         if not line.strip():
             continue
@@ -474,7 +465,6 @@ def accumulate_roles() -> tuple[dict[tuple[str, str], str], list[tuple[str, str,
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
-    ap.add_argument("--write-anyway", action="store_true", help="write role index even when cutout shaders lack mesh slots")
     args = ap.parse_args(argv)
     roles, missing_cutout = accumulate_roles()
     props_keys = load_props_shader_keys()

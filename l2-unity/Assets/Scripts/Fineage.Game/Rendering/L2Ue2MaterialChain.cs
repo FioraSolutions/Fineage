@@ -198,7 +198,7 @@ public static class L2Ue2MaterialChain
         }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var ctx = new Ctx(chainPackage, materialName, propsByName, seen, eval);
+        var ctx = new Ctx(materialName, propsByName, seen, eval);
         ExecuteRoot(ctx, materialName, Body(stored), eval);
         ApplyBlend(eval);
         return eval;
@@ -310,16 +310,14 @@ public static class L2Ue2MaterialChain
     sealed class Ctx
     {
         public readonly string Root;
-        public readonly string ChainPackage;
         public readonly IReadOnlyDictionary<string, string> Props;
         public readonly HashSet<string> Seen;
         public readonly Eval Eval;
         public int Depth;
         public string CurrentQualified;
 
-        public Ctx(string chainPackage, string root, IReadOnlyDictionary<string, string> props, HashSet<string> seen, Eval eval)
+        public Ctx(string root, IReadOnlyDictionary<string, string> props, HashSet<string> seen, Eval eval)
         {
-            ChainPackage = chainPackage;
             Root = root;
             Props = props;
             Seen = seen;
