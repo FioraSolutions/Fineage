@@ -38,15 +38,9 @@ public sealed class ChatScrollLayoutEditModeTests
     public void Chat_tab_area_width_from_xdat_exceeds_scroll_column()
     {
         InterludeWindowLayout.ResetForEditModeTests();
-        var host = new VisualElement();
-        Assert.IsTrue(InterludeWindowLayout.Apply(host, "ChatWnd"));
-
-        VisualElement normalChat = host.Q("NormalChat");
-        Assert.IsNotNull(normalChat);
-
-        float chatWidth = normalChat.resolvedStyle.width;
-        if (chatWidth <= 1f)
-            chatWidth = 343f;
+        Assert.IsTrue(
+            InterludeWindowLayout.TryControlRect("ChatWnd", "NormalChat", out _, out _, out float chatWidth, out _),
+            "NormalChat rect must resolve from extracted ChatWnd layout.");
 
         Assert.Greater(
             chatWidth,
