@@ -101,6 +101,7 @@ public sealed partial class NetSession : MonoBehaviour
         SessionObjectId = 0;
         _helloZone = false;
         _zoneConnecting = false;
+        FineageZoneRttRegistry.Clear();
         Debug.Log("[Net] zone epoch → " + ZoneEpoch + " (" + reason + ")");
     }
 }

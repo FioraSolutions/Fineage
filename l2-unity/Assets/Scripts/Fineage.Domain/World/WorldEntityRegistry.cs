@@ -11,6 +11,12 @@ public sealed class WorldEntityRegistry<T> where T : class
     readonly Dictionary<int, T> _players = new Dictionary<int, T>();
     readonly Dictionary<int, T> _npcs = new Dictionary<int, T>();
 
+    public int AllCount => _all.Count;
+
+    public int PlayerCount => _players.Count;
+
+    public int NpcCount => _npcs.Count;
+
     public bool Contains(int id) => _all.ContainsKey(id);
 
     public bool ContainsNpc(int id) => _npcs.ContainsKey(id);
