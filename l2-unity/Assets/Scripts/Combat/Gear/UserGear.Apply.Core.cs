@@ -81,17 +81,6 @@ public partial class UserGear : Gear
         EquipHair(frontPiece, backPiece);
     }
 
-    /// <summary>Hair slot prefab roots use <c>{Race}_h_{style}_{color}_{ah|bh}</c> (see ModelTable.CacheHair).</summary>
-    static bool IsHairPaperdollRootName(string objectName)
-    {
-        if (string.IsNullOrEmpty(objectName))
-            return false;
-        if (objectName.IndexOf("_h_", StringComparison.Ordinal) < 0)
-            return false;
-        return objectName.EndsWith("_ah", StringComparison.OrdinalIgnoreCase)
-            || objectName.EndsWith("_bh", StringComparison.OrdinalIgnoreCase);
-    }
-
     void DestroyStrayHairRoots()
     {
         EnsureGearContainerResolved();
@@ -108,7 +97,7 @@ public partial class UserGear : Gear
                 continue;
             if (Hair2 != null && child == Hair2.transform)
                 continue;
-            if (!IsHairPaperdollRootName(child.name))
+            if (!CharacterHairMeshQuery.IsHairPaperdollRootName(child.name))
                 continue;
             DestroyImmediate(child.gameObject);
         }

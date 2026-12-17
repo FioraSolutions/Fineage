@@ -136,9 +136,7 @@ public sealed class UserGearHairEquipEditModeTests
         int count = 0;
         for (int i = 0; i < container.childCount; i++)
         {
-            string name = container.GetChild(i).name;
-            if (name.IndexOf("_h_", System.StringComparison.Ordinal) >= 0
-                && (name.EndsWith("_ah") || name.EndsWith("_bh")))
+            if (CharacterHairMeshQuery.IsHairPaperdollRootName(container.GetChild(i).name))
                 count++;
         }
 
