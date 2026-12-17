@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 /// <summary>
 /// One shared path for player pawn collision cylinders on <see cref="Appearance"/>.
@@ -46,5 +47,43 @@ public static class PlayerPawnCollisionApply
         }
 
         Ensure(target, classId, sex);
+    }
+
+    /// <summary>
+    /// Applies retail collision cylinder dimensions to the pawn's <see cref="CharacterController"/> (feet root, center at half height).
+    /// </summary>
+    public static void BindCharacterController(GameObject go, Appearance appearance)
+    {
+        if (go == null)
+            throw new ArgumentNullException(nameof(go));
+        if (appearance == null)
+            throw new ArgumentNullException(nameof(appearance));
+
+        CharacterController cc = go.GetComponent<CharacterController>();
+        if (cc == null)
+            return;
+
+        if (appearance.CollisionHeight <= 0.0001f || appearance.CollisionRadius <= 0.0001f)
+        {
+            throw new InvalidOperationException(
+                "[PlayerPawnCollision] BindCharacterController requires CollisionHeight and CollisionRadius on Appearance.");
+        }
+
+        float height = L2NameplateAnchor.CollisionHeightToUnityMeters(appearance.CollisionHeight);
+        float radius = CollisionRadiusToUnityMeters(appearance.CollisionRadius);
+        cc.height = Mathf.Max(height, radius * 2f);
+        cc.radius = radius;
+        cc.center = new Vector3(0f, cc.height * 0.5f, 0f);
+    }
+
+    public static float CollisionRadiusToUnityMeters(float collisionRadius)
+    {
+        if (collisionRadius <= 0.0001f)
+            return 0f;
+
+        if (collisionRadius > 2.5f)
+            return collisionRadius / L2WorldUnits.UuPerMeter;
+
+        return collisionRadius;
     }
 }
