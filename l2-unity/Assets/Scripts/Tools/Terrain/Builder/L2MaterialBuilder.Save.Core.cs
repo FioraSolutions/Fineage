@@ -19,7 +19,7 @@ public partial class L2MaterialBuilder
 
     static Material BuildWorldCutoutMaterial(string texturePackage, string materialName, IReadOnlyDictionary<string, string> props)
     {
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(materialName, props);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(texturePackage, materialName, props);
         if (eval.Errors.Count > 0)
         {
             Debug.LogError("[MaterialBuilder] " + texturePackage + "." + materialName + ": "

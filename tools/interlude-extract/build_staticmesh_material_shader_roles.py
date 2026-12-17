@@ -60,7 +60,7 @@ def load_props_shader_keys() -> set[tuple[str, str]]:
         if not line.strip():
             continue
         cells = line.split("\t")
-        if len(cells) < 5 or cells[2] != "Shader":
+        if len(cells) < 6 or cells[2] != "Shader":
             continue
         keys.add((cells[0].lower(), cells[1].lower()))
     return keys
@@ -76,9 +76,9 @@ def load_props_index() -> tuple[dict[tuple[str, str], tuple[str, str]], list[tup
         if not line.strip():
             continue
         cells = line.split("\t")
-        if len(cells) < 5 or cells[2] != "Shader":
+        if len(cells) < 6 or cells[2] != "Shader":
             continue
-        pkg, name, root = cells[0], cells[1], cells[3]
+        pkg, name, root = cells[0], cells[1], cells[4]
         pkg_l, name_l = pkg.lower(), name.lower()
         display[(pkg_l, name_l)] = (pkg, name)
         shader_rows.append((pkg_l, name_l, root))
@@ -224,15 +224,15 @@ def sys_texture_actor_roles() -> dict[tuple[str, str], str]:
         if not line.strip():
             continue
         cells = line.split("\t")
-        if len(cells) < 5 or cells[3] != "SysTextures":
+        if len(cells) < 6 or cells[4] != "SysTextures":
             continue
         roles[(cells[0].lower(), cells[1].lower())] = RoleActor
     return roles
 
 
-def load_props_catalog() -> tuple[dict[tuple[str, str], tuple[str, str, str]], dict[tuple[str, str], str]]:
-    """(pkg_l,name_l) -> (package, name, kind); bodies keyed lowercase."""
-    meta: dict[tuple[str, str], tuple[str, str, str]] = {}
+def load_props_catalog() -> tuple[dict[tuple[str, str], tuple[str, str, str, str]], dict[tuple[str, str], str]]:
+    """(pkg_l,name_l) -> (package, name, kind, group); bodies keyed lowercase."""
+    meta: dict[tuple[str, str], tuple[str, str, str, str]] = {}
     bodies: dict[tuple[str, str], str] = {}
     if not PROPS_INDEX.is_file():
         return meta, bodies
@@ -240,30 +240,28 @@ def load_props_catalog() -> tuple[dict[tuple[str, str], tuple[str, str, str]], d
         if not line.strip():
             continue
         cells = line.split("\t")
-        if len(cells) < 5:
+        if len(cells) < 6:
             continue
-        if len(cells) < 5:
-            continue
-        pkg, name, kind, resource = cells[0], cells[1], cells[2], cells[4]
+        pkg, name, kind, group, resource = cells[0], cells[1], cells[2], cells[3], cells[5]
         key = (pkg.lower(), name.lower())
-        meta[key] = (pkg, name, kind)
+        meta[key] = (pkg, name, kind, group)
         path = REPO / "l2-unity/Assets/Resources" / (resource + ".txt")
         if path.is_file():
             bodies[key] = path.read_text(encoding="utf-8", errors="replace")
     return meta, bodies
 
 
-def _known_texture_packages(meta: dict[tuple[str, str], tuple[str, str, str]]) -> set[str]:
+def _known_texture_packages(meta: dict[tuple[str, str], tuple[str, str, str, str]]) -> set[str]:
     return {m[0].lower() for m in meta.values()}
 
 
 def resolve_material_ref(
     ref: str,
     context_pkg: str,
-    meta: dict[tuple[str, str], tuple[str, str, str]],
+    meta: dict[tuple[str, str], tuple[str, str, str, str]],
     bodies: dict[tuple[str, str], str],
 ) -> tuple[str, str]:
-    """Package.Name, Package.Group.Name, or Group.Name (object group inside context or any package)."""
+    """Package.Name, Package.Group.Name, or Group.Name resolved via index group column."""
     parts = [p for p in ref.split(".") if p]
     if not parts:
         return context_pkg.lower(), ref.lower()
@@ -280,12 +278,12 @@ def resolve_material_ref(
         hits = [
             k
             for k in bodies
-            if k[1] == name_l and meta.get(k, ("", "", ""))[2].lower() == group_l
+            if k[1] == name_l and meta.get(k, ("", "", "", ""))[3].lower() == group_l
         ]
         if len(hits) == 1:
             return hits[0]
         ctx_hit = (context_pkg.lower(), name_l)
-        if ctx_hit in bodies and meta.get(ctx_hit, ("", "", ""))[2].lower() == group_l:
+        if ctx_hit in bodies and meta.get(ctx_hit, ("", "", "", ""))[3].lower() == group_l:
             return ctx_hit
     pkg_l = parts[0].lower()
     name_l = parts[-1].lower()
@@ -295,14 +293,15 @@ def resolve_material_ref(
 
 
 def props_body_uses_camera_texenv(body: str, kind: str) -> bool:
-    # Group-qualified TexEnvMap rows use the UE2 group name as index kind (e.g. Cubes), not TexEnvMap.
+    if kind.lower() != "texenvmap":
+        return False
     return "TCS_CameraEnvMapCoords" in body or "TexCoordSource = 11" in body
 
 
 def chain_has_unimplemented_camera_texenv(
     pkg_l: str,
     name_l: str,
-    meta: dict[tuple[str, str], tuple[str, str, str]],
+    meta: dict[tuple[str, str], tuple[str, str, str, str]],
     bodies: dict[tuple[str, str], str],
 ) -> bool:
     """True when a TexEnvMap in the props chain needs camera env coords (not executed in Ue2Chain yet)."""
@@ -316,7 +315,7 @@ def chain_has_unimplemented_camera_texenv(
         body = bodies.get(key)
         if body is None:
             continue
-        kind = meta.get(key, (key[0], key[1], ""))[2]
+        kind = meta.get(key, (key[0], key[1], "", ""))[2]
         if props_body_uses_camera_texenv(body, kind):
             return True
         context_pkg = meta.get(key, (key[0], key[1], ""))[0]

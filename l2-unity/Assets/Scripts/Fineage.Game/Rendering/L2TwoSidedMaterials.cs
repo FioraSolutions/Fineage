@@ -32,6 +32,7 @@ public static class L2TwoSidedMaterials
         public string Package;
         public string Name;
         public string Kind;
+        public string Group;
         public string Root;
         public string ResourcePath;
         public string Body;
@@ -46,8 +47,6 @@ public static class L2TwoSidedMaterials
     static Dictionary<string, string> _uniqueProps;
     static Dictionary<string, bool> _agreedFlag;
     static Dictionary<string, Dictionary<string, string>> _propsByPackage;
-    static Dictionary<string, string> _groupQualifiedUnique;
-    static HashSet<string> _groupQualifiedAmbiguous;
     static readonly HashSet<string> _logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     public static float CullFor(bool twoSided) => twoSided ? CullOff : CullBack;
@@ -74,8 +73,6 @@ public static class L2TwoSidedMaterials
         _uniqueProps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         _agreedFlag = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         _propsByPackage = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
-        _groupQualifiedUnique = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        _groupQualifiedAmbiguous = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         string indexPath = Path.Combine(Application.streamingAssetsPath, PropsIndexRelative);
         if (!File.Exists(indexPath))
@@ -94,7 +91,7 @@ public static class L2TwoSidedMaterials
             if (i == 0 && line.StartsWith("package\t", StringComparison.Ordinal))
                 continue;
             string[] cells = line.Split('\t');
-            if (cells.Length < 5 || cells[0].Length == 0 || cells[1].Length == 0 || cells[4].Length == 0)
+            if (cells.Length < 6 || cells[0].Length == 0 || cells[1].Length == 0 || cells[5].Length == 0)
             {
                 Debug.LogError("[TwoSided] props index line " + (i + 1) + " unparseable in " + indexPath);
                 continue;
@@ -104,8 +101,9 @@ public static class L2TwoSidedMaterials
                 Package = cells[0],
                 Name = cells[1],
                 Kind = cells[2],
-                Root = cells[3],
-                ResourcePath = cells[4],
+                Group = cells[3],
+                Root = cells[4],
+                ResourcePath = cells[5],
             };
             TextAsset asset = Resources.Load<TextAsset>(source.ResourcePath);
             if (asset == null)
@@ -162,36 +160,9 @@ public static class L2TwoSidedMaterials
                     + " TwoSided flag disagrees across props: " + FormatSources(list));
                 continue;
             }
-            _sources.Add(PreferredKind(list));
+            Debug.LogError("[TwoSided] duplicate props index rows for " + list[0].Package + "." + list[0].Name
+                + ": " + FormatSources(list));
         }
-    }
-
-    static Source PreferredKind(List<Source> list)
-    {
-        Source best = list[0];
-        int bestRank = KindRank(best.Kind);
-        for (int i = 1; i < list.Count; i++)
-        {
-            int rank = KindRank(list[i].Kind);
-            if (rank < bestRank
-                || (rank == bestRank && string.Compare(list[i].ResourcePath, best.ResourcePath, StringComparison.OrdinalIgnoreCase) < 0))
-            {
-                best = list[i];
-                bestRank = rank;
-            }
-        }
-        return best;
-    }
-
-    static int KindRank(string kind)
-    {
-        if (string.Equals(kind, "Shader", StringComparison.OrdinalIgnoreCase))
-            return 0;
-        if (string.Equals(kind, "StaticMesh", StringComparison.OrdinalIgnoreCase))
-            return 1;
-        if (string.Equals(kind, "Materials", StringComparison.OrdinalIgnoreCase))
-            return 2;
-        return 3;
     }
 
     static bool IsChainCatalogKind(string kind)
@@ -222,27 +193,7 @@ public static class L2TwoSidedMaterials
             }
             if (!byName.ContainsKey(source.Name))
                 byName.Add(source.Name, source.Body);
-            if (TryParseTexturePropsGroup(source.ResourcePath, out string group) && group.Length > 0)
-            {
-                string groupQualified = group + "." + source.Name;
-                string packageQualified = source.Package + "." + groupQualified;
-                if (!byName.ContainsKey(packageQualified))
-                    byName.Add(packageQualified, source.Body);
-                if (_groupQualifiedAmbiguous.Contains(groupQualified))
-                    continue;
-                if (_groupQualifiedUnique.TryGetValue(groupQualified, out string existing))
-                {
-                    if (!string.Equals(existing, source.Body, StringComparison.Ordinal))
-                    {
-                        _groupQualifiedAmbiguous.Add(groupQualified);
-                        _groupQualifiedUnique.Remove(groupQualified);
-                    }
-                }
-                else
-                {
-                    _groupQualifiedUnique.Add(groupQualified, source.Body);
-                }
-            }
+            AddQualifiedChainKey(byName, source);
         }
 
         foreach (KeyValuePair<string, List<Source>> pair in _byName)
@@ -689,32 +640,20 @@ public static class L2TwoSidedMaterials
             source = found;
             return true;
         }
-        Source best = null;
-        int bestRank = int.MaxValue;
+        var clash = new List<Source>(count);
         for (int i = 0; i < list.Count; i++)
         {
-            Source candidate = list[i];
-            if (!string.Equals(candidate.Package, package, StringComparison.OrdinalIgnoreCase))
-                continue;
-            int rank = KindRank(candidate.Kind);
-            if (best == null || rank < bestRank)
-            {
-                best = candidate;
-                bestRank = rank;
-            }
+            if (string.Equals(list[i].Package, package, StringComparison.OrdinalIgnoreCase))
+                clash.Add(list[i]);
         }
-        if (best != null)
-        {
-            source = best;
-            return true;
-        }
-        return false;
+        throw new InvalidDataException("[TwoSided] material " + package + "." + name
+            + " is ambiguous in " + PropsIndexRelative + ": " + FormatSources(clash));
     }
 
     static bool EvaluateFlag(Source source)
     {
         IReadOnlyDictionary<string, string> props = PropsForPackage(source.Package);
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(source.Name, props);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(source.Package, source.Name, props);
         return eval.TwoSided;
     }
 
@@ -730,47 +669,23 @@ public static class L2TwoSidedMaterials
                 combined.Add(pair.Key, pair.Value);
         }
         for (int i = 0; i < _sources.Count; i++)
-        {
-            Source source = _sources[i];
-            if (!IsChainCatalogKind(source.Kind))
-                continue;
-            string qualified = source.Package + "." + source.Name;
-            if (!combined.ContainsKey(qualified))
-                combined.Add(qualified, source.Body);
-            if (TryParseTexturePropsGroup(source.ResourcePath, out string group) && group.Length > 0)
-            {
-                string groupQualified = group + "." + source.Name;
-                string packageQualified = source.Package + "." + groupQualified;
-                if (!combined.ContainsKey(packageQualified))
-                    combined.Add(packageQualified, source.Body);
-            }
-        }
-        foreach (KeyValuePair<string, string> pair in _groupQualifiedUnique)
-        {
-            if (_groupQualifiedAmbiguous.Contains(pair.Key))
-                continue;
-            if (!combined.ContainsKey(pair.Key))
-                combined.Add(pair.Key, pair.Value);
-        }
+            AddQualifiedChainKey(combined, _sources[i]);
         return combined;
     }
 
-    /// <summary>
-    /// Data/Textures/{package}/{class}/{group}/{name}.props → group; group-less paths return false.
-    /// </summary>
-    static bool TryParseTexturePropsGroup(string resourcePath, out string group)
+    static void AddQualifiedChainKey(Dictionary<string, string> byKey, Source source)
     {
-        group = null;
-        if (string.IsNullOrEmpty(resourcePath))
-            return false;
-        string[] parts = resourcePath.Split('/');
-        int textures = Array.IndexOf(parts, "Textures");
-        if (textures < 0 || textures + 4 >= parts.Length)
-            return false;
-        if (parts.Length - textures != 5)
-            return false;
-        group = parts[textures + 3];
-        return true;
+        if (!IsChainCatalogKind(source.Kind))
+            return;
+        string packageQualified = source.Package + "." + source.Name;
+        if (!byKey.ContainsKey(packageQualified))
+            byKey.Add(packageQualified, source.Body);
+        if (!string.IsNullOrEmpty(source.Group))
+        {
+            string packageGroupQualified = source.Package + "." + source.Group + "." + source.Name;
+            if (!byKey.ContainsKey(packageGroupQualified))
+                byKey.Add(packageGroupQualified, source.Body);
+        }
     }
 
     /// <summary>

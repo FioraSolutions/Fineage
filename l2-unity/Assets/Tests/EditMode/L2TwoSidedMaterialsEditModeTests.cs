@@ -132,8 +132,8 @@ public sealed class L2TwoSidedMaterialsEditModeTests
             if (string.IsNullOrEmpty(lines[i]))
                 continue;
             string[] cells = lines[i].Split('\t');
-            Assert.GreaterOrEqual(cells.Length, 5, "unparseable index line " + (i + 1));
-            inIndex.Add(cells[4] + ".txt");
+            Assert.GreaterOrEqual(cells.Length, 6, "unparseable index line " + (i + 1));
+            inIndex.Add(cells[5] + ".txt");
         }
 
         var missing = new List<string>();

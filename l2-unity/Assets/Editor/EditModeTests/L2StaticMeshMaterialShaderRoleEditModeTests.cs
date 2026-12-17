@@ -272,7 +272,7 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
 
                 IReadOnlyDictionary<string, string> chainProps =
                     L2TwoSidedMaterials.RequirePackageChainProps(pkg, materialName);
-                L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(materialName, chainProps);
+                L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(pkg, materialName, chainProps);
                 if (eval.Errors.Count > 0)
                 {
                     failures.Add(matPath + " evaluate: " + string.Join("; ", eval.Errors));

@@ -212,7 +212,7 @@ public partial class L2MaterialBuilder
                 + " (" + propsPath + ")");
         }
 
-        L2Ue2MaterialChain.Eval probe = L2Ue2MaterialChain.Evaluate(materialName, propsDict);
+        L2Ue2MaterialChain.Eval probe = L2Ue2MaterialChain.Evaluate(texturePackage, materialName, propsDict);
         if (probe.Errors.Count > 0)
         {
             Debug.LogError("[MaterialBuilder] " + texturePackage + "." + materialName + ": "

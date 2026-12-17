@@ -149,9 +149,9 @@ public static class L2WaterMaterialCli
             if (string.IsNullOrEmpty(line))
                 continue;
             string[] cells = line.Split('\t');
-            if (cells.Length < 5)
+            if (cells.Length < 6)
                 continue;
-            string path = "Assets/Resources/" + cells[4] + ".txt";
+            string path = "Assets/Resources/" + cells[5] + ".txt";
             if (!File.Exists(path))
             {
                 Debug.LogError("[Water] props chain " + path + " listed in the index is missing on disk");

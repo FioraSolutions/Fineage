@@ -95,7 +95,7 @@ class ColorModifierFixtureTest(unittest.TestCase):
     def test_fixture_renders_umodel_style_props(self):
         dump = props.Dump(FIXTURE, Path("fixture.json"))
         cloud = dump.render(dump.find("Cloud_Final", "ColorModifier", "Shaders"))
-        self.assertIn("Material = Shader'Shaders.Cloud'", cloud)
+        self.assertIn("Material = Shader'l2_skies.Shaders.Cloud'", cloud)
         self.assertIn("Color = (B=151,G=192,R=255,A=255)", cloud)
         self.assertIn("RenderTwoSided = false", cloud)
 
