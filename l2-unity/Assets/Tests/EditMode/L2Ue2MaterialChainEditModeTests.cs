@@ -201,7 +201,7 @@ public class L2Ue2MaterialChainEditModeTests
     public void Committed_de_fire_glow_combiner_matches_export_uniforms()
     {
         string texRoot = Path.Combine(Application.dataPath, "Resources/Data/Textures/FX_E_T");
-        string combinerPath = Path.Combine(texRoot, "Combiner/de_fire_glow_s.props.txt");
+        string combinerPath = Path.Combine(texRoot, "Combiner/Flameset/de_fire_glow_s.props.txt");
         string fadePath = Path.Combine(texRoot, "FadeColor/FadeColor0.props.txt");
         Assert.IsTrue(File.Exists(combinerPath), combinerPath);
         Assert.IsTrue(File.Exists(fadePath), fadePath);
@@ -209,12 +209,14 @@ public class L2Ue2MaterialChainEditModeTests
         StringAssert.Contains("CO_Multiply (2)", combinerText);
         StringAssert.Contains("Material2 = FadeColor'FX_E_T.Flameset.FadeColor0'", combinerText);
         StringAssert.Contains("Modulate2X = true", combinerText);
+        string fadeText = File.ReadAllText(fadePath);
         var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "de_fire_glow_s", combinerText },
-            { "FadeColor0", File.ReadAllText(fadePath) },
+            { "FadeColor0", fadeText },
+            { "FX_E_T.Flameset.FadeColor0", fadeText },
         };
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("de_fire_glow_s", props);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("FX_E_T", "de_fire_glow_s", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
         Assert.AreEqual(2, eval.CombineOp);
         Assert.AreEqual(0, eval.AlphaOp);
