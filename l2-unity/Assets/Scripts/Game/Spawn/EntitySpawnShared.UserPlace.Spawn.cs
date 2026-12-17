@@ -29,10 +29,11 @@ public static partial class EntitySpawnShared
 
         if (localSimulatedCharacterController)
         {
-            PlayerPawnCollisionApply.BindCharacterController(go, appearance);
             CharacterController cc = go.GetComponent<CharacterController>();
-            if (cc != null)
-                cc.enabled = true;
+            if (cc == null)
+                cc = go.AddComponent<CharacterController>();
+            PlayerPawnCollisionApply.BindCharacterController(go, appearance);
+            cc.enabled = true;
         }
 
         bool grounded = PlaceUserPawnAtServer(go, identity, race, serverUnityPos, rotation);
