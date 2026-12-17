@@ -141,37 +141,22 @@ public sealed class L2SkyBackdropRuntime : MonoBehaviour
         // the shared material setup, not logged/replaced during presentation.
         FollowCamera();
 
-        try
+        Dictionary<string, string> props = L2SkyBackdropMaterial.LoadProps();
+        Material[] materials = renderer.sharedMaterials;
+        for (int i = 0; i < materials.Length; i++)
         {
-            Dictionary<string, string> props = L2SkyBackdropMaterial.LoadProps();
-            Material[] materials = renderer.sharedMaterials;
-            for (int i = 0; i < materials.Length; i++)
-            {
-                Material material = materials[i];
-                if (material == null)
-                    throw new InvalidOperationException("[L2Sky] null material on baked sky shell");
-                string leaf = material.name.Replace("L2Sky_", "");
-                L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(leaf, props);
-                if (eval.Errors.Count > 0)
-                    throw new InvalidOperationException("[L2Sky] baked material " + leaf
-                        + ": " + string.Join("; ", eval.Errors));
-                _materials.Add(new MaterialRuntime { material = material, eval = eval });
-            }
+            Material material = materials[i];
+            if (material == null)
+                throw new InvalidOperationException("[L2Sky] null material on baked sky shell");
+            string leaf = material.name.Replace("L2Sky_", "");
+            L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(leaf, props);
+            if (eval.Errors.Count > 0)
+                throw new InvalidOperationException("[L2Sky] baked material " + leaf
+                    + ": " + string.Join("; ", eval.Errors));
+            _materials.Add(new MaterialRuntime { material = material, eval = eval });
         }
-        catch (Exception e)
-        {
-            Debug.LogException(e);
-            return;
-        }
-        try
-        {
-            BindSkySun(vista.skySun);
-        }
-        catch (Exception e)
-        {
-            Debug.LogException(e);
-            return;
-        }
+
+        BindSkySun(vista.skySun);
         _bound = true;
     }
 
@@ -179,9 +164,9 @@ public sealed class L2SkyBackdropRuntime : MonoBehaviour
     {
         if (data == null || data.location == null)
             throw new InvalidOperationException("[L2Sky] original SkyZone NSun0 is missing; run build_login_vista.py");
-        if (data.skin != "import:Engine:Texture:Sun01")
+        if (data.skin != L2InterludeTextureReference.QualifiedNsun0Skin)
             throw new InvalidOperationException("[L2Sky] unsupported NSun0 skin " + data.skin);
-        Texture2D texture = Resources.Load<Texture2D>("Data/Textures/l2_skies/Sun01");
+        Texture2D texture = L2InterludeTextureResources.LoadTexture(data.skin);
         _sunMesh = L2SkyBackdropMaterial.CreateSunQuad(data.radius, data.sunScale);
         _sunMaterial = L2SkyBackdropMaterial.CreateSkySun(texture);
         var sun = new GameObject("NSun0");

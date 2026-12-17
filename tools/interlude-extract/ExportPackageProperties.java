@@ -144,6 +144,7 @@ public final class ExportPackageProperties {
         return index == 0 ? "none" : ("index:" + index);
     }
 
+    /** Walk import.package_index outers → <code>l2_skies.FlareSet.Sun01</code> (not classPackage). */
     static String resolveQualifiedImport(UArchive a, int index) {
         if (index >= 0) return resolve(a, index);
         if (index == 0 || (-index) > a.getImportMap().size()) return resolve(a, index);

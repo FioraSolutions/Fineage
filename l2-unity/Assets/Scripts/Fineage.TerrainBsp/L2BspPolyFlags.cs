@@ -125,6 +125,10 @@ namespace Fineage.TerrainBsp
         {
             if (string.IsNullOrEmpty(texture))
                 return false;
+            if (texture.StartsWith("import:", StringComparison.Ordinal))
+                throw new ArgumentException(
+                    "BSP brush texture token is an unresolved import ref: " + texture,
+                    nameof(texture));
             if (IsSkyZoneTexture(texture))
                 return false;
             if (texture.StartsWith("L2_ETC_Textures", StringComparison.OrdinalIgnoreCase))
@@ -133,7 +137,19 @@ namespace Fineage.TerrainBsp
                 return false;
             if (texture.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0)
                 return false;
+            if (L2InterludeTextureReference.TryParseStorageFolderAndLeaf(texture, out string folder, out _)
+                && string.Equals(
+                    folder,
+                    L2InterludeTextureReference.SkyTexturesStoragePackage,
+                    StringComparison.Ordinal))
+                return false;
             return true;
+        }
+
+        /// <summary>Lens-flare / sun tokens from zone-render (qualified import outer chain).</summary>
+        public static bool IsSkyZoneLensFlareReference(string reference)
+        {
+            return L2InterludeTextureReference.IsSkyTexturesStorageReference(reference);
         }
     }
 }
