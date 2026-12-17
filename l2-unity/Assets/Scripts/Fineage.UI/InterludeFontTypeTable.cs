@@ -21,13 +21,6 @@ public static class InterludeFontTypeTable
     public static string FormatMissingFontTypeError(int fontType) =>
         "InterludeFontTypeTable: fontType " + fontType + " has no Resources font path";
 
-    public static void ClearForTests()
-    {
-        ByType.Clear();
-        _loaded = false;
-        TextOverride = null;
-    }
-
     public static void Load()
     {
         if (_loaded)

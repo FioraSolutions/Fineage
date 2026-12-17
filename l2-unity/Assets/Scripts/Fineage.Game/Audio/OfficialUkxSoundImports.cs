@@ -30,13 +30,6 @@ public static class OfficialUkxSoundImports
         "OfficialUkxSoundImports: missing import binding ukx_package=\"" + (ukxPackage ?? "")
         + "\" notify=\"" + (notifyName ?? "") + "\" sound_stem=\"" + (soundStem ?? "") + "\"";
 
-    public static void ClearForTests()
-    {
-        ByKey.Clear();
-        _loaded = false;
-        TextOverride = null;
-    }
-
     public static void Load()
     {
         if (_loaded)

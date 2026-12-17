@@ -12,9 +12,7 @@ public sealed class EditorLog2359EditModeTests
     public void TearDown()
     {
         OfficialWaveTable.ClearForTests();
-        OfficialUkxSoundImports.ClearForTests();
         OfficialMusicBankEvents.ClearForTests();
-        InterludeFontTypeTable.ClearForTests();
     }
 
     [Test]
