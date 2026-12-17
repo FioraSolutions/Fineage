@@ -33,6 +33,7 @@ public sealed class UserPawnSpawnPlacementEditModeTests
         Physics.SyncTransforms();
 
         _pawn = new GameObject("hero");
+        _pawn.AddComponent<CharacterController>();
         var identity = new EntityIdentity { Id = 990001, Name = "Hero", PlayerClass = (int)ClassId.ORC_FIGHTER };
         var appearance = new PlayerAppearance { Sex = 0 };
         PlayerPawnCollisionApply.Ensure(appearance, identity.PlayerClass, appearance.Sex);
