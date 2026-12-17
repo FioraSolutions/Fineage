@@ -65,7 +65,6 @@ public partial class ModelTable : AbstractCache
     {
         _npcs = new Dictionary<string, L2Npc>();
         int success = 0;
-        List<int> noTextureList = new List<int>();
         var unmappedPackages = new SortedDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (KeyValuePair<int, Npcgrp> pair in TablePacketServices.NpcGrps.Npcgrps)
@@ -91,7 +90,6 @@ public partial class ModelTable : AbstractCache
             if (pair.Value.Materials == null)
             {
                 // Interlude-appended npcgrp rows (#1895) carry no texture list: the prefab keeps its own materials.
-                noTextureList.Add(pair.Key);
                 materials[mesh] = System.Array.Empty<Material>();
             }
             else
@@ -114,13 +112,13 @@ public partial class ModelTable : AbstractCache
             var parts = new List<string>(unmappedPackages.Count);
             foreach (KeyValuePair<string, int> pair in unmappedPackages)
                 parts.Add(pair.Key + "=" + pair.Value);
-            Debug.LogError("[ModelTable] npcgrp rows reference mesh packages that are not in the original Interlude client ("
-                + ImportedMeshFolders.RelativePath + "), rows per package: " + string.Join(", ", parts));
+            throw new InterludeDataMissingException(
+                "npcgrp-mesh",
+                "unmapped-packages",
+                ImportedMeshFolders.RelativePath,
+                "npcgrp rows reference mesh packages that are not in the original Interlude client; rows per package: "
+                + string.Join(", ", parts));
         }
-
-        if (noTextureList.Count > 0)
-            Debug.LogWarning("[ModelTable] " + noTextureList.Count + " npcgrp row(s) without texture list in Npcgrp_Classic.txt; using prefab materials. First ids: "
-                + string.Join(",", noTextureList.GetRange(0, System.Math.Min(20, noTextureList.Count))));
         // Debug.Log("Loaded " + success + " npc model(s).");
     }
 

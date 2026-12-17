@@ -36,7 +36,7 @@ public static partial class L2SlotIconView
         // Prefer the miss-aware loader so callers can skip Classic/unknown skill ids
         // instead of painting the NO IMAGE placeholder as a "successful" icon.
         Texture2D icon = IconPacketServices.Icons.TryLoadTextureByName(iconName);
-        if (icon == null || IconPacketServices.Icons.IsNoImage(icon))
+        if (icon == null)
             return false;
 
         target.style.backgroundImage = icon;
