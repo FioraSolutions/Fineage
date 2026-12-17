@@ -34,14 +34,14 @@ public partial class World
             EntitySpawnShared.ReapplyGroundAfterActivate(entity.gameObject, entity.Identity);
         });
 
-        // Remote UserEntity CharInfo spawns share the same tile-ready settle as NPCs.
+        // Hero + remote user pawns share the same tile-ready settle as NPCs.
         ForEachEntity(entity =>
         {
-            if (entity is UserEntity user
-                && user.Identity != null
-                && user.gameObject != null)
+            if ((entity is UserEntity || entity is PlayerEntity)
+                && entity.Identity != null
+                && entity.gameObject != null)
             {
-                EntitySpawnShared.ReapplyUserGround(user, true);
+                EntitySpawnShared.ReapplyUserGround(entity, true);
             }
             else if (entity is ItemEntity item)
             {
