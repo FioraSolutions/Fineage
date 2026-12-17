@@ -8,7 +8,7 @@
 /// <list type="number">
 /// <item><c>radar_back</c> — the metal compass disc with spikes, a 100x100 quad centred at (1,1);</item>
 /// <item><c>radar_arrow</c> — the rotating heading arrow, also a 100x100 quad at (1,1);</item>
-/// <item><c>radar_n</c> — the fixed north mark, rim radius <see cref="RimRadiusPx"/> from the centre;</item>
+/// <item><c>radar_n</c> — the north mark on the rim (<see cref="QuestRadarOrientation"/>), rotates with the dial;</item>
 /// <item><c>radar_myself</c> — the self blip at the centre (the <c>radar_center</c> quad in the .psk
 /// export is drawn with this texture; there is no separate <c>radar_center</c> image);</item>
 /// <item><c>radar_target</c> — the tracked quest blip, 8x8.</item>
