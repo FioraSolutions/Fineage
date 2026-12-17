@@ -1,22 +1,20 @@
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 /// <summary>
 /// #2124 — pooled monster Animator must not keep Death when a living entity reuses the instance.
 /// </summary>
 public sealed class PooledMonsterAnimatorDeathEditModeTests
 {
-    const string GremlinPrefabPath =
-        "Assets/Resources/Data/Animations/LineageMonsters/gremlin_m00/gremlin_m00.prefab";
+    const string MonsterBasicControllerPath =
+        "Assets/Resources/Data/Animations/Animator/_Template/Monster_Basic.controller";
 
     ModelTable _models;
     ModelTable _savedModelsBinding;
     GameObject _poolHost;
     ObjectPoolManager _pool;
-    GameObject _prototypeAsset;
+    GameObject _prototype;
 
     [SetUp]
     public void SetUp()
@@ -26,16 +24,14 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         _models.InitializeCharacterSpawnTables();
         TablePacketServices.Bind(models: _models);
 
-        _prototypeAsset = AssetDatabase.LoadAssetAtPath<GameObject>(GremlinPrefabPath);
-        Assert.IsNotNull(_prototypeAsset, "missing gremlin prefab at " + GremlinPrefabPath);
-
+        _prototype = BuildMonsterPoolPrototype();
         _poolHost = new GameObject("object-pool");
         _pool = _poolHost.AddComponent<ObjectPoolManager>();
         _pool.pools = new System.Collections.Generic.List<ObjectPoolManager.Pool>();
         AssignPoolParent(_pool, _poolHost.transform);
         _pool.InitializePoolDictionaries();
         ObjectPoolPacketServices.Bind(_pool);
-        _pool.AddPrefabToPool(ObjectType.Monster, _prototypeAsset, 1);
+        _pool.AddPrefabToPool(ObjectType.Monster, _prototype, 1);
     }
 
     [TearDown]
@@ -43,9 +39,11 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
     {
         TablePacketServices.RestoreModelsBinding(_savedModelsBinding);
         ObjectPoolPacketServices.Bind(pool: null);
+        if (_prototype != null)
+            Object.DestroyImmediate(_prototype);
         if (_poolHost != null)
             Object.DestroyImmediate(_poolHost);
-        _prototypeAsset = null;
+        _prototype = null;
         _pool = null;
         _models = null;
     }
@@ -53,11 +51,11 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
     [Test]
     public void Pooled_monster_after_corpse_return_and_respawn_is_not_in_death_for_living_entity()
     {
-        GameObject first = _pool.SpawnFromPool(ObjectType.Monster, _prototypeAsset);
+        GameObject first = _pool.SpawnFromPool(ObjectType.Monster, _prototype);
         Assert.IsNotNull(first);
         MonsterEntity entity = first.GetComponent<MonsterEntity>();
         NetworkAnimationController animation = first.GetComponent<NetworkAnimationController>();
-        Animator animator = first.GetComponentInChildren<Animator>(true);
+        Animator animator = first.GetComponent<Animator>();
         Assert.IsNotNull(entity);
         Assert.IsNotNull(animation);
         Assert.IsNotNull(animator);
@@ -68,15 +66,14 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         Assert.IsTrue(entity.ActionSlot.DeathPoseHeld);
         Assert.IsTrue(IsInDeathState(animator));
 
-        ExpectRendererMaterialRestoreLogs(first);
         Assert.IsTrue(_pool.ReturnToPool(ObjectType.Monster, first));
 
-        GameObject second = _pool.SpawnFromPool(ObjectType.Monster, _prototypeAsset);
+        GameObject second = _pool.SpawnFromPool(ObjectType.Monster, _prototype);
         Assert.AreSame(first, second, "expected the same pooled monster instance");
 
         entity = second.GetComponent<MonsterEntity>();
         animation = second.GetComponent<NetworkAnimationController>();
-        animator = second.GetComponentInChildren<Animator>(true);
+        animator = second.GetComponent<Animator>();
 
         PrepareLivingRespawn(entity);
         EntitySpawnShared.InitializeNpcAnimation(animation);
@@ -95,6 +92,22 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
             IsInDeathState(animator),
             "Animator must leave Death after a tick once the living pawn is active");
         Assert.IsFalse(entity.ActionSlot.DeathPoseHeld);
+    }
+
+    static GameObject BuildMonsterPoolPrototype()
+    {
+        RuntimeAnimatorController controller =
+            AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterBasicControllerPath);
+        Assert.IsNotNull(controller, "missing " + MonsterBasicControllerPath);
+
+        var root = new GameObject("monster_pool_prototype");
+        root.SetActive(false);
+        root.AddComponent<MonsterEntity>();
+        root.AddComponent<NetworkAnimationController>();
+        var animator = root.AddComponent<Animator>();
+        animator.runtimeAnimatorController = controller;
+        root.AddComponent<PooledInstance>();
+        return root;
     }
 
     static void AssignPoolParent(ObjectPoolManager pool, Transform parent)
@@ -126,11 +139,12 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
     static void SimulateCorpseAnimator(GameObject root, MonsterEntity entity, Animator animator)
     {
         root.SetActive(true);
+        animator.enabled = true;
         EnsureRuntimeState(entity);
         entity.SetDead(true);
         entity.ActionSlot.DeathPoseHeld = true;
         int deathHash = Animator.StringToHash(MonsterAnim.Death);
-        Assert.IsTrue(animator.HasState(0, deathHash), "gremlin animator must expose death");
+        Assert.IsTrue(animator.HasState(0, deathHash), "Monster_Basic must expose death");
         animator.Play(deathHash, 0, MonsterStateDeath.HoldNorm);
         AnimPlayback.SetAnimatorSpeed(animator, 0f);
         animator.Update(0f);
@@ -139,22 +153,4 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
 
     static bool IsInDeathState(Animator animator) =>
         animator != null && animator.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.Death);
-
-    static void ExpectEditModeMaterialDestroyLogs()
-    {
-        LogAssert.Expect(LogType.Error, new Regex("Instantiating material due to calling renderer\\.material"));
-        LogAssert.Expect(LogType.Error, new Regex("Destroy may not be called from edit mode"));
-    }
-
-    static void ExpectRendererMaterialRestoreLogs(GameObject entity)
-    {
-        Assert.IsNotNull(entity);
-        Renderer[] renderers = entity.GetComponentsInChildren<Renderer>(true);
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            if (renderers[i] == null)
-                continue;
-            ExpectEditModeMaterialDestroyLogs();
-        }
-    }
 }
