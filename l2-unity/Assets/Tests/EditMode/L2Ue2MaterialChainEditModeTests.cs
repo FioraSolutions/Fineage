@@ -273,7 +273,9 @@ public class L2Ue2MaterialChainEditModeTests
     public void Missing_panner_props_logs_material_and_op()
     {
         var props = Props("statue", "Specular = TexPanner'DE_panner_01'\nDiffuse = Texture'De_Statue002'\n");
-        LogAssert.Expect(LogType.Error, "[Ue2Material] material statue op TexPanner 'DE_panner_01' missing props");
+        LogAssert.Expect(LogType.Error,
+            "[Ue2Material] material statue op TexPanner 'DE_panner_01' missing props (index "
+            + L2TwoSidedMaterials.PropsIndexRelative + ")");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("statue", props);
         Assert.AreEqual("De_Statue002", eval.DiffuseTexture);
         Assert.IsNull(eval.SpecularTexture);
@@ -285,16 +287,13 @@ public class L2Ue2MaterialChainEditModeTests
     {
         string path = Path.Combine(Application.dataPath, "Resources/Data/Textures/oren_dev_t/Shader/DE_statue002_s.props.txt");
         Assert.IsTrue(File.Exists(path), path);
-        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "DE_statue002_s", File.ReadAllText(path) },
-        };
-        LogAssert.Expect(LogType.Error, "[Ue2Material] material DE_statue002_s op TexPanner 'DE_panner_01' missing props");
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("DE_statue002_s", props);
-        Assert.AreEqual("De_Statue002", eval.DiffuseTexture);
-        Assert.AreEqual("DE_V_cube_mask01", eval.SpecularityMaskTexture);
+        IReadOnlyDictionary<string, string> props =
+            L2TwoSidedMaterials.RequirePackageChainProps("oren_dev_t", "DE_statue002_s");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("oren_dev_t", "DE_statue002_s", props);
+        Assert.AreEqual("oren_dev_t.De_Statue002", eval.DiffuseTexture);
+        Assert.AreEqual("oren_dev_t.DE_V_cube_mask01", eval.SpecularityMaskTexture);
         Assert.IsTrue(L2Ue2MaterialChain.NeedsChainShader(eval));
-        Assert.AreEqual(1, eval.Errors.Count);
+        Assert.AreEqual(0, eval.Errors.Count);
     }
 
     [Test]
@@ -302,13 +301,11 @@ public class L2Ue2MaterialChainEditModeTests
     {
         string path = Path.Combine(Application.dataPath, "Resources/Data/Textures/V_Obj_T/Shader/O_rope_L01.props.txt");
         Assert.IsTrue(File.Exists(path), path);
-        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "O_rope_L01", File.ReadAllText(path) },
-        };
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("O_rope_L01", props);
+        IReadOnlyDictionary<string, string> props =
+            L2TwoSidedMaterials.RequirePackageChainProps("V_Obj_T", "O_rope_L01");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("V_Obj_T", "O_rope_L01", props);
         Assert.AreEqual(0, eval.Errors.Count);
-        Assert.AreEqual("Speaking_Town_T.O_rope_L", eval.DiffuseTexture);
+        Assert.AreEqual("V_Obj_T.Speaking_Town_T.O_rope_L", eval.DiffuseTexture);
         Assert.AreEqual("OB_Masked", eval.OutputBlending);
         Assert.IsTrue(eval.AlphaTest);
         Assert.AreEqual(0, eval.AlphaRef);

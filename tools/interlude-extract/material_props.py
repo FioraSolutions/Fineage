@@ -321,11 +321,6 @@ class PropsRefCatalog:
         owner = self.package_display(owner_package)
         owner_l = owner.lower()
         if len(parts) == 1:
-            name_l = parts[0].lower()
-            by_name = self._by_pkg_name.get((owner_l, name_l), [])
-            if len(by_name) == 1 and by_name[0].group:
-                hit = by_name[0]
-                return f"{hit.package}.{hit.group}.{hit.name}"
             return f"{owner}.{parts[0]}"
         if self.is_known_package(parts[0]):
             canonical = self._chain_key_canonical.get(key)
@@ -337,19 +332,8 @@ class PropsRefCatalog:
             row = self._by_pkg_group_name.get((owner_l, group_l, name_l))
             if row:
                 return f"{row.package}.{row.group}.{row.name}"
-            by_name = self._by_pkg_name.get((owner_l, name_l), [])
-            if len(by_name) == 1:
-                hit = by_name[0]
-                if not hit.group:
-                    return f"{hit.package}.{hit.name}"
-                if hit.group.lower() == group_l:
-                    return f"{hit.package}.{hit.group}.{hit.name}"
-                return f"{hit.package}.{hit.group}.{hit.name}"
-            if len(by_name) == 0:
-                return f"{owner}.{parts[0]}.{parts[1]}"
             raise ValueError(
-                f"package {owner}: cannot qualify '{path}' — index has {len(by_name)} "
-                f"rows named {parts[1]!r} with different groups; use class/group/name props path"
+                f"package {owner}: no props index row for group.name reference '{path}'"
             )
         raise ValueError(
             f"package {owner}: cannot qualify multi-segment ref '{path}' without property dump"

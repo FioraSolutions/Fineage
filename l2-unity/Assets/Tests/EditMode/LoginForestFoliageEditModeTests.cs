@@ -99,8 +99,8 @@ public sealed class LoginForestFoliageEditModeTests
             "Resources/Data/Textures/field_deco_T/Shader/Aden_gardengrass006_1.props.txt");
         Assert.IsTrue(File.Exists(propsPath), propsPath);
         string txt = File.ReadAllText(propsPath);
-        StringAssert.Contains("Diffuse = Texture'Aden_grass.Aden_gardengrass006'", txt);
-        StringAssert.Contains("Opacity = Texture'Aden_grass.Aden_gardengrass006'", txt);
+        StringAssert.Contains("Diffuse = Texture'field_deco_T.Aden_grass.Aden_gardengrass006'", txt);
+        StringAssert.Contains("Opacity = Texture'field_deco_T.Aden_grass.Aden_gardengrass006'", txt);
         StringAssert.Contains("AlphaTest = false", txt);
         StringAssert.Contains("ZWrite = false", txt);
     }
