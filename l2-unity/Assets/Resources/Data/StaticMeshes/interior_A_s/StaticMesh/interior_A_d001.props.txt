@@ -2,17 +2,23 @@ Materials[3] =
 {
     Materials[0] =
     {
-        Material = Texture'interior_A_d_wall05'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'interior_A_t.interior_A_d_wall05'
         EnableCollision = true
     }
     Materials[1] =
     {
-        Material = Texture'interior_A_d_deco13'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'interior_A_t.interior_A_d_deco13'
         EnableCollision = true
     }
     Materials[2] =
     {
-        Material = Texture'interior_A_d_floor'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'interior_A_t.interior_A_d_floor'
         EnableCollision = true
     }
 }

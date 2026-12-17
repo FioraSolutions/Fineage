@@ -45,22 +45,24 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
     public static void BuildSingleStaticMesh(L2StaticMesh staticMesh, GameObject container) {
         string who = string.IsNullOrEmpty(staticMesh.actorName) ? "StaticMeshActor" : staticMesh.actorName;
         if (!string.IsNullOrEmpty(staticMesh.unparsedStaticMesh)) {
-            Debug.LogError("[StaticMesh] " + who + " has an unparsed StaticMesh line: "
-                + staticMesh.unparsedStaticMesh + ". Skipping this actor.");
-            return;
+            throw new System.InvalidOperationException("[StaticMesh] " + who + " has an unparsed StaticMesh line: "
+                + staticMesh.unparsedStaticMesh);
         }
         if (string.IsNullOrEmpty(staticMesh.staticMesh)) {
-            Debug.LogError("[StaticMesh] " + who + " has no StaticMesh. Skipping this actor.");
-            return;
+            throw new System.InvalidOperationException("[StaticMesh] " + who + " has no StaticMesh");
+        }
+        if (string.IsNullOrEmpty(staticMesh.actorName)) {
+            throw new System.InvalidOperationException("[StaticMesh] " + staticMesh.staticMesh
+                + " has no StaticMeshActor Name= in t3d");
         }
         string meshPath = StaticMeshUtils.GetMeshPath(staticMesh.staticMesh);
         GameObject go = AssetDatabase.LoadAssetAtPath<GameObject>(meshPath);
         if (go == null) {
-            Debug.LogError("[StaticMesh] missing FBX for " + staticMesh.staticMesh + " at " + meshPath);
-            return;
+            throw new System.IO.FileNotFoundException("[StaticMesh] missing FBX for " + staticMesh.staticMesh
+                + " at " + meshPath, meshPath);
         }
 
-        float drawScale = staticMesh.scaleX != 0f ? staticMesh.scaleX : staticMesh.scale;
+        float drawScale = staticMesh.sawDrawScale ? staticMesh.scaleX : L2StaticMesh.Ue2DefaultDrawScale;
         L2Ue2ActorXform.Pose pose = L2Ue2ActorXform.Evaluate(
             new Vector3(staticMesh.x, staticMesh.y, staticMesh.z),
             staticMesh.eulerAngles,
@@ -76,94 +78,15 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
             go,
             pose.position,
             pose.rotation);
-        instantiated.name = staticMesh.staticMesh;
+        instantiated.name = staticMesh.actorName;
         instantiated.transform.localScale = pose.localScale;
         instantiated.transform.parent = container.transform;
-        AssignMissingMaterials(instantiated, meshPath, staticMesh.staticMesh);
-    }
-
-    /// <summary>
-    /// FBX import can leave MeshRenderer slots as null when the external
-    /// Materials/*.mat existed after the first import (lobby_back / Jungle03).
-    /// Resolve by material name next to the FBX; missing names are errors.
-    /// </summary>
-    static void AssignMissingMaterials(GameObject root, string meshPath, string meshRef)
-    {
-        string matDir = Path.Combine(Path.GetDirectoryName(meshPath) ?? "", "Materials")
-            .Replace('\\', '/');
-        var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
-        for (int r = 0; r < renderers.Length; r++)
-        {
-            MeshRenderer mr = renderers[r];
-            Material[] mats = mr.sharedMaterials;
-            if (mats == null || mats.Length == 0)
-            {
-                Debug.LogError("[StaticMesh] " + meshRef + " renderer " + mr.name
-                    + " has no material slots at " + meshPath);
-                continue;
-            }
-            bool changed = false;
-            for (int i = 0; i < mats.Length; i++)
-            {
-                if (mats[i] != null)
-                    continue;
-                string slotName = GuessMaterialName(mr, i);
-                Material mat = FindPackageMaterial(matDir, slotName, i);
-                if (mat == null)
-                {
-                    Debug.LogError("[StaticMesh] " + meshRef + " slot " + i
-                        + " is null; expected a material under " + matDir
-                        + (string.IsNullOrEmpty(slotName) ? "" : (" named " + slotName))
-                        + " for " + meshPath);
-                    continue;
-                }
-                mats[i] = mat;
-                changed = true;
-            }
-            if (changed)
-                mr.sharedMaterials = mats;
-        }
-    }
-
-    static string GuessMaterialName(MeshRenderer mr, int slot)
-    {
-        string assetPath = AssetDatabase.GetAssetPath(
-            PrefabUtility.GetCorrespondingObjectFromSource(mr.gameObject));
-        if (string.IsNullOrEmpty(assetPath))
-            assetPath = AssetDatabase.GetAssetPath(mr.gameObject);
-        if (!string.IsNullOrEmpty(assetPath))
-        {
-            Object[] assets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
-            int matIndex = 0;
-            for (int i = 0; i < assets.Length; i++)
-            {
-                if (assets[i] is Material m)
-                {
-                    if (matIndex == slot)
-                        return m.name;
-                    matIndex++;
-                }
-            }
-        }
-        return null;
-    }
-
-    static Material FindPackageMaterial(string matDir, string slotName, int slot)
-    {
-        if (!string.IsNullOrEmpty(slotName))
-        {
-            Material named = AssetDatabase.LoadAssetAtPath<Material>(matDir + "/" + slotName + ".mat");
-            if (named != null)
-                return named;
-        }
-        // Single-material packages (lobby_back → Jungle03.mat): the FBX slot is
-        // null after import, but Materials/ holds the only official diffuse mat.
-        if (!Directory.Exists(matDir))
-            return null;
-        string[] mats = Directory.GetFiles(matDir, "*.mat");
-        if (mats.Length == 1 && slot == 0)
-            return AssetDatabase.LoadAssetAtPath<Material>(mats[0].Replace('\\', '/'));
-        return null;
+        var collision = instantiated.GetComponent<L2InterludeStaticMeshActorCollision>();
+        if (collision == null)
+            collision = instantiated.AddComponent<L2InterludeStaticMeshActorCollision>();
+        collision.meshRef = staticMesh.staticMesh;
+        collision.CopyFrom(staticMesh.collision);
+        L2StaticMeshActorMaterialSlots.AssignMissingSlots(instantiated, meshPath, staticMesh.staticMesh);
     }
 }
 #endif

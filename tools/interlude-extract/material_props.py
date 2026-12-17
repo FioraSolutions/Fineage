@@ -9,7 +9,8 @@ not in that list, so umodel reports "Unknown class" and writes no props.
 
 Every Material subclass is rendered from an ExportPackageProperties dump
 (the same reader that writes docs/interlude-ref). Object references use the
-committed props form Class'Group.Name'. umodel is not called. Base Texture
+committed props form Class'Package.Group.Name' (export outer chain) or the
+import package chain from qualified_ref / import table. umodel is not called. Base Texture
 pixels stay on ExportNamedTextures.
 """
 from __future__ import annotations
@@ -55,6 +56,87 @@ _EXPORT_REF = re.compile(r"^export:([^:]+):(\d+):([^:]+):(.*)$")
 _IMPORT_REF = re.compile(r"^import:([^:]*):([^:]+):(.*)$")
 _SKIN_REF = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)'[^']+'")
 
+_COMBINE_OP = {
+    0: "CO_Use_Color_From_Material1",
+    1: "CO_Use_Color_From_Material2",
+    2: "CO_Multiply",
+    3: "CO_Add",
+    4: "CO_Subtract",
+    5: "CO_AlphaBlend_With_Mask",
+    6: "CO_Add_With_Mask_Modulation",
+    7: "CO_Use_Color_From_Mask",
+}
+_ALPHA_OP = {
+    0: "AO_Use_Mask",
+    1: "AO_Multiply",
+    2: "AO_Add",
+    3: "AO_Use_Alpha_From_Material1",
+    4: "AO_Use_Alpha_From_Material2",
+}
+_FADE_TYPE = {0: "FC_Linear", 1: "FC_Sinusoidal"}
+
+_COMBINER_DEFAULTS: dict[str, str] = {
+    "CombineOperation": "CO_Use_Color_From_Material1 (0)",
+    "AlphaOperation": "AO_Use_Mask (0)",
+    "Material1": "None",
+    "Material2": "None",
+    "Mask": "None",
+    "InvertMask": "false",
+    "Modulate2X": "false",
+    "Modulate4X": "false",
+}
+_COMBINER_ORDER = [
+    "CombineOperation",
+    "AlphaOperation",
+    "Material1",
+    "Material2",
+    "Mask",
+    "InvertMask",
+    "Modulate2X",
+    "Modulate4X",
+]
+_MATERIAL_TAIL = [
+    "FallbackMaterial = None",
+    "DefaultMaterial = None",
+    "SurfaceType = 0",
+    "bUseTextureAsHeat = false",
+    "HeatMaterial = None",
+]
+_FADECOLOR_DEFAULTS: dict[str, str] = {
+    "Color1": "(B=255,G=255,R=255,A=255)",
+    "Color2": "(B=255,G=255,R=255,A=255)",
+    "FadePeriod": "1",
+    "FadePhase": "0",
+    "ColorFadeType": "FC_Linear (0)",
+    "FallbackMaterial": "None",
+    "DefaultMaterial": "None",
+    "SurfaceType": "0",
+    "bUseTextureAsHeat": "false",
+    "HeatMaterial": "None",
+}
+# Native/matrix fields in a lossless TexModifier dump — not authorship props.
+_TEX_MODIFIER_DUMP_SKIP = frozenset({"M", "CurrentVJitter"})
+
+_OSC_TYPE = {
+    0: "OT_Pan",
+    1: "OT_Stretch",
+    2: "OT_StretchRepeat",
+    3: "OT_Jitter",
+}
+
+_FADECOLOR_ORDER = [
+    "Color1",
+    "Color2",
+    "FadePeriod",
+    "FadePhase",
+    "ColorFadeType",
+    "FallbackMaterial",
+    "DefaultMaterial",
+    "SurfaceType",
+    "bUseTextureAsHeat",
+    "HeatMaterial",
+]
+
 
 def ubyte(value: int) -> int:
     return int(value) & 0xFF
@@ -75,6 +157,9 @@ class Dump:
         self.by_index: dict[int, dict] = {}
         for exp in self.exports:
             self.by_index[int(exp["export_index"])] = exp
+        self.import_by_slot: dict[int, dict] = {}
+        for imp in self.imports:
+            self.import_by_slot[int(imp["import_index"])] = imp
 
     @classmethod
     def load(cls, path: Path) -> "Dump":
@@ -113,20 +198,88 @@ class Dump:
             return None
         return hits[0]
 
-    def object_token(self, ref: str) -> str:
+    def _parent_export(self, exp: dict) -> dict | None:
+        outer_idx = exp.get("outer_index")
+        if outer_idx is not None and int(outer_idx) > 0:
+            return self.by_index.get(int(outer_idx) - 1)
+        outer = exp.get("outer") or "none"
+        match = _EXPORT_REF.match(outer)
+        if match:
+            return self.by_index.get(int(match.group(2)))
+        return None
+
+    def qualified_export_path(self, exp: dict) -> str:
+        """Package.Group.Name from export outer chain (same idea as terrain_map_ref._object_path)."""
+        groups: list[str] = []
+        seen: set[int] = set()
+        parent = self._parent_export(exp)
+        while parent is not None:
+            idx = int(parent["export_index"])
+            if idx in seen:
+                break
+            seen.add(idx)
+            name = str(parent.get("name") or "")
+            if name:
+                groups.insert(0, name)
+            if (parent.get("outer") or "none") == "none" and int(parent.get("outer_index") or 0) == 0:
+                break
+            parent = self._parent_export(parent)
+        tail = [g for g in groups if g] + [str(exp.get("name") or "")]
+        pkg = canonical_package_name(self.package)
+        return ".".join([p for p in [pkg, *tail] if p])
+
+    def qualified_import_path(self, class_package: str, cls: str, name: str) -> str:
+        hits = [
+            imp for imp in self.imports
+            if imp.get("class_package") == class_package
+            and imp.get("class_name") == cls
+            and imp.get("object_name") == name
+        ]
+        if len(hits) != 1:
+            return ""
+        parts: list[str] = []
+        seen: set[int] = set()
+        current = hits[0]
+        for _ in range(32):
+            slot = int(current["import_index"])
+            if slot in seen:
+                break
+            seen.add(slot)
+            parts.insert(0, str(current.get("object_name") or ""))
+            pkg_idx = int(current.get("package_index") or 0)
+            if pkg_idx == 0:
+                break
+            if pkg_idx > 0:
+                raise ValueError(f"import outer {pkg_idx} is export in {self.package}")
+            current = self.import_by_slot[-pkg_idx - 1]
+        if not parts:
+            return ""
+        parts[0] = canonical_package_name(parts[0])
+        return ".".join(p for p in parts if p)
+
+    def object_token(self, ref: str, prop: dict | None = None) -> str:
         if not ref or ref == "none":
             return "None"
+        if prop is not None:
+            qualified = prop.get("qualified_ref")
+            if qualified:
+                imported = _IMPORT_REF.match(ref)
+                if imported:
+                    cls = imported.group(2)
+                    return f"{cls}'{qualified}'"
         export = _EXPORT_REF.match(ref)
         if export:
             _pkg, idx, cls, name = export.groups()
             target = self.by_index.get(int(idx))
-            group = self.group_of(target) if target is not None else ""
-            if group:
-                return f"{cls}'{group}.{name}'"
+            if target is not None:
+                return f"{cls}'{self.qualified_export_path(target)}'"
             return f"{cls}'{name}'"
         imported = _IMPORT_REF.match(ref)
         if imported:
             class_package, cls, name = imported.groups()
+            qualified = self.qualified_import_path(class_package, cls, name)
+            if qualified:
+                return f"{cls}'{qualified}'"
             group = self._import_group(class_package, cls, name)
             if group:
                 return f"{cls}'{group}.{name}'"
@@ -148,21 +301,31 @@ class Dump:
             return match.group(3)
         return ""
 
-    def format_value(self, prop: dict) -> str:
+    def format_value(self, prop: dict, ue_class: str = "") -> str:
         kind = prop.get("type")
+        name = str(prop.get("name") or "")
         if kind == "Bool":
             return "true" if prop.get("value") else "false"
         if kind == "Float":
             return fmt_float(prop["value"])
         if kind in ("Int", "Byte"):
-            return str(int(prop["value"]))
+            value = int(prop["value"])
+            if name in ("UOscillationType", "VOscillationType") and value in _OSC_TYPE:
+                return f"{_OSC_TYPE[value]} ({value})"
+            if ue_class == "Combiner" and name == "CombineOperation" and value in _COMBINE_OP:
+                return f"{_COMBINE_OP[value]} ({value})"
+            if ue_class == "Combiner" and name == "AlphaOperation" and value in _ALPHA_OP:
+                return f"{_ALPHA_OP[value]} ({value})"
+            if ue_class == "FadeColor" and name == "ColorFadeType" and value in _FADE_TYPE:
+                return f"{_FADE_TYPE[value]} ({value})"
+            return str(value)
         if kind in ("Name", "Str", "Class"):
             value = prop.get("value")
             if value is None:
                 raise ValueError(f"property {prop.get('name')} has no value")
             return str(value)
         if kind == "Object":
-            return self.object_token(str(prop.get("ref") or "none"))
+            return self.object_token(str(prop.get("ref") or "none"), prop)
         if kind == "Vector" or (kind == "Struct" and prop.get("vector")):
             vec = prop.get("vector") or prop.get("value") or {}
             return "(X={x},Y={y},Z={z})".format(**{k: fmt_float(vec[k]) for k in ("x", "y", "z")})
@@ -193,20 +356,51 @@ class Dump:
         objects = prop.get("object_array") or []
         ints = prop.get("int_array") or []
         if objects:
-            tokens = [self.object_token(str(item.get("ref") or "none")) for item in objects]
+            tokens = [self.object_token(str(item.get("ref") or "none"), item) for item in objects]
             return "( " + ", ".join(tokens) + " )"
         if ints:
             return "( " + ", ".join(str(int(v)) for v in ints) + " )"
         size = prop.get("array_size", 0)
         return f"(array size={size}; elements not stored in the property dump)"
 
+    def _props_map(self, exp: dict) -> dict[str, str]:
+        ue_class = str(exp.get("class") or "")
+        out: dict[str, str] = {}
+        for prop in exp.get("properties") or []:
+            name = str(prop["name"])
+            if name in _TEX_MODIFIER_DUMP_SKIP:
+                continue
+            if "array_index" in prop and int(prop["array_index"]) == 0:
+                # UE2 stores Modulate2X on some combiners as a single-element array.
+                pass
+            elif "array_index" in prop:
+                name = f"{name}[{int(prop['array_index'])}]"
+            out[name] = self.format_value(prop, ue_class)
+            if "array_index" in prop and int(prop["array_index"]) == 0:
+                out[str(prop["name"])] = out[name]
+        return out
+
     def render(self, exp: dict) -> str:
+        ue_class = str(exp.get("class") or "")
+        if ue_class == "Combiner":
+            merged = dict(_COMBINER_DEFAULTS)
+            merged.update(self._props_map(exp))
+            lines = [f"{key} = {merged[key]}" for key in _COMBINER_ORDER if key in merged]
+            lines.extend(_MATERIAL_TAIL)
+            return "\n".join(lines) + "\n"
+        if ue_class == "FadeColor":
+            merged = dict(_FADECOLOR_DEFAULTS)
+            merged.update(self._props_map(exp))
+            lines = [f"{key} = {merged[key]}" for key in _FADECOLOR_ORDER]
+            return "\n".join(lines) + "\n"
         lines: list[str] = []
         for prop in exp.get("properties") or []:
             name = str(prop["name"])
+            if name in _TEX_MODIFIER_DUMP_SKIP:
+                continue
             if "array_index" in prop:
                 name = f"{name}[{int(prop['array_index'])}]"
-            lines.append(f"{name} = {self.format_value(prop)}")
+            lines.append(f"{name} = {self.format_value(prop, ue_class)}")
         return "\n".join(lines) + ("\n" if lines else "")
 
 
@@ -245,13 +439,21 @@ def asset_package_name(package: str, root: Path = TEX_ASSETS) -> str:
     return package
 
 
-def props_dest(root: Path, package: str, ue_class: str, name: str, group: str = "") -> Path:
+def canonical_package_name(package: str, root: Path = TEX_ASSETS) -> str:
+    """Committed Resources package segment for object paths (matches on-disk folder case)."""
+    return asset_package_name(package, root)
+
+
+def props_dest(
+    root: Path, package: str, ue_class: str, name: str, group: str = "", *, use_group_folder: bool = True,
+) -> Path:
     # Match the folder case already committed under Textures/, so a
     # case-sensitive checkout does not grow a second L2_Skies next to l2_skies.
-    # A non-empty group is its own directory: two exports can share a name
-    # (TexPanner0 in Shaders and in moon) and must not share a file.
+    # Committed props use <package>/<Class>/<Name>.props.txt so ue2-props-index kind
+    # matches the UE2 class. A group subfolder is only for name collisions (two
+    # TexPanner0 exports); see write_package copy into class/group/name.
     dest = root / asset_package_name(package) / ue_class
-    if group:
+    if group and use_group_folder:
         dest = dest / group
     return dest / f"{name}.props.txt"
 
@@ -350,6 +552,26 @@ def write_rendered(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def material_name_collision_keys(dump: Dump) -> set[tuple[str, str]]:
+    """(ue_class, name) keys shared by more than one material export in the package."""
+    buckets: dict[tuple[str, str], int] = {}
+    for exp in material_exports(dump):
+        key = (str(exp["class"]), str(exp["name"]).lower())
+        buckets[key] = buckets.get(key, 0) + 1
+    return {key for key, count in buckets.items() if count > 1}
+
+
+def props_path_for_export(
+    props_out: Path, dump: Dump, exp: dict, collision_keys: set[tuple[str, str]],
+) -> Path:
+    name = str(exp["name"])
+    ue_class = str(exp["class"])
+    group = dump.group_of(exp)
+    key = (ue_class, name.lower())
+    use_group = key in collision_keys and bool(group)
+    return props_dest(props_out, dump.package, ue_class, name, group, use_group_folder=use_group)
+
+
 def material_exports(dump: Dump, idx: ExportIndex | None = None) -> list[dict]:
     idx = idx or index()
     out: list[dict] = []
@@ -363,14 +585,15 @@ def material_exports(dump: Dump, idx: ExportIndex | None = None) -> list[dict]:
 def write_package(dump: Dump, props_out: Path, existing_roots: list[Path]) -> list[Path]:
     """Write props for every Material subclass that is not already on disk.
 
-    A grouped export whose values already live in a group-less file is copied
-    to class/group/name so lookup by group does not hit the other export.
-    The legacy file is left in place.
+    Unique names land at ``<package>/<Class>/<Name>.props.txt``. Colliding names in
+    different groups land at ``<package>/<Class>/<Group>/<Name>.props.txt`` with each
+    export's own rendered text.
     """
     written: list[Path] = []
     rendered_at: dict[Path, str] = {}
     incomplete: list[str] = []
     roots = list(existing_roots) + [props_out]
+    collision_keys = material_name_collision_keys(dump)
     for exp in material_exports(dump):
         name = str(exp["name"])
         ue_class = str(exp["class"])
@@ -382,27 +605,15 @@ def write_package(dump: Dump, props_out: Path, existing_roots: list[Path]) -> li
                 "property dump has an array size and no elements"
             )
             continue
+        dest = props_path_for_export(props_out, dump, exp, collision_keys)
         have = props_satisfied(roots, dump.package, name, group, text)
-        dest = props_dest(props_out, dump.package, ue_class, name, group)
-        if have is not None:
-            # Copy a group-less file into class/group/ only when the name is
-            # shared. A unique name is already found by the group-less fallback.
-            same_name = list(iter_named(roots, dump.package, name + ".props.txt"))
-            if (
-                group
-                and not _in_group(have, group)
-                and len(same_name) > 1
-                and not dest.is_file()
-            ):
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(have.read_bytes())
-                written.append(dest)
+        if have is not None and have.resolve() == dest.resolve():
             continue
         prior = rendered_at.get(dest)
         if prior is not None and prior != text:
             raise SystemExit(
                 f"package={dump.package} group={group} name={name} class={ue_class} "
-                f"shares {dest.name} with another export whose props differ; not overwritten"
+                f"shares {dest} with another export whose props differ; not overwritten"
             )
         rendered_at[dest] = text
         before = dest.is_file()

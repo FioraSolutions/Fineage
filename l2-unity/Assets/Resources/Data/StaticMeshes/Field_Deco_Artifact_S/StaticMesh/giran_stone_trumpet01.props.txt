@@ -1,0 +1,34 @@
+Materials[6] =
+{
+    Materials[0] =
+    {
+        Material = Texture'Field_Deco_Artifact_T.stone_altar.giran_stone_pose01_00'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        Material = Shader'Field_Deco_Artifact_T.stone_altar.giran_stone_pose01_01_m'
+        EnableCollision = true
+    }
+    Materials[2] = { Material=None, EnableCollision=true }
+    Materials[3] =
+    {
+        Material = Shader'Field_Deco_Artifact_T.stone_altar.giran_stone_flag_m'
+        EnableCollision = true
+    }
+    Materials[4] =
+    {
+        Material = Texture'Field_Deco_Artifact_T.stone_altar.field_statues06'
+        EnableCollision = true
+    }
+    Materials[5] =
+    {
+        Material = Texture'Field_Deco_Artifact_T.stone_altar.field_statues08'
+        EnableCollision = true
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

@@ -39,6 +39,9 @@ public partial class TextureUtils
         }
 
         string[] folderTexture = L2MetaDataUtils.GetFolderAndFileFromInfo(value);
+        if (folderTexture == null || folderTexture.Length < 2
+            || string.IsNullOrEmpty(folderTexture[0]) || string.IsNullOrEmpty(folderTexture[1]))
+            return null;
         return ResolveTextureAsset(TextureRoot + "/" + folderTexture[0] + "/Materials/" + folderTexture[1] + ".mat");
     }
 

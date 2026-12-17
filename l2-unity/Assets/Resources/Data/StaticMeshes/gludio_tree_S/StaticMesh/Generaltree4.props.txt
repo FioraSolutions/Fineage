@@ -2,17 +2,23 @@ Materials[3] =
 {
     Materials[0] =
     {
-        Material = Texture'General.gludiobarkGe1rt'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Gludio_Tree_T.General.gludiobarkGe1rt'
         EnableCollision = true
     }
     Materials[1] =
     {
-        Material = Texture'General.gludiobarkGe1'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Gludio_Tree_T.General.gludiobarkGe1'
         EnableCollision = true
     }
     Materials[2] =
     {
-        Material = Shader'General.gludioleafGen1D_1'
+        bNoDynamicShadowCast = true
+        EnableCollisionforShadow = true
+        Material = Shader'Gludio_Tree_T.General.gludioleafGen1D_1'
         EnableCollision = false
     }
 }

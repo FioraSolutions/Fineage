@@ -16,6 +16,21 @@ public static class L2Ue2MaterialChain
 {
     public const string ChainShaderName = "L2/World/Ue2Chain";
 
+    public enum MaterialOperandKind
+    {
+        Unresolved = 0,
+        Texture,
+        FadeColor,
+        Combiner,
+    }
+
+    public enum CombineMaterial2Kind
+    {
+        None = 0,
+        Texture,
+        FadeColor,
+    }
+
     public struct UvMod
     {
         public float ScaleU;
@@ -35,6 +50,8 @@ public static class L2Ue2MaterialChain
         public float OscVAmp;
         public float OscUOffset;
         public float OscVOffset;
+        /// <summary>Constant UV rotation in turns (UE2 rotator yaw / 65536).</summary>
+        public float RotTurns;
 
         public static UvMod Identity => new UvMod { ScaleU = 1f, ScaleV = 1f };
     }
@@ -67,6 +84,16 @@ public static class L2Ue2MaterialChain
         public int AlphaOp = -1;
         public string CombineTexture;
         public string CombineMaskTexture;
+        public bool CombineInvertMask;
+        public bool CombineModulate2X;
+        public bool CombineModulate4X;
+        public bool HasCombineMaterial2Fade;
+        public CombineMaterial2Kind CombineMaterial2;
+        public Color CombineFadeColor1 = Color.white;
+        public Color CombineFadeColor2 = Color.white;
+        public float CombineFadePeriod = 1f;
+        public float CombineFadePhase;
+        public int CombineFadeType;
         public UvMod DiffuseUv = UvMod.Identity;
         public UvMod OpacityUv = UvMod.Identity;
         public UvMod SpecularUv = UvMod.Identity;
@@ -110,8 +137,8 @@ public static class L2Ue2MaterialChain
 
     static readonly HashSet<string> KnownOps = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Texture", "Shader", "Combiner", "FinalBlend", "ColorModifier", "TexPanner", "TexPannerTriggered",
-        "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler",
+        "Texture", "Shader", "Combiner", "FinalBlend", "ColorModifier", "FadeColor", "TexPanner", "TexPannerTriggered",
+        "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler", "TexRotator",
     };
 
     static readonly HashSet<string> ShaderProps = new HashSet<string>(StringComparer.Ordinal)
@@ -128,6 +155,12 @@ public static class L2Ue2MaterialChain
     static readonly HashSet<string> CombinerProps = new HashSet<string>(StringComparer.Ordinal)
     {
         "CombineOperation", "AlphaOperation", "Material1", "Material2", "Mask", "InvertMask", "Modulate2X", "Modulate4X",
+    };
+
+    static readonly HashSet<string> FadeColorProps = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "Color1", "Color2", "FadePeriod", "FadePhase", "ColorFadeType", "FallbackMaterial", "DefaultMaterial",
+        "SurfaceType", "bUseTextureAsHeat", "HeatMaterial",
     };
 
     static readonly HashSet<string> FinalBlendProps = new HashSet<string>(StringComparer.Ordinal)
@@ -172,6 +205,11 @@ public static class L2Ue2MaterialChain
     {
         "Material", "UScale", "VScale", "UOffset", "VOffset",
         "TexCoordSource", "TexCoordCount", "TexCoordProjected",
+    };
+
+    static readonly HashSet<string> RotatorProps = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "Material", "Rotation", "TexRotationType", "ConstantRotation",
     };
 
     /// <summary>
@@ -269,6 +307,16 @@ public static class L2Ue2MaterialChain
             return sample;
         ApplyOsc(ref sample.ScaleU, ref sample.OffsetU, mod.OscUType, mod.OscURate, mod.OscUPhase, mod.OscUAmp, mod.OscUOffset, time);
         ApplyOsc(ref sample.ScaleV, ref sample.OffsetV, mod.OscVType, mod.OscVRate, mod.OscVPhase, mod.OscVAmp, mod.OscVOffset, time);
+        if (Mathf.Abs(mod.RotTurns) > 1e-8f)
+        {
+            float ang = mod.RotTurns * Mathf.PI * 2f;
+            float c = Mathf.Cos(ang);
+            float s = Mathf.Sin(ang);
+            float u = sample.OffsetU - 0.5f;
+            float v = sample.OffsetV - 0.5f;
+            sample.OffsetU = u * c - v * s + 0.5f;
+            sample.OffsetV = u * s + v * c + 0.5f;
+        }
         return sample;
     }
 
@@ -311,6 +359,7 @@ public static class L2Ue2MaterialChain
 
     struct Slot
     {
+        public MaterialOperandKind OperandKind;
         public string Texture;
         public int USize;
         public int VSize;
@@ -320,8 +369,28 @@ public static class L2Ue2MaterialChain
         public string CombineTexture;
         public string CombineMask;
         public UvMod CombineUv;
+        public bool CombineInvertMask;
+        public bool CombineModulate2X;
+        public bool CombineModulate4X;
+        public bool HasCombineMaterial2Fade;
+        public CombineMaterial2Kind CombineMaterial2Kind;
+        public Color CombineFadeColor1;
+        public Color CombineFadeColor2;
+        public float CombineFadePeriod;
+        public float CombineFadePhase;
+        public int CombineFadeType;
         public int EnvType;
         public bool IsEnv;
+
+        public static Slot Empty => new Slot
+        {
+            Uv = UvMod.Identity,
+            CombineOp = -1,
+            AlphaOp = -1,
+            EnvType = -1,
+            OperandKind = MaterialOperandKind.Unresolved,
+            CombineMaterial2Kind = CombineMaterial2Kind.None,
+        };
     }
 
     static void ExecuteRoot(Ctx ctx, string name, string body, Eval eval)
@@ -438,6 +507,16 @@ public static class L2Ue2MaterialChain
             eval.CombineTexture = slot.CombineTexture;
             eval.CombineMaskTexture = slot.CombineMask;
             eval.CombineUv = slot.CombineUv;
+            eval.CombineInvertMask = slot.CombineInvertMask;
+            eval.CombineModulate2X = slot.CombineModulate2X;
+            eval.CombineModulate4X = slot.CombineModulate4X;
+            eval.HasCombineMaterial2Fade = slot.HasCombineMaterial2Fade;
+            eval.CombineMaterial2 = slot.CombineMaterial2Kind;
+            eval.CombineFadeColor1 = slot.CombineFadeColor1;
+            eval.CombineFadeColor2 = slot.CombineFadeColor2;
+            eval.CombineFadePeriod = slot.CombineFadePeriod;
+            eval.CombineFadePhase = slot.CombineFadePhase;
+            eval.CombineFadeType = slot.CombineFadeType;
         }
         if (slot.IsEnv)
         {
@@ -448,7 +527,7 @@ public static class L2Ue2MaterialChain
 
     static Slot ResolveRef(Ctx ctx, string raw, string viaOp)
     {
-        var empty = new Slot { Uv = UvMod.Identity, CombineOp = -1, AlphaOp = -1, EnvType = -1 };
+        Slot empty = Slot.Empty;
         if (IsNone(raw))
             return empty;
         Match m = ObjRefRe.Match(raw.Trim());
@@ -495,6 +574,7 @@ public static class L2Ue2MaterialChain
         if (op == "Texture")
         {
             empty.Texture = full;
+            empty.OperandKind = MaterialOperandKind.Texture;
             if (full.StartsWith("export:", StringComparison.Ordinal)
                 && stored != null)
             {
@@ -525,12 +605,9 @@ public static class L2Ue2MaterialChain
 
     static Slot ResolveNode(Ctx ctx, string name, string body, string op)
     {
-        var slot = new Slot { Uv = UvMod.Identity, CombineOp = -1, AlphaOp = -1, EnvType = -1 };
+        Slot slot = Slot.Empty;
         if (ctx.Depth > 8 || !ctx.Seen.Add(name))
-        {
-            Error(ctx.Eval, ctx.Root, op, "'" + name + "' chain depth exceeded");
-            return slot;
-        }
+            throw ChainFailure(ctx, op, "'" + name + "' chain depth exceeded");
         ctx.Depth++;
         string previousQualified = ctx.CurrentQualified;
         ctx.CurrentQualified = name;
@@ -550,11 +627,17 @@ public static class L2Ue2MaterialChain
             case "TexScaler":
                 slot = ResolveScaler(ctx, props);
                 break;
+            case "TexRotator":
+                slot = ResolveRotator(ctx, props);
+                break;
             case "TexEnvMap":
                 slot = ResolveEnv(ctx, props);
                 break;
             case "Combiner":
                 slot = ResolveCombiner(ctx, props);
+                break;
+            case "FadeColor":
+                slot = ResolveFadeColor(ctx, props);
                 break;
             case "Shader":
                 // A Shader inside a ColorModifier/FinalBlend is still a child
@@ -693,55 +776,203 @@ public static class L2Ue2MaterialChain
         return slot;
     }
 
+    // Combiner.uc EColorOperation / EAlphaOperation — which operands the native combine reads.
+    static bool CombinerUsesMaterial1(string combineName)
+    {
+        return combineName != "CO_Use_Color_From_Material2" && combineName != "CO_Use_Color_From_Mask";
+    }
+
+    static bool CombinerUsesMaterial2(string combineName)
+    {
+        return combineName != "CO_Use_Color_From_Material1" && combineName != "CO_Use_Color_From_Mask";
+    }
+
+    static bool CombinerUsesMaskColor(string combineName)
+    {
+        return combineName == "CO_Use_Color_From_Mask";
+    }
+
+    static bool OperandResolved(Slot slot, string operandOp)
+    {
+        return operandOp switch
+        {
+            "FadeColor" => slot.OperandKind == MaterialOperandKind.FadeColor,
+            "Combiner" => slot.OperandKind == MaterialOperandKind.Combiner,
+            _ => slot.OperandKind == MaterialOperandKind.Texture && !string.IsNullOrEmpty(slot.Texture),
+        };
+    }
+
+    static void EnsureCombinerOperand(Ctx ctx, string which, string raw, string operandOp, Slot operand)
+    {
+        if (operandOp == "FadeColor" && which == "Material1")
+            throw ChainFailure(ctx, "Combiner", which + " FadeColor is not supported: " + raw);
+        if (operandOp == "Combiner" && operand.OperandKind == MaterialOperandKind.Combiner)
+            return;
+        if (!OperandResolved(operand, operandOp))
+            throw ChainFailure(ctx, "Combiner", which + " unresolved: " + raw);
+    }
+
+    static void CopyCombinerMaterial2(ref Slot slot, Slot operand)
+    {
+        if (operand.OperandKind == MaterialOperandKind.Combiner)
+        {
+            slot.CombineTexture = operand.CombineTexture;
+            slot.CombineUv = operand.CombineUv.ScaleU == 0f ? UvMod.Identity : operand.CombineUv;
+        }
+        else
+        {
+            slot.CombineTexture = operand.Texture;
+            slot.CombineUv = operand.Uv.ScaleU == 0f ? UvMod.Identity : operand.Uv;
+        }
+
+        slot.HasCombineMaterial2Fade = operand.OperandKind == MaterialOperandKind.FadeColor
+                                       || operand.HasCombineMaterial2Fade;
+        slot.CombineMaterial2Kind = operand.OperandKind == MaterialOperandKind.FadeColor
+            ? CombineMaterial2Kind.FadeColor
+            : operand.CombineMaterial2Kind == CombineMaterial2Kind.None
+                ? CombineMaterial2Kind.Texture
+                : operand.CombineMaterial2Kind;
+        slot.CombineFadeColor1 = operand.CombineFadeColor1;
+        slot.CombineFadeColor2 = operand.CombineFadeColor2;
+        slot.CombineFadePeriod = operand.CombineFadePeriod;
+        slot.CombineFadePhase = operand.CombineFadePhase;
+        slot.CombineFadeType = operand.CombineFadeType;
+    }
+
     static Slot ResolveCombiner(Ctx ctx, Dictionary<string, string> props)
     {
-        var slot = new Slot { Uv = UvMod.Identity, CombineOp = -1, AlphaOp = -1, EnvType = -1 };
+        Slot slot = Slot.Empty;
         if (!props.TryGetValue("CombineOperation", out string cop) || !TryEnum(cop, "CO_", out int combine, out string combineName))
-        {
-            Error(ctx.Eval, ctx.Root, "Combiner", "property CombineOperation missing");
-            return slot;
-        }
+            throw ChainFailure(ctx, "Combiner", "property CombineOperation missing");
         if (!KnownCombine(combineName))
-        {
-            Error(ctx.Eval, ctx.Root, "Combiner", "property CombineOperation '" + combineName + "' unknown");
-            return slot;
-        }
+            throw ChainFailure(ctx, "Combiner", "property CombineOperation '" + combineName + "' unknown");
         slot.CombineOp = combine;
-        if (props.TryGetValue("AlphaOperation", out string aop) && TryEnum(aop, "AO_", out int alpha, out string alphaName))
+        int alpha = 0;
+        string alphaName = "AO_Use_Mask";
+        if (props.TryGetValue("AlphaOperation", out string aop))
         {
+            if (!TryEnum(aop, "AO_", out alpha, out alphaName))
+                throw ChainFailure(ctx, "Combiner", "property AlphaOperation unparseable: " + aop);
             if (!KnownAlpha(alphaName))
-                Error(ctx.Eval, ctx.Root, "Combiner", "property AlphaOperation '" + alphaName + "' unknown");
-            else
-                slot.AlphaOp = alpha;
+                throw ChainFailure(ctx, "Combiner", "property AlphaOperation '" + alphaName + "' unknown");
         }
-        Slot a = props.TryGetValue("Material1", out string m1) && !IsNone(m1) ? ResolveRef(ctx, m1, "Combiner") : slot;
-        Slot b = props.TryGetValue("Material2", out string m2) && !IsNone(m2) ? ResolveRef(ctx, m2, "Combiner") : default;
-        slot.Texture = a.Texture;
-        slot.Uv = a.Uv;
-        slot.CombineOp = combine;
-        slot.CombineTexture = b.Texture;
-        slot.CombineUv = b.Uv.ScaleU == 0f ? UvMod.Identity : b.Uv;
+        slot.AlphaOp = alpha;
+
+        if (CombinerUsesMaterial1(combineName))
+        {
+            if (!props.TryGetValue("Material1", out string m1) || IsNone(m1))
+                throw ChainFailure(ctx, "Combiner", "property Material1 missing for " + combineName);
+            string operandOp = ObjRefRe.Match(m1.Trim()).Groups[1].Value;
+            Slot a = ResolveRef(ctx, m1, "Combiner");
+            EnsureCombinerOperand(ctx, "Material1", m1, operandOp, a);
+            if (operandOp == "Combiner" && a.OperandKind == MaterialOperandKind.Combiner)
+                slot = a;
+            else
+            {
+                slot.Texture = a.Texture;
+                slot.Uv = a.Uv;
+            }
+        }
+
+        if (CombinerUsesMaterial2(combineName))
+        {
+            if (!props.TryGetValue("Material2", out string m2) || IsNone(m2))
+                throw ChainFailure(ctx, "Combiner", "property Material2 missing for " + combineName);
+            string operandOp = ObjRefRe.Match(m2.Trim()).Groups[1].Value;
+            Slot b = ResolveRef(ctx, m2, "Combiner");
+            EnsureCombinerOperand(ctx, "Material2", m2, operandOp, b);
+            CopyCombinerMaterial2(ref slot, b);
+        }
+
+        if (CombinerUsesMaskColor(combineName) && (!props.TryGetValue("Mask", out string needMask) || IsNone(needMask)))
+            throw ChainFailure(ctx, "Combiner", "property Mask missing for " + combineName);
         if (props.TryGetValue("Mask", out string mask) && !IsNone(mask))
         {
             Slot ms = ResolveRef(ctx, mask, "Combiner");
+            if (ms.OperandKind != MaterialOperandKind.Texture || string.IsNullOrEmpty(ms.Texture))
+                throw ChainFailure(ctx, "Combiner", "property Mask unresolved: " + mask);
             slot.CombineMask = ms.Texture;
         }
-        if (props.TryGetValue("InvertMask", out string inv) && inv == "true")
-            Error(ctx.Eval, ctx.Root, "Combiner", "property InvertMask is set and not executed");
-        if (props.TryGetValue("Modulate2X", out string m2x) && m2x == "true")
-            Error(ctx.Eval, ctx.Root, "Combiner", "property Modulate2X is set and not executed");
-        if (props.TryGetValue("Modulate4X", out string m4x) && m4x == "true")
-            Error(ctx.Eval, ctx.Root, "Combiner", "property Modulate4X is set and not executed");
+
+        slot.CombineOp = combine;
+        slot.CombineInvertMask = Bool(props, "InvertMask");
+        slot.CombineModulate2X = Bool(props, "Modulate2X");
+        slot.CombineModulate4X = Bool(props, "Modulate4X");
+        if (slot.CombineModulate2X && slot.CombineModulate4X)
+            throw ChainFailure(ctx, "Combiner", "properties Modulate2X and Modulate4X are both set");
+        slot.OperandKind = MaterialOperandKind.Combiner;
+        return slot;
+    }
+
+    static Slot ResolveFadeColor(Ctx ctx, Dictionary<string, string> props)
+    {
+        Slot slot = Slot.Empty;
+        if (!TryParseUnrealBgraColor(props, "Color1", out Color c1))
+            throw ChainFailure(ctx, "FadeColor", "property Color1 missing");
+        if (!TryParseUnrealBgraColor(props, "Color2", out Color c2))
+            throw ChainFailure(ctx, "FadeColor", "property Color2 missing");
+        slot.HasCombineMaterial2Fade = true;
+        slot.OperandKind = MaterialOperandKind.FadeColor;
+        slot.CombineMaterial2Kind = CombineMaterial2Kind.FadeColor;
+        slot.CombineFadeColor1 = c1;
+        slot.CombineFadeColor2 = c2;
+        if (props.TryGetValue("FadePeriod", out string periodRaw) &&
+            float.TryParse(periodRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out float period) && period > 0f)
+            slot.CombineFadePeriod = period;
+        if (props.TryGetValue("FadePhase", out string phaseRaw) &&
+            float.TryParse(phaseRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out float phase))
+            slot.CombineFadePhase = phase;
+        if (props.TryGetValue("ColorFadeType", out string typeRaw) &&
+            TryEnum(typeRaw, "FC_", out int fadeType, out _))
+            slot.CombineFadeType = fadeType;
+        else if (props.TryGetValue("ColorFadeType", out typeRaw) &&
+                 int.TryParse(typeRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int fadeTypeInt))
+            slot.CombineFadeType = fadeTypeInt;
+        return slot;
+    }
+
+    /// <summary>ConstantMaterial/FadeColor.uc GetColor — sinusoidal fade between Color1 and Color2.</summary>
+    public static Color SampleFadeColor(Color color1, Color color2, float period, float phase, int fadeType, float timeSeconds)
+    {
+        if (period <= 0f)
+            return color1;
+        float t = timeSeconds / period + phase;
+        float alpha;
+        if (fadeType == 1) // FC_Sinusoidal — FadeColor.uc / UE2 ConstantMaterial
+            alpha = 0.5f + 0.5f * Mathf.Sin(Mathf.PI * 2f * t);
+        else // FC_Linear
+            alpha = t - Mathf.Floor(t);
+        return Color.Lerp(color1, color2, Mathf.Clamp01(alpha));
+    }
+
+    static InvalidOperationException ChainFailure(Ctx ctx, string op, string detail)
+    {
+        return new InvalidOperationException(
+            "[Ue2Material] material " + ctx.Root + " package " + ctx.CurrentQualified + " op " + op + " " + detail);
+    }
+
+    static Slot ResolveRotator(Ctx ctx, Dictionary<string, string> props)
+    {
+        if (props.TryGetValue("TexRotationType", out string typeRaw) &&
+            TryEnum(typeRaw, "TR_", out _, out string typeName) &&
+            typeName != "TR_FixedRotation")
+            throw ChainFailure(ctx, "TexRotator", "property TexRotationType '" + typeName + "' is not executed");
+        Slot slot = Child(ctx, props, "TexRotator");
+        if (props.TryGetValue("Rotation", out string rotRaw) && TryYaw(rotRaw, out int yaw))
+        {
+            UvMod uv = slot.Uv;
+            uv.RotTurns = yaw / 65536f;
+            slot.Uv = uv;
+        }
+        if (!string.IsNullOrEmpty(slot.Texture))
+            slot.OperandKind = MaterialOperandKind.Texture;
         return slot;
     }
 
     static Slot Child(Ctx ctx, Dictionary<string, string> props, string op)
     {
         if (!props.TryGetValue("Material", out string mat) || IsNone(mat))
-        {
-            Error(ctx.Eval, ctx.Root, op, "property Material missing");
-            return new Slot { Uv = UvMod.Identity, CombineOp = -1, AlphaOp = -1, EnvType = -1 };
-        }
+            throw ChainFailure(ctx, op, "property Material missing");
         return ResolveRef(ctx, mat, op);
     }
 
@@ -995,7 +1226,16 @@ public static class L2Ue2MaterialChain
                 Error(eval, eval.MaterialName ?? name, op, "unparsed line '" + line + "'");
                 continue;
             }
-            map[m.Groups[1].Value] = m.Groups[2].Value.Trim();
+            string key = m.Groups[1].Value;
+            string value = m.Groups[2].Value.Trim();
+            map[key] = value;
+            int bracket = key.IndexOf('[');
+            if (bracket > 0 && key.EndsWith("]", StringComparison.Ordinal))
+            {
+                string indexText = key.Substring(bracket + 1, key.Length - bracket - 2);
+                if (indexText == "0")
+                    map[key.Substring(0, bracket)] = value;
+            }
         }
         return map;
     }
@@ -1010,6 +1250,8 @@ public static class L2Ue2MaterialChain
     {
         "EnableCollision", "UseSimpleLineCollision", "UseSimpleBoxCollision", "UseSimpleKarmaCollision",
         "UseVertexColor", "InternalVersion",
+        // Cruma dump of TexModifier native matrix / jitter state — not UE2 editable props.
+        "M", "CurrentVJitter",
     };
 
     /// <summary>Every property name the chain knows anywhere, seeded from the per-operator sets.</summary>
@@ -1034,10 +1276,12 @@ public static class L2Ue2MaterialChain
         yield return CombinerProps;
         yield return FinalBlendProps;
         yield return ColorModifierProps;
+        yield return FadeColorProps;
         yield return PannerProps;
         yield return OscProps;
         yield return EnvProps;
         yield return ScalerProps;
+        yield return RotatorProps;
         yield return TexModifierProps;
     }
 
@@ -1079,6 +1323,9 @@ public static class L2Ue2MaterialChain
             return "TexOscillator";
         if (body.IndexOf("EnvMapType", StringComparison.Ordinal) >= 0)
             return "TexEnvMap";
+        if (body.IndexOf("ColorFadeType", StringComparison.Ordinal) >= 0 ||
+            body.IndexOf("FadePeriod", StringComparison.Ordinal) >= 0)
+            return "FadeColor";
         if (body.IndexOf("UScale", StringComparison.Ordinal) >= 0 ||
             body.IndexOf("VScale", StringComparison.Ordinal) >= 0)
             return "TexScaler";
@@ -1228,8 +1475,27 @@ public static class L2Ue2MaterialChain
 
     static bool Bool(Dictionary<string, string> props, string key)
     {
-        return props.TryGetValue(key, out string raw) &&
-               string.Equals(raw, "true", StringComparison.OrdinalIgnoreCase);
+        if (!props.TryGetValue(key, out string raw))
+            return false;
+        return string.Equals(raw, "true", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static bool TryParseUnrealBgraColor(Dictionary<string, string> props, string key, out Color color)
+    {
+        color = Color.white;
+        if (!props.TryGetValue(key, out string raw))
+            return false;
+        Match match = Regex.Match(raw,
+            @"B\s*=\s*(-?\d+)\s*,\s*G\s*=\s*(-?\d+)\s*,\s*R\s*=\s*(-?\d+)\s*,\s*A\s*=\s*(-?\d+)",
+            RegexOptions.IgnoreCase);
+        if (!match.Success)
+            return false;
+        color = new Color(
+            Byte(int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture)) / 255f,
+            Byte(int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture)) / 255f,
+            Byte(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)) / 255f,
+            Byte(int.Parse(match.Groups[4].Value, CultureInfo.InvariantCulture)) / 255f);
+        return true;
     }
 
     static bool IsNone(string raw)

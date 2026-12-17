@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
@@ -14,6 +15,75 @@ public sealed class NpcAnimCatalogEditModeTests
         string path = Path.Combine(Application.streamingAssetsPath, AnimNotifyTable.RelativePath);
         AnimNotifyTable.TextOverride = null;
         AnimNotifyTable.LoadFrom(File.ReadAllText(path), path);
+    }
+
+    [Test]
+    public void Resource_take_maps_fox_wait_to_young_fox_identity_take()
+    {
+        string take = InterludeAnimResourceTakeTable.ResourcesTakeName("Fox_anim", "Wait");
+        Assert.AreEqual("Wait", take);
+    }
+
+    [Test]
+    public void Resource_take_maps_e_guard_morc_run_bow_to_nested_Model_take()
+    {
+        string take = InterludeAnimResourceTakeTable.ResourcesTakeName("e_guard_MOrc_anim", "run_bow");
+        Assert.AreEqual("e_guard_MOrc_m00.ao_ao_Run_Bow", take);
+    }
+
+    [Test]
+    public void Resource_take_maps_e_guard_mdwarf_run_bow_to_nested_Model_take()
+    {
+        string take = InterludeAnimResourceTakeTable.ResourcesTakeName("e_guard_MDwarf_anim", "run_bow");
+        Assert.AreEqual("e_guard_MDwarf_m00.ao_ao_Run_Bow", take);
+    }
+
+    [Test]
+    public void Every_shipped_creature_clip_with_animtween_row_resolves_in_resource_take_catalog()
+    {
+        AnimTweenTable table = AnimTweenTable.Instance;
+        string animRoot = Path.Combine(Application.dataPath, "Resources/Data/Animations");
+        string[] packages = { "LineageMonsters", "LineageNPCs", "LineageNPCs4" };
+        var misses = new List<string>(32);
+
+        for (int p = 0; p < packages.Length; p++)
+        {
+            string packageDir = Path.Combine(animRoot, packages[p]);
+            if (!Directory.Exists(packageDir))
+                continue;
+
+            foreach (string animPath in Directory.EnumerateFiles(packageDir, "*.anim", SearchOption.AllDirectories))
+            {
+                string stem = Path.GetFileNameWithoutExtension(animPath);
+                string meshStem = ClipMeshStem(stem);
+                if (string.IsNullOrEmpty(meshStem))
+                    continue;
+
+                string resourcesTake = TryResourcesTakeSuffix(meshStem, stem);
+                if (string.IsNullOrEmpty(resourcesTake))
+                    continue;
+
+                string sequence = AnimTweenSequenceFromShippedClip(stem, resourcesTake);
+                if (string.IsNullOrEmpty(sequence))
+                    continue;
+
+                string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, stem);
+                if (!table.TryResolveExactSequence(meshAnim, sequence, out string canonicalSeq))
+                    continue;
+
+                try
+                {
+                    InterludeAnimResourceTakeTable.ResourcesTakeName(meshAnim, canonicalSeq);
+                }
+                catch (Exception ex)
+                {
+                    misses.Add(meshAnim + "\t" + canonicalSeq + "\t" + stem + " → " + ex.Message);
+                }
+            }
+        }
+
+        if (misses.Count > 0)
+            Assert.Fail("Missing InterludeAnimResourceTake rows:\n" + string.Join("\n", misses));
     }
 
     [Test]
@@ -82,5 +152,42 @@ public sealed class NpcAnimCatalogEditModeTests
         var ex = Assert.Throws<InvalidOperationException>(() =>
             InterludeAnimClipNameParse.AnimTweenSequenceFromClipName("not.a.shipped.l2.clip"));
         StringAssert.Contains("not.a.shipped.l2.clip", ex.Message);
+    }
+
+    static string ClipMeshStem(string clipName)
+    {
+        if (string.IsNullOrEmpty(clipName))
+            return null;
+        int idx = clipName.IndexOf(".ao_", StringComparison.OrdinalIgnoreCase);
+        if (idx <= 0)
+            return null;
+        return clipName.Substring(0, idx);
+    }
+
+    static string TryResourcesTakeSuffix(string clipFileStem, string clipStem)
+    {
+        if (string.IsNullOrEmpty(clipFileStem) || string.IsNullOrEmpty(clipStem))
+            return null;
+        string prefix = clipFileStem + ".ao_";
+        if (!clipStem.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return null;
+        string take = clipStem.Substring(prefix.Length);
+        return take.Length > 0 ? take : null;
+    }
+
+    static string AnimTweenSequenceFromShippedClip(string clipStem, string resourcesTake)
+    {
+        if (!string.IsNullOrEmpty(resourcesTake))
+        {
+            int idx = resourcesTake.LastIndexOf(".ao_ao_", StringComparison.OrdinalIgnoreCase);
+            if (idx >= 0)
+            {
+                string seq = resourcesTake.Substring(idx + ".ao_ao_".Length);
+                if (!string.IsNullOrEmpty(seq))
+                    return seq;
+            }
+        }
+
+        return InterludeAnimClipNameParse.AnimTweenSequenceFromClipName(clipStem);
     }
 }

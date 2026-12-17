@@ -17,6 +17,19 @@ public partial class L2MetaDataUtils
         return valueString.Equals("1");
     }
 
+    /// <summary>UE t3d actor lines: <c>bFoo=True</c> / <c>False</c>.</summary>
+    public static bool ParseT3dBoolLine(string line) {
+        int equalsIndex = line.IndexOf('=');
+        if (equalsIndex < 0)
+            throw new System.ArgumentException("not a t3d bool line: " + line);
+        string valueString = line.Substring(equalsIndex + 1).Trim();
+        if (valueString.Equals("True", System.StringComparison.OrdinalIgnoreCase) || valueString == "1")
+            return true;
+        if (valueString.Equals("False", System.StringComparison.OrdinalIgnoreCase) || valueString == "0")
+            return false;
+        throw new System.FormatException("unrecognized t3d bool value '" + valueString + "' in: " + line);
+    }
+
     public static int ParseIntFromInfo(string info) {
         int equalsIndex = info.IndexOf('=');
         string valueString = info.Substring(equalsIndex + 1, info.Length - equalsIndex - 1);

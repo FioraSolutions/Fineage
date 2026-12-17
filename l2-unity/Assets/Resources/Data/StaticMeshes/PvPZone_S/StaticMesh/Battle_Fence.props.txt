@@ -1,28 +1,29 @@
-Materials[7] =
+Materials[3] =
 {
     Materials[0] =
     {
-        Material = Texture'PvP_Fence_top'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'PvPZone_T.PvP_Fence_top'
         EnableCollision = true
+        
     }
     Materials[1] =
     {
-        Material = Texture'PvP_Fence02'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'PvPZone_T.PvP_Fence02'
         EnableCollision = true
+        
     }
     Materials[2] =
     {
-        Material = Texture'PvP_Fence01'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'PvPZone_T.PvP_Fence01'
         EnableCollision = true
+        
     }
-    Materials[3] =
-    {
-        Material = Texture'PvP_Fence03'
-        EnableCollision = true
-    }
-    Materials[4] = { Material=None, EnableCollision=true }
-    Materials[5] = { Material=None, EnableCollision=true }
-    Materials[6] = { Material=None, EnableCollision=true }
 }
 UseSimpleLineCollision = false
 UseSimpleBoxCollision = false
