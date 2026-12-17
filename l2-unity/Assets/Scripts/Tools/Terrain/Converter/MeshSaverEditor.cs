@@ -39,9 +39,15 @@ public static class MeshSaverEditor {
             ? IndexFormat.UInt16
             : IndexFormat.UInt32;
         if (meshToSave.indexFormat != required) {
-            int[] triangles = meshToSave.triangles;
+            int subCount = meshToSave.subMeshCount;
+            var subTris = new int[subCount][];
+            for (int s = 0; s < subCount; s++)
+                subTris[s] = meshToSave.GetTriangles(s);
             meshToSave.indexFormat = required;
-            meshToSave.triangles = triangles;
+            meshToSave.subMeshCount = subCount;
+            for (int s = 0; s < subCount; s++)
+                meshToSave.SetTriangles(subTris[s], s, false);
+            meshToSave.RecalculateBounds();
         }
 
         // In place: an existing mesh asset keeps its guid (see L2BakedAssetWriter).

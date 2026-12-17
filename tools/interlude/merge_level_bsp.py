@@ -84,29 +84,8 @@ def csg_oper(block: str) -> str:
     return m.group(1)
 
 
-def is_portal_cap_texture(texture: str) -> bool:
-    if not texture:
-        return False
-    return "AntiPortal" in texture or "ZonePortal" in texture
-
-
-def is_brush_texture_renderable(texture: str) -> bool:
-    if not texture:
-        return False
-    t = texture
-    if t.lower().startswith(SKY_TEXTURE_PREFIX.lower()):
-        return False
-    if t.lower().startswith("l2_etc_textures"):
-        return False
-    if t.lower().startswith("engine."):
-        return False
-    if "water" in t.lower():
-        return False
-    return True
-
-
-def should_render_world_polygon(flags: int, texture: str) -> bool:
-    """Matches L2BspPolyFlags.ShouldRenderPolygon + IsBrushTextureRenderable for world mesh."""
+def should_render_world_polygon(flags: int) -> bool:
+    """UE2 PolyFlags only (Fineage.TerrainBsp.L2BspPolyFlags.ShouldRenderPolygon, no texture heuristics)."""
     if flags & _PF_INVISIBLE:
         return False
     if flags & _PF_NOT_SOLID:
@@ -115,9 +94,7 @@ def should_render_world_polygon(flags: int, texture: str) -> bool:
         return False
     if flags & _PF_FAKE_BACKDROP:
         return False
-    if is_portal_cap_texture(texture):
-        return False
-    return is_brush_texture_renderable(texture)
+    return True
 
 
 def filter_compiled_world_block(block: str) -> str | None:
@@ -141,7 +118,7 @@ def filter_compiled_world_block(block: str) -> str | None:
             if i < len(lines):
                 poly.append(lines[i])
                 i += 1
-            if should_render_world_polygon(flags_s, texture):
+            if should_render_world_polygon(flags_s):
                 out.extend(poly)
             continue
         out.append(line)
@@ -219,6 +196,13 @@ def main() -> None:
     compiled_sky = [(n, b) for n, b in compiled if is_sky_block(b)]
     authored_world = [(n, b) for n, b in authored if not is_sky_block(b)]
     compiled_world = [(n, b) for n, b in compiled if not is_sky_block(b)]
+
+    partition_overlap = sorted({n for n, _ in compiled_world} & all_authored_sky_names)
+    if partition_overlap:
+        raise SystemExit(
+            f"ERROR partition: actor(s) {partition_overlap} are authored sky and compiled world; "
+            "each actor must come from exactly one BSP source"
+        )
 
     # The portal world shell is not world geometry: it is the subtract box around the whole UE2 world,
     # and the original client never renders it as a wall inside the map. It is excluded by the same

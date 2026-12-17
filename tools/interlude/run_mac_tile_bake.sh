@@ -60,7 +60,7 @@ phase_a() {
   # the final CSG boundary the original client renders (tools/interlude/LevelBspDump.java, #2333).
   if [[ -n "$jar" ]]; then
     java -cp "$jar" "$REPO/tools/interlude/BrushDump.java" "$unr" "$EXTRACT/$TILE/brushes.t3d" \
-      || echo "WARN: BrushDump failed for $TILE (no BSP brushes)" >&2
+      || { echo "ERROR: BrushDump failed for $TILE (authored BSP brushes are required for merge)" >&2; exit 1; }
     java -cp "$jar" "$REPO/tools/interlude/LevelBspDump.java" "$unr" "$EXTRACT/$TILE/level_bsp.t3d" \
       || { echo "ERROR: LevelBspDump failed for $TILE (tile cannot be baked losslessly)" >&2; exit 1; }
   fi

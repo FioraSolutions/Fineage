@@ -454,8 +454,13 @@ def main() -> None:
     # BSP brushes (tools/interlude/BrushDump.java -> <extract>/<tile>/brushes.t3d): walk decks/floors that are not
     # StaticMeshes (e.g. Elven Village bridge decks over O_E_Brg). L2BrushBuilder bakes them into Brushes.prefab.
     brushes_t3d = src / "brushes.t3d"
+    level_bsp_t3d = src / "level_bsp.t3d"
+    if level_bsp_t3d.is_file() and not brushes_t3d.is_file():
+        raise SystemExit(
+            f"ERROR {tile_id}: {brushes_t3d} is missing but {level_bsp_t3d} exists; "
+            f"BrushDump must succeed (tools/interlude/BrushDump.java) before merge"
+        )
     if brushes_t3d.is_file():
-        level_bsp_t3d = src / "level_bsp.t3d"
         if not level_bsp_t3d.is_file():
             raise SystemExit(
                 f"ERROR {tile_id}: {level_bsp_t3d} is missing; the compiled level BSP is the source of the "
@@ -479,6 +484,10 @@ def main() -> None:
         merged_brush_text = merged_t3d.read_text(encoding="utf-8")
         t3d_body = append_merged_brush_dump(t3d_body, merged_brush_text)
         print(f"{tile_id}: appended BSP brushes (sky authored + compiled level BSP) from {merged_t3d}")
+    elif level_bsp_t3d.is_file():
+        raise SystemExit(
+            f"ERROR {tile_id}: {level_bsp_t3d} without {brushes_t3d}; BrushDump must succeed before prepare"
+        )
     else:
         print(f"WARN {tile_id}: no {brushes_t3d} (BSP decks/floors will be missing)")
     uniq_individuals = sorted(set(individuals))

@@ -20,10 +20,10 @@ using UnityEngine;
 ///
 /// Converted-dump invariants asserted here (UE coords X east / Y north /
 /// Z up; spawn 28295,11063,-4224):
-///  - 127 brushes, all CSG_Add, zero subtracts; Brush279/Brush281 (sky)
-///    first, then 125 Model500 actor groups.
-///  - 1,649 polygons total: 55 sky (Brush279 54 + Brush281 1) + 1,594
-///    Model500 renderable polygons.
+///  - 129 brushes, all CSG_Add, zero subtracts; Brush279/Brush281 (sky)
+///    first, then 127 Model500 actor groups.
+///  - 1,661 polygons total: 55 sky (Brush279 54 + Brush281 1) + 1,606
+///    Model500 polygons with renderable UE2 PolyFlags (no texture heuristics).
 ///  - Plaza floors intact: DE_V_floor01 area 43,324,663 UU² (423 polys) +
 ///    DE_V_floor02 2,838,756 UU² (35 polys) — the full compiled surface.
 ///  - Brush152 west plane X=26328 fragments total 900,881 UU² (the doorway
@@ -94,7 +94,7 @@ public sealed class DarkElfVillageBspCsgEditModeTests
     public void Dump_is_pure_compiled_model500_with_sky_first()
     {
         var brushes = Load2018();
-        Assert.AreEqual(127, brushes.Count, "converted dump brush count");
+        Assert.AreEqual(129, brushes.Count, "converted dump brush count");
         Assert.AreEqual("Brush279", brushes[0].name, "sky Brush279 must stay first (BuildSkyFromT3d)");
         Assert.AreEqual("Brush281", brushes[1].name, "sky Brush281 second");
         int polys = 0;
@@ -105,7 +105,7 @@ public sealed class DarkElfVillageBspCsgEditModeTests
             Assert.IsTrue(b.position != Vector3.zero, b.name + " at origin would be dropped by the builder");
             polys += b.polygons != null ? b.polygons.Length : 0;
         }
-        Assert.AreEqual(1649, polys, "55 sky + 1594 Model500 polygons");
+        Assert.AreEqual(1661, polys, "55 sky + 1606 Model500 polygons");
     }
 
     [Test]

@@ -1,25 +1,65 @@
 #!/usr/bin/env python3
-"""Regression tests for tools/interlude/merge_level_bsp.py (#2298 / #2333)."""
+"""Unit tests for tools/interlude/merge_level_bsp.py (#2298 / #2333).
+
+Synthetic mini .t3d fixtures only — always run on CI (no extract dir, no skip).
+"""
 
 from __future__ import annotations
 
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 MERGE = REPO / "tools/interlude/merge_level_bsp.py"
-EXTRACT = Path("/Users/nikitarakitin/Projects/Fineage/.work/interlude-extract")
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "merge_level_bsp"
+
+_PF_INVISIBLE = 1
+_PF_PORTAL = 67108864
+_PF_FAKE_BACKDROP = 128
+
+_POLY = """          Begin Polygon Texture={tex} Flags={flags}
+             Origin   +0000001.000000,+0000000.000000,+0000000.000000
+             Normal   +0000000.000000,+0000000.000000,+0000001.000000
+             TextureU +0000001.000000,+0000000.000000,+0000000.000000
+             TextureV +0000000.000000,+0000001.000000,+0000000.000000
+             Vertex   +0000100.000000,+0000100.000000,+0000100.000000
+             Vertex   +0000110.000000,+0000100.000000,+0000100.000000
+             Vertex   +0000100.000000,+0000110.000000,+0000100.000000
+          End Polygon
+"""
 
 
-def _run_merge(tile: str, out: Path) -> None:
-    authored = EXTRACT / tile / "brushes.t3d"
-    compiled = EXTRACT / tile / "level_bsp.t3d"
-    if not authored.is_file() or not compiled.is_file():
-        raise unittest.SkipTest(f"missing extract for {tile} under {EXTRACT}")
-    subprocess.run(
+def _brush(
+    name: str,
+    *,
+    csg: str = "CSG_Add",
+    tex: str = "Some_Package.floor01",
+    flags: int = 0,
+    loc: tuple[float, float, float] = (1000.0, 2000.0, 3000.0),
+    extra_polys: str = "",
+) -> str:
+    lx, ly, lz = loc
+    poly = _POLY.format(tex=tex, flags=flags)
+    return (
+        f"Begin Actor Class=Brush Name={name}\n"
+        f"    CsgOper={csg}\n"
+        f"    Location=(X={lx},Y={ly},Z={lz})\n"
+        f"    Begin Brush Name=Model_{name}\n"
+        f"       Begin PolyList\n"
+        f"{poly}{extra_polys}"
+        f"       End PolyList\n"
+        f"    End Brush\n"
+        f"    PrePivot=(X=0.000000,Y=0.000000,Z=0.000000)\n"
+        f"End Actor\n"
+    )
+
+
+def _run_merge(authored: Path, compiled: Path, out: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
         [
             sys.executable,
             str(MERGE),
@@ -30,45 +70,140 @@ def _run_merge(tile: str, out: Path) -> None:
             "--out",
             str(out),
         ],
-        check=True,
         cwd=REPO,
+        capture_output=True,
+        text=True,
     )
 
 
-def _brush_stats(text: str) -> tuple[int, int, list[str]]:
-    brushes = len(re.findall(r"^Begin Actor Class=Brush Name=", text, re.M))
-    polys = len(re.findall(r"Begin Polygon", text))
-    names = re.findall(r"^Begin Actor Class=Brush Name=(\S+)$", text, re.M)
-    return brushes, polys, names
+def _world_shell_subtract(name: str = "BrushShell") -> str:
+    """CSG_Subtract whose world X span is exactly ±327680 (location == prepivot)."""
+    poly = (
+        "          Begin Polygon Texture=Engine.AntiPortal Flags=0\n"
+        "             Origin   +0000001.000000,+0000000.000000,+0000000.000000\n"
+        "             Normal   +0000000.000000,+0000000.000000,+0000001.000000\n"
+        "             TextureU +0000001.000000,+0000000.000000,+0000000.000000\n"
+        "             TextureV +0000000.000000,+0000001.000000,+0000000.000000\n"
+        "             Vertex   -327680.000000,+0000100.000000,+0000100.000000\n"
+        "             Vertex   +327680.000000,+0000100.000000,+0000100.000000\n"
+        "             Vertex   +0000000.000000,+0000110.000000,+0000100.000000\n"
+        "          End Polygon\n"
+    )
+    return (
+        f"Begin Actor Class=Brush Name={name}\n"
+        f"    CsgOper=CSG_Subtract\n"
+        f"    Location=(X=0.0,Y=0.0,Z=0.0)\n"
+        f"    Begin Brush Name=Model_{name}\n"
+        f"       Begin PolyList\n"
+        f"{poly}"
+        f"       End PolyList\n"
+        f"    End Brush\n"
+        f"    PrePivot=(X=0.000000,Y=0.000000,Z=0.000000)\n"
+        f"End Actor\n"
+    )
 
 
-@unittest.skipUnless(EXTRACT.is_dir(), "interlude extract dir not present")
-class MergeLevelBspRegressionTests(unittest.TestCase):
-    def test_dark_elf_20_18_matches_playtest_model500_invariants(self) -> None:
-        out = EXTRACT / "20_18" / "_test_merge_20_18.t3d"
-        _run_merge("20_18", out)
-        brushes, polys, names = _brush_stats(out.read_text(encoding="utf-8"))
-        self.assertEqual(127, brushes)
-        self.assertEqual(1649, polys)
-        self.assertEqual(["Brush279", "Brush281"], names[:2])
-        self.assertNotIn("Brush6", names)
-        self.assertNotIn("Brush275", names)
+class MergeLevelBspSyntheticTests(unittest.TestCase):
+    def test_happy_path_sky_first_omits_sky_subtract_and_filters_poly_flags(self) -> None:
+        authored = FIXTURES / "authored_happy.t3d"
+        compiled = FIXTURES / "compiled_happy.t3d"
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "merged.t3d"
+            proc = _run_merge(authored, compiled, out)
+            self.assertEqual(0, proc.returncode, proc.stderr + proc.stdout)
+            text = out.read_text(encoding="utf-8")
+            names = re.findall(r"^Begin Actor Class=Brush Name=(\S+)$", text, re.M)
+            self.assertEqual(["BrushSkyA", "BrushSkyB", "BrushWorld"], names)
+            self.assertNotIn("BrushSkySubtract", names)
+            self.assertNotRegex(text, r"^\s+CsgOper=CSG_Subtract", re.M)
+            world = re.search(
+                r"Begin Actor Class=Brush Name=BrushWorld\b[\s\S]*?^End Actor",
+                text,
+                re.M,
+            )
+            self.assertIsNotNone(world)
+            polys = re.findall(r"Begin Polygon Texture=(\S+) Flags=(\d+)", world.group(0))
+            self.assertEqual(1, len(polys))
+            self.assertEqual(("World.Tile.floor", "0"), polys[0])
 
-    def test_orc_18_14_sky_add_only_and_brush13_unchanged(self) -> None:
-        out = EXTRACT / "18_14" / "_test_merge_18_14.t3d"
-        _run_merge("18_14", out)
-        text = out.read_text(encoding="utf-8")
-        _, _, names = _brush_stats(text)
-        self.assertEqual(["Brush279", "Brush281"], names[:2])
-        self.assertNotIn("Brush6", names)
-        m = re.search(
-            r"^Begin Actor Class=Brush Name=Brush13\s*\n(.*?)^End Actor",
-            text,
-            re.M | re.S,
+    def test_partition_overlap_authored_sky_and_compiled_world_fails(self) -> None:
+        sky = _brush("BrushDup", tex="L2_Skies.Field.Sky01")
+        world_auth = _brush("BrushFloor", tex="World.Tile.floor")
+        authored_text = sky + world_auth
+        compiled_text = _brush("BrushDup", tex="World.Tile.floor") + _brush(
+            "BrushOther", tex="World.Tile.floor"
         )
-        self.assertIsNotNone(m)
-        self.assertEqual(12, len(re.findall(r"Begin Polygon", m.group(0))))
-        self.assertNotRegex(text, r"^\s+CsgOper=CSG_Subtract", re.M)
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            authored = td_path / "a.t3d"
+            compiled = td_path / "c.t3d"
+            out = td_path / "out.t3d"
+            authored.write_text(authored_text, encoding="utf-8")
+            compiled.write_text(compiled_text, encoding="utf-8")
+            proc = _run_merge(authored, compiled, out)
+            self.assertNotEqual(0, proc.returncode)
+            self.assertIn("partition", proc.stderr.lower() + proc.stdout.lower())
+            self.assertIn("BrushDup", proc.stderr + proc.stdout)
+
+    def test_world_shell_actor_excluded_from_compiled_world(self) -> None:
+        sky = _brush("BrushSkyA", tex="L2_Skies.Field.Sky01")
+        shell = _world_shell_subtract()
+        compiled = _brush("BrushBuild", tex="World.Tile.floor")
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            authored = td_path / "a.t3d"
+            compiled_path = td_path / "c.t3d"
+            out = td_path / "out.t3d"
+            authored.write_text(sky + shell, encoding="utf-8")
+            compiled_path.write_text(compiled, encoding="utf-8")
+            proc = _run_merge(authored, compiled_path, out)
+            self.assertEqual(0, proc.returncode, proc.stderr + proc.stdout)
+            text = out.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"Name=BrushShell\b")
+
+    def test_all_invisible_world_polys_omit_actor(self) -> None:
+        sky = _brush("BrushSkyA", tex="L2_Skies.Field.Sky01")
+        compiled = _brush("BrushWorld", tex="World.Tile.floor", flags=_PF_INVISIBLE)
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            authored = td_path / "a.t3d"
+            compiled_path = td_path / "c.t3d"
+            out = td_path / "out.t3d"
+            authored.write_text(sky, encoding="utf-8")
+            compiled_path.write_text(compiled, encoding="utf-8")
+            proc = _run_merge(authored, compiled_path, out)
+            self.assertEqual(0, proc.returncode, proc.stderr + proc.stdout)
+            world_polys = re.findall(
+                r"Begin Actor Class=Brush Name=BrushWorld[\s\S]*?End Actor",
+                out.read_text(encoding="utf-8"),
+                re.M,
+            )
+            self.assertEqual([], world_polys)
+
+    def test_portal_poly_dropped_visible_poly_kept(self) -> None:
+        sky = _brush("BrushSkyA", tex="L2_Skies.Field.Sky01")
+        compiled = _brush(
+            "BrushWorld",
+            tex="World.Tile.floor",
+            flags=_PF_PORTAL,
+            extra_polys=_POLY.format(tex="World.Tile.floor", flags=0),
+        )
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            authored = td_path / "a.t3d"
+            compiled_path = td_path / "c.t3d"
+            out = td_path / "out.t3d"
+            authored.write_text(sky, encoding="utf-8")
+            compiled_path.write_text(compiled, encoding="utf-8")
+            proc = _run_merge(authored, compiled_path, out)
+            self.assertEqual(0, proc.returncode, proc.stderr + proc.stdout)
+            world = re.search(
+                r"Begin Actor Class=Brush Name=BrushWorld\b[\s\S]*?^End Actor",
+                out.read_text(encoding="utf-8"),
+                re.M,
+            )
+            self.assertIsNotNone(world)
+            self.assertEqual(1, len(re.findall(r"Begin Polygon", world.group(0))))
 
 
 if __name__ == "__main__":

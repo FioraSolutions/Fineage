@@ -59,7 +59,9 @@ public class LevelBspDump {
                 }
             }
             return String.join(".", parts);
-        } catch (Exception e) { return null; }
+        } catch (Exception e) {
+            throw new IllegalStateException("[LevelBsp] cannot resolve object ref index " + ref.index, e);
+        }
     }
 
     static String vec3(float[] v) { return String.format(Locale.ROOT, "%+013.6f,%+013.6f,%+013.6f", v[0], v[1], v[2]); }
@@ -92,22 +94,35 @@ public class LevelBspDump {
                     for (Property pr : p.object(e).properties) {
                         if (pr.name.name.equals("PolyFlags") && pr instanceof IntegerProperty ip) flags = ip.value;
                         else if (pr.name.name.equals("Brush") && pr instanceof ObjectProperty op) {
-                            try { brushModels.add(op.value.get().name().name); } catch (Exception ignored) { }
+                            brushModels.add(op.value.get().name().name);
                         }
                     }
                     brushFlags.put(e.name.name, flags);
                 }
 
+                ExportedObject levelExport = null;
                 ExportedObject model = null;
                 for (ExportedObject e : p.objects) {
                     if (e == null || e.classIndex.index == 0) continue;
-                    if (!"Model".equals(e.classIndex.get().name().name)) continue;
-                    if (brushModels.contains(e.name.name)) continue;   // a brush's own model
-                    if (model == null || e.size > model.size) model = e;
+                    if (!"Level".equals(e.classIndex.get().name().name)) continue;
+                    if (levelExport != null)
+                        throw new IllegalStateException("[LevelBsp] " + a[0] + " has multiple Level exports");
+                    levelExport = e;
+                    for (Property pr : p.object(e).properties) {
+                        if (!"Model".equals(pr.name.name) || !(pr instanceof ObjectProperty op))
+                            continue;
+                        if (model != null)
+                            throw new IllegalStateException("[LevelBsp] " + a[0] + " Level export has multiple Model properties");
+                        model = (ExportedObject) op.value.get();
+                    }
                 }
+                if (levelExport == null)
+                    throw new IllegalStateException("[LevelBsp] " + a[0] + " has no Level export; cannot read ULevel.Model");
                 if (model == null)
-                    throw new IllegalStateException("[LevelBsp] " + a[0] + " has no compiled level model "
-                        + "(the only Model exports are brush models); the tile cannot be baked losslessly");
+                    throw new IllegalStateException("[LevelBsp] " + a[0] + " Level export has no Model reference");
+                if (brushModels.contains(model.name.name))
+                    throw new IllegalStateException("[LevelBsp] " + a[0] + " Level.Model points at brush model "
+                        + model.name.name + " instead of the compiled level BSP");
 
                 reader.moveTo(model.pos);
                 readProps.invoke(p);
