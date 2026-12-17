@@ -23,8 +23,8 @@ public partial class LoginCameraManager : MonoBehaviour
     {
         if (cam == null)
             return;
-        if (cam.GetComponent<FMODUnity.StudioListener>() == null)
-            cam.gameObject.AddComponent<FMODUnity.StudioListener>();
+        StudioListenerLifecycle.Attach(cam);
+        AudioListenerLifecycle.Attach(cam);
     }
 
     public void ZoomIn() {

@@ -34,7 +34,7 @@ public static partial class DiBootstrap
             _ensuredApp = existing;
             if (existing.GetComponent<EventProcessor>() == null)
                 existing.gameObject.AddComponent<EventProcessor>();
-            EnsureFmodStudioListener(existing.gameObject);
+            StudioListenerLifecycle.EnsureBootstrapHost(existing.gameObject);
             AudioSessionBootstrap.EnsureSession();
             return;
         }
@@ -46,15 +46,7 @@ public static partial class DiBootstrap
         go.AddComponent<EventProcessor>();
         _ensuredApp = go.AddComponent<AppLifetimeScope>();
         // LoginCameras live in additive l2_lobby; FMOD warns before that loads.
-        EnsureFmodStudioListener(go);
+        StudioListenerLifecycle.EnsureBootstrapHost(go);
         AudioSessionBootstrap.EnsureSession();
-    }
-
-    static void EnsureFmodStudioListener(GameObject host)
-    {
-        if (host == null)
-            return;
-        if (host.GetComponent<FMODUnity.StudioListener>() == null)
-            host.AddComponent<FMODUnity.StudioListener>();
     }
 }

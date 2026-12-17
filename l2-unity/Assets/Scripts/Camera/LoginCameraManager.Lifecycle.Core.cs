@@ -13,10 +13,6 @@ public partial class LoginCameraManager : MonoBehaviour
             return;
         }
 
-        // Always-on listener on this manager (cameras get enabled/disabled; FMOD counts OnEnable).
-        if (GetComponent<FMODUnity.StudioListener>() == null)
-            gameObject.AddComponent<FMODUnity.StudioListener>();
-
         cameras.Add("Login", GameObject.Find("Login").GetComponent<Camera>());
         cameras.Add("CharSelect", GameObject.Find("CharSelect").GetComponent<Camera>());
         cameras.Add("Dark Elf", GameObject.Find("DarkElf").GetComponent<Camera>());
