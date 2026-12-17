@@ -10,6 +10,7 @@ public sealed partial class UserSpawner
 
         EntityIdentity identity = info.Identity;
         PlayerAppearance appearance = info.Appearance;
+        PlayerPawnCollisionApply.Ensure(appearance, identity.PlayerClass, appearance.Sex);
         identity.RememberServerPosition();
         identity.EntityType = EntityType.User;
 

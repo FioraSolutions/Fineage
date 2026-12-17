@@ -33,6 +33,8 @@ public sealed partial class PlayerSpawner
         EntitySpawnShared.AdoptPawn(go, world.UsersContainer, identity.Name);
         EntitySpawnShared.PlaceUserPawnAtServer(go, identity, raceId, identity.Position, identity.Heading);
 
+        PlayerPawnCollisionApply.Ensure(appearance, identity.PlayerClass, appearance.Sex);
+
         PlayerEntity player = go.GetComponent<PlayerEntity>();
         player.Status = status;
         player.Identity = identity;
@@ -117,6 +119,16 @@ public sealed partial class PlayerSpawner
             return;
 
         PlayerEntity player = (PlayerEntity)entity;
+        PlayerAppearance packetAppearance = userInfo.PlayerInfoInterlude.Appearance;
+        if (player.Appearance != null && packetAppearance != null)
+        {
+            PlayerPawnCollisionApply.MergePacketThenEnsure(
+                player.Appearance,
+                packetAppearance,
+                player.Identity != null ? player.Identity.PlayerClass : 0,
+                player.Appearance is PlayerAppearance live ? live.Sex : packetAppearance.Sex);
+        }
+
         // GearFlowLog.Info("PlayerSpawner.UpdateInfo " +
             // GearFlowLog.Entity(player) + " " + GearFlowLog.Paperdoll(player));
         PlayerStats statsIntr = userInfo.PlayerInfoInterlude.Stats;

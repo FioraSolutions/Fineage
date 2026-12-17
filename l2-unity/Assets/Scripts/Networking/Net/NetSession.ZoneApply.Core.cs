@@ -74,6 +74,7 @@ public sealed partial class NetSession
         if (spawn.Paperdoll != null && spawn.Paperdoll.Length > 0)
             ApplySpawnPaperdollItemIds(appearance, spawn.Paperdoll);
         appearance.WeaponEnchant = EnchantGlow.Cap(spawn.WeaponEnchant);
+        PlayerPawnCollisionApply.Ensure(appearance, spawn.ClassId, spawn.Sex);
 
         // Stash PlayerInfo then OnCharacterSelect → LoadSWMap.
         // Spawning happens in OnWorldSceneLoaded once the tile is ready.
@@ -143,6 +144,7 @@ public sealed partial class NetSession
         if (spawn.Paperdoll != null && spawn.Paperdoll.Length > 0)
             ApplySpawnPaperdollItemIds(dto.Appearance, spawn.Paperdoll);
         dto.Appearance.WeaponEnchant = EnchantGlow.Cap(spawn.WeaponEnchant);
+        PlayerPawnCollisionApply.Ensure(dto.Appearance, spawn.ClassId, spawn.Sex);
         if (_presence != null) _presence.ApplyCharInfo(dto);
         else CharInfoApplyIncomingPacketServices.ApplyCharInfo(dto);
     }
