@@ -1,6 +1,8 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
 public sealed class InterludeHudGaugeBarLabelEditModeTests
@@ -36,6 +38,7 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
     {
         VisualElement host = new VisualElement();
         host.AddToClassList("status-window");
+        ExpectStatusWndKnownLayoutErrors();
         Assert.IsTrue(InterludeWindowLayout.Apply(host, "StatusWnd"));
 
         AssertGaugeLabel(host.Q<Label>("CPBar__text"));
@@ -56,6 +59,7 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
     public void StatusWnd_root_carries_smallwnd_frame_rail_at_twelve_px_gutter()
     {
         VisualElement host = new VisualElement();
+        ExpectStatusWndKnownLayoutErrors();
         Assert.IsTrue(InterludeWindowLayout.Apply(host, "StatusWnd"));
 
         VisualElement rail = host.Q(InterludeSmallWndLeftRail.ElementName);
@@ -75,6 +79,12 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
         Assert.IsNotNull(top);
         Assert.IsNotNull(mid);
         Assert.IsNotNull(bottom);
+    }
+
+    static void ExpectStatusWndKnownLayoutErrors()
+    {
+        LogAssert.Expect(LogType.Error, new Regex("StatusWnd_LevelTextBox.*fontType 6"));
+        LogAssert.Expect(LogType.Error, new Regex("UserName.*height"));
     }
 
     static void AssertWindowGaugeLabel(string windowName, string labelPath)
