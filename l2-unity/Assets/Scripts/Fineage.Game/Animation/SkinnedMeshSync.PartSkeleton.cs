@@ -201,12 +201,11 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Dictionary<Transform, Matrix4x4> animRestLocal)
     {
         Transform srcParent = srcBone.parent;
+        // MOrc _bh (and similar) hang long Dummy* chains off part-joint parents like Bone13; drive
+        // every cosmetic Dummy onto the anim skull so sit clips cannot leave hair on the spine map.
         if (IsHairRenderer(renderer)
             && faceOrHair
             && bodyHead != null
-            && srcParent != null
-            && IsSkinnedBindBone(srcParent, renderer)
-            && !IsSkullBone(srcParent, renderer)
             && IsCosmeticHairDummyBone(srcBone.name))
             return bodyHead;
 
