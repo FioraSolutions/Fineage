@@ -3,8 +3,9 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// Pure grounding picker: server Y is authority, nearest walkable within
-/// tolerance wins, near-ties prefer the higher deck, a miss keeps server Y.
+/// Pure grounding picker: server Y is authority; walkable within tolerance may replace it.
+/// Stacked decks: server on a lower floor + higher walkable in column → higher deck;
+/// otherwise nearest wins and near-ties prefer the higher deck.
 /// </summary>
 public sealed class WorldGroundingEditModeTests
 {
@@ -47,6 +48,26 @@ public sealed class WorldGroundingEditModeTests
         Assert.LessOrEqual(Mathf.Abs(higher - lower), WorldGrounding.NearTieMeters);
         float picked = WorldGrounding.PickHeight(server, new List<float> { lower, higher });
         Assert.AreEqual(higher, picked, 0.001f);
+    }
+
+    [Test]
+    public void Stacked_deck_prefers_highest_walkable_when_server_sits_on_lower_floor()
+    {
+        // #2394 Dwarf training gremlins: wire Z=-544 on mine geodata while DW_plane deck is Z≈-437 (≈2 m above).
+        float mine = -544f * L2WorldUnits.UuToUnity;
+        float deck = -437f * L2WorldUnits.UuToUnity;
+        float picked = WorldGrounding.PickHeight(mine, new List<float> { mine, deck });
+        Assert.AreEqual(deck, picked, 0.001f);
+    }
+
+    [Test]
+    public void Stacked_deck_does_not_lift_when_server_floats_above_every_floor()
+    {
+        float server = 10.8f;
+        float lowerDeck = 10f;
+        float upperDeck = 14f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { lowerDeck, upperDeck });
+        Assert.AreEqual(lowerDeck, picked, 0.001f);
     }
 
     [Test]

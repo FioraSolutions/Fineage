@@ -3,8 +3,10 @@ using UnityEngine;
 
 /// <summary>
 /// One rule for standing a pawn on the world: the server height is the authority.
-/// Pick the nearest walkable height within <see cref="SnapToleranceMeters"/>;
-/// otherwise keep the server height. No per-area or per-mob exceptions.
+/// Walkable mesh within <see cref="SnapToleranceMeters"/> may replace it.
+/// When the server height already sits on a lower deck and a higher walkable exists
+/// in the same column (Dwarf training platform over mine geodata, DE cave decks),
+/// the higher deck wins — same rule as mesh-first NPC spawn resnap. No per-tile exceptions.
 /// </summary>
 public static class WorldGrounding
 {
@@ -17,6 +19,12 @@ public static class WorldGrounding
 
     /// <summary>When two hits are this close in |ΔY|, prefer the higher deck.</summary>
     public const float NearTieMeters = 0.75f;
+
+    /// <summary>
+    /// Server Y equal to a walkable hit within this band counts as "standing on that floor"
+    /// for the stacked-deck rule (geodata/mine shell under a raised static-mesh platform).
+    /// </summary>
+    public const float StackedDeckServerFloorEpsilonMeters = 0.05f;
 
     /// <summary>
     /// Pull nameplate depth toward the camera so the label does not z-fight
@@ -38,15 +46,29 @@ public static class WorldGrounding
             return serverY;
 
         float bestAbs = float.PositiveInfinity;
+        float maxWithin = float.NegativeInfinity;
+        bool serverOnWalkableFloor = false;
+        bool anyWithin = false;
         for (int i = 0; i < walkableYs.Count; i++)
         {
-            float abs = Mathf.Abs(walkableYs[i] - serverY);
+            float y = walkableYs[i];
+            float abs = Mathf.Abs(y - serverY);
+            if (abs > tolerance)
+                continue;
+            anyWithin = true;
             if (abs < bestAbs)
                 bestAbs = abs;
+            if (abs <= StackedDeckServerFloorEpsilonMeters)
+                serverOnWalkableFloor = true;
+            if (y > maxWithin)
+                maxWithin = y;
         }
 
-        if (bestAbs > tolerance)
+        if (!anyWithin)
             return serverY;
+
+        if (serverOnWalkableFloor && maxWithin > serverY + StackedDeckServerFloorEpsilonMeters)
+            return maxWithin;
 
         float bestY = float.NegativeInfinity;
         bool found = false;
@@ -54,6 +76,8 @@ public static class WorldGrounding
         {
             float y = walkableYs[i];
             float abs = Mathf.Abs(y - serverY);
+            if (abs > tolerance)
+                continue;
             if (abs > bestAbs + NearTieMeters)
                 continue;
             if (!found || y > bestY)
