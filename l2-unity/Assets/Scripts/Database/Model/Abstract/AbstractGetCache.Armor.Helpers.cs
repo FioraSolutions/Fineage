@@ -88,6 +88,13 @@ public abstract partial class AbstractGetCache
         if (string.Equals(texture, "None", StringComparison.OrdinalIgnoreCase))
             return null;
 
+        if (SysTextureMaterialRedirects.TryRedirect(texture, out string redirected))
+        {
+            Material redirectedMaterial = LoadArmorMaterial(redirected);
+            if (redirectedMaterial != null)
+                return redirectedMaterial;
+        }
+
         if (!SysTextureKey.TrySplit(texture, out string folder, out string file))
             return null;
         // Dat packs use lowercase packages (mmagic.mmagic_m007_t90_u); Resources
@@ -99,13 +106,23 @@ public abstract partial class AbstractGetCache
             file.StartsWith(folder, StringComparison.OrdinalIgnoreCase))
             canonFile = canonFolder + file.Substring(folder.Length);
 
-        string[] folders =
+        var folderList = new List<string>
         {
             folder,
             canonFolder,
             folder.Replace("NPCs", "Npcs"),
             folder.Replace("Npcs", "NPCs")
         };
+        int secondDot = texture.IndexOf('.', folder.Length + 1);
+        if (secondDot > 0 && secondDot < texture.LastIndexOf('.'))
+        {
+            string group = texture.Substring(folder.Length + 1, secondDot - folder.Length - 1);
+            string raceFolder = CanonicalSysTexturePackage(group);
+            if (!string.IsNullOrEmpty(raceFolder) && !folderList.Contains(raceFolder))
+                folderList.Add(raceFolder);
+        }
+
+        string[] folders = folderList.ToArray();
         string[] files = { file, canonFile };
 
         for (int f = 0; f < folders.Length; f++)

@@ -14,10 +14,15 @@ public partial class IconManager
         for (int i = 1; i <= cooldownImageCount; i++)
         {
             string iconName = $"{coolTimeName}{i}";
-            Texture2D icon = LoadTextureByName(iconName, cooldownPath);
-
+            Texture2D icon = TryLoadTextureByName(iconName, cooldownPath);
             if (icon == null)
+            {
+                FineageLog.Error(
+                    FineageLogCategory.World,
+                    "[IconManager] cooldown texture '" + iconName + "' did not load from Resources/"
+                    + cooldownPath + " (expected Assets/Resources/" + cooldownPath + "/" + iconName + ".tga)");
                 continue;
+            }
 
             if (!_otherIconsCooltime.ContainsKey(i))
                 _otherIconsCooltime.Add(i, icon);
