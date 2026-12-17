@@ -1,4 +1,5 @@
 ﻿#if (UNITY_EDITOR)
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -6,13 +7,17 @@ using UnityEngine;
 
 public partial class TerrainConverter
 {
-    private static void SaveMaterial(string saveFolder, Material terrainMat) {
+    private static Material SaveMaterial(string saveFolder, Material terrainMat) {
         // Save material
         string materialPath = Path.Combine(saveFolder, mapToConvert + "_Mat.mat");
 
-        // Save the material as an asset
-        L2BakedAssetWriter.WriteInPlace(terrainMat, materialPath);
+        // Save the material as an asset; bind the returned asset (same guid), not the ephemeral instance.
+        Material persisted = L2BakedAssetWriter.WriteInPlace(terrainMat, materialPath);
         AssetDatabase.Refresh();
+        if (persisted == null)
+            throw new InvalidOperationException(
+                "[Interlude terrain] " + mapToConvert + ": failed to persist terrain material at " + materialPath);
+        return persisted;
     }
 
     private static void SaveTerrain(string saveFolder, GameObject destObject) {

@@ -28,11 +28,36 @@ public static class L2DecoArchiveBake
         }
 
         L2DecoTileFile tile = BuildTile(mapName, info);
+        int officialDecoLayers = info.decoLayers == null ? 0 : info.decoLayers.Count;
+        if (officialDecoLayers > 0 && (tile.Layers == null || tile.Layers.Length != officialDecoLayers))
+        {
+            throw new InvalidOperationException(
+                "[Interlude deco] " + mapName + ": parsed " + officialDecoLayers
+                + " DecoLayers from metadata but bake prepared " + (tile.Layers == null ? 0 : tile.Layers.Length)
+                + " layer(s) for " + L2InterludeMapPaths.T3dAssetPath(mapName));
+        }
+
         L2DecoArchiveResult result = L2DecoLayerArchive.Write(tile);
-        for (int i = 0; i < result.Errors.Count; i++)
-            Debug.LogError(result.Errors[i]);
+        if (result.Errors.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "[Interlude deco] " + mapName + ":\n" + string.Join("\n", result.Errors));
+        }
         if (result.Bytes == null)
-            return false;
+            throw new InvalidOperationException("[Interlude deco] " + mapName + ": archive write returned no bytes");
+
+        if (officialDecoLayers > 0)
+        {
+            if (!L2DecoLayerArchive.TryRead(result.Bytes, out L2DecoTileFile roundTrip, out string readError))
+                throw new InvalidOperationException("[Interlude deco] " + mapName + ": " + readError);
+            if (roundTrip.Layers == null || roundTrip.Layers.Length != officialDecoLayers)
+            {
+                throw new InvalidOperationException(
+                    "[Interlude deco] " + mapName + ": archive contains "
+                    + (roundTrip.Layers == null ? 0 : roundTrip.Layers.Length)
+                    + " layer(s) but metadata declares " + officialDecoLayers + " DecoLayers");
+            }
+        }
 
         string dir = Path.Combine("Assets", "Resources", "Data", "Maps", mapName);
         Directory.CreateDirectory(dir);

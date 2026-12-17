@@ -1,4 +1,5 @@
 ﻿#if (UNITY_EDITOR)
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -37,8 +38,11 @@ public partial class TerrainConverter
         if(terrainOk && convertTerrain) {
             Material terrainMat = GenerateMaterial(saveFolder, terrainInfo);
             if (terrainMat == null) {
-                terrainOk = false;
-            } else {
+                throw new InvalidOperationException(
+                    "[Interlude terrain] " + mapToConvert + ": terrain material was not built;"
+                    + " see prior LogError for shader or layer assets.");
+            }
+            {
                 GameObject destObject = GenerateMesh(terrainToConvert, terrainMat, true, applyHoles: true);
 
                 if(saveAssets) {
@@ -50,7 +54,8 @@ public partial class TerrainConverter
                         MeshCollider mc = destObject.GetComponent<MeshCollider>();
                         if (mc != null) mc.sharedMesh = savedMesh;
                     }
-                    SaveMaterial(saveFolder, terrainMat);
+                    Material persistedMat = SaveMaterial(saveFolder, terrainMat);
+                    destObject.GetComponent<MeshRenderer>().sharedMaterial = persistedMat;
                     SaveTerrain(saveFolder, destObject);
                 }
             }
