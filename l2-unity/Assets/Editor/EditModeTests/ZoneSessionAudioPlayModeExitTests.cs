@@ -11,10 +11,33 @@ public sealed class ZoneSessionAudioPlayModeExitTests
 {
     const int SampleRate = 8000;
 
+    AudioClip _clip;
+    GameObject _cameraHost;
+
     [UnitySetUp]
     public IEnumerator EnterPlayMode()
     {
         yield return new EnterPlayMode();
+    }
+
+    [UnityTearDown]
+    public IEnumerator ExitPlayModeAndClearFixtures()
+    {
+        AudioClipCache.LoaderOverride = null;
+        AudioClipCache.ClearForTests();
+        if (_cameraHost != null)
+        {
+            UnityEngine.Object.Destroy(_cameraHost);
+            _cameraHost = null;
+        }
+
+        if (_clip != null)
+        {
+            UnityEngine.Object.Destroy(_clip);
+            _clip = null;
+        }
+
+        yield return new ExitPlayMode();
     }
 
     [UnityTest]
@@ -22,12 +45,12 @@ public sealed class ZoneSessionAudioPlayModeExitTests
     {
         yield return null;
 
-        var clip = AudioClip.Create("tutorial_voice_test", SampleRate, 1, SampleRate, false);
-        AudioClipCache.LoaderOverride = _ => clip;
+        _clip = AudioClip.Create("tutorial_voice_test", SampleRate, 1, SampleRate, false);
+        AudioClipCache.LoaderOverride = _ => _clip;
 
-        var cameraHost = new GameObject("MainCamera");
-        cameraHost.tag = "MainCamera";
-        cameraHost.AddComponent<Camera>();
+        _cameraHost = new GameObject("MainCamera");
+        _cameraHost.tag = "MainCamera";
+        _cameraHost.AddComponent<Camera>();
         Assert.IsTrue(AudioListenerLifecycle.TryPrepare());
         Assert.NotNull(AudioPacketServices.Service, "AudioSessionBootstrap must bind AudioPacketServices.Service in play mode");
 
@@ -36,13 +59,6 @@ public sealed class ZoneSessionAudioPlayModeExitTests
 
         QuestInterludeSound.Play("tutorial_voice_001a", 0);
         Assert.IsTrue(AnyTutorialVoiceClipPlaying(), "precondition: tutorial voice is playing");
-
-        yield return new ExitPlayMode();
-
-        AudioClipCache.LoaderOverride = null;
-        AudioClipCache.ClearForTests();
-        UnityEngine.Object.DestroyImmediate(cameraHost);
-        UnityEngine.Object.DestroyImmediate(clip);
     }
 
     static bool AnyTutorialVoiceClipPlaying()

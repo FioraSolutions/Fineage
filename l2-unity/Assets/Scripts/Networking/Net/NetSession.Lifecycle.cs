@@ -17,7 +17,10 @@ public sealed partial class NetSession : MonoBehaviour
         if (zoneClipAudio == null)
             throw new ArgumentNullException(nameof(zoneClipAudio));
         if (Instance != null)
+        {
+            Instance.AssertZoneClipAudioBinding(zoneClipAudio);
             return Instance;
+        }
         var go = new GameObject("NetSession");
         if (Application.isPlaying)
             DontDestroyOnLoad(go);

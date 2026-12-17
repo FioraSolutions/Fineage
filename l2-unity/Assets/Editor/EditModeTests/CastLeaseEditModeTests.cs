@@ -244,6 +244,7 @@ public sealed class CastLeaseEditModeTests
         NetSession session = NetSession.CreateForCompositionRoot(NoOpZoneSessionClipAudio.Instance);
         try
         {
+            // EditMode may not run OnDestroy from DestroyImmediate alone; invoke once, then destroy (OnDestroy is idempotent).
             typeof(NetSession).GetMethod("OnDestroy", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(session, null);
         }
         finally

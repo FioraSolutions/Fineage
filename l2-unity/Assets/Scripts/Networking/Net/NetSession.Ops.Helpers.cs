@@ -26,9 +26,9 @@ public sealed partial class NetSession : MonoBehaviour
 
     void OnDestroy()
     {
-        RequireZoneClipAudioBoundForTeardown();
-        Application.quitting -= SynchronizeDestroyOnApplicationQuitting;
-        _zoneClipAudio.EndZoneSession();
+        if (_hostSessionTeardownCompleted)
+            return;
+        _hostSessionTeardownCompleted = true;
 
         BumpZoneEpoch("session-destroy");
         // The one end of a session (restart / disconnect / quit all destroy this component): drop the static cast state.
@@ -37,6 +37,16 @@ public sealed partial class NetSession : MonoBehaviour
         _zone?.Dispose();
         if (Instance == this)
             Instance = null;
+
+        if (_zoneClipAudio == null)
+        {
+            throw new InvalidOperationException(
+                "[NetSession] Zone clip audio was not bound — create the host via CreateForCompositionRoot(IZoneSessionClipAudio) " +
+                "or call BindZoneClipAudio immediately after AddComponent<NetSession>.");
+        }
+
+        Application.quitting -= SynchronizeDestroyOnApplicationQuitting;
+        _zoneClipAudio.EndZoneSession();
     }
 
     public void BindDomainSink(IWorldDomainSink sink) => _sink = sink;

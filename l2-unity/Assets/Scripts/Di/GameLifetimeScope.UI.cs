@@ -149,8 +149,10 @@ public sealed partial class GameLifetimeScope
                 NetSession netSession = NetworkingPacketServices.Session;
                 if (netSession == null)
                 {
-                    netSession = NetSession.CreateForCompositionRoot(container.Resolve<IZoneSessionClipAudio>());
+                    throw new InvalidOperationException(
+                        "[GameLifetimeScope] NetSession not bound — AppLifetimeScope must create the DDOL session host before the game scope builds.");
                 }
+
                 NetworkingPacketServices.Bind(session: netSession);
                 container.InjectGameObject(netSession.gameObject);
                 ApplyServices.Bind(
