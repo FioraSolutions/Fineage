@@ -8,6 +8,17 @@ public sealed class FineagePerfMetricsOverlayHost : MonoBehaviour
     VisualElement _root;
     Label _label;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Install()
+    {
+        if (Object.FindAnyObjectByType<FineagePerfMetricsOverlayHost>() != null)
+            return;
+
+        var go = new GameObject(nameof(FineagePerfMetricsOverlayHost));
+        go.hideFlags = HideFlags.HideAndDontSave;
+        go.AddComponent<FineagePerfMetricsOverlayHost>();
+    }
+
     void Awake()
     {
         DontDestroyOnLoad(gameObject);
