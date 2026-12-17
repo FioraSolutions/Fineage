@@ -17,7 +17,7 @@ public partial class LoginCameraManager : MonoBehaviour
         if (GetComponent<FMODUnity.StudioListener>() == null)
             gameObject.AddComponent<FMODUnity.StudioListener>();
 
-        Transform rig = RequireCameraRigRoot();
+        Transform rig = RequireCameraRigRootForThisManager();
         cameras.Add("Login", RequireNamedRigCamera(rig, "Login"));
         cameras.Add("CharSelect", RequireNamedRigCamera(rig, "CharSelect"));
         cameras.Add("Dark Elf", RequireNamedRigCamera(rig, "DarkElf"));
@@ -28,6 +28,12 @@ public partial class LoginCameraManager : MonoBehaviour
 
         DisableCameras();
         SwitchCamera("Login");
+    }
+
+    void OnDestroy()
+    {
+        if (_instance == this)
+            _instance = null;
     }
 
     private void Start() {
@@ -77,14 +83,25 @@ public partial class LoginCameraManager : MonoBehaviour
         return camera;
     }
 
-    static Transform RequireCameraRigRoot()
+    /// <summary>
+    /// Prefer this manager's own transform when it lives on the rig root (Cameras.prefab).
+    /// Avoids GameObject.Find picking a stale rig in EditMode tests or multi-scene loads.
+    /// </summary>
+    Transform RequireCameraRigRootForThisManager()
     {
+        if (gameObject.name == LobbyCameraHierarchy.RigRootName)
+            return transform;
+
+        Transform underSelf = transform.Find(LobbyCameraHierarchy.RigRootName);
+        if (underSelf != null)
+            return underSelf;
+
         GameObject rig = GameObject.Find(LobbyCameraHierarchy.RigRootName);
         if (rig == null)
         {
             throw new InvalidOperationException(
                 "[LoginCameraManager] lobby camera rig '" + LobbyCameraHierarchy.RigRootName
-                + "' not found in loaded scenes.");
+                + "' not found on manager '" + gameObject.name + "' or in loaded scenes.");
         }
 
         return rig.transform;

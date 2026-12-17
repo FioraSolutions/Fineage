@@ -192,7 +192,11 @@ public sealed class LobbyPawnViewManipulatorEditModeTests
         Assert.IsNotNull(prefab, CamerasPrefab);
         _rig = UnityEngine.Object.Instantiate(prefab);
         LoginCameraManager manager = _rig.GetComponent<LoginCameraManager>();
-        Assert.IsNotNull(manager);
+        Assert.IsNotNull(manager, CamerasPrefab + " must carry LoginCameraManager on the rig root.");
+        Assert.AreSame(
+            manager,
+            LoginCameraManager.Instance,
+            "instantiated lobby rig must wire LoginCameraManager.Awake against its own Cameras root.");
         return manager;
     }
 }

@@ -39,6 +39,7 @@ public sealed class LobbyPawnScopeEditModeTests
         _host = new GameObject("lobby-scope");
         _creator = _host.AddComponent<CharacterCreator>();
         _builder = _host.AddComponent<CharacterBuilder>();
+        var pawnView = _host.AddComponent<LobbyPawnViewManipulator>();
 
         var appBuilder = new ContainerBuilder();
         MotionPipelineRegistration.Register(appBuilder);
@@ -49,6 +50,7 @@ public sealed class LobbyPawnScopeEditModeTests
         {
             child.RegisterComponent(_creator);
             child.RegisterComponent(_builder);
+            child.RegisterComponent(pawnView);
         });
         _lobby.Inject(_creator);
         _lobby.Inject(_builder);
