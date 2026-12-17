@@ -36,15 +36,11 @@ public partial class SkinnedMeshSync : MonoBehaviour
 
     /// <summary>
     /// Called once immediately after <c>Instantiate(containerPrefab)</c> (#2351).
-    /// Races whose container prefab has no <see cref="SkinnedMeshSync"/> skip capture by design.
+    /// Same contract as <see cref="CaptureAnimRestPose(UnityEngine.GameObject)"/> — actor containers must include nested <see cref="SkinnedMeshSync"/>.
     /// </summary>
     public static void CaptureAnimRestOnFreshContainer(GameObject container)
     {
-        if (container == null)
-            throw new ArgumentNullException(nameof(container));
-        SkinnedMeshSync sync = container.GetComponentInChildren<SkinnedMeshSync>(true);
-        if (sync != null)
-            sync.CaptureAnimRestPose();
+        CaptureAnimRestPose(container);
     }
 
     static SkinnedMeshSync RequireSkinnedMeshSync(GameObject actorRoot)

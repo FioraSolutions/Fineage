@@ -1,7 +1,9 @@
-using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using VContainer;
+using VContainer.Unity;
 
 /// <summary>
 /// #2351 — production <see cref="CharacterBuilder"/> spawn must capture anim rest before <see cref="SkinnedMeshSync.SyncMesh"/>.
@@ -9,46 +11,38 @@ using UnityEngine.TestTools;
 public sealed class SkinnedMeshSyncRestCaptureEditModeTests
 {
     ModelTable _models;
+    ModelTable _savedModelsBinding;
     GameObject _builderHost;
     CharacterBuilder _builder;
+    IObjectResolver _builderResolver;
+
     [SetUp]
     public void SetUp()
     {
+        _savedModelsBinding = TablePacketServices.Models;
         _models = new ModelTable();
-        InvokeModelCache(_models, "CacheRaceContainers");
-        InvokeModelCache(_models, "CacheFaces");
-        InvokeModelCache(_models, "CacheHair");
+        _models.InitializeCharacterSpawnTables();
         TablePacketServices.Bind(models: _models);
 
         _builderHost = new GameObject("character-builder");
         _builder = _builderHost.AddComponent<CharacterBuilder>();
-        SetBuilderModels(_builder, _models);
+
+        var builderContainer = new ContainerBuilder();
+        builderContainer.RegisterInstance(_models);
+        builderContainer.RegisterComponent(_builder);
+        _builderResolver = builderContainer.Build();
+        _builderResolver.Inject(_builder);
     }
 
     [TearDown]
     public void TearDown()
     {
+        TablePacketServices.RestoreModelsBinding(_savedModelsBinding);
         ObjectPoolPacketServices.Bind(pool: null);
+        if (_builderResolver != null)
+            _builderResolver.Dispose();
         if (_builderHost != null)
             Object.DestroyImmediate(_builderHost);
-    }
-
-    static void InvokeModelCache(ModelTable models, string methodName)
-    {
-        MethodInfo method = typeof(ModelTable).GetMethod(
-            methodName,
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(method, "ModelTable." + methodName);
-        method.Invoke(models, null);
-    }
-
-    static void SetBuilderModels(CharacterBuilder builder, ModelTable models)
-    {
-        FieldInfo field = typeof(CharacterBuilder).GetField(
-            "_models",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(field, "CharacterBuilder._models");
-        field.SetValue(builder, models);
     }
 
     [TestCase(CharacterRaceAnimation.MOrc, EntityType.User, "MOrc_anim_user")]
@@ -92,11 +86,7 @@ public sealed class SkinnedMeshSyncRestCaptureEditModeTests
         GameObject poolHost = new GameObject("object-pool");
         ObjectPoolManager pool = poolHost.AddComponent<ObjectPoolManager>();
         pool.pools = new System.Collections.Generic.List<ObjectPoolManager.Pool>();
-        MethodInfo poolStart = typeof(ObjectPoolManager).GetMethod(
-            "Start",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(poolStart);
-        poolStart.Invoke(pool, null);
+        pool.InitializePoolDictionaries();
         ObjectPoolPacketServices.Bind(pool);
 
         pool.AddPrefabToPool(ObjectType.User, prototype, 1);
@@ -106,24 +96,35 @@ public sealed class SkinnedMeshSyncRestCaptureEditModeTests
         Assert.IsNotNull(sync);
         Assert.IsTrue(sync.IsAnimRestPoseCaptured);
 
-        Assert.That(() => sync.CaptureAnimRestPose(), Throws.InstanceOf<System.Exception>());
+        Assert.That(() => sync.CaptureAnimRestPose(), Throws.InstanceOf<SkinnedMeshBoneBindingException>());
 
-        LogAssert.ignoreFailingMessages = true;
-        try
-        {
-            Assert.IsTrue(pool.ReturnToPool(ObjectType.User, first), "return user to pool");
+        ExpectRendererMaterialRestoreLogs(first);
+        Assert.IsTrue(pool.ReturnToPool(ObjectType.User, first), "return user to pool");
 
-            GameObject second = _builder.BuildCharacterBase(race, new PlayerAppearance(), EntityType.User);
-            Assert.AreSame(sync, second.GetComponentInChildren<SkinnedMeshSync>(true), "expected pooled user instance");
-            Assert.IsTrue(sync.IsAnimRestPoseCaptured);
-            Assert.That(() => sync.CaptureAnimRestPose(), Throws.InstanceOf<System.Exception>());
-        }
-        finally
-        {
-            LogAssert.ignoreFailingMessages = false;
-        }
+        GameObject second = _builder.BuildCharacterBase(race, new PlayerAppearance(), EntityType.User);
+        Assert.AreSame(sync, second.GetComponentInChildren<SkinnedMeshSync>(true), "expected pooled user instance");
+        Assert.IsTrue(sync.IsAnimRestPoseCaptured);
+        Assert.That(() => sync.CaptureAnimRestPose(), Throws.InstanceOf<SkinnedMeshBoneBindingException>());
 
         Object.DestroyImmediate(poolHost);
+    }
+
+    static void ExpectEditModeMaterialDestroyLogs()
+    {
+        LogAssert.Expect(LogType.Error, new Regex("Instantiating material due to calling renderer\\.material"));
+        LogAssert.Expect(LogType.Error, new Regex("Destroy may not be called from edit mode"));
+    }
+
+    static void ExpectRendererMaterialRestoreLogs(GameObject entity)
+    {
+        Assert.IsNotNull(entity);
+        Renderer[] renderers = entity.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null)
+                continue;
+            ExpectEditModeMaterialDestroyLogs();
+        }
     }
 
     static void AssertFreshCaptureBeforeSync(GameObject entity, string nestedAnimPrefabName)
@@ -133,15 +134,7 @@ public sealed class SkinnedMeshSyncRestCaptureEditModeTests
         Assert.IsNotNull(sync, nestedAnimPrefabName + " must include SkinnedMeshSync");
         Assert.AreEqual(nestedAnimPrefabName, sync.gameObject.name);
         Assert.IsTrue(sync.IsAnimRestPoseCaptured, "spawn must capture before any SyncMesh");
-        Assert.That(() => sync.CaptureAnimRestPose(), Throws.InstanceOf<System.Exception>());
-        LogAssert.ignoreFailingMessages = true;
-        try
-        {
-            sync.SyncMesh();
-        }
-        finally
-        {
-            LogAssert.ignoreFailingMessages = false;
-        }
+        Assert.That(() => sync.CaptureAnimRestPose(), Throws.InstanceOf<SkinnedMeshBoneBindingException>());
+        Assert.DoesNotThrow(() => sync.SyncMesh());
     }
 }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -35,7 +34,7 @@ public sealed class LobbyPawnScopeEditModeTests
         App.GameContainer = null;
 
         _models = new ModelTable();
-        InvokeModelCache(_models, "CacheRaceContainers");
+        _models.InitializeCharacterSpawnTables();
 
         _host = new GameObject("lobby-scope");
         _creator = _host.AddComponent<CharacterCreator>();
@@ -53,15 +52,6 @@ public sealed class LobbyPawnScopeEditModeTests
         });
         _lobby.Inject(_creator);
         _lobby.Inject(_builder);
-    }
-
-    static void InvokeModelCache(ModelTable models, string methodName)
-    {
-        MethodInfo method = typeof(ModelTable).GetMethod(
-            methodName,
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(method, "ModelTable." + methodName);
-        method.Invoke(models, null);
     }
 
     [TearDown]
@@ -109,8 +99,9 @@ public sealed class LobbyPawnScopeEditModeTests
 
         UserGear gear = _pawn.GetComponent<UserGear>();
         Assert.IsNotNull(gear, "Pawn_FFighter has no UserGear.");
-        // Lobby roster equips a weapon suffix before PlacePawn. The wait pose uses that suffix.
-        SetWeaponAnim(gear, "hand");
+        // Lobby roster sets weapon suffix before PlacePawn (inactive pawns skip Initialize until the roster does).
+        gear.Initialize(0, CharacterRaceAnimation.FFighter);
+        Assert.AreEqual("hand", gear.WeaponAnim, "lobby wait pose needs the hand weapon suffix.");
 
         IReadOnlyList<Type> required = HierarchyScopeInjection.RequiredTypes(_lobby, _pawn);
         IReadOnlyList<Type> other = HierarchyScopeInjection.OtherScopeTypes(_lobby, _pawn);
@@ -140,8 +131,9 @@ public sealed class LobbyPawnScopeEditModeTests
         _slot = new GameObject("lobby-slots");
         _creator.PlacePawn(_pawn, new Logongrp(), "FFighter", _slot);
 
-        IAnimationManager animations = ReadAnimations(_pawn.GetComponent<SelectableCharacterEntity>());
-        Assert.AreSame(_lobby.Resolve<IAnimationManager>(), animations);
+        SelectableCharacterEntity entity = _pawn.GetComponent<SelectableCharacterEntity>();
+        Assert.IsNotNull(entity);
+        Assert.AreSame(_lobby.Resolve<IAnimationManager>(), entity.Animations);
 
         BaseAnimationController body = _pawn.GetComponent<BaseAnimationController>();
         Assert.IsNotNull(body);
@@ -150,25 +142,6 @@ public sealed class LobbyPawnScopeEditModeTests
         Assert.IsNotNull(animator, "lobby pawn has no Animator.");
         Assert.IsNotNull(animator.avatar, "lobby pawn Animator has no Avatar.");
         Assert.IsTrue(animator.avatar.isValid, "lobby pawn Avatar is invalid.");
-    }
-
-    static void SetWeaponAnim(UserGear gear, string suffix)
-    {
-        FieldInfo field = typeof(Gear).GetField(
-            "_weaponAnim",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(field, "Gear._weaponAnim missing — the lobby wait pose suffix could not be set.");
-        field.SetValue(gear, suffix);
-    }
-
-    static IAnimationManager ReadAnimations(SelectableCharacterEntity entity)
-    {
-        Assert.IsNotNull(entity);
-        FieldInfo field = typeof(SelectableCharacterEntity).GetField(
-            "_animations",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(field, "SelectableCharacterEntity._animations missing.");
-        return field.GetValue(entity) as IAnimationManager;
     }
 
     static void AssertContains(IReadOnlyList<Type> types, Type type)

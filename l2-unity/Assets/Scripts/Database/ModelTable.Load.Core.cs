@@ -6,13 +6,19 @@ public partial class ModelTable : AbstractCache
 {
     public void Initialize()
     {
-        CacheRaceContainers();
-        CacheFaces();
-        CacheHair();
+        InitializeCharacterSpawnTables();
         CacheWeapons();
         CacheEtcItems();
         CacheArmors();
         CacheNpcs();
+    }
+
+    /// <summary>Race containers, face and hair prefabs — enough for <see cref="CharacterBuilder"/> spawn in EditMode / lobby.</summary>
+    public void InitializeCharacterSpawnTables()
+    {
+        CacheRaceContainers();
+        CacheFaces();
+        CacheHair();
     }
 
     private static string RaceFolder(CharacterRaceAnimation raceId)

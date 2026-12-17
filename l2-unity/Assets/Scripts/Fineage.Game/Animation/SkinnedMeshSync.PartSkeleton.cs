@@ -32,14 +32,51 @@ public partial class SkinnedMeshSync : MonoBehaviour
         return skeleton.TryGetValue(boneName, out donor);
     }
 
+    static Transform PartMeshArmatureRoot(SkinnedMeshRenderer renderer)
+    {
+        if (renderer == null)
+            return null;
+        if (renderer.rootBone != null)
+            return renderer.rootBone;
+        return renderer.transform;
+    }
+
+    /// <summary>Bone belongs to this part FBX armature, not the reparented actor container root.</summary>
     static bool IsPartMeshBone(Transform bone, SkinnedMeshRenderer renderer)
     {
         if (bone == null || renderer == null)
             return false;
+        if (bone == renderer.transform)
+            return false;
+        if (IsSkinnedBindBone(bone, renderer))
+            return true;
         if (bone.IsChildOf(renderer.transform))
             return true;
-        // Skinned bones often sit under the FBX armature root, not under the SMR node (.mo).
-        return bone.IsChildOf(renderer.transform.root);
+        Transform armature = PartMeshArmatureRoot(renderer);
+        return armature != null && bone != armature && bone.IsChildOf(armature);
+    }
+
+    /// <summary>Paperdoll / face / hair SMRs may synthesize cosmetic bone chains; body (_b) and placeholders may not.</summary>
+    static bool AllowsSynthesizedPartBones(SkinnedMeshRenderer renderer)
+    {
+        if (renderer == null)
+            return false;
+        string n = renderer.name;
+        if (string.IsNullOrEmpty(n))
+            return false;
+        if (L2ActorMeshPolicy.IsSkeletonPlaceholder(n))
+            return false;
+        if (n.EndsWith("_b", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (IsFaceOrHairRenderer(renderer))
+            return true;
+        if (n.EndsWith(".mo", StringComparison.OrdinalIgnoreCase))
+        {
+            return n.IndexOf("_m000_", StringComparison.OrdinalIgnoreCase) >= 0
+                || n.IndexOf("_m001_", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        return n.IndexOf("_m000_", StringComparison.OrdinalIgnoreCase) >= 0
+            || n.IndexOf("_m001_", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     static bool IsSkinnedBindBone(Transform bone, SkinnedMeshRenderer renderer)
@@ -164,7 +201,13 @@ public partial class SkinnedMeshSync : MonoBehaviour
     {
         Transform walk = srcBone.parent;
         while (walk != null && IsPartMeshBone(walk, renderer) && !IsSkinnedBindBone(walk, renderer))
+        {
+            if (TryFindDuplicateBone(skeleton, walk, out Transform mappedParent))
+                return mappedParent;
+            if (TryFindMappedBone(skeleton, walk.name, out mappedParent))
+                return mappedParent;
             walk = walk.parent;
+        }
 
         if (walk != null)
         {

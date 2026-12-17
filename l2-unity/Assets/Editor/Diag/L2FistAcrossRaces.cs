@@ -45,7 +45,7 @@ public static class L2FistAcrossRaces
             }
 
             SkinnedMeshSync sync = rig.AddComponent<SkinnedMeshSync>();
-            SkinnedMeshSync.CaptureAnimRestPose(actor);
+            SkinnedMeshSync.CaptureAnimRestPose(rig);
             sync.SyncMesh();
 
             Transform wr = Find(rig, "Weapon_R_Bone");

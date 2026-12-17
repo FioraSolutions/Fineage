@@ -75,4 +75,10 @@ public static partial class TablePacketServices
             _keyImages = keyImages;
     }
 
+    /// <summary>EditMode: restore <see cref="Models"/> after a test override (including null).</summary>
+    public static void RestoreModelsBinding(ModelTable previous)
+    {
+        _models = previous;
+    }
+
 }

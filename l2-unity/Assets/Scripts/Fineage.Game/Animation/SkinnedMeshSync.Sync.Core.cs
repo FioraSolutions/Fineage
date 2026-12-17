@@ -46,10 +46,21 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 continue;
             }
 
-            donor = EnsurePartBoneOnAnimSkeleton(
-                skeleton, animRoot, src, renderer, raceContext, faceOrHair, bodyHead, animRestLocal);
-            mapped[b] = donor;
-            hits++;
+            if (AllowsSynthesizedPartBones(renderer) && IsPartMeshBone(src, renderer))
+            {
+                donor = EnsurePartBoneOnAnimSkeleton(
+                    skeleton, animRoot, src, renderer, raceContext, faceOrHair, bodyHead, animRestLocal);
+                mapped[b] = donor;
+                hits++;
+                continue;
+            }
+
+            throw UnresolvedBoneException(
+                raceContext,
+                renderer,
+                src.name,
+                src.parent != null ? src.parent.name : string.Empty,
+                "bone not on body skeleton");
         }
 
         if (hits == 0)
@@ -71,10 +82,23 @@ public partial class SkinnedMeshSync : MonoBehaviour
         if (sourceRoot != null)
         {
             if (TryFindMappedBone(skeleton, sourceRoot.name, out Transform mappedRoot))
+            {
                 renderer.rootBone = mappedRoot;
-            else
+            }
+            else if (AllowsSynthesizedPartBones(renderer) && IsPartMeshBone(sourceRoot, renderer))
+            {
                 renderer.rootBone = EnsurePartBoneOnAnimSkeleton(
                     skeleton, animRoot, sourceRoot, renderer, raceContext, faceOrHair, bodyHead, animRestLocal);
+            }
+            else
+            {
+                throw UnresolvedBoneException(
+                    raceContext,
+                    renderer,
+                    sourceRoot.name,
+                    sourceRoot.parent != null ? sourceRoot.parent.name : string.Empty,
+                    "root bone not on body skeleton");
+            }
         }
 
         renderer.updateWhenOffscreen = true;
