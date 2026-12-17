@@ -103,10 +103,18 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
 
         var root = new GameObject("monster_pool_prototype");
         root.SetActive(false);
+        Transform bone = new GameObject("Bone").transform;
+        bone.SetParent(root.transform, false);
+
         root.AddComponent<MonsterEntity>();
         root.AddComponent<NetworkAnimationController>();
         var animator = root.AddComponent<Animator>();
+        Avatar avatar = AvatarBuilder.BuildGenericAvatar(root, string.Empty);
+        Assert.IsNotNull(avatar, "generic avatar was not built");
+        Assert.IsTrue(avatar.isValid, "generic avatar is invalid");
+        animator.avatar = avatar;
         animator.runtimeAnimatorController = controller;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         root.AddComponent<PooledInstance>();
         return root;
     }
