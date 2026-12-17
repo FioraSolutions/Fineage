@@ -16,6 +16,12 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+_LIB = REPO / "scripts" / "lib"
+if str(_LIB) not in sys.path:
+    sys.path.insert(0, str(_LIB))
+import meta_dump_resolver  # noqa: E402  -- the one Meta placement dump resolver
+from l2_water_materials import known_water_material_names  # noqa: E402
+
 RES = REPO / "l2-unity/Assets/Resources/Data"
 MAPS = RES / "Maps"
 OUT = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
@@ -47,20 +53,6 @@ RoleStaticMesh = "static_mesh"
 RoleTreeLeaf = "tree_leaf"
 RoleDecoGrass = "deco_grass"
 RoleActor = "actor"
-
-# Keep in sync with L2WaterMaterial.KnownWaterMaterials (committed mats use L2/World/Water*, not static-mesh rebake).
-KNOWN_WATER_MATERIALS = frozenset(
-    {
-        "WaterShader01",
-        "WaterShaderPan01",
-        "WaterFinal",
-        "ssq_water_01sh",
-        "elf_water_01sh",
-        "evil_fallwater_sh",
-        "z_water01",
-        "interior_b_orc_water01_op",
-    }
-)
 
 BSP_POLY_TEXTURE = re.compile(r"Begin Polygon Texture=([A-Za-z0-9_]+)\.([A-Za-z0-9_.]+)")
 
@@ -185,8 +177,10 @@ def bsp_shader_roles(
 ) -> dict[tuple[str, str], str]:
     """BSP brush polygons referencing a UE2 Shader (e.g. Oren_DEV_T.Iron_net_1) -> static_mesh."""
     roles: dict[tuple[str, str], str] = {}
-    for t3d in MAPS.glob("*/Meta/*.t3d"):
-        text = t3d.read_text(encoding="utf-8", errors="replace")
+    for dump in meta_dump_resolver.resolve_all(str(MAPS)):
+        if dump.t3d_path is None:
+            continue
+        text = Path(dump.t3d_path).read_text(encoding="utf-8", errors="replace")
         for m in BSP_POLY_TEXTURE.finditer(text):
             pkg_l = m.group(1).lower()
             name_l = m.group(2).split(".")[-1].lower()
@@ -521,7 +515,7 @@ def main(argv: list[str] | None = None) -> int:
         emitted += 1
         role_counts[role] += 1
         if role in (RoleStaticMesh, RoleTreeLeaf, RoleDecoGrass):
-            if name_out in KNOWN_WATER_MATERIALS:
+            if name_out in known_water_material_names():
                 omitted += 1
                 continue
             if (pkg_l, name_l) not in props_keys:

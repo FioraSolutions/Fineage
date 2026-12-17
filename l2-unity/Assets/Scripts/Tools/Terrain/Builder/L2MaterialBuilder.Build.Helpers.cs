@@ -274,21 +274,5 @@ public partial class L2MaterialBuilder
             throw new InvalidDataException("[MaterialBuilder] props outside Textures/SysTextures: " + propsPath);
         return packageRoot + "/Materials/" + materialName + ".mat";
     }
-
-    /// <summary>Batchmode: rebake one shader-role row (FINEAGE_ROLE_PACKAGE + FINEAGE_ROLE_SHADER).</summary>
-    public static void RebakeRoleShaderCli()
-    {
-        string package = Environment.GetEnvironmentVariable("FINEAGE_ROLE_PACKAGE");
-        string shader = Environment.GetEnvironmentVariable("FINEAGE_ROLE_SHADER");
-        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(shader))
-        {
-            Debug.LogError("[MaterialBuilder] set FINEAGE_ROLE_PACKAGE and FINEAGE_ROLE_SHADER");
-            EditorApplication.Exit(2);
-            return;
-        }
-        RebakeCommittedShaderMaterial(ResolveShaderPropsPathForRoleEntry(package, shader));
-        AssetDatabase.SaveAssets();
-        EditorApplication.Exit(0);
-    }
 }
 #endif
