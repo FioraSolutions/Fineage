@@ -10,8 +10,6 @@ using UnityEngine;
 public sealed class TalkingIsland17_25MirroredStaticMeshEditModeTests
 {
     const string Tile = "17_25";
-    const string PrefabPath = "Assets/Resources/Data/Maps/17_25/StaticMeshes.prefab";
-    const string T3dPath = "Assets/Resources/Data/Maps/17_25/Meta/17_25.t3d";
 
     static readonly string[] MirroredChurchMeshRefs =
     {
@@ -32,8 +30,7 @@ public sealed class TalkingIsland17_25MirroredStaticMeshEditModeTests
     [Test]
     public void T3d_StaticMeshActor6_carries_mirror_on_X_only()
     {
-        string t3dAbs = Path.GetFullPath(T3dPath);
-        Assert.IsTrue(File.Exists(t3dAbs), "missing " + T3dPath);
+        L2InterludeMapPaths.RequireT3dAbsolutePath(Tile);
         L2StaticMeshActor dump = L2T3dStaticMeshActorImporter.GetL2StaticMeshActor(Tile);
         L2StaticMesh actor6 = null;
         for (int i = 0; i < dump.staticMeshes.Count; i++)
@@ -55,7 +52,8 @@ public sealed class TalkingIsland17_25MirroredStaticMeshEditModeTests
     [Test]
     public void Baked_prefab_has_no_degenerate_mirror_scales_on_church_meshes()
     {
-        string yaml = File.ReadAllText(PrefabPath);
+        string prefabPath = L2InterludeMapPaths.StaticMeshesPrefabAssetPath(Tile);
+        string yaml = File.ReadAllText(prefabPath);
         foreach (string meshRef in MirroredChurchMeshRefs)
         {
             string pattern = "meshRef: \"?" + Regex.Escape(meshRef) + "\"?[\\s\\S]{0,800}?m_LocalScale: \\{x: ([^,]+), y: ([^,]+), z: ([^}]+)\\}";
