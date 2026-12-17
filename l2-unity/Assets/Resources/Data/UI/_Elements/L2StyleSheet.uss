@@ -148,6 +148,20 @@
     -unity-text-align: middle-center;
 }
 
+/* Gauge overlays from InterludeWindowLayout (StatusBar / BarCtrl / Progress). Retail HUD light text + outline. */
+.il-hud-gauge-bar-label {
+    margin: 0;
+    padding: 0;
+    padding-left: 0;
+    letter-spacing: 0;
+    font-size: 9px;
+    color: rgb(220, 220, 220);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: black;
+    -unity-text-align: middle-center;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+}
+
 .character-info-window .bar-label {
     position: absolute;
     flex-grow: 1;
