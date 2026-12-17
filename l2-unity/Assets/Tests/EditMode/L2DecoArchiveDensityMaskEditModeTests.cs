@@ -67,8 +67,7 @@ public sealed class L2DecoArchiveDensityMaskEditModeTests
         int w = tex.width;
         int h = tex.height;
         Color32[] pixels = tex.GetPixels32();
-        Object.DestroyImmediate(tex);
-        int nz = 0;
+        UnityEngine.Object.DestroyImmediate(tex);
         int total = w * h;
         byte[] rgba = new byte[total * 4];
         for (int y = 0; y < h; y++)

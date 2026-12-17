@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 /// <summary>
 /// Writes <c>XX_YY_Deco.bytes</c> via the shared <c>tools/rebake-deco-archives</c> dotnet CLI.
