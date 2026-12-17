@@ -101,7 +101,7 @@ public static class L2Ue2MaterialApply
         float combineScale = eval.CombineModulate4X ? 4f : eval.CombineModulate2X ? 2f : 1f;
         SetFloat(material, "_CombineModulateScale", combineScale);
         SetFloat(material, "_CombineInvertMask", eval.CombineInvertMask ? 1f : 0f);
-        bool combineColor = eval.HasCombineMaterial2Fade && string.IsNullOrEmpty(eval.CombineTexture);
+        bool combineColor = eval.CombineMaterial2 == L2Ue2MaterialChain.CombineMaterial2Kind.FadeColor;
         SetFloat(material, "_HasCombineMaterial2Color", combineColor ? 1f : 0f);
         if (combineColor)
         {

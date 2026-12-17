@@ -225,7 +225,8 @@ class Dump:
                 break
             parent = self._parent_export(parent)
         tail = [g for g in groups if g] + [str(exp.get("name") or "")]
-        return ".".join([p for p in [self.package, *tail] if p])
+        pkg = canonical_package_name(self.package)
+        return ".".join([p for p in [pkg, *tail] if p])
 
     def qualified_import_path(self, class_package: str, cls: str, name: str) -> str:
         hits = [
@@ -253,8 +254,7 @@ class Dump:
             current = self.import_by_slot[-pkg_idx - 1]
         if not parts:
             return ""
-        if parts[0] == "L2_Skies":
-            parts[0] = "l2_skies"
+        parts[0] = canonical_package_name(parts[0])
         return ".".join(p for p in parts if p)
 
     def object_token(self, ref: str, prop: dict | None = None) -> str:
@@ -439,6 +439,11 @@ def asset_package_name(package: str, root: Path = TEX_ASSETS) -> str:
     return package
 
 
+def canonical_package_name(package: str, root: Path = TEX_ASSETS) -> str:
+    """Committed Resources package segment for object paths (matches on-disk folder case)."""
+    return asset_package_name(package, root)
+
+
 def props_dest(
     root: Path, package: str, ue_class: str, name: str, group: str = "", *, use_group_folder: bool = True,
 ) -> Path:
@@ -547,6 +552,26 @@ def write_rendered(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def material_name_collision_keys(dump: Dump) -> set[tuple[str, str]]:
+    """(ue_class, name) keys shared by more than one material export in the package."""
+    buckets: dict[tuple[str, str], int] = {}
+    for exp in material_exports(dump):
+        key = (str(exp["class"]), str(exp["name"]).lower())
+        buckets[key] = buckets.get(key, 0) + 1
+    return {key for key, count in buckets.items() if count > 1}
+
+
+def props_path_for_export(
+    props_out: Path, dump: Dump, exp: dict, collision_keys: set[tuple[str, str]],
+) -> Path:
+    name = str(exp["name"])
+    ue_class = str(exp["class"])
+    group = dump.group_of(exp)
+    key = (ue_class, name.lower())
+    use_group = key in collision_keys and bool(group)
+    return props_dest(props_out, dump.package, ue_class, name, group, use_group_folder=use_group)
+
+
 def material_exports(dump: Dump, idx: ExportIndex | None = None) -> list[dict]:
     idx = idx or index()
     out: list[dict] = []
@@ -560,14 +585,15 @@ def material_exports(dump: Dump, idx: ExportIndex | None = None) -> list[dict]:
 def write_package(dump: Dump, props_out: Path, existing_roots: list[Path]) -> list[Path]:
     """Write props for every Material subclass that is not already on disk.
 
-    A grouped export whose values already live in a group-less file is copied
-    to class/group/name so lookup by group does not hit the other export.
-    The legacy file is left in place.
+    Unique names land at ``<package>/<Class>/<Name>.props.txt``. Colliding names in
+    different groups land at ``<package>/<Class>/<Group>/<Name>.props.txt`` with each
+    export's own rendered text.
     """
     written: list[Path] = []
     rendered_at: dict[Path, str] = {}
     incomplete: list[str] = []
     roots = list(existing_roots) + [props_out]
+    collision_keys = material_name_collision_keys(dump)
     for exp in material_exports(dump):
         name = str(exp["name"])
         ue_class = str(exp["class"])
@@ -579,28 +605,15 @@ def write_package(dump: Dump, props_out: Path, existing_roots: list[Path]) -> li
                 "property dump has an array size and no elements"
             )
             continue
+        dest = props_path_for_export(props_out, dump, exp, collision_keys)
         have = props_satisfied(roots, dump.package, name, group, text)
-        dest = props_dest(props_out, dump.package, ue_class, name, group, use_group_folder=False)
-        if have is not None:
-            # Copy a group-less file into class/group/ only when the name is
-            # shared. A unique name is already found by the group-less fallback.
-            same_name = list(iter_named(roots, dump.package, name + ".props.txt"))
-            grouped_dest = props_dest(props_out, dump.package, ue_class, name, group)
-            if (
-                group
-                and not _in_group(have, group)
-                and len(same_name) > 1
-                and not grouped_dest.is_file()
-            ):
-                grouped_dest.parent.mkdir(parents=True, exist_ok=True)
-                grouped_dest.write_bytes(have.read_bytes())
-                written.append(grouped_dest)
+        if have is not None and have.resolve() == dest.resolve():
             continue
         prior = rendered_at.get(dest)
         if prior is not None and prior != text:
             raise SystemExit(
                 f"package={dump.package} group={group} name={name} class={ue_class} "
-                f"shares {dest.name} with another export whose props differ; not overwritten"
+                f"shares {dest} with another export whose props differ; not overwritten"
             )
         rendered_at[dest] = text
         before = dest.is_file()
