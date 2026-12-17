@@ -18,6 +18,7 @@ python3 scripts/check-net-zone-inbound-opcodes.py
 python3 scripts/gen_imported_mesh_folders.py --check
 python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
 python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
+python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null
 python3 scripts/gen-npc-quest-list.py --check
 python3 scripts/check-single-psk-importer.py
 

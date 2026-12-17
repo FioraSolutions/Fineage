@@ -44,12 +44,12 @@ public abstract partial class AbstractCache : AbstractGetCache
             return null;
         }
 
-        if (!ImportedMeshFolders.TryGetFolders(folderFile[0], out string[] folders))
+        if (!ImportedMeshFolders.TryGetFolderEntries(folderFile[0], out ImportedMeshFolders.FolderEntry[] entries))
             return null;
 
-        for (int f = 0; f < folders.Length; f++)
+        for (int f = 0; f < entries.Length; f++)
         {
-            GameObject found = LoadNpcFromFolder(folders[f], folderFile[1]);
+            GameObject found = LoadNpcFromFolder(entries[f], folderFile[1]);
             if (found != null)
                 return found;
         }
@@ -57,9 +57,9 @@ public abstract partial class AbstractCache : AbstractGetCache
         return null;
     }
 
-    static GameObject LoadNpcFromFolder(string package, string assetName)
+    static GameObject LoadNpcFromFolder(ImportedMeshFolders.FolderEntry entry, string assetName)
     {
-        string folder = $"Data/Animations/{package}/{assetName}";
+        string folder = entry.ResourcesRoot + entry.Folder + "/" + assetName;
         GameObject[] loaded = Resources.LoadAll<GameObject>(folder);
         GameObject best = null;
         int bestScore = -1;

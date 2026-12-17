@@ -116,7 +116,7 @@ public partial class ModelTable : AbstractCache
                 "npcgrp-mesh",
                 "unmapped-packages",
                 ImportedMeshFolders.RelativePath,
-                "npcgrp rows reference mesh packages that are not in the original Interlude client; rows per package: "
+                "npcgrp rows reference mesh packages with no ImportedMeshFolders.tsv mapping; rows per package: "
                 + string.Join(", ", parts));
         }
         // Debug.Log("Loaded " + success + " npc model(s).");

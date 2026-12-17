@@ -46,6 +46,8 @@ public static class AudioSessionBootstrap
         {
             _bootstrapping = false;
         }
+
+        AudioManager.EnsurePacketServicesBound();
     }
 
     static bool HasAudioManager() =>

@@ -2,7 +2,9 @@ using NUnit.Framework;
 
 public class ImportedMeshFoldersEditModeTests
 {
-    const string Table = "ukx\tfolder\nlineagenpcs\tLineageNPCs\nlineagenpcs\tLineageNPCs4\nlineagemonsters\tLineageMonsters\n";
+    const string Table =
+        "ukx\tfolder\troot\nlineagenpcs\tLineageNPCs\tAnimations\nlineagenpcs\tLineageNPCs4\tAnimations\n"
+        + "dropitems\tdropitems\tStaticMeshes\n";
 
     [SetUp]
     public void SetUp()
@@ -36,6 +38,13 @@ public class ImportedMeshFoldersEditModeTests
         string text = ImportedMeshFolders.Describe("LineageNPCs.a_patriarch_MElf_m00");
         StringAssert.Contains("Resources/Data/Animations/LineageNPCs/a_patriarch_MElf_m00", text);
         StringAssert.Contains("Resources/Data/Animations/LineageNPCs4/a_patriarch_MElf_m00", text);
+    }
+
+    [Test]
+    public void Static_mesh_packages_use_the_static_meshes_root()
+    {
+        string text = ImportedMeshFolders.Describe("dropitems.drop_leaf_m00");
+        StringAssert.Contains("Resources/Data/StaticMeshes/dropitems/drop_leaf_m00", text);
     }
 
     [Test]

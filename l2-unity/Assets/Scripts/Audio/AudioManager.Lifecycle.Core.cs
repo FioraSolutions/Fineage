@@ -7,6 +7,28 @@ public partial class AudioManager : MonoBehaviour
 {
     AudioService _service;
 
+    /// <summary>
+    /// Menu may place Sound in the scene before <see cref="AudioSessionBootstrap"/> runs; inactive hosts
+    /// skip <see cref="Awake"/>. Wire <see cref="AudioPacketServices"/> without duplicating DDOL instances.
+    /// </summary>
+    public static void EnsurePacketServicesBound()
+    {
+        AudioManager manager = UnityEngine.Object.FindFirstObjectByType<AudioManager>(FindObjectsInactive.Include);
+        if (manager == null)
+            return;
+        manager.WirePacketServices();
+    }
+
+    void WirePacketServices()
+    {
+        if (_instance != null && !ReferenceEquals(_instance, this))
+            return;
+        if (_instance == null)
+            _instance = this;
+        EnsureService();
+        AudioPacketServices.Bind(audio: this, service: _service);
+    }
+
     private void Awake()
     {
         if (_instance == null)
