@@ -13,10 +13,11 @@ public sealed class QuestRadarOrientationEditModeTests
         Assert.AreEqual(0f, QuestRadarOrientation.DialRotationDegrees(north), Epsilon);
 
         float east = QuestRadarOrientation.CameraForwardAngleRad(Vector3.forward);
-        Assert.AreEqual(90f, QuestRadarOrientation.DialRotationDegrees(east), Epsilon);
+        // Facing +Z (L2 +X): north mark swings to the left rim => negative Z rotation.
+        Assert.AreEqual(-90f, QuestRadarOrientation.DialRotationDegrees(east), Epsilon);
 
         float south = QuestRadarOrientation.CameraForwardAngleRad(Vector3.left);
-        Assert.AreEqual(180f, QuestRadarOrientation.DialRotationDegrees(south), Epsilon);
+        Assert.AreEqual(-180f, QuestRadarOrientation.DialRotationDegrees(south), Epsilon);
     }
 
     [Test]
