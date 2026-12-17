@@ -11,6 +11,8 @@ python3 scripts/check-anim-rotation-hygiene.py
 # but unity-editmode is not a PR gate, so a new prefab without a re-run of build_skill_visual_runtime.py
 # used to land red on dev (#2106 did).
 python3 scripts/check-effect-prefab-index.py
+python3 scripts/test_prefab_nested_references.py
+python3 scripts/check-prefab-nested-references.py
 python3 scripts/check-frozen-incoming-packet-actions.py
 python3 scripts/check-frozen-net-domain-maps.py
 python3 scripts/check-no-os-vault-login.py
