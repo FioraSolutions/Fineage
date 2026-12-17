@@ -30,9 +30,7 @@ public partial class CharCreationWindow
     private void ShowRotatePawnWindow() {
         pawnRotateWindow.style.display = DisplayStyle.Flex;
 
-        if (pawnZoominButton.ClassListContains("toggle")) {
-            pawnZoominButton.RemoveFromClassList("toggle");
-        }
+        LobbyPawnRotateZoomButtonBindings.SyncZoomToggleClass(pawnZoominButton, detailZoomed: false);
     }
 
     private void HideRotatePawnWindow() {
@@ -41,12 +39,10 @@ public partial class CharCreationWindow
 
     private void ToggleZoomin(bool removeOnly) {
         LobbyPawnViewManipulator pawnView = LoginPacketServices.PawnView;
-        pawnView.ToggleDetailZoom();
+        if (!removeOnly)
+            pawnView.ToggleDetailZoom();
 
-        if (pawnView.IsDetailZoomed)
-            pawnZoominButton.AddToClassList("toggle");
-        else
-            pawnZoominButton.RemoveFromClassList("toggle");
+        LobbyPawnRotateZoomButtonBindings.SyncZoomToggleClass(pawnZoominButton, pawnView.IsDetailZoomed);
     }
 
 }

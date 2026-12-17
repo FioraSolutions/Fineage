@@ -39,33 +39,8 @@ public partial class CharCreationWindow : L2Window
         HideRotatePawnWindow();
         labelError = (Label)GetElementById("LabelError");
 
-        Button pawnRotateLeftButton = pawnRotateWindow.Q<Button>("TurnLeftButton");
-        Button pawnRotateRightButton = pawnRotateWindow.Q<Button>("TurnRightButton");
-        pawnZoominButton = pawnRotateWindow.Q<Button>("ZoomButton");
-
-        pawnRotateLeftButton.AddManipulator(new ButtonClickSoundManipulator(pawnRotateLeftButton));
-        pawnRotateRightButton.AddManipulator(new ButtonClickSoundManipulator(pawnRotateRightButton));
-        pawnZoominButton.AddManipulator(new ButtonClickSoundManipulator(pawnZoominButton));
-
-        pawnRotateLeftButton.RegisterCallback<PointerDownEvent>((evt) => {
-            Creator.RotatePawn(false);
-        }, TrickleDown.TrickleDown);
-
-        pawnRotateRightButton.RegisterCallback<PointerDownEvent>((evt) => {
-            Creator.RotatePawn(true);
-        }, TrickleDown.TrickleDown);
-
-        pawnRotateLeftButton.RegisterCallback<PointerUpEvent>((evt) => {
-            Creator.StopRotatingPawn();
-        });
-
-        pawnRotateRightButton.RegisterCallback<PointerUpEvent>((evt) => {
-            Creator.StopRotatingPawn();
-        });
-
-        pawnZoominButton.RegisterCallback<ClickEvent>((evt) => {
-            ToggleZoomin(false);
-        });
+        pawnZoominButton = pawnRotateWindow.Q<Button>(LobbyPawnRotateZoomButtonBindings.ZoomButtonName);
+        LobbyPawnRotateZoomButtonBindings.Bind(pawnRotateWindow, LoginPacketServices.PawnView, pawnZoominButton);
 
         labelError.text = string.Empty;
         VisualElement raceInput = _arrowInputTemplate.Instantiate()[0];

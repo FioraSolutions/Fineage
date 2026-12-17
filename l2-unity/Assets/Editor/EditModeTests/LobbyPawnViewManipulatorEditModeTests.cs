@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -74,7 +75,7 @@ public sealed class LobbyPawnViewManipulatorEditModeTests
         LobbyPawnViewManipulator manip = CreateManipulatorWithPawn(out Transform pawn);
         float y0 = pawn.eulerAngles.y;
 
-        // CharCreationWindow.Ui.Helpers: TurnLeftButton -> RotatePawn(false), TurnRightButton -> true.
+        // LobbyPawnRotateZoomButtonBindings: TurnLeft -> BeginRotateRight(false), TurnRight -> true.
         manip.BeginRotateRight(rotateRight: false);
         manip.AdvanceHoldRotation(HoldSeconds);
         Assert.Less(
@@ -90,6 +91,39 @@ public sealed class LobbyPawnViewManipulatorEditModeTests
             Mathf.DeltaAngle(yMid, pawn.eulerAngles.y),
             0f,
             "turn-right must increase yaw");
+    }
+
+    [Test]
+    public void LoginCameraManager_ZoomIn_then_ZoomOut_toggles_detail_zoom()
+    {
+        LoginCameraManager manager = LoadCameraManagerFromPrefab();
+        Camera male = manager.SelectGenderCamera("Human", "Fighter", "Male");
+        Assert.IsNotNull(male);
+        Camera head = male.transform.Find(LobbyCameraHierarchy.HeadCameraName).GetComponent<Camera>();
+        Assert.IsNotNull(head);
+
+        manager.SwitchCamera(male);
+        Assert.IsFalse(manager.IsDetailZoomActive);
+
+        manager.ZoomIn();
+        Assert.IsTrue(manager.IsDetailZoomActive);
+        Assert.IsTrue(head.enabled);
+
+        manager.ZoomOut();
+        Assert.IsFalse(manager.IsDetailZoomActive);
+        Assert.IsTrue(male.enabled);
+    }
+
+    [Test]
+    public void Lobby_char_create_and_select_use_shared_LobbyPawnViewManipulator_path()
+    {
+        string createUi = File.ReadAllText("Assets/Scripts/UI/Login/CharCreationWindow.Ui.Helpers.cs");
+        StringAssert.Contains("LobbyPawnRotateZoomButtonBindings.Bind", createUi);
+        StringAssert.Contains("LoginPacketServices.PawnView", createUi);
+
+        string selectUi = File.ReadAllText("Assets/Scripts/Game/Character/CharacterSelector.Select.Helpers.cs");
+        StringAssert.Contains("LoginPacketServices.PawnView", selectUi);
+        StringAssert.Contains("SetRotationTarget", selectUi);
     }
 
     [Test]
