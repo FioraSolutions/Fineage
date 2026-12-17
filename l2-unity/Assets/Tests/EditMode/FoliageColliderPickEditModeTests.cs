@@ -13,7 +13,8 @@ using UnityEngine;
 /// </summary>
 public sealed class FoliageColliderPickEditModeTests
 {
-    const string DarkElfTilePrefabPath = "Assets/Resources/Data/Maps/20_18/StaticMeshes.prefab";
+    const string MapsRoot = "Assets/Resources/Data/Maps";
+    const string DarkElfTilePrefabPath = MapsRoot + "/20_18/StaticMeshes.prefab";
     const string DarkElfTreeMeshName = "Oren_tree_S.DarkElf.Oren_Darkelf_tree11";
 
     readonly List<UnityEngine.Object> _cleanup = new List<UnityEngine.Object>();
@@ -30,6 +31,67 @@ public sealed class FoliageColliderPickEditModeTests
                 UnityEngine.Object.DestroyImmediate(_cleanup[i]);
         }
         _cleanup.Clear();
+    }
+
+    [Test]
+    public void Foliage_only_mesh_does_not_block_vertical_pick_ray()
+    {
+        GameObject prefabRoot = AssetDatabase.LoadAssetAtPath<GameObject>(DarkElfTilePrefabPath);
+        Assert.IsNotNull(prefabRoot, DarkElfTilePrefabPath);
+        Assert.IsTrue(
+            TryPickBakedTreeActor(prefabRoot.transform, DarkElfTreeMeshName, out Transform treeInPrefab),
+            "no " + DarkElfTreeMeshName + " in " + DarkElfTilePrefabPath);
+
+        MeshFilter srcMf = treeInPrefab.GetComponent<MeshFilter>();
+        MeshRenderer srcMr = treeInPrefab.GetComponent<MeshRenderer>();
+        Assert.IsNotNull(srcMf);
+        Assert.IsNotNull(srcMr);
+
+        int leafSubmesh = FindSubmeshIndexByMaterialToken(srcMr.sharedMaterials, "Leaf");
+        Assert.GreaterOrEqual(leafSubmesh, 0);
+
+        var foliageGo = new GameObject("foliage_only_shell");
+        _cleanup.Add(foliageGo);
+        var mf = foliageGo.AddComponent<MeshFilter>();
+        var mr = foliageGo.AddComponent<MeshRenderer>();
+        mf.sharedMesh = srcMf.sharedMesh;
+        Material leafMat = srcMr.sharedMaterials[leafSubmesh];
+        Assert.IsNotNull(leafMat);
+        var mats = new Material[srcMf.sharedMesh.subMeshCount];
+        for (int i = 0; i < mats.Length; i++)
+            mats[i] = i == leafSubmesh ? leafMat : leafMat;
+        mr.sharedMaterials = mats;
+
+        L2StaticMeshColliderBake.L2StaticMeshColliderMeshResult bake =
+            L2StaticMeshColliderBake.ResolveColliderMesh(mf.sharedMesh, mr.sharedMaterials, DarkElfTreeMeshName);
+        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.FoliageOnly, bake.Kind);
+        Assert.IsNull(foliageGo.GetComponent<MeshCollider>());
+
+        _root = new GameObject("foliage_only_ray_root");
+        foliageGo.transform.SetParent(_root.transform, false);
+        foliageGo.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+        int groundLayer = LayerMask.NameToLayer("Default");
+        Assert.GreaterOrEqual(groundLayer, 0);
+        var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        ground.transform.SetParent(_root.transform, false);
+        ground.transform.localScale = new Vector3(40f, 0.5f, 40f);
+        ground.transform.position = new Vector3(0f, -2f, 0f);
+        ground.layer = groundLayer;
+        Collider groundCol = ground.GetComponent<Collider>();
+        Physics.SyncTransforms();
+
+        Bounds leafLocal = ComputeSubmeshBounds(mf.sharedMesh, leafSubmesh);
+        Vector3 crownLocal = new Vector3(
+            leafLocal.center.x,
+            leafLocal.max.y - 0.05f * leafLocal.size.y,
+            leafLocal.center.z);
+        Vector3 crownWorld = foliageGo.transform.TransformPoint(crownLocal);
+        Ray crownRay = new Ray(crownWorld + Vector3.up * 12f, Vector3.down);
+        LayerMask moveMask = ~LayerMask.GetMask("EntityClick");
+        Assert.IsTrue(Physics.Raycast(crownRay, out RaycastHit hit, 30f, moveMask),
+            "ray through foliage-only shell must reach walkable geometry");
+        Assert.AreSame(groundCol, hit.collider);
     }
 
     [Test]
