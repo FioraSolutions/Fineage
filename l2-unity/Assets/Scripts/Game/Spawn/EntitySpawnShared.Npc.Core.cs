@@ -113,19 +113,9 @@ public static partial class EntitySpawnShared
 
         Animator animator = controller.GetAnimator();
         if (animator != null)
-        {
             animator.enabled = true;
-            AnimPlayback.RestoreAnimatorSpeed(animator);
-            // [agent 1] Every spawn starts from the controller's default state, whichever path issued the object. A
-            // pooled monster that died holds Death at speed 0 on its last frame; ReturnToPool resets it, but an
-            // Animator that reaches a living entity still in Death makes MonsterStateDeath refuse the hold and log
-            // "Death state running on a living entity". Rebind + Update(0) is the same reset the pool does on return.
-            if (animator.runtimeAnimatorController != null && animator.gameObject.activeInHierarchy)
-            {
-                animator.Rebind();
-                animator.Update(0f);
-            }
-        }
+
+        PooledNpcAnimatorLifecycle.ResetAnimators(controller.gameObject);
 
         controller.Initialize();
         AnimPlayback.RestoreAnimatorSpeed(controller);
