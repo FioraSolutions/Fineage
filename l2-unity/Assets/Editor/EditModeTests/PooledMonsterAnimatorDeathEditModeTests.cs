@@ -61,7 +61,8 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         Assert.IsNotNull(animator);
 
         EnsureRuntimeState(entity);
-        SimulateCorpseAnimator(first, entity, animator);
+        ActivateForAnimatorWork(first);
+        SimulateCorpseAnimator(entity, animator);
         Assert.IsTrue(entity.GetDead());
         Assert.IsTrue(entity.ActionSlot.DeathPoseHeld);
         Assert.IsTrue(IsInDeathState(animator));
@@ -85,7 +86,7 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
             entity.ActionSlot.DeathPoseHeld,
             "living respawn must not inherit DeathPoseHeld from the previous corpse");
 
-        second.SetActive(true);
+        ActivateForAnimatorWork(second);
         animator.Update(0.25f);
 
         Assert.IsFalse(
@@ -136,9 +137,17 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         Assert.IsFalse(entity.GetDead());
     }
 
-    static void SimulateCorpseAnimator(GameObject root, MonsterEntity entity, Animator animator)
+    /// <summary>
+    /// Pooled instances parent under inactive <c>_PoolSlot_*</c>; Animator needs activeInHierarchy.
+    /// </summary>
+    static void ActivateForAnimatorWork(GameObject instance)
     {
-        root.SetActive(true);
+        instance.transform.SetParent(null, true);
+        instance.SetActive(true);
+    }
+
+    static void SimulateCorpseAnimator(MonsterEntity entity, Animator animator)
+    {
         animator.enabled = true;
         EnsureRuntimeState(entity);
         entity.SetDead(true);
