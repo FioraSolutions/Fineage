@@ -5,7 +5,11 @@ using VContainer.Unity;
 
 public sealed partial class AppLifetimeScope : LifetimeScope
 {
-    protected override void Configure(IContainerBuilder builder) => Install(builder);
+    protected override void Configure(IContainerBuilder builder)
+    {
+        Install(builder);
+        RegisterBootstrapZoneSessionClipAudio(builder);
+    }
 
     /// <summary>
     /// Registrations <see cref="Configure"/> uses. EditMode builds from here
@@ -34,6 +38,8 @@ public sealed partial class AppLifetimeScope : LifetimeScope
             RequireSharedMoveRoster(container);
             RequireEventQueue(container);
             RequireGameManager(container);
+            // Instantiates DDOL Sound prefab → AudioService.Awake → AudioPacketServices.Service.
+            // Must run before container.Resolve<IZoneSessionClipAudio>() in this callback.
             AudioSessionBootstrap.EnsureSession();
             App.Container = container;
             AnimationManager.Bind(animations);
@@ -50,7 +56,7 @@ public sealed partial class AppLifetimeScope : LifetimeScope
             IZoneTransport transport = container.Resolve<IZoneTransport>();
             ZoneCommands.Bind(transport);
             // Single NetSession host owned by composition root (GPT A02) — not FineageZoneTransport.Ensure.
-            NetSession netSession = NetSession.CreateForCompositionRoot();
+            NetSession netSession = NetSession.CreateForCompositionRoot(container.Resolve<IZoneSessionClipAudio>());
             NetworkingPacketServices.Bind(session: netSession);
             IGameManager manager = container.Resolve<IGameManager>();
             GameManager gameManager = container.Resolve<GameManager>();
@@ -74,6 +80,27 @@ public sealed partial class AppLifetimeScope : LifetimeScope
             // NetworkingPacketServices.Bind(manager) already done in BindApp above; session bound above.
             LobbyFlowLog.Wire(() => manager == null || manager.GameState < GameState.IN_GAME);
         });
+    }
+
+    /// <summary>
+    /// Resolved in the app build callback after <see cref="AudioSessionBootstrap.EnsureSession"/>.
+    /// Production: called from <see cref="Configure"/> after <see cref="Install"/>.
+    /// EditMode graph tests call <see cref="Install"/> only and register <see cref="IZoneSessionClipAudio"/> themselves.
+    /// </summary>
+    internal static void RegisterBootstrapZoneSessionClipAudio(IContainerBuilder builder)
+    {
+        builder.Register<IZoneSessionClipAudio>(resolver =>
+        {
+            AudioService svc = AudioPacketServices.Service;
+            if (svc == null)
+            {
+                throw new InvalidOperationException(
+                    "[AppLifetimeScope] AudioPacketServices.Service is null when resolving IZoneSessionClipAudio. " +
+                    "AudioSessionBootstrap.EnsureSession must run in the app build callback before NetSession is created.");
+            }
+
+            return svc;
+        }, Lifetime.Singleton);
     }
 
     static AnimationManager RequireAnimationRoster(IObjectResolver container)
