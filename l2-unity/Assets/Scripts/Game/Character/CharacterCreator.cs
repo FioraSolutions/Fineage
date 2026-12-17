@@ -15,7 +15,8 @@ public partial class CharacterCreator : MonoBehaviour
     [Inject] private LogongrpTable _logonGrps;
     [Inject] private IAnimationManager _animations;
     [Inject] private IObjectResolver _lobbyScope;
-    [Inject] private LobbyPawnViewManipulator _pawnView;
+
+    LobbyPawnViewManipulator _pawnViewCache;
 
     private IAnimationManager Animations
     {

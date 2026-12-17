@@ -19,24 +19,12 @@ public partial class CharacterCreator
 
     public void RotatePawn(bool right)
     {
-        if (_pawnView == null)
-        {
-            throw new InvalidOperationException(
-                "[CharacterCreator] RotatePawn: LobbyPawnViewManipulator missing — login scope did not register the lobby pawn view.");
-        }
-
-        _pawnView.BeginRotateRight(right);
+        RequirePawnView().BeginRotateRight(right);
     }
 
     public void StopRotatingPawn()
     {
-        if (_pawnView == null)
-        {
-            throw new InvalidOperationException(
-                "[CharacterCreator] StopRotatingPawn: LobbyPawnViewManipulator missing — login scope did not register the lobby pawn view.");
-        }
-
-        _pawnView.EndRotate();
+        RequirePawnView().EndRotate();
     }
 
     public GameObject FallbackPawn() {

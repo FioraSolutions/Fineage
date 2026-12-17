@@ -8,14 +8,8 @@ public partial class CharacterCreator : MonoBehaviour
 {
     void PublishRotationTarget()
     {
-        if (_pawnView == null)
-        {
-            throw new InvalidOperationException(
-                "[CharacterCreator] PublishRotationTarget: LobbyPawnViewManipulator missing from login scope.");
-        }
-
         // Char-create stages before sex have no rotatable pawn; clearing the target is expected.
-        _pawnView.SetRotationTarget(currentPawn != null ? currentPawn.transform : null);
+        RequirePawnView().SetRotationTarget(currentPawn != null ? currentPawn.transform : null);
     }
 
     GameObject EnsureCharCreatePawn(int index)

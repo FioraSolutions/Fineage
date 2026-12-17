@@ -20,8 +20,10 @@ public sealed class LoginLifetimeScope : LifetimeScope
         LifetimeScopeMonoRegistration.RegisterIfFound<ServerSelectWindow>(builder);
         LifetimeScopeMonoRegistration.RegisterIfFound<CharSelectWindow>(builder);
         LifetimeScopeMonoRegistration.RegisterIfFound<CharCreationWindow>(builder);
-        LifetimeScopeMonoRegistration.RegisterIfFound<LoginCameraManager>(builder);
-        LifetimeScopeMonoRegistration.RegisterIfFound<LobbyPawnViewManipulator>(builder);
+        LifetimeScopeMonoRegistration.RegisterLateBound<LoginCameraManager>(
+            builder,
+            () => LoginCameraManager.Instance);
+        LifetimeScopeMonoRegistration.RegisterLateBound<LobbyPawnViewManipulator>(builder);
         LifetimeScopeMonoRegistration.RegisterIfFound<CharacterSelector>(builder);
         LifetimeScopeMonoRegistration.RegisterIfFound<CharacterBuilder>(builder);
         LifetimeScopeMonoRegistration.RegisterIfFound<CharacterCreator>(builder);
@@ -32,6 +34,7 @@ public sealed class LoginLifetimeScope : LifetimeScope
         {
             RequireMotionServices(container);
             HierarchyScopeInjection.BindLobby(container);
+            LoginLobbyRigInjection.InjectResolvedLobbyRig(container);
             LoginRuntime loginRuntime = container.Resolve<LoginRuntime>();
             AppLoginSessionApplyIncomingPacketServices.BindLogin(loginRuntime);
             if (App.Container != null)
