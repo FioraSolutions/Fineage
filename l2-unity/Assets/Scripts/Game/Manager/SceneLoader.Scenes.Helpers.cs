@@ -123,12 +123,11 @@ public partial class SceneLoader
         if (nameplates != null && gameplay != null)
             nameplates.Camera = gameplay;
 
-        // FMOD StudioEventEmitter distance checks require a StudioListener in the scene.
-        if (gameplay != null && gameplay.GetComponent<FMODUnity.StudioListener>() == null)
-            gameplay.gameObject.AddComponent<FMODUnity.StudioListener>();
-
         if (gameplay != null)
+        {
+            StudioListenerLifecycle.AttachRequired(gameplay);
             AudioListenerLifecycle.Attach(gameplay);
+        }
 
         FineageLog.Info(
             FineageLogCategory.World,

@@ -1,13 +1,14 @@
 using UnityEngine;
 
 /// <summary>
-/// One AudioListener, on the active main camera. Playback does not call
-/// AudioSource.Play while that camera is absent, so scene loads do not emit
-/// "There are no audio listeners in the scene".
+/// One <see cref="AudioListener"/> for the whole client: a dedicated root DDOL object follows the
+/// active camera via <see cref="ListenerCameraFollower"/> instead of parenting into scene cameras.
 /// </summary>
 public static class AudioListenerLifecycle
 {
-    static int _silencedFrame = -1;
+    const string ListenerObjectName = "FineageAudioListener";
+
+    static AudioListener _singleton;
 
     public static bool TryPrepare()
     {
@@ -22,23 +23,79 @@ public static class AudioListenerLifecycle
         if (camera == null)
             return false;
 
-        AudioListener listener = camera.GetComponent<AudioListener>();
-        if (listener == null)
-            listener = camera.gameObject.AddComponent<AudioListener>();
+        AudioListener listener = ResolveSingleton();
+        EnsureRootDdol(listener.transform);
+        EnsureFollower(listener.gameObject).Bind(camera);
         listener.enabled = true;
         if (!camera.isActiveAndEnabled || !listener.isActiveAndEnabled)
             return false;
 
-        if (_silencedFrame != Time.frameCount)
-        {
-            _silencedFrame = Time.frameCount;
-            SilenceOthers(listener);
-        }
-
+        PurgeDuplicates(listener);
         return true;
     }
 
-    static void SilenceOthers(AudioListener keep)
+    static AudioListener ResolveSingleton()
+    {
+        if (_singleton != null)
+            return _singleton;
+
+        _singleton = Object.FindFirstObjectByType<AudioListener>(FindObjectsInactive.Include);
+        if (_singleton != null)
+            return EnsureOnDedicatedObject(_singleton);
+
+        GameObject listenerObject = CreateDedicatedListenerObject();
+        _singleton = listenerObject.AddComponent<AudioListener>();
+        return _singleton;
+    }
+
+    static GameObject CreateDedicatedListenerObject()
+    {
+        GameObject listenerObject = new GameObject(ListenerObjectName);
+        Object.DontDestroyOnLoad(listenerObject);
+        listenerObject.AddComponent<ListenerCameraFollower>();
+        return listenerObject;
+    }
+
+    static AudioListener EnsureOnDedicatedObject(AudioListener existing)
+    {
+        if (IsDedicatedRoot(existing))
+        {
+            _singleton = existing;
+            return existing;
+        }
+
+        GameObject listenerObject = CreateDedicatedListenerObject();
+        AudioListener moved = listenerObject.AddComponent<AudioListener>();
+        Object.Destroy(existing);
+        _singleton = moved;
+        return moved;
+    }
+
+    static bool IsDedicatedRoot(AudioListener listener)
+    {
+        if (listener.gameObject.name != ListenerObjectName)
+            return false;
+        if (listener.transform.parent != null)
+            return false;
+        return listener.GetComponent<ListenerCameraFollower>() != null;
+    }
+
+    static void EnsureRootDdol(Transform listenerTransform)
+    {
+        if (listenerTransform.parent != null)
+            listenerTransform.SetParent(null, false);
+        Object.DontDestroyOnLoad(listenerTransform.gameObject);
+    }
+
+    static ListenerCameraFollower EnsureFollower(GameObject listenerObject)
+    {
+        ListenerCameraFollower follower = listenerObject.GetComponent<ListenerCameraFollower>();
+        if (follower == null)
+            follower = listenerObject.AddComponent<ListenerCameraFollower>();
+        return follower;
+    }
+
+    static void PurgeDuplicates(AudioListener keep)
     {
         AudioListener[] all = Object.FindObjectsByType<AudioListener>(
             FindObjectsInactive.Include,
@@ -49,6 +106,7 @@ public static class AudioListenerLifecycle
             if (other == null || other == keep)
                 continue;
             other.enabled = false;
+            Object.Destroy(other);
         }
     }
 }
