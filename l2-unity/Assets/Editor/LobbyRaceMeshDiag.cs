@@ -63,12 +63,13 @@ public static class LobbyRaceMeshDiag
         };
         gear.SyncEquippedArmor(appearance);
 
+        SkinnedMeshSync.CaptureAnimRestPose(pawn);
         pawn.SetActive(true);
         SkinnedMeshSync sync = pawn.GetComponentInChildren<SkinnedMeshSync>(true);
         sb.Append("  sync=").Append(sync != null)
           .Append(" containerChildren=").Append(CountGearChildren(gear))
           .Append('\n');
-        sync?.SyncMesh();
+        sync.SyncMesh();
 
         foreach (SkinnedMeshRenderer r in pawn.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             AppendSmr(sb, r, sync);

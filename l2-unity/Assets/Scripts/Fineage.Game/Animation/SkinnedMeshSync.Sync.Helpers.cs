@@ -149,11 +149,12 @@ public partial class SkinnedMeshSync : MonoBehaviour
         SkinnedMeshRenderer renderer,
         Transform bone,
         Transform head,
-        SkinnedMeshRenderer skeletonMesh)
+        Transform animRoot,
+        Dictionary<Transform, Matrix4x4> animRestLocal)
     {
         if (!TryBindWorld(renderer, bone, out Matrix4x4 hairWorld))
             return false;
-        if (!TryBindWorld(skeletonMesh, head, out Matrix4x4 headWorld))
+        if (!TryAnimBoneRestWorld(animRoot, animRestLocal, head, out Matrix4x4 headWorld))
             return false;
 
         Matrix4x4 local = headWorld.inverse * hairWorld;
@@ -530,5 +531,23 @@ public partial class SkinnedMeshSync : MonoBehaviour
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Rest pose of an anim-hierarchy bone, captured once in <see cref="CaptureRestLocal"/> before gameplay animation.
+    /// </summary>
+    static bool TryAnimBoneRestWorld(
+        Transform animRoot,
+        Dictionary<Transform, Matrix4x4> animRestLocal,
+        Transform bone,
+        out Matrix4x4 world)
+    {
+        world = Matrix4x4.identity;
+        if (animRoot == null || bone == null || animRestLocal == null)
+            return false;
+        if (!animRestLocal.TryGetValue(bone, out Matrix4x4 localInRoot))
+            return false;
+        world = animRoot.localToWorldMatrix * localInRoot;
+        return true;
     }
 }

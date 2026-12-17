@@ -9,7 +9,9 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Dictionary<string, Transform> skeleton,
         SkinnedMeshRenderer skeletonMesh,
         Transform animRoot,
-        string raceContext)
+        Transform gearContainer,
+        string raceContext,
+        Dictionary<Transform, Matrix4x4> animRestLocal)
     {
         if (renderer == null)
             return;
@@ -34,25 +36,32 @@ public partial class SkinnedMeshSync : MonoBehaviour
         {
             Transform src = srcBones[b];
             if (src == null)
-            {
-                LogUnresolvedBone(raceContext, renderer, "(null)", null, "null bind bone in mesh");
-                mapped[b] = null;
-                continue;
-            }
+                throw UnresolvedBoneException(raceContext, renderer, "(null)", string.Empty, "null bind bone in mesh");
 
-            string parentName = src.parent != null ? src.parent.name : null;
-            if (TryFindDuplicateBone(skeleton, src, out Transform donor)
-                || TryFindBone(skeleton, src.name, out donor)
-                || TryFindBoneAlias(skeleton, src.name, out donor))
+            Transform donor;
+            if (TryFindDuplicateBone(skeleton, src, out donor)
+                || TryFindMappedBone(skeleton, src.name, out donor))
             {
                 mapped[b] = donor;
                 hits++;
                 continue;
             }
 
-            LogUnresolvedBone(raceContext, renderer, src.name, parentName, "no matching body skeleton bone");
-            // Keep the piece's static bind transform so verts stay local to the gear; never remap to pelvis/root.
-            mapped[b] = src;
+            if (AllowsSynthesizedPartBones(renderer, animRoot, gearContainer) && IsPartMeshBone(src, renderer))
+            {
+                donor = EnsurePartBoneOnAnimSkeleton(
+                    skeleton, animRoot, src, renderer, raceContext, faceOrHair, bodyHead, animRestLocal);
+                mapped[b] = donor;
+                hits++;
+                continue;
+            }
+
+            throw UnresolvedBoneException(
+                raceContext,
+                renderer,
+                src.name,
+                src.parent != null ? src.parent.name : string.Empty,
+                "bone not on body skeleton");
         }
 
         if (hits == 0)
@@ -63,8 +72,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 return;
             }
 
-            LogZeroBoneHits(raceContext, renderer);
-            return;
+            throw ZeroBoneHitsException(raceContext, renderer);
         }
 
         if (faceOrHair && bodyHead != null
@@ -72,32 +80,28 @@ public partial class SkinnedMeshSync : MonoBehaviour
             return;
 
         renderer.bones = mapped;
-        if (sourceRoot != null
-            && (TryFindBone(skeleton, sourceRoot.name, out Transform mappedRoot)
-                || TryFindBoneAlias(skeleton, sourceRoot.name, out mappedRoot)))
+        if (sourceRoot != null)
         {
-            renderer.rootBone = mappedRoot;
-        }
-        else if (sourceRoot != null)
-        {
-            LogUnresolvedRootBone(raceContext, renderer, sourceRoot.name);
-            Transform mappedRootFromMesh = FindFirstMappedDonor(mapped);
-            if (mappedRootFromMesh != null)
-                renderer.rootBone = mappedRootFromMesh;
+            if (TryFindMappedBone(skeleton, sourceRoot.name, out Transform mappedRoot))
+            {
+                renderer.rootBone = mappedRoot;
+            }
+            else if (AllowsSynthesizedPartBones(renderer, animRoot, gearContainer) && IsPartMeshBone(sourceRoot, renderer))
+            {
+                renderer.rootBone = EnsurePartBoneOnAnimSkeleton(
+                    skeleton, animRoot, sourceRoot, renderer, raceContext, faceOrHair, bodyHead, animRestLocal);
+            }
+            else
+            {
+                throw UnresolvedBoneException(
+                    raceContext,
+                    renderer,
+                    sourceRoot.name,
+                    sourceRoot.parent != null ? sourceRoot.parent.name : string.Empty,
+                    "root bone not on body skeleton");
+            }
         }
 
         renderer.updateWhenOffscreen = true;
-    }
-
-    static Transform FindFirstMappedDonor(Transform[] mapped)
-    {
-        if (mapped == null)
-            return null;
-        for (int i = 0; i < mapped.Length; i++)
-        {
-            if (mapped[i] != null)
-                return mapped[i];
-        }
-        return null;
     }
 }

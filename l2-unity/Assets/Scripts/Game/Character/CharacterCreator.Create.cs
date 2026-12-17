@@ -69,6 +69,8 @@ public partial class CharacterCreator : MonoBehaviour
         if (animController != null)
             animController.Initialize();
 
+        SyncLobbyPawnMeshes(pawnObject);
+
         if (animController != null)
         {
             if (Animations == null)
@@ -89,11 +91,23 @@ public partial class CharacterCreator : MonoBehaviour
                 selectable.WeaponAnim = LineageWarriorBodyWeapon.Token(
                     animController != null ? animController.GetAnimatorName() : null, gear, gear.WeaponAnim);
             selectable.AnimationHandle = Animations.RegisterController(selectable.AnimationObjectId, animController, selectable);
+
             Animations.PlayAnimation(selectable.AnimationObjectId, AnimationNames.WAIT.ToString(), false);
         }
-
-        SkinnedMeshSync sync = pawnObject.GetComponentInChildren<SkinnedMeshSync>(true);
-        sync?.SyncMesh();
         L2ActorPointLights.TryRegisterActorRoot(pawnObject.transform);
+    }
+
+    static void SyncLobbyPawnMeshes(GameObject pawnObject)
+    {
+        if (pawnObject == null)
+            throw new ArgumentNullException(nameof(pawnObject));
+        SkinnedMeshSync sync = pawnObject.GetComponentInChildren<SkinnedMeshSync>(true);
+        if (sync == null)
+        {
+            throw new InvalidOperationException(
+                "[LobbyMotion] pawn missing SkinnedMeshSync object=" + pawnObject.name);
+        }
+
+        sync.SyncMesh();
     }
 }

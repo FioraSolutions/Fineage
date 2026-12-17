@@ -58,7 +58,9 @@ public static class L2FistCorrected
             var piece = (GameObject)PrefabUtility.InstantiatePrefab(pf);
             piece.transform.SetParent(rig.transform.parent != null ? rig.transform.parent : rig.transform, false);
         }
-        rig.AddComponent<SkinnedMeshSync>().SyncMesh();
+        rig.AddComponent<SkinnedMeshSync>();
+        SkinnedMeshSync.CaptureAnimRestPose(rig);
+        rig.GetComponentInChildren<SkinnedMeshSync>(true).SyncMesh();
 
         Transform wr = Find(rig, "Weapon_R_Bone");
         Transform wl = Find(rig, "Weapon_L_Bone");
