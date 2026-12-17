@@ -46,6 +46,8 @@ public static class L2TwoSidedMaterials
     static Dictionary<string, string> _uniqueProps;
     static Dictionary<string, bool> _agreedFlag;
     static Dictionary<string, Dictionary<string, string>> _propsByPackage;
+    static Dictionary<string, string> _groupQualifiedUnique;
+    static HashSet<string> _groupQualifiedAmbiguous;
     static readonly HashSet<string> _logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     public static float CullFor(bool twoSided) => twoSided ? CullOff : CullBack;
@@ -72,6 +74,8 @@ public static class L2TwoSidedMaterials
         _uniqueProps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         _agreedFlag = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         _propsByPackage = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        _groupQualifiedUnique = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        _groupQualifiedAmbiguous = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         string indexPath = Path.Combine(Application.streamingAssetsPath, PropsIndexRelative);
         if (!File.Exists(indexPath))
@@ -218,6 +222,27 @@ public static class L2TwoSidedMaterials
             }
             if (!byName.ContainsKey(source.Name))
                 byName.Add(source.Name, source.Body);
+            if (TryParseTexturePropsGroup(source.ResourcePath, out string group) && group.Length > 0)
+            {
+                string groupQualified = group + "." + source.Name;
+                string packageQualified = source.Package + "." + groupQualified;
+                if (!byName.ContainsKey(packageQualified))
+                    byName.Add(packageQualified, source.Body);
+                if (_groupQualifiedAmbiguous.Contains(groupQualified))
+                    continue;
+                if (_groupQualifiedUnique.TryGetValue(groupQualified, out string existing))
+                {
+                    if (!string.Equals(existing, source.Body, StringComparison.Ordinal))
+                    {
+                        _groupQualifiedAmbiguous.Add(groupQualified);
+                        _groupQualifiedUnique.Remove(groupQualified);
+                    }
+                }
+                else
+                {
+                    _groupQualifiedUnique.Add(groupQualified, source.Body);
+                }
+            }
         }
 
         foreach (KeyValuePair<string, List<Source>> pair in _byName)
@@ -657,9 +682,30 @@ public static class L2TwoSidedMaterials
             if (found == null)
                 found = list[i];
         }
+        if (count == 0)
+            return false;
         if (count == 1)
         {
             source = found;
+            return true;
+        }
+        Source best = null;
+        int bestRank = int.MaxValue;
+        for (int i = 0; i < list.Count; i++)
+        {
+            Source candidate = list[i];
+            if (!string.Equals(candidate.Package, package, StringComparison.OrdinalIgnoreCase))
+                continue;
+            int rank = KindRank(candidate.Kind);
+            if (best == null || rank < bestRank)
+            {
+                best = candidate;
+                bestRank = rank;
+            }
+        }
+        if (best != null)
+        {
+            source = best;
             return true;
         }
         return false;
@@ -691,8 +737,40 @@ public static class L2TwoSidedMaterials
             string qualified = source.Package + "." + source.Name;
             if (!combined.ContainsKey(qualified))
                 combined.Add(qualified, source.Body);
+            if (TryParseTexturePropsGroup(source.ResourcePath, out string group) && group.Length > 0)
+            {
+                string groupQualified = group + "." + source.Name;
+                string packageQualified = source.Package + "." + groupQualified;
+                if (!combined.ContainsKey(packageQualified))
+                    combined.Add(packageQualified, source.Body);
+            }
+        }
+        foreach (KeyValuePair<string, string> pair in _groupQualifiedUnique)
+        {
+            if (_groupQualifiedAmbiguous.Contains(pair.Key))
+                continue;
+            if (!combined.ContainsKey(pair.Key))
+                combined.Add(pair.Key, pair.Value);
         }
         return combined;
+    }
+
+    /// <summary>
+    /// Data/Textures/{package}/{class}/{group}/{name}.props → group; group-less paths return false.
+    /// </summary>
+    static bool TryParseTexturePropsGroup(string resourcePath, out string group)
+    {
+        group = null;
+        if (string.IsNullOrEmpty(resourcePath))
+            return false;
+        string[] parts = resourcePath.Split('/');
+        int textures = Array.IndexOf(parts, "Textures");
+        if (textures < 0 || textures + 4 >= parts.Length)
+            return false;
+        if (parts.Length - textures != 5)
+            return false;
+        group = parts[textures + 3];
+        return true;
     }
 
     /// <summary>

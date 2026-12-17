@@ -253,16 +253,49 @@ def load_props_catalog() -> tuple[dict[tuple[str, str], tuple[str, str, str]], d
     return meta, bodies
 
 
-def resolve_material_ref(ref: str, context_pkg: str) -> tuple[str, str]:
-    if "." in ref:
-        pkg, name = ref.split(".", 1)
-        return pkg, name
-    return context_pkg, ref
+def _known_texture_packages(meta: dict[tuple[str, str], tuple[str, str, str]]) -> set[str]:
+    return {m[0].lower() for m in meta.values()}
+
+
+def resolve_material_ref(
+    ref: str,
+    context_pkg: str,
+    meta: dict[tuple[str, str], tuple[str, str, str]],
+    bodies: dict[tuple[str, str], str],
+) -> tuple[str, str]:
+    """Package.Name, Package.Group.Name, or Group.Name (object group inside context or any package)."""
+    parts = [p for p in ref.split(".") if p]
+    if not parts:
+        return context_pkg.lower(), ref.lower()
+    if len(parts) == 1:
+        return context_pkg.lower(), parts[0].lower()
+    known = _known_texture_packages(meta)
+    if len(parts) == 2:
+        head_l, name_l = parts[0].lower(), parts[1].lower()
+        if (head_l, name_l) in bodies:
+            return head_l, name_l
+        if head_l in known:
+            return head_l, name_l
+        group_l = head_l
+        hits = [
+            k
+            for k in bodies
+            if k[1] == name_l and meta.get(k, ("", "", ""))[2].lower() == group_l
+        ]
+        if len(hits) == 1:
+            return hits[0]
+        ctx_hit = (context_pkg.lower(), name_l)
+        if ctx_hit in bodies and meta.get(ctx_hit, ("", "", ""))[2].lower() == group_l:
+            return ctx_hit
+    pkg_l = parts[0].lower()
+    name_l = parts[-1].lower()
+    if pkg_l in known:
+        return pkg_l, name_l
+    return context_pkg.lower(), name_l
 
 
 def props_body_uses_camera_texenv(body: str, kind: str) -> bool:
-    if kind != "TexEnvMap":
-        return False
+    # Group-qualified TexEnvMap rows use the UE2 group name as index kind (e.g. Cubes), not TexEnvMap.
     return "TCS_CameraEnvMapCoords" in body or "TexCoordSource = 11" in body
 
 
@@ -290,7 +323,7 @@ def chain_has_unimplemented_camera_texenv(
         for op, ref in OBJ_REF_RE.findall(body):
             if op not in CHAIN_MATERIAL_OPS:
                 continue
-            rp, rn = resolve_material_ref(ref, context_pkg)
+            rp, rn = resolve_material_ref(ref, context_pkg, meta, bodies)
             stack.append((rp.lower(), rn.lower()))
     return False
 
@@ -475,19 +508,51 @@ def main(argv: list[str] | None = None) -> int:
             f"(no props/.mat or TexEnvMap camera chain: {committed_skip_texenv})",
             file=sys.stderr,
         )
-    if missing_cutout and not args.write_anyway and not args.check:
-        args.write_anyway = True
-    if missing_cutout and not args.write_anyway:
-        raise SystemExit(
-            f"{len(missing_cutout)} cutout shaders lack roles after full mesh export; "
-            "use --write-anyway to emit partial index"
+    if missing_cutout:
+        print(
+            f"cutout_shaders_without_staticmesh_slot: {len(missing_cutout)} "
+            "(no role required; not on any exported StaticMesh slot)",
+            file=sys.stderr,
         )
+        for pkg_l, name_l, _canon in missing_cutout[:8]:
+            pkg_out, name_out = display.get((pkg_l, name_l), (pkg_l, name_l))
+            print(f"  remainder[{pkg_out}.{name_out}]", file=sys.stderr)
+        if len(missing_cutout) > 8:
+            print(f"  ... and {len(missing_cutout) - 8} more", file=sys.stderr)
     text = "".join(lines)
+    committed_text = "".join(committed_lines)
     if args.check:
+        problems: list[str] = []
         current = OUT.read_text(encoding="utf-8") if OUT.is_file() else ""
         if current != text:
-            print(f"{OUT} is stale", file=sys.stderr)
+            problems.append(f"{OUT.name} is stale")
+        committed_current = COMMITTED_MAT_OUT.read_text(encoding="utf-8") if COMMITTED_MAT_OUT.is_file() else ""
+        if committed_current != committed_text:
+            problems.append(f"{COMMITTED_MAT_OUT.name} is stale")
+        slots = load_slots()
+        for row in slots:
+            if row["material_class"] != "Shader":
+                continue
+            pkg, name, key_tuple = shader_package_and_name(row["material_path"], row["mesh"])
+            key = (pkg.lower(), name.lower())
+            if key not in props_keys:
+                continue
+            if key not in roles:
+                problems.append(
+                    f"slot shader {pkg}.{name} on {row['mesh']} slot {row['slot_index']} has no role"
+                )
+        if problems:
+            for p in problems[:20]:
+                print(p, file=sys.stderr)
+            if len(problems) > 20:
+                print(f"... {len(problems) - 20} more problems", file=sys.stderr)
             return 1
+        print(
+            f"staticmesh-material indexes match ({emitted} roles, "
+            f"{len(committed_lines) - 1} committed-mat rows, "
+            f"{len(missing_cutout)} cutout without slot)",
+            file=sys.stderr,
+        )
         return 0
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text, encoding="utf-8")

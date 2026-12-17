@@ -23,8 +23,6 @@ castle_kent_t	GL_CA_pennant_2ms	Shader	Textures	Data/Textures/castle_kent_t/Shad
 castle_kent_t	GL_CA_shield_004_m	Shader	Textures	Data/Textures/castle_kent_t/Shader/GL_CA_shield_004_m.props
 castle_kent_t	GL_CA_shield_005_m	Shader	Textures	Data/Textures/castle_kent_t/Shader/GL_CA_shield_005_m.props
 castle_kent_t	GL_CA_symbol_2sm	Shader	Textures	Data/Textures/castle_kent_t/Shader/GL_CA_symbol_2sm.props
-Cubes	HighlightEnv01	TexEnvMap	Textures	Data/Textures/Cubes/TexEnvMap/HighlightEnv01.props
-Cubes	HightlightCube01	Cubemap	Textures	Data/Textures/Cubes/Cubemap/HightlightCube01.props
 dion_northvillage_t	di_deco01_2sm	Shader	Textures	Data/Textures/dion_northvillage_t/Shader/di_deco01_2sm.props
 dion_northvillage_t	di_deco02_2sm	Shader	Textures	Data/Textures/dion_northvillage_t/Shader/di_deco02_2sm.props
 dion_northvillage_t	di_deco03_m	Shader	Textures	Data/Textures/dion_northvillage_t/Shader/di_deco03_m.props
@@ -103,8 +101,6 @@ dungeon_deco_t	blood_007a	Shader	Textures	Data/Textures/dungeon_deco_t/Shader/bl
 dungeon_deco_t	spider_web02a	Shader	Textures	Data/Textures/dungeon_deco_t/Shader/spider_web02a.props
 dungeon_deco_t	spider_web03a	Shader	Textures	Data/Textures/dungeon_deco_t/Shader/spider_web03a.props
 dungeon_deco_t	spider_web04a	Shader	Textures	Data/Textures/dungeon_deco_t/Shader/spider_web04a.props
-Effect	SPCUBE00	Cubemap	Textures	Data/Textures/Effect/Cubemap/SPCUBE00.props
-Effect	spenv	TexEnvMap	Textures	Data/Textures/Effect/TexEnvMap/spenv.props
 entrance__LOD_s	entrance_LOD	StaticMesh	StaticMeshes	Data/StaticMeshes/entrance__LOD_s/StaticMesh/entrance_LOD.props
 FDarkElf	FDarkElf_m000_t00_m00_ah	Materials	SysTextures	Data/SysTextures/FDarkElf/Materials/FDarkElf_m000_t00_m00_ah.props
 FDarkElf	FDarkElf_m000_t00_m00_bh	Materials	SysTextures	Data/SysTextures/FDarkElf/Materials/FDarkElf_m000_t00_m00_bh.props
@@ -429,8 +425,10 @@ FX_E_T	FX_E_under_sh2	Shader	Textures	Data/Textures/FX_E_T/Shader/FX_E_under_sh2
 FX_E_T	fx_e_waterpan	TexPanner	Textures	Data/Textures/FX_E_T/TexPanner/fx_e_waterpan.props
 FX_E_T	fx_e_waterpancom	Combiner	Textures	Data/Textures/FX_E_T/Combiner/fx_e_waterpancom.props
 FX_E_T	fx_e_watershader	Shader	Textures	Data/Textures/FX_E_T/Shader/fx_e_watershader.props
-FX_E_T	HighlightEnv01	TexEnvMap	Textures	Data/Textures/FX_E_T/TexEnvMap/HighlightEnv01.props
-FX_E_T	MetalEnv01	TexEnvMap	Textures	Data/Textures/FX_E_T/TexEnvMap/MetalEnv01.props
+FX_E_T	HighlightEnv01	Cubes	Textures	Data/Textures/FX_E_T/TexEnvMap/Cubes/HighlightEnv01.props
+FX_E_T	HightlightCube01	Cubes	Textures	Data/Textures/FX_E_T/Cubemap/Cubes/HightlightCube01.props
+FX_E_T	MetalCube01	Cubes	Textures	Data/Textures/FX_E_T/Cubemap/Cubes/MetalCube01.props
+FX_E_T	MetalEnv01	Cubes	Textures	Data/Textures/FX_E_T/TexEnvMap/Cubes/MetalEnv01.props
 FX_E_T	ocn_rot	TexRotator	Textures	Data/Textures/FX_E_T/TexRotator/ocn_rot.props
 FX_E_T	ocn_s	Combiner	Textures	Data/Textures/FX_E_T/Combiner/ocn_s.props
 FX_E_T	offset	TexPanner	Textures	Data/Textures/FX_E_T/TexPanner/offset.props
@@ -1343,7 +1341,7 @@ speaking2f_t	2f_water_slowpan	Shader	Textures	Data/Textures/speaking2f_t/Shader/
 speaking2f_t	2f_water_slowpan00	TexPanner	Textures	Data/Textures/speaking2f_t/TexPanner/2f_water_slowpan00.props
 speaking2f_t	2fwater_ew01_sh	Shader	Textures	Data/Textures/speaking2f_t/Shader/2fwater_ew01_sh.props
 speaking2f_t	2fwater_obj_shader	Shader	Textures	Data/Textures/speaking2f_t/Shader/2fwater_obj_shader.props
-speaking2f_t	2sp_water_env002	TexEnvMap	Textures	Data/Textures/speaking2f_t/TexEnvMap/2sp_water_env002.props
+speaking2f_t	2sp_water_env002	Effect	Textures	Data/Textures/speaking2f_t/TexEnvMap/Effect/2sp_water_env002.props
 speaking2f_t	2sp_water_obj223	Shader	Textures	Data/Textures/speaking2f_t/Shader/2sp_water_obj223.props
 speaking2f_t	pan	TexPanner	Textures	Data/Textures/speaking2f_t/TexPanner/pan.props
 speaking2f_t	RRR	TexRotator	Textures	Data/Textures/speaking2f_t/TexRotator/RRR.props
@@ -1356,7 +1354,8 @@ speaking2f_t	sp2f_ma_shader	Shader	Textures	Data/Textures/speaking2f_t/Shader/sp
 speaking2f_t	sp2f_water_ew04sh	Shader	Textures	Data/Textures/speaking2f_t/Shader/sp2f_water_ew04sh.props
 speaking2f_t	sp2f_water_unicon	Shader	Textures	Data/Textures/speaking2f_t/Shader/sp2f_water_unicon.props
 speaking2f_t	sp2f_waterlight_sh	Shader	Textures	Data/Textures/speaking2f_t/Shader/sp2f_waterlight_sh.props
-speaking2f_t	spenv	TexEnvMap	Textures	Data/Textures/speaking2f_t/TexEnvMap/spenv.props
+speaking2f_t	SPCUBE00	Effect	Textures	Data/Textures/speaking2f_t/Cubemap/Effect/SPCUBE00.props
+speaking2f_t	spenv	Effect	Textures	Data/Textures/speaking2f_t/TexEnvMap/Effect/spenv.props
 speaking_magic_LOD_s	SI_Magic_Hall_LOD	StaticMesh	StaticMeshes	Data/StaticMeshes/speaking_magic_LOD_s/StaticMesh/SI_Magic_Hall_LOD.props
 speaking_magic_t	sp_deco04b_m	Shader	Textures	Data/Textures/speaking_magic_t/Shader/sp_deco04b_m.props
 speaking_magic_t	sp_m_deco4a_m	Shader	Textures	Data/Textures/speaking_magic_t/Shader/sp_m_deco4a_m.props
