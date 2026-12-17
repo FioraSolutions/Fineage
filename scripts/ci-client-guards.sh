@@ -60,6 +60,9 @@ python3 scripts/check-ue2-material-single-path.py
 python3 scripts/check-render-state-writers.py --self-test
 python3 scripts/check-render-state-writers.py
 python3 scripts/check-texture-alpha-import.py
+python3 scripts/check-texture-dimensions.py --self-test
+python3 scripts/check-texture-dimensions.py
+python3 scripts/test_texture_export_optimize.py
 unknown_arg_err="$(mktemp)"
 set +e
 bash scripts/login-lobby-rebuild.sh --not-a-real-flag >"$unknown_arg_err" 2>&1
