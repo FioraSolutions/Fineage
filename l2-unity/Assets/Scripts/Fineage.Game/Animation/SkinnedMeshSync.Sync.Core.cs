@@ -42,6 +42,8 @@ public partial class SkinnedMeshSync : MonoBehaviour
             if (TryFindDuplicateBone(skeleton, src, out donor)
                 || TryFindMappedBone(skeleton, src.name, out donor))
             {
+                donor = CoerceHairDummyDonorOntoSkull(
+                    renderer, src, donor, faceOrHair, bodyHead, animRoot, animRestLocal, raceContext);
                 mapped[b] = donor;
                 hits++;
                 continue;

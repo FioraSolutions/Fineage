@@ -36,6 +36,60 @@ public partial class SkinnedMeshSync : MonoBehaviour
         !string.IsNullOrEmpty(boneName)
         && boneName.StartsWith("Dummy", StringComparison.OrdinalIgnoreCase);
 
+    static bool HairDummyNeedsSkullReparent(
+        SkinnedMeshRenderer renderer,
+        Transform partBindBone,
+        Transform donor,
+        bool faceOrHair,
+        Transform bodyHead) =>
+        faceOrHair
+        && bodyHead != null
+        && partBindBone != null
+        && donor != null
+        && IsHairRenderer(renderer)
+        && IsCosmeticHairDummyBone(partBindBone.name)
+        && donor != bodyHead
+        && !donor.IsChildOf(bodyHead);
+
+    /// <summary>
+    /// MOrc (and similar) anim FBX lists Dummy* under spine bones; back-hair part weights must follow
+    /// <c>Bip01_head</c> after remap so posture clips do not leave hair on the chest map.
+    /// </summary>
+    static Transform CoerceHairDummyDonorOntoSkull(
+        SkinnedMeshRenderer renderer,
+        Transform partBindBone,
+        Transform donor,
+        bool faceOrHair,
+        Transform bodyHead,
+        Transform animRoot,
+        Dictionary<Transform, Matrix4x4> animRestLocal,
+        string raceContext)
+    {
+        if (!HairDummyNeedsSkullReparent(renderer, partBindBone, donor, faceOrHair, bodyHead))
+            return donor;
+
+        donor.SetParent(bodyHead, false);
+        if (!TryPlacePartBoneJointFromBind(
+                renderer,
+                partBindBone,
+                bodyHead,
+                donor,
+                animRoot,
+                animRestLocal,
+                raceContext))
+        {
+            throw UnresolvedBoneException(
+                raceContext,
+                renderer,
+                partBindBone.name,
+                partBindBone.parent != null ? partBindBone.parent.name : string.Empty,
+                "hair Dummy skull reparent bind failed");
+        }
+
+        RegisterAnimBoneRestPose(animRestLocal, donor, raceContext);
+        return donor;
+    }
+
     static Transform PartMeshArmatureRoot(SkinnedMeshRenderer renderer)
     {
         if (renderer == null)
@@ -134,13 +188,22 @@ public partial class SkinnedMeshSync : MonoBehaviour
         }
 
         if (TryFindDuplicateBone(skeleton, srcBone, out Transform mapped))
-            return mapped;
+        {
+            return CoerceHairDummyDonorOntoSkull(
+                renderer, srcBone, mapped, faceOrHair, bodyHead, animRoot, animRestLocal, raceContext);
+        }
 
         if (TryFindMappedBone(skeleton, srcBone.name, out mapped))
-            return mapped;
+        {
+            return CoerceHairDummyDonorOntoSkull(
+                renderer, srcBone, mapped, faceOrHair, bodyHead, animRoot, animRestLocal, raceContext);
+        }
 
         if (TryFindExactBone(skeleton, srcBone.name, out mapped))
-            return mapped;
+        {
+            return CoerceHairDummyDonorOntoSkull(
+                renderer, srcBone, mapped, faceOrHair, bodyHead, animRoot, animRestLocal, raceContext);
+        }
 
         Transform donorParent = ResolvePartBoneDonorParent(
             skeleton,
