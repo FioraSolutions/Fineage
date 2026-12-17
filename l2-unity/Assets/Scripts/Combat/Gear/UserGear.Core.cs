@@ -30,6 +30,30 @@ public partial class UserGear : Gear
         return gameObject;
     }
 
+    /// <summary>Same transform as <see cref="UserGear.Initialize"/> will use for face/hair paperdoll.</summary>
+    public static Transform ResolveGearContainerTransform(Transform actorRoot)
+    {
+        if (actorRoot == null)
+            throw new System.ArgumentNullException(nameof(actorRoot));
+        Transform model = actorRoot.Find(ModelChildName);
+        return model != null ? model : actorRoot;
+    }
+
+    public void EnsureGearContainerResolved()
+    {
+        if (_container == null)
+            _container = ResolveGearContainer();
+    }
+
+    public Transform GearContainerTransform
+    {
+        get
+        {
+            EnsureGearContainerResolved();
+            return _container.transform;
+        }
+    }
+
     public void SyncSkinnedMeshes()
     {
         if (_skinnedMeshSync == null)

@@ -15,10 +15,15 @@ public partial class CharacterBuilder : MonoBehaviour
     public GameObject ReplaceNewPawnFace(CharacterRaceAnimation raceId , byte _face , byte hairColor , byte hairStyle) {
         GameObject entity = InstantiateActorContainer(Models.GetContainer(raceId, EntityType.Pawn));
 
-        Transform container = entity.transform;
-        SpawnPiece(Models.GetFace(raceId, _face), container);
-        SpawnPiece(Models.GetHair(raceId, hairStyle, hairColor, false), container);
-        SpawnPiece(Models.GetHair(raceId, hairStyle, hairColor, true), container);
+        UserGear gear = entity.GetComponent<UserGear>();
+        if (gear == null)
+            return entity;
+
+        gear.EnsureGearContainerResolved();
+        GameObject face = SpawnPiece(Models.GetFace(raceId, _face), gear.GearContainerTransform);
+        if (face != null)
+            gear.EquipFace(face);
+        gear.EquipAppearanceHair(Models, raceId, hairStyle, hairColor);
 
         return entity;
     }
@@ -43,16 +48,13 @@ public partial class CharacterBuilder : MonoBehaviour
         if (gear == null || appearance == null || Models == null)
             return;
 
+        gear.EnsureGearContainerResolved();
         TryEquipFace(gear, raceId, appearance.FaceByte);
-
-        Transform container = gear.transform;
-        GameObject hair1 = SpawnPiece(
-            Models.GetHair(raceId, appearance.HairStyleByte, appearance.HairColorByte, false),
-            container);
-        GameObject hair2 = SpawnPiece(
-            Models.GetHair(raceId, appearance.HairStyleByte, appearance.HairColorByte, true),
-            container);
-        gear.EquipHair(hair1, hair2);
+        gear.EquipAppearanceHair(
+            Models,
+            raceId,
+            appearance.HairStyleByte,
+            appearance.HairColorByte);
     }
 
     public bool TryEquipFace(UserGear gear, CharacterRaceAnimation raceId, byte faceIndex)
@@ -64,7 +66,8 @@ public partial class CharacterBuilder : MonoBehaviour
         if (source == null)
             return false;
 
-        GameObject face = SpawnPiece(source, gear.transform);
+        gear.EnsureGearContainerResolved();
+        GameObject face = SpawnPiece(source, gear.GearContainerTransform);
         if (face == null)
             return false;
 
@@ -76,14 +79,8 @@ public partial class CharacterBuilder : MonoBehaviour
     {
         if (entity == null)
             return null;
-        Transform model = entity.transform.Find("model");
-        if (model != null)
-            return model;
-        // Player_MOrc (and Human clones) have no model child — gear/face live on the root
-        // so SkinnedMeshSync can see them as siblings of the anim hierarchy.
-        if (entityType == EntityType.Player)
-            return entity.transform;
-        return entity.transform.childCount > 0 ? entity.transform.GetChild(0) : entity.transform;
+        // Same rule as UserGear: never parent face/hair under the anim root or an arbitrary first child.
+        return UserGear.ResolveGearContainerTransform(entity.transform);
     }
 
     static GameObject SpawnPiece(GameObject source, Transform parent)

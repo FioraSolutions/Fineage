@@ -42,26 +42,51 @@ public abstract partial class AbstractGetCache
         return go;
     }
 
-    public GameObject GetHair(CharacterRaceAnimation raceId, byte hairStyle, byte hairColor, bool bh) {
-        // Slot layout is style-major: each style owns HAIR_COLOR_COUNT colour pairs.
-        // The previous `hairStyle * 8` assumed 4 styles per block and ran past the end of
-        // the table for style 6, so orcs asked for an unwritten slot and rendered the
-        // wrong (or no) hair.
-        byte index = (byte)(hairStyle * (HAIR_COLOR_COUNT * 2) + hairColor * 2);
-        index = GetRemappedIndex(raceId, index);
-        if (bh) {
-            index += 1;
-        }
+    public bool HasHairMesh(CharacterRaceAnimation raceId, byte hairStyle, byte hairColor, bool backHair)
+    {
+        int index = ResolveHairTableIndex(raceId, hairStyle, hairColor, backHair);
+        return _hair[(byte)raceId, index] != null;
+    }
 
-        //Debug.Log($"Loading hair[{index}] Race:{raceId} Model:{hairStyle}_{hairColor}_{(bh ? "bh" : "ah")}");
+    /// <summary>Loads a hair prefab from the model table or throws when the slot is empty.</summary>
+    public GameObject GetHairMeshOrThrow(
+        CharacterRaceAnimation raceId,
+        byte hairStyle,
+        byte hairColor,
+        bool backHair)
+    {
+        int index = ResolveHairTableIndex(raceId, hairStyle, hairColor, backHair);
+        string part = backHair ? "bh" : "ah";
+        string hairResourceId = raceId + "_h_" + hairStyle + "_" + hairColor + "_" + part;
 
         GameObject go = _hair[(byte)raceId, index];
-        if (go == null) {
-            Debug.LogError(
-                "[ModelTable] missing hair mesh raceId=" + raceId + " style=" + hairStyle + " color=" + hairColor
-                + " back=" + bh + " tableIndex=" + index);
+        if (go == null)
+        {
+            throw new InvalidOperationException(
+                "[ModelTable] missing hair mesh raceId=" + raceId
+                + " style=" + hairStyle
+                + " color=" + hairColor
+                + " back=" + backHair
+                + " tableIndex=" + index
+                + " hairResourceId=" + hairResourceId);
         }
 
         return go;
+    }
+
+    int ResolveHairTableIndex(CharacterRaceAnimation raceId, byte hairStyle, byte hairColor, bool backHair)
+    {
+        // Slot layout is style-major: each style owns HAIR_COLOR_COUNT colour pairs.
+        int index = hairStyle * (HAIR_COLOR_COUNT * 2) + hairColor * 2;
+        if (backHair)
+            index += 1;
+        return GetRemappedIndex(raceId, (byte)index);
+    }
+
+    public GameObject GetHair(CharacterRaceAnimation raceId, byte hairStyle, byte hairColor, bool bh)
+    {
+        if (!HasHairMesh(raceId, hairStyle, hairColor, bh))
+            return null;
+        return GetHairMeshOrThrow(raceId, hairStyle, hairColor, bh);
     }
 }

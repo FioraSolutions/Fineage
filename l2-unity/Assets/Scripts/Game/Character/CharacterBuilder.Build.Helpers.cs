@@ -51,7 +51,6 @@ public partial class CharacterBuilder : MonoBehaviour
 
     static void ApplyFaceHair(
         UserGear gear,
-        Transform container,
         CharacterRaceAnimation raceId,
         PlayerAppearance appearance,
         PooledUserVisual visual)
@@ -63,22 +62,22 @@ public partial class CharacterBuilder : MonoBehaviour
         if (sameFace && sameHair)
             return;
 
+        gear.EnsureGearContainerResolved();
+
         if (!sameFace)
         {
-            GameObject face = SpawnPiece(models.GetFace(raceId, appearance.FaceByte), container);
+            GameObject face = SpawnPiece(models.GetFace(raceId, appearance.FaceByte), gear.GearContainerTransform);
             if (face != null)
                 gear.EquipFace(face);
         }
 
         if (!sameHair)
         {
-            GameObject hair1 = SpawnPiece(
-                models.GetHair(raceId, appearance.HairStyleByte, appearance.HairColorByte, false),
-                container);
-            GameObject hair2 = SpawnPiece(
-                models.GetHair(raceId, appearance.HairStyleByte, appearance.HairColorByte, true),
-                container);
-            gear.EquipHair(hair1, hair2);
+            gear.EquipAppearanceHair(
+                models,
+                raceId,
+                appearance.HairStyleByte,
+                appearance.HairColorByte);
         }
 
         RememberVisual(visual, appearance);
