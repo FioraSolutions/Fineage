@@ -50,7 +50,10 @@ class Ue2IndexTests(unittest.TestCase):
             if path_kind != kind:
                 problems.append(f"{package}/{name}: kind {kind} but folder {path_kind}")
             if path_group != (group or ""):
-                problems.append(f"{package}/{name}: group {group!r} but folder {path_group!r}")
+                # UE2 group is the export outer Package; flat class/name files keep that
+                # group in the index when the dump says so (lookup is Package.Group.Name).
+                if path_group or not group:
+                    problems.append(f"{package}/{name}: group {group!r} but folder {path_group!r}")
             if parts[1] != root:
                 problems.append(f"{package}/{name}: root {root} but path {resource_path}")
         self.assertEqual([], problems[:20], f"{len(problems)} bad rows")

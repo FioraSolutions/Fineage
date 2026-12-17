@@ -451,33 +451,6 @@ public static class L2Ue2MaterialChain
         }
     }
 
-    /// <summary>
-    /// Props keys are Package.Name or Package.Group.Name. Legacy same-package Group.Name refs
-    /// are qualified with <see cref="Ctx.ChainPackage"/> only (the importing texture package).
-    /// </summary>
-    static string ResolveCommittedRefKey(Ctx ctx, string referencePath)
-    {
-        if (string.IsNullOrEmpty(referencePath))
-            return referencePath;
-        if (TryGet(ctx.Props, referencePath, out _))
-            return referencePath;
-        if (string.IsNullOrEmpty(ctx.ChainPackage))
-            return referencePath;
-        if (referencePath.StartsWith(ctx.ChainPackage + ".", StringComparison.OrdinalIgnoreCase))
-            return referencePath;
-        string scoped = ctx.ChainPackage + "." + referencePath;
-        if (TryGet(ctx.Props, scoped, out _))
-            return scoped;
-        string leaf = ShortName(referencePath);
-        if (!string.Equals(leaf, referencePath, StringComparison.OrdinalIgnoreCase))
-        {
-            string packageLeaf = ctx.ChainPackage + "." + leaf;
-            if (TryGet(ctx.Props, packageLeaf, out _))
-                return packageLeaf;
-        }
-        return referencePath;
-    }
-
     static Slot ResolveRef(Ctx ctx, string raw, string viaOp)
     {
         var empty = new Slot { Uv = UvMod.Identity, CombineOp = -1, AlphaOp = -1, EnvType = -1 };
@@ -492,13 +465,12 @@ public static class L2Ue2MaterialChain
         string op = m.Groups[1].Value;
         string full = m.Groups[2].Value;
         string shortName = ShortName(full);
-        string qualified = full;
         if (!KnownOps.Contains(op))
         {
             Error(ctx.Eval, ctx.Root, op, "'" + shortName + "' unknown op");
             return empty;
         }
-        qualified = ResolveCommittedRefKey(ctx, full);
+        string qualified = full;
         if (!TryGet(ctx.Props, qualified, out string stored))
             stored = null;
         // Texture'Pkg.Name' identity is the reference itself. Object dumps are

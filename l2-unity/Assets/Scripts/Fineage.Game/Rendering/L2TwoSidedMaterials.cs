@@ -117,51 +117,25 @@ public static class L2TwoSidedMaterials
             raw.Add(source);
         }
 
-        MergeSamePackage(raw);
+        LoadSources(raw);
         BuildIndexes();
     }
 
-    static void MergeSamePackage(List<Source> raw)
+    static void LoadSources(List<Source> raw)
     {
-        var groups = new Dictionary<string, List<Source>>(StringComparer.OrdinalIgnoreCase);
+        var byRowKey = new Dictionary<string, Source>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < raw.Count; i++)
         {
             Source source = raw[i];
-            string key = source.Package + "\0" + source.Name;
-            if (!groups.TryGetValue(key, out List<Source> list))
+            string rowKey = source.Package + "\0" + source.Kind + "\0" + source.Group + "\0" + source.Name;
+            if (byRowKey.TryGetValue(rowKey, out Source prior))
             {
-                list = new List<Source>();
-                groups.Add(key, list);
+                throw new InvalidDataException("[TwoSided] duplicate props index row "
+                    + source.Package + "\t" + source.Name + "\t" + source.Kind + "\t" + source.Group
+                    + " in " + PropsIndexRelative + ": " + prior.FilePath + " and " + source.FilePath);
             }
-            list.Add(source);
-        }
-
-        foreach (KeyValuePair<string, List<Source>> pair in groups)
-        {
-            List<Source> list = pair.Value;
-            if (list.Count == 1)
-            {
-                _sources.Add(list[0]);
-                continue;
-            }
-            bool flag = list[0].Flag;
-            bool flagClash = false;
-            for (int i = 1; i < list.Count; i++)
-            {
-                if (list[i].Flag != flag)
-                {
-                    flagClash = true;
-                    break;
-                }
-            }
-            if (flagClash)
-            {
-                Debug.LogError("[TwoSided] material " + list[0].Name + " package " + list[0].Package
-                    + " TwoSided flag disagrees across props: " + FormatSources(list));
-                continue;
-            }
-            Debug.LogError("[TwoSided] duplicate props index rows for " + list[0].Package + "." + list[0].Name
-                + ": " + FormatSources(list));
+            byRowKey.Add(rowKey, source);
+            _sources.Add(source);
         }
     }
 

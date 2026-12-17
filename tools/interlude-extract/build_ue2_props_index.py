@@ -24,15 +24,68 @@ import argparse
 import sys
 from pathlib import Path
 
+TOOLS = Path(__file__).resolve().parent
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+from material_props import Dump, find_dump_file, material_exports
+
 REPO = Path(__file__).resolve().parents[2]
+_AMBIGUOUS_GROUP = object()
 RES = REPO / "l2-unity/Assets/Resources"
 INDEX = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-props-index.tsv"
 ROOTS = (("Textures", "Data/Textures"), ("SysTextures", "Data/SysTextures"), ("StaticMeshes", "Data/StaticMeshes"))
 SUFFIX = ".props.txt"
 
 
+def _dump_group_by_export(*, seen_packages: set[str] | None = None) -> dict[tuple[str, str, str], str | object]:
+    """(package, ue_class, export_name) -> UE2 group from property dump, when unique."""
+    out: dict[tuple[str, str, str], str | object] = {}
+    seen = seen_packages if seen_packages is not None else set()
+
+    def note(key: tuple[str, str, str], group: str) -> None:
+        if not group:
+            return
+        prior = out.get(key, "")
+        if prior is _AMBIGUOUS_GROUP:
+            return
+        if prior and prior != group:
+            out[key] = _AMBIGUOUS_GROUP
+        else:
+            out[key] = group
+
+    for package in sorted(seen):
+        path = find_dump_file(package)
+        if path is None:
+            continue
+        dump = Dump.load(path)
+        for exp in material_exports(dump):
+            note(
+                (dump.package.lower(), str(exp["class"]).lower(), str(exp["name"]).lower()),
+                dump.group_of(exp),
+            )
+    return out
+
+
+def _collect_packages(base: Path) -> set[str]:
+    packages: set[str] = set()
+    if not base.is_dir():
+        return packages
+    for path in base.rglob("*" + SUFFIX):
+        if path.name.startswith("._"):
+            continue
+        rel = path.relative_to(base)
+        if len(rel.parts) in (3, 4):
+            packages.add(rel.parts[0])
+    return packages
+
+
 def rows() -> list[str]:
     out: list[str] = []
+    by_row_key: dict[tuple[str, str, str, str], str] = {}
+    packages: set[str] = set()
+    for root, prefix in ROOTS:
+        packages |= _collect_packages(RES / prefix)
+    dump_groups = _dump_group_by_export(seen_packages=packages)
     for root, prefix in ROOTS:
         base = RES / prefix
         if not base.is_dir():
@@ -47,8 +100,25 @@ def rows() -> list[str]:
             package = rel.parts[0]
             kind = rel.parts[1]
             group = rel.parts[2] if len(rel.parts) == 4 else ""
-            resource = (Path(prefix) / rel.parent / rel.name[: -len(".txt")]).as_posix()
             name = path.name[: -len(SUFFIX)]
+            resource = (Path(prefix) / rel.parent / rel.name[: -len(".txt")]).as_posix()
+            if not group:
+                gkey = (package.lower(), kind.lower(), name.lower())
+                from_dump = dump_groups.get(gkey)
+                if from_dump is _AMBIGUOUS_GROUP:
+                    raise SystemExit(
+                        f"props file {path} has no group folder but package dump has multiple "
+                        f"exports named {name!r} class {kind}; use class/group/name path"
+                    )
+                if isinstance(from_dump, str) and from_dump:
+                    group = from_dump
+            row_key = (package.lower(), kind.lower(), group.lower(), name.lower())
+            if row_key in by_row_key:
+                raise SystemExit(
+                    "duplicate props index row: "
+                    f"{package}\t{name}\t{kind}\t{group}\n  {by_row_key[row_key]}\n  {resource}"
+                )
+            by_row_key[row_key] = resource
             out.append(f"{package}\t{name}\t{kind}\t{group}\t{root}\t{resource}")
     out.sort(key=lambda row: (row.split("\t")[0].lower(), row.split("\t")[1].lower()))
     return out
