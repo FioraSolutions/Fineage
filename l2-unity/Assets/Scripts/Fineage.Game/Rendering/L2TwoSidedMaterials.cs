@@ -32,6 +32,7 @@ public static class L2TwoSidedMaterials
         public string Package;
         public string Name;
         public string Kind;
+        public string Group;
         public string Root;
         public string ResourcePath;
         public string Body;
@@ -90,7 +91,7 @@ public static class L2TwoSidedMaterials
             if (i == 0 && line.StartsWith("package\t", StringComparison.Ordinal))
                 continue;
             string[] cells = line.Split('\t');
-            if (cells.Length < 5 || cells[0].Length == 0 || cells[1].Length == 0 || cells[4].Length == 0)
+            if (cells.Length < 6 || cells[0].Length == 0 || cells[1].Length == 0 || cells[5].Length == 0)
             {
                 Debug.LogError("[TwoSided] props index line " + (i + 1) + " unparseable in " + indexPath);
                 continue;
@@ -100,8 +101,9 @@ public static class L2TwoSidedMaterials
                 Package = cells[0],
                 Name = cells[1],
                 Kind = cells[2],
-                Root = cells[3],
-                ResourcePath = cells[4],
+                Group = cells[3],
+                Root = cells[4],
+                ResourcePath = cells[5],
             };
             TextAsset asset = Resources.Load<TextAsset>(source.ResourcePath);
             if (asset == null)
@@ -115,79 +117,35 @@ public static class L2TwoSidedMaterials
             raw.Add(source);
         }
 
-        MergeSamePackage(raw);
+        LoadSources(raw);
         BuildIndexes();
     }
 
-    static void MergeSamePackage(List<Source> raw)
+    static void LoadSources(List<Source> raw)
     {
-        var groups = new Dictionary<string, List<Source>>(StringComparer.OrdinalIgnoreCase);
+        var byRowKey = new Dictionary<string, Source>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < raw.Count; i++)
         {
             Source source = raw[i];
-            string key = source.Package + "\0" + source.Name;
-            if (!groups.TryGetValue(key, out List<Source> list))
+            string rowKey = source.Package + "\0" + source.Kind + "\0" + source.Group + "\0" + source.Name;
+            if (byRowKey.TryGetValue(rowKey, out Source prior))
             {
-                list = new List<Source>();
-                groups.Add(key, list);
+                throw new InvalidDataException("[TwoSided] duplicate props index row "
+                    + source.Package + "\t" + source.Name + "\t" + source.Kind + "\t" + source.Group
+                    + " in " + PropsIndexRelative + ": " + prior.FilePath + " and " + source.FilePath);
             }
-            list.Add(source);
-        }
-
-        foreach (KeyValuePair<string, List<Source>> pair in groups)
-        {
-            List<Source> list = pair.Value;
-            if (list.Count == 1)
-            {
-                _sources.Add(list[0]);
-                continue;
-            }
-            bool flag = list[0].Flag;
-            bool flagClash = false;
-            for (int i = 1; i < list.Count; i++)
-            {
-                if (list[i].Flag != flag)
-                {
-                    flagClash = true;
-                    break;
-                }
-            }
-            if (flagClash)
-            {
-                Debug.LogError("[TwoSided] material " + list[0].Name + " package " + list[0].Package
-                    + " TwoSided flag disagrees across props: " + FormatSources(list));
-                continue;
-            }
-            _sources.Add(PreferredKind(list));
+            byRowKey.Add(rowKey, source);
+            _sources.Add(source);
         }
     }
 
-    static Source PreferredKind(List<Source> list)
+    static bool IsChainCatalogKind(string kind)
     {
-        Source best = list[0];
-        int bestRank = KindRank(best.Kind);
-        for (int i = 1; i < list.Count; i++)
-        {
-            int rank = KindRank(list[i].Kind);
-            if (rank < bestRank
-                || (rank == bestRank && string.Compare(list[i].ResourcePath, best.ResourcePath, StringComparison.OrdinalIgnoreCase) < 0))
-            {
-                best = list[i];
-                bestRank = rank;
-            }
-        }
-        return best;
-    }
-
-    static int KindRank(string kind)
-    {
-        if (string.Equals(kind, "Shader", StringComparison.OrdinalIgnoreCase))
-            return 0;
         if (string.Equals(kind, "StaticMesh", StringComparison.OrdinalIgnoreCase))
-            return 1;
+            return false;
         if (string.Equals(kind, "Materials", StringComparison.OrdinalIgnoreCase))
-            return 2;
-        return 3;
+            return false;
+        return true;
     }
 
     static void BuildIndexes()
@@ -209,6 +167,7 @@ public static class L2TwoSidedMaterials
             }
             if (!byName.ContainsKey(source.Name))
                 byName.Add(source.Name, source.Body);
+            AddQualifiedChainKey(byName, source);
         }
 
         foreach (KeyValuePair<string, List<Source>> pair in _byName)
@@ -216,8 +175,11 @@ public static class L2TwoSidedMaterials
             List<Source> list = pair.Value;
             if (list.Count == 1)
             {
-                _uniqueProps[pair.Key] = list[0].Body;
-                _agreedFlag[pair.Key] = list[0].Flag;
+                if (IsChainCatalogKind(list[0].Kind))
+                {
+                    _uniqueProps[pair.Key] = list[0].Body;
+                    _agreedFlag[pair.Key] = list[0].Flag;
+                }
                 continue;
             }
             bool agreed = true;
@@ -261,6 +223,120 @@ public static class L2TwoSidedMaterials
         if (!_propsByPackage.TryGetValue(package, out Dictionary<string, string> byName))
             return false;
         return byName.TryGetValue(name, out body);
+    }
+
+    /// <summary>
+    /// Chain props for a texture package and material name (Shnok/2 / BSP shader placement).
+    /// </summary>
+    public static bool TryGetPackageChainProps(
+        string package,
+        string materialName,
+        out IReadOnlyDictionary<string, string> props)
+    {
+        EnsureLoaded();
+        props = null;
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(materialName))
+            return false;
+        if (!TryGetPackageProps(package, materialName, out _))
+            return false;
+        props = PropsForPackage(package);
+        return true;
+    }
+
+    /// <summary>Committed props TextAsset path under Assets/Resources for a ue2-props-index row.</summary>
+    public static string RequireShaderPropsAssetPath(string package, string materialName)
+    {
+        EnsureLoaded();
+        string id = package + "." + materialName;
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(materialName))
+        {
+            throw new InvalidDataException("[TwoSided] material " + id
+                + " empty package or name; expected row in " + PropsIndexRelative);
+        }
+        if (!TryGetSource(package, materialName, out Source source))
+        {
+            throw new InvalidDataException("[TwoSided] material " + id
+                + " missing from " + PropsIndexRelative
+                + "; expected package\\t" + materialName + "\\tShader\\t...\\tData/Textures/" + package
+                + "/Shader/" + materialName + ".props");
+        }
+        string assetPath = "Assets/Resources/" + source.ResourcePath + ".txt";
+        if (!File.Exists(assetPath))
+        {
+            throw new InvalidDataException("[TwoSided] material " + id + " props file missing at " + assetPath
+                + " (index " + PropsIndexRelative + " resourcePath " + source.ResourcePath + ")");
+        }
+        return assetPath;
+    }
+
+    public static IReadOnlyDictionary<string, string> RequirePackageChainProps(string package, string materialName)
+    {
+        if (!TryGetPackageChainProps(package, materialName, out IReadOnlyDictionary<string, string> props))
+        {
+            string id = package + "." + materialName;
+            throw new InvalidDataException("[TwoSided] material " + id + " has no chain props in "
+                + PropsIndexRelative + "; RequireShaderPropsAssetPath must succeed first");
+        }
+        return props;
+    }
+
+    /// <summary>Package from <see cref="PropsIndexRelative"/> Shader rows only (no material-path heuristic).</summary>
+    public static bool TryGetPropsIndexPackage(Material material, string shaderMaterialName, out string package)
+    {
+        package = null;
+        if (string.IsNullOrEmpty(shaderMaterialName))
+            return false;
+        EnsureLoaded();
+        string shortName = ShortKey(shaderMaterialName);
+        if (string.IsNullOrEmpty(shortName))
+            return false;
+
+        string statedPackage = L2Ue2MaterialChain.PackageName(shaderMaterialName);
+        if (string.IsNullOrEmpty(statedPackage) && material != null)
+            statedPackage = L2Ue2MaterialChain.PackageName(BaseName(material.name));
+        if (!string.IsNullOrEmpty(statedPackage)
+            && TryGetSource(statedPackage, shortName, out Source stated)
+            && string.Equals(stated.Kind, "Shader", StringComparison.Ordinal))
+        {
+            package = stated.Package;
+            return true;
+        }
+
+        Source unique = null;
+        for (int i = 0; i < _sources.Count; i++)
+        {
+            Source row = _sources[i];
+            if (!string.Equals(row.Kind, "Shader", StringComparison.Ordinal))
+                continue;
+            if (!string.Equals(row.Name, shortName, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (unique != null)
+                return false;
+            unique = row;
+        }
+        if (unique == null)
+            return false;
+        package = unique.Package;
+        return true;
+    }
+
+    /// <summary>Props texture package from <see cref="PropsIndexRelative"/> only (Editor + runtime).</summary>
+    public static string RequirePropsPackage(Material material, string shaderMaterialName)
+    {
+        if (material == null)
+        {
+            throw new InvalidDataException("[TwoSided] material "
+                + (shaderMaterialName ?? "<null>")
+                + " RequirePropsPackage needs Material asset");
+        }
+        string id = shaderMaterialName ?? material.name ?? "<null>";
+        if (!TryGetPropsIndexPackage(material, shaderMaterialName, out string package))
+        {
+            throw new InvalidDataException("[TwoSided] material " + id
+                + " has no row in " + PropsIndexRelative
+                + "; expected package\\t" + shaderMaterialName + "\\tShader\\t... in index");
+        }
+        return package;
     }
 
     /// <summary>
@@ -531,18 +607,27 @@ public static class L2TwoSidedMaterials
             if (found == null)
                 found = list[i];
         }
+        if (count == 0)
+            return false;
         if (count == 1)
         {
             source = found;
             return true;
         }
-        return false;
+        var clash = new List<Source>(count);
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (string.Equals(list[i].Package, package, StringComparison.OrdinalIgnoreCase))
+                clash.Add(list[i]);
+        }
+        throw new InvalidDataException("[TwoSided] material " + package + "." + name
+            + " is ambiguous in " + PropsIndexRelative + ": " + FormatSources(clash.Count > 0 ? clash : list));
     }
 
     static bool EvaluateFlag(Source source)
     {
         IReadOnlyDictionary<string, string> props = PropsForPackage(source.Package);
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(source.Name, props);
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(source.Package, source.Name, props);
         return eval.TwoSided;
     }
 
@@ -557,7 +642,29 @@ public static class L2TwoSidedMaterials
             if (!combined.ContainsKey(pair.Key))
                 combined.Add(pair.Key, pair.Value);
         }
+        for (int i = 0; i < _sources.Count; i++)
+            AddQualifiedChainKey(combined, _sources[i]);
         return combined;
+    }
+
+    static void AddQualifiedChainKey(Dictionary<string, string> byKey, Source source)
+    {
+        if (!IsChainCatalogKind(source.Kind))
+            return;
+        if (string.IsNullOrEmpty(source.Group))
+            PutChainKey(byKey, source.Package + "." + source.Name, source);
+        else
+            PutChainKey(byKey, source.Package + "." + source.Group + "." + source.Name, source);
+    }
+
+    static void PutChainKey(Dictionary<string, string> byKey, string key, Source source)
+    {
+        if (byKey.TryGetValue(key, out string prior) && !string.Equals(prior, source.Body, StringComparison.Ordinal))
+        {
+            throw new InvalidDataException("[TwoSided] chain key " + key + " is ambiguous in "
+                + PropsIndexRelative + ": " + source.FilePath + " conflicts with an earlier row");
+        }
+        byKey[key] = source.Body;
     }
 
     /// <summary>

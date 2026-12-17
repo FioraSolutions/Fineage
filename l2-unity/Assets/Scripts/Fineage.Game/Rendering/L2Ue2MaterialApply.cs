@@ -15,8 +15,6 @@ public static class L2Ue2MaterialApply
     /// <summary>UE2 deco grass on TerrainInfo DecoLayers (shader-graph wind path).</summary>
     public const string GrassShaderName = "Shader Graphs/L2Grass";
 
-    const string StaticMeshModulate2XShaderName = "L2/World/StaticMeshModulate2X";
-
     /// <summary>
     /// Properties a bound shader may use as the D3D9 AlphaRef. Apply writes the same
     /// AlphaRef/255 to every one the material exposes, so the clip, the mip coverage
@@ -57,10 +55,12 @@ public static class L2Ue2MaterialApply
         return eval.AlphaTest ? "TransparentCutout" : "Opaque";
     }
 
-    public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures)
+    public static void Apply(Material material, L2Ue2MaterialChain.Eval eval, float time, Func<string, Texture> textures, string propsPackage)
     {
         if (material == null || eval == null)
             return;
+        if (string.IsNullOrEmpty(propsPackage))
+            throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " Apply missing propsPackage");
         bool chain = L2Ue2MaterialChain.NeedsChainShader(eval);
         if (chain && (material.shader == null || material.shader.name != L2Ue2MaterialChain.ChainShaderName))
         {
@@ -75,13 +75,8 @@ public static class L2Ue2MaterialApply
                 material.shader = shader;
             }
         }
-        else if (!chain && (eval.AlphaTest || IsBlended(eval)))
-        {
-            // Static mesh Modulate2X keeps its shader; alpha/blend/ZWrite come from Apply below.
-            string shaderName = material.shader != null ? material.shader.name : "";
-            if (shaderName != StaticMeshModulate2XShaderName)
-                EnsureFoliageShader(material, eval);
-        }
+        else if (!chain && !eval.IsBareTexture)
+            ApplyWorldShaderForRole(material, eval, propsPackage);
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);
         SetTex(material, eval, "_MainTex", eval.DiffuseTexture, textures);
@@ -216,19 +211,35 @@ public static class L2Ue2MaterialApply
         }
         if (package != null)
         {
-            string packaged = null;
-            int packagedCount = 0;
+            var packagedPaths = new List<string>();
             for (int i = 0; i < uniquePaths.Count; i++)
             {
                 if (!string.Equals(uniquePackages[i], package, StringComparison.OrdinalIgnoreCase))
                     continue;
-                packagedCount++;
-                if (packaged == null)
-                    packaged = uniquePaths[i];
+                packagedPaths.Add(uniquePaths[i]);
             }
-            if (packagedCount == 1)
-                return packaged;
-            if (packagedCount > 1)
+            string group = L2Ue2MaterialChain.GroupSegment(reference);
+            if (!string.IsNullOrEmpty(group) && packagedPaths.Count > 1)
+            {
+                var grouped = new List<string>();
+                for (int i = 0; i < packagedPaths.Count; i++)
+                {
+                    string path = packagedPaths[i].Replace('\\', '/');
+                    if (path.IndexOf("/" + group + "/", StringComparison.OrdinalIgnoreCase) >= 0
+                        || path.EndsWith("/" + group, StringComparison.OrdinalIgnoreCase))
+                        grouped.Add(packagedPaths[i]);
+                }
+                if (grouped.Count == 1)
+                    return grouped[0];
+                if (grouped.Count > 1)
+                {
+                    errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
+                    return null;
+                }
+            }
+            if (packagedPaths.Count == 1)
+                return packagedPaths[0];
+            if (packagedPaths.Count > 1)
             {
                 errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
                 return null;
@@ -315,30 +326,48 @@ public static class L2Ue2MaterialApply
     }
 
     /// <summary>
-    /// Imported URP Lit / SpeedTree foliage must land on <see cref="TreeLeafShaderName"/>.
-    /// L2/World/StaticMeshModulate2X is upgraded in place by <see cref="Apply"/> (alpha, blend, queue).
+    /// World role from <paramref name="propsPackage"/> + eval picks TreeLeaf vs StaticMeshModulate2X.
+    /// L2Grass deco (#2355) is left on the graph shader assigned by the deco import path.
     /// </summary>
-    static void EnsureFoliageShader(Material material, L2Ue2MaterialChain.Eval eval)
+    static void ApplyWorldShaderForRole(Material material, L2Ue2MaterialChain.Eval eval, string propsPackage)
     {
         if (material == null || eval == null)
             return;
-        if (material.shader != null && material.shader.name == TreeLeafShaderName)
-            return;
-        string sn = material.shader != null ? material.shader.name : "";
-        bool stock = string.IsNullOrEmpty(sn)
-            || sn.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)
-            || sn == "Standard"
-            || sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0;
-        if (!stock)
-            return;
-        Shader target = Shader.Find(TreeLeafShaderName);
-        if (target == null)
+
+        if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, eval.MaterialName, out string role))
         {
-            Debug.LogError("[Ue2Material] material " + eval.MaterialName + " shader " + TreeLeafShaderName + " missing");
-            return;
+            throw new InvalidDataException("[Ue2Material] material " + propsPackage + "." + eval.MaterialName
+                + " has no row in " + L2StaticMeshMaterialRole.IndexRelative);
         }
-        material.shader = target;
+        if (role == L2StaticMeshMaterialRole.RoleActor)
+            return;
+
+        if (role == L2StaticMeshMaterialRole.RoleDecoGrass)
+        {
+            Shader grass = Shader.Find(GrassShaderName);
+            if (grass == null)
+                throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " shader " + GrassShaderName + " missing");
+            material.shader = grass;
+        }
+        else if (role == L2StaticMeshMaterialRole.RoleTreeLeaf)
+        {
+            Shader leaf = Shader.Find(TreeLeafShaderName);
+            if (leaf == null)
+                throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " shader " + TreeLeafShaderName + " missing");
+            material.shader = leaf;
+        }
+        else if (role == L2StaticMeshMaterialRole.RoleStaticMesh)
+        {
+            Shader sm = Shader.Find(L2StaticMeshMaterialRole.StaticMeshShaderName);
+            if (sm == null)
+                throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " shader "
+                    + L2StaticMeshMaterialRole.StaticMeshShaderName + " missing");
+            material.shader = sm;
+        }
     }
+
+    public static string RequirePropsPackage(Material material, string shaderMaterialName) =>
+        L2TwoSidedMaterials.RequirePropsPackage(material, shaderMaterialName);
 
     public static bool IsLeafShader(Shader shader)
     {

@@ -23,7 +23,7 @@ public static class L2AlphaTestReferenceIndex
     const string TexturesRelative = "Resources/Data/Textures";
 
     static readonly Regex PropLine = new Regex(@"^(\w+) = (.*)$", RegexOptions.Multiline | RegexOptions.Compiled);
-    static readonly Regex TextureRef = new Regex(@"^Texture'([^.']+)\.([^']+)'$", RegexOptions.Compiled);
+    static readonly Regex TextureRef = new Regex(@"^Texture'([^']+)'$", RegexOptions.Compiled);
 
     // texture short name (lower case) -> alpha reference as a 0..1 float. UE2 names are
     // unique across the extracted packages that matter here (a cutout texture's props say
@@ -113,7 +113,7 @@ public static class L2AlphaTestReferenceIndex
                 Match texture = TextureRef.Match(value);
                 if (!texture.Success)
                     continue;
-                string key = texture.Groups[2].Value;
+                string key = L2Ue2MaterialChain.ShortName(texture.Groups[1].Value);
                 if (_byTexture.TryGetValue(key, out float existing))
                 {
                     if (Mathf.Abs(existing - reference) > 1e-6f)

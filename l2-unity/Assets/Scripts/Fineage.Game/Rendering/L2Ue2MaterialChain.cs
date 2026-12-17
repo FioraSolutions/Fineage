@@ -121,6 +121,8 @@ public static class L2Ue2MaterialChain
         public bool HasColor;
         public Color Color = Color.white;
         public readonly List<string> Errors = new List<string>();
+        /// <summary>UTexture without a Shader object (bark, stumps); <see cref="BareTexture"/>.</summary>
+        public bool IsBareTexture;
     }
 
     static readonly Regex LineRe = new Regex(
@@ -138,7 +140,7 @@ public static class L2Ue2MaterialChain
     static readonly HashSet<string> KnownOps = new HashSet<string>(StringComparer.Ordinal)
     {
         "Texture", "Shader", "Combiner", "FinalBlend", "ColorModifier", "FadeColor", "TexPanner", "TexPannerTriggered",
-        "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler", "TexRotator",
+        "TexOscillator", "TexOscillatorTriggered", "TexEnvMap", "TexScaler", "TexRotator", "Cubemap",
     };
 
     static readonly HashSet<string> ShaderProps = new HashSet<string>(StringComparer.Ordinal)
@@ -219,10 +221,13 @@ public static class L2Ue2MaterialChain
     /// </summary>
     public static Eval BareTexture(string materialName)
     {
-        return new Eval { MaterialName = materialName ?? "", HasZWrite = true, ZWrite = true };
+        return new Eval { MaterialName = materialName ?? "", HasZWrite = true, ZWrite = true, IsBareTexture = true };
     }
 
     public static Eval Evaluate(string materialName, IReadOnlyDictionary<string, string> propsByName)
+        => Evaluate(null, materialName, propsByName);
+
+    public static Eval Evaluate(string chainPackage, string materialName, IReadOnlyDictionary<string, string> propsByName)
     {
         var eval = new Eval { MaterialName = materialName ?? "" };
         if (string.IsNullOrEmpty(materialName) || propsByName == null ||
@@ -336,6 +341,20 @@ public static class L2Ue2MaterialChain
         // L2_Skies.Shaders.HazeRing_Final is package L2_Skies, group Shaders.
         // Only the group/object separator is structural, not the package name.
         return dot > 0 ? reference.Substring(0, reference.IndexOf('.')) : null;
+    }
+
+    /// <summary>Group segment for <c>Package.Group.Name</c> references; null when only <c>Package.Name</c>.</summary>
+    public static string GroupSegment(string reference)
+    {
+        if (string.IsNullOrEmpty(reference))
+            return null;
+        int first = reference.IndexOf('.');
+        if (first < 0)
+            return null;
+        int last = reference.LastIndexOf('.');
+        if (last <= first)
+            return null;
+        return reference.Substring(first + 1, last - first - 1);
     }
 
     sealed class Ctx
@@ -539,39 +558,19 @@ public static class L2Ue2MaterialChain
         string op = m.Groups[1].Value;
         string full = m.Groups[2].Value;
         string shortName = ShortName(full);
-        string qualified = full;
-        if (!full.StartsWith("export:", StringComparison.Ordinal)
-            && full.Contains(".", StringComparison.Ordinal)
-            && ctx.CurrentQualified.Contains(".", StringComparison.Ordinal))
-        {
-            string currentGroup = ctx.CurrentQualified.Substring(0, ctx.CurrentQualified.LastIndexOf('.'));
-            if (TryGet(ctx.Props, currentGroup + "." + full, out _))
-                qualified = currentGroup + "." + full;
-        }
         if (!KnownOps.Contains(op))
         {
             Error(ctx.Eval, ctx.Root, op, "'" + shortName + "' unknown op");
             return empty;
         }
-        // Qualified refs keep duplicate package groups distinct (e.g.
-        // Shaders.TexPanner0 vs moon.TexPanner0). Only unqualified legacy
-        // props use the leaf lookup; ambiguity is never silently resolved.
-        string[] keys = qualified == shortName || qualified.StartsWith("export:", StringComparison.Ordinal)
-            ? new[] { qualified }
-            : new[] { qualified, qualified.Substring(qualified.IndexOf('.') + 1), shortName };
-        string stored = null;
-        foreach (string key in keys)
-        {
-            if (TryGet(ctx.Props, key, out string candidate))
-            {
-                stored = candidate;
-                break;
-            }
-        }
+        string qualified = full;
+        if (!TryGet(ctx.Props, qualified, out string stored))
+            stored = null;
         // Texture'Pkg.Name' identity is the reference itself. Object dumps are
         // optional (USize/VSize only). Missing dumps must not clear the name —
         // foliage AlphaTest still needs Diffuse/Opacity identity.
-        if (op == "Texture")
+        // Engine.u: UCubemap extends UTexture — leaf env-map payload, same as Texture identity.
+        if (op == "Texture" || op == "Cubemap")
         {
             empty.Texture = full;
             empty.OperandKind = MaterialOperandKind.Texture;
@@ -597,7 +596,8 @@ public static class L2Ue2MaterialChain
         }
         if (stored == null)
         {
-            Error(ctx.Eval, ctx.Root, op, "'" + qualified + "' missing props");
+            Error(ctx.Eval, ctx.Root, op, "'" + qualified + "' missing props (index "
+                + L2TwoSidedMaterials.PropsIndexRelative + ")");
             return empty;
         }
         return ResolveNode(ctx, qualified, Body(stored), op);

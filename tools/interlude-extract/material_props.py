@@ -10,7 +10,8 @@ not in that list, so umodel reports "Unknown class" and writes no props.
 Every Material subclass is rendered from an ExportPackageProperties dump
 (the same reader that writes docs/interlude-ref). Object references use the
 committed props form Class'Package.Group.Name' (export outer chain) or the
-import package chain from qualified_ref / import table. umodel is not called. Base Texture
+import package chain from qualified_ref / import table; ungrouped exports use
+Class'Package.Name'. umodel is not called. Base Texture
 pixels stay on ExportNamedTextures.
 """
 from __future__ import annotations
@@ -55,6 +56,15 @@ UMODEL_SUPPORTED_MATERIAL_CLASSES = frozenset({
 _EXPORT_REF = re.compile(r"^export:([^:]+):(\d+):([^:]+):(.*)$")
 _IMPORT_REF = re.compile(r"^import:([^:]*):([^:]+):(.*)$")
 _SKIN_REF = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)'[^']+'")
+_PROPS_OBJ_REF = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)'([^']+)'")
+PROPS_INDEX = (
+    REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-props-index.tsv"
+)
+UTX_DUMP_DIRS = (
+    ENV_DUMPS,
+    REPO / "l2-unity/docs/interlude-ref/packages/run8-utx-dumps",
+)
+CHAIN_SKIP_KINDS = frozenset({"staticmesh", "materials"})
 
 _COMBINE_OP = {
     0: "CO_Use_Color_From_Material1",
@@ -281,10 +291,11 @@ class Dump:
             if qualified:
                 return f"{cls}'{qualified}'"
             group = self._import_group(class_package, cls, name)
+            pkg = asset_package_name(class_package)
             if group:
-                return f"{cls}'{group}.{name}'"
-            return f"{cls}'{name}'"
-        raise ValueError(f"unparsed object ref {ref}")
+                return f"{cls}'{pkg}.{group}.{name}'"
+            return f"{cls}'{pkg}.{name}'"
+        raise ValueError(f"unparsed object ref {ref} in package {self.package}")
 
     def _import_group(self, class_package: str, cls: str, name: str) -> str:
         hits = [
@@ -294,12 +305,18 @@ class Dump:
             and imp.get("object_name") == name
         ]
         if len(hits) != 1:
-            return ""
+            raise ValueError(
+                f"package {self.package}: import {class_package}.{cls}.{name} "
+                f"matches {len(hits)} import rows; cannot resolve group from import table"
+            )
         outer = str(hits[0].get("package") or "")
         match = _IMPORT_REF.match(outer)
         if match and match.group(2) == "Package":
             return match.group(3)
-        return ""
+        raise ValueError(
+            f"package {self.package}: import {class_package}.{cls}.{name} "
+            f"outer {outer!r} is not import:…:Package:Group"
+        )
 
     def format_value(self, prop: dict, ue_class: str = "") -> str:
         kind = prop.get("type")
@@ -412,8 +429,9 @@ def dump_filename_matches(path: Path, package: str) -> bool:
 
 def find_dump_file(package: str, extra_dirs: list[Path] | None = None) -> Path | None:
     dirs = list(extra_dirs or [])
-    if ENV_DUMPS not in dirs:
-        dirs.append(ENV_DUMPS)
+    for d in UTX_DUMP_DIRS:
+        if d not in dirs:
+            dirs.append(d)
     for folder in dirs:
         if not folder.is_dir():
             continue
@@ -428,6 +446,167 @@ def load_dump(package: str, extra_dirs: list[Path] | None = None) -> Dump | None
     if path is None:
         return None
     return Dump.load(path)
+
+
+class _IndexRow:
+    __slots__ = ("package", "name", "kind", "group")
+
+    def __init__(self, package: str, name: str, kind: str, group: str) -> None:
+        self.package = package
+        self.name = name
+        self.kind = kind
+        self.group = group
+
+    def chain_keys(self) -> list[str]:
+        keys = [f"{self.package}.{self.name}"]
+        if self.group:
+            keys.append(f"{self.package}.{self.group}.{self.name}")
+        return keys
+
+
+class PropsRefCatalog:
+    """Committed props index + chain key aliases for qualifying object references."""
+
+    def __init__(self) -> None:
+        self._packages: dict[str, str] = {}
+        self._chain_key_canonical: dict[str, str] = {}
+        self._by_pkg_name: dict[tuple[str, str], list[_IndexRow]] = {}
+        self._by_pkg_group_name: dict[tuple[str, str, str], _IndexRow] = {}
+
+    @classmethod
+    def load(cls, index_path: Path = PROPS_INDEX) -> "PropsRefCatalog":
+        cat = cls()
+        if not index_path.is_file():
+            raise SystemExit(f"props index missing: {index_path}")
+        for line in index_path.read_text(encoding="utf-8").splitlines()[1:]:
+            if not line.strip():
+                continue
+            cells = line.split("\t")
+            if len(cells) < 6:
+                continue
+            row = _IndexRow(cells[0], cells[1], cells[2], cells[3])
+            cat._packages[row.package.lower()] = row.package
+            if row.kind.lower() in CHAIN_SKIP_KINDS:
+                continue
+            for key in row.chain_keys():
+                cat._chain_key_canonical.setdefault(key.lower(), key)
+            pn = (row.package.lower(), row.name.lower())
+            cat._by_pkg_name.setdefault(pn, []).append(row)
+            if row.group:
+                cat._by_pkg_group_name[(row.package.lower(), row.group.lower(), row.name.lower())] = row
+        return cat
+
+    def package_display(self, package: str) -> str:
+        return self._packages.get(package.lower(), package)
+
+    def is_known_package(self, head: str) -> bool:
+        return head.lower() in self._packages
+
+    def qualify_path(self, owner_package: str, path: str) -> str:
+        if not path or path.startswith("export:"):
+            return path
+        key = path.lower()
+        if key in self._chain_key_canonical:
+            return self._chain_key_canonical[key]
+        parts = [p for p in path.split(".") if p]
+        if not parts:
+            raise ValueError(f"empty object reference in {owner_package}")
+        owner = self.package_display(owner_package)
+        owner_l = owner.lower()
+        if len(parts) == 1:
+            return f"{owner}.{parts[0]}"
+        if self.is_known_package(parts[0]):
+            canonical = self._chain_key_canonical.get(key)
+            if canonical is not None:
+                return canonical
+            return path
+        if len(parts) == 2:
+            group_l, name_l = parts[0].lower(), parts[1].lower()
+            row = self._by_pkg_group_name.get((owner_l, group_l, name_l))
+            if row:
+                return f"{row.package}.{row.group}.{row.name}"
+            raise ValueError(
+                f"package {owner}: no props index row for group.name reference '{path}'"
+            )
+        raise ValueError(
+            f"package {owner}: cannot qualify multi-segment ref '{path}' without property dump"
+        )
+
+    def qualify_props_text(self, owner_package: str, text: str) -> tuple[str, int]:
+        changes = 0
+
+        def sub(match: re.Match[str]) -> str:
+            nonlocal changes
+            cls, inner = match.group(1), match.group(2)
+            new_inner = self.qualify_path(owner_package, inner)
+            if new_inner != inner:
+                changes += 1
+            return f"{cls}'{new_inner}'"
+
+        return _PROPS_OBJ_REF.sub(sub, text), changes
+
+
+def owner_package_from_props_path(rel: Path) -> str | None:
+    """Relative to Resources/Data: Textures/<package>/…"""
+    parts = rel.parts
+    if len(parts) < 3 or parts[0] not in ("Textures", "SysTextures", "StaticMeshes"):
+        return None
+    return parts[1]
+
+
+def qualify_all_committed_props(*, dry_run: bool = False) -> int:
+    cat = PropsRefCatalog.load()
+    total = 0
+    data_root = REPO / "l2-unity/Assets/Resources/Data"
+    search_roots = (
+        data_root / "Textures",
+        data_root / "SysTextures",
+        data_root / "StaticMeshes",
+    )
+    for base in search_roots:
+        if not base.is_dir():
+            continue
+        for path in base.rglob("*.props.txt"):
+            if path.name.startswith("._"):
+                continue
+            owner = owner_package_from_props_path(path.relative_to(data_root))
+            if owner is None:
+                raise SystemExit(f"cannot determine owner package for {path}")
+            text = path.read_text(encoding="utf-8", errors="replace")
+            new_text, n = cat.qualify_props_text(owner, text)
+            if n:
+                total += n
+                if not dry_run:
+                    path.write_text(new_text, encoding="utf-8")
+    return total
+
+
+def reexport_packages_from_dumps(
+    *, overwrite: bool = False, only_packages: frozenset[str] | None = None,
+) -> int:
+    seen: set[str] = set()
+    written_files = 0
+    existing = [TEX_ASSETS]
+    want = {p.lower() for p in only_packages} if only_packages else None
+    for folder in UTX_DUMP_DIRS:
+        if not folder.is_dir():
+            continue
+        for dump_path in sorted(folder.glob("*.json")):
+            doc = json.loads(dump_path.read_text(encoding="utf-8"))
+            package = str(doc.get("package") or dump_path.stem.replace(".utx", ""))
+            if want is not None and package.lower() not in want:
+                continue
+            if package.lower() in seen:
+                continue
+            seen.add(package.lower())
+            dump = Dump.load(dump_path)
+            try:
+                paths = write_package(dump, TEX_ASSETS, existing, overwrite=overwrite)
+            except SystemExit as exc:
+                print(f"skip reexport {package}: {exc}", file=sys.stderr)
+                continue
+            written_files += len(paths)
+    return written_files
 
 
 def asset_package_name(package: str, root: Path = TEX_ASSETS) -> str:
@@ -540,14 +719,16 @@ def render_face(dump: Dump, face: Face) -> str | None:
     return dump.render(exp)
 
 
-def write_rendered(path: Path, text: str) -> None:
+def write_rendered(path: Path, text: str, *, overwrite: bool = False) -> None:
     if path.is_file():
         existing = path.read_text(encoding="utf-8")
         if existing != text:
-            raise SystemExit(
-                f"{path} already exists and differs from the property dump; not overwritten"
-            )
-        return
+            if not overwrite:
+                raise SystemExit(
+                    f"{path} already exists and differs from the property dump; not overwritten"
+                )
+        else:
+            return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
 
@@ -582,7 +763,9 @@ def material_exports(dump: Dump, idx: ExportIndex | None = None) -> list[dict]:
     return out
 
 
-def write_package(dump: Dump, props_out: Path, existing_roots: list[Path]) -> list[Path]:
+def write_package(
+    dump: Dump, props_out: Path, existing_roots: list[Path], *, overwrite: bool = False,
+) -> list[Path]:
     """Write props for every Material subclass that is not already on disk.
 
     Unique names land at ``<package>/<Class>/<Name>.props.txt``. Colliding names in
@@ -617,8 +800,8 @@ def write_package(dump: Dump, props_out: Path, existing_roots: list[Path]) -> li
             )
         rendered_at[dest] = text
         before = dest.is_file()
-        write_rendered(dest, text)
-        if not before:
+        write_rendered(dest, text, overwrite=overwrite)
+        if not before or overwrite:
             written.append(dest)
     if incomplete:
         raise SystemExit("property dump incomplete:\n" + "\n".join(incomplete))
@@ -767,8 +950,34 @@ def main() -> None:
     parser.add_argument("--package", help="package whose env dump is l2_skies.json and the like")
     parser.add_argument("--props-out", type=Path)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--overwrite", action="store_true", help="replace props that differ from the dump render")
     parser.add_argument("--audit", action="store_true")
+    parser.add_argument(
+        "--qualify-all",
+        action="store_true",
+        help="rewrite object refs in every committed props file to Package[.Group].Name",
+    )
+    parser.add_argument(
+        "--reexport-from-dumps",
+        action="store_true",
+        help="render props from every JSON dump under env/ and run8-utx-dumps",
+    )
+    parser.add_argument(
+        "--packages",
+        help="comma-separated package names to limit --reexport-from-dumps",
+    )
     args = parser.parse_args()
+    if args.qualify_all:
+        n = qualify_all_committed_props(dry_run=args.dry_run)
+        print(f"qualified {n} object reference(s) in props", file=sys.stderr)
+        return
+    if args.reexport_from_dumps:
+        only = None
+        if args.packages:
+            only = frozenset(p.strip() for p in args.packages.split(",") if p.strip())
+        n = reexport_packages_from_dumps(overwrite=args.overwrite, only_packages=only)
+        print(f"reexport wrote {n} props file(s)", file=sys.stderr)
+        return
     if args.audit:
         print("\n".join(audit_lines()))
         return
@@ -799,7 +1008,7 @@ def main() -> None:
         return
     if args.props_out is None:
         raise SystemExit("--props-out is required to write")
-    written = write_package(dump, args.props_out, existing)
+    written = write_package(dump, args.props_out, existing, overwrite=args.overwrite)
     for path in written:
         print(path)
     print(f"wrote {len(written)} material props from {dump.path.name}", file=sys.stderr)

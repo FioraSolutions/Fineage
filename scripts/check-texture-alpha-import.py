@@ -406,14 +406,12 @@ def fmt_stats(stats) -> str:
 
 
 def water_names() -> set[str]:
-    text = WATER_CS.read_text(encoding="utf-8")
-    block = re.search(r"KnownWaterMaterials\s*=\s*new HashSet<string>[^{]*\{(.*?)\};", text, re.S)
-    if not block:
-        raise SystemExit("cannot find KnownWaterMaterials in " + WATER_CS.as_posix())
-    names = {n.lower() for n in re.findall(r'"([^"]+)"', block.group(1))}
-    if not names:
-        raise SystemExit("KnownWaterMaterials is empty in " + WATER_CS.as_posix())
-    return names
+    lib = REPO / "scripts" / "lib"
+    if str(lib) not in sys.path:
+        sys.path.insert(0, str(lib))
+    from l2_water_materials import known_water_material_names  # noqa: E402
+
+    return set(known_water_material_names(case_insensitive_keys=True))
 
 
 def stale_tints() -> list[str]:

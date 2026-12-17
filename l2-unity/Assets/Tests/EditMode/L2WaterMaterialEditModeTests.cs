@@ -39,17 +39,15 @@ public sealed class L2WaterMaterialEditModeTests
         return UnityEditor.AssetDatabase.LoadAssetAtPath<Texture>(assetPath);
     }
 
-    static Dictionary<string, string> LoadProps(params string[] relatives)
+    static Dictionary<string, string> LoadChainProps(string package, string shaderName)
     {
-        var props = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < relatives.Length; i++)
-        {
-            string path = PropsPath(relatives[i]);
-            Assert.IsTrue(File.Exists(path), "props missing " + path);
-            props[Path.GetFileName(path).Replace(".props.txt", "")] = File.ReadAllText(path);
-        }
-        return props;
+        IReadOnlyDictionary<string, string> chain =
+            L2TwoSidedMaterials.RequirePackageChainProps(package, shaderName);
+        return new Dictionary<string, string>(chain, System.StringComparer.OrdinalIgnoreCase);
     }
+
+    static string ResourcesPropsPath(string resourcePath) =>
+        Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Assets/Resources", resourcePath + ".txt"));
 
     [Test]
     public void Water_family_is_the_only_accepted_shader()
@@ -132,14 +130,7 @@ public sealed class L2WaterMaterialEditModeTests
     [Test]
     public void Binding_WaterShader01_takes_the_atlas_and_base1_from_the_chain()
     {
-        var props = LoadProps(
-            "Textures/FX_E_T/Shader/WaterShader01.props.txt",
-            "Textures/FX_E_T/Combiner/reflection.props.txt",
-            "Textures/FX_E_T/Combiner/ocn_s.props.txt",
-            "Textures/FX_E_T/Combiner/com.props.txt",
-            "Textures/FX_E_T/TexOscillator/TexOscillator0.props.txt",
-            "Textures/FX_E_T/TexOscillatorTriggered/ocean-s.props.txt",
-            "Textures/FX_E_T/TexRotator/ocn_rot.props.txt");
+        var props = LoadChainProps("FX_E_T", "WaterShader01");
         var eval = L2Ue2MaterialChain.Evaluate("WaterShader01", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
 
@@ -166,9 +157,7 @@ public sealed class L2WaterMaterialEditModeTests
     [Test]
     public void Binding_ssq_water_01sh_is_a_single_sheet_with_its_oscillator()
     {
-        var props = LoadProps(
-            "Textures/FX_E_T/Shader/ssq_water_01sh.props.txt",
-            "Textures/FX_E_T/TexOscillator/ssq_water_01_tex.props.txt");
+        var props = LoadChainProps("FX_E_T", "ssq_water_01sh");
         var eval = L2Ue2MaterialChain.Evaluate("ssq_water_01sh", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
 
@@ -183,8 +172,8 @@ public sealed class L2WaterMaterialEditModeTests
         Assert.IsTrue(ok);
         Assert.AreEqual(0f, material.GetFloat("_AtlasMode"), 0.001f);
         // Diffuse is the oscillator's SSQ_water_01 sheet; Opacity is Water01.
-        CollectionAssert.Contains(requested, "WaterSurfaceSet.SSQ_water_01");
-        CollectionAssert.Contains(requested, "WaterSurfaceSet.Water01");
+        CollectionAssert.Contains(requested, "FX_E_T.WaterSurfaceSet.SSQ_water_01");
+        CollectionAssert.Contains(requested, "FX_E_T.WaterSurfaceSet.Water01");
         Assert.IsNotNull(material.GetTexture("_WaterMap"), "SSQ_water_01 sheet must be bound");
         Assert.IsNotNull(material.GetTexture("_DetailMap"), "Water01 opacity mask must be bound");
         Assert.AreEqual(1f, material.GetFloat("_Oscillate"), 0.001f);
@@ -195,9 +184,7 @@ public sealed class L2WaterMaterialEditModeTests
     [Test]
     public void Panning_water_keeps_its_dumped_rate_and_uses_the_sheet_for_alpha()
     {
-        var props = LoadProps(
-            "Textures/FX_E_T/Shader/WaterShaderPan01.props.txt",
-            "Textures/FX_E_T/TexPanner/TexPanner1.props.txt");
+        var props = LoadChainProps("FX_E_T", "WaterShaderPan01");
         var eval = L2Ue2MaterialChain.Evaluate("WaterShaderPan01", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
 
@@ -218,7 +205,7 @@ public sealed class L2WaterMaterialEditModeTests
     [Test]
     public void Binding_a_non_water_material_logs_an_error_and_leaves_the_material_alone()
     {
-        var props = LoadProps("Textures/FX_E_T/Shader/waterfall001_shader.props.txt");
+        var props = LoadChainProps("FX_E_T", "waterfall001_shader");
         var eval = L2Ue2MaterialChain.Evaluate("waterfall001_shader", props);
 
         var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
@@ -234,14 +221,7 @@ public sealed class L2WaterMaterialEditModeTests
     [Test]
     public void Missing_water_texture_is_reported_with_the_material_and_reference()
     {
-        var props = LoadProps(
-            "Textures/FX_E_T/Shader/WaterShader01.props.txt",
-            "Textures/FX_E_T/Combiner/reflection.props.txt",
-            "Textures/FX_E_T/Combiner/ocn_s.props.txt",
-            "Textures/FX_E_T/Combiner/com.props.txt",
-            "Textures/FX_E_T/TexOscillator/TexOscillator0.props.txt",
-            "Textures/FX_E_T/TexOscillatorTriggered/ocean-s.props.txt",
-            "Textures/FX_E_T/TexRotator/ocn_rot.props.txt");
+        var props = LoadChainProps("FX_E_T", "WaterShader01");
         var eval = L2Ue2MaterialChain.Evaluate("WaterShader01", props);
 
         var material = new Material(Shader.Find(L2WaterMaterial.ShaderName));
@@ -256,17 +236,17 @@ public sealed class L2WaterMaterialEditModeTests
     {
         string[] required =
         {
-            "Textures/FX_E_T/Combiner/reflection.props.txt",
-            "Textures/FX_E_T/Combiner/ocn_s.props.txt",
-            "Textures/FX_E_T/Combiner/com.props.txt",
-            "Textures/FX_E_T/TexOscillator/TexOscillator0.props.txt",
-            "Textures/FX_E_T/TexOscillator/ssq_water_01_tex.props.txt",
-            "Textures/FX_E_T/TexPanner/TexPanner1.props.txt",
-            "Textures/FX_E_T/TexPanner/elf_water_01.props.txt",
+            "Data/Textures/FX_E_T/Combiner/WaterSurfaceShaderSet/reflection.props",
+            "Data/Textures/FX_E_T/Combiner/WaterSurfaceShaderSet/ocn_s.props",
+            "Data/Textures/FX_E_T/Combiner/WaterSurfaceShaderSet/com.props",
+            "Data/Textures/FX_E_T/TexOscillator/WaterSurfaceShaderSet/TexOscillator0.props",
+            "Data/Textures/FX_E_T/TexOscillator/WaterSurfaceShaderSet/ssq_water_01_tex.props",
+            "Data/Textures/FX_E_T/TexPanner/WaterSurfaceShaderSet/TexPanner1.props",
+            "Data/Textures/FX_E_T/TexPanner/fallwater/elf_water_01.props",
         };
         for (int i = 0; i < required.Length; i++)
         {
-            string path = PropsPath(required[i]);
+            string path = ResourcesPropsPath(required[i]);
             Assert.IsTrue(File.Exists(path), "water op props missing " + path);
             Assert.IsTrue(File.Exists(path + ".meta"), "water op props has no meta " + path);
         }

@@ -36,17 +36,27 @@ class Ue2IndexTests(unittest.TestCase):
 
     def test_props_index_rows_point_at_committed_props_in_their_kind_folder(self) -> None:
         problems = []
-        for package, name, kind, root, resource_path in rows("ue2-props-index.tsv"):
+        for package, name, kind, group, root, resource_path in rows("ue2-props-index.tsv"):
             if RES + resource_path + ".txt" not in self.files:
                 problems.append(f"{package}/{name}: {resource_path}.txt is not committed")
-            if resource_path.split("/")[-2] != kind:
-                problems.append(f"{package}/{name}: kind {kind} but folder {resource_path.split('/')[-2]}")
-            if resource_path.split("/")[1] != root:
+            parts = resource_path.split("/")
+            if len(parts) == 5:
+                path_kind, path_group = parts[3], ""
+            elif len(parts) == 6:
+                path_kind, path_group = parts[3], parts[4]
+            else:
+                problems.append(f"{package}/{name}: unexpected resourcePath depth {resource_path}")
+                continue
+            if path_kind != kind:
+                problems.append(f"{package}/{name}: kind {kind} but folder {path_kind}")
+            if path_group != (group or ""):
+                problems.append(f"{package}/{name}: group {group!r} but folder {path_group!r}")
+            if parts[1] != root:
                 problems.append(f"{package}/{name}: root {root} but path {resource_path}")
         self.assertEqual([], problems[:20], f"{len(problems)} bad rows")
 
     def test_props_index_rows_are_unique(self) -> None:
-        paths = [r[4].lower() for r in rows("ue2-props-index.tsv")]
+        paths = [r[5].lower() for r in rows("ue2-props-index.tsv")]
         self.assertEqual(len(paths), len(set(paths)), "a props path is listed twice")
 
     def test_texture_index_rows_point_at_a_committed_texture(self) -> None:
@@ -60,6 +70,20 @@ class Ue2IndexTests(unittest.TestCase):
     def test_texture_index_rows_are_unique(self) -> None:
         keys = [tuple(r) for r in rows("ue2-texture-index.tsv")]
         self.assertEqual(len(keys), len(set(keys)), "a texture row is listed twice")
+
+    def test_committed_world_mat_rows_have_matching_props_index_package(self) -> None:
+        props_keys = {(r[0].lower(), r[1].lower()) for r in rows("ue2-props-index.tsv") if r[2] == "Shader"}
+        committed = META / "staticmesh-material-committed-mat.tsv"
+        if not committed.is_file():
+            self.skipTest("no committed-mat index")
+        problems = []
+        for line in committed.read_text(encoding="utf-8").splitlines()[1:]:
+            if not line.strip():
+                continue
+            pkg, shader, mat = line.split("\t")
+            if (pkg.lower(), shader.lower()) not in props_keys:
+                problems.append(f"{pkg}.{shader}: no Shader row in ue2-props-index.tsv (mat {mat})")
+        self.assertEqual([], problems[:20], f"{len(problems)} committed rows missing props index")
 
 
 if __name__ == "__main__":

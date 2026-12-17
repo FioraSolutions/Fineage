@@ -218,13 +218,13 @@ public static partial class L2ActorMaterialSetup
         {
             for (int i = 1; i < lines.Length; i++)
             {
-                // package  name  kind  root  resourcePath (Resources path without .txt)
+                // package  name  kind  group  root  resourcePath (Resources path without .txt)
                 string[] cells = lines[i].Split('\t');
-                if (cells.Length < 5 || !string.Equals(cells[3], wantRoot, StringComparison.Ordinal))
+                if (cells.Length < 6 || !string.Equals(cells[4], wantRoot, StringComparison.Ordinal))
                     continue;
                 if (map.ContainsKey(cells[1]))
                     continue;
-                map[cells[1]] = Path.Combine(Application.dataPath, "Resources", cells[4] + ".txt");
+                map[cells[1]] = Path.Combine(Application.dataPath, "Resources", cells[5] + ".txt");
             }
         }
         return map;

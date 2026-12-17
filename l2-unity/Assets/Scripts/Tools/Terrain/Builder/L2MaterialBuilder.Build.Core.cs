@@ -10,15 +10,19 @@ public partial class L2MaterialBuilder
         RunSetupMaterials();
     }
 
-    public static void RunSetupMaterials() {
-        bool overwrite = false;
-        if(overwrite) {
-            ClearMaterials();
-        }
+    public static void RunSetupMaterials() => RunSetupMaterialsWithOverwrite(false);
 
+    public static void RunSetupMaterialsWithOverwrite(bool overwrite)
+    {
         ProcessProps(overwrite);
-
         CreateBaseMaterials(overwrite);
+    }
+
+    [MenuItem("Shnok/2. [Material] Clear generated materials then build staticmesh")]
+    static void SetupMaterialsClearThenBuildMenu()
+    {
+        ClearMaterials();
+        RunSetupMaterialsWithOverwrite(true);
     }
 }
 #endif
