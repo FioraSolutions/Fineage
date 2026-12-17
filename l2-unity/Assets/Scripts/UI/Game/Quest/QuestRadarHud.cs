@@ -2,12 +2,9 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Compass drawn inside the extracted RadarContainerWnd (102x102, top-right), in the original
-/// back-to-front order declared by <see cref="QuestRadarLayout"/>: the <c>radar_back</c> metal disc
-/// at the bottom, the rotating <c>radar_arrow</c> heading, the fixed <c>radar_n</c> north mark, the
-/// <c>radar_myself</c> centre blip, then the <c>radar_target</c> quest blip.
-/// The radar draws no map image under the parts; the disc is <c>radar_back</c>, and it must stay the
-/// bottom layer, otherwise the marks float on whatever the world renders behind them.
+/// Compass in <c>RadarContainerWnd</c> (102×102). Y-squash lives on <c>RadarDiscTilt</c> only; <c>radar_back</c>
+/// and <c>radar_arrow</c> rotate inside it without inheriting each other's angle. <c>radar_n</c> and
+/// <c>radar_target</c> sit on the compass with elliptical rim math (readable N, no double rotation).
 /// </summary>
 public sealed class QuestRadarHud : MonoBehaviour
 {
@@ -15,6 +12,7 @@ public sealed class QuestRadarHud : MonoBehaviour
 
     VisualElement _host;
     VisualElement _compass;
+    VisualElement _discTilt;
     VisualElement _back;
     VisualElement _arrow;
     VisualElement _north;
@@ -23,8 +21,6 @@ public sealed class QuestRadarHud : MonoBehaviour
     float _sizePx;
     bool _assetsFailed;
     bool _ready;
-
-    float RimRadiusPx => QuestRadarLayout.RimRadiusPx;
 
     void OnDestroy()
     {
@@ -47,8 +43,9 @@ public sealed class QuestRadarHud : MonoBehaviour
         _host.style.display = DisplayStyle.Flex;
 
         Vector3 fwd = ResolveRadarForward(player);
-        float faceAng = Mathf.Atan2(fwd.z, fwd.x);
-        AnchorNorthFixed();
+        float faceAng = QuestRadarOrientation.CameraForwardAngleRad(fwd);
+        ApplyBackRotation(faceAng);
+        PlaceNorthOnRim(faceAng);
 
         QuestTargetService.CollectRadarTargets(_targets);
         if (_targets.Count == 0)
@@ -58,25 +55,24 @@ public sealed class QuestRadarHud : MonoBehaviour
             return;
         }
 
-        // Step 4 (#2080) draws every target; until then the first one (journal before server RadarControl).
         QuestTarget target = _targets[0];
         Vector3 playerL2 = QuestTargetService.PlayerL2();
         float planarUu = QuestTargetService.PlanarUu(playerL2.x, playerL2.y, target.X, target.Y);
-        float toAng = Mathf.Atan2(target.X - playerL2.x, target.Y - playerL2.y);
+        float toAng = QuestRadarOrientation.TargetBearingRad(playerL2.x, playerL2.y, target.X, target.Y);
         float rel = toAng - faceAng;
 
         _arrow.style.display = DisplayStyle.Flex;
-        _arrow.transform.rotation = Quaternion.Euler(0f, 0f, -rel * Mathf.Rad2Deg);
+        float arrowDeg = QuestRadarOrientation.TargetArrowRotationDegrees(toAng, faceAng);
+        ApplyZRotation(_arrow, arrowDeg);
 
         if (planarUu < QuestTargetService.RadarRadiusUu)
         {
-            float r = (planarUu / QuestTargetService.RadarRadiusUu) * RimRadiusPx;
-            float cx = (_sizePx * 0.5f) + Mathf.Sin(rel) * r;
-            float cy = (_sizePx * 0.5f) - Mathf.Cos(rel) * r;
-            float half = QuestRadarLayout.TargetPx * 0.5f;
+            float radiusFraction = planarUu / QuestTargetService.RadarRadiusUu;
+            QuestRadarOrientation.RimBlipRect(_sizePx, rel, radiusFraction, QuestRadarLayout.TargetPx,
+                out float left, out float top);
             _target.style.display = DisplayStyle.Flex;
-            _target.style.left = cx - half;
-            _target.style.top = cy - half;
+            _target.style.left = left;
+            _target.style.top = top;
         }
         else
         {
@@ -84,15 +80,23 @@ public sealed class QuestRadarHud : MonoBehaviour
         }
     }
 
-    void AnchorNorthFixed()
+    void ApplyBackRotation(float faceAngRad)
+    {
+        if (_back == null)
+            return;
+        ApplyZRotation(_back, QuestRadarOrientation.DialRotationDegrees(faceAngRad));
+    }
+
+    void PlaceNorthOnRim(float faceAngRad)
     {
         if (_north == null)
             return;
-        // The north mark sits on the rim, centred horizontally: the centred quad offset minus the rim radius.
-        QuestRadarLayout.PartRect(QuestRadarLayout.Part.North, _sizePx, out float left, out _, out _);
+        float bearing = QuestRadarOrientation.NorthRimBearingRad(faceAngRad);
+        QuestRadarOrientation.RimBlipRect(_sizePx, bearing, 1f, QuestRadarLayout.NorthPx, out float left,
+            out float top);
         _north.style.left = left;
-        _north.style.top = Mathf.Max(0f, left - RimRadiusPx);
-        _north.style.unityBackgroundImageTintColor = Color.white;
+        _north.style.top = top;
+        ApplyZRotation(_north, 0f);
     }
 
     bool EnsureUi()
@@ -110,8 +114,6 @@ public sealed class QuestRadarHud : MonoBehaviour
         if (root == null)
             return false;
 
-        // Load and add every part from the one table, in table order: the backdrop is loaded and added
-        // first (bottom layer) and the target blip last. A part without a path or texture fails loudly.
         var textures = new Texture2D[QuestRadarLayout.DrawOrder.Length];
         for (int i = 0; i < QuestRadarLayout.DrawOrder.Length; i++)
         {
@@ -153,32 +155,47 @@ public sealed class QuestRadarHud : MonoBehaviour
         if (float.IsNaN(_sizePx) || _sizePx <= 1f)
             _sizePx = _compass.style.width.value.value;
         if (_sizePx <= 1f)
+            _sizePx = QuestRadarLayout.ContainerPx;
+        if (_sizePx <= 1f)
         {
             Debug.LogError("[QuestRadar] Radar has no positive size in the extracted layout.");
             _assetsFailed = true;
             return false;
         }
 
-        // Parts are added in QuestRadarLayout.DrawOrder, so the backdrop is the bottom layer and the
-        // target blip the top one; adding out of table order is what let the disc go missing.
-        for (int i = 0; i < QuestRadarLayout.DrawOrder.Length; i++)
-        {
-            QuestRadarLayout.Part part = QuestRadarLayout.DrawOrder[i];
-            QuestRadarLayout.PartRect(part, _sizePx, out float left, out float top, out float size);
-            VisualElement element = Image(textures[(int)part], size, left, top);
-            _compass.Add(element);
-            switch (part)
-            {
-                case QuestRadarLayout.Part.Back: _back = element; break;
-                case QuestRadarLayout.Part.Arrow: _arrow = element; break;
-                case QuestRadarLayout.Part.North: _north = element; break;
-                case QuestRadarLayout.Part.Self: _self = element; break;
-                case QuestRadarLayout.Part.Target: _target = element; break;
-                default:
-                    Debug.LogError("[QuestRadar] unhandled radar part='" + part + "'.");
-                    break;
-            }
-        }
+        _discTilt = new VisualElement { name = "RadarDiscTilt" };
+        _discTilt.pickingMode = PickingMode.Ignore;
+        _discTilt.style.position = Position.Absolute;
+        _discTilt.style.left = 0;
+        _discTilt.style.top = 0;
+        _discTilt.style.width = _sizePx;
+        _discTilt.style.height = _sizePx;
+        _discTilt.style.transformOrigin = new StyleTransformOrigin(
+            new TransformOrigin(Length.Percent(50), Length.Percent(50)));
+        _discTilt.style.scale = new Scale(new Vector3(1f, QuestRadarOrientation.DiscVerticalScale, 1f));
+        _compass.Add(_discTilt);
+
+        QuestRadarLayout.PartRect(QuestRadarLayout.Part.Back, _sizePx, out float backLeft, out float backTop,
+            out float backSize);
+        _back = Image(textures[(int)QuestRadarLayout.Part.Back], backSize, backLeft, backTop);
+        _discTilt.Add(_back);
+
+        QuestRadarLayout.PartRect(QuestRadarLayout.Part.Arrow, _sizePx, out float arrowLeft, out float arrowTop,
+            out float arrowSize);
+        _arrow = Image(textures[(int)QuestRadarLayout.Part.Arrow], arrowSize, arrowLeft, arrowTop);
+        _discTilt.Add(_arrow);
+
+        QuestRadarOrientation.NorthMarkRect(_sizePx, out float northLeft, out float northTop, out float northSize);
+        _north = Image(textures[(int)QuestRadarLayout.Part.North], northSize, northLeft, northTop);
+        _compass.Add(_north);
+
+        QuestRadarLayout.PartRect(QuestRadarLayout.Part.Self, _sizePx, out float selfLeft, out float selfTop,
+            out float selfSize);
+        _self = Image(textures[(int)QuestRadarLayout.Part.Self], selfSize, selfLeft, selfTop);
+        _compass.Add(_self);
+
+        _target = Image(textures[(int)QuestRadarLayout.Part.Target], QuestRadarLayout.TargetPx, 0f, 0f);
+        _compass.Add(_target);
 
         if (_back == null || _arrow == null || _north == null || _self == null || _target == null)
         {
@@ -187,11 +204,12 @@ public sealed class QuestRadarHud : MonoBehaviour
             return false;
         }
 
+        SetRotationOriginCenter(_back);
+        SetRotationOriginCenter(_arrow);
+
         _arrow.style.display = DisplayStyle.None;
-        _arrow.style.transformOrigin = new StyleTransformOrigin(
-            new TransformOrigin(Length.Percent(50), Length.Percent(50)));
         _target.style.display = DisplayStyle.None;
-        AnchorNorthFixed();
+        _north.style.unityBackgroundImageTintColor = StyleKeyword.Null;
 
         VisualElement icons = new VisualElement { name = "RadarWnd" };
         icons.pickingMode = PickingMode.Ignore;
@@ -202,6 +220,20 @@ public sealed class QuestRadarHud : MonoBehaviour
         _host.style.display = DisplayStyle.None;
         _ready = true;
         return true;
+    }
+
+    static void SetRotationOriginCenter(VisualElement element)
+    {
+        element.style.transformOrigin = new StyleTransformOrigin(
+            new TransformOrigin(Length.Percent(50), Length.Percent(50)));
+    }
+
+    static void ApplyZRotation(VisualElement element, float degrees)
+    {
+        if (element == null)
+            return;
+        element.transform.rotation = Quaternion.Euler(0f, 0f, degrees);
+        element.style.rotate = new Rotate(new Angle(degrees, AngleUnit.Degree));
     }
 
     static void ShowOnlyIcon(VisualElement icons, string visibleName)

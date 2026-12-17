@@ -90,6 +90,15 @@ public sealed class QuestRadarLayoutEditModeTests
     }
 
     [Test]
+    public void NorthMarkUsesRimPlacementNotContainerCentre()
+    {
+        QuestRadarLayout.PartRect(QuestRadarLayout.Part.North, out _, out float centredTop, out _);
+        QuestRadarOrientation.NorthMarkRect(QuestRadarLayout.ContainerPx, out _, out float rimTop, out _);
+        Assert.AreEqual(43f, centredTop);
+        Assert.Less(rimTop, centredTop);
+    }
+
+    [Test]
     public void UndrawnOriginalPartsAreDeclared()
     {
         // AGENTS.md rule 2/4: a part the client does not draw is a declared gap, not a silent omission.
