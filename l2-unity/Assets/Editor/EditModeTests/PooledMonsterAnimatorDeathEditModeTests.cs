@@ -63,7 +63,7 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         Assert.IsNotNull(animator);
 
         EnsureRuntimeState(entity);
-        SimulateCorpseAnimator(entity, animator);
+        SimulateCorpseAnimator(first, entity, animator);
         Assert.IsTrue(entity.GetDead());
         Assert.IsTrue(entity.ActionSlot.DeathPoseHeld);
         Assert.IsTrue(IsInDeathState(animator));
@@ -123,13 +123,14 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         Assert.IsFalse(entity.GetDead());
     }
 
-    static void SimulateCorpseAnimator(MonsterEntity entity, Animator animator)
+    static void SimulateCorpseAnimator(GameObject root, MonsterEntity entity, Animator animator)
     {
+        root.SetActive(true);
         EnsureRuntimeState(entity);
         entity.SetDead(true);
         entity.ActionSlot.DeathPoseHeld = true;
         int deathHash = Animator.StringToHash(MonsterAnim.Death);
-        Assert.IsTrue(animator.HasState(0, deathHash), "Monster_Basic must expose death");
+        Assert.IsTrue(animator.HasState(0, deathHash), "gremlin animator must expose death");
         animator.Play(deathHash, 0, MonsterStateDeath.HoldNorm);
         AnimPlayback.SetAnimatorSpeed(animator, 0f);
         animator.Update(0f);
