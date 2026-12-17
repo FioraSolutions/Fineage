@@ -293,6 +293,20 @@ public static class L2Ue2MaterialChain
         return dot > 0 ? reference.Substring(0, reference.IndexOf('.')) : null;
     }
 
+    /// <summary>Group segment for <c>Package.Group.Name</c> references; null when only <c>Package.Name</c>.</summary>
+    public static string GroupSegment(string reference)
+    {
+        if (string.IsNullOrEmpty(reference))
+            return null;
+        int first = reference.IndexOf('.');
+        if (first < 0)
+            return null;
+        int last = reference.LastIndexOf('.');
+        if (last <= first)
+            return null;
+        return reference.Substring(first + 1, last - first - 1);
+    }
+
     sealed class Ctx
     {
         public readonly string Root;

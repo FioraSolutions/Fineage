@@ -651,15 +651,20 @@ public static class L2TwoSidedMaterials
     {
         if (!IsChainCatalogKind(source.Kind))
             return;
-        string packageQualified = source.Package + "." + source.Name;
-        if (!byKey.ContainsKey(packageQualified))
-            byKey.Add(packageQualified, source.Body);
-        if (!string.IsNullOrEmpty(source.Group))
+        if (string.IsNullOrEmpty(source.Group))
+            PutChainKey(byKey, source.Package + "." + source.Name, source);
+        else
+            PutChainKey(byKey, source.Package + "." + source.Group + "." + source.Name, source);
+    }
+
+    static void PutChainKey(Dictionary<string, string> byKey, string key, Source source)
+    {
+        if (byKey.TryGetValue(key, out string prior) && !string.Equals(prior, source.Body, StringComparison.Ordinal))
         {
-            string packageGroupQualified = source.Package + "." + source.Group + "." + source.Name;
-            if (!byKey.ContainsKey(packageGroupQualified))
-                byKey.Add(packageGroupQualified, source.Body);
+            throw new InvalidDataException("[TwoSided] chain key " + key + " is ambiguous in "
+                + PropsIndexRelative + ": " + source.FilePath + " conflicts with an earlier row");
         }
+        byKey[key] = source.Body;
     }
 
     /// <summary>

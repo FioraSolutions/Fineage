@@ -116,6 +116,7 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
         "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_wood06ader.mat",
         "Assets/Resources/Data/Textures/rune_village_01_t/Materials/rune_sapling.mat",
         "Assets/Resources/Data/Textures/schtgart_dwarf_startpoint_t/Materials/DW_fcrank_rail.mat",
+        "Assets/Resources/Data/Textures/Statues_t/Materials/Giran_CH_statue_deco01_a_spm.mat",
     };
 
     [Test]

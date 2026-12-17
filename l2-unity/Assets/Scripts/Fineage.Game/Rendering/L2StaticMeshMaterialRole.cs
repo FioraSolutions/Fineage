@@ -115,6 +115,15 @@ public static class L2StaticMeshMaterialRole
         }
     }
 
+    public static bool TryGetCommittedMatAssetPath(string package, string shaderMaterialName, out string matPath)
+    {
+        matPath = null;
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(shaderMaterialName))
+            return false;
+        return _committedMatByRoleKey.TryGetValue(Key(package, shaderMaterialName), out matPath);
+    }
+
     /// <summary>Assets/Resources/.../*.mat path for a shader-role row (exact mapping from extraction index).</summary>
     public static string RequireCommittedMatAssetPath(string package, string shaderMaterialName)
     {

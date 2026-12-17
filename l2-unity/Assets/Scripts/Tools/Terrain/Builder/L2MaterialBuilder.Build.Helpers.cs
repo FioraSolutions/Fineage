@@ -22,11 +22,15 @@ public partial class L2MaterialBuilder
     }
 
     static void ProcessProps(bool overwrite) {
-        string[] propsTxtGUIDs = AssetDatabase.FindAssets("t:TextAsset", new string[] { "Assets/Resources/Data/Textures", "Assets/Resources/Data/SysTextures" });
+        string[] propsTxtGUIDs = AssetDatabase.FindAssets("t:TextAsset", new string[] { "Assets/Resources/Data/Textures" });
 
         for (int i = 0; i < propsTxtGUIDs.Length; i++) {
             string propsPath = AssetDatabase.GUIDToAssetPath(propsTxtGUIDs[i]);
-            string materialPath = MaterialPathForPropsTextAsset(propsPath);
+            if (!propsPath.EndsWith(".props.txt", StringComparison.OrdinalIgnoreCase))
+                continue;
+            string texturePackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(propsPath.Replace('\\', '/'));
+            string materialName = Path.GetFileNameWithoutExtension(propsPath).Replace(".props", string.Empty);
+            string materialPath = MaterialPathForPropsTextAsset(propsPath, texturePackage, materialName);
 
             if (File.Exists(materialPath) && !overwrite) {
                 continue;
@@ -83,8 +87,6 @@ public partial class L2MaterialBuilder
             Texture2D texture = LoadTexture(materialPath, textureName);
             Material material;
 
-            string texturePackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(propsPath.Replace('\\', '/'));
-            string materialName = Path.GetFileNameWithoutExtension(propsPath).Replace(".props", string.Empty);
             if (texturePackage == null
                 || !L2TwoSidedMaterials.TryGetPackageChainProps(texturePackage, materialName, out IReadOnlyDictionary<string, string> propsDict))
             {
@@ -143,7 +145,9 @@ public partial class L2MaterialBuilder
         if (string.IsNullOrEmpty(propsPath) || !File.Exists(propsPath))
             throw new InvalidDataException("[MaterialBuilder] missing props " + propsPath);
 
-        string materialPath = MaterialPathForPropsTextAsset(propsPath);
+        string texturePackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(propsPath.Replace('\\', '/'));
+        string materialName = Path.GetFileNameWithoutExtension(propsPath).Replace(".props", string.Empty);
+        string materialPath = MaterialPathForPropsTextAsset(propsPath, texturePackage, materialName);
         bool isTransparent = false;
         bool isSpecular = false;
         bool isDoubleFace = false;
@@ -203,8 +207,6 @@ public partial class L2MaterialBuilder
         }
 
         Texture2D texture = LoadTexture(materialPath, textureName);
-        string texturePackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(propsPath.Replace('\\', '/'));
-        string materialName = Path.GetFileNameWithoutExtension(propsPath).Replace(".props", string.Empty);
         if (texturePackage == null
             || !L2TwoSidedMaterials.TryGetPackageChainProps(texturePackage, materialName, out IReadOnlyDictionary<string, string> propsDict))
         {
@@ -225,8 +227,9 @@ public partial class L2MaterialBuilder
             throw new InvalidDataException("[MaterialBuilder] actor role cannot build world cutout " + texturePackage + "." + materialName);
 
         Material material;
-        if (role == L2StaticMeshMaterialRole.RoleStaticMesh || role == L2StaticMeshMaterialRole.RoleTreeLeaf
-            || role == L2StaticMeshMaterialRole.RoleDecoGrass)
+        bool worldCutoutRole = role == L2StaticMeshMaterialRole.RoleStaticMesh || role == L2StaticMeshMaterialRole.RoleTreeLeaf
+            || role == L2StaticMeshMaterialRole.RoleDecoGrass;
+        if (worldCutoutRole)
             material = BuildWorldCutoutMaterial(texturePackage, materialName, propsDict);
         else if (isUnlit)
             material = BuildUnlitMaterial(isDoubleFace);
@@ -238,7 +241,8 @@ public partial class L2MaterialBuilder
             material = BuildLitMaterial(specularMap, isDoubleFace);
         }
 
-        material.mainTexture = texture;
+        if (!worldCutoutRole)
+            material.mainTexture = texture;
 
         if (!Directory.Exists(Path.GetDirectoryName(materialPath)))
             Directory.CreateDirectory(Path.GetDirectoryName(materialPath));
@@ -252,12 +256,13 @@ public partial class L2MaterialBuilder
         return L2TwoSidedMaterials.RequireShaderPropsAssetPath(package, shaderMaterialName);
     }
 
-    static string MaterialPathForPropsTextAsset(string propsPath)
+    static string MaterialPathForPropsTextAsset(string propsPath, string package, string materialName)
     {
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(materialName))
+            throw new InvalidDataException("[MaterialBuilder] cannot resolve .mat path for " + propsPath);
+        if (L2StaticMeshMaterialRole.TryGetCommittedMatAssetPath(package, materialName, out string committed))
+            return committed;
         string normalized = propsPath.Replace('\\', '/');
-        string package = L2StaticMeshMaterialRole.PackageFromResourcesPath(normalized);
-        if (package == null)
-            throw new InvalidDataException("[MaterialBuilder] props outside Textures/SysTextures: " + propsPath);
         string packageRoot;
         if (normalized.IndexOf("/Data/Textures/", StringComparison.Ordinal) >= 0)
             packageRoot = "Assets/Resources/Data/Textures/" + package;
@@ -265,8 +270,12 @@ public partial class L2MaterialBuilder
             packageRoot = "Assets/Resources/Data/SysTextures/" + package;
         else
             throw new InvalidDataException("[MaterialBuilder] props outside Textures/SysTextures: " + propsPath);
-        string materialName = Path.GetFileNameWithoutExtension(normalized)
-            .Replace(".props", string.Empty);
+        if (materialName.EndsWith("_sh", StringComparison.OrdinalIgnoreCase))
+        {
+            string legacy = packageRoot + "/Materials/" + materialName.Substring(0, materialName.Length - 3) + ".mat";
+            if (File.Exists(legacy))
+                return legacy;
+        }
         return packageRoot + "/Materials/" + materialName + ".mat";
     }
 }

@@ -86,7 +86,10 @@ public partial class L2MaterialBuilder
                 }
                 string hairRole = L2StaticMeshMaterialRole.Require(texturePackage, baseName, shaderProps);
                 if (hairRole == L2StaticMeshMaterialRole.RoleActor)
-                    continue;
+                {
+                    throw new InvalidDataException("[MaterialBuilder] hair material " + baseName
+                        + " is actor role; use actor material setup, not CreateBaseMaterials (" + shaderProps + ")");
+                }
                 if (!L2TwoSidedMaterials.TryGetPackageChainProps(texturePackage, baseName, out IReadOnlyDictionary<string, string> hairProps))
                     throw new InvalidDataException("[MaterialBuilder] hair material " + baseName + " missing package chain props at " + shaderProps);
                 material = BuildWorldCutoutMaterial(texturePackage, baseName, hairProps);

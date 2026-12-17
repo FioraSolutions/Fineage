@@ -49,7 +49,15 @@ RoleDecoGrass = "deco_grass"
 RoleActor = "actor"
 
 # StaticMeshActors on login / SMA that share field_deco grass shaders but stay StaticMeshModulate2X (#2355).
-SMA_STATIC_MESH_GRASS_SHADERS = frozenset({"aden_gardengrass006_1"})
+# Deco-layer grass that keeps L2/World/StaticMeshModulate2X on sway meshes (login / field_deco).
+SMA_STATIC_MESH_GRASS_SHADERS = frozenset(
+    {
+        "aden_gardengrass006_1",
+        "aden_mirror_grass01_1",
+        "aden_mirror_grass02_1",
+        "aden_mirror_grass03_1",
+    }
+)
 
 
 def load_props_shader_keys() -> set[tuple[str, str]]:
@@ -127,14 +135,7 @@ def role_merge(prev: str | None, role: str, context: str) -> str:
     raise SystemExit(f"conflicting shader roles {prev} vs {role} for {context}")
 
 
-def is_grass_deco_mesh(mesh_path: str, shader_name: str) -> bool:
-    low = mesh_path.lower()
-    return "grass" in low or "grass" in shader_name.lower()
-
-
-def role_from_mesh_slot(sway: str, mesh_path: str, shader_name: str) -> str:
-    if is_grass_deco_mesh(mesh_path, shader_name):
-        return RoleStaticMesh
+def role_from_mesh_slot(sway: str, _mesh_path: str, _shader_name: str) -> str:
     return RoleTreeLeaf if sway == "1" else RoleStaticMesh
 
 
@@ -194,8 +195,6 @@ def deco_shader_roles(
         mesh_rows = [r for r in slots if r["mesh"].lower() == target]
         if not mesh_rows:
             continue
-        mesh_path = mesh_rows[0]["mesh"]
-        deco_grass = is_grass_deco_mesh(mesh_path, mesh_name)
         for row in mesh_rows:
             if row["material_class"] != "Shader":
                 continue
@@ -203,15 +202,10 @@ def deco_shader_roles(
             key = (pkg.lower(), name.lower())
             if key not in props_keys:
                 continue
-            if deco_grass:
-                deco_grass_keys.add(key)
-                if key in slot_roles:
-                    continue
-                role = RoleDecoGrass
-            else:
-                if key in slot_roles:
-                    continue
-                role = RoleTreeLeaf
+            deco_grass_keys.add(key)
+            if key in slot_roles:
+                continue
+            role = RoleDecoGrass
             roles[key] = role_merge(roles.get(key), role, f"deco {mesh_pkg}.{mesh_name} Shader'{row['material_path']}'")
     return roles, deco_grass_keys
 
@@ -431,6 +425,9 @@ def accumulate_roles() -> tuple[dict[tuple[str, str], str], list[tuple[str, str,
         if key[1] in SMA_STATIC_MESH_GRASS_SHADERS:
             continue
         roles[key] = RoleDecoGrass
+    for key in list(roles.keys()):
+        if key[1] in SMA_STATIC_MESH_GRASS_SHADERS:
+            roles[key] = RoleStaticMesh
     for key, role in sys_texture_actor_roles().items():
         if key in roles and roles[key] != RoleActor:
             raise SystemExit(f"SysTextures {key[0]}.{key[1]} conflicts with role {roles[key]}")

@@ -433,9 +433,19 @@ public class L2Ue2MaterialChainEditModeTests
     [Test]
     public void TreatAsTwoSided_is_lighting_only_and_does_not_change_cull()
     {
-        var props = Props("leaf", "Diffuse = Texture'Leaf_T.leaf'\nOutputBlending = OB_Normal (0)\n"
-            + "AlphaTest = true\nAlphaRef = 10\nTwoSided = false\nTreatAsTwoSided = true\nZWrite = true\n");
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("leaf", props);
+        const string pkg = "gludio_tree_t";
+        const string shaderName = "gludio_tree6_leaf_1";
+        IReadOnlyDictionary<string, string> chain =
+            L2TwoSidedMaterials.RequirePackageChainProps(pkg, shaderName);
+        string body = chain.TryGetValue(shaderName, out string stored) ? stored : null;
+        Assert.IsNotNull(body);
+        string patched = body.Replace("TwoSided = true", "TwoSided = false")
+            + "\nTreatAsTwoSided = true\n";
+        var props = new Dictionary<string, string>(chain, StringComparer.OrdinalIgnoreCase)
+        {
+            [shaderName] = patched,
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(pkg, shaderName, props);
         Assert.IsFalse(eval.TwoSided);
         Assert.IsTrue(eval.TreatAsTwoSided);
         Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
@@ -443,14 +453,23 @@ public class L2Ue2MaterialChainEditModeTests
         var material = new Material(leafShader);
         try
         {
-            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "Leaf_T");
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, pkg);
             Assert.AreEqual(L2TwoSidedMaterials.CullBack, material.GetFloat("_Cull"));
             Assert.AreEqual(1f, material.GetFloat(L2Ue2MaterialApply.TreatAsTwoSidedProperty), 1e-5f);
             Assert.AreEqual(1f, material.GetFloat("_ZWrite"), 1e-5f);
-            Assert.AreEqual(1f, material.GetFloat("_SrcBlend"), 1e-5f);
-            Assert.AreEqual(0f, material.GetFloat("_DstBlend"), 1e-5f);
-            Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
-            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, material.renderQueue);
+            if (L2Ue2MaterialApply.IsBlended(eval))
+            {
+                Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f);
+                Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f);
+                Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue);
+            }
+            else
+            {
+                Assert.AreEqual(1f, material.GetFloat("_SrcBlend"), 1e-5f);
+                Assert.AreEqual(0f, material.GetFloat("_DstBlend"), 1e-5f);
+                Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
+                Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, material.renderQueue);
+            }
         }
         finally
         {
@@ -463,10 +482,12 @@ public class L2Ue2MaterialChainEditModeTests
     {
         // The shape of every tree leaf in the dumps (speaking_tree_t/msdzleaf1_1): OB_Normal,
         // Opacity = the diffuse texture, AlphaTest, AlphaRef 0, ZWrite, TwoSided.
-        var leaf = L2Ue2MaterialChain.Evaluate("leaf", Props("leaf",
-            "Diffuse = Texture'tree.msdzleaf1'\nOpacity = Texture'tree.msdzleaf1'\n"
-            + "OutputBlending = OB_Normal (0)\nTwoSided = true\nTreatAsTwoSided = true\n"
-            + "ZWrite = true\nAlphaTest = true\nAlphaRef = 0\n"));
+        const string treePkg = "gludio_tree_t";
+        const string treeShader = "gludio_tree6_leaf_1";
+        IReadOnlyDictionary<string, string> treeChain =
+            L2TwoSidedMaterials.RequirePackageChainProps(treePkg, treeShader);
+        var leaf = L2Ue2MaterialChain.Evaluate(treePkg, treeShader, treeChain);
+        Assert.AreEqual(0, leaf.Errors.Count, string.Join("; ", leaf.Errors));
         Assert.AreEqual(5, leaf.SrcBlend, "SrcAlpha");
         Assert.AreEqual(10, leaf.DstBlend, "OneMinusSrcAlpha");
         Assert.IsTrue(L2Ue2MaterialApply.IsBlended(leaf));
@@ -477,7 +498,7 @@ public class L2Ue2MaterialChainEditModeTests
         var material = new Material(leafShader);
         try
         {
-            L2Ue2MaterialApply.Apply(material, leaf, 0f, _ => null, "tree");
+            L2Ue2MaterialApply.Apply(material, leaf, 0f, _ => null, treePkg);
             Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f);
             Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f);
             Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue);

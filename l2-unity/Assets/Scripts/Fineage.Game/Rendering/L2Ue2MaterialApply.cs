@@ -199,19 +199,35 @@ public static class L2Ue2MaterialApply
         }
         if (package != null)
         {
-            string packaged = null;
-            int packagedCount = 0;
+            var packagedPaths = new List<string>();
             for (int i = 0; i < uniquePaths.Count; i++)
             {
                 if (!string.Equals(uniquePackages[i], package, StringComparison.OrdinalIgnoreCase))
                     continue;
-                packagedCount++;
-                if (packaged == null)
-                    packaged = uniquePaths[i];
+                packagedPaths.Add(uniquePaths[i]);
             }
-            if (packagedCount == 1)
-                return packaged;
-            if (packagedCount > 1)
+            string group = L2Ue2MaterialChain.GroupSegment(reference);
+            if (!string.IsNullOrEmpty(group) && packagedPaths.Count > 1)
+            {
+                var grouped = new List<string>();
+                for (int i = 0; i < packagedPaths.Count; i++)
+                {
+                    string path = packagedPaths[i].Replace('\\', '/');
+                    if (path.IndexOf("/" + group + "/", StringComparison.OrdinalIgnoreCase) >= 0
+                        || path.EndsWith("/" + group, StringComparison.OrdinalIgnoreCase))
+                        grouped.Add(packagedPaths[i]);
+                }
+                if (grouped.Count == 1)
+                    return grouped[0];
+                if (grouped.Count > 1)
+                {
+                    errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
+                    return null;
+                }
+            }
+            if (packagedPaths.Count == 1)
+                return packagedPaths[0];
+            if (packagedPaths.Count > 1)
             {
                 errors?.Add("[Ue2Material] material " + material + " texture " + reference + " ambiguous");
                 return null;
@@ -309,9 +325,12 @@ public static class L2Ue2MaterialApply
             return;
 
         if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, eval.MaterialName, out string role))
-            return;
+        {
+            throw new InvalidDataException("[Ue2Material] material " + propsPackage + "." + eval.MaterialName
+                + " has no row in " + L2StaticMeshMaterialRole.IndexRelative);
+        }
         if (role == L2StaticMeshMaterialRole.RoleActor)
-            throw new InvalidDataException("[Ue2Material] material " + propsPackage + "." + eval.MaterialName + " actor role cannot use world cutout Apply");
+            return;
 
         if (role == L2StaticMeshMaterialRole.RoleDecoGrass)
         {
