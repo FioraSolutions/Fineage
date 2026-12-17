@@ -36,6 +36,7 @@ public sealed class UserPawnSpawnPlacementEditModeTests
         var identity = new EntityIdentity { Id = 990001, Name = "Hero", PlayerClass = (int)ClassId.ORC_FIGHTER };
         var appearance = new PlayerAppearance { Sex = 0 };
         PlayerPawnCollisionApply.Ensure(appearance, identity.PlayerClass, appearance.Sex);
+        _pawn.AddComponent<CharacterController>();
 
         // Server height lands the retail capsule partly under the walk mesh (knee-deep before move).
         Vector3 server = new Vector3(1f, 9.65f, 2f);
