@@ -23,17 +23,8 @@ public static class InterludeHudGaugeBarLabelStyle
 
     public const float RetailOutlineWidthPx = 1f;
 
-    public static readonly Color RetailTextColor = ParseRetailColor();
+    public static readonly Color RetailTextColor = new Color(220f / 255f, 220f / 255f, 220f / 255f, 1f);
     public static readonly Color RetailOutlineColor = Color.black;
-
-    static Color ParseRetailColor()
-    {
-        if (ColorUtility.TryParseHtmlString(RetailTextColorArgb, out Color color))
-            return color;
-        Debug.LogError(
-            "[InterludeHudGaugeBarLabel] RetailTextColorArgb '" + RetailTextColorArgb + "' is not a hex color.");
-        return new Color(220f / 255f, 220f / 255f, 220f / 255f, 1f);
-    }
 
     /// <summary>
     /// Paints the shared retail gauge label look. Call from the layout pass only; do not duplicate per window.
