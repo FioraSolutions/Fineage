@@ -17,13 +17,19 @@ public partial class CharacterCreator
             selectable.SetDestination(pawnData);
     }
 
-    public void RotatePawn(bool right) {
-        _pawnRotating = true;
-        _pawnRotatingRight = right;
+    /// <summary>Rotate button pressed: dir +1 = TurnLeftButton, -1 = TurnRightButton (pre-#2347 yaw signs).</summary>
+    public void BeginRotatePawn(int dir) {
+        LobbyPawnViewManipulator view = PawnView;
+        view.SetRotationTarget(currentPawn != null ? currentPawn.transform : null);
+        if (dir > 0)
+            view.BeginRotateLeft();
+        else
+            view.BeginRotateRight();
     }
 
     public void StopRotatingPawn() {
-        _pawnRotating = false;
+        if (_pawnView != null)
+            _pawnView.EndRotate();
     }
 
     public GameObject FallbackPawn() {
