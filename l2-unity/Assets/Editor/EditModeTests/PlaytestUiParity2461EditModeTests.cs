@@ -52,8 +52,19 @@ public sealed class PlaytestUiParity2461EditModeTests
             var content = new VisualElement { name = "content" };
             windowEle.Add(content);
 
+            // Bind the production Interlude skillgrp the same way other EditMode tests do; without it
+            // DataCell.SetIcon logs "[Buffer] skillgrp missing" and the test fails on the unhandled error.
+            EditModeSkillgrp.Bind();
+
+            // Mirror the original SkillTray.uxml cell: SlotBuffer template (with SlotBg) and
+            // TextBuffer template (LabelText / LabelTextShadow), so the tray icon path runs as in game.
             var slotEle = new VisualElement { name = "SlotBuffer1" };
+            var bgContainer = new VisualElement { name = "BgContainer" };
+            bgContainer.Add(new VisualElement { name = "SlotBg" });
+            slotEle.Add(bgContainer);
             var labelEle = new VisualElement { name = "LabelBuffer1" };
+            labelEle.Add(new Label { name = "LabelTextShadow" });
+            labelEle.Add(new Label { name = "LabelText" });
             var borderEle = new VisualElement { name = "border1" };
             content.Add(borderEle);
             borderEle.Add(slotEle);
