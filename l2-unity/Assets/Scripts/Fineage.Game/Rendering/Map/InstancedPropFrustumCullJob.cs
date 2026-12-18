@@ -13,6 +13,8 @@ public struct InstancedPropFrustumCullJob : IJobParallelFor
   [ReadOnly] public NativeArray<float> Radii;
   [ReadOnly] public NativeArray<float4> FrustumPlanes;
   public float3 CameraPosition;
+  /// <summary>#2459: draw-distance origin (player pawn); frustum planes stay from the camera.</summary>
+  public float3 DistanceOrigin;
   public float MaxDrawDistance;
   public NativeArray<byte> Visible;
 
@@ -21,7 +23,7 @@ public struct InstancedPropFrustumCullJob : IJobParallelFor
     bool visible = VisibilitySphereFrustumCull.IsVisible(
         WorldCenters[index],
         Radii[index],
-        CameraPosition,
+        DistanceOrigin,
         MaxDrawDistance,
         FrustumPlanes);
     Visible[index] = (byte)(visible ? 1 : 0);

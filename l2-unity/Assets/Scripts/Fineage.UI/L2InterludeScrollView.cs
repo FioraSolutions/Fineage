@@ -2,12 +2,14 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Interlude HUD list scroll: native L2 vertical column (up / track / down) on the left,
-/// text viewport to the right. Shared by ChatWnd tabs and SystemMsgWnd.
+/// Single unified Interlude vertical scrollbar helper (L2UI_CH3 dark-blue thumb + square up/down
+/// arrows) shared across all scrollable windows (ChatWnd, SystemMsgWnd, InventoryWnd, etc.) (#2461).
 /// </summary>
 public static class L2InterludeScrollView
 {
+    public const string BaseClass = "l2-scroll-view";
     public const string LeftColumnClass = "l2-scroll-view--left-column";
+    public const string RightColumnClass = "l2-scroll-view--right-column";
 
     /// <summary>Matches <c>.l2-scroll-view .unity-scroller</c> width in L2StyleSheet.uss.</summary>
     public const float ScrollerWidthPx = 14f;
@@ -27,24 +29,60 @@ public static class L2InterludeScrollView
     public const string ScrollBarThumbResource = "Data/UI/Assets/Scrollbar/SliderBar";
     public const string ScrollBarTrackResource = "Data/UI/Assets/Scrollbar/ScrollBarBack";
 
+    /// <summary>
+    /// Places the unified Interlude vertical scrollbar on the LEFT edge (ChatWnd, SystemMsgWnd).
+    /// In UITK ScrollView, <c>contentAndVerticalScrollContainer</c> holds [viewport, verticalScroller],
+    /// so <c>RowReverse</c> places the vertical scrollbar on the left and content on the right.
+    /// </summary>
     public static void ApplyLeftColumn(ScrollView scrollView)
     {
         if (scrollView == null)
             return;
 
-        scrollView.AddToClassList("l2-scroll-view");
+        ApplyCommon(scrollView);
+        scrollView.RemoveFromClassList(RightColumnClass);
         scrollView.AddToClassList(LeftColumnClass);
+        SetContainerDirection(scrollView, FlexDirection.RowReverse);
+
+        VisualElement viewport = scrollView.contentViewport;
+        if (viewport != null)
+        {
+            viewport.style.marginLeft = 0f;
+            viewport.style.marginRight = 0f;
+            viewport.style.paddingLeft = 0f;
+        }
+    }
+
+    /// <summary>
+    /// Places the unified Interlude vertical scrollbar on the RIGHT edge (InventoryWnd, Skills, etc.).
+    /// </summary>
+    public static void ApplyRightColumn(ScrollView scrollView)
+    {
+        if (scrollView == null)
+            return;
+
+        ApplyCommon(scrollView);
+        scrollView.RemoveFromClassList(LeftColumnClass);
+        scrollView.AddToClassList(RightColumnClass);
+        SetContainerDirection(scrollView, FlexDirection.Row);
+    }
+
+    static void ApplyCommon(ScrollView scrollView)
+    {
+        scrollView.AddToClassList(BaseClass);
         scrollView.verticalScrollerVisibility = ScrollerVisibility.AlwaysVisible;
         scrollView.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
 
         VisualElement viewport = scrollView.contentViewport;
         if (viewport != null)
-        {
             viewport.style.overflow = Overflow.Hidden;
-            viewport.style.marginLeft = 0f;
-            viewport.style.marginRight = 0f;
-            viewport.style.paddingLeft = 0f;
-        }
+    }
+
+    static void SetContainerDirection(ScrollView scrollView, FlexDirection direction)
+    {
+        VisualElement container = scrollView.Q(className: "unity-scroll-view__content-and-vertical-scroll-container");
+        if (container != null)
+            container.style.flexDirection = direction;
     }
 
     public static bool TryGetVerticalScroller(ScrollView scrollView, out Scroller scroller)

@@ -46,7 +46,7 @@ public partial class InventoryWindow : L2PopupWindow
     {
         if (!_minimizedInventoryDragManipulator.dragged)
         {
-            AudioPacketServices.Audio.PlayUISound("click_01");
+            AudioPacketServices.Audio.PlayUISound(InterfaceWindowSounds.ButtonClickToken);
             _minimizedInventoryBtn.style.display = DisplayStyle.None;
             _minimizedInventoryMouseOverManipulator.Disable();
             ShowWindow();

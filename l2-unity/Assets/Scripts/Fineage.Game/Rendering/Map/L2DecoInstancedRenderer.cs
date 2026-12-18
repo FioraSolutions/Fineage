@@ -393,7 +393,8 @@ public sealed class L2DecoInstancedRenderer : MonoBehaviour
             float span = max - min;
             for (int i = 0; i < sector.Matrices.Length; i++)
             {
-                float dist = Vector3.Distance(cameraPos, sector.Positions[i]);
+                // #2459: deco (grass) fade distance from the player pawn, not the zoomed-out camera.
+                float dist = Vector3.Distance(VisibilityDistanceOrigin.Resolve(cameraPos), sector.Positions[i]);
                 if (dist > max)
                     continue;
                 float opacity = 1f;

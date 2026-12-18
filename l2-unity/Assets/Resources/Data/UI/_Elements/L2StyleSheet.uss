@@ -436,7 +436,8 @@
     border-radius: 0;
 }
 
-.l2-scroll-view .unity-base-slider__tracker {
+.l2-scroll-view .unity-base-slider__tracker,
+.l2-scroll-windows .unity-base-slider__tracker {
     background-color: transparent;
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarBack');
     -unity-background-scale-mode: stretch-to-fill;
@@ -447,187 +448,82 @@
     border-radius: 0;
 }
 
-.l2-scroll-view .unity-base-slider__dragger {
-    min-width: 14px;
-    width: 14px;
-    margin-left: -3px;
-    background-image: resource('Data/UI/Assets/Scrollbar/SliderBar');
-    background-color: transparent;
-    -unity-slice-top: 0;
-    -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
-    border-width: 0;
-}
-
-.l2-scroll-windows .unity-base-slider__drag-container {
-    background-color: transparent;
-    min-width: 14px;
-    width: 14px;
-    padding: 0;
-    border-width: 0;
-    border-radius: 0;
-}
-
-.l2-scroll-windows.unity-slider {
-    background-color: transparent;
-    min-width: 14px;
-    width: 14px;
-    padding: 0;
-    border-width: 0;
-    border-radius: 5px;
-}
-
-.l2-scroll-windows .unity-base-slider--vertical {
-    min-width: 14px;
-    width: 14px;
-}
-
-.l2-scroll-windows .unity-scroller--vertical {
-    min-width: 14px;
-    width: 14px;
-}
-
-.l2-scroll-windows .unity-base-slider__tracker {
-    background-color: transparent;
-    min-width: 14px;
-    width: 14px;
-    padding: 0;
-    border-width: 0;
-    border-radius: 0;
-}
-
+.l2-scroll-view .unity-base-slider__dragger,
 .l2-scroll-windows .unity-base-slider__dragger {
     min-width: 14px;
     width: 14px;
     margin-left: -3px;
     background-image: resource('Data/UI/Assets/Scrollbar/SliderBar');
     background-color: transparent;
+    -unity-slice-top: 8;
+    -unity-slice-left: 0;
+    -unity-slice-bottom: 8;
+    -unity-slice-right: 2;
+    -unity-slice-scale: 1;
+    border-width: 0;
+}
+
+.l2-scroll-windows .unity-base-slider__drag-container,
+.l2-scroll-windows .unity-slider,
+.l2-scroll-windows .unity-base-slider--vertical,
+.l2-scroll-windows .unity-scroller--vertical {
+    background-color: transparent;
+    min-width: 14px;
+    width: 14px;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+}
+
+.l2-scroll-view .unity-scroller__high-button,
+.l2-scroll-windows .unity-scroller__high-button,
+.l2-scroll-view .unity-scroller__low-button,
+.l2-scroll-windows .unity-scroller__low-button {
+    background-color: transparent;
+    -unity-background-image-tint-color: rgb(255, 255, 255);
     -unity-slice-top: 0;
     -unity-slice-left: 0;
     -unity-slice-bottom: 2;
     -unity-slice-right: 2;
     -unity-slice-scale: 0;
+    width: 14px;
+    height: 14px;
     border-width: 0;
 }
 
+.l2-scroll-view .unity-scroller__high-button,
 .l2-scroll-windows .unity-scroller__high-button {
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownBtn');
 }
 
-.l2-scroll-windows .unity-scroller__high-button:active {
+.l2-scroll-view .unity-scroller__high-button:active,
+.l2-scroll-view .unity-scroller__high-button:active:hover,
+.l2-scroll-windows .unity-scroller__high-button:active,
+.l2-scroll-windows .unity-scroller__high-button:active:hover {
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
 }
 
-.l2-scroll-windows.unity-scroller__high-button:active:hover {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
-}
-
+.l2-scroll-view .unity-scroller__high-button:hover,
 .l2-scroll-windows .unity-scroller__high-button:hover {
     background-image: resource('Data/UI/Assets/Scrollbar/scrollbardownbtn_over');
 }
 
+.l2-scroll-view .unity-scroller__low-button,
 .l2-scroll-windows .unity-scroller__low-button {
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpBtn');
 }
 
-.l2-scroll-windows .unity-scroller__low-button:active {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpOnBtn');
-}
-
+.l2-scroll-view .unity-scroller__low-button:active,
+.l2-scroll-view .unity-scroller__low-button:active:hover,
+.l2-scroll-windows .unity-scroller__low-button:active,
 .l2-scroll-windows .unity-scroller__low-button:active:hover {
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpOnBtn');
 }
 
+.l2-scroll-view .unity-scroller__low-button:hover,
 .l2-scroll-windows .unity-scroller__low-button:hover {
     background-image: resource('Data/UI/Assets/Scrollbar/scrollbarupbtn_over');
 }
-
-.l2-scroll-windows .unity-scroller__high-button {
-    background-color: transparent;
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    -unity-slice-top: 0;
-    -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
-    width: 14px;
-    height: 14px;
-    border-width: 0;
-}
-
-.l2-scroll-windows .unity-scroller__low-button {
-    background-color: transparent;
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    -unity-slice-top: 0;
-    -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
-    width: 14px;
-    height: 14px;
-    border-width: 0;
-}
-
-.l2-scroll-view .unity-scroller__high-button {
-    background-color: transparent;
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    -unity-slice-top: 0;
-    -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
-    width: 14px;
-    height: 14px;
-    border-width: 0;
-}
-
-.l2-scroll-view .unity-scroller__low-button {
-    background-color: transparent;
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    -unity-slice-top: 0;
-    -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
-    width: 14px;
-    height: 14px;
-    border-width: 0;
-}
-
-.l2-scroll-view .unity-scroller__high-button {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownBtn');
-}
-
-.l2-scroll-view .unity-scroller__high-button:active {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
-}
-
-.l2-scroll-view .unity-scroller__high-button:active:hover {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
-}
-
-.l2-scroll-view .unity-scroller__high-button:hover {
-    background-image: resource('Data/UI/Assets/Scrollbar/scrollbardownbtn_over');
-}
-
-.l2-scroll-view .unity-scroller__low-button {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpBtn');
-}
-
-.l2-scroll-view .unity-scroller__low-button:active {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpOnBtn');
-}
-
-.l2-scroll-view .unity-scroller__low-button:active:hover {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpOnBtn');
-}
-
-.l2-scroll-view .unity-scroller__low-button:hover {
-    background-image: resource('Data/UI/Assets/Scrollbar/scrollbarupbtn_over');
-}
-
 
 .l2-scroll-windows .unity-scroller,
 .l2-scroll-windows .scroll-view * {
@@ -887,7 +783,13 @@
     -unity-text-align: middle-center;
 }
 
+/* UITK ScrollView container order is [contentViewport, verticalScroller]:
+   row-reverse = scroller on LEFT (ChatWnd, SystemMsgWnd); row = scroller on RIGHT (Inventory, Skills). */
 .l2-scroll-view--left-column .unity-scroll-view__content-and-vertical-scroll-container {
+    flex-direction: row-reverse;
+}
+
+.l2-scroll-view--right-column .unity-scroll-view__content-and-vertical-scroll-container {
     flex-direction: row;
 }
 

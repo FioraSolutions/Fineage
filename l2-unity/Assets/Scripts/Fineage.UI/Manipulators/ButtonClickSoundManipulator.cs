@@ -19,6 +19,6 @@ public class ButtonClickSoundManipulator : PointerManipulator
 
     private void MouseDownHandler(MouseDownEvent evt)
     {
-        UiAudio.Play("click_01");
+        UiAudio.Play("InterfaceSound.click_01");
     }
 }

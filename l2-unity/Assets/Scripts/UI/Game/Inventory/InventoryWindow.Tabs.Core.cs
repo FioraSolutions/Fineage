@@ -25,7 +25,7 @@ public partial class InventoryWindow
 
             VisualElement tabHeaderElement = _tabHeaderTemplate.CloneTree()[0];
             tabHeaderElement.name = _tabs[i].TabName;
-            tabHeaderElement.Q<Label>().text = _tabs[i].TabName;
+            tabHeaderElement.Q<Label>().text = _tabs[i].TabName == "Items" ? "Item" : _tabs[i].TabName;
 
             tabHeaderHost.Add(tabHeaderElement);
             tabContainer.Add(tabElement);
@@ -50,6 +50,7 @@ public partial class InventoryWindow
         if (InventoryPacketServices.Inventory != null)
             InventoryPacketServices.Inventory.RefreshWindow();
         RefreshWeightFromPlayer();
+        RefreshHennaSlots();
     }
 
     public bool SwitchTab(InventoryTab switchTo)

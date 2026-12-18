@@ -69,4 +69,10 @@ public sealed class AudioServiceEditModeTests
         Assert.IsTrue(AudioSoundCatalog.TryResolve(AudioSoundCatalog.IdHitArmor, out AudioPlaySpec armor));
         Assert.AreEqual("event:/ItemSound/armor_hit_underwear", armor.Id);
     }
+
+    [Test]
+    public void Interface_window_sounds_button_click_token_is_qualified()
+    {
+        Assert.AreEqual("InterfaceSound.click_01", InterfaceWindowSounds.ButtonClickToken);
+    }
 }

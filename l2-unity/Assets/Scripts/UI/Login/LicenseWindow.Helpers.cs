@@ -17,10 +17,10 @@ public partial class LicenseWindow : L2Window
     private void Update() {
         if (!_isWindowHidden) {
             if (PollInput.EscapeDown) {
-                AudioPacketServices.Audio.PlayUISound("click_01");
+                AudioPacketServices.Audio.PlayUISound(InterfaceWindowSounds.ButtonClickToken);
                 DisagreeButtonPressed();
             } else if (PollInput.EnterDown) {
-                AudioPacketServices.Audio.PlayUISound("click_01");
+                AudioPacketServices.Audio.PlayUISound(InterfaceWindowSounds.ButtonClickToken);
                 AgreeButtonPressed();
             }
         }

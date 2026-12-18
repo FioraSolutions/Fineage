@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Headless Blender: LineageWeapons .pskx -> .fbx, then solidify single-sided exports."""
+"""Headless Blender: LineageWeapons .pskx -> .fbx, original geometry, no solidify."""
 import os
-import subprocess
 import sys
 
 import bpy
@@ -11,22 +10,6 @@ addon_dir = os.path.normpath(
 )
 sys.path.insert(0, addon_dir)
 import io_import_scene_unreal_psa_psk_280  # noqa: E402
-
-REPO = os.path.normpath(os.path.join(os.path.dirname(__file__), "../.."))
-SOLIDIFY = os.path.join(os.path.dirname(__file__), "weapon_mesh_solidify.py")
-
-
-def apply_solidify_modifier() -> bool:
-    obj = bpy.context.active_object
-    if obj is None or obj.type != "MESH":
-        return False
-    mod = obj.modifiers.new(name="WeaponSolidify", type="SOLIDIFY")
-    mod.thickness = max(max(obj.dimensions) * 0.035, 0.0015)
-    mod.offset = 1.0
-    mod.use_flip_normals = False
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    return True
-
 
 def convert_one(model_file: str) -> None:
     out = os.path.splitext(model_file)[0] + ".fbx"
@@ -52,7 +35,6 @@ def convert_one(model_file: str) -> None:
     if mesh_obj is None:
         raise RuntimeError("no mesh imported from " + model_file)
     bpy.context.view_layer.objects.active = mesh_obj
-    apply_solidify_modifier()
     bpy.ops.export_scene.fbx(filepath=out, use_selection=False, bake_space_transform=True)
 
 

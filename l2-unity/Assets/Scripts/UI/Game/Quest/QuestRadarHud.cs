@@ -2,7 +2,9 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Compass in <c>RadarContainerWnd</c> (102×102). Y-squash lives on <c>RadarDiscTilt</c> only; <c>radar_back</c>
+/// Compass in <c>RadarContainerWnd</c> (102×102). <c>radar_arrow</c> is the heading arrow: it is always drawn
+/// and always points straight up (the top of the screen is the camera heading), it never turns to a quest.
+/// Y-squash lives on <c>RadarDiscTilt</c> only; <c>radar_back</c>
 /// and <c>radar_arrow</c> rotate inside it without inheriting each other's angle. <c>radar_n</c> and
 /// <c>radar_target</c> sit on the compass with elliptical rim math (readable N, no double rotation).
 /// </summary>
@@ -47,10 +49,13 @@ public sealed class QuestRadarHud : MonoBehaviour
         ApplyBackRotation(faceAng);
         PlaceNorthOnRim(faceAng);
 
+        // Heading arrow: fixed, pointing up, drawn with or without a tracked quest.
+        _arrow.style.display = DisplayStyle.Flex;
+        ApplyZRotation(_arrow, QuestRadarOrientation.HeadingArrowRotationDegrees);
+
         QuestTargetService.CollectRadarTargets(_targets);
         if (_targets.Count == 0)
         {
-            _arrow.style.display = DisplayStyle.None;
             _target.style.display = DisplayStyle.None;
             return;
         }
@@ -61,23 +66,14 @@ public sealed class QuestRadarHud : MonoBehaviour
         float toAng = QuestRadarOrientation.TargetBearingRad(playerL2.x, playerL2.y, target.X, target.Y);
         float rel = toAng - faceAng;
 
-        _arrow.style.display = DisplayStyle.Flex;
-        float arrowDeg = QuestRadarOrientation.TargetArrowRotationDegrees(toAng, faceAng);
-        ApplyZRotation(_arrow, arrowDeg);
-
-        if (planarUu < QuestTargetService.RadarRadiusUu)
-        {
-            float radiusFraction = planarUu / QuestTargetService.RadarRadiusUu;
-            QuestRadarOrientation.RimBlipRect(_sizePx, rel, radiusFraction, QuestRadarLayout.TargetPx,
-                out float left, out float top);
-            _target.style.display = DisplayStyle.Flex;
-            _target.style.left = left;
-            _target.style.top = top;
-        }
-        else
-        {
-            _target.style.display = DisplayStyle.None;
-        }
+        // Quest blip sits at its distance inside the disc; a target beyond radar range stays on the rim
+        // in its direction instead of disappearing.
+        float radiusFraction = QuestRadarOrientation.QuestBlipRadiusFraction(planarUu, QuestTargetService.RadarRadiusUu);
+        QuestRadarOrientation.RimBlipRect(_sizePx, rel, radiusFraction, QuestRadarLayout.TargetPx,
+            out float left, out float top);
+        _target.style.display = DisplayStyle.Flex;
+        _target.style.left = left;
+        _target.style.top = top;
     }
 
     void ApplyBackRotation(float faceAngRad)

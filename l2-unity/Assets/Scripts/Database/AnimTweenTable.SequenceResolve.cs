@@ -131,6 +131,24 @@ public sealed partial class AnimTweenTable
             return true;
         }
 
+        // #2451: unarmed NPCs whose original table only has the *_Hand stance (e_trader_MOrc, e_teleporter_FOrc,
+        // e_common_people_MOrc: wait_Hand and nothing plain) use that Hand row. Only when the plain row is absent and
+        // the slot is locomotion; weapon stances (1HS/bow/Pole) are still never picked for unarmed.
+        if (weapon == null && (slot == "wait" || slot == "walk" || slot == "run"))
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                string seq = list[i];
+                string family = SlotOf(seq);
+                if (family == null || NormalizeKey(family) != slot)
+                    continue;
+                if (!WeaponMatches(seq, "hand"))
+                    continue;
+                exactSequence = seq;
+                return true;
+            }
+        }
+
         return false;
     }
 
