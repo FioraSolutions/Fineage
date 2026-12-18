@@ -8,15 +8,11 @@ public partial class TargetWindow
 {
     bool TryAddPropertyIcon(int skillId, int level)
     {
-        int resolvedId = skillId;
-        if (ClassicPropertySkillRemap.TryGetValue(skillId, out int remapped))
-            resolvedId = remapped;
-
         Skillgrp skill = SkillGrps != null
-            ? SkillGrps.GetSkill(resolvedId, level)
+            ? SkillGrps.GetSkill(skillId, level)
             : null;
         SkillNameData nameData = SkillNames != null
-            ? SkillNames.GetName(resolvedId, level)
+            ? SkillNames.GetName(skillId, level)
             : null;
 
         var icon = new VisualElement();
@@ -25,15 +21,15 @@ public partial class TargetWindow
 
         bool painted = skill != null && L2SlotIconView.TrySetNamedIcon(icon, skill.Icon);
         if (!painted)
-            painted = L2SlotIconView.TrySetNamedIcon(icon, "icon.skill" + resolvedId);
+            painted = L2SlotIconView.TrySetNamedIcon(icon, "icon.skill" + skillId);
         if (!painted)
-            painted = L2SlotIconView.TrySetNamedIcon(icon, "skill" + resolvedId);
+            painted = L2SlotIconView.TrySetNamedIcon(icon, "skill" + skillId);
 
-        // Skip Classic/unknown property rows that would only show NO IMAGE.
+        // Skip property rows that would only show NO IMAGE.
         if (!painted)
             return false;
 
-        string tip = BuildPropertyTooltip(nameData, resolvedId, level);
+        string tip = BuildPropertyTooltip(nameData, skillId, level);
         if (!string.IsNullOrEmpty(tip))
             icon.AddManipulator(new TooltipManipulator(icon, tip));
 

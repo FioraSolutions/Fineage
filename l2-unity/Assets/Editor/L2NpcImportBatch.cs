@@ -202,6 +202,11 @@ public static class L2NpcImportBatch
                 props,
                 logMissingTexture: true);
 
+            SyncModelMaterialCopy(
+                AnimRoot + "/" + item.package + "/" + item.asset + "/Model/Materials",
+                item.asset + suf,
+                mat);
+
             map[suf] = mat;
         }
 
@@ -315,6 +320,26 @@ public static class L2NpcImportBatch
         return next;
     }
 
+    /// <summary>
+    /// FBX import leaves placeholder URP Lit mats under Model/Materials; mirror canonical SysTextures mats.
+    /// </summary>
+    static void SyncModelMaterialCopy(string modelMatDir, string matAssetName, Material canonical)
+    {
+        if (canonical == null)
+            return;
+        Directory.CreateDirectory(Abs(modelMatDir));
+        string path = modelMatDir + "/" + matAssetName + ".mat";
+        Material copy = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (copy == null)
+        {
+            copy = new Material(canonical) { name = matAssetName };
+            AssetDatabase.CreateAsset(copy, path);
+        }
+        else
+            EditorUtility.CopySerialized(canonical, copy);
+        EditorUtility.SetDirty(copy);
+    }
+
     static string FindTexAsset(string folder, string asset)
     {
         string png = folder + "/" + asset + ".png";
@@ -420,6 +445,12 @@ public static class L2NpcImportBatch
                 {
                     L2ActorMaterialSetupEditor.ApplyToMaterial(mat, shader, tex, slotName, props, false);
                 }
+
+                SyncModelMaterialCopy(
+                    AnimRoot + "/" + item.package + "/" + item.asset + "/Model/Materials",
+                    slotName,
+                    mat);
+
                 slots[i] = mat;
                 bound++;
             }
