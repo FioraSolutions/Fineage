@@ -103,5 +103,7 @@ public partial class NpcgrpTable
 
             // Debug.Log($"Successfully imported {_npcgrps.Count} npcgrp(s)");
         }
+
+        ApplyInterludePropertyLists();
     }
 }
