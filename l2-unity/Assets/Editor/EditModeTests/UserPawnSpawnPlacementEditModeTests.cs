@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// Local hero spawn uses the shared user placement path after retail CC bind + feet settle (not only on first move).
+/// Local hero spawn uses the shared user placement path (PlaceUserPawn), and tile-ready resnap re-grounds an idle hero.
 /// </summary>
 public sealed class UserPawnSpawnPlacementEditModeTests
 {
@@ -119,20 +119,68 @@ public sealed class UserPawnSpawnPlacementEditModeTests
     }
 
     [Test]
-    public void SettleLocalUserPawnFeet_uses_same_lift_band_as_move_recovery()
+    public void ReapplyUserGround_regrounds_idle_local_player_onto_bsp_deck_that_joined_after_terrain()
+    {
+        // Tile load order: terrain collider first, BSP walkway (a few cm above terrain) joins later.
+        _floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        _floor.name = "terrain";
+        _floor.transform.position = new Vector3(0f, 9.47f, 0f);
+        _floor.transform.localScale = new Vector3(20f, 1f, 20f); // top at 9.97
+        Physics.SyncTransforms();
+
+        _pawn = new GameObject("hero");
+        var player = _pawn.AddComponent<PlayerEntity>();
+        var identity = new EntityIdentity { Id = 990005, Name = "Hero", PlayerClass = (int)ClassId.ORC_FIGHTER };
+        var appearance = new PlayerAppearance { Sex = 0 };
+        player.Identity = identity;
+        player.RaceId = CharacterRaceAnimation.MOrc;
+
+        Assert.IsTrue(EntitySpawnShared.PlaceUserPawnForSpawn(
+            _pawn, identity, player.RaceId, appearance, identity.PlayerClass, appearance.Sex,
+            new Vector3(0f, 9.97f, 0f), Quaternion.identity, localSimulatedCharacterController: true));
+        Assert.AreEqual(9.97f, _pawn.transform.position.y, 1e-3f, "spawn lands on the terrain present at that moment");
+
+        _worldHost = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        _worldHost.name = "bsp_walkway";
+        _worldHost.transform.position = new Vector3(0f, 9.5f, 0f);
+        _worldHost.transform.localScale = new Vector3(20f, 1f, 20f); // top at 10.0
+        Physics.SyncTransforms();
+
+        EntitySpawnShared.ReapplyUserGround(player, true);
+        Assert.AreEqual(10f, _pawn.transform.position.y, 1e-3f, "idle hero moves onto the BSP deck after the tile is complete");
+        Assert.AreEqual(10f, identity.Position.y, 1e-3f);
+        EntitySpawnShared.ForgetUserGround(identity.Id);
+    }
+
+    [Test]
+    public void ReapplyUserGround_leaves_moving_local_player_alone()
     {
         _floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        _floor.transform.position = new Vector3(0f, 9.5f, 0f);
+        _floor.transform.position = new Vector3(0f, 9.47f, 0f);
         _floor.transform.localScale = new Vector3(20f, 1f, 20f);
         Physics.SyncTransforms();
 
         _pawn = new GameObject("hero");
-        _pawn.transform.position = new Vector3(0f, 9.62f, 0f);
-        var identity = new EntityIdentity { Id = 990002, Name = "Hero" };
+        var player = _pawn.AddComponent<PlayerEntity>();
+        var identity = new EntityIdentity { Id = 990006, Name = "Hero", PlayerClass = (int)ClassId.ORC_FIGHTER };
+        var appearance = new PlayerAppearance { Sex = 0 };
+        player.Identity = identity;
+        player.RaceId = CharacterRaceAnimation.MOrc;
+        Assert.IsTrue(EntitySpawnShared.PlaceUserPawnForSpawn(
+            _pawn, identity, player.RaceId, appearance, identity.PlayerClass, appearance.Sex,
+            new Vector3(0f, 9.97f, 0f), Quaternion.identity, localSimulatedCharacterController: true));
 
-        EntitySpawnShared.SettleLocalUserPawnFeet(_pawn, identity);
+        var controller = _pawn.AddComponent<PlayerController>();
+        controller.MoveToPoint(new MovementTarget(new Vector3(5f, 9.97f, 0f), 0.1f, true));
+        Assert.IsTrue(controller.RunningToDestination);
 
-        Assert.AreEqual(10f, _pawn.transform.position.y, 1e-3f);
-        Assert.AreEqual(10f, identity.Position.y, 1e-3f);
+        _worldHost = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        _worldHost.transform.position = new Vector3(0f, 9.5f, 0f);
+        _worldHost.transform.localScale = new Vector3(20f, 1f, 20f);
+        Physics.SyncTransforms();
+
+        EntitySpawnShared.ReapplyUserGround(player, true);
+        Assert.AreEqual(9.97f, _pawn.transform.position.y, 1e-3f, "a moving hero is not teleported by tile resnap");
+        EntitySpawnShared.ForgetUserGround(identity.Id);
     }
 }

@@ -65,22 +65,40 @@ public static partial class EntitySpawnShared
 
         EntityIdentity identity = entity.Identity;
         if (!_pendingUserGround.TryGetValue(identity.Id, out bool reported))
+        {
+            // Already grounded on spawn: the ground under the hero may still change when the rest of the tile
+            // joins physics (terrain first, BSP brushes after). Re-run the same placement rule at the current XZ
+            // while the local hero is not moving, so spawn ends on the same floor the first move stands on.
+            if (entity is PlayerEntity)
+                RegroundIdleLocalPlayer(entity);
             return;
+        }
 
         Vector3 reference = new Vector3(
             entity.transform.position.x, identity.ServerPosition.y, entity.transform.position.z);
         if (PlaceUserPawn(entity.gameObject, identity, entity.RaceId, reference, entity.transform.rotation))
-        {
-            if (entity is PlayerEntity)
-                SettleLocalUserPawnFeet(entity.gameObject, identity);
             return;
-        }
 
         if (reportMissing && !reported)
         {
             _pendingUserGround[identity.Id] = true;
             Debug.LogError(PawnPlacement.DescribeMissingGround(identity.Id, identity.Name, reference));
         }
+    }
+
+    static void RegroundIdleLocalPlayer(Entity entity)
+    {
+        PlayerController controller = entity.GetComponent<PlayerController>();
+        if (controller != null && controller.RunningToDestination)
+            return;
+
+        // Current position is the reference: it is where the hero stands now, on whatever ground was present at spawn.
+        Vector3 reference = entity.transform.position;
+        WorldPlacement.ProbeWalkableYs(reference, _userGroundProbe);
+        if (!WorldGrounding.TryPick(reference.y, _userGroundProbe, out _))
+            return;
+
+        PlaceUserPawn(entity.gameObject, entity.Identity, entity.RaceId, reference, entity.transform.rotation);
     }
 
     public static void ForgetUserGround(int objectId)

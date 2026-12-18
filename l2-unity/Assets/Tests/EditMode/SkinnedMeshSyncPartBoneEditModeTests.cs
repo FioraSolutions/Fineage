@@ -247,14 +247,45 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
                     "bone " + bone.name + " must be under anim root after ChairSit sample");
             }
 
-            Transform dummy10 = FindMappedBoneOnBh(model, partName, "Dummy10");
-            if (dummy10 != null)
+            // MOrc_m000_m00_bh is 100% weighted on Bip01 (psk RAWWEIGHTS); Bone08..Bone25/Dummy*
+            // carry no weights and hang off Bip01 Spine in the part skeleton, so they do not
+            // drive the hair. The rendered hair follows Bip01_head through the root head proxy.
+            Assert.AreSame(head, bhSmr.rootBone, "root-weighted MOrc _bh must use Bip01_head as rootBone");
+            Transform bip01Slot = null;
+            foreach (Transform bone in bhSmr.bones)
             {
-                Assert.IsTrue(
-                    dummy10.IsChildOf(head) || dummy10 == head,
-                    "Dummy10 hair chain must parent to Bip01_head, got parent="
-                    + (dummy10.parent != null ? dummy10.parent.name : "(null)"));
+                if (bone != null && bone.parent == head && bone.name.StartsWith("__headproxy_", System.StringComparison.Ordinal))
+                    bip01Slot = bone;
             }
+            Assert.IsNotNull(bip01Slot, "MOrc _bh Bip01 slot must bind to a head proxy under Bip01_head");
+
+            Mesh bhMesh = bhSmr.sharedMesh;
+            Assert.IsTrue(bhMesh.isReadable, "test reads bone weights");
+            BoneWeight[] bw = bhMesh.boneWeights;
+            Vector3[] verts = bhMesh.vertices;
+            Matrix4x4[] poses = bhMesh.bindposes;
+            Transform[] mappedBones = bhSmr.bones;
+            var before = new Vector3[verts.Length];
+            var headBefore = new Matrix4x4[verts.Length];
+            for (int v = 0; v < verts.Length; v++)
+            {
+                before[v] = SkinVertex(verts[v], bw[v], mappedBones, poses);
+                headBefore[v] = head.worldToLocalMatrix * Matrix4x4.Translate(before[v]);
+            }
+
+            sitClip.SampleAnimation(anim, sitClip.length * 0.2f);
+            float moved = 0f;
+            for (int v = 0; v < verts.Length; v++)
+            {
+                Vector3 after = SkinVertex(verts[v], bw[v], mappedBones, poses);
+                moved = Mathf.Max(moved, Vector3.Distance(before[v], after));
+                Vector3 expected = head.TransformPoint(headBefore[v].GetColumn(3));
+                Assert.LessOrEqual(
+                    Vector3.Distance(expected, after),
+                    1e-3f,
+                    "MOrc _bh vertex " + v + " must stay rigidly attached to Bip01_head during ChairSit");
+            }
+            Assert.Greater(moved, 1e-3f, "ChairSit resample should move the head");
         }
         finally
         {
@@ -300,8 +331,9 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
 
             Transform head = FindDeepChild(anim.transform, "Bip01_head");
             Assert.IsNotNull(head, "Bip01_head missing on FDarkElf anim");
-            Transform hairRest = FindMappedBoneOnBh(model, partName, "hair01");
-            Assert.IsNotNull(hairRest, "hair01 missing after rest sync");
+            // Independent hair chain roots are owned proxies named __chain_<part>_hair01.
+            Transform hairRest = FindMappedBoneOnBh(model, partName, ChainRootProxyName(partName, "hair01"));
+            Assert.IsNotNull(hairRest, "hair01 chain root proxy missing after rest sync");
             Assert.AreEqual(head, hairRest.parent, "hair01 should parent to head after sync");
             Transform hairChildRest = FindMappedBoneOnBh(model, partName, "Hair02");
             Assert.IsNotNull(hairChildRest, "Hair02 missing after rest sync");
@@ -321,8 +353,9 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             DestroyChildNamed(model.transform, partName);
             InstantiatePartAndSync(model, partPrefab, partName, sync);
 
-            Transform hairAnimated = FindMappedBoneOnBh(model, partName, "hair01");
-            Assert.IsNotNull(hairAnimated, "hair01 missing after mid-clip sync");
+            Transform hairAnimated = FindMappedBoneOnBh(model, partName, ChainRootProxyName(partName, "hair01"));
+            Assert.IsNotNull(hairAnimated, "hair01 chain root proxy missing after mid-clip sync");
+            Assert.AreEqual(head, hairAnimated.parent, "hair01 should stay parented to head after mid-clip sync");
             Transform hairChildAnimated = FindMappedBoneOnBh(model, partName, "Hair02");
             Assert.IsNotNull(hairChildAnimated, "Hair02 missing after mid-clip sync");
 
@@ -390,6 +423,25 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
         }
 
         return null;
+    }
+
+    static string ChainRootProxyName(string partName, string rootBoneName)
+    {
+        return "__chain_" + partName + "_" + rootBoneName;
+    }
+
+    static Vector3 SkinVertex(Vector3 v, BoneWeight bw, Transform[] bones, Matrix4x4[] poses)
+    {
+        Vector3 acc = Vector3.zero;
+        if (bw.weight0 > 0f)
+            acc += bw.weight0 * (bones[bw.boneIndex0].localToWorldMatrix * poses[bw.boneIndex0]).MultiplyPoint3x4(v);
+        if (bw.weight1 > 0f)
+            acc += bw.weight1 * (bones[bw.boneIndex1].localToWorldMatrix * poses[bw.boneIndex1]).MultiplyPoint3x4(v);
+        if (bw.weight2 > 0f)
+            acc += bw.weight2 * (bones[bw.boneIndex2].localToWorldMatrix * poses[bw.boneIndex2]).MultiplyPoint3x4(v);
+        if (bw.weight3 > 0f)
+            acc += bw.weight3 * (bones[bw.boneIndex3].localToWorldMatrix * poses[bw.boneIndex3]).MultiplyPoint3x4(v);
+        return acc;
     }
 
     static Transform FindMappedBoneOnBh(GameObject model, string partName, string boneName)

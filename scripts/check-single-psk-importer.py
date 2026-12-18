@@ -17,6 +17,12 @@ LEGACY = {
     "l2-unity/Assets/Editor/L2EffectGenerator/Import/L2EffectGeneratorPskMesh.cs",
     "tools/interlude/psk_import_patched.py",
 }
+# Read-only offline .psk rig metadata inspectors (explicit exception approved by Nikita,
+# 2026-12-18). They read skeleton/weight chunks to write JSON metadata only and never
+# import meshes into Unity, so the single mesh importer pipeline stays intact.
+METADATA_INSPECTORS = {
+    "tools/interlude/export_part_rig_metadata.py",
+}
 SOURCE_EXT = (".py", ".cs", ".sh", ".js", ".ts", ".java", ".cpp", ".c", ".h")
 SELF = "scripts/check-single-psk-importer.py"
 
@@ -25,7 +31,7 @@ def main():
     files = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout.split("\n")
     bad = []
     for path in files:
-        if not path.endswith(SOURCE_EXT) or path == SELF or path in SHARED or path in LEGACY:
+        if not path.endswith(SOURCE_EXT) or path == SELF or path in SHARED or path in LEGACY or path in METADATA_INSPECTORS:
             continue
         try:
             with open(path, "rb") as f:

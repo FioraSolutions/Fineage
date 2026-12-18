@@ -50,7 +50,10 @@ public static class PlayerPawnCollisionApply
     }
 
     /// <summary>
-    /// Applies retail collision cylinder dimensions to the pawn's <see cref="CharacterController"/> (feet root, center at half height).
+    /// Applies retail collision cylinder dimensions to the pawn's <see cref="CharacterController"/> (feet root).
+    /// skinWidth follows the PhysX guideline (~10% of radius, 1..2 cm) instead of the 8 cm prefab default, and the
+    /// center is raised by skinWidth so the contact bottom of the controller (center.y - height/2 - skinWidth) is at the
+    /// feet root y = 0. Otherwise the first Move lifts the root by skinWidth and the pawn floats above the floor.
     /// </summary>
     public static void BindCharacterController(GameObject go, Appearance appearance)
     {
@@ -73,7 +76,13 @@ public static class PlayerPawnCollisionApply
         float radius = CollisionRadiusToUnityMeters(appearance.CollisionRadius);
         cc.height = Mathf.Max(height, radius * 2f);
         cc.radius = radius;
-        cc.center = new Vector3(0f, cc.height * 0.5f, 0f);
+        cc.skinWidth = SkinWidthForRadius(radius);
+        cc.center = new Vector3(0f, cc.height * 0.5f + cc.skinWidth, 0f);
+    }
+
+    public static float SkinWidthForRadius(float radius)
+    {
+        return Mathf.Clamp(radius * 0.1f, 0.01f, 0.02f);
     }
 
     public static float CollisionRadiusToUnityMeters(float collisionRadius)

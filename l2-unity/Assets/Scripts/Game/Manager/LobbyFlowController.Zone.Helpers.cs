@@ -54,7 +54,7 @@ public sealed partial class LobbyFlowController
             if (TryScenes(out ISceneLoader scenes))
                 scenes.LoadMenu();
         }
-        else if (_game.GameState > GameState.LOGIN_SCREEN && NetSession.TryGetBound() == null)
+        else if (_game.GameState > GameState.LOGIN_SCREEN && (NetSession.TryGetBound() == null || !NetSession.TryGetBound().IsLobbyConnected))
         {
             // Zone TCP dropping during char-select (failed Start) is not a login
             // disconnect. OnRelogin() would SwitchCamera("Login") and null the

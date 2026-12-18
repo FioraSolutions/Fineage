@@ -129,8 +129,9 @@ public sealed class PlayModeStartupBlockersEditModeTests
 
         IZoneSessionClipAudio clipAudio = app.Container.Resolve<IZoneSessionClipAudio>();
         Assert.IsNotNull(clipAudio, "IZoneSessionClipAudio must resolve after AudioSessionBootstrap");
-        Assert.IsInstanceOf<AudioService>(clipAudio);
         Assert.IsNotNull(AudioPacketServices.Service, "AudioPacketServices.Service must be bound");
+        // Production resolves a live forwarder so a session restart reaches the current AudioService.
+        Assert.DoesNotThrow(() => clipAudio.EndZoneSession());
     }
 
     [UnityTest]

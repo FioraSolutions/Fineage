@@ -8,7 +8,8 @@ public partial class CameraController : MonoBehaviour, ICameraCollisionMask
     // L2 rotator: 65536 = 360°. CameraPitch hardcoded -2700 (= -14.83° in UE).
     // Unity Euler X is inverted vs UE pitch: negative UE pitch (look down) → positive Unity X.
     public const float L2PitchDegrees = 2700f * 360f / 65536f;
-    public const float L2FovHorizontal = 90f;
+    // LineagePlayerController.uc: DefaultFOV = 60.0 (horizontal degrees in UE2).
+    public const float L2FovHorizontal = 60f;
     public const float L2DistanceMeters = 2.3f;
     public const float L2HeightOffsetMeters = 0.2f;
     public const float L2CollisionRadiusMeters = 0.1f;
@@ -41,8 +42,8 @@ public partial class CameraController : MonoBehaviour, ICameraCollisionMask
 
     [Header("Zoom controls")]
     [SerializeField] private float _minDistance = L2MinDistanceMeters * (0.85f / L2ReferencePlayerHeight);
-    [SerializeField] private float _maxDistance = 14f;
-    [SerializeField] private float _zoomSpeed = 5f;
+    [SerializeField] private float _maxDistance = 28f;
+    [SerializeField] private float _zoomSpeed = 8f;
     [SerializeField] private float _camDistance = L2DistanceMeters * (0.85f / L2ReferencePlayerHeight) + 0.5f;
     [SerializeField] private float _currentDistance = 0;
 

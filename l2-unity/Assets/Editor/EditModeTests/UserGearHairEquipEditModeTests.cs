@@ -47,7 +47,7 @@ public sealed class UserGearHairEquipEditModeTests
     [TestCase(CharacterRaceAnimation.MShaman, 3, 0, 1)]
     [TestCase(CharacterRaceAnimation.FOrc, 4, 0, 1)]
     [TestCase(CharacterRaceAnimation.MFighter, 1, 0, 2)]
-    [TestCase(CharacterRaceAnimation.MOrc, 0, 0, 2)]
+    [TestCase(CharacterRaceAnimation.MOrc, 0, 0, 1)] // hairgrp.dat row 10: MOrc s0 = (-1, 0) (back-only)
     public void EquipAppearanceHair_after_full_spawn_has_expected_hair_renderer_count(
         CharacterRaceAnimation race,
         byte hairStyle,
