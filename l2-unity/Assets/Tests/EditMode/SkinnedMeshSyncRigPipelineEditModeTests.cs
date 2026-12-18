@@ -449,7 +449,7 @@ public class SkinnedMeshSyncRigPipelineEditModeTests
             anim.transform.SetParent(rigRoot.transform, false);
             var sync = anim.AddComponent<SkinnedMeshSync>();
             var animBip = CreateBone("Bip01", anim.transform, Vector3.zero, Quaternion.identity);
-            CreateBone("Bip01_Pelvis", animBip, new Vector3(0f, 0.9f, 0f), Quaternion.identity);
+            var animPelvis = CreateBone("Bip01_Pelvis", animBip, new Vector3(0f, 0.9f, 0f), Quaternion.identity);
             var animLFinger0 = CreateBone("Bip01_L_Finger0", animPelvis, new Vector3(0.2f, 0f, 0f), Quaternion.identity);
             var animLFinger01 = CreateBone("Bip01_L_Finger01", animLFinger0, new Vector3(0.03f, 0f, 0f), Quaternion.identity);
             sync.CaptureAnimRestPose();
