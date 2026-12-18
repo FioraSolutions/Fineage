@@ -68,4 +68,11 @@ public partial class InventoryWindow
 
        // UpdateItemList(_playerItems);
     }
+
+    void RefreshHennaSlots()
+    {
+        PlayerEntity player = DomainPacketServices.LocalPlayer;
+        int classId = player?.Identity != null ? player.Identity.PlayerClass : 0;
+        InterludeHennaSlots.ApplySlotVisibility(_windowEle, classId);
+    }
 }
