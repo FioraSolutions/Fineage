@@ -50,6 +50,11 @@ jobs:
             -H "Accept: application/vnd.github.raw" \
             -H "Authorization: Bearer ${GITHUB_TOKEN}" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/scripts/ci_pr_changed_paths.py?ref=${{ github.event.pull_request.head.sha }}" \
+            -o scripts/ci_pr_changed_paths.py \
+          || curl -fsSL \
+            -H "Accept: application/vnd.github.raw" \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/scripts/ci_pr_changed_paths.py?ref=${{ github.event.pull_request.base.ref }}" \
             -o scripts/ci_pr_changed_paths.py
 
       - name: Resolve changed paths

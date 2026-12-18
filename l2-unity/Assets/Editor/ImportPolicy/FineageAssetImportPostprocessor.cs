@@ -44,6 +44,16 @@ public sealed class FineageAssetImportPostprocessor : AssetPostprocessor
         FineageAssetImportRules.ApplyAudioRule((AudioImporter)assetImporter, expectation);
     }
 
+    void OnPreprocessModel()
+    {
+        string path = assetPath.Replace('\\', '/');
+        if (!FineageAssetImportRules.IsInMeshScope(path))
+            return;
+
+        var expectation = FineageAssetImportRules.BuildMeshReadableExpectation(path);
+        FineageAssetImportRules.ApplyMeshReadableRule((ModelImporter)assetImporter, expectation);
+    }
+
     static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths)
     {
         var rules = FineageAssetImportRules.Load();

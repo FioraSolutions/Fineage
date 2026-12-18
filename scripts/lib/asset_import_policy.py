@@ -18,6 +18,9 @@ RULES_PATH = L2_UNITY / "ImportPolicy" / "asset-import-rules.json"
 
 TEXTURE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tga", ".psd", ".bmp", ".exr", ".gif", ".tif", ".tiff"}
 AUDIO_EXTENSIONS = {".wav", ".ogg", ".mp3", ".aiff", ".aif"}
+MODEL_EXTENSIONS = {".fbx", ".obj", ".dae", ".3ds", ".blend"}
+
+MESH_READABLE_YAML_INDENT = "    "
 
 TEXTURE_FORMAT_ID: dict[str, int] = {
     "RGBA32": 4,
@@ -87,7 +90,14 @@ class AudioExpectation:
     quality: float
     compression_format: int
     load_in_background: bool
+    force_to_mono: bool = False
     preload_audio_data: bool = False
+
+
+@dataclass(frozen=True)
+class MeshReadableExpectation:
+    readable: bool
+    allow_reason: str | None
 
 
 def load_rules() -> dict[str, Any]:
@@ -480,12 +490,15 @@ def build_audio_expectation(asset_path: str, rules: dict[str, Any], audio_path: 
                 quality = float(overrides["compressedInMemoryQuality"])
                 load_bg = False
 
+    force_mono = bool(rule.get("forceToMono", False))
+
     return AudioExpectation(
         rule_id=rule_id,
         load_type=AUDIO_LOAD_TYPE_ID[load_name],
         quality=quality,
         compression_format=compression,
         load_in_background=load_bg,
+        force_to_mono=force_mono,
     )
 
 
@@ -739,6 +752,7 @@ def apply_audio_meta(text: str, expectation: AudioExpectation) -> str:
     text = _set_yaml_scalar(text, "compressionFormat", expectation.compression_format, parent_indent="    ")
     text = _set_yaml_scalar(text, "preloadAudioData", 0, parent_indent="    ")
     text = _set_yaml_scalar(text, "loadInBackground", 1 if expectation.load_in_background else 0)
+    text = _set_yaml_scalar(text, "forceToMono", 1 if expectation.force_to_mono else 0)
     return text
 
 
@@ -768,11 +782,13 @@ def read_audio_meta_values(text: str) -> dict[str, Any]:
     quality_m = re.search(r"^    quality: ([0-9.]+)\s*$", text, re.MULTILINE)
     fmt_m = re.search(r"^    compressionFormat: (\d+)\s*$", text, re.MULTILINE)
     bg_m = re.search(r"^  loadInBackground: (\d+)\s*$", text, re.MULTILINE)
+    mono_m = re.search(r"^  forceToMono: (\d+)\s*$", text, re.MULTILINE)
     return {
         "loadType": int(load_m.group(1)) if load_m else None,
         "quality": float(quality_m.group(1)) if quality_m else None,
         "compressionFormat": int(fmt_m.group(1)) if fmt_m else None,
         "loadInBackground": int(bg_m.group(1)) if bg_m else None,
+        "forceToMono": int(mono_m.group(1)) if mono_m else None,
     }
 
 
@@ -835,7 +851,52 @@ def audio_meta_matches(text: str, expectation: AudioExpectation) -> bool:
         and abs(current["quality"] - expectation.quality) < 0.001
         and current["compressionFormat"] == expectation.compression_format
         and current["loadInBackground"] == (1 if expectation.load_in_background else 0)
+        and current["forceToMono"] == (1 if expectation.force_to_mono else 0)
     )
+
+
+def in_mesh_scope(asset_path: str, rules: dict[str, Any] | None = None) -> bool:
+    mesh_cfg = (rules or load_rules()).get("meshImporter")
+    if not mesh_cfg:
+        return False
+    included = any(fnmatch.fnmatch(asset_path, pattern) for pattern in mesh_cfg["pathGlobs"])
+    if not included:
+        return False
+    excluded = mesh_cfg.get("excludePathGlobs") or []
+    return not any(fnmatch.fnmatch(asset_path, pattern) for pattern in excluded)
+
+
+def mesh_readable_expectation(asset_path: str, rules: dict[str, Any] | None = None) -> MeshReadableExpectation | None:
+    rules = rules or load_rules()
+    if not in_mesh_scope(asset_path, rules):
+        return None
+    mesh_cfg = rules["meshImporter"]
+    for entry in mesh_cfg.get("allowlist") or []:
+        if match_globs(asset_path, entry["pathGlobs"], None, None):
+            return MeshReadableExpectation(readable=True, allow_reason=entry.get("reason"))
+    return MeshReadableExpectation(
+        readable=bool(mesh_cfg.get("defaultReadable", False)),
+        allow_reason=None,
+    )
+
+
+def read_mesh_meta_readable(text: str) -> int | None:
+    match = re.search(r"^    isReadable: (\d+)\s*$", text, re.MULTILINE)
+    return int(match.group(1)) if match else None
+
+
+def apply_mesh_meta_readable(text: str, expectation: MeshReadableExpectation) -> str:
+    return _set_yaml_scalar(
+        text,
+        "isReadable",
+        1 if expectation.readable else 0,
+        parent_indent=MESH_READABLE_YAML_INDENT,
+    )
+
+
+def mesh_meta_matches(text: str, expectation: MeshReadableExpectation) -> bool:
+    current = read_mesh_meta_readable(text)
+    return current == (1 if expectation.readable else 0)
 
 
 def in_texture_scope(asset_path: str) -> bool:
@@ -881,3 +942,15 @@ def iter_policy_texture_paths() -> list[Path]:
 def iter_policy_audio_paths() -> list[Path]:
     sounds = L2_UNITY / "Assets/Resources/Data/Sounds"
     return [p for p in sounds.rglob("*") if p.suffix.lower() in AUDIO_EXTENSIONS and p.is_file()]
+
+
+def iter_policy_mesh_paths() -> list[Path]:
+    assets = L2_UNITY / "Assets"
+    paths: list[Path] = []
+    for path in assets.rglob("*"):
+        if path.suffix.lower() not in MODEL_EXTENSIONS or not path.is_file():
+            continue
+        if not in_mesh_scope(posix_path(path)):
+            continue
+        paths.append(path)
+    return paths
