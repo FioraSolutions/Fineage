@@ -104,8 +104,9 @@ public static class L2OrcNpcPrefabBuilder
         string[] suffixes = { "_t00_b00", "_t00_b01", "_t00_f", "_t00_h" };
         foreach (string suf in suffixes)
         {
-            string texPath = TexRoot + "/" + stem + suf + ".tga";
-            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            string texPath = TexRoot + "/" + stem + suf + ".png";
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath)
+                ?? AssetDatabase.LoadAssetAtPath<Texture2D>(TexRoot + "/" + stem + suf + ".tga");
             if (tex == null) continue;
             string matPath = TexRoot + "/" + stem + suf + ".mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);

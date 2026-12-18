@@ -57,10 +57,20 @@ def optimize_image_in_memory(image, *, max_edge: int = DEFAULT_MAX_EDGE):
     """Return a PIL Image (RGBA) downscaled when needed."""
     from PIL import Image  # noqa: PLC0415
 
-    if image.mode not in ("RGB", "RGBA", "L", "LA", "P"):
-        image = image.convert("RGBA")
-    elif image.mode != "RGBA":
-        image = image.convert("RGBA")
+    if image.mode in ("RGB", "L"):
+        pass
+    elif image.mode == "RGBA":
+        alpha_min, _ = image.getchannel("A").getextrema()
+        if alpha_min == 255:
+            image = image.convert("RGB")
+    elif image.mode == "LA":
+        alpha_min, _ = image.getchannel("A").getextrema()
+        if alpha_min == 255:
+            image = image.convert("L")
+    else:
+        rgba = image.convert("RGBA")
+        alpha_min, _ = rgba.getchannel("A").getextrema()
+        image = rgba.convert("RGB") if alpha_min == 255 else rgba
     target = fit_max_edge(image.width, image.height, max_edge)
     if target == (image.width, image.height):
         return image

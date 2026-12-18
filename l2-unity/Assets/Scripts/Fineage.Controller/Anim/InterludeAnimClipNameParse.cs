@@ -52,7 +52,10 @@ public static class InterludeAnimClipNameParse
                     + clipName + "\".");
             }
 
-            return stripped.Substring(ao + 4);
+            string suffix = stripped.Substring(ao + 4);
+            while (suffix.StartsWith("ao_", StringComparison.OrdinalIgnoreCase) && suffix.Length > 3)
+                suffix = suffix.Substring(3);
+            return suffix;
         }
 
         // Player Animator slots and EditMode fixtures use AnimTween sequence ids directly as clip.name
