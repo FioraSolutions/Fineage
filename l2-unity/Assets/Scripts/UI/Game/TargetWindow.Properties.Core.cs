@@ -10,6 +10,8 @@ public partial class TargetWindow
     {
         evt.StopPropagation();
         SetExpanded(!_expanded);
+        RefreshPledgeControls();
+        RefreshPlateHeight();
     }
 
     void SetExpanded(bool expanded)
