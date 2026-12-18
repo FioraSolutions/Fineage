@@ -160,14 +160,17 @@ public static class L2TwoSidedMaterials
             }
             list.Add(source);
 
-            if (!_propsByPackage.TryGetValue(source.Package, out Dictionary<string, string> byName))
+            if (IsChainCatalogKind(source.Kind))
             {
-                byName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                _propsByPackage.Add(source.Package, byName);
+                if (!_propsByPackage.TryGetValue(source.Package, out Dictionary<string, string> byName))
+                {
+                    byName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    _propsByPackage.Add(source.Package, byName);
+                }
+                if (!byName.ContainsKey(source.Name))
+                    byName.Add(source.Name, source.Body);
+                AddQualifiedChainKey(byName, source);
             }
-            if (!byName.ContainsKey(source.Name))
-                byName.Add(source.Name, source.Body);
-            AddQualifiedChainKey(byName, source);
         }
 
         foreach (KeyValuePair<string, List<Source>> pair in _byName)
