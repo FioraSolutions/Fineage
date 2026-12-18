@@ -64,6 +64,15 @@ public partial class AnimationManager
         Animator animator = controller.GetAnimator();
         float playSeconds = clipLength;
         if (animator != null
+            && PostureClipTiming.IsPostureState(stateName)
+            && PostureClipTiming.TryStateSpeed(animator, stateName, out float stateRate, out float stateSeconds))
+        {
+            // #2423: sit / stand at the retail length of the clip bound to this state; sit_wait gets its own
+            // rate from PlayerStatePostureRate when the animator switches automatically.
+            AnimPlayback.SetAnimatorSpeed(animator, stateRate);
+            playSeconds = stateSeconds;
+        }
+        else if (animator != null
             && AnimPlayback.IsPostureAnimatorState(stateName)
             && TryFindNamedClipLength(animator, stateName, out float postureClipLen)
             && TryOfficialPostureWallClock(
