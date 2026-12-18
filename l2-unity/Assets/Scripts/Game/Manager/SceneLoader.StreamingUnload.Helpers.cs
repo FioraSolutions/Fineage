@@ -8,14 +8,17 @@ using VContainer;
 public partial class SceneLoader
 {
     /// <summary>
-    /// The one runtime bind for a baked tile part (two-sided materials, StaticMesh sway).
+    /// The one runtime bind for a baked tile part (two-sided materials, StaticMesh sway, StaticMesh billboards).
     /// Streamed tiles and the additive l2_lobby scene both go through it.
     /// </summary>
     static void BindMapTilePart(string tile, string part, GameObject go)
     {
         L2TwoSidedMaterials.BindHierarchy(go, logIfPropsMissing: false, "map tile " + tile);
         if (part == "StaticMeshes")
+        {
             L2StaticMeshSwaySystem.BindTile(tile, go);
+            L2StaticMeshBillboardSystem.BindTile(go);
+        }
     }
 
     static readonly HashSet<int> BoundTileScenes = new HashSet<int>();
