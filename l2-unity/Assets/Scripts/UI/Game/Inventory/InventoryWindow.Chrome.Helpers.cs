@@ -36,13 +36,22 @@ public partial class InventoryWindow
     }
 
     static bool IsTabHeaderActive(VisualElement header) =>
-        header.ClassListContains("active") || header.ClassListContains("currentlySelectedTab");
+        header != null && header.ClassListContains("active");
 
     static void ApplyTabHeaderBackground(VisualElement header, Texture2D active, Texture2D idle)
     {
-        Texture2D tex = IsTabHeaderActive(header) ? active : idle;
+        bool isActive = IsTabHeaderActive(header);
+        Texture2D tex = isActive ? active : idle;
         if (tex != null)
             header.style.backgroundImage = new StyleBackground(tex);
+
+        Label label = header.Q<Label>();
+        if (label != null)
+        {
+            label.style.color = isActive
+                ? new StyleColor(new Color(0.95f, 0.93f, 0.86f, 1f))
+                : new StyleColor(new Color(0.62f, 0.60f, 0.56f, 1f));
+        }
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)

@@ -10,6 +10,7 @@ public partial class BLink
 {
     private void RemoveFilterElements(List<int> filter)
     {
+        bool removedAny = filter.Count > 0;
         foreach (int position in filter)
         {
             _dict[position].ResetData();
@@ -18,6 +19,8 @@ public partial class BLink
         }
 
         filter.Clear();
+        if (removedAny)
+            _bufferPanel?.SyncVisibility();
     }
 
     public bool IsBLink()

@@ -37,6 +37,45 @@ public partial class TargetManager
         DomainPacketServices.LocalPlayer.Target = _target.Data.ObjectTransform;
     }
 
+
+    /// <summary>
+    /// Ensures <paramref name="target"/> is selected without overwriting an already-selected
+    /// target's server-authored name colour (e.g. from <c>MyTargetSelected</c>) when a local
+    /// <c>Attack</c> packet or intention enters combat (#2458).
+    /// </summary>
+    public void EnsureTarget(ObjectData target, string fallbackHexColor = "#ffffff")
+    {
+        if (target == null)
+        {
+            ClearTarget();
+            return;
+        }
+
+        int newId = -1;
+        Entity newEntity = target.Entity;
+        if (newEntity == null && target.ObjectTransform != null)
+            newEntity = target.ObjectTransform.GetComponent<Entity>();
+        if (newEntity != null && newEntity.Identity != null)
+            newId = newEntity.Identity.Id;
+
+        if (_target != null &&
+            _target.Identity != null &&
+            newId > 0 &&
+            _target.Identity.Id == newId &&
+            _target.Data != null &&
+            _target.Data.ObjectTransform != null)
+        {
+            if (DomainPacketServices.LocalPlayer != null)
+            {
+                DomainPacketServices.LocalPlayer.TargetId = _target.Identity.Id;
+                DomainPacketServices.LocalPlayer.Target = _target.Data.ObjectTransform;
+            }
+            return;
+        }
+
+        SetTarget(target, string.IsNullOrEmpty(fallbackHexColor) ? defaultHexColor : fallbackHexColor);
+    }
+
     public void SetAttackTarget()
     {
         _attackTarget = _target;

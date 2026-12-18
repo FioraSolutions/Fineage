@@ -47,4 +47,41 @@ public sealed class ChatScrollLayoutEditModeTests
             L2InterludeScrollView.ScrollColumnWidthPx,
             "Chat text pane must be wider than the left scrollbar column.");
     }
+
+    [Test]
+    public void Left_column_uses_row_reverse_and_right_column_uses_row()
+    {
+        var left = new ScrollView(ScrollViewMode.Vertical);
+        L2InterludeScrollView.ApplyLeftColumn(left);
+        VisualElement leftContainer = left.Q(className: "unity-scroll-view__content-and-vertical-scroll-container");
+        Assert.IsNotNull(leftContainer);
+        Assert.AreEqual(FlexDirection.RowReverse, leftContainer.style.flexDirection.value);
+
+        var right = new ScrollView(ScrollViewMode.Vertical);
+        L2InterludeScrollView.ApplyRightColumn(right);
+        Assert.IsTrue(right.ClassListContains(L2InterludeScrollView.RightColumnClass));
+        VisualElement rightContainer = right.Q(className: "unity-scroll-view__content-and-vertical-scroll-container");
+        Assert.IsNotNull(rightContainer);
+        Assert.AreEqual(FlexDirection.Row, rightContainer.style.flexDirection.value);
+    }
+
+    [Test]
+    public void ChatWnd_places_hammer_and_english_ime_on_input_row()
+    {
+        var root = new VisualElement { name = "ChatWnd" };
+        var filter = new VisualElement { name = "ChatFilterBtn" };
+        var lang = new VisualElement { name = "LanguageTexture" };
+        var partyMatch = new VisualElement { name = "PartyMatchingBtn" };
+        root.Add(filter);
+        root.Add(lang);
+        root.Add(partyMatch);
+
+        ChatWindow.ApplyInterludeChatChrome(root);
+
+        Assert.AreEqual(5f, filter.style.left.value.value, 0.01f);
+        Assert.AreEqual(5f, filter.style.bottom.value.value, 0.01f);
+        Assert.AreEqual(24f, lang.style.left.value.value, 0.01f);
+        Assert.AreEqual(5f, lang.style.bottom.value.value, 0.01f);
+        Assert.AreEqual(DisplayStyle.None, partyMatch.style.display.value);
+    }
 }
