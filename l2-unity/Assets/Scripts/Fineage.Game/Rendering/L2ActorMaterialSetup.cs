@@ -72,6 +72,13 @@ public static partial class L2ActorMaterialSetup
                 result.detail = ue2.detail;
         }
 
+        if (!result.propsFound && IsOriginalMaskedTexture(materialOrTextureName))
+        {
+            result.mode = SurfaceMode.AlphaCutout;
+            result.detail = "UE2 Texture bMasked";
+            return result;
+        }
+
         if (NamingImpliesCutout(materialOrTextureName))
         {
             result.mode = SurfaceMode.AlphaCutout;
@@ -82,6 +89,43 @@ public static partial class L2ActorMaterialSetup
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Plain UE2 Texture objects used as NPC/monster skins carry their own bMasked flag
+    /// (DXT1 1-bit alpha = cut-out). They have no Shader props, so the props path never saw
+    /// the mask and only the naming rule decided cutout: masked body skins such as
+    /// a_guard_FDarkElf_m00_t00_b01 (bMasked, bTwoSided) stayed opaque and drew the black
+    /// masked texels of the cloak/back (#2335). Table generated from the original packages.
+    /// </summary>
+    public const string MaskedTextureTableRelative = "Data/Meta/Materials/ue2-texture-masked.tsv";
+    static HashSet<string> _maskedTextures;
+
+    public static bool IsOriginalMaskedTexture(string materialOrTextureName)
+    {
+        if (string.IsNullOrEmpty(materialOrTextureName))
+            return false;
+        if (_maskedTextures == null)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string path = Path.Combine(Application.streamingAssetsPath, MaskedTextureTableRelative);
+            if (File.Exists(path))
+            {
+                foreach (string line in File.ReadAllLines(path))
+                {
+                    string[] cells = line.Split('	');
+                    if (cells.Length < 2 || cells[0] == "package")
+                        continue;
+                    set.Add(cells[1].Trim());
+                }
+            }
+            else
+            {
+                Debug.LogError("[L2ActorMaterial] masked texture table missing " + path);
+            }
+            _maskedTextures = set;
+        }
+        return _maskedTextures.Contains(NormalizePropsKey(materialOrTextureName));
     }
 
     public static bool NamingImpliesCutout(string name)
