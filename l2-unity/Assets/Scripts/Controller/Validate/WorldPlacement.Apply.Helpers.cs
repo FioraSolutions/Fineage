@@ -140,19 +140,11 @@ public static partial class WorldPlacement
         List<float> ys)
     {
         Vector3 origin = new Vector3(position.x, originY, position.z);
-        bool prevBackfaces = Physics.queriesHitBackfaces;
-        Physics.queriesHitBackfaces = true;
-        RaycastHit[] hits;
-        try
-        {
-            hits = sphereRadius > 0.001f
-                ? Physics.SphereCastAll(origin, sphereRadius, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore)
-                : Physics.RaycastAll(origin, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore);
-        }
-        finally
-        {
-            Physics.queriesHitBackfaces = prevBackfaces;
-        }
+        // Front faces only: the baked BSP mesh carries a reversed copy of every triangle, and a downward probe
+        // must land on the upward-facing copy, never on a reversed duplicate or a ceiling underside.
+        RaycastHit[] hits = sphereRadius > 0.001f
+            ? Physics.SphereCastAll(origin, sphereRadius, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore)
+            : Physics.RaycastAll(origin, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore);
 
         if (hits == null)
             return;
