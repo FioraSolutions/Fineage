@@ -101,6 +101,7 @@ public partial class HitManager
         if (!_remoteHits.TryGetValue(attackerId, out pending))
             return;
         _remoteHits.Remove(attackerId);
+        ReleaseDeferredHpOfSwing(pending);
     }
 
     void ClearRemoteMeleeHits()
@@ -112,6 +113,7 @@ public partial class HitManager
             DropRemoteMeleeHit(_remoteHitScratch[i]);
         _remoteHitScratch.Clear();
         _skillAwaitingRows.Clear();
+        DeferredTargetHp.ClearAll();
     }
 
     static bool IsBowWeapon(Entity attacker) => CombatStyleEntity.IsRanged(attacker);

@@ -29,6 +29,7 @@ public partial class HitManager
             return;
         }
 
+        // #2457: a replaced swing shows its remaining rows (and applies their held HP) before the new one is booked.
         FlushRemoteMeleeHit(attacker);
 
         // New swing (melee or bow): the attacker's swing sounds re-arm and the packet's damage is booked, so the matching
@@ -52,5 +53,6 @@ public partial class HitManager
             BookedFrame = Time.frameCount,
             Ranged = ranged
         };
+        BookDeferredHpRows(_remoteHits[attackerId]);
     }
 }

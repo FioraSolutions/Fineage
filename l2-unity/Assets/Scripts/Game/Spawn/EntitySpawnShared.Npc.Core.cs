@@ -94,6 +94,9 @@ public static partial class EntitySpawnShared
             initializeWhileInactive();
             npcGo.SetActive(true);
             ReapplyGroundAfterActivate(npcGo, identity);
+            // #2451: InitializeNpcAnimation runs while the instance is inactive, so its Animator.Play(wait) was ignored
+            // ("Game object with animator is inactive"). Start the base wait again once the Animator is active.
+            RestartNpcIdleAfterActivate(npcGo, npc);
             afterActivated?.Invoke(npc);
             registerInWorld?.Invoke(npc);
             return npc;
@@ -104,6 +107,19 @@ public static partial class EntitySpawnShared
             UnityEngine.Object.Destroy(npcGo);
             throw;
         }
+    }
+
+    static void RestartNpcIdleAfterActivate(GameObject npcGo, Entity npc)
+    {
+        if (npcGo == null || !npcGo.activeInHierarchy)
+            return;
+        NetworkAnimationController controller = npcGo.GetComponentInChildren<NetworkAnimationController>(true);
+        if (controller == null)
+            return;
+        Animator animator = controller.GetAnimator();
+        if (animator == null || !animator.isActiveAndEnabled)
+            return;
+        NpcIdleAnimationBootstrap.Apply(controller, npc != null ? npc : controller.GetComponentInParent<Entity>());
     }
 
     public static void InitializeNpcAnimation(NetworkAnimationController controller)

@@ -73,6 +73,11 @@ public partial class WorldCombat : MonoBehaviour
                     ((PlayerStats) stats).Men = (byte)attribute.value;
                     break;
                 case AttributeType.CUR_HP:
+                    // #2457: hold the target's HP decrease until its booked hit row is presented (AttackShot).
+                    if (!hpIsSkillCost && DeferredTargetHp.TryHoldHpDrop(entity, id, attribute.value, Time.unscaledTime))
+                        break;
+                    StatusUpdateVitalAttributes.TryApply(status, stats, attribute.id, attribute.value);
+                    break;
                 case AttributeType.MAX_HP:
                 case AttributeType.CUR_MP:
                 case AttributeType.MAX_MP:

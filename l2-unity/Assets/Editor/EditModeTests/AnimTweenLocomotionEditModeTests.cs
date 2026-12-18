@@ -57,4 +57,14 @@ public sealed class AnimTweenLocomotionEditModeTests
             table.LocomotionWeaponSuffixes("a_fighterguild_master_MHuman_anim"));
         Assert.IsTrue(table.HasLocomotionForWeapon("Fox_anim", null));
     }
+
+    [TestCase("e_trader_MOrc_anim")]
+    [TestCase("e_Teleporter_FOrc_anim")]
+    [TestCase("e_Common_people_MOrc_anim")]
+    public void UnarmedFallsBackToHandStanceWhenPlainRowIsAbsent(string meshAnim)
+    {
+        AnimTweenTable table = Table();
+        Assert.IsTrue(table.TryResolveLocomotionSequence(meshAnim, "wait", null, out string seq), meshAnim);
+        Assert.AreEqual("wait_hand", seq.ToLowerInvariant());
+    }
 }

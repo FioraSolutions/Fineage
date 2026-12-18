@@ -138,6 +138,9 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     {
         using (FineagePerfProfiling.CrowdTier.Auto())
         {
+            // #2459: publish the player pawn as the draw-distance origin for pawns, deco and props every frame.
+            bool hasPlayer = AudioWorldGate.TryGetListenerPosition(out Vector3 playerPos);
+            VisibilityDistanceOrigin.PublishPlayer(hasPlayer, playerPos);
             StepTiers();
             ApplyTerrainDrawDistance();
         }
@@ -313,12 +316,16 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     void ApplyPawnFrustumCull(NativeArray<float3> positions, CrowdDetailTier[] tierScratch, float pawnDrawMaxSq)
     {
         Camera cam = GameplayCamera();
+        // #2459: draw distance from the player pawn; frustum planes stay from the camera. Published for deco/props too.
+        bool hasPlayerForDistance = AudioWorldGate.TryGetListenerPosition(out Vector3 playerPosForDistance);
+        VisibilityDistanceOrigin.PublishPlayer(hasPlayerForDistance, playerPosForDistance);
         if (cam == null || positions.Length == 0)
             return;
 
         float pawnDrawMeters = math.sqrt(pawnDrawMaxSq);
         const float pawnBoundsRadius = 1.5f;
         float3 camPos = cam.transform.position;
+        float3 distanceOrigin = hasPlayerForDistance ? (float3)playerPosForDistance : camPos;
 
         NativeArray<float4> frustumPlanes =
             new NativeArray<float4>(VisibilitySphereFrustumCull.FrustumPlaneCount, Allocator.TempJob);
@@ -333,6 +340,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
                     positions[i],
                     pawnBoundsRadius,
                     camPos,
+                    distanceOrigin,
                     pawnDrawMeters,
                     frustumPlanes))
             {
