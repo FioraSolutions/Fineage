@@ -12,7 +12,6 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
 
     ModelTable _models;
     ModelTable _savedModelsBinding;
-    NpcgrpTable _npcGrps;
     GameObject _poolHost;
     ObjectPoolManager _pool;
     GameObject _prototype;
@@ -24,10 +23,6 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         _models = new ModelTable();
         _models.InitializeCharacterSpawnTables();
         TablePacketServices.Bind(models: _models);
-
-        _npcGrps = new NpcgrpTable();
-        _npcGrps.Initialize();
-        TablePacketServices.Bind(npcGrps: _npcGrps);
 
         _prototype = BuildMonsterPoolPrototype();
         _poolHost = new GameObject("object-pool");
@@ -51,7 +46,6 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         _prototype = null;
         _pool = null;
         _models = null;
-        _npcGrps = null;
     }
 
     [Test]
@@ -83,7 +77,7 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         animator = second.GetComponent<Animator>();
 
         PrepareLivingRespawn(entity);
-        EntitySpawnShared.InitializeNpcAnimation(animation);
+        InitializePooledMonsterAnimationForTest(animation);
 
         Assert.IsFalse(
             IsInDeathState(animator),
@@ -176,4 +170,24 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
 
     static bool IsInDeathState(Animator animator) =>
         animator != null && animator.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.Death);
+
+    /// <summary>
+    /// #2124 animator hooks from <see cref="EntitySpawnShared.InitializeNpcAnimation"/> without
+    /// <see cref="NpcIdleAnimationBootstrap"/> (needs full Interlude clip assets).
+    /// </summary>
+    static void InitializePooledMonsterAnimationForTest(NetworkAnimationController controller)
+    {
+        if (controller == null)
+            return;
+
+        Animator animator = controller.GetAnimator();
+        if (animator != null)
+            animator.enabled = true;
+
+        PooledNpcAnimatorLifecycle.ResetAnimators(controller.gameObject);
+
+        controller.Initialize();
+        AnimPlayback.RestoreAnimatorSpeed(controller);
+        controller.SetPAtkSpeed(1f);
+    }
 }
