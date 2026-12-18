@@ -21,7 +21,10 @@ _ASSETS = _L2 / "Assets"
 sys.path.insert(0, str(_REPO / "tools" / "anim-keyreduce"))
 from anim_keyreduce import curve_arrays, eval_curve, parse_clip  # noqa: E402
 
+# Matches AnimKeyReducePilotEditModeTests.Float32Slack; Unity evaluates in float32.
 FLOAT32_SLACK = 2e-6
+# Offline Hermite can differ slightly from Unity's curve evaluator on the same YAML.
+UNITY_EVAL_HEADROOM = 3 * FLOAT32_SLACK
 
 # Top-20 FBX meshes recompressed in PR #2477 (#2417 phase 1).
 RECOMPRESS_2417_MESH_IDS = frozenset(
@@ -160,14 +163,17 @@ def probe_value_range(values: list[float]) -> tuple[float, float, float]:
 
 
 def ceil_tolerance(max_err: float, strict: float = 1e-5) -> float:
-    """Tolerance so Unity test passes: max_err <= tol + FLOAT32_SLACK."""
-    need = max(max_err - FLOAT32_SLACK, strict)
+    """Tolerance so Unity passes: maxErr <= tolerance + Float32Slack (see EditMode test)."""
+    need = max(max_err + UNITY_EVAL_HEADROOM, strict)
     if need <= strict:
         return strict
-    # Round up to 6 significant digits for stable JSON.
+    # Round up to 5 significant figures for stable JSON.
     exp = math.floor(math.log10(abs(need)))
-    scale = 10 ** (exp - 5)
-    return math.ceil(need / scale) * scale
+    scale = 10 ** (exp - 4)
+    tol = math.ceil(need / scale) * scale
+    while tol + FLOAT32_SLACK < max_err:
+        tol += scale
+    return tol
 
 
 def check_fixture(rel: str, update_2417: bool, report_path: Path | None):
@@ -207,10 +213,10 @@ def check_fixture(rel: str, update_2417: bool, report_path: Path | None):
 
             if recompress and update_2417:
                 new_tol = ceil_tolerance(max_err, strict=1e-5)
-                if new_tol != old_tol:
+                if new_tol > old_tol or (not ok and new_tol != old_tol):
                     pc["tolerance"] = new_tol
                     changed = True
-                limit = new_tol + FLOAT32_SLACK
+                limit = float(pc["tolerance"]) + FLOAT32_SLACK
                 ok = max_err <= limit
 
             rows.append(
