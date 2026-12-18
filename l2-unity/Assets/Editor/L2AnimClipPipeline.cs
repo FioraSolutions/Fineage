@@ -83,6 +83,26 @@ public static partial class L2AnimClipPipeline
         AnimationUtility.SetAnimationClipSettings(clip, st);
     }
 
+    /// <summary>
+    /// Clears editor-only m_EditorCurves / m_EulerEditorCurves serialized arrays that Unity
+    /// materializes after SetEditorCurve calls. Runtime playback reads only m_RotationCurves /
+    /// m_PositionCurves / m_ScaleCurves / m_EulerCurves / m_FloatCurves; keeping editor arrays
+    /// duplicates every curve 2-3x in YAML .anim files (#2417).
+    /// </summary>
+    public static void ClearEditorCurves(AnimationClip clip)
+    {
+        if (clip == null)
+            return;
+        using var so = new SerializedObject(clip);
+        SerializedProperty editorCurves = so.FindProperty("m_EditorCurves");
+        if (editorCurves != null && editorCurves.arraySize > 0)
+            editorCurves.ClearArray();
+        SerializedProperty eulerEditorCurves = so.FindProperty("m_EulerEditorCurves");
+        if (eulerEditorCurves != null && eulerEditorCurves.arraySize > 0)
+            eulerEditorCurves.ClearArray();
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     /// <summary>UKX / FBX export hygiene for NPC and monster standalone clips.</summary>
     public static void PostProcessCreatureExportClip(AnimationClip clip)
     {
@@ -90,6 +110,7 @@ public static partial class L2AnimClipPipeline
             throw new ArgumentNullException(nameof(clip));
         StripRedundantEulerCurves(clip);
         ApplyStandardLoopSettings(clip, ShouldLoopCreatureLocomotion(clip.name));
+        ClearEditorCurves(clip);
     }
 
     /// <summary>True when any bone on <paramref name="clip"/> has both quaternion and Euler rotation curves.</summary>
