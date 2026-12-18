@@ -117,7 +117,7 @@ public partial class AudioService : MonoBehaviour
             legacy.BindService(this);
     }
 
-    void EnsureClipHierarchy()
+    public void EnsureClipHierarchy()
     {
         _clipRoot = transform.Find("ClipChannels");
         if (_clipRoot == null)

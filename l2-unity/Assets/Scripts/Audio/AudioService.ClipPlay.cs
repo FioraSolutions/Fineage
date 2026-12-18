@@ -42,6 +42,11 @@ public partial class AudioService
         AudioSource bus = category == AudioCategory.Voice ? _voiceChannel : _oneShot2D;
         if (bus == null)
         {
+            EnsureClipHierarchy();
+            bus = category == AudioCategory.Voice ? _voiceChannel : _oneShot2D;
+        }
+        if (bus == null)
+        {
             LogAudioError("AudioService: 2D channel missing for category=" + category);
             return false;
         }
