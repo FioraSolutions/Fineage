@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
-using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 
@@ -663,19 +662,17 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             || meshName.Contains("_m001_", System.StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Reads skin arrays without ModelImporter Read/Write (same path as L2StaticMeshColliderBake).</summary>
+    /// <summary>Reads skin arrays without ModelImporter Read/Write (Editor MeshUtility snapshot).</summary>
     static void CopySkinMeshArrays(Mesh mesh, out Vector3[] verts, out BoneWeight[] boneWeights, out Matrix4x4[] bindposes)
     {
         Assert.IsNotNull(mesh);
         bindposes = mesh.bindposes;
-        using Mesh.MeshDataArray dataArray = Mesh.AcquireReadOnlyMeshData(mesh);
+        using Mesh.MeshDataArray dataArray = MeshUtility.AcquireReadOnlyMeshData(mesh);
         Assert.AreEqual(1, dataArray.Length, mesh.name);
         Mesh.MeshData data = dataArray[0];
-        NativeArray<Vector3> pos = data.GetVertexData<Vector3>(0);
-        verts = new Vector3[pos.Length];
-        pos.CopyTo(verts);
-        NativeArray<BoneWeight> weights = data.GetBoneWeights();
-        boneWeights = new BoneWeight[weights.Length];
-        weights.CopyTo(boneWeights);
+        verts = new Vector3[data.vertexCount];
+        data.GetVertices(verts);
+        boneWeights = mesh.GetBoneWeights().ToArray();
+        Assert.AreEqual(verts.Length, boneWeights.Length, mesh.name + " bone weight count");
     }
 }
