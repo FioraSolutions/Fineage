@@ -24,7 +24,24 @@ public static class FineageAssetImportRules
         public DurationThresholds audioDurationSeconds;
         public RequiredReadableAsset[] requiredReadableAssets;
         public TextureRule[] textureRules;
+        public MeshImporterPolicy meshImporter;
         public AudioRule[] audioRules;
+    }
+
+    [Serializable]
+    public sealed class MeshImporterPolicy
+    {
+        public string[] pathGlobs;
+        public string[] excludePathGlobs;
+        public bool defaultReadable;
+        public MeshReadableAllowlistEntry[] allowlist;
+    }
+
+    [Serializable]
+    public sealed class MeshReadableAllowlistEntry
+    {
+        public string[] pathGlobs;
+        public string reason;
     }
 
     /// <summary>
@@ -95,6 +112,7 @@ public static class FineageAssetImportRules
         public string compressionFormat;
         public float quality;
         public bool loadInBackground;
+        public bool forceToMono;
         /// <summary>
         /// Duration thresholds that override <see cref="loadType"/> and <see cref="quality"/>. Null when
         /// the rule does not declare them. <c>JsonUtility</c> always instantiates a nested [Serializable]
@@ -134,6 +152,13 @@ public static class FineageAssetImportRules
         public float Quality;
         public AudioCompressionFormat CompressionFormat;
         public bool LoadInBackground;
+        public bool ForceToMono;
+    }
+
+    public sealed class MeshReadableExpectation
+    {
+        public bool Readable;
+        public string AllowReason;
     }
 
     static string RulesPathOnDisk()
@@ -266,6 +291,11 @@ public static class FineageAssetImportRules
             JToken overrides = obj["durationOverrides"];
             if (overrides == null || overrides.Type == JTokenType.Null)
                 rule.durationOverrides = null;
+            JToken forceMono = obj["forceToMono"];
+            if (forceMono != null && forceMono.Type != JTokenType.Null)
+                rule.forceToMono = forceMono.Value<bool>();
+            else
+                rule.forceToMono = false;
         }
     }
 
@@ -426,7 +456,60 @@ public static class FineageAssetImportRules
             Quality = quality,
             CompressionFormat = ParseAudioCompression(rule.compressionFormat),
             LoadInBackground = loadInBackground,
+            ForceToMono = rule.forceToMono,
         };
+    }
+
+    public static bool IsInMeshScope(string assetPath)
+    {
+        var rules = Load();
+        var mesh = rules?.meshImporter;
+        if (mesh?.pathGlobs == null || mesh.pathGlobs.Length == 0)
+            return false;
+        string normalized = assetPath.Replace('\\', '/');
+        if (!mesh.pathGlobs.Any(pattern => GlobMatch(normalized, pattern)))
+            return false;
+        string[] excluded = mesh.excludePathGlobs;
+        return excluded == null || !excluded.Any(pattern => GlobMatch(normalized, pattern));
+    }
+
+    public static MeshReadableExpectation BuildMeshReadableExpectation(string assetPath)
+    {
+        var rules = Load();
+        var mesh = rules?.meshImporter;
+        if (mesh == null)
+            throw new InvalidOperationException("import policy: meshImporter section missing from rules file");
+        assetPath = assetPath.Replace('\\', '/');
+        if (!IsInMeshScope(assetPath))
+            throw new InvalidOperationException("import policy: mesh path outside meshImporter scope: " + assetPath);
+
+        if (mesh.allowlist != null)
+        {
+            foreach (var entry in mesh.allowlist)
+            {
+                if (entry?.pathGlobs == null)
+                    continue;
+                if (RuleMatches(assetPath, entry.pathGlobs, null, null))
+                {
+                    return new MeshReadableExpectation
+                    {
+                        Readable = true,
+                        AllowReason = entry.reason,
+                    };
+                }
+            }
+        }
+
+        return new MeshReadableExpectation
+        {
+            Readable = mesh.defaultReadable,
+            AllowReason = null,
+        };
+    }
+
+    public static void ApplyMeshReadableRule(ModelImporter importer, MeshReadableExpectation expectation)
+    {
+        importer.isReadable = expectation.Readable;
     }
 
     public static void ApplyTextureRule(TextureImporter importer, TextureExpectation expectation)
@@ -501,6 +584,7 @@ public static class FineageAssetImportRules
         settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
         importer.defaultSampleSettings = settings;
         importer.loadInBackground = expectation.LoadInBackground;
+        importer.forceToMono = expectation.ForceToMono;
     }
 
     static bool RuleMatches(string assetPath, string[] pathGlobs, string[] filenameGlobs, string[] excludePathGlobs = null)
@@ -731,6 +815,7 @@ public static class FineageAssetImportRules
         public DurationThresholds audioDurationSeconds;
         public RequiredReadableAsset[] requiredReadableAssets;
         public TextureRule[] textureRules;
+        public MeshImporterPolicy meshImporter;
         public AudioRule[] audioRules;
 
         public RulesDocument ToDocument() => new RulesDocument
@@ -740,6 +825,7 @@ public static class FineageAssetImportRules
             audioDurationSeconds = audioDurationSeconds,
             requiredReadableAssets = requiredReadableAssets,
             textureRules = textureRules,
+            meshImporter = meshImporter,
             audioRules = audioRules,
         };
     }
