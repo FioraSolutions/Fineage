@@ -116,45 +116,98 @@ def _run_git(repo: Path, *args: str, check: bool = True) -> subprocess.Completed
     )
 
 
+def _commit_present(repo: Path, sha: str) -> bool:
+    return _run_git(repo, "cat-file", "-e", f"{sha}^{{commit}}", check=False).returncode == 0
+
+
+def _is_shallow(repo: Path) -> bool:
+    proc = _run_git(repo, "rev-parse", "--is-shallow-repository", check=False)
+    return proc.returncode == 0 and proc.stdout.strip() == "true"
+
+
+def _merge_base(repo: Path, base_sha: str, head_sha: str) -> str | None:
+    proc = _run_git(repo, "merge-base", base_sha, head_sha, check=False)
+    if proc.returncode == 0 and proc.stdout.strip():
+        return proc.stdout.strip()
+    return None
+
+
+def _git_fetch(repo: Path, *fetch_args: str) -> subprocess.CompletedProcess[str]:
+    return _run_git(
+        repo,
+        "fetch",
+        "--no-tags",
+        "--filter=blob:none",
+        *fetch_args,
+        check=False,
+    )
+
+
 def ensure_commits_fetched(repo: Path, base_sha: str, head_sha: str) -> None:
     """Fetch base/head SHAs with a blob-less filter when they are not already present."""
+    remote = "origin"
     for sha in (base_sha, head_sha):
-        if _run_git(repo, "cat-file", "-e", f"{sha}^{{commit}}", check=False).returncode == 0:
+        if _commit_present(repo, sha):
             continue
-        remote = "origin"
-        proc = _run_git(
-            repo,
-            "fetch",
-            "--no-tags",
-            "--filter=blob:none",
-            "--depth=1",
-            remote,
-            sha,
-            check=False,
-        )
+        proc = _git_fetch(repo, "--depth=1", remote, sha)
         if proc.returncode != 0:
             raise RuntimeError(
                 f"git fetch {sha} failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}"
             )
 
 
-def list_paths_via_git(repo: Path, base_sha: str, head_sha: str) -> list[str]:
+def ensure_history_for_merge_base(repo: Path, base_sha: str, head_sha: str) -> None:
+    """Ensure shallow CI checkouts can compute merge-base (three-dot diff) without full blobs."""
     ensure_commits_fetched(repo, base_sha, head_sha)
-    proc = _run_git(
-        repo,
-        "diff",
-        "--name-status",
-        "-M",
-        f"{base_sha}...{head_sha}",
-        check=False,
+    if _merge_base(repo, base_sha, head_sha):
+        return
+
+    remote = "origin"
+    print(
+        f"::notice::no merge base locally between {base_sha} and {head_sha}; "
+        "fetching blobless history",
+        file=sys.stderr,
     )
+
+    proc = _git_fetch(repo, "--depth=50", remote, base_sha, head_sha)
     if proc.returncode != 0:
-        raise RuntimeError(
-            f"git diff {base_sha}...{head_sha} failed ({proc.returncode}): "
-            f"{proc.stderr.strip() or proc.stdout.strip()}"
+        print(
+            f"::warning::depth fetch for merge-base failed ({proc.returncode}): "
+            f"{proc.stderr.strip() or proc.stdout.strip()}",
+            file=sys.stderr,
         )
+    if _merge_base(repo, base_sha, head_sha):
+        return
+
+    for _ in range(4):
+        if not _is_shallow(repo):
+            break
+        proc = _git_fetch(repo, "--deepen=50", remote)
+        if proc.returncode != 0:
+            print(
+                f"::warning::deepen fetch failed ({proc.returncode}): "
+                f"{proc.stderr.strip() or proc.stdout.strip()}",
+                file=sys.stderr,
+            )
+            break
+        if _merge_base(repo, base_sha, head_sha):
+            return
+
+    if _is_shallow(repo):
+        proc = _git_fetch(repo, "--unshallow", remote)
+        if proc.returncode != 0:
+            print(
+                f"::warning::unshallow fetch failed ({proc.returncode}): "
+                f"{proc.stderr.strip() or proc.stdout.strip()}",
+                file=sys.stderr,
+            )
+        if _merge_base(repo, base_sha, head_sha):
+            return
+
+
+def _parse_diff_name_status(stdout: str) -> list[str]:
     paths: list[str] = []
-    for line in proc.stdout.splitlines():
+    for line in stdout.splitlines():
         line = line.strip()
         if not line:
             continue
@@ -168,6 +221,40 @@ def list_paths_via_git(repo: Path, base_sha: str, head_sha: str) -> list[str]:
         elif len(parts) >= 2 and status and status[0] in "ACDMRTUXB":
             paths.append(parts[-1])
     return paths
+
+
+def list_paths_via_git(repo: Path, base_sha: str, head_sha: str) -> list[str]:
+    ensure_history_for_merge_base(repo, base_sha, head_sha)
+    if _merge_base(repo, base_sha, head_sha):
+        diff_range = f"{base_sha}...{head_sha}"
+    else:
+        for sha in (base_sha, head_sha):
+            if not _commit_present(repo, sha):
+                raise RuntimeError(
+                    f"git diff fallback unavailable: commit {sha} is not present locally "
+                    f"(base={base_sha}, head={head_sha})"
+                )
+        print(
+            f"::warning::no merge base between {base_sha} and {head_sha}; "
+            "using two-dot diff (base..head)",
+            file=sys.stderr,
+        )
+        diff_range = f"{base_sha}..{head_sha}"
+
+    proc = _run_git(
+        repo,
+        "diff",
+        "--name-status",
+        "-M",
+        diff_range,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"git diff {diff_range} failed ({proc.returncode}): "
+            f"{proc.stderr.strip() or proc.stdout.strip()}"
+        )
+    return _parse_diff_name_status(proc.stdout)
 
 
 def resolve_pr_paths(
