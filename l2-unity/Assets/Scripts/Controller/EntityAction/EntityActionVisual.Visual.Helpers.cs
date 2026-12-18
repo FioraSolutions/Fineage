@@ -170,15 +170,17 @@ public static partial class EntityActionVisual
     /// </summary>
     static void PlaySitClip(Entity entity)
     {
-        if (entity is PlayerEntity && entity.Identity != null && ControllerPacketServices.Animations != null)
+        NetworkAnimationController nac = entity.GetAnimatorController();
+        if (nac == null)
+            return;
+        // Same entry as the hero: PlayExactAnimatorState prepares the gesture and applies the retail sit rate
+        // (#2423). PlayerStatePostureRate keeps the rate per posture state afterwards.
+        if (entity.Identity != null && ControllerPacketServices.Animations != null)
         {
             ControllerPacketServices.Animations.PlayExactAnimatorState(entity.Identity.Id, "sit");
             return;
         }
 
-        NetworkAnimationController nac = entity.GetAnimatorController();
-        if (nac == null)
-            return;
         AnimPlayback.RestoreAnimatorSpeed(nac);
         nac.CrossFadeInFixedTime("sit", LocomotionCrossFadeSettings.FixedDuration);
     }

@@ -20,6 +20,7 @@ from asset_import_policy import (  # noqa: E402
     build_texture_expectation,
     in_texture_scope,
     load_rules,
+    mesh_readable_expectation,
     resolve_audio_rule,
 )
 
@@ -39,6 +40,38 @@ def test_audio_rule_by_path_glob() -> None:
     expectation = build_audio_expectation(asset, rules, L2_UNITY / asset)
     assert expectation.load_type == 0, expectation.load_type  # DecompressOnLoad
     assert abs(expectation.quality - 1.0) < 1e-6, expectation.quality
+    assert expectation.force_to_mono is False
+
+
+def test_audio_3d_positional_force_mono() -> None:
+    rules = load_rules()
+    asset = "Assets/Resources/Data/Sounds/MonSound/antaras/antaras_earthquake.wav"
+    rule = resolve_audio_rule(asset, rules)
+    assert rule["id"] == "audio-3d-positional", rule["id"]
+    expectation = build_audio_expectation(asset, rules, L2_UNITY / asset)
+    assert expectation.force_to_mono is True
+
+
+def test_mesh_readable_allowlist_quest_mark() -> None:
+    rules = load_rules()
+    asset = "Assets/Resources/Data/StaticMeshes/LineageDecos/e_mark_m00.fbx"
+    exp = mesh_readable_expectation(asset, rules)
+    assert exp is not None and exp.readable is True
+    assert "QuestMark" in (exp.allow_reason or "")
+
+
+def test_mesh_readable_default_off_for_props() -> None:
+    rules = load_rules()
+    asset = "Assets/Resources/Data/StaticMeshes/L2fortress_01_S/fort01_engin.fbx"
+    exp = mesh_readable_expectation(asset, rules)
+    assert exp is not None and exp.readable is False
+
+
+def test_mesh_readable_village_allowlist() -> None:
+    rules = load_rules()
+    asset = "Assets/Resources/Data/StaticMeshes/GL_CV_S/GL_C_H03.fbx"
+    exp = mesh_readable_expectation(asset, rules)
+    assert exp is not None and exp.readable is True
 
 
 def test_audio_rule_by_filename_glob() -> None:
@@ -53,14 +86,17 @@ def test_audio_rule_by_filename_glob() -> None:
 
 
 def test_audio_duration_overrides_only_where_declared() -> None:
-    """Only audio-default declares thresholds; a short clip keeps its rule's own values."""
+    """Rules without durationOverrides must not inherit audio-default thresholds."""
     rules = load_rules()
     short = "Assets/Resources/Data/Sounds/ItemSound/sys_battle_start.wav"
-    default = "Assets/Resources/Data/Sounds/AmbSound/Abandoned_Camp/ac_percussion_01.wav"
+    ambient = "Assets/Resources/Data/Sounds/AmbSound/Abandoned_Camp/ac_percussion_01.wav"
+    default_probe = "Assets/Resources/Data/Sounds/_only_default_rule/foo.wav"
     assert resolve_audio_rule(short, rules)["id"] == "audio-sfx-short"
-    assert resolve_audio_rule(default, rules)["id"] == "audio-default"
+    assert resolve_audio_rule(ambient, rules)["id"] == "audio-ambient"
+    assert resolve_audio_rule(default_probe, rules)["id"] == "audio-default"
     assert "durationOverrides" not in resolve_audio_rule(short, rules)
-    assert "durationOverrides" in resolve_audio_rule(default, rules)
+    assert "durationOverrides" in resolve_audio_rule(ambient, rules)
+    assert "durationOverrides" in resolve_audio_rule(default_probe, rules)
 
 
 def test_audio_outside_sounds_has_an_explicit_rule() -> None:
