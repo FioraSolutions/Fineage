@@ -40,6 +40,20 @@ public static class QuestRadarOrientation
         -cameraForwardAngleRad * Mathf.Rad2Deg;
 
     /// <summary>
+    /// <c>radar_arrow</c> is the player's heading arrow: the texture points up and the radar is drawn
+    /// heading-up, so the arrow keeps Z rotation 0 regardless of camera yaw or quest direction.
+    /// </summary>
+    public const float HeadingArrowRotationDegrees = 0f;
+
+    /// <summary>Distance fraction (0..1 of the rim radius) for the quest blip; targets past radar range clamp to the rim.</summary>
+    public static float QuestBlipRadiusFraction(float planarUu, float radarRadiusUu)
+    {
+        if (radarRadiusUu <= 0f)
+            return 1f;
+        return Mathf.Clamp01(planarUu / radarRadiusUu);
+    }
+
+    /// <summary>
     /// Quest-arrow Z rotation on the tilted disc layer. Applied only to <c>radar_arrow</c> — never added
     /// on top of <see cref="DialRotationDegrees"/> (that rotation belongs on <c>radar_back</c> alone).
     /// </summary>
