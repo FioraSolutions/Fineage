@@ -27,14 +27,16 @@ public partial class ModelTable : AbstractCache
             string folder = RaceFolder(raceId);
             for (int style = 0; style < HAIR_STYLE_COUNT; style++)
             {
+                bool allowAh = HairGrpCatalog.AllowsSlot(raceId, (byte)style, backHair: false);
+                bool allowBh = HairGrpCatalog.AllowsSlot(raceId, (byte)style, backHair: true);
                 for (int color = 0; color < HAIR_COLOR_COUNT; color++)
                 {
                     // Style-major: each style owns HAIR_COLOR_COUNT colour pairs (ah + bh).
                     // Must match GetHair's index, or the lookup reads another style's mesh.
                     int index = style * (HAIR_COLOR_COUNT * 2) + color * 2;
                     string hairPrefix = folder + "/Hair/" + raceId + "_h_" + style + "_" + color;
-                    _hair[r, index] = Resources.Load<GameObject>(hairPrefix + "_ah");
-                    _hair[r, index + 1] = Resources.Load<GameObject>(hairPrefix + "_bh");
+                    _hair[r, index] = allowAh ? Resources.Load<GameObject>(hairPrefix + "_ah") : null;
+                    _hair[r, index + 1] = allowBh ? Resources.Load<GameObject>(hairPrefix + "_bh") : null;
                 }
             }
         }
