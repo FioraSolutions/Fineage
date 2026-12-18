@@ -51,8 +51,8 @@ public static class AudioSessionBootstrap
     }
 
     static bool HasAudioManager() =>
-        Object.FindFirstObjectByType<AudioManager>(FindObjectsInactive.Include) != null;
+        Object.FindFirstObjectByType<AudioManager>(FindObjectsInactive.Exclude) != null;
 
     static bool HasMusicManager() =>
-        Object.FindFirstObjectByType<MusicManager>(FindObjectsInactive.Include) != null;
+        Object.FindFirstObjectByType<MusicManager>(FindObjectsInactive.Exclude) != null;
 }

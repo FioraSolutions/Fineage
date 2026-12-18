@@ -8,7 +8,7 @@ public sealed class QuestRadarOrientationEditModeTests
     [Test]
     public void DialRotationOppositeCameraForward()
     {
-        float north = QuestRadarOrientation.CameraForwardAngleRad(Vector3.right);
+        float north = QuestRadarOrientation.CameraForwardAngleRad(Vector3.left);
         Assert.AreEqual(0f, north, Epsilon);
         Assert.AreEqual(0f, QuestRadarOrientation.DialRotationDegrees(north), Epsilon);
 
@@ -16,15 +16,15 @@ public sealed class QuestRadarOrientationEditModeTests
         // Facing +Z (L2 +X): north mark swings to the left rim => negative Z rotation.
         Assert.AreEqual(-90f, QuestRadarOrientation.DialRotationDegrees(east), Epsilon);
 
-        float south = QuestRadarOrientation.CameraForwardAngleRad(Vector3.left);
+        float south = QuestRadarOrientation.CameraForwardAngleRad(Vector3.right);
         Assert.AreEqual(-180f, QuestRadarOrientation.DialRotationDegrees(south), Epsilon);
     }
 
     [Test]
     public void TargetArrowPointsRelativeToCamera()
     {
-        float face = QuestRadarOrientation.CameraForwardAngleRad(Vector3.right);
-        float target = QuestRadarOrientation.TargetBearingRad(0f, 0f, 0f, 1000f);
+        float face = QuestRadarOrientation.CameraForwardAngleRad(Vector3.left);
+        float target = QuestRadarOrientation.TargetBearingRad(0f, 0f, 0f, -1000f);
         Assert.AreEqual(0f, QuestRadarOrientation.TargetArrowRotationDegrees(target, face), Epsilon);
 
         float eastTarget = QuestRadarOrientation.TargetBearingRad(0f, 0f, 1000f, 0f);
@@ -87,7 +87,7 @@ public sealed class QuestRadarOrientationEditModeTests
     public void ArrowAndBackUseSeparateRotationsNotSum()
     {
         float face = QuestRadarOrientation.CameraForwardAngleRad(Vector3.forward);
-        float toAng = QuestRadarOrientation.TargetBearingRad(0f, 0f, 0f, 1000f);
+        float toAng = QuestRadarOrientation.TargetBearingRad(0f, 0f, 0f, -1000f);
         float rel = toAng - face;
 
         float backOnly = QuestRadarOrientation.DialRotationDegrees(face);
