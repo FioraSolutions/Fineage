@@ -191,9 +191,24 @@ public sealed class L2TwoSidedMaterialsEditModeTests
         var wrong = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, string> pair in props)
             wrong.Add(pair.Key, pair.Value);
-        wrong["de_fire_glow_s"] = props["de_fire_glow_s"].Replace(
-            "FadeColor'FX_E_T.Flameset.FadeColor0'", "FadeColor'OtherPkg.Flameset.FadeColor0'");
-        StringAssert.Contains("OtherPkg.Flameset.FadeColor0", wrong["de_fire_glow_s"]);
+        // The chain resolves the combiner by its group-qualified key
+        // (FX_E_T.Flameset.de_fire_glow_s), so rewrite the FadeColor0 reference in every entry.
+        const string ownRef = "FadeColor'FX_E_T.Flameset.FadeColor0'";
+        int rewritten = 0;
+        foreach (string key in new List<string>(wrong.Keys))
+        {
+            if (wrong[key] != null && wrong[key].Contains(ownRef))
+            {
+                wrong[key] = wrong[key].Replace(ownRef, "FadeColor'OtherPkg.Flameset.FadeColor0'");
+                rewritten++;
+            }
+        }
+        Assert.Greater(rewritten, 0, "de_fire_glow_s must reference FX_E_T.Flameset.FadeColor0");
+        foreach (KeyValuePair<string, string> pair in wrong)
+            Assert.IsFalse(pair.Value != null && pair.Value.Contains(ownRef), pair.Key);
+        StringAssert.Contains("OtherPkg.Flameset.FadeColor0", wrong["FX_E_T.Flameset.de_fire_glow_s"]);
+        LogAssert.Expect(LogType.Error, new Regex(
+            @"\[Ue2Material\] material de_fire_glow_shader op FadeColor 'OtherPkg\.Flameset\.FadeColor0' missing props"));
         Assert.Throws<InvalidOperationException>(
             () => L2Ue2MaterialChain.Evaluate("FX_E_T", "de_fire_glow_shader", wrong),
             "a FadeColor in another package must not resolve to FX_E_T.Flameset.FadeColor0");
@@ -241,6 +256,9 @@ public sealed class L2TwoSidedMaterialsEditModeTests
             child.AddComponent<MeshRenderer>().sharedMaterial = next;
             next.SetFloat("_Cull", bFlag ? L2TwoSidedMaterials.CullBack : L2TwoSidedMaterials.CullOff);
 
+            // The chain itself reports the missing FadeColor0 props before throwing.
+            LogAssert.Expect(LogType.Error, new Regex(
+                @"\[Ue2Material\] material de_fire_glow_shader op FadeColor 'FX_E_T\.Flameset\.FadeColor0' missing props"));
             LogAssert.Expect(LogType.Error, new Regex(
                 @"\[TwoSided\] material de_fire_glow_shader at .* UE2 chain evaluation failed: \[Ue2Material\].*FadeColor0.*\(map tile l2_lobby\)"));
             Assert.DoesNotThrow(() => L2TwoSidedMaterials.BindHierarchy(root, logIfPropsMissing: false, "map tile l2_lobby"));
