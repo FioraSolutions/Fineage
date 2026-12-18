@@ -13,7 +13,6 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
     ModelTable _models;
     ModelTable _savedModelsBinding;
     NpcgrpTable _npcGrps;
-    NpcgrpTable _savedNpcGrpsBinding;
     GameObject _poolHost;
     ObjectPoolManager _pool;
     GameObject _prototype;
@@ -26,7 +25,6 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
         _models.InitializeCharacterSpawnTables();
         TablePacketServices.Bind(models: _models);
 
-        _savedNpcGrpsBinding = TablePacketServices.NpcGrps;
         _npcGrps = new NpcgrpTable();
         _npcGrps.Initialize();
         TablePacketServices.Bind(npcGrps: _npcGrps);
@@ -45,7 +43,6 @@ public sealed class PooledMonsterAnimatorDeathEditModeTests
     public void TearDown()
     {
         TablePacketServices.RestoreModelsBinding(_savedModelsBinding);
-        TablePacketServices.Bind(npcGrps: _savedNpcGrpsBinding);
         ObjectPoolPacketServices.Bind(pool: null);
         if (_prototype != null)
             Object.DestroyImmediate(_prototype);
