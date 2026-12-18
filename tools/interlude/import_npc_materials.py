@@ -144,6 +144,21 @@ def naming_implies_cutout(name: str) -> bool:
             or n.endswith(("_ah", "_bh")) or "_wand" in n or "_wing" in n)
 
 
+MASKED_TABLE = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-masked.tsv"
+
+
+def original_texture_masked(name: str) -> bool:
+    """L2ActorMaterialSetup.IsOriginalMaskedTexture: plain UE2 Texture with bMasked."""
+    if not MASKED_TABLE.exists():
+        return False
+    low = name.lower()
+    for line in MASKED_TABLE.read_text().splitlines()[1:]:
+        cells = line.split("	")
+        if len(cells) >= 2 and cells[1].strip().lower() == low:
+            return True
+    return False
+
+
 def props_cutout(text: str) -> tuple[bool, int]:
     """(cutout, alphaRef) from a props dump, as L2Ue2ShaderProps.Analyze."""
     alpha = bool(re.search(r"^\s*b?AlphaTest\s*=\s*true", text, re.M))
@@ -258,7 +273,8 @@ def import_missing(exports: list[Path], check: bool) -> int:
                 cutout, ref_val = props_cutout(props_file.read_text(errors="replace"))
             else:
                 diffuse = stem
-                cutout, ref_val = naming_implies_cutout(name), 127
+                # Plain Texture: bMasked from the original package (ue2-texture-masked.tsv), like L2ActorMaterialSetup (#2335).
+                cutout, ref_val = naming_implies_cutout(name) or original_texture_masked(name), 127
             png_guid = write_png(pkg_dir, folder, diffuse, armor)
             write_material(name, folder, png_guid, cutout, ref_val / 255.0 if cls in MATERIAL_CLASSES else 0.498039216, armor)
             if cls in MATERIAL_CLASSES:

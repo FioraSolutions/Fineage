@@ -16,6 +16,17 @@ public sealed class SkillVisualCatalog
     public const string SourceTable = "skill-visual-table";
     public const string TablePath = "StreamingAssets/Data/Meta/SkillVisual/skill-visual-table.txt";
     public const string TableSourcePath = "docs/interlude-ref/skill-effects-h5-map.csv";
+    public const string SourceH5Placement = "LineageSkillEffect.u";
+    public const string H5PlacementPath = "StreamingAssets/Data/Meta/SkillVisual/skill-effects-h5-placement.txt";
+    public const string H5PlacementSourcePath = "docs/interlude-ref/skill-effects-h5-placement.tsv";
+
+    // L2EffectEmitter class defaults of H5 LineageSkillEffect.u, read off the dump itself: a bool is serialized only
+    // with the value opposite to its default. bSpawnOnTarget and bRelativeToCylinder are serialized only as 0, so their
+    // default is true; bOnMultiTarget and bAbsolute only as 1, so their default is false. AttachOn, offset, ScaleSize and
+    // SpawnDelay are value types whose UE2 default is 0.
+    const int H5DefaultAttachOn = 0;
+    const bool H5DefaultSpawnOnTarget = true;
+    const bool H5DefaultRelativeToCylinder = true;
 
     // Unreal object names are case-insensitive. The group token in skillgrp
     // (ph, wh, oa) is not the usk outer name (phenomenon, White, at); the
@@ -29,12 +40,21 @@ public sealed class SkillVisualCatalog
     readonly Dictionary<int, List<UskAction>> _bySkillId = new Dictionary<int, List<UskAction>>();
     readonly Dictionary<int, HashSet<string>> _classNamesBySkillId = new Dictionary<int, HashSet<string>>();
     readonly Dictionary<int, VisualTableRow> _table = new Dictionary<int, VisualTableRow>();
+    readonly Dictionary<string, List<UskAction>> _h5ByClass =
+        new Dictionary<string, List<UskAction>>(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> _h5Classes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     public int SkillCount => _descBySkillLevel.Count;
 
     public IEnumerable<int> SkillIds => _descBySkillLevel.Keys;
 
-    public static bool TryParse(string skillgrpDescText, string uskText, string visualTableText, out SkillVisualCatalog catalog, out string error)
+    public static bool TryParse(
+        string skillgrpDescText,
+        string uskText,
+        string visualTableText,
+        string h5PlacementText,
+        out SkillVisualCatalog catalog,
+        out string error)
     {
         catalog = null;
         error = null;
@@ -56,12 +76,20 @@ public sealed class SkillVisualCatalog
             return false;
         }
 
+        if (string.IsNullOrEmpty(h5PlacementText))
+        {
+            error = "H5 skill effect placement " + H5PlacementPath + " (from " + H5PlacementSourcePath + ") is empty";
+            return false;
+        }
+
         var parsed = new SkillVisualCatalog();
         if (!parsed.LoadDesc(skillgrpDescText, out error))
             return false;
         if (!parsed.LoadUsk(uskText, out error))
             return false;
         if (!parsed.LoadTable(visualTableText, out error))
+            return false;
+        if (!parsed.LoadH5Placement(h5PlacementText, out error))
             return false;
         if (parsed._descBySkillLevel.Count == 0 || parsed._byClass.Count == 0)
         {
@@ -193,12 +221,21 @@ public sealed class SkillVisualCatalog
 
         if (row.Binding == TableBindingUnresolved)
         {
-            // H5 binds effects that are not exactly one IL skill.usk visual (no IL visual with that tree, e.g. 7/35/54,
-            // or several IL visuals placed differently). Their IL placement is not extracted (OPEN #2253, PR body), so
-            // nothing is played, but the status says so explicitly instead of looking like None.
-            result.Status = SkillVisualStatus.Unresolved;
-            result.Source = SourceTable;
-            result.VisualKey = row.H5Effects;
+            // #2311: H5 binds effects that are not exactly one IL skill.usk visual (no IL visual with that tree, e.g.
+            // 1/3/7/35/54, or several IL visuals placed differently). The placement (AttachOn, bSpawnOnTarget, offset,
+            // ScaleSize, SpawnDelay) lives in the H5 LineageSkillEffect.u class the table row names, so the actions are
+            // built from that class and go through the same FillFromActions as every IL visual.
+            string h5Class = H5ClassOf(row.Source);
+            List<UskAction> rows;
+            if (h5Class.Length == 0 || !_h5Classes.Contains(h5Class) ||
+                !_h5ByClass.TryGetValue(h5Class, out rows) || rows.Count == 0)
+                throw new InvalidOperationException(
+                    "[SkillVisual] skill=" + result.SkillId.ToString(CultureInfo.InvariantCulture) +
+                    " level=" + result.Level.ToString(CultureInfo.InvariantCulture) +
+                    ": unresolved table row (" + row.Source + ") has no emitter placement for " +
+                    (h5Class.Length == 0 ? "<no class>" : h5Class) + " in " + H5PlacementPath +
+                    " (from " + H5PlacementSourcePath + ")");
+            FillFromActions(result, SourceH5Placement, h5Class, rows, hasAsset);
             return result;
         }
 
@@ -431,6 +468,18 @@ public sealed class SkillVisualCatalog
             return false;
         if (!string.Equals(row.Phase, "shot", StringComparison.Ordinal))
             return false;
+        return IsFlyingEffect(row);
+    }
+
+    /// <summary>
+    /// A flying effect: H5 LineageSkillEffect.u rows carry effect_super from H5 LineageEffect.u, and a flying effect is an
+    /// NSkillProjectile there (m_u000_c, m_u006_c fly without an _fl/_pr/_fo name). IL skill.usk rows have no super and
+    /// keep the name rule, which matches NSkillProjectile on every IL shot.
+    /// </summary>
+    static bool IsFlyingEffect(UskAction row)
+    {
+        if (!string.IsNullOrEmpty(row.EffectSuper))
+            return string.Equals(row.EffectSuper, "NSkillProjectile", StringComparison.OrdinalIgnoreCase);
         string key = row.AssetKey ?? string.Empty;
         return key.EndsWith("_fl", StringComparison.Ordinal) ||
                key.EndsWith("_pr", StringComparison.Ordinal) ||
@@ -442,10 +491,7 @@ public sealed class SkillVisualCatalog
         if (flyingTime <= 0f || row.OnTarget || !string.Equals(row.Phase, "shot", StringComparison.Ordinal))
             return false;
 
-        string key = row.AssetKey;
-        return key.EndsWith("_fl", StringComparison.Ordinal) ||
-               key.EndsWith("_pr", StringComparison.Ordinal) ||
-               key.EndsWith("_fo", StringComparison.Ordinal);
+        return IsFlyingEffect(row);
     }
 
     static bool TryMapPhase(
@@ -1099,6 +1145,117 @@ public sealed class SkillVisualCatalog
         return text == "1" || string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
     }
 
+    static string H5ClassOf(string source)
+    {
+        if (string.IsNullOrEmpty(source))
+            return string.Empty;
+        int arrow = source.LastIndexOf(':');
+        return arrow >= 0 ? source.Substring(arrow + 1).Trim() : source.Trim();
+    }
+
+    /// <summary>
+    /// H5 LineageSkillEffect.u placement dump (#2311). One row per L2EffectEmitter; a class without emitters has one row
+    /// with an empty phase. An empty cell is a property the object does not serialize, so it holds the class default.
+    /// </summary>
+    bool LoadH5Placement(string text, out string error)
+    {
+        error = null;
+        string[] lines = text.Split((char)10);
+        string[] names =
+        {
+            "class", "flying_time", "phase", "effect_class", "attach_on", "attach_bone_name", "b_spawn_on_target",
+            "b_on_multi_target", "b_relative_to_cylinder", "offset_x", "offset_y", "offset_z", "scale_size",
+            "spawn_delay", "b_absolute", "effect_super"
+        };
+        var col = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        bool header = false;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i].TrimEnd((char)13);
+            if (line.Length == 0 || line[0] == '#')
+                continue;
+            string[] cols = line.Split((char)9);
+            if (!header)
+            {
+                header = true;
+                for (int n = 0; n < names.Length; n++)
+                {
+                    int at = IndexOf(cols, names[n]);
+                    if (at < 0)
+                    {
+                        error = H5PlacementPath + " header is missing " + names[n];
+                        return false;
+                    }
+
+                    col[names[n]] = at;
+                }
+
+                continue;
+            }
+
+            string cls = Col(cols, col["class"]);
+            if (cls.Length == 0)
+            {
+                error = H5PlacementPath + " line " + (i + 1).ToString(CultureInfo.InvariantCulture) + " has no class";
+                return false;
+            }
+
+            _h5Classes.Add(cls);
+            string phase = Col(cols, col["phase"]).ToLowerInvariant();
+            if (phase.Length == 0)
+                continue;
+
+            string effect = Col(cols, col["effect_class"]);
+            string attach = Col(cols, col["attach_on"]);
+            string onTarget = Col(cols, col["b_spawn_on_target"]);
+            string rel = Col(cols, col["b_relative_to_cylinder"]);
+            var row = new UskAction
+            {
+                ClassName = cls,
+                FlyingTime = ParseFloat(cols, col["flying_time"]),
+                Phase = phase,
+                EffectClass = effect,
+                AssetKey = AssetKeyOf(effect),
+                AttachOn = attach.Length == 0 ? H5DefaultAttachOn : ParseInt(cols, col["attach_on"]),
+                Bone = Col(cols, col["attach_bone_name"]),
+                OnTarget = onTarget.Length == 0 ? H5DefaultSpawnOnTarget : ParseBool(cols, col["b_spawn_on_target"]),
+                OnMultiTarget = ParseBool(cols, col["b_on_multi_target"]),
+                RelativeToCylinder = rel.Length == 0 ? H5DefaultRelativeToCylinder : ParseBool(cols, col["b_relative_to_cylinder"]),
+                OffsetX = ParseFloat(cols, col["offset_x"]),
+                OffsetY = ParseFloat(cols, col["offset_y"]),
+                OffsetZ = ParseFloat(cols, col["offset_z"]),
+                Delay = ParseFloat(cols, col["spawn_delay"]),
+                Absolute = ParseBool(cols, col["b_absolute"]),
+                DrawScale = ParseFloat(cols, col["scale_size"]),
+                EffectSuper = Col(cols, col["effect_super"])
+            };
+            if (effect.Length > 0 && row.EffectSuper.Length == 0)
+            {
+                error = H5PlacementPath + " line " + (i + 1).ToString(CultureInfo.InvariantCulture) +
+                    " effect " + effect + " has no effect_super";
+                return false;
+            }
+
+
+            List<UskAction> rows;
+            if (!_h5ByClass.TryGetValue(cls, out rows))
+            {
+                rows = new List<UskAction>();
+                _h5ByClass[cls] = rows;
+            }
+
+            rows.Add(row);
+        }
+
+        if (_h5Classes.Count == 0)
+        {
+            error = H5PlacementPath + " parsed no rows";
+            return false;
+        }
+
+        return true;
+    }
+
     const string TableBindingNone = "none";
     const string TableBindingVisual = "visual";
     const string TableBindingUnresolved = "unresolved";
@@ -1220,6 +1377,8 @@ public sealed class SkillVisualCatalog
         public bool Directional;
         public float Speed;
         public float AccSpeed;
+        /// <summary>Superclass of EffectClass (H5 placement rows only); empty for IL skill.usk rows.</summary>
+        public string EffectSuper;
     }
 }
 
