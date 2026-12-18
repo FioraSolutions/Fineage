@@ -13,7 +13,8 @@ public partial class AudioManager : MonoBehaviour
     /// </summary>
     public static void EnsurePacketServicesBound()
     {
-        AudioManager manager = UnityEngine.Object.FindFirstObjectByType<AudioManager>(FindObjectsInactive.Include);
+        AudioManager manager = UnityEngine.Object.FindFirstObjectByType<AudioManager>(FindObjectsInactive.Exclude)
+            ?? UnityEngine.Object.FindFirstObjectByType<AudioManager>(FindObjectsInactive.Include);
         if (manager == null)
             return;
         manager.WirePacketServices();

@@ -427,7 +427,25 @@ public static class L2TwoSidedMaterials
             return;
         if (!IsL2ShaderChainMaterial(material, out string name))
             return;
-        if (TryResolve(material, out bool twoSided, out string resolvedName, out string error, out bool unresolvable))
+        bool resolved;
+        bool twoSided;
+        string resolvedName;
+        string error;
+        bool unresolvable;
+        try
+        {
+            resolved = TryResolve(material, out twoSided, out resolvedName, out error, out unresolvable);
+        }
+        catch (Exception e) when (e is InvalidOperationException || e is InvalidDataException)
+        {
+            // One material whose UE2 chain cannot be evaluated must not abort the
+            // tile bind (sway, lobby env, Game preload). Report it and leave its cull as imported.
+            Debug.LogError("[TwoSided] material " + name + " at " + MaterialAssetPath(material)
+                + " UE2 chain evaluation failed: " + e.Message
+                + (string.IsNullOrEmpty(context) ? "" : " (" + context + ")"));
+            return;
+        }
+        if (resolved)
         {
             Apply(material, twoSided, resolvedName);
             return;
@@ -526,6 +544,16 @@ public static class L2TwoSidedMaterials
             for (int m = 0; m < mats.Length; m++)
                 BindSharedMaterial(mats[m], logIfPropsMissing, context);
         }
+    }
+
+    static string MaterialAssetPath(Material material)
+    {
+#if UNITY_EDITOR
+        string path = AssetDatabase.GetAssetPath(material);
+        if (!string.IsNullOrEmpty(path))
+            return path;
+#endif
+        return "<runtime material>";
     }
 
     public static string BaseName(string name)

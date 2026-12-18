@@ -82,38 +82,6 @@ public static partial class WorldPlacement
         return Mathf.Abs(y - position.y) > 0.001f;
     }
 
-    /// <summary>
-    /// Feet clipped through the brush. A face just above the capsule is that floor.
-    /// </summary>
-    public static bool TryLiftOutOfFloor(Vector3 feet, out float y)
-    {
-        y = feet.y;
-        LayerMask mask = WalkableMask(null);
-        Vector3 probe = new Vector3(feet.x, feet.y + 0.7f, feet.z);
-        CollectWalkableYs(probe, mask, _scratchYs);
-        if (_scratchYs.Count == 0)
-            return false;
-
-        float best = float.PositiveInfinity;
-        bool found = false;
-        for (int i = 0; i < _scratchYs.Count; i++)
-        {
-            float lift = _scratchYs[i] - feet.y;
-            if (lift < 0.05f || lift > 0.7f)
-                continue;
-            if (!found || _scratchYs[i] < best)
-            {
-                best = _scratchYs[i];
-                found = true;
-            }
-        }
-
-        if (!found)
-            return false;
-        y = best;
-        return true;
-    }
-
     /// <summary>True when a walkable surface is within <paramref name="meters"/> of the feet.</summary>
     public static bool HasFloorWithin(Vector3 feet, float meters)
     {
@@ -172,19 +140,11 @@ public static partial class WorldPlacement
         List<float> ys)
     {
         Vector3 origin = new Vector3(position.x, originY, position.z);
-        bool prevBackfaces = Physics.queriesHitBackfaces;
-        Physics.queriesHitBackfaces = true;
-        RaycastHit[] hits;
-        try
-        {
-            hits = sphereRadius > 0.001f
-                ? Physics.SphereCastAll(origin, sphereRadius, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore)
-                : Physics.RaycastAll(origin, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore);
-        }
-        finally
-        {
-            Physics.queriesHitBackfaces = prevBackfaces;
-        }
+        // Front faces only: the baked BSP mesh carries a reversed copy of every triangle, and a downward probe
+        // must land on the upward-facing copy, never on a reversed duplicate or a ceiling underside.
+        RaycastHit[] hits = sphereRadius > 0.001f
+            ? Physics.SphereCastAll(origin, sphereRadius, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore)
+            : Physics.RaycastAll(origin, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore);
 
         if (hits == null)
             return;

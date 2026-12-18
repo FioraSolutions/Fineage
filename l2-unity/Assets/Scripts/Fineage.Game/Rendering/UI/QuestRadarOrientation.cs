@@ -14,7 +14,8 @@ public static class QuestRadarOrientation
 
     /// <summary>
     /// Camera forward on the L2 horizontal plane, in radians. Matches quest target bearing:
-    /// <c>Atan2(ΔL2.x, ΔL2.y)</c> with map axes <see cref="L2MapCoordinates"/> (L2 +Y = north = Unity +X).
+    /// <c>Atan2(ΔL2.x, -ΔL2.y)</c> with map axes <see cref="L2MapCoordinates"/>
+    /// (L2 -Y = north = Unity -X, L2 +X = east = Unity +Z).
     /// </summary>
     public static float CameraForwardAngleRad(Vector3 cameraForward)
     {
@@ -22,13 +23,13 @@ public static class QuestRadarOrientation
         if (cameraForward.sqrMagnitude < 1e-6f)
             return 0f;
         Vector3 fwd = cameraForward.normalized;
-        return Mathf.Atan2(fwd.z, fwd.x);
+        return Mathf.Atan2(fwd.z, -fwd.x);
     }
 
     /// <summary>Bearing from the player to a map point, same convention as <see cref="CameraForwardAngleRad"/>.</summary>
     public static float TargetBearingRad(float fromL2X, float fromL2Y, float toL2X, float toL2Y)
     {
-        return Mathf.Atan2(toL2X - fromL2X, toL2Y - fromL2Y);
+        return Mathf.Atan2(toL2X - fromL2X, fromL2Y - toL2Y);
     }
 
     /// <summary>

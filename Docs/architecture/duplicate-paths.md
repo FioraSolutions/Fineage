@@ -281,7 +281,7 @@ as a set. Rebuilding those two files under the writer is a one-off, not a writer
 | **Cause** | `User_*` rigs carry one `SkinnedMeshRenderer` with `m_Mesh: 0`; body, armor and hair meshes arrive in gear init. At the first settle the only bounds were face/hair at head height, so "feet" were read at ~1.5 m and the root was lowered by that much (guard: sink < -4.2 m only). Three writers (spawn resolve, feet settle, gravity) disagreed on the reference height |
 | **Keep** | `PawnPlacement.Resolve` + `EntitySpawnShared.PlaceUserPawn` for hero and remote: root = server XZ at the walk mesh within `WorldGrounding.SnapToleranceMeters` (+ `PawnFeetProfile` per-race data offset, default 0); skeleton-only `PawnFeetProfile.VerifyOnce` after gear + animator init; no gravity for users; no ground = pending + one `LogError` naming tile / L2 coords / id after the tile load |
 | **Guard** | `PawnPlacementEditModeTests`, `UserGroundingEditModeTests` (incl. every `User_*`/`Player_*` rig's foot clearance, and `GravityData` returns no controller for users); `TryApplyGroundSnap` logs an error if a user reaches the NPC settle |
-| **Status** | `done` for users (hero + remote). Open: NPC/monster still use `SettleFeet` (their meshes are in the prefab, so the bounds are valid) and `GravityNpc` for two NPCs; movement/stop snaps (`GroundSnapHelper.SnapToGroundOrKeep`) still keep the height silently on a miss |
+| **Status** | `done` for users (hero + remote). NPC/monster `SettleFeet` removed: they stand with the root on the walk mesh found by the shared probe, like users. Open: `GravityNpc` for two NPCs; movement/stop snaps (`GroundSnapHelper.SnapToGroundOrKeep`) still keep the height silently on a miss |
 
 ---
 

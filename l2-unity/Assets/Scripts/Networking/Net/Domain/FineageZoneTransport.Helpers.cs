@@ -7,7 +7,7 @@ public sealed partial class FineageZoneTransport : IZoneTransport
     {
         NetSession session = NetworkingPacketServices.Session;
         if (session != null)
-            UnityEngine.Object.Destroy(session.gameObject);
+            session.DisconnectSession("disconnect");
         NotifyDisconnected();
     }
 
@@ -15,7 +15,7 @@ public sealed partial class FineageZoneTransport : IZoneTransport
     {
         NetSession session = NetworkingPacketServices.BoundSession;
         if (session != null)
-            UnityEngine.Object.Destroy(session.gameObject);
+            session.DisconnectSession("release");
     }
 
     public void NotifyDisconnected()
