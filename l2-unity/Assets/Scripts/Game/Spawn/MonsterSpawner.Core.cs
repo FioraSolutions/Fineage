@@ -33,6 +33,7 @@ public sealed partial class MonsterSpawner
         }
         npc.NpcData = new NpcData(request.NpcName, request.Npcgrp);
         EntitySpawnShared.ApplyNpcIdentity(npc, request);
+        EntitySpawnShared.ApplyNpcPickVolume(npcGo, npc, request.Npcgrp);
         EntitySpawnShared.ResetNpcRuntimeForSpawn(npc);
 
         npcGo.transform.name = request.Prefab != null
