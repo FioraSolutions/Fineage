@@ -6,26 +6,45 @@ using UnityEngine;
 public partial class L2MetaDataUtils
 {
     public static Vector3 ParseVector3(string line) {
+        return ParseVector3(line, 0f);
+    }
+
+    /// <param name="defaultComponent">
+    /// Value for X/Y/Z not present on the line. Use <c>1f</c> for UE2 <c>DrawScale3D</c>
+    /// (Actor.uc default is 1 per axis); use <c>0f</c> for Location/PrePivot tuples that
+    /// always list every component.
+    /// </param>
+    public static Vector3 ParseVector3(string line, float defaultComponent) {
         int equalsIndex = line.IndexOf('=');
         string valueString = line.Substring(equalsIndex + 1, line.Length - equalsIndex - 2);
         string[] valueParts = valueString.Split(',');
 
-        float x = 0, y = 0, z = 0;
+        bool hasX = false, hasY = false, hasZ = false;
+        float x = defaultComponent, y = defaultComponent, z = defaultComponent;
         foreach (var part in valueParts) {
-          
-            if(part.Contains("X")) {
+            if (part.Contains("X")) {
                 x = float.Parse(part.Substring(part.IndexOf('=') + 1));
+                hasX = true;
             }
             if (part.Contains("Y")) {
                 y = float.Parse(part.Substring(part.IndexOf('=') + 1));
+                hasY = true;
             }
             if (part.Contains("Z")) {
                 z = float.Parse(part.Substring(part.IndexOf('=') + 1));
+                hasZ = true;
             }
         }
 
+        if (!hasX) x = defaultComponent;
+        if (!hasY) y = defaultComponent;
+        if (!hasZ) z = defaultComponent;
+
         return new Vector3(x, y, z);
     }
+
+    /// <summary>UE2 <c>DrawScale3D</c>: omitted axes default to 1.0 (Actor.uc).</summary>
+    public static Vector3 ParseDrawScale3D(string line) => ParseVector3(line, 1f);
 
     public static Vector3 ParseRotation(string line) {
         int equalsIndex = line.IndexOf('=');
