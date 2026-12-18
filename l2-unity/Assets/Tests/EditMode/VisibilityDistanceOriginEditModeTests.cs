@@ -21,11 +21,12 @@ public sealed class VisibilityDistanceOriginEditModeTests
     [Test]
     public void IsVisible_distanceFromPlayer_notFromZoomedOutCamera()
     {
-        // Camera 20 m behind the player; mob 45 m in front of the player, draw distance 40 m (+radius).
+        // Camera 20 m behind the player; mob 35 m in front of the player, draw distance 40 m (+radius):
+        // 35 m from the player (visible), 55 m from the camera (legacy cull).
         var planes = new NativeArray<float4>(0, Allocator.Temp);
         float3 player = float3.zero;
         float3 camera = new float3(0f, 0f, -20f);
-        float3 mob = new float3(0f, 0f, 45f);
+        float3 mob = new float3(0f, 0f, 35f);
         Assert.IsFalse(VisibilitySphereFrustumCull.IsVisible(mob, 0f, camera, 40f, planes), "legacy: from camera");
         Assert.IsTrue(VisibilitySphereFrustumCull.IsVisible(mob, 0f, camera, player, 40f, planes), "from player");
         planes.Dispose();
