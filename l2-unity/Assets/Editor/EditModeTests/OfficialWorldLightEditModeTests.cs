@@ -37,7 +37,7 @@ public sealed class OfficialWorldLightEditModeTests
             Assert.AreEqual(15f, e.radius, 0.01f, e.name);
             Assert.Greater(e.UnityColor.r, e.UnityColor.g, e.name + " should be warm orange-red");
             Assert.Greater(e.UnityColor.g, e.UnityColor.b, e.name + " should be warm orange-red");
-            Assert.AreEqual(400f / 52.5f, e.UnityRange, 0.05f, e.name + " range in meters");
+            Assert.AreEqual(400f / L2WorldUnits.UuPerMeter, e.UnityRange, 0.05f, e.name + " range in meters");
             Assert.AreEqual(400f / 64f, e.UnityIntensity, 0.01f, e.name + " intensity");
         }
 
