@@ -53,6 +53,13 @@ jobs:
       pull-requests: read
     steps:
       # pulls.listFiles times out on huge diffs; list paths via scripts/ci_pr_changed_paths.py (API → git).
+      - name: Checkout path resolver script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/ci_pr_changed_paths.py
+          sparse-checkout-cone-mode: false
+
       - name: Resolve PR changed paths
         if: github.event_name == 'pull_request'
         id: prpaths
@@ -67,8 +74,12 @@ jobs:
             --head-sha "${{ github.event.pull_request.head.sha }}" \
             --out "$RUNNER_TEMP/changed-paths.json"
 
-      - uses: actions/checkout@v4
+      - name: Checkout PR head for git diff
+        uses: actions/checkout@v4
         if: github.event_name == 'pull_request' && steps.prpaths.outputs.need_git == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
 
       - name: Resolve PR changed paths (git)
         if: github.event_name == 'pull_request' && steps.prpaths.outputs.need_git == 'true'

@@ -39,6 +39,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # pulls.listFiles times out (HTTP 422) on huge asset-compression diffs; git fallback after checkout.
+      - name: Checkout path resolver script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/ci_pr_changed_paths.py
+          sparse-checkout-cone-mode: false
+
       - name: Resolve changed paths
         id: prpaths
         env:
@@ -52,8 +59,12 @@ jobs:
             --head-sha "${{ github.event.pull_request.head.sha }}" \
             --out "$RUNNER_TEMP/changed-paths.json"
 
-      - uses: actions/checkout@v4
+      - name: Checkout PR head for git diff
+        uses: actions/checkout@v4
         if: steps.prpaths.outputs.need_git == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
 
       - name: Resolve changed paths (git)
         if: steps.prpaths.outputs.need_git == 'true'
