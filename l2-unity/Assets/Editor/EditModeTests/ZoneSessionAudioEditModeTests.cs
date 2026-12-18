@@ -130,7 +130,7 @@ public sealed class ZoneSessionAudioEditModeTests
         }
         finally
         {
-            Object.DestroyImmediate(go);
+            UnityEngine.Object.DestroyImmediate(go);
         }
     }
 }
