@@ -6,7 +6,10 @@ public partial class SkinnedMeshSync : MonoBehaviour
 {
     const string PartSkeletonSource = "SkinnedMeshSync.PartSkeleton.cs";
 
-    static void RegisterSkeletonBone(Dictionary<string, Transform> skeleton, Transform bone)
+    static void RegisterSkeletonBone(
+        Dictionary<string, Transform> skeleton,
+        HashSet<Transform> masterBoneSet,
+        Transform bone)
     {
         if (skeleton == null)
             throw new ArgumentNullException(nameof(skeleton));
@@ -22,6 +25,8 @@ public partial class SkinnedMeshSync : MonoBehaviour
         if (!string.Equals(lower, bone.name, StringComparison.Ordinal)
             && !skeleton.ContainsKey(lower))
             skeleton[lower] = bone;
+
+        masterBoneSet?.Add(bone);
     }
 
     static bool TryFindExactBone(Dictionary<string, Transform> skeleton, string boneName, out Transform donor)
@@ -30,64 +35,6 @@ public partial class SkinnedMeshSync : MonoBehaviour
         if (skeleton == null || string.IsNullOrEmpty(boneName))
             return false;
         return skeleton.TryGetValue(boneName, out donor);
-    }
-
-    static bool IsCosmeticHairDummyBone(string boneName) =>
-        !string.IsNullOrEmpty(boneName)
-        && boneName.StartsWith("Dummy", StringComparison.OrdinalIgnoreCase);
-
-    static bool HairDummyNeedsSkullReparent(
-        SkinnedMeshRenderer renderer,
-        Transform partBindBone,
-        Transform donor,
-        bool faceOrHair,
-        Transform bodyHead) =>
-        faceOrHair
-        && bodyHead != null
-        && partBindBone != null
-        && donor != null
-        && IsHairRenderer(renderer)
-        && IsCosmeticHairDummyBone(partBindBone.name)
-        && donor != bodyHead
-        && !donor.IsChildOf(bodyHead);
-
-    /// <summary>
-    /// MOrc (and similar) anim FBX lists Dummy* under spine bones; back-hair part weights must follow
-    /// <c>Bip01_head</c> after remap so posture clips do not leave hair on the chest map.
-    /// </summary>
-    static Transform CoerceHairDummyDonorOntoSkull(
-        SkinnedMeshRenderer renderer,
-        Transform partBindBone,
-        Transform donor,
-        bool faceOrHair,
-        Transform bodyHead,
-        Transform animRoot,
-        Dictionary<Transform, Matrix4x4> animRestLocal,
-        string raceContext)
-    {
-        if (!HairDummyNeedsSkullReparent(renderer, partBindBone, donor, faceOrHair, bodyHead))
-            return donor;
-
-        donor.SetParent(bodyHead, false);
-        if (!TryPlacePartBoneJointFromBind(
-                renderer,
-                partBindBone,
-                bodyHead,
-                donor,
-                animRoot,
-                animRestLocal,
-                raceContext))
-        {
-            throw UnresolvedBoneException(
-                raceContext,
-                renderer,
-                partBindBone.name,
-                partBindBone.parent != null ? partBindBone.parent.name : string.Empty,
-                "hair Dummy skull reparent bind failed");
-        }
-
-        RegisterAnimBoneRestPose(animRestLocal, donor, raceContext);
-        return donor;
     }
 
     static Transform PartMeshArmatureRoot(SkinnedMeshRenderer renderer)
@@ -150,12 +97,13 @@ public partial class SkinnedMeshSync : MonoBehaviour
     }
 
     /// <summary>
-    /// Interlude armor and hair meshes may list cosmetic bones (MOrc <c>Sword Bone</c> / <c>Dummy*</c>
-    /// chains) that are not on the anim FBX but are parented under bones that are. Retail keeps those
-    /// joints on the actor skeleton; replicate bind-pose locals under the mapped body parent.
+    /// Interlude armor and hair meshes may list extra cosmetic bones (e.g. MOrc <c>Sword Bone</c>)
+    /// that are not on the anim FBX but are parented under bones that are. Replicate bind-pose
+    /// locals under the mapped body parent using part-mesh bindposes (never posed anim transforms).
     /// </summary>
     static Transform EnsurePartBoneOnAnimSkeleton(
         Dictionary<string, Transform> skeleton,
+        HashSet<Transform> masterBoneSet,
         Transform animRoot,
         Transform srcBone,
         SkinnedMeshRenderer renderer,
@@ -164,49 +112,17 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Transform bodyHead,
         Dictionary<Transform, Matrix4x4> animRestLocal)
     {
-        if (skeleton == null)
-            throw new ArgumentNullException(nameof(skeleton));
-        if (animRoot == null)
-            throw new ArgumentNullException(nameof(animRoot));
         if (srcBone == null)
-            throw new ArgumentNullException(nameof(srcBone));
-        if (renderer == null)
-            throw new ArgumentNullException(nameof(renderer));
-        if (raceContext == null)
-            throw new ArgumentNullException(nameof(raceContext));
-        if (string.IsNullOrEmpty(srcBone.name))
-        {
-            throw new SkinnedMeshBoneBindingException(
-                raceContext,
-                MeshLabel(renderer),
-                renderer.name,
-                string.Empty,
-                srcBone.parent != null ? srcBone.parent.name : string.Empty,
-                PartSkeletonSource,
-                "[SkinnedMeshSync] part mesh bone has empty name race=" + raceContext
-                + " mesh=" + MeshLabel(renderer));
-        }
+            throw UnresolvedBoneException(raceContext, renderer, "(null)", string.Empty, "null part bone");
+        if (animRoot == null)
+            throw UnresolvedBoneException(raceContext, renderer, srcBone.name, string.Empty, "missing anim root");
 
-        if (TryFindDuplicateBone(skeleton, srcBone, out Transform mapped))
-        {
-            return CoerceHairDummyDonorOntoSkull(
-                renderer, srcBone, mapped, faceOrHair, bodyHead, animRoot, animRestLocal, raceContext);
-        }
-
-        if (TryFindMappedBone(skeleton, srcBone.name, out mapped))
-        {
-            return CoerceHairDummyDonorOntoSkull(
-                renderer, srcBone, mapped, faceOrHair, bodyHead, animRoot, animRestLocal, raceContext);
-        }
-
-        if (TryFindExactBone(skeleton, srcBone.name, out mapped))
-        {
-            return CoerceHairDummyDonorOntoSkull(
-                renderer, srcBone, mapped, faceOrHair, bodyHead, animRoot, animRestLocal, raceContext);
-        }
+        if (TryFindBoneByNameAndParent(skeleton, animRoot, renderer, srcBone, out Transform mapped))
+            return mapped;
 
         Transform donorParent = ResolvePartBoneDonorParent(
             skeleton,
+            masterBoneSet,
             animRoot,
             srcBone,
             renderer,
@@ -224,6 +140,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 joint.transform,
                 animRoot,
                 animRestLocal,
+                faceOrHair,
                 raceContext))
         {
             throw UnresolvedBoneException(
@@ -234,7 +151,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
                 "part bone bind placement failed");
         }
 
-        RegisterSkeletonBone(skeleton, joint.transform);
+        RegisterSkeletonBone(skeleton, masterBoneSet, joint.transform);
         RegisterAnimBoneRestPose(animRestLocal, joint.transform, raceContext);
         return joint.transform;
     }
@@ -255,6 +172,7 @@ public partial class SkinnedMeshSync : MonoBehaviour
 
     static Transform ResolvePartBoneDonorParent(
         Dictionary<string, Transform> skeleton,
+        HashSet<Transform> masterBoneSet,
         Transform animRoot,
         Transform srcBone,
         SkinnedMeshRenderer renderer,
@@ -263,35 +181,23 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Transform bodyHead,
         Dictionary<Transform, Matrix4x4> animRestLocal)
     {
-        Transform srcParent = srcBone.parent;
-        // MOrc _bh (and similar) hang long Dummy* chains off part-joint parents like Bone13; drive
-        // every cosmetic Dummy onto the anim skull so sit clips cannot leave hair on the spine map.
-        if (IsHairRenderer(renderer)
-            && faceOrHair
-            && bodyHead != null
-            && IsCosmeticHairDummyBone(srcBone.name))
-            return bodyHead;
-
         Transform walk = srcBone.parent;
         while (walk != null && IsPartMeshBone(walk, renderer) && !IsSkinnedBindBone(walk, renderer))
         {
-            if (TryFindDuplicateBone(skeleton, walk, out Transform mappedParent))
-                return mappedParent;
-            if (TryFindMappedBone(skeleton, walk.name, out mappedParent))
+            if (TryFindBoneByNameAndParent(skeleton, animRoot, renderer, walk, out Transform mappedParent))
                 return mappedParent;
             walk = walk.parent;
         }
 
         if (walk != null)
         {
-            if (TryFindDuplicateBone(skeleton, walk, out Transform mappedParent))
-                return mappedParent;
-            if (TryFindMappedBone(skeleton, walk.name, out mappedParent))
+            if (TryFindBoneByNameAndParent(skeleton, animRoot, renderer, walk, out Transform mappedParent))
                 return mappedParent;
             if (IsSkinnedBindBone(walk, renderer))
             {
                 return EnsurePartBoneOnAnimSkeleton(
                     skeleton,
+                    masterBoneSet,
                     animRoot,
                     walk,
                     renderer,
@@ -314,8 +220,9 @@ public partial class SkinnedMeshSync : MonoBehaviour
     }
 
     /// <summary>
-    /// Part joint local under a body parent: donorRestWorld<sup>-1</sup> × partBoneBindWorld.
-    /// Donor rest world comes only from <see cref="CaptureRestLocal"/> (anim prefab pose), never live bones.
+    /// Places a synthesized cosmetic part joint under <paramref name="donorParent"/>.
+    /// Uses exact part-mesh bindpose math (<c>bindpose[parent] * inv(bindpose[child])</c>).
+    /// For face/hair parts, refuses posed <paramref name="animRestLocal"/> fallback and fails loudly.
     /// </summary>
     static bool TryPlacePartBoneJointFromBind(
         SkinnedMeshRenderer partRenderer,
@@ -324,10 +231,35 @@ public partial class SkinnedMeshSync : MonoBehaviour
         Transform dstJoint,
         Transform animRoot,
         Dictionary<Transform, Matrix4x4> animRestLocal,
+        bool faceOrHair,
         string raceContext)
     {
         if (partRenderer == null || srcBone == null || donorParent == null || dstJoint == null || animRoot == null)
             return false;
+
+        if (srcBone.parent != null
+            && TryRelativeBindMatrix(partRenderer, srcBone.parent, srcBone, out Matrix4x4 bindLocal))
+        {
+            if (!TryDecomposeLocalMatrix(bindLocal, out Vector3 bPos, out Quaternion bRot, out Vector3 bScale, out string reason))
+            {
+                throw new InvalidOperationException(
+                    "[SkinnedMeshSync] invalid relative bind matrix for part=" + partRenderer.name
+                    + " bone=" + srcBone.name + " parent=" + srcBone.parent.name + ": " + reason);
+            }
+            dstJoint.localPosition = bPos;
+            dstJoint.localRotation = bRot;
+            dstJoint.localScale = SanitizeBoneScale(bScale);
+            return true;
+        }
+
+        if (faceOrHair)
+        {
+            throw new InvalidOperationException(
+                "[SkinnedMeshSync] bind-critical face/hair bone '" + srcBone.name
+                + "' on part='" + partRenderer.name
+                + "' has no parent bindpose in sharedMesh (refusing posed animRestLocal fallback)");
+        }
+
         if (!TryBindWorld(partRenderer, srcBone, out Matrix4x4 boneBindWorld))
             return false;
         if (!TryAnimBoneRestWorld(animRoot, animRestLocal, donorParent, out Matrix4x4 donorRestWorld))
@@ -338,11 +270,94 @@ public partial class SkinnedMeshSync : MonoBehaviour
         }
 
         Matrix4x4 local = donorRestWorld.inverse * boneBindWorld;
-        if (!TryDecomposeHairLocal(local, out Vector3 pos, out Quaternion rot, out Vector3 scale))
-            return false;
+        if (!TryDecomposeLocalMatrix(local, out Vector3 pos, out Quaternion rot, out Vector3 scale, out string fallbackReason))
+        {
+            throw new InvalidOperationException(
+                "[SkinnedMeshSync] invalid rest-world matrix for part=" + partRenderer.name
+                + " bone=" + srcBone.name + ": " + fallbackReason);
+        }
         dstJoint.localPosition = pos;
         dstJoint.localRotation = rot;
-        dstJoint.localScale = SanitizeHairScale(scale);
+        dstJoint.localScale = SanitizeBoneScale(scale);
         return true;
+    }
+
+    /// <summary>
+    /// Creates or reuses an owned lightweight child proxy Transform under <paramref name="donorBone"/>
+    /// with the exact local matrix <paramref name="localMatrix"/>.
+    /// Throws on invalid/sheared/reflected matrices instead of silently falling back to identity.
+    /// </summary>
+    static Transform EnsureBindOffsetProxy(
+        Transform donorBone,
+        string proxyName,
+        Matrix4x4 localMatrix,
+        List<Transform> ownedProxies)
+    {
+        if (!TryDecomposeLocalMatrix(localMatrix, out Vector3 pos, out Quaternion rot, out Vector3 scale, out string reason))
+        {
+            throw new InvalidOperationException(
+                "[SkinnedMeshSync] cannot decompose bind-offset proxy '" + proxyName
+                + "' under donor='" + (donorBone != null ? donorBone.name : "(null)") + "': " + reason);
+        }
+
+        Transform proxy = EnsureOwnedProxyTransform(donorBone, proxyName, ownedProxies);
+        proxy.localPosition = pos;
+        proxy.localRotation = rot;
+        proxy.localScale = SanitizeBoneScale(scale);
+        return proxy;
+    }
+
+    static Transform EnsureBindOffsetProxy(
+        Transform donorBone,
+        string proxyName,
+        Vector3 localPosition,
+        Quaternion localRotation,
+        List<Transform> ownedProxies)
+    {
+        if (float.IsNaN(localPosition.x) || float.IsNaN(localPosition.y) || float.IsNaN(localPosition.z)
+            || float.IsNaN(localRotation.x) || float.IsNaN(localRotation.y)
+            || float.IsNaN(localRotation.z) || float.IsNaN(localRotation.w))
+        {
+            throw new InvalidOperationException(
+                "[SkinnedMeshSync] NaN transform for proxy '" + proxyName
+                + "' under donor='" + (donorBone != null ? donorBone.name : "(null)") + "'");
+        }
+
+        Transform proxy = EnsureOwnedProxyTransform(donorBone, proxyName, ownedProxies);
+        proxy.localPosition = localPosition;
+        proxy.localRotation = localRotation;
+        proxy.localScale = Vector3.one;
+        return proxy;
+    }
+
+    static Transform EnsureOwnedProxyTransform(
+        Transform donorBone,
+        string proxyName,
+        List<Transform> ownedProxies)
+    {
+        Transform existing = FindLiveChild(donorBone, proxyName);
+        if (existing != null && IsProxyOwnedByOtherLiveRenderer(existing, ownedProxies))
+        {
+            throw new InvalidOperationException(
+                "[SkinnedMeshSync] proxy '" + proxyName + "' under '" + donorBone.name
+                + "' is still owned by another live renderer (previous owner was not pruned)");
+        }
+
+        Transform proxy = existing;
+        if (proxy == null)
+        {
+            if (ownedProxies is OwnedProxyList list)
+            {
+                proxy = list.Owner.CreateOwnedProxy(donorBone, proxyName);
+            }
+            else
+            {
+                proxy = new GameObject(proxyName).transform;
+                proxy.SetParent(donorBone, false);
+            }
+        }
+        if (ownedProxies != null && !ownedProxies.Contains(proxy))
+            ownedProxies.Add(proxy);
+        return proxy;
     }
 }

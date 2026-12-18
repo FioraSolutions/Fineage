@@ -1,14 +1,17 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public partial class SkinnedMeshSync : MonoBehaviour
 {
     // Bone bind, relative to this anim root. Captured before the Animator
-    // leaves the imported pose. Face FBX rest poses (FOrc head) do not match
-    // the body skeleton; retarget uses this instead of the live pose.
+    // leaves the imported pose.
     Dictionary<Transform, Matrix4x4> _restLocal;
+
+    // P2: Proxy ownership registry keyed by SkinnedMeshRenderer instance ID.
+    // Prevents orphaned __headproxy_ / __rebase_ / __chain_ Transforms when gear or hairstyles swap.
+    readonly Dictionary<int, SkinnedMeshRenderer> _trackedRenderers = new Dictionary<int, SkinnedMeshRenderer>();
+    readonly Dictionary<int, List<Transform>> _ownedProxies = new Dictionary<int, List<Transform>>();
 
     public bool IsAnimRestPoseCaptured => _restLocal != null && _restLocal.Count > 0;
 
@@ -80,24 +83,97 @@ public partial class SkinnedMeshSync : MonoBehaviour
         if (gearContainer == null)
             return;
 
-        // Skeleton = anim hierarchy transforms. Never copy bones[] from a placeholder SMR
-        // (boots-only bone list → torso collapse / "gingerbread").
+        // Skeleton = real anim hierarchy transforms (excluding synthetic proxies).
         Dictionary<string, Transform> skeleton = BuildSkeletonMap(transform);
         if (skeleton.Count == 0)
             return;
+
+        var masterBoneSet = new HashSet<Transform>(skeleton.Values);
 
         if (_rootSkinnedRenderer == null)
             _rootSkinnedRenderer = FindRootBoneHint(transform);
 
         List<SkinnedMeshRenderer> destinations = CollectGearSkinnedMeshes(gearContainer, transform);
+        FlushPendingDestroyProxies();
+        PruneOrphanedProxies(destinations);
         _destSkinnedRenderer = destinations.ToArray();
 
         string raceContext = transform != null ? transform.name : "unknown";
         for (int i = 0; i < destinations.Count; i++)
-            RemapToSkeleton(destinations[i], skeleton, _rootSkinnedRenderer, transform, gearContainer, raceContext, _restLocal);
+        {
+            SkinnedMeshRenderer smr = destinations[i];
+            RemapToSkeleton(
+                smr,
+                skeleton,
+                masterBoneSet,
+                _rootSkinnedRenderer,
+                transform,
+                gearContainer,
+                raceContext,
+                _restLocal,
+                GetOrCreateOwnedProxyList(smr));
+        }
 
         L2ActorMeshPolicy.DisableSkeletonPlaceholders(transform);
         L2ActorMeshPolicy.DisableAlphaOverlays(gearContainer);
+    }
+
+    List<Transform> GetOrCreateOwnedProxyList(SkinnedMeshRenderer renderer)
+    {
+        int id = renderer.GetInstanceID();
+        _trackedRenderers[id] = renderer;
+        if (!_ownedProxies.TryGetValue(id, out List<Transform> list))
+        {
+            list = new OwnedProxyList(this);
+            _ownedProxies[id] = list;
+        }
+        return list;
+    }
+
+    void PruneOrphanedProxies(List<SkinnedMeshRenderer> activeRenderers)
+    {
+        if (_ownedProxies.Count == 0)
+            return;
+
+        var activeIds = new HashSet<int>();
+        for (int i = 0; i < activeRenderers.Count; i++)
+        {
+            if (activeRenderers[i] != null)
+                activeIds.Add(activeRenderers[i].GetInstanceID());
+        }
+
+        List<int> staleIds = null;
+        foreach (KeyValuePair<int, List<Transform>> kv in _ownedProxies)
+        {
+            int id = kv.Key;
+            bool stillActive = activeIds.Contains(id)
+                && _trackedRenderers.TryGetValue(id, out SkinnedMeshRenderer tracked)
+                && tracked != null;
+            if (!stillActive)
+            {
+                staleIds ??= new List<int>(4);
+                staleIds.Add(id);
+            }
+        }
+
+        if (staleIds == null)
+            return;
+
+        for (int i = 0; i < staleIds.Count; i++)
+        {
+            int id = staleIds[i];
+            if (_ownedProxies.TryGetValue(id, out List<Transform> proxies))
+            {
+                for (int p = 0; p < proxies.Count; p++)
+                {
+                    // Children (chain nodes) are retired through the same list; retiring the
+                    // root first simply detaches the whole subtree.
+                    RetireProxy(proxies[p]);
+                }
+            }
+            _ownedProxies.Remove(id);
+            _trackedRenderers.Remove(id);
+        }
     }
 
     static List<SkinnedMeshRenderer> CollectGearSkinnedMeshes(Transform gearContainer, Transform animRoot)
