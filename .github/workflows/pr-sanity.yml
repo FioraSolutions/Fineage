@@ -38,38 +38,41 @@ jobs:
     name: pr-sanity
     runs-on: ubuntu-latest
     steps:
+      # pulls.listFiles times out (HTTP 422) on huge asset-compression diffs; git fallback after checkout.
+      - name: Resolve changed paths
+        id: prpaths
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/ci_pr_changed_paths.py resolve \
+            --owner "${{ github.repository_owner }}" \
+            --repo-name "${{ github.event.repository.name }}" \
+            --pull-number "${{ github.event.pull_request.number }}" \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --out "$RUNNER_TEMP/changed-paths.json"
+
+      - uses: actions/checkout@v4
+        if: steps.prpaths.outputs.need_git == 'true'
+
+      - name: Resolve changed paths (git)
+        if: steps.prpaths.outputs.need_git == 'true'
+        run: |
+          python3 scripts/ci_pr_changed_paths.py resolve \
+            --owner "${{ github.repository_owner }}" \
+            --repo-name "${{ github.event.repository.name }}" \
+            --pull-number "${{ github.event.pull_request.number }}" \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --out "$RUNNER_TEMP/changed-paths.json" \
+            --git-only
+
       - name: Classify the change set
         id: scope
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const pattern = new RegExp(process.env.DOCS_ONLY_PATHS);
-            // Retry transient GitHub API failures (429 rate limit, 5xx) with backoff.
-            const transient = (e) => e && (e.status === 429 || (e.status >= 500 && e.status <= 599));
-            const listFiles = async () => {
-              for (let attempt = 1; ; attempt++) {
-                try {
-                  return await github.paginate(github.rest.pulls.listFiles, {
-                    owner: context.repo.owner,
-                    repo: context.repo.repo,
-                    pull_number: context.issue.number,
-                    per_page: 100,
-                  });
-                } catch (e) {
-                  if (!transient(e) || attempt >= 6) throw e;
-                  const wait = Math.min(60, 5 * 2 ** (attempt - 1));
-                  core.warning(`listFiles failed with ${e.status}; retry ${attempt}/6 in ${wait}s`);
-                  await new Promise((r) => setTimeout(r, wait * 1000));
-                }
-              }
-            };
-            const files = await listFiles();
-            const changed = files.map((f) => f.filename);
-            const other = changed.filter((name) => !pattern.test(name));
-            const docsOnly = changed.length > 0 && other.length === 0;
-            core.info(`${changed.length} changed file(s), ${other.length} outside ${process.env.DOCS_ONLY_PATHS}`);
-            if (other.length) core.info(`code paths: ${other.slice(0, 20).join(', ')}`);
-            core.setOutput('docs_only', docsOnly ? 'true' : 'false');
+        run: |
+          python3 scripts/ci_pr_changed_paths.py classify-docs \
+            --paths-file "$RUNNER_TEMP/changed-paths.json" \
+            --docs-pattern "$DOCS_ONLY_PATHS"
 
       - name: Docs-only PR — every changed file is documentation
         if: steps.scope.outputs.docs_only == 'true'

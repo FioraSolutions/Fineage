@@ -59,6 +59,7 @@ ASSETS = f"{UNITY_ROOT}/Assets"
 WORKFLOW_FULL_TRIGGERS = (
     ".github/workflows/unity-compile.yml",
     "scripts/ci-unity-test-selection.py",
+    "scripts/ci_pr_changed_paths.py",
 )
 PREDEFINED = (
     "Assembly-CSharp-firstpass",
