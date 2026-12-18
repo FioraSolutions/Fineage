@@ -26,6 +26,7 @@ public sealed partial class NpcSpawner
         EntitySpawnShared.ApplyNpcIdentity(npc, request);
         EntitySpawnShared.ApplyNpcCollisionVisualScale(npcGo, request.Npcgrp);
         EntitySpawnShared.ApplyNpcClassDrawScale(npcGo, request.Npcgrp);
+        EntitySpawnShared.ApplyNpcPickVolume(npcGo, npc, request.Npcgrp);
         EntitySpawnShared.ResetNpcRuntimeForSpawn(npc);
 
         npcGo.transform.name = request.Prefab != null

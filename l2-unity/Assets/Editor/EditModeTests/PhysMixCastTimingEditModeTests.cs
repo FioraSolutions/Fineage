@@ -188,6 +188,9 @@ public sealed class PhysMixCastTimingEditModeTests
             "skill_id\tbinding\tvisual_key\th5_effects\tsource\n" +
             "6\tnone\t\t\tSkillgrp.dat:desc=(empty)\n" +
             "99\tnone\t\t\tSkillgrp.dat:desc=(empty)\n",
+            "class\tflying_time\tphase\teffect_class\tattach_on\tattach_bone_name\tb_spawn_on_target\t" +
+            "b_on_multi_target\tb_relative_to_cylinder\toffset_x\toffset_y\toffset_z\tscale_size\tspawn_delay\tb_absolute\teffect_super\n" +
+            "l2_0_skill\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\n",
             out SkillVisualCatalog catalog,
             out error), error);
 

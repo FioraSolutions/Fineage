@@ -22,6 +22,28 @@ public static partial class L2AnimClipPipeline
             return 0;
 
         EditorCurveBinding[] bindings = AnimationUtility.GetCurveBindings(clip);
+        var quatPaths = CollectQuaternionBonePaths(clip, bindings);
+        if (quatPaths.Count == 0)
+            return 0;
+
+        int removed = 0;
+        for (int i = 0; i < bindings.Length; i++)
+        {
+            EditorCurveBinding b = bindings[i];
+            if (!IsRedundantEulerProperty(b.propertyName))
+                continue;
+            if (!quatPaths.Contains(b.path))
+                continue;
+            AnimationUtility.SetEditorCurve(clip, b, null);
+            removed++;
+        }
+
+        removed += StripSerializedEulerEditorCurves(clip, quatPaths);
+        return removed;
+    }
+
+    static HashSet<string> CollectQuaternionBonePaths(AnimationClip clip, EditorCurveBinding[] bindings)
+    {
         var quatPaths = new HashSet<string>();
         for (int i = 0; i < bindings.Length; i++)
         {
@@ -30,22 +52,98 @@ public static partial class L2AnimClipPipeline
                 quatPaths.Add(b.path);
         }
 
-        if (quatPaths.Count == 0)
+        // FBX → standalone .anim via CopySerialized often keeps quats on m_RotationCurves while
+        // duplicate Euler lives in editor float curves (before save flattens quats to m_LocalRotation.*).
+        SerializedObject so = new SerializedObject(clip);
+        so.Update();
+        CollectRotationCurvePaths(so.FindProperty("m_RotationCurves"), quatPaths);
+        return quatPaths;
+    }
+
+    static void CollectRotationCurvePaths(SerializedProperty array, HashSet<string> paths)
+    {
+        if (array == null || !array.isArray)
+            return;
+        for (int i = 0; i < array.arraySize; i++)
+        {
+            SerializedProperty entry = array.GetArrayElementAtIndex(i);
+            SerializedProperty path = entry.FindPropertyRelative("path");
+            if (path == null || path.propertyType != SerializedPropertyType.String)
+                continue;
+            string bone = path.stringValue;
+            if (!string.IsNullOrEmpty(bone))
+                paths.Add(bone);
+        }
+    }
+
+    static bool IsRedundantEulerProperty(string propertyName) =>
+        propertyName.StartsWith("localEulerAngles.", StringComparison.Ordinal)
+        || propertyName.StartsWith("localEulerAnglesRaw.", StringComparison.Ordinal)
+        || propertyName.StartsWith("localEulerAnglesBaked.", StringComparison.Ordinal)
+        || propertyName.StartsWith("m_LocalEulerAngles.", StringComparison.Ordinal);
+
+    static int StripSerializedEulerEditorCurves(AnimationClip clip, HashSet<string> quatPaths)
+    {
+        SerializedObject so = new SerializedObject(clip);
+        so.Update();
+        SerializedProperty eulerCurves = so.FindProperty("m_EulerEditorCurves");
+        if (eulerCurves == null || !eulerCurves.isArray || eulerCurves.arraySize == 0)
             return 0;
 
         int removed = 0;
-        for (int i = 0; i < bindings.Length; i++)
+        for (int i = eulerCurves.arraySize - 1; i >= 0; i--)
         {
-            EditorCurveBinding b = bindings[i];
-            if (!b.propertyName.StartsWith("localEulerAngles.", System.StringComparison.Ordinal))
+            SerializedProperty entry = eulerCurves.GetArrayElementAtIndex(i);
+            SerializedProperty path = entry.FindPropertyRelative("path");
+            SerializedProperty attribute = entry.FindPropertyRelative("attribute");
+            if (path == null || attribute == null)
                 continue;
-            if (!quatPaths.Contains(b.path))
+            if (path.propertyType != SerializedPropertyType.String
+                || attribute.propertyType != SerializedPropertyType.String)
                 continue;
-            AnimationUtility.SetEditorCurve(clip, b, null);
+
+            string bone = path.stringValue;
+            if (string.IsNullOrEmpty(bone) || !quatPaths.Contains(bone))
+                continue;
+            if (!IsRedundantEulerProperty(attribute.stringValue))
+                continue;
+
+            eulerCurves.DeleteArrayElementAtIndex(i);
             removed++;
         }
 
+        if (removed > 0)
+            so.ApplyModifiedPropertiesWithoutUndo();
         return removed;
+    }
+
+    static bool HasRedundantSerializedEulerEditorCurves(AnimationClip clip, HashSet<string> quatPaths)
+    {
+        SerializedObject so = new SerializedObject(clip);
+        so.Update();
+        SerializedProperty eulerCurves = so.FindProperty("m_EulerEditorCurves");
+        if (eulerCurves == null || !eulerCurves.isArray)
+            return false;
+
+        for (int i = 0; i < eulerCurves.arraySize; i++)
+        {
+            SerializedProperty entry = eulerCurves.GetArrayElementAtIndex(i);
+            SerializedProperty path = entry.FindPropertyRelative("path");
+            SerializedProperty attribute = entry.FindPropertyRelative("attribute");
+            if (path == null || attribute == null)
+                continue;
+            if (path.propertyType != SerializedPropertyType.String
+                || attribute.propertyType != SerializedPropertyType.String)
+                continue;
+
+            string bone = path.stringValue;
+            if (string.IsNullOrEmpty(bone) || !quatPaths.Contains(bone))
+                continue;
+            if (IsRedundantEulerProperty(attribute.stringValue))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -99,26 +197,18 @@ public static partial class L2AnimClipPipeline
             return false;
 
         EditorCurveBinding[] bindings = AnimationUtility.GetCurveBindings(clip);
-        var quatPaths = new HashSet<string>();
-        for (int i = 0; i < bindings.Length; i++)
-        {
-            EditorCurveBinding b = bindings[i];
-            if (b.propertyName.StartsWith("m_LocalRotation.", System.StringComparison.Ordinal))
-                quatPaths.Add(b.path);
-        }
-
+        HashSet<string> quatPaths = CollectQuaternionBonePaths(clip, bindings);
         if (quatPaths.Count == 0)
             return false;
 
         for (int i = 0; i < bindings.Length; i++)
         {
             EditorCurveBinding b = bindings[i];
-            if (b.propertyName.StartsWith("localEulerAngles.", System.StringComparison.Ordinal)
-                && quatPaths.Contains(b.path))
+            if (IsRedundantEulerProperty(b.propertyName) && quatPaths.Contains(b.path))
                 return true;
         }
 
-        return false;
+        return HasRedundantSerializedEulerEditorCurves(clip, quatPaths);
     }
 
     [MenuItem("L2/Anims/Apply Creature Loop Flags (SpWait one-shot)")]
