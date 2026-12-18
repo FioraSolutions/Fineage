@@ -41,19 +41,40 @@ public static class L2DecoGenerator
         return ((state >> 16) & 0x7FFFu) / 32767f;
     }
 
-    /// <summary>Official appRound for a non-negative count: floor(x + 0.5).</summary>
+    /// <summary>
+    /// UE2 <c>ATerrainInfo::UpdateDecorations</c>: up to <paramref name="maxPerQuad"/> candidates;
+    /// each succeeds when <c>appSRand() &lt; (alpha/255) * lerp(DensityMin, DensityMax, appSRand())</c>.
+    /// </summary>
+    public static int SpawnCountForDensity(
+        float densityMin, float densityMax, int maxPerQuad, int alpha, ref uint state)
+    {
+        if (alpha <= 0 || maxPerQuad <= 0)
+            return 0;
+        float temp = alpha / 255f;
+        int count = 0;
+        for (int i = 0; i < maxPerQuad; i++)
+        {
+            float randGate = AppFrand(ref state);
+            float randLerp = AppFrand(ref state);
+            float threshold = densityMin + (densityMax - densityMin) * randLerp;
+            if (randGate < temp * threshold)
+                count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>Editor terrain preview helper; uses a zero seed stream (not per-quad deterministic).</summary>
     public static int CountForDensity(float densityMin, float densityMax, int maxPerQuad, int alpha)
     {
-        if (alpha <= 0)
-            return 0;
-        float t = alpha / 255f;
-        float value = densityMin + (densityMax - densityMin) * t;
-        int count = (int)Math.Floor(value + 0.5f);
-        if (count < 0)
-            count = 0;
-        if (maxPerQuad >= 0 && count > maxPerQuad)
-            count = maxPerQuad;
-        return count;
+        uint state = 0;
+        return SpawnCountForDensity(densityMin, densityMax, maxPerQuad, alpha, ref state);
+    }
+
+    /// <summary>Minimum UE coordinate on an axis for quad index 0 (terrain corner at <c>-half</c>, no extra <c>-Scale</c>).</summary>
+    public static float TileMinUe(float origin, int quads, float scale)
+    {
+        return origin - quads * scale * 0.5f;
     }
 
     public static bool IsQuadVisible(int[] words, int quadsX, int qx, int qy)
@@ -70,16 +91,13 @@ public static class L2DecoGenerator
     }
 
     /// <summary>
-    /// Same corner as <c>L2TerrainGenerator</c>: Unity X = UE Y, Unity Z = UE X,
-    /// origin shifted by half the tile plus one sector for the seam.
+    /// Same corner as the terrain mesh: Unity X = UE Y, Unity Z = UE X, minimum at <c>origin - half</c>.
     /// </summary>
     public static void QuadToUnityMeters(
         L2DecoTileFile tile, int qx, int qy, float fx, float fy, out float unityX, out float unityZ)
     {
-        float halfX = tile.QuadsX * tile.ScaleX * 0.5f;
-        float halfY = tile.QuadsY * tile.ScaleY * 0.5f;
-        float minUeX = tile.OriginX - halfX - tile.ScaleX;
-        float minUeY = tile.OriginY - halfY - tile.ScaleY;
+        float minUeX = TileMinUe(tile.OriginX, tile.QuadsX, tile.ScaleX);
+        float minUeY = TileMinUe(tile.OriginY, tile.QuadsY, tile.ScaleY);
         float ueX = minUeX + (qx + fx) * tile.ScaleX;
         float ueY = minUeY + (qy + fy) * tile.ScaleY;
         unityX = ueY / UnrealUnitsPerMeter;
@@ -109,10 +127,11 @@ public static class L2DecoGenerator
                 if (!layer.ShowOnInvisibleTerrain && !IsQuadVisible(tile.VisibilityWords, tile.QuadsX, qx, qy))
                     continue;
                 int alpha = AlphaAt(layer.DensityAlpha, layer.DensityWidth, layer.DensityHeight, qx, qy, tile.QuadsX, tile.QuadsY);
-                int count = CountForDensity(layer.DensityMin, layer.DensityMax, layer.MaxPerQuad, alpha);
+                uint state = QuadState(layer.Seed, qx, qy);
+                int count = SpawnCountForDensity(
+                    layer.DensityMin, layer.DensityMax, layer.MaxPerQuad, alpha, ref state);
                 if (count <= 0)
                     continue;
-                uint state = QuadState(layer.Seed, qx, qy);
                 for (int n = 0; n < count; n++)
                     into.Add(MakeInstance(tile, layer, layerIndex, qx, qy, ref state));
             }

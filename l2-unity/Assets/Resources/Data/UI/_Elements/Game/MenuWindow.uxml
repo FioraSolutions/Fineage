@@ -3,7 +3,7 @@
     <!--
       Interlude MenuWnd — 4 icons flush to bottom-right corner.
       Smallwindow_back chrome + menuButton1–4 (Char/Inventory/Map/System).
-      Pitch 37; left cap trimmed so the strip sits in the screen corner.
+      Pitch 37; 12 px left gutter carries InterludeSmallWndLeftRail (blue frame + gold caps).
     -->
     <ui:VisualElement name="MenuWindow" class="menu-window" picking-mode="Position">
         <ui:VisualElement name="MenuWndBack" class="menu-window-back" picking-mode="Ignore">

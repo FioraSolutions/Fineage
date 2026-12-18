@@ -62,6 +62,20 @@ public partial class AnimationManager
         AnimPlayback.PrepareGesture(controller);
 
         Animator animator = controller.GetAnimator();
+        float playSeconds = clipLength;
+        if (animator != null
+            && AnimPlayback.IsPostureAnimatorState(stateName)
+            && TryFindNamedClipLength(animator, stateName, out float postureClipLen)
+            && TryOfficialPostureWallClock(
+                ResolvePostureClipNameForNotify(animator, stateName),
+                controller.GetAnimatorName(),
+                out float officialWallClock))
+        {
+            float postureRate = AnimPlayback.PostureAnimatorRate(postureClipLen, officialWallClock);
+            AnimPlayback.SetAnimatorSpeed(animator, postureRate);
+            playSeconds = officialWallClock;
+        }
+
         if (snapToEnd && animator != null)
         {
             animator.Play(stateName, 0, 1f);
@@ -74,7 +88,65 @@ public partial class AnimationManager
 
         if (isPickup)
             return AnimPlayback.PickupPlaySeconds(clipLength);
-        return Mathf.Max(0.4f, clipLength);
+        return Mathf.Max(0.4f, playSeconds);
+    }
+
+    static bool TryOfficialPostureWallClock(string clipName, string ownerMeshAnimation, out float officialSeconds)
+    {
+        officialSeconds = 0f;
+        if (!AnimNotifySequenceResolver.TryResolve(
+                clipName, ownerMeshAnimation, out string animation, out string sequence, out _))
+            return false;
+
+        AnimNotifyTable.Load();
+        if (string.IsNullOrEmpty(animation)
+            || !AnimNotifyTable.TryGetByMeshSequence(animation, sequence, out var bindings)
+            || bindings == null
+            || bindings.Count == 0)
+            return false;
+
+        float rate = bindings[0].Rate;
+        int frames = bindings[0].FrameCount;
+        if (rate <= 0f || frames <= 0)
+            return false;
+
+        officialSeconds = frames / rate;
+        return true;
+    }
+
+    static string ResolvePostureClipNameForNotify(Animator animator, string stateName)
+    {
+        if (animator == null || string.IsNullOrEmpty(stateName))
+            return stateName;
+
+        RuntimeAnimatorController rac = animator.runtimeAnimatorController;
+        if (rac == null)
+            return stateName;
+
+        AnimationClip[] clips = rac.animationClips;
+        for (int i = 0; i < clips.Length; i++)
+        {
+            AnimationClip clip = clips[i];
+            if (clip == null)
+                continue;
+            if (clip.name.IndexOf(stateName, StringComparison.OrdinalIgnoreCase) >= 0)
+                return clip.name;
+        }
+
+        for (int i = 0; i < clips.Length; i++)
+        {
+            AnimationClip clip = clips[i];
+            if (clip == null)
+                continue;
+            if (stateName.Equals("sit", StringComparison.OrdinalIgnoreCase)
+                && clip.name.IndexOf("ChairSit", StringComparison.OrdinalIgnoreCase) >= 0)
+                return clip.name;
+            if (stateName.Equals("stand", StringComparison.OrdinalIgnoreCase)
+                && clip.name.IndexOf("ChairStand", StringComparison.OrdinalIgnoreCase) >= 0)
+                return clip.name;
+        }
+
+        return stateName;
     }
 
     public float PlayGesture(int objectId, string stateName)

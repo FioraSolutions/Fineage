@@ -29,7 +29,7 @@ public class L2DecoLayerArchiveTests
         Assert.Equal(20, layer.MaxPerQuad);
         Assert.Equal(300f, layer.FadeMinUu);
         Assert.Equal(1500f, layer.FadeMaxUu);
-        Assert.Equal(10f, layer.DensityMin);
+        Assert.Equal(50f, layer.DensityMin);
         Assert.Equal(50f, layer.DensityMax);
         Assert.Equal(3f, layer.ScaleZMax);
         Assert.Equal(new byte[] { 255, 0, 0, 0 }, layer.DensityAlpha);
@@ -62,11 +62,26 @@ public class L2DecoLayerArchiveTests
     }
 
     [Fact]
-    public void CountForDensity_follows_the_official_lerp_and_cap()
+    public void SpawnCountForDensity_matches_ue2_candidate_loop()
     {
-        Assert.Equal(0, L2DecoGenerator.CountForDensity(10f, 50f, 20, 0));
-        Assert.Equal(20, L2DecoGenerator.CountForDensity(10f, 50f, 20, 255));
-        Assert.Equal(10, L2DecoGenerator.CountForDensity(10f, 50f, 20, 1));
+        Assert.Equal(0, SpawnAt(50f, 50f, 20, 0, 123));
+        Assert.Equal(20, SpawnAt(50f, 50f, 20, 255, 0));
+        int low = SpawnAt(10f, 50f, 20, 1, 42);
+        Assert.InRange(low, 0, 9);
+        uint a = QuadState(42, 3, 7);
+        uint b = QuadState(42, 3, 7);
+        Assert.Equal(SpawnAt(10f, 50f, 20, 128, a), SpawnAt(10f, 50f, 20, 128, b));
+    }
+
+    static int SpawnAt(float min, float max, int cap, int alpha, uint seed)
+    {
+        uint state = seed;
+        return L2DecoGenerator.SpawnCountForDensity(min, max, cap, alpha, ref state);
+    }
+
+    static uint QuadState(int seed, int qx, int qy)
+    {
+        return unchecked((uint)seed + (uint)qx + ((uint)qy << 16));
     }
 
     [Fact]
@@ -147,8 +162,8 @@ public class L2DecoLayerArchiveTests
         tile.QuadsX = 256;
         tile.QuadsY = 256;
         L2DecoGenerator.QuadToUnityMeters(tile, 0, 0, 0f, 0f, out float unityX, out float unityZ);
-        Assert.Equal(229248f / L2WorldUnits.UuPerMeter, unityX, 3);
-        Assert.Equal(-98432f / L2WorldUnits.UuPerMeter, unityZ, 3);
+        Assert.Equal(229376f / L2WorldUnits.UuPerMeter, unityX, 3);
+        Assert.Equal(-98304f / L2WorldUnits.UuPerMeter, unityZ, 3);
     }
 
     [Fact]
@@ -229,7 +244,7 @@ public class L2DecoLayerArchiveTests
         layer.MaxPerQuad = 20;
         layer.FadeMinUu = 300f;
         layer.FadeMaxUu = 1500f;
-        layer.DensityMin = 10f;
+        layer.DensityMin = 50f;
         layer.DensityMax = 50f;
         layer.ScaleXMin = 1f;
         layer.ScaleXMax = 3f;

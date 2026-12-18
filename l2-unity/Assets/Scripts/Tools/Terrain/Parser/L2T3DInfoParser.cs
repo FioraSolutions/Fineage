@@ -114,7 +114,7 @@ public partial class L2T3DInfoParser {
                         }
 
                         if (line.StartsWith("DrawScale3D=")) {
-                            mesh.drawScale3D = L2MetaDataUtils.ParseVector3(line);
+                            mesh.drawScale3D = L2MetaDataUtils.ParseDrawScale3D(line);
                             mesh.hasDrawScale3D = true;
                         }
 

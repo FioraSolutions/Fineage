@@ -187,6 +187,81 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             + string.Join(" || ", failures.Take(12)));
     }
 
+    [Test]
+    public void MOrc_back_hair_bones_stay_on_anim_skeleton_after_ChairSit_sample()
+    {
+        const string actor = "MOrc";
+        const string familyFolder = "Orc";
+        const string bhFbx = AnimRootAssets + "/Orc/MOrc/Models/MOrc_m000_m00_bh.fbx";
+        const string sitClipPath =
+            AnimRootAssets + "/Orc/MOrc/Clips/MOrc_m000_b.ao_ChairSit_MOrc.anim";
+
+        Assert.IsTrue(AssetExists(bhFbx), "MOrc back-hair fbx missing: " + bhFbx);
+        Assert.IsTrue(
+            TryLoadAnimSkeletonPrefab(familyFolder, actor, out GameObject animPrefab, out _),
+            "MOrc anim prefab missing");
+        AnimationClip sitClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(sitClipPath);
+        Assert.IsNotNull(sitClip, "ChairSit clip missing: " + sitClipPath);
+        GameObject partPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(bhFbx);
+        Assert.IsNotNull(partPrefab, bhFbx);
+
+        GameObject rigRoot = new GameObject("rig_morc_bh_sit");
+        try
+        {
+            var model = new GameObject("model");
+            model.transform.SetParent(rigRoot.transform, false);
+
+            GameObject anim = Object.Instantiate(animPrefab);
+            anim.name = actor + "_anim";
+            anim.transform.SetParent(model.transform, false);
+            var sync = anim.GetComponent<SkinnedMeshSync>();
+            Assert.IsNotNull(sync);
+            sync.CaptureAnimRestPose();
+
+            const string partName = "MOrc_m000_m00_bh";
+            sitClip.SampleAnimation(anim, sitClip.length * 0.65f);
+            InstantiatePartAndSync(model, partPrefab, partName, sync);
+
+            Transform animRoot = sync.transform;
+            Transform head = FindDeepChild(anim.transform, "Bip01_head");
+            Assert.IsNotNull(head, "Bip01_head missing on MOrc anim");
+
+            SkinnedMeshRenderer bhSmr = null;
+            foreach (SkinnedMeshRenderer smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr != null && smr.name.IndexOf("_bh", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    bhSmr = smr;
+                    break;
+                }
+            }
+
+            Assert.IsNotNull(bhSmr, "MOrc _bh SMR missing after sync");
+            Assert.IsNotEmpty(bhSmr.bones);
+            foreach (Transform bone in bhSmr.bones)
+            {
+                if (bone == null)
+                    continue;
+                Assert.IsTrue(
+                    bone.IsChildOf(animRoot),
+                    "bone " + bone.name + " must be under anim root after ChairSit sample");
+            }
+
+            Transform dummy10 = FindMappedBoneOnBh(model, partName, "Dummy10");
+            if (dummy10 != null)
+            {
+                Assert.IsTrue(
+                    dummy10.IsChildOf(head) || dummy10 == head,
+                    "Dummy10 hair chain must parent to Bip01_head, got parent="
+                    + (dummy10.parent != null ? dummy10.parent.name : "(null)"));
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(rigRoot);
+        }
+    }
+
     /// <summary>
     /// Back-hair part bones must be placed from anim rest + part bindposes, not live head pose mid-clip.
     /// </summary>

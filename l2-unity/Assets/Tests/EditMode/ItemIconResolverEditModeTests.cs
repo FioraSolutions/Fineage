@@ -18,7 +18,6 @@ public sealed class ItemIconResolverEditModeTests
 {
     private const string FixturePath = "Tests/EditMode/Fixtures/gm-shop-item-icons.json";
 
-  private static readonly string[] KnownMissingIcons = { "accessary_mask_of_chaotic_i00" };
 
     private static List<(int Id, string Icon)> LoadGmItems()
     {
@@ -107,7 +106,7 @@ public sealed class ItemIconResolverEditModeTests
     }
 
     [Test]
-    public void Gm_shop_items_without_an_icon_file_are_exactly_the_known_missing_icons()
+    public void Gm_shop_items_without_an_icon_file_are_none()
     {
         var onDisk = IconFilesOnDisk();
         var missing = LoadGmItems()
@@ -116,16 +115,32 @@ public sealed class ItemIconResolverEditModeTests
             .Distinct()
             .OrderBy(n => n)
             .ToArray();
-        CollectionAssert.AreEqual(KnownMissingIcons, missing);
+        CollectionAssert.IsEmpty(missing);
     }
 
+    /// <summary>Regression for #2129: wrong etcitemgrp icon stems and one missing mask export.</summary>
     [Test]
-    public void A_missing_enumerated_icon_throws_with_item_id_and_reference()
+    public void Issue2129_items_have_icon_names_and_indexed_pngs()
     {
-        var ex = Assert.Throws<InterludeDataMissingException>(() =>
-            ItemIconResolver.Resolve(9208, "icon.accessary_mask_of_chaotic_i00", _ => null));
-        StringAssert.Contains("9208", ex.DataId);
-        StringAssert.Contains("accessary_mask_of_chaotic_i00", ex.Message);
+        var onDisk = IconFilesOnDisk();
+        var rows = new (int Id, string Icon)[]
+        {
+            (9162, "icon.etc_sign_i00"),
+            (9168, "icon.etc_stone_piece_i00"),
+            (9169, "icon.etc_trans_form_i00"),
+            (9170, "icon.etc_madicine_bottle_i00"),
+            (9171, "icon.etc_wise_man_stone_i00"),
+            (9176, "icon.etc_wise_man_stone_i02"),
+            (9208, "icon.accessary_mask_of_chaotic_i00"),
+        };
+        foreach (var (id, icon) in rows)
+        {
+            string name = ItemIconResolver.CleanName(icon);
+            Assert.IsFalse(string.IsNullOrEmpty(name), id + " icon name");
+            Assert.IsTrue(onDisk.Contains(name.ToLowerInvariant()), id + " missing png " + name);
+            Assert.True(ItemIconIndex.TryGetResourcePath(icon, out string path, out string why), why);
+            Assert.IsNotNull(ItemIconResolver.Resolve(id, icon, _ => Texture2D.whiteTexture));
+        }
     }
 
     [Test]

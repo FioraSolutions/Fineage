@@ -50,6 +50,7 @@ python3 scripts/check-single-urp-global-settings.py
 python3 scripts/check-unity-editmode-guards.py
 bash scripts/check-interlude-javac.sh
 python3 -m unittest -q tools/interlude/test_merge_level_bsp.py
+python3 scripts/test_l2_drawscale3d_parse.py
 python3 tools/interlude-extract/build_staticmesh_material_shader_roles.py --check
 python3 tools/interlude-extract/lobby_mesh_resolve.py --check
 python3 tools/interlude-extract/check_lobby_camera_zone.py
@@ -60,6 +61,9 @@ python3 scripts/check-ue2-material-single-path.py
 python3 scripts/check-render-state-writers.py --self-test
 python3 scripts/check-render-state-writers.py
 python3 scripts/check-texture-alpha-import.py
+python3 scripts/check-texture-dimensions.py --self-test
+python3 scripts/check-texture-dimensions.py
+python3 scripts/test_texture_export_optimize.py
 unknown_arg_err="$(mktemp)"
 set +e
 bash scripts/login-lobby-rebuild.sh --not-a-real-flag >"$unknown_arg_err" 2>&1
