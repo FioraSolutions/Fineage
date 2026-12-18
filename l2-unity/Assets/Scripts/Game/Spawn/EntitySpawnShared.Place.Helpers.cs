@@ -7,9 +7,9 @@ public static partial class EntitySpawnShared
     static readonly HashSet<int> _awaitingItemGround = new HashSet<int>();
 
     /// <summary>
-    /// Snap to walkable mesh within server-Y tolerance, then settle feet.
+    /// Snap to walkable mesh within server-Y tolerance.
     /// Returns false when no walkable surface is present yet (caller may await tile).
-    /// Never SettleFeet against a phantom floor — that buries pawns when the tile is missing.
+    /// Never snap against a phantom floor — that buries pawns when the tile is missing.
     /// </summary>
     static bool TryApplyGroundSnap(GameObject go, EntityIdentity identity)
     {
@@ -35,9 +35,6 @@ public static partial class EntitySpawnShared
         identity.Position = snapped;
         WorldPlacement.ApplyPose(go, snapped, identity.Heading);
 
-        Vector3 afterFeet = WorldPlacement.SettleFeet(go, snapped);
-        if ((afterFeet - snapped).sqrMagnitude >= 0.0001f)
-            identity.Position = afterFeet;
 
         L2OverheadAnchor.Invalidate(identity.Id);
         return true;

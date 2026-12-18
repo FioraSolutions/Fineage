@@ -44,7 +44,10 @@ public sealed class PlayerPawnCollisionSpawnEditModeTests
             PlayerPawnCollisionApply.BindCharacterController(go, appearance);
             float expectedH = L2NameplateAnchor.CollisionHeightToUnityMeters(appearance.CollisionHeight);
             Assert.AreEqual(expectedH, cc.height, 1e-4f);
-            Assert.AreEqual(new Vector3(0f, expectedH * 0.5f, 0f), cc.center);
+            float expectedSkin = Mathf.Clamp(cc.radius * 0.1f, 0.01f, 0.02f);
+            Assert.AreEqual(expectedSkin, cc.skinWidth, 1e-5f);
+            Assert.AreEqual(new Vector3(0f, expectedH * 0.5f + expectedSkin, 0f), cc.center);
+            Assert.AreEqual(0f, cc.center.y - cc.height * 0.5f - cc.skinWidth, 1e-5f, "contact bottom of the controller is at the feet root");
         }
         finally
         {

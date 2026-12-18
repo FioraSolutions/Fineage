@@ -7,8 +7,7 @@ public static partial class EntitySpawnShared
         new System.Collections.Generic.HashSet<int>();
 
     /// <summary>
-    /// Hero and remote CharInfo spawn: collision on appearance, optional retail CC bind, root placement, local feet
-    /// settle when the hero is simulated, and a FixedUpdate await when walk mesh is not in physics yet.
+    /// Hero and remote CharInfo spawn: collision on appearance, optional retail CC bind, root placement, and a FixedUpdate await when walk mesh is not in physics yet.
     /// </summary>
     public static bool PlaceUserPawnForSpawn(
         GameObject go,
@@ -38,32 +37,10 @@ public static partial class EntitySpawnShared
 
         bool grounded = PlaceUserPawnAtServer(go, identity, race, serverUnityPos, rotation);
 
-        if (localSimulatedCharacterController)
-            SettleLocalUserPawnFeet(go, identity);
-
         if (!grounded)
             EnsureAwaitUserGroundSnap(go, identity, race, appearance, classId, sex, localSimulatedCharacterController);
 
         return grounded;
-    }
-
-    /// <summary>
-    /// Lifts the local hero when the retail capsule was clipped into the walk mesh (same rule as
-    /// <see cref="PlayerController"/> move recovery).
-    /// </summary>
-    public static void SettleLocalUserPawnFeet(GameObject go, EntityIdentity identity)
-    {
-        if (go == null || identity == null)
-            return;
-
-        if (!WorldPlacement.TryLiftOutOfFloor(go.transform.position, out float deck))
-            return;
-
-        Vector3 p = go.transform.position;
-        p.y = deck;
-        WorldPlacement.ApplyPose(go, p, go.transform.rotation);
-        identity.Position = p;
-        L2OverheadAnchor.Invalidate(identity.Id);
     }
 
     static void EnsureAwaitUserGroundSnap(
@@ -139,8 +116,6 @@ public static partial class EntitySpawnShared
                 if (!PlaceUserPawn(go, identity, race, reference, go.transform.rotation))
                     continue;
 
-                if (localSimulatedCharacterController)
-                    SettleLocalUserPawnFeet(go, identity);
                 yield break;
             }
         }
