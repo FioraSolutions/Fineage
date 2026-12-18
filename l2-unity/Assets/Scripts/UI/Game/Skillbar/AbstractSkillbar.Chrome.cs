@@ -25,7 +25,7 @@ public abstract partial class AbstractSkillbar
             {
                 // The rail fills the whole drag gutter, so it is the only painter here; stamping a
                 // second plate tile onto the same host would just be overpainted by it.
-                L2InterludeHudVerticalFrame.PaintHostRail(drag, GetType().Name);
+                InterludeHudLeftFrameRail.PaintEdgeHost(drag, GetType().Name);
             }
         }
 
