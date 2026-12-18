@@ -112,9 +112,11 @@ public partial class TargetWindow
         if (_windowEle == null)
             return;
 
-        bool hasProperties = _expanded
-            && _propertiesRow != null
-            && _propertiesRow.childCount > 0;
+        bool pledgeOpen = PledgePanelOpen;
+        bool hasProperties = pledgeOpen
+            || (_expanded
+                && _propertiesRow != null
+                && _propertiesRow.childCount > 0);
 
         if (hasProperties)
             _windowEle.AddToClassList("expanded");

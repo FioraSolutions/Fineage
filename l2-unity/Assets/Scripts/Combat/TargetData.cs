@@ -12,6 +12,7 @@ public class TargetData
     [SerializeField] private ObjectData _data;
     [SerializeField] private float _distance;
     private string hexColor;
+    public string HexColor => hexColor;
     public Status Status { get { return _entity != null && _entity.Status != null ? _entity.Status : _status; } }
     public Stats Stats { get { return _entity != null && _entity.Stats != null ? _entity.Stats : _stats; } }
     public EntityIdentity Identity { get { return _identity; } }

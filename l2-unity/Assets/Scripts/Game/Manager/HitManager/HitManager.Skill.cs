@@ -55,6 +55,7 @@ public partial class HitManager
         RemoteMeleeHit booked;
         if (_remoteHits.TryGetValue(attackerId, out booked) && booked == swing)
             _remoteHits.Remove(attackerId);
+        ReleaseDeferredHpOfSwing(swing);
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.skill.cancel", "atk=" + attackerId + " skill=" + (swing != null ? swing.SkillId : 0));
     }
@@ -84,6 +85,7 @@ public partial class HitManager
         _skillAwaitingRows.Remove(attackerId);
         swing.Packet = packet;
         swing.HitCount = rows.Length;
+        BookDeferredHpRows(swing);
         RemoteMeleeHit booked;
         bool stillBooked = _remoteHits.TryGetValue(attackerId, out booked) && booked == swing;
         if (CombatTrace.Enabled)

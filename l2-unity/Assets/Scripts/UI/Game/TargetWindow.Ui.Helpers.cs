@@ -33,11 +33,11 @@ public partial class TargetWindow : L2Window
     // player target in expanded mode, RankName for a player rank, and barMP for self / own pet. Our expand
     // exists only for NPC properties and ShouldHideHpBar hides the gauges for self / players, so none of
     // these show; left visible they spilled "Cla.. All.." below the 46 px plate and drew an empty MP strip.
+    // The clan / alliance text is owned by TargetWindow.Pledge.cs (shown for an expanded player target).
     static readonly string[] RetailHiddenControls =
     {
         "RankName", "barMP",
-        "txtPledge", "texPledgeCrest", "txtPledgeName",
-        "txtAlliance", "texPledgeAllianceCrest", "txtPledgeAllianceName",
+        "texPledgeCrest", "texPledgeAllianceCrest",
     };
 
     readonly VisualElement[] _retailHidden = new VisualElement[RetailHiddenControls.Length];

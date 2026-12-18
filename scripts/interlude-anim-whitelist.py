@@ -76,7 +76,13 @@ def anim_tween_sequence_from_name(name: str) -> str | None:
     if idx >= 0:
         if idx + 4 >= len(name):
             return None
-        return name[idx + 4 :]
+        # Resources takes may nest the Model prefix again (LineageNPCs `mesh.ao_ao_Seq`):
+        # mirror InterludeAnimClipNameParse.AnimTweenSequenceFromClipName, which strips
+        # every leading `ao_` so the suffix is the AnimTween sequence id.
+        suffix = name[idx + 4 :]
+        while suffix.lower().startswith("ao_") and len(suffix) > 3:
+            suffix = suffix[3:]
+        return suffix
     if "." in name or "\\" in name or "/" in name:
         return None
     return name

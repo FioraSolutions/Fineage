@@ -74,6 +74,7 @@ public partial class L2InstancedPropRenderer
           Radii = _cellRadii,
           FrustumPlanes = _frustumPlanesNative,
           CameraPosition = new float3(cameraPos.x, cameraPos.y, cameraPos.z),
+          DistanceOrigin = (float3)VisibilityDistanceOrigin.Resolve(cameraPos),
           MaxDrawDistance = maxDistance,
           Visible = _visible,
       };

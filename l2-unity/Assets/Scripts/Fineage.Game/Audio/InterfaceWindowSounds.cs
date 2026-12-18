@@ -18,6 +18,7 @@ public static class InterfaceWindowSounds
     /// <c>missing wave package="" name="click_03"</c> on every press; a qualified token names the package.
     /// </summary>
     public const string SlotClickToken = "ItemSound.click_3";
+    public const string ButtonClickToken = "InterfaceSound.click_01";
 
     public static Func<string> TextOverride;
     public static Action<string> ErrorLogged;

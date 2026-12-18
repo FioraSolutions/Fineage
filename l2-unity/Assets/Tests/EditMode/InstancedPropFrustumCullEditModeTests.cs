@@ -24,6 +24,7 @@ public sealed class InstancedPropFrustumCullEditModeTests
         Radii = radii,
         FrustumPlanes = planes,
         CameraPosition = float3.zero,
+        DistanceOrigin = float3.zero,
         MaxDrawDistance = 100f,
         Visible = visible,
     };
@@ -62,6 +63,7 @@ public sealed class InstancedPropFrustumCullEditModeTests
         Radii = radii,
         FrustumPlanes = planes,
         CameraPosition = cam.transform.position,
+        DistanceOrigin = cam.transform.position,
         MaxDrawDistance = 50f,
         Visible = visible,
     };
