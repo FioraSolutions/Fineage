@@ -155,11 +155,13 @@ public sealed class Ue2WorldSoundEditModeTests
     }
 
     [Test]
-    public void Hitch_larger_than_the_authored_step_does_not_replay_the_range()
+    public void Hitch_larger_than_the_authored_step_keeps_only_the_latest_sound()
     {
+        // The crossed range is still playback (#2453): swing cues fire, sounds collapse to the latest one.
         AnimNotifyPlaybackWindow.Result hitch = AnimNotifyPlaybackWindow.Step(
             hasLast: true, lastNormalized: 0.05f, cycle: 0.95f, deltaSeconds: 0.016f, rate: 30f, frameCount: 30);
-        Assert.IsFalse(hitch.Emit);
+        Assert.IsTrue(hitch.Emit);
+        Assert.IsTrue(AnimNotifyPlaybackWindow.ShouldPlayOnlyLatest(hitch.Span, hitch.OneFrame));
         Assert.IsNull(hitch.Error);
         Assert.AreEqual(0.95f, hitch.Cursor, 0.0001f);
 

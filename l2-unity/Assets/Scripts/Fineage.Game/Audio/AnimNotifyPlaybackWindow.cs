@@ -1,7 +1,9 @@
 /// <summary>
 /// Decides which slice of a normalized anim sequence may fire notifies this step.
-/// A jump larger than the elapsed time at the authored rate is a discontinuity:
-/// the cursor snaps and the skipped range is not replayed.
+/// Every forward advance of the same clip is playback, whatever its speed: attack states run at patkspd and
+/// locomotion at run_speed / walk_speed, so a frame may cover more than the authored rate (#2453, #2455). The notifies
+/// crossed in that advance fire on this frame (a span wider than one authored frame keeps only the latest sound,
+/// swing cues always fire). Only a mid-cycle join without history skips notifies that already passed.
 /// A span wider than one authored frame keeps only the latest sound notify.
 /// </summary>
 public static class AnimNotifyPlaybackWindow
@@ -85,12 +87,14 @@ public static class AnimNotifyPlaybackWindow
         float span = wrapped ? (1f - lastNormalized) + cycle : cycle - lastNormalized;
         if (span < 0f)
             span = 0f;
-        float budget = deltaSeconds * rate / frameCount + result.OneFrame;
+        // deltaSeconds is the wall-clock frame time, not the clip time: comparing the advance with the authored
+        // rate treated a swing sped up by patkspd (or a run sped up by run_speed) as a seek and dropped its
+        // AnimNotify_AttackShot / footstep rows.
         result.Span = span;
         result.Wrapped = wrapped;
         result.FromExclusive = lastNormalized;
         result.ToInclusive = cycle;
-        result.Emit = span <= budget;
+        result.Emit = true;
         return result;
     }
 
