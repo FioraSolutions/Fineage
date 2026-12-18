@@ -27,7 +27,8 @@ public sealed class QuestTreeView : IDisposable
     readonly Dictionary<string, Texture2D> _textures = new();
     VisualElement _tooltip;
     PlayerInventory _hookedInventory;
-    bool _checked;
+    // xdat QuestTreeWnd.chkNpcPosBox: checked = true.
+    bool _checked = true;
     int _pendingAbortQuestId;
 
     public QuestTreeView(VisualElement host)
@@ -44,6 +45,13 @@ public sealed class QuestTreeView : IDisposable
         _tree.style.right = 0;
         _tree.style.bottom = 0;
         treeHost.Add(_tree);
+        // Shared Interlude scrollbar (#2461); the TreeCtrl bar sits on the right edge in the original.
+        _tree.AddToClassList("l2-scroll-view");
+        _tree.verticalScrollerVisibility = ScrollerVisibility.Auto;
+        _tree.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+        VisualElement scrollContainer = _tree.Q(className: "unity-scroll-view__content-and-vertical-scroll-container");
+        if (scrollContainer != null)
+            scrollContainer.style.flexDirection = FlexDirection.Row;
 
         _count = Control("txtQuestNum") as Label ?? throw new InvalidDataException($"[QuestTree] {Wnd}.txtQuestNum is not a TextBox label.");
         if (Control("txt324") is Label caption)
@@ -101,7 +109,7 @@ public sealed class QuestTreeView : IDisposable
 
     static string Sys(int id)
     {
-        string s = TablePacketServices.SysStrings?.Get(id);
+        string s = TablePacketServices.SysStrings?.GetInterlude(id);
         if (string.IsNullOrEmpty(s))
             throw new InvalidDataException($"[QuestTree] sysstring {id} is missing (sysstring-e.dat).");
         return s;
@@ -128,7 +136,14 @@ public sealed class QuestTreeView : IDisposable
         if (frame == null)
             throw new FileNotFoundException($"[QuestTree] checkbox texture Resources/{(_checked ? InterludeCheckBox.CheckedTexturePath : InterludeCheckBox.UncheckedTexturePath)} is missing.");
         box.style.backgroundImage = new StyleBackground(frame);
+        _check.style.flexDirection = FlexDirection.Row;
+        _check.style.alignItems = Align.Center;
         _check.Add(box);
+        // xdat chkNpcPosBox titleIndex 860 = "Location".
+        Label label = TextAt(Sys(860), Title, 4, 0);
+        label.name = "chkNpcPosBoxLabel";
+        label.style.fontSize = 9;
+        _check.Add(label);
     }
 
     // ---- tree (events 700/710/720) ----
@@ -465,7 +480,7 @@ public sealed class QuestTreeView : IDisposable
     {
         var label = new Label(text) { pickingMode = PickingMode.Ignore };
         label.style.color = color;
-        label.style.fontSize = 11;
+        label.style.fontSize = 9;
         label.style.marginLeft = offX;
         label.style.marginTop = offY;
         label.style.paddingLeft = 0;
