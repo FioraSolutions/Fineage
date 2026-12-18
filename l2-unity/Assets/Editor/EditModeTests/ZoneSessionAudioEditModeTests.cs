@@ -114,4 +114,23 @@ public sealed class ZoneSessionAudioEditModeTests
 
         return false;
     }
+
+    [Test]
+    public void EnsureClipHierarchy_lazily_creates_2d_channels_before_awake()
+    {
+        var go = new GameObject("audio-service-lazy-2d-test");
+        go.SetActive(false);
+        try
+        {
+            AudioService svc = go.AddComponent<AudioService>();
+            svc.EnsureClipHierarchy();
+            Assert.IsNotNull(go.transform.Find("ClipChannels/OneShot2D"));
+            Assert.IsNotNull(go.transform.Find("ClipChannels/Voice"));
+            Assert.IsNotNull(go.transform.Find("ClipChannels/Cast"));
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
+    }
 }

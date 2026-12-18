@@ -34,10 +34,10 @@ public partial class ServerSelectWindow : L2Window
     private void Update() {
         if (!_isWindowHidden) {
             if (PollInput.EscapeDown) {
-                AudioPacketServices.Audio.PlayUISound("click_01");
+                AudioPacketServices.Audio.PlayUISound(InterfaceWindowSounds.ButtonClickToken);
                 CancelButtonPressed();
             } else if (PollInput.EnterDown) {
-                AudioPacketServices.Audio.PlayUISound("click_01");
+                AudioPacketServices.Audio.PlayUISound(InterfaceWindowSounds.ButtonClickToken);
                 ConfirmButtonPressed();
             }
         }
