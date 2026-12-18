@@ -51,6 +51,11 @@ public partial class SelectableCharacterEntity : MonoBehaviour
     }
 
     private void Update() {
+        TickLobbyArrival();
+    }
+
+    /// <summary>Lobby pawn slot walk + arrival facing (runs from Update).</summary>
+    public void TickLobbyArrival() {
         float ditanceToDestination = Vector3.Distance(_destination, transform.position);
         if(ditanceToDestination > 0.05f) {
             if(!_walking) {

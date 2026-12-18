@@ -39,17 +39,14 @@ public partial class CharCreationWindow
         pawnRotateWindow.style.display = DisplayStyle.None;
     }
 
-    private void ToggleZoomin(bool removeOnly) {
-        if(pawnZoominButton.ClassListContains("toggle")) {
-            LoginCamera.ZoomOut();
-
-            pawnZoominButton.RemoveFromClassList("toggle");
-        } else {
-
-            LoginCamera.ZoomIn();
-
+    // Zoom state lives on the lobby camera (body <-> face), so the icon follows the real view even
+    // after hair/face arrows moved the camera to the head view (#2347).
+    private void ToggleZoomin() {
+        bool zoomed = Creator.PawnView.ToggleDetailZoom();
+        if (zoomed)
             pawnZoominButton.AddToClassList("toggle");
-        }
+        else
+            pawnZoominButton.RemoveFromClassList("toggle");
     }
 
 }
