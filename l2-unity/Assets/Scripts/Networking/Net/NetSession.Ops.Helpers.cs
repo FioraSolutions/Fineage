@@ -24,21 +24,38 @@ public sealed partial class NetSession : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Tears down active lobby/zone sockets and session state without destroying the DDOL host owned by
+    /// <see cref="AppLifetimeScope"/>, so the player can log back in after an in-game restart or disconnect.
+    /// </summary>
+    public void DisconnectSession(string reason = "disconnect")
+    {
+        BumpZoneEpoch(reason);
+        MagicSkillPresentation.EndSession();
+        _lobbyFlow?.ResetForDisconnect();
+        NetTransport previousZone = _zone;
+        _zone = null;
+        previousZone?.Dispose();
+        _helloZone = false;
+        _zoneConnecting = false;
+        CharacterId = 0;
+        SessionObjectId = 0;
+        QuestTutorialClientEvents.SetEnabled(0, true);
+        _zoneClipAudio?.EndZoneSession();
+    }
+
     void OnDestroy()
     {
         if (_hostSessionTeardownCompleted)
             return;
         _hostSessionTeardownCompleted = true;
 
-        BumpZoneEpoch("session-destroy");
-        // The one end of a session (restart / disconnect / quit all destroy this component): drop the static cast state.
-        MagicSkillPresentation.EndSession();
-        _lobbyFlow?.Dispose();
-        _zone?.Dispose();
+        bool hasClipAudio = _zoneClipAudio != null;
+        DisconnectSession("session-destroy");
         if (Instance == this)
             Instance = null;
 
-        if (_zoneClipAudio == null)
+        if (!hasClipAudio)
         {
             throw new InvalidOperationException(
                 "[NetSession] Zone clip audio was not bound — create the host via CreateForCompositionRoot(IZoneSessionClipAudio) " +
@@ -46,7 +63,6 @@ public sealed partial class NetSession : MonoBehaviour
         }
 
         Application.quitting -= SynchronizeDestroyOnApplicationQuitting;
-        _zoneClipAudio.EndZoneSession();
     }
 
     public void BindDomainSink(IWorldDomainSink sink) => _sink = sink;

@@ -87,19 +87,23 @@ public sealed partial class AppLifetimeScope : LifetimeScope
     /// Production: called from <see cref="Configure"/> after <see cref="Install"/>.
     /// EditMode graph tests call <see cref="Install"/> only and register <see cref="IZoneSessionClipAudio"/> themselves.
     /// </summary>
+    sealed class LivePacketZoneClipAudio : IZoneSessionClipAudio
+    {
+        public void EndZoneSession() => AudioPacketServices.Service?.EndZoneSession();
+    }
+
     internal static void RegisterBootstrapZoneSessionClipAudio(IContainerBuilder builder)
     {
         builder.Register<IZoneSessionClipAudio>(resolver =>
         {
-            AudioService svc = AudioPacketServices.Service;
-            if (svc == null)
+            if (AudioPacketServices.Service == null)
             {
                 throw new InvalidOperationException(
                     "[AppLifetimeScope] AudioPacketServices.Service is null when resolving IZoneSessionClipAudio. " +
                     "AudioSessionBootstrap.EnsureSession must run in the app build callback before NetSession is created.");
             }
 
-            return svc;
+            return new LivePacketZoneClipAudio();
         }, Lifetime.Singleton);
     }
 

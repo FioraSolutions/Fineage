@@ -34,14 +34,30 @@ public sealed partial class NetLobbyFlow
         DisposeLobby();
     }
 
+    public bool IsLobbyConnected => _lobby != null && _lobby.Connected;
+
     public void DisposeLobby()
     {
-        _lobby?.Dispose();
+        NetTransport previous = _lobby;
         _lobby = null;
+        previous?.Dispose();
     }
 
-    void OnLobbyClosed(string reason)
+    public void ResetForDisconnect()
     {
+        _awaitingLoginUi = false;
+        _helloLobby = false;
+        _handoff = null;
+        DisposeLobby();
+    }
+
+    void OnLobbyClosed(NetTransport closed, string reason)
+    {
+        if (!ReferenceEquals(_lobby, closed))
+            return;
+
+        _lobby = null;
+        closed?.Dispose();
         Debug.Log("[Net] lobby " + reason);
         _awaitingLoginUi = false;
         // Login commonly drops the lobby socket after Handoff. Zone enter is already
