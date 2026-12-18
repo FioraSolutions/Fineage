@@ -1398,7 +1398,7 @@ public static class NpcClassCollisionDefaults
         { "trime", new Vector2(11f, 32f) },
         { "trioll_altar", new Vector2(9f, 33.5f) },
         { "troll", new Vector2(21f, 35f) },
-        { "troll_50_bi", new Vector2(30f, 52.5f) },
+        { "troll_50_bi", new Vector2(30f, 52.50f) },
         { "twin_headed_giant", new Vector2(17f, 39f) },
         { "twin_headed_giant_lord", new Vector2(14f, 30f) },
         { "tyranosaurus", new Vector2(60f, 89.6999969f) },

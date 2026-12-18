@@ -20,7 +20,6 @@ public sealed class NpcPickVolume2310EditModeTests
     const string Npcgrp = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";
     const int FesteringBatId = 20433;
     const int GremlinId = 20001;
-    const float UuPerMeter = 52.5f;
 
     GameObject _instance;
 
@@ -44,8 +43,8 @@ public sealed class NpcPickVolume2310EditModeTests
             grp.ClassName = cls.Success ? cls.Groups[1].Value : null;
             Match r = Regex.Match(line, @"collision_radius=([-\d.]+)");
             Match h = Regex.Match(line, @"collision_height=([-\d.]+)");
-            grp.CollisionRadius = r.Success ? float.Parse(r.Groups[1].Value, CultureInfo.InvariantCulture) / UuPerMeter : 0f;
-            grp.CollisionHeight = h.Success ? float.Parse(h.Groups[1].Value, CultureInfo.InvariantCulture) / UuPerMeter : 0f;
+            grp.CollisionRadius = r.Success ? float.Parse(r.Groups[1].Value, CultureInfo.InvariantCulture) / L2WorldUnits.UuPerMeter : 0f;
+            grp.CollisionHeight = h.Success ? float.Parse(h.Groups[1].Value, CultureInfo.InvariantCulture) / L2WorldUnits.UuPerMeter : 0f;
             return grp;
         }
         Assert.Fail("npcgrp row " + npcId + " not found");
@@ -100,14 +99,14 @@ public sealed class NpcPickVolume2310EditModeTests
     {
         Npcgrp grp = LoadNpcgrpRow(FesteringBatId);
         Assert.AreEqual("LineageMonster.vampire_bat", grp.ClassName);
-        Assert.AreEqual(10f / UuPerMeter, grp.CollisionRadius, 1e-4f);
-        Assert.AreEqual(33.5f / UuPerMeter, grp.CollisionHeight, 1e-4f);
+        Assert.AreEqual(10f / L2WorldUnits.UuPerMeter, grp.CollisionRadius, 1e-4f);
+        Assert.AreEqual(33.5f / L2WorldUnits.UuPerMeter, grp.CollisionHeight, 1e-4f);
 
         GameObject bat = SpawnLikeRuntime(BatPrefab, grp);
         Bounds b = PickBox(bat).bounds;
 
-        float radius = 10f / UuPerMeter;
-        float halfHeight = 33.5f / UuPerMeter;
+        float radius = 10f / L2WorldUnits.UuPerMeter;
+        float halfHeight = 33.5f / L2WorldUnits.UuPerMeter;
         Assert.AreEqual(2f * radius, b.size.x, 1e-3f);
         Assert.AreEqual(2f * radius, b.size.z, 1e-3f);
         Assert.AreEqual(2f * halfHeight, b.size.y, 1e-3f);
@@ -161,8 +160,8 @@ public sealed class NpcPickVolume2310EditModeTests
         float radius;
         float halfHeight;
         EntitySpawnShared.ResolveNpcCollisionCylinder(20138, grp, out radius, out halfHeight);
-        Assert.AreEqual(16f / UuPerMeter, radius, 1e-4f);
-        Assert.AreEqual(50f / UuPerMeter, halfHeight, 1e-4f);
+        Assert.AreEqual(16f / L2WorldUnits.UuPerMeter, radius, 1e-4f);
+        Assert.AreEqual(50f / L2WorldUnits.UuPerMeter, halfHeight, 1e-4f);
     }
 
     [Test]
