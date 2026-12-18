@@ -20,6 +20,7 @@ public partial class BufferPanel
             {
                 data.RefreshData(-1, false, 0);
                 data.ShowCell(false);
+                SyncVisibility();
             }
         }
     }

@@ -36,6 +36,7 @@ public partial class InventoryWindow
         if (_gearTab != null)
             _gearTab.BindEquip(inventory.GetPlayerEquipToList());
         RefreshWeightFromPlayer();
+        RefreshHennaSlots();
     }
 
     public void UpdateItemList(List<ItemInstance> removeAndAdd , List<ItemInstance> modified , List<ItemInstance> listEquipModified,  int adenaCount , int usedSlots , ChangeInventoryData changeInventoryData , int userId)

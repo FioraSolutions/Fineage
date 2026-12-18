@@ -52,7 +52,7 @@ public partial class InventoryWindow
         if (float.IsNaN(trackWidth) || trackWidth <= 1f)
             trackWidth = track.layout.width;
         if (float.IsNaN(trackWidth) || trackWidth <= 1f)
-            trackWidth = 160f;
+            trackWidth = 104f;
 
         fill.style.position = Position.Absolute;
         fill.style.left = 0;
