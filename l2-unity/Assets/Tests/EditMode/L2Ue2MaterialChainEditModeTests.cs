@@ -202,7 +202,7 @@ public class L2Ue2MaterialChainEditModeTests
     {
         string texRoot = Path.Combine(Application.dataPath, "Resources/Data/Textures/FX_E_T");
         string combinerPath = Path.Combine(texRoot, "Combiner/Flameset/de_fire_glow_s.props.txt");
-        string fadePath = Path.Combine(texRoot, "FadeColor/FadeColor0.props.txt");
+        string fadePath = Path.Combine(texRoot, "FadeColor/Flameset/FadeColor0.props.txt");
         Assert.IsTrue(File.Exists(combinerPath), combinerPath);
         Assert.IsTrue(File.Exists(fadePath), fadePath);
         string combinerText = File.ReadAllText(combinerPath);
