@@ -58,7 +58,7 @@ public sealed class OfficialWorldLightTable
 
     public static IReadOnlyList<Entry> AllEntries => Shared._all;
     public static int Count => Shared._all.Count;
-    public static bool HasLights => Shared.Count > 0;
+    public static bool HasLights => Count > 0;
 
     public IReadOnlyList<Entry> Entries => _all;
     public int EntryCount => _all.Count;
