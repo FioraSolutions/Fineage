@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 
@@ -670,9 +671,14 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
         using Mesh.MeshDataArray dataArray = MeshUtility.AcquireReadOnlyMeshData(mesh);
         Assert.AreEqual(1, dataArray.Length, mesh.name);
         Mesh.MeshData data = dataArray[0];
-        verts = new Vector3[data.vertexCount];
-        data.GetVertices(verts);
-        boneWeights = mesh.GetBoneWeights().ToArray();
+        using var nativeVerts = new NativeArray<Vector3>(data.vertexCount, Allocator.Temp);
+        data.GetVertices(nativeVerts);
+        verts = new Vector3[nativeVerts.Length];
+        nativeVerts.CopyTo(verts);
+
+        var boneWeightList = new List<BoneWeight>(data.vertexCount);
+        mesh.GetBoneWeights(boneWeightList);
+        boneWeights = boneWeightList.ToArray();
         Assert.AreEqual(verts.Length, boneWeights.Length, mesh.name + " bone weight count");
     }
 }
