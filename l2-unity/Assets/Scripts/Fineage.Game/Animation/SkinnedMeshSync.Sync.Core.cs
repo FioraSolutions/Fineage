@@ -42,6 +42,8 @@ public partial class SkinnedMeshSync : MonoBehaviour
             if (TryFindDuplicateBone(skeleton, src, out donor)
                 || TryFindMappedBone(skeleton, src.name, out donor))
             {
+                donor = CoerceHairDummyDonorOntoSkull(
+                    renderer, src, donor, faceOrHair, bodyHead, animRoot, animRestLocal, raceContext);
                 mapped[b] = donor;
                 hits++;
                 continue;
@@ -75,7 +77,8 @@ public partial class SkinnedMeshSync : MonoBehaviour
             throw ZeroBoneHitsException(raceContext, renderer);
         }
 
-        if (faceOrHair && bodyHead != null
+        // Hair (_ah/_bh) with a duplicate Bip01 armature must fully remap; head-bind shortcut is for face only.
+        if (faceOrHair && bodyHead != null && !IsHairRenderer(renderer)
             && TryDriveRootWeightedFaceFromHead(renderer, srcBones, mapped, bodyHead))
             return;
 

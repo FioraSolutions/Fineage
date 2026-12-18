@@ -118,7 +118,7 @@ public class WeaponTypeParser {
             case 4:
                 return WeaponType.pole;
             case 5:
-                return WeaponType.fist;
+                return handness == 7 ? WeaponType.dualfist : WeaponType.fist;
             case 6:
                 return WeaponType.bow;
             case 7:
@@ -243,7 +243,7 @@ public class WeaponTypeParser {
             case 6: // special
                 return WeaponType.hand;
             case 7:
-                return WeaponType.fist;
+                return WeaponType.dualfist;
             case 8: // arbalet
                 return WeaponType.hand;
             case 9: // rapier
