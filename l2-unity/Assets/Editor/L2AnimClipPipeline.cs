@@ -39,6 +39,7 @@ public static partial class L2AnimClipPipeline
         }
 
         removed += StripSerializedEulerEditorCurves(clip, quatPaths);
+        removed += StripSerializedRuntimeEulerCurves(clip, quatPaths);
         return removed;
     }
 
@@ -146,6 +147,86 @@ public static partial class L2AnimClipPipeline
         return false;
     }
 
+    static int StripSerializedRuntimeEulerCurves(AnimationClip clip, HashSet<string> quatPaths)
+    {
+        SerializedObject so = new SerializedObject(clip);
+        so.Update();
+        SerializedProperty eulerCurves = so.FindProperty("m_EulerCurves");
+        if (eulerCurves == null || !eulerCurves.isArray || eulerCurves.arraySize == 0)
+            return 0;
+
+        int removed = 0;
+        for (int i = eulerCurves.arraySize - 1; i >= 0; i--)
+        {
+            SerializedProperty entry = eulerCurves.GetArrayElementAtIndex(i);
+            SerializedProperty path = entry.FindPropertyRelative("path");
+            if (path == null || path.propertyType != SerializedPropertyType.String)
+                continue;
+
+            string bone = path.stringValue;
+            if (string.IsNullOrEmpty(bone) || !quatPaths.Contains(bone))
+                continue;
+
+            eulerCurves.DeleteArrayElementAtIndex(i);
+            removed++;
+        }
+
+        if (removed > 0)
+            so.ApplyModifiedPropertiesWithoutUndo();
+        return removed;
+    }
+
+    static bool HasRedundantSerializedRuntimeEulerCurves(AnimationClip clip, HashSet<string> quatPaths)
+    {
+        SerializedObject so = new SerializedObject(clip);
+        so.Update();
+        SerializedProperty eulerCurves = so.FindProperty("m_EulerCurves");
+        if (eulerCurves == null || !eulerCurves.isArray)
+            return false;
+
+        for (int i = 0; i < eulerCurves.arraySize; i++)
+        {
+            SerializedProperty entry = eulerCurves.GetArrayElementAtIndex(i);
+            SerializedProperty path = entry.FindPropertyRelative("path");
+            if (path == null || path.propertyType != SerializedPropertyType.String)
+                continue;
+            string bone = path.stringValue;
+            if (!string.IsNullOrEmpty(bone) && quatPaths.Contains(bone))
+                return true;
+        }
+
+        return false;
+    }
+
+    static bool HasRedundantSerializedEditorFloatEulerCurves(AnimationClip clip, HashSet<string> quatPaths)
+    {
+        SerializedObject so = new SerializedObject(clip);
+        so.Update();
+        SerializedProperty editorCurves = so.FindProperty("m_EditorCurves");
+        if (editorCurves == null || !editorCurves.isArray)
+            return false;
+
+        for (int i = 0; i < editorCurves.arraySize; i++)
+        {
+            SerializedProperty entry = editorCurves.GetArrayElementAtIndex(i);
+            SerializedProperty path = entry.FindPropertyRelative("path");
+            SerializedProperty attribute = entry.FindPropertyRelative("attribute");
+            if (path == null || attribute == null)
+                continue;
+            if (path.propertyType != SerializedPropertyType.String
+                || attribute.propertyType != SerializedPropertyType.String)
+                continue;
+
+            string bone = path.stringValue;
+            if (string.IsNullOrEmpty(bone) || !quatPaths.Contains(bone))
+                continue;
+            if (IsRedundantEulerProperty(attribute.stringValue))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Interlude wait/walk/run loop; SpWait/social/atk are one-shots.
     /// Do not match SpWait via substring "wait".
@@ -225,11 +306,18 @@ public static partial class L2AnimClipPipeline
         for (int i = 0; i < bindings.Length; i++)
         {
             EditorCurveBinding b = bindings[i];
-            if (IsRedundantEulerProperty(b.propertyName) && quatPaths.Contains(b.path))
+            if (!IsRedundantEulerProperty(b.propertyName) || !quatPaths.Contains(b.path))
+                continue;
+            // Native m_RotationCurves-only clips can still list phantom euler bindings with no curve data.
+            if (AnimationUtility.GetEditorCurve(clip, b) != null)
                 return true;
         }
 
-        return HasRedundantSerializedEulerEditorCurves(clip, quatPaths);
+        if (HasRedundantSerializedEulerEditorCurves(clip, quatPaths))
+            return true;
+        if (HasRedundantSerializedRuntimeEulerCurves(clip, quatPaths))
+            return true;
+        return HasRedundantSerializedEditorFloatEulerCurves(clip, quatPaths);
     }
 
     [MenuItem("L2/Anims/Apply Creature Loop Flags (SpWait one-shot)")]
