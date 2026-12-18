@@ -33,8 +33,28 @@ public partial class CharacterCreator : MonoBehaviour
 
     private List<Logongrp> LogonGrps => TablePacketServices.LogonGrps.LogonGrps;
 
-    private bool _pawnRotating = false;
-    private bool _pawnRotatingRight = true;
+    private LobbyPawnViewManipulator _pawnView;
+
+    /// <summary>The one lobby rotate/zoom controller (char-create buttons; char select can share it).</summary>
+    public LobbyPawnViewManipulator PawnView
+    {
+        get
+        {
+            if (_pawnView == null)
+            {
+                LoginCameraManager camera = LoginPacketServices.LoginCamera;
+                if (camera == null)
+                {
+                    throw new InvalidOperationException(
+                        "[CharacterCreator] LoginCameraManager missing — lobby rotate/zoom controller cannot be created.");
+                }
+
+                _pawnView = new LobbyPawnViewManipulator(camera);
+            }
+
+            return _pawnView;
+        }
+    }
 
     private GameObject _pawnContainer;
     public int PawnIndex { get { return currentPawnIndex; } }

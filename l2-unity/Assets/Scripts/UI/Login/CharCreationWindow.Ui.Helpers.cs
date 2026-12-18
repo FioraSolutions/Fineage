@@ -48,23 +48,33 @@ public partial class CharCreationWindow : L2Window
         pawnZoominButton.AddManipulator(new ButtonClickSoundManipulator(pawnZoominButton));
 
         pawnRotateLeftButton.RegisterCallback<PointerDownEvent>((evt) => {
-            Creator.RotatePawn(true);
+            pawnRotateLeftButton.CapturePointer(evt.pointerId);
+            Creator.BeginRotatePawn(+1);
         }, TrickleDown.TrickleDown);
 
         pawnRotateRightButton.RegisterCallback<PointerDownEvent>((evt) => {
-            Creator.RotatePawn(false);
+            pawnRotateRightButton.CapturePointer(evt.pointerId);
+            Creator.BeginRotatePawn(-1);
         }, TrickleDown.TrickleDown);
 
         pawnRotateLeftButton.RegisterCallback<PointerUpEvent>((evt) => {
             Creator.StopRotatingPawn();
+            if (pawnRotateLeftButton.HasPointerCapture(evt.pointerId))
+                pawnRotateLeftButton.ReleasePointer(evt.pointerId);
         });
 
         pawnRotateRightButton.RegisterCallback<PointerUpEvent>((evt) => {
             Creator.StopRotatingPawn();
+            if (pawnRotateRightButton.HasPointerCapture(evt.pointerId))
+                pawnRotateRightButton.ReleasePointer(evt.pointerId);
         });
 
+        // Release outside the button / pointer cancelled: stop turning (capture keeps PointerUp on the button).
+        pawnRotateLeftButton.RegisterCallback<PointerCaptureOutEvent>((evt) => Creator.StopRotatingPawn());
+        pawnRotateRightButton.RegisterCallback<PointerCaptureOutEvent>((evt) => Creator.StopRotatingPawn());
+
         pawnZoominButton.RegisterCallback<ClickEvent>((evt) => {
-            ToggleZoomin(false);
+            ToggleZoomin();
         });
 
         labelError.text = string.Empty;
