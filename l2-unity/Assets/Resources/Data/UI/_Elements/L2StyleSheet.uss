@@ -993,10 +993,17 @@
     top: 76px;
 }
 
+/* TargetStatusWnd.NpcInfo TreeCtrl: interface.xdat x=18 y=40, 158x33 (docs/ui-original/TargetStatusWnd.json). */
 .target-window .target-properties-row {
+    position: absolute;
+    left: 18px;
+    top: 40px;
+    width: 158px;
+    height: 33px;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: flex-start;
+    align-content: flex-start;
     margin: 0;
     padding: 0;
     max-width: none;
@@ -1045,8 +1052,7 @@
 
 /* Shared abnormal-status icon: same 24px cell as Status/Buffer SlotBuffer (and party trays). */
 .l2-abnormal-icon,
-.target-window .target-effect-icon,
-.target-window .target-property-icon {
+.target-window .target-effect-icon {
     width: 24px;
     height: 24px;
     min-width: 24px;
@@ -1086,6 +1092,31 @@
 
 .target-window .target-effect-icon .target-effect-timer {
     display: none;
+}
+
+/*
+  NpcInfo property icons. TargetStatusWnd.uc UpdateNpcInfoTree draws each icon 15x15
+  (u_nTextureWidth/Height = 15, lines 543-544) on an 18 px column pitch
+  (nOffSetX = ((i / 2) % 8) * 18, line 512): 8 per row. A new row starts 3 px below the
+  previous one (nOffSetY = 3, line 519), so two rows fill the 33 px NpcInfo tree.
+*/
+.target-window .target-property-icon {
+    width: 15px;
+    height: 15px;
+    min-width: 15px;
+    min-height: 15px;
+    max-width: 15px;
+    max-height: 15px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-left: 0;
+    margin-top: 0;
+    margin-right: 3px;
+    margin-bottom: 3px;
+    padding: 0;
+    overflow: hidden;
+    -unity-background-scale-mode: stretch-to-fill;
+    position: relative;
 }
 
 /* Interlude BuffWnd / SkillTray: 24px abnormal cells with 9px time/charge labels. */
