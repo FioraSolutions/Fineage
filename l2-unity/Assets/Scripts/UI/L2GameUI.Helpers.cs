@@ -49,6 +49,9 @@ public partial class L2GameUI : L2UI
 
         if (Instance.GetComponent<PetStatusWindow>() == null)
             Instance.gameObject.AddComponent<PetStatusWindow>();
+        // #2464: PetWnd / SummonedWnd control window opened by talking to the own summon.
+        if (Instance.GetComponent<PetWindow>() == null)
+            Instance.gameObject.AddComponent<PetWindow>();
     }
 
     /// <summary>

@@ -778,6 +778,8 @@ NEEDED = {
     "QuestListWnd": ["QuestListWnd"],
     "QuestBtnWnd": ["QuestBtnWnd"],
     "InventoryWnd": ["InventoryWnd"],
+    "PetWnd": ["PetWnd"],
+    "SummonedWnd": ["SummonedWnd"],
 }
 
 
