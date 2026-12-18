@@ -13,6 +13,7 @@ public sealed partial class AnimTweenTable
         _byFamily.Clear();
         _rateByMeshSequence.Clear();
         _rateBySequence.Clear();
+        _framesByMeshSequence.Clear();
         _sequencesByMesh.Clear();
 
         string dataPath = Path.Combine(Application.streamingAssetsPath, RelativePath);
@@ -43,6 +44,16 @@ public sealed partial class AnimTweenTable
 
                 // SpAtk rows often leave tween col blank in Interlude exports; still index the sequence.
                 IndexSequenceRow(mesh, sequence);
+
+                // Frame count (AnimTween col "frames") is kept even for rows with an empty tween column:
+                // posture sequences (Sit / SitWait / Stand) carry no tween but their (frames-1)/30 is the
+                // retail wall-clock length (#2423).
+                if (int.TryParse(cols[3], System.Globalization.NumberStyles.Integer, CultureInfo.InvariantCulture, out int frames) && frames > 0)
+                {
+                    string framesKey = mesh + "\0" + sequence;
+                    if (!_framesByMeshSequence.ContainsKey(framesKey))
+                        _framesByMeshSequence.Add(framesKey, frames);
+                }
 
                 string tweenText = cols.Length > 6 ? cols[6] : null;
                 if (string.IsNullOrWhiteSpace(tweenText)
