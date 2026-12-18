@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 
@@ -260,10 +261,7 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             Assert.IsNotNull(bip01Slot, "MOrc _bh Bip01 slot must bind to a head proxy under Bip01_head");
 
             Mesh bhMesh = bhSmr.sharedMesh;
-            Assert.IsTrue(bhMesh.isReadable, "test reads bone weights");
-            BoneWeight[] bw = bhMesh.boneWeights;
-            Vector3[] verts = bhMesh.vertices;
-            Matrix4x4[] poses = bhMesh.bindposes;
+            CopySkinMeshArrays(bhMesh, out Vector3[] verts, out BoneWeight[] bw, out Matrix4x4[] poses);
             Transform[] mappedBones = bhSmr.bones;
             var before = new Vector3[verts.Length];
             var headBefore = new Matrix4x4[verts.Length];
@@ -663,5 +661,21 @@ public sealed class SkinnedMeshSyncPartBoneEditModeTests
             return false;
         return meshName.Contains("_m000_", System.StringComparison.OrdinalIgnoreCase)
             || meshName.Contains("_m001_", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Reads skin arrays without ModelImporter Read/Write (same path as L2StaticMeshColliderBake).</summary>
+    static void CopySkinMeshArrays(Mesh mesh, out Vector3[] verts, out BoneWeight[] boneWeights, out Matrix4x4[] bindposes)
+    {
+        Assert.IsNotNull(mesh);
+        bindposes = mesh.bindposes;
+        using Mesh.MeshDataArray dataArray = Mesh.AcquireReadOnlyMeshData(mesh);
+        Assert.AreEqual(1, dataArray.Length, mesh.name);
+        Mesh.MeshData data = dataArray[0];
+        NativeArray<Vector3> pos = data.GetVertexData<Vector3>(0);
+        verts = new Vector3[pos.Length];
+        pos.CopyTo(verts);
+        NativeArray<BoneWeight> weights = data.GetBoneWeights();
+        boneWeights = new BoneWeight[weights.Length];
+        weights.CopyTo(boneWeights);
     }
 }
