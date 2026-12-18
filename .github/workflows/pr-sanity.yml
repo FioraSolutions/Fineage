@@ -39,12 +39,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # pulls.listFiles times out (HTTP 422) on huge asset-compression diffs; git fallback after checkout.
-      - name: Checkout path resolver script
-        uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            scripts/ci_pr_changed_paths.py
-          sparse-checkout-cone-mode: false
+      # Fetch the resolver without actions/checkout: a sparse checkout poisons the worktree and breaks
+      # the later full checkout that runs the guards.
+      - name: Fetch path resolver script
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p scripts
+          curl -fsSL \
+            -H "Accept: application/vnd.github.raw" \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/scripts/ci_pr_changed_paths.py?ref=${{ github.event.pull_request.head.sha }}" \
+            -o scripts/ci_pr_changed_paths.py
 
       - name: Resolve changed paths
         id: prpaths

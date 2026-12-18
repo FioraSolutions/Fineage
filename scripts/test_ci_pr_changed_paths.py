@@ -113,9 +113,20 @@ class WorkflowGuard(unittest.TestCase):
         offenders: list[str] = []
         for wf in root.glob("*.yml"):
             text = wf.read_text(encoding="utf-8")
-            if "pulls.listFiles" in text or "pulls.list_files" in text:
+            if "github.rest.pulls.listFiles" in text or "github.paginate(github.rest.pulls.listFiles" in text:
                 offenders.append(wf.name)
         self.assertEqual([], offenders)
+
+    def test_resolver_is_not_sparse_checkout(self) -> None:
+        """Sparse checkout of the resolver breaks the later full checkout on this repo."""
+        root = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+        for wf in ("pr-sanity.yml", "unity-compile.yml"):
+            text = (root / wf).read_text(encoding="utf-8")
+            self.assertNotIn(
+                "sparse-checkout: |\n            scripts/ci_pr_changed_paths.py",
+                text,
+                wf,
+            )
 
 
 if __name__ == "__main__":

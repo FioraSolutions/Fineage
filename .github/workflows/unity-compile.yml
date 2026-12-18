@@ -53,12 +53,17 @@ jobs:
       pull-requests: read
     steps:
       # pulls.listFiles times out on huge diffs; list paths via scripts/ci_pr_changed_paths.py (API → git).
-      - name: Checkout path resolver script
-        uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            scripts/ci_pr_changed_paths.py
-          sparse-checkout-cone-mode: false
+      - name: Fetch path resolver script
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESOLVER_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p scripts
+          curl -fsSL \
+            -H "Accept: application/vnd.github.raw" \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/scripts/ci_pr_changed_paths.py?ref=${RESOLVER_REF}" \
+            -o scripts/ci_pr_changed_paths.py
 
       - name: Resolve PR changed paths
         if: github.event_name == 'pull_request'
