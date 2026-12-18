@@ -100,14 +100,4 @@ public partial class PlayerController
         return _verticalVelocity;
     }
 
-    void RecoverFeetIfUnderFloor()
-    {
-        if (!Placement.TryLiftOutOfFloor(transform.position, out float deck))
-            return;
-        Vector3 p = transform.position;
-        p.y = deck;
-        Placement.ApplyPose(gameObject, p, transform.rotation);
-        _verticalVelocity = -2f;
-    }
-
 }

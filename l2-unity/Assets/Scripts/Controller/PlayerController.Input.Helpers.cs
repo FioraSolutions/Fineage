@@ -53,7 +53,6 @@ public partial class PlayerController : MonoBehaviour
             StepLocalPawnYaw(targetPosition, Time.deltaTime);
 
             _controller.Move(velocity * Time.deltaTime);
-            RecoverFeetIfUnderFloor();
 
             _isFirst = false;
             _pp_sender.TickWhileMoving(transform.position, PlayerPositionSender.ToL2Heading(transform.eulerAngles.y), Time.deltaTime);

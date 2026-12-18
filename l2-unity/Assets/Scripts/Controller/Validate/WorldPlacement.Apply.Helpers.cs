@@ -82,38 +82,6 @@ public static partial class WorldPlacement
         return Mathf.Abs(y - position.y) > 0.001f;
     }
 
-    /// <summary>
-    /// Feet clipped through the brush. A face just above the capsule is that floor.
-    /// </summary>
-    public static bool TryLiftOutOfFloor(Vector3 feet, out float y)
-    {
-        y = feet.y;
-        LayerMask mask = WalkableMask(null);
-        Vector3 probe = new Vector3(feet.x, feet.y + 0.7f, feet.z);
-        CollectWalkableYs(probe, mask, _scratchYs);
-        if (_scratchYs.Count == 0)
-            return false;
-
-        float best = float.PositiveInfinity;
-        bool found = false;
-        for (int i = 0; i < _scratchYs.Count; i++)
-        {
-            float lift = _scratchYs[i] - feet.y;
-            if (lift < 0.05f || lift > 0.7f)
-                continue;
-            if (!found || _scratchYs[i] < best)
-            {
-                best = _scratchYs[i];
-                found = true;
-            }
-        }
-
-        if (!found)
-            return false;
-        y = best;
-        return true;
-    }
-
     /// <summary>True when a walkable surface is within <paramref name="meters"/> of the feet.</summary>
     public static bool HasFloorWithin(Vector3 feet, float meters)
     {
