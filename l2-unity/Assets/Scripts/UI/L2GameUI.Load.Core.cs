@@ -206,6 +206,15 @@ public partial class L2GameUI
             PetStatusPacketServices.Window.AddWindow(_rootVisualContainer);
         }
 
+        PetWindow petWindow = Instance != null ? Instance.GetComponent<PetWindow>() : null;
+        if (petWindow != null)
+        {
+            PetWindowPacketServices.Bind(petWindow);
+            petWindow.AddWindow(_rootVisualContainer);
+        }
+        else
+            Debug.LogError("[PetWnd] PetWindow missing after EnsurePetStatusWindow — talking to the own pet cannot open PetWnd.");
+
         if (ClanPacketServices.Ask != null)
         {
             ClanPacketServices.Ask.AddWindow(_rootVisualContainer);

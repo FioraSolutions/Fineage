@@ -383,8 +383,11 @@ public sealed partial class NetZoneDispatch
                 _ = (MonRaceInfoNetMsg)packet.Body;
                 break;
             case NetOpcode.PetInventory:
-                _ = (PetInventoryNetMsg)packet.Body;
+            {
+                PetInventoryNetMsg petInventory = (PetInventoryNetMsg)packet.Body;
+                QueueApplyIncomingPacketServices.Queue(() => PetWindowPacketServices.ApplyPetInventory(petInventory));
                 break;
+            }
             case NetOpcode.FishingEvent:
                 _ = (FishingEventNetMsg)packet.Body;
                 break;

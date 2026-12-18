@@ -15,6 +15,7 @@ public sealed partial class NetSession
                 msg.Mountable);
             // Mobius PetStatusShow / PetInfo / PetStatusUpdate: the owner's summon window (PetStatusWnd).
             PetStatusPacketServices.ApplySummonInfo(msg);
+            PetWindowPacketServices.ApplySummonInfo(msg);
         });
     }
 
@@ -27,6 +28,7 @@ public sealed partial class NetSession
             ActionAvailabilityPacketServices.Availability.NoteSummonDismissed((byte)msg.Kind);
             // Mobius PetDelete: the summon window closes with the summon.
             PetStatusPacketServices.ApplySummonGone(msg);
+            PetWindowPacketServices.ApplySummonGone(msg);
         });
     }
 }

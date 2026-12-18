@@ -1,0 +1,459 @@
+using System.Collections;
+using System.Collections.Generic;
+using Fineage.Net.Contract;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+/// <summary>
+/// Interlude pet / servitor control window (#2464). Retail opens it when the owner talks to (clicks again) its own
+/// summoned pet or servitor: Mobius <c>PetAction</c> / <c>SummonAction</c> → <c>PetStatusShow</c>. Two xdat plates:
+/// <c>PetWnd</c> (256×229, tabs Details / Action / Items, Name button) for a pet and <c>SummonedWnd</c>
+/// (256×201, tabs Details / Action) for a servitor — see Interface.u PetWnd.uc / SummonedWnd.uc and
+/// docs/ui-original/PetWnd.json / SummonedWnd.json. Both are laid out by <see cref="InterludeWindowLayout"/>
+/// from the extracted layout and the original L2UI_CH3 textures.
+///
+/// Data: <see cref="SummonInfoNetMsg"/> (Mobius PetInfo / PetStatusUpdate) and <see cref="PetInventoryNetMsg"/>
+/// (Mobius PetItemList). Commands: the Interlude action ids from ActionName (category 4 pet / 5 servitor) go out
+/// through <see cref="InterludeRequestActionUse"/> exactly like the ActionWnd slots.
+/// </summary>
+public partial class PetWindow : L2PopupWindow
+{
+    const string PetLayout = "PetWnd";
+    const string ServitorLayout = "SummonedWnd";
+
+    /// <summary>PetWnd.uc NPET_SMALLBARSIZE / NPET_LARGEBARSIZE.</summary>
+    const float SmallBarSize = 85f;
+    const float LargeBarSize = 206f;
+    /// <summary>SummonedWnd.uc NPET_SMALLBARSIZE.</summary>
+    const float ServitorBarSize = 125f;
+    const float BarHeight = 12f;
+
+    /// <summary>ItemWindow cells in PetWnd / SummonedWnd xdat: 6 columns of 32 px icons.</summary>
+    const int GridColumns = 6;
+    const float GridCell = 34f;
+    const float GridIcon = 32f;
+
+    static readonly (string control, int sysstring)[] DetailHeads =
+    {
+        ("txtLvHead", 88),
+        ("txtHeadPhysicalAttack", 94), ("txtHeadPhysicalDefense", 95), ("txtHeadHitRate", 96),
+        ("txtHeadCriticalRate", 113), ("txtHeadPhysicalAttackSpeed", 111), ("txtHeadSoulShotCosume", 404),
+        ("txtHeadMagicalAttack", 98), ("txtHeadMagicDefense", 99), ("txtHeadPhysicalAvoid", 97),
+        ("txtHeadMovingSpeed", 432), ("txtHeadMagicCastingSpeed", 112), ("txtHeadSpiritShotConsume", 496),
+    };
+
+    private VisualElement _petPlate;
+    private VisualElement _servitorPlate;
+    private SummonInfoNetMsg _info;
+    private PetInventoryNetMsg _inventory;
+    private SummonInfoNetMsg _pendingInfo;
+    private bool _pendingShow;
+    private readonly Dictionary<VisualElement, string> _activeTab = new Dictionary<VisualElement, string>();
+
+    protected override void LoadAssets()
+    {
+        _windowTemplate = LoadAsset("Data/UI/_Elements/Game/PetWindow");
+    }
+
+    protected override IEnumerator BuildWindow(VisualElement root)
+    {
+        InitWindow(root);
+        if (_windowEle == null)
+        {
+            Debug.LogError("[PetWnd] host element missing — the pet control window cannot be built.");
+            yield break;
+        }
+
+        _petPlate = BuildPlate(PetLayout);
+        _servitorPlate = BuildPlate(ServitorLayout);
+        yield return new WaitForEndOfFrame();
+
+        BindPlate(_petPlate, PetLayout, true);
+        BindPlate(_servitorPlate, ServitorLayout, false);
+
+        _windowEle.AddManipulator(new DragManipulator(_windowEle, _windowEle));
+        HideWindow();
+        PetWindowPacketServices.Bind(this);
+
+        if (_pendingInfo != null)
+        {
+            SummonInfoNetMsg info = _pendingInfo;
+            _pendingInfo = null;
+            ApplyInfo(info);
+        }
+        if (_pendingShow)
+        {
+            _pendingShow = false;
+            ShowForTalk();
+        }
+    }
+
+    private VisualElement BuildPlate(string layout)
+    {
+        var plate = new VisualElement { name = layout };
+        plate.style.position = Position.Absolute;
+        plate.style.left = 0;
+        plate.style.top = 0;
+        _windowEle.Add(plate);
+        if (!InterludeWindowLayout.ApplyAtOrigin(plate, layout))
+            Debug.LogError("[PetWnd] \u0027" + layout + "\u0027 is missing from WindowLayouts.json — regenerate with tools/ui-extract/compile_window_layout.py.");
+        return plate;
+    }
+
+    private bool IsPet => _info == null || _info.Kind != SummonKindNet.Servitor;
+    private VisualElement ActivePlate => IsPet ? _petPlate : _servitorPlate;
+    private string ActiveLayout => IsPet ? PetLayout : ServitorLayout;
+
+    private void BindPlate(VisualElement plate, string layout, bool pet)
+    {
+        if (plate == null)
+            return;
+
+        foreach (var head in DetailHeads)
+            SetText(plate, head.control, Sys(head.sysstring));
+
+        string[] tabs = pet
+            ? new[] { "PetWnd_Status", "PetWnd_Action", "PetWnd_Inventory" }
+            : new[] { "SummonedWnd_Status", "SummonedWnd_Action" };
+        int[] tabStrings = { 491, 492, 493 };
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            string target = tabs[i];
+            var tab = plate.Q<Button>("TabCtrl_" + target);
+            if (tab == null)
+            {
+                Debug.LogError("[PetWnd] " + layout + ".TabCtrl_" + target + " missing after layout.");
+                continue;
+            }
+            tab.text = Sys(tabStrings[i]);
+            tab.AddManipulator(new ButtonClickSoundManipulator(tab));
+            tab.clicked += () => SelectTab(plate, layout, target);
+        }
+
+        if (pet)
+        {
+            var nameBtn = plate.Q<Button>("btnName");
+            if (nameBtn != null)
+            {
+                nameBtn.text = Sys(497);
+                // PetWnd.uc OnShowNameBtn: shown only while the server allows naming (event 1020). The Fineage wire
+                // carries no such flag yet, so the button stays hidden instead of offering a rename that may be refused.
+                nameBtn.style.display = DisplayStyle.None;
+            }
+        }
+
+        _activeTab[plate] = tabs[0];
+        SelectTab(plate, layout, tabs[0]);
+    }
+
+    private void SelectTab(VisualElement plate, string layout, string target)
+    {
+        _activeTab[plate] = target;
+        string prefix = layout == PetLayout ? "PetWnd_" : "SummonedWnd_";
+        foreach (string suffix in new[] { "Status", "Action", "Inventory" })
+        {
+            string name = prefix + suffix;
+            VisualElement body = plate.Q<VisualElement>(name);
+            if (body != null)
+                body.style.display = name == target ? DisplayStyle.Flex : DisplayStyle.None;
+            var tab = plate.Q<Button>("TabCtrl_" + name);
+            if (tab != null)
+                InterludeWindowLayout.SetPressed(tab, layout, "TabCtrl_" + name, name == target);
+        }
+    }
+
+    /// <summary>Zone SummonInfo: keep the latest stats; repaint when the window is up.</summary>
+    public void ApplyInfo(SummonInfoNetMsg msg)
+    {
+        if (msg == null || msg.ObjectId <= 0)
+            return;
+        if (!IsWindowBuilt)
+        {
+            _pendingInfo = msg;
+            return;
+        }
+        _info = msg;
+        if (IsWindowVisible)
+            Paint();
+    }
+
+    public void ApplyInventory(PetInventoryNetMsg msg)
+    {
+        if (msg == null)
+            return;
+        _inventory = msg;
+        if (IsWindowBuilt && IsWindowVisible)
+            PaintInventory();
+    }
+
+    /// <summary>Summon gone (PetDelete): close the control window.</summary>
+    public void ApplyGone(SummonGoneNetMsg msg)
+    {
+        if (msg == null)
+            return;
+        if (_info != null && msg.ObjectId != 0 && msg.ObjectId != _info.ObjectId)
+            return;
+        _info = null;
+        _inventory = null;
+        _pendingShow = false;
+        if (IsWindowBuilt)
+            HideWindow();
+    }
+
+    /// <summary>PetWnd.uc / SummonedWnd.uc HandlePetShow: fill from the current pet info, show and focus.</summary>
+    public void ShowForTalk()
+    {
+        if (!IsWindowBuilt)
+        {
+            _pendingShow = true;
+            return;
+        }
+        if (_info == null)
+        {
+            Debug.LogError("[PetWnd] talk to own summon but no SummonInfo has arrived — the pet control window has nothing to show.");
+            return;
+        }
+
+        bool pet = IsPet;
+        _petPlate.style.display = pet ? DisplayStyle.Flex : DisplayStyle.None;
+        _servitorPlate.style.display = pet ? DisplayStyle.None : DisplayStyle.Flex;
+        if (!InterludeWindowLayout.TryWindowSize(ActiveLayout, out float w, out float h))
+            Debug.LogError("[PetWnd] no size for " + ActiveLayout + " in WindowLayouts.json.");
+        else
+        {
+            _windowEle.style.width = w;
+            _windowEle.style.height = h;
+        }
+        if (!InterludeWindowLayout.PlaceOnly(_windowEle, ActiveLayout))
+            Debug.LogError("[PetWnd] no placement for " + ActiveLayout + " in WindowLayouts.json.");
+
+        Label title = _windowEle.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
+        if (title != null)
+            title.text = Sys(pet ? 494 : 495);
+        RegisterCloseWindowEventByName(InterludeWindowTitleChrome.CloseButtonName);
+
+        Paint();
+        ShowWindow();
+        _windowEle.BringToFront();
+    }
+
+    private void Paint()
+    {
+        VisualElement plate = ActivePlate;
+        if (plate == null || _info == null)
+            return;
+        SummonInfoNetMsg m = _info;
+        bool pet = IsPet;
+
+        SetText(plate, "txtLvName", m.Level + " " + (m.Name ?? ""));
+        SetText(plate, "txtHP", m.Hp + "/" + m.MaxHp);
+        SetText(plate, "txtMP", m.Mp + "/" + m.MaxMp);
+        float small = pet ? SmallBarSize : ServitorBarSize;
+        SetBar(plate, "texHP", m.Hp, m.MaxHp, small);
+        SetBar(plate, "texMP", m.Mp, m.MaxMp, small);
+
+        if (pet)
+        {
+            float exp = ExpPercent(m);
+            SetText(plate, "txtExp", exp.ToString("0.00") + "%");
+            SetBar(plate, "texExp", exp, 100f, LargeBarSize);
+            float food = Percent(m.Feed, m.MaxFeed);
+            SetText(plate, "txtFatigue", food.ToString("0") + "%");
+            SetBar(plate, "texFatigue", m.Feed, m.MaxFeed, LargeBarSize);
+            float weight = Percent(m.Load, m.MaxLoad);
+            SetText(plate, "txtWeight", weight.ToString("0") + "%");
+            SetBar(plate, "texWeight", m.Load, m.MaxLoad, SmallBarSize);
+            SetWeightTexture(plate, weight);
+            // SP is not on the Fineage SummonInfo wire.
+            SetText(plate, "txtSP", "");
+        }
+
+        SetText(plate, "txtPhysicalAttack", m.PAtk.ToString());
+        SetText(plate, "txtPhysicalDefense", m.PDef.ToString());
+        SetText(plate, "txtHitRate", m.Accuracy.ToString());
+        SetText(plate, "txtCriticalRate", m.Critical.ToString());
+        SetText(plate, "txtPhysicalAttackSpeed", m.PAtkSpd.ToString());
+        SetText(plate, "txtMagicalAttack", m.MAtk.ToString());
+        SetText(plate, "txtMagicDefense", m.MDef.ToString());
+        SetText(plate, "txtPhysicalAvoid", m.Evasion.ToString());
+        SetText(plate, "txtMovingSpeed", m.RunSpeed.ToString());
+        SetText(plate, "txtMagicCastingSpeed", m.CastSpd.ToString());
+        // Soulshot / spiritshot consumption is not on the Fineage SummonInfo wire.
+        SetText(plate, "txtSoulShotCosume", "");
+        SetText(plate, "txtSpiritShotConsume", "");
+
+        PaintActions();
+        if (pet)
+            PaintInventory();
+    }
+
+    public static float Percent(float value, float max) => max > 0f ? Mathf.Clamp(100f * value / max, 0f, 100f) : 0f;
+
+    public static float ExpPercent(SummonInfoNetMsg m)
+    {
+        if (m == null || m.ExpLevelEnd <= m.ExpLevelStart)
+            return 0f;
+        return Mathf.Clamp(100f * (m.Exp - m.ExpLevelStart) / (float)(m.ExpLevelEnd - m.ExpLevelStart), 0f, 100f);
+    }
+
+    /// <summary>PetWnd.uc Update*Bar: the bar texture is resized, NPET_*BARSIZE at full.</summary>
+    private static void SetBar(VisualElement plate, string name, float value, float max, float fullSize)
+    {
+        VisualElement bar = plate.Q<VisualElement>(name);
+        if (bar == null)
+            return;
+        float ratio = max > 0f ? Mathf.Clamp01(value / max) : 0f;
+        bar.style.width = Mathf.Round(fullSize * ratio);
+        bar.style.height = BarHeight;
+    }
+
+    /// <summary>PetWnd.uc UpdateWeightBar: ps_weightbar1 ≤50%, 2 ≤66.66%, 3 ≤80%, 4 above.</summary>
+    private static void SetWeightTexture(VisualElement plate, float percent)
+    {
+        VisualElement bar = plate.Q<VisualElement>("texWeight");
+        if (bar == null)
+            return;
+        int level = percent <= 50f ? 1 : percent <= 66.66f ? 2 : percent <= 80f ? 3 : 4;
+        Texture2D tex = Resources.Load<Texture2D>("Data/UI/Pet/Interlude/Pet_Interlude_PsWeightbar" + level);
+        if (tex == null)
+        {
+            Debug.LogError("[PetWnd] missing texture Data/UI/Pet/Interlude/Pet_Interlude_PsWeightbar" + level);
+            return;
+        }
+        bar.style.backgroundImage = new StyleBackground(tex);
+    }
+
+    /// <summary>Action tab: Interlude pet (category 4) / servitor (category 5) commands plus the summon-template skills.</summary>
+    private void PaintActions()
+    {
+        VisualElement plate = ActivePlate;
+        VisualElement grid = plate.Q<VisualElement>(IsPet ? "PetActionWnd" : "SummonedActionWnd");
+        if (grid == null || _info == null)
+            return;
+        grid.Clear();
+        grid.style.flexDirection = FlexDirection.Row;
+        grid.style.flexWrap = Wrap.Wrap;
+
+        InterludeActionSection section = IsPet ? InterludeActionSection.Pet : InterludeActionSection.Summon;
+        InterludeActionAvailabilityService availability = ActionAvailabilityPacketServices.Availability;
+        int slot = 0;
+        foreach (InterludeActionCatalog.Entry entry in InterludeActionCatalog.Entries)
+        {
+            if (entry.Section != section)
+                continue;
+            if (!MatchesSummon(entry, _info))
+                continue;
+            if (availability != null && !availability.IsAvailable(entry.Id))
+                continue;
+            int actionId = entry.Id;
+            VisualElement cell = MakeCell(slot++, entry.IconStem, null);
+            cell.tooltip = entry.CmdName;
+            cell.RegisterCallback<ClickEvent>(_ => InterludeRequestActionUse.TrySend(actionId, GameCtrl.IsHeld, false));
+            grid.Add(cell);
+        }
+    }
+
+    /// <summary>ActionName category2: {-2} / empty = every summon of the category, otherwise the template npc ids.</summary>
+    public static bool MatchesSummon(InterludeActionCatalog.Entry entry, SummonInfoNetMsg info)
+    {
+        int[] t = entry.TemplateNpcIds;
+        if (t == null || t.Length == 0)
+            return true;
+        for (int i = 0; i < t.Length; i++)
+        {
+            if (t[i] == -2 || (info != null && t[i] == info.NpcId))
+                return true;
+        }
+        return false;
+    }
+
+    private void PaintInventory()
+    {
+        VisualElement grid = _petPlate != null ? _petPlate.Q<VisualElement>("PetInvenWnd") : null;
+        if (grid == null)
+            return;
+        grid.Clear();
+        grid.style.flexDirection = FlexDirection.Row;
+        grid.style.flexWrap = Wrap.Wrap;
+        if (_inventory == null || _inventory.Items == null)
+            return;
+        if (_info != null && _inventory.PetObjectId != 0 && _inventory.PetObjectId != _info.ObjectId)
+            return;
+
+        for (int i = 0; i < _inventory.Items.Length; i++)
+        {
+            PetItemNet item = _inventory.Items[i];
+            if (item == null)
+                continue;
+            AbstractItem data = TablePacketServices.Items != null ? TablePacketServices.Items.GetItem(item.ItemId) : null;
+            if (data == null)
+                Debug.LogError("[PetWnd] pet inventory item id " + item.ItemId + " is missing from the item table.");
+            VisualElement cell = MakeCell(i, data != null ? data.Icon : null, item.Count > 1 ? item.Count.ToString() : null);
+            if (item.Equipped)
+            {
+                Texture2D mark = Resources.Load<Texture2D>("Data/UI/Pet/Interlude/Pet_Interlude_PetitemClick");
+                if (mark != null)
+                {
+                    var overlay = new VisualElement { pickingMode = PickingMode.Ignore };
+                    overlay.style.position = Position.Absolute;
+                    overlay.style.left = 0; overlay.style.top = 0;
+                    overlay.style.width = GridIcon; overlay.style.height = GridIcon;
+                    overlay.style.backgroundImage = new StyleBackground(mark);
+                    cell.Add(overlay);
+                }
+            }
+            int objectId = item.ObjectId;
+            // PetWnd.uc OnDBClickItem / OnRClickItem: RequestPetUseItem.
+            cell.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                if (evt.button == 1 || (evt.button == 0 && evt.clickCount >= 2))
+                {
+                    PetWindowPacketServices.SendSummonCommand(SummonCommandKind.UseItem, objectId);
+                    evt.StopPropagation();
+                }
+            });
+            grid.Add(cell);
+        }
+    }
+
+    private static VisualElement MakeCell(int index, string iconName, string count)
+    {
+        var cell = new VisualElement();
+        cell.style.width = GridCell;
+        cell.style.height = GridCell;
+        var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+        icon.style.position = Position.Absolute;
+        icon.style.left = 1; icon.style.top = 1;
+        icon.style.width = GridIcon; icon.style.height = GridIcon;
+        if (!string.IsNullOrEmpty(iconName) && !L2SlotIconView.TrySetNamedIcon(icon, iconName))
+            Debug.LogError("[PetWnd] icon \u0027" + iconName + "\u0027 not found.");
+        cell.Add(icon);
+        if (!string.IsNullOrEmpty(count))
+        {
+            var label = new Label(count) { pickingMode = PickingMode.Ignore };
+            label.style.position = Position.Absolute;
+            label.style.right = 1; label.style.bottom = 0;
+            label.style.fontSize = 9;
+            cell.Add(label);
+        }
+        return cell;
+    }
+
+    private static void SetText(VisualElement plate, string name, string text)
+    {
+        Label label = plate.Q<Label>(name);
+        if (label != null)
+            label.text = text ?? "";
+    }
+
+    private static string Sys(int id)
+    {
+        string s = TablePacketServices.SysStrings != null ? TablePacketServices.SysStrings.Get(id) : null;
+        if (string.IsNullOrEmpty(s))
+        {
+            Debug.LogError("[PetWnd] sysstring " + id + " missing.");
+            return "";
+        }
+        return s;
+    }
+}

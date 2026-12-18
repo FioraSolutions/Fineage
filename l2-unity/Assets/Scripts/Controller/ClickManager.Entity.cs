@@ -60,6 +60,11 @@ public partial class ClickManager
             return;
         }
 
+        // #2464: a click on the already selected own pet / servitor is the Interlude talk that opens
+        // PetWnd / SummonedWnd (Mobius PetAction / SummonAction → PetStatusShow). The click still goes to the zone.
+        if (PetWindowPacketServices.IsTalkToOwnSummon(clickTarget.Identity.Owned, sameSelected, GameCtrl.IsHeld))
+            PetWindowPacketServices.ShowForTalk();
+
         var l2jpos = clickTarget.Identity.GetL2jPos();
         ZoneCommands.Send(new ClickActionCommand(
             clickTarget.Identity.Id, (int)l2jpos.x, (int)l2jpos.y, (int)l2jpos.z, 0));
