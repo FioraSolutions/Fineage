@@ -246,8 +246,7 @@ public sealed class L2DecoInstancedRenderer : MonoBehaviour
         float scale = alongX ? _tile.ScaleY : _tile.ScaleX;
         float origin = alongX ? _tile.OriginY : _tile.OriginX;
         int quads = alongX ? _tile.QuadsY : _tile.QuadsX;
-        float half = quads * scale * 0.5f;
-        float minUe = origin - half - scale;
+        float minUe = L2DecoGenerator.TileMinUe(origin, quads, scale);
         float ue = unity * L2DecoGenerator.UnrealUnitsPerMeter;
         int quad = (int)((ue - minUe) / scale);
         int sector = _tile.SectorQuads > 0 ? _tile.SectorQuads : L2DecoTileFile.Ue2TerrainSectorSizeDefault;

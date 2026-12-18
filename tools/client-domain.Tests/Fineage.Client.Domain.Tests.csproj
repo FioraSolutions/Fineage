@@ -91,6 +91,12 @@
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Game\Animation\SkinnedMeshBoneResolver.cs" Link="Client\SkinnedMeshBoneResolver.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoLayerArchive.cs" Link="Client\L2DecoLayerArchive.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoGenerator.cs" Link="Client\L2DecoGenerator.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoMapReader.cs" Link="Client\L2DecoMapReader.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoTextureRefs.cs" Link="Client\L2DecoTextureRefs.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoMapPngCodec.cs" Link="Client\L2DecoMapPngCodec.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoTerrainInfo0Reader.cs" Link="Client\L2DecoTerrainInfo0Reader.cs" />
+    <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2DecoArchiveBakeCore.cs" Link="Client\L2DecoArchiveBakeCore.cs" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.11" />
     <!-- Interlude world bake classifier: same source the editor bake calls (M2). -->
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2InterludeWorldPackage.cs" Link="Client\L2InterludeWorldPackage.cs" />
     <Compile Include="..\..\l2-unity\Assets\Scripts\Fineage.Domain\World\L2WorldExportClassifier.cs" Link="Client\L2WorldExportClassifier.cs" />
