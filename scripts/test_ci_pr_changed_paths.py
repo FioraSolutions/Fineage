@@ -40,6 +40,56 @@ class GitChangedPaths(unittest.TestCase):
             paths = prpaths.list_paths_via_git(tmp, base, head)
             self.assertIn("l2-unity/Assets/foo.txt", paths)
 
+    def test_shallow_clone_without_merge_base_then_lists_paths(self) -> None:
+        """CI checkouts use fetch-depth=1; base+head fetches alone must not break three-dot diff."""
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            src = root / "full"
+            src.mkdir()
+            base, head = self._init_repo(src)
+            shallow = root / "shallow"
+            subprocess.run(
+                ["git", "clone", "-q", "--depth=1", f"file://{src.resolve()}", str(shallow)],
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(shallow),
+                    "fetch",
+                    "--no-tags",
+                    "--filter=blob:none",
+                    "--depth=1",
+                    "origin",
+                    base,
+                ],
+                check=True,
+            )
+            self.assertFalse(prpaths._merge_base(shallow, base, head))
+            proc = subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(shallow),
+                    "diff",
+                    "--name-only",
+                    f"{base}...{head}",
+                ],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertNotEqual(0, proc.returncode)
+            err = (proc.stderr or proc.stdout).lower()
+            self.assertTrue(
+                "merge base" in err or "invalid symmetric difference" in err,
+                proc.stderr or proc.stdout,
+            )
+
+            paths = prpaths.list_paths_via_git(shallow, base, head)
+            self.assertIn("l2-unity/Assets/foo.txt", paths)
+
     def test_resolve_falls_back_from_api_to_git(self) -> None:
         with tempfile.TemporaryDirectory() as t:
             tmp = Path(t)
@@ -127,6 +177,15 @@ class WorkflowGuard(unittest.TestCase):
                 text,
                 wf,
             )
+
+    def test_resolver_download_falls_back_when_pr_ref_missing(self) -> None:
+        root = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+        sanity = (root / "pr-sanity.yml").read_text(encoding="utf-8")
+        unity = (root / "unity-compile.yml").read_text(encoding="utf-8")
+        self.assertIn("|| curl -fsSL", sanity)
+        self.assertIn("pull_request.base.ref", sanity)
+        self.assertIn("|| curl -fsSL", unity)
+        self.assertIn("GITHUB_BASE_REF:-dev", unity)
 
 
 if __name__ == "__main__":

@@ -167,7 +167,10 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         float rate = bindings.Count > 0 ? bindings[0].Rate : 0f;
         int frames = bindings.Count > 0 ? bindings[0].FrameCount : 0;
         CheckAttackClipHasShot(bindings, clipName);
-        bool freshOneShot = _freshClip && !state.loop;
+        // A clip that just started (clip change or a blend restarting the same clip) plays from its first frame,
+        // looping or not: imported attack clips keep Loop Time on (Fox atk01, MOrc Atk01_Hand), so gating this on
+        // !state.loop left a late first observation as a mid-cycle join and lost the notifies before it (#2453).
+        bool freshOneShot = _freshClip;
         _freshClip = false;
         AnimNotifyPlaybackWindow.Result step = AnimNotifyPlaybackWindow.Step(
             _hasLast, _lastNormalized, cycle, Time.deltaTime, rate, frames, freshOneShot);

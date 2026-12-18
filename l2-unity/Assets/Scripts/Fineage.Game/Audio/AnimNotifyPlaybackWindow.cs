@@ -1,11 +1,20 @@
 /// <summary>
 /// Decides which slice of a normalized anim sequence may fire notifies this step.
-/// A jump larger than the elapsed time at the authored rate is a discontinuity:
-/// the cursor snaps and the skipped range is not replayed.
+/// Every forward advance of the same clip is playback, whatever its speed: attack states run at patkspd and
+/// locomotion at run_speed / walk_speed, so a frame may cover more than the authored rate (#2453, #2455). The notifies
+/// crossed in that advance fire on this frame (a span wider than one authored frame keeps only the latest sound,
+/// swing cues always fire). A normalized jump wider than wall-clock time allows at the fastest gameplay cycle is a pose
+/// discontinuity and does not replay notifies (#1771). Only a mid-cycle join without history skips notifies that already passed.
 /// A span wider than one authored frame keeps only the latest sound notify.
 /// </summary>
 public static class AnimNotifyPlaybackWindow
 {
+    /// <summary>
+    /// Shortest real-time normalized cycle Fineage still treats as continuous playback (patkspd, run_speed). Wall-clock
+    /// budget uses this instead of the authored sequence length so a compressed swing is not mistaken for a seek.
+    /// </summary>
+    const float MinPlaybackCycleSeconds = 0.25f;
+
     public struct Result
     {
         public float Cursor;
@@ -85,12 +94,15 @@ public static class AnimNotifyPlaybackWindow
         float span = wrapped ? (1f - lastNormalized) + cycle : cycle - lastNormalized;
         if (span < 0f)
             span = 0f;
-        float budget = deltaSeconds * rate / frameCount + result.OneFrame;
+        // Wall-clock frame time bounds how much normalized time can advance in one step. Authored rate is wrong here:
+        // patkspd/run_speed compress the real cycle below frameCount/rate. A tiny delta with a huge span is a pose
+        // discontinuity (#1771); the same span after a long frame is legitimate catch-up.
+        float maxAdvance = deltaSeconds / MinPlaybackCycleSeconds + result.OneFrame;
         result.Span = span;
         result.Wrapped = wrapped;
         result.FromExclusive = lastNormalized;
         result.ToInclusive = cycle;
-        result.Emit = span <= budget;
+        result.Emit = span <= maxAdvance;
         return result;
     }
 
