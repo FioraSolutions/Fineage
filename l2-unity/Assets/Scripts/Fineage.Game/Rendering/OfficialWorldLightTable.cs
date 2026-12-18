@@ -8,9 +8,13 @@ using UnityEngine;
 /// Official map static Light actors extracted from lossless Interlude .unr dumps
 /// (Location, LightBrightness, LightHue, LightSaturation, LightRadius, LightType, LightEffect).
 /// </summary>
-public static class OfficialWorldLightTable
+public sealed class OfficialWorldLightTable
 {
     public const string RelativePath = "Data/Meta/World/official-world-lights.json.gz";
+
+    static OfficialWorldLightTable _shared;
+
+    public static OfficialWorldLightTable Shared => _shared ??= new OfficialWorldLightTable();
 
     [Serializable]
     public class FileData
@@ -47,44 +51,38 @@ public static class OfficialWorldLightTable
         public float UnityIntensity => Mathf.Max(brightness, 0f) / 64f;
     }
 
-    public static Func<byte[]> BytesOverride;
-    public static Action<string> ErrorLogged;
-
-    static readonly Dictionary<string, List<Entry>> ByMap =
+    readonly Dictionary<string, List<Entry>> _byMap =
         new Dictionary<string, List<Entry>>(StringComparer.OrdinalIgnoreCase);
-    static readonly List<Entry> All = new List<Entry>();
-    static bool _loaded;
+    readonly List<Entry> _all = new List<Entry>();
+    bool _loaded;
 
-    public static IReadOnlyList<Entry> AllEntries => All;
-    public static int Count => All.Count;
-    public static bool HasLights => Count > 0;
+    public static IReadOnlyList<Entry> AllEntries => Shared._all;
+    public static int Count => Shared._all.Count;
+    public static bool HasLights => Shared.Count > 0;
 
-    public static void ClearForTests()
-    {
-        ByMap.Clear();
-        All.Clear();
-        _loaded = false;
-        BytesOverride = null;
-        ErrorLogged = null;
-    }
+    public IReadOnlyList<Entry> Entries => _all;
+    public int EntryCount => _all.Count;
+    public bool HasAnyLights => EntryCount > 0;
 
-    public static void Load()
+    public static void Load() => Shared.EnsureLoaded();
+
+    public void LoadDefault()
     {
         if (_loaded)
             return;
         string path = Path.Combine(Application.streamingAssetsPath, RelativePath);
-        byte[] bytes = BytesOverride != null ? BytesOverride() : (File.Exists(path) ? File.ReadAllBytes(path) : null);
+        byte[] bytes = File.Exists(path) ? File.ReadAllBytes(path) : null;
         LoadFrom(bytes, path);
     }
 
-    public static void LoadFrom(byte[] bytes, string pathForErrors)
+    public void LoadFrom(byte[] bytes, string pathForErrors)
     {
-        ByMap.Clear();
-        All.Clear();
+        _byMap.Clear();
+        _all.Clear();
         _loaded = true;
         if (bytes == null || bytes.Length == 0)
         {
-            Log("OfficialWorldLightTable: missing table path=\"" + pathForErrors + "\"");
+            Debug.LogError("OfficialWorldLightTable: missing table path=\"" + pathForErrors + "\"");
             return;
         }
 
@@ -97,7 +95,7 @@ public static class OfficialWorldLightTable
         FileData data = JsonUtility.FromJson<FileData>(json);
         if (data == null || data.lights == null)
         {
-            Log("OfficialWorldLightTable: parse error path=\"" + pathForErrors + "\"");
+            Debug.LogError("OfficialWorldLightTable: parse error path=\"" + pathForErrors + "\"");
             return;
         }
 
@@ -106,12 +104,12 @@ public static class OfficialWorldLightTable
             Entry entry = data.lights[i];
             if (entry == null)
                 continue;
-            All.Add(entry);
+            _all.Add(entry);
             string map = entry.map ?? "";
-            if (!ByMap.TryGetValue(map, out List<Entry> list))
+            if (!_byMap.TryGetValue(map, out List<Entry> list))
             {
                 list = new List<Entry>();
-                ByMap[map] = list;
+                _byMap[map] = list;
             }
             list.Add(entry);
         }
@@ -119,15 +117,25 @@ public static class OfficialWorldLightTable
 
     public static IReadOnlyList<Entry> ForMap(string map)
     {
-        EnsureLoaded();
+        Shared.EnsureLoaded();
+        return Shared.ForMapInstance(map);
+    }
+
+    public IReadOnlyList<Entry> ForMapInstance(string map)
+    {
         if (string.IsNullOrEmpty(map))
             return Array.Empty<Entry>();
-        return ByMap.TryGetValue(map, out List<Entry> list) ? list : Array.Empty<Entry>();
+        return _byMap.TryGetValue(map, out List<Entry> list) ? list : Array.Empty<Entry>();
     }
 
     public static void CollectNearby(int tileX, int tileY, string sceneName, List<Entry> dest)
     {
-        EnsureLoaded();
+        Shared.EnsureLoaded();
+        Shared.CollectNearbyInstance(tileX, tileY, sceneName, dest);
+    }
+
+    public void CollectNearbyInstance(int tileX, int tileY, string sceneName, List<Entry> dest)
+    {
         if (dest == null)
             return;
         dest.Clear();
@@ -135,28 +143,21 @@ public static class OfficialWorldLightTable
         for (int dy = -1; dy <= 1; dy++)
         {
             string map = VectorUtils.FormatSwMapName(tileX + dx, tileY + dy);
-            if (ByMap.TryGetValue(map, out List<Entry> list))
+            if (_byMap.TryGetValue(map, out List<Entry> list))
                 dest.AddRange(list);
         }
 
-        if (!string.IsNullOrEmpty(sceneName) && ByMap.TryGetValue(sceneName, out List<Entry> env))
+        if (!string.IsNullOrEmpty(sceneName) && _byMap.TryGetValue(sceneName, out List<Entry> env))
             dest.AddRange(env);
     }
 
-    static void EnsureLoaded()
+    void EnsureLoaded()
     {
         if (!_loaded)
-            Load();
+            LoadDefault();
     }
 
     static bool IsGzip(byte[] bytes) =>
         bytes != null && bytes.Length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b;
 
-    static void Log(string message)
-    {
-        if (ErrorLogged != null)
-            ErrorLogged(message);
-        else
-            Debug.LogError(message);
-    }
 }

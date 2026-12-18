@@ -31,7 +31,9 @@ def redundant_paths(text: str) -> list[str]:
         path = pm.group(1).strip()
         if attr.startswith("m_LocalRotation."):
             quat_paths.add(path)
-        elif attr.startswith("localEulerAngles."):
+        elif attr.startswith(
+            ("localEulerAngles.", "localEulerAnglesRaw.", "localEulerAnglesBaked.")
+        ):
             euler_by_path.setdefault(path, []).append(attr)
     return sorted(p for p in euler_by_path if p in quat_paths)
 
@@ -75,7 +77,9 @@ def strip_file(path: Path) -> tuple[int, bool]:
         if am and pm:
             attr = am.group(1).strip()
             bone_path = pm.group(1).strip()
-            if attr.startswith("localEulerAngles.") and bone_path in quat_paths:
+            if attr.startswith(
+                ("localEulerAngles.", "localEulerAnglesRaw.", "localEulerAnglesBaked.")
+            ) and bone_path in quat_paths:
                 removed += 1
                 continue
         out.append(block)

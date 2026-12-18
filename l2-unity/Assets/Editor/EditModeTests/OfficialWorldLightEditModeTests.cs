@@ -1,23 +1,26 @@
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 
 public sealed class OfficialWorldLightEditModeTests
 {
-    [TearDown]
-    public void TearDown()
+    static OfficialWorldLightTable LoadOfficialTable()
     {
-        OfficialWorldLightTable.ClearForTests();
+        string path = Path.Combine(Application.streamingAssetsPath, OfficialWorldLightTable.RelativePath);
+        byte[] bytes = File.ReadAllBytes(path);
+        var table = new OfficialWorldLightTable();
+        table.LoadFrom(bytes, path);
+        return table;
     }
 
     [Test]
     public void PaagrioTemplePitLightsArePresentWithWarmOrangeColorAndRadius()
     {
-        OfficialWorldLightTable.ClearForTests();
-        OfficialWorldLightTable.Load();
-        Assert.IsTrue(OfficialWorldLightTable.HasLights, "official-world-lights.json.gz should contain lights");
+        OfficialWorldLightTable table = LoadOfficialTable();
+        Assert.IsTrue(table.HasAnyLights, "official-world-lights.json.gz should contain lights");
 
-        IReadOnlyList<OfficialWorldLightTable.Entry> tileLights = OfficialWorldLightTable.ForMap("18_14");
+        IReadOnlyList<OfficialWorldLightTable.Entry> tileLights = table.ForMapInstance("18_14");
         Assert.Greater(tileLights.Count, 0, "18_14 should have official static Light actors");
 
         var expectedNames = new HashSet<string> { "Light14", "Light52", "Light80", "Light98" };

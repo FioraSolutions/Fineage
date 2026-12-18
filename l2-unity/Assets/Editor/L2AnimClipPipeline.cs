@@ -22,14 +22,7 @@ public static partial class L2AnimClipPipeline
             return 0;
 
         EditorCurveBinding[] bindings = AnimationUtility.GetCurveBindings(clip);
-        var quatPaths = new HashSet<string>();
-        for (int i = 0; i < bindings.Length; i++)
-        {
-            EditorCurveBinding b = bindings[i];
-            if (b.propertyName.StartsWith("m_LocalRotation.", System.StringComparison.Ordinal))
-                quatPaths.Add(b.path);
-        }
-
+        var quatPaths = CollectQuaternionBonePaths(clip, bindings);
         if (quatPaths.Count == 0)
             return 0;
 
@@ -37,7 +30,7 @@ public static partial class L2AnimClipPipeline
         for (int i = 0; i < bindings.Length; i++)
         {
             EditorCurveBinding b = bindings[i];
-            if (!b.propertyName.StartsWith("localEulerAngles.", System.StringComparison.Ordinal))
+            if (!IsRedundantEulerProperty(b.propertyName))
                 continue;
             if (!quatPaths.Contains(b.path))
                 continue;
@@ -47,6 +40,44 @@ public static partial class L2AnimClipPipeline
 
         return removed;
     }
+
+    static HashSet<string> CollectQuaternionBonePaths(AnimationClip clip, EditorCurveBinding[] bindings)
+    {
+        var quatPaths = new HashSet<string>();
+        for (int i = 0; i < bindings.Length; i++)
+        {
+            EditorCurveBinding b = bindings[i];
+            if (b.propertyName.StartsWith("m_LocalRotation.", System.StringComparison.Ordinal))
+                quatPaths.Add(b.path);
+        }
+
+        // FBX → standalone .anim via CopySerialized often keeps quats on m_RotationCurves while
+        // duplicate Euler lives in editor float curves (before save flattens quats to m_LocalRotation.*).
+        SerializedObject so = new SerializedObject(clip);
+        CollectRotationCurvePaths(so.FindProperty("m_RotationCurves"), quatPaths);
+        return quatPaths;
+    }
+
+    static void CollectRotationCurvePaths(SerializedProperty array, HashSet<string> paths)
+    {
+        if (array == null || !array.isArray)
+            return;
+        for (int i = 0; i < array.arraySize; i++)
+        {
+            SerializedProperty entry = array.GetArrayElementAtIndex(i);
+            SerializedProperty path = entry.FindPropertyRelative("path");
+            if (path == null || path.propertyType != SerializedPropertyType.String)
+                continue;
+            string bone = path.stringValue;
+            if (!string.IsNullOrEmpty(bone))
+                paths.Add(bone);
+        }
+    }
+
+    static bool IsRedundantEulerProperty(string propertyName) =>
+        propertyName.StartsWith("localEulerAngles.", StringComparison.Ordinal)
+        || propertyName.StartsWith("localEulerAnglesRaw.", StringComparison.Ordinal)
+        || propertyName.StartsWith("localEulerAnglesBaked.", StringComparison.Ordinal);
 
     /// <summary>
     /// Interlude wait/walk/run loop; SpWait/social/atk are one-shots.
@@ -99,22 +130,14 @@ public static partial class L2AnimClipPipeline
             return false;
 
         EditorCurveBinding[] bindings = AnimationUtility.GetCurveBindings(clip);
-        var quatPaths = new HashSet<string>();
-        for (int i = 0; i < bindings.Length; i++)
-        {
-            EditorCurveBinding b = bindings[i];
-            if (b.propertyName.StartsWith("m_LocalRotation.", System.StringComparison.Ordinal))
-                quatPaths.Add(b.path);
-        }
-
+        HashSet<string> quatPaths = CollectQuaternionBonePaths(clip, bindings);
         if (quatPaths.Count == 0)
             return false;
 
         for (int i = 0; i < bindings.Length; i++)
         {
             EditorCurveBinding b = bindings[i];
-            if (b.propertyName.StartsWith("localEulerAngles.", System.StringComparison.Ordinal)
-                && quatPaths.Contains(b.path))
+            if (IsRedundantEulerProperty(b.propertyName) && quatPaths.Contains(b.path))
                 return true;
         }
 
