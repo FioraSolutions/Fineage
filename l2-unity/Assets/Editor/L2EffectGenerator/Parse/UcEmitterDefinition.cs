@@ -62,6 +62,7 @@ public sealed class UcEmitterDefinition
     public string EmitterName;
     public string ParticleSlotName;
     public string StaticMeshReference;
+    public bool Disabled;
     public int MaxParticles = 10;
     public bool HasInitialParticlesPerSecond;
     public int InitialParticlesPerSecond;

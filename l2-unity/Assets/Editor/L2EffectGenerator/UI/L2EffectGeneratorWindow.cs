@@ -776,16 +776,27 @@ public sealed class L2EffectGeneratorWindow : EditorWindow
             return;
         }
 
+        bool skipExisting = System.Array.Exists(
+            System.Environment.GetCommandLineArgs(),
+            a => string.Equals(a, "-skipExisting", StringComparison.OrdinalIgnoreCase));
+        int skipped = 0;
         foreach (string dir in Directory.GetDirectories(full))
         {
             string name = Path.GetFileName(dir);
             if (string.IsNullOrEmpty(name) || !name.StartsWith("we_"))
                 continue;
+            if (skipExisting && File.Exists(Path.Combine(dir, name + ".prefab")))
+            {
+                skipped++;
+                continue;
+            }
             if (!GenerateDeco(worldRoot + "/" + name, name))
                 fail++;
             else
                 ok++;
         }
+        if (skipped > 0)
+            Debug.Log("[L2EffectGenerator][world] GenerateWorldMapEmittersCli skipped=" + skipped);
 
         Debug.Log("[L2EffectGenerator][world] GenerateWorldMapEmittersCli ok=" + ok + " fail=" + fail);
         EditorApplication.Exit(fail == 0 ? 0 : 1);
