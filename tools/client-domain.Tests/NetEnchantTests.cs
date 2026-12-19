@@ -173,4 +173,15 @@ public class NetEnchantTests
         Assert.Equal("You cannot enchant while operating a Private Store or Private Workshop.",
             NetEnchant.Notice("enchant_store", "  "));
     }
+
+    [Fact]
+    public void Inventory_reveal_policy_defers_publish_flag_until_end_roll()
+    {
+        EnchantInventoryRevealPolicy.BeginRoll();
+        Assert.True(EnchantInventoryRevealPolicy.ShouldDeferPublish);
+        EnchantInventoryRevealPolicy.NoteDeferredPublish();
+        EnchantInventoryRevealPolicy.EndRoll();
+        Assert.False(EnchantInventoryRevealPolicy.ShouldDeferPublish);
+        Assert.True(EnchantInventoryRevealPolicy.ConsumePendingPublish());
+    }
 }

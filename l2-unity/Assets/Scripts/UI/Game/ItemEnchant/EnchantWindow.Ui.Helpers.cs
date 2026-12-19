@@ -64,6 +64,7 @@ public partial class EnchantWindow : L2PopupWindow
             return;
         }
 
+        EnchantInventoryRevealPolicy.BeginRoll();
         if (_zoneWire)
         {
             _awaitingRoll = true;
@@ -76,6 +77,8 @@ public partial class EnchantWindow : L2PopupWindow
 
     private void OnCancel(ClickEvent evt)
     {
+        if (_awaitingRoll)
+            ItemEnchantPacketServices.ReleaseInventoryReveal();
         if (_zoneWire)
         {
             HideWindow();

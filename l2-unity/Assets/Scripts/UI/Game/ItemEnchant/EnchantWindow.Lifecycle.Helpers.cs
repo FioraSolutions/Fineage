@@ -50,7 +50,6 @@ public partial class EnchantWindow : L2PopupWindow
         _textLabel = (Label)GetElementById("textLabel");
         _progressBarBg = GetElementById("ProgressBg");
         _animElement = GetElementById("animelement");
-        var footer = GetElementById("footer");
 
         RegisterClickWindowEvent(_windowEle, dragArea);
         buttonStart.RegisterCallback<ClickEvent>((evt) => OnClick(evt));
@@ -59,9 +58,16 @@ public partial class EnchantWindow : L2PopupWindow
 
         _slot1 = GetElementById("slot1");
         _slot2 = GetElementById("slot2");
-        //_itemBox = GetElementById("itemBox");
         InitSlotElement1(_slot1);
         InitSlotElement2(_slot2);
+        if (_slot1 != null)
+            _slot1.style.display = DisplayStyle.None;
+        var progressBox = GetElementById("pb");
+        var backPb = GetElementById("Back_Pb");
+        if (progressBox != null)
+            progressBox.style.display = DisplayStyle.None;
+        if (backPb != null)
+            backPb.style.display = DisplayStyle.None;
         OnCenterScreen(root);
 
     }
