@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -209,6 +210,184 @@ public sealed class NpcMaterialSlotsAndIdle2531EditModeTests
             UnityEngine.Object.DestroyImmediate(deathWait);
             UnityEngine.Object.DestroyImmediate(waitHand);
             UnityEngine.Object.DestroyImmediate(social);
+        }
+    }
+
+    [TestCase("LineageNPCs", "e_patriarch_MOrc_m00", 4)]
+    [TestCase("LineageNPCs", "a_fighterguild_master_FHuman_m00", 4)]
+    [TestCase("LineageNPCs", "e_teleporter_FDwarf_m00", 2)]
+    public void RepairedShaderNpcPrefabs_2546_HaveDistinctNonDuplicateSlotTextures(string pkg, string stem, int expectedSlots)
+    {
+        string prefabPath = $"Assets/Resources/Data/Animations/{pkg}/{stem}/{stem}.prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        Assert.IsNotNull(prefab, "Missing prefab: " + prefabPath);
+
+        var smr = prefab.GetComponentInChildren<SkinnedMeshRenderer>(true);
+        Assert.IsNotNull(smr, "Missing SkinnedMeshRenderer on " + prefabPath);
+        Assert.AreEqual(expectedSlots, smr.sharedMaterials.Length, $"{stem} must expose {expectedSlots} material slots");
+
+        var seenHashes = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (int i = 0; i < smr.sharedMaterials.Length; i++)
+        {
+            Material mat = smr.sharedMaterials[i];
+            Assert.IsNotNull(mat, $"{stem} slot {i} material is null");
+            Texture tex = GetPrimaryTexture(mat);
+            Assert.IsNotNull(tex, $"{stem} slot {i} ({mat.name}) has no primary texture");
+
+            string texAssetPath = AssetDatabase.GetAssetPath(tex);
+            Assert.IsFalse(string.IsNullOrEmpty(texAssetPath), $"{stem} slot {i} texture has no asset path");
+            string fullPath = Path.GetFullPath(texAssetPath);
+            Assert.IsTrue(File.Exists(fullPath), "Missing texture file: " + fullPath);
+
+            string sha = ComputeFileSha256(fullPath);
+            if (seenHashes.TryGetValue(sha, out string prevSlot))
+            {
+                Assert.Fail(
+                    $"{stem} slot {i} ({mat.name} -> {texAssetPath}) has byte-identical texture file to {prevSlot} (sha256={sha})");
+            }
+            seenHashes[sha] = $"slot {i} ({mat.name} -> {texAssetPath})";
+        }
+    }
+
+    [Test]
+    public void PatriarchMOrc_BodyTextures_Are512x512_AndB01UsesAlphaClipCutout()
+    {
+        const string prefabPath = "Assets/Resources/Data/Animations/LineageNPCs/e_patriarch_MOrc_m00/e_patriarch_MOrc_m00.prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        Assert.IsNotNull(prefab, "Missing prefab: " + prefabPath);
+
+        var smr = prefab.GetComponentInChildren<SkinnedMeshRenderer>(true);
+        Assert.IsNotNull(smr);
+        Assert.AreEqual(4, smr.sharedMaterials.Length);
+
+        Material b00 = smr.sharedMaterials[0];
+        Material b01 = smr.sharedMaterials[1];
+        Texture b00Tex = GetPrimaryTexture(b00);
+        Texture b01Tex = GetPrimaryTexture(b01);
+        Assert.IsNotNull(b00Tex);
+        Assert.IsNotNull(b01Tex);
+        Assert.AreEqual(512, b00Tex.width, "e_patriarch_MOrc_m00_t00_b00 must be 512px wide (Interlude e_patriarch_MOrc_t00_b00_sp)");
+        Assert.AreEqual(512, b00Tex.height, "e_patriarch_MOrc_m00_t00_b00 must be 512px tall");
+        Assert.AreEqual(512, b01Tex.width, "e_patriarch_MOrc_m00_t00_b01 must be 512px wide (Interlude e_patriarch_MOrcc_t00_b01_sp + b01_or)");
+        Assert.AreEqual(512, b01Tex.height, "e_patriarch_MOrc_m00_t00_b01 must be 512px tall");
+        Assert.GreaterOrEqual(b01.GetFloat("_AlphaClip"), 0.5f,
+            "e_patriarch_MOrc_m00_t00_b01 is an Interlude FinalBlend(AlphaTest=true) and must enable _AlphaClip");
+        Assert.IsTrue(b01.IsKeywordEnabled("_ALPHATEST_ON"),
+            "e_patriarch_MOrc_m00_t00_b01 must enable _ALPHATEST_ON");
+    }
+
+    [Test]
+    public void AllShippedMultiSlotNpcPrefabs_DoNotShareByteIdenticalSlotTextureFiles()
+    {
+        string[] roots =
+        {
+            "Assets/Resources/Data/Animations/LineageNPCs",
+            "Assets/Resources/Data/Animations/LineageNPCs4",
+            "Assets/Resources/Data/Animations/LineageNPCsEV"
+        };
+
+        var hashCache = new Dictionary<string, string>(StringComparer.Ordinal);
+        var duplicates = new List<string>();
+        foreach (string root in roots)
+        {
+            if (!AssetDatabase.IsValidFolder(root))
+                continue;
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { root }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null)
+                    continue;
+                foreach (var smr in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    var mats = smr.sharedMaterials;
+                    if (mats == null || mats.Length < 2)
+                        continue;
+
+                    var seen = new Dictionary<string, string>(StringComparer.Ordinal);
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        Material mat = mats[i];
+                        if (mat == null || !HasDistinctNpcSlotSuffix(mat.name))
+                            continue;
+                        Texture tex = GetPrimaryTexture(mat);
+                        if (tex == null)
+                            continue;
+                        string texPath = AssetDatabase.GetAssetPath(tex);
+                        if (string.IsNullOrEmpty(texPath))
+                            continue;
+                        string fullPath = Path.GetFullPath(texPath);
+                        if (!File.Exists(fullPath))
+                            continue;
+
+                        if (!hashCache.TryGetValue(fullPath, out string sha))
+                        {
+                            sha = ComputeFileSha256(fullPath);
+                            hashCache[fullPath] = sha;
+                        }
+
+                        if (seen.TryGetValue(sha, out string prevMat) &&
+                            !string.Equals(prevMat, mat.name, StringComparison.OrdinalIgnoreCase))
+                        {
+                            duplicates.Add($"{path} ({smr.name}): '{prevMat}' and '{mat.name}' share byte-identical texture '{texPath}'");
+                        }
+                        else
+                        {
+                            seen[sha] = mat.name;
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.IsEmpty(duplicates,
+            "Multi-slot NPC prefabs must not bind distinct _b/_f/_h slots to byte-identical texture files:
+"
+            + string.Join("
+", duplicates));
+    }
+
+    static Texture GetPrimaryTexture(Material mat)
+    {
+        if (mat == null)
+            return null;
+        if (mat.HasProperty("_BaseMap"))
+        {
+            Texture t = mat.GetTexture("_BaseMap");
+            if (t != null)
+                return t;
+        }
+        if (mat.HasProperty("_MainTex"))
+            return mat.GetTexture("_MainTex");
+        return null;
+    }
+
+    static bool HasDistinctNpcSlotSuffix(string matName)
+    {
+        if (string.IsNullOrEmpty(matName))
+            return false;
+        string lower = matName.ToLowerInvariant();
+        if (lower.EndsWith("_f") || lower.EndsWith("_h"))
+            return true;
+        int idx = lower.LastIndexOf("_b", StringComparison.Ordinal);
+        if (idx >= 0 && idx + 2 < lower.Length)
+        {
+            for (int i = idx + 2; i < lower.Length; i++)
+            {
+                if (!char.IsDigit(lower[i]))
+                    return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    static string ComputeFileSha256(string fullPath)
+    {
+        using (var sha = SHA256.Create())
+        using (var stream = File.OpenRead(fullPath))
+        {
+            return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
         }
     }
 }
