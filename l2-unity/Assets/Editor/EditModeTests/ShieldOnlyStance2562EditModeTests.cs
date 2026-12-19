@@ -23,6 +23,16 @@ public sealed class ShieldOnlyStance2562EditModeTests
     }
 
     [Test]
+    public void Starter_fist_with_weapon_type_zero_keeps_dual_body_token()
+    {
+        WeapongrpTable table = WeapongrpTable.TryLoadForEditModeTests();
+        const int starterFist = 244;
+        Assert.IsTrue(table.WeaponGrps.TryGetValue(starterFist, out Weapongrp grp));
+        Assert.AreEqual(3, grp.Handness);
+        Assert.AreEqual("dual", LineageWarriorBodyWeapon.BodyToken("MFighter", starterFist, grp));
+    }
+
+    [Test]
     public void Shield_weapongrp_resolves_1HS_combat_style()
     {
         var shield = new Weapongrp { WeaponType = WeaponType.shield, Handness = 0 };

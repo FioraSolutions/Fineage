@@ -63,7 +63,8 @@ public static class LineageWarriorBodyWeapon
     {
         if (weapongrp == null)
             throw new ArgumentNullException(nameof(weapongrp));
-        if (weapongrp.WeaponType == WeaponType.shield)
+        // Starter fists share weapon_type 0 but use handness 3 (WaitAnimName[3] = Dual); only lhand shields use handness 0.
+        if (weapongrp.Handness == 0 && weapongrp.WeaponType == WeaponType.shield)
             return 1;
         return weapongrp.Handness;
     }
