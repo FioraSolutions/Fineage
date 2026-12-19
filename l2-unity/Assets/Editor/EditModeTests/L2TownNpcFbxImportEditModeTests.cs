@@ -43,6 +43,7 @@ public sealed class L2TownNpcFbxImportEditModeTests
     [Test]
     public void Sample_recompressed_anim_preserves_runtime_curves_without_editor_bloat()
     {
+        Assert.GreaterOrEqual(L2AnimClipPipeline.RedundantEulerPolicyEpoch, 3);
         string yaml = File.ReadAllText(Path.GetFullPath(SampleCompressedAnim));
         StringAssert.Contains("\n  m_EditorCurves: []\n", yaml);
         StringAssert.Contains("\n  m_EulerEditorCurves: []\n", yaml);

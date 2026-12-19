@@ -11,6 +11,9 @@ using UnityEngine;
 /// </summary>
 public static partial class L2AnimClipPipeline
 {
+    /// <summary>Bump when redundant-Euler strip/detect policy changes (EditMode fixtures reference this).</summary>
+    public const int RedundantEulerPolicyEpoch = 3;
+
     /// <summary>
     /// PSA/FBX conversion often emits both quaternion and Euler rotation curves on the same bone.
     /// Unity evaluates both, which shows up as idle foot slide / sway while the root stays put.
@@ -21,27 +24,85 @@ public static partial class L2AnimClipPipeline
         if (clip == null)
             return 0;
 
-        EditorCurveBinding[] bindings = AnimationUtility.GetCurveBindings(clip);
-        var quatPaths = CollectQuaternionBonePaths(clip, bindings);
-        if (quatPaths.Count == 0)
+        int totalRemoved = 0;
+        for (int pass = 0; pass < 4; pass++)
+        {
+            EditorCurveBinding[] bindings = AnimationUtility.GetCurveBindings(clip);
+            HashSet<string> quatPaths = CollectQuaternionBonePaths(clip, bindings);
+            if (quatPaths.Count == 0)
+                break;
+
+            int removed = 0;
+            for (int i = 0; i < bindings.Length; i++)
+            {
+                EditorCurveBinding b = bindings[i];
+                if (!IsRedundantEulerProperty(b.propertyName))
+                    continue;
+                if (!quatPaths.Contains(b.path))
+                    continue;
+                AnimationUtility.SetEditorCurve(clip, b, null);
+                removed++;
+            }
+
+            removed += StripSerializedEulerEditorCurves(clip, quatPaths);
+            removed += StripSerializedEditorFloatEulerCurves(clip, quatPaths);
+            removed += StripSerializedRuntimeEulerCurves(clip, quatPaths);
+            totalRemoved += removed;
+            if (removed == 0)
+                break;
+        }
+
+        return totalRemoved;
+    }
+
+    static int StripSerializedEditorFloatEulerCurves(AnimationClip clip, HashSet<string> quatPaths)
+    {
+        SerializedObject so = new SerializedObject(clip);
+        so.Update();
+        SerializedProperty editorCurves = so.FindProperty("m_EditorCurves");
+        if (editorCurves == null || !editorCurves.isArray || editorCurves.arraySize == 0)
             return 0;
 
         int removed = 0;
-        for (int i = 0; i < bindings.Length; i++)
+        for (int i = editorCurves.arraySize - 1; i >= 0; i--)
         {
-            EditorCurveBinding b = bindings[i];
-            if (!IsRedundantEulerProperty(b.propertyName))
+            SerializedProperty entry = editorCurves.GetArrayElementAtIndex(i);
+            SerializedProperty path = entry.FindPropertyRelative("path");
+            SerializedProperty attribute = entry.FindPropertyRelative("attribute");
+            if (path == null || attribute == null)
                 continue;
-            if (!quatPaths.Contains(b.path))
+            if (path.propertyType != SerializedPropertyType.String
+                || attribute.propertyType != SerializedPropertyType.String)
                 continue;
-            AnimationUtility.SetEditorCurve(clip, b, null);
+
+            string bone = path.stringValue;
+            if (string.IsNullOrEmpty(bone) || !quatPaths.Contains(bone))
+                continue;
+            if (!IsRedundantEulerProperty(attribute.stringValue))
+                continue;
+
+            editorCurves.DeleteArrayElementAtIndex(i);
             removed++;
         }
 
-        removed += StripSerializedEulerEditorCurves(clip, quatPaths);
-        removed += StripSerializedRuntimeEulerCurves(clip, quatPaths);
+        if (removed > 0)
+            so.ApplyModifiedPropertiesWithoutUndo();
         return removed;
     }
+
+    static bool SerializedFloatCurveBlockHasKeys(SerializedProperty curveBlock)
+    {
+        if (curveBlock == null)
+            return false;
+        SerializedProperty keys = curveBlock.FindPropertyRelative("m_Curve");
+        return keys != null && keys.isArray && keys.arraySize > 0;
+    }
+
+    static bool SerializedFloatCurveEntryHasKeys(SerializedProperty entry) =>
+        SerializedFloatCurveBlockHasKeys(entry?.FindPropertyRelative("curve"));
+
+    static bool SerializedVectorEulerCurveEntryHasKeys(SerializedProperty entry) =>
+        SerializedFloatCurveBlockHasKeys(entry?.FindPropertyRelative("curve"));
 
     static HashSet<string> CollectQuaternionBonePaths(AnimationClip clip, EditorCurveBinding[] bindings)
     {
@@ -140,7 +201,9 @@ public static partial class L2AnimClipPipeline
             string bone = path.stringValue;
             if (string.IsNullOrEmpty(bone) || !quatPaths.Contains(bone))
                 continue;
-            if (IsRedundantEulerProperty(attribute.stringValue))
+            if (!IsRedundantEulerProperty(attribute.stringValue))
+                continue;
+            if (SerializedFloatCurveEntryHasKeys(entry))
                 return true;
         }
 
@@ -191,7 +254,9 @@ public static partial class L2AnimClipPipeline
             if (path == null || path.propertyType != SerializedPropertyType.String)
                 continue;
             string bone = path.stringValue;
-            if (!string.IsNullOrEmpty(bone) && quatPaths.Contains(bone))
+            if (string.IsNullOrEmpty(bone) || !quatPaths.Contains(bone))
+                continue;
+            if (SerializedVectorEulerCurveEntryHasKeys(entry))
                 return true;
         }
 
@@ -220,11 +285,19 @@ public static partial class L2AnimClipPipeline
             string bone = path.stringValue;
             if (string.IsNullOrEmpty(bone) || !quatPaths.Contains(bone))
                 continue;
-            if (IsRedundantEulerProperty(attribute.stringValue))
+            if (!IsRedundantEulerProperty(attribute.stringValue))
+                continue;
+            if (SerializedFloatCurveEntryHasKeys(entry))
                 return true;
         }
 
         return false;
+    }
+
+    static bool EulerEditorBindingHasKeyframeData(AnimationClip clip, EditorCurveBinding binding)
+    {
+        AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, binding);
+        return curve != null && curve.length > 0;
     }
 
     /// <summary>
@@ -290,6 +363,7 @@ public static partial class L2AnimClipPipeline
         StripRedundantEulerCurves(clip);
         ApplyStandardLoopSettings(clip, ShouldLoopCreatureLocomotion(clip.name));
         ClearEditorCurves(clip);
+        StripRedundantEulerCurves(clip);
     }
 
     /// <summary>True when any bone on <paramref name="clip"/> has both quaternion and Euler rotation curves.</summary>
@@ -308,8 +382,7 @@ public static partial class L2AnimClipPipeline
             EditorCurveBinding b = bindings[i];
             if (!IsRedundantEulerProperty(b.propertyName) || !quatPaths.Contains(b.path))
                 continue;
-            // Native m_RotationCurves-only clips can still list phantom euler bindings with no curve data.
-            if (AnimationUtility.GetEditorCurve(clip, b) != null)
+            if (EulerEditorBindingHasKeyframeData(clip, b))
                 return true;
         }
 
