@@ -68,7 +68,10 @@ public sealed class NpcSpawnVisualGrounding2530EditModeTests
         Assert.Less(before, PawnFeetProfile.MinFootBoneClearanceMeters,
             "imported crystal pivot is centered; bottom should hang below the feet root before correction");
 
+        float rootYBefore = go.transform.position.y;
         Assert.IsTrue(NpcSpawnVisualGrounding.TryApply(go, out float lift));
+        Assert.AreEqual(rootYBefore, go.transform.position.y, 0.0001f,
+            "visual grounding must not move the authoritative pawn root");
         Assert.Greater(lift, 0.05f);
         Assert.IsTrue(
             NpcSpawnVisualGrounding.TryMeasureRendererBottomClearance(go.transform, out float after));
@@ -89,7 +92,9 @@ public sealed class NpcSpawnVisualGrounding2530EditModeTests
         if (before >= PawnFeetProfile.MinFootBoneClearanceMeters)
             return;
 
+        float rootYBefore = go.transform.position.y;
         Assert.IsTrue(NpcSpawnVisualGrounding.TryApply(go, out _));
+        Assert.AreEqual(rootYBefore, go.transform.position.y, 0.0001f);
         Assert.IsTrue(PawnPlacement.TryMeasureFootClearance(go.transform, out float after));
         Assert.GreaterOrEqual(after, PawnFeetProfile.MinFootBoneClearanceMeters);
         Assert.LessOrEqual(after, PawnFeetProfile.MaxFootBoneClearanceMeters);

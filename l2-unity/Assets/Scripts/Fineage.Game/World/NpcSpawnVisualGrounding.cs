@@ -1,62 +1,145 @@
+using System;
 using UnityEngine;
 
 /// <summary>
-/// After walk-mesh snap places the pawn root at the floor, align the visible mesh to that root.
-/// Humanoids: retail imports should put the sole on the root; when the lowest foot bone sits
-/// below the root, lift the root so the sole matches the walk deck. Structure NPCs (no foot bones):
-/// lift so the lowest renderer bounds sit on the root plane, matching FallbackCreate.FitVisualHeight.
+/// After walk-mesh snap places the pawn root at the floor, align the visible rig to that root by offsetting visual
+/// children — never the authoritative pawn root / server position. Humanoids: lowest foot bone on the root plane.
+/// Structure NPCs: lowest body mesh on the root plane (FallbackCreate.FitVisualHeight pattern).
 /// </summary>
 public static class NpcSpawnVisualGrounding
 {
-    const float MaxCorrectionMeters = 3f;
+    const float LargeOffsetLogThresholdMeters = 2f;
 
-    public static bool TryApply(GameObject go, out float liftMeters)
+    public static bool TryApply(GameObject go, out float offsetMeters)
     {
-        liftMeters = 0f;
+        offsetMeters = 0f;
         if (go == null)
             return false;
 
-        if (PawnPlacement.TryMeasureFootClearance(go.transform, out float footClearance))
-            return TryLiftForClearance(go, footClearance, "foot bone", out liftMeters);
+        RestoreVisualBaselines(go.transform);
 
-        if (TryMeasureRendererBottomClearance(go.transform, out float bottomClearance))
-            return TryLiftForClearance(go, bottomClearance, "renderer bounds", out liftMeters);
-
-        return false;
-    }
-
-    static bool TryLiftForClearance(GameObject go, float clearance, string source, out float liftMeters)
-    {
-        liftMeters = 0f;
-        if (clearance >= PawnFeetProfile.MinFootBoneClearanceMeters)
+        if (!TryComputeRequiredLocalOffset(go.transform, out float localYOffset))
             return false;
 
-        liftMeters = -clearance;
-        if (liftMeters > MaxCorrectionMeters)
+        if (localYOffset > LargeOffsetLogThresholdMeters)
         {
             Debug.LogError(
                 "[NpcSpawnVisualGrounding] npc root '"
                 + go.name
-                + "' "
-                + source
-                + " clearance="
-                + clearance.ToString("F3")
-                + " m needs lift "
-                + liftMeters.ToString("F3")
-                + " m (> "
-                + MaxCorrectionMeters.ToString("F1")
-                + " m cap); mesh pivot or import is wrong");
-            return false;
+                + "' needs visual offset "
+                + localYOffset.ToString("F3")
+                + " m; mesh pivot or import is wrong");
         }
 
-        if (liftMeters <= 0.0005f)
-            return false;
-
-        go.transform.position += Vector3.up * liftMeters;
+        ApplyVisualLocalOffset(go.transform, localYOffset);
+        offsetMeters = localYOffset;
         return true;
     }
 
-    /// <summary>Lowest enabled renderer bottom relative to the pawn root (negative = mesh hangs below the root).</summary>
+    static bool TryComputeRequiredLocalOffset(Transform root, out float localYOffset)
+    {
+        localYOffset = 0f;
+        if (PawnPlacement.TryMeasureFootClearance(root, out float footClearance))
+            return TryOffsetForClearance(footClearance, out localYOffset);
+
+        if (TryMeasureRendererBottomClearance(root, out float bottomClearance))
+            return TryOffsetForClearance(bottomClearance, out localYOffset);
+
+        return false;
+    }
+
+    static bool TryOffsetForClearance(float clearance, out float localYOffset)
+    {
+        localYOffset = 0f;
+        if (clearance >= PawnFeetProfile.MinFootBoneClearanceMeters)
+            return false;
+
+        localYOffset = -clearance;
+        return localYOffset > 0.0005f;
+    }
+
+    static void RestoreVisualBaselines(Transform root)
+    {
+        NpcVisualGroundOffsetBaseline[] baselines =
+            root.GetComponentsInChildren<NpcVisualGroundOffsetBaseline>(true);
+        for (int i = 0; i < baselines.Length; i++)
+            baselines[i].Restore();
+    }
+
+    static void ApplyVisualLocalOffset(Transform root, float localYOffset)
+    {
+        Transform rig = ResolveVisualRigTransform(root);
+        if (rig == root)
+        {
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform child = root.GetChild(i);
+                if (IsClickAreaTransform(child))
+                    continue;
+                GetOrAddBaseline(child).ApplyOffset(localYOffset);
+            }
+        }
+        else
+        {
+            GetOrAddBaseline(rig).ApplyOffset(localYOffset);
+        }
+    }
+
+    static NpcVisualGroundOffsetBaseline GetOrAddBaseline(Transform rig)
+    {
+        NpcVisualGroundOffsetBaseline baseline = rig.GetComponent<NpcVisualGroundOffsetBaseline>();
+        if (baseline == null)
+            baseline = rig.gameObject.AddComponent<NpcVisualGroundOffsetBaseline>();
+        return baseline;
+    }
+
+    static Transform ResolveVisualRigTransform(Transform pawnRoot)
+    {
+        Animator animator = pawnRoot.GetComponentInChildren<Animator>(true);
+        if (animator != null && animator.transform != pawnRoot)
+            return animator.transform;
+
+        for (int i = 0; i < pawnRoot.childCount; i++)
+        {
+            Transform child = pawnRoot.GetChild(i);
+            if (!IsClickAreaTransform(child))
+                return child;
+        }
+
+        return pawnRoot;
+    }
+
+    static bool IsClickAreaTransform(Transform t)
+    {
+        return t != null
+            && t.name.IndexOf("click_area", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    static bool IsExcludedRenderer(Renderer r)
+    {
+        if (r == null || !r.enabled)
+            return true;
+        if (L2ActorMeshPolicy.IsSkeletonPlaceholder(r.name))
+            return true;
+        if (r is SkinnedMeshRenderer smr && L2ActorMeshPolicy.IsAlphaOverlayRenderer(smr))
+            return true;
+        if (IsUnderClickArea(r.transform))
+            return true;
+        return false;
+    }
+
+    static bool IsUnderClickArea(Transform t)
+    {
+        for (Transform p = t; p != null; p = p.parent)
+        {
+            if (IsClickAreaTransform(p))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Lowest enabled body renderer bottom relative to the pawn root (negative = mesh hangs below the root).</summary>
     public static bool TryMeasureRendererBottomClearance(Transform root, out float clearance)
     {
         clearance = 0f;
@@ -73,10 +156,7 @@ public static class NpcSpawnVisualGrounding
         for (int i = 0; i < renderers.Length; i++)
         {
             Renderer r = renderers[i];
-            if (r == null || !r.enabled)
-                continue;
-            if (L2ActorMeshPolicy.IsSkeletonPlaceholder(r.name)
-                || (r is SkinnedMeshRenderer smr && L2ActorMeshPolicy.IsAlphaOverlayRenderer(smr)))
+            if (IsExcludedRenderer(r))
                 continue;
 
             float bottom = r.bounds.min.y;
@@ -91,5 +171,30 @@ public static class NpcSpawnVisualGrounding
             return false;
         clearance = lowestBottom - rootY;
         return true;
+    }
+
+    /// <summary>Persists prefab-local rig position so pooled NPCs restore before each spawn offset.</summary>
+    sealed class NpcVisualGroundOffsetBaseline : MonoBehaviour
+    {
+        Vector3 _baselineLocalPosition;
+        bool _captured;
+
+        public void Restore()
+        {
+            if (!_captured)
+                return;
+            transform.localPosition = _baselineLocalPosition;
+        }
+
+        public void ApplyOffset(float localYOffset)
+        {
+            if (!_captured)
+            {
+                _baselineLocalPosition = transform.localPosition;
+                _captured = true;
+            }
+
+            transform.localPosition = _baselineLocalPosition + new Vector3(0f, localYOffset, 0f);
+        }
     }
 }

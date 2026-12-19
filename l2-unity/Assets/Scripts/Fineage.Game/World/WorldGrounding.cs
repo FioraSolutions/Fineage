@@ -66,8 +66,9 @@ public static class WorldGrounding
         if (!found)
             return serverY;
 
-        float elevated = TryPickElevatedWalkDeck(serverY, walkableYs, bestY, tolerance);
-        return elevated >= 0f ? elevated : bestY;
+        if (TryPickElevatedWalkDeck(serverY, walkableYs, bestY, tolerance, out float elevatedY))
+            return elevatedY;
+        return bestY;
     }
 
     /// <summary>
@@ -76,12 +77,14 @@ public static class WorldGrounding
     /// </summary>
     const float ElevatedDeckServerSlackMeters = 0.3f;
 
-    static float TryPickElevatedWalkDeck(
+    static bool TryPickElevatedWalkDeck(
         float serverY,
         IList<float> walkableYs,
         float pickedY,
-        float tolerance)
+        float tolerance,
+        out float elevatedY)
     {
+        elevatedY = pickedY;
         float highestInTol = float.NegativeInfinity;
         float lowestInTol = float.PositiveInfinity;
         for (int i = 0; i < walkableYs.Count; i++)
@@ -96,14 +99,15 @@ public static class WorldGrounding
         }
 
         if (highestInTol <= serverY + 0.02f || pickedY >= serverY - 0.02f)
-            return -1f;
+            return false;
         if (serverY - pickedY > ElevatedDeckServerSlackMeters)
-            return -1f;
+            return false;
         if (highestInTol - lowestInTol > tolerance)
-            return -1f;
+            return false;
         if (highestInTol - serverY <= serverY - pickedY)
-            return -1f;
-        return highestInTol;
+            return false;
+        elevatedY = highestInTol;
+        return true;
     }
 
     /// <summary>
