@@ -15,7 +15,7 @@ public partial class TargetWindow
             ? SkillNames.GetName(skillId, level)
             : null;
 
-        var icon = new VisualElement();
+        var icon = new VisualElement { pickingMode = PickingMode.Position };
         icon.AddToClassList("l2-abnormal-icon");
         icon.AddToClassList("target-property-icon");
 
@@ -37,26 +37,32 @@ public partial class TargetWindow
         return true;
     }
 
-    static string BuildPropertyTooltip(SkillNameData nameData, int skillId, int level)
+    /// <summary>
+    /// Interlude TargetStatusWnd.uc SetNpcInfoTooltip (lines 555-586):
+    /// shows the skill's name from skillname-e for (skillId, level) without a "Lv.N" suffix
+    /// (mob property levels are tier/race enum indices, not spell levels), followed by the
+    /// description on a new line when non-empty.
+    /// </summary>
+    public static string BuildPropertyTooltip(SkillNameData nameData, int skillId, int level)
     {
         if (nameData == null)
             return "Skill " + skillId + " Lv." + level;
 
         var sb = new StringBuilder();
-        if (!string.IsNullOrEmpty(nameData.Name))
-            sb.Append(nameData.Name);
-        if (level > 0)
-        {
-            if (sb.Length > 0)
-                sb.Append(' ');
-            sb.Append("Lv.").Append(level);
-        }
-        if (!string.IsNullOrEmpty(nameData.Desc))
+        string name = nameData.Name != null ? nameData.Name.Trim() : string.Empty;
+        string desc = nameData.Desc != null ? nameData.Desc.Trim() : string.Empty;
+        if (string.Equals(desc, "none", StringComparison.OrdinalIgnoreCase))
+            desc = string.Empty;
+
+        if (!string.IsNullOrEmpty(name))
+            sb.Append(name);
+        if (!string.IsNullOrEmpty(desc))
         {
             if (sb.Length > 0)
                 sb.Append('\n');
-            sb.Append(nameData.Desc);
+            sb.Append(desc);
         }
+
         return sb.Length > 0 ? sb.ToString() : ("Skill " + skillId + " Lv." + level);
     }
 

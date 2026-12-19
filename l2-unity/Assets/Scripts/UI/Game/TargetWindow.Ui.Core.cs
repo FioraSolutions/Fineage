@@ -50,7 +50,11 @@ public partial class TargetWindow : L2Window
         }
 
         if (_propertiesRow != null)
+        {
             _propertiesRow.style.display = DisplayStyle.None;
+            // Keep NpcInfo above layout-injected SmallWnd/SmallWindow2 plates so hover tooltips receive pointer events.
+            _propertiesRow.BringToFront();
+        }
 
         RefreshPlateHeight();
     }
