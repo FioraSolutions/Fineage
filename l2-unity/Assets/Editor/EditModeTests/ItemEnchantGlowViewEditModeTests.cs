@@ -67,16 +67,23 @@ public sealed class ItemEnchantGlowViewEditModeTests
         Material mat = glow.GetComponent<MeshRenderer>().material;
         Assert.IsTrue(mat.shader.name.Contains("EnchantGlow"));
         Color baseColor = mat.GetColor("_BaseColor");
-        Assert.Greater(baseColor.b, baseColor.r, "Level +15 weapon glow should be blue-dominant");
+        Assert.Greater(baseColor.r, baseColor.b, "Level +15 weapon glow is red-dominant per EnchantGlow table");
+        Assert.AreEqual(0.28f, baseColor.b, 0.001f);
     }
 
     [Test]
-    public void TryStyle_level_16_stays_on_top_table_row()
+    public void TryStyle_matches_interlude_weapon_color_steps()
     {
-        Assert.True(EnchantGlow.TryStyle(EnchantGlow.KindWeapon, 16, out EnchantGlowStyle s16));
-        Assert.AreEqual(16, s16.Level);
-        Assert.True(EnchantGlow.TryStyle(EnchantGlow.KindWeapon, 15, out EnchantGlowStyle s15));
-        Assert.AreEqual(15, s15.Level);
-        Assert.Greater(s15.B, s15.R * 0.5f);
+        Assert.True(EnchantGlow.TryStyle(EnchantGlow.KindWeapon, 7, out EnchantGlowStyle blue));
+        Assert.Greater(blue.B, blue.R);
+
+        Assert.True(EnchantGlow.TryStyle(EnchantGlow.KindWeapon, 15, out EnchantGlowStyle red15));
+        Assert.AreEqual(15, red15.Level);
+        Assert.Greater(red15.R, red15.B);
+        Assert.AreEqual(0.28f, red15.B, 0.001f);
+
+        Assert.True(EnchantGlow.TryStyle(EnchantGlow.KindWeapon, 16, out EnchantGlowStyle red16));
+        Assert.AreEqual(16, red16.Level);
+        Assert.Greater(red16.R, red16.B);
     }
 }
