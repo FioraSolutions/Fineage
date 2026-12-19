@@ -147,19 +147,57 @@ def patch_section(text: str, section: str, rotation: bool, dt: float) -> tuple[s
     return head + new_sec + tail, changed
 
 
-def clear_editor_curves(text: str) -> tuple[str, bool]:
+def float_keys_animated(block: str) -> bool:
+    vals = [float(m.group(1)) for m in re.finditer(r"^\s+value: ([\d.eE+-]+)\s*$", block, re.M)]
+    if len(vals) <= 1:
+        return False
+    v0 = vals[0]
+    tol = 1e-6
+    return any(abs(v - v0) > tol for v in vals[1:])
+
+
+def strip_editor_child_bone_translations(text: str) -> tuple[str, int]:
     m = re.search(r"\n  m_EditorCurves:\n", text)
     if not m:
-        return text, False
+        return text, 0
     start = m.end()
     end = text.find("\n  m_EulerEditorCurves:", start)
     if end < 0:
         end = text.find("\n  m_HasGenericRootTransform:", start)
     if end < 0:
-        return text, False
-    if text[start:end].strip():
-        return text[:start] + text[end:], True
-    return text, False
+        end = len(text)
+    head = text[: m.end()]
+    sec = text[start:end]
+    tail = text[end:]
+    entries = re.split(r"(?=  - serializedVersion: 2\n)", sec)
+    strip_paths: set[str] = set()
+    for entry in entries:
+        if "m_LocalPosition" not in entry:
+            continue
+        pm = re.search(r"path: ([^\n]+)", entry)
+        if not pm:
+            continue
+        path = pm.group(1).replace("\\", "/")
+        if "/bip01/" not in path or path.endswith("/bip01"):
+            continue
+        if float_keys_animated(entry):
+            strip_paths.add(path)
+    if not strip_paths:
+        return text, 0
+    removed = 0
+    kept: list[str] = []
+    for entry in entries:
+        if not entry:
+            continue
+        pm = re.search(r"path: ([^\n]+)", entry)
+        am = re.search(r"attribute: m_LocalPosition\.", entry)
+        if pm and am:
+            path = pm.group(1).replace("\\", "/")
+            if path in strip_paths:
+                removed += 1
+                continue
+        kept.append(entry)
+    return head + "".join(kept) + tail, removed
 
 
 def position_keys_animated(part: str) -> bool:
@@ -231,6 +269,8 @@ def process_file(path: Path) -> tuple[bool, int]:
     total = 0
     text, n = strip_child_bone_translations(text)
     total += n
+    text, n = strip_editor_child_bone_translations(text)
+    total += n
     if not should_loop_clip(name):
         if total == 0:
             return False, 0
@@ -242,11 +282,8 @@ def process_file(path: Path) -> tuple[bool, int]:
     total += n
     text, n = patch_section(text, "m_ScaleCurves", False, dt)
     total += n
-    text, cleared = clear_editor_curves(text)
-    if total == 0 and not cleared:
+    if total == 0:
         return False, 0
-    if cleared:
-        total += 1
     max_time = max(float(t) for t in re.findall(r"time: ([\d.]+)", text[: text.find("m_FloatCurves:")]))
     text = re.sub(r"m_StopTime: [\d.]+", f"m_StopTime: {max_time}", text, count=1)
     path.write_text(text, encoding="utf-8")

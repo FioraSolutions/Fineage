@@ -14,7 +14,8 @@ public sealed class MFighterIdleFootStability2564EditModeTests
         "Assets/Resources/Data/Animations/Fighter/MFighter/Clips/MFighter_m000_b.ao_wait_Hand_MFighter.anim";
     const string PlayerPrefabPath =
         "Assets/Resources/Data/Animations/Fighter/MFighter/MFighter_anim_player.prefab";
-    const float MaxRootFootPlaneDriftMeters = 0.025f;
+    /// <summary>World XZ wander of a planted foot over one idle loop (translation skating on the ground).</summary>
+    const float MaxWorldFootPlaneDriftMeters = 0.025f;
     const float MaxLoopSeamFootJumpMeters = 0.015f;
 
     static readonly string[] IdleClipPaths =
@@ -94,18 +95,18 @@ public sealed class MFighterIdleFootStability2564EditModeTests
         GameObject go = UnityEngine.Object.Instantiate(prefab);
         try
         {
-            Transform root = FindBone(go.transform, "bip01");
             Transform lFoot = FindBone(go.transform, "bip01_l_foot");
             Transform rFoot = FindBone(go.transform, "bip01_r_foot");
-            Assert.IsNotNull(root, label + ": bip01");
             Assert.IsNotNull(lFoot, label + ": bip01_l_foot");
             Assert.IsNotNull(rFoot, label + ": bip01_r_foot");
 
             int samples = 24;
-            float maxLxz = 0f;
-            float maxRxz = 0f;
+            float maxLGround = 0f;
+            float maxRGround = 0f;
             Vector3? lAt0 = null;
             Vector3? rAt0 = null;
+            Vector3 lGround0 = default;
+            Vector3 rGround0 = default;
             Vector3 lAtEnd = default;
             Vector3 rAtEnd = default;
 
@@ -113,14 +114,17 @@ public sealed class MFighterIdleFootStability2564EditModeTests
             {
                 float t = clip.length * i / samples;
                 clip.SampleAnimation(go, t);
-                Vector3 lRel = FootOffsetOnRootPlane(root, lFoot);
-                Vector3 rRel = FootOffsetOnRootPlane(root, rFoot);
-                maxLxz = Mathf.Max(maxLxz, new Vector2(lRel.x, lRel.z).magnitude);
-                maxRxz = Mathf.Max(maxRxz, new Vector2(rRel.x, rRel.z).magnitude);
                 if (i == 0)
                 {
                     lAt0 = lFoot.position;
                     rAt0 = rFoot.position;
+                    lGround0 = FootOnGroundPlane(lFoot);
+                    rGround0 = FootOnGroundPlane(rFoot);
+                }
+                else
+                {
+                    maxLGround = Mathf.Max(maxLGround, GroundPlaneDrift(lGround0, lFoot));
+                    maxRGround = Mathf.Max(maxRGround, GroundPlaneDrift(rGround0, rFoot));
                 }
 
                 if (i == samples)
@@ -130,10 +134,10 @@ public sealed class MFighterIdleFootStability2564EditModeTests
                 }
             }
 
-            Assert.Less(maxLxz, MaxRootFootPlaneDriftMeters,
-                label + ": left foot XZ drift vs bip01 (idle skating)");
-            Assert.Less(maxRxz, MaxRootFootPlaneDriftMeters,
-                label + ": right foot XZ drift vs bip01 (idle skating)");
+            Assert.Less(maxLGround, MaxWorldFootPlaneDriftMeters,
+                label + ": left foot world XZ skating on ground plane");
+            Assert.Less(maxRGround, MaxWorldFootPlaneDriftMeters,
+                label + ": right foot world XZ skating on ground plane");
 
             float lJump = Vector3.Distance(lAtEnd, lAt0.Value);
             float rJump = Vector3.Distance(rAtEnd, rAt0.Value);
@@ -148,10 +152,12 @@ public sealed class MFighterIdleFootStability2564EditModeTests
         }
     }
 
-    static Vector3 FootOffsetOnRootPlane(Transform root, Transform foot)
+    static Vector3 FootOnGroundPlane(Transform foot) => new Vector3(foot.position.x, 0f, foot.position.z);
+
+    static float GroundPlaneDrift(Vector3 footGroundAtStart, Transform foot)
     {
-        Vector3 rel = foot.position - root.position;
-        return new Vector3(rel.x, 0f, rel.z);
+        Vector3 now = FootOnGroundPlane(foot);
+        return new Vector2(now.x - footGroundAtStart.x, now.z - footGroundAtStart.z).magnitude;
     }
 
     static Transform FindBone(Transform root, string nameLower)
