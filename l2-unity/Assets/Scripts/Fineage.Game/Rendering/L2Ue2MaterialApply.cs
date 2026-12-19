@@ -75,7 +75,7 @@ public static class L2Ue2MaterialApply
                 material.shader = shader;
             }
         }
-        else if (!chain && !eval.IsBareTexture)
+        else if (!chain)
             ApplyWorldShaderForRole(material, eval, propsPackage);
 
         SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);
@@ -332,6 +332,9 @@ public static class L2Ue2MaterialApply
     static void ApplyWorldShaderForRole(Material material, L2Ue2MaterialChain.Eval eval, string propsPackage)
     {
         if (material == null || eval == null)
+            return;
+        // Bark stays on TreeModulate2X; bare texture rows in the role index are static_mesh.
+        if (eval.IsBareTexture && material.shader != null && material.shader.name == "L2/World/TreeModulate2X")
             return;
 
         if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, eval.MaterialName, out string role))

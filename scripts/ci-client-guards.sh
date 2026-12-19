@@ -113,6 +113,8 @@ python3 scripts/check-meta-dump-resolver-usage.py
 # phantom bDeleteMe actors #2064 removed would drift back in with the next Phase A write.
 python3 tools/interlude-extract/reconcile_sma_actors.py --check
 python3 scripts/check-water-materials.py
+python3 scripts/check-world-material-modulate2x.py --self-test
+python3 scripts/check-world-material-modulate2x.py
 python3 scripts/check-uu-scale-single-definition.py
 python3 scripts/check-terrain-intensity.py
 python3 scripts/check-terrain-data-layout.py

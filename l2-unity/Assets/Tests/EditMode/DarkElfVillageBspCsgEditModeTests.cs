@@ -5,6 +5,7 @@ using Fineage.TerrainBsp;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// #2274 20_18 (Dark Elf Village): the committed Meta dump now carries the
@@ -579,8 +580,7 @@ public sealed class DarkElfVillageBspCsgEditModeTests
         foreach (var pair in stairMaterials)
         {
             Material mat = bspMats[pair.Value];
-            Assert.AreEqual(0f, mat.GetFloat("_Surface"),
-                pair.Key + " must be opaque (_Surface 0)");
+            AssertBspMaterialIsOpaque(mat, pair.Key);
             Assert.AreEqual(2f, mat.GetFloat("_Cull"),
                 pair.Key + " must stay back-face culled (geometry is emitted two-sided)");
             Assert.IsNotNull(mat.GetTexture("_BaseMap"), pair.Key + " has no _BaseMap texture");
@@ -628,12 +628,33 @@ public sealed class DarkElfVillageBspCsgEditModeTests
                 if (bspMats[i].name.StartsWith(want, StringComparison.Ordinal))
                 {
                     found = true;
-                    Assert.AreEqual(0f, bspMats[i].GetFloat("_Surface"), want + " must be opaque");
+                    AssertBspMaterialIsOpaque(bspMats[i], want);
                     Assert.IsNotNull(bspMats[i].GetTexture("_BaseMap"), want + " has no _BaseMap");
                 }
             }
             Assert.IsTrue(found, "Brushes.prefab missing BSP material " + want);
         }
+    }
+
+    const string StaticMeshModulate2XShader = "L2/World/StaticMeshModulate2X";
+
+    static void AssertBspMaterialIsOpaque(Material mat, string label)
+    {
+        Assert.IsNotNull(mat);
+        Assert.IsNotNull(mat.shader, label + " has no shader");
+        if (mat.shader.name == StaticMeshModulate2XShader)
+        {
+            Assert.IsTrue(mat.HasProperty("_SrcBlend") && mat.HasProperty("_DstBlend"),
+                label + " missing blend properties on " + StaticMeshModulate2XShader);
+            Assert.AreEqual((float)BlendMode.One, mat.GetFloat("_SrcBlend"),
+                label + " must be opaque (SrcBlend One)");
+            Assert.AreEqual((float)BlendMode.Zero, mat.GetFloat("_DstBlend"),
+                label + " must be opaque (DstBlend Zero)");
+            return;
+        }
+
+        Assert.IsTrue(mat.HasProperty("_Surface"), label + " missing _Surface on URP Lit");
+        Assert.AreEqual(0f, mat.GetFloat("_Surface"), label + " must be opaque (_Surface 0)");
     }
 
     static L2BspPoly Quad(string texture, params Vector3[] verts)
