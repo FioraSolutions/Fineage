@@ -70,9 +70,7 @@ public sealed class SkillVfxPhaseOrderEditModeTests
     {
         var cast = new MagicCastData();
         cast.SkillId = 7;
-        float hitMs = 1900f;
-        float flightMs = 400f;
-        var timing = new SkillPlanTiming(hitMs, flightMs, SkillPlanPhaseLength.Clips(new[] { 0.8f }), 0.44f, 10, true, 99, 0);
+        var timing = new SkillPlanTiming(1900, 400f, SkillPlanPhaseLength.Clips(new[] { 0.8f }), 0.44f, 10, true, 99, 0);
         cast.Setup(timing, false);
 
         Assert.AreEqual(1.9f, cast.HitTime, 0.001f);
