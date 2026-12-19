@@ -40,6 +40,7 @@ public partial class UserEntity : NetworkEntity
             userGear.SyncArmorEnchantGlows();
         if (_gear != null)
             _gear.SyncEnchantGlows();
+            _gear.SyncHeroWeaponGlows();
         L2ActorPointLights.TryRegisterActorRoot(transform);
     }
 
