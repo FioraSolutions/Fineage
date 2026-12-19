@@ -162,13 +162,13 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
             Physics.SyncTransforms();
             LayerMask walkable = WorldPlacement.CurrentWalkableMask;
 
-            // L2 -> Unity: X = L2_Y / 52.5, Y = L2_Z / 52.5, Z = L2_X / 52.5
+            // L2 -> Unity: X = L2_Y / UuPerMeter, Y = L2_Z / UuPerMeter, Z = L2_X / UuPerMeter
             // Cast from 1.5m above the platform floor (below the overhead canopy at Y ~ +1.74m).
             var probes = new (string label, Vector3 origin, float minY, float maxY)[]
             {
-                ("Newbie Guide (30602)", new Vector3(-113598f / 52.5f, -2.5f, -45032f / 52.5f), -4.5f, -4.0f),
-                ("Adventure Guildsman (31784)", new Vector3(-113696f / 52.5f, -2.5f, -44976f / 52.5f), -4.5f, -4.0f),
-                ("West steps", new Vector3(-113603f / 52.5f, -2.5f, -45150f / 52.5f), -5.0f, -4.3f),
+                ("Newbie Guide (30602)", new Vector3(-113598f / L2WorldUnits.UuPerMeter, -2.5f, -45032f / L2WorldUnits.UuPerMeter), -4.5f, -4.0f),
+                ("Adventure Guildsman (31784)", new Vector3(-113696f / L2WorldUnits.UuPerMeter, -2.5f, -44976f / L2WorldUnits.UuPerMeter), -4.5f, -4.0f),
+                ("West steps", new Vector3(-113603f / L2WorldUnits.UuPerMeter, -2.5f, -45150f / L2WorldUnits.UuPerMeter), -5.0f, -4.3f),
             };
 
             foreach (var p in probes)
