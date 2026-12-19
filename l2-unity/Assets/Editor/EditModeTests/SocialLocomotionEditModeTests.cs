@@ -135,7 +135,7 @@ public sealed class SocialLocomotionEditModeTests
     }
 
     [Test]
-    public void SocialAction_is_ignored_while_pawn_is_translating()
+    public void SocialAction_defers_until_locomotion_stops()
     {
         var (npc, controller) = BuildNpc(NpcObjectId);
         _moves.MovingIds.Add(NpcObjectId);
@@ -144,6 +144,12 @@ public sealed class SocialLocomotionEditModeTests
 
         Assert.IsEmpty(controller.CrossFadedStates,
             "SocialAction must not CrossFade social01 while the move roster reports locomotion");
+
+        _moves.MovingIds.Remove(NpcObjectId);
+        EntityActionVisual.FlushDeferredSocialAction(npc);
+
+        Assert.Contains(InterludeSocialAnimationCatalog.SocialAnimatorStateName, controller.CrossFadedStates,
+            "Deferred SocialAction must play when locomotion ends");
     }
 
     [Test]

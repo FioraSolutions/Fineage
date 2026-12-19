@@ -19,16 +19,6 @@ public class NpcStateSpWait : NpcStateBase
 
     override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        if (_entity != null
-            && _entity.Identity != null
-            && AnimationPacketServices.Moves != null
-            && AnimationPacketServices.Moves.IsMoving(_entity.Identity.Id))
-        {
-            SetBool("wait", true);
-            SetBool("spwait", false);
-            return;
-        }
-
         if (stateInfo.normalizedTime < 0.92f)
             return;
 

@@ -47,7 +47,7 @@ public partial class MovementData
             || anm.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.Wait)
             || anm.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.AtkWait))
             return true;
-        if (AnimPlayback.IsAnimatorInFullBodySocial(anm))
+        if (FullBodySocialAnimationClassification.IsBlockingLocomotion(anm))
             return true;
         return false;
     }
@@ -84,11 +84,11 @@ public partial class MovementData
             {
                 return true;
             }
-            if (AnimPlayback.IsFullBodySocialClipName(clipName))
+            if (FullBodySocialAnimationClassification.IsClipName(clipName))
                 return true;
         }
 
-        if (AnimPlayback.IsAnimatorInFullBodySocial(anm))
+        if (FullBodySocialAnimationClassification.IsBlockingLocomotion(anm))
             return true;
 
         return true;

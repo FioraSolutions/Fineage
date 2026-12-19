@@ -85,64 +85,17 @@ public static class AnimPlayback
             || stateName.IndexOf("ChairWait", System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
-    /// <summary>
-    /// Full-body social / idle fidget states that must not play over walk/run
-    /// (Interlude: SocialAction and local SpWait only while standing still).
-    /// </summary>
-    public static bool IsFullBodySocialAnimatorState(string stateName)
-    {
-        if (string.IsNullOrEmpty(stateName))
-            return false;
-        return string.Equals(stateName, InterludeSocialAnimationCatalog.SocialAnimatorStateName,
-                   System.StringComparison.OrdinalIgnoreCase)
-            || string.Equals(stateName, "social", System.StringComparison.OrdinalIgnoreCase)
-            || string.Equals(stateName, "spwait", System.StringComparison.OrdinalIgnoreCase)
-            || string.Equals(stateName, "spwait01", System.StringComparison.OrdinalIgnoreCase)
-            || string.Equals(stateName, "spwait02", System.StringComparison.OrdinalIgnoreCase);
-    }
+    /// <inheritdoc cref="FullBodySocialAnimationClassification.IsKnownAnimatorStateName"/>
+    public static bool IsFullBodySocialAnimatorState(string stateName) =>
+        FullBodySocialAnimationClassification.IsKnownAnimatorStateName(stateName);
 
-    /// <summary>Clip currently playing is a full-body social/SpWait sequence (not locomotion).</summary>
-    public static bool IsFullBodySocialClipName(string clipName)
-    {
-        if (string.IsNullOrEmpty(clipName))
-            return false;
-        if (clipName.IndexOf("Social_", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            return true;
-        if (clipName.IndexOf("spwait", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            return true;
-        if (clipName.IndexOf(".ao_social", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            return true;
-        return false;
-    }
+    /// <inheritdoc cref="FullBodySocialAnimationClassification.IsClipName"/>
+    public static bool IsFullBodySocialClipName(string clipName) =>
+        FullBodySocialAnimationClassification.IsClipName(clipName);
 
-    public static bool IsAnimatorInFullBodySocial(Animator animator, int layer = 0)
-    {
-        if (animator == null)
-            return false;
-
-        AnimatorStateInfo current = animator.GetCurrentAnimatorStateInfo(layer);
-        if (StateIsFullBodySocial(current))
-            return true;
-
-        if (!animator.IsInTransition(layer))
-            return false;
-
-        AnimatorStateInfo next = animator.GetNextAnimatorStateInfo(layer);
-        return StateIsFullBodySocial(next);
-    }
-
-    static bool StateIsFullBodySocial(AnimatorStateInfo stateInfo)
-    {
-        if (stateInfo.fullPathHash == 0)
-            return false;
-        if (stateInfo.IsName(InterludeSocialAnimationCatalog.SocialAnimatorStateName))
-            return true;
-        if (stateInfo.IsName("social"))
-            return true;
-        if (stateInfo.IsName("spwait") || stateInfo.IsName("spwait01") || stateInfo.IsName("spwait02"))
-            return true;
-        return false;
-    }
+    /// <inheritdoc cref="FullBodySocialAnimationClassification.IsBlockingLocomotion"/>
+    public static bool IsAnimatorInFullBodySocial(Animator animator, int layer = 0) =>
+        FullBodySocialAnimationClassification.IsBlockingLocomotion(animator, layer);
 
     /// <summary>
     /// Animator.speed so a Unity clip matches retail wall-clock (frameCount / sequence rate from anim-notifies).
