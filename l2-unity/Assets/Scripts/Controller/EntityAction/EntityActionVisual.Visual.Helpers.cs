@@ -153,17 +153,8 @@ public static partial class EntityActionVisual
         // clip ends (PlayerStateStand → EntityActionMachine.CompletePostureTransition), so no wait CrossFade cuts it.
         if ((entity is PlayerEntity || entity is UserEntity)
             && entity.Identity != null
-            && ControllerPacketServices.Animations != null)
-        {
-            if (!ControllerPacketServices.Animations.TryPlayExactAnimatorState(
-                    entity.Identity.Id, "stand", out _))
-            {
-                Debug.LogError(
-                    "[ChangeWaitType] stand animation missing objectId=" + entity.Identity.Id
-                    + " race=" + entity.RaceId + " controller state=stand");
-            }
+            && TryPlayPostureAnimatorState(entity, "stand"))
             return;
-        }
 
         if (entity.Identity != null && ControllerPacketServices.Animations != null)
             ControllerPacketServices.Animations.PlayAnimation(
@@ -181,17 +172,8 @@ public static partial class EntityActionVisual
             return;
         // Same entry as the hero: PlayExactAnimatorState prepares the gesture and applies the retail sit rate
         // (#2423). PlayerStatePostureRate keeps the rate per posture state afterwards.
-        if (entity.Identity != null && ControllerPacketServices.Animations != null)
-        {
-            if (!ControllerPacketServices.Animations.TryPlayExactAnimatorState(
-                    entity.Identity.Id, "sit", out _))
-            {
-                Debug.LogError(
-                    "[ChangeWaitType] sit animation missing objectId=" + entity.Identity.Id
-                    + " race=" + entity.RaceId + " controller state=sit");
-            }
+        if (entity.Identity != null && TryPlayPostureAnimatorState(entity, "sit"))
             return;
-        }
 
         Animator animator = nac.GetAnimator();
         if (animator == null || !animator.HasState(0, Animator.StringToHash("sit")))
@@ -207,5 +189,28 @@ public static partial class EntityActionVisual
 
         AnimPlayback.RestoreAnimatorSpeed(nac);
         nac.CrossFadeInFixedTime("sit", LocomotionCrossFadeSettings.FixedDuration);
+    }
+
+    /// <summary>
+    /// Posture sit/stand through <see cref="IAnimationManager"/> when the pawn is registered; names object/race/state on failure.
+    /// </summary>
+    static bool TryPlayPostureAnimatorState(Entity entity, string stateName)
+    {
+        IAnimationManager animations = ControllerPacketServices.Animations;
+        if (entity?.Identity == null || animations == null || string.IsNullOrEmpty(stateName))
+            return false;
+
+        int objectId = entity.Identity.Id;
+        if (animations.GetRegisteredController(objectId) == null)
+            return false;
+
+        if (!animations.TryPlayExactAnimatorState(objectId, stateName, out _))
+        {
+            Debug.LogError(
+                "[ChangeWaitType] posture animation missing objectId=" + objectId
+                + " race=" + entity.RaceId + " controller state=" + stateName);
+        }
+
+        return true;
     }
 }

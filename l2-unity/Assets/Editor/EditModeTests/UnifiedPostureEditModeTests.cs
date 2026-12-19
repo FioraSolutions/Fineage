@@ -42,6 +42,8 @@ public sealed class UnifiedPostureEditModeTests
     public void SetUp()
     {
         LogAssert.ignoreFailingMessages = true;
+        // Prior suites may leave AnimationManager.Instance bound; posture apply does not register animators.
+        AnimationManager.Unbind();
         // Other suites leave a disposed game scope and a dead move roster bound; this test
         // exercises only the posture apply, so run it with no game scope.
         _savedGameContainer = App.GameContainer;
