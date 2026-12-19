@@ -18,44 +18,44 @@ public static class NpcSpawnVisualGrounding
 
         RestoreVisualBaselines(go.transform);
 
-        if (!TryComputeRequiredLocalOffset(go.transform, out float localYOffset))
+        if (!TryComputeRequiredWorldOffset(go.transform, out float worldYOffset))
             return false;
 
-        if (localYOffset > LargeOffsetLogThresholdMeters)
+        if (worldYOffset > LargeOffsetLogThresholdMeters)
         {
             Debug.LogError(
                 "[NpcSpawnVisualGrounding] npc root '"
                 + go.name
                 + "' needs visual offset "
-                + localYOffset.ToString("F3")
+                + worldYOffset.ToString("F3")
                 + " m; mesh pivot or import is wrong");
         }
 
-        ApplyVisualLocalOffset(go.transform, localYOffset);
-        offsetMeters = localYOffset;
+        ApplyVisualWorldOffset(go.transform, worldYOffset);
+        offsetMeters = worldYOffset;
         return true;
     }
 
-    static bool TryComputeRequiredLocalOffset(Transform root, out float localYOffset)
+    static bool TryComputeRequiredWorldOffset(Transform root, out float worldYOffset)
     {
-        localYOffset = 0f;
+        worldYOffset = 0f;
         if (PawnPlacement.TryMeasureFootClearance(root, out float footClearance))
-            return TryOffsetForClearance(footClearance, out localYOffset);
+            return TryWorldOffsetForClearance(footClearance, out worldYOffset);
 
         if (TryMeasureRendererBottomClearance(root, out float bottomClearance))
-            return TryOffsetForClearance(bottomClearance, out localYOffset);
+            return TryWorldOffsetForClearance(bottomClearance, out worldYOffset);
 
         return false;
     }
 
-    static bool TryOffsetForClearance(float clearance, out float localYOffset)
+    static bool TryWorldOffsetForClearance(float clearance, out float worldYOffset)
     {
-        localYOffset = 0f;
+        worldYOffset = 0f;
         if (clearance >= PawnFeetProfile.MinFootBoneClearanceMeters)
             return false;
 
-        localYOffset = -clearance;
-        return localYOffset > 0.0005f;
+        worldYOffset = -clearance;
+        return worldYOffset > 0.0005f;
     }
 
     static void RestoreVisualBaselines(Transform root)
@@ -66,23 +66,33 @@ public static class NpcSpawnVisualGrounding
             baselines[i].Restore();
     }
 
-    static void ApplyVisualLocalOffset(Transform root, float localYOffset)
+    static void ApplyVisualWorldOffset(Transform root, float worldYOffset)
     {
         Transform rig = ResolveVisualRigTransform(root);
         if (rig == root)
         {
+            // Structure NPCs (e.g. broadcasting tower): mesh/animator live on the pawn root — offset every visual child.
             for (int i = 0; i < root.childCount; i++)
             {
                 Transform child = root.GetChild(i);
                 if (IsClickAreaTransform(child))
                     continue;
-                GetOrAddBaseline(child).ApplyOffset(localYOffset);
+                ApplyWorldYOffsetToTransform(child, worldYOffset);
             }
         }
         else
         {
-            GetOrAddBaseline(rig).ApplyOffset(localYOffset);
+            ApplyWorldYOffsetToTransform(rig, worldYOffset);
         }
+    }
+
+    static void ApplyWorldYOffsetToTransform(Transform target, float worldYOffset)
+    {
+        float parentScaleY = target.parent != null ? target.parent.lossyScale.y : 1f;
+        if (parentScaleY <= 0.0001f)
+            parentScaleY = 1f;
+        float localYOffset = worldYOffset / parentScaleY;
+        GetOrAddBaseline(target).ApplyOffset(localYOffset);
     }
 
     static NpcVisualGroundOffsetBaseline GetOrAddBaseline(Transform rig)
@@ -95,15 +105,16 @@ public static class NpcSpawnVisualGrounding
 
     static Transform ResolveVisualRigTransform(Transform pawnRoot)
     {
-        Animator animator = pawnRoot.GetComponentInChildren<Animator>(true);
-        if (animator != null && animator.transform != pawnRoot)
-            return animator.transform;
+        Animator animator = pawnRoot.GetComponent<Animator>();
+        if (animator == null)
+            animator = pawnRoot.GetComponentInChildren<Animator>(true);
 
-        for (int i = 0; i < pawnRoot.childCount; i++)
+        if (animator != null)
         {
-            Transform child = pawnRoot.GetChild(i);
-            if (!IsClickAreaTransform(child))
-                return child;
+            // Pawn root is also the anim/mesh root (structure imports): shift visual children, not one arbitrary sibling.
+            if (animator.transform == pawnRoot)
+                return pawnRoot;
+            return animator.transform;
         }
 
         return pawnRoot;
