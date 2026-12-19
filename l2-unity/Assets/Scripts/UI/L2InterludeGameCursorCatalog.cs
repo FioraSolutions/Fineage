@@ -8,8 +8,8 @@ public static class L2InterludeGameCursorCatalog
     public const int PickupGroupCursorId = 107;
 
     /// <summary>
-    /// RGBA32 fingerprint of <c>Pickup.png</c> (same art as committed <c>Cursor Entry_1.cur</c>),
-    /// used by EditMode tests to catch accidental asset swaps.
+    /// MD5 of <c>Pickup.png</c> decoded RGBA rows in top-to-bottom order (same as nwindow GROUP_CURSOR 107 extract;
+    /// verify with PIL on the committed PNG). EditMode tests hash file bytes via <c>LoadImage</c>, not imported GPU pixels.
     /// </summary>
     public const string PickupRgbaFingerprint = "c3edea8d688ad115507af7005b311b1d";
 }

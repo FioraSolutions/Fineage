@@ -1,6 +1,8 @@
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -19,14 +21,18 @@ public sealed class PickupCursorEditModeTests
         Assert.AreEqual(32, pickup.width);
         Assert.AreEqual(32, pickup.height);
 
+        string assetPath = AssetDatabase.GetAssetPath(pickup);
+        Assert.IsFalse(string.IsNullOrEmpty(assetPath), "Pickup.png asset path missing");
+        string fingerprint = HashPickupPngFile(assetPath);
+        Assert.AreEqual(L2InterludeGameCursorCatalog.PickupRgbaFingerprint, fingerprint,
+            "Pickup.png pixels no longer match the extracted Interlude cursor");
+
         Texture2D runtime = CursorTextureCache.Prepare(pickup);
         Assert.IsNotNull(runtime, "CursorTextureCache.Prepare(Pickup) failed");
         Assert.AreEqual(TextureFormat.RGBA32, runtime.format);
         Assert.IsTrue(runtime.isReadable);
-
-        string fingerprint = HashRgba(runtime);
-        Assert.AreEqual(L2InterludeGameCursorCatalog.PickupRgbaFingerprint, fingerprint,
-            "Pickup.png pixels no longer match the extracted Interlude cursor");
+        Assert.AreEqual(32, runtime.width);
+        Assert.AreEqual(32, runtime.height);
     }
 
     [Test]
@@ -48,6 +54,50 @@ public sealed class PickupCursorEditModeTests
         Assert.AreEqual(GameCursor.ArrowHotspot, new Vector2(1f, 8f));
     }
 
+    /// <summary>
+    /// MD5 of decoded <c>Pickup.png</c> RGBA rows in top-to-bottom order (matches PIL / nwindow extract).
+    /// Does not use the imported sprite GPU pixels (BC7 + Blit differ per platform).
+    /// </summary>
+    static string HashPickupPngFile(string assetPath)
+    {
+        byte[] pngBytes = File.ReadAllBytes(assetPath);
+        var decoded = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false, linear: false);
+        try
+        {
+            Assert.IsTrue(decoded.LoadImage(pngBytes), "Pickup.png is not a valid PNG");
+            Assert.AreEqual(32, decoded.width);
+            Assert.AreEqual(32, decoded.height);
+            return HashRgbaTopToBottom(decoded);
+        }
+        finally
+        {
+            Object.DestroyImmediate(decoded);
+        }
+    }
+
+    /// <summary>Unity <see cref="Texture2D.GetPixels32"/> is bottom-to-top; PNG catalog order is top-to-bottom.</summary>
+    static string HashRgbaTopToBottom(Texture2D tex)
+    {
+        int w = tex.width;
+        int h = tex.height;
+        var bytes = new byte[w * h * 4];
+        int o = 0;
+        for (int topY = 0; topY < h; topY++)
+        {
+            int unityY = h - 1 - topY;
+            for (int x = 0; x < w; x++)
+            {
+                Color32 c = tex.GetPixel(x, unityY);
+                bytes[o++] = c.r;
+                bytes[o++] = c.g;
+                bytes[o++] = c.b;
+                bytes[o++] = c.a;
+            }
+        }
+
+        return Md5Hex(bytes);
+    }
+
     static string HashRgba(Texture2D tex)
     {
         Color32[] px = tex.GetPixels32();
@@ -61,6 +111,11 @@ public sealed class PickupCursorEditModeTests
             bytes[o + 3] = px[i].a;
         }
 
+        return Md5Hex(bytes);
+    }
+
+    static string Md5Hex(byte[] bytes)
+    {
         byte[] hash;
         using (var md5 = MD5.Create())
             hash = md5.ComputeHash(bytes);
