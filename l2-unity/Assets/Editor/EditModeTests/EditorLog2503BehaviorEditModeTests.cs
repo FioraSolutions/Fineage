@@ -56,7 +56,7 @@ public sealed class EditorLog2503BehaviorEditModeTests
         Assert.IsNotNull(controller, "missing " + NpcOverrideControllerPath);
 
         var entity = root.AddComponent<Entity>();
-        entity.Identity = new EntityIdentity { NpcId = 1, EntityType = EntityType.Npc };
+        entity.Identity = new EntityIdentity { NpcId = 1, EntityType = EntityType.NPC };
 
         var animation = root.AddComponent<NetworkAnimationController>();
         var animator = root.AddComponent<Animator>();
