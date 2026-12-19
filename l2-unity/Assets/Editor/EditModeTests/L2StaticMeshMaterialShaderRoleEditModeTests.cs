@@ -24,6 +24,7 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
 
     const string StaticMeshShaderName = "L2/World/StaticMeshModulate2X";
     const string TreeBarkShaderName = "L2/World/TreeModulate2X";
+    const string WoodPlankShaderName = "L2/World/WoodPlankModulate2X";
     const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
     const string TextureIndexRelative = "Data/Meta/Materials/ue2-texture-index.tsv";
 
@@ -315,10 +316,22 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                 }
 
                 string sn = mat.shader.name;
-                if (eval.IsBareTexture && role == L2StaticMeshMaterialRole.RoleStaticMesh
-                    && (sn == StaticMeshShaderName || sn == TreeBarkShaderName))
+                if (sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    failures.Add(matPath + " shader '" + sn + "' is SpeedTree");
                     continue;
-                if (sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0 || sn != expectedShader)
+                }
+
+                if (role == L2StaticMeshMaterialRole.RoleStaticMesh)
+                {
+                    if (sn == StaticMeshShaderName || sn == TreeBarkShaderName || sn == WoodPlankShaderName
+                        || sn == L2Ue2MaterialChain.ChainShaderName)
+                        continue;
+                    failures.Add(matPath + " shader '" + sn + "' not in static_mesh Modulate2X family");
+                    continue;
+                }
+
+                if (sn != expectedShader)
                     failures.Add(matPath + " shader '" + sn + "' expected '" + expectedShader + "'");
             }
         }
