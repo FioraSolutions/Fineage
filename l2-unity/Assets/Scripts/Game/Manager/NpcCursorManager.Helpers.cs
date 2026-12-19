@@ -36,10 +36,15 @@ public partial class NpcCursorManager : MonoBehaviour
             _loggedMissingForceAttack = true;
             Debug.LogError("[Cursor] Force-attack daggers missing (Wand.png / Wand2.png, original nwindow.dll CURSOR 8/9); Ctrl will keep the normal cursor.");
         }
+        if (_hoverCursorPickup == null && !_loggedMissingPickup)
+        {
+            _loggedMissingPickup = true;
+            Debug.LogError("[Cursor] Pickup cursor missing (Pickup.png, nwindow.dll GROUP_CURSOR 107); ground drops stay on the arrow.");
+        }
         if (_handCursor == null && !_loggedMissingHand)
         {
             _loggedMissingHand = true;
-            Debug.LogError("[Cursor] Hand cursor missing (Hand.png, extracted from UWindow.Icons.MouseHand); map/drop/UI hover stays on the arrow.");
+            Debug.LogError("[Cursor] Hand cursor missing (Hand.png, extracted from UWindow.Icons.MouseHand); map/UI hover stays on the arrow.");
         }
     }
 
