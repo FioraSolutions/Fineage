@@ -130,6 +130,7 @@ public sealed partial class EntityActionMachine
                 // : "-") +
             // " " + EntityActionCombatLog.ClassifyDest(entity.transform.position, pawn));
         Set(entity, EntityActionKind.Idle, null);
+        EntityActionVisual.FlushDeferredSocialAction(entity);
     }
 
     public void Remove(IWorldEntity worldEntity)
@@ -153,6 +154,7 @@ public sealed partial class EntityActionMachine
         _activeIds.Remove(entity.Identity.Id);
         _active.Remove(entity);
         entity.ActionSlot.Clear();
+        SocialActionLocomotionArbitration.Forget(entity.Identity.Id);
     }
 
     public void Tick()

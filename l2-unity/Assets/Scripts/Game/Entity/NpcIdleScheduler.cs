@@ -6,10 +6,12 @@ public sealed class NpcIdleScheduler : MonoBehaviour
     const float MinSpecialIdleSeconds = 22f;
     const float MaxSpecialIdleSeconds = 88f;
 
+    Entity _entity;
     float _nextSpecialIdleAt;
 
     void Awake()
     {
+        _entity = GetComponent<Entity>();
         Reschedule();
     }
 
@@ -25,6 +27,13 @@ public sealed class NpcIdleScheduler : MonoBehaviour
 
     public bool TryTriggerSpecialIdle()
     {
+        if (_entity != null && _entity.Identity != null)
+        {
+            IMoveRoster roster = MoveAllCharactersPacketServices.BoundMoves;
+            if (roster != null && roster.IsMoving(_entity.Identity.Id))
+                return false;
+        }
+
         return Time.time >= _nextSpecialIdleAt;
     }
 

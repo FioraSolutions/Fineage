@@ -85,6 +85,18 @@ public static class AnimPlayback
             || stateName.IndexOf("ChairWait", System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
+    /// <inheritdoc cref="FullBodySocialAnimationClassification.IsKnownAnimatorStateName"/>
+    public static bool IsFullBodySocialAnimatorState(string stateName) =>
+        FullBodySocialAnimationClassification.IsKnownAnimatorStateName(stateName);
+
+    /// <inheritdoc cref="FullBodySocialAnimationClassification.IsClipName"/>
+    public static bool IsFullBodySocialClipName(string clipName) =>
+        FullBodySocialAnimationClassification.IsClipName(clipName);
+
+    /// <inheritdoc cref="FullBodySocialAnimationClassification.IsBlockingLocomotion"/>
+    public static bool IsAnimatorInFullBodySocial(Animator animator, int layer = 0) =>
+        FullBodySocialAnimationClassification.IsBlockingLocomotion(animator, layer);
+
     /// <summary>
     /// Animator.speed so a Unity clip matches retail wall-clock (frameCount / sequence rate from anim-notifies).
     /// </summary>
