@@ -77,6 +77,16 @@ public sealed class NpcDialogFacingEditModeTests
 
     static float Yaw(Transform t) => t.eulerAngles.y;
 
+    void StepFacing(float deltaSeconds)
+    {
+        var tracker = (PawnFacingTracker)typeof(CombatFacingService)
+            .GetField("_tracker", InstanceNonPublic)
+            ?.GetValue(_facing);
+        Assert.NotNull(tracker, "CombatFacingService must build PawnFacingTracker after BeginFollow");
+        int localId = DomainPacketServices.LocalPlayer?.Identity?.Id ?? 0;
+        tracker.Step(deltaSeconds, localId, localMoving: false);
+    }
+
     [Test]
     public void BeginFollow_on_npc_tracks_a_moving_player()
     {
@@ -86,8 +96,8 @@ public sealed class NpcDialogFacingEditModeTests
 
         _facing.BeginFollow(NpcId, npc, hero, L2PawnYaw.RotationRateYaw);
         hero.position = new Vector3(0f, 0f, 5f);
-        for (int i = 0; i < 30; i++)
-            _facing.GetType().GetMethod("Update", InstanceNonPublic)?.Invoke(_facing, null);
+        for (int i = 0; i < 4; i++)
+            StepFacing(1f);
 
         Assert.That(
             Mathf.Abs(Mathf.DeltaAngle(yawAfterSnap, Yaw(npc))),
@@ -110,8 +120,8 @@ public sealed class NpcDialogFacingEditModeTests
 
         float yawAfterOpen = Yaw(npc);
         hero.position = new Vector3(0f, 0f, 8f);
-        for (int i = 0; i < 30; i++)
-            _facing.GetType().GetMethod("Update", InstanceNonPublic)?.Invoke(_facing, null);
+        for (int i = 0; i < 4; i++)
+            StepFacing(1f);
 
         Assert.AreEqual(yawAfterOpen, Yaw(npc), 0.5f,
             "after dialog opens the NPC must not keep tracking the local player");
@@ -132,8 +142,8 @@ public sealed class NpcDialogFacingEditModeTests
 
         float yawAfterSnap = Yaw(npc);
         hero.position = new Vector3(-6f, 0f, 2f);
-        for (int i = 0; i < 30; i++)
-            _facing.GetType().GetMethod("Update", InstanceNonPublic)?.Invoke(_facing, null);
+        for (int i = 0; i < 4; i++)
+            StepFacing(1f);
 
         Assert.AreEqual(yawAfterSnap, Yaw(npc), 0.5f,
             "a server heading correction must not turn into continuous tracking");
