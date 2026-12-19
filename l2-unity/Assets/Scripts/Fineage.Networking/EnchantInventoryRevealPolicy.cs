@@ -21,17 +21,16 @@ public static class EnchantInventoryRevealPolicy
             _pendingPublish = true;
     }
 
-    public static void EndRoll(PlayerInventory inventory)
+    public static void EndRoll()
     {
-        if (!_active && !_pendingPublish)
-            return;
         _active = false;
-        if (!_pendingPublish || inventory == null)
-        {
-            _pendingPublish = false;
-            return;
-        }
+    }
+
+    public static bool ConsumePendingPublish()
+    {
+        if (!_pendingPublish)
+            return false;
         _pendingPublish = false;
-        inventory.Publish(false);
+        return true;
     }
 }

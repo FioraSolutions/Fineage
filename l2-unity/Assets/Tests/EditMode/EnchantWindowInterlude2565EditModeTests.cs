@@ -15,8 +15,9 @@ public sealed class EnchantWindowInterlude2565EditModeTests
         EnchantInventoryRevealPolicy.BeginRoll();
         Assert.IsTrue(EnchantInventoryRevealPolicy.ShouldDeferPublish);
         EnchantInventoryRevealPolicy.NoteDeferredPublish();
-        EnchantInventoryRevealPolicy.EndRoll(null);
+        EnchantInventoryRevealPolicy.EndRoll();
         Assert.IsFalse(EnchantInventoryRevealPolicy.ShouldDeferPublish);
+        Assert.IsTrue(EnchantInventoryRevealPolicy.ConsumePendingPublish());
     }
 
     [Test]
@@ -104,6 +105,6 @@ public sealed class EnchantWindowInterlude2565EditModeTests
         Assert.AreEqual(CharacterInventory.ApplyStatus.Applied, status);
         CharacterInventory.Row[] rows = book.BagRows();
         Assert.AreEqual(4, rows[0].EnchantLevel);
-        EnchantInventoryRevealPolicy.EndRoll(null);
+        EnchantInventoryRevealPolicy.EndRoll();
     }
 }

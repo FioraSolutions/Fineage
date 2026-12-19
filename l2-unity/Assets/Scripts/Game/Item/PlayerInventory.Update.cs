@@ -59,6 +59,13 @@ public partial class PlayerInventory
         Publish(false);
     }
 
+    public void FlushEnchantInventoryReveal()
+    {
+        if (!EnchantInventoryRevealPolicy.ConsumePendingPublish())
+            return;
+        Publish(false);
+    }
+
     public void UpdateInventory(Dictionary<int, ItemInstance> items, Dictionary<int, ItemInstance> equipItems)
     {
         var changes = new List<CharacterInventory.Change>();

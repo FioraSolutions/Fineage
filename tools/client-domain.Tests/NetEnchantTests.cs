@@ -180,7 +180,8 @@ public class NetEnchantTests
         EnchantInventoryRevealPolicy.BeginRoll();
         Assert.True(EnchantInventoryRevealPolicy.ShouldDeferPublish);
         EnchantInventoryRevealPolicy.NoteDeferredPublish();
-        EnchantInventoryRevealPolicy.EndRoll(null);
+        EnchantInventoryRevealPolicy.EndRoll();
         Assert.False(EnchantInventoryRevealPolicy.ShouldDeferPublish);
+        Assert.True(EnchantInventoryRevealPolicy.ConsumePendingPublish());
     }
 }
