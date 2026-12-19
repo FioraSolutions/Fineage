@@ -41,10 +41,11 @@ public static class L2TreeModulate2XMenus
             return;
         }
 
-        int swapped = ApplyMaterials(bark, leaf, mats);
+        var failures = new List<string>();
+        int swapped = ApplyMaterials(bark, leaf, mats, failures);
         DisableShadowsOnOpenScenes(mats);
         AssetDatabase.SaveAssets();
-        Debug.Log("[L2 Tree Modulate2X] Applied to " + swapped + " selected material(s).");
+        ReportApplyOutcome(swapped, failures, "selection");
     }
 
     static bool FindShaders(out Shader bark, out Shader leaf)
@@ -71,17 +72,25 @@ public static class L2TreeModulate2XMenus
         PushGlobalsForPreview();
         string[] guids = AssetDatabase.FindAssets("t:Material", new[] { folder });
         var mats = new List<Material>(guids.Length);
+        var failures = new List<string>();
         for (int i = 0; i < guids.Length; i++)
         {
-            Material mat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guids[i]));
-            if (mat != null)
-                mats.Add(mat);
+            string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                Debug.LogError("[TreeModulate2X] failed to load Material at " + path);
+                failures.Add(path + ": load failed");
+                continue;
+            }
+
+            mats.Add(mat);
         }
 
-        int swapped = ApplyMaterials(bark, leaf, mats);
+        int swapped = ApplyMaterials(bark, leaf, mats, failures);
         DisableShadowsOnOpenScenes(mats);
         AssetDatabase.SaveAssets();
-        Debug.Log("[L2 Tree Modulate2X] Applied to " + swapped + " materials in " + folder + ".");
+        ReportApplyOutcome(swapped, failures, folder);
     }
 
     static void PushGlobalsForPreview()
@@ -94,17 +103,38 @@ public static class L2TreeModulate2XMenus
         L2EnvWorldLut.PushGlobals(hours, Color.white, Color.white);
     }
 
-    static int ApplyMaterials(Shader bark, Shader leaf, List<Material> mats)
+    static int ApplyMaterials(Shader bark, Shader leaf, List<Material> mats, List<string> failures)
     {
         int count = 0;
         for (int i = 0; i < mats.Count; i++)
         {
             Material mat = mats[i];
+            string matPath = mat != null ? AssetDatabase.GetAssetPath(mat) : "(null Material)";
             if (mat == null)
+            {
+                Debug.LogError("[TreeModulate2X] null Material entry in apply batch");
+                failures.Add("(null Material)");
                 continue;
+            }
+
+            if (mat.shader == null)
+            {
+                Debug.LogError("[TreeModulate2X] material " + mat.name + " at " + matPath
+                    + " has null or broken shader reference");
+                failures.Add(matPath + ": broken shader reference");
+                continue;
+            }
 
             bool isLeaf = IsLeafMaterial(mat);
             Texture tex = ResolveBaseTexture(mat);
+            if (tex == null)
+            {
+                Debug.LogError("[TreeModulate2X] material " + mat.name + " at " + matPath
+                    + " has no base texture on _MainTex, _BaseMap, or mainTexture");
+                failures.Add(matPath + ": missing base texture");
+                continue;
+            }
+
             Color baseColor = mat.HasProperty("_BaseColor")
                 ? mat.GetColor("_BaseColor")
                 : (mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.white);
@@ -112,14 +142,11 @@ public static class L2TreeModulate2XMenus
             Undo.RecordObject(mat, "Apply L2 Tree Modulate2X");
             mat.shader = isLeaf ? leaf : bark;
             mat.shaderKeywords = System.Array.Empty<string>();
-            if (tex != null)
-            {
-                if (mat.HasProperty("_BaseMap"))
-                    mat.SetTexture("_BaseMap", tex);
-                if (mat.HasProperty("_MainTex"))
-                    mat.SetTexture("_MainTex", tex);
-                mat.mainTexture = tex;
-            }
+            if (mat.HasProperty("_BaseMap"))
+                mat.SetTexture("_BaseMap", tex);
+            if (mat.HasProperty("_MainTex"))
+                mat.SetTexture("_MainTex", tex);
+            mat.mainTexture = tex;
 
             if (mat.HasProperty("_BaseColor"))
                 mat.SetColor("_BaseColor", baseColor);
@@ -130,26 +157,58 @@ public static class L2TreeModulate2XMenus
             if (isLeaf)
             {
                 if (!L2FoliageMaterialRebake.TryApply(mat, out string rebakeError))
-                    Debug.LogError(rebakeError);
+                {
+                    Debug.LogError("[TreeModulate2X] leaf rebake failed for " + mat.name + " at " + matPath
+                        + ": " + rebakeError);
+                    failures.Add(matPath + ": leaf rebake — " + rebakeError);
+                    continue;
+                }
             }
             else
             {
-                string matPath = AssetDatabase.GetAssetPath(mat);
                 string propsPackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(matPath);
                 if (string.IsNullOrEmpty(propsPackage))
                 {
                     Debug.LogError("[TreeModulate2X] bark material " + mat.name + " at " + matPath
-                        + " has no texture package in asset path");
+                        + " has no texture package in asset path (expected .../Data/Textures/<package>/Materials/...)");
+                    failures.Add(matPath + ": no texture package in path");
                     continue;
                 }
+
                 L2Ue2MaterialApply.Apply(mat, L2Ue2MaterialChain.BareTexture(mat.name), 0f, _ => null, propsPackage);
+                if (mat.shader == null || mat.shader.name.Contains("Error"))
+                {
+                    Debug.LogError("[TreeModulate2X] bark apply left broken shader on " + mat.name + " at " + matPath);
+                    failures.Add(matPath + ": shader missing after Apply");
+                    continue;
+                }
             }
+
             mat.enableInstancing = false;
             EditorUtility.SetDirty(mat);
             count++;
         }
 
         return count;
+    }
+
+    static void ReportApplyOutcome(int appliedCount, List<string> failures, string scope)
+    {
+        if (failures.Count == 0)
+        {
+            Debug.Log("[L2 Tree Modulate2X] Applied to " + appliedCount + " material(s) (" + scope + ").");
+            return;
+        }
+
+        Debug.LogError("[L2 Tree Modulate2X] Applied " + appliedCount + " material(s) but "
+            + failures.Count + " failed (" + scope + "). See errors above.");
+        string detail = failures.Count <= 8
+            ? string.Join("\n", failures)
+            : string.Join("\n", failures.GetRange(0, 8)) + "\n... and " + (failures.Count - 8) + " more (Console).";
+        EditorUtility.DisplayDialog(
+            "L2 Tree Modulate2X — failures",
+            "Applied " + appliedCount + " material(s); " + failures.Count + " failed.\n\n" + detail,
+            "OK");
     }
 
     static bool IsLeafMaterial(Material mat)

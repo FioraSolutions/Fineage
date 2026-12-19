@@ -41,6 +41,11 @@ ROLE_SHADERS = {
 SHADER_GUID_RE = re.compile(
     r"m_Shader: \{fileID: [-]?\d+, guid: ([0-9a-f]{32}), type: 3\}"
 )
+STATIC_MESH_SHADER = ROOT / "l2-unity/Assets/Resources/Data/Shaders/World/L2StaticMeshModulate2X.shader"
+TEX_ENV_FID_RE = re.compile(
+    r"- _(?:BaseMap|MainTex):\s*\n\s*m_Texture: \{fileID: (?P<fid>-?\d+)",
+    re.MULTILINE,
+)
 
 
 def load_chain_guid() -> str:
@@ -80,6 +85,53 @@ def mat_shader_guid(mat_path: Path) -> str | None:
     return m.group(1) if m else None
 
 
+# Committed static_mesh mats with Modulate2X but no imported diffuse yet (props name texture missing in repo).
+KNOWN_MISSING_ALBEDO_STATIC_MESH_MATS = frozenset(
+    {
+        "l2-unity/Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_deco03_m.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_deco04_2sm.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_deco06_2sm.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_tent02b_2sm.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_tent03_2s.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/coffin_gray10_mask.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/cut_gray01_mask.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray01_mask.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray08_side.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray09_mask.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray10_mask.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray11_side.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray12_mask.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray13_mask.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/hope_gray14_mask.mat",
+        "l2-unity/Assets/Resources/Data/Textures/dion_punish_t/Materials/tree_gray06_mask.mat",
+        "l2-unity/Assets/Resources/Data/Textures/giran_port_t/Materials/Giran_Port_T_alpha.mat",
+        "l2-unity/Assets/Resources/Data/Textures/world_bridge_t/Materials/Innadrile_bridge12m.mat",
+        "l2-unity/Assets/Resources/Data/Textures/world_bridge_t/Materials/Innadrile_bridge16m.mat",
+    }
+)
+
+
+def mat_has_albedo_texture(mat_path: Path) -> bool:
+    text = mat_path.read_text(encoding="utf-8", errors="replace")
+    for m in TEX_ENV_FID_RE.finditer(text):
+        fid = m.group("fid")
+        if fid != "0":
+            return True
+    return False
+
+
+def check_static_mesh_shader_fog_source() -> list[str]:
+    if not STATIC_MESH_SHADER.is_file():
+        return [f"missing shader source {STATIC_MESH_SHADER.relative_to(ROOT)}"]
+    src = STATIC_MESH_SHADER.read_text(encoding="utf-8", errors="replace")
+    missing: list[str] = []
+    if "L2_LinearFog" not in src:
+        missing.append("L2StaticMeshModulate2X.shader has no L2_LinearFog (L2 zone distance fog)")
+    if "L2Modulate2XLighting.hlsl" not in src:
+        missing.append("L2StaticMeshModulate2X.shader does not include L2Modulate2XLighting.hlsl")
+    return missing
+
+
 def check_roles(chain_guid: str) -> list[str]:
     errors: list[str] = []
     roles = load_roles()
@@ -114,6 +166,16 @@ def check_roles(chain_guid: str) -> list[str]:
             errors.append(
                 f"{mat_path.relative_to(ROOT)} shader guid {guid} not allowed for role {role}"
             )
+            continue
+        if (
+            role == "static_mesh"
+            and guid == STATIC_MESH
+            and rel not in KNOWN_MISSING_ALBEDO_STATIC_MESH_MATS
+            and not mat_has_albedo_texture(mat_path)
+        ):
+            errors.append(
+                f"{rel} uses StaticMeshModulate2X but has no _BaseMap/_MainTex albedo assigned"
+            )
     return errors
 
 
@@ -133,7 +195,7 @@ def main() -> int:
     chain_guid = load_chain_guid()
     ROLE_SHADERS["static_mesh"] = ROLE_SHADERS["static_mesh"] | {chain_guid}
     ROLE_SHADERS["tree_leaf"] = ROLE_SHADERS["tree_leaf"] | {chain_guid}
-    errors = check_roles(chain_guid)
+    errors = check_static_mesh_shader_fog_source() + check_roles(chain_guid)
     if errors:
         print(f"check-world-material-modulate2x: {len(errors)} problem(s)", file=sys.stderr)
         for e in errors[:40]:
