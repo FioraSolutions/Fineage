@@ -21,28 +21,42 @@ public static partial class L2NameplateAnchor
     }
 
     /// <summary>
-    /// Interlude capsule half-height → standing head bone is near feet + 2×CH (see <see cref="HeightFromFeet"/>).
-    /// Bones below ~upper chest are death poses or misnamed imports; reject them so name/say use the CH fallback.
+    /// Interlude pawn Location is capsule centre (feet + CH); the standing skull sits at feet + 2×CH.
+    /// Local Y of the capsule top without name offset.
     /// </summary>
-    public const float StandingHeadBoneMinFraction = 0.82f;
+    public static float CapsuleTopLocalYFromFeet(float collisionHeight) =>
+        HeightFromFeet(collisionHeight, 0f);
 
-    public const float StandingHeadBoneMaxFraction = 1.6f;
+    /// <summary>
+    /// Slop below capsule top before we treat the bone as death pose / wrong rig and use feet + 2×CH instead.
+    /// </summary>
+    public const float HeadBoneBelowCapsuleTopToleranceMeters = 0.04f;
 
-    public static bool IsStandingHeadBoneLocalY(
-        float localYFromFeet,
+    /// <summary>Reject absurdly high bones above retail name band.</summary>
+    public const float HeadBoneMaxAboveCapsuleTopFraction = 1.6f;
+
+    /// <summary>
+    /// Whether a resolved head bone should drive <see cref="L2OverheadAnchor"/> instead of feet + 2×CH.
+    /// </summary>
+    public static bool ShouldTrustHeadBoneForOverhead(
+        float headLocalYFromFeet,
         float collisionHeight,
-        float minFraction = StandingHeadBoneMinFraction,
-        float maxFraction = StandingHeadBoneMaxFraction)
+        float belowTopToleranceMeters = HeadBoneBelowCapsuleTopToleranceMeters,
+        float maxFractionAboveTop = HeadBoneMaxAboveCapsuleTopFraction)
     {
         if (collisionHeight <= 0.0001f)
             return true;
 
-        float expected = HeightFromFeet(collisionHeight, 0f);
-        if (expected <= 0.05f)
+        float capsuleTop = CapsuleTopLocalYFromFeet(collisionHeight);
+        if (capsuleTop <= 0.05f)
             return true;
 
-        float minY = expected * minFraction;
-        float maxY = expected * maxFraction;
-        return localYFromFeet >= minY && localYFromFeet <= maxY;
+        if (headLocalYFromFeet < capsuleTop - belowTopToleranceMeters)
+            return false;
+
+        if (headLocalYFromFeet > capsuleTop * maxFractionAboveTop)
+            return false;
+
+        return true;
     }
 }
