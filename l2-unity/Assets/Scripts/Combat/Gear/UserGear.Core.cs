@@ -75,6 +75,13 @@ public partial class UserGear : Gear
 
     }
 
+    protected override bool TryGetEquippedGloveMeshKey(out string meshKey)
+    {
+        if (_armorDresser != null && _armorDresser.TryGetWornGloveMeshKey(out meshKey))
+            return true;
+        return TryResolveRaceDefaultGloveMeshKey(out meshKey);
+    }
+
     public void EquipArmor(int itemId, ItemSlot slot)
     {
         Armor armor = TablePacketServices.Items.GetArmor(itemId);

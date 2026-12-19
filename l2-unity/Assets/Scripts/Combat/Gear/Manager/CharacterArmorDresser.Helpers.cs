@@ -3,6 +3,15 @@ using UnityEngine;
 
 public sealed partial class CharacterArmorDresser
 {
+    public bool TryGetWornGloveMeshKey(out string meshKey)
+    {
+        meshKey = null;
+        if (_gloves.Mesh == null)
+            return false;
+        meshKey = GloveEHandSocketMetadata.CanonicalMeshKey(_gloves.Mesh.name);
+        return !string.IsNullOrEmpty(meshKey);
+    }
+
     public void ApplySingle(
         Armor armor,
         ItemSlot slot,

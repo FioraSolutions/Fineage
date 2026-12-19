@@ -164,6 +164,7 @@ public sealed class FistWeaponOrientation2492EditModeTests
             : Vector3.Cross(thumbDir, knuckleFwd).normalized;
 
         GameObject wpn = UnityEngine.Object.Instantiate(wpnPrefab);
+        mount = ApplyBaseGloveFistSocketMount(mount, body, rightHand);
         WeaponAttachApplicator.Apply(wpn, sock, mount);
 
         MeshFilter mf = wpn.GetComponentInChildren<MeshFilter>(true);
@@ -306,6 +307,16 @@ public sealed class FistWeaponOrientation2492EditModeTests
             }
         }
         return null;
+    }
+
+    static WeaponAttachMount ApplyBaseGloveFistSocketMount(WeaponAttachMount mount, string body, bool rightHand)
+    {
+        string gloveKey = body + "_m000_g";
+        if (string.Equals(body, "FShaman", StringComparison.Ordinal))
+            gloveKey = "FShaman_M000_g";
+        if (WeaponAttachFistGloveSocket.TryGetSocketInverseLocal(gloveKey, rightHand, out Vector3 p, out Quaternion r))
+            return mount.WithFistGloveSocketInverse(p, r);
+        return mount;
     }
 
     static Transform FindBone(Transform root, string name)
