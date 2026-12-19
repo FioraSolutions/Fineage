@@ -24,6 +24,12 @@ public static class L2InterludeScrollView
     public const float ScrollColumnWidthPx =
         ScrollerWidthPx + ScrollerMarginLeftPx + ScrollerMarginRightPx;
 
+    /// <summary>
+    /// Inset from the chat host left edge to the vertical scroller. ChatWnd tab areas and SystemMsgWnd must
+    /// use the same host padding-left (0) so both scrollbars share one vertical line (#2545).
+    /// </summary>
+    public static float ChatScrollColumnInsetFromHostPx => ScrollerMarginLeftPx;
+
     public const string ScrollBarUpResource = "Data/UI/Assets/Scrollbar/ScrollBarUpBtn";
     public const string ScrollBarDownResource = "Data/UI/Assets/Scrollbar/ScrollBarDownBtn";
     public const string ScrollBarThumbResource = "Data/UI/Assets/Scrollbar/SliderBar";
@@ -39,7 +45,7 @@ public static class L2InterludeScrollView
         if (scrollView == null)
             return;
 
-        ApplyCommon(scrollView);
+        ApplyCommon(scrollView, ScrollerVisibility.Auto);
         scrollView.RemoveFromClassList(RightColumnClass);
         scrollView.AddToClassList(LeftColumnClass);
         SetContainerDirection(scrollView, FlexDirection.RowReverse);
@@ -61,16 +67,16 @@ public static class L2InterludeScrollView
         if (scrollView == null)
             return;
 
-        ApplyCommon(scrollView);
+        ApplyCommon(scrollView, ScrollerVisibility.AlwaysVisible);
         scrollView.RemoveFromClassList(LeftColumnClass);
         scrollView.AddToClassList(RightColumnClass);
         SetContainerDirection(scrollView, FlexDirection.Row);
     }
 
-    static void ApplyCommon(ScrollView scrollView)
+    static void ApplyCommon(ScrollView scrollView, ScrollerVisibility verticalScrollerVisibility)
     {
         scrollView.AddToClassList(BaseClass);
-        scrollView.verticalScrollerVisibility = ScrollerVisibility.AlwaysVisible;
+        scrollView.verticalScrollerVisibility = verticalScrollerVisibility;
         scrollView.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
 
         VisualElement viewport = scrollView.contentViewport;

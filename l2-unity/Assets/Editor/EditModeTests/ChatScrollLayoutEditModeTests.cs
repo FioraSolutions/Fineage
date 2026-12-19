@@ -1,9 +1,12 @@
+using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 public sealed class ChatScrollLayoutEditModeTests
 {
+    const string StyleSheet = "Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss";
+
     [Test]
     public void Left_column_scroll_reserves_interlude_width_and_wires_scroller()
     {
@@ -12,7 +15,7 @@ public sealed class ChatScrollLayoutEditModeTests
 
         Assert.IsTrue(scrollView.ClassListContains("l2-scroll-view"));
         Assert.IsTrue(scrollView.ClassListContains(L2InterludeScrollView.LeftColumnClass));
-        Assert.AreEqual(ScrollerVisibility.AlwaysVisible, scrollView.verticalScrollerVisibility);
+        Assert.AreEqual(ScrollerVisibility.Auto, scrollView.verticalScrollerVisibility);
         Assert.AreEqual(ScrollerVisibility.Hidden, scrollView.horizontalScrollerVisibility);
 
         Assert.IsTrue(L2InterludeScrollView.TryGetVerticalScroller(scrollView, out Scroller scroller));
@@ -46,6 +49,36 @@ public sealed class ChatScrollLayoutEditModeTests
             chatWidth,
             L2InterludeScrollView.ScrollColumnWidthPx,
             "Chat text pane must be wider than the left scrollbar column.");
+    }
+
+    [Test]
+    public void Right_column_scroll_keeps_vertical_scroller_always_visible()
+    {
+        var scrollView = new ScrollView(ScrollViewMode.Vertical);
+        L2InterludeScrollView.ApplyRightColumn(scrollView);
+        Assert.AreEqual(ScrollerVisibility.AlwaysVisible, scrollView.verticalScrollerVisibility);
+    }
+
+    [Test]
+    public void Chat_scroll_column_inset_matches_interlude_scroller_margin()
+    {
+        Assert.AreEqual(
+            L2InterludeScrollView.ScrollerMarginLeftPx,
+            L2InterludeScrollView.ChatScrollColumnInsetFromHostPx,
+            0.01f);
+    }
+
+    [Test]
+    public void System_msg_window_host_has_no_left_padding_so_scrollbars_align_with_chat()
+    {
+        string uss = File.ReadAllText(StyleSheet);
+        int blockStart = uss.IndexOf(".system-msg-window {", System.StringComparison.Ordinal);
+        Assert.GreaterOrEqual(blockStart, 0, "system-msg-window USS block must exist.");
+        int blockEnd = uss.IndexOf('}', blockStart);
+        Assert.Greater(blockEnd, blockStart);
+        string block = uss.Substring(blockStart, blockEnd - blockStart);
+        StringAssert.Contains("padding-left: 0", block);
+        Assert.IsFalse(block.Contains("padding-left: 4px"));
     }
 
     [Test]

@@ -1363,7 +1363,8 @@
     padding-top: 18px;
     padding-right: 2px;
     padding-bottom: 2px;
-    padding-left: 4px;
+    /* Match ChatWnd NormalChat (no host padding-left) so scrollbars align (#2545). */
+    padding-left: 0;
     background-image: resource('Data/UI/Assets/Chat/chatting_system');
     -unity-background-scale-mode: stretch-to-fill;
     -unity-slice-left: 2;
