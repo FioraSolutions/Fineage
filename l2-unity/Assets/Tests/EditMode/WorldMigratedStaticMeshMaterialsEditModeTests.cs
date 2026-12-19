@@ -24,6 +24,15 @@ public sealed class WorldMigratedStaticMeshMaterialsEditModeTests
     };
 
     /// <summary>Props name a diffuse texture that is not imported under Resources yet; shader migration only (#2526).</summary>
+    static readonly HashSet<string> KnownSpeedTreeStaticMeshMatPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t006.mat",
+        "Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t008.mat",
+        "Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_wood02.mat",
+        "Assets/Resources/Data/Textures/rune_village_01_t/Materials/rune_sapling.mat",
+        "Assets/Resources/Data/Textures/schtgart_dwarf_startpoint_t/Materials/DW_fcrank_rail.mat",
+    };
+
     static readonly HashSet<string> KnownMissingAlbedoMatPaths = new(StringComparer.OrdinalIgnoreCase)
     {
         "Assets/Resources/Data/Textures/dion_northvillage_t/Materials/di_deco03_m.mat",
@@ -120,6 +129,13 @@ public sealed class WorldMigratedStaticMeshMaterialsEditModeTests
             if (string.Equals(shaderName, UrpLitShaderName, StringComparison.Ordinal))
             {
                 failures.Add(matPath + ": still on URP Lit (#2526)");
+                continue;
+            }
+
+            if (KnownSpeedTreeStaticMeshMatPaths.Contains(matPath))
+            {
+                if (shaderName.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) < 0)
+                    failures.Add(matPath + ": expected documented SpeedTree remainder shader, got '" + shaderName + "'");
                 continue;
             }
 
