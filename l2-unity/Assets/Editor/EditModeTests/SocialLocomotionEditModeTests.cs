@@ -23,43 +23,6 @@ public sealed class SocialLocomotionEditModeTests
         public void ReplayUserGait(int objId) { }
     }
 
-    sealed class RecordingController : IAnimationController
-    {
-        readonly Animator _animator;
-
-        public RecordingController(Animator animator) => _animator = animator;
-
-        public List<string> CrossFadedStates { get; } = new List<string>();
-
-        public Animator GetAnimator() => _animator;
-
-        public void CrossFadeInFixedTime(string stateName, float fixedDuration, int layer = 0) =>
-            CrossFadedStates.Add(stateName);
-
-        public void CrossFadeRestartInFixedTime(string stateName, float fixedDuration, int layer = 0) =>
-            CrossFadedStates.Add(stateName);
-
-        public void ToggleAnimationCrossFade(string name, float duration = 0.3f) { }
-        public void SetBool(string name, bool value, string entityName = "") { }
-        public void SetInt(string name, int value) { }
-        public void ToggleAnimationTrigger(string name) { }
-        public void ResetAnimationTrigger(string name) { }
-        public string GetAnimatorName() =>
-            _animator != null && _animator.runtimeAnimatorController != null
-                ? _animator.runtimeAnimatorController.name
-                : null;
-        public float GetEventTimeByName(AnimationClip clip, string eventName) => 0f;
-        public bool GetBool(string name) => false;
-        public int GetInt(string name) => 0;
-        public void SetAnimatorSpeed(float value) { }
-        public void SetEnabled(bool value) { }
-        public void SetPAtkSpeed(float newAtkSpd) { }
-        public event System.Action<string> OnAnimationFinished { add { } remove { } }
-        public event System.Action<string> OnAnimationStartShoot { add { } remove { } }
-        public event System.Action<string> OnAnimationStartHit { add { } remove { } }
-        public event System.Action<string> OnAnimationFinishedHit { add { } remove { } }
-    }
-
     AnimationManager _animations;
     IAnimationManager _previousAnimations;
     IMoveAllCharacters _previousMoves;
@@ -113,74 +76,109 @@ public sealed class SocialLocomotionEditModeTests
         field.SetValue(entity, nac);
     }
 
-    (NpcEntity Npc, RecordingController Controller) BuildNpc(int objectId)
+    static void StepAnimator(Animator animator)
+    {
+        if (animator != null)
+            animator.Update(0f);
+    }
+
+    static void AssertInAnimatorState(Animator animator, string stateName, string message)
+    {
+        StepAnimator(animator);
+        Assert.IsTrue(
+            PlayerLocomotionCrossFade.IsAlreadyPlaying(animator, stateName),
+            message);
+    }
+
+    static void AssertNotInAnimatorState(Animator animator, string stateName, string message)
+    {
+        StepAnimator(animator);
+        Assert.IsFalse(
+            PlayerLocomotionCrossFade.IsAlreadyPlaying(animator, stateName),
+            message);
+    }
+
+    /// <summary>
+    /// Npc spawner layout: Entity + Animator + <see cref="NetworkAnimationController"/> registered in the roster.
+    /// </summary>
+    (NpcEntity Npc, NetworkAnimationController Controller) BuildNpc(int objectId)
     {
         RuntimeAnimatorController rac = LoadNpcBasic();
         Assert.IsNotNull(rac, "Npc_Basic.controller");
 
         var root = new GameObject("Npc_" + objectId);
+        root.SetActive(true);
         _roots.Add(root);
         var entity = root.AddComponent<NpcEntity>();
         entity.Identity = new EntityIdentity { Id = objectId };
 
-        var nac = root.AddComponent<NetworkAnimationController>();
         var animator = root.AddComponent<Animator>();
         animator.runtimeAnimatorController = rac;
+        var nac = root.AddComponent<NetworkAnimationController>();
+        nac.Initialize();
         WireNetworkAnimationController(entity, nac);
         entity.Running = false;
 
-        var controller = new RecordingController(animator);
-        _handles.Add(_animations.RegisterController(objectId, controller, entity));
-        return (entity, controller);
+        _handles.Add(_animations.RegisterController(objectId, nac, entity));
+        return (entity, nac);
     }
 
     [Test]
     public void SocialAction_defers_until_locomotion_stops()
     {
-        var (npc, controller) = BuildNpc(NpcObjectId);
+        var (npc, nac) = BuildNpc(NpcObjectId);
+        Animator animator = nac.GetAnimator();
         _moves.MovingIds.Add(NpcObjectId);
 
         EntityActionVisual.PlaySocial(npc, ApplaudWireId);
 
-        Assert.IsEmpty(controller.CrossFadedStates,
+        AssertNotInAnimatorState(
+            animator,
+            InterludeSocialAnimationCatalog.SocialAnimatorStateName,
             "SocialAction must not CrossFade social01 while the move roster reports locomotion");
 
         _moves.MovingIds.Remove(NpcObjectId);
         EntityActionVisual.FlushDeferredSocialAction(npc);
 
-        Assert.Contains(InterludeSocialAnimationCatalog.SocialAnimatorStateName, controller.CrossFadedStates,
+        AssertInAnimatorState(
+            animator,
+            InterludeSocialAnimationCatalog.SocialAnimatorStateName,
             "Deferred SocialAction must play when locomotion ends");
     }
 
     [Test]
     public void StartMove_supersedes_active_social_gesture()
     {
-        var (npc, controller) = BuildNpc(NpcObjectId);
+        var (npc, nac) = BuildNpc(NpcObjectId);
+        Animator animator = nac.GetAnimator();
 
         EntityActionVisual.PlaySocial(npc, ApplaudWireId);
-        Assert.Contains(InterludeSocialAnimationCatalog.SocialAnimatorStateName, controller.CrossFadedStates);
+        AssertInAnimatorState(
+            animator,
+            InterludeSocialAnimationCatalog.SocialAnimatorStateName,
+            "PlaySocial must enter social01 before StartMove");
 
-        controller.CrossFadedStates.Clear();
         _moves.MovingIds.Add(NpcObjectId);
         EntityActionVisual.StartMove(npc, walking: true, force: true);
 
-        Assert.Contains(MonsterAnim.Walk, controller.CrossFadedStates,
+        AssertInAnimatorState(
+            animator,
+            MonsterAnim.Walk,
             "Movement start must CrossFade walk/run over an active social01 gesture");
     }
 
     [Test]
     public void SyncUserGait_replays_walk_when_still_translating_in_social01()
     {
-        var (npc, controller) = BuildNpc(NpcObjectId);
+        var (npc, nac) = BuildNpc(NpcObjectId);
+        Animator animator = nac.GetAnimator();
         _moves.MovingIds.Add(NpcObjectId);
 
         EntityActionVisual.PlaySocial(npc, ApplaudWireId);
-        controller.CrossFadedStates.Clear();
 
-        Animator liveAnimator = npc.GetAnimatorController().GetAnimator();
-        liveAnimator.Play(InterludeSocialAnimationCatalog.SocialAnimatorStateName, 0, 0f);
-        liveAnimator.Update(0f);
-        Assert.IsTrue(AnimPlayback.IsAnimatorInFullBodySocial(liveAnimator));
+        animator.Play(InterludeSocialAnimationCatalog.SocialAnimatorStateName, 0, 0f);
+        StepAnimator(animator);
+        Assert.IsTrue(AnimPlayback.IsAnimatorInFullBodySocial(animator));
 
         var movement = new MovementData(
             npc, new MovementTarget(npc.transform.position, 0.1f, isRunning: false), new L2PawnYaw());
@@ -194,7 +192,9 @@ public sealed class SocialLocomotionEditModeTests
 
         movement.SyncUserGait();
 
-        Assert.Contains(MonsterAnim.Walk, controller.CrossFadedStates,
+        AssertInAnimatorState(
+            animator,
+            MonsterAnim.Walk,
             "OffGait reconcile must force walk while translating in social01");
     }
 }
