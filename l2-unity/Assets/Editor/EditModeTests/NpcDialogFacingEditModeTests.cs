@@ -91,7 +91,9 @@ public sealed class NpcDialogFacingEditModeTests
         for (int i = 0; i < 30; i++)
             _facing.GetType().GetMethod("Update", InstanceNonPublic)?.Invoke(_facing, null);
 
-        Assert.AreNotEqual(yawAfterSnap, Yaw(npc), 0.5f,
+        Assert.That(
+            Mathf.Abs(Mathf.DeltaAngle(yawAfterSnap, Yaw(npc))),
+            Is.GreaterThan(0.5f),
             "continuous follow must rotate the NPC when the player moves (the regression we guard against)");
     }
 
