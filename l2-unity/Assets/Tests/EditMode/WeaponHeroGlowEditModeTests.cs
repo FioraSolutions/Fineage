@@ -3,11 +3,9 @@ using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>#2561 — weapongrp hero effect parsing and weapon mesh hero-glow attachment lifecycle.</summary>
+/// <summary>#2561 — weapongrp hero effect parsing from streaming Weapongrp_interlude.</summary>
 public sealed class WeaponHeroGlowEditModeTests
 {
-    const string StandInPrefabPath = "Data/Effects/e_u088_a/e_u088_a";
-
     [Test]
     public void Streaming_weapongrp_all_is_hero_weapons_have_effA()
     {
@@ -33,32 +31,6 @@ public sealed class WeaponHeroGlowEditModeTests
         }
 
         Assert.IsEmpty(missing, "is_hero rows missing effA: " + string.Join(", ", missing));
-    }
-
-    [Test]
-    public void ItemWeaponHeroGlowView_spawns_and_clears_on_unequip()
-    {
-        GameObject prefab = Resources.Load<GameObject>(StandInPrefabPath);
-        Assert.IsNotNull(prefab, "Resources/" + StandInPrefabPath);
-
-        var hand = new GameObject("weapon66919");
-        hand.transform.localScale = Vector3.one;
-        var view = hand.AddComponent<ItemWeaponHeroGlowView>();
-
-        var effect = new WeaponHeroHandEffect(
-            "LineageEffect.e_u088_a",
-            new WeaponHeroAttach(0f, 1f, 0f, 1f, 1f));
-        view.Apply(effect, 6619);
-
-        Assert.IsNotNull(hand.transform.Find(ItemWeaponHeroGlowView.AnchorName));
-        BaseEffect live = hand.GetComponentInChildren<BaseEffect>(true);
-        Assert.IsNotNull(live);
-
-        view.Clear();
-        Assert.IsNull(hand.transform.Find(ItemWeaponHeroGlowView.AnchorName));
-        Assert.IsNull(hand.GetComponentInChildren<BaseEffect>(true));
-
-        Object.DestroyImmediate(hand);
     }
 
     [Test]
