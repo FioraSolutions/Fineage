@@ -8,7 +8,15 @@ public static class WeaponAttachApplicator
     public static void Apply(GameObject weaponRoot, Transform socket, in WeaponAttachMount mount)
     {
         if (weaponRoot == null || socket == null)
+        {
+            Debug.LogError(
+                "[WeaponAttachApplicator] Cannot attach weapon: weaponRoot=" +
+                (weaponRoot != null ? weaponRoot.name : "null") +
+                ", socket=" + (socket != null ? socket.name : "null") +
+                ", mountSocket=" + mount.Socket +
+                ", modelKey=" + (mount.ModelKey ?? "null"));
             return;
+        }
 
         Transform t = weaponRoot.transform;
         t.SetParent(socket, false);
@@ -23,14 +31,14 @@ public static class WeaponAttachApplicator
         RepairSubmeshMaterials(weaponRoot);
         L2TwoSidedMaterials.BindHierarchy(weaponRoot, logIfPropsMissing: true, "weapon attach");
 
-        if (mount.MirrorScaleX)
+        if (mount.MirrorScaleZ)
         {
             Vector3 scale = t.localScale;
-            float ax = Mathf.Abs(scale.x);
-            if (ax < 0.0001f)
-                ax = 1f;
-            t.localScale = new Vector3(-ax, scale.y, scale.z);
-            WeaponAttachMirrorMaterials.ApplyForNegativeScaleX(weaponRoot);
+            float az = Mathf.Abs(scale.z);
+            if (az < 0.0001f)
+                az = 1f;
+            t.localScale = new Vector3(scale.x, scale.y, -az);
+            WeaponAttachMirrorMaterials.ApplyForNegativeScale(weaponRoot);
         }
 
         if (mount.DoubleSidedMaterials)
@@ -48,7 +56,12 @@ public static class WeaponAttachApplicator
 
         Vector3 local = weapon.localScale;
         float signX = Mathf.Sign(local.x == 0f ? 1f : local.x);
-        weapon.localScale = new Vector3(signX * (Mathf.Abs(local.x) / sx), local.y / sy, local.z / sz);
+        float signY = Mathf.Sign(local.y == 0f ? 1f : local.y);
+        float signZ = Mathf.Sign(local.z == 0f ? 1f : local.z);
+        weapon.localScale = new Vector3(
+            signX * (Mathf.Abs(local.x) / sx),
+            signY * (Mathf.Abs(local.y) / sy),
+            signZ * (Mathf.Abs(local.z) / sz));
     }
 
     public static void RepairSubmeshMaterialsPublic(GameObject go) => RepairSubmeshMaterials(go);
@@ -94,5 +107,4 @@ public static class WeaponAttachApplicator
             return filter.sharedMesh.subMeshCount;
         return 0;
     }
-
 }

@@ -37,7 +37,7 @@ public static class WeaponAttachProfileResolver
                 profile.Add(new WeaponAttachMount(
                     WeaponAttachSocket.LeftHand,
                     WeapongrpHandMeshes.ModelForHand(grp, leftHand: true),
-                    mirrorScaleX: mirrorLeft));
+                    mirrorScaleZ: mirrorLeft));
                 break;
         }
 
