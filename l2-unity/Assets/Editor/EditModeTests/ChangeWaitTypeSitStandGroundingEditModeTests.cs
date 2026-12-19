@@ -143,8 +143,10 @@ public sealed class ChangeWaitTypeSitStandGroundingEditModeTests
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("no walkable ground"));
         InterludeChangeWaitTypeApply.SettlePosition(_hero, dto);
 
-        Assert.AreEqual(rootBefore, _pawn.transform.position, "transform must roll back when snap fails");
-        Assert.AreEqual(serverBefore, _hero.Identity.ServerPosition, 1e-4f, "server position must stay pre-packet");
-        Assert.AreEqual(rootBefore, _hero.Identity.Position, "replicated root must stay pre-packet");
+        Assert.Less(Vector3.Distance(rootBefore, _pawn.transform.position), 1e-4f, "transform must roll back when snap fails");
+        Assert.AreEqual(serverBefore.x, _hero.Identity.ServerPosition.x, 1e-4f);
+        Assert.AreEqual(serverBefore.y, _hero.Identity.ServerPosition.y, 1e-4f);
+        Assert.AreEqual(serverBefore.z, _hero.Identity.ServerPosition.z, 1e-4f);
+        Assert.Less(Vector3.Distance(rootBefore, _hero.Identity.Position), 1e-4f, "replicated root must stay pre-packet");
     }
 }
