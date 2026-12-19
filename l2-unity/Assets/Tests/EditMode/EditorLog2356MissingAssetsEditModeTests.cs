@@ -55,4 +55,58 @@ public sealed class EditorLog2356MissingAssetsEditModeTests
         }
         Assert.Fail("npc_id=20139 not found in Npcgrp_Classic.txt");
     }
+
+    [Test]
+    public void Field_deco_Orc_decostone01_binds_textured_L2Grass_material()
+    {
+        GameObject prefab = Resources.Load<GameObject>("Data/StaticMeshes/field_deco_S/Orc_decostone01");
+        Assert.IsNotNull(prefab, "Orc_decostone01.fbx failed to load from Resources");
+
+        Renderer[] renderers = prefab.GetComponentsInChildren<Renderer>(true);
+        Assert.IsNotEmpty(renderers, "Orc_decostone01.fbx has no Renderer");
+
+        bool checkedMaterial = false;
+        foreach (Renderer renderer in renderers)
+        {
+            foreach (Material mat in renderer.sharedMaterials)
+            {
+                Assert.IsNotNull(mat, "Orc_decostone01 has null sharedMaterial");
+                Assert.AreEqual("orc_decostone001_1", mat.name);
+                Assert.IsNotNull(mat.shader, "orc_decostone001_1 has null shader");
+                Assert.AreEqual("Shader Graphs/L2Grass", mat.shader.name,
+                    "Orc_decostone01 must bind canonical Textures/field_deco_T/Materials/orc_decostone001_1.mat (L2Grass), not an untextured URP Lit stub");
+                Texture baseMap = mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : null;
+                Assert.IsNotNull(baseMap, "orc_decostone001_1 _BaseMap texture is missing (renders flat white)");
+                Assert.AreEqual("orc_decostone001", baseMap.name);
+                Assert.IsTrue(mat.enableInstancing, "orc_decostone001_1 must have GPU instancing enabled for L2DecoInstancedRenderer");
+                checkedMaterial = true;
+            }
+        }
+        Assert.IsTrue(checkedMaterial, "Orc_decostone01 had no materials to validate");
+    }
+
+    [Test]
+    public void Field_deco_S_local_Materials_has_no_untextured_stubs_shadowing_field_deco_T()
+    {
+        string localDir = Path.Combine(Application.dataPath, "Resources/Data/StaticMeshes/field_deco_S/Materials");
+        string canonicalDir = Path.Combine(Application.dataPath, "Resources/Data/Textures/field_deco_T/Materials");
+        Assert.IsTrue(Directory.Exists(localDir), "expected directory: " + localDir);
+        Assert.IsTrue(Directory.Exists(canonicalDir), "expected directory: " + canonicalDir);
+
+        foreach (string matFile in Directory.GetFiles(localDir, "*.mat"))
+        {
+            string fileName = Path.GetFileName(matFile);
+            string canonicalMat = Path.Combine(canonicalDir, fileName);
+            if (!File.Exists(canonicalMat))
+                continue;
+
+            string text = File.ReadAllText(matFile);
+            bool baseMapNull = text.Contains("_BaseMap:\n        m_Texture: {fileID: 0}")
+                || text.Contains("_BaseMap:\r\n        m_Texture: {fileID: 0}");
+            bool mainTexNull = text.Contains("_MainTex:\n        m_Texture: {fileID: 0}")
+                || text.Contains("_MainTex:\r\n        m_Texture: {fileID: 0}");
+            Assert.IsFalse(baseMapNull && mainTexNull,
+                "Untextured stub " + matFile + " shadows canonical textured material " + canonicalMat);
+        }
+    }
 }
