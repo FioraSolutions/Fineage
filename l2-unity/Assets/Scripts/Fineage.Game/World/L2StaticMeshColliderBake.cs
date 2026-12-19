@@ -102,14 +102,14 @@ public static class L2StaticMeshColliderBake
                     NativeArray<ushort> indices = meshData.GetIndexData<ushort>();
                     int end = subDesc.indexStart + subDesc.indexCount;
                     for (int i = subDesc.indexStart; i < end; i++)
-                        solidTriangles.Add(indices[i]);
+                        solidTriangles.Add(indices[i] + subDesc.baseVertex);
                 }
                 else
                 {
                     NativeArray<uint> indices = meshData.GetIndexData<uint>();
                     int end = subDesc.indexStart + subDesc.indexCount;
                     for (int i = subDesc.indexStart; i < end; i++)
-                        solidTriangles.Add((int)indices[i]);
+                        solidTriangles.Add((int)indices[i] + subDesc.baseVertex);
                 }
             }
             else
@@ -126,10 +126,13 @@ public static class L2StaticMeshColliderBake
             name = renderMesh.name + "_SolidCollider",
             indexFormat = meshData.indexFormat,
         };
-        NativeArray<Vector3> positions = meshData.GetVertexData<Vector3>(0);
-        var verts = new Vector3[positions.Length];
-        positions.CopyTo(verts);
-        colliderMesh.vertices = verts;
+        // Stream 0 is interleaved (position + normal + tangent + uv); GetVertexData<Vector3>(0) would read
+        // that raw buffer as positions. GetVertices decodes only the Position attribute.
+        using (var positions = new NativeArray<Vector3>(meshData.vertexCount, Allocator.Temp))
+        {
+            meshData.GetVertices(positions);
+            colliderMesh.vertices = positions.ToArray();
+        }
         colliderMesh.triangles = solidTriangles.ToArray();
         colliderMesh.RecalculateBounds();
         return new L2StaticMeshColliderMeshResult(ColliderMeshKind.SolidSubset, colliderMesh);

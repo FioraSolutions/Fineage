@@ -26,6 +26,75 @@ public static class L2InterludeStaticMeshColliders
         EditorApplication.Exit(0);
     }
 
+    /// <summary>
+    /// Re-bakes every cached solid-subset collider (<c>StaticMeshSolidColliders/*_solid.asset</c>) in place
+    /// from the MeshCollider users in all tile StaticMeshes.prefab files (asset GUIDs are kept).
+    /// Unity -batchmode -quit -executeMethod L2InterludeStaticMeshColliders.RebakeSolidCollidersCli
+    /// </summary>
+    public static void RebakeSolidCollidersCli()
+    {
+        AssetDatabase.StartAssetEditing();
+        try { Debug.Log("[Colliders] " + RebakeSolidColliders()); }
+        finally { AssetDatabase.StopAssetEditing(); }
+        AssetDatabase.SaveAssets();
+        EditorApplication.Exit(0);
+    }
+
+    public static string RebakeSolidColliders()
+    {
+        var done = new HashSet<string>();
+        int users = 0;
+        foreach (string d in Directory.GetDirectories(L2InterludeMapPaths.MapsAssetRoot))
+        {
+            string prefabPath = L2InterludeMapPaths.StaticMeshesPrefabAssetPath(Path.GetFileName(d));
+            if (!File.Exists(prefabPath))
+                continue;
+            GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (root == null)
+                throw new System.InvalidOperationException("[Colliders] cannot load " + prefabPath);
+            foreach (MeshCollider mc in root.GetComponentsInChildren<MeshCollider>(true))
+            {
+                if (mc.sharedMesh == null)
+                    continue;
+                string colliderPath = AssetDatabase.GetAssetPath(mc.sharedMesh);
+                if (!colliderPath.StartsWith(SolidColliderCacheRoot + "/", System.StringComparison.Ordinal))
+                    continue;
+                users++;
+                if (done.Contains(colliderPath))
+                    continue;
+                MeshFilter mf = mc.GetComponent<MeshFilter>();
+                MeshRenderer mr = mc.GetComponent<MeshRenderer>();
+                if (mf == null || mf.sharedMesh == null || mr == null)
+                {
+                    throw new System.InvalidOperationException("[Colliders] " + mc.gameObject.name + " in " + prefabPath
+                        + " uses " + colliderPath + " but has no MeshFilter/MeshRenderer");
+                }
+                var result = L2StaticMeshColliderBake.ResolveColliderMesh(mf.sharedMesh, mr.sharedMaterials, mc.gameObject.name);
+                if (result.Kind != L2StaticMeshColliderBake.ColliderMeshKind.SolidSubset)
+                {
+                    throw new System.InvalidOperationException("[Colliders] " + mc.gameObject.name + " in " + prefabPath
+                        + " uses cached " + colliderPath + " but now resolves to " + result.Kind
+                        + " (run the full collider bake for this tile)");
+                }
+                Mesh persisted = PersistSolidColliderMesh(mf.sharedMesh, result.Mesh);
+                Object.DestroyImmediate(result.Mesh);
+                if (AssetDatabase.GetAssetPath(persisted) != colliderPath)
+                {
+                    throw new System.InvalidOperationException("[Colliders] " + colliderPath + " re-bake landed at "
+                        + AssetDatabase.GetAssetPath(persisted));
+                }
+                done.Add(colliderPath);
+            }
+        }
+        int cached = Directory.GetFiles(SolidColliderCacheRoot, "*_solid.asset").Length;
+        if (done.Count != cached)
+        {
+            Debug.LogError("[Colliders] re-baked " + done.Count + " solid colliders but cache holds " + cached
+                + " *_solid.asset (unreferenced cache files are not updated)");
+        }
+        return "solid colliders re-baked=" + done.Count + " users=" + users + " cached=" + cached;
+    }
+
     [MenuItem("Shnok/0.3. [Interlude] Add StaticMesh colliders (all tiles)")]
     public static void Menu() { Debug.Log("[Colliders] " + Run(null)); }
 
@@ -300,13 +369,14 @@ public static class L2InterludeStaticMeshColliders
         {
             if (!ColliderMeshesMatch(existing, resolvedColliderMesh))
             {
-                Object.DestroyImmediate(existing, true);
-                AssetDatabase.DeleteAsset(assetPath);
-                existing = null;
+                // Rewrite in place: keeps the asset GUID so scene/prefab MeshCollider references survive.
+                string keptName = renderMesh.name + "_SolidCollider";
+                EditorUtility.CopySerialized(resolvedColliderMesh, existing);
+                existing.name = keptName;
+                EditorUtility.SetDirty(existing);
             }
-        }
-        if (existing != null)
             return existing;
+        }
         Mesh assetMesh = Object.Instantiate(resolvedColliderMesh);
         assetMesh.name = renderMesh.name + "_SolidCollider";
         AssetDatabase.CreateAsset(assetMesh, assetPath);
@@ -317,8 +387,24 @@ public static class L2InterludeStaticMeshColliders
     {
         if (cached.vertexCount != expected.vertexCount)
             return false;
-        if (cached.triangles.Length != expected.triangles.Length)
+        if (cached.indexFormat != expected.indexFormat)
             return false;
+        int[] cachedTris = cached.triangles;
+        int[] expectedTris = expected.triangles;
+        if (cachedTris.Length != expectedTris.Length)
+            return false;
+        for (int i = 0; i < cachedTris.Length; i++)
+        {
+            if (cachedTris[i] != expectedTris[i])
+                return false;
+        }
+        Vector3[] cachedVerts = cached.vertices;
+        Vector3[] expectedVerts = expected.vertices;
+        for (int i = 0; i < cachedVerts.Length; i++)
+        {
+            if (cachedVerts[i] != expectedVerts[i])
+                return false;
+        }
         return true;
     }
 
