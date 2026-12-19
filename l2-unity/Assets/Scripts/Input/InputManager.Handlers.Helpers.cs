@@ -97,16 +97,41 @@ public partial class InputManager : MonoBehaviour
         MoveForward = LeftClickHeld && RightClickHeld;
         Move = MoveInput.y != 0 || MoveInput.x != 0 || MoveForward;
 
-        if (SkillbarActions == null || SkillbarInputs == null)
+        if (SkillbarActions == null || SkillbarPressedThisFrame == null)
             return;
 
         for (int skillbar = 0; skillbar < 5; skillbar++)
         {
             for (int i = 0; i < 12; i++)
             {
-                SkillbarInputs[skillbar, i] = SkillbarActions[skillbar, i].WasPerformedThisFrame();
+                InputAction action = SkillbarActions[skillbar, i];
+                bool pressed = action.WasPerformedThisFrame();
+                bool released = action.WasReleasedThisFrame();
+                bool held = action.IsPressed();
+                SkillbarPressedThisFrame[skillbar, i] = pressed;
+                SkillbarReleasedThisFrame[skillbar, i] = released;
+                SkillbarHeld[skillbar, i] = held;
+                // Filled by PlayerShortcuts hold-to-repeat; cleared here so a missing shortcut never sticks true.
+                SkillbarInputs[skillbar, i] = false;
             }
         }
+    }
+
+    /// <summary>Shift/Ctrl/Alt state used to cancel hold-repeat when modifiers change mid-hold.</summary>
+    public static int SkillbarModifierFingerprint()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+            return 0;
+
+        int fingerprint = 0;
+        if (keyboard.shiftKey.isPressed)
+            fingerprint |= 1;
+        if (keyboard.ctrlKey.isPressed)
+            fingerprint |= 2;
+        if (keyboard.altKey.isPressed)
+            fingerprint |= 4;
+        return fingerprint;
     }
 
     void OnDestroy()

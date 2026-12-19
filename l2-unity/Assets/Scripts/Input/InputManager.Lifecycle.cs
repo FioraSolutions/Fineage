@@ -65,5 +65,8 @@ public partial class InputManager : MonoBehaviour
         }
 
         SkillbarInputs = new bool[5, 12];
+        SkillbarPressedThisFrame = new bool[5, 12];
+        SkillbarReleasedThisFrame = new bool[5, 12];
+        SkillbarHeld = new bool[5, 12];
     }
 }

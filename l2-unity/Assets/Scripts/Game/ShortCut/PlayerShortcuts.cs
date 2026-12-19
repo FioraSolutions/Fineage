@@ -25,6 +25,9 @@ public partial class PlayerShortcuts : MonoBehaviour
     private Dictionary<int, Shortcut> _shortcuts;
     public List<Shortcut> Shortcuts { get { return _shortcuts.Values.ToList(); } }
 
+    private readonly SkillbarHotkeyRepeatEngine.SlotState[,] _hotkeyRepeat =
+        new SkillbarHotkeyRepeatEngine.SlotState[SkillbarHotkeyRepeatEngine.BarCount, SkillbarHotkeyRepeatEngine.SlotCount];
+
     private static PlayerShortcuts _instance;
     [System.Obsolete("Use [Inject] or ShortcutPacketServices.Shortcuts instead")]
     public static PlayerShortcuts Instance

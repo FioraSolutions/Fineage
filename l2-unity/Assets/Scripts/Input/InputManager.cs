@@ -76,6 +76,9 @@ public partial class InputManager : MonoBehaviour
 
     public InputAction[,] SkillbarActions { get; private set; }
     public bool[,] SkillbarInputs { get; private set; }
+    public bool[,] SkillbarPressedThisFrame { get; private set; }
+    public bool[,] SkillbarReleasedThisFrame { get; private set; }
+    public bool[,] SkillbarHeld { get; private set; }
 
     #endregion
 

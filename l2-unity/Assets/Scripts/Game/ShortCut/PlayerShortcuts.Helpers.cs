@@ -21,20 +21,46 @@ public partial class PlayerShortcuts : MonoBehaviour
 
     private void VerifySkillbarInputs()
     {
+        InputManager input = Input;
+        if (input == null || input.SkillbarPressedThisFrame == null)
+            return;
+
+        ChatWindow chat = MessagePacketServices.Chat;
+        L2GameUI gameUi = SystemUIPacketServices.Ui;
+        bool suppressed = SkillbarHotkeyRepeatGate.IsSuppressed(
+            Application.isFocused,
+            chat != null && chat.ChatOpened,
+            gameUi != null && gameUi.HasTextInputFocus());
+
+        int modifierFingerprint = InputManager.SkillbarModifierFingerprint();
+        double now = Time.unscaledTimeAsDouble;
+
         foreach (Shortcut shortcut in _shortcuts.Values)
         {
-            for (int i = 0; i < _pageMap.Length; i++)
+            if (shortcut.Slot < 0 || shortcut.Slot >= SkillbarHotkeyRepeatEngine.SlotCount)
+                continue;
+
+            for (int bar = 0; bar < _pageMap.Length; bar++)
             {
-                if (_pageMap[i] == shortcut.Page)
+                if (_pageMap[bar] != shortcut.Page)
+                    continue;
+
+                var frame = new SkillbarHotkeyRepeatEngine.FrameInput
                 {
-                    InputManager input = Input;
-                    if (input == null)
-                        continue;
-                    bool shortcutUsed = input.SkillbarInputs[i, shortcut.Slot];
-                    if (shortcutUsed)
-                    {
-                        UseShortcut(shortcut);
-                    }
+                    Suppressed = suppressed,
+                    PressedThisFrame = input.SkillbarPressedThisFrame[bar, shortcut.Slot],
+                    ReleasedThisFrame = input.SkillbarReleasedThisFrame[bar, shortcut.Slot],
+                    IsPressed = input.SkillbarHeld[bar, shortcut.Slot],
+                    ModifierFingerprint = modifierFingerprint,
+                    Now = now,
+                };
+
+                bool allowRepeat = SkillbarHotkeyRepeatPolicy.AllowHoldRepeat(shortcut);
+                ref SkillbarHotkeyRepeatEngine.SlotState state = ref _hotkeyRepeat[bar, shortcut.Slot];
+                if (SkillbarHotkeyRepeatEngine.Advance(ref state, in frame, allowRepeat, out bool fire) && fire)
+                {
+                    input.SkillbarInputs[bar, shortcut.Slot] = true;
+                    UseShortcut(shortcut);
                 }
             }
         }
