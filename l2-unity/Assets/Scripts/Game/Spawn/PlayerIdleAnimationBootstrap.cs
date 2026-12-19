@@ -41,12 +41,11 @@ public static class PlayerIdleAnimationBootstrap
             animator.Update(0f);
         }
 
-        // RegisterAnimation wrote objectId before this bootstrap; Rebind resets every animator parameter.
-        // Skill runs read objectId from the animator (CastClipPlayable, SMBs, track registry); zero leaves
+        controller.Initialize();
+        // RegisterAnimation wrote objectId before this bootstrap; every Rebind in Initialize (and cast
+        // graph bind) resets animator parameters. Skill runs read objectId from the animator; zero leaves
         // casts unbound so the pawn stays in wait with no cast/SpAtk clip (#2522).
         controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
-
-        controller.Initialize();
         AnimPlayback.RestoreAnimatorSpeed(controller);
         controller.SetPAtkSpeed(1f);
 
