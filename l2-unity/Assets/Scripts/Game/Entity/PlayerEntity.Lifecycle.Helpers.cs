@@ -17,6 +17,8 @@ public partial class PlayerEntity : Entity
         if (_gear != null)
             _gear.SyncEnchantGlows();
         L2ActorPointLights.TryRegisterActorRoot(transform);
+        if (Identity != null)
+            PlayerLocomotionPoseSync.SyncFromPlayingClip(this);
     }
 
     void OnDestroy()

@@ -41,6 +41,8 @@ public partial class UserEntity : NetworkEntity
         if (_gear != null)
             _gear.SyncEnchantGlows();
         L2ActorPointLights.TryRegisterActorRoot(transform);
+        if (Identity != null)
+            PlayerLocomotionPoseSync.SyncFromPlayingClip(this);
     }
 
     public override float UpdateRunSpeed(float speed)
