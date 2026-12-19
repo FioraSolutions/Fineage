@@ -17,6 +17,9 @@ public sealed class L2ActorLocalLight : MonoBehaviour
     [Tooltip("c232.z / L2WorldUnits.UuPerMeter. 1525 L2 units is 29.05 m.")]
     public float radius = 29.04762f;
 
+    [Tooltip("Multiplier on Light color*intensity for actor shader slot (0.5 for UE2 LightPlane).")]
+    public float actorColorScale = 1f;
+
     Light _light;
 
     void Awake()
@@ -92,7 +95,7 @@ public sealed class L2ActorLocalLight : MonoBehaviour
             Light light = LightOrNull;
             if (light == null)
                 return Color.black;
-            return light.color * light.intensity;
+            return light.color * (light.intensity * Mathf.Max(actorColorScale, 0f));
         }
     }
 }

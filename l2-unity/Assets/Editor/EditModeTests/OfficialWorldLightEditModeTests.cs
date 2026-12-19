@@ -37,11 +37,49 @@ public sealed class OfficialWorldLightEditModeTests
             Assert.AreEqual(15f, e.radius, 0.01f, e.name);
             Assert.Greater(e.UnityColor.r, e.UnityColor.g, e.name + " should be warm orange-red");
             Assert.Greater(e.UnityColor.g, e.UnityColor.b, e.name + " should be warm orange-red");
-            Assert.AreEqual(400f / L2WorldUnits.UuPerMeter, e.UnityRange, 0.05f, e.name + " range in meters");
-            Assert.AreEqual(400f / 64f, e.UnityIntensity, 0.01f, e.name + " intensity");
+            Assert.AreEqual(400f / L2WorldUnits.UuPerMeter, e.WorldRangeMeters, 0.05f, e.name + " UE2 world range");
+            Assert.AreEqual(400f / L2WorldUnits.UuPerMeter, e.UnityRange, 0.05f, e.name + " URP range");
+            Assert.AreEqual(400f / 255f, e.UnityIntensity, 0.01f, e.name + " UE2 LightPlane intensity");
         }
 
         CollectionAssert.AreEquivalent(expectedNames, found, "All 4 Paagrio pit lights must be present");
+    }
+
+    [Test]
+    public void VillageFillLightsUsePhysicallyBoundedUrpRangeAndExcludeDeletedActors()
+    {
+        OfficialWorldLightTable table = LoadOfficialTable();
+
+        // Orc Village (18_14): Light81 has UE2 radius=120 (~57.6 m) and brightness=100.
+        // Its URP inverse-square effective range must be bounded well below 57.6 m so village
+        // plazas do not stack 10-15 overlapping PointLight spheres past URP light limits.
+        IReadOnlyList<OfficialWorldLightTable.Entry> orcLights = table.ForMapInstance("18_14");
+        OfficialWorldLightTable.Entry light81 = null;
+        for (int i = 0; i < orcLights.Count; i++)
+        {
+            if (orcLights[i].name == "Light81")
+            {
+                light81 = orcLights[i];
+                break;
+            }
+        }
+        Assert.IsNotNull(light81, "18_14 Light81 should exist");
+        Assert.Greater(light81.WorldRangeMeters, 50f, "UE2 WorldRangeMeters should reflect r=120");
+        Assert.Less(light81.UnityRange, 10f, "URP range must be physically bounded for brightness=100");
+
+        // Dark Elf Village (20_18): deleted UE2 Light actors (bDeleteMe/bPendingDelete) must be excluded.
+        IReadOnlyList<OfficialWorldLightTable.Entry> deLights = table.ForMapInstance("20_18");
+        var deletedNames = new HashSet<string> { "Light66", "Light65", "Light46" };
+        OfficialWorldLightTable.Entry light77 = null;
+        for (int i = 0; i < deLights.Count; i++)
+        {
+            Assert.IsFalse(deletedNames.Contains(deLights[i].name),
+                "Deleted UE2 Light actor " + deLights[i].name + " must not be exported");
+            if (deLights[i].name == "Light77")
+                light77 = deLights[i];
+        }
+        Assert.IsNotNull(light77, "20_18 Light77 should exist");
+        Assert.LessOrEqual(light77.UnityRange, 10.5f, "20_18 Light77 URP range should be bounded to ~10 m");
     }
 
     [Test]
@@ -76,6 +114,14 @@ public sealed class OfficialWorldLightEditModeTests
             L2ActorLocalLight actorLight = go.GetComponent<L2ActorLocalLight>();
             Assert.IsNotNull(actorLight);
             Assert.AreEqual(entry.UnityRange, actorLight.radius, 0.001f);
+            Assert.AreEqual(1f, actorLight.constantAttenuation, 0.001f);
+            Assert.AreEqual(0f, actorLight.linearAttenuation, 0.001f);
+            Assert.AreEqual(0.5f, actorLight.actorColorScale, 0.001f);
+
+            Color expectedPlane = L2StaticMeshVertexLight.LightPlane(entry.hue, entry.saturation, entry.brightness);
+            Assert.AreEqual(expectedPlane.r * 0.5f, actorLight.ReadyColor.r, 0.002f);
+            Assert.AreEqual(expectedPlane.g * 0.5f, actorLight.ReadyColor.g, 0.002f);
+            Assert.AreEqual(expectedPlane.b * 0.5f, actorLight.ReadyColor.b, 0.002f);
         }
         finally
         {

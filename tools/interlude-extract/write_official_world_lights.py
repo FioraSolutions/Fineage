@@ -112,7 +112,11 @@ def main() -> None:
             if e.get("class") != "Light":
                 continue
             pm = prop_map(e)
-            if extract_bool(pm.get("bHidden"), False):
+            if (
+                extract_bool(pm.get("bHidden"), False)
+                or extract_bool(pm.get("bDeleteMe"), False)
+                or extract_bool(pm.get("bPendingDelete"), False)
+            ):
                 skipped_other += 1
                 continue
             light_type = extract_int(pm.get("LightType"), LT_STEADY)

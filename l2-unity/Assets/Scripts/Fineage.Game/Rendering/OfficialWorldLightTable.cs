@@ -43,12 +43,35 @@ public sealed class OfficialWorldLightTable
 
         public Vector3 UnityPosition => L2StaticMeshVertexLight.ToUnityPosition(location);
 
-        public float UnityRange => L2StaticMeshVertexLight.WorldRadiusUu(radius) * L2StaticMeshVertexLight.UuToMeters;
+        // Inverse-square URP point lights fall below 1% radiance (~2.5/255) past sqrt(I / 0.01).
+        // Capping URP culling range to this physical cutoff keeps village lights from stacking
+        // 10-15 overlapping 30-60 m spheres that exceed URP per-object Additional Lights limits.
+        public const float UrpRangeRadianceCutoff = 0.01f;
+
+        // Exact UE2 ALight::WorldLightRadius() in meters: (LightRadius + 1) * 25 / 52.5.
+        public float WorldRangeMeters => L2StaticMeshVertexLight.WorldRadiusUu(radius) * L2StaticMeshVertexLight.UuToMeters;
+
+        // Physically effective URP PointLight range (never larger than UE2 WorldLightRadius).
+        public float UnityRange
+        {
+            get
+            {
+                float worldRange = WorldRangeMeters;
+                float intensity = UnityIntensity;
+                if (worldRange <= 0f || intensity <= 0f)
+                    return 0f;
+                float effectiveRange = Mathf.Sqrt(intensity / UrpRangeRadianceCutoff);
+                return Mathf.Min(worldRange, effectiveRange);
+            }
+        }
 
         public Color UnityColor => L2StaticMeshVertexLight.LightPlane(hue, saturation, 255f);
 
-        // Engine.u/Light.uc defaultproperties: LightBrightness=64 corresponds to Unity intensity 1.0.
-        public float UnityIntensity => Mathf.Max(brightness, 0f) / 64f;
+        // UE2 LightPlane(hue, saturation, brightness) scales linearly by brightness / 255.
+        // UnityColor already carries LightPlane(..., 255), so intensity = brightness / 255 makes
+        // UnityColor * UnityIntensity match the exact UE2 FPlane energy (e.g. brightness=64 -> ~0.137,
+        // matching captured Interlude D3D9 actor light c227 ~= 0.131).
+        public float UnityIntensity => Mathf.Max(brightness, 0f) / 255f;
     }
 
     readonly Dictionary<string, List<Entry>> _byMap =
