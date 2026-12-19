@@ -1,0 +1,96 @@
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+/// <summary>#2503 behavioral coverage: pooled Animator lifecycle, NPC idle bootstrap, sky multipass mesh.</summary>
+public sealed class EditorLog2503BehaviorEditModeTests
+{
+    const string MonsterBasicControllerPath =
+        "Assets/Resources/Data/Animations/Animator/_Template/Monster_Basic.controller";
+    const string NpcOverrideControllerPath =
+        "Assets/Resources/Data/Animations/Animator/Npc/e_trader_FOrc_m00.overrideController";
+
+    [Test]
+    public void Pooled_reset_on_inactive_hierarchy_does_not_log_inactive_animator_warnings()
+    {
+        LogAssert.NoUnexpectedReceived();
+
+        var root = new GameObject("pooled_npc_inactive");
+        root.SetActive(false);
+
+        RuntimeAnimatorController controller =
+            AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MonsterBasicControllerPath);
+        Assert.IsNotNull(controller, "missing " + MonsterBasicControllerPath);
+
+        var animator = root.AddComponent<Animator>();
+        animator.runtimeAnimatorController = controller;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+        int deathHash = Animator.StringToHash(MonsterAnim.Death);
+        Assert.IsTrue(animator.HasState(0, deathHash), "Monster_Basic must expose death");
+        animator.Play(deathHash, 0, 0.5f);
+
+        PooledNpcAnimatorLifecycle.ResetAnimators(root);
+
+        root.SetActive(true);
+        animator.Update(0f);
+        Assert.IsFalse(
+            animator.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.Death),
+            "reset must leave Death before the instance is handed to a living pawn");
+
+        Object.DestroyImmediate(root);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public void Npc_idle_bootstrap_skips_Animator_Update_while_spawn_root_is_inactive()
+    {
+        LogAssert.NoUnexpectedReceived();
+
+        var root = new GameObject("npc_idle_inactive");
+        root.SetActive(false);
+
+        RuntimeAnimatorController controller =
+            AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(NpcOverrideControllerPath);
+        Assert.IsNotNull(controller, "missing " + NpcOverrideControllerPath);
+
+        var entity = root.AddComponent<Entity>();
+        entity.Identity = new EntityIdentity { NpcId = 1, EntityType = EntityType.Npc };
+
+        var animation = root.AddComponent<NetworkAnimationController>();
+        var animator = root.AddComponent<Animator>();
+        animator.runtimeAnimatorController = controller;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+        NpcIdleAnimationBootstrap.Apply(animation, entity);
+        Assert.IsFalse(
+            animator.GetCurrentAnimatorStateInfo(0).IsName("wait"),
+            "inactive spawn must not apply wait until the hierarchy is active");
+
+        root.SetActive(true);
+        NpcIdleAnimationBootstrap.Apply(animation, entity);
+        Assert.IsTrue(
+            animator.GetCurrentAnimatorStateInfo(0).IsName("wait"),
+            "active spawn must start the base wait state");
+
+        Object.DestroyImmediate(root);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public void Sky_cap_mesh_builds_one_submesh_per_material_pass_without_read_write_on_import()
+    {
+        Mesh source = Resources.Load<Mesh>("Data/StaticMeshes/L2Sky_S/L2sky_sp01");
+        Assert.IsNotNull(source, "missing L2sky_sp01 package mesh");
+        Assert.IsFalse(source.isReadable, "sky mesh should stay non-readable in import settings");
+
+        const int passes = 2;
+        Mesh built = L2CloudSimple.EditorBuildMultiPassMesh(source, passes);
+        Assert.IsNotNull(built);
+        Assert.AreEqual(passes, built.subMeshCount);
+        Assert.Greater(built.GetTriangles(0).Length, 0);
+        Assert.Greater(built.GetTriangles(1).Length, 0);
+        Object.DestroyImmediate(built);
+    }
+}

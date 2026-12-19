@@ -28,10 +28,13 @@ public sealed class EditorLog2503EditModeTests
     [Test]
     public void StatusWnd_UserName_resolves_percent_insets_to_retail_rect()
     {
+        float lineHeight = InterludeNameCtrlLayout.ExplicitSingleLineHeightFromPeerRows();
+        Assert.Greater(lineHeight, 0f, "NameCtrl peer rows in WindowLayouts must define a line height");
+
         Assert.IsTrue(
             InterludeWindowLayout.TryControlRect("StatusWnd", "UserName", out _, out _, out float width, out float height));
         Assert.AreEqual(126f, width, 0.01f, "width = parent*1.0 - 50");
-        Assert.AreEqual(14f, height, 0.01f, "NameCtrl line height after percent inset");
+        Assert.AreEqual(lineHeight, height, 0.01f, "collapsed NameCtrl uses the extract's explicit single-line height");
     }
 
     [Test]
@@ -40,6 +43,17 @@ public sealed class EditorLog2503EditModeTests
         VisualElement host = new VisualElement();
         Assert.IsTrue(InterludeWindowLayout.Apply(host, "StatusWnd"));
         Assert.IsNotNull(host.Q("UserName"));
+    }
+
+    [Test]
+    public void StatusWnd_right_grip_texture_matches_xdat_uv_rectangle()
+    {
+        var control = FindControl("StatusWnd", "StatusWndRightTex");
+        Assert.IsNotNull(control.texture);
+        Texture2D texture = L2UiResources.LoadTexture(control.texture);
+        Assert.IsNotNull(texture, control.texture);
+        Assert.GreaterOrEqual(texture.width, control.uvU + control.uvW);
+        Assert.GreaterOrEqual(texture.height, control.uvV + control.uvH);
     }
 
     [Test]
@@ -55,21 +69,26 @@ public sealed class EditorLog2503EditModeTests
         Object.DestroyImmediate(copy);
     }
 
-    [Test]
-    public void Npc_idle_bootstrap_defers_Animator_Update_until_active()
+    static InterludeLayoutControl FindControl(string windowName, string controlName)
     {
-        string path = Path.Combine(ScriptsRoot, "Game/Spawn/NpcIdleAnimationBootstrap.cs");
-        string source = File.ReadAllText(path);
-        StringAssert.Contains("isActiveAndEnabled", source);
-    }
+        TextAsset json = Resources.Load<TextAsset>("Data/UI/Interlude/WindowLayouts");
+        Assert.IsNotNull(json);
+        InterludeLayoutFile file = JsonUtility.FromJson<InterludeLayoutFile>(json.text);
+        Assert.IsNotNull(file?.windows);
+        for (int w = 0; w < file.windows.Length; w++)
+        {
+            InterludeLayoutWindow window = file.windows[w];
+            if (window.name != windowName || window.controls == null)
+                continue;
+            for (int c = 0; c < window.controls.Length; c++)
+            {
+                if (window.controls[c].name == controlName)
+                    return window.controls[c];
+            }
+        }
 
-    [Test]
-    public void Pooled_npc_animator_reset_plays_base_state_before_update()
-    {
-        string path = Path.Combine(ScriptsRoot, "Game/Manager/ObjectPoolManager/PooledNpcAnimatorLifecycle.cs");
-        string source = File.ReadAllText(path);
-        StringAssert.Contains("PlayBaseLocomotionState", source);
-        StringAssert.Contains("isActiveAndEnabled", source);
+        Assert.Fail("missing control " + windowName + "/" + controlName);
+        return null;
     }
 
     static void AssertUsesFineageLogInfo(string relativePath, string messageFragment)

@@ -71,15 +71,16 @@ public partial class L2CloudSimple : MonoBehaviour
     static Mesh BuildMultiPassMesh(Mesh source, int passes)
     {
         passes = Mathf.Max(1, passes);
-        // Sky FBX meshes ship read-only; Instantiate duplicates GPU data without CPU index reads (#2503).
+        // Sky FBX meshes ship read-only; Instantiate duplicates GPU data without read/write on the import asset (#2503).
         var mesh = UnityEngine.Object.Instantiate(source);
         mesh.name = source.name + "_cloud";
         mesh.hideFlags = HideFlags.DontSave;
 
+        int vertexCount = mesh.vertexCount;
         Color[] colors = mesh.colors;
-        if (colors == null || colors.Length != mesh.vertexCount)
+        if (colors == null || colors.Length != vertexCount)
         {
-            colors = new Color[mesh.vertexCount];
+            colors = new Color[vertexCount];
             for (int i = 0; i < colors.Length; i++)
                 colors[i] = Color.white;
             mesh.colors = colors;
@@ -92,10 +93,34 @@ public partial class L2CloudSimple : MonoBehaviour
             mesh.colors = colors;
         }
 
-        if (mesh.subMeshCount < 1)
-            mesh.subMeshCount = 1;
+        int[] tris = mesh.triangles;
+        if (tris == null || tris.Length < 3)
+        {
+            for (int i = 0; i < mesh.subMeshCount; i++)
+            {
+                int[] sub = mesh.GetTriangles(i);
+                if (sub != null && sub.Length >= 3)
+                {
+                    tris = sub;
+                    break;
+                }
+            }
+        }
+
+        if (tris == null)
+            tris = Array.Empty<int>();
+
+        mesh.subMeshCount = passes;
+        for (int i = 0; i < passes; i++)
+            mesh.SetTriangles(tris, i, true);
+        mesh.RecalculateBounds();
         return mesh;
     }
+
+#if UNITY_EDITOR
+    /// <summary>EditMode seam for #2503 — sky cap uses one submesh per material pass.</summary>
+    public static Mesh EditorBuildMultiPassMesh(Mesh source, int passes) => BuildMultiPassMesh(source, passes);
+#endif
 
     static Material MakeMat(Shader shader, Texture2D tex, Color tint, int queue, bool alphaBlend, float meshRadius)
     {

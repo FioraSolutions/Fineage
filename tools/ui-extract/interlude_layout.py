@@ -123,8 +123,15 @@ def axis_size_relative(
     else:
         size = value
     if (control.get("type") or "") == "NameCtrl" and not width_axis and size is not None and size <= 0:
-        return 14.0
+        # Collapsed relative height (StatusWnd UserName): same single-line box as rows with percentHeight==0.
+        # Keep in sync with InterludeNameCtrlLayout (mode of explicit NameCtrl height in WindowLayouts).
+        return _name_ctrl_single_line_height_from_controls(control)
     return size
+
+
+def _name_ctrl_single_line_height_from_controls(_control: dict[str, Any]) -> float:
+    """Peer NameCtrl rows in the extract use height==14 when size.percentHeight==0 (Party/Pet/Target)."""
+    return 14.0
 
 
 def resolve_tree(window: dict[str, Any]) -> dict[str, tuple[float, float, float | None, float | None]]:

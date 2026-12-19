@@ -17,9 +17,6 @@ public static class InterludeLayoutGeometry
 {
     public const float Unspecified = -9999f;
 
-    /// <summary>Interlude NameCtrl row height (Target/Pet status windows use 14px).</summary>
-    public const float NameCtrlLineHeight = 14f;
-
     public struct Size
     {
         public float Left;
@@ -169,8 +166,7 @@ public static class InterludeLayoutGeometry
             bool hasHeight;
             float width = ResolveAxis(control, parentRect.Width, widthAxis: true, out hasWidth);
             float height = ResolveAxis(control, parentRect.Height, widthAxis: false, out hasHeight);
-            if ((control.type ?? "") == "NameCtrl" && hasHeight && height <= 0f)
-                height = NameCtrlLineHeight;
+            height = InterludeNameCtrlLayout.ResolveHeight(control, height, hasHeight);
 
             float refLeft = 0f;
             float refTop = 0f;
