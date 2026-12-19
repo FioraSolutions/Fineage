@@ -58,7 +58,6 @@ public partial class EntityActionSkill
         // play the skillgrp SpAtk phases. A one-clip override would map that gesture to CastEnd.
         AnimationCombo selfCombo = GetCombo(magic);
         PhysicalSkillPresentation.Play(entity, magic, ResolveEvents(entity));
-        SkillVisualEffectDispatch.PlayIfKnown(entity, magic, selfCombo);
     }
 
     static void PlaySkillEffect(Entity entity, MagicSkillUseDto magic)
@@ -106,13 +105,9 @@ public partial class EntityActionSkill
             RequireCreatureSkillSequence(playback, magic.SkillId, sequence);
         }
 
-        if (magicSkill)
-            PlaySkillEffect(entity, magic);
-        else
-        {
-            SkillVisualEffectDispatch.PlayIfKnown(entity, magic, GetCombo(magic));
+        if (!magicSkill)
             ArmPhysicalSkillHit(entity, magic);
-        }
+        // Magic and physical creature visuals: SkillExecutor.ExecuteCast after ApplyCastTiming.
 
         if (hasCreatureSequence)
         {

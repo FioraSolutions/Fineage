@@ -74,17 +74,20 @@ public partial class SkillExecutor : MonoBehaviour
         }
 
         entity.ApplyCastTiming(plan.SkillId, plan.Timing);
-        // Visuals pinned to a cast clip belong to plans with a body animation. A skill with none (NPC "None")
-        // has no clip to pin its shot to; its caller times the visuals from the same MagicCastData.
-        if (plan.Kind == SkillPlanKind.Magic && plan.Phases.Count > 0)
+        // Every cast with a body plan plays skill visuals here, after MagicCastData is filled from the same
+        // timing (cast → server shoot wall → fly → hit). Physical Mix/SpAtk used to call PlayIfKnown from
+        // parallel callers and could race stale timing; magic-only dispatch skipped Sonic Blaster / Storm.
+        if (plan.Phases.Count > 0)
         {
             Skillgrp skill = magic.SkillGrp;
             MagicCastData cast = entity.GetMagicCastData();
             ShotOrbDebug.Log(
                 "[ShotOrb] ExecuteCast PlayEffect skill=" + plan.SkillId +
+                " kind=" + plan.Kind +
                 " entity=" + entity.name +
                 " cast=" + (cast != null) +
                 " shoot=" + (cast != null ? cast.serverTimeToShoot.ToString("0.###") : "-") +
+                " flight=" + (cast != null ? cast.FlightTime.ToString("0.###") : "-") +
                 " targetId=" + (cast != null ? cast.TargetObjectId.ToString() : "-"));
             SkillVisualEffectDispatch.PlayFromSkill(entity, skill, cast, phaseCombo);
         }

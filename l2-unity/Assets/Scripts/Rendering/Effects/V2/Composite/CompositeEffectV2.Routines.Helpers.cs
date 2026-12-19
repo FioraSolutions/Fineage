@@ -12,28 +12,41 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
             for (int i = _pendingDelayed.Count - 1; i >= 0; i--)
             {
                 PendingV2Part pending = _pendingDelayed[i];
-                if (pending == null || pending.Part == null)
+                if (pending == null)
                 {
                     _pendingDelayed.RemoveAt(i);
                     continue;
                 }
 
-                if (now >= pending.SpawnAtTime)
+                if (now < pending.SpawnAtTime)
+                    continue;
+
+                if (!string.IsNullOrEmpty(pending.DeferredShootChannel))
                 {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                    // if (V2TaSpawnLog.Matches(pending.Part))
-                    {
-                        // V2TaSpawnLog.Info(
-                            // "DELAY DUE part='" + pending.Part.name +
-                            // "' spawnAt=" + pending.SpawnAtTime.ToString("F3") +
-                            // " now=" + now.ToString("F3") +
-                            // " late=" + (now - pending.SpawnAtTime).ToString("0.###") +
-                            // "s frame=" + Time.frameCount);
-                    }
-#endif
-                    SpawnV2Part(pending.Part);
+                    ProcessV2Shoot(pending.DeferredShootChannel);
                     _pendingDelayed.RemoveAt(i);
+                    continue;
                 }
+
+                if (pending.Part == null)
+                {
+                    _pendingDelayed.RemoveAt(i);
+                    continue;
+                }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                // if (V2TaSpawnLog.Matches(pending.Part))
+                {
+                    // V2TaSpawnLog.Info(
+                        // "DELAY DUE part='" + pending.Part.name +
+                        // "' spawnAt=" + pending.SpawnAtTime.ToString("F3") +
+                        // " now=" + now.ToString("F3") +
+                        // " late=" + (now - pending.SpawnAtTime).ToString("0.###") +
+                        // "s frame=" + Time.frameCount);
+                }
+#endif
+                SpawnV2Part(pending.Part);
+                _pendingDelayed.RemoveAt(i);
             }
 
             yield return null;
@@ -59,12 +72,16 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
 
     float FallbackShootDelay()
     {
-        if (_castData != null && _castData.AnimationShotAtSeconds > 0.01f)
-        {
-            return _castData.AnimationShotAtSeconds;
-        }
+        if (_castData == null)
+            return 0f;
 
-        return _castData != null ? _castData.serverTimeToShoot : 0f;
+        if (_castData.FlightTime > 0.001f)
+            return Mathf.Max(0f, _castData.serverTimeToShoot);
+
+        if (_castData.AnimationShotAtSeconds > 0.01f)
+            return _castData.AnimationShotAtSeconds;
+
+        return Mathf.Max(0f, _castData.serverTimeToShoot);
     }
 
     IEnumerator V2ShootWatchdogRoutine()

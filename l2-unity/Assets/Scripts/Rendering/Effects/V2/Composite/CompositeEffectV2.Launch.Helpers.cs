@@ -49,7 +49,10 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
 
         if (_castData == null)
         {
-            return true;
+            Debug.LogError(
+                "[SkillVisual] composite shot part '" + (part != null ? part.name : "?") +
+                "' launch check without MagicCastData; refusing immediate launch (cast timing must be applied first)");
+            return false;
         }
 
         float shootAt = _castData.StartTime + Mathf.Max(0f, _castData.serverTimeToShoot);

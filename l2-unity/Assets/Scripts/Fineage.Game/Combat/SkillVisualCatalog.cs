@@ -48,6 +48,29 @@ public sealed class SkillVisualCatalog
 
     public IEnumerable<int> SkillIds => _descBySkillLevel.Keys;
 
+    /// <summary>
+    /// True when Interlude data expects this skill to carry authored visuals (skillgrp desc path, or step-3 table
+    /// binding visual/unresolved). Used to log when <see cref="SkillVisualResolution.Status"/> is None anyway.
+    /// </summary>
+    public bool ExpectsAuthoredVisual(int skillId)
+    {
+        VisualTableRow row;
+        if (_table.TryGetValue(skillId, out row) && row.Binding != TableBindingNone)
+            return true;
+
+        Dictionary<int, string> levels;
+        if (!_descBySkillLevel.TryGetValue(skillId, out levels))
+            return false;
+
+        foreach (KeyValuePair<int, string> kv in levels)
+        {
+            if (IsDescPath(kv.Value))
+                return true;
+        }
+
+        return false;
+    }
+
     public static bool TryParse(
         string skillgrpDescText,
         string uskText,
