@@ -1,0 +1,116 @@
+using NUnit.Framework;
+using UnityEngine;
+
+/// <summary>
+/// Sit/stand <c>ChangeWaitType</c> must keep the user pawn on the walk mesh (shared PlaceUserPawn) and must not
+/// jump to a bogus server sit Z that would leave the hero floating until locomotion re-grounds.
+/// </summary>
+public sealed class ChangeWaitTypeSitStandGroundingEditModeTests
+{
+    GameObject _floor;
+    GameObject _pawn;
+    PlayerEntity _hero;
+    UserEntity _remote;
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (_floor != null)
+            Object.DestroyImmediate(_floor);
+        if (_pawn != null)
+            Object.DestroyImmediate(_pawn);
+        PawnFeetProfile.ResetForTests();
+    }
+
+    [Test]
+    public void ResolveUserPlacementReference_for_sit_stand_keeps_current_root_height_not_wire_sit_Z()
+    {
+        var hero = new GameObject("hero");
+        var entity = hero.AddComponent<PlayerEntity>();
+        Vector3 current = new Vector3(3f, 10.12f, 4f);
+        hero.transform.position = current;
+        Vector3 elevatedPacket = new Vector3(3f, 12.4f, 4f);
+
+        Vector3 reference = InterludeChangeWaitTypeApply.ResolveUserPlacementReference(
+            entity, WaitType.WT_SITTING, elevatedPacket, current);
+
+        Assert.AreEqual(current.y, reference.y, 1e-5f, "sit/stand must not adopt server sit Z");
+        Assert.AreEqual(elevatedPacket.x, reference.x, 1e-5f);
+        Assert.AreEqual(elevatedPacket.z, reference.z, 1e-5f);
+
+        Vector3 fakeDeath = InterludeChangeWaitTypeApply.ResolveUserPlacementReference(
+            entity, WaitType.WT_START_FAKEDEATH, elevatedPacket, current);
+        Assert.AreEqual(elevatedPacket, fakeDeath, "non-posture wait types keep the full wire position");
+    }
+
+    [Test]
+    public void SettlePosition_sit_does_not_raise_the_local_hero_when_server_Z_is_elevated()
+    {
+        _floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        _floor.name = "walk_floor";
+        _floor.transform.position = new Vector3(0f, 9.5f, 0f);
+        _floor.transform.localScale = new Vector3(20f, 1f, 20f);
+        Physics.SyncTransforms();
+
+        _pawn = new GameObject("hero");
+        _pawn.AddComponent<CharacterController>();
+        _hero = _pawn.AddComponent<PlayerEntity>();
+        _hero.RaceId = CharacterRaceAnimation.MOrc;
+        _hero.Identity = new EntityIdentity { Id = 9902493, Name = "OrcFighter" };
+
+        Vector3 groundedRoot = new Vector3(1f, 10f, 2f);
+        Assert.IsTrue(EntitySpawnShared.PlaceUserPawnAtServer(
+            _pawn, _hero.Identity, _hero.RaceId, new Vector3(1f, 10.7f, 2f), Quaternion.identity));
+        Assert.AreEqual(10f, _pawn.transform.position.y, 1e-3f);
+
+        float rootBefore = _pawn.transform.position.y;
+        Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(groundedRoot);
+        l2.y += 200f;
+        var dto = ChangeWaitTypeDto.FromNet(
+            _hero.Identity.Id,
+            (int)WaitType.WT_SITTING,
+            Mathf.RoundToInt(l2.x),
+            Mathf.RoundToInt(l2.y),
+            Mathf.RoundToInt(l2.z));
+
+        InterludeChangeWaitTypeApply.SettlePosition(_hero, dto);
+
+        Assert.AreEqual(rootBefore, _pawn.transform.position.y, 1e-3f, "sit must not float up with server Z");
+        Assert.AreEqual(groundedRoot.x, _pawn.transform.position.x, 1e-3f);
+        Assert.AreEqual(groundedRoot.z, _pawn.transform.position.z, 1e-3f);
+    }
+
+    [Test]
+    public void SettlePosition_sit_regrounds_remote_on_walk_mesh_instead_of_snap_skip()
+    {
+        _floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        _floor.name = "walk_floor";
+        _floor.transform.position = new Vector3(0f, 4.5f, 0f);
+        _floor.transform.localScale = new Vector3(20f, 1f, 20f);
+        Physics.SyncTransforms();
+
+        _pawn = new GameObject("remote");
+        _pawn.AddComponent<CharacterController>();
+        _remote = _pawn.AddComponent<UserEntity>();
+        _remote.RaceId = CharacterRaceAnimation.MDarkElf;
+        _remote.Identity = new EntityIdentity { Id = 9902494, Name = "Remote" };
+
+        Assert.IsTrue(EntitySpawnShared.PlaceUserPawnAtServer(
+            _pawn, _remote.Identity, _remote.RaceId, new Vector3(0f, 5.2f, 0f), Quaternion.identity));
+        Assert.AreEqual(5f, _pawn.transform.position.y, 1e-3f);
+
+        float rootBefore = _pawn.transform.position.y;
+        Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(_pawn.transform.position);
+        l2.y += 180f;
+        var dto = ChangeWaitTypeDto.FromNet(
+            _remote.Identity.Id,
+            (int)WaitType.WT_SITTING,
+            Mathf.RoundToInt(l2.x),
+            Mathf.RoundToInt(l2.y),
+            Mathf.RoundToInt(l2.z));
+
+        InterludeChangeWaitTypeApply.SettlePosition(_remote, dto);
+
+        Assert.AreEqual(rootBefore, _pawn.transform.position.y, 1e-3f);
+    }
+}

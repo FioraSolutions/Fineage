@@ -155,7 +155,13 @@ public static partial class EntityActionVisual
             && entity.Identity != null
             && ControllerPacketServices.Animations != null)
         {
-            ControllerPacketServices.Animations.PlayExactAnimatorState(entity.Identity.Id, "stand");
+            if (!ControllerPacketServices.Animations.TryPlayExactAnimatorState(
+                    entity.Identity.Id, "stand", out _))
+            {
+                Debug.LogError(
+                    "[ChangeWaitType] stand animation missing objectId=" + entity.Identity.Id
+                    + " race=" + entity.RaceId + " controller state=stand");
+            }
             return;
         }
 
@@ -177,7 +183,25 @@ public static partial class EntityActionVisual
         // (#2423). PlayerStatePostureRate keeps the rate per posture state afterwards.
         if (entity.Identity != null && ControllerPacketServices.Animations != null)
         {
-            ControllerPacketServices.Animations.PlayExactAnimatorState(entity.Identity.Id, "sit");
+            if (!ControllerPacketServices.Animations.TryPlayExactAnimatorState(
+                    entity.Identity.Id, "sit", out _))
+            {
+                Debug.LogError(
+                    "[ChangeWaitType] sit animation missing objectId=" + entity.Identity.Id
+                    + " race=" + entity.RaceId + " controller state=sit");
+            }
+            return;
+        }
+
+        Animator animator = nac.GetAnimator();
+        if (animator == null || !animator.HasState(0, Animator.StringToHash("sit")))
+        {
+            Debug.LogError(
+                "[ChangeWaitType] sit animation missing objectId="
+                + (entity.Identity != null ? entity.Identity.Id.ToString() : "?")
+                + " race=" + entity.RaceId
+                + " animator=" + (animator != null ? animator.name : "(null)")
+                + " state=sit (no AnimationManager registrar)");
             return;
         }
 
