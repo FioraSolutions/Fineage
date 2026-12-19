@@ -338,6 +338,7 @@ public static class InterludeWindowLayout
         _file = null;
         _byName = null;
         _logged.Clear();
+        InterludeNameCtrlLayout.ResetForEditModeTests();
     }
 #endif
 

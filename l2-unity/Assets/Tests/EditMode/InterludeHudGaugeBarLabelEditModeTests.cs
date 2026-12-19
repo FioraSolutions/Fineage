@@ -37,7 +37,7 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
     {
         VisualElement host = new VisualElement();
         host.AddToClassList("status-window");
-        Assert.IsTrue(ApplyStatusWndIgnoringKnownLayoutDebt(host));
+        Assert.IsTrue(ApplyStatusWnd(host));
 
         AssertGaugeLabel(host.Q<Label>("CPBar__text"));
         AssertGaugeLabel(host.Q<Label>("HPBar__text"));
@@ -57,7 +57,7 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
     public void StatusWnd_root_carries_smallwnd_frame_rail_at_twelve_px_gutter()
     {
         VisualElement host = new VisualElement();
-        Assert.IsTrue(ApplyStatusWndIgnoringKnownLayoutDebt(host));
+        Assert.IsTrue(ApplyStatusWnd(host));
 
         VisualElement rail = host.Q(InterludeSmallWndLeftRail.ElementName);
         Assert.IsNotNull(rail, "StatusWnd must paint InterludeSmallWndLeftRail in the root gutter");
@@ -78,23 +78,8 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
         Assert.IsNotNull(bottom);
     }
 
-    /// <summary>
-    /// StatusWnd still logs extract-debt (texture slice, UserName height) during layout.
-    /// These tests assert gauge text and frame rail, not full window geometry parity.
-    /// </summary>
-    static bool ApplyStatusWndIgnoringKnownLayoutDebt(VisualElement host)
-    {
-        bool previous = LogAssert.ignoreFailingMessages;
-        LogAssert.ignoreFailingMessages = true;
-        try
-        {
-            return InterludeWindowLayout.Apply(host, "StatusWnd");
-        }
-        finally
-        {
-            LogAssert.ignoreFailingMessages = previous;
-        }
-    }
+    static bool ApplyStatusWnd(VisualElement host) =>
+        InterludeWindowLayout.Apply(host, "StatusWnd");
 
     static void AssertWindowGaugeLabel(string windowName, string labelPath)
     {

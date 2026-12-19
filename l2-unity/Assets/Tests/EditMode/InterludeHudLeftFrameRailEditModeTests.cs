@@ -60,25 +60,8 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
             "rail width follows the drag gutter after paint");
     }
 
-    /// <summary>
-    /// StatusWnd still logs known extract-debt during layout; rail tests must not fail on that noise.
-    /// </summary>
-    static bool ApplyLayout(VisualElement host, string windowName)
-    {
-        if (windowName != "StatusWnd")
-            return InterludeWindowLayout.Apply(host, windowName);
-
-        bool previous = LogAssert.ignoreFailingMessages;
-        LogAssert.ignoreFailingMessages = true;
-        try
-        {
-            return InterludeWindowLayout.Apply(host, windowName);
-        }
-        finally
-        {
-            LogAssert.ignoreFailingMessages = previous;
-        }
-    }
+    static bool ApplyLayout(VisualElement host, string windowName) =>
+        InterludeWindowLayout.Apply(host, windowName);
 
     static void AssertSharedRail(VisualElement host, string label)
     {

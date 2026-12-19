@@ -52,7 +52,9 @@ public static class NpcIdleAnimationBootstrap
         if (animator.HasState(0, waitHash))
         {
             animator.Play(waitHash, 0, Random.value);
-            animator.Update(0f);
+            // InitializeNpcAnimation runs on inactive pooled instances; Update on inactive spams warnings (#2503).
+            if (animator.isActiveAndEnabled)
+                animator.Update(0f);
         }
     }
 

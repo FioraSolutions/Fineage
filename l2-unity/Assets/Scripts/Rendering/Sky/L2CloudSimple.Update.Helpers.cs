@@ -23,7 +23,7 @@ public partial class L2CloudSimple : MonoBehaviour
             int pass = mat.FindPass("BloomExclude");
             if (pass < 0)
                 continue;
-            cmd.DrawRenderer(chunk.mr, mat, i, pass);
+            cmd.DrawRenderer(chunk.mr, mat, 0, pass);
         }
     }
 
