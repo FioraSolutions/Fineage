@@ -268,12 +268,9 @@ public static partial class L2AnimClipPipeline
 
     public static Vector3? BoneLocalOffset(AnimationClip clip, string leaf, string rootBone)
     {
-        if (clip == null)
-            return null;
         string path = FindBoneHierarchyPath(clip, leaf, rootBone);
         if (path == null)
             return null;
-
         var v = new float[3];
         string[] props = { "m_LocalPosition.x", "m_LocalPosition.y", "m_LocalPosition.z" };
         for (int i = 0; i < 3; i++)

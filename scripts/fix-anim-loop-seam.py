@@ -162,6 +162,22 @@ def clear_editor_curves(text: str) -> tuple[str, bool]:
     return text, False
 
 
+def position_keys_animated(part: str) -> bool:
+    vals = re.findall(
+        r"value: \{x: ([^,]+), y: ([^,]+), z: ([^}]+)\}",
+        part,
+    )
+    if len(vals) <= 1:
+        return False
+    v0 = tuple(float(x.strip()) for x in vals[0])
+    tol = 1e-6
+    for v in vals[1:]:
+        vt = tuple(float(x.strip()) for x in v)
+        if sum((a - b) ** 2 for a, b in zip(v0, vt)) > tol * tol:
+            return True
+    return False
+
+
 def strip_child_bone_translations(text: str) -> tuple[str, int]:
     idx = text.find("\n  m_PositionCurves:")
     if idx >= 0:
@@ -183,7 +199,12 @@ def strip_child_bone_translations(text: str) -> tuple[str, int]:
     removed = 0
     for part in parts[1:]:
         pm = re.search(r"path: ([^\n]+)", part)
-        if pm and "/bip01/" in pm.group(1).replace("\\", "/") and not pm.group(1).replace("\\", "/").endswith("/bip01"):
+        path = pm.group(1).replace("\\", "/") if pm else ""
+        if (
+            "/bip01/" in path
+            and not path.endswith("/bip01")
+            and position_keys_animated(part)
+        ):
             removed += 1
             continue
         out.append(part)

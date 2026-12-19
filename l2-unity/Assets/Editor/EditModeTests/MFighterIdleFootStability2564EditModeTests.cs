@@ -25,21 +25,44 @@ public sealed class MFighterIdleFootStability2564EditModeTests
     };
 
     [Test]
-    public void Wait_Hand_clip_has_no_child_bone_translation_curves()
+    public void Wait_Hand_clip_has_no_animated_child_bone_translation_curves()
     {
         AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(WaitHandClipPath);
         Assert.IsNotNull(clip);
         var so = new SerializedObject(clip);
         SerializedProperty pos = so.FindProperty("m_PositionCurves");
         Assert.IsNotNull(pos);
+        const float tol = 1e-6f;
         for (int i = 0; i < pos.arraySize; i++)
         {
-            string path = pos.GetArrayElementAtIndex(i).FindPropertyRelative("path").stringValue;
+            SerializedProperty entry = pos.GetArrayElementAtIndex(i);
+            string path = entry.FindPropertyRelative("path").stringValue;
             bool child = path.IndexOf("/bip01/", System.StringComparison.OrdinalIgnoreCase) >= 0
                          && !path.EndsWith("/bip01", System.StringComparison.OrdinalIgnoreCase);
-            Assert.IsFalse(child,
-                "Child bone translation curve must be stripped (UE rotation-only): " + path);
+            if (!child)
+                continue;
+            SerializedProperty keys = entry.FindPropertyRelative("curve.m_Curve");
+            if (keys == null || keys.arraySize <= 1)
+                continue;
+            Vector3 v0 = ReadVectorKey(keys, 0);
+            for (int k = 1; k < keys.arraySize; k++)
+            {
+                Vector3 vk = ReadVectorKey(keys, k);
+                if ((vk - v0).sqrMagnitude > tol * tol)
+                {
+                    Assert.Fail(
+                        "Animated child bone translation must be stripped (bind-pose offsets stay): " + path);
+                }
+            }
         }
+    }
+
+    static Vector3 ReadVectorKey(SerializedProperty keys, int index)
+    {
+        SerializedProperty value = keys.GetArrayElementAtIndex(index).FindPropertyRelative("value");
+        return new Vector3(value.FindPropertyRelative("x").floatValue,
+            value.FindPropertyRelative("y").floatValue,
+            value.FindPropertyRelative("z").floatValue);
     }
 
     [Test]
