@@ -90,7 +90,7 @@ public partial class TerrainConverter
             }
             var repeatErrors = new List<string>();
             if (!L2TerrainLayerUv.TryRepeat(
-                    uvl.layerScale.x, uvl.layerScale.y, uvl.uScale, uvl.vScale, uvl.uPan, uvl.vPan,
+                    terrainInfo.terrainScale.x, terrainInfo.terrainScale.y, uvl.uScale, uvl.vScale, uvl.uPan, uvl.vPan,
                     uvl.diffuseTextureRef, repeatErrors, out Vector4 repeat)) {
                 for (int e = 0; e < repeatErrors.Count; e++)
                     Debug.LogError(repeatErrors[e] + " on " + mapToConvert);
