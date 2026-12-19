@@ -131,10 +131,10 @@ public sealed partial class AnimTweenTable
             return true;
         }
 
-        // #2451: unarmed NPCs whose original table only has the *_Hand stance (e_trader_MOrc, e_teleporter_FOrc,
-        // e_common_people_MOrc: wait_Hand and nothing plain) use that Hand row. Only when the plain row is absent and
-        // the slot is locomotion; weapon stances (1HS/bow/Pole) are still never picked for unarmed.
-        if (weapon == null && (slot == "wait" || slot == "walk" || slot == "run"))
+        // #2451 / #2497: unarmed NPCs whose original table only has the *_Hand stance (e_trader_MOrc, e_teleporter_FOrc,
+        // e_common_people_MOrc, e_guard_MOrc: *_Hand and nothing plain) use that Hand row when the plain row is absent.
+        // Weapon stances (1HS/bow/Pole) are still never picked for unarmed.
+        if (weapon == null && IsPlainSlot(slot))
         {
             for (int i = 0; i < list.Count; i++)
             {
@@ -165,7 +165,12 @@ public sealed partial class AnimTweenTable
         for (int i = 0; i < list.Count; i++)
         {
             string slot = SlotOf(list[i]);
-            if (slot != null && IsPlainSlot(NormalizeKey(slot)) && WeaponMatches(list[i], weapon))
+            if (slot == null || !IsPlainSlot(NormalizeKey(slot)))
+                continue;
+            if (WeaponMatches(list[i], weapon))
+                return true;
+            // Unarmed NPCs whose original AnimTween stance is *_Hand (e.g. e_trader_MOrc wait_Hand).
+            if (weapon == null && WeaponMatches(list[i], "hand"))
                 return true;
         }
 

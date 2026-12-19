@@ -26,13 +26,25 @@ public static class NpcAnimationClipBinder
         if (string.IsNullOrEmpty(meshStem))
             return;
 
+        // empty weapon is correct for fox/wolf/keltir — AnimTween unarmed rows, not a missing item.
+        string weaponSuffix = WeaponSuffix(entity);
+        Bind(oc, meshStem, weaponSuffix);
+    }
+
+    public static void Bind(AnimatorOverrideController oc, string meshStem, string weaponSuffix)
+    {
+        if (oc == null || string.IsNullOrEmpty(meshStem))
+            return;
+
         var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
         oc.GetOverrides(overrides);
         string clipHint = FirstClipName(overrides);
         string clipFileStem = PrefixBeforeAo(clipHint) ?? meshStem;
-        // empty weapon is correct for fox/wolf/keltir — AnimTween unarmed rows, not a missing item.
-        string weaponSuffix = WeaponSuffix(entity);
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
+        AnimTweenTable table = TablePacketServices.AnimTweens;
+        bool hasKnownWeaponStance = table != null
+            && table.HasMeshAnimation(meshAnim)
+            && table.HasLocomotionForWeapon(meshAnim, weaponSuffix);
 
         for (int i = 0; i < overrides.Count; i++)
         {
@@ -40,11 +52,21 @@ public static class NpcAnimationClipBinder
             if (original == null)
                 continue;
 
-            string hint = overrides[i].Value != null ? overrides[i].Value.name : original.name;
-            string slot = DetectSlot(hint) ?? DetectSlot(original.name);
+            // The base controller's original clip defines the Animator state slot (wait / atkwait / atk01 / walk / run).
+            // Never infer the slot from overrides[i].Value: a misbaked AtkWait clip in the wait slot would be
+            // misclassified as atkwait and rebound to AtkWait_<weapon> instead of Wait_<weapon> (#2497).
+            string slot = DetectSlot(original.name);
             if (slot == null)
                 continue;
 
+            // Stationary Interlude town NPCs (e.g. e_trader_MOrc: wait_Hand only) legitimately have no walk/run/atk01/atkwait
+            // rows in AnimTween. Skip absent optional slots when the mesh & stance exist in AnimTween; wait remains mandatory.
+            if (hasKnownWeaponStance
+                && slot != "wait"
+                && !table.TryResolveLocomotionSequence(meshAnim, slot, weaponSuffix, out _))
+                continue;
+
+            string hint = overrides[i].Value != null ? overrides[i].Value.name : original.name;
             string slotClipStem = PrefixBeforeAo(hint) ?? clipFileStem;
             AnimationClip resolved = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
                 meshStem,
