@@ -50,8 +50,8 @@ public static class InterludeChangeWaitTypeApply
             LogSitStandHeight(entity, dto, packet, beforeRoot, reference);
     }
 
-    /// <summary>Visible to EditMode tests.</summary>
-    internal static Vector3 ResolveUserPlacementReference(
+    /// <summary>Exposed for EditMode tests (Editor assembly cannot see <c>internal</c>).</summary>
+    public static Vector3 ResolveUserPlacementReference(
         Entity entity,
         WaitType waitType,
         Vector3 packetUnityPos,
