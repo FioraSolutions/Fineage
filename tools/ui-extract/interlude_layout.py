@@ -101,6 +101,32 @@ def axis_size(value: float, parent: float) -> float | None:
     return value
 
 
+def axis_size_relative(
+    control: dict[str, Any],
+    parent: float,
+    *,
+    width_axis: bool,
+) -> float | None:
+    """xdat relative size: parent * percent + offset when absoluteValues is false."""
+    abs_vals = control.get("sizeAbsoluteValues")
+    key = "width" if width_axis else "height"
+    value = float(control[key])
+    if abs_vals is not False and abs_vals != 0:
+        return axis_size(value, parent)
+    if value <= -9000:
+        return None
+    percent_key = "sizePercentWidth" if width_axis else "sizePercentHeight"
+    percent = float(control.get(percent_key) or 0.0)
+    scaled = parent * percent
+    if value <= 0:
+        size = scaled + value
+    else:
+        size = value
+    if (control.get("type") or "") == "NameCtrl" and not width_axis and size is not None and size <= 0:
+        return 14.0
+    return size
+
+
 def resolve_tree(window: dict[str, Any]) -> dict[str, tuple[float, float, float | None, float | None]]:
     """Parent-space rects (left, top, width, height) for every control."""
     controls = window["controls"]
@@ -124,8 +150,8 @@ def resolve_tree(window: dict[str, Any]) -> dict[str, tuple[float, float, float 
                 f"{window['name']} control '{control['name']}' parent '{parent_name}' "
                 f"has no positive size ({parent_w}x{parent_h})"
             )
-        width = axis_size(float(control["width"]), parent_w)
-        height = axis_size(float(control["height"]), parent_h)
+        width = axis_size_relative(control, parent_w, width_axis=True)
+        height = axis_size_relative(control, parent_h, width_axis=False)
         ref = (0.0, 0.0, parent_w, parent_h)
         relative = control.get("relativeTo") or ""
         if relative:
@@ -519,6 +545,13 @@ def _emit_control(
         emitted["uvH"] = _num(uv.get("vSize"), 0.0)
     if control.get("autosize") == 1:
         emitted["autosize"] = 1
+    abs_vals = control.get("sizeAbsoluteValues")
+    if abs_vals is False or abs_vals == 0:
+        emitted["sizeAbsoluteValues"] = 0
+        if control.get("sizePercentWidth") is not None:
+            emitted["sizePercentWidth"] = float(control["sizePercentWidth"])
+        if control.get("sizePercentHeight") is not None:
+            emitted["sizePercentHeight"] = float(control["sizePercentHeight"])
     if (control.get("type") or "") == "ItemWindow":
         # NCItemWindow authors its cell grid; the client stamps col×row cells at this pitch.
         emitted["col"] = int(_num(control.get("col"), 0))
@@ -790,5 +823,7 @@ def self_test(docs_dir: Path, texture_map_path: Path) -> None:
         raise SystemExit(f"lobby_menuback path {menu_back['texture']}")
 
     name = rect("StatusWnd", "UserName")
-    if name[3] is None or name[3] > 0:
-        raise SystemExit(f"UserName height should stay non-positive so the client logs it, got {name}")
+    if name[2] is None or abs(name[2] - 126.0) > 0.01:
+        raise SystemExit(f"StatusWnd.UserName width expected 126 got {name[2]}")
+    if name[3] is None or abs(name[3] - 14.0) > 0.01:
+        raise SystemExit(f"StatusWnd.UserName height expected 14 got {name[3]}")

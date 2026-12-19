@@ -1243,6 +1243,15 @@ public static class InterludeWindowLayout
         float regionH = control.uvH > 0f ? control.uvH : texH;
         if (control.uvU < 0f || control.uvV < 0f || control.uvU + regionW > texW || control.uvV + regionH > texH)
         {
+            if (control.texType == "Stretch")
+            {
+                // ps_sizecontrol1 and similar grips: xdat region is the face size; bake may be a small atlas tile.
+                float sx = width / texW;
+                float sy = height / texH;
+                SetBackground(element, texW * sx, texH * sy, 0f, 0f, false, false);
+                return;
+            }
+
             LogOnceWarning(
                 "uv:" + windowName + "/" + control.name,
                 "[InterludeLayout] window '" + windowName + "' control '" + control.name + "' source rectangle " +

@@ -70,41 +70,30 @@ public partial class L2CloudSimple : MonoBehaviour
 
     static Mesh BuildMultiPassMesh(Mesh source, int passes)
     {
-        var mesh = new Mesh { name = source.name + "_cloud" };
+        passes = Mathf.Max(1, passes);
+        // Sky FBX meshes ship read-only; Instantiate duplicates GPU data without CPU index reads (#2503).
+        var mesh = UnityEngine.Object.Instantiate(source);
+        mesh.name = source.name + "_cloud";
         mesh.hideFlags = HideFlags.DontSave;
-        mesh.vertices = source.vertices;
-        mesh.uv = source.uv;
-        mesh.normals = source.normals;
-        int n = source.vertexCount;
-        var colors = new Color[n];
-        // RenderDoc mesh_out_1.csv: FF in_Color0 is exactly white for every
-        // cloud vertex. FBX may contain a stale/black color channel; ignore it.
-        for (int i = 0; i < n; i++)
-            colors[i] = Color.white;
-        mesh.colors = colors;
-        int[] tris = source.triangles;
-        if (tris == null || tris.Length < 3)
+
+        Color[] colors = mesh.colors;
+        if (colors == null || colors.Length != mesh.vertexCount)
         {
-            // Prefer first non-empty submesh.
-            for (int i = 0; i < source.subMeshCount; i++)
-            {
-                int[] sub = source.GetTriangles(i);
-                if (sub != null && sub.Length >= 3)
-                {
-                    tris = sub;
-                    break;
-                }
-            }
+            colors = new Color[mesh.vertexCount];
+            for (int i = 0; i < colors.Length; i++)
+                colors[i] = Color.white;
+            mesh.colors = colors;
+        }
+        else
+        {
+            // RenderDoc mesh_out_1.csv: FF in_Color0 is exactly white for every cloud vertex.
+            for (int i = 0; i < colors.Length; i++)
+                colors[i] = Color.white;
+            mesh.colors = colors;
         }
 
-        if (tris == null)
-            tris = System.Array.Empty<int>();
-
-        passes = Mathf.Max(1, passes);
-        mesh.subMeshCount = passes;
-        for (int i = 0; i < passes; i++)
-            mesh.SetTriangles(tris, i, true);
-        mesh.RecalculateBounds();
+        if (mesh.subMeshCount < 1)
+            mesh.subMeshCount = 1;
         return mesh;
     }
 
