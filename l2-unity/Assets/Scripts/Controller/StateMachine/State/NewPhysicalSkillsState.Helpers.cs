@@ -65,6 +65,5 @@ public partial class NewPhysicalSkillsState : AbstractAttackEvents
         SetupDurationHelper.TryGetPlayableCombo(useSkill, out AnimationCombo combo);
 
         PhysicalSkillPresentation.Play(entity, useSkill, _events);
-        SkillVisualEffectDispatch.PlayIfKnown(entity, useSkill, combo);
     }
 }

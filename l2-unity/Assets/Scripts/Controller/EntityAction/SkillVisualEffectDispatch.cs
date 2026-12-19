@@ -42,6 +42,22 @@ public static class SkillVisualEffectDispatch
         SkillVisualCatalog catalog = SkillVisualRuntime.Catalog();
         SkillVisualResolution resolution = catalog.Resolve(skillId, level, HasPrefab);
         SkillVisualRuntime.ReportOfficialFlightGap(catalog, resolution);
+        if (resolution.Status == SkillVisualStatus.None && catalog.ExpectsAuthoredVisual(skillId))
+        {
+            Debug.LogError(
+                "[SkillVisual] skillId=" + skillId + " level=" + level +
+                " resolved Status=None but Interlude expects authored visuals (skillgrp desc or " +
+                SkillVisualCatalog.TablePath + " binding visual/unresolved); check catalog and effect-prefabs");
+        }
+
+        if (resolution.Status == SkillVisualStatus.Missing && resolution.MissingAssets.Count > 0)
+        {
+            Debug.LogError(
+                "[SkillVisual] skillId=" + skillId + " level=" + level + " visualKey=" +
+                (resolution.VisualKey ?? string.Empty) + " missing: " +
+                string.Join("; ", resolution.MissingAssets));
+        }
+
         SkillVisualPlayback.Play(entity, resolution, cast, targetId);
     }
 
