@@ -155,12 +155,11 @@ public sealed class Ue2WorldSoundEditModeTests
     }
 
     [Test]
-    public void Hitch_larger_than_the_authored_step_does_not_replay_the_range()
+    public void Hitch_larger_than_the_authored_step_keeps_only_the_latest_sound()
     {
         AnimNotifyPlaybackWindow.Result hitch = AnimNotifyPlaybackWindow.Step(
             hasLast: true, lastNormalized: 0.05f, cycle: 0.95f, deltaSeconds: 0.016f, rate: 30f, frameCount: 30);
-        Assert.IsFalse(hitch.Emit);
-        Assert.IsNull(hitch.Error);
+        Assert.IsFalse(hitch.Emit, "Normal frame time with a near-full-cycle pose jump is a discontinuity, not playback.");
         Assert.AreEqual(0.95f, hitch.Cursor, 0.0001f);
 
         AnimNotifyPlaybackWindow.Result slow = AnimNotifyPlaybackWindow.Step(

@@ -246,6 +246,24 @@ public static partial class EntitySpawnShared
         }
     }
 
+    /// <summary>
+    /// Original Interlude pawn size: the npcgrp class defaultproperties <c>DrawScale</c> (e.g.
+    /// lineagenpc.u/broadcasting_tower.uc:51 <c>DrawScale=3.0</c>, the Dark Elven Village crystal, #2329).
+    /// Absolute on the root (prefab roots are scale 1), so a pooled instance never keeps a previous pawn's scale.
+    /// Runs after <see cref="ApplyNpcCollisionVisualScale"/>, whose collision-height guess must not override the original value.
+    /// </summary>
+    public static void ApplyNpcClassDrawScale(GameObject go, Npcgrp npcgrp)
+    {
+        if (go == null)
+            return;
+        if (npcgrp == null)
+            throw new System.InvalidOperationException(
+                "[NpcDrawScale] npcId=?"
+                + ": no npcgrp row, cannot resolve the original class DrawScale");
+        float drawScale = Ue2NpcDrawScale.Resolve(npcgrp.NpcId, npcgrp.ClassName);
+        go.transform.localScale = Vector3.one * drawScale;
+    }
+
     public static void ApplyNpcMoveSpeeds(Entity npc, bool useRealPAtk)
     {
         if (useRealPAtk)

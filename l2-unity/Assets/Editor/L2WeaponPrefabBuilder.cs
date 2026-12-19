@@ -75,23 +75,6 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         return TryBuildPrefab(fbxPath, prefabPath, meshName, texMap);
     }
 
-    static Mesh EnsureVolumetricSourceMesh(Mesh source, string fbxPath)
-    {
-        WeaponMeshTopology.Report report = WeaponMeshTopology.Analyze(source, source.name);
-        if (!report.IsDegenerate)
-            return source;
-        Mesh fixedMesh = WeaponMeshTopology.BuildSolidifiedMesh(source);
-        if (fixedMesh == null)
-            return source;
-        Debug.LogWarning(
-            "[L2WeaponPrefabBuilder] weapon FBX '"
-            + fbxPath
-            + "' is single-sided ("
-            + report.FailureReason
-            + "). Using in-editor solidify; rebake with tools/interlude/weapon_mesh_solidify.py --fix");
-        return fixedMesh;
-    }
-
     public static int BuildMissingPrefabs()
     {
         if (!AssetDatabase.IsValidFolder(ModelsFolder) || !AssetDatabase.IsValidFolder(PrefabFolder))
@@ -141,7 +124,7 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             return false;
         }
 
-        Mesh weaponMesh = EnsureVolumetricSourceMesh(srcFilter.sharedMesh, fbxPath);
+        Mesh weaponMesh = srcFilter.sharedMesh;
 
         GameObject go = new GameObject(name);
         MeshFilter mf = go.AddComponent<MeshFilter>();

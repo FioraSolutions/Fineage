@@ -88,10 +88,13 @@ public partial class TargetWindow : L2Window
 
             BindEffects(targetData);
             TickEffectTimers();
-            BindProperties(targetData);
+            BindPledge(targetData);
+            if (!_pledgeTarget)
+                BindProperties(targetData);
         } else {
             ClearEffects();
             ClearProperties();
+            BindPledge(null);
             HideWindow();
         }
     }

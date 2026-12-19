@@ -36,6 +36,15 @@ fixture. `Assets/Tests/EditMode/AnimKeyReducePilotEditModeTests.cs` loads the re
 Unity and checks `AnimationCurve.Evaluate` against that fixture, so CI proves Unity reads the
 reduced YAML and plays the same pose.
 
+Clips recompressed with Unity `KeyframeReduction` (#2417 import contract, 0.5% position/scale /
+0.5° rotation) may need higher per-curve `tolerance` in the JSON than offline `anim-keyreduce`
+(1e-5). Regress those tolerances offline:
+
+```bash
+python3 scripts/verify_anim_keyreduce_probes.py              # check all probe files
+python3 scripts/verify_anim_keyreduce_probes.py --update-2417-tolerances
+```
+
 ## Usage
 
 ```bash

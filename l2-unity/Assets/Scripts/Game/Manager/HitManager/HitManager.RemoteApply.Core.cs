@@ -12,6 +12,7 @@ public partial class HitManager
     /// </summary>
     void TickRemoteMeleeHits()
     {
+        DeferredTargetHp.Tick(Time.unscaledTime);
         if (_remoteHits.Count == 0)
             return;
 
@@ -98,7 +99,54 @@ public partial class HitManager
         int hitIndex = pending.NextHitIndex;
         pending.NextHitIndex++;
 
-        Entity target = ResolveAttackHitTarget(pending.Target, AttackHitPresentation.ResolveHit(packet, hitIndex));
-        return TryPresentMeleeHitFromAttackPacket(attacker, target, packet, hitIndex, playColliderImpactFx: true);
+        Hit row = AttackHitPresentation.ResolveHit(packet, hitIndex);
+        Entity target = ResolveAttackHitTarget(pending.Target, row);
+        bool presented = TryPresentMeleeHitFromAttackPacket(attacker, target, packet, hitIndex, playColliderImpactFx: true);
+        // #2457: the row is shown now, so the target's held StatusUpdate HP is applied with it.
+        if (IsDamagingRow(row))
+            DeferredTargetHp.OnRowPresented(RowTargetId(pending, row));
+        return presented;
+    }
+}
+
+public partial class HitManager
+{
+    static bool IsDamagingRow(Hit row) => row != null && row.Damage > 0 && !row.isMiss();
+
+    static int RowTargetId(RemoteMeleeHit pending, Hit row)
+    {
+        if (row != null && row.TargetId > 0)
+            return row.TargetId;
+        if (pending.Target != null && pending.Target.Identity != null)
+            return pending.Target.Identity.Id;
+        return pending.Packet != null ? pending.Packet.TargetId : 0;
+    }
+
+    /// <summary>#2457: books the damaging rows of a swing against their targets for the deferred HP.</summary>
+    void BookDeferredHpRows(RemoteMeleeHit pending)
+    {
+        if (pending == null || pending.Packet == null)
+            return;
+        int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
+        for (int i = pending.NextHitIndex; i < total; i++)
+        {
+            Hit row = AttackHitPresentation.ResolveHit(pending.Packet, i);
+            if (IsDamagingRow(row))
+                DeferredTargetHp.BookRows(RowTargetId(pending, row), 1);
+        }
+    }
+
+    /// <summary>#2457: a swing that ends without presenting its remaining rows releases their targets' held HP.</summary>
+    void ReleaseDeferredHpOfSwing(RemoteMeleeHit pending)
+    {
+        if (pending == null || pending.Packet == null)
+            return;
+        int total = pending.HitCount > 0 ? pending.HitCount : AttackHitPresentation.CountHits(pending.Packet);
+        for (int i = pending.NextHitIndex; i < total; i++)
+        {
+            Hit row = AttackHitPresentation.ResolveHit(pending.Packet, i);
+            if (IsDamagingRow(row))
+                DeferredTargetHp.ReleaseSwing(RowTargetId(pending, row), 1);
+        }
     }
 }

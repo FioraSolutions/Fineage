@@ -16,6 +16,48 @@ public static class L2TownNpcFbxImport
     public const float MeterGlobalScale = 1f;
     public const float MinHeight = 0.15f;
     public const float MaxHeight = 2.5f;
+    public const ModelImporterAnimationCompression DefaultAnimationCompression =
+        ModelImporterAnimationCompression.KeyframeReduction;
+    public const bool DefaultResampleCurves = true;
+    public const float DefaultAnimationRotationError = 0.5f;
+    public const float DefaultAnimationPositionError = 0.5f;
+    public const float DefaultAnimationScaleError = 0.5f;
+
+    /// <summary>
+    /// Shared animation compression settings for all NPC/monster FBX imports (#2417).
+    /// KeyframeReduction with resampleCurves=true and Unity's tight 0.5 tolerances keeps
+    /// L2 animations visually faithful while avoiding multi-megabyte uncompressed YAML .anim files.
+    /// </summary>
+    public static void ApplyAnimationCompression(ModelImporter imp)
+    {
+        if (imp == null)
+            throw new ArgumentNullException(nameof(imp));
+        imp.resampleCurves = DefaultResampleCurves;
+        imp.animationCompression = DefaultAnimationCompression;
+        imp.animationRotationError = DefaultAnimationRotationError;
+        imp.animationPositionError = DefaultAnimationPositionError;
+        imp.animationScaleError = DefaultAnimationScaleError;
+    }
+
+    public static void AssertAnimationCompression(ModelImporter imp, string fbxPath)
+    {
+        if (imp == null)
+            throw new Exception("missing ModelImporter " + fbxPath);
+        if (imp.animationCompression != DefaultAnimationCompression
+            || imp.resampleCurves != DefaultResampleCurves
+            || !Mathf.Approximately(imp.animationRotationError, DefaultAnimationRotationError)
+            || !Mathf.Approximately(imp.animationPositionError, DefaultAnimationPositionError)
+            || !Mathf.Approximately(imp.animationScaleError, DefaultAnimationScaleError))
+        {
+            throw new Exception(
+                fbxPath + " importer must use " + DefaultAnimationCompression
+                + " resampleCurves=" + DefaultResampleCurves
+                + " errors=(" + DefaultAnimationRotationError + "," + DefaultAnimationPositionError + "," + DefaultAnimationScaleError + ")"
+                + " (got " + imp.animationCompression
+                + " resampleCurves=" + imp.resampleCurves
+                + " errors=(" + imp.animationRotationError + "," + imp.animationPositionError + "," + imp.animationScaleError + "))");
+        }
+    }
 
     public static void ConfigureMeterFbx(string fbxPath) =>
         ConfigureFbx(fbxPath, MeterGlobalScale, useFileScale: true);
@@ -49,6 +91,7 @@ public static class L2TownNpcFbxImport
                 fbxPath + " importer must be globalScale=" + MeterGlobalScale
                 + " useFileScale=true (got " + imp.globalScale.ToString("0.####")
                 + " useFileScale=" + imp.useFileScale + ")");
+        AssertAnimationCompression(imp, fbxPath);
     }
 
     static void ConfigureFbx(string fbxPath, float globalScale, bool useFileScale = false)
@@ -71,7 +114,7 @@ public static class L2TownNpcFbxImport
         imp.materialImportMode = ModelImporterMaterialImportMode.None;
         imp.globalScale = globalScale;
         imp.useFileScale = useFileScale;
-        imp.animationCompression = ModelImporterAnimationCompression.Off;
+        ApplyAnimationCompression(imp);
         imp.SaveAndReimport();
     }
 

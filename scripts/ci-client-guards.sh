@@ -81,6 +81,7 @@ python3 scripts/test_asset_import_policy_meta.py
 python3 scripts/test_import_policy_rules.py
 python3 scripts/test_source_alpha.py
 python3 scripts/check-asset-import-policy.py
+python3 scripts/audit-asset-meta.py --check --summary
 
 python3 scripts/check-npc-monster-meter-contract.py
 python3 scripts/check-weapon-mesh-topology.py
@@ -96,6 +97,8 @@ python3 scripts/check-npc-material-coverage.py --self-test
 python3 scripts/check-npc-material-coverage.py
 python3 scripts/check-world-emitter-sources.py --self-test
 python3 scripts/check-world-emitter-sources.py
+python3 scripts/check-world-emitter-prefabs.py --self-test
+python3 scripts/check-world-emitter-prefabs.py
 python3 scripts/check-shader-depth-passes.py --self-test
 python3 scripts/check-shader-depth-passes.py
 python3 scripts/check-tree-wind-sway.py
@@ -131,6 +134,7 @@ FINEAGE_REQUIRE_CONTRACT_SYNC=1 python3 scripts/gen-magic-skill-use-kinds.py --c
   --backend "$(dirname "$(dirname "$backend_contract")")"
 python3 scripts/ci-unity-test-selection.py --self-check
 python3 scripts/test_ci_unity_test_selection.py
+python3 scripts/test_ci_pr_changed_paths.py
 # #2288: the Library cache key must be content-addressed, or every run reimports the asset tree.
 python3 scripts/test_ci_unity_library_cache.py
 python3 scripts/test_release_clients_platform_retry.py

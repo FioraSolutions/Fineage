@@ -54,6 +54,7 @@ public partial class AudioManager : MonoBehaviour
             _service = GetComponent<AudioService>();
         if (_service == null)
             _service = gameObject.AddComponent<AudioService>();
+        _service.EnsureClipHierarchy();
         _service.SyncInspectorVolumes(
             _masterVolume,
             _musicVolume,

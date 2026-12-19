@@ -59,7 +59,7 @@ public partial class BufferPanel : L2Window
 
         yield return new WaitForEndOfFrame();
 
-        _content.style.opacity = 0;
+        SyncVisibility();
     }
 
     private void OnDestroy()

@@ -436,7 +436,8 @@
     border-radius: 0;
 }
 
-.l2-scroll-view .unity-base-slider__tracker {
+.l2-scroll-view .unity-base-slider__tracker,
+.l2-scroll-windows .unity-base-slider__tracker {
     background-color: transparent;
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarBack');
     -unity-background-scale-mode: stretch-to-fill;
@@ -447,187 +448,82 @@
     border-radius: 0;
 }
 
-.l2-scroll-view .unity-base-slider__dragger {
-    min-width: 14px;
-    width: 14px;
-    margin-left: -3px;
-    background-image: resource('Data/UI/Assets/Scrollbar/SliderBar');
-    background-color: transparent;
-    -unity-slice-top: 0;
-    -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
-    border-width: 0;
-}
-
-.l2-scroll-windows .unity-base-slider__drag-container {
-    background-color: transparent;
-    min-width: 14px;
-    width: 14px;
-    padding: 0;
-    border-width: 0;
-    border-radius: 0;
-}
-
-.l2-scroll-windows.unity-slider {
-    background-color: transparent;
-    min-width: 14px;
-    width: 14px;
-    padding: 0;
-    border-width: 0;
-    border-radius: 5px;
-}
-
-.l2-scroll-windows .unity-base-slider--vertical {
-    min-width: 14px;
-    width: 14px;
-}
-
-.l2-scroll-windows .unity-scroller--vertical {
-    min-width: 14px;
-    width: 14px;
-}
-
-.l2-scroll-windows .unity-base-slider__tracker {
-    background-color: transparent;
-    min-width: 14px;
-    width: 14px;
-    padding: 0;
-    border-width: 0;
-    border-radius: 0;
-}
-
+.l2-scroll-view .unity-base-slider__dragger,
 .l2-scroll-windows .unity-base-slider__dragger {
     min-width: 14px;
     width: 14px;
     margin-left: -3px;
     background-image: resource('Data/UI/Assets/Scrollbar/SliderBar');
     background-color: transparent;
+    -unity-slice-top: 8;
+    -unity-slice-left: 0;
+    -unity-slice-bottom: 8;
+    -unity-slice-right: 2;
+    -unity-slice-scale: 1;
+    border-width: 0;
+}
+
+.l2-scroll-windows .unity-base-slider__drag-container,
+.l2-scroll-windows .unity-slider,
+.l2-scroll-windows .unity-base-slider--vertical,
+.l2-scroll-windows .unity-scroller--vertical {
+    background-color: transparent;
+    min-width: 14px;
+    width: 14px;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+}
+
+.l2-scroll-view .unity-scroller__high-button,
+.l2-scroll-windows .unity-scroller__high-button,
+.l2-scroll-view .unity-scroller__low-button,
+.l2-scroll-windows .unity-scroller__low-button {
+    background-color: transparent;
+    -unity-background-image-tint-color: rgb(255, 255, 255);
     -unity-slice-top: 0;
     -unity-slice-left: 0;
     -unity-slice-bottom: 2;
     -unity-slice-right: 2;
     -unity-slice-scale: 0;
+    width: 14px;
+    height: 14px;
     border-width: 0;
 }
 
+.l2-scroll-view .unity-scroller__high-button,
 .l2-scroll-windows .unity-scroller__high-button {
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownBtn');
 }
 
-.l2-scroll-windows .unity-scroller__high-button:active {
+.l2-scroll-view .unity-scroller__high-button:active,
+.l2-scroll-view .unity-scroller__high-button:active:hover,
+.l2-scroll-windows .unity-scroller__high-button:active,
+.l2-scroll-windows .unity-scroller__high-button:active:hover {
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
 }
 
-.l2-scroll-windows.unity-scroller__high-button:active:hover {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
-}
-
+.l2-scroll-view .unity-scroller__high-button:hover,
 .l2-scroll-windows .unity-scroller__high-button:hover {
     background-image: resource('Data/UI/Assets/Scrollbar/scrollbardownbtn_over');
 }
 
+.l2-scroll-view .unity-scroller__low-button,
 .l2-scroll-windows .unity-scroller__low-button {
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpBtn');
 }
 
-.l2-scroll-windows .unity-scroller__low-button:active {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpOnBtn');
-}
-
+.l2-scroll-view .unity-scroller__low-button:active,
+.l2-scroll-view .unity-scroller__low-button:active:hover,
+.l2-scroll-windows .unity-scroller__low-button:active,
 .l2-scroll-windows .unity-scroller__low-button:active:hover {
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpOnBtn');
 }
 
+.l2-scroll-view .unity-scroller__low-button:hover,
 .l2-scroll-windows .unity-scroller__low-button:hover {
     background-image: resource('Data/UI/Assets/Scrollbar/scrollbarupbtn_over');
 }
-
-.l2-scroll-windows .unity-scroller__high-button {
-    background-color: transparent;
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    -unity-slice-top: 0;
-    -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
-    width: 14px;
-    height: 14px;
-    border-width: 0;
-}
-
-.l2-scroll-windows .unity-scroller__low-button {
-    background-color: transparent;
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    -unity-slice-top: 0;
-    -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
-    width: 14px;
-    height: 14px;
-    border-width: 0;
-}
-
-.l2-scroll-view .unity-scroller__high-button {
-    background-color: transparent;
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    -unity-slice-top: 0;
-    -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
-    width: 14px;
-    height: 14px;
-    border-width: 0;
-}
-
-.l2-scroll-view .unity-scroller__low-button {
-    background-color: transparent;
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    -unity-slice-top: 0;
-    -unity-slice-left: 0;
-    -unity-slice-bottom: 2;
-    -unity-slice-right: 2;
-    -unity-slice-scale: 0;
-    width: 14px;
-    height: 14px;
-    border-width: 0;
-}
-
-.l2-scroll-view .unity-scroller__high-button {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownBtn');
-}
-
-.l2-scroll-view .unity-scroller__high-button:active {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
-}
-
-.l2-scroll-view .unity-scroller__high-button:active:hover {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
-}
-
-.l2-scroll-view .unity-scroller__high-button:hover {
-    background-image: resource('Data/UI/Assets/Scrollbar/scrollbardownbtn_over');
-}
-
-.l2-scroll-view .unity-scroller__low-button {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpBtn');
-}
-
-.l2-scroll-view .unity-scroller__low-button:active {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpOnBtn');
-}
-
-.l2-scroll-view .unity-scroller__low-button:active:hover {
-    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarUpOnBtn');
-}
-
-.l2-scroll-view .unity-scroller__low-button:hover {
-    background-image: resource('Data/UI/Assets/Scrollbar/scrollbarupbtn_over');
-}
-
 
 .l2-scroll-windows .unity-scroller,
 .l2-scroll-windows .scroll-view * {
@@ -887,7 +783,13 @@
     -unity-text-align: middle-center;
 }
 
+/* UITK ScrollView container order is [contentViewport, verticalScroller]:
+   row-reverse = scroller on LEFT (ChatWnd, SystemMsgWnd); row = scroller on RIGHT (Inventory, Skills). */
 .l2-scroll-view--left-column .unity-scroll-view__content-and-vertical-scroll-container {
+    flex-direction: row-reverse;
+}
+
+.l2-scroll-view--right-column .unity-scroll-view__content-and-vertical-scroll-container {
     flex-direction: row;
 }
 
@@ -1091,10 +993,17 @@
     top: 76px;
 }
 
+/* TargetStatusWnd.NpcInfo TreeCtrl: interface.xdat x=18 y=40, 158x33 (docs/ui-original/TargetStatusWnd.json). */
 .target-window .target-properties-row {
+    position: absolute;
+    left: 18px;
+    top: 40px;
+    width: 158px;
+    height: 33px;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: flex-start;
+    align-content: flex-start;
     margin: 0;
     padding: 0;
     max-width: none;
@@ -1143,8 +1052,7 @@
 
 /* Shared abnormal-status icon: same 24px cell as Status/Buffer SlotBuffer (and party trays). */
 .l2-abnormal-icon,
-.target-window .target-effect-icon,
-.target-window .target-property-icon {
+.target-window .target-effect-icon {
     width: 24px;
     height: 24px;
     min-width: 24px;
@@ -1184,6 +1092,31 @@
 
 .target-window .target-effect-icon .target-effect-timer {
     display: none;
+}
+
+/*
+  NpcInfo property icons. TargetStatusWnd.uc UpdateNpcInfoTree draws each icon 15x15
+  (u_nTextureWidth/Height = 15, lines 543-544) on an 18 px column pitch
+  (nOffSetX = ((i / 2) % 8) * 18, line 512): 8 per row. A new row starts 3 px below the
+  previous one (nOffSetY = 3, line 519), so two rows fill the 33 px NpcInfo tree.
+*/
+.target-window .target-property-icon {
+    width: 15px;
+    height: 15px;
+    min-width: 15px;
+    min-height: 15px;
+    max-width: 15px;
+    max-height: 15px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-left: 0;
+    margin-top: 0;
+    margin-right: 3px;
+    margin-bottom: 3px;
+    padding: 0;
+    overflow: hidden;
+    -unity-background-scale-mode: stretch-to-fill;
+    position: relative;
 }
 
 /* Interlude BuffWnd / SkillTray: 24px abnormal cells with 9px time/charge labels. */

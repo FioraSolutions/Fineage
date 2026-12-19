@@ -221,6 +221,21 @@ public static class L2EffectGeneratorPrefabBuilder
         {
             UcEmitterDefinition skipEmitter = emitters[skipIndex];
             string skipName = skipEmitter != null ? skipEmitter.EmitterName : null;
+            if (skipEmitter != null && skipEmitter.Disabled)
+            {
+                emitters.RemoveAt(skipIndex);
+                logLines.Add(planned.Label + ": skipped disabled emitter " + skipName);
+                continue;
+            }
+            if (skipEmitter != null &&
+                L2EffectGeneratorMaterialConfigurator.IsMeshEmitter(skipEmitter.ClassName) &&
+                string.IsNullOrWhiteSpace(skipEmitter.StaticMeshReference))
+            {
+                // UE2 UMeshEmitter::RenderParticles returns early when StaticMesh == None (e.g. Name="Dumy").
+                emitters.RemoveAt(skipIndex);
+                logLines.Add(planned.Label + ": skipped unbound MeshEmitter " + skipName + " (StaticMesh=None)");
+                continue;
+            }
             if (!L2EffectGeneratorAssetOverrides.ShouldSkipEmitter(planned.ClassName, skipName))
             {
                 continue;

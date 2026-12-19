@@ -20,6 +20,9 @@ public static class L2EffectUcEmitterParser
     private static readonly Regex InnerNameRegex =
         new Regex(@"^\s*Name=""(?<name>[^""]+)""\s*$", RegexOptions.Compiled);
 
+    private static readonly Regex DisabledRegex =
+        new Regex(@"^\s*Disabled=(?<value>True|False)\s*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     private static readonly Regex StaticMeshRegex =
         new Regex(@"^\s*StaticMesh=StaticMesh'(?<path>[^']+)'\s*$", RegexOptions.Compiled);
 
@@ -178,6 +181,13 @@ public static class L2EffectUcEmitterParser
             if (staticMeshMatch.Success)
             {
                 current.StaticMeshReference = staticMeshMatch.Groups["path"].Value;
+                continue;
+            }
+
+            Match disabledMatch = DisabledRegex.Match(line);
+            if (disabledMatch.Success)
+            {
+                current.Disabled = string.Equals(disabledMatch.Groups["value"].Value, "True", StringComparison.OrdinalIgnoreCase);
                 continue;
             }
 

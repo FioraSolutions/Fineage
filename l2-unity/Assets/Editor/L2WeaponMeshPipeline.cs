@@ -8,10 +8,9 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Audit and repair LineageWeapons mesh topology. Batchmode entry points mirror other L2 CLIs.
+/// Audit LineageWeapons mesh topology (UV coverage, no solidify shells). Batchmode entry points mirror other L2 CLIs.
 /// Unity -batchmode -nographics -quit -projectPath l2-unity
 ///   -executeMethod L2WeaponMeshPipeline.RunAuditCli
-///   -executeMethod L2WeaponMeshPipeline.RunFixCli
 ///   -executeMethod L2WeaponMeshPipeline.RunRebakeListCli
 /// Env:
 ///   FINEAGE_WEAPON_AUDIT_JSON=/tmp/weapon-mesh-audit.json
@@ -60,26 +59,6 @@ public static class L2WeaponMeshPipeline
         EditorApplication.Exit(ok ? 0 : 1);
     }
 
-    public static void RunFixCli()
-    {
-        int fixedCount = 0;
-        IList<WeaponMeshAuditRow> rows = CollectWeapongrpWeaponMeshes();
-        for (int i = 0; i < rows.Count; i++)
-        {
-            if (!rows[i].Mesh.IsDegenerate)
-                continue;
-            if (TryFixFbxMeshes(rows[i].FbxPath))
-            {
-                fixedCount++;
-                L2WeaponPrefabBuilder.TryRebuildPrefabForName(Path.GetFileNameWithoutExtension(rows[i].FbxPath));
-            }
-        }
-
-        AssetDatabase.SaveAssets();
-        Debug.Log("[WeaponMeshPipeline] fixed " + fixedCount + " FBX asset(s)");
-        EditorApplication.Exit(fixedCount > 0 ? 0 : rows.Any(r => r.Mesh.IsDegenerate) ? 1 : 0);
-    }
-
     public static void RunRebakeListCli()
     {
         var needsRebake = new List<string>();
@@ -97,7 +76,7 @@ public static class L2WeaponMeshPipeline
         Directory.CreateDirectory(Path.GetDirectoryName(listPath) ?? ".");
         File.WriteAllLines(listPath, needsRebake);
         Debug.Log(
-            "[WeaponMeshPipeline] meshes needing rebake/solidify: "
+            "[WeaponMeshPipeline] meshes failing the topology audit: "
             + needsRebake.Count
             + " -> "
             + listPath);
@@ -263,50 +242,6 @@ public static class L2WeaponMeshPipeline
         {
             return null;
         }
-    }
-
-    public static bool TryFixFbxMeshes(string fbxPath)
-    {
-        UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(fbxPath);
-        if (assets == null)
-        {
-            Debug.LogError("[WeaponMeshPipeline] missing asset " + fbxPath);
-            return false;
-        }
-
-        bool changed = false;
-        for (int i = 0; i < assets.Length; i++)
-        {
-            if (assets[i] is not Mesh mesh)
-                continue;
-            WeaponMeshTopology.Report before = WeaponMeshTopology.Analyze(mesh, mesh.name);
-            if (!before.IsDegenerate)
-                continue;
-            Mesh fixedMesh = WeaponMeshTopology.BuildSolidifiedMesh(mesh);
-            if (fixedMesh == null)
-                continue;
-            mesh.Clear();
-            mesh.vertices = fixedMesh.vertices;
-            mesh.triangles = fixedMesh.triangles;
-            mesh.RecalculateBounds();
-            mesh.RecalculateNormals();
-            EditorUtility.SetDirty(mesh);
-            changed = true;
-            WeaponMeshTopology.Report after = WeaponMeshTopology.Analyze(mesh, mesh.name);
-            Debug.Log(
-                "[WeaponMeshPipeline] solidified "
-                + fbxPath
-                + " mesh="
-                + mesh.name
-                + " opp "
-                + before.OppositeNormalPairRatio.ToString("F3")
-                + " -> "
-                + after.OppositeNormalPairRatio.ToString("F3"));
-        }
-
-        if (changed)
-            AssetDatabase.ImportAsset(fbxPath, ImportAssetOptions.ForceUpdate);
-        return changed;
     }
 
     static string SerializeAuditJson(IList<WeaponMeshAuditRow> rows)

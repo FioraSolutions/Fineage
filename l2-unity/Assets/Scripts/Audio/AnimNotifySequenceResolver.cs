@@ -101,14 +101,14 @@ public static class AnimNotifySequenceResolver
     public static string ResolveExistingOwner(string animationHint, string clipName)
     {
         AnimNotifyTable.Load();
-        if (AnimNotifyTable.TryCanonicalAnimation(animationHint, out string canonical))
+        if (TryCanonicalAnimationOrAlias(animationHint, out string canonical))
             return canonical;
 
         string stem = ClipMeshStem(clipName);
         while (!string.IsNullOrEmpty(stem))
         {
             string key = InterludeAnimationClipResolver.DeriveMeshAnimKey(stem);
-            if (AnimNotifyTable.TryCanonicalAnimation(key, out canonical))
+            if (TryCanonicalAnimationOrAlias(key, out canonical))
                 return canonical;
 
             int us = stem.IndexOf('_');
@@ -118,6 +118,18 @@ public static class AnimNotifySequenceResolver
         }
 
         return string.IsNullOrEmpty(animationHint) ? null : animationHint;
+    }
+
+    static bool TryCanonicalAnimationOrAlias(string key, out string canonical)
+    {
+        if (AnimNotifyTable.TryCanonicalAnimation(key, out canonical))
+            return true;
+        if (!string.IsNullOrEmpty(key)
+            && key.EndsWith("_anim", StringComparison.OrdinalIgnoreCase)
+            && AnimNotifyTable.TryCanonicalAnimation(key + "ation", out canonical))
+            return true;
+        canonical = null;
+        return false;
     }
 
     static string ClipMeshStem(string clipName)
