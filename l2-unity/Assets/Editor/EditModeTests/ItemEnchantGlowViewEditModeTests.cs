@@ -1,8 +1,27 @@
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 public sealed class ItemEnchantGlowViewEditModeTests
 {
+    const string MissingOfficialEnchantMeshError =
+        @"\[ItemEnchantGlowView\] Official enchant mesh not found at Resources/Data/Animations/LineageWeapons/rangesample\. Bake LineageWeapons\.rangesample or import the Interlude mesh; using procedural stand-in\.";
+
+    static bool OfficialEnchantMeshMissingLogPending()
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+        var viewType = typeof(ItemEnchantGlowView);
+        var official = (Mesh)viewType.GetField("_officialMesh", flags).GetValue(null);
+        bool logged = (bool)viewType.GetField("_proceduralStandInLogged", flags).GetValue(null);
+        return official == null && !logged;
+    }
+
+    static void ExpectMissingOfficialEnchantMeshLogIfPending()
+    {
+        if (OfficialEnchantMeshMissingLogPending())
+            LogAssert.Expect(LogType.Error, new Regex(MissingOfficialEnchantMeshError));
+    }
     [SetUp]
     public void SetUp()
     {
@@ -37,7 +56,7 @@ public sealed class ItemEnchantGlowViewEditModeTests
         Assert.AreEqual(expectedX, sx, 1e-3f);
     }
 
-    [Test]
+    [Test, Order(1)]
     public void ApplyWeapon_does_not_stretch_glow_to_renderer_bounds_length()
     {
         var weapon = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -55,6 +74,7 @@ public sealed class ItemEnchantGlowViewEditModeTests
             0f,
             0f);
 
+        ExpectMissingOfficialEnchantMeshLogIfPending();
         view.ApplyWeapon(placement, 15);
 
         Transform glow = weapon.transform.Find(ItemEnchantGlowView.ChildName);
