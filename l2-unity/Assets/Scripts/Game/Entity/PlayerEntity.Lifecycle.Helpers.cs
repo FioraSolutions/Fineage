@@ -16,6 +16,7 @@ public partial class PlayerEntity : Entity
             userGear.SyncArmorEnchantGlows();
         if (_gear != null)
             _gear.SyncEnchantGlows();
+        L2ActorPointLights.TryRegisterActorRoot(transform);
     }
 
     void OnDestroy()

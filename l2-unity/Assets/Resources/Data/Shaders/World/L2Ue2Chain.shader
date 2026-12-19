@@ -291,7 +291,10 @@ Shader "L2/World/Ue2Chain"
                     rgb += spec;
                 }
 
-                rgb = L2_LinearFog(rgb, IN.viewAbsZ);
+                // D3D9 fixed-function output is 8-bit UNORM [0, 1] before fog; without saturate,
+                // diffuse + SelfIllumination + Specular (e.g. DE Village lanterns DE_V_cube_deco3_c)
+                // exceeds 1.0 in URP HDR and blows out to white under bloom/tonemapping.
+                rgb = L2_LinearFog(saturate(rgb), IN.viewAbsZ);
                 return half4(rgb, alpha);
             }
             ENDHLSL
@@ -301,7 +304,7 @@ Shader "L2/World/Ue2Chain"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
-            ZWrite On
+            ZWrite [_ZWrite]
             ColorMask R
             Cull [_Cull]
 
@@ -348,7 +351,7 @@ Shader "L2/World/Ue2Chain"
         {
             Name "DepthNormalsOnly"
             Tags { "LightMode" = "DepthNormalsOnly" }
-            ZWrite On
+            ZWrite [_ZWrite]
             Cull [_Cull]
 
             HLSLPROGRAM

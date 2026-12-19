@@ -13,7 +13,7 @@ public sealed class OfficialWorldLightPlayback : MonoBehaviour
     const float PollSeconds = 0.5f;
     const float ActivationDistanceMeters = 85f;
     const float AnchorMoveThresholdSq = 16f; // 4 m
-    const int MaxActiveLights = 48;
+    const int MaxActiveLights = 24;
 
     readonly Dictionary<string, GameObject> _alive = new Dictionary<string, GameObject>();
     readonly List<OfficialWorldLightTable.Entry> _nearby = new List<OfficialWorldLightTable.Entry>();
@@ -162,6 +162,11 @@ public sealed class OfficialWorldLightPlayback : MonoBehaviour
         if (actorLight == null)
             actorLight = go.AddComponent<L2ActorLocalLight>();
         actorLight.radius = entry.UnityRange;
+        // UE2 static/actor point light peak is 0.5 * LightPlane (L2StaticMeshVertexLight.Paint)
+        // with smooth cubic Hermite falloff to 0 at radius in L2ActorPointLight.hlsl.
+        actorLight.constantAttenuation = 1f;
+        actorLight.linearAttenuation = 0f;
+        actorLight.actorColorScale = 0.5f;
     }
 
     void DespawnAll()

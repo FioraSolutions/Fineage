@@ -20,9 +20,16 @@ public static partial class L2ActorPointLights
         }
 
         Vector3 origin = Vector3.zero;
-        Camera cam = Camera.main;
-        if (cam != null)
-            origin = cam.transform.position;
+        if (_globalOriginTransform != null)
+        {
+            origin = _globalOriginTransform.position;
+        }
+        else
+        {
+            Camera cam = Camera.main;
+            if (cam != null)
+                origin = cam.transform.position;
+        }
         Fill(origin, GlobalPos, GlobalColor, GlobalAtten);
         Shader.SetGlobalVectorArray(PosId, GlobalPos);
         Shader.SetGlobalVectorArray(ColorId, GlobalColor);

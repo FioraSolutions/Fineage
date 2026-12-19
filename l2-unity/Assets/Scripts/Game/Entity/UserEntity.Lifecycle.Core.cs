@@ -40,6 +40,7 @@ public partial class UserEntity : NetworkEntity
             userGear.SyncArmorEnchantGlows();
         if (_gear != null)
             _gear.SyncEnchantGlows();
+        L2ActorPointLights.TryRegisterActorRoot(transform);
     }
 
     public override float UpdateRunSpeed(float speed)
