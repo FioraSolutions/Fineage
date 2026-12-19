@@ -1,0 +1,89 @@
+using NUnit.Framework;
+using UnityEngine;
+
+public sealed class ItemEnchantGlowViewEditModeTests
+{
+    [SetUp]
+    public void SetUp()
+    {
+        EnchantGlow.Reset();
+        EnchantGlow.LoadText(EnchantGlow.DefaultLevels);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        foreach (var view in Object.FindObjectsByType<ItemEnchantGlowView>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            Object.DestroyImmediate(view.gameObject);
+    }
+
+    [Test]
+    public void ComputeWeaponLocalTransform_matches_weapongrp_for_procedural_one_meter_rangesample()
+    {
+        EnchantGlowPlacement placement = EnchantGlowPlacement.From(
+            EnchantGlow.DefaultMesh,
+            1.4f,
+            0.7f,
+            0.7f,
+            14f,
+            0f,
+            0f);
+
+        EnchantGlow.ComputeWeaponLocalTransform(placement, 1f, out float px, out _, out _, out float sx, out float sy, out float sz);
+        float expectedX = 1.4f * (EnchantGlow.RangesampleNativeLengthUu * EnchantGlow.UuToMeters);
+        Assert.AreEqual(14f * EnchantGlow.UuToMeters, px, 1e-4f);
+        Assert.AreEqual(0.7f, sy, 1e-4f);
+        Assert.AreEqual(0.7f, sz, 1e-4f);
+        Assert.AreEqual(expectedX, sx, 1e-3f);
+    }
+
+    [Test]
+    public void ApplyWeapon_does_not_stretch_glow_to_renderer_bounds_length()
+    {
+        var weapon = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        weapon.name = "forgotten_blade_test";
+        Object.DestroyImmediate(weapon.GetComponent<BoxCollider>());
+        weapon.transform.localScale = new Vector3(2.5f, 0.05f, 0.2f);
+
+        var view = weapon.AddComponent<ItemEnchantGlowView>();
+        EnchantGlowPlacement placement = EnchantGlowPlacement.From(
+            EnchantGlow.DefaultMesh,
+            1.4f,
+            0.7f,
+            0.7f,
+            14f,
+            0f,
+            0f);
+
+        view.ApplyWeapon(placement, 15);
+
+        Transform glow = weapon.transform.Find(ItemEnchantGlowView.ChildName);
+        Assert.IsNotNull(glow);
+        float expectedX = 1.4f * (EnchantGlow.RangesampleNativeLengthUu * EnchantGlow.UuToMeters);
+        Assert.Less(glow.localScale.x, 2f, "Glow must not be stretched to weapon mesh bounds (broken spike)");
+        Assert.AreEqual(expectedX, glow.localScale.x, 0.02f);
+        Assert.AreEqual(0.14f, glow.localPosition.x, 0.01f);
+
+        Material mat = glow.GetComponent<MeshRenderer>().material;
+        Assert.IsTrue(mat.shader.name.Contains("EnchantGlow"));
+        Color baseColor = mat.GetColor("_BaseColor");
+        Assert.Greater(baseColor.r, baseColor.b, "Level +15 weapon glow is red-dominant per EnchantGlow table");
+        Assert.AreEqual(0.28f, baseColor.b, 0.001f);
+    }
+
+    [Test]
+    public void TryStyle_matches_interlude_weapon_color_steps()
+    {
+        Assert.True(EnchantGlow.TryStyle(EnchantGlow.KindWeapon, 7, out EnchantGlowStyle blue));
+        Assert.Greater(blue.B, blue.R);
+
+        Assert.True(EnchantGlow.TryStyle(EnchantGlow.KindWeapon, 15, out EnchantGlowStyle red15));
+        Assert.AreEqual(15, red15.Level);
+        Assert.Greater(red15.R, red15.B);
+        Assert.AreEqual(0.28f, red15.B, 0.001f);
+
+        Assert.True(EnchantGlow.TryStyle(EnchantGlow.KindWeapon, 16, out EnchantGlowStyle red16));
+        Assert.AreEqual(16, red16.Level);
+        Assert.Greater(red16.R, red16.B);
+    }
+}
