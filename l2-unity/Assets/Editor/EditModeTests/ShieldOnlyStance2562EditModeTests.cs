@@ -33,30 +33,20 @@ public sealed class ShieldOnlyStance2562EditModeTests
     }
 
     [Test]
-    public void Bare_hand_paperdoll_stays_hand()
-    {
-        CombatStyleProfile profile = CombatStyleProfileResolver.ResolveEquippedPaperdoll(null, null, null);
-        Assert.AreEqual("hand", profile.AnimSuffix);
-    }
-
-    [Test]
-    public void Shield_only_paperdoll_matches_sword_plus_shield_suffix()
+    public void Shield_only_combat_suffix_matches_one_hand_sword_stance()
     {
         WeapongrpTable table = WeapongrpTable.TryLoadForEditModeTests();
         Assert.IsTrue(table.WeaponGrps.TryGetValue(ImperialCrusaderShield, out Weapongrp shieldGrp));
 
-        var shieldWeapon = new Weapon(ImperialCrusaderShield, new ItemName(), shieldGrp);
         int swordId = FirstHandnessOneMeleeWeapon();
         Assert.IsTrue(table.WeaponGrps.TryGetValue(swordId, out Weapongrp swordGrp));
-        var swordWeapon = new Weapon(swordId, new ItemName(), swordGrp);
 
         CombatStyleProfile shieldOnly =
-            CombatStyleProfileResolver.ResolveEquippedPaperdoll(null, null, shieldWeapon);
-        CombatStyleProfile swordAndShield =
-            CombatStyleProfileResolver.ResolveEquippedPaperdoll(swordWeapon, null, shieldWeapon);
+            CombatStyleProfileResolver.Resolve(shieldGrp, ImperialCrusaderShield);
+        CombatStyleProfile oneHandSword = CombatStyleProfileResolver.Resolve(swordGrp, swordId);
 
         Assert.AreEqual("1HS", shieldOnly.AnimSuffix);
-        Assert.AreEqual(swordAndShield.AnimSuffix, shieldOnly.AnimSuffix);
+        Assert.AreEqual(oneHandSword.AnimSuffix, shieldOnly.AnimSuffix);
     }
 
     [Test]

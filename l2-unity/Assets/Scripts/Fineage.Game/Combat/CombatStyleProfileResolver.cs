@@ -20,21 +20,6 @@ public static class CombatStyleProfileResolver
 
     public static CombatStyleProfile ResolveBareHand() => CombatStyleProfile.BareHand;
 
-    /// <summary>
-    /// Locomotion / combat suffix from paperdoll priority: right weapon, left-hand weapon, left shield, bare hand.
-    /// Matches <see cref="LineageWarriorBodyWeapon.EquippedWeapon"/>.
-    /// </summary>
-    public static CombatStyleProfile ResolveEquippedPaperdoll(Weapon rightHand, Weapon leftHandWeapon, Weapon leftShield)
-    {
-        if (rightHand != null)
-            return Resolve(rightHand.Weapongrp, rightHand.Id);
-        if (leftHandWeapon != null)
-            return Resolve(leftHandWeapon.Weapongrp, leftHandWeapon.Id);
-        if (leftShield != null)
-            return Resolve(leftShield.Weapongrp, leftShield.Id);
-        return ResolveBareHand();
-    }
-
     public static CombatStyleProfile ResolveForWeaponType(WeaponType weaponType, int weaponItemId = 0)
     {
         if (weaponType == WeaponType.none)
