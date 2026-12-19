@@ -37,41 +37,49 @@ public sealed class QuestRadarLayoutEditModeTests
     }
 
     [Test]
-    public void BackIsDrawnBeforeTheArrow()
+    public void BackIsDrawnBeforeNorthAndSelf()
     {
-        // The bug was a part list without radar_back; an order that adds it after the arrow would still look wrong.
         Assert.AreEqual(QuestRadarLayout.Part.Back, QuestRadarLayout.DrawOrder[0]);
         Assert.Less(
             System.Array.IndexOf(QuestRadarLayout.DrawOrder, QuestRadarLayout.Part.Back),
-            System.Array.IndexOf(QuestRadarLayout.DrawOrder, QuestRadarLayout.Part.Arrow));
-        Assert.AreEqual((int)QuestRadarLayout.Part.Back, 0);
+            System.Array.IndexOf(QuestRadarLayout.DrawOrder, QuestRadarLayout.Part.North));
         Assert.Less(
-            (int)QuestRadarLayout.Part.Arrow,
-            (int)QuestRadarLayout.Part.North);
+            System.Array.IndexOf(QuestRadarLayout.DrawOrder, QuestRadarLayout.Part.North),
+            System.Array.IndexOf(QuestRadarLayout.DrawOrder, QuestRadarLayout.Part.Self));
     }
 
     [Test]
-    public void DrawOrderCoversEveryDrawnPartOnce()
+    public void DrawOrderCoversEveryHudPartOnceAndSkipsCentreArrow()
     {
-        Assert.AreEqual(5, QuestRadarLayout.DrawOrder.Length);
-        foreach (QuestRadarLayout.Part part in System.Enum.GetValues(typeof(QuestRadarLayout.Part)))
+        Assert.AreEqual(4, QuestRadarLayout.DrawOrder.Length);
+        Assert.IsFalse(System.Array.Exists(QuestRadarLayout.DrawOrder, p => p == QuestRadarLayout.Part.Arrow));
+        foreach (QuestRadarLayout.Part drawn in QuestRadarLayout.DrawOrder)
         {
             int count = 0;
-            foreach (QuestRadarLayout.Part drawn in QuestRadarLayout.DrawOrder)
+            foreach (QuestRadarLayout.Part again in QuestRadarLayout.DrawOrder)
             {
-                if (drawn == part)
+                if (again == drawn)
                     count++;
             }
 
-            Assert.AreEqual(1, count, "part " + part);
+            Assert.AreEqual(1, count, "part " + drawn);
         }
+    }
+
+    [Test]
+    public void NorthMarkIsSmallerThanTextureAndRetailRedTint()
+    {
+        Assert.Less(QuestRadarLayout.NorthPx, QuestRadarLayout.NorthTexturePx);
+        Assert.AreEqual(12f, QuestRadarLayout.NorthPx);
+        Assert.Greater(QuestRadarLayout.NorthTintColor.r, 0.9f);
+        Assert.Less(QuestRadarLayout.NorthTintColor.g, 0.1f);
+        Assert.Less(QuestRadarLayout.NorthTintColor.b, 0.1f);
     }
 
     [Test]
     public void EveryDrawnPartHasTheOriginalResource()
     {
         Assert.AreEqual("Data/UI/Map/Radar/radar_back", QuestRadarLayout.ResourcePath(QuestRadarLayout.Part.Back));
-        Assert.AreEqual("Data/UI/Map/Radar/radar_arrow", QuestRadarLayout.ResourcePath(QuestRadarLayout.Part.Arrow));
         Assert.AreEqual("Data/UI/Map/Radar/radar_n", QuestRadarLayout.ResourcePath(QuestRadarLayout.Part.North));
         Assert.AreEqual("Data/UI/Map/Radar/radar_myself", QuestRadarLayout.ResourcePath(QuestRadarLayout.Part.Self));
         Assert.AreEqual("Data/UI/Map/Radar/radar_target", QuestRadarLayout.ResourcePath(QuestRadarLayout.Part.Target));
@@ -82,11 +90,10 @@ public sealed class QuestRadarLayoutEditModeTests
     }
 
     [Test]
-    public void RimRadiusFromThe100DiscIs40()
+    public void RimRadiusUsesTheNorthMarkQuadSize()
     {
-        // Was _sizePx*0.5 - 16*0.5 - 2 = 41 with the 102 window; the 100 disc quad makes it 40 (the intended 1 px).
-        Assert.AreEqual(40f, QuestRadarLayout.DiscQuadPx * 0.5f - QuestRadarLayout.NorthPx * 0.5f - 2f);
-        Assert.AreEqual(40f, QuestRadarLayout.RimRadiusPx);
+        Assert.AreEqual(42f, QuestRadarLayout.DiscQuadPx * 0.5f - QuestRadarLayout.NorthPx * 0.5f - 2f);
+        Assert.AreEqual(42f, QuestRadarLayout.RimRadiusPx);
     }
 
     [Test]
@@ -94,7 +101,7 @@ public sealed class QuestRadarLayoutEditModeTests
     {
         QuestRadarLayout.PartRect(QuestRadarLayout.Part.North, out _, out float centredTop, out _);
         QuestRadarOrientation.NorthMarkRect(QuestRadarLayout.ContainerPx, out _, out float rimTop, out _);
-        Assert.AreEqual(43f, centredTop);
+        Assert.AreEqual(45f, centredTop);
         Assert.Less(rimTop, centredTop);
     }
 
@@ -106,6 +113,7 @@ public sealed class QuestRadarLayoutEditModeTests
         for (int i = 0; i < names.Length; i++)
             names[i] = QuestRadarLayout.UndrawnParts[i].QuadName;
 
+        Assert.Contains("radar_arrow", names);
         Assert.Contains("radar_time", names);
         Assert.Contains("radar_dot_enemy", names);
         Assert.Contains("radar_dot_party", names);

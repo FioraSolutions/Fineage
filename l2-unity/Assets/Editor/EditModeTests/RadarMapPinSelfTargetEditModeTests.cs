@@ -17,19 +17,13 @@ public sealed class RadarMapPinSelfTargetEditModeTests
     }
 
     [Test]
-    public void HeadingArrowIsFixedUpAndAlwaysDrawn()
+    public void CentreRadarArrowIsNotDrawnOnCompassHud()
     {
-        Assert.AreEqual(0f, QuestRadarOrientation.HeadingArrowRotationDegrees);
-
         string hud = ReadAsset("Scripts/UI/Game/Quest/QuestRadarHud.cs");
-        StringAssert.Contains("QuestRadarOrientation.HeadingArrowRotationDegrees", hud,
-            "radar_arrow must use the fixed heading rotation");
-        StringAssert.DoesNotContain("TargetArrowRotationDegrees", hud,
-            "radar_arrow must not turn toward the quest target");
-        int lateStart = hud.IndexOf("void LateUpdate");
-        string late = hud.Substring(lateStart, hud.IndexOf("void ApplyBackRotation") - lateStart);
-        StringAssert.DoesNotContain("_arrow.style.display = DisplayStyle.None", late,
-            "radar_arrow is the heading arrow and stays visible without a quest");
+        StringAssert.DoesNotContain("_arrow", hud, "retail compass HUD must not reference radar_arrow");
+        StringAssert.DoesNotContain("Part.Arrow", hud);
+        StringAssert.DoesNotContain("radar_arrow", hud);
+        StringAssert.DoesNotContain("TargetArrowRotationDegrees", hud);
     }
 
     [Test]
@@ -41,9 +35,10 @@ public sealed class RadarMapPinSelfTargetEditModeTests
     }
 
     [Test]
-    public void NorthMarkIsOriginalWhiteTextureAt16Quad()
+    public void NorthMarkUsesWhiteTextureTintedRedAtSmallerQuad()
     {
-        Assert.AreEqual(16f, QuestRadarLayout.NorthPx, "radar_n quad is the original 16x16 texture (glyph 11x11 inside)");
+        Assert.AreEqual(16f, QuestRadarLayout.NorthTexturePx);
+        Assert.AreEqual(12f, QuestRadarLayout.NorthPx);
         Assert.AreEqual("Data/UI/Map/Radar/radar_n", QuestRadarLayout.ResourcePath(QuestRadarLayout.Part.North));
 
         var tex = Resources.Load<Texture2D>("Data/UI/Map/Radar/radar_n");
@@ -59,14 +54,17 @@ public sealed class RadarMapPinSelfTargetEditModeTests
                 if (c.a < 128)
                     continue;
                 opaque++;
-                Assert.IsTrue(c.r > 200 && c.g > 200 && c.b > 200, "Interlude radar_n is white, got " + c);
+                Assert.IsTrue(c.r > 200 && c.g > 200 && c.b > 200, "Interlude radar_n texture is white, got " + c);
             }
             Assert.Greater(opaque, 0);
         }
 
+        Assert.Greater(QuestRadarLayout.NorthTintColor.r, 0.9f);
+        Assert.Less(QuestRadarLayout.NorthTintColor.g, 0.1f);
+
         string hud = ReadAsset("Scripts/UI/Game/Quest/QuestRadarHud.cs");
-        StringAssert.DoesNotContain("_north.style.unityBackgroundImageTintColor = new", hud,
-            "north mark must keep the original texture colour");
+        StringAssert.Contains("QuestRadarLayout.NorthTintColor", hud,
+            "north mark is retail red via tint on the white radar_n texture");
     }
 
     [Test]
