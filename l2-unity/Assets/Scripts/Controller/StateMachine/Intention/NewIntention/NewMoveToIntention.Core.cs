@@ -42,9 +42,16 @@ public partial class NewMoveToIntention : IntentionBase
             // Only skip when the packet itself is a zero-length stop AND we are already there.
             // Approach MoveState can arrive while the transform still sits on the previous
             // PositionCorrection — treating that as "arrived" left run-anim with no locomotion.
-            if (distToDest <= 0.12f && packetSpan <= 0.12f)
+            if (packetSpan <= 0.12f)
             {
                 L2PawnRange.ClearIgnoredPawn(DomainPacketServices.LocalPlayer);
+                if (distToDest <= 0.12f)
+                {
+                    StandIfSeated();
+                    return;
+                }
+
+                LocalMovementReconcile.OnZeroLengthMoveState(oldPosition);
                 StandIfSeated();
                 return;
             }
