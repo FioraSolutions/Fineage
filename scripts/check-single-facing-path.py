@@ -33,13 +33,10 @@ FACING_OWNERS = {
     # the service and the tracker themselves
     "Service/CombatFacingService.Facing.Core.cs",
     "Fineage.Controller/EntityAction/PawnFacingTracker.cs",
-    # local hero actions (intentions)
+    # local hero + remote pawn skill casts
     "Controller/StateMachine/Intention/NewIntention/NewAttackIntention.Core.cs",
-    "Controller/StateMachine/Intention/NewIntention/NewPhysicalSkillsIntention.Core.cs",
-    "Controller/StateMachine/Intention/NewIntention/NewMagicAttackIntention.cs",
-    # remote pawn actions (packets)
     "Controller/EntityAction/EntityActionAttack.Helpers.cs",
-    "Controller/EntityAction/EntityActionSkill.Cast.cs",
+    "Controller/EntityAction/SkillCastFacing.cs",
     # NPC dialog: the shop NPC faces the buyer until the window closes
     "Networking/Net/NetSession.ZoneApply.Shop.Buy.cs",
 }
