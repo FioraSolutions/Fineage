@@ -55,7 +55,13 @@ public partial class GameManager : MonoBehaviour, IGameManager
         int loginPort = ep.LoginPort > 0 ? ep.LoginPort : PlaytestEndpoint.DefaultLoginPort;
         int gamePort = ep.GamePort > 0 ? ep.GamePort : PlaytestEndpoint.DefaultGamePort;
 
-        FineageWireConfig.EnablePlaytestBackend(loginHost, loginPort, gameHost, gamePort);
+        FineageWireConfig.EnablePlaytestBackend(
+            loginHost,
+            loginPort,
+            gameHost,
+            gamePort,
+            ep.NetTlsSpkiPins,
+            ep.AllowedZoneHosts);
         Debug.Log("[Fineage] backend=remote-playtest login="
             + FineageWireConfig.LoginHost + ":" + FineageWireConfig.LoginPort
             + " zone=" + FineageWireConfig.ZoneHost + ":" + FineageWireConfig.ZonePort);
