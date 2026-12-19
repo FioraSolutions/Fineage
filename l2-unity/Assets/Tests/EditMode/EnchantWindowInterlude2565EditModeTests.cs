@@ -23,12 +23,20 @@ public sealed class EnchantWindowInterlude2565EditModeTests
     [Test]
     public void Inventory_slot_click_does_not_auto_fill_enchant_window()
     {
-        string path = Path.Combine(TestContext.CurrentContext.TestDirectory, RepoRoot,
-            "Assets/Scripts/UI/Game/Inventory/InventorySlot.Clicks.Core.cs");
-        Assert.IsTrue(File.Exists(path), path);
-        string source = File.ReadAllText(path);
-        Assert.IsFalse(source.Contains("TryGiveToEnchant"));
-        Assert.IsFalse(source.Contains("AddEnchantItem"));
+        string[] paths =
+        {
+            "Assets/Scripts/UI/Game/Inventory/InventorySlot.Clicks.Core.cs",
+            "Assets/Scripts/UI/Game/Inventory/InventorySlot.Clicks.Helpers.cs",
+            "Assets/Scripts/UI/Game/Inventory/GearSlot.Core.cs",
+        };
+        foreach (string relative in paths)
+        {
+            string path = Path.Combine(TestContext.CurrentContext.TestDirectory, RepoRoot, relative);
+            Assert.IsTrue(File.Exists(path), path);
+            string source = File.ReadAllText(path);
+            Assert.IsFalse(source.Contains("TryGiveToEnchant"), relative);
+            Assert.IsFalse(source.Contains("AddEnchantItem"), relative);
+        }
     }
 
     [Test]
