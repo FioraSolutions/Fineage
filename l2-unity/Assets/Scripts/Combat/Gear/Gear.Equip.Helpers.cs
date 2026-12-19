@@ -83,6 +83,19 @@ public partial class Gear
         _weaponRange = _combatStyle.AttackRangeUu;
     }
 
+    /// <summary>Recompute stance from the weapon that drives pawn animations (right, left weapon, shield, bare).</summary>
+    void RefreshCombatStyleFromEquippedWeapons()
+    {
+        if (_rightHandWeapon != null)
+            UpdateCombatStyleFromWeapon(_rightHandWeapon);
+        else if (_leftHandWeapon != null)
+            UpdateCombatStyleFromWeapon(_leftHandWeapon);
+        else if (_leftHandShield != null)
+            UpdateCombatStyleFromWeapon(_leftHandShield);
+        else
+            ApplyCombatStyleProfile(CombatStyleProfileResolver.ResolveBareHand());
+    }
+
     private void UpdateWeaponType(WeaponType weaponType)
     {
         ApplyCombatStyleProfile(CombatStyleProfileResolver.ResolveForWeaponType(weaponType));

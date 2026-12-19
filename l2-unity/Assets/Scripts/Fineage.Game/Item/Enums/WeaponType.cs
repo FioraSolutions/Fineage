@@ -68,6 +68,9 @@ public class WeaponTypeParser {
             case WeaponType.mbook:
                 // Interlude has no book swing set. Books attack with the one-hand clip.
                 return "1HS";
+            case WeaponType.shield:
+                // Shield-only uses WT_1HS stance (weapongrp handness 0 is not WT_HAND on the pawn).
+                return "1HS";
             default:
                 return "hand";
         }
