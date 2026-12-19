@@ -11,6 +11,8 @@ public static partial class NetNpcWindows
     static void ShowDeposit(NetWarehouseDepositList list)
     {
         NetNpcSession.OpenShop(list.NpcObjectId, 0);
+        if (list.NpcObjectId > 0)
+            NpcDialogClientFacing.OnDialogOpened(list.NpcObjectId);
         string title = "Private Warehouse (" + list.FeePerLine + " adena)";
         OpenDealer(title, "Inventory", "Deposit", ProductType.WHDepositList, BagProducts(list.Items), true, 0, list.Adena);
     }
@@ -18,6 +20,8 @@ public static partial class NetNpcWindows
     static void ShowWithdraw(NetWarehouseWithdrawList list)
     {
         NetNpcSession.OpenShop(list.NpcObjectId, 0);
+        if (list.NpcObjectId > 0)
+            NpcDialogClientFacing.OnDialogOpened(list.NpcObjectId);
         _balance.Weight = list.CurrentWeight;
         _balance.MaxWeight = list.MaxWeight;
         _hasBalance = true;

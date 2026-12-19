@@ -28,6 +28,8 @@ public partial class HtmlWindow
     {
         _pageKind = HtmlPageKind.Npc;
         NetNpcSession.OpenDialog(npcObjectId);
+        if (npcObjectId > 0)
+            NpcDialogClientFacing.OnDialogOpened(npcObjectId);
         string titled = html ?? "";
         if (string.IsNullOrEmpty(ExtractTitle(titled)))
         {

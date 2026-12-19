@@ -15,6 +15,8 @@ public static partial class NetNpcWindows
     static void ShowBuy(NetBuyList list)
     {
         NetNpcSession.OpenShop(list.NpcObjectId, list.ListId);
+        if (list.NpcObjectId > 0)
+            NpcDialogClientFacing.OnDialogOpened(list.NpcObjectId);
         var products = new List<Product>();
         if (list.Items != null)
         {
@@ -39,12 +41,16 @@ public static partial class NetNpcWindows
     static void ShowSell(NetSellList list)
     {
         NetNpcSession.OpenShop(list.NpcObjectId, 0);
+        if (list.NpcObjectId > 0)
+            NpcDialogClientFacing.OnDialogOpened(list.NpcObjectId);
         OpenDealer("Shop", "Inventory", "Sell", ProductType.SELL, SellProducts(list.Items), true, 0, _hasBalance ? _balance.Adena : 0);
     }
 
     static void ShowMulti(NetMultiSellList list)
     {
         NetNpcSession.OpenShop(list.NpcObjectId, list.ListId);
+        if (list.NpcObjectId > 0)
+            NpcDialogClientFacing.OnDialogOpened(list.NpcObjectId);
         MultiSellWindow window = MultiSellPacketServices.MultiSell;
         if (window == null || list.Entries == null)
             return;
