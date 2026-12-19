@@ -62,6 +62,9 @@ public partial class Gear : AbstractMeshManager
 
     public Transform ShieldAttachPoint => GetShieldBone();
 
+    /// <summary>World scale for held weapons/shields. NPC/monster gear keeps 1; UserGear uses Interlude Pawn.WeaponScale.</summary>
+    protected virtual float WeaponWorldScale => 1f;
+
     public virtual void Initialize(int ownderId, CharacterRaceAnimation raceId) {
         _ownerId = ownderId;
         _raceId = raceId;
