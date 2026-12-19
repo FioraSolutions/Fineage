@@ -24,7 +24,6 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
                 pooled.RestoreSharedMaterials();
             }
 
-            PooledNpcRendererVisibility.ResetForSpawn(objectToReturn);
             PooledNpcAnimatorLifecycle.ResetAnimators(objectToReturn);
         }
 

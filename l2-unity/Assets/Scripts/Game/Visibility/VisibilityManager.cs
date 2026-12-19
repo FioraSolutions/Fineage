@@ -86,6 +86,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         if (!_indexById.TryGetValue(entityId, out int removeIndex))
             return;
 
+        PawnCrowdDrawVisibility.ReleaseCrowdDrawOverrides(_entries[removeIndex].Root);
+
         int lastIndex = _entries.Count - 1;
         if (removeIndex != lastIndex)
         {
@@ -308,28 +310,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     // magenta box around the Gremlin), alpha overlays and skeleton placeholder meshes.
     static void ApplyCulledDraw(Transform root, CrowdDetailTier tier)
     {
-        bool hide = tier == CrowdDetailTier.TCulled;
-        // When showing a pawn again, include inactive children so a prior culled pool instance
-        // cannot keep forceRenderingOff on a renderer that was disabled mid-life.
-        bool includeInactive = !hide;
-        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(includeInactive);
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            Renderer r = renderers[i];
-            if (r == null)
-                continue;
-            if (IsPickVolumeRenderer(r))
-                continue;
-            if (r.forceRenderingOff != hide)
-                r.forceRenderingOff = hide;
-        }
-    }
-
-    static bool IsPickVolumeRenderer(Renderer renderer)
-    {
-        string n = renderer.name;
-        return !string.IsNullOrEmpty(n)
-            && n.IndexOf("click_area", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        PawnCrowdDrawVisibility.ApplyCulledDraw(root, tier == CrowdDetailTier.TCulled);
     }
 
     string FormatHistogram(int tracked)

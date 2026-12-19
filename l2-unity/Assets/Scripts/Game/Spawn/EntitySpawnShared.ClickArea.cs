@@ -31,6 +31,8 @@ public static partial class EntitySpawnShared
             SetLayer(area.gameObject, layer);
         }
 
+        EnsurePickVolumeRoot(area.gameObject);
+
         // click_area is a pick volume only. Imported prefabs keep a disabled cube MeshRenderer on it whose
         // material is not in the project; it must never draw, whatever later toggles Renderer.enabled.
         Renderer[] pickRenderers = area.GetComponentsInChildren<Renderer>(true);
@@ -44,6 +46,14 @@ public static partial class EntitySpawnShared
 
         if (area.GetComponent<Collider>() == null)
             FitClickCollider(go, area.gameObject);
+    }
+
+    static void EnsurePickVolumeRoot(GameObject clickAreaGo)
+    {
+        if (clickAreaGo == null)
+            return;
+        if (clickAreaGo.GetComponent<EntityPickVolumeRoot>() == null)
+            clickAreaGo.AddComponent<EntityPickVolumeRoot>();
     }
 
     static Transform FindClickArea(Transform root)

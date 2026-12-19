@@ -2,12 +2,12 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// #2518: pooled NPC/mob bodies must not respawn with VisibilityManager cull flags stuck on.
+/// #2518: crowd draw overrides must not stick on pooled pawn bodies after roster unregister.
 /// </summary>
 public sealed class PooledNpcVisibilityEditModeTests
 {
     [Test]
-    public void ResetForSpawn_clears_forceRenderingOff_on_body_not_click_area()
+    public void ReleaseCrowdDrawOverrides_clears_body_not_EntityPickVolumeRoot_renderers()
     {
         var root = new GameObject("gremlin_pool_probe");
         var body = new GameObject("body");
@@ -15,17 +15,18 @@ public sealed class PooledNpcVisibilityEditModeTests
         var bodyRenderer = body.AddComponent<MeshRenderer>();
         bodyRenderer.forceRenderingOff = true;
 
-        var pick = new GameObject("click_area");
-        pick.transform.SetParent(root.transform, false);
-        var pickRenderer = pick.AddComponent<MeshRenderer>();
+        var pickRoot = new GameObject(EntitySpawnShared.ClickAreaName);
+        pickRoot.transform.SetParent(root.transform, false);
+        pickRoot.AddComponent<EntityPickVolumeRoot>();
+        var pickRenderer = pickRoot.AddComponent<MeshRenderer>();
         pickRenderer.enabled = false;
         pickRenderer.forceRenderingOff = true;
 
         try
         {
-            PooledNpcRendererVisibility.ResetForSpawn(root);
-            Assert.IsFalse(bodyRenderer.forceRenderingOff, "body mesh must draw after pool checkout");
-            Assert.IsTrue(pickRenderer.forceRenderingOff, "click_area stays off by design");
+            PawnCrowdDrawVisibility.ReleaseCrowdDrawOverrides(root.transform);
+            Assert.IsFalse(bodyRenderer.forceRenderingOff, "body mesh must draw after roster release");
+            Assert.IsTrue(pickRenderer.forceRenderingOff, "pick-volume renderer stays off by policy");
         }
         finally
         {
@@ -34,7 +35,7 @@ public sealed class PooledNpcVisibilityEditModeTests
     }
 
     [Test]
-    public void ResetForSpawn_clears_forceRenderingOff_on_inactive_child_renderer()
+    public void ReleaseCrowdDrawOverrides_clears_inactive_child_renderer()
     {
         var root = new GameObject("inactive_cull_probe");
         var child = new GameObject("skinned");
@@ -45,12 +46,30 @@ public sealed class PooledNpcVisibilityEditModeTests
 
         try
         {
-            PooledNpcRendererVisibility.ResetForSpawn(root);
-            Assert.IsFalse(smr.forceRenderingOff, "inactive culled renderer must reset for respawn");
+            PawnCrowdDrawVisibility.ReleaseCrowdDrawOverrides(root.transform);
+            Assert.IsFalse(smr.forceRenderingOff, "inactive culled renderer must reset when leaving roster");
         }
         finally
         {
             Object.DestroyImmediate(root);
         }
+    }
+
+    [Test]
+    public void IsExcludedFromCrowdDraw_uses_EntityPickVolumeRoot_not_name()
+    {
+        var root = new GameObject("pawn");
+        var misnamed = new GameObject("body_mesh");
+        misnamed.transform.SetParent(root.transform, false);
+        var r = misnamed.AddComponent<MeshRenderer>();
+        Assert.IsFalse(PawnCrowdDrawVisibility.IsExcludedFromCrowdDraw(r));
+
+        var pick = new GameObject("not_click_area_label");
+        pick.transform.SetParent(root.transform, false);
+        pick.AddComponent<EntityPickVolumeRoot>();
+        var pickRenderer = pick.AddComponent<MeshRenderer>();
+        Assert.IsTrue(PawnCrowdDrawVisibility.IsExcludedFromCrowdDraw(pickRenderer));
+
+        Object.DestroyImmediate(root);
     }
 }

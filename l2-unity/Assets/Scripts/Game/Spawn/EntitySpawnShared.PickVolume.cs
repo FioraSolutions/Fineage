@@ -46,6 +46,8 @@ public static partial class EntitySpawnShared
         if (layer >= 0)
             SetLayer(area.gameObject, layer);
 
+        EnsurePickVolumeRoot(area.gameObject);
+
         Collider[] existing = area.GetComponents<Collider>();
         BoxCollider box = null;
         for (int i = 0; i < existing.Length; i++)
