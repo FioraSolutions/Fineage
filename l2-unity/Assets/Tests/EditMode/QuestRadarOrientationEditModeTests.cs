@@ -36,8 +36,8 @@ public sealed class QuestRadarOrientationEditModeTests
     {
         QuestRadarOrientation.NorthMarkRect(QuestRadarLayout.ContainerPx, out float left, out float top,
             out float sizePx);
-        Assert.AreEqual(16f, sizePx);
-        Assert.AreEqual(43f, left);
+        Assert.AreEqual(12f, sizePx);
+        Assert.AreEqual(45f, left);
         float center = QuestRadarLayout.ContainerPx * 0.5f;
         float expectedTop = center
                             - QuestRadarLayout.RimRadiusPx * QuestRadarOrientation.DiscVerticalScale
@@ -72,15 +72,15 @@ public sealed class QuestRadarOrientationEditModeTests
         QuestRadarOrientation.RimBlipRect(container, QuestRadarOrientation.NorthRimBearingRad(0f), 1f,
             QuestRadarLayout.NorthPx, out _, out float topNorth);
         Assert.AreEqual(
-            center - QuestRadarLayout.RimRadiusPx * QuestRadarOrientation.DiscVerticalScale - 8f,
+            center - QuestRadarLayout.RimRadiusPx * QuestRadarOrientation.DiscVerticalScale - 6f,
             topNorth,
             Epsilon);
 
         float faceEast = QuestRadarOrientation.CameraForwardAngleRad(Vector3.forward);
         QuestRadarOrientation.RimBlipRect(container, QuestRadarOrientation.NorthRimBearingRad(faceEast), 1f,
             QuestRadarLayout.NorthPx, out float leftEast, out float topEast);
-        Assert.Less(leftEast, center - 8f);
-        Assert.AreEqual(center - 8f, topEast, Epsilon);
+        Assert.Less(leftEast, center - 6f);
+        Assert.AreEqual(center - 6f, topEast, Epsilon);
     }
 
     [Test]

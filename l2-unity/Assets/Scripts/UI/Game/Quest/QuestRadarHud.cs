@@ -2,11 +2,9 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Compass in <c>RadarContainerWnd</c> (102×102). <c>radar_arrow</c> is the heading arrow: it is always drawn
-/// and always points straight up (the top of the screen is the camera heading), it never turns to a quest.
-/// Y-squash lives on <c>RadarDiscTilt</c> only; <c>radar_back</c>
-/// and <c>radar_arrow</c> rotate inside it without inheriting each other's angle. <c>radar_n</c> and
-/// <c>radar_target</c> sit on the compass with elliptical rim math (readable N, no double rotation).
+/// Compass in <c>RadarContainerWnd</c> (102×102). Retail Interlude draws the metal <c>radar_back</c> disc (Y-squash
+/// on <c>RadarDiscTilt</c>), a red <c>radar_n</c> on the rim, centre <c>radar_myself</c>, and quest blips — not the
+/// centre blue heading ring (#2570). <c>radar_n</c> and <c>radar_target</c> use elliptical rim math.
 /// </summary>
 public sealed class QuestRadarHud : MonoBehaviour
 {
@@ -16,7 +14,6 @@ public sealed class QuestRadarHud : MonoBehaviour
     VisualElement _compass;
     VisualElement _discTilt;
     VisualElement _back;
-    VisualElement _arrow;
     VisualElement _north;
     VisualElement _target;
     VisualElement _self;
@@ -48,10 +45,6 @@ public sealed class QuestRadarHud : MonoBehaviour
         float faceAng = QuestRadarOrientation.CameraForwardAngleRad(fwd);
         ApplyBackRotation(faceAng);
         PlaceNorthOnRim(faceAng);
-
-        // Heading arrow: fixed, pointing up, drawn with or without a tracked quest.
-        _arrow.style.display = DisplayStyle.Flex;
-        ApplyZRotation(_arrow, QuestRadarOrientation.HeadingArrowRotationDegrees);
 
         QuestTargetService.CollectRadarTargets(_targets);
         if (_targets.Count == 0)
@@ -110,7 +103,8 @@ public sealed class QuestRadarHud : MonoBehaviour
         if (root == null)
             return false;
 
-        var textures = new Texture2D[QuestRadarLayout.DrawOrder.Length];
+        int partSlotCount = System.Enum.GetNames(typeof(QuestRadarLayout.Part)).Length;
+        var textures = new Texture2D[partSlotCount];
         for (int i = 0; i < QuestRadarLayout.DrawOrder.Length; i++)
         {
             QuestRadarLayout.Part part = QuestRadarLayout.DrawOrder[i];
@@ -176,13 +170,9 @@ public sealed class QuestRadarHud : MonoBehaviour
         _back = Image(textures[(int)QuestRadarLayout.Part.Back], backSize, backLeft, backTop);
         _discTilt.Add(_back);
 
-        QuestRadarLayout.PartRect(QuestRadarLayout.Part.Arrow, _sizePx, out float arrowLeft, out float arrowTop,
-            out float arrowSize);
-        _arrow = Image(textures[(int)QuestRadarLayout.Part.Arrow], arrowSize, arrowLeft, arrowTop);
-        _discTilt.Add(_arrow);
-
         QuestRadarOrientation.NorthMarkRect(_sizePx, out float northLeft, out float northTop, out float northSize);
         _north = Image(textures[(int)QuestRadarLayout.Part.North], northSize, northLeft, northTop);
+        _north.style.unityBackgroundImageTintColor = new StyleColor(QuestRadarLayout.NorthTintColor);
         _compass.Add(_north);
 
         QuestRadarLayout.PartRect(QuestRadarLayout.Part.Self, _sizePx, out float selfLeft, out float selfTop,
@@ -193,7 +183,7 @@ public sealed class QuestRadarHud : MonoBehaviour
         _target = Image(textures[(int)QuestRadarLayout.Part.Target], QuestRadarLayout.TargetPx, 0f, 0f);
         _compass.Add(_target);
 
-        if (_back == null || _arrow == null || _north == null || _self == null || _target == null)
+        if (_back == null || _north == null || _self == null || _target == null)
         {
             Debug.LogError("[QuestRadar] the part table produced a radar without one of its drawn parts.");
             _assetsFailed = true;
@@ -201,11 +191,8 @@ public sealed class QuestRadarHud : MonoBehaviour
         }
 
         SetRotationOriginCenter(_back);
-        SetRotationOriginCenter(_arrow);
 
-        _arrow.style.display = DisplayStyle.None;
         _target.style.display = DisplayStyle.None;
-        _north.style.unityBackgroundImageTintColor = StyleKeyword.Null;
 
         VisualElement icons = new VisualElement { name = "RadarWnd" };
         icons.pickingMode = PickingMode.Ignore;
