@@ -60,4 +60,49 @@ public sealed class WorldPlacementEditModeTests
         Assert.AreEqual(mesh, WorldGrounding.PickHeight(serverY, ys), 0.001f);
         Assert.LessOrEqual(Mathf.Abs(mesh - serverY), WorldGrounding.SnapToleranceMeters);
     }
+
+    /// <summary>
+    /// Temple of Pa'agrio–style stepped floors (#2494 / #2247): server Y on the lower deck
+    /// must not snap to an upper lip ~30 m above because the visual Y drifted upward.
+    /// </summary>
+    [Test]
+    public void Stepped_floor_picks_deck_nearest_server_y_not_visual_drift()
+    {
+        float serverY = -12.8f;
+        float lowerDeck = -12.5f;
+        float upperLip = 16.838f;
+        var decks = new List<float> { lowerDeck, upperLip };
+
+        Assert.AreEqual(lowerDeck, WorldGrounding.PickHeight(serverY, decks), 0.001f);
+
+        float driftedVisualY = 15f;
+        Assert.AreEqual(
+            upperLip,
+            WorldGrounding.PickHeight(driftedVisualY, decks),
+            0.001f,
+            "visual Y must not drive grounding on multi-layer steps");
+    }
+
+    [Test]
+    public void Stepped_floor_rejects_upper_lip_when_server_y_is_on_lower_deck()
+    {
+        float serverY = -12.8f;
+        float upperLip = 16.838f;
+        var ys = new List<float> { upperLip };
+        Assert.AreEqual(serverY, WorldGrounding.PickHeight(serverY, ys), 0.001f);
+        Assert.IsFalse(WorldGrounding.TryPick(serverY, ys, out _));
+    }
+
+    [Test]
+    public void Near_tie_on_stairs_still_prefers_higher_only_within_band()
+    {
+        float serverY = 16f;
+        float lowerStep = 15.6f;
+        float upperStep = 16.35f;
+        Assert.LessOrEqual(Mathf.Abs(upperStep - lowerStep), WorldGrounding.NearTieMeters + 0.01f);
+        Assert.AreEqual(upperStep, WorldGrounding.PickHeight(serverY, new List<float> { lowerStep, upperStep }), 0.001f);
+
+        float farUpper = serverY + WorldGrounding.NearTieMeters + 1f;
+        Assert.AreEqual(lowerStep, WorldGrounding.PickHeight(serverY, new List<float> { lowerStep, farUpper }), 0.001f);
+    }
 }
