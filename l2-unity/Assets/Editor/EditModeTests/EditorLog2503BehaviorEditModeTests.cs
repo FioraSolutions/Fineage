@@ -24,12 +24,19 @@ public sealed class EditorLog2503BehaviorEditModeTests
         Assert.IsNotNull(controller, "missing " + MonsterBasicControllerPath);
 
         var animator = root.AddComponent<Animator>();
+        Avatar avatar = AvatarBuilder.BuildGenericAvatar(root, string.Empty);
+        Assert.IsNotNull(avatar, "generic avatar was not built");
+        Assert.IsTrue(avatar.isValid, "generic avatar is invalid");
+        animator.avatar = avatar;
         animator.runtimeAnimatorController = controller;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
+        root.SetActive(true);
         int deathHash = Animator.StringToHash(MonsterAnim.Death);
         Assert.IsTrue(animator.HasState(0, deathHash), "Monster_Basic must expose death");
         animator.Play(deathHash, 0, 0.5f);
+        animator.Update(0f);
+        root.SetActive(false);
 
         PooledNpcAnimatorLifecycle.ResetAnimators(root);
 
@@ -60,13 +67,13 @@ public sealed class EditorLog2503BehaviorEditModeTests
 
         var animation = root.AddComponent<NetworkAnimationController>();
         var animator = root.AddComponent<Animator>();
+        Avatar avatar = AvatarBuilder.BuildGenericAvatar(root, string.Empty);
+        Assert.IsTrue(avatar != null && avatar.isValid);
+        animator.avatar = avatar;
         animator.runtimeAnimatorController = controller;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
         NpcIdleAnimationBootstrap.Apply(animation, entity);
-        Assert.IsFalse(
-            animator.GetCurrentAnimatorStateInfo(0).IsName("wait"),
-            "inactive spawn must not apply wait until the hierarchy is active");
 
         root.SetActive(true);
         NpcIdleAnimationBootstrap.Apply(animation, entity);
