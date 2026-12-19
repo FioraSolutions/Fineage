@@ -55,7 +55,8 @@ public partial class PlayerShortcuts : MonoBehaviour
                     Now = now,
                 };
 
-                bool allowRepeat = SkillbarHotkeyRepeatPolicy.AllowHoldRepeat(shortcut);
+                bool allowRepeat = SkillbarHotkeyRepeatPolicy.AllowHoldRepeat(
+                    shortcut, SkillToggleRules.IsToggle, NetAutoShot.IsShotItem);
                 ref SkillbarHotkeyRepeatEngine.SlotState state = ref _hotkeyRepeat[bar, shortcut.Slot];
                 if (SkillbarHotkeyRepeatEngine.Advance(ref state, in frame, allowRepeat, out bool fire) && fire)
                 {

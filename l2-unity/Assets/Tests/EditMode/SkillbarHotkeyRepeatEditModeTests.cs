@@ -122,8 +122,14 @@ public sealed class SkillbarHotkeyRepeatEditModeTests
     {
         var sit = new Shortcut(2, 0, Shortcut.TYPE_ACTION, (int)ActionType.Sit, 0);
         var walkRun = new Shortcut(3, 0, Shortcut.TYPE_ACTION, (int)ActionType.WalkRun, 0);
-        Assert.IsFalse(SkillbarHotkeyRepeatPolicy.AllowHoldRepeat(sit));
-        Assert.IsFalse(SkillbarHotkeyRepeatPolicy.AllowHoldRepeat(walkRun));
+        Assert.IsFalse(SkillbarHotkeyRepeatPolicy.AllowHoldRepeat(sit, null, null));
+        Assert.IsFalse(SkillbarHotkeyRepeatPolicy.AllowHoldRepeat(walkRun, null, null));
+
+        var toggleSkill = new Shortcut(0, 0, Shortcut.TYPE_SKILL, 226, 1);
+        Assert.IsFalse(SkillbarHotkeyRepeatPolicy.AllowHoldRepeat(toggleSkill, (id, _) => id == 226, null));
+
+        var soulShot = new Shortcut(1, 0, Shortcut.TYPE_ITEM, 5, 1835);
+        Assert.IsFalse(SkillbarHotkeyRepeatPolicy.AllowHoldRepeat(soulShot, null, id => id == 1835));
     }
 
     [Test]
@@ -145,6 +151,7 @@ public sealed class SkillbarHotkeyRepeatEditModeTests
             UnityEngine.Application.dataPath + "/Scripts/Game/ShortCut/PlayerShortcuts.Helpers.cs");
         Assert.That(helpers, Does.Contain("SkillbarHotkeyRepeatEngine.Advance"));
         Assert.That(helpers, Does.Contain("SkillbarHotkeyRepeatPolicy.AllowHoldRepeat"));
+        Assert.That(helpers, Does.Contain("SkillToggleRules.IsToggle"));
         Assert.That(helpers, Does.Contain("SkillbarHotkeyRepeatGate.IsSuppressed"));
 
         string input = System.IO.File.ReadAllText(
