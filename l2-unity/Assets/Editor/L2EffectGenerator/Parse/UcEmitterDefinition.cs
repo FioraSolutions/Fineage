@@ -157,7 +157,7 @@ public sealed class UcEmitterDefinition
     {
         get
         {
-            return string.Equals(StartLocationShape, "PTLS_Polar", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(L2EffectUcEmitterParser.NormalizeStartLocationShape(StartLocationShape), "PTLS_Polar", StringComparison.OrdinalIgnoreCase);
         }
     }
 
@@ -165,7 +165,7 @@ public sealed class UcEmitterDefinition
     {
         get
         {
-            return string.Equals(StartLocationShape, "PTLS_Sphere", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(L2EffectUcEmitterParser.NormalizeStartLocationShape(StartLocationShape), "PTLS_Sphere", StringComparison.OrdinalIgnoreCase);
         }
     }
 
