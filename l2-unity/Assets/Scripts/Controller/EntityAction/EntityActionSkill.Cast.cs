@@ -4,28 +4,8 @@ using UnityEngine;
 
 public partial class EntityActionSkill
 {
-    void BeginFacing(Entity entity, MagicSkillUseDto magic, Entity target, bool selfCast)
+    void BeginFacing(Entity entity, MagicSkillUseDto magic, Entity target)
     {
-        if (entity.Identity == null)
-            return;
-
-        int objectId = entity.Identity.Id;
-        if (selfCast || target == null)
-        {
-            CombatPacketServices.Facing?.EndFollow(objectId, "skill-self-or-no-target");
-            return;
-        }
-
-        bool follow = IsMagicSkill(magic) || CombatFacingService.IsUsingBow(entity);
-        if (follow)
-        {
-            int rate = IsMagicSkill(magic)
-                ? L2PawnYaw.MagicRotationRateYaw
-                : L2PawnYaw.RotationRateYaw;
-            CombatPacketServices.EnsureFacing().BeginFollow(objectId, entity.transform, target.transform, rate);
-            return;
-        }
-
-        CombatPacketServices.EnsureFacing().TurnOnce(objectId, entity.transform, target.transform);
+        SkillCastFacing.Apply(entity, magic, target);
     }
 }

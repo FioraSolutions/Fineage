@@ -15,6 +15,11 @@ public partial class PlayerController
     {
         if (_pawnYaw == null)
             return;
+        if (DomainPacketServices.LocalPlayer?.Identity != null
+            && CombatPacketServices.Facing != null
+            && CombatPacketServices.Facing.HasFollow(DomainPacketServices.LocalPlayer.Identity.Id))
+            return;
+
         EnsureYawDrive();
         _pawnYaw.RequestLook(_yawDrive, transform, worldLookPoint, L2PawnYaw.RotationRateYaw);
         if (_yawDrive != null && _yawDrive.TryConsumeStep(deltaTime, out Quaternion rot))

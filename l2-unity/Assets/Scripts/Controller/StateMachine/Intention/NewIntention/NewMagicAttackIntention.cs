@@ -19,20 +19,7 @@ public class NewMagicAttackIntention : IntentionBase
 
             int objectId = _stateMachine.Player.Identity.Id;
             ControllerPacketServices.Animations.SetSpTimeAtk(objectId, useSkill.HitTime);
-            Entity targetEntity = ControllerPacketServices.GameWorld.GetEntityNoLockSync(useSkill.TargetId);
-            // Live follow until shoot; self-cast skips facing.
-            if (objectId != useSkill.TargetId && targetEntity != null)
-            {
-                CombatPacketServices.EnsureFacing().BeginFollow(
-                    objectId,
-                    ControllerPacketServices.Player.transform,
-                    targetEntity.transform,
-                    L2PawnYaw.MagicRotationRateYaw);
-            }
-            else
-            {
-                CombatPacketServices.Facing?.EndFollow(objectId, "self-or-no-target");
-            }
+            SkillCastFacing.ApplyLocalHero(_stateMachine.Player, useSkill);
 
             IfUseSelf(objectId, useSkill);
 
