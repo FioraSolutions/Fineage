@@ -56,9 +56,9 @@ public sealed class PlayerLocomotionPoseSyncEditModeTests
         controller.AddLayer(layer);
         AnimatorStateMachine sm = layer.stateMachine;
         sm.name = "Base";
-        AnimatorState stateHand = sm.AddState("wait_hand", false);
+        AnimatorState stateHand = sm.AddState("wait_hand");
         stateHand.motion = clipHand;
-        AnimatorState state1hs = sm.AddState("wait_1hs", false);
+        AnimatorState state1hs = sm.AddState("wait_1hs");
         state1hs.motion = clip1hs;
         sm.defaultState = stateHand;
         var transition = stateHand.AddTransition(state1hs);
@@ -101,7 +101,7 @@ public sealed class PlayerLocomotionPoseSyncEditModeTests
         var layer = new AnimatorControllerLayer { name = "Base", stateMachine = new AnimatorStateMachine() };
         controller.AddLayer(layer);
         AnimatorStateMachine sm = layer.stateMachine;
-        AnimatorState state1hs = sm.AddState("wait_1hs", false);
+        AnimatorState state1hs = sm.AddState("wait_1hs");
         state1hs.motion = clip1hs;
         sm.defaultState = state1hs;
 
