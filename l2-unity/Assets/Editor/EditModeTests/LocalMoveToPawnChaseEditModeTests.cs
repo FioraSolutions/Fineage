@@ -22,7 +22,17 @@ public sealed class LocalMoveToPawnChaseEditModeTests
             ?.Invoke(_machine, null);
         PlayerStatePacketServices.Bind(_machine);
         _machine.ChangeState(PlayerState.ATTACKING);
-        _machine.ChangeIntention(Intention.INTENTION_ATTACK);
+        // Attack intention Enter without AttackDto flips back to IDLE (IsSuccessAttack); set the latch
+        // the way a real rx.Attack packet leaves it.
+        SetIntentionWithoutEnter(_machine, Intention.INTENTION_ATTACK);
+    }
+
+    static void SetIntentionWithoutEnter(PlayerStateMachine machine, Intention intention)
+    {
+        FieldInfo field = typeof(PlayerStateMachine).GetField("_currentIntention",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(field);
+        field.SetValue(machine, intention);
     }
 
     [TearDown]
