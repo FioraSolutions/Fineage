@@ -40,7 +40,7 @@ public partial class EnchantWindow
                 if (isSuccess)
                 {
                     _textLabel.style.marginTop = 5;
-                    var itemInstance =  InventoryPacketServices.Inventory.GetItem(_selectItem.ObjectId);
+                    ItemInstance itemInstance = _selectItem;
                     SetTextLabel(itemInstance);
                     await PlayAnim(_loadingAnimSuccessPng, animElement, 0.7f);
                 }
@@ -54,8 +54,6 @@ public partial class EnchantWindow
 
             animElement.style.display = DisplayStyle.None;
             animElement.style.marginTop = 0;
-            if (_pendingCloseFromServer)
-                CloseFromServer();
         }
   
     }
