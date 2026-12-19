@@ -35,9 +35,7 @@ public sealed class ChangeWaitTypeSitStandGroundingEditModeTests
         Vector3 reference = InterludeChangeWaitTypeApply.ResolveUserPlacementReference(
             entity, WaitType.WT_SITTING, elevatedPacket, current);
 
-        Assert.AreEqual(current.y, reference.y, 1e-5f, "sit/stand must not adopt server sit Z");
-        Assert.AreEqual(elevatedPacket.x, reference.x, 1e-5f);
-        Assert.AreEqual(elevatedPacket.z, reference.z, 1e-5f);
+        Assert.AreEqual(current, reference, "sit/stand must stay on the current rooted deck, not the wire vector");
 
         Vector3 fakeDeath = InterludeChangeWaitTypeApply.ResolveUserPlacementReference(
             entity, WaitType.WT_START_FAKEDEATH, elevatedPacket, current);
@@ -66,7 +64,7 @@ public sealed class ChangeWaitTypeSitStandGroundingEditModeTests
 
         float rootBefore = _pawn.transform.position.y;
         Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(groundedRoot);
-        l2.y += 200f;
+        l2.z += 200f;
         var dto = ChangeWaitTypeDto.FromNet(
             _hero.Identity.Id,
             (int)WaitType.WT_SITTING,
@@ -102,7 +100,7 @@ public sealed class ChangeWaitTypeSitStandGroundingEditModeTests
 
         float rootBefore = _pawn.transform.position.y;
         Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(_pawn.transform.position);
-        l2.y += 180f;
+        l2.z += 180f;
         var dto = ChangeWaitTypeDto.FromNet(
             _remote.Identity.Id,
             (int)WaitType.WT_SITTING,
@@ -118,13 +116,18 @@ public sealed class ChangeWaitTypeSitStandGroundingEditModeTests
     [Test]
     public void SettlePosition_failed_ground_leaves_transform_and_server_unchanged()
     {
+        _floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        _floor.name = "walk_floor";
+        _floor.transform.position = new Vector3(0f, 9.5f, 0f);
+        _floor.transform.localScale = new Vector3(20f, 1f, 20f);
+        Physics.SyncTransforms();
+
         _pawn = new GameObject("hero");
         _pawn.AddComponent<CharacterController>();
         _hero = _pawn.AddComponent<PlayerEntity>();
         _hero.RaceId = CharacterRaceAnimation.MOrc;
         _hero.Identity = new EntityIdentity { Id = 9902495, Name = "OrcFighter" };
 
-        Vector3 groundedRoot = new Vector3(2f, 10f, 3f);
         Assert.IsTrue(EntitySpawnShared.PlaceUserPawnAtServer(
             _pawn, _hero.Identity, _hero.RaceId, new Vector3(2f, 10.6f, 3f), Quaternion.identity));
 

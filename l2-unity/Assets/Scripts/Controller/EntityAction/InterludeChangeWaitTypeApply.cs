@@ -64,9 +64,9 @@ public static class InterludeChangeWaitTypeApply
     /// assembly cannot see <c>internal</c>).
     /// </summary>
     /// <remarks>
-    /// Sit/stand (Interlude): the wire carries XZ and a Z that includes the server's sitting collision capsule, not a
-    /// new floor height. Grounding therefore keeps the pawn's current root Y and only adopts packet XZ — the same
-    /// feet-on-deck rule as spawn (<see cref="PawnPlacement"/> + server-Y tolerance), without applying the sit offset.
+    /// Sit/stand (Interlude): posture is in-place on the current floor deck. The wire position can include sit collision
+    /// and capsule offsets (Mobius Z → Unity Y; other components must not move the rooted pawn). Grounding therefore
+    /// re-resolves at the current root X/Y/Z via <see cref="EntitySpawnShared.PlaceUserPawn"/>, not at the wire vector.
     /// Other wait types (e.g. fake death) use the full wire Unity position.
     /// </remarks>
     public static Vector3 ResolveUserPlacementReference(
@@ -78,7 +78,7 @@ public static class InterludeChangeWaitTypeApply
         if (!IsSitStand(waitType))
             return packetUnityPos;
 
-        return new Vector3(packetUnityPos.x, currentRootUnityPos.y, packetUnityPos.z);
+        return currentRootUnityPos;
     }
 
     static bool IsSitStand(WaitType waitType) =>
