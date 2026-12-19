@@ -29,6 +29,7 @@ COMMITTED_MAT_OUT = (
     REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-committed-mat.tsv"
 )
 PROPS_INDEX = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-props-index.tsv"
+TEXTURE_INDEX = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-index.tsv"
 ASSETS = REPO / "l2-unity/Assets"
 SLOTS_TSV = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/World/ue2-staticmesh-material-slots.tsv"
 EXPORTS_GLOB = REPO / "l2-unity/docs/interlude-ref/packages/exports.part*.tsv"
@@ -82,6 +83,24 @@ def load_props_shader_keys() -> set[tuple[str, str]]:
             continue
         keys.add((cells[0].lower(), cells[1].lower()))
     return keys
+
+
+def load_texture_index_display() -> dict[tuple[str, str], tuple[str, str]]:
+    """Retail casing for bare UTexture .mat rows (no Shader props)."""
+    out: dict[tuple[str, str], tuple[str, str]] = {}
+    if not TEXTURE_INDEX.is_file():
+        raise FileNotFoundError(TEXTURE_INDEX)
+    for line in TEXTURE_INDEX.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        cells = line.split("\t")
+        if len(cells) < 3:
+            continue
+        name, pkg = cells[0], cells[1]
+        if not name or not pkg:
+            continue
+        out[(pkg.lower(), name.lower())] = (pkg, name)
+    return out
 
 
 def load_props_index() -> tuple[dict[tuple[str, str], tuple[str, str]], list[tuple[str, str, str]]]:
@@ -149,22 +168,35 @@ def role_from_mesh_slot(sway: str, _mesh_path: str, _shader_name: str) -> str:
     return RoleTreeLeaf if sway == "1" else RoleStaticMesh
 
 
+def role_from_slot_row(row: dict[str, str]) -> str:
+    """Shader sway picks tree_leaf; bare UTexture is always static_mesh (bark, rocks, deco)."""
+    if row["material_class"] == "Texture":
+        return RoleStaticMesh
+    return role_from_mesh_slot(row["bSwayObject"], row["mesh"], row["material_path"])
+
+
 def roles_from_slots(
     slots: list[dict[str, str]], props_keys: set[tuple[str, str]]
 ) -> dict[tuple[str, str], str]:
     per_key: dict[tuple[str, str], set[str]] = defaultdict(set)
+    texture_only: dict[tuple[str, str], bool] = {}
     for row in slots:
-        if row["material_class"] != "Shader":
+        mc = row["material_class"]
+        if mc not in ("Shader", "Texture"):
             continue
         pkg, name, _ = shader_package_and_name(row["material_path"], row["mesh"])
         key = (pkg.lower(), name.lower())
-        if key not in props_keys:
+        if mc == "Shader" and key not in props_keys:
             continue
-        per_key[key].add(role_from_mesh_slot(row["bSwayObject"], row["mesh"], name))
+        if key not in texture_only:
+            texture_only[key] = True
+        if mc != "Texture":
+            texture_only[key] = False
+        per_key[key].add(role_from_slot_row(row))
     roles: dict[tuple[str, str], str] = {}
     for key, rs in per_key.items():
         if RoleStaticMesh in rs and RoleTreeLeaf in rs:
-            roles[key] = RoleTreeLeaf
+            roles[key] = RoleStaticMesh if texture_only.get(key) else RoleTreeLeaf
         elif len(rs) == 1:
             roles[key] = next(iter(rs))
         else:
@@ -501,6 +533,7 @@ def main(argv: list[str] | None = None) -> int:
     roles, missing_cutout = accumulate_roles()
     props_keys = load_props_shader_keys()
     display, shader_rows = load_props_index()
+    display.update(load_texture_index_display())
     props_meta, props_bodies = load_props_catalog()
     committed_skip_texenv = 0
 
@@ -518,10 +551,8 @@ def main(argv: list[str] | None = None) -> int:
             if name_out in known_water_material_names():
                 omitted += 1
                 continue
-            if (pkg_l, name_l) not in props_keys:
-                omitted += 1
-                continue
-            if chain_has_unimplemented_camera_texenv(pkg_l, name_l, props_meta, props_bodies):
+            in_props = (pkg_l, name_l) in props_keys
+            if in_props and chain_has_unimplemented_camera_texenv(pkg_l, name_l, props_meta, props_bodies):
                 omitted += 1
                 committed_skip_texenv += 1
                 print(
@@ -529,7 +560,10 @@ def main(argv: list[str] | None = None) -> int:
                     file=sys.stderr,
                 )
                 continue
-            root = next(r for p, n, r in shader_rows if p == pkg_l and n == name_l)
+            if in_props:
+                root = next(r for p, n, r in shader_rows if p == pkg_l and n == name_l)
+            else:
+                root = "Textures"
             mat_asset = builder_mat_asset_path(pkg_l, name_out, root)
             if not mat_asset:
                 omitted += 1
@@ -569,15 +603,16 @@ def main(argv: list[str] | None = None) -> int:
             problems.append(f"{COMMITTED_MAT_OUT.name} is stale")
         slots = load_slots()
         for row in slots:
-            if row["material_class"] != "Shader":
+            mc = row["material_class"]
+            if mc not in ("Shader", "Texture"):
                 continue
             pkg, name, key_tuple = shader_package_and_name(row["material_path"], row["mesh"])
             key = (pkg.lower(), name.lower())
-            if key not in props_keys:
+            if mc == "Shader" and key not in props_keys:
                 continue
             if key not in roles:
                 problems.append(
-                    f"slot shader {pkg}.{name} on {row['mesh']} slot {row['slot_index']} has no role"
+                    f"slot {mc.lower()} {pkg}.{name} on {row['mesh']} slot {row['slot_index']} has no role"
                 )
         if problems:
             for p in problems[:20]:

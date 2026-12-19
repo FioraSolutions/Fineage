@@ -134,8 +134,15 @@ public static class L2TreeModulate2XMenus
             }
             else
             {
-                L2Ue2MaterialApply.Apply(mat, L2Ue2MaterialChain.BareTexture(mat.name), 0f, _ => null,
-                    L2Ue2MaterialApply.RequirePropsPackage(mat, mat.name));
+                string matPath = AssetDatabase.GetAssetPath(mat);
+                string propsPackage = L2StaticMeshMaterialRole.PackageFromResourcesPath(matPath);
+                if (string.IsNullOrEmpty(propsPackage))
+                {
+                    Debug.LogError("[TreeModulate2X] bark material " + mat.name + " at " + matPath
+                        + " has no texture package in asset path");
+                    continue;
+                }
+                L2Ue2MaterialApply.Apply(mat, L2Ue2MaterialChain.BareTexture(mat.name), 0f, _ => null, propsPackage);
             }
             mat.enableInstancing = false;
             EditorUtility.SetDirty(mat);
