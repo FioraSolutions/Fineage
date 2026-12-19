@@ -128,8 +128,9 @@ public static class OverheadChatSay
         _canvas.sortingOrder = 40;
 
         CanvasScaler scaler = root.GetComponent<CanvasScaler>();
-        if (scaler != null)
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+        if (scaler == null)
+            scaler = root.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
 
         if (_font == null)
             _font = Resources.Load<Font>("Data/UI/Assets/Font/tahoma");
@@ -154,6 +155,25 @@ public static class OverheadChatSay
     {
         if (_live.TryGetValue(objectId, out OverheadChatSayRunner current) && current == runner)
             _live.Remove(objectId);
+    }
+
+    internal static bool TryApplyScreenBottomLeft(RectTransform rect, Canvas canvas, Vector2 screenBottomLeft)
+    {
+        if (rect == null || canvas == null)
+            return false;
+
+        RectTransform canvasRect = canvas.transform as RectTransform;
+        if (canvasRect == null)
+            return false;
+
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                canvasRect, screenBottomLeft, null, out Vector2 local))
+        {
+            return false;
+        }
+
+        rect.anchoredPosition = local;
+        return true;
     }
 }
 
@@ -218,7 +238,14 @@ public sealed class OverheadChatSayRunner : MonoBehaviour
 
                 if (onScreen)
                 {
-                    transform.position = new Vector3(screenBottom.x, screenBottom.y, 0f);
+                    RectTransform rect = transform as RectTransform;
+                    Canvas canvas = rect != null ? rect.GetComponentInParent<Canvas>() : null;
+                    if (rect == null
+                        || canvas == null
+                        || !OverheadChatSay.TryApplyScreenBottomLeft(rect, canvas, screenBottom))
+                    {
+                        transform.position = new Vector3(screenBottom.x, screenBottom.y, 0f);
+                    }
                     float left = _endAt - Time.time;
                     float alpha = left < 0.6f ? Mathf.Clamp01(left / 0.6f) : 1f;
                     if (_plate != null)
