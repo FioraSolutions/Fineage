@@ -21,7 +21,22 @@ public partial class PlayerStateMachine : MonoBehaviour
 
     public PlayerEntity Player { get; set; }
     public bool IsMoveToPawn { get; set; }
+    public ModelMovePawn PendingMoveToPawn { get; private set; }
     public PlayerState State { get { return _currentState; } }
+
+    public void QueueMoveToPawn(ModelMovePawn model) => PendingMoveToPawn = model;
+
+    public void ClearPendingMoveToPawn() => PendingMoveToPawn = null;
+
+    public bool TryFlushPendingMoveToPawn(PlayerController controller)
+    {
+        if (PendingMoveToPawn == null || controller == null)
+            return false;
+        ModelMovePawn pending = PendingMoveToPawn;
+        PendingMoveToPawn = null;
+        LocalMoveToPawnChase.ApplyFromPacket(controller, pending);
+        return true;
+    }
 
     private StateBase _stateInstance;
     private IntentionBase _intentionInstance;

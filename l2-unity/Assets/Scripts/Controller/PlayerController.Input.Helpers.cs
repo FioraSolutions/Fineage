@@ -24,7 +24,7 @@ public partial class PlayerController : MonoBehaviour
         Vector3 characterPosition = VectorUtils.To2D(transform.position);
         Vector3 targetPosition = VectorUtils.To2D(_movementTarget.GetTarget());
 
-        if(VectorUtils.Distance2D(characterPosition, targetPosition) > _movementTarget.GetDistance())
+        if (ChaseStopRing.NeedsApproach(characterPosition, targetPosition, _movementTarget.GetDistance()))
         {
 
             _moveTimer += Time.deltaTime;
