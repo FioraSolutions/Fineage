@@ -7,6 +7,14 @@ public static class VisibilitySphereFrustumCull
 {
     public const int FrustumPlaneCount = 6;
 
+    /// <summary>L2 view distance is horizontal (XZ); altitude must not shrink draw range (#2496).</summary>
+    public static float PlanarDistanceSq(float3 from, float3 to)
+    {
+        float3 d = to - from;
+        d.y = 0f;
+        return math.lengthsq(d);
+    }
+
     public static void FillFrustumPlanes(Camera camera, Plane[] scratch, NativeArray<float4> nativePlanes)
     {
         GeometryUtility.CalculateFrustumPlanes(camera, scratch);
@@ -42,7 +50,7 @@ public static class VisibilitySphereFrustumCull
         NativeArray<float4> frustumPlanes)
     {
         float limit = maxDrawDistance + radius;
-        if (math.distancesq(center, distanceOrigin) > limit * limit)
+        if (PlanarDistanceSq(center, distanceOrigin) > limit * limit)
             return false;
 
         for (int p = 0; p < frustumPlanes.Length; p++)
