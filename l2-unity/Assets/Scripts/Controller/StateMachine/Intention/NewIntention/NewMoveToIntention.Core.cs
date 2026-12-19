@@ -28,11 +28,13 @@ public partial class NewMoveToIntention : IntentionBase
             //PlayerController.Instance.transform.position = oldVector;
             //float distTest2 = VectorUtils.Distance2D(PlayerController.Instance.transform.position, oldVector);
 
-            DebugLineDraw.ShowDrawLineDebug(DomainPacketServices.LocalPlayer.Identity.Id, oldPosition, newPosition, Color.red);
-
             PlayerController player = ControllerPacketServices.Player;
             if (player == null)
                 return;
+
+            Entity local = DomainPacketServices.LocalPlayer;
+            if (local?.Identity != null)
+                DebugLineDraw.ShowDrawLineDebug(local.Identity.Id, oldPosition, newPosition, Color.red);
 
             float distToDest = VectorUtils.Distance2D(player.transform.position, newPosition);
             float packetSpan = VectorUtils.Distance2D(oldPosition, newPosition);
