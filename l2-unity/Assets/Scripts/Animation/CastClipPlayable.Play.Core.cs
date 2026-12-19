@@ -21,6 +21,14 @@ public sealed partial class CastClipPlayable
             ? _animator.runtimeAnimatorController.name
             : null;
         _objectId = _animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        if (_objectId == 0)
+        {
+            Debug.LogError(
+                "[CastClip] animator '" + _animator.name + "' objectId=0 before override phase '" +
+                phaseTriggerName + "' — RegisterAnimation / spawn idle bootstrap must set AnimatorUtils.OBJECT_ID after Rebind");
+            return false;
+        }
+
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.ResolveCastData(_objectId);
         SkillAnimationResolver.SetActiveSkill(_castData != null ? _castData.SkillId : 0);

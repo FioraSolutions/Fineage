@@ -21,6 +21,14 @@ public sealed partial class CastClipPlayable
             return false;
 
         _objectId = _animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        if (_objectId == 0)
+        {
+            Debug.LogError(
+                "[CastClip] animator '" + _animator.name + "' objectId=0 before SpAtk phase '" + phaseStateName +
+                "' — RegisterAnimation / spawn idle bootstrap must set AnimatorUtils.OBJECT_ID after Rebind");
+            return false;
+        }
+
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _finishName = phaseStateName;
         _finalShot = false;
