@@ -98,6 +98,8 @@ public partial class MovementData
     {
         if (t == null || _pawnYaw == null)
             return;
+        if (_entity is NpcEntity && !_isMove)
+            return;
         int id = _entity.Identity != null ? _entity.Identity.Id : 0;
         if (id != 0 && CombatPacketServices.Facing != null && CombatPacketServices.Facing.HasFollow(id))
         {

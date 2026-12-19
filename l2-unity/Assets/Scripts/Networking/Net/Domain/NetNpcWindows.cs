@@ -46,7 +46,7 @@ public static partial class NetNpcWindows
     {
         int npcId = NetNpcSession.ActiveNpcObjectId;
         if (npcId > 0)
-            CombatPacketServices.Facing?.EndFollow(npcId);
+            NpcDialogClientFacing.OnDialogClosed(npcId);
         NetNpcSession.CloseWindows();
         if (GameWindowPacketServices.Html != null)
             GameWindowPacketServices.Html.HideWindow();

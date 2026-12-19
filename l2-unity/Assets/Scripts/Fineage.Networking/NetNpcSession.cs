@@ -111,6 +111,8 @@ public static class NetNpcSession
     {
         ActiveNpcObjectId = npcObjectId > 0 ? npcObjectId : 0;
         WindowsOpen = true;
+        if (ActiveNpcObjectId > 0)
+            NpcDialogClientFacing.OnDialogOpened(ActiveNpcObjectId);
     }
 
     /// <summary>A page shown without going through an NPC dialog (tutorial, community board): its links have no NPC.</summary>
