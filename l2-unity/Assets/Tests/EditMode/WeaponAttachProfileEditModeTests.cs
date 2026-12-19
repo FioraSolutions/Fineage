@@ -1,10 +1,11 @@
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 public sealed class WeaponAttachProfileEditModeTests
 {
     [Test]
-    public void DualFistSameMesh_MirrorsLeftAtSocket()
+    public void DualFistSameMesh_MirrorsLeftZAtSocket()
     {
         var grp = new Weapongrp
         {
@@ -17,9 +18,9 @@ public sealed class WeaponAttachProfileEditModeTests
         var profile = WeaponAttachProfileResolver.Resolve(grp, WeaponAttachEquipMode.BothHands);
         Assert.AreEqual(2, profile.Mounts.Count);
         Assert.AreEqual(WeaponAttachSocket.RightHand, profile.Mounts[0].Socket);
-        Assert.IsFalse(profile.Mounts[0].MirrorScaleX);
+        Assert.IsFalse(profile.Mounts[0].MirrorScaleZ);
         Assert.AreEqual(WeaponAttachSocket.LeftHand, profile.Mounts[1].Socket);
-        Assert.IsTrue(profile.Mounts[1].MirrorScaleX);
+        Assert.IsTrue(profile.Mounts[1].MirrorScaleZ);
     }
 
     [Test]
@@ -35,11 +36,11 @@ public sealed class WeaponAttachProfileEditModeTests
 
         var profile = WeaponAttachProfileResolver.Resolve(grp, WeaponAttachEquipMode.BothHands);
         Assert.AreEqual("LineageWeapons.bastard_sword_m00_wp", profile.Mounts[1].ModelKey);
-        Assert.IsFalse(profile.Mounts[1].MirrorScaleX);
+        Assert.IsFalse(profile.Mounts[1].MirrorScaleZ);
     }
 
     [Test]
-    public void Mirrored_mount_forces_double_sided_materials()
+    public void Mirrored_mount_flips_Z_and_forces_double_sided_materials()
     {
         var shader = Shader.Find("Universal Render Pipeline/Lit");
         Assert.IsNotNull(shader);
@@ -52,9 +53,12 @@ public sealed class WeaponAttachProfileEditModeTests
         var mount = new WeaponAttachMount(
             WeaponAttachSocket.LeftHand,
             "LineageWeapons.test_m00_wp",
-            mirrorScaleX: true);
+            mirrorScaleZ: true);
 
         WeaponAttachApplicator.Apply(go, socket, mount);
+        Assert.Greater(go.transform.localScale.x, 0f, "MirrorScaleZ must keep localScale.x positive");
+        Assert.Greater(go.transform.localScale.y, 0f, "MirrorScaleZ must keep localScale.y positive");
+        Assert.Less(go.transform.localScale.z, 0f, "MirrorScaleZ must negate localScale.z");
         float cull = go.GetComponent<Renderer>().sharedMaterial.GetFloat("_Cull");
         Assert.AreEqual(0f, cull, 0.01f);
 
@@ -77,6 +81,16 @@ public sealed class WeaponAttachProfileEditModeTests
         Assert.AreEqual(Vector3.zero, weapon.transform.localPosition);
         Assert.AreEqual(Quaternion.identity, weapon.transform.localRotation);
         Object.DestroyImmediate(socket.gameObject);
+        Object.DestroyImmediate(weapon);
+    }
+
+    [Test]
+    public void Apply_LogsError_WhenSocketMissing()
+    {
+        var weapon = new GameObject("training_gloves_m00_wp");
+        var mount = new WeaponAttachMount(WeaponAttachSocket.LeftHand, "LineageWeapons.training_gloves_m00_wp", mirrorScaleZ: true);
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("WeaponAttachApplicator.*Cannot attach weapon"));
+        WeaponAttachApplicator.Apply(weapon, null, mount);
         Object.DestroyImmediate(weapon);
     }
 }
