@@ -34,11 +34,10 @@ public static class LocalCastStop
     }
 
     /// <summary>
-    /// The cast really started (server <c>MagicSkillUse</c>): stop the hero and drop the queued
-    /// click/keyboard destination, then let the state machine fall back to idle so the cast
-    /// animation starts from a standing pose. This is the ONLY cast-driven halt on the client.
+    /// Stops locomotion toward a queued click/keyboard destination and returns the state machine to idle.
+    /// Used for cast halt, geodata blocks, and authority position snaps — not for attack wind-up.
     /// </summary>
-    public static void HaltForCast()
+    public static void HaltQueuedLocomotion()
     {
         Halt();
 
@@ -52,8 +51,16 @@ public static class LocalCastStop
             machine.ChangeIntention(Intention.INTENTION_IDLE);
         }
 
-        // A queued MoveToPawn chase would otherwise resume the run after the cast.
         machine.IsMoveToPawn = false;
+    }
+
+    /// <summary>
+    /// The cast really started (server <c>MagicSkillUse</c>): stop the hero and drop the queued
+    /// destination so the cast animation starts from a standing pose.
+    /// </summary>
+    public static void HaltForCast()
+    {
+        HaltQueuedLocomotion();
     }
 
     /// <summary>
