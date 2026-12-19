@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 /// <summary>
 /// Compass in <c>RadarContainerWnd</c> (102×102). Retail Interlude draws the metal <c>radar_back</c> disc (Y-squash
 /// on <c>RadarDiscTilt</c>), a red <c>radar_n</c> on the rim, centre <c>radar_myself</c>, and quest blips — not the
-/// centre blue <c>radar_arrow</c> ring (#2570). <c>radar_n</c> and <c>radar_target</c> use elliptical rim math.
+/// centre blue heading ring (#2570). <c>radar_n</c> and <c>radar_target</c> use elliptical rim math.
 /// </summary>
 public sealed class QuestRadarHud : MonoBehaviour
 {
