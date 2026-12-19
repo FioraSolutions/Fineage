@@ -29,12 +29,21 @@ public static class WeaponAttachFistGloveSocket
         localPosition = Vector3.zero;
         localRotation = Quaternion.identity;
 
+        string canonicalKey = GloveEHandSocketMetadata.CanonicalMeshKey(gloveMeshKey);
         if (!GloveEHandSocketMetadata.TryGet(gloveMeshKey, out GloveEHandSocketMetadata.Entry entry))
+        {
+            Debug.LogError(
+                "Fist weapon attach: missing e_Hand socket metadata for glove mesh '" + canonicalKey + "'");
             return false;
+        }
 
         GloveEHandSocketMetadata.AttachCoords attach = PickAttach(entry, rightHand);
         if (attach == null)
+        {
+            Debug.LogError(
+                "Fist weapon attach: missing e_Hand socket metadata for glove mesh '" + entry.mesh + "'");
             return false;
+        }
 
         return TryGetSocketInverseLocal(attach, rightHand, out localPosition, out localRotation);
     }

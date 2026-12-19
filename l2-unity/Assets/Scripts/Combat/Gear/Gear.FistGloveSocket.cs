@@ -42,13 +42,7 @@ public partial class Gear
         }
 
         if (!WeaponAttachFistGloveSocket.TryGetSocketInverseLocal(gloveKey, rightHand, out Vector3 pos, out Quaternion rot))
-        {
-            Debug.LogError(
-                "[Gear] Fist weapon attach: missing e_Hand socket metadata for glove mesh '" + gloveKey
-                + "' (race=" + _raceId + ", hand=" + (rightHand ? "R" : "L")
-                + ", weaponModel=" + (grp.Model ?? "null") + ").");
             return mount;
-        }
 
         return mount.WithFistGloveSocketInverse(pos, rot);
     }
