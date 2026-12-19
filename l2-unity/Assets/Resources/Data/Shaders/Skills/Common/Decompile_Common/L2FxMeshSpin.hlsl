@@ -215,7 +215,7 @@ float3 L2Fx_MeshSpin_RotateUnityLocalPositionPitchYawRoll(
         unityLocalPosition.y);
     float3 ueRotatedPosition = L2Fx_MeshSpin_RotateUeLocalPositionPitchYawRoll(
         ueLocalPosition,
-        -pitchYawRollRadians);
+        pitchYawRollRadians);
     return float3(
         ueRotatedPosition.x,
         ueRotatedPosition.z,

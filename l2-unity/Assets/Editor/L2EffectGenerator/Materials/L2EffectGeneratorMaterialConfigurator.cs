@@ -477,12 +477,6 @@ public static class L2EffectGeneratorMaterialConfigurator
 
         SetFloat(material, "_SrcBlend", (float)src);
         SetFloat(material, "_DstBlend", (float)dst);
-        if (string.Equals(drawStyle, "PTDS_Brighten", StringComparison.OrdinalIgnoreCase))
-        {
-            // Force INVSRCCOLOR (10). Enum cast alone has serialized as 6 on mesh mats.
-            SetFloat(material, "_SrcBlend", 1f);
-            SetFloat(material, "_DstBlend", 10f);
-        }
         SetFloat(material, "_ZWrite", zWrite ? 1f : 0f);
         bool cullOff = !IsMeshEmitter(emitter.ClassName) || emitter.RenderTwoSided;
         SetFloat(material, "_Cull", cullOff ? (float)CullMode.Off : (float)CullMode.Back);
@@ -734,10 +728,9 @@ public static class L2EffectGeneratorMaterialConfigurator
 
         if (forceBrightenBlend)
         {
-            // Numeric literals: UnityEngine.Rendering.BlendMode One=1, OneMinusSrcColor=10.
-            // Enum cast has been observed to serialize as OneMinusSrcAlpha (6) on mesh mats.
-            SetFloat(material, "_SrcBlend", 1f);
-            SetFloat(material, "_DstBlend", 10f);
+            // UnityEngine.Rendering.BlendMode: One=1, OneMinusSrcColor=6 (D3DBLEND_INVSRCCOLOR).
+            SetFloat(material, "_SrcBlend", (float)BlendMode.One);
+            SetFloat(material, "_DstBlend", (float)BlendMode.OneMinusSrcColor);
         }
 
         if (forceBillboard)

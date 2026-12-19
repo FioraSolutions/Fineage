@@ -186,7 +186,8 @@ public sealed class UcEmitterDefinition
     /// <summary>
     /// UE default when LifetimeRange is omitted from the UC.
     /// </summary>
-    public const float DefaultLifetimeSeconds = 1f;
+    // Engine.u/ParticleEmitter.uc defaultproperties: LifetimeRange=(Min=4.0,Max=4.0).
+    public const float DefaultLifetimeSeconds = 4f;
 
     /// <summary>
     /// Extra seconds after FadeOutStart so subtractive fade-out has room
@@ -196,7 +197,7 @@ public sealed class UcEmitterDefinition
 
     /// <summary>
     /// Authored LifetimeRange wins. If the UC omits it, start from the UE
-    /// default 1s and lift only when FadeIn/FadeOut times would not finish.
+    /// default 4s (Engine.ParticleEmitter.uc) and lift only when FadeIn/FadeOut times would not finish.
     /// </summary>
     public void ResolveLifetimeRange(out float min, out float max)
     {
