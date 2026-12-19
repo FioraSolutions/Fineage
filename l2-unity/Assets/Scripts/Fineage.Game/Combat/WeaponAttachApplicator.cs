@@ -48,7 +48,12 @@ public static class WeaponAttachApplicator
         Transform t = weaponRoot.transform;
         t.SetParent(socket, false);
 
-        if (mount.SnapIdentityAtSocket)
+        if (mount.ApplyFistGloveSocketInverse)
+        {
+            t.localPosition = mount.FistGloveSocketInverseLocalPosition;
+            t.localRotation = mount.FistGloveSocketInverseLocalRotation;
+        }
+        else if (mount.SnapIdentityAtSocket)
         {
             t.localPosition = Vector3.zero;
             t.localRotation = Quaternion.identity;
