@@ -23,6 +23,7 @@ public struct InstancedPropFrustumCullJob : IJobParallelFor
     bool visible = VisibilitySphereFrustumCull.IsVisible(
         WorldCenters[index],
         Radii[index],
+        CameraPosition,
         DistanceOrigin,
         MaxDrawDistance,
         FrustumPlanes);
