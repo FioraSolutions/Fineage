@@ -1,13 +1,15 @@
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
+using UnityEngine;
 
 /// <summary>
 /// #2565: ItemEnchantWnd Interlude interaction (drag-only fill, deferred bag reveal, no +N slot badges).
 /// </summary>
 public sealed class EnchantWindowInterlude2565EditModeTests
 {
-    const string RepoRoot = "../../../../";
+    static string RepoRoot() =>
+        Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
     [Test]
     public void EnchantInventoryRevealPolicy_defers_publish_until_end_roll()
@@ -25,13 +27,13 @@ public sealed class EnchantWindowInterlude2565EditModeTests
     {
         string[] paths =
         {
-            "Assets/Scripts/UI/Game/Inventory/InventorySlot.Clicks.Core.cs",
-            "Assets/Scripts/UI/Game/Inventory/InventorySlot.Clicks.Helpers.cs",
-            "Assets/Scripts/UI/Game/Inventory/GearSlot.Core.cs",
+            "l2-unity/Assets/Scripts/UI/Game/Inventory/InventorySlot.Clicks.Core.cs",
+            "l2-unity/Assets/Scripts/UI/Game/Inventory/InventorySlot.Clicks.Helpers.cs",
+            "l2-unity/Assets/Scripts/UI/Game/Inventory/GearSlot.Core.cs",
         };
         foreach (string relative in paths)
         {
-            string path = Path.Combine(TestContext.CurrentContext.TestDirectory, RepoRoot, relative);
+            string path = Path.Combine(RepoRoot(), relative);
             Assert.IsTrue(File.Exists(path), path);
             string source = File.ReadAllText(path);
             Assert.IsFalse(source.Contains("TryGiveToEnchant"), relative);
@@ -42,8 +44,9 @@ public sealed class EnchantWindowInterlude2565EditModeTests
     [Test]
     public void Inventory_slot_does_not_draw_enchant_level_overlay()
     {
-        string path = Path.Combine(TestContext.CurrentContext.TestDirectory, RepoRoot,
-            "Assets/Scripts/UI/Game/Inventory/InventorySlot.Helpers.cs");
+        string path = Path.Combine(RepoRoot(),
+            "l2-unity/Assets/Scripts/UI/Game/Inventory/InventorySlot.Helpers.cs");
+        Assert.IsTrue(File.Exists(path), path);
         string source = File.ReadAllText(path);
         Assert.IsFalse(source.Contains("new Label { name = \"EnchantMark\""));
         Assert.IsFalse(source.Contains("mark.text = \"+\" + _enchantLevel"));
@@ -52,8 +55,9 @@ public sealed class EnchantWindowInterlude2565EditModeTests
     [Test]
     public void Enchant_window_uxml_matches_interlude_itemenchant_back_and_no_progress_gauge()
     {
-        string path = Path.Combine(TestContext.CurrentContext.TestDirectory, RepoRoot,
-            "Assets/Resources/Data/UI/_Elements/Game/ItemEnchant/EnchantWindow.uxml");
+        string path = Path.Combine(RepoRoot(),
+            "l2-unity/Assets/Resources/Data/UI/_Elements/Game/ItemEnchant/EnchantWindow.uxml");
+        Assert.IsTrue(File.Exists(path), path);
         string uxml = File.ReadAllText(path);
         StringAssert.Contains("itemenchant_back", uxml);
         StringAssert.Contains("256px", uxml);
@@ -65,8 +69,8 @@ public sealed class EnchantWindowInterlude2565EditModeTests
     [Test]
     public void ItemEnchantWnd_layout_catalog_exists()
     {
-        string path = Path.Combine(TestContext.CurrentContext.TestDirectory, RepoRoot,
-            "docs/ui-original/ItemEnchantWnd.json");
+        string path = Path.Combine(RepoRoot(),
+            "l2-unity/docs/ui-original/ItemEnchantWnd.json");
         Assert.IsTrue(File.Exists(path), path);
         string json = File.ReadAllText(path);
         StringAssert.Contains("itemenchant_back", json);
