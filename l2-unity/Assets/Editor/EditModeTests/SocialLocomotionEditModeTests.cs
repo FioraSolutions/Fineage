@@ -63,6 +63,7 @@ public sealed class SocialLocomotionEditModeTests
     AnimationManager _animations;
     IAnimationManager _previousAnimations;
     IMoveAllCharacters _previousMoves;
+    IMoveAllCharacters _previousMovePacketServices;
     readonly RecordingMoves _moves = new RecordingMoves();
     readonly List<GameObject> _roots = new List<GameObject>();
     readonly List<EntityHandle> _handles = new List<EntityHandle>();
@@ -76,7 +77,9 @@ public sealed class SocialLocomotionEditModeTests
         _animations = new AnimationManager();
         _previousAnimations = ControllerPacketServices.Animations;
         _previousMoves = ControllerPacketServices.Moves;
+        _previousMovePacketServices = MoveAllCharactersPacketServices.BoundMoves as IMoveAllCharacters;
         ControllerPacketServices.Bind(animations: _animations, moves: _moves);
+        MoveAllCharactersPacketServices.Bind(_moves);
     }
 
     [TearDown]
@@ -86,8 +89,10 @@ public sealed class SocialLocomotionEditModeTests
             _animations.UnregisterController(_handles[i]);
         _handles.Clear();
         ControllerPacketServices.Bind(animations: _previousAnimations, moves: _previousMoves);
+        MoveAllCharactersPacketServices.Bind(_previousMovePacketServices);
         _previousAnimations = null;
         _previousMoves = null;
+        _previousMovePacketServices = null;
         _animations = null;
         _moves.MovingIds.Clear();
         for (int i = 0; i < _roots.Count; i++)
@@ -100,6 +105,14 @@ public sealed class SocialLocomotionEditModeTests
         AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
             "Assets/Resources/Data/Animations/Animator/_Template/Npc_Basic.controller");
 
+    static void WireNetworkAnimationController(Entity entity, NetworkAnimationController nac)
+    {
+        FieldInfo field = typeof(Entity).GetField(
+            "_networkAnimationReceive", InstanceNonPublic);
+        Assert.IsNotNull(field, "_networkAnimationReceive");
+        field.SetValue(entity, nac);
+    }
+
     (NpcEntity Npc, RecordingController Controller) BuildNpc(int objectId)
     {
         RuntimeAnimatorController rac = LoadNpcBasic();
@@ -110,10 +123,10 @@ public sealed class SocialLocomotionEditModeTests
         var entity = root.AddComponent<NpcEntity>();
         entity.Identity = new EntityIdentity { Id = objectId };
 
-        root.AddComponent<NetworkAnimationController>();
+        var nac = root.AddComponent<NetworkAnimationController>();
         var animator = root.AddComponent<Animator>();
         animator.runtimeAnimatorController = rac;
-        entity.Initialize();
+        WireNetworkAnimationController(entity, nac);
         entity.Running = false;
 
         var controller = new RecordingController(animator);
