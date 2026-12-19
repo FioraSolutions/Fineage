@@ -341,10 +341,8 @@ public sealed class NpcMaterialSlotsAndIdle2531EditModeTests
         }
 
         Assert.IsEmpty(duplicates,
-            "Multi-slot NPC prefabs must not bind distinct _b/_f/_h slots to byte-identical texture files:
-"
-            + string.Join("
-", duplicates));
+            "Multi-slot NPC prefabs must not bind distinct _b/_f/_h slots to byte-identical texture files:\n"
+            + string.Join("\n", duplicates));
     }
 
     static Texture GetPrimaryTexture(Material mat)
