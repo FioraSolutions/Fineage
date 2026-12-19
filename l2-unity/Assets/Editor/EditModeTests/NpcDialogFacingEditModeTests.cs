@@ -11,11 +11,6 @@ public sealed class NpcDialogFacingEditModeTests
     const int NpcId = 4242;
     const int HeroId = 9001;
 
-    sealed class FakeLife : IPawnLifeState
-    {
-        public bool IsPawnDead => false;
-    }
-
     readonly List<GameObject> _spawned = new List<GameObject>();
     CombatFacingService _facing;
     CombatFacingService _previousFacing;
@@ -77,34 +72,59 @@ public sealed class NpcDialogFacingEditModeTests
 
     static float Yaw(Transform t) => t.eulerAngles.y;
 
-    void StepFacing(float deltaSeconds)
+    Transform SpawnPlainPawn(string name, Vector3 position)
     {
-        var tracker = (PawnFacingTracker)typeof(CombatFacingService)
+        var go = new GameObject(name);
+        go.transform.position = position;
+        _spawned.Add(go);
+        return go.transform;
+    }
+
+    PawnFacingTracker TrackerUnderTest()
+    {
+        PawnFacingTracker tracker = (PawnFacingTracker)typeof(CombatFacingService)
             .GetField("_tracker", InstanceNonPublic)
             ?.GetValue(_facing);
-        Assert.NotNull(tracker, "CombatFacingService must build PawnFacingTracker after BeginFollow");
+        if (tracker == null)
+        {
+            tracker = (PawnFacingTracker)typeof(CombatFacingService)
+                .GetProperty("Tracker", InstanceNonPublic)
+                ?.GetValue(_facing);
+        }
+
+        Assert.NotNull(tracker, "BeginFollow must materialize CombatFacingService's PawnFacingTracker");
+        return tracker;
+    }
+
+    /// <summary>
+    /// EditMode <see cref="Time.deltaTime"/> is zero; step the shared tracker with an explicit dt (same as
+    /// <see cref="PawnFacingTrackerEditModeTests"/>), not <see cref="CombatFacingService"/>'s Update loop.
+    /// </summary>
+    void StepFacing(float deltaSeconds)
+    {
         int localId = DomainPacketServices.LocalPlayer?.Identity?.Id ?? 0;
-        tracker.Step(deltaSeconds, localId, localMoving: false);
+        TrackerUnderTest().Step(deltaSeconds, localId, localMoving: false);
     }
 
     [Test]
     public void BeginFollow_on_npc_tracks_a_moving_player()
     {
-        Transform npc = SpawnNpc("merchant", Vector3.zero);
-        Transform hero = SpawnHero(new Vector3(5f, 0f, 0f));
+        Transform npc = SpawnPlainPawn("merchant", Vector3.zero);
+        Transform hero = SpawnPlainPawn("hero", new Vector3(5f, 0f, 0f));
 
+        const float stepSeconds = 1f;
         _facing.BeginFollow(NpcId, npc, hero, L2PawnYaw.RotationRateYaw);
-        StepFacing(1f);
-        Assert.AreEqual(90f, Yaw(npc), 0.1f, "follow must turn the NPC toward the player before they move");
+        Assert.IsTrue(_facing.HasFollow(NpcId));
 
-        float yawFacingEast = Yaw(npc);
+        StepFacing(stepSeconds);
+        Assert.AreEqual(90f, Yaw(npc), 0.1f, "follow must turn the NPC toward the player");
+
         hero.position = new Vector3(0f, 0f, 5f);
-        StepFacing(1f);
+        StepFacing(stepSeconds);
 
-        Assert.That(
-            Mathf.Abs(Mathf.DeltaAngle(yawFacingEast, Yaw(npc))),
-            Is.GreaterThan(0.5f),
-            "continuous follow must rotate the NPC when the player moves (the regression we guard against)");
+        Assert.AreEqual(0f, Mathf.DeltaAngle(Yaw(npc), 0f), 0.1f,
+            "continuous follow must track the player when they move (the regression we guard against)");
+        Assert.IsTrue(_facing.HasFollow(NpcId), "follow stays active until dialog or server snap ends it");
     }
 
     [Test]
