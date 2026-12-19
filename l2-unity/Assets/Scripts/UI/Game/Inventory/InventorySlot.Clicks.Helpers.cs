@@ -6,8 +6,6 @@ public partial class InventorySlot
 {
     protected override void HandleRightClick()
     {
-        if (TryGiveToEnchant())
-            return;
         UseItem();
     }
 

@@ -32,7 +32,7 @@ public partial class PlayerInventory
         if (Book.ResyncRequired)
             NetGearSession.RequestResync("ItemList");
         if (status == CharacterInventory.ApplyStatus.Applied && Book.Generation != generation)
-            Publish(false);
+            TryPublishAfterServerApply();
     }
 
     public void ApplyFromServer(IReadOnlyList<CharacterInventory.Change> changes, int version)
@@ -46,7 +46,24 @@ public partial class PlayerInventory
         else if (Book.ResyncRequired)
             NetGearSession.RequestResync("InventoryUpdate");
         if (status == CharacterInventory.ApplyStatus.Applied && Book.Generation != generation)
-            Publish(false);
+            TryPublishAfterServerApply();
+    }
+
+    void TryPublishAfterServerApply()
+    {
+        if (EnchantInventoryRevealPolicy.ShouldDeferPublish)
+        {
+            EnchantInventoryRevealPolicy.NoteDeferredPublish();
+            return;
+        }
+        Publish(false);
+    }
+
+    public void FlushEnchantInventoryReveal()
+    {
+        if (!EnchantInventoryRevealPolicy.ConsumePendingPublish())
+            return;
+        Publish(false);
     }
 
     public void UpdateInventory(Dictionary<int, ItemInstance> items, Dictionary<int, ItemInstance> equipItems)

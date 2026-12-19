@@ -18,8 +18,6 @@ public partial class GearSlot : InventorySlot
 
     protected override void HandleRightClick()
     {
-        if (TryGiveToEnchant())
-            return;
         UnequipWorn();
     }
 

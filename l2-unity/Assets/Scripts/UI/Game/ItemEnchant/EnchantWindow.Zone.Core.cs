@@ -27,9 +27,11 @@ public partial class EnchantWindow
     public void ApplyZoneResult(NetEnchantResult result)
     {
         _awaitingRoll = false;
+        _pendingZoneResult = result;
         NetEnchant.ResultAnim anim = NetEnchant.AnimOf(result.Result);
         if (anim == NetEnchant.ResultAnim.Close || anim == NetEnchant.ResultAnim.None)
         {
+            ItemEnchantPacketServices.ReleaseInventoryReveal();
             CloseFromServer();
             return;
         }

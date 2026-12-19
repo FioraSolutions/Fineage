@@ -1,7 +1,7 @@
 {
   "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. Newly imported textures (imported=true) are the exact USize×VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
-  "count": 203,
-  "importedThisChange": 136,
+  "count": 204,
+  "importedThisChange": 137,
   "alreadyPresent": 30,
   "textures": [
     {
@@ -1986,6 +1986,16 @@
       ],
       "width": 8,
       "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.InventoryWnd.itemenchant_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/itemenchant_back.png"
+      ],
+      "width": 256,
+      "height": 512,
       "imported": true,
       "importRule": "ui"
     }

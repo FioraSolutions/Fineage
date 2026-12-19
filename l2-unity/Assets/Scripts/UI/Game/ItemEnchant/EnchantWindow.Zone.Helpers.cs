@@ -18,10 +18,12 @@ public partial class EnchantWindow
         _zoneWire = false;
         _awaitingRoll = false;
         _pendingCloseFromServer = false;
+        _pendingZoneResult = default;
         _isRun = false;
         _isStartAnim = false;
         _scrollObjectId = 0;
         _selectItem = null;
+        ItemEnchantPacketServices.ReleaseInventoryReveal();
         base.HideWindow();
         if (!cancel)
             return;

@@ -73,18 +73,23 @@ public partial class EnchantWindow
         {
             case EnchantResult.Success:
                 UpdateS1();
+                EnchantInventoryRevealPolicy.BeginRoll();
                 StartEnchantAnim(true);
                 break;
             case EnchantResult.Cancelled:
-               HideWindow();
+                ItemEnchantPacketServices.ReleaseInventoryReveal();
+                HideWindow();
                 break;
             case EnchantResult.UnSuccess:
+                EnchantInventoryRevealPolicy.BeginRoll();
                 StartEnchantAnim(false);
                 break;
             case EnchantResult.Unk_Result_1:
+                EnchantInventoryRevealPolicy.BeginRoll();
                 StartEnchantAnim(false);
                 break;
             case EnchantResult.Unk_Result_4:
+                EnchantInventoryRevealPolicy.BeginRoll();
                 StartEnchantAnim(false);
                 break;
         }

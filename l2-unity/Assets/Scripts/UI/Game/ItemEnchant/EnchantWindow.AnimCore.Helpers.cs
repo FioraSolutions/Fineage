@@ -11,12 +11,22 @@ public partial class EnchantWindow
 {
     private void StartEnchantAnim(bool isSuccess)
     {
-        if (!_isRun)
-        {
-            _isRun = true;
-            DecreaseProgressBar();
-            StartCoroutine(MoveElementsToCenter(_slot1, _slot2 , isSuccess));
-        }
+        if (_isRun)
+            return;
+        _isRun = true;
+        StartCoroutine(PlayInterludeResultAnim(isSuccess));
+    }
+
+    IEnumerator PlayInterludeResultAnim(bool isSuccess)
+    {
+        float fadeStartTime = _moveDuration / 2;
+        WorkerAnim(_animElement, fadeStartTime, isSuccess);
+        yield return new WaitForSeconds(_moveDuration);
+        _isRun = false;
+        _isStartAnim = false;
+        ItemEnchantPacketServices.ReleaseInventoryReveal();
+        if (_pendingCloseFromServer)
+            CloseFromServer();
     }
 
     private void UpdateS1()

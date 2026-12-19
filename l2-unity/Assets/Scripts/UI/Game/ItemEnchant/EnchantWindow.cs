@@ -38,6 +38,7 @@ public partial class EnchantWindow : L2PopupWindow
     private int _scrollObjectId;
     private bool _frameCloseWired;
     private bool _pendingCloseFromServer;
+    private NetEnchantResult _pendingZoneResult;
 
     public bool AcceptsTarget
     {
