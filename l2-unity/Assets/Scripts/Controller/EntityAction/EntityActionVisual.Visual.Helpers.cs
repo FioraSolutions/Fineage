@@ -162,38 +162,26 @@ public static partial class EntityActionVisual
     }
 
     /// <summary>
-    /// The hero CrossFades the Player_Basic <c>sit</c> state through AnimationManager (no bool graph drives it);
-    /// everyone else CrossFades the same state on their override controller.
+    /// Sit via <see cref="IAnimationManager.PlayExactAnimatorState"/> (retail sit rate #2423, auto sit_wait).
     /// </summary>
     static void PlaySitClip(Entity entity)
     {
-        NetworkAnimationController nac = entity.GetAnimatorController();
-        if (nac == null)
-            return;
-        // Same entry as the hero: PlayExactAnimatorState prepares the gesture and applies the retail sit rate
-        // (#2423). PlayerStatePostureRate keeps the rate per posture state afterwards.
-        if (entity.Identity != null && TryPlayPostureAnimatorState(entity, "sit"))
+        if (entity?.Identity == null)
             return;
 
-        Animator animator = nac.GetAnimator();
-        if (animator == null || !animator.HasState(0, Animator.StringToHash("sit")))
-        {
-            Debug.LogError(
-                "[ChangeWaitType] sit animation missing objectId="
-                + (entity.Identity != null ? entity.Identity.Id.ToString() : "?")
-                + " race=" + entity.RaceId
-                + " animator=" + (animator != null ? animator.name : "(null)")
-                + " state=sit (no AnimationManager registrar)");
+        if (TryPlayPostureAnimatorState(entity, "sit"))
             return;
-        }
 
-        AnimPlayback.RestoreAnimatorSpeed(nac);
-        nac.CrossFadeInFixedTime("sit", LocomotionCrossFadeSettings.FixedDuration);
+        Debug.LogError(
+            "[ChangeWaitType] sit animation not played objectId=" + entity.Identity.Id
+            + " race=" + entity.RaceId
+            + " state=sit (no IAnimationManager or pawn not registered)");
     }
 
     /// <summary>
-    /// Posture sit/stand through <see cref="IAnimationManager"/> when the pawn is registered; names object/race/state on failure.
+    /// Posture sit/stand only through <see cref="IAnimationManager"/>; names object/race/state on failure.
     /// </summary>
+    /// <returns>True when playback was attempted through the manager.</returns>
     static bool TryPlayPostureAnimatorState(Entity entity, string stateName)
     {
         IAnimationManager animations = ControllerPacketServices.Animations;

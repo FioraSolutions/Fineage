@@ -26,31 +26,49 @@ public static class InterludeChangeWaitTypeApply
     /// </summary>
     static void SettleUserPawn(Entity entity, ChangeWaitTypeDto dto)
     {
+        EntityIdentity identity = entity.Identity;
         Vector3 packet = dto.Position;
-        entity.Identity.SetServerPosition(packet);
+        Vector3 rootBefore = entity.transform.position;
+        Vector3 replicatedBefore = identity.Position;
+        Vector3 serverBefore = identity.ServerPosition;
+        Quaternion rotation = entity.transform.rotation;
 
-        Vector3 beforeRoot = entity.transform.position;
-        Vector3 reference = ResolveUserPlacementReference(entity, dto.WaitType, packet, beforeRoot);
+        Vector3 reference = ResolveUserPlacementReference(entity, dto.WaitType, packet, rootBefore);
         bool grounded = EntitySpawnShared.PlaceUserPawn(
             entity.gameObject,
-            entity.Identity,
+            identity,
             entity.RaceId,
             reference,
-            entity.transform.rotation);
+            rotation);
 
         if (!grounded)
         {
+            WorldPlacement.ApplyPose(entity.gameObject, replicatedBefore, rotation);
+            identity.Position = replicatedBefore;
+            if (identity.ServerPosition != serverBefore)
+                identity.SetServerPosition(serverBefore);
             Debug.LogError(
-                PawnPlacement.DescribeMissingGround(entity.Identity.Id, entity.Identity.Name, reference)
+                PawnPlacement.DescribeMissingGround(identity.Id, identity.Name, reference)
                 + " context=ChangeWaitType waitType=" + dto.WaitType);
             return;
         }
 
+        identity.SetServerPosition(packet);
+
         if (IsSitStand(dto.WaitType))
-            LogSitStandHeight(entity, dto, packet, beforeRoot, reference);
+            LogSitStandHeight(entity, dto, packet, rootBefore, reference);
     }
 
-    /// <summary>Exposed for EditMode tests (Editor assembly cannot see <c>internal</c>).</summary>
+    /// <summary>
+    /// Placement reference for <see cref="EntitySpawnShared.PlaceUserPawn"/>. Exposed for EditMode tests (Editor
+    /// assembly cannot see <c>internal</c>).
+    /// </summary>
+    /// <remarks>
+    /// Sit/stand (Interlude): the wire carries XZ and a Z that includes the server's sitting collision capsule, not a
+    /// new floor height. Grounding therefore keeps the pawn's current root Y and only adopts packet XZ — the same
+    /// feet-on-deck rule as spawn (<see cref="PawnPlacement"/> + server-Y tolerance), without applying the sit offset.
+    /// Other wait types (e.g. fake death) use the full wire Unity position.
+    /// </remarks>
     public static Vector3 ResolveUserPlacementReference(
         Entity entity,
         WaitType waitType,
@@ -60,7 +78,6 @@ public static class InterludeChangeWaitTypeApply
         if (!IsSitStand(waitType))
             return packetUnityPos;
 
-        // Interlude: posture toggle keeps XZ from the wire but does not jump to the server's sit Z.
         return new Vector3(packetUnityPos.x, currentRootUnityPos.y, packetUnityPos.z);
     }
 

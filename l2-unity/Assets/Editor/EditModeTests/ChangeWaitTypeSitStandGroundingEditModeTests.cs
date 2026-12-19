@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Sit/stand <c>ChangeWaitType</c> must keep the user pawn on the walk mesh (shared PlaceUserPawn) and must not
@@ -112,5 +113,38 @@ public sealed class ChangeWaitTypeSitStandGroundingEditModeTests
         InterludeChangeWaitTypeApply.SettlePosition(_remote, dto);
 
         Assert.AreEqual(rootBefore, _pawn.transform.position.y, 1e-3f);
+    }
+
+    [Test]
+    public void SettlePosition_failed_ground_leaves_transform_and_server_unchanged()
+    {
+        _pawn = new GameObject("hero");
+        _pawn.AddComponent<CharacterController>();
+        _hero = _pawn.AddComponent<PlayerEntity>();
+        _hero.RaceId = CharacterRaceAnimation.MOrc;
+        _hero.Identity = new EntityIdentity { Id = 9902495, Name = "OrcFighter" };
+
+        Vector3 groundedRoot = new Vector3(2f, 10f, 3f);
+        Assert.IsTrue(EntitySpawnShared.PlaceUserPawnAtServer(
+            _pawn, _hero.Identity, _hero.RaceId, new Vector3(2f, 10.6f, 3f), Quaternion.identity));
+
+        Vector3 rootBefore = _pawn.transform.position;
+        Vector3 serverBefore = _hero.Identity.ServerPosition;
+        Vector3 awayUnity = new Vector3(5000f, 5000f, 5000f);
+        Vector3 awayL2 = VectorUtils.ConvertPosUnityToL2j(awayUnity);
+
+        var dto = ChangeWaitTypeDto.FromNet(
+            _hero.Identity.Id,
+            (int)WaitType.WT_START_FAKEDEATH,
+            Mathf.RoundToInt(awayL2.x),
+            Mathf.RoundToInt(awayL2.y),
+            Mathf.RoundToInt(awayL2.z));
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("no walkable ground"));
+        InterludeChangeWaitTypeApply.SettlePosition(_hero, dto);
+
+        Assert.AreEqual(rootBefore, _pawn.transform.position, "transform must roll back when snap fails");
+        Assert.AreEqual(serverBefore, _hero.Identity.ServerPosition, 1e-4f, "server position must stay pre-packet");
+        Assert.AreEqual(rootBefore, _hero.Identity.Position, "replicated root must stay pre-packet");
     }
 }
