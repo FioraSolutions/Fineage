@@ -52,6 +52,9 @@ public abstract partial class EntityWorldApply
             {
                 entity.Identity.OrigHeading = yaw;
                 entity.Identity.Heading = Quaternion.Euler(0f, yaw, 0f);
+                // Server StopRotation is a one-shot snap; drop any client glue that would track a pawn afterward (#2550).
+                if (entity is NpcEntity)
+                    CombatPacketServices.Facing?.EndFollow(entity.Identity.Id, "server-heading-snap");
             }
         }
         if (cc != null)
