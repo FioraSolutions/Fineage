@@ -2,6 +2,8 @@ using UnityEngine;
 
 public partial class UserGear : Gear
 {
+    protected override float WeaponWorldScale => WeaponAttachApplicator.GetRaceWeaponScale(_raceId);
+
     public override void Initialize(int ownderId, CharacterRaceAnimation raceId)
     {
         base.Initialize(ownderId, raceId);

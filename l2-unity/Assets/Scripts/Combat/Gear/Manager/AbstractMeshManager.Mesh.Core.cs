@@ -3,22 +3,22 @@ using VContainer;
 
 public partial class AbstractMeshManager : MonoBehaviour
 {
-    protected void SetTypeOtherGo(GameObject go, WeaponAttachMount mount, Transform[] allBone)
+    protected void SetTypeOtherGo(GameObject go, WeaponAttachMount mount, Transform[] allBone, float weaponScale = 1f)
     {
-        ApplyWeaponMount(go, mount, allBone);
+        ApplyWeaponMount(go, mount, allBone, weaponScale);
     }
 
-    protected void SetType(WeaponAttachEquipMode mode, Weapongrp grp, Transform[] allBone)
+    protected void SetType(WeaponAttachEquipMode mode, Weapongrp grp, Transform[] allBone, float weaponScale = 1f)
     {
         if (_go == null || grp == null)
             return;
         WeaponAttachProfile profile = WeaponAttachProfileResolver.Resolve(grp, mode);
         if (profile.Mounts.Count == 0)
             return;
-        ApplyWeaponMount(_go, profile.Mounts[0], allBone);
+        ApplyWeaponMount(_go, profile.Mounts[0], allBone, weaponScale);
     }
 
-    public static void ApplyWeaponMount(GameObject go, WeaponAttachMount mount, Transform[] allBone)
+    public static void ApplyWeaponMount(GameObject go, WeaponAttachMount mount, Transform[] allBone, float weaponScale = 1f)
     {
         if (go == null)
         {
@@ -52,11 +52,11 @@ public partial class AbstractMeshManager : MonoBehaviour
             return;
         }
 
-        WeaponAttachApplicator.Apply(go, socket, mount);
+        WeaponAttachApplicator.Apply(go, socket, mount, weaponScale);
     }
 
-    protected void SetTypeFromMount(WeaponAttachMount mount, Transform[] allBone)
+    protected void SetTypeFromMount(WeaponAttachMount mount, Transform[] allBone, float weaponScale = 1f)
     {
-        ApplyWeaponMount(_go, mount, allBone);
+        ApplyWeaponMount(_go, mount, allBone, weaponScale);
     }
 }

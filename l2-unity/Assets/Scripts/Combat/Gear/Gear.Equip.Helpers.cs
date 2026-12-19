@@ -13,7 +13,7 @@ public partial class Gear
     {
         if (go != null)
         {
-            SetType(mode, grp, refreshAllBone);
+            SetType(mode, grp, refreshAllBone, WeaponWorldScale);
             go.SetActive(true);
         }
     }
@@ -31,12 +31,12 @@ public partial class Gear
         {
             if (rightGo != null)
             {
-                AbstractMeshManager.ApplyWeaponMount(rightGo, profile.Mounts[0], refreshAllBone);
+                AbstractMeshManager.ApplyWeaponMount(rightGo, profile.Mounts[0], refreshAllBone, WeaponWorldScale);
                 rightGo.SetActive(true);
             }
             if (leftGo != null)
             {
-                AbstractMeshManager.ApplyWeaponMount(leftGo, profile.Mounts[1], refreshAllBone);
+                AbstractMeshManager.ApplyWeaponMount(leftGo, profile.Mounts[1], refreshAllBone, WeaponWorldScale);
                 leftGo.SetActive(true);
             }
             return;
@@ -44,7 +44,7 @@ public partial class Gear
 
         if (rightGo != null && profile.Mounts.Count > 0)
         {
-            AbstractMeshManager.ApplyWeaponMount(rightGo, profile.Mounts[0], refreshAllBone);
+            AbstractMeshManager.ApplyWeaponMount(rightGo, profile.Mounts[0], refreshAllBone, WeaponWorldScale);
             rightGo.SetActive(true);
         }
     }
@@ -54,7 +54,7 @@ public partial class Gear
         if (go == null)
             return;
         var mount = new WeaponAttachMount(WeaponAttachSocket.RightHand, modelKey);
-        AbstractMeshManager.ApplyWeaponMount(go, mount, refreshAllBone);
+        AbstractMeshManager.ApplyWeaponMount(go, mount, refreshAllBone, WeaponWorldScale);
         go.SetActive(true);
     }
 

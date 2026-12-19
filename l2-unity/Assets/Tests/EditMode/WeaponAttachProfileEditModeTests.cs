@@ -93,4 +93,74 @@ public sealed class WeaponAttachProfileEditModeTests
         WeaponAttachApplicator.Apply(weapon, null, mount);
         Object.DestroyImmediate(weapon);
     }
+
+    [TestCase(CharacterRaceAnimation.MOrc, 11f / 9f)]
+    [TestCase(CharacterRaceAnimation.MFighter, 1f)]
+    [TestCase(CharacterRaceAnimation.MDwarf, 1f)]
+    [TestCase(CharacterRaceAnimation.FFighter, 8f / 9f)]
+    [TestCase(CharacterRaceAnimation.FShaman, 8f / 9f)]
+    [TestCase(CharacterRaceAnimation.MElf, 7.5f / 9f)]
+    [TestCase(CharacterRaceAnimation.MDarkElf, 7.5f / 9f)]
+    [TestCase(CharacterRaceAnimation.MMagic, 7.5f / 9f)]
+    [TestCase(CharacterRaceAnimation.FElf, 7.5f / 9f)]
+    [TestCase(CharacterRaceAnimation.FOrc, 7f / 9f)]
+    [TestCase(CharacterRaceAnimation.MShaman, 7f / 9f)]
+    [TestCase(CharacterRaceAnimation.FDarkElf, 7f / 9f)]
+    [TestCase(CharacterRaceAnimation.FMagic, 6.5f / 9f)]
+    [TestCase(CharacterRaceAnimation.FDwarf, 5f / 9f)]
+    public void RaceWeaponScale_MatchesInterludeCollisionRadiusOver9(CharacterRaceAnimation race, float expected)
+    {
+        Assert.AreEqual(expected, WeaponAttachApplicator.GetRaceWeaponScale(race), 1e-5f);
+    }
+
+    [Test]
+    public void RaceWeaponScale_UnknownRace_DefaultsToOne()
+    {
+        Assert.AreEqual(1f, WeaponAttachApplicator.GetRaceWeaponScale((CharacterRaceAnimation)200), 0f);
+    }
+
+    [TestCase(11f / 9f)]
+    [TestCase(5f / 9f)]
+    public void NormalizeWeaponWorldScale_NonUnitParent_ReachesTargetScale(float target)
+    {
+        var parent = new GameObject("parent");
+        var weapon = new GameObject("weapon");
+        try
+        {
+            parent.transform.localScale = new Vector3(0.01f, 0.02f, 100f);
+            weapon.transform.SetParent(parent.transform, false);
+            WeaponAttachApplicator.NormalizeWeaponWorldScale(weapon.transform, target);
+            Vector3 lossy = weapon.transform.lossyScale;
+            Assert.AreEqual(target, Mathf.Abs(lossy.x), 1e-4f);
+            Assert.AreEqual(target, Mathf.Abs(lossy.y), 1e-4f);
+            Assert.AreEqual(target, Mathf.Abs(lossy.z), 1e-4f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(weapon);
+            Object.DestroyImmediate(parent);
+        }
+    }
+
+    [TestCase(0f)]
+    [TestCase(-1f)]
+    [TestCase(float.NaN)]
+    public void NormalizeWeaponWorldScale_InvalidTarget_FallsBackToOne(float target)
+    {
+        var parent = new GameObject("parent");
+        var weapon = new GameObject("weapon");
+        try
+        {
+            parent.transform.localScale = new Vector3(2f, 2f, 2f);
+            weapon.transform.SetParent(parent.transform, false);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("invalid targetWorldScale"));
+            WeaponAttachApplicator.NormalizeWeaponWorldScale(weapon.transform, target);
+            Assert.AreEqual(1f, weapon.transform.lossyScale.x, 1e-4f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(weapon);
+            Object.DestroyImmediate(parent);
+        }
+    }
 }
