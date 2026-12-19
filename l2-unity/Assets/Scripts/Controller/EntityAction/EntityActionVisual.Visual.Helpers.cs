@@ -163,11 +163,8 @@ public static partial class EntityActionVisual
         // clip ends (PlayerStateStand → EntityActionMachine.CompletePostureTransition), so no wait CrossFade cuts it.
         if ((entity is PlayerEntity || entity is UserEntity)
             && entity.Identity != null
-            && ControllerPacketServices.Animations != null)
-        {
-            ControllerPacketServices.Animations.PlayExactAnimatorState(entity.Identity.Id, "stand");
+            && TryPlayPostureAnimatorState(entity, "stand"))
             return;
-        }
 
         if (entity.Identity != null && ControllerPacketServices.Animations != null)
             ControllerPacketServices.Animations.PlayAnimation(
@@ -175,23 +172,38 @@ public static partial class EntityActionVisual
     }
 
     /// <summary>
-    /// The hero CrossFades the Player_Basic <c>sit</c> state through AnimationManager (no bool graph drives it);
-    /// everyone else CrossFades the same state on their override controller.
+    /// Sit via <see cref="IAnimationManager.PlayExactAnimatorState"/> (retail sit rate #2423, auto sit_wait).
     /// </summary>
     static void PlaySitClip(Entity entity)
     {
-        NetworkAnimationController nac = entity.GetAnimatorController();
-        if (nac == null)
+        if (entity?.Identity == null)
             return;
-        // Same entry as the hero: PlayExactAnimatorState prepares the gesture and applies the retail sit rate
-        // (#2423). PlayerStatePostureRate keeps the rate per posture state afterwards.
-        if (entity.Identity != null && ControllerPacketServices.Animations != null)
+
+        // Errors only when the pawn is registered but the sit state is missing (inside TryPlayPostureAnimatorState).
+        TryPlayPostureAnimatorState(entity, "sit");
+    }
+
+    /// <summary>
+    /// Posture sit/stand only through <see cref="IAnimationManager"/>; names object/race/state on failure.
+    /// </summary>
+    /// <returns>True when playback was attempted through the manager.</returns>
+    static bool TryPlayPostureAnimatorState(Entity entity, string stateName)
+    {
+        IAnimationManager animations = ControllerPacketServices.Animations;
+        if (entity?.Identity == null || animations == null || string.IsNullOrEmpty(stateName))
+            return false;
+
+        int objectId = entity.Identity.Id;
+        if (animations.GetRegisteredController(objectId) == null)
+            return false;
+
+        if (!animations.TryPlayExactAnimatorState(objectId, stateName, out _))
         {
-            ControllerPacketServices.Animations.PlayExactAnimatorState(entity.Identity.Id, "sit");
-            return;
+            Debug.LogError(
+                "[ChangeWaitType] posture animation missing objectId=" + objectId
+                + " race=" + entity.RaceId + " controller state=" + stateName);
         }
 
-        AnimPlayback.RestoreAnimatorSpeed(nac);
-        nac.CrossFadeInFixedTime("sit", LocomotionCrossFadeSettings.FixedDuration);
+        return true;
     }
 }
