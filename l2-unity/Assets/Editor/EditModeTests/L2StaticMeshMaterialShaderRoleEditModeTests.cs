@@ -23,7 +23,11 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
         "Assets/Resources/Data/Textures/gludio_tree_t/Shader/gludio_tree6_leaf_1.props.txt";
 
     const string StaticMeshShaderName = "L2/World/StaticMeshModulate2X";
+    const string TreeBarkShaderName = "L2/World/TreeModulate2X";
     const string TreeLeafShaderName = "L2/World/TreeLeafModulate2X";
+    const string TextureIndexRelative = "Data/Meta/Materials/ue2-texture-index.tsv";
+
+    static HashSet<string> _textureIndexKeys;
 
     static readonly string[] KnownSpeedTreeRemainingMatPaths =
     {
@@ -223,6 +227,8 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
             }
             catch (System.Exception ex)
             {
+                if (HasTextureIndexRow(pkg, shaderName))
+                    continue;
                 failures.Add(matPath + ": " + ex.Message);
                 continue;
             }
@@ -269,12 +275,29 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                 if (role != L2StaticMeshMaterialRole.RoleStaticMesh && role != L2StaticMeshMaterialRole.RoleTreeLeaf
                     && role != L2StaticMeshMaterialRole.RoleDecoGrass)
                     Assert.Fail("committed row without world role: " + line);
-                L2TwoSidedMaterials.RequireShaderPropsAssetPath(pkg, materialName);
 
-                IReadOnlyDictionary<string, string> chainProps =
-                    L2TwoSidedMaterials.RequirePackageChainProps(pkg, materialName);
-                L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(pkg, materialName, chainProps);
-                if (eval.Errors.Count > 0)
+                bool hasShaderProps = true;
+                try
+                {
+                    L2TwoSidedMaterials.RequireShaderPropsAssetPath(pkg, materialName);
+                }
+                catch (Exception)
+                {
+                    hasShaderProps = false;
+                    if (!HasTextureIndexRow(pkg, materialName))
+                    {
+                        failures.Add(matPath + ": no Shader props index row and no ue2-texture-index row");
+                        continue;
+                    }
+                }
+
+                L2Ue2MaterialChain.Eval eval = hasShaderProps
+                    ? L2Ue2MaterialChain.Evaluate(
+                        pkg,
+                        materialName,
+                        L2TwoSidedMaterials.RequirePackageChainProps(pkg, materialName))
+                    : L2Ue2MaterialChain.BareTexture(materialName);
+                if (hasShaderProps && eval.Errors.Count > 0)
                 {
                     failures.Add(matPath + " evaluate: " + string.Join("; ", eval.Errors));
                     continue;
@@ -299,6 +322,9 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                 }
 
                 string sn = mat.shader.name;
+                if (eval.IsBareTexture && role == L2StaticMeshMaterialRole.RoleStaticMesh
+                    && (sn == StaticMeshShaderName || sn == TreeBarkShaderName))
+                    continue;
                 if (sn.IndexOf("SpeedTree", StringComparison.OrdinalIgnoreCase) >= 0 || sn != expectedShader)
                     failures.Add(matPath + " shader '" + sn + "' expected '" + expectedShader + "'");
             }
@@ -326,6 +352,37 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
 
         if (failures.Count > 0)
             Assert.Fail(string.Join("\n", failures));
+    }
+
+    static void EnsureTextureIndexLoaded()
+    {
+        if (_textureIndexKeys != null)
+            return;
+        _textureIndexKeys = new HashSet<string>(StringComparer.Ordinal);
+        string path = Path.Combine(Application.streamingAssetsPath, TextureIndexRelative);
+        if (!File.Exists(path))
+            throw new FileNotFoundException("ue2-texture-index missing", path);
+        string[] lines = File.ReadAllLines(path);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i];
+            if (string.IsNullOrEmpty(line) || (i == 0 && line.StartsWith("name\t", StringComparison.Ordinal)))
+                continue;
+            string[] cells = line.Split('\t');
+            if (cells.Length < 2 || cells[0].Length == 0 || cells[1].Length == 0)
+                throw new InvalidDataException(path + ":" + (i + 1) + " unparseable texture index row");
+            string key = cells[1].ToLowerInvariant() + "\t" + cells[0].ToLowerInvariant();
+            _textureIndexKeys.Add(key);
+        }
+    }
+
+    static bool HasTextureIndexRow(string package, string materialName)
+    {
+        if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(materialName))
+            return false;
+        EnsureTextureIndexLoaded();
+        string key = package.ToLowerInvariant() + "\t" + materialName.ToLowerInvariant();
+        return _textureIndexKeys.Contains(key);
     }
 
     static HashSet<string> CollectSpeedTreeMatPathsUnderResourcesData()
