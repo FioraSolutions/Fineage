@@ -8,7 +8,7 @@ using Fineage.Net.Contract;
 public sealed partial class NetTransport : IDisposable
 {
     TcpClient _client;
-    NetworkStream _stream;
+    Stream _stream;
     CancellationTokenSource _cts;
     Task _readLoop;
     readonly Action<PacketEnvelope> _onPacket;
@@ -18,9 +18,4 @@ public sealed partial class NetTransport : IDisposable
     readonly byte[] _readLengthScratch = new byte[4];
 
     public bool Connected => _client != null && _client.Connected;
-
-
-
-
-
 }
