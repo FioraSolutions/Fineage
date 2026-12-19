@@ -128,8 +128,9 @@ public static class OverheadChatSay
         _canvas.sortingOrder = 40;
 
         CanvasScaler scaler = root.GetComponent<CanvasScaler>();
-        if (scaler != null)
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+        if (scaler == null)
+            scaler = root.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
 
         if (_font == null)
             _font = Resources.Load<Font>("Data/UI/Assets/Font/tahoma");

@@ -55,9 +55,8 @@ public static partial class L2OverheadAnchor
         // until the pawn stands up and the bone rises back into the band.
         if (collisionHeight > 0.0001f)
         {
-            float expected = L2NameplateAnchor.HeightFromFeet(collisionHeight, 0f);
             float localY = root.InverseTransformPoint(head.position).y;
-            if (expected > 0.05f && (localY < expected * 0.45f || localY > expected * 1.6f))
+            if (!L2NameplateAnchor.IsStandingHeadBoneLocalY(localY, collisionHeight))
                 return false;
         }
 
