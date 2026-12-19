@@ -92,15 +92,17 @@ public sealed class NpcDialogFacingEditModeTests
     {
         Transform npc = SpawnNpc("merchant", Vector3.zero);
         Transform hero = SpawnHero(new Vector3(5f, 0f, 0f));
-        float yawAfterSnap = Yaw(npc);
 
         _facing.BeginFollow(NpcId, npc, hero, L2PawnYaw.RotationRateYaw);
+        StepFacing(1f);
+        Assert.AreEqual(90f, Yaw(npc), 0.1f, "follow must turn the NPC toward the player before they move");
+
+        float yawFacingEast = Yaw(npc);
         hero.position = new Vector3(0f, 0f, 5f);
-        for (int i = 0; i < 4; i++)
-            StepFacing(1f);
+        StepFacing(1f);
 
         Assert.That(
-            Mathf.Abs(Mathf.DeltaAngle(yawAfterSnap, Yaw(npc))),
+            Mathf.Abs(Mathf.DeltaAngle(yawFacingEast, Yaw(npc))),
             Is.GreaterThan(0.5f),
             "continuous follow must rotate the NPC when the player moves (the regression we guard against)");
     }
