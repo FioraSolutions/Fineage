@@ -21,6 +21,7 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
     MaterialPropertyBlock _block;
     GameObject _weaponChild;
     MeshRenderer _weaponRenderer;
+    Material _weaponGlowMaterial;
     bool _armorMode;
 
     public void ApplyWeapon(EnchantGlowPlacement placement, int enchantLevel)
@@ -43,7 +44,15 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
         if (_weaponRenderer == null)
             return;
 
-        Material mat = _weaponRenderer.material;
+        Material mat = EnsureWeaponGlowMaterial();
+        if (mat == null)
+        {
+            SetWeaponVisible(false);
+            return;
+        }
+
+        if (_weaponRenderer.sharedMaterial != mat)
+            _weaponRenderer.sharedMaterial = mat;
         ApplyStyle(mat, style);
         SetWeaponVisible(true);
     }
@@ -89,6 +98,11 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
         Clear();
     }
 
+    void OnDestroy()
+    {
+        DestroyWeaponGlowMaterial();
+    }
+
     void EnsureWeaponChild(EnchantGlowPlacement placement)
     {
         if (_weaponChild == null)
@@ -107,10 +121,6 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
         _weaponRenderer = _weaponChild.GetComponent<MeshRenderer>();
         if (_weaponRenderer == null)
             _weaponRenderer = _weaponChild.AddComponent<MeshRenderer>();
-
-        Material shared = SharedMaterial();
-        if (shared != null && _weaponRenderer.sharedMaterial != shared)
-            _weaponRenderer.sharedMaterial = shared;
 
         float meshLengthM = Mathf.Max(mesh.bounds.size.x, 1e-6f);
         EnchantGlow.ComputeWeaponLocalTransform(
@@ -152,6 +162,31 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
             if (renderer != null)
                 renderer.SetPropertyBlock(null);
         }
+    }
+
+    Material EnsureWeaponGlowMaterial()
+    {
+        if (_weaponGlowMaterial != null)
+            return _weaponGlowMaterial;
+
+        Material template = SharedMaterial();
+        if (template == null)
+            return null;
+
+        _weaponGlowMaterial = new Material(template) { name = "EnchantGlow (instance)" };
+        return _weaponGlowMaterial;
+    }
+
+    void DestroyWeaponGlowMaterial()
+    {
+        if (_weaponGlowMaterial == null)
+            return;
+
+        if (Application.isPlaying)
+            Destroy(_weaponGlowMaterial);
+        else
+            DestroyImmediate(_weaponGlowMaterial);
+        _weaponGlowMaterial = null;
     }
 
     static void ApplyStyle(Material mat, EnchantGlowStyle style)

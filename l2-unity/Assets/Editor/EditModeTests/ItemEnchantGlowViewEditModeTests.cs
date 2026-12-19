@@ -84,7 +84,7 @@ public sealed class ItemEnchantGlowViewEditModeTests
         Assert.AreEqual(expectedX, glow.localScale.x, 0.02f);
         Assert.AreEqual(0.14f, glow.localPosition.x, 0.01f);
 
-        Material mat = glow.GetComponent<MeshRenderer>().material;
+        Material mat = glow.GetComponent<MeshRenderer>().sharedMaterial;
         Assert.IsTrue(mat.shader.name.Contains("EnchantGlow"));
         Color baseColor = mat.GetColor("_BaseColor");
         Assert.Greater(baseColor.r, baseColor.b, "Level +15 weapon glow is red-dominant per EnchantGlow table");
