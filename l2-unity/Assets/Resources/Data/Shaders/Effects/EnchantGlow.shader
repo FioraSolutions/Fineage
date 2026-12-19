@@ -59,7 +59,6 @@ Shader "L2/Effects/EnchantGlow"
                 float intensity = max(_Intensity, 0);
                 float4 color = _BaseColor;
                 color.rgb *= intensity;
-                color.a *= saturate(intensity);
                 return color;
             }
             ENDHLSL

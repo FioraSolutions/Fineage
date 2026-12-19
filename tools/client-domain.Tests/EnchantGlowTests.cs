@@ -139,4 +139,39 @@ public class EnchantGlowTests
         Assert.Equal(4, tables[EnchantGlow.KindWeapon][0].Level);
         Assert.Equal(16, tables[EnchantGlow.KindWeapon][^1].Level);
     }
+
+    [Fact]
+    public void ComputeWeaponLocalTransform_converts_weapongrp_offsets_from_uu_to_meters()
+    {
+        EnchantGlowPlacement placement = EnchantGlowPlacement.From(
+            EnchantGlow.DefaultMesh,
+            1.5f,
+            0.8f,
+            0.8f,
+            11.5f,
+            -1f,
+            0f);
+        EnchantGlow.ComputeWeaponLocalTransform(placement, 1f, out float px, out float py, out float pz, out _, out _, out _);
+        Assert.Equal(0.115f, px, 5);
+        Assert.Equal(-0.01f, py, 5);
+        Assert.Equal(0f, pz, 5);
+    }
+
+    [Fact]
+    public void ComputeWeaponLocalTransform_applies_native_rangesample_length_for_unit_mesh()
+    {
+        EnchantGlowPlacement placement = EnchantGlowPlacement.From(
+            EnchantGlow.DefaultMesh,
+            2f,
+            1.5f,
+            1.5f,
+            10f,
+            0f,
+            0f);
+        EnchantGlow.ComputeWeaponLocalTransform(placement, 1f, out _, out _, out _, out float sx, out float sy, out float sz);
+        float expectX = 2f * EnchantGlow.RangesampleNativeLengthUu * EnchantGlow.UuToMeters;
+        Assert.Equal(expectX, sx, 4);
+        Assert.Equal(1.5f, sy, 4);
+        Assert.Equal(1.5f, sz, 4);
+    }
 }
