@@ -276,30 +276,23 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                     && role != L2StaticMeshMaterialRole.RoleDecoGrass)
                     Assert.Fail("committed row without world role: " + line);
 
-                bool hasShaderProps = true;
-                try
+                L2Ue2MaterialChain.Eval eval;
+                if (L2TwoSidedMaterials.TryGetPackageChainProps(pkg, materialName, out IReadOnlyDictionary<string, string> chainProps))
                 {
-                    L2TwoSidedMaterials.RequireShaderPropsAssetPath(pkg, materialName);
-                }
-                catch (Exception)
-                {
-                    hasShaderProps = false;
-                    if (!HasTextureIndexRow(pkg, materialName))
+                    eval = L2Ue2MaterialChain.Evaluate(pkg, materialName, chainProps);
+                    if (eval.Errors.Count > 0)
                     {
-                        failures.Add(matPath + ": no Shader props index row and no ue2-texture-index row");
+                        failures.Add(matPath + " evaluate: " + string.Join("; ", eval.Errors));
                         continue;
                     }
                 }
-
-                L2Ue2MaterialChain.Eval eval = hasShaderProps
-                    ? L2Ue2MaterialChain.Evaluate(
-                        pkg,
-                        materialName,
-                        L2TwoSidedMaterials.RequirePackageChainProps(pkg, materialName))
-                    : L2Ue2MaterialChain.BareTexture(materialName);
-                if (hasShaderProps && eval.Errors.Count > 0)
+                else if (HasTextureIndexRow(pkg, materialName))
                 {
-                    failures.Add(matPath + " evaluate: " + string.Join("; ", eval.Errors));
+                    eval = L2Ue2MaterialChain.BareTexture(materialName);
+                }
+                else
+                {
+                    failures.Add(matPath + ": no chain props and no ue2-texture-index row");
                     continue;
                 }
 
