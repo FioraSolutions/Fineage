@@ -59,9 +59,9 @@ public partial class NpcCursorManager : MonoBehaviour
 
         if (dropHit && dropEntity != null)
         {
-            // Interlude grabs ground items with the hand cursor ("grab it"), not only the pickup glyph:
-            // hovering a drop is a pending click on a pickable, exactly like a map pan or a UI button.
-            ApplyHandCursor();
+            // Ground loot uses the in-world pickup glyph from nwindow.dll GROUP_CURSOR 107 (Pickup.png),
+            // not UWindow's UI hand (MouseHand) reserved for buttons, map pan, and HTML links.
+            ApplyCursor(PickupCursorId, _hoverCursorPickup);
             return;
         }
 

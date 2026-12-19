@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 /// Interlude hand cursor (#1984). UWindow gives every window a <c>HandCursor</c>
 /// (<c>UWindow.Icons.MouseHand</c>, hotspot 11/1) and hands it to the controls that do something —
 /// buttons, the pannable map viewport, HTML links. Frames and static labels must stay on the arrow, so
-/// these tests pin the decision both the world hover and the drop pick must agree with.
+/// these tests pin which UI picks resolve to the hand (ground loot uses <c>Pickup.png</c> instead).
 /// </summary>
 public sealed class HandCursorEditModeTests
 {

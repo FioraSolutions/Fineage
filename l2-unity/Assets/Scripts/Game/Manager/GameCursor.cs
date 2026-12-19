@@ -34,9 +34,9 @@ public static class GameCursor
     public const int DaggerArtHeight = 32;
 
     /// <summary>
-    /// The L2 hand, shown whenever the pointer is over something clickable — a ground drop, the pannable
-    /// map, a button, an HTML link. Original art is <c>UWindow.Icons.MouseHand</c> (32x32), hotspot 11/1
-    /// from <c>UWindowRootWindow.uc</c>.
+    /// The L2 hand for UI affordances — buttons, the pannable map, HTML links. Ground loot uses
+    /// <see cref="PickupId"/> (nwindow.dll GROUP_CURSOR 107) instead. Original art is
+    /// <c>UWindow.Icons.MouseHand</c> (32x32), hotspot 11/1 from <c>UWindowRootWindow.uc</c>.
     /// </summary>
     public const int HandId = 6;
     public static readonly Vector2 HandHotspot = new Vector2(11f, 1f);
