@@ -408,12 +408,12 @@ public static class L2EffectUcEmitterParser
 
         switch (name)
         {
-            case "DrawStyle": emitter.DrawStyle = value; return true;
-            case "StartLocationShape": emitter.StartLocationShape = value; return true;
-            case "UseDirectionAs": emitter.UseDirectionAs = value; return true;
-            case "GetVelocityDirectionFrom": emitter.GetVelocityDirectionFrom = value; return true;
-            case "UseRotationFrom": emitter.UseRotationFrom = value; return true;
-            case "CoordinateSystem": emitter.CoordinateSystem = value; return true;
+            case "DrawStyle": emitter.DrawStyle = NormalizeDrawStyle(value); return true;
+            case "StartLocationShape": emitter.StartLocationShape = NormalizeStartLocationShape(value); return true;
+            case "UseDirectionAs": emitter.UseDirectionAs = NormalizeUseDirectionAs(value); return true;
+            case "GetVelocityDirectionFrom": emitter.GetVelocityDirectionFrom = NormalizeGetVelocityDirectionFrom(value); return true;
+            case "UseRotationFrom": emitter.UseRotationFrom = NormalizeUseRotationFrom(value); return true;
+            case "CoordinateSystem": emitter.CoordinateSystem = NormalizeCoordinateSystem(value); return true;
             case "IndependentSprayAccel":
                 return TryAssignBool(value, out emitter.IndependentSprayAccel);
             case "ProjectionNormal":
@@ -747,6 +747,95 @@ public static class L2EffectUcEmitterParser
         }
 
         return hasMin || hasMax;
+    }
+
+    // Interlude Engine.u/ParticleEmitter.uc & SpriteEmitter.uc enum tables.
+    // Bytecode-decompiled .uc files emit numeric enum ordinals (e.g. DrawStyle=1)
+    // instead of symbolic names (e.g. PTDS_AlphaBlend); normalize at parse time.
+    public static string NormalizeDrawStyle(string value)
+    {
+        string trimmed = (value ?? string.Empty).Trim();
+        switch (trimmed)
+        {
+            case "0": return "PTDS_Regular";
+            case "1": return "PTDS_AlphaBlend";
+            case "2": return "PTDS_Modulated";
+            case "3": return "PTDS_Translucent";
+            case "4": return "PTDS_AlphaModulate_MightNotFogCorrectly";
+            case "5": return "PTDS_Darken";
+            case "6": return "PTDS_Brighten";
+            default: return trimmed;
+        }
+    }
+
+    public static string NormalizeStartLocationShape(string value)
+    {
+        string trimmed = (value ?? string.Empty).Trim();
+        switch (trimmed)
+        {
+            case "0": return "PTLS_Box";
+            case "1": return "PTLS_Sphere";
+            case "2": return "PTLS_Polar";
+            case "3": return "PTLS_All";
+            default: return trimmed;
+        }
+    }
+
+    public static string NormalizeUseDirectionAs(string value)
+    {
+        string trimmed = (value ?? string.Empty).Trim();
+        switch (trimmed)
+        {
+            case "0": return "PTDU_None";
+            case "1": return "PTDU_Up";
+            case "2": return "PTDU_Right";
+            case "3": return "PTDU_Forward";
+            case "4": return "PTDU_Normal";
+            case "5": return "PTDU_UpAndNormal";
+            case "6": return "PTDU_RightAndNormal";
+            case "7": return "PTDU_Scale";
+            default: return trimmed;
+        }
+    }
+
+    public static string NormalizeGetVelocityDirectionFrom(string value)
+    {
+        string trimmed = (value ?? string.Empty).Trim();
+        switch (trimmed)
+        {
+            case "0": return "PTVD_None";
+            case "1": return "PTVD_StartPositionAndOwner";
+            case "2": return "PTVD_OwnerAndStartPosition";
+            case "3": return "PTVD_AddRadial";
+            default: return trimmed;
+        }
+    }
+
+    public static string NormalizeUseRotationFrom(string value)
+    {
+        string trimmed = (value ?? string.Empty).Trim();
+        switch (trimmed)
+        {
+            case "0": return "PTRS_None";
+            case "1": return "PTRS_Actor";
+            case "2": return "PTRS_Offset";
+            case "3": return "PTRS_Normal";
+            default: return trimmed;
+        }
+    }
+
+    public static string NormalizeCoordinateSystem(string value)
+    {
+        string trimmed = (value ?? string.Empty).Trim();
+        switch (trimmed)
+        {
+            case "0": return "PTCS_Independent";
+            case "1": return "PTCS_Relative";
+            case "2": return "PTCS_Absolute";
+            case "3": return "PTCS_RelativeRotation";
+            case "4": return "PTCS_Spray";
+            default: return trimmed;
+        }
     }
 }
 #endif
