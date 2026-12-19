@@ -39,6 +39,27 @@ public sealed class WorldGroundingEditModeTests
     }
 
     [Test]
+    public void Elevated_walk_deck_steps_up_when_server_z_sits_on_geodata_under_platform()
+    {
+        float server = -4.57f;
+        float terrain = -4.73f;
+        float platform = -3.66f;
+        var ys = new List<float> { terrain, platform };
+        float picked = WorldGrounding.PickHeight(server, ys);
+        Assert.AreEqual(platform, picked, 0.001f,
+            "Orc plaza–style deck: geodata under the mesh must not snap to terrain below the platform");
+    }
+
+    [Test]
+    public void Elevated_walk_deck_rule_does_not_raise_pawn_standing_on_lower_floor()
+    {
+        float server = 20f;
+        float lower = 19f;
+        float upper = 22f;
+        Assert.AreEqual(lower, WorldGrounding.PickHeight(server, new List<float> { lower, upper }), 0.001f);
+    }
+
+    [Test]
     public void Near_tie_prefers_the_higher_deck()
     {
         float server = 10f;
