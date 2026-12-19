@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 /// <summary>Edit.log pure-code fixes for issue #2503 (Orc Village playtest triage).</summary>
 public sealed class EditorLog2503EditModeTests
 {
-    const string RepoRoot = "l2-unity/Assets/Scripts";
+    static string ScriptsRoot => Path.Combine(Application.dataPath, "Scripts");
 
     [SetUp]
     public void SetUp() => InterludeWindowLayout.ResetForEditModeTests();
@@ -58,7 +58,7 @@ public sealed class EditorLog2503EditModeTests
     [Test]
     public void Npc_idle_bootstrap_defers_Animator_Update_until_active()
     {
-        string path = "/agent/repos/Fineage/l2-unity/Assets/Scripts/Game/Spawn/NpcIdleAnimationBootstrap.cs";
+        string path = Path.Combine(ScriptsRoot, "Game/Spawn/NpcIdleAnimationBootstrap.cs");
         string source = File.ReadAllText(path);
         StringAssert.Contains("isActiveAndEnabled", source);
     }
@@ -66,7 +66,7 @@ public sealed class EditorLog2503EditModeTests
     [Test]
     public void Pooled_npc_animator_reset_plays_base_state_before_update()
     {
-        string path = "/agent/repos/Fineage/l2-unity/Assets/Scripts/Game/Manager/ObjectPoolManager/PooledNpcAnimatorLifecycle.cs";
+        string path = Path.Combine(ScriptsRoot, "Game/Manager/ObjectPoolManager/PooledNpcAnimatorLifecycle.cs");
         string source = File.ReadAllText(path);
         StringAssert.Contains("PlayBaseLocomotionState", source);
         StringAssert.Contains("isActiveAndEnabled", source);
@@ -74,7 +74,7 @@ public sealed class EditorLog2503EditModeTests
 
     static void AssertUsesFineageLogInfo(string relativePath, string messageFragment)
     {
-        string path = Path.Combine("/agent/repos/Fineage", RepoRoot, relativePath);
+        string path = Path.Combine(ScriptsRoot, relativePath);
         Assert.IsTrue(File.Exists(path), "missing " + path);
         string source = File.ReadAllText(path);
         int index = source.IndexOf(messageFragment, System.StringComparison.Ordinal);
