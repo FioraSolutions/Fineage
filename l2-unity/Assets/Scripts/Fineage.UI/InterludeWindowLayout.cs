@@ -964,7 +964,18 @@ public static class InterludeWindowLayout
             return;
         }
 
-        if (size.HasWidth && size.Width > 0f)
+        // xdat autosize=1: text may use the full measured box; maxWidth + Hidden + Label
+        // padding was clipping "Quest Status" → "Quest Statu:". When an autosized TextBox also
+        // stores width=0 / height=0 (e.g. TargetStatusWnd txtPledge / txtAlliance, PetWnd txtLvHead),
+        // 0 means size-to-content rather than full parent height; stretching height to parentHeight
+        // with MiddleLeft alignment pushed Clan/Ally below the 76 px TargetStatusWnd border.
+        bool autosize = control.autosize == 1;
+        bool autoWidth = autosize && control.width == 0f;
+        bool autoHeight = autosize && control.height == 0f;
+
+        if (autoWidth)
+            element.style.width = StyleKeyword.Auto;
+        else if (size.HasWidth && size.Width > 0f)
             element.style.width = size.Width;
         else if (control.width > -9000f && (!size.HasWidth || size.Width <= 0f))
         {
@@ -974,7 +985,9 @@ public static class InterludeWindowLayout
                 "' width " + control.width + " resolved to " + size.Width + ".");
         }
 
-        if (size.HasHeight && size.Height > 0f)
+        if (autoHeight)
+            element.style.height = StyleKeyword.Auto;
+        else if (size.HasHeight && size.Height > 0f)
             element.style.height = size.Height;
         else if (control.height > -9000f && (!size.HasHeight || size.Height <= 0f))
         {
@@ -996,9 +1009,6 @@ public static class InterludeWindowLayout
             element.style.maxHeight = StyleKeyword.Null;
             return;
         }
-        // xdat autosize=1: text may use the full measured box; maxWidth + Hidden + Label
-        // padding was clipping "Quest Status" → "Quest Statu:".
-        bool autosize = control.autosize == 1;
         element.style.overflow = autosize ? Overflow.Visible : Overflow.Hidden;
         if (!autosize && size.HasWidth && size.Width > 0f)
             element.style.maxWidth = size.Width;
@@ -1143,9 +1153,11 @@ public static class InterludeWindowLayout
                 element.style.color = color;
         }
 
-        // TextBox height 12 is the Tahoma 9 line. The default 14px face overflows
-        // the autosized box and the 76px minimap buttons.
-        if (control.height > 0f && control.height < 40f)
+        // TextBox height 12 is the Tahoma 9 line. Autosized TextBoxes with height 0
+        // (TargetStatusWnd txtPledge/txtAlliance, PetWnd/SummonedWnd txtLvHead) use the same 9 px
+        // face; the default 14 px face overflows the autosized box and 16 px row pitch.
+        if ((control.height > 0f && control.height < 40f)
+            || (control.autosize == 1 && control.height == 0f))
             element.style.fontSize = 9f;
 
         if (string.IsNullOrEmpty(control.textAlign) || control.textAlign == "Undefined")

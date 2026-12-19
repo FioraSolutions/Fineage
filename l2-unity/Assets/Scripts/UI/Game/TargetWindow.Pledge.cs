@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 /// <c>HandleTargetUpdate</c>: <c>m_targetID == PlayerID</c> takes the same branch as any character).
 /// The frame expander stays available, and while expanded the window shows the clan / alliance block:
 /// <c>txtPledge</c> "Clan" + <c>txtPledgeName</c> at y=43, <c>txtAlliance</c> "Ally" + <c>txtPledgeAllianceName</c>
-/// at y=59, on the 126 px <c>BackExpTex</c> plate. Without a clan / alliance the name is the grey
+/// at y=59, on the 76 px <c>BackExpTex</c> plate. Without a clan / alliance the name is the grey
 /// default string (sysstrings 431 / 591).
 /// </summary>
 public partial class TargetWindow
@@ -22,9 +22,16 @@ public partial class TargetWindow
         "txtPledge", "txtPledgeName", "txtAlliance", "txtPledgeAllianceName",
     };
 
+    /// <summary>
+    /// TargetStatusWnd.uc HandleTargetUpdate: without a crest, txtPledgeName and txtPledgeAllianceName
+    /// sit at x=45 (with a crest they sit at x=63).
+    /// </summary>
+    public const float PledgeNameNoCrestLeftPx = 45f;
+
     bool _pledgeTarget;
     int _pledgeClanId;
     readonly VisualElement[] _pledgeElements = new VisualElement[PledgeControls.Length];
+    readonly bool[] _loggedMissingPledge = new bool[PledgeControls.Length];
     string _pledgeSignature;
 
     /// <summary>Player characters (the local player too) get the clan / alliance expander; NPCs keep the NpcInfo one.</summary>
@@ -63,6 +70,7 @@ public partial class TargetWindow
                 _pledgeTarget = false;
                 _pledgeSignature = null;
                 HidePledgeControls();
+                RefreshPlateHeight();
             }
             return;
         }
@@ -86,6 +94,8 @@ public partial class TargetWindow
             _expandButton.style.display = DisplayStyle.Flex;
 
         RefreshPledgeControls();
+        if (!wasPledge)
+            RefreshPlateHeight();
     }
 
     void RefreshPledgeControls()
@@ -105,7 +115,16 @@ public partial class TargetWindow
         {
             VisualElement element = PledgeElement(i);
             if (element == null)
+            {
+                if (!_loggedMissingPledge[i])
+                {
+                    _loggedMissingPledge[i] = true;
+                    Debug.LogError(
+                        "[TargetWindow] Missing pledge control '" + PledgeControls[i] +
+                        "' in '" + TargetWindowLayoutName + "'.");
+                }
                 continue;
+            }
             if (element.style.display != DisplayStyle.Flex)
                 element.style.display = DisplayStyle.Flex;
             if (!changed || !(element is Label label))
@@ -115,10 +134,12 @@ public partial class TargetWindow
                 case "txtPledgeName":
                     label.text = clanName;
                     label.style.color = clanName == NoClanText ? PledgeGrey : PledgeGold;
+                    label.style.left = PledgeNameNoCrestLeftPx;
                     break;
                 case "txtPledgeAllianceName":
                     label.text = allianceName;
                     label.style.color = allianceName == NoAllianceText ? PledgeGrey : PledgeGold;
+                    label.style.left = PledgeNameNoCrestLeftPx;
                     break;
             }
         }
