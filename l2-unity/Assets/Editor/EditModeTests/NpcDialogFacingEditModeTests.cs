@@ -35,8 +35,6 @@ public sealed class NpcDialogFacingEditModeTests
         _facing = _facingGo.AddComponent<CombatFacingService>();
         typeof(CombatFacingService).GetField("_pawnYaw", InstanceNonPublic)
             ?.SetValue(_facing, new L2PawnYaw());
-        typeof(CombatFacingService).InvokeMember("Awake", BindingFlags.Instance | BindingFlags.NonPublic,
-            null, _facing, null);
         CombatPacketServices.Bind(facing: _facing);
     }
 
