@@ -55,6 +55,16 @@ public sealed partial class PlaytestEndpoint
         {
             AssignPort(value, out fields.GamePort, out fields.GamePortSet);
         }
+        else if (key == "netTlsSpkiPins")
+        {
+            fields.NetTlsSpkiPins = value;
+            fields.NetTlsSpkiPinsSet = true;
+        }
+        else if (key == "allowedZoneHosts")
+        {
+            fields.AllowedZoneHosts = value;
+            fields.AllowedZoneHostsSet = true;
+        }
     }
 
     static void AssignJsonNumber(ref PlaytestEndpointFields fields, string key, string token)

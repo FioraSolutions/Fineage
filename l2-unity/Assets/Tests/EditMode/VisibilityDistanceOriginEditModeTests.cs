@@ -33,6 +33,29 @@ public sealed class VisibilityDistanceOriginEditModeTests
     }
 
     [Test]
+    public void IsVisible_drawDistanceIgnoresVerticalSeparation_onHorizontalPlane()
+    {
+        // #2496: tier job zeros Y; frustum draw distance must match or nearby pawns on different height get mass-culled.
+        var planes = new NativeArray<float4>(0, Allocator.Temp);
+        float3 player = new float3(306.58f, -84.7f, 282.35f);
+        float3 npc = new float3(308f, 20f, 284f);
+        float drawMeters = 36f;
+        Assert.Greater(math.distancesq(npc, player), drawMeters * drawMeters, "sanity: 3D distance exceeds pawn clip");
+        Assert.IsTrue(
+            VisibilitySphereFrustumCull.IsVisible(npc, 1.5f, player, player, drawMeters, planes),
+            "planar distance ~3 m must stay inside pawn draw");
+        planes.Dispose();
+    }
+
+    [Test]
+    public void PlanarDistanceSq_zerosY()
+    {
+        float3 a = new float3(0f, -84f, 0f);
+        float3 b = new float3(3f, 50f, 4f);
+        Assert.AreEqual(25f, VisibilitySphereFrustumCull.PlanarDistanceSq(a, b), 0.001f);
+    }
+
+    [Test]
     public void IsVisible_frustumStillFromCameraPlanes()
     {
         var planes = new NativeArray<float4>(1, Allocator.Temp);

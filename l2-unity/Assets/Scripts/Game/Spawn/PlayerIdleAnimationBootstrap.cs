@@ -33,6 +33,8 @@ public static class PlayerIdleAnimationBootstrap
         AnimPlayback.RestoreAnimatorSpeed(animator);
         AnimPlayback.RestoreAnimatorSpeed(controller);
 
+        int objectId = entity.Identity.Id;
+
         if (animator.runtimeAnimatorController != null && animator.gameObject.activeInHierarchy)
         {
             animator.Rebind();
@@ -40,6 +42,10 @@ public static class PlayerIdleAnimationBootstrap
         }
 
         controller.Initialize();
+        // RegisterAnimation wrote objectId before this bootstrap; every Rebind in Initialize (and cast
+        // graph bind) resets animator parameters. Skill runs read objectId from the animator; zero leaves
+        // casts unbound so the pawn stays in wait with no cast/SpAtk clip (#2522).
+        controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
         AnimPlayback.RestoreAnimatorSpeed(controller);
         controller.SetPAtkSpeed(1f);
 
@@ -50,7 +56,6 @@ public static class PlayerIdleAnimationBootstrap
                 "[PlayerIdle] IAnimationManager missing — ControllerPacketServices.Animations must be bound before player spawn idle bootstrap.");
         }
 
-        int objectId = entity.Identity.Id;
         if (animations.GetRegisteredController(objectId) == null)
         {
             throw new InvalidOperationException(

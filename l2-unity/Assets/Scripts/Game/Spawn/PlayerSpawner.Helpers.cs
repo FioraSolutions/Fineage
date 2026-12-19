@@ -112,6 +112,7 @@ public sealed partial class PlayerSpawner
             PlayerStatePacketServices.PlayerState.Player = player;
 
         EntitySpawnShared.InitializePlayerAnimation(animation, player);
+        EntitySpawnShared.FinalizePlayerSpawnGear(player);
         world.RegisterPlayer(player);
         return player;
     }

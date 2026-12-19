@@ -16,13 +16,15 @@ public sealed partial class PlaytestEndpoint
         int loginPort = DefaultLoginPort;
         int gamePort = DefaultGamePort;
         bool gamePortSet = true;
+        string netTlsSpkiPins = string.Empty;
+        string allowedZoneHosts = string.Empty;
 
-        ApplyLayer(ParseLayer(input.BakedJson), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet);
-        ApplyLayer(ParseLayer(input.StreamingJson), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet);
-        ApplyLayer(FromEnvironment(input.Environment), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet);
-        ApplyLayer(ParseLayer(input.SidecarJson), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet);
-        ApplyLayer(ParseLayer(input.PersistentJson), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet);
-        ApplyLayer(ParseCommandLine(input.CommandLine), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet);
+        ApplyLayer(ParseLayer(input.BakedJson), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet, ref netTlsSpkiPins, ref allowedZoneHosts);
+        ApplyLayer(ParseLayer(input.StreamingJson), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet, ref netTlsSpkiPins, ref allowedZoneHosts);
+        ApplyLayer(FromEnvironment(input.Environment), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet, ref netTlsSpkiPins, ref allowedZoneHosts);
+        ApplyLayer(ParseLayer(input.SidecarJson), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet, ref netTlsSpkiPins, ref allowedZoneHosts);
+        ApplyLayer(ParseLayer(input.PersistentJson), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet, ref netTlsSpkiPins, ref allowedZoneHosts);
+        ApplyLayer(ParseCommandLine(input.CommandLine), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet, ref netTlsSpkiPins, ref allowedZoneHosts);
 
         if (string.IsNullOrEmpty(loginHost))
             loginHost = publicHost;
@@ -33,6 +35,8 @@ public sealed partial class PlaytestEndpoint
         result.PublicHost = publicHost ?? string.Empty;
         result.LoginHost = loginHost ?? string.Empty;
         result.GameHost = gameHost ?? string.Empty;
+        result.NetTlsSpkiPins = netTlsSpkiPins ?? string.Empty;
+        result.AllowedZoneHosts = allowedZoneHosts ?? string.Empty;
         result.OverrideLogin = !string.IsNullOrEmpty(loginHost);
         result.OverrideGameHost = !string.IsNullOrEmpty(gameHost);
         result.LoginPort = result.OverrideLogin && loginPort <= 0 ? DefaultLoginPort : loginPort;
@@ -69,6 +73,16 @@ public sealed partial class PlaytestEndpoint
             AssignPort(value, out fields.LoginPort, out fields.LoginPortSet);
         if (TryGet(env, "FINEAGE_GAME_PORT", out value))
             AssignPort(value, out fields.GamePort, out fields.GamePortSet);
+        if (TryGet(env, global::NetTlsSpkiPins.EnvVariable, out value))
+        {
+            fields.NetTlsSpkiPins = value;
+            fields.NetTlsSpkiPinsSet = true;
+        }
+        if (TryGet(env, global::NetZoneHostAllowlist.EnvVariable, out value))
+        {
+            fields.AllowedZoneHosts = value;
+            fields.AllowedZoneHostsSet = true;
+        }
         return fields;
     }
 

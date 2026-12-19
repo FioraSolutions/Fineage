@@ -8,10 +8,19 @@ public partial class MovementData
         // sit on Default, so a SphereCast on that mask misses and the old gravity
         // branch walked the pawn through the mesh. KeepOnBrush uses the same
         // walkable layers as spawn and does not free-fall on a miss.
-        Vector3 stood = WorldPlacement.KeepOnBrush(position);
+        float serverY = PawnGroundReferenceY(position.y);
+        Vector3 stood = WorldPlacement.KeepOnBrushForPawn(position, serverY);
         _verticalVelocity = 0f;
         grounded = Mathf.Abs(stood.y - position.y) <= 0.05f || stood.y > position.y;
         return stood;
+    }
+
+    float PawnGroundReferenceY(float fallbackY)
+    {
+        if (_entity?.Identity == null)
+            return fallbackY;
+        _entity.Identity.RememberServerPosition();
+        return _entity.Identity.ServerPosition.y;
     }
 
     public void Move(Vector3 direction , float speed)

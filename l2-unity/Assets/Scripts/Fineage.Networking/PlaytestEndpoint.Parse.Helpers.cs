@@ -12,7 +12,7 @@ public sealed partial class PlaytestEndpoint
             return false;
 
         text = text.Trim();
-        if (text[0] == '\uFEFF')
+        if (text[0] == '﻿')
             text = text.Substring(1).Trim();
 
         int i = 0;
@@ -64,11 +64,15 @@ public sealed partial class PlaytestEndpoint
         ref string gameHost,
         ref int loginPort,
         ref int gamePort,
-        ref bool gamePortSet)
+        ref bool gamePortSet,
+        ref string netTlsSpkiPins,
+        ref string allowedZoneHosts)
     {
         string shared = Clean(layer.HostSet ? layer.Host : null);
         string login = Clean(layer.LoginHostSet ? layer.LoginHost : null);
         string game = Clean(layer.GameHostSet ? layer.GameHost : null);
+        string pins = Clean(layer.NetTlsSpkiPinsSet ? layer.NetTlsSpkiPins : null);
+        string zoneHosts = Clean(layer.AllowedZoneHostsSet ? layer.AllowedZoneHosts : null);
         if (shared != null)
             publicHost = shared;
         if (login != null)
@@ -82,5 +86,9 @@ public sealed partial class PlaytestEndpoint
             gamePort = layer.GamePort;
             gamePortSet = true;
         }
+        if (pins != null)
+            netTlsSpkiPins = pins;
+        if (zoneHosts != null)
+            allowedZoneHosts = zoneHosts;
     }
 }

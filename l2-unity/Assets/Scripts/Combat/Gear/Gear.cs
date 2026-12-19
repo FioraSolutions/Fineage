@@ -68,6 +68,17 @@ public partial class Gear : AbstractMeshManager
         ApplyCombatStyleProfile(CombatStyleProfileResolver.ResolveBareHand());
     }
 
+    /// <summary>
+    /// Clears cached hand attach transforms so the next equip pass resolves against the live rig
+    /// (world spawn after lobby, pooled remote users, etc.).
+    /// </summary>
+    public void InvalidateHandAttachBones()
+    {
+        _rightHandBone = null;
+        _leftHandBone = null;
+        _shieldBone = null;
+    }
+
     void LateUpdate()
     {
         FaceShieldWithBody();

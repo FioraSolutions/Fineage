@@ -37,6 +37,13 @@ public static class FineageWireConfig
     public static string LoginHost = PlaytestEndpoint.DefaultLoginHost;
     public static int LoginPort = PlaytestEndpoint.DefaultLoginPort;
 
+    /// <summary>Configured comma-separated SHA-256 SPKI pins (overridden by <c>FINEAGE_NET_TLS_SPKI_PINS</c>).</summary>
+    public static string NetTlsSpkiPins = null;
+
+    /// <summary>Permitted Zone TCP hosts returned by Login handoff.</summary>
+    public static NetZoneHostAllowlist ZoneHostAllowlist =
+        NetZoneHostAllowlist.CreateRemoteAllowlist(PlaytestEndpoint.DefaultGameHost);
+
     /// <summary>
     /// Fineage Net against the public playtest tunnel.
     /// Empty hosts fall back to the <see cref="PlaytestEndpoint"/> defaults.
@@ -45,12 +52,16 @@ public static class FineageWireConfig
         string loginHost,
         int loginPort,
         string zoneHost,
-        int zonePort)
+        int zonePort,
+        string netTlsSpkiPins = null,
+        string allowedZoneHosts = null)
     {
         LoginHost = string.IsNullOrWhiteSpace(loginHost) ? PlaytestEndpoint.DefaultLoginHost : loginHost.Trim();
         LoginPort = loginPort > 0 ? loginPort : PlaytestEndpoint.DefaultLoginPort;
         ZoneHost = string.IsNullOrWhiteSpace(zoneHost) ? PlaytestEndpoint.DefaultGameHost : zoneHost.Trim();
         ZonePort = zonePort > 0 ? zonePort : PlaytestEndpoint.DefaultGamePort;
+        NetTlsSpkiPins = string.IsNullOrWhiteSpace(netTlsSpkiPins) ? null : netTlsSpkiPins.Trim();
+        ZoneHostAllowlist = NetZoneHostAllowlist.CreateRemoteAllowlist(ZoneHost, allowedZoneHosts);
     }
 
     /// <summary>
@@ -61,12 +72,15 @@ public static class FineageWireConfig
         string loginHost = LocalHost,
         int loginPort = LocalLoginPort,
         string zoneHost = LocalHost,
-        int zonePort = LocalGamePort)
+        int zonePort = LocalGamePort,
+        string netTlsSpkiPins = null)
     {
         LoginHost = string.IsNullOrWhiteSpace(loginHost) ? LocalHost : loginHost.Trim();
         LoginPort = loginPort > 0 ? loginPort : LocalLoginPort;
         ZoneHost = string.IsNullOrWhiteSpace(zoneHost) ? LocalHost : zoneHost.Trim();
         ZonePort = zonePort > 0 ? zonePort : LocalGamePort;
+        NetTlsSpkiPins = string.IsNullOrWhiteSpace(netTlsSpkiPins) ? null : netTlsSpkiPins.Trim();
+        ZoneHostAllowlist = NetZoneHostAllowlist.CreateLocalAllowlist(ZoneHost);
     }
 
     /// <summary>Public playtest login TCP (e.g. login.fineage.evpoint.by:2106). Not loopback or localhost.</summary>

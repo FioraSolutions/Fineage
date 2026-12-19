@@ -71,6 +71,15 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     }
 
     /// <summary>
+    /// Spawn-time gear finalize attaches weapons after the first renderer cache; refresh immediately so
+    /// footstep / swing notifies are not suppressed until the next equip (#2521).
+    /// </summary>
+    public void InvalidateRendererCacheForGearChange()
+    {
+        CacheRenderers();
+    }
+
+    /// <summary>
     /// [agent 1] The renderer set is re-read whenever the rig changed under this component (armor, weapon, face or hair
     /// pieces equipped or swapped at runtime: a transform was added or removed, or a cached renderer was destroyed).
     /// A set cached once in Awake kept pointing at destroyed meshes after the hero's first equip, so the hero was

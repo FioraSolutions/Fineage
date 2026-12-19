@@ -19,11 +19,97 @@ public static class L2InterludeStaticMeshColliders
         IEnumerable<string> tiles = null;
         if (!string.IsNullOrWhiteSpace(tilesEnv))
             tiles = tilesEnv.Split(',').Select(t => t.Trim()).Where(t => t.Length > 0);
-        AssetDatabase.StartAssetEditing();
-        try { Debug.Log("[Colliders] " + Run(tiles)); }
-        finally { AssetDatabase.StopAssetEditing(); }
+        // Do not wrap Run(tiles) in StartAssetEditing(): CreateAsset(*_solid.asset) followed by
+        // PrefabUtility.SaveAsPrefabAsset inside StartAssetEditing() serializes dangling {fileID: 0}.
+        Debug.Log("[Colliders] " + Run(tiles));
         AssetDatabase.SaveAssets();
         EditorApplication.Exit(0);
+    }
+
+    /// <summary>
+    /// Repairs MeshColliders in tile StaticMeshes.prefab files whose sharedMesh was serialized as null
+    /// (e.g. from CreateAsset + SaveAsPrefabAsset inside StartAssetEditing).
+    /// Unity -batchmode -quit -executeMethod L2InterludeStaticMeshColliders.RepairNullSolidCollidersCli
+    /// </summary>
+    public static void RepairNullSolidCollidersCli()
+    {
+        Debug.Log("[Colliders] " + RepairNullSolidColliders());
+        AssetDatabase.SaveAssets();
+        EditorApplication.Exit(0);
+    }
+
+    public static string RepairNullSolidColliders()
+    {
+        int fixedCount = 0;
+        int removedFoliage = 0;
+        int prefabsSaved = 0;
+        foreach (string d in Directory.GetDirectories(L2InterludeMapPaths.MapsAssetRoot))
+        {
+            string prefabPath = L2InterludeMapPaths.StaticMeshesPrefabAssetPath(Path.GetFileName(d));
+            if (!File.Exists(prefabPath))
+                continue;
+            GameObject peek = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (peek == null)
+                throw new System.InvalidOperationException("[Colliders] cannot load " + prefabPath);
+            bool hasNull = false;
+            foreach (MeshCollider mc in peek.GetComponentsInChildren<MeshCollider>(true))
+            {
+                MeshFilter mf = mc.GetComponent<MeshFilter>();
+                if (mc.sharedMesh == null && mf != null && mf.sharedMesh != null)
+                {
+                    hasNull = true;
+                    break;
+                }
+            }
+            if (!hasNull)
+                continue;
+
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            int fixedInPrefab = 0;
+            try
+            {
+                foreach (MeshCollider mc in root.GetComponentsInChildren<MeshCollider>(true))
+                {
+                    if (mc.sharedMesh != null)
+                        continue;
+                    MeshFilter mf = mc.GetComponent<MeshFilter>();
+                    MeshRenderer mr = mc.GetComponent<MeshRenderer>();
+                    if (mf == null || mf.sharedMesh == null)
+                        continue;
+                    if (mr == null)
+                    {
+                        Debug.LogError("[Colliders] " + mc.gameObject.name + " in " + prefabPath + " has null MeshCollider.sharedMesh and no MeshRenderer");
+                        throw new System.InvalidOperationException("[Colliders] missing MeshRenderer on " + mc.gameObject.name + " in " + prefabPath);
+                    }
+                    var result = L2StaticMeshColliderBake.ResolveColliderMesh(mf.sharedMesh, mr.sharedMaterials, mc.gameObject.name);
+                    if (result.Kind == L2StaticMeshColliderBake.ColliderMeshKind.FoliageOnly)
+                    {
+                        Object.DestroyImmediate(mc, true);
+                        removedFoliage++;
+                        fixedInPrefab++;
+                        continue;
+                    }
+                    Mesh colliderMesh = PersistSolidColliderMesh(mf.sharedMesh, result.Mesh);
+                    if (!ReferenceEquals(result.Mesh, mf.sharedMesh))
+                        Object.DestroyImmediate(result.Mesh);
+                    if (colliderMesh == null)
+                    {
+                        Debug.LogError("[Colliders] resolved null collider mesh for " + mc.gameObject.name + " in " + prefabPath);
+                        throw new System.InvalidOperationException("[Colliders] resolved null collider mesh for " + mc.gameObject.name);
+                    }
+                    mc.sharedMesh = colliderMesh;
+                    fixedCount++;
+                    fixedInPrefab++;
+                }
+                if (fixedInPrefab > 0)
+                {
+                    PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                    prefabsSaved++;
+                }
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+        return "null MeshCollider.sharedMesh repaired=" + fixedCount + " foliageRemoved=" + removedFoliage + " prefabs=" + prefabsSaved;
     }
 
     /// <summary>
@@ -55,7 +141,12 @@ public static class L2InterludeStaticMeshColliders
             foreach (MeshCollider mc in root.GetComponentsInChildren<MeshCollider>(true))
             {
                 if (mc.sharedMesh == null)
+                {
+                    MeshFilter nullMf = mc.GetComponent<MeshFilter>();
+                    if (nullMf != null && nullMf.sharedMesh != null)
+                        Debug.LogError("[Colliders] " + mc.gameObject.name + " in " + prefabPath + " has null MeshCollider.sharedMesh (run L2InterludeStaticMeshColliders.RunCli)");
                     continue;
+                }
                 string colliderPath = AssetDatabase.GetAssetPath(mc.sharedMesh);
                 if (!colliderPath.StartsWith(SolidColliderCacheRoot + "/", System.StringComparison.Ordinal))
                     continue;
@@ -380,6 +471,12 @@ public static class L2InterludeStaticMeshColliders
         Mesh assetMesh = Object.Instantiate(resolvedColliderMesh);
         assetMesh.name = renderMesh.name + "_SolidCollider";
         AssetDatabase.CreateAsset(assetMesh, assetPath);
+        AssetDatabase.SaveAssets();
+        if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(assetMesh, out string assetGuid, out long _) || string.IsNullOrEmpty(assetGuid))
+        {
+            Debug.LogError("[Colliders] failed to obtain persistent GUID for " + assetPath + " (" + renderMesh.name + ")");
+            throw new System.InvalidOperationException("[Colliders] missing GUID for newly created " + assetPath);
+        }
         return assetMesh;
     }
 

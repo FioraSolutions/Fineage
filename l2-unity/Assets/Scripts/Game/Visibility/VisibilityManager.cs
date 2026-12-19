@@ -243,7 +243,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         }
 
         _histogramLine = FormatHistogram(count);
-        ReportMassCull(count, culledNow, observer);
+        ReportMassCull(count, culledNow, observer, culledByRange, culledByCap);
         TraceCullJump(count, culledNow, culledByRange, culledByCap, observer);
     }
 
@@ -277,7 +277,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     // Every tracked pawn culled at once is what a player sees as "all mobs and NPCs vanished";
     // report each entry into that state (at most once per 10 s) with the numbers that tell
     // range, frustum and character cap apart.
-    void ReportMassCull(int tracked, int culled, float3 observer)
+    void ReportMassCull(int tracked, int culled, float3 observer, int culledByRange, int culledByCap)
     {
         const int MinTracked = 8;
         bool all = tracked >= MinTracked && culled == tracked;
@@ -286,9 +286,11 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         if (!entered || Time.unscaledTime < _massCullNextReportAt)
             return;
         _massCullNextReportAt = Time.unscaledTime + 10f;
+        int culledByFrustum = culled - culledByRange - culledByCap;
         Debug.LogWarning("[Visibility] all " + tracked + " tracked pawns culled; observer=" + observer +
                          " pawnDrawMeters=" + math.sqrt(InterludeVisibilityOptions.PawnDrawDistanceSq) +
-                         " cap=" + InterludeVisibilityOptions.RenderCharacterCount);
+                         " cap=" + InterludeVisibilityOptions.RenderCharacterCount +
+                         " range=" + culledByRange + " charCap=" + culledByCap + " frustum=" + culledByFrustum);
     }
 
     // Culling uses forceRenderingOff, never Renderer.enabled: un-culling with enabled = true also switched on
