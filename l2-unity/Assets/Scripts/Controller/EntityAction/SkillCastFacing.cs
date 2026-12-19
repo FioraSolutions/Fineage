@@ -73,11 +73,15 @@ public static class SkillCastFacing
 
     public static bool IsSelfCast(Entity caster, MagicSkillUseDto magic, Entity resolvedTarget)
     {
-        if (caster == null || magic == null)
+        // Same rules as SkillCastSound.IsSelfCastTarget: packet names the caster, or the resolved pawn is the caster.
+        // An unresolved target (null) is not self-cast when TargetId names another object.
+        if (magic == null)
             return true;
+        if (caster == null)
+            return false;
         if (caster.Identity != null && magic.TargetId > 0 && magic.TargetId == caster.Identity.Id)
             return true;
-        return resolvedTarget == null || ReferenceEquals(resolvedTarget, caster);
+        return resolvedTarget != null && ReferenceEquals(resolvedTarget, caster);
     }
 
     /// <summary>
