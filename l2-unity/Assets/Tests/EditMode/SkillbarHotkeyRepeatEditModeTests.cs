@@ -66,13 +66,16 @@ public sealed class SkillbarHotkeyRepeatEditModeTests
         Assert.IsFalse(SkillbarHotkeyRepeatEngine.Advance(ref state, Hold(delay * 0.5), true, out bool early));
         Assert.IsFalse(early);
 
-        Assert.IsTrue(SkillbarHotkeyRepeatEngine.Advance(ref state, Hold(delay + 0.01), true, out bool repeat1));
+        double firstRepeatAt = delay + 0.01;
+        Assert.IsTrue(SkillbarHotkeyRepeatEngine.Advance(ref state, Hold(firstRepeatAt), true, out bool repeat1));
         Assert.IsTrue(repeat1);
 
-        Assert.IsFalse(SkillbarHotkeyRepeatEngine.Advance(ref state, Hold(delay + interval * 0.5), true, out bool tooSoon));
+        Assert.IsFalse(
+            SkillbarHotkeyRepeatEngine.Advance(ref state, Hold(firstRepeatAt + interval * 0.5), true, out bool tooSoon));
         Assert.IsFalse(tooSoon);
 
-        Assert.IsTrue(SkillbarHotkeyRepeatEngine.Advance(ref state, Hold(delay + interval + 0.01), true, out bool repeat2));
+        double secondRepeatAt = firstRepeatAt + interval + 0.01;
+        Assert.IsTrue(SkillbarHotkeyRepeatEngine.Advance(ref state, Hold(secondRepeatAt), true, out bool repeat2));
         Assert.IsTrue(repeat2);
     }
 
