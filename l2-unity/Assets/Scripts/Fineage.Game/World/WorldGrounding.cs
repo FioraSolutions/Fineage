@@ -63,7 +63,47 @@ public static class WorldGrounding
             }
         }
 
-        return found ? bestY : serverY;
+        if (!found)
+            return serverY;
+
+        float elevated = TryPickElevatedWalkDeck(serverY, walkableYs, bestY, tolerance);
+        return elevated >= 0f ? elevated : bestY;
+    }
+
+    /// <summary>
+    /// Thin walk meshes (Orc plaza platform, town sidewalks) often carry a server Z on geodata under the deck.
+    /// When a lower hit was snapped but a higher deck is still within tolerance, step onto the deck.
+    /// </summary>
+    const float ElevatedDeckServerSlackMeters = 0.3f;
+
+    static float TryPickElevatedWalkDeck(
+        float serverY,
+        IList<float> walkableYs,
+        float pickedY,
+        float tolerance)
+    {
+        float highestInTol = float.NegativeInfinity;
+        float lowestInTol = float.PositiveInfinity;
+        for (int i = 0; i < walkableYs.Count; i++)
+        {
+            float y = walkableYs[i];
+            if (Mathf.Abs(y - serverY) > tolerance)
+                continue;
+            if (y > highestInTol)
+                highestInTol = y;
+            if (y < lowestInTol)
+                lowestInTol = y;
+        }
+
+        if (highestInTol <= serverY + 0.02f || pickedY >= serverY - 0.02f)
+            return -1f;
+        if (serverY - pickedY > ElevatedDeckServerSlackMeters)
+            return -1f;
+        if (highestInTol - lowestInTol > tolerance)
+            return -1f;
+        if (highestInTol - serverY <= serverY - pickedY)
+            return -1f;
+        return highestInTol;
     }
 
     /// <summary>
