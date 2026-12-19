@@ -407,14 +407,26 @@ public static partial class L2AnimClipPipeline
     }
 
     /// <summary>UKX / FBX export hygiene for NPC and monster standalone clips.</summary>
-    public static void PostProcessCreatureExportClip(AnimationClip clip)
+    public static void PostProcessCreatureExportClip(AnimationClip clip, bool clearEditorCurves = true)
     {
         if (clip == null)
             throw new ArgumentNullException(nameof(clip));
         StripRedundantEulerCurves(clip);
-        ApplyStandardLoopSettings(clip, ShouldLoopCreatureLocomotion(clip.name));
-        ClearEditorCurves(clip);
+        StripChildBoneTranslationCurves(clip);
+        bool loop = ShouldLoopCreatureLocomotion(clip.name);
+        if (loop)
+            CloseLoopSeam(clip);
+        ApplyStandardLoopSettings(clip, loop);
+        if (clearEditorCurves)
+            ClearEditorCurves(clip);
         StripRedundantEulerCurves(clip);
+    }
+
+    /// <summary>Player race standalone clips (Fighter/Magic/Elf/…): same hygiene as creatures.</summary>
+    public static void PostProcessPlayerExportClip(AnimationClip clip)
+    {
+        // Keep m_EditorCurves so EditMode SampleAnimation and rig-contract probes see bind-pose offsets.
+        PostProcessCreatureExportClip(clip, clearEditorCurves: false);
     }
 
     /// <summary>True when any bone on <paramref name="clip"/> has both quaternion and Euler rotation curves.</summary>

@@ -154,14 +154,35 @@ public static partial class L2AnimClipPipeline
         }
         if (reference != null)
         {
-            float factor = MeasureMeterFactor(clip, reference, rootBone);
-            if (float.IsNaN(factor))
-                problems.Add("no probe bone (" + string.Join("/", MeterProbeBones) + ") shared with reference clip " + reference.name);
-            else if (Mathf.Abs(factor - 1f) > MeterTolerance)
-                problems.Add("bone length ratio vs reference " + reference.name + " = " + factor.ToString("0.####") +
-                             " (positions are in wrong units)");
+            bool clipProbe = HasMeterProbeOffset(clip, rootBone);
+            bool refProbe = HasMeterProbeOffset(reference, rootBone);
+            if (clipProbe && refProbe)
+            {
+                float factor = MeasureMeterFactor(clip, reference, rootBone);
+                if (float.IsNaN(factor))
+                    problems.Add("no probe bone (" + string.Join("/", MeterProbeBones) + ") shared with reference clip " + reference.name);
+                else if (Mathf.Abs(factor - 1f) > MeterTolerance)
+                    problems.Add("bone length ratio vs reference " + reference.name + " = " + factor.ToString("0.####") +
+                                 " (positions are in wrong units)");
+            }
+            else if (clipProbe != refProbe)
+            {
+                problems.Add("meter probe bones (" + string.Join("/", MeterProbeBones) + ") present in " +
+                             (clipProbe ? "clip" : "reference " + reference.name) + " but not the other");
+            }
         }
         return problems;
+    }
+
+    static bool HasMeterProbeOffset(AnimationClip clip, string rootBone)
+    {
+        foreach (string bone in MeterProbeBones)
+        {
+            Vector3? o = BoneLocalOffset(clip, bone, rootBone);
+            if (o.HasValue && o.Value.magnitude >= 1e-5f)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -247,21 +268,7 @@ public static partial class L2AnimClipPipeline
 
     public static Vector3? BoneLocalOffset(AnimationClip clip, string leaf, string rootBone)
     {
-        if (clip == null)
-            return null;
-        string path = null;
-        foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
-        {
-            if (string.IsNullOrEmpty(b.path))
-                continue;
-            if (!string.IsNullOrEmpty(rootBone) && !b.path.StartsWith(rootBone + "/", StringComparison.Ordinal))
-                continue;
-            if (b.path.Substring(b.path.LastIndexOf('/') + 1).Equals(leaf, StringComparison.OrdinalIgnoreCase))
-            {
-                path = b.path;
-                break;
-            }
-        }
+        string path = FindBoneHierarchyPath(clip, leaf, rootBone);
         if (path == null)
             return null;
         var v = new float[3];
@@ -272,11 +279,82 @@ public static partial class L2AnimClipPipeline
             {
                 path = path, propertyName = props[i], type = typeof(Transform)
             });
-            if (c == null || c.length == 0)
+            if (c != null && c.length > 0)
+                v[i] = c[0].value;
+            else if (!TryReadNativePositionAxis(clip, path, i, out float axis))
                 return null;
-            v[i] = c[0].value;
+            else
+                v[i] = axis;
         }
         return new Vector3(v[0], v[1], v[2]);
+    }
+
+    static string FindBoneHierarchyPath(AnimationClip clip, string leaf, string rootBone)
+    {
+        string found = null;
+        foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
+        {
+            if (string.IsNullOrEmpty(b.path))
+                continue;
+            if (!string.IsNullOrEmpty(rootBone) && !b.path.StartsWith(rootBone + "/", StringComparison.Ordinal))
+                continue;
+            if (b.path.Substring(b.path.LastIndexOf('/') + 1).Equals(leaf, StringComparison.OrdinalIgnoreCase))
+            {
+                found = b.path;
+                break;
+            }
+        }
+        if (found != null)
+            return found;
+
+        var so = new SerializedObject(clip);
+        SerializedProperty arr = so.FindProperty("m_PositionCurves");
+        if (arr == null || !arr.isArray)
+            return null;
+        for (int i = 0; i < arr.arraySize; i++)
+        {
+            SerializedProperty pathProp = arr.GetArrayElementAtIndex(i).FindPropertyRelative("path");
+            if (pathProp == null || pathProp.propertyType != SerializedPropertyType.String)
+                continue;
+            string path = pathProp.stringValue;
+            if (string.IsNullOrEmpty(path))
+                continue;
+            if (!string.IsNullOrEmpty(rootBone) && !path.StartsWith(rootBone + "/", StringComparison.Ordinal))
+                continue;
+            if (path.Substring(path.LastIndexOf('/') + 1).Equals(leaf, StringComparison.OrdinalIgnoreCase))
+                return path;
+        }
+        return null;
+    }
+
+    static bool TryReadNativePositionAxis(AnimationClip clip, string path, int axis, out float value)
+    {
+        value = 0f;
+        var so = new SerializedObject(clip);
+        SerializedProperty arr = so.FindProperty("m_PositionCurves");
+        if (arr == null || !arr.isArray)
+            return false;
+        for (int i = 0; i < arr.arraySize; i++)
+        {
+            SerializedProperty el = arr.GetArrayElementAtIndex(i);
+            SerializedProperty pathProp = el.FindPropertyRelative("path");
+            if (pathProp == null || pathProp.stringValue != path)
+                continue;
+            SerializedProperty keys = el.FindPropertyRelative("curve.m_Curve");
+            if (keys == null || !keys.isArray || keys.arraySize == 0)
+                return false;
+            SerializedProperty val = keys.GetArrayElementAtIndex(0).FindPropertyRelative("value");
+            if (val == null)
+                return false;
+            value = axis switch
+            {
+                0 => val.vector3Value.x,
+                1 => val.vector3Value.y,
+                _ => val.vector3Value.z
+            };
+            return true;
+        }
+        return false;
     }
 
     public static bool IsSkeletonRootPath(string path)
