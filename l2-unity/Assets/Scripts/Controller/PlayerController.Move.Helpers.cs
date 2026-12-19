@@ -80,7 +80,18 @@ public partial class PlayerController
             // "distanceUu=" + moveToPawnPacket.DistanceUu +
             // " distanceMeters=" + moveToPawnPacket.Distance.ToString("F3") +
             // " selectedTargetId=" + DomainPacketServices.LocalPlayer.TargetId);
-        ThinkMoveToPawn(new ModelMovePawn(DomainPacketServices.LocalPlayer, target, moveToPawnPacket.Distance));
+        LocalMoveToPawnChase.ApplyFromPacket(
+            this,
+            new ModelMovePawn(DomainPacketServices.LocalPlayer, target, moveToPawnPacket.Distance));
+    }
+
+    public bool TryGetChaseActor(out Entity entity)
+    {
+        entity = null;
+        if (_movementTarget == null || !_movementTarget.IsActorTarget())
+            return false;
+        entity = _movementTarget.GetActorEntity();
+        return entity != null;
     }
 
     private float ApplyGravity(float deltaTime)
