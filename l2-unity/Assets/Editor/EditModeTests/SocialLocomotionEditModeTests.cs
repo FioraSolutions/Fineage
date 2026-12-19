@@ -112,10 +112,21 @@ public sealed class SocialLocomotionEditModeTests
         var entity = root.AddComponent<NpcEntity>();
         entity.Identity = new EntityIdentity { Id = objectId };
 
+        Transform bone = new GameObject("Bone").transform;
+        bone.SetParent(root.transform, false);
+
         var animator = root.AddComponent<Animator>();
+        Avatar avatar = AvatarBuilder.BuildGenericAvatar(root, string.Empty);
+        Assert.IsNotNull(avatar, "generic avatar was not built");
+        Assert.IsTrue(avatar.isValid, "generic avatar is invalid");
+        animator.avatar = avatar;
         animator.runtimeAnimatorController = rac;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
         var nac = root.AddComponent<NetworkAnimationController>();
+        PooledNpcAnimatorLifecycle.ResetAnimators(root);
         nac.Initialize();
+        AnimPlayback.RestoreAnimatorSpeed(nac);
         WireNetworkAnimationController(entity, nac);
         entity.Running = false;
 
