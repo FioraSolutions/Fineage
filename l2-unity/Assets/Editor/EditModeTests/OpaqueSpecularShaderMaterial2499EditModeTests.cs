@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -44,19 +45,11 @@ public class OpaqueSpecularShaderMaterial2499EditModeTests
     [Test]
     public void Runtime_opaque_mismatch_check_allows_opaque_specular_helmet()
     {
-        Shader envSpec = Shader.Find("L2/World/ActorEnvSpecular");
-        Assert.IsNotNull(envSpec, "L2/World/ActorEnvSpecular shader missing");
-        var mat = new Material(envSpec) { name = "a_fighterguild_master_MHuman_m00_t00_h" };
-        try
-        {
-            mat.SetFloat("_AlphaClip", 0f);
-            mat.DisableKeyword("_ALPHATEST_ON");
-            Assert.IsFalse(L2ActorMaterialSetup.MaterialLooksLikeActorOpaqueMismatch(mat));
-        }
-        finally
-        {
-            Object.DestroyImmediate(mat);
-        }
+        const string assetPath =
+            "Assets/Resources/Data/SysTextures/LineageNpcsTex/Materials/a_fighterguild_master_MHuman_m00_t00_h.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+        Assert.IsNotNull(mat, assetPath);
+        Assert.IsFalse(L2ActorMaterialSetup.MaterialLooksLikeActorOpaqueMismatch(mat));
     }
 
     [Test]
@@ -101,7 +94,7 @@ public class OpaqueSpecularShaderMaterial2499EditModeTests
 
             checkedCount++;
             string text = File.ReadAllText(matPath);
-            if (text.Contains("_ALPHATEST_ON") || Regex.IsMatch(text, @"- _AlphaClip:\s*1"))
+            if (text.Contains("_ALPHATEST_ON") || Regex.IsMatch(text, @"- _AlphaClip:\s*1\b"))
                 offenders.Add(pkg + "/" + shaderName);
         }
 

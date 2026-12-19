@@ -149,26 +149,37 @@ public static partial class L2ActorMaterialSetup
         if (string.IsNullOrEmpty(materialOrTextureName))
             return false;
         if (_opaqueSpecularShaders == null)
-        {
-            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            string path = Path.Combine(Application.streamingAssetsPath, OpaqueSpecularShaderTableRelative);
-            if (File.Exists(path))
-            {
-                foreach (string line in File.ReadAllLines(path))
-                {
-                    string[] cells = line.Split('	');
-                    if (cells.Length < 2 || cells[0] == "package")
-                        continue;
-                    set.Add(cells[1].Trim());
-                }
-            }
-            else
-            {
-                Debug.LogError("[L2ActorMaterial] opaque specular shader table missing " + path);
-            }
-            _opaqueSpecularShaders = set;
-        }
+            _opaqueSpecularShaders = LoadOpaqueSpecularShaderTable();
         return _opaqueSpecularShaders.Contains(NormalizePropsKey(materialOrTextureName));
+    }
+
+    static HashSet<string> LoadOpaqueSpecularShaderTable()
+    {
+        string path = Path.Combine(Application.streamingAssetsPath, OpaqueSpecularShaderTableRelative);
+        if (!File.Exists(path))
+        {
+            string msg = "[L2ActorMaterial] opaque specular shader table missing " + path;
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
+
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string line in File.ReadAllLines(path))
+        {
+            string[] cells = line.Split('	');
+            if (cells.Length < 2 || cells[0] == "package")
+                continue;
+            set.Add(cells[1].Trim());
+        }
+
+        if (set.Count == 0)
+        {
+            string msg = "[L2ActorMaterial] opaque specular shader table has no shader rows " + path;
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
+
+        return set;
     }
 
     public static bool NamingImpliesCutout(string name)

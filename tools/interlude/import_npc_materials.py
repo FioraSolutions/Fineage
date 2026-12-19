@@ -137,43 +137,18 @@ def missing_npc_materials(npcgrp: Path = NPCGRP, folders: Path = MESH_FOLDERS,
 
 # ---------------------------------------------------------------- import
 
-def naming_implies_cutout(name: str) -> bool:
-    """L2ActorMaterialSetup.NamingImpliesCutout."""
-    n = name.lower()
-    return (n.endswith(("_t01", "_t02", "_t03")) or "_t00_h" in n or "_m00_ah" in n or "_m00_bh" in n
-            or n.endswith(("_ah", "_bh")) or "_wand" in n or "_wing" in n)
+def _load_actor_material_tables():
+    path = Path(__file__).resolve().parent / "l2_actor_material_tables.py"
+    spec = importlib.util.spec_from_file_location("l2_actor_material_tables", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-MASKED_TABLE = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-masked.tsv"
-
-
-_OPAQUE_SPECULAR_SHADERS: set[str] | None = None
-
-
-def original_opaque_specular_shader(name: str) -> bool:
-    """L2ActorMaterialSetup.IsOriginalOpaqueSpecularShader: opaque UE2 Shader with SpecularityMask (#2499)."""
-    global _OPAQUE_SPECULAR_SHADERS
-    if _OPAQUE_SPECULAR_SHADERS is None:
-        table = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-shader-opaque-specular.tsv"
-        _OPAQUE_SPECULAR_SHADERS = set()
-        if table.exists():
-            for line in table.read_text(encoding="utf-8").splitlines():
-                cells = line.split("\t")
-                if len(cells) >= 2 and cells[0] != "package":
-                    _OPAQUE_SPECULAR_SHADERS.add(cells[1].strip().lower())
-    return name.lower() in _OPAQUE_SPECULAR_SHADERS
-
-
-def original_texture_masked(name: str) -> bool:
-    """L2ActorMaterialSetup.IsOriginalMaskedTexture: plain UE2 Texture with bMasked."""
-    if not MASKED_TABLE.exists():
-        return False
-    low = name.lower()
-    for line in MASKED_TABLE.read_text().splitlines()[1:]:
-        cells = line.split("	")
-        if len(cells) >= 2 and cells[1].strip().lower() == low:
-            return True
-    return False
+_ACTOR_MATERIAL_TABLES = _load_actor_material_tables()
+naming_implies_cutout = _ACTOR_MATERIAL_TABLES.naming_implies_cutout
+original_opaque_specular_shader = _ACTOR_MATERIAL_TABLES.original_opaque_specular_shader
+original_texture_masked = _ACTOR_MATERIAL_TABLES.original_texture_masked
 
 
 def props_cutout(text: str) -> tuple[bool, int]:
