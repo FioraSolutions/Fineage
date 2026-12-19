@@ -46,18 +46,14 @@ public partial class Gear
             {
                 RefreshData(leftSlot, null);
                 _lastWeaponAnim = _weaponAnim;
-                UpdateWeaponType(WeaponType.hand);
+                RefreshCombatStyleFromEquippedWeapons();
                 OnUnequipAnimationRefresh?.Invoke("");
                 // Debug.Log("Destroy request item id 3 " + weaponId);
             }
             else if (!leftSlot && _rightHandWeapon == null)
             {
-                // Sword off, shield (or offhand) still on — fists+shield use hand, not leftover 1HS.
                 _lastWeaponAnim = _weaponAnim;
-                if (_leftHandWeapon != null)
-                    UpdateCombatStyleFromWeapon(_leftHandWeapon);
-                else
-                    UpdateWeaponType(WeaponType.hand);
+                RefreshCombatStyleFromEquippedWeapons();
                 OnUnequipAnimationRefresh?.Invoke("");
             }
         }
@@ -97,7 +93,8 @@ public partial class Gear
             if (findCount == 0)
             {
                 RefreshDataShield(null);
-                UpdateWeaponType(WeaponType.hand);
+                _lastWeaponAnim = _weaponAnim;
+                RefreshCombatStyleFromEquippedWeapons();
                 OnUnequipAnimationRefresh?.Invoke("");
             }
 

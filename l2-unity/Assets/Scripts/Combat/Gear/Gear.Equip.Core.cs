@@ -31,14 +31,9 @@ public partial class Gear
             return;
         }
         _origShieldPrefabName = weaponPrefab.name;
-        // Shield alone must not force 1HS — bare-hand / shield-only use hand anim suffix.
-        // Keep the right-hand weapon anim when a weapon is already equipped.
         WeaponType type = WeaponType.none;
         RefreshDataShield(weapon , WeaponType.shield);
-        if (_rightHandWeapon != null)
-            UpdateCombatStyleFromWeapon(_rightHandWeapon);
-        else
-            UpdateWeaponType(WeaponType.hand);
+        RefreshCombatStyleFromEquippedWeapons();
         string shieldNameId = shieldName+weaponId;
         Transform[] refreshAllBone = RefreshBone(allBone);
         GameObject go = CreateCopy(weaponPrefab, shieldNameId, ObjectType.Weapon);

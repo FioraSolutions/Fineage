@@ -55,8 +55,22 @@ public static class LineageWarriorBodyWeapon
     }
 
     /// <summary>
+    /// Pawn.WeaponType index into LineageWarrior.int locomotion / attack slots
+    /// (WaitAnimName, Atk01AnimName, …). Interlude shield rows carry weapongrp handness 0, but a pawn wearing only a
+    /// shield uses <c>WT_1HS</c> (1), same as sword+shield — see skill-weapon-conditions.tsv (SHIELD/lhand → 1HS).
+    /// </summary>
+    public static int PawnWeaponIndex(Weapongrp weapongrp)
+    {
+        if (weapongrp == null)
+            throw new ArgumentNullException(nameof(weapongrp));
+        if (weapongrp.WeaponType == WeaponType.shield)
+            return 1;
+        return weapongrp.Handness;
+    }
+
+    /// <summary>
     /// Body stance token of player body <paramref name="body"/> holding weapon item <paramref name="itemId"/>:
-    /// weapon part of LineageWarrior.int WaitAnimName[weapongrp handness] (see <see cref="Token"/>).
+    /// weapon part of LineageWarrior.int WaitAnimName[<see cref="PawnWeaponIndex"/>] (see <see cref="Token"/>).
     /// </summary>
     public static string BodyToken(string body, int itemId, Weapongrp weapongrp)
     {
@@ -67,7 +81,7 @@ public static class LineageWarriorBodyWeapon
             throw new InvalidOperationException(
                 "[LineageWarrior] body " + body + ": equipped weapon item " + itemId +
                 " has no weapongrp row (Weapongrp_interlude.txt): its body weapon token cannot be resolved");
-        int handness = weapongrp.Handness;
+        int handness = PawnWeaponIndex(weapongrp);
         if (!LineageWarriorAnimAlias.TryGetSlot(body, "WaitAnimName", handness, out string sequence))
             throw new InvalidOperationException(
                 "[LineageWarrior] body " + body + ": LineageWarrior.int has no WaitAnimName[" + handness +
