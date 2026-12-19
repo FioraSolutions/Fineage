@@ -10,7 +10,7 @@ public sealed class L2AnimClipRotationHygieneEditModeTests
     [Test]
     public void StripRedundantEulerCurves_removes_euler_when_quaternion_float_curves_exist()
     {
-        Assert.GreaterOrEqual(L2AnimClipPipeline.RedundantEulerPolicyEpoch, 3);
+        Assert.GreaterOrEqual(L2AnimClipPipeline.RedundantEulerPolicyEpoch, 4);
         AnimationClip clip = new AnimationClip { name = "redundant-euler-quat-float" };
         try
         {
@@ -31,7 +31,7 @@ public sealed class L2AnimClipRotationHygieneEditModeTests
     [Test]
     public void StripRedundantEulerCurves_removes_euler_when_quaternion_is_only_on_m_RotationCurves()
     {
-        Assert.GreaterOrEqual(L2AnimClipPipeline.RedundantEulerPolicyEpoch, 3);
+        Assert.GreaterOrEqual(L2AnimClipPipeline.RedundantEulerPolicyEpoch, 4);
         const string fbxPath =
             "Assets/Resources/Data/Animations/LineageNPCs/e_trader_FOrc_m00/Model/e_trader_FOrc_m00.fbx";
         AnimationClip src = AssetDatabase.LoadAllAssetsAtPath(fbxPath).OfType<AnimationClip>()

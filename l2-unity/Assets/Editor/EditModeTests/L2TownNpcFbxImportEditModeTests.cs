@@ -43,15 +43,17 @@ public sealed class L2TownNpcFbxImportEditModeTests
     [Test]
     public void Sample_recompressed_anim_preserves_runtime_curves_without_editor_bloat()
     {
-        Assert.GreaterOrEqual(L2AnimClipPipeline.RedundantEulerPolicyEpoch, 3);
+        Assert.GreaterOrEqual(L2AnimClipPipeline.RedundantEulerPolicyEpoch, 4);
         string yaml = File.ReadAllText(Path.GetFullPath(SampleCompressedAnim));
         StringAssert.Contains("\n  m_EditorCurves: []\n", yaml);
         StringAssert.Contains("\n  m_EulerEditorCurves: []\n", yaml);
+        Assert.IsFalse(
+            L2AnimClipPipeline.HasRedundantEulerFloatCurvesInAnimYaml(yaml),
+            "Committed .anim must not duplicate euler float curves with quaternion floats");
 
         var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(SampleCompressedAnim);
         Assert.IsNotNull(clip, "Missing AnimationClip at " + SampleCompressedAnim);
         Assert.Greater(clip.length, 0.5f);
         Assert.Greater(AnimationUtility.GetCurveBindings(clip).Length, 20);
-        Assert.IsFalse(L2AnimClipPipeline.HasRedundantEulerCurves(clip));
     }
 }

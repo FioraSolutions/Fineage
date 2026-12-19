@@ -12,7 +12,7 @@ using UnityEngine;
 public static partial class L2AnimClipPipeline
 {
     /// <summary>Bump when redundant-Euler strip/detect policy changes (EditMode fixtures reference this).</summary>
-    public const int RedundantEulerPolicyEpoch = 3;
+    public const int RedundantEulerPolicyEpoch = 4;
 
     /// <summary>
     /// PSA/FBX conversion often emits both quaternion and Euler rotation curves on the same bone.
@@ -298,6 +298,57 @@ public static partial class L2AnimClipPipeline
     {
         AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, binding);
         return curve != null && curve.length > 0;
+    }
+
+    /// <summary>
+    /// Same contract as <c>scripts/check-anim-rotation-hygiene.py</c> on committed .anim YAML.
+    /// Unity may materialize ephemeral euler editor curves when an on-disk clip is loaded; playback uses runtime arrays.
+    /// </summary>
+    public static bool HasRedundantEulerFloatCurvesInAnimYaml(string animYaml)
+    {
+        if (string.IsNullOrEmpty(animYaml))
+            return false;
+
+        var quatPaths = new HashSet<string>(StringComparer.Ordinal);
+        var eulerPaths = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string block in animYaml.Split(new[] { "  - serializedVersion: 2\n" }, StringSplitOptions.None))
+        {
+            if (!block.Contains("serializedVersion: 2", StringComparison.Ordinal))
+                continue;
+            string attr = TryMatchLine(block, "attribute: ");
+            string path = TryMatchLine(block, "path: ");
+            if (string.IsNullOrEmpty(attr) || string.IsNullOrEmpty(path))
+                continue;
+            if (attr.StartsWith("m_LocalRotation.", StringComparison.Ordinal))
+                quatPaths.Add(path);
+            else if (IsRedundantEulerProperty(attr))
+                eulerPaths.Add(path);
+        }
+
+        foreach (string path in eulerPaths)
+        {
+            if (quatPaths.Contains(path))
+                return true;
+        }
+
+        return false;
+    }
+
+    static string TryMatchLine(string block, string prefix)
+    {
+        int start = 0;
+        while (start < block.Length)
+        {
+            int lineEnd = block.IndexOf('\n', start);
+            if (lineEnd < 0)
+                lineEnd = block.Length;
+            string line = block.Substring(start, lineEnd - start).Trim();
+            if (line.StartsWith(prefix, StringComparison.Ordinal))
+                return line.Substring(prefix.Length).Trim();
+            start = lineEnd + 1;
+        }
+
+        return null;
     }
 
     /// <summary>
