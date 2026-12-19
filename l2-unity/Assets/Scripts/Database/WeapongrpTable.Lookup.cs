@@ -170,7 +170,6 @@ public partial class WeapongrpTable
                  int.TryParse(ReadCell(ids, WeaponHeroEffect.InterludeIsHero), out int heroFlag) && heroFlag != 0)
         {
             grp.IsHeroWeapon = true;
-            WeaponHeroEffectLog.MissingEffectNameOnce(id);
         }
     }
 

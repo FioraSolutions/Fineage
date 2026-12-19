@@ -64,7 +64,10 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
         _liveEffect = null;
         if (_anchor != null)
         {
-            Destroy(_anchor);
+            if (Application.isPlaying)
+                Destroy(_anchor);
+            else
+                DestroyImmediate(_anchor);
             _anchor = null;
         }
     }
