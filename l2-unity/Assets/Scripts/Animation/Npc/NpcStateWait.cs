@@ -15,6 +15,15 @@ public class NpcStateWait : NpcStateBase
     {
         RestartNonLoopingClip(animator, stateInfo, layerIndex);
 
+        if (_entity != null
+            && _entity.Identity != null
+            && AnimationPacketServices.Moves != null
+            && AnimationPacketServices.Moves.IsMoving(_entity.Identity.Id))
+        {
+            SetBool("spwait", false);
+            return;
+        }
+
         NpcIdleScheduler sched = NpcIdleScheduler.Ensure(_entity);
         if (sched != null && sched.TryTriggerSpecialIdle())
         {

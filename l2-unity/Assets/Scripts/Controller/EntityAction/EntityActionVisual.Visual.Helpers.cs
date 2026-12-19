@@ -87,6 +87,12 @@ public static partial class EntityActionVisual
             return;
         }
 
+        if (IsEntityTranslating(entity))
+        {
+            MagicGaitTrace.Event(entity, "PlaySocial-skip", "actionId=" + actionId + " reason=locomotion");
+            return;
+        }
+
         AnimPlayback.PrepareGesture(controller);
         controller.CrossFadeInFixedTime(socialState, LocomotionCrossFadeSettings.FixedDuration);
     }

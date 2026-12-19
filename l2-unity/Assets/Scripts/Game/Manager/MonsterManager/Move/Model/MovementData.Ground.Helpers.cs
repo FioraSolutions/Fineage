@@ -37,7 +37,7 @@ public partial class MovementData
         if (ue != null)
             return IsUserAnimatorOffGait(ue, anm, wantedGait);
 
-        // Npc_Basic / Monster_Basic: only heal wait/atkwait while still translating.
+        // Npc_Basic / Monster_Basic: heal wait/atkwait and full-body social/SpWait while still translating.
         // Attack/death one-shots own the animator until they finish.
         if (PlayerLocomotionCrossFade.IsAlreadyPlaying(anm, wantedGait)
             || anm.GetCurrentAnimatorStateInfo(0).IsName(wantedGait))
@@ -46,6 +46,8 @@ public partial class MovementData
             || PlayerLocomotionCrossFade.IsAlreadyPlaying(anm, MonsterAnim.AtkWait)
             || anm.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.Wait)
             || anm.GetCurrentAnimatorStateInfo(0).IsName(MonsterAnim.AtkWait))
+            return true;
+        if (AnimPlayback.IsAnimatorInFullBodySocial(anm))
             return true;
         return false;
     }
@@ -82,7 +84,12 @@ public partial class MovementData
             {
                 return true;
             }
+            if (AnimPlayback.IsFullBodySocialClipName(clipName))
+                return true;
         }
+
+        if (AnimPlayback.IsAnimatorInFullBodySocial(anm))
+            return true;
 
         return true;
     }

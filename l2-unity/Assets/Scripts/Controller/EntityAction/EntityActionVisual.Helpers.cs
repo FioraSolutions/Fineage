@@ -11,6 +11,14 @@ public static partial class EntityActionVisual
         return false;
     }
 
+    /// <summary>True when the move roster is stepping this pawn (walk/run must own the full-body graph).</summary>
+    internal static bool IsEntityTranslating(Entity entity)
+    {
+        if (entity?.Identity == null || ControllerPacketServices.Moves == null)
+            return false;
+        return ControllerPacketServices.Moves.IsMoving(entity.Identity.Id);
+    }
+
     /// <summary>
     /// Npc_Basic / Monster_Basic bare-state pawns (not User weapon-suffix path).
     /// Town combatants are <c>type: Guard</c> (TI Guard + elven Sentinel); they share this
