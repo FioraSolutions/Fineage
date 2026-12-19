@@ -169,13 +169,8 @@ public static partial class EntityActionVisual
         if (entity?.Identity == null)
             return;
 
-        if (TryPlayPostureAnimatorState(entity, "sit"))
-            return;
-
-        Debug.LogError(
-            "[ChangeWaitType] sit animation not played objectId=" + entity.Identity.Id
-            + " race=" + entity.RaceId
-            + " state=sit (no IAnimationManager or pawn not registered)");
+        // Errors only when the pawn is registered but the sit state is missing (inside TryPlayPostureAnimatorState).
+        TryPlayPostureAnimatorState(entity, "sit");
     }
 
     /// <summary>
