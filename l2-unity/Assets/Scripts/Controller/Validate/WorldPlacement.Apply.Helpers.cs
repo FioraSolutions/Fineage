@@ -41,32 +41,32 @@ public static partial class WorldPlacement
     /// </summary>
     public static Vector3 KeepOnBrush(Vector3 feet)
     {
-        if (TrySnapWalkable(feet, WalkableMask(null), out Vector3 snapped))
-            return snapped;
-        return feet;
+        return KeepOnBrushForPawn(feet, feet.y);
     }
 
     /// <summary>
-    /// Snap when a batched primary down-ray hit is walkable (first CollectWalkableYs probe).
-    /// Returns false when the hit is unusable — callers should fall back to <see cref="KeepOnBrush"/>.
+    /// CharInfo / gravity / move settle: keep <paramref name="feet"/> XZ but pick walkable Y
+    /// from the deck nearest <paramref name="serverY"/> (same rule as spawn).
+    /// On miss, server Y is kept — never snap to a distant upper lip from visual drift.
+    /// </summary>
+    public static Vector3 KeepOnBrushForPawn(Vector3 feet, float serverY)
+    {
+        Vector3 reference = new Vector3(feet.x, serverY, feet.z);
+        if (TrySnapWalkable(reference, WalkableMask(null), out Vector3 snapped))
+            return new Vector3(feet.x, snapped.y, feet.z);
+        return new Vector3(feet.x, serverY, feet.z);
+    }
+
+    /// <summary>
+    /// Multi-layer walkable probe at <paramref name="feet"/> (server Y is authority on Y).
+    /// The raycast hit is ignored; batched single-hit probes are not safe on stepped floors.
     /// </summary>
     public static bool TrySnapWalkableFromRaycastHit(Vector3 feet, RaycastHit hit, out Vector3 snapped)
     {
         snapped = feet;
         if (!IsWalkableHit(hit))
             return false;
-
-        _scratchYs.Clear();
-        _scratchYs.Add(hit.point.y);
-        float y = WorldGrounding.PickHeight(feet.y, _scratchYs);
-        snapped = new Vector3(feet.x, y, feet.z);
-        for (int i = 0; i < _scratchYs.Count; i++)
-        {
-            if (Mathf.Abs(_scratchYs[i] - feet.y) <= WorldGrounding.SnapToleranceMeters)
-                return true;
-        }
-
-        return false;
+        return TrySnapWalkable(feet, WalkableMask(null), out snapped);
     }
 
     /// <summary>
