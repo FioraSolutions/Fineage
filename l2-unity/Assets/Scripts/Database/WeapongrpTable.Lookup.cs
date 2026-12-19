@@ -159,6 +159,18 @@ public partial class WeapongrpTable
             grp.EnchantedRight = right;
             grp.EnchantedLeft = left;
         }
+
+        if (WeaponHeroEffect.TryParseInterludeRow(ids, out bool isHero, out WeaponHeroHandEffect heroRight, out WeaponHeroHandEffect heroLeft))
+        {
+            grp.IsHeroWeapon = isHero;
+            grp.HeroEffectRight = heroRight;
+            grp.HeroEffectLeft = heroLeft;
+        }
+        else if (ids.Length > WeaponHeroEffect.InterludeIsHero &&
+                 int.TryParse(ReadCell(ids, WeaponHeroEffect.InterludeIsHero), out int heroFlag) && heroFlag != 0)
+        {
+            grp.IsHeroWeapon = true;
+        }
     }
 
     static string[] ReadItemSounds(string[] ids)

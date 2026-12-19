@@ -84,6 +84,39 @@ public sealed class L2EffectGeneratorWindow : EditorWindow
     }
 
     /// <summary>
+    /// Batch entry: Unity.exe -executeMethod L2EffectGeneratorWindow.GenerateHeroWeaponGlowCli
+    /// Infinity / hero weapon emitters e_u092_a..k (weapongrp is_hero effA).
+    /// Requires exported .uc under Assets/Resources/Data/Effects/&lt;name&gt;/ per class.
+    /// </summary>
+    public static void GenerateHeroWeaponGlowCli()
+    {
+        AssetDatabase.Refresh();
+        string[] names =
+        {
+            "e_u092_a", "e_u092_b", "e_u092_c", "e_u092_d", "e_u092_e", "e_u092_f",
+            "e_u092_g", "e_u092_h", "e_u092_i", "e_u092_j", "e_u092_k",
+        };
+
+        foreach (string name in names)
+        {
+            L2EffectGeneratorFolderBuilder.BuildResult result =
+                L2EffectGeneratorFolderBuilder.CreateDecoFromFolder(
+                    "Assets/Resources/Data/Effects/" + name,
+                    name);
+            for (int i = 0; i < result.LogLines.Count; i++)
+                Debug.Log("[L2EffectGenerator] " + result.LogLines[i]);
+            if (!result.Success)
+            {
+                Debug.LogError("[L2EffectGenerator] " + name + ": " + result.ErrorMessage);
+                EditorApplication.Exit(1);
+                return;
+            }
+        }
+
+        EditorApplication.Exit(0);
+    }
+
+    /// <summary>
     /// Batch entry: Unity.exe -executeMethod L2EffectGeneratorWindow.GenerateWindStrikeCli
     /// </summary>
     public static void GenerateWindStrikeCli()
