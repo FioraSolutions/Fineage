@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Unity.Collections;
 using UnityEngine;
 
 public partial class GravityNpc
@@ -58,25 +57,14 @@ public partial class GravityNpc
     if (count == 0)
       return;
 
-    LayerMask mask = WorldPlacement.CurrentWalkableMask;
-    var nativeRefs = new NativeArray<Vector3>(count, Allocator.TempJob);
-    var nativeHits = new NativeArray<RaycastHit>(count, Allocator.TempJob);
-    for (int i = 0; i < count; i++)
-      nativeRefs[i] = _gravityReferences[i];
-
-    using (FineagePerfProfiling.GravityRaycastBatch.Auto())
-      GravityPrimaryRaycastBatch.Probe(nativeRefs, mask, nativeHits);
-
     for (int i = 0; i < count; i++)
     {
       Vector3 feet = _gravityFeet[i];
       Transform body = _gravityBodies[i];
       Entity entity = _gravityEntities[i];
-      Vector3 reference = _gravityReferences[i];
+      float serverY = _gravityReferences[i].y;
 
-      Vector3 stood;
-      if (!WorldPlacement.TrySnapWalkableFromRaycastHit(reference, nativeHits[i], out stood))
-        stood = WorldPlacement.KeepOnBrush(reference);
+      Vector3 stood = WorldPlacement.KeepOnBrushForPawn(feet, serverY);
 
       if ((stood - feet).sqrMagnitude < 0.0001f)
         continue;
@@ -85,8 +73,5 @@ public partial class GravityNpc
       if (entity != null && entity.Identity != null)
         entity.Identity.Position = stood;
     }
-
-    nativeRefs.Dispose();
-    nativeHits.Dispose();
   }
 }

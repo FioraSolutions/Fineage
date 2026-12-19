@@ -124,4 +124,103 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
         }
         Assert.AreEqual(0, bad, bad + "/" + files.Length + " broken solid colliders:\n" + report);
     }
+
+    [Test]
+    public void Orc_village_central_plaza_platform_has_walkable_collision_for_player_and_npcs()
+    {
+        const string prefabPath = "Assets/Resources/Data/Maps/18_14/StaticMeshes.prefab";
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        Assert.IsNotNull(prefab, prefabPath);
+
+        GameObject instance = Object.Instantiate(prefab);
+        try
+        {
+            Transform altar = null;
+            foreach (Transform t in instance.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "Rion_Orc_Village_S.Orc_signalfire")
+                {
+                    altar = t;
+                    break;
+                }
+            }
+            Assert.IsNotNull(altar, "Rion_Orc_Village_S.Orc_signalfire not found in " + prefabPath);
+
+            int staticMeshLayer = LayerMask.NameToLayer("StaticMesh");
+            Assert.AreEqual(staticMeshLayer, altar.gameObject.layer, "Orc_signalfire must be on StaticMesh layer");
+
+            MeshCollider mc = altar.GetComponent<MeshCollider>();
+            Assert.IsNotNull(mc, "Orc_signalfire missing MeshCollider");
+            Assert.IsTrue(mc.enabled, "Orc_signalfire MeshCollider disabled");
+            Assert.IsNotNull(mc.sharedMesh, "Orc_signalfire MeshCollider.sharedMesh is null");
+
+            var flags = altar.GetComponent<L2InterludeStaticMeshActorCollision>();
+            Assert.IsNotNull(flags, "Orc_signalfire missing L2InterludeStaticMeshActorCollision");
+            Assert.IsTrue(flags.bCollideActors && flags.bBlockActors && flags.bBlockZeroExtentTraces,
+                "Orc_signalfire must block actors and zero-extent traces");
+
+            Physics.SyncTransforms();
+            LayerMask walkable = WorldPlacement.CurrentWalkableMask;
+
+            // L2 -> Unity: X = L2_Y / UuPerMeter, Y = L2_Z / UuPerMeter, Z = L2_X / UuPerMeter
+            // Cast from 1.5m above the platform floor (below the overhead canopy at Y ~ +1.74m).
+            var probes = new (string label, Vector3 origin, float minY, float maxY)[]
+            {
+                ("Newbie Guide (30602)", new Vector3(-113598f / L2WorldUnits.UuPerMeter, -2.5f, -45032f / L2WorldUnits.UuPerMeter), -4.5f, -4.0f),
+                ("Adventure Guildsman (31784)", new Vector3(-113696f / L2WorldUnits.UuPerMeter, -2.5f, -44976f / L2WorldUnits.UuPerMeter), -4.5f, -4.0f),
+                ("West steps", new Vector3(-113603f / L2WorldUnits.UuPerMeter, -2.5f, -45150f / L2WorldUnits.UuPerMeter), -5.0f, -4.3f),
+            };
+
+            foreach (var p in probes)
+            {
+                bool hitOk = Physics.Raycast(p.origin, Vector3.down, out RaycastHit hit, 5f, walkable, QueryTriggerInteraction.Ignore);
+                Assert.IsTrue(hitOk, "Walkable raycast missed Orc_signalfire at " + p.label + " origin=" + p.origin);
+                Assert.AreSame(mc, hit.collider, "Expected hit on Orc_signalfire at " + p.label + ", got " + hit.collider.name);
+                Assert.Greater(hit.normal.y, 0.7f, "Surface at " + p.label + " must face upward, normal=" + hit.normal);
+                Assert.GreaterOrEqual(hit.point.y, p.minY, "Hit too low at " + p.label + ": y=" + hit.point.y);
+                Assert.LessOrEqual(hit.point.y, p.maxY, "Hit too high at " + p.label + ": y=" + hit.point.y);
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
+    public void Every_tile_static_mesh_collider_has_non_null_mesh()
+    {
+        string mapsAbs = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Assets/Resources/Data/Maps");
+        Assert.IsTrue(Directory.Exists(mapsAbs), mapsAbs);
+        int checkedColliders = 0;
+        int nullCount = 0;
+        var report = new System.Text.StringBuilder();
+
+        foreach (string tileDir in Directory.GetDirectories(mapsAbs))
+        {
+            string tile = Path.GetFileName(tileDir);
+            string prefabPath = "Assets/Resources/Data/Maps/" + tile + "/StaticMeshes.prefab";
+            if (!File.Exists(Path.Combine(Path.GetDirectoryName(Application.dataPath), prefabPath)))
+                continue;
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.IsNotNull(prefab, prefabPath);
+
+            foreach (MeshCollider mc in prefab.GetComponentsInChildren<MeshCollider>(true))
+            {
+                MeshFilter mf = mc.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null)
+                    continue;
+                checkedColliders++;
+                if (mc.sharedMesh == null)
+                {
+                    nullCount++;
+                    if (nullCount <= 25)
+                        report.AppendLine(prefabPath + " -> " + mc.gameObject.name);
+                }
+            }
+        }
+
+        Assert.Greater(checkedColliders, 0, "no StaticMesh MeshColliders found");
+        Assert.AreEqual(0, nullCount, nullCount + " MeshCollider(s) have null sharedMesh:\n" + report);
+    }
 }

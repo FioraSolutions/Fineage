@@ -114,6 +114,23 @@ public sealed class PlayerSpawnIdlePoseEditModeTests
     }
 
     [Test]
+    public void Spawn_bootstrap_restores_objectId_after_Rebind_for_skill_casts()
+    {
+        foreach (PlayerLocomotionBodyCatalog.Row row in PlayerLocomotionBodyCatalog.AllRows())
+        {
+            int objectId = _nextObjectId++;
+            var (entity, controller) = BuildRemoteUser(row.Profile, objectId);
+
+            EntitySpawnShared.InitializePlayerAnimation(controller, entity);
+
+            Assert.AreEqual(
+                objectId,
+                controller.GetAnimator().GetInteger(AnimatorUtils.OBJECT_ID),
+                row.Profile + ": spawn idle bootstrap must restore objectId after Animator.Rebind so skill casts bind to the pawn");
+        }
+    }
+
+    [Test]
     public void Spawn_bootstrap_is_idempotent_for_dark_elf_wait_clip()
     {
         int objectId = _nextObjectId++;

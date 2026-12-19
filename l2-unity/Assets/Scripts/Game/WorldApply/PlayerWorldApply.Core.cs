@@ -26,11 +26,9 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
                 " drift=" + Vector2.Distance(new Vector2(from.x, from.y), new Vector2(to.x, to.y)).ToString("F0") +
                 " heading=" + heading);
         }
+        Vector3 beforeSnap = entity.transform.position;
         SnapTransform(entity, position, heading);
-        // Do not LocalCastStop.Halt() here. ValidatePosition drift snaps the transform while the
-        // zone's MoveState leg is still active; clearing _isMove left the run clip playing on the
-        // spot (run-in-place) until the next MoveState. Cast stops go through HaltForCast only
-        // (server MagicSkillUse) — a skill press never halts the pawn (Mobius parity).
+        LocalMovementReconcile.AfterAuthorityPositionSnap(entity, beforeSnap, position, heading);
     }
 
     public override void OnStopMove(Entity entity, StopMoveDto dto)

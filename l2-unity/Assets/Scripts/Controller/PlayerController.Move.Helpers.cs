@@ -24,6 +24,19 @@ public partial class PlayerController
 
     }
 
+    /// <summary>True while click-to-move (or chase target) is still driving locomotion.</summary>
+    public bool TryGetQueuedMoveDestination(out Vector3 destination)
+    {
+        if (!_isMove || _movementTarget == null)
+        {
+            destination = default;
+            return false;
+        }
+
+        destination = _movementTarget.GetTarget();
+        return true;
+    }
+
     private void ActivateIfNotMoving(bool is_move)
     {
          if (!is_move)

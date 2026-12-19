@@ -2,7 +2,9 @@ using Unity.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Batched primary downward probes for gravity snap (first pass of WorldPlacement.CollectWalkableYs).
+/// Batched primary downward probes (legacy). Gravity snap uses full
+/// <see cref="WorldPlacement.CollectWalkableYs"/> via <see cref="WorldPlacement.KeepOnBrushForPawn"/>
+/// so stepped floors collect every deck, not only the first ray hit.
 /// </summary>
 public static class GravityPrimaryRaycastBatch
 {

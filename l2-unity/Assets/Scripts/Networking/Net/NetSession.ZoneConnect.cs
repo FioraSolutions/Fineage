@@ -26,7 +26,8 @@ public sealed partial class NetSession
                 Post(() => HandleZoneClosed(closed, reason));
             });
             _zone = zone;
-            string host = string.IsNullOrWhiteSpace(handoff.ZoneHost) ? FineageWireConfig.ZoneHost : handoff.ZoneHost;
+            string rawHost = string.IsNullOrWhiteSpace(handoff.ZoneHost) ? FineageWireConfig.ZoneHost : handoff.ZoneHost;
+            string host = FineageWireConfig.ZoneHostAllowlist.ValidateOrThrow(rawHost);
             int port = handoff.ZonePort > 0 ? handoff.ZonePort : FineageWireConfig.ZonePort;
             await _zone.ConnectAsync(host, port);
             _zoneConnecting = false;

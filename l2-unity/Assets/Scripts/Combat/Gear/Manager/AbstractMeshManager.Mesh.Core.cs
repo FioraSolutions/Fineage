@@ -22,36 +22,36 @@ public partial class AbstractMeshManager : MonoBehaviour
     {
         if (go == null)
         {
-            Debug.LogError(
-                "[AbstractMeshManager] ApplyWeaponMount: weapon GameObject is null for socket=" +
-                mount.Socket + ", modelKey=" + (mount.ModelKey ?? "null"));
+            Debug.LogError("[Gear] ApplyWeaponMount: weapon GameObject is null; mesh was not attached.");
             return;
         }
+
         if (allBone == null)
         {
             Debug.LogError(
-                "[AbstractMeshManager] ApplyWeaponMount: bone array is null for weapon='" +
-                go.name + "', socket=" + mount.Socket + ", modelKey=" + (mount.ModelKey ?? "null"));
+                "[Gear] ApplyWeaponMount: bone table is null for weapon=\"" + go.name
+                + "\" socket=" + mount.Socket + "; mesh was not attached.");
             return;
         }
+
         int socketIndex = (int)mount.Socket;
         if (socketIndex < 0 || socketIndex >= allBone.Length)
         {
             Debug.LogError(
-                "[AbstractMeshManager] ApplyWeaponMount: socketIndex=" + socketIndex +
-                " out of range (len=" + allBone.Length + ") for weapon='" + go.name +
-                "', socket=" + mount.Socket + ", modelKey=" + (mount.ModelKey ?? "null"));
+                "[Gear] ApplyWeaponMount: socket index out of range for weapon=\"" + go.name
+                + "\" socket=" + mount.Socket + " index=" + socketIndex + "; mesh was not attached.");
             return;
         }
+
         Transform socket = allBone[socketIndex];
         if (socket == null)
         {
             Debug.LogError(
-                "[AbstractMeshManager] ApplyWeaponMount: missing socket transform for " +
-                mount.Socket + " (index=" + socketIndex + "), weapon='" + go.name +
-                "', modelKey=" + (mount.ModelKey ?? "null"));
+                "[Gear] ApplyWeaponMount: attach bone missing for weapon=\"" + go.name
+                + "\" socket=" + mount.Socket + "; mesh was not attached.");
             return;
         }
+
         WeaponAttachApplicator.Apply(go, socket, mount);
     }
 

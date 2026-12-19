@@ -30,6 +30,16 @@ public sealed partial class PlaytestEndpoint
         {
             AssignPort(value, out fields.GamePort, out fields.GamePortSet);
         }
+        else if (IsKey(key, "fineageNetTlsSpkiPins", "fineage-net-tls-spki-pins"))
+        {
+            fields.NetTlsSpkiPins = value;
+            fields.NetTlsSpkiPinsSet = true;
+        }
+        else if (IsKey(key, "fineageAllowedZoneHosts", "fineage-allowed-zone-hosts"))
+        {
+            fields.AllowedZoneHosts = value;
+            fields.AllowedZoneHostsSet = true;
+        }
     }
 
     static bool TrySplitArg(string arg, out string key, out string value)
@@ -66,7 +76,9 @@ public sealed partial class PlaytestEndpoint
             || IsKey(key, "fineageLoginHost", "fineage-login-host")
             || IsKey(key, "fineageGameHost", "fineage-game-host")
             || IsKey(key, "fineageLoginPort", "fineage-login-port")
-            || IsKey(key, "fineageGamePort", "fineage-game-port");
+            || IsKey(key, "fineageGamePort", "fineage-game-port")
+            || IsKey(key, "fineageNetTlsSpkiPins", "fineage-net-tls-spki-pins")
+            || IsKey(key, "fineageAllowedZoneHosts", "fineage-allowed-zone-hosts");
     }
 
     static bool IsKey(string key, string camel, string dashed)
