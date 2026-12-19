@@ -147,6 +147,23 @@ def naming_implies_cutout(name: str) -> bool:
 MASKED_TABLE = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-masked.tsv"
 
 
+_OPAQUE_SPECULAR_SHADERS: set[str] | None = None
+
+
+def original_opaque_specular_shader(name: str) -> bool:
+    """L2ActorMaterialSetup.IsOriginalOpaqueSpecularShader: opaque UE2 Shader with SpecularityMask (#2499)."""
+    global _OPAQUE_SPECULAR_SHADERS
+    if _OPAQUE_SPECULAR_SHADERS is None:
+        table = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-shader-opaque-specular.tsv"
+        _OPAQUE_SPECULAR_SHADERS = set()
+        if table.exists():
+            for line in table.read_text(encoding="utf-8").splitlines():
+                cells = line.split("\t")
+                if len(cells) >= 2 and cells[0] != "package":
+                    _OPAQUE_SPECULAR_SHADERS.add(cells[1].strip().lower())
+    return name.lower() in _OPAQUE_SPECULAR_SHADERS
+
+
 def original_texture_masked(name: str) -> bool:
     """L2ActorMaterialSetup.IsOriginalMaskedTexture: plain UE2 Texture with bMasked."""
     if not MASKED_TABLE.exists():
@@ -273,8 +290,9 @@ def import_missing(exports: list[Path], check: bool) -> int:
                 cutout, ref_val = props_cutout(props_file.read_text(errors="replace"))
             else:
                 diffuse = stem
-                # Plain Texture: bMasked from the original package (ue2-texture-masked.tsv), like L2ActorMaterialSetup (#2335).
-                cutout, ref_val = naming_implies_cutout(name) or original_texture_masked(name), 127
+                # Opaque UE2 SpecularityMask shaders must never be cutout (#2499); plain Texture checks bMasked (#2335).
+                cutout = False if original_opaque_specular_shader(name) else (naming_implies_cutout(name) or original_texture_masked(name))
+                ref_val = 127
             png_guid = write_png(pkg_dir, folder, diffuse, armor)
             write_material(name, folder, png_guid, cutout, ref_val / 255.0 if cls in MATERIAL_CLASSES else 0.498039216, armor)
             if cls in MATERIAL_CLASSES:

@@ -291,7 +291,8 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             // which reads as a mirror instead of the few polished edges Interlude
             // highlights. Only a texture with a real alpha ramp is a specularity mask;
             // everything else must use the luma fallback, which picks out bright metal.
-            mat.SetFloat("_SpecFromAlpha", TextureHasSpecularRamp(tex) ? 1f : 0f);
+            bool opaqueSpecularShader = L2ActorMaterialSetup.IsOriginalOpaqueSpecularShader(texStem);
+            mat.SetFloat("_SpecFromAlpha", (opaqueSpecularShader || TextureHasSpecularRamp(tex)) ? 1f : 0f);
             mat.SetFloat("_ActorAlpha", 1f);
         }
 
@@ -310,7 +311,9 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         // black padding, and the mesh UVs of the padding triangles sit outside every
         // island. Without the clip the padding draws as flat black, which is the band
         // and the loose diamonds around a dagger. AlphaRef 128 matches the mask.
-        if (!shield && TextureHasCoverageAlpha(tex))
+        // Opaque UE2 SpecularityMask shaders (e.g. claymore_t00_wp) store sharp specular masks
+        // in DXT3 alpha — never alpha-clip them even if the alpha distribution looks binary (#2499).
+        if (!shield && !L2ActorMaterialSetup.IsOriginalOpaqueSpecularShader(texStem) && TextureHasCoverageAlpha(tex))
         {
             mat.SetFloat("_AlphaClip", 1f);
             mat.SetFloat("_Cutoff", 0.498039216f);
