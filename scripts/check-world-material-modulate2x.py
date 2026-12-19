@@ -24,8 +24,6 @@ SPEEDTREE = "9920c1f1781549a46ba081a2a15a16ec"
 # SpeedTree8 mats with no albedo yet; tracked like L2StaticMeshMaterialShaderRoleEditModeTests.
 KNOWN_SPEEDTREE_COMMITTED_MATS = frozenset(
     {
-        "l2-unity/Assets/Resources/Data/Textures/field_deco_landmark_t/Materials/Fdeco_astring.mat",
-        "l2-unity/Assets/Resources/Data/Textures/hunter_village_t/Materials/Ht_vi_net.mat",
         "l2-unity/Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t006.mat",
         "l2-unity/Assets/Resources/Data/Textures/l2_ship_l01_t/Materials/oc_liner_L1_t008.mat",
         "l2-unity/Assets/Resources/Data/Textures/rion_orc_village_t/Materials/rion_wood02.mat",

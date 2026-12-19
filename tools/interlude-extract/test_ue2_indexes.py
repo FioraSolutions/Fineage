@@ -73,6 +73,7 @@ class Ue2IndexTests(unittest.TestCase):
 
     def test_committed_world_mat_rows_have_matching_props_index_package(self) -> None:
         props_keys = {(r[0].lower(), r[1].lower()) for r in rows("ue2-props-index.tsv") if r[2] == "Shader"}
+        texture_keys = {(r[1].lower(), r[0].lower()) for r in rows("ue2-texture-index.tsv")}
         committed = META / "staticmesh-material-committed-mat.tsv"
         if not committed.is_file():
             self.skipTest("no committed-mat index")
@@ -81,9 +82,13 @@ class Ue2IndexTests(unittest.TestCase):
             if not line.strip():
                 continue
             pkg, shader, mat = line.split("\t")
-            if (pkg.lower(), shader.lower()) not in props_keys:
-                problems.append(f"{pkg}.{shader}: no Shader row in ue2-props-index.tsv (mat {mat})")
-        self.assertEqual([], problems[:20], f"{len(problems)} committed rows missing props index")
+            key = (pkg.lower(), shader.lower())
+            if key in props_keys or key in texture_keys:
+                continue
+            problems.append(
+                f"{pkg}.{shader}: no Shader row in ue2-props-index.tsv and no ue2-texture-index row (mat {mat})"
+            )
+        self.assertEqual([], problems[:20], f"{len(problems)} committed rows missing props/texture index")
 
 
 if __name__ == "__main__":

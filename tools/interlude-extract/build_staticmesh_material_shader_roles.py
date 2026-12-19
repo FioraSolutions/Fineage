@@ -533,6 +533,7 @@ def main(argv: list[str] | None = None) -> int:
     roles, missing_cutout = accumulate_roles()
     props_keys = load_props_shader_keys()
     display, shader_rows = load_props_index()
+    texture_index_keys = set(load_texture_index_display().keys())
     display.update(load_texture_index_display())
     props_meta, props_bodies = load_props_catalog()
     committed_skip_texenv = 0
@@ -562,8 +563,11 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             if in_props:
                 root = next(r for p, n, r in shader_rows if p == pkg_l and n == name_l)
-            else:
+            elif (pkg_l, name_l) in texture_index_keys:
                 root = "Textures"
+            else:
+                omitted += 1
+                continue
             mat_asset = builder_mat_asset_path(pkg_l, name_out, root)
             if not mat_asset:
                 omitted += 1
