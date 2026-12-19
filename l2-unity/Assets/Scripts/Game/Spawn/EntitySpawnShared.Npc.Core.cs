@@ -93,12 +93,13 @@ public static partial class EntitySpawnShared
         {
             initializeWhileInactive();
             npcGo.SetActive(true);
+            PooledNpcRendererVisibility.ResetForSpawn(npcGo);
             ReapplyGroundAfterActivate(npcGo, identity);
             // #2451: InitializeNpcAnimation runs while the instance is inactive, so its Animator.Play(wait) was ignored
             // ("Game object with animator is inactive"). Start the base wait again once the Animator is active.
             RestartNpcIdleAfterActivate(npcGo, npc);
-            afterActivated?.Invoke(npc);
             registerInWorld?.Invoke(npc);
+            afterActivated?.Invoke(npc);
             return npc;
         }
         catch

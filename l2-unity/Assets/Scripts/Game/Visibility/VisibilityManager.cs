@@ -70,6 +70,9 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         _entries.Add(new Entry(entityId, root));
         _indexById[entityId] = index;
         _tierById[entityId] = CrowdDetailTier.T1Near;
+        // Do not wait for LateUpdate / a valid audio listener: pooled pawns can still carry
+        // forceRenderingOff from a previous culled life (#2518).
+        ApplyTierDrawState(root, CrowdDetailTier.T1Near);
     }
 
     public void Unregister(int entityId)
@@ -226,10 +229,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             _tierById[id] = tier;
             Transform root = _entries[i].Root;
             if (root != null)
-            {
-                CrowdTierVisualPolicy.Apply(root, tier, _profile);
-                ApplyCulledDraw(root, tier);
-            }
+                ApplyTierDrawState(root, tier);
         }
 
         positions.Dispose();
@@ -293,19 +293,43 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
                          " range=" + culledByRange + " charCap=" + culledByCap + " frustum=" + culledByFrustum);
     }
 
+    void ApplyTierDrawState(Transform root, CrowdDetailTier tier)
+    {
+        if (root == null)
+            return;
+        if (_profile == null)
+            _profile = CrowdLodProfileCatalog.LoadActive();
+        CrowdTierVisualPolicy.Apply(root, tier, _profile);
+        ApplyCulledDraw(root, tier);
+    }
+
     // Culling uses forceRenderingOff, never Renderer.enabled: un-culling with enabled = true also switched on
     // renderers the pawn keeps off by design — the click_area cube (its material is not shipped, so it drew as a
     // magenta box around the Gremlin), alpha overlays and skeleton placeholder meshes.
     static void ApplyCulledDraw(Transform root, CrowdDetailTier tier)
     {
         bool hide = tier == CrowdDetailTier.TCulled;
-        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(false);
+        // When showing a pawn again, include inactive children so a prior culled pool instance
+        // cannot keep forceRenderingOff on a renderer that was disabled mid-life.
+        bool includeInactive = !hide;
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(includeInactive);
         for (int i = 0; i < renderers.Length; i++)
         {
             Renderer r = renderers[i];
-            if (r != null && r.forceRenderingOff != hide)
+            if (r == null)
+                continue;
+            if (IsPickVolumeRenderer(r))
+                continue;
+            if (r.forceRenderingOff != hide)
                 r.forceRenderingOff = hide;
         }
+    }
+
+    static bool IsPickVolumeRenderer(Renderer renderer)
+    {
+        string n = renderer.name;
+        return !string.IsNullOrEmpty(n)
+            && n.IndexOf("click_area", System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     string FormatHistogram(int tracked)

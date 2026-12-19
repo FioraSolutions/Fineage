@@ -32,6 +32,8 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
             Transform parentTag = EnsurePoolSlot(tag, pools, poolParent);
             GameObject newObj = CopyObject(tag, prefab, parentTag, poolParent);
             newObj.SetActive(false);
+            if (PooledNpcAnimatorLifecycle.AppliesTo(tag))
+                PooledNpcRendererVisibility.ResetForSpawn(newObj);
             Plus1Create(prefab);
             // Debug.Log(
                 // $"[ObjectPool] Spawn GREW {tag}/{prefab.name} " +
@@ -42,7 +44,10 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
         GameObject objectToSpawn = objectPool.Dequeue();
         EnsurePooledMeta(objectToSpawn, tag, prefab);
         if (PooledNpcAnimatorLifecycle.AppliesTo(tag))
+        {
+            PooledNpcRendererVisibility.ResetForSpawn(objectToSpawn);
             PooledNpcAnimatorLifecycle.ResetAnimators(objectToSpawn);
+        }
         // Debug.Log(
             // $"[ObjectPool] Spawn REUSED {tag}/{prefab.name} " +
             // $"queue={objectPool.Count}/{objectTypePoolLimits[tag]}");
