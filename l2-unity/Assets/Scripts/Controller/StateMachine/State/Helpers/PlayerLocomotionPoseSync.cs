@@ -91,10 +91,24 @@ public static class PlayerLocomotionPoseSync
     public static string CurrentClipName(IAnimationController controller)
     {
         Animator animator = controller != null ? controller.GetAnimator() : null;
+        return ClipNameFromAnimator(animator, 0);
+    }
+
+    /// <summary>
+    /// Locomotion pose sync must follow the clip the Animator is blending <em>toward</em> during a weapon-swap
+    /// crossfade; reading only <see cref="Animator.GetCurrentAnimatorClipInfo"/> leaves the outgoing stance stuck
+    /// until the pawn moves.
+    /// </summary>
+    public static string ClipNameFromAnimator(Animator animator, int layerIndex = 0)
+    {
         if (animator == null)
             return null;
 
-        AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
+        AnimatorClipInfo[] clips = null;
+        if (animator.IsInTransition(layerIndex))
+            clips = animator.GetNextAnimatorClipInfo(layerIndex);
+        if (clips == null || clips.Length == 0 || clips[0].clip == null)
+            clips = animator.GetCurrentAnimatorClipInfo(layerIndex);
         if (clips == null || clips.Length == 0 || clips[0].clip == null)
             return null;
 
