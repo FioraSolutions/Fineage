@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
@@ -59,6 +60,29 @@ public sealed class NpcSpawnFinalizeEditModeTests
 
         Assert.IsTrue(initRan);
         Assert.IsTrue(go.activeInHierarchy);
+        _tearDownGo = go;
+    }
+
+    [Test]
+    public void FinalizeNpcSpawnAfterInit_invokes_afterActivated_before_registerInWorld()
+    {
+        var go = new GameObject("spawn_order_probe");
+        go.SetActive(false);
+        var entity = go.AddComponent<MonsterEntity>();
+        var identity = new EntityIdentity { Id = 44, Name = "probe_order", EntityType = EntityType.Monster };
+        var order = new List<string>();
+
+        EntitySpawnShared.FinalizeNpcSpawnAfterInit(
+            go,
+            identity,
+            entity,
+            () => { },
+            _ => order.Add("afterActivated"),
+            _ => order.Add("registerInWorld"));
+
+        Assert.AreEqual(2, order.Count);
+        Assert.AreEqual("afterActivated", order[0]);
+        Assert.AreEqual("registerInWorld", order[1]);
         _tearDownGo = go;
     }
 }

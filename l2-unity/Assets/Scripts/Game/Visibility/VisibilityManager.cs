@@ -70,6 +70,9 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         _entries.Add(new Entry(entityId, root));
         _indexById[entityId] = index;
         _tierById[entityId] = CrowdDetailTier.T1Near;
+        // Do not wait for LateUpdate / a valid audio listener: pooled pawns can still carry
+        // forceRenderingOff from a previous culled life (#2518).
+        ApplyTierDrawState(root, CrowdDetailTier.T1Near);
     }
 
     public void Unregister(int entityId)
@@ -82,6 +85,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
 
         if (!_indexById.TryGetValue(entityId, out int removeIndex))
             return;
+
+        PawnCrowdDrawVisibility.ReleaseCrowdDrawOverrides(_entries[removeIndex].Root);
 
         int lastIndex = _entries.Count - 1;
         if (removeIndex != lastIndex)
@@ -226,10 +231,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             _tierById[id] = tier;
             Transform root = _entries[i].Root;
             if (root != null)
-            {
-                CrowdTierVisualPolicy.Apply(root, tier, _profile);
-                ApplyCulledDraw(root, tier);
-            }
+                ApplyTierDrawState(root, tier);
         }
 
         positions.Dispose();
@@ -293,19 +295,22 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
                          " range=" + culledByRange + " charCap=" + culledByCap + " frustum=" + culledByFrustum);
     }
 
+    void ApplyTierDrawState(Transform root, CrowdDetailTier tier)
+    {
+        if (root == null)
+            return;
+        if (_profile == null)
+            _profile = CrowdLodProfileCatalog.LoadActive();
+        CrowdTierVisualPolicy.Apply(root, tier, _profile);
+        ApplyCulledDraw(root, tier);
+    }
+
     // Culling uses forceRenderingOff, never Renderer.enabled: un-culling with enabled = true also switched on
     // renderers the pawn keeps off by design — the click_area cube (its material is not shipped, so it drew as a
     // magenta box around the Gremlin), alpha overlays and skeleton placeholder meshes.
     static void ApplyCulledDraw(Transform root, CrowdDetailTier tier)
     {
-        bool hide = tier == CrowdDetailTier.TCulled;
-        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(false);
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            Renderer r = renderers[i];
-            if (r != null && r.forceRenderingOff != hide)
-                r.forceRenderingOff = hide;
-        }
+        PawnCrowdDrawVisibility.ApplyCulledDraw(root, tier == CrowdDetailTier.TCulled);
     }
 
     string FormatHistogram(int tracked)
