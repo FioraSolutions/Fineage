@@ -72,6 +72,13 @@ public static partial class L2ActorMaterialSetup
                 result.detail = ue2.detail;
         }
 
+        if (IsOriginalOpaqueSpecularShader(materialOrTextureName))
+        {
+            result.mode = SurfaceMode.OpaqueBody;
+            result.detail = "UE2 Shader opaque SpecularityMask";
+            return result;
+        }
+
         if (!result.propsFound && IsOriginalMaskedTexture(materialOrTextureName))
         {
             result.mode = SurfaceMode.AlphaCutout;
@@ -128,6 +135,53 @@ public static partial class L2ActorMaterialSetup
         return _maskedTextures.Contains(NormalizePropsKey(materialOrTextureName));
     }
 
+    /// <summary>
+    /// UE2 Shader objects with OutputBlending=OB_Normal, AlphaTest=false, Opacity=None, and a
+    /// non-None SpecularityMask (e.g. Olympiad Manager helmet a_fighterguild_master_MHuman_m00_t00_h
+    /// and sword claymore_t00_wp, guards *_t00_h, monsters *_t01). Their texture alpha channel is
+    /// the specularity mask, NEVER transparency/cutout (#2499). Table generated from original packages.
+    /// </summary>
+    public const string OpaqueSpecularShaderTableRelative = "Data/Meta/Materials/ue2-shader-opaque-specular.tsv";
+    static HashSet<string> _opaqueSpecularShaders;
+
+    public static bool IsOriginalOpaqueSpecularShader(string materialOrTextureName)
+    {
+        if (string.IsNullOrEmpty(materialOrTextureName))
+            return false;
+        if (_opaqueSpecularShaders == null)
+            _opaqueSpecularShaders = LoadOpaqueSpecularShaderTable();
+        return _opaqueSpecularShaders.Contains(NormalizePropsKey(materialOrTextureName));
+    }
+
+    static HashSet<string> LoadOpaqueSpecularShaderTable()
+    {
+        string path = Path.Combine(Application.streamingAssetsPath, OpaqueSpecularShaderTableRelative);
+        if (!File.Exists(path))
+        {
+            string msg = "[L2ActorMaterial] opaque specular shader table missing " + path;
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
+
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string line in File.ReadAllLines(path))
+        {
+            string[] cells = line.Split('	');
+            if (cells.Length < 2 || cells[0] == "package")
+                continue;
+            set.Add(cells[1].Trim());
+        }
+
+        if (set.Count == 0)
+        {
+            string msg = "[L2ActorMaterial] opaque specular shader table has no shader rows " + path;
+            Debug.LogError(msg);
+            throw new InvalidOperationException(msg);
+        }
+
+        return set;
+    }
+
     public static bool NamingImpliesCutout(string name)
     {
         if (string.IsNullOrEmpty(name))
@@ -157,7 +211,7 @@ public static partial class L2ActorMaterialSetup
 
     public static bool MaterialLooksLikeActorOpaqueMismatch(Material mat)
     {
-        if (mat == null || !NamingImpliesCutout(mat.name))
+        if (mat == null || !NamingImpliesCutout(mat.name) || IsOriginalOpaqueSpecularShader(mat.name))
             return false;
         if (mat.shader == null || mat.shader.name.IndexOf("ActorModulate2X", StringComparison.Ordinal) < 0)
             return true;

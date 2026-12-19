@@ -95,6 +95,8 @@ python3 scripts/check-armor-material-coverage.py --self-test
 python3 scripts/check-armor-material-coverage.py
 python3 scripts/check-npc-material-coverage.py --self-test
 python3 scripts/check-npc-material-coverage.py
+python3 scripts/check-l2-actor-material-setup-parity.py --self-test
+python3 scripts/check-l2-actor-material-setup-parity.py
 python3 scripts/check-world-emitter-sources.py --self-test
 python3 scripts/check-world-emitter-sources.py
 python3 scripts/check-world-emitter-prefabs.py --self-test

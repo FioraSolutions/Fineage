@@ -137,26 +137,18 @@ def missing_npc_materials(npcgrp: Path = NPCGRP, folders: Path = MESH_FOLDERS,
 
 # ---------------------------------------------------------------- import
 
-def naming_implies_cutout(name: str) -> bool:
-    """L2ActorMaterialSetup.NamingImpliesCutout."""
-    n = name.lower()
-    return (n.endswith(("_t01", "_t02", "_t03")) or "_t00_h" in n or "_m00_ah" in n or "_m00_bh" in n
-            or n.endswith(("_ah", "_bh")) or "_wand" in n or "_wing" in n)
+def _load_actor_material_tables():
+    path = Path(__file__).resolve().parent / "l2_actor_material_tables.py"
+    spec = importlib.util.spec_from_file_location("l2_actor_material_tables", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-MASKED_TABLE = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-masked.tsv"
-
-
-def original_texture_masked(name: str) -> bool:
-    """L2ActorMaterialSetup.IsOriginalMaskedTexture: plain UE2 Texture with bMasked."""
-    if not MASKED_TABLE.exists():
-        return False
-    low = name.lower()
-    for line in MASKED_TABLE.read_text().splitlines()[1:]:
-        cells = line.split("	")
-        if len(cells) >= 2 and cells[1].strip().lower() == low:
-            return True
-    return False
+_ACTOR_MATERIAL_TABLES = _load_actor_material_tables()
+naming_implies_cutout = _ACTOR_MATERIAL_TABLES.naming_implies_cutout
+original_opaque_specular_shader = _ACTOR_MATERIAL_TABLES.original_opaque_specular_shader
+original_texture_masked = _ACTOR_MATERIAL_TABLES.original_texture_masked
 
 
 def props_cutout(text: str) -> tuple[bool, int]:
@@ -273,8 +265,9 @@ def import_missing(exports: list[Path], check: bool) -> int:
                 cutout, ref_val = props_cutout(props_file.read_text(errors="replace"))
             else:
                 diffuse = stem
-                # Plain Texture: bMasked from the original package (ue2-texture-masked.tsv), like L2ActorMaterialSetup (#2335).
-                cutout, ref_val = naming_implies_cutout(name) or original_texture_masked(name), 127
+                # Opaque UE2 SpecularityMask shaders must never be cutout (#2499); plain Texture checks bMasked (#2335).
+                cutout = False if original_opaque_specular_shader(name) else (naming_implies_cutout(name) or original_texture_masked(name))
+                ref_val = 127
             png_guid = write_png(pkg_dir, folder, diffuse, armor)
             write_material(name, folder, png_guid, cutout, ref_val / 255.0 if cls in MATERIAL_CLASSES else 0.498039216, armor)
             if cls in MATERIAL_CLASSES:
