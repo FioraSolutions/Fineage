@@ -10,8 +10,7 @@ public partial class TargetWindow
     {
         evt.StopPropagation();
         SetExpanded(!_expanded);
-        RefreshPledgeControls();
-        RefreshPlateHeight();
+        ReapplyTargetPresentation();
     }
 
     void SetExpanded(bool expanded)
@@ -28,11 +27,6 @@ public partial class TargetWindow
                 _expandButton.RemoveFromClassList("expanded");
         }
 
-        if (_propertiesRow != null)
-            _propertiesRow.style.display = _expanded ? DisplayStyle.Flex : DisplayStyle.None;
-
-        // 46px SmallWnd normally; 76px SmallWindow2 plate while the NpcInfo tree is open.
-        RefreshPlateHeight();
     }
 
     void BindProperties(TargetData targetData)
@@ -65,8 +59,6 @@ public partial class TargetWindow
 
         if (!hasProps || _propertiesRow == null)
         {
-            if (_expandButton != null)
-                _expandButton.style.display = DisplayStyle.None;
             SetExpanded(false);
             return;
         }
@@ -80,21 +72,8 @@ public partial class TargetWindow
 
         if (iconsAdded == 0)
         {
-            if (_expandButton != null)
-                _expandButton.style.display = DisplayStyle.None;
             SetExpanded(false);
             return;
         }
-
-        if (_expandButton != null)
-            _expandButton.style.display = DisplayStyle.Flex;
-
-        // Keep prior expand preference when retargeting another mob with properties.
-        if (_expanded)
-            _propertiesRow.style.display = DisplayStyle.Flex;
-        else
-            _propertiesRow.style.display = DisplayStyle.None;
-
-        RefreshPlateHeight();
     }
 }

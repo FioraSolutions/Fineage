@@ -99,17 +99,13 @@ public sealed class RadarMapPinSelfTargetEditModeTests
         Assert.IsFalse(TargetWindow.IsPlayerTarget(mob));
         Assert.IsFalse(TargetWindow.IsPlayerTarget(null));
 
-        string hidden = ReadAsset("Scripts/UI/Game/TargetWindow.Ui.Helpers.cs");
-        int start = hidden.IndexOf("RetailHiddenControls =");
-        int end = hidden.IndexOf("};", start);
-        string list = hidden.Substring(start, end - start);
-        StringAssert.DoesNotContain("\"txtPledge\"", list);
-        StringAssert.DoesNotContain("\"txtPledgeName\"", list);
-        StringAssert.DoesNotContain("\"txtAlliance\"", list);
-        StringAssert.DoesNotContain("\"txtPledgeAllianceName\"", list);
+        string layout = ReadAsset("Scripts/UI/Game/TargetWindow.Layout.cs");
+        StringAssert.Contains("PledgeAllianceControlNames", layout);
+        StringAssert.Contains("ApplyLayout", layout);
+        StringAssert.DoesNotContain("RetailHiddenControls", layout);
 
         string core = ReadAsset("Scripts/UI/Game/TargetWindow.Ui.Core.cs");
-        StringAssert.Contains("BindPledge(targetData)", core);
+        StringAssert.Contains("BindTarget(targetData)", core);
     }
 
     [Test]
