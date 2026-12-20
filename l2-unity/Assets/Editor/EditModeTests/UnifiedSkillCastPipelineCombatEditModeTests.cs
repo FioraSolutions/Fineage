@@ -147,7 +147,7 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
     SkillDamageGate AnimationContactGate()
     {
         var plan = new SkillTimelinePlan(
-            1,
+            PowerStrike,
             1,
             new SkillReleasePlan(1000, 800, 0f),
             new SkillDeliveryPlan(SkillDeliveryShape.AnimationContact, true, true, false),

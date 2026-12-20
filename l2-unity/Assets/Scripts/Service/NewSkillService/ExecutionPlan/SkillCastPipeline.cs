@@ -49,6 +49,8 @@ public sealed class SkillCastPipeline
     {
         if (SuppressHooks || entity == null || magic == null || plan == null)
             return;
+        if (plan.Phases.Count == 0)
+            return;
         if (!MagicSkillPresentation.OpensCast(magic))
             return;
         if (entity.Identity == null)
@@ -130,6 +132,7 @@ public sealed class SkillCastPipeline
         }
 
         live.PendingRows = rows;
+        live.CachedCaster = attacker;
         live.Session.NotifyRows(Environment.TickCount);
         TryServerImpactAtRowArrival(live);
     }
@@ -141,6 +144,7 @@ public sealed class SkillCastPipeline
         if (!_liveByCaster.TryGetValue(attacker.Identity.Id, out SkillCastLiveContext live) || live == null)
             return false;
 
+        live.CachedCaster = attacker;
         live.Session.NotifyReleased(atMs);
         return live.Session.Timeline.Delivery.UsesAnimationContact;
     }
@@ -207,7 +211,9 @@ public sealed class SkillCastPipeline
 
         live.Delivered = true;
         Hit[] rows = live.PendingRows;
-        Entity attacker = EntityActionSkill.ResolveEntity(castId.CasterObjectId);
+        Entity attacker = live.CachedCaster;
+        if (attacker == null || attacker.Identity == null || attacker.Identity.Id != castId.CasterObjectId)
+            attacker = EntityActionSkill.ResolveEntity(castId.CasterObjectId);
         if (attacker == null)
         {
             Debug.LogError(
@@ -334,6 +340,7 @@ public sealed class SkillCastPipeline
         public readonly int StartedAtMs;
 
         public Hit[] PendingRows;
+        public Entity CachedCaster;
         public bool Delivered;
         public int PendingServerImpactMs;
 
