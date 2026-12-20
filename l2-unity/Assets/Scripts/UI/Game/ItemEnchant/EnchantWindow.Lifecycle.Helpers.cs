@@ -26,7 +26,7 @@ public partial class EnchantWindow : L2PopupWindow
         {
             Texture2D tex = IconPacketServices.Icons != null
                 ? IconPacketServices.Icons.LoadTextureOtherSources(href)
-                : Resources.Load<Texture2D>(href.Replace('\', '/'));
+                : Resources.Load<Texture2D>(href.Replace('\\', '/'));
             if (tex != null)
                 target.Add(tex);
             else
