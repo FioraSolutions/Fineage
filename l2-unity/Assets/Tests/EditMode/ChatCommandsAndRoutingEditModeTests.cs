@@ -69,7 +69,7 @@ public sealed class ChatCommandsAndRoutingEditModeTests
     [TestCase(0, "#Pull the next mob", 3, "Pull the next mob", "")]
     [TestCase(0, "@Siege at 20:00", 4, "Siege at 20:00", "")]
     [TestCase(0, "$Alliance regroup", 9, "Alliance regroup", "")]
-    [TestCase(0, ""Alice hey there!", 2, "hey there!", "Alice")]
+    [TestCase(0, "\"Alice hey there!", 2, "hey there!", "Alice")]
     [TestCase(3, "plain text in party tab", 3, "plain text in party tab", "")]
     [TestCase(8, "!override trade tab with shout", 1, "override trade tab with shout", "")]
     public void ChatCommands_TryParseOutgoing_routes_all_Interlude_prefixes_and_whispers(
@@ -95,10 +95,10 @@ public sealed class ChatCommandsAndRoutingEditModeTests
     [TestCase("#")]
     [TestCase("@")]
     [TestCase("$")]
-    [TestCase(""")]
-    [TestCase(""Alice")]
-    [TestCase(""Alice   ")]
-    [TestCase("" noTarget")]
+    [TestCase("\"")]
+    [TestCase("\"Alice")]
+    [TestCase("\"Alice   ")]
+    [TestCase("\" noTarget")]
     public void ChatCommands_TryParseOutgoing_rejects_empty_and_malformed_lines(string raw)
     {
         Assert.IsFalse(ChatCommands.TryParseOutgoing(0, raw, out _, out _, out _), raw);

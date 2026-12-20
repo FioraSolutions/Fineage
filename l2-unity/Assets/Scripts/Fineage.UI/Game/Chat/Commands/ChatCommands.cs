@@ -10,7 +10,7 @@ public static class ChatCommands
         _byId = new ChatCommandData[MAX_ID + 1];
 
         Register(ChatCommand.SHOUT,    1, "!", "Shout");
-        Register(ChatCommand.WHISPER,  2, """, "Whisper");
+        Register(ChatCommand.WHISPER,  2, "\"", "Whisper");
         Register(ChatCommand.PARTY,    3, "#", "Party");
         Register(ChatCommand.CLAN,     4, "@", "Clan");
         Register(ChatCommand.TRADE,    8, "+", "Trade");
