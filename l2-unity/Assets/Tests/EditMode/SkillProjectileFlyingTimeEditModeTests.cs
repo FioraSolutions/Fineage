@@ -54,7 +54,7 @@ public sealed class SkillProjectileFlyingTimeEditModeTests
     [Test]
     public void ResolveSkillProjectileFlightTime_derives_from_distance_and_speed_when_flying_time_zero()
     {
-        float distanceUnity = 52.5f;
+        float distanceUnity = 1f / VectorUtils.L2UuToUnity;
         float speedUu = 1000f;
         float expected = distanceUnity / ProjectileFlightTimeCalculator.ConvertSpeedUuPerSecToUnity(speedUu);
         Assert.AreEqual(
