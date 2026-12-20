@@ -11,7 +11,24 @@ using UnityEngine;
 public sealed class StaticMeshBillboard2450EditModeTests
 {
     const string FlameMesh = "FX_E_S.Flameset.Default_Flame01";
+    const string OrcTile = "18_14";
     const string OrcTilePrefab = "Assets/Resources/Data/Maps/18_14/StaticMeshes.prefab";
+
+    static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+
+    static int CountFlameActorsInPlacementDump()
+    {
+        L2MetaDump dump = L2MetaDumpResolver.Resolve(RepoRoot, OrcTile);
+        string canonical = L2MetaDumpResolver.CanonicalMesh(FlameMesh);
+        int count = 0;
+        for (int i = 0; i < dump.Actors.Count; i++)
+        {
+            if (dump.Actors[i].Mesh == canonical)
+                count++;
+        }
+
+        return count;
+    }
 
     // Left brazier on the Orc Village bridge next to Guardian of Flame Yakand (t3d Location -49381.86, -113869.08, 60.995).
     static readonly Vector3 LeftBridgeBrazierUu = new Vector3(-49381.8633f, -113869.0781f, 60.995f);
@@ -77,7 +94,9 @@ public sealed class StaticMeshBillboard2450EditModeTests
                 Assert.AreEqual(isFlame, child.GetComponent<L2StaticMeshBillboard>() != null,
                     child.name + " billboard binding");
             }
-            Assert.AreEqual(84, flames, "Default_Flame01 objects in 18_14 StaticMeshes.prefab");
+            int expectedFlames = CountFlameActorsInPlacementDump();
+            Assert.AreEqual(expectedFlames, flames,
+                "Default_Flame01 objects in 18_14 StaticMeshes.prefab must match Meta t3d actor count");
             Assert.AreEqual(flames, bound);
 
             Vector3 expected = VectorUtils.ConvertPosToUnity(LeftBridgeBrazierUu);
