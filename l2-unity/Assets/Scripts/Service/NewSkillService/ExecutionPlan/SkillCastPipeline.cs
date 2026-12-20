@@ -67,7 +67,8 @@ public sealed class SkillCastPipeline
         SkillTimelinePlan timeline = SkillTimelinePlanResolver.Build(snapshot, plan);
 
         SkillCastProductionFacing facing = new SkillCastProductionFacing(magic);
-        var visual = new SkillCastProductionVisualDirector();
+        AnimationCombo castCombo = SkillExecutionPlanResolver.CastComboOf(magic);
+        var visual = new SkillCastProductionVisualDirector(magic, castCombo, plan);
         SkillCastSession session = _coordinator.StartCast(snapshot, timeline, facing, visual, magic);
 
         var live = new SkillCastLiveContext(session, magic, plan, Environment.TickCount);

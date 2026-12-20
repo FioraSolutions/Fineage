@@ -14,7 +14,10 @@ public static class SkillVisualPlayback
     // Notify() formula was not dumped; those rows convert as UU and are logged.
     const float RelativeCylinderUnitMax = 5f;
 
-    public static void Play(Entity entity, SkillVisualResolution resolution, MagicCastData cast, int targetId)
+    static readonly HashSet<string> _loggedMissingPrefabs = new HashSet<string>();
+
+    /// <summary>Spawns resolved skill VFX; missing prefabs log once and are skipped (fail-soft).</summary>
+    public static GameObject Play(Entity entity, SkillVisualResolution resolution, MagicCastData cast, int targetId)
     {
         if (entity == null)
             throw new ArgumentNullException(nameof(entity), "[SkillVisual] no caster for the visual");
@@ -23,23 +26,30 @@ public static class SkillVisualPlayback
 
         // A skill with no unique effect of its own plays ani_char and sound only: the catalog's explicit None.
         if (resolution.Status == SkillVisualStatus.None)
-            return;
+            return null;
 
         // Step 3 table row binding=unresolved (#2253): H5 binds effects that no single IL skill.usk visual carries and
         // their IL placement is not extracted, so the skill plays ani_char and sound only, like None. Explicit status.
         if (resolution.Status == SkillVisualStatus.Unresolved)
-            return;
+            return null;
 
-        // The catalog names every asset of the skill's effect that is not there (docs/interlude-ref/skills/
-        // skill-visual-missing-assets.tsv): a skill with any is not played partially, it throws with the ids and keys.
-        if (resolution.MissingAssets.Count > 0)
-            throw new InvalidOperationException(
-                "[SkillVisual] skill=" + resolution.SkillId + " level=" + resolution.Level +
-                " missing asset=" + string.Join("; ", resolution.MissingAssets));
+        for (int i = 0; i < resolution.MissingAssets.Count; i++)
+        {
+            LogMissingPrefabOnce(
+                resolution.SkillId,
+                resolution.Level,
+                resolution.MissingAssets[i],
+                "catalog resolution marked missing");
+        }
 
         EffectManager effects = ControllerPacketServices.Effects;
         if (effects == null)
-            throw new InvalidOperationException("[SkillVisual] skill=" + resolution.SkillId + " EffectManager is missing");
+        {
+            Debug.LogError(
+                "[SkillVisual] skillId=" + resolution.SkillId + " level=" + resolution.Level +
+                " EffectManager is missing; cannot play VFX for this cast");
+            return null;
+        }
 
         var parts = new List<CompositePart>(resolution.Actions.Count);
         Entity target = ResolveTarget(targetId);
@@ -56,13 +66,22 @@ public static class SkillVisualPlayback
                         " tgt=" + targetId + " part=" + action.AssetKey);
                 continue;
             }
-            BaseEffect prefab = SkillVisualRuntime.LoadPrefab(action.AssetKey, resolution.SkillId, resolution.Level);
+
+            if (!SkillVisualRuntime.TryLoadPrefab(action.AssetKey, out BaseEffect prefab, out string resourcePath))
+            {
+                LogMissingPrefabOnce(
+                    resolution.SkillId,
+                    resolution.Level,
+                    action.AssetKey,
+                    resourcePath != null ? "Resources path=" + resourcePath : "not in effect-prefabs index");
+                continue;
+            }
 
             parts.Add(BuildPart(action, prefab, resolution, entity, target));
         }
 
         if (parts.Count == 0)
-            return;
+            return null;
 
         var go = new GameObject("skill-visual-" + resolution.SkillId);
         go.transform.SetParent(entity.transform, false);
@@ -73,6 +92,18 @@ public static class SkillVisualPlayback
         settings.defaultLifeTime = ResolveDefaultLifeTime(resolution, cast);
         settings.hideTime = 0.5f;
         effects.PlayResolvedVisual(composite, settings, cast, entity.transform);
+        return go;
+    }
+
+    internal static void LogMissingPrefabOnce(int skillId, int level, string assetKey, string reason)
+    {
+        string key = skillId + "@" + level + "@" + (assetKey ?? string.Empty);
+        if (!_loggedMissingPrefabs.Add(key))
+            return;
+
+        Debug.LogError(
+            "[SkillVisualDirector] skillId=" + skillId + " level=" + level + " prefab=" +
+            (assetKey ?? string.Empty) + " missing: " + reason);
     }
 
     static float ResolveDefaultLifeTime(SkillVisualResolution resolution, MagicCastData cast)
