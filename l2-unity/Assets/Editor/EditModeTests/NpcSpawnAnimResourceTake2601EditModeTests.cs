@@ -55,7 +55,7 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
             LogType.Error,
             new Regex(
                 @"\[InterludeAnim\] clip missing InterludeAnimResourceTake catalog row missing.*"
-                + "a_fighterguild_teacher_Mhuman_anim.*animTweenSequence=run"));
+                + "animTweenSequence=run meshAnim=a_fighterguild_teacher_Mhuman_anim"));
 
         AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
             "a_fighterguild_teacher_mhuman_m00",
