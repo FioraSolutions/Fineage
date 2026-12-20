@@ -427,6 +427,8 @@ public static partial class L2AnimClipPipeline
     {
         // Keep m_EditorCurves so EditMode SampleAnimation and rig-contract probes see bind-pose offsets.
         PostProcessCreatureExportClip(clip, clearEditorCurves: false);
+        if (AlignShieldSocketHoldFromSiblingWait(clip))
+            EditorUtility.SetDirty(clip);
     }
 
     /// <summary>True when any bone on <paramref name="clip"/> has both quaternion and Euler rotation curves.</summary>
