@@ -2,7 +2,7 @@
 """World StaticMesh / foliage materials must use Modulate2X-family shaders, not URP Lit.
 
 URP Lit on imported UE2 bare textures ignores _L2Fog* and renders black without scene
-lights (#2526). Role index rows (static_mesh, tree_leaf, deco_grass) must match shaders.
+lights (#2526). Role index rows (static_mesh, tree_leaf, deco_grass, flame_add) must match shaders.
 """
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ TREE_BARK = "a9c3e7b14f8d42c0b6e15a94d2c78f01"
 WOOD_PLANK = "7c2e9a41b6d84f05a8e3c1d590b28471"
 TREE_LEAF = "c4d8a2e17b5f4c93a6e0d1f284b7590a"
 DECO_GRASS = "9498d48daa06c9e47be1e46e8ef081b3"
+FLAME_ADD = "a1c3e5f708192a3b4c5d6e7f8091a2b3"
 SPEEDTREE = "9920c1f1781549a46ba081a2a15a16ec"
 
 # SpeedTree8 mats with no albedo yet; tracked like L2StaticMeshMaterialShaderRoleEditModeTests.
@@ -36,6 +37,7 @@ ROLE_SHADERS = {
     "static_mesh": {STATIC_MESH, TREE_BARK, WOOD_PLANK},
     "tree_leaf": {TREE_LEAF},
     "deco_grass": {DECO_GRASS},
+    "flame_add": {FLAME_ADD},
 }
 
 SHADER_GUID_RE = re.compile(

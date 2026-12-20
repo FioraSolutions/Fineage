@@ -125,7 +125,8 @@ Shader "L2/World/Ue2Chain"
 
         float al = c.a;
         if (_AlphaOp < -0.5) al = c.a;
-        else if (_AlphaOp < 0.5) al = mask.a;
+        // AO_Use_Mask without a Mask texture: retail uses Material1 alpha, not an opaque 1.0 mask.
+        else if (_AlphaOp < 0.5) al = _HasCombineMask > 0.5 ? mask.a : a.a;
         else if (_AlphaOp < 1.5) al = a.a * b.a;
         else if (_AlphaOp < 2.5) al = saturate(a.a + b.a);
         else if (_AlphaOp < 3.5) al = a.a;

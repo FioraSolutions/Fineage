@@ -29,21 +29,12 @@ public partial class Gear
 
     protected WeaponAttachMount EnrichFistMount(WeaponAttachMount mount, Weapongrp grp, bool rightHand)
     {
-        if (!WeaponAttachFistGloveSocket.RequiresFistGloveSocketCorrection(grp))
-            return mount;
-
-        if (!TryGetEquippedGloveMeshKey(out string gloveKey) && !TryResolveRaceDefaultGloveMeshKey(out gloveKey))
-        {
-            Debug.LogError(
-                "[Gear] Fist weapon attach: cannot resolve equipped glove mesh for e_Hand metadata "
-                + "(race=" + _raceId + ", hand=" + (rightHand ? "R" : "L")
-                + ", weaponModel=" + (grp.Model ?? "null") + ").");
-            return mount;
-        }
-
-        if (!WeaponAttachFistGloveSocket.TryGetSocketInverseLocal(gloveKey, rightHand, out Vector3 pos, out Quaternion rot))
-            return mount;
-
-        return mount.WithFistGloveSocketInverse(pos, rot);
+        // Retail Pawn weapon actors parent to skeleton Weapon_R_Bone / Weapon_L_Bone with identity
+        // local transform (same contract as swords — see WeaponAttachApplicator and
+        // Docs/FIST_WEAPON_MOUNT_INVESTIGATION.md §2.4). Glove UKX e_Hand AttachCoords describe
+        // emitter / effect anchors on the cosmetic glove mesh, not the weapon mount offset;
+        // applying that socket (or its inverse) on the skeleton socket shifts fists ~8–30 cm off the
+        // palm (#2577 regression).
+        return mount;
     }
 }
