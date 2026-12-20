@@ -60,8 +60,8 @@ public sealed class L2TwoSidedFaceAuditEditModeTests
         List<L2TileFaceAudit.Record> rows = L2TileFaceAudit.AuditTile(DataRoot, "19_21");
         Assert.IsFalse(rows.Exists(r => r.kind == "missing-mesh"),
             "19_21 static mesh ref is missing from the importer path");
-        Assert.IsTrue(rows.Exists(r => r.kind == "culled-two-sided" && r.subject == "GL_CA_king10_sh"),
-            "GL_CA_king10_sh is TwoSided in castle_kent props and still Cull Back");
+        Assert.IsFalse(rows.Exists(r => r.kind == "culled-two-sided"),
+            "every TwoSided prop material on 19_21 must have Cull Off in its committed .mat");
     }
 
     static L2BspBrush Wall(Vector3 position)
