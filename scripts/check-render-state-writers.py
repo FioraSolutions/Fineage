@@ -37,7 +37,6 @@ OWN_STATE = {
     "Scripts/Game/Manager/MonsterManager/Dead/L2ActorFade.Apply.Helpers.cs": (1, "death fade of a live actor"),
     "Scripts/Game/Manager/MonsterManager/DeadMonster.Core.cs": (1, "death fade of a live actor"),
     "Scripts/Game/Item/DropVisual/ItemDropMaterialService.Apply.Helpers.cs": (2, "drop-item tint material"),
-    "Scripts/Fineage.Game/Combat/ItemEnchantGlowView.cs": (2, "enchant glow overlay"),
     "Scripts/Fineage.Game/Combat/WeaponAttachMirrorMaterials.cs": (1, "mirrored weapon material clone"),
     "Scripts/Rendering/L2FxCompositor/L2NameplateOverlayQueue.Core.cs": (1, "nameplate overlay queue"),
     "Scripts/Rendering/L2FxCompositor/L2NameplateOverlayQueue.Helpers.cs": (1, "nameplate overlay queue"),
