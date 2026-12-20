@@ -47,7 +47,7 @@ public sealed class RepeatedCharInfoRemoteRefresh2151EditModeTests
     }
 
     [Test]
-    public void RefreshVisuals_after_CharInfo_update_keeps_active_attack_clip()
+    public void RefreshVisuals_after_CharInfo_update_keeps_active_locomotion_clip()
     {
         const int objectId = 2151001;
         AnimatorOverrideController overrideController = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(
@@ -69,16 +69,16 @@ public sealed class RepeatedCharInfoRemoteRefresh2151EditModeTests
         _handles.Add(_animations.RegisterController(objectId, controller, user));
 
         EntitySpawnShared.InitializePlayerAnimation(controller, user);
-        _animations.PlayAnimation(objectId, AnimationNames.ATK01.ToString(), true);
-        controller.GetAnimator().Update(0f);
-        string attackClip = LocomotionClipName(controller);
-        StringAssert.Contains("atk", attackClip.ToLowerInvariant());
+        _animations.PlayAnimation(objectId, AnimationNames.RUN.ToString(), true);
+        controller.GetAnimator().Update(0.05f);
+        string activeClip = LocomotionClipName(controller);
 
         user.RefreshVisuals();
-        controller.GetAnimator().Update(0f);
+        controller.GetAnimator().Update(0.05f);
         string afterRefresh = LocomotionClipName(controller);
 
-        Assert.AreEqual(attackClip, afterRefresh);
+        Assert.AreEqual(activeClip, afterRefresh, "CharInfo gear refresh must not restart locomotion");
+        StringAssert.Contains("run", activeClip.ToLowerInvariant());
     }
     [Test]
     public void UserSpawner_UpdateInfo_merges_remote_status_before_apply()
