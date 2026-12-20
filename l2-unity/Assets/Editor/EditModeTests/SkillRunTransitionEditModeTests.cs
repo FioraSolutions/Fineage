@@ -15,12 +15,20 @@ public sealed class SkillRunTransitionEditModeTests
     public void SkillRunBlend_throws_when_anim_tween_table_is_not_loaded()
     {
         var fake = new SkillAnimationUnplayablePhaseEditModeTests.FakeAnimationController("MFighter");
-        TablePacketServices.Bind(animTweens: null);
-        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
-            () => SkillRunBlend.ResolveCombatEntrySeconds(42, "SpAtk08_dual", fake));
-        StringAssert.Contains("skill=42", ex.Message);
-        StringAssert.Contains("AnimTween", ex.Message);
-        AnimTweenTable.Instance.Initialize();
+        AnimTweenTable restore = TablePacketServices.AnimTweens;
+        TablePacketServices.Bind(animTweens: new AnimTweenTable());
+        try
+        {
+            InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+                () => SkillRunBlend.ResolveCombatEntrySeconds(42, "SpAtk08_dual", fake));
+            StringAssert.Contains("skill=42", ex.Message);
+            StringAssert.Contains("AnimTween", ex.Message);
+        }
+        finally
+        {
+            restore.Initialize();
+            TablePacketServices.Bind(animTweens: restore);
+        }
     }
 
     [Test]

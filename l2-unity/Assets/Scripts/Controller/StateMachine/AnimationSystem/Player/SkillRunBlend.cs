@@ -10,7 +10,8 @@ public static class SkillRunBlend
 
     public static void RequireAnimTweenTable(int skillId)
     {
-        if (TablePacketServices.AnimTweens == null)
+        AnimTweenTable table = TablePacketServices.AnimTweens;
+        if (table == null || table.Count == 0)
         {
             throw new InvalidOperationException(
                 "[SkillRun] skill=" + skillId +
