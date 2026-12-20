@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Drop StaticMeshes.prefab instances that do not map to a t3d StaticMeshActor.
+"""Drop StaticMeshes.prefab instances that do not map to a resolved Meta placement actor.
 
-The bake saves one actor per Begin Actor Class=StaticMeshActor block. Stale prefabs
-sometimes retain extra mesh copies (same package.mesh at a near-duplicate transform) from
-an interrupted or merged bake. This tool keeps the official actor set in Meta/<tile>.t3d.
+Stale prefabs sometimes retain extra mesh copies (same package.mesh at a near-duplicate
+transform) from an interrupted or merged bake. Actor positions come from
+scripts/lib/meta_dump_resolver.py (the same dump the Unity bake uses).
 
 Usage:
   python3 scripts/prune_staticmeshes_prefab_from_t3d.py --tile 18_14 [--write]
@@ -11,10 +11,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "lib"))
+
+import meta_dump_resolver  # noqa: E402
 
 UU_TO_UNITY = 1.0 / 52.5
 POS_TOL = 1.5  # metres in Unity space; covers Phase-A rotator round-trip
@@ -24,27 +29,21 @@ def repo_root() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
+def maps_root(root: Path) -> str:
+    return str(root / "l2-unity/Assets/Resources/Data/Maps")
+
+
 def ue_location_to_unity(local: tuple[float, float, float]) -> tuple[float, float, float]:
     x, y, z = local
     return (y * UU_TO_UNITY, z * UU_TO_UNITY, x * UU_TO_UNITY)
 
 
-def parse_t3d_actors(t3d_text: str) -> list[tuple[str, tuple[float, float, float]]]:
+def placement_actors(tile: str, maps_dir: str) -> list[tuple[str, tuple[float, float, float]]]:
+    dump = meta_dump_resolver.resolve(tile, maps_dir)
     actors: list[tuple[str, tuple[float, float, float]]] = []
-    block_re = re.compile(
-        r"Begin Actor Class=StaticMeshActor Name=\S+\n(.*?)\nEnd Actor", re.S
-    )
-    for block in block_re.finditer(t3d_text):
-        body = block.group(1)
-        mesh_m = re.search(r"StaticMesh=StaticMesh'([^']+)'", body)
-        loc_m = re.search(
-            r"Location=\(X=([^,]+),Y=([^,]+),Z=([^)]+)\)", body
-        )
-        if not mesh_m or not loc_m:
-            continue
-        mesh = mesh_m.group(1)
-        loc = tuple(float(loc_m.group(i)) for i in (1, 2, 3))
-        actors.append((mesh, ue_location_to_unity(loc)))
+    for actor in dump.actors:
+        pos = ue_location_to_unity((actor.x, actor.y, actor.z))
+        actors.append((actor.mesh_ref, pos))
     return actors
 
 
@@ -98,18 +97,18 @@ def parse_prefab_instances(prefab_text: str) -> list[dict]:
 
 
 def match_actors(
-    t3d_actors: list[tuple[str, tuple[float, float, float]]],
+    dump_actors: list[tuple[str, tuple[float, float, float]]],
     prefab_instances: list[dict],
 ) -> tuple[list[dict], list[dict]]:
     buckets: dict[str, list[tuple[float, float, float]]] = defaultdict(list)
-    for mesh, pos in t3d_actors:
-        buckets[mesh].append(pos)
+    for mesh_ref, pos in dump_actors:
+        buckets[meta_dump_resolver.canonical_mesh(mesh_ref)].append(pos)
 
     matched: list[dict] = []
     orphans: list[dict] = []
     for inst in prefab_instances:
-        mesh = inst["mesh"]
-        candidates = buckets.get(mesh, [])
+        key = meta_dump_resolver.canonical_mesh(inst["mesh"])
+        candidates = buckets.get(key, [])
         best_i = -1
         best_d = POS_TOL + 1.0
         for i, pos in enumerate(candidates):
@@ -177,26 +176,28 @@ def remove_game_objects(prefab_text: str, go_ids: set[int]) -> str:
 
 def tiles_with_static_mesh_prefab(root: Path) -> list[str]:
     maps = root / "l2-unity/Assets/Resources/Data/Maps"
-    out: list[str] = []
-    for meta in sorted(maps.glob("*/Meta/*.t3d")):
-        tile = meta.stem
-        if (maps / tile / "StaticMeshes.prefab").is_file():
-            out.append(tile)
-    return out
+    return sorted(p.parent.name for p in maps.glob("*/StaticMeshes.prefab"))
 
 
 def check_tile(root: Path, tile: str, write: bool) -> int:
-    t3d_path = root / "l2-unity/Assets/Resources/Data/Maps" / tile / "Meta" / f"{tile}.t3d"
+    maps = maps_root(root)
     prefab_path = root / "l2-unity/Assets/Resources/Data/Maps" / tile / "StaticMeshes.prefab"
-    t3d_text = t3d_path.read_text(encoding="utf-8")
-    prefab_text = prefab_path.read_text(encoding="utf-8")
+    if not prefab_path.is_file():
+        print(f"{tile}: missing StaticMeshes.prefab", file=sys.stderr)
+        return 1
 
-    t3d_actors = parse_t3d_actors(t3d_text)
+    dump = meta_dump_resolver.resolve(tile, maps)
+    if not dump.has_actors:
+        print(f"{tile}: Meta placement dump has no actors ({dump.source})", file=sys.stderr)
+        return 1
+
+    prefab_text = prefab_path.read_text(encoding="utf-8")
+    dump_actors = placement_actors(tile, maps)
     prefab_instances = parse_prefab_instances(prefab_text)
-    matched, orphans = match_actors(t3d_actors, prefab_instances)
+    matched, orphans = match_actors(dump_actors, prefab_instances)
 
     print(
-        f"{tile}: t3d actors={len(t3d_actors)} prefab instances={len(prefab_instances)} "
+        f"{tile}: placement actors={len(dump_actors)} prefab instances={len(prefab_instances)} "
         f"matched={len(matched)} orphans={len(orphans)}"
     )
     for inst in orphans:
