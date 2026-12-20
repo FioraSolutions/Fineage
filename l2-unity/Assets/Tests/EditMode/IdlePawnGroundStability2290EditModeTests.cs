@@ -2,66 +2,80 @@ using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// #2290 — standing pawns must not get root transform ping-pong from idle gravity settle.
+/// #2290 — UE2-style PHYS_Walking rest: stationary NPC/monster gravity must not probe every frame.
 /// </summary>
 public sealed class IdlePawnGroundStability2290EditModeTests
 {
+    static Vector3 ServerUnity(float xUu, float yUu, float zUu) =>
+        VectorUtils.ConvertPosToUnity(new Vector3(xUu, yUu, zUu));
+
     [Test]
-    public void Idle_dead_zone_rejects_sub_centimeter_vertical_snap()
+    public void Stationary_at_rest_skips_subsequent_floor_probes()
     {
-        Vector3 feet = new Vector3(10f, 5f, 20f);
-        Vector3 stood = new Vector3(10f, 5.01f, 20f);
-        Assert.IsFalse(PawnGrounding.ShouldApplyGravitySnap(feet, stood, isMoving: false));
-        Assert.IsTrue(PawnGrounding.ShouldApplyGravitySnap(feet, stood, isMoving: true));
+        var rest = new NpcGravityRestingAtFloor();
+        Vector3 auth = ServerUnity(100f, -3000f, 200f);
+
+        Assert.IsTrue(rest.ShouldProbeFloor(locomotionActive: false, auth));
+        rest.MarkAtRestOnFloor(auth);
+
+        for (int frame = 0; frame < 60; frame++)
+            Assert.IsFalse(
+                rest.ShouldProbeFloor(locomotionActive: false, auth),
+                "Idle rested pawn must not be re-probed when server authority is unchanged");
     }
 
     [Test]
-    public void Idle_dead_zone_allows_meaningful_vertical_correction()
+    public void Locomotion_clears_rest_and_requires_probes_each_tick()
     {
-        Vector3 feet = new Vector3(0f, 1f, 0f);
-        Vector3 stood = new Vector3(0f, 1.04f, 0f);
-        Assert.IsTrue(PawnGrounding.ShouldApplyGravitySnap(feet, stood, isMoving: false));
+        var rest = new NpcGravityRestingAtFloor();
+        Vector3 auth = ServerUnity(50f, 100f, 50f);
+        rest.MarkAtRestOnFloor(auth);
+
+        Assert.IsTrue(rest.ShouldProbeFloor(locomotionActive: true, auth));
+        Assert.IsFalse(rest.IsAtRestOnFloor);
+        Assert.IsTrue(rest.ShouldProbeFloor(locomotionActive: true, auth));
     }
 
     [Test]
-    public void Hysteresis_holds_previous_deck_when_probe_flickers()
+    public void Server_authority_move_invalidates_rest_and_probes_once()
     {
-        const float serverY = 10f;
-        float prev = 10.02f;
-        float flickA = 10.05f;
-        float flickB = 10.03f;
+        var rest = new NpcGravityRestingAtFloor();
+        Vector3 before = ServerUnity(10f, 10f, 10f);
+        Vector3 after = ServerUnity(11f, 10f, 10f);
 
-        Assert.AreEqual(prev, WorldGrounding.StabilizePickedHeight(serverY, flickA, prev), 1e-6f);
-        Assert.AreEqual(prev, WorldGrounding.StabilizePickedHeight(serverY, flickB, prev), 1e-6f);
+        rest.MarkAtRestOnFloor(before);
+        Assert.IsFalse(rest.ShouldProbeFloor(false, before));
 
-        float bigShift = 10.5f;
-        Assert.AreEqual(bigShift, WorldGrounding.StabilizePickedHeight(serverY, bigShift, prev), 1e-6f);
+        Assert.IsTrue(rest.ShouldProbeFloor(false, after));
+        rest.MarkAtRestOnFloor(after);
+        Assert.IsFalse(rest.ShouldProbeFloor(false, after));
     }
 
     [Test]
-    public void Simulated_idle_frames_keep_stable_root_y()
+    public void Stop_after_move_settles_once_then_holds()
     {
-        Vector3 feet = new Vector3(100f, 12.01f, -50f);
-        float serverY = 12f;
-        float settledY = feet.y;
-        bool hasSettled = true;
+        var rest = new NpcGravityRestingAtFloor();
+        Vector3 auth = ServerUnity(0f, 0f, 0f);
 
-        float[] probeYs = { 12.012f, 12.018f, 12.009f, 12.016f, 12.011f };
+        Assert.IsTrue(rest.ShouldProbeFloor(true, auth));
+        Assert.IsTrue(rest.ShouldProbeFloor(true, auth));
 
-        for (int frame = 0; frame < probeYs.Length; frame++)
-        {
-            Vector3 stood = new Vector3(feet.x, probeYs[frame], feet.z);
-            if (hasSettled)
-                stood.y = WorldGrounding.StabilizePickedHeight(serverY, stood.y, settledY);
+        Assert.IsTrue(rest.ShouldProbeFloor(false, auth));
+        rest.MarkAtRestOnFloor(auth);
 
-            if (!PawnGrounding.ShouldApplyGravitySnap(feet, stood, isMoving: false))
-                continue;
+        Assert.IsFalse(rest.ShouldProbeFloor(false, auth));
+        Assert.IsFalse(rest.ShouldProbeFloor(false, auth));
+    }
 
-            feet = new Vector3(stood.x, stood.y, stood.z);
-            settledY = feet.y;
-            hasSettled = true;
-        }
+    [Test]
+    public void Invalidate_at_rest_forces_one_ground_pass()
+    {
+        var rest = new NpcGravityRestingAtFloor();
+        Vector3 auth = ServerUnity(5f, 5f, 5f);
+        rest.MarkAtRestOnFloor(auth);
+        Assert.IsFalse(rest.ShouldProbeFloor(false, auth));
 
-        Assert.AreEqual(12.01f, feet.y, 1e-5f, "Idle root Y must not walk across probe noise");
+        rest.InvalidateAtRest();
+        Assert.IsTrue(rest.ShouldProbeFloor(false, auth));
     }
 }

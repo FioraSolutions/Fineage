@@ -19,12 +19,6 @@ public static class WorldGrounding
     public const float NearTieMeters = 0.75f;
 
     /// <summary>
-    /// Idle gravity: keep the previous deck when a new probe disagrees by less than this (meters).
-    /// Prevents alternating picks among near-tie walkable hits.
-    /// </summary>
-    public const float IdleGroundHysteresisMeters = 0.04f;
-
-    /// <summary>
     /// Pull nameplate depth toward the camera so the label does not z-fight
     /// the owner's own mesh, while still hiding behind walls and other bodies.
     /// </summary>
@@ -35,23 +29,6 @@ public static class WorldGrounding
     /// Returns <paramref name="serverY"/> when nothing is within
     /// <paramref name="tolerance"/>. Among near-ties, the higher surface wins.
     /// </summary>
-    /// <summary>
-    /// When <paramref name="previousY"/> is still within tolerance of <paramref name="serverY"/>,
-    /// keep it if the fresh pick only differs by idle hysteresis (standing pawns).
-    /// </summary>
-    public static float StabilizePickedHeight(float serverY, float pickedY, float? previousY)
-    {
-        if (!previousY.HasValue)
-            return pickedY;
-
-        float prev = previousY.Value;
-        if (Mathf.Abs(prev - serverY) > SnapToleranceMeters)
-            return pickedY;
-        if (Mathf.Abs(pickedY - prev) <= IdleGroundHysteresisMeters)
-            return prev;
-        return pickedY;
-    }
-
     public static float PickHeight(
         float serverY,
         IList<float> walkableYs,

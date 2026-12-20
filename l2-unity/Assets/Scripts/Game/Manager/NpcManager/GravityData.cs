@@ -9,9 +9,8 @@ public class GravityData
     /// </summary>
     public int ArmFrames = 2;
 
-    /// <summary>Last Y written by <see cref="GravityNpc"/> gravity settle (idle hysteresis, #2290).</summary>
-    public float SettledGroundY;
-    public bool HasSettledGroundY;
+    /// <summary>PHYS_Walking rest — skip per-frame floor probes while stationary (#2290).</summary>
+    public NpcGravityRestingAtFloor RestingAtFloor;
 
     public Entity Entity => _entity;
 

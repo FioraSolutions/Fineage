@@ -9,15 +9,6 @@ using UnityEngine;
 public sealed class WorldGroundingEditModeTests
 {
     [Test]
-    public void Stabilize_keeps_previous_when_within_hysteresis()
-    {
-        float server = 20f;
-        float prev = 20.03f;
-        Assert.AreEqual(prev, WorldGrounding.StabilizePickedHeight(server, 20.06f, prev), 0.001f);
-        Assert.AreEqual(20.1f, WorldGrounding.StabilizePickedHeight(server, 20.1f, prev), 0.001f);
-    }
-
-    [Test]
     public void Empty_or_null_keeps_server_y()
     {
         Assert.AreEqual(10f, WorldGrounding.PickHeight(10f, null));

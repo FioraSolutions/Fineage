@@ -70,34 +70,28 @@ public partial class GravityNpc
       GravityData data = _gravityBatchData[i];
       float serverY = _gravityReferences[i].y;
 
-      Vector3 stood = WorldPlacement.KeepOnBrushForPawn(feet, serverY);
+      Vector3 serverAuth = entity != null && entity.Identity != null
+        ? entity.Identity.ServerPosition
+        : new Vector3(feet.x, serverY, feet.z);
 
-      bool moving = false;
+      bool locomotion = false;
       if (entity != null && entity.Identity != null && moves != null)
-        moving = moves.IsMoving(entity.Identity.Id);
+        locomotion = moves.IsMoving(entity.Identity.Id);
 
-      if (!moving && data != null && data.HasSettledGroundY)
-      {
-        stood.y = WorldGrounding.StabilizePickedHeight(
-          serverY,
-          stood.y,
-          data.SettledGroundY);
-      }
-      else if (moving && data != null)
-        data.HasSettledGroundY = false;
-
-      if (!PawnGrounding.ShouldApplyGravitySnap(feet, stood, moving))
+      if (data != null && !data.RestingAtFloor.ShouldProbeFloor(locomotion, serverAuth))
         continue;
 
-      WorldPlacement.ApplyPose(body.gameObject, stood, body.rotation);
-      if (entity != null && entity.Identity != null)
-        entity.Identity.Position = stood;
+      Vector3 stood = WorldPlacement.KeepOnBrushForPawn(feet, serverY);
 
-      if (data != null)
+      if (stood != feet)
       {
-        data.SettledGroundY = stood.y;
-        data.HasSettledGroundY = true;
+        WorldPlacement.ApplyPose(body.gameObject, stood, body.rotation);
+        if (entity != null && entity.Identity != null)
+          entity.Identity.Position = stood;
       }
+
+      if (!locomotion && data != null)
+        data.RestingAtFloor.MarkAtRestOnFloor(serverAuth);
     }
   }
 }
