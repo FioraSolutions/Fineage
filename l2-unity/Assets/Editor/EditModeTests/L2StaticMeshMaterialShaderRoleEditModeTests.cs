@@ -274,7 +274,8 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                 string matPath = cells[2].Replace('\\', '/');
                 string role = L2StaticMeshMaterialRole.Require(pkg, materialName, matPath);
                 if (role != L2StaticMeshMaterialRole.RoleStaticMesh && role != L2StaticMeshMaterialRole.RoleTreeLeaf
-                    && role != L2StaticMeshMaterialRole.RoleDecoGrass)
+                    && role != L2StaticMeshMaterialRole.RoleDecoGrass
+                    && role != L2StaticMeshMaterialRole.RoleFlameAdd)
                     Assert.Fail("committed row without world role: " + line);
 
                 L2Ue2MaterialChain.Eval eval;
@@ -306,7 +307,9 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                         ? TreeLeafShaderName
                         : role == L2StaticMeshMaterialRole.RoleDecoGrass
                             ? L2Ue2MaterialApply.GrassShaderName
-                            : StaticMeshShaderName;
+                            : role == L2StaticMeshMaterialRole.RoleFlameAdd
+                                ? L2StaticMeshMaterialRole.FlameAddShaderName
+                                : StaticMeshShaderName;
 
                 Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
                 if (mat == null || mat.shader == null)
