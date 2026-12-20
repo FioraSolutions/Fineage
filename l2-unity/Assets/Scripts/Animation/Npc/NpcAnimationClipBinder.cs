@@ -27,8 +27,7 @@ public static class NpcAnimationClipBinder
             return;
 
         // empty weapon is correct for fox/wolf/keltir — AnimTween unarmed rows, not a missing item.
-        string weaponSuffix = WeaponSuffix(entity);
-        Bind(oc, meshStem, weaponSuffix);
+        Bind(oc, meshStem, WeaponSuffix(entity));
     }
 
     public static void Bind(AnimatorOverrideController oc, string meshStem, string weaponSuffix)
@@ -42,6 +41,7 @@ public static class NpcAnimationClipBinder
         string clipFileStem = PrefixBeforeAo(clipHint) ?? meshStem;
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
         AnimTweenTable table = TablePacketServices.AnimTweens;
+        string weaponSuffix = NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, table);
         bool hasKnownWeaponStance = table != null
             && table.HasMeshAnimation(meshAnim)
             && table.HasLocomotionForWeapon(meshAnim, weaponSuffix);
@@ -133,6 +133,21 @@ public static class NpcAnimationClipBinder
         int ao = clipName.IndexOf(".ao_", StringComparison.OrdinalIgnoreCase);
         if (ao > 0)
             return clipName.Substring(0, ao).ToLowerInvariant();
+        return null;
+    }
+
+    /// <summary>
+    /// Monsters and other meshes with bare AnimTween locomotion only: treat fist/hand style suffix as unarmed
+    /// when the table has no *_hand stance rows (e.g. wolf_anim Wait/Walk/run).
+    /// </summary>
+    internal static string NormalizeWeaponSuffixForMesh(string meshAnim, string weaponSuffix, AnimTweenTable table)
+    {
+        if (table == null || string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(weaponSuffix))
+            return weaponSuffix;
+        if (table.HasLocomotionForWeapon(meshAnim, weaponSuffix))
+            return weaponSuffix;
+        if (!table.HasLocomotionForWeapon(meshAnim, null))
+            return weaponSuffix;
         return null;
     }
 

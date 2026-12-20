@@ -19,6 +19,9 @@ ANIM_TWEEN = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/AnimTween.txt"
 OUT = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/InterludeAnimResourceTake.tsv"
 
 AO_PATTERN = re.compile(r"\.ao_([^./\\]+)\.anim$", re.IGNORECASE)
+# Unity may suffix duplicate takes (walk_hand.002.anim); AnimTween ids do not include .NNN.
+UNITY_DEDUP_TAKE = re.compile(r"^(.+)\.\d{3}$")
+PLAIN_LOCO_SEQS = re.compile(r"^(wait|walk|run|atkwait|atk01)$", re.IGNORECASE)
 
 
 def index_of_mesh_lod_suffix(stem: str) -> int:
@@ -64,6 +67,13 @@ def anim_tween_sequence_from_shipped_clip(clip_stem: str, resources_take: str) -
             if seq:
                 return seq
     return anim_tween_sequence_from_name(clip_stem)
+
+
+def anim_tween_sequence_for_catalog(seq: str) -> str:
+    if not seq:
+        return seq
+    m = UNITY_DEDUP_TAKE.match(seq)
+    return m.group(1) if m else seq
 
 
 def anim_tween_sequence_from_name(name: str) -> str | None:
@@ -161,6 +171,7 @@ def scan_shipped_by_mesh_sequence(mesh_by_lower: dict[str, str]) -> dict[tuple[s
         seq = anim_tween_sequence_from_shipped_clip(stem, resources_take)
         if not seq:
             continue
+        seq = anim_tween_sequence_for_catalog(seq)
 
         mesh_anim = resolve_creature_mesh_animation(file_mesh_stem, stem, mesh_by_lower)
         canonical_mesh = canonical_mesh_animation(mesh_anim, mesh_by_lower)
@@ -221,6 +232,24 @@ def main() -> int:
             if canonical is None or canonical == seq:
                 continue
             rows_dict[(mesh, seq)] = canonical
+
+    # AnimTween plain locomotion (Wait/Walk/run) with only *_Hand / *_hand UKX rows (town NPC LineageNPCs4).
+    for mesh, sequences in sorted(tween.items()):
+        for seq in sorted(sequences):
+            if (mesh, seq) in rows_dict or not PLAIN_LOCO_SEQS.fullmatch(seq):
+                continue
+            base = seq.lower()
+            hand_keys = (
+                f"{base}_hand",
+                f"{base}_Hand".lower(),
+                f"{seq}_Hand".lower(),
+                f"{seq}_hand".lower(),
+            )
+            for hk in hand_keys:
+                take = shipped_by_mesh.get((mesh, hk))
+                if take is not None:
+                    rows_dict[(mesh, seq)] = take
+                    break
 
     lines = [
         "# meshAnim\tanimTweenSequence\tresourcesTake (generated via scripts/interlude-anim-whitelist.py)",

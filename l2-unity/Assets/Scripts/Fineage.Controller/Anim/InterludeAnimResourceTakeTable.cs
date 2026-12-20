@@ -45,28 +45,41 @@ public static class InterludeAnimResourceTakeTable
         }
     }
 
+    public static string CatalogPath =>
+        Path.Combine(Application.streamingAssetsPath, RelativePath);
+
+    public static bool TryGetResourcesTakeName(
+        string meshAnim,
+        string animTweenSequence,
+        out string resourcesTake)
+    {
+        resourcesTake = null;
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(animTweenSequence))
+            return false;
+        return ByMeshSequence.TryGetValue(meshAnim + "\0" + animTweenSequence, out resourcesTake);
+    }
+
     public static string ResourcesTakeName(string meshAnim, string animTweenSequence)
     {
         EnsureLoaded();
         if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(animTweenSequence))
         {
-            string path = Path.Combine(Application.streamingAssetsPath, RelativePath);
             throw new InvalidOperationException(
                 "InterludeAnimResourceTake: empty meshAnim or animTweenSequence"
                 + " meshAnim=\"" + meshAnim + "\""
                 + " animTweenSequence=\"" + animTweenSequence + "\""
-                + " path=\"" + path + "\"");
+                + " path=\"" + CatalogPath + "\"");
         }
 
-        if (ByMeshSequence.TryGetValue(meshAnim + "\0" + animTweenSequence, out string take))
+        if (TryGetResourcesTakeName(meshAnim, animTweenSequence, out string take))
             return take;
 
-        string catalogPath = Path.Combine(Application.streamingAssetsPath, RelativePath);
         throw new InvalidOperationException(
             "InterludeAnimResourceTake: no catalog row"
             + " meshAnim=\"" + meshAnim + "\""
             + " animTweenSequence=\"" + animTweenSequence + "\""
-            + " path=\"" + catalogPath + "\"");
+            + " path=\"" + CatalogPath + "\"");
     }
 
     /// <summary>
