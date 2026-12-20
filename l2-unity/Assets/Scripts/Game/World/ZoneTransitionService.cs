@@ -1,24 +1,28 @@
 using System;
 using UnityEngine;
+
 /// <summary>
-/// Detects Mobius map-region cell changes from the local hero position and shows the town/zone name banner.
-/// Peace/combat zone system messages remain server-driven (SystemMessage 116 / 283).
+/// Samples the local hero position, resolves the Interlude zone (<c>zonename-e.dat</c>) and shows the
+/// zone title once per zone change (login, walking into a new zone, teleport). Peace/combat zone system
+/// messages remain server-driven (SystemMessage 116 / 283).
 /// </summary>
 public sealed class ZoneTransitionService : MonoBehaviour
 {
     const float MinResampleSeconds = 0.25f;
 
-    string _lastRegionKey;
+    readonly ZoneTitleTransitionTracker _tracker = new ZoneTitleTransitionTracker();
+    string _lastMissingCell;
     float _nextSample;
     ILocalPlayerSlot _players;
     ZoneNameBannerOverlay _banner;
+    InterludeZoneNameTable _table;
 
     public void Use(ILocalPlayerSlot players, ZoneNameBannerOverlay banner)
     {
         if (players == null)
         {
             throw new InvalidOperationException(
-                "[ZoneTransitionService] ILocalPlayerSlot missing — World.EnsureZoneTransition did not pass the slot, so region changes were not tracked.");
+                "[ZoneTransitionService] ILocalPlayerSlot missing — World.EnsureZoneTransition did not pass the slot, so zone changes were not tracked.");
         }
 
         if (banner == null)
@@ -29,6 +33,10 @@ public sealed class ZoneTransitionService : MonoBehaviour
 
         _players = players;
         _banner = banner;
+        _table = InterludeZoneNameTable.Shared;
+        _tracker.Reset();
+        _lastMissingCell = null;
+        _nextSample = 0f;
     }
 
     void Awake() => ZoneTransitionPacketServices.Bind(service: this);
@@ -45,35 +53,27 @@ public sealed class ZoneTransitionService : MonoBehaviour
             return;
         _nextSample = Time.unscaledTime + MinResampleSeconds;
 
-        if (_players == null || _banner == null || !_players.TryGetPosition(out Vector3 position))
+        if (_players == null || _banner == null || _table == null || !_players.TryGetPosition(out Vector3 position))
             return;
 
         Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(position);
-        VectorUtils.GetSwMapTile(l2, out int cellX, out int cellY);
-        string regionKey = cellX + ":" + cellY;
-
-        if (regionKey == _lastRegionKey)
-            return;
-        _lastRegionKey = regionKey;
-
-        string town = ClientMapRegionCatalog.ResolveTownName(l2.x, l2.y);
-        _banner.Show(town);
-    }
-
-    /// <summary>EditMode/test hook: evaluate without waiting for Update cadence.</summary>
-    public bool TryNotifyRegionForTest(float l2X, float l2Y, out string townShown)
-    {
-        VectorUtils.GetSwMapTile(new Vector3(l2X, l2Y, 0f), out int cellX, out int cellY);
-        string regionKey = cellX + ":" + cellY;
-        if (regionKey == _lastRegionKey)
+        if (!_table.TryResolveL2(l2.x, l2.y, l2.z, out InterludeZoneNameTable.Row row))
         {
-            townShown = null;
-            return false;
+            InterludeZoneNameTable.CellFromL2(l2.x, l2.y, out int gx, out int gy);
+            string cell = gx + "_" + gy;
+            if (cell != _lastMissingCell)
+            {
+                _lastMissingCell = cell;
+                Debug.LogError(
+                    "[ZoneTitle] no zonename-e row for tile " + cell + " z=" + (int)l2.z + " L2=(" + (int)l2.x + "," + (int)l2.y +
+                    ") path=StreamingAssets/" + InterludeZoneNameTable.RelativePath);
+            }
+
+            return;
         }
 
-        _lastRegionKey = regionKey;
-        townShown = ClientMapRegionCatalog.ResolveTownName(l2X, l2Y);
-        _banner?.Show(townShown);
-        return true;
+        _lastMissingCell = null;
+        if (_tracker.Enter(row.Id))
+            _banner.Show(row.Name);
     }
 }
