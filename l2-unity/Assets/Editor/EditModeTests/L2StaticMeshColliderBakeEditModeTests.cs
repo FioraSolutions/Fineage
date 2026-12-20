@@ -223,4 +223,231 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
         Assert.Greater(checkedColliders, 0, "no StaticMesh MeshColliders found");
         Assert.AreEqual(0, nullCount, nullCount + " MeshCollider(s) have null sharedMesh:\n" + report);
     }
+
+    [Test]
+    public void Orc_village_weapon_armor_shop_entrance_has_walkable_collision()
+    {
+        const string prefabPath = "Assets/Resources/Data/Maps/18_14/StaticMeshes.prefab";
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        Assert.IsNotNull(prefab, prefabPath);
+
+        GameObject instance = Object.Instantiate(prefab);
+        try
+        {
+            int staticMeshLayer = LayerMask.NameToLayer("StaticMesh");
+            int shopCount = 0;
+            foreach (Transform t in instance.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name != "Rion_Orc_Village_S.Orc_SH")
+                    continue;
+                shopCount++;
+                Assert.AreEqual(staticMeshLayer, t.gameObject.layer, "Orc_SH must be on StaticMesh layer");
+                MeshCollider mc = t.GetComponent<MeshCollider>();
+                Assert.IsNotNull(mc, "Orc_SH missing MeshCollider");
+                Assert.IsTrue(mc.enabled, "Orc_SH MeshCollider disabled");
+                Assert.IsNotNull(mc.sharedMesh, "Orc_SH MeshCollider.sharedMesh is null");
+            }
+            Assert.GreaterOrEqual(shopCount, 1, "Rion_Orc_Village_S.Orc_SH not found in " + prefabPath);
+
+            Physics.SyncTransforms();
+            LayerMask walkable = WorldPlacement.CurrentWalkableMask;
+            float invUu = 1f / L2WorldUnits.UuPerMeter;
+
+            // Weapon & Armor Shop (Jakal 30558, Kunai 30559, and entrance threshold)
+            var probes = new (string label, Vector3 origin, float minY, float maxY)[]
+            {
+                ("Trader Jakal (30558)", new Vector3(-111486f * invUu, -3.5f, -44416f * invUu), -5.0f, -4.5f),
+                ("Trader Kunai (30559)", new Vector3(-111824f * invUu, -3.5f, -43905f * invUu), -5.0f, -4.5f),
+                ("Shop entrance threshold", new Vector3(-112050f * invUu, -3.5f, -44350f * invUu), -5.1f, -4.6f),
+            };
+
+            foreach (var pr in probes)
+            {
+                bool hitOk = Physics.Raycast(pr.origin, Vector3.down, out RaycastHit hit, 3.0f, walkable, QueryTriggerInteraction.Ignore);
+                Assert.IsTrue(hitOk, "Walkable raycast missed Orc Village Weapon & Armor Shop at " + pr.label);
+                Assert.Greater(hit.normal.y, 0.7f, "Surface at " + pr.label + " must face upward, normal=" + hit.normal);
+                Assert.GreaterOrEqual(hit.point.y, pr.minY, "Hit too low at " + pr.label + ": y=" + hit.point.y);
+                Assert.LessOrEqual(hit.point.y, pr.maxY, "Hit too high at " + pr.label + ": y=" + hit.point.y);
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
+    public void Static_mesh_alpha_test_architectural_materials_stay_solid()
+    {
+        // Architectural/dungeon grates with UE2 AlphaTest + RoleStaticMesh must remain solid,
+        // while RoleTreeLeaf crowns remain non-solid.
+        Material ssqGrate = AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Resources/Data/StaticMeshes/SSQ_dungeon_S/Materials/SSQ_netalpa01_m.mat");
+        Assert.IsNotNull(ssqGrate, "SSQ_netalpa01_m.mat not found");
+        Assert.IsTrue(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(ssqGrate),
+            "Catacomb floor grate SSQ_netalpa01_m (RoleStaticMesh) must block solid collision");
+
+        Material elfGuardMask = AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Resources/Data/StaticMeshes/Field_Deco_Artifact_S/Materials/elfguard_alpa01mask.mat");
+        Assert.IsNotNull(elfGuardMask, "elfguard_alpa01mask.mat not found");
+        Assert.IsTrue(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(elfGuardMask),
+            "elfguard_alpa01mask (RoleStaticMesh) must block solid collision");
+
+        Material treeLeaf = AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Resources/Data/StaticMeshes/Oren_tree_S/Materials/Oren_Darkelf_Leaf002_1.mat");
+        Assert.IsNotNull(treeLeaf, "Oren_Darkelf_Leaf002_1.mat not found");
+        Assert.IsFalse(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(treeLeaf),
+            "Oren_Darkelf_Leaf002_1 (RoleTreeLeaf) must remain non-solid");
+    }
+
+    [Test]
+    public void Catacomb_floor_grate_and_castle_gate_tower_have_walkable_colliders()
+    {
+        // 19_18 Catacomb: SSQ_BRoom02_Btmobj was previously stripped as FoliageOnly, causing -0.91m sinks.
+        GameObject prefab1918 = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Data/Maps/19_18/StaticMeshes.prefab");
+        Assert.IsNotNull(prefab1918);
+        GameObject inst1918 = Object.Instantiate(prefab1918);
+        try
+        {
+            int gratesChecked = 0;
+            MeshCollider firstGrate = null;
+            foreach (Transform t in inst1918.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name != "SSQ_dungeon_S.Broken_SSQ.SSQ_BRoom02_Btmobj")
+                    continue;
+                MeshCollider mc = t.GetComponent<MeshCollider>();
+                Assert.IsNotNull(mc, "SSQ_BRoom02_Btmobj missing MeshCollider");
+                Assert.IsTrue(mc.enabled, "SSQ_BRoom02_Btmobj MeshCollider disabled");
+                Assert.IsNotNull(mc.sharedMesh, "SSQ_BRoom02_Btmobj MeshCollider.sharedMesh is null");
+                if (firstGrate == null) firstGrate = mc;
+                gratesChecked++;
+            }
+            Assert.Greater(gratesChecked, 0, "No SSQ_BRoom02_Btmobj found in 19_18");
+
+            Physics.SyncTransforms();
+            Mesh gm = firstGrate.sharedMesh;
+            Vector3[] gv = gm.vertices;
+            int[] gt = gm.triangles;
+            Vector3 probeWorld = firstGrate.bounds.center;
+            bool foundUpTri = false;
+            for (int i = 0; i + 2 < gt.Length; i += 3)
+            {
+                Vector3 a = firstGrate.transform.TransformPoint(gv[gt[i]]);
+                Vector3 b = firstGrate.transform.TransformPoint(gv[gt[i + 1]]);
+                Vector3 c = firstGrate.transform.TransformPoint(gv[gt[i + 2]]);
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                if (n.sqrMagnitude > 1e-6f && n.normalized.y > 0.8f)
+                {
+                    probeWorld = (a + b + c) / 3f;
+                    foundUpTri = true;
+                    break;
+                }
+            }
+            Assert.IsTrue(foundUpTri, "SSQ_BRoom02_Btmobj has no upward-facing floor triangle");
+            Vector3 origin = new Vector3(probeWorld.x, probeWorld.y + 0.5f, probeWorld.z);
+            var hits = Physics.RaycastAll(origin, Vector3.down, 1.5f,
+                WorldPlacement.CurrentWalkableMask, QueryTriggerInteraction.Ignore);
+            bool hitGrate = false;
+            foreach (var h in hits)
+            {
+                if (h.collider == firstGrate && h.normal.y > 0.7f)
+                {
+                    hitGrate = true;
+                    break;
+                }
+            }
+            Assert.IsTrue(hitGrate, "Walkable raycast missed Catacomb floor grate SSQ_BRoom02_Btmobj at " + origin);
+        }
+        finally
+        {
+            Object.DestroyImmediate(inst1918);
+        }
+
+        // 20_22 Dion Castle: Main_Gate_Tower must keep its full solid render mesh (no stripped *_solid.asset).
+        GameObject prefab2022 = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Data/Maps/20_22/StaticMeshes.prefab");
+        Assert.IsNotNull(prefab2022);
+        int gateCount = 0;
+        foreach (Transform t in prefab2022.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name != "Castle_Kent_s.Main_Gate_Tower")
+                continue;
+            MeshFilter mf = t.GetComponent<MeshFilter>();
+            MeshCollider mc = t.GetComponent<MeshCollider>();
+            Assert.IsNotNull(mc, "Main_Gate_Tower missing MeshCollider");
+            Assert.AreSame(mf.sharedMesh, mc.sharedMesh, "Main_Gate_Tower should use full solid render mesh");
+            gateCount++;
+        }
+        Assert.Greater(gateCount, 0, "No Castle_Kent_s.Main_Gate_Tower found in 20_22");
+    }
+
+    [Test]
+    public void Every_tile_static_mesh_with_solid_submesh_has_walkable_collider()
+    {
+        string mapsAbs = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Assets/Resources/Data/Maps");
+        Assert.IsTrue(Directory.Exists(mapsAbs), mapsAbs);
+        int checkedPlacements = 0;
+        int missingSolid = 0;
+        var report = new System.Text.StringBuilder();
+
+        foreach (string tileDir in Directory.GetDirectories(mapsAbs))
+        {
+            string tile = Path.GetFileName(tileDir);
+            string prefabPath = "Assets/Resources/Data/Maps/" + tile + "/StaticMeshes.prefab";
+            if (!File.Exists(Path.Combine(Path.GetDirectoryName(Application.dataPath), prefabPath)))
+                continue;
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.IsNotNull(prefab, prefabPath);
+
+            foreach (MeshFilter mf in prefab.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf == null || mf.sharedMesh == null)
+                    continue;
+                if (L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
+                    continue;
+                if (mf.gameObject.layer == LayerMask.NameToLayer("Unwalkable")
+                    || mf.gameObject.name.StartsWith("speaking_tree_s.", System.StringComparison.Ordinal))
+                    continue;
+                var flags = mf.GetComponent<L2InterludeStaticMeshActorCollision>();
+                if (flags == null || !flags.WantsMeshCollider)
+                    continue;
+                MeshRenderer mr = mf.GetComponent<MeshRenderer>();
+                if (mr == null)
+                    continue;
+                Material[] mats = mr.sharedMaterials;
+                if (mats == null || mats.Length != mf.sharedMesh.subMeshCount)
+                    continue;
+                bool anyNull = false;
+                bool anySolid = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) { anyNull = true; break; }
+                    bool prevIgnore = UnityEngine.TestTools.LogAssert.ignoreFailingMessages;
+                    UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+                    try
+                    {
+                        if (L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(mats[i]))
+                            anySolid = true;
+                    }
+                    finally
+                    {
+                        UnityEngine.TestTools.LogAssert.ignoreFailingMessages = prevIgnore;
+                    }
+                }
+                if (anyNull || !anySolid)
+                    continue;
+
+                checkedPlacements++;
+                MeshCollider mc = mf.GetComponent<MeshCollider>();
+                if (mc == null || !mc.enabled || mc.sharedMesh == null)
+                {
+                    missingSolid++;
+                    if (missingSolid <= 25)
+                        report.AppendLine(prefabPath + " -> " + mf.gameObject.name);
+                }
+            }
+        }
+
+        Assert.Greater(checkedPlacements, 0, "no solid StaticMesh placements found");
+        Assert.AreEqual(0, missingSolid, missingSolid + " solid StaticMesh placement(s) missing enabled MeshCollider:\n" + report);
+    }
 }

@@ -36,6 +36,10 @@ public static class L2StaticMeshColliderBake
 
     /// <summary>
     /// True when this submesh should participate in <see cref="MeshCollider"/> / pawn blocking.
+    /// Foliage crowns, deco grass, and flame cards are excluded (retail non-blocking foliage/deco),
+    /// while <see cref="L2StaticMeshMaterialRole.RoleStaticMesh"/> architectural/dungeon/castle
+    /// materials remain solid even when they use UE2 <c>AlphaTest</c> (iron grates, floor grills,
+    /// masked trim, where retail <c>StaticMesh.Materials[i].EnableCollision = true</c>).
     /// </summary>
     public static bool SubmeshBlocksSolidCollision(Material material)
     {
@@ -48,12 +52,50 @@ public static class L2StaticMeshColliderBake
         string shaderName = material.shader.name;
         if (shaderName.IndexOf("L2Grass", StringComparison.Ordinal) >= 0)
             return false;
-        if (TryEvaluateAlphaTest(material, out bool alphaTest))
+        if (string.Equals(shaderName, L2StaticMeshMaterialRole.FlameAddShaderName, StringComparison.Ordinal))
+            return false;
+
+        if (L2TwoSidedMaterials.TryGetChainProps(material, out string materialName, out string package, out IReadOnlyDictionary<string, string> props))
         {
-            if (alphaTest)
+            if (L2StaticMeshMaterialRole.TryGetRole(package, materialName, out string role))
+            {
+                if (string.Equals(role, L2StaticMeshMaterialRole.RoleTreeLeaf, StringComparison.Ordinal)
+                    || string.Equals(role, L2StaticMeshMaterialRole.RoleDecoGrass, StringComparison.Ordinal)
+                    || string.Equals(role, L2StaticMeshMaterialRole.RoleFlameAdd, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+                if (string.Equals(role, L2StaticMeshMaterialRole.RoleStaticMesh, StringComparison.Ordinal))
+                    return true;
+            }
+            if (L2Ue2MaterialChain.Evaluate(materialName, props).AlphaTest)
+                return false;
+            return true;
+        }
+
+        string shortName = L2Ue2MaterialChain.ShortName(L2TwoSidedMaterials.BaseName(material.name));
+        if (L2StaticMeshMaterialRole.TryGetUniqueRole(shortName, out string uniqueRole))
+        {
+            if (IsNonSolidMaterialRole(uniqueRole))
+                return false;
+            if (string.Equals(uniqueRole, L2StaticMeshMaterialRole.RoleStaticMesh, StringComparison.Ordinal))
+                return true;
+        }
+
+        if (L2TwoSidedMaterials.TryGetProps(material.name, out _))
+        {
+            string key = L2TwoSidedMaterials.BaseName(material.name);
+            if (L2Ue2MaterialChain.Evaluate(key, L2TwoSidedMaterials.Props).AlphaTest)
                 return false;
         }
         return true;
+    }
+
+    static bool IsNonSolidMaterialRole(string role)
+    {
+        return string.Equals(role, L2StaticMeshMaterialRole.RoleTreeLeaf, StringComparison.Ordinal)
+            || string.Equals(role, L2StaticMeshMaterialRole.RoleDecoGrass, StringComparison.Ordinal)
+            || string.Equals(role, L2StaticMeshMaterialRole.RoleFlameAdd, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -138,18 +180,5 @@ public static class L2StaticMeshColliderBake
         return new L2StaticMeshColliderMeshResult(ColliderMeshKind.SolidSubset, colliderMesh);
     }
 
-    static bool TryEvaluateAlphaTest(Material material, out bool alphaTest)
-    {
-        alphaTest = false;
-        if (L2TwoSidedMaterials.TryGetChainProps(material, out string materialName, out IReadOnlyDictionary<string, string> props))
-        {
-            alphaTest = L2Ue2MaterialChain.Evaluate(materialName, props).AlphaTest;
-            return true;
-        }
-        if (!L2TwoSidedMaterials.TryGetProps(material.name, out _))
-            return false;
-        string key = L2TwoSidedMaterials.BaseName(material.name);
-        alphaTest = L2Ue2MaterialChain.Evaluate(key, L2TwoSidedMaterials.Props).AlphaTest;
-        return true;
-    }
+
 }
