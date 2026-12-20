@@ -96,7 +96,7 @@ public sealed class Issue2598CastScheduleEditModeTests
         }
         finally
         {
-            Object.DestroyImmediate(pawn);
+            UnityEngine.Object.DestroyImmediate(pawn);
         }
     }
 
@@ -114,7 +114,7 @@ public sealed class Issue2598CastScheduleEditModeTests
         }
         finally
         {
-            Object.DestroyImmediate(pawn);
+            UnityEngine.Object.DestroyImmediate(pawn);
         }
     }
 
