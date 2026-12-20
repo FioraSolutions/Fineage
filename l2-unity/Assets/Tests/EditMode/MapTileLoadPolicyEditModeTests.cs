@@ -41,4 +41,49 @@ public sealed class MapTileLoadPolicyEditModeTests
         Assert.IsFalse(MapTileLoadPolicy.LightingIsCurrent(true, 12f, 12f, "19_21", "17_25"));
         Assert.IsFalse(MapTileLoadPolicy.LightingIsCurrent(false, 12f, 12f, "19_21", "19_21"));
     }
+
+    [Test]
+    public void SeamlessPreloadEdgeThrowsWhenMapSizeIsZeroNamingTileAndSource()
+    {
+        const string tile = "20_18";
+        const string source = "Geodata.MapSize (WorldPacketServices.Geodata)";
+
+        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(() =>
+            MapTileLoadPolicy.SeamlessPreloadEdgeFraction(80f, 0f, tile, source));
+
+        StringAssert.Contains("ResolveSeamlessTiles", ex.Message);
+        StringAssert.Contains(tile, ex.Message);
+        StringAssert.Contains(source, ex.Message);
+        StringAssert.Contains("mapSize=0", ex.Message);
+    }
+
+    [Test]
+    public void SeamlessPreloadEdgeThrowsWhenMapSizeIsNegativeNamingTileAndSource()
+    {
+        const string tile = "17_25";
+        const string source = "Geodata.MapSize (WorldPacketServices.Geodata)";
+
+        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(() =>
+            MapTileLoadPolicy.SeamlessPreloadEdgeFraction(80f, -1f, tile, source));
+
+        StringAssert.Contains(tile, ex.Message);
+        StringAssert.Contains(source, ex.Message);
+        StringAssert.Contains("mapSize=-1", ex.Message);
+    }
+
+    [Test]
+    public void SeamlessPreloadEdgeUsesPreloadOverMapSizeWhenMapSizeIsPositive()
+    {
+        const float preload = 80f;
+        const float mapSize = MapTileLoadPolicy.DefaultGeodataMapSizeUu;
+
+        float edge = MapTileLoadPolicy.SeamlessPreloadEdgeFraction(
+            preload,
+            mapSize,
+            "20_18",
+            "Geodata.MapSize (WorldPacketServices.Geodata)");
+
+        Assert.AreEqual(preload / mapSize, edge, 0.0001f);
+        Assert.Greater(edge, 0.12f, "valid mapSize must not use the removed 0.12f silent fallback");
+    }
 }
