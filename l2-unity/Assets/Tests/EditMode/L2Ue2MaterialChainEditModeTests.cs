@@ -370,8 +370,8 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.AreEqual("water_a", eval.DiffuseTexture);
         Assert.AreEqual("water_b", eval.CombineTexture);
         Assert.AreEqual("water_m", eval.CombineMaskTexture);
-        Assert.AreEqual(5, eval.SrcBlend);
-        Assert.AreEqual(10, eval.DstBlend);
+        Assert.AreEqual(1, eval.SrcBlend);
+        Assert.AreEqual(1, eval.DstBlend);
         AssertCombinerApply(eval, 1f, 0f);
     }
 
@@ -388,7 +388,7 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.AreEqual("leaftex", eval.DiffuseTexture);
         Assert.AreEqual("FB_Brighten", eval.FrameBufferBlending);
         Assert.AreEqual(1, eval.SrcBlend);
-        Assert.AreEqual(1, eval.DstBlend);
+        Assert.AreEqual(6, eval.DstBlend);
         Assert.IsTrue(eval.AlphaTest);
         Assert.AreEqual(128, eval.AlphaRef);
         Assert.IsTrue(eval.TwoSided);

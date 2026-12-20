@@ -43,8 +43,9 @@ public sealed class FlamesetDefaultFlame2536EditModeTests
         Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
         Assert.IsTrue(L2Ue2MaterialChain.NeedsChainShader(eval));
         Assert.AreEqual(L2Ue2MaterialChain.CombineMaterial2Kind.FadeColor, eval.CombineMaterial2);
-        Assert.AreEqual(5, eval.SrcBlend);
-        Assert.AreEqual(10, eval.DstBlend);
+        // OB_Translucent = D3DBLEND_ONE / D3DBLEND_ONE (additive glow, not SrcAlpha/InvSrcAlpha).
+        Assert.AreEqual(1, eval.SrcBlend);
+        Assert.AreEqual(1, eval.DstBlend);
 
         Material mat = AssetDatabase.LoadAssetAtPath<Material>(DeFireGlowShaderMat);
         Assert.IsNotNull(mat, DeFireGlowShaderMat);
@@ -52,6 +53,8 @@ public sealed class FlamesetDefaultFlame2536EditModeTests
         Assert.AreEqual(L2Ue2MaterialChain.ChainShaderName, mat.shader.name);
         Assert.AreNotEqual(L2StaticMeshMaterialRole.FlameAddShaderName, mat.shader.name);
         Assert.Greater(mat.GetFloat("_HasCombine"), 0.5f);
+        Assert.AreEqual(1f, mat.GetFloat("_SrcBlend"), 1e-4f, "de_fire_glow_shader _SrcBlend must be One (1)");
+        Assert.AreEqual(1f, mat.GetFloat("_DstBlend"), 1e-4f, "de_fire_glow_shader _DstBlend must be One (1)");
     }
 
     [Test]
@@ -185,5 +188,46 @@ public sealed class FlamesetDefaultFlame2536EditModeTests
 
         Assert.Greater(checkedFlame01, 1500, "Expected >1500 Default_Flame01 renderers across maps, found " + checkedFlame01);
         Assert.AreEqual(0, failures.Count, "Broken Flameset material slots:\n" + string.Join("\n", failures.GetRange(0, Mathf.Min(20, failures.Count))));
+    }
+
+    [Test]
+    public void FlameAdd_and_Ue2Chain_shaders_use_Interlude_OB_Brighten_screen_blend_and_black_fog()
+    {
+        string flameShaderPath = Path.Combine(
+            Application.dataPath, "Resources/Data/Shaders/World/L2FlameAdd.shader");
+        string flameSource = File.ReadAllText(flameShaderPath);
+        StringAssert.Contains("Blend One OneMinusSrcColor", flameSource,
+            "L2FlameAdd must use OB_Brighten screen blend (One / OneMinusSrcColor), not pure additive One One");
+        Assert.IsFalse(flameSource.Contains("Blend One One
+") || flameSource.Contains("Blend One One"),
+            "L2FlameAdd must not use pure additive Blend One One (blows out flames to white over lit stone/sky)");
+        StringAssert.Contains("L2_LinearFogBlack", flameSource,
+            "L2FlameAdd must fade toward black in fog so distant flames do not glow through fog");
+        Assert.IsFalse(flameSource.Contains("align >= 0.35"),
+            "Default_Flame01 is a single flat card per slot, not a cross mesh; do not collapse on oblique angles");
+
+        string chainShaderPath = Path.Combine(
+            Application.dataPath, "Resources/Data/Shaders/World/L2Ue2Chain.shader");
+        string chainSource = File.ReadAllText(chainShaderPath);
+        StringAssert.Contains("L2_LinearFogBlack", chainSource,
+            "L2Ue2Chain must fog additive/screen (One/One, One/OneMinusSrcColor) passes toward black");
+    }
+
+    [Test]
+    public void OB_Brighten_eval_and_MoonFinal_committed_mat_use_One_OneMinusSrcColor()
+    {
+        L2TwoSidedMaterials.EnsureLoaded();
+        Assert.IsTrue(L2TwoSidedMaterials.TryGetPackageChainProps(
+            "FX_E_T", "Default_Flame_Final", out IReadOnlyDictionary<string, string> flameProps));
+        L2Ue2MaterialChain.Eval flameEval = L2Ue2MaterialChain.Evaluate("FX_E_T", "Default_Flame_Final", flameProps);
+        Assert.AreEqual(0, flameEval.Errors.Count, string.Join("\n", flameEval.Errors));
+        Assert.AreEqual(1, flameEval.SrcBlend, "OB_Brighten SrcBlend must be One (1)");
+        Assert.AreEqual(6, flameEval.DstBlend, "OB_Brighten DstBlend must be OneMinusSrcColor (6)");
+
+        Material moon = AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Resources/Data/Textures/l2_skies/Materials/MoonFinal.mat");
+        Assert.IsNotNull(moon, "MoonFinal.mat");
+        Assert.AreEqual(1f, moon.GetFloat("_SrcBlend"), 1e-4f, "MoonFinal _SrcBlend must be One (1)");
+        Assert.AreEqual(6f, moon.GetFloat("_DstBlend"), 1e-4f, "MoonFinal _DstBlend must be OneMinusSrcColor (6)");
     }
 }
