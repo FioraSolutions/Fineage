@@ -53,10 +53,26 @@ public static class InterludeChangeWaitTypeApply
             return;
         }
 
-        identity.SetServerPosition(packet);
+        identity.SetServerPosition(ReplicateGroundedServerPosition(packet, entity.transform.position, dto.WaitType));
 
         if (IsSitStand(dto.WaitType))
             LogSitStandHeight(entity, dto, packet, rootBefore, reference);
+    }
+
+    /// <summary>
+    /// Mobius sit/stand packets carry collision-adjusted Z; the replicated server root must match the grounded
+    /// pawn so await/resnap paths that read <see cref="EntityIdentity.ServerPosition"/> do not pop the hero
+    /// on the first move after standing.
+    /// </summary>
+    public static Vector3 ReplicateGroundedServerPosition(
+        Vector3 packetUnityPos,
+        Vector3 groundedRootUnityPos,
+        WaitType waitType)
+    {
+        if (!IsSitStand(waitType))
+            return packetUnityPos;
+
+        return new Vector3(packetUnityPos.x, groundedRootUnityPos.y, packetUnityPos.z);
     }
 
     /// <summary>

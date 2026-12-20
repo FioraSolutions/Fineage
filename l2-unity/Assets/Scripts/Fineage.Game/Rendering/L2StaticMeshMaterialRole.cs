@@ -17,8 +17,11 @@ public static class L2StaticMeshMaterialRole
     public const string RoleTreeLeaf = "tree_leaf";
     public const string RoleDecoGrass = "deco_grass";
     public const string RoleActor = "actor";
+    /// <summary>Flameset brazier cards (<c>OB_Brighten</c>, <c>de_fire_*</c> frames) use <see cref="FlameAddShaderName"/>.</summary>
+    public const string RoleFlameAdd = "flame_add";
 
     public const string StaticMeshShaderName = "L2/World/StaticMeshModulate2X";
+    public const string FlameAddShaderName = "L2/World/FlameAdd";
 
     static Dictionary<string, string> _byKey;
     static Dictionary<string, string> _committedMatByRoleKey;

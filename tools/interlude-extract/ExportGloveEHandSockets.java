@@ -154,7 +154,7 @@ public final class ExportGloveEHandSockets {
         Files.createDirectories(out.getParent());
         try (BufferedWriter w = Files.newBufferedWriter(out, StandardCharsets.UTF_8)) {
             w.write("{\n  \"schemaVersion\": 1,\n  \"unit\": \"ueuu\",\n  \"note\": ");
-            w.write(jsonStr("e_Hand AttachCoords on Weapon_R_Bone; inverse applied at fist weapon attach (handness=7)"));
+            w.write(jsonStr("Glove mesh e_Hand/e_LHand AttachCoords on Weapon_R_Bone (VFX anchor); weapons use skeleton socket identity"));
             w.write(",\n  \"sockets\": [\n");
             for (int i = 0; i < entries.size(); i++) {
                 if (i > 0) w.write(",\n");

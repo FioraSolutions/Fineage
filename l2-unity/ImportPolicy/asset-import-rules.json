@@ -383,6 +383,50 @@
       "compression": "Compressed"
     }
   ],
+  "embeddedMeshReadable": {
+    "allowReadableGlobs": [
+      {
+        "id": "bsp-map-meshes",
+        "pathGlobs": [
+          "Assets/Resources/Data/Maps/**"
+        ],
+        "reason": "BSP Brushes_Mesh / tile meshes: L2BrushPortal and sun-mask baking read vertices"
+      },
+      {
+        "id": "world-bridge-vertex-light",
+        "pathGlobs": [
+          "Assets/Resources/Data/StaticMeshes/world_bridge_S/**"
+        ],
+        "reason": "Vertex-light bridge meshes (serialized Mesh assets)"
+      },
+      {
+        "id": "beam-emitter-reference",
+        "pathGlobs": [
+          "Assets/Resources/Data/Shaders/Skills/Common/Decompile_Common/BeamEmitter_Reference/**"
+        ],
+        "reason": "Reference strip meshes for beam parity tests"
+      }
+    ],
+    "readableOffGlobs": [
+      {
+        "id": "effects-static-mesh",
+        "pathGlobs": [
+          "Assets/Resources/Data/StaticMeshes/LineageEffectsStaticmeshes/**"
+        ],
+        "excludePathGlobs": [
+          "Assets/Resources/Data/StaticMeshes/LineageEffectsStaticmeshes/sh2_frames/**"
+        ],
+        "reason": "World FX static meshes; render-only at runtime (sh2 frame bank texture stays in requiredReadableAssets)"
+      },
+      {
+        "id": "solid-collider-cache",
+        "pathGlobs": [
+          "Assets/Resources/Data/Meta/StaticMeshSolidColliders/**"
+        ],
+        "reason": "Baked MeshCollider shells assigned as sharedMesh; no runtime CPU vertex reads"
+      }
+    ]
+  },
   "meshImporter": {
     "pathGlobs": [
       "Assets/**"

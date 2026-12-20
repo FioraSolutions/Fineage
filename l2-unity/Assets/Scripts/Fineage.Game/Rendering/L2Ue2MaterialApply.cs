@@ -61,6 +61,8 @@ public static class L2Ue2MaterialApply
             return;
         if (string.IsNullOrEmpty(propsPackage))
             throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " Apply missing propsPackage");
+        if (TryApplyFlameAdd(material, eval, textures, propsPackage))
+            return;
         bool chain = L2Ue2MaterialChain.NeedsChainShader(eval);
         if (chain && (material.shader == null || material.shader.name != L2Ue2MaterialChain.ChainShaderName))
         {
@@ -359,6 +361,14 @@ public static class L2Ue2MaterialApply
                 throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " shader " + TreeLeafShaderName + " missing");
             material.shader = leaf;
         }
+        else if (role == L2StaticMeshMaterialRole.RoleFlameAdd)
+        {
+            Shader flame = Shader.Find(L2StaticMeshMaterialRole.FlameAddShaderName);
+            if (flame == null)
+                throw new InvalidDataException("[Ue2Material] material " + eval.MaterialName + " shader "
+                    + L2StaticMeshMaterialRole.FlameAddShaderName + " missing");
+            material.shader = flame;
+        }
         else if (role == L2StaticMeshMaterialRole.RoleStaticMesh)
         {
             Shader sm = Shader.Find(L2StaticMeshMaterialRole.StaticMeshShaderName);
@@ -367,6 +377,39 @@ public static class L2Ue2MaterialApply
                     + L2StaticMeshMaterialRole.StaticMeshShaderName + " missing");
             material.shader = sm;
         }
+    }
+
+    /// <summary>
+    /// Brazier flame cards: unlit One-One additive with billboard collapse in <see cref="L2StaticMeshMaterialRole.FlameAddShaderName"/>.
+    /// Skips Ue2Chain so <c>OB_Brighten</c> + <c>ModulateStaticLighting2X</c> do not blow the cross mesh out white.
+    /// </summary>
+    static bool TryApplyFlameAdd(
+        Material material,
+        L2Ue2MaterialChain.Eval eval,
+        Func<string, Texture> textures,
+        string propsPackage)
+    {
+        if (!L2StaticMeshMaterialRole.TryGetRole(propsPackage, eval.MaterialName, out string role)
+            || role != L2StaticMeshMaterialRole.RoleFlameAdd)
+            return false;
+
+        Shader flame = Shader.Find(L2StaticMeshMaterialRole.FlameAddShaderName);
+        if (flame == null)
+        {
+            Debug.LogError("[Ue2Material] material " + eval.MaterialName + " shader "
+                + L2StaticMeshMaterialRole.FlameAddShaderName + " missing");
+            return false;
+        }
+
+        material.shader = flame;
+        SetTex(material, eval, "_BaseMap", eval.DiffuseTexture, textures);
+        SetTex(material, eval, "_MainTex", eval.DiffuseTexture, textures);
+        if (material.HasProperty("_BaseColor"))
+            material.SetColor("_BaseColor", eval.HasColor ? eval.Color : Color.white);
+        L2TwoSidedMaterials.Apply(material, eval.TwoSided, eval.MaterialName);
+        material.SetOverrideTag("RenderType", "Transparent");
+        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        return true;
     }
 
     public static string RequirePropsPackage(Material material, string shaderMaterialName) =>
