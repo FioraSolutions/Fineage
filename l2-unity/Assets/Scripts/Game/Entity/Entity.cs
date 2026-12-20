@@ -105,6 +105,11 @@ public partial class Entity : MonoBehaviour, IWorldEntity
     public System.Collections.Generic.List<EffectHolder> TargetEffects { get; } =
         new System.Collections.Generic.List<EffectHolder>();
 
+    /// <summary>Official Interlude abnormal visual effect normal bitmask (Mobius <c>AbnormalVisualEffect</c> type=0).</summary>
+    public uint AbnormalEffectMask { get; private set; }
+    /// <summary>Official Interlude abnormal visual effect special bitmask (Mobius <c>AbnormalVisualEffect</c> type=1).</summary>
+    public uint SpecialAbnormalEffectMask { get; private set; }
+
 
     /// <summary>Melee/bow soulshot charge — HitManager may spawn SoulshotImpact on the target.</summary>
     public bool IsSoulshotCharged { get; set; }
