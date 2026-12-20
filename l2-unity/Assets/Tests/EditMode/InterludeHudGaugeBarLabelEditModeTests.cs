@@ -30,7 +30,8 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
         StringAssert.Contains("." + InterludeHudGaugeBarLabelStyle.ClassName, uss);
         StringAssert.Contains("color: rgb(220, 220, 220);", uss);
         StringAssert.Contains("-unity-text-outline-width: 1px;", uss);
-        StringAssert.Contains(".bar-label-numbers:not(.il-hud-gauge-bar-label)", uss);
+        StringAssert.Contains("Legacy UXML gauges (char select, inventory weight)", uss);
+        StringAssert.Contains(".il-char-select .bar-label-numbers", uss);
         StringAssert.Contains(".status-window .il-hud-gauge-bar-label", uss);
     }
 
