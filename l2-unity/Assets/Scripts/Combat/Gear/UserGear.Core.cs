@@ -117,7 +117,7 @@ public partial class UserGear : Gear
             if (ArmorBodySlots.IsAccessory(slotArmor))
             {
                 _armorDresser.ClearAccessory(slotArmor);
-                LogMissingAccessoryVisual(armor, slotArmor, visual.Reason);
+                LogMissingAccessoryVisual(armor, slotArmor, visual.MissingReason);
                 return;
             }
 
