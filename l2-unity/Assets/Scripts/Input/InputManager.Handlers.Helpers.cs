@@ -41,9 +41,10 @@ public partial class InputManager : MonoBehaviour
                 TurnCamera = true;
                 gameUi?.DisableMouse();
             }
-
-            ZoomAxis = _zoomAxisAction.ReadValue<float>();
         }
+
+        float rawScroll = _zoomAxisAction.ReadValue<float>();
+        ZoomAxis = InterludeCameraZoom.ResolveZoomAxis(rawScroll, mouseOverUi);
 
         if (RightClickUp)
         {
