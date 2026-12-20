@@ -17,7 +17,7 @@ public static class ProjectilePacketServices
     public static IProjectileManager Projectiles =>
         _projectiles != null
             ? _projectiles
-            : PacketServicesGameResolve.Resolve<IProjectileManager>()
+            : PacketServicesGameResolve.ResolveIfRegistered<IProjectileManager>()
               ?? LegacyProjectileManagerInstance()
               ?? FindAndBind();
 
