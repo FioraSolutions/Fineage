@@ -162,6 +162,16 @@
     -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
 }
 
+/* HUD windows that draw gauges through InterludeWindowLayout (status / target / party / pet). */
+.status-window .il-hud-gauge-bar-label,
+.target-window .il-hud-gauge-bar-label,
+.party-window .il-hud-gauge-bar-label,
+.pet-status-window .il-hud-gauge-bar-label {
+    color: rgb(220, 220, 220);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: black;
+}
+
 .character-info-window .bar-label {
     position: absolute;
     flex-grow: 1;
@@ -214,7 +224,8 @@
     letter-spacing: 0;
 }
 
-.bar-label-numbers {
+/* Legacy UXML gauges (char select, inventory weight). HUD layout gauges use il-hud-gauge-bar-label only. */
+.bar-label-numbers:not(.il-hud-gauge-bar-label) {
     -unity-font-definition: resource('Data/UI/Assets/Font/TAHOMABD');
     margin: 0;
     padding-left: 10%;
