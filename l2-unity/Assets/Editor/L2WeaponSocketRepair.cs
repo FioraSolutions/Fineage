@@ -93,9 +93,10 @@ public static class L2WeaponSocketRepair
             }
             finally { PrefabUtility.UnloadPrefabContents(rigRoot); }
 
-            // 3) retarget the constant socket curves so they stop overriding the fix
+            // 3) retarget only drift-pin constants (curve ≈ pre-repair rig). Original sequence
+            // tracks that already differ from the broken rig (e.g. Wait_Hand_MOrc) must stay put.
             int rewritten = RetargetConstantSocketCurves(
-                Anim + family + "/" + race + "/Clips", authored, sb);
+                Anim + family + "/" + race + "/Clips", authored, rigNow, sb);
             sb.AppendLine("   clips with retargeted socket curves: " + rewritten);
         }
 
@@ -110,6 +111,7 @@ public static class L2WeaponSocketRepair
     static int RetargetConstantSocketCurves(
         string clipDir,
         Dictionary<string, SocketTRS> authored,
+        Dictionary<string, SocketTRS> rigBeforeRepair,
         StringBuilder sb)
     {
         if (!AssetDatabase.IsValidFolder(clipDir)) return 0;
@@ -130,15 +132,25 @@ public static class L2WeaponSocketRepair
                     continue;
 
                 string socket = SocketOf(b.path);
-                if (socket == null || !authored.TryGetValue(socket, out var a)) continue;
+                if (socket == null
+                    || !authored.TryGetValue(socket, out var a)
+                    || !rigBeforeRepair.TryGetValue(socket, out var rigPin))
+                    continue;
 
                 AnimationCurve c = AnimationUtility.GetEditorCurve(clip, b);
                 if (c == null || c.length == 0) continue;
                 if (!IsConstant(c)) continue; // bow/chair/death/social keep real motion
 
-                float target = TargetConstant(b.propertyName, a);
-                if (target == float.NaN) continue;
-                if (Mathf.Abs(c.keys[0].value - target) < 1e-6f) continue;
+                float curveVal = c.keys[0].value;
+                var authoredPolicy = ToPolicy(a);
+                var rigPolicy = ToPolicy(rigPin);
+                if (!L2WeaponSocketRepairPolicy.ShouldRetargetConstantCurve(
+                        b.propertyName, curveVal, authoredPolicy, rigPolicy))
+                    continue;
+
+                float target = L2WeaponSocketRepairPolicy.AuthoredChannel(b.propertyName, authoredPolicy);
+                if (float.IsNaN(target)) continue;
+                if (Mathf.Abs(curveVal - target) < 1e-6f) continue;
 
                 var keys = c.keys;
                 for (int i = 0; i < keys.Length; i++)
@@ -164,22 +176,8 @@ public static class L2WeaponSocketRepair
         return null;
     }
 
-    // One channel (x/y/z or x/y/z/w) of the authored constant.
-    static float TargetConstant(string propertyName, SocketTRS a)
-    {
-        if (propertyName.EndsWith(".x", System.StringComparison.Ordinal))
-            return EndsWith(propertyName, "m_LocalPosition") ? a.pos.x : a.rot.x;
-        if (propertyName.EndsWith(".y", System.StringComparison.Ordinal))
-            return EndsWith(propertyName, "m_LocalPosition") ? a.pos.y : a.rot.y;
-        if (propertyName.EndsWith(".z", System.StringComparison.Ordinal))
-            return EndsWith(propertyName, "m_LocalPosition") ? a.pos.z : a.rot.z;
-        if (propertyName.EndsWith(".w", System.StringComparison.Ordinal))
-            return a.rot.w;
-        return float.NaN;
-    }
-
-    static bool EndsWith(string value, string suffix) =>
-        value.IndexOf(suffix, System.StringComparison.Ordinal) == 0;
+    static L2WeaponSocketRepairPolicy.SocketTRS ToPolicy(SocketTRS t) =>
+        new L2WeaponSocketRepairPolicy.SocketTRS { pos = t.pos, rot = t.rot };
 
     static bool IsConstant(AnimationCurve c)
     {
