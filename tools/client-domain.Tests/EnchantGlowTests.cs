@@ -168,10 +168,25 @@ public class EnchantGlowTests
             10f,
             0f,
             0f);
-        EnchantGlow.ComputeWeaponLocalTransform(placement, 1f, out _, out _, out _, out float sx, out float sy, out float sz);
+        EnchantGlow.ComputeWeaponLocalTransform(placement, 1f, 0f, out _, out _, out _, out float sx, out float sy, out float sz);
         float expectX = 2f * EnchantGlow.RangesampleNativeLengthUu * EnchantGlow.UuToMeters;
         Assert.Equal(expectX, sx, 4);
         Assert.Equal(1.5f, sy, 4);
         Assert.Equal(1.5f, sz, 4);
+    }
+
+    [Fact]
+    public void ComputeWeaponLocalTransform_shifts_position_when_mesh_min_along_length_is_negative()
+    {
+        EnchantGlowPlacement placement = EnchantGlowPlacement.From(
+            EnchantGlow.DefaultMesh,
+            1f,
+            1f,
+            1f,
+            11f,
+            0f,
+            0f);
+        EnchantGlow.ComputeWeaponLocalTransform(placement, 1f, -0.5f, out float px, out _, out _, out float sx, out _, out _);
+        Assert.Equal(0.11f + 0.5f * sx, px, 4);
     }
 }
