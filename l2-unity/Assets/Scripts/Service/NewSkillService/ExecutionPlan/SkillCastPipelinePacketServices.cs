@@ -11,10 +11,4 @@ public static class SkillCastPipelinePacketServices
         if (pipeline != null)
             _pipeline = pipeline;
     }
-
-    public static void ResetForTests()
-    {
-        _pipeline?.Clear();
-        _pipeline = null;
-    }
 }

@@ -38,7 +38,6 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
     {
         SkillCastPipeline.TestDeliverSink = null;
         _pipeline.Clear();
-        SkillCastPipelinePacketServices.ResetForTests();
         CastLease.Clear();
         AnimChannel.Clear();
     }
