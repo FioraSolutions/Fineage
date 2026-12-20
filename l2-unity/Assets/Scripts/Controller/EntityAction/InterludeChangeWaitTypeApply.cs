@@ -20,6 +20,37 @@ public static class InterludeChangeWaitTypeApply
         L2PawnRange.TrySnapUserToPacket(entity, dto.Position, "ChangeWaitType");
     }
 
+    static readonly System.Collections.Generic.List<float> _sitStandGroundProbe =
+        new System.Collections.Generic.List<float>(16);
+
+    /// <summary>
+    /// Maximum vertical difference between the CharacterController's resting height (capsule bottom + skinWidth,
+    /// ~5 mm above the walk mesh on player prefabs) and the walk-mesh root where an in-place sit/stand keeps the
+    /// live controller pose instead of disabling/re-enabling CharacterController and wiping isGrounded.
+    /// </summary>
+    public const float InPlaceGroundedToleranceMeters = 0.02f;
+
+    /// <summary>
+    /// True when an in-place sit/stand on the local hero is already grounded within CharacterController skin
+    /// tolerance of the walk mesh, so ApplyPose does not need to disable/re-enable the CharacterController.
+    /// </summary>
+    public static bool ShouldPreserveGroundedControllerPose(
+        Entity entity,
+        WaitType waitType,
+        Vector3 currentRootUnityPos,
+        Vector3 resolvedRootUnityPos)
+    {
+        if (!IsSitStand(waitType) || !(entity is PlayerEntity))
+            return false;
+
+        float dx = resolvedRootUnityPos.x - currentRootUnityPos.x;
+        float dz = resolvedRootUnityPos.z - currentRootUnityPos.z;
+        if (dx * dx + dz * dz > 0.01f * 0.01f)
+            return false;
+
+        return Mathf.Abs(resolvedRootUnityPos.y - currentRootUnityPos.y) <= InPlaceGroundedToleranceMeters;
+    }
+
     /// <summary>
     /// User pawns share <see cref="EntitySpawnShared.PlaceUserPawn"/> with spawn. Sit/stand must not change elevation:
     /// the wire position can carry a sit collision offset on Z, so the walk-mesh pick uses the current rooted height.
@@ -34,6 +65,20 @@ public static class InterludeChangeWaitTypeApply
         Quaternion rotation = entity.transform.rotation;
 
         Vector3 reference = ResolveUserPlacementReference(entity, dto.WaitType, packet, rootBefore);
+        if (IsSitStand(dto.WaitType) && entity is PlayerEntity)
+        {
+            WorldPlacement.ProbeWalkableYs(reference, _sitStandGroundProbe);
+            PawnPlacement.Result resolved = PawnPlacement.Resolve(
+                reference, _sitStandGroundProbe, PawnFeetProfile.RootAboveSole(entity.RaceId));
+            if (resolved.Grounded && ShouldPreserveGroundedControllerPose(entity, dto.WaitType, rootBefore, resolved.Root))
+            {
+                identity.Position = rootBefore;
+                identity.SetServerPosition(ReplicateGroundedServerPosition(packet, rootBefore, dto.WaitType));
+                LogSitStandHeight(entity, dto, packet, rootBefore, reference);
+                return;
+            }
+        }
+
         bool grounded = EntitySpawnShared.PlaceUserPawn(
             entity.gameObject,
             identity,
