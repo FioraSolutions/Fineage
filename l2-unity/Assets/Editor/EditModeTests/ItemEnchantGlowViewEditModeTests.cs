@@ -93,8 +93,6 @@ public sealed class ItemEnchantGlowViewEditModeTests
     [Test]
     public void Official_rangesample_prefab_is_imported_at_interlude_extent()
     {
-        if (!OfficialRangesamplePrefabPresent())
-            Assert.Ignore("rangesample prefab lands with PR #2592");
         float lengthM = OfficialRangesampleMeshLengthMeters();
         float nativeM = EnchantGlow.RangesampleNativeLengthUu * EnchantGlow.UuToMeters;
         Assert.AreEqual(nativeM, lengthM, 0.05f);

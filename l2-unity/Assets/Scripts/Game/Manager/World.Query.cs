@@ -27,6 +27,8 @@ public partial class World
     /// </summary>
     public void ResnapSpawnedActors()
     {
+        _gravityNpc?.InvalidateAllRestingFloors();
+
         ForEachNpc(entity =>
         {
             if (entity == null || entity.Identity == null || entity is PlayerEntity)
