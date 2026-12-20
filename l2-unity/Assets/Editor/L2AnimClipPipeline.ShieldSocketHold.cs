@@ -309,9 +309,34 @@ public static partial class L2AnimClipPipeline
 
         SerializedProperty dstCurve =
             dstArray.GetArrayElementAtIndex(dstIndex).FindPropertyRelative("curve");
-        dstCurve.CopyFromSerializedProperty(srcCurve);
+        OverwriteNativeCurveProperty(srcCurve, dstCurve);
         dstSo.ApplyModifiedPropertiesWithoutUndo();
         return true;
+    }
+
+    static void OverwriteNativeCurveProperty(SerializedProperty src, SerializedProperty dst)
+    {
+        SerializedProperty srcKeys = src.FindPropertyRelative("m_Curve");
+        SerializedProperty dstKeys = dst.FindPropertyRelative("m_Curve");
+        if (srcKeys == null || dstKeys == null || !srcKeys.isArray)
+            return;
+
+        dstKeys.ClearArray();
+        for (int k = 0; k < srcKeys.arraySize; k++)
+        {
+            dstKeys.InsertArrayElementAtIndex(k);
+            CopyNativeKeyframeShape(
+                srcKeys.GetArrayElementAtIndex(k),
+                dstKeys.GetArrayElementAtIndex(k));
+        }
+
+        foreach (string name in new[] { "m_PreInfinity", "m_PostInfinity", "m_RotationOrder" })
+        {
+            SerializedProperty srcMeta = src.FindPropertyRelative(name);
+            SerializedProperty dstMeta = dst.FindPropertyRelative(name);
+            if (srcMeta != null && dstMeta != null)
+                dstMeta.intValue = srcMeta.intValue;
+        }
     }
 
     static bool CopyEditorCurvesForBone(
