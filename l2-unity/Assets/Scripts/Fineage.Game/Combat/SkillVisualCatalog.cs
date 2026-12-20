@@ -370,7 +370,7 @@ public sealed class SkillVisualCatalog
         for (int i = 0; i < rows.Count; i++)
         {
             UskAction flying = rows[i];
-            if (!IsFlyingShotShape(flying) || flying.FlyingTime > 0f)
+            if (!IsFlyingShotShape(flying) || flying.FlyingTime > 0f || flying.Speed > 0f)
                 continue;
             result.MissingAssets.Add(
                 "phase:shot missing field=FlyingTime effect=" + (flying.AssetKey ?? string.Empty));
@@ -413,7 +413,7 @@ public sealed class SkillVisualCatalog
                 continue;
             }
 
-            if (IsFlyingShotShape(row) && row.FlyingTime <= 0f)
+            if (IsFlyingShotShape(row) && row.FlyingTime <= 0f && row.Speed <= 0f)
                 continue;
 
             bool present = hasAsset != null && hasAsset(row.AssetKey);
@@ -511,10 +511,13 @@ public sealed class SkillVisualCatalog
 
     static bool IsProjectile(UskAction row, float flyingTime)
     {
-        if (flyingTime <= 0f || row.OnTarget || !string.Equals(row.Phase, "shot", StringComparison.Ordinal))
+        if (row.OnTarget || !string.Equals(row.Phase, "shot", StringComparison.Ordinal))
             return false;
 
-        return IsFlyingEffect(row);
+        if (!IsFlyingEffect(row))
+            return false;
+
+        return flyingTime > 0f || row.FlyingTime > 0f || row.Speed > 0f;
     }
 
     static bool TryMapPhase(
