@@ -40,6 +40,13 @@ public class WeaponHeroEffectTests
     }
 
     [Fact]
+    public void UuToMeters_matches_enchant_weapon_attach_contract()
+    {
+        Assert.Equal(EnchantGlow.UuToMeters, WeaponHeroEffect.UuToMeters);
+        Assert.Equal(0.01f, WeaponHeroEffect.UuToMeters);
+    }
+
+    [Fact]
     public void TryParseInterludeRow_non_hero_returns_false()
     {
         string[] cols = new string[90];
