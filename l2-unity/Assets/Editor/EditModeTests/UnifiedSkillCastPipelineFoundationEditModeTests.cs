@@ -257,7 +257,8 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
                 SkillCastSnapshot.Capture(id, use, Actor(false), () => SkillCastTargetCapture.FromMagic(use, ObjectId)),
                 timeline,
                 new RecordingFacing(),
-                throwingVisual));
+                throwingVisual,
+                use));
         Assert.IsFalse(CastLease.IsHeldBy(ObjectId));
         Assert.IsFalse(_resources.IsHeld(id));
     }
@@ -304,7 +305,8 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
             SkillCastSnapshot.Capture(id, use, Actor(false), () => SkillCastTargetCapture.FromMagic(use, ObjectId)),
             timeline,
             new RecordingFacing(),
-            visual);
+            visual,
+            use);
     }
 
     SkillTimelinePlan BuildTimeline(MagicSkillUseDto use)

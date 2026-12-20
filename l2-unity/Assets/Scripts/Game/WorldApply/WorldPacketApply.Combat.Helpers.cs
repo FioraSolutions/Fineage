@@ -64,6 +64,7 @@ public sealed partial class WorldPacketApply
             return;
         // The cast is over for everybody: whoever was facing a target for it stops (one end point for local and remote).
         CombatPacketServices.Facing?.EndFollow(dto.ObjectId, "skill-canceled");
+        SkillCastPipelinePacketServices.Pipeline.CancelCast(dto.ObjectId, "magic-skill-canceled-packet");
         Entity entity = GetEntity(dto.ObjectId);
         EntityWorldApply apply;
         if (entity == null || !TryResolve(entity, out apply))
@@ -76,7 +77,6 @@ public sealed partial class WorldPacketApply
             return;
         }
 
-        CombatPacketServices.Hits?.CancelSkillSwing(entity);
         apply.OnMagicSkillCanceled(entity, dto);
     }
 
@@ -108,7 +108,7 @@ public sealed partial class WorldPacketApply
             // Every caster — the hero, another player, an NPC — opens its own cast lease and animation hold here, before its
             // skill run is started by the apply below (#2226 5b S5: same hold + lease cycle, no local-player special case).
             if (MagicSkillPresentation.OpensCast(dto))
-                MagicSkillPresentation.OpenCast(dto);
+                SkillCastPipelinePacketServices.Pipeline.PrepareIncomingCast(dto);
             // Local player: presentation is inside PlayerWorldApply → MagicSkillPresentation.
             // CharInfo / NPC: apply only (EntityActionSkill owns remote anim + SkillCastSound there).
             apply.OnMagicSkillUse(entity, dto);
@@ -147,7 +147,7 @@ public sealed partial class WorldPacketApply
                                " skillId=" + dto.SkillId);
                 return;
             }
-            hits.ApplySkillHitRows(entity, dto.SkillId, dto.Hits);
+            SkillCastPipelinePacketServices.Pipeline.OnSkillHitRows(entity, dto.SkillId, dto.Hits);
         }
     }
 }
