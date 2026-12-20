@@ -80,7 +80,7 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
                 ClanId = 0,
             });
 
-            InvokePrivate(tw, "BindPledge", targetData);
+            InvokePrivate(tw, "BindTarget", targetData);
 
             // Collapsed state: 46 px plate, BackTex visible, BackExpTex + pledge controls hidden.
             Assert.IsFalse(windowEle.ClassListContains("expanded"), "collapsed TargetWindow must not have .expanded");
@@ -92,8 +92,7 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
 
             // Expand player target: 76 px Smallwindow2 plate, BackExpTex visible & sized to 76 px, Clan/Ally visible inside bounds.
             InvokePrivate(tw, "SetExpanded", true);
-            InvokePrivate(tw, "RefreshPledgeControls");
-            InvokePrivate(tw, "RefreshPlateHeight");
+            InvokePrivate(tw, "ReapplyTargetPresentation");
 
             Assert.IsTrue(windowEle.ClassListContains("expanded"), "expanded TargetWindow must have .expanded");
             Assert.AreEqual(TargetWindow.ExpandedPlateHeightPx, windowEle.style.height.value.value, 0.01f,
@@ -128,8 +127,7 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
 
             // Collapse back: returns to 46 px plate and hides pledge controls.
             InvokePrivate(tw, "SetExpanded", false);
-            InvokePrivate(tw, "RefreshPledgeControls");
-            InvokePrivate(tw, "RefreshPlateHeight");
+            InvokePrivate(tw, "ReapplyTargetPresentation");
 
             Assert.IsFalse(windowEle.ClassListContains("expanded"));
             Assert.AreEqual(46f, windowEle.style.height.value.value, 0.01f);

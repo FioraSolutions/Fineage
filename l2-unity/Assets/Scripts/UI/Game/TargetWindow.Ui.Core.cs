@@ -56,6 +56,7 @@ public partial class TargetWindow : L2Window
             _propertiesRow.BringToFront();
         }
 
+        ApplyLayout(TargetWindowLayoutResolver.Resolve(TargetKind.None, null, false, false));
         RefreshPlateHeight();
     }
 
@@ -86,19 +87,11 @@ public partial class TargetWindow : L2Window
                         targetData.Status.GetHp(),
                         targetData.Stats.MaxHp));
 
-                TooogleHide(ShouldHideHpBar(targetData));
             }
-            ApplyRetailControlVisibility();
-
-            BindEffects(targetData);
+            BindTarget(targetData);
             TickEffectTimers();
-            BindPledge(targetData);
-            if (!_pledgeTarget)
-                BindProperties(targetData);
         } else {
-            ClearEffects();
-            ClearProperties();
-            BindPledge(null);
+            BindTarget(null);
             HideWindow();
         }
     }

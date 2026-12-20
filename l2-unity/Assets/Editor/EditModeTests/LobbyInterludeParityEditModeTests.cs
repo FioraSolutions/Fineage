@@ -43,7 +43,10 @@ public sealed class LobbyInterludeParityEditModeTests
         Assert.IsFalse(
             uss.Contains(".bar-label-numbers {\n}"),
             "Empty global .bar-label-numbers blocks reset HUD gauge label layout");
-        StringAssert.Contains(".bar-label-numbers:not(.il-hud-gauge-bar-label)", uss);
+        StringAssert.Contains(
+            ".status-window .il-hud-gauge-bar-label",
+            uss,
+            "HUD gauges use il-hud-gauge-bar-label; char select scopes via .il-char-select");
     }
 
     [Test]
