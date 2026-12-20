@@ -1,9 +1,13 @@
 # Glove `e_Hand` fist attach sockets (Interlude `.ukx`)
 
-Retail fist / dual-fist weapons (`weapongrp` handness **7**) align to the glove skeletal mesh socket **`e_Hand`**
-on bone **`Weapon_R_Bone`**. No separate **`e_LHand`** was found across the seven race animation packages
-(Fighter, Elf, DarkElf, Dwarf, Magic, Orc, Shaman); left-hand mounts use the same `e_Hand` offset on
-`Weapon_L_Bone` with the existing `MirrorScaleZ` palm flip.
+Every playable race glove skeletal mesh (`*_g`) in Interlude carries an **`e_Hand`** AttachCoords socket on
+bone **`Weapon_R_Bone`** (and rarely **`e_LHand`**). This is the same bone name as the character skeleton
+weapon socket, but on the **cosmetic glove mesh** it marks effect / emitter anchors (retail skill VFX, ribbons),
+**not** the Pawn equipped-weapon parent. Fist and dual-fist weapons (`weapongrp` handness **7**) still mount with
+**identity** local transform on skeleton `Weapon_R_Bone` / `Weapon_L_Bone` (left hand keeps `MirrorScaleZ` when both
+hands share one mesh). Exported `e_Hand` data is kept for VFX parity and diagnostics; do **not** apply it (or its
+inverse) at weapon attach — that shifts the mesh ~8–30 cm off the fist (see `Docs/FIST_WEAPON_MOUNT_INVESTIGATION.md`
+§2.2, #2577 regression).
 
 ## Export
 
@@ -18,6 +22,6 @@ Writes `l2-unity/Assets/Resources/Data/Animations/glove_e_hand_sockets.json` (sc
 | Original | Fineage |
 |---|---|
 | 166 `*_g` glove meshes scanned | 150 entries with `e_Hand` |
-| 16 meshes without socket (e.g. `MFighter_m013_g`, high-id raid/event gloves) | No metadata row — runtime logs `Debug.LogError` if equipped without data |
+| 16 meshes without socket (e.g. `MFighter_m013_g`, high-id raid/event gloves) | No metadata row — VFX that need `e_Hand` must log if a glove mesh is missing |
 
 Regenerate after client/`Cruma` updates or new glove imports.

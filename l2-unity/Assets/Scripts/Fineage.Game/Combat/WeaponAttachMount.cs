@@ -12,7 +12,7 @@ public readonly struct WeaponAttachMount
     public bool MirrorScaleZ { get; }
     public bool DoubleSidedMaterials { get; }
     public bool SnapIdentityAtSocket { get; }
-    /// <summary>When set, fist weapons use the glove <c>e_Hand</c> inverse instead of identity-at-socket.</summary>
+    /// <summary>Deprecated: do not set at runtime (#2577). Glove <c>e_Hand</c> is not the weapon mount.</summary>
     public bool ApplyFistGloveSocketInverse { get; }
     public Vector3 FistGloveSocketInverseLocalPosition { get; }
     public Quaternion FistGloveSocketInverseLocalRotation { get; }
