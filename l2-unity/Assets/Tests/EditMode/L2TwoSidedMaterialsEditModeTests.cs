@@ -274,4 +274,82 @@ public sealed class L2TwoSidedMaterialsEditModeTests
             UnityEngine.Object.DestroyImmediate(next);
         }
     }
+
+    [Test]
+    public void GlMainGate_FenceMaterial_IsTwoSided_AndResolvesFromStaticMeshAssetPath()
+    {
+        Assert.IsNull(
+            L2TwoSidedMaterials.PackageFromDataPath("Assets/Resources/Data/StaticMeshes/GL_V_S/Materials/Gl_C_fence_m.mat"),
+            "StaticMeshes/<meshPkg> is a mesh package, not a UE2 texture/shader props package");
+        Assert.AreEqual(
+            "gl_v_t",
+            L2TwoSidedMaterials.PackageFromDataPath("Assets/Resources/Data/Textures/gl_v_t/Materials/Gl_C_fence_m.mat"));
+
+        Material mat = Resources.Load<Material>("Data/StaticMeshes/GL_V_S/Materials/Gl_C_fence_m");
+        Assert.IsNotNull(mat, "Missing StaticMeshes/GL_V_S/Materials/Gl_C_fence_m.mat");
+        Assert.IsTrue(L2TwoSidedMaterials.TryResolve(mat, out bool twoSided),
+            "Gl_C_fence_m under StaticMeshes/GL_V_S must resolve to gl_v_t Shader props");
+        Assert.IsTrue(twoSided, "Gl_C_fence_m has TwoSided = true in original Interlude gl_v_t");
+        Assert.AreEqual(L2TwoSidedMaterials.CullOff, mat.GetFloat("_Cull"), 0.01f,
+            "GL_MainGate upper bridge fence Gl_C_fence_m must be Cull Off (_Cull = 0)");
+        Assert.IsTrue(mat.doubleSidedGI, "Gl_C_fence_m must have doubleSidedGI enabled");
+
+        Material clone = new Material(mat) { name = mat.name };
+        try
+        {
+            clone.SetFloat("_Cull", L2TwoSidedMaterials.CullBack);
+            clone.doubleSidedGI = false;
+            L2TwoSidedMaterials.BindSharedMaterial(clone, logIfPropsMissing: true, "test #2615");
+            Assert.AreEqual(L2TwoSidedMaterials.CullOff, clone.GetFloat("_Cull"), 0.01f);
+            Assert.IsTrue(clone.doubleSidedGI);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(clone);
+        }
+    }
+
+    [Test]
+    public void All_StaticMesh_Materials_With_TwoSided_Original_Props_Have_CullOff()
+    {
+        L2TwoSidedMaterials.EnsureLoaded();
+        string smRoot = Path.Combine(DataRoot, "StaticMeshes");
+        Assert.IsTrue(Directory.Exists(smRoot), smRoot);
+
+        var cullRe = new Regex(@"^\s*-\s*_Cull:\s*([0-9.]+)", RegexOptions.Multiline);
+        var dsgiRe = new Regex(@"^\s*m_DoubleSidedGI:\s*(\d+)", RegexOptions.Multiline);
+        var bad = new List<string>();
+        int checkedCount = 0;
+
+        foreach (string matPath in Directory.EnumerateFiles(smRoot, "*.mat", SearchOption.AllDirectories))
+        {
+            if (!string.Equals(Path.GetFileName(Path.GetDirectoryName(matPath)), "Materials", StringComparison.OrdinalIgnoreCase))
+                continue;
+            string name = Path.GetFileNameWithoutExtension(matPath);
+            if (!L2TwoSidedMaterials.TryResolve(name, out bool twoSided) || !twoSided)
+                continue;
+
+            checkedCount++;
+            string yaml = File.ReadAllText(matPath);
+            Match cm = cullRe.Match(yaml);
+            if (!cm.Success || !float.TryParse(cm.Groups[1].Value, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out float cull) || cull > 0.5f)
+            {
+                bad.Add(Path.GetRelativePath(smRoot, matPath) + " (_Cull=" + (cm.Success ? cm.Groups[1].Value : "missing") + ")");
+                continue;
+            }
+            Match dm = dsgiRe.Match(yaml);
+            if (!dm.Success || dm.Groups[1].Value != "1")
+            {
+                bad.Add(Path.GetRelativePath(smRoot, matPath) + " (m_DoubleSidedGI=" + (dm.Success ? dm.Groups[1].Value : "missing") + ")");
+            }
+        }
+
+        Assert.Greater(checkedCount, 200, "Expected to audit >200 TwoSided StaticMesh materials");
+        Assert.AreEqual(0, bad.Count,
+            "StaticMesh materials with TwoSided = true in Interlude props must have _Cull: 0 and m_DoubleSidedGI: 1:
+"
+            + string.Join("
+", bad));
+    }
 }

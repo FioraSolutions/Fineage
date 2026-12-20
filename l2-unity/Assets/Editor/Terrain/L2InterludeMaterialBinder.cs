@@ -61,6 +61,16 @@ public static class L2InterludeMaterialBinder
         if (copied > 0) AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
         var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var committedRoot in new[]
+        {
+            Path.Combine(Application.dataPath, "Resources", "Data", "Textures"),
+            Path.Combine(Application.dataPath, "Resources", "Data", "SysTextures"),
+        })
+        {
+            if (!Directory.Exists(committedRoot)) continue;
+            foreach (var f in Directory.GetFiles(committedRoot, "*.props.txt", SearchOption.AllDirectories))
+                props[Path.GetFileName(f).Replace(".props.txt", "")] = f;
+        }
         foreach (var r in roots)
             foreach (var f in Directory.GetFiles(r, "*.props.txt", SearchOption.AllDirectories))
                 props[Path.GetFileName(f).Replace(".props.txt", "")] = f;

@@ -20,11 +20,13 @@ public static class L2TwoSidedMaterials
     public const float CullBack = 2f;
     public const string PropsIndexRelative = "Data/Meta/Materials/ue2-props-index.tsv";
 
+    // Only texture/systexture roots map folder name -> UE2 shader props package.
+    // StaticMeshes/<meshPkg>/Materials/<mat>.mat stores the mesh package (e.g. GL_V_S),
+    // not the texture package (e.g. gl_v_t) where Shader/<mat>.props.txt lives (#2615).
     static readonly string[] ResourceRoots =
     {
         "Data/Textures",
         "Data/SysTextures",
-        "Data/StaticMeshes",
     };
 
     sealed class Source
