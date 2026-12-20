@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// #2598 Sonic Focus: superseded PlayAfter schedules must not fire RELEASE for a newer cast.
@@ -13,6 +15,13 @@ public sealed class Issue2598CastScheduleEditModeTests
 
     GameObject _root;
     PlayerEntity _caster;
+
+    [OneTimeSetUp]
+    public void BindProductionTables()
+    {
+        EditModeSkillgrp.Bind();
+        TablePacketServices.SkillNames.Initialize();
+    }
 
     [SetUp]
     public void SetUp()
@@ -43,15 +52,23 @@ public sealed class Issue2598CastScheduleEditModeTests
         return dto;
     }
 
+    static void BeginCastSound(Entity caster, MagicSkillUseDto dto)
+    {
+        // EditMode has skillsoundgrp rows but not streamed audio clips; missing-asset logs are expected.
+        LogAssert.Expect(LogType.Error, new Regex(
+            "\\[SkillCastSound\\] missing clip .* skill=" + dto.SkillId + " "));
+        SkillCastSound.OnMagicSkillUse(caster, dto);
+    }
+
     [Test]
     public void Recast_invalidates_stale_release_timer()
     {
-        SkillCastSound.OnMagicSkillUse(_caster, Use(8, 756));
+        BeginCastSound(_caster, Use(8, 756));
         Assert.GreaterOrEqual(_delayed.Count, 1, "RELEASE timer scheduled");
         int countAfterFirst = _delayed.Count;
         (float firstDelay, Action firstRelease) = _delayed[0];
 
-        SkillCastSound.OnMagicSkillUse(_caster, Use(8, 900));
+        BeginCastSound(_caster, Use(8, 900));
         Assert.Greater(_delayed.Count, countAfterFirst, "second cast schedules its own timers");
 
         bool threw = false;
@@ -71,7 +88,7 @@ public sealed class Issue2598CastScheduleEditModeTests
     [Test]
     public void EndCast_invalidates_pending_release()
     {
-        SkillCastSound.OnMagicSkillUse(_caster, Use(7, 1596));
+        BeginCastSound(_caster, Use(7, 1596));
         Action release = _delayed[0].action;
         SkillCastSound.EndCast(42);
         release();
