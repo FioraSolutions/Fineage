@@ -22,12 +22,12 @@ public static partial class AnimationPacketServices
     public static PlayerAnimationController PlayerAnimation =>
         _playerAnimation != null
             ? _playerAnimation
-            : PacketServicesGameResolve.Resolve<PlayerAnimationController>() ?? LegacyPlayerAnimationInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<PlayerAnimationController>() ?? LegacyPlayerAnimationInstance();
 
     public static StriderRideService StriderRide =>
         _striderRide != null
             ? _striderRide
-            : PacketServicesGameResolve.Resolve<StriderRideService>() ?? LegacyStriderRideInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<StriderRideService>() ?? LegacyStriderRideInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
 

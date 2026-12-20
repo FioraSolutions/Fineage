@@ -34,7 +34,7 @@ public static class ShortcutPacketServices
     public static PlayerActions Actions =>
         (_actions as UnityEngine.Object) != null
             ? _actions
-            : PacketServicesGameResolve.Resolve<PlayerActions>() ?? LegacyPlayerActionsInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<PlayerActions>() ?? LegacyPlayerActionsInstance();
 
     public static PlayerShortcuts Shortcuts =>
         _shortcuts != null ? _shortcuts : LegacyPlayerShortcutsInstance();

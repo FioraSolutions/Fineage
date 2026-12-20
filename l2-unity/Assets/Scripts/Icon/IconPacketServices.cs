@@ -16,7 +16,7 @@ public static class IconPacketServices
     public static IconManager Icons =>
         _icons != null
             ? _icons
-            : PacketServicesGameResolve.Resolve<IconManager>() ?? LegacyIconManagerInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<IconManager>() ?? LegacyIconManagerInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static IconManager LegacyIconManagerInstance() => IconManager.Instance;

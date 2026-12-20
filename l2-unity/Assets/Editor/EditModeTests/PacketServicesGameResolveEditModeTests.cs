@@ -44,4 +44,23 @@ public sealed class PacketServicesGameResolveEditModeTests
         var ex = Assert.Throws<VContainerException>(() => { var _ = PacketServicesGameResolve.Resolve<TargetManager>(); });
         StringAssert.Contains(nameof(TargetManager), ex.Message);
     }
+
+    [Test]
+    public void ResolveIfRegistered_returns_null_when_type_is_not_registered()
+    {
+        App.GameContainer = new ContainerBuilder().Build();
+        Assert.IsNull(PacketServicesGameResolve.ResolveIfRegistered<PositionValidationController>());
+    }
+
+    [Test]
+    public void ResolveIfRegistered_returns_the_instance_when_registered()
+    {
+        var go = new UnityEngine.GameObject("pvc");
+        var pvc = go.AddComponent<PositionValidationController>();
+        var container = new ContainerBuilder();
+        container.RegisterComponent(pvc);
+        App.GameContainer = container.Build();
+        Assert.AreSame(pvc, PacketServicesGameResolve.ResolveIfRegistered<PositionValidationController>());
+        UnityEngine.Object.DestroyImmediate(go);
+    }
 }

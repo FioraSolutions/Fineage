@@ -22,7 +22,7 @@ public static class GlobalEffectsPacketServices
     public static EffectManager Effects =>
         _effects != null
             ? _effects
-            : PacketServicesGameResolve.Resolve<EffectManager>() ?? LegacyEffectManagerInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<EffectManager>() ?? LegacyEffectManagerInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static EffectManager LegacyEffectManagerInstance() => EffectManager.Instance;

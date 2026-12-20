@@ -16,7 +16,7 @@ public static class DragIconPacketServices
     public static DragIcon Icon =>
         (_icon as UnityEngine.Object) != null
             ? _icon
-            : PacketServicesGameResolve.Resolve<DragIcon>() ?? LegacyDragIconInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<DragIcon>() ?? LegacyDragIconInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static DragIcon LegacyDragIconInstance() => DragIcon.Instance;

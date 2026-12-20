@@ -16,7 +16,7 @@ public static class PlayerStatePacketServices
     public static PlayerStateMachine PlayerState =>
         _playerState != null
             ? _playerState
-            : PacketServicesGameResolve.Resolve<PlayerStateMachine>() ?? LegacyPlayerStateInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<PlayerStateMachine>() ?? LegacyPlayerStateInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static PlayerStateMachine LegacyPlayerStateInstance() => PlayerStateMachine.Instance;

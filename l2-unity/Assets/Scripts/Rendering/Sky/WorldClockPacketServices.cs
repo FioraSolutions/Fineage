@@ -16,7 +16,7 @@ public static class WorldClockPacketServices
     public static WorldClock Clock =>
         _clock != null
             ? _clock
-            : PacketServicesGameResolve.Resolve<WorldClock>() ?? LegacyWorldClockInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<WorldClock>() ?? LegacyWorldClockInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static WorldClock LegacyWorldClockInstance() => WorldClock.Instance;

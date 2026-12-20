@@ -16,7 +16,7 @@ public static class MusicPacketServices
     public static MusicManager Music =>
         _music != null
             ? _music
-            : PacketServicesGameResolve.Resolve<MusicManager>() ?? LegacyMusicInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<MusicManager>() ?? LegacyMusicInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static MusicManager LegacyMusicInstance() => MusicManager.Instance;

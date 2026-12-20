@@ -16,7 +16,7 @@ public static partial class CombatPacketServices
     public static CombatFacingService Facing =>
         _facing != null
             ? _facing
-            : PacketServicesGameResolve.Resolve<CombatFacingService>() ?? LegacyFacingInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<CombatFacingService>() ?? LegacyFacingInstance();
 
     /// <summary>Non-null facing service; may spawn a host object when none is registered yet.</summary>
 

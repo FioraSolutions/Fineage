@@ -18,7 +18,7 @@ public static class ObjectPoolPacketServices
     public static IPoolManager Pool =>
         (_pool as UnityEngine.Object) != null
             ? _pool
-            : PacketServicesGameResolve.Resolve<ObjectPoolManager>() ?? LegacyPoolInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<ObjectPoolManager>() ?? LegacyPoolInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static IPoolManager LegacyPoolInstance() => ObjectPoolManager.Instance;

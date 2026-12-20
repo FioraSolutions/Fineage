@@ -24,12 +24,12 @@ public static class NameplatePacketServices
     public static NameplatesManager Nameplates =>
         _nameplates != null
             ? _nameplates
-            : PacketServicesGameResolve.Resolve<NameplatesManager>() ?? LegacyNameplatesInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<NameplatesManager>() ?? LegacyNameplatesInstance();
 
     public static LobbyNameplatesManager LobbyNameplates =>
         _lobbyNameplates != null
             ? _lobbyNameplates
-            : PacketServicesGameResolve.Resolve<LobbyNameplatesManager>() ?? LegacyLobbyNameplatesInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<LobbyNameplatesManager>() ?? LegacyLobbyNameplatesInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static NameplatesManager LegacyNameplatesInstance() => NameplatesManager.Instance;

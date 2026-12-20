@@ -16,7 +16,7 @@ public static class CameraPacketServices
     public static CameraController Controller =>
         _camera != null
             ? _camera
-            : PacketServicesGameResolve.Resolve<CameraController>() ?? LegacyCameraInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<CameraController>() ?? LegacyCameraInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static CameraController LegacyCameraInstance() => CameraController.Instance;

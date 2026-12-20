@@ -16,7 +16,7 @@ public static class TargetPacketServices
     public static TargetManager Targets =>
         _targets != null
             ? _targets
-            : PacketServicesGameResolve.Resolve<TargetManager>() ?? LegacyTargetManagerInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<TargetManager>() ?? LegacyTargetManagerInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static TargetManager LegacyTargetManagerInstance() => TargetManager.Instance;

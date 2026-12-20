@@ -22,7 +22,7 @@ public static class DispatcherPacketServices
         {
             if (_dispatcher != null)
                 return _dispatcher;
-            UnityMainThreadDispatcher resolved = PacketServicesGameResolve.Resolve<UnityMainThreadDispatcher>();
+            UnityMainThreadDispatcher resolved = PacketServicesGameResolve.ResolveIfRegistered<UnityMainThreadDispatcher>();
             if (resolved != null)
                 return resolved;
 #pragma warning disable CS0618 // Locator fallback until scene bind

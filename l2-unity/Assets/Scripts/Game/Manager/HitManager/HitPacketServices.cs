@@ -16,7 +16,7 @@ public static class HitPacketServices
     public static HitManager Hits =>
         _hits != null
             ? _hits
-            : PacketServicesGameResolve.Resolve<HitManager>() ?? LegacyHitManagerInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<HitManager>() ?? LegacyHitManagerInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static HitManager LegacyHitManagerInstance() => HitManager.Instance;

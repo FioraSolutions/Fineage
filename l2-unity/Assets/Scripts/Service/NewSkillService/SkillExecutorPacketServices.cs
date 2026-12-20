@@ -16,7 +16,7 @@ public static class SkillExecutorPacketServices
     public static SkillExecutor Executor =>
         _executor != null
             ? _executor
-            : PacketServicesGameResolve.Resolve<SkillExecutor>() ?? LegacySkillExecutorInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<SkillExecutor>() ?? LegacySkillExecutorInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static SkillExecutor LegacySkillExecutorInstance() => SkillExecutor.Instance;
