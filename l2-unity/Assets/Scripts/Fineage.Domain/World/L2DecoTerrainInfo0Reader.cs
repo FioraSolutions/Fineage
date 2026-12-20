@@ -67,10 +67,22 @@ public static class L2DecoTerrainInfo0Reader
         if (string.IsNullOrEmpty(terrainInfo0Path) || !File.Exists(terrainInfo0Path))
             throw new FileNotFoundException("[Interlude deco] TerrainInfo0.txt missing for " + mapName, terrainInfo0Path);
 
+        return LoadFromText(mapName, File.ReadAllText(terrainInfo0Path), terrainInfo0Path);
+    }
+
+    /// <summary>Parse committed <c>TerrainInfo0.txt</c> text (Resources or editor file).</summary>
+    public static TerrainMeta LoadFromText(string mapName, string text, string sourceLabel = "TerrainInfo0.txt")
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            throw new InvalidDataException(
+                "[Interlude terrain] " + mapName + ": empty TerrainInfo0 at " + sourceLabel);
+        }
+
         var meta = new TerrainMeta { MapName = mapName };
         var quadWords = new Dictionary<int, int>();
 
-        foreach (string raw in File.ReadLines(terrainInfo0Path))
+        foreach (string raw in text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
         {
             string line = raw.Trim();
             if (line.StartsWith("GeneratedSectorCounter=", StringComparison.Ordinal))
@@ -79,7 +91,7 @@ public static class L2DecoTerrainInfo0Reader
                 if (!int.TryParse(valueText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int counter) || counter <= 0)
                 {
                     throw new InvalidDataException(
-                        "[Interlude terrain] " + mapName + ": invalid GeneratedSectorCounter in " + terrainInfo0Path);
+                        "[Interlude terrain] " + mapName + ": invalid GeneratedSectorCounter in " + sourceLabel);
                 }
 
                 meta.GeneratedSectorCounter = counter;
@@ -107,10 +119,10 @@ public static class L2DecoTerrainInfo0Reader
         if (meta.GeneratedSectorCounter <= 0)
         {
             throw new InvalidDataException(
-                "[Interlude terrain] " + mapName + ": TerrainInfo0.txt has no GeneratedSectorCounter (" + terrainInfo0Path + ").");
+                "[Interlude terrain] " + mapName + ": TerrainInfo0.txt has no GeneratedSectorCounter (" + sourceLabel + ").");
         }
 
-        meta.QuadVisibilityWords = FinalizeQuadVisibility(terrainInfo0Path, quadWords);
+        meta.QuadVisibilityWords = FinalizeQuadVisibility(sourceLabel, quadWords);
         return meta;
     }
 
