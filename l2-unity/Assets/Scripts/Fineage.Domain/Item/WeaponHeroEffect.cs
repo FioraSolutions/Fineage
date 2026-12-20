@@ -41,7 +41,7 @@ public readonly struct WeaponHeroHandEffect
     public static WeaponHeroHandEffect None => default;
 }
 
-public static class WeaponHeroEffect
+public static partial class WeaponHeroEffect
 {
     /// <summary>Interlude weapongrp_interlude.txt column indices (0-based).</summary>
     public const int InterludeIsHero = 56;
@@ -50,7 +50,11 @@ public static class WeaponHeroEffect
     public const int InterludeJunk1A0 = 60;
     public const int InterludeJunk1B0 = 65;
 
-    public const float UuToMeters = 0.01f;
+    /// <summary>
+    /// Weapon-local UU from weapongrp (junk1A/B), same contract as <see cref="EnchantGlow.UuToMeters"/>
+    /// and imported LineageWeapons meshes — not world static-mesh FBX scale (0.019).
+    /// </summary>
+    public const float UuToMeters = EnchantGlow.UuToMeters;
 
     public static bool TryParseInterludeRow(
         string[] cols,

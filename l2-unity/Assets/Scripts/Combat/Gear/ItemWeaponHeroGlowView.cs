@@ -24,7 +24,7 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
         string effectKey = handEffect.LineageEffectName + "|" + resourcesPath;
         if (_liveEffect != null && _liveEffectKey == effectKey)
         {
-            ApplyAttach(_anchor != null ? _anchor.transform : transform, handEffect.Attach);
+            ApplyAttach(_anchor != null ? _anchor.transform : transform, handEffect.Attach, transform);
             return;
         }
 
@@ -54,7 +54,7 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
 
         _liveEffect = instance;
         _liveEffectKey = effectKey;
-        ApplyAttach(_anchor.transform, handEffect.Attach);
+        ApplyAttach(_anchor.transform, handEffect.Attach, transform);
     }
 
     public void Clear()
@@ -85,18 +85,21 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
         _anchor.transform.localScale = Vector3.one;
     }
 
-    static void ApplyAttach(Transform anchor, WeaponHeroAttach attach)
+    static void ApplyAttach(Transform anchor, WeaponHeroAttach attach, Transform weaponRoot)
     {
         if (anchor == null)
             return;
 
-        anchor.localPosition = new Vector3(
-            attach.OffsetX * WeaponHeroEffect.UuToMeters,
-            attach.OffsetY * WeaponHeroEffect.UuToMeters,
-            attach.OffsetZ * WeaponHeroEffect.UuToMeters);
-        float sx = attach.ScaleX;
-        float sy = attach.ScaleY;
-        anchor.localScale = new Vector3(sx, sy, sy);
+        WeaponHeroEffect.TryComputeAnchorLocalPose(
+            attach,
+            weaponRoot,
+            out Vector3 localPosition,
+            out Quaternion localRotation,
+            out Vector3 localScale);
+
+        anchor.localPosition = localPosition;
+        anchor.localRotation = localRotation;
+        anchor.localScale = localScale;
     }
 
     static BaseEffect LoadPrefab(string resourcesPath)

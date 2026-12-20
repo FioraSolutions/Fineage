@@ -23,7 +23,8 @@ Classic `Enchanted={{…}}` uses the same tuple order: `[mesh];{scale XYZ};{offs
 
 - Level table: `EnchantGlow.DefaultLevels` (weapon blue +4..+9, red/gold +10..+16+) — same hues as retail `env.int` `Enchant0..` steps cited on MaxCheaters/Zone-Game.
 - Mesh aura texture: `LineageEffectsTextures.fx_m_t0063` (scrolling additive on `rangesample` UVs).
-- Hero weapons: separate `effA` → `LineageEffect.e_u092_*` (`ItemWeaponHeroGlowView`), not the +4..+16 rangesample path.
+- Hero weapons: separate `effA` / `effB` → `LineageEffect.e_u092_*` (`ItemWeaponHeroGlowView`), not the +4..+16 rangesample path.
+- Hero attach: `junk1A[0..2]` = Location **X/Y/Z** (UU, UE weapon space); `junk1A[3..4]` = DrawScale **X/Y** on the effect. Same axis convention as enchant offsets: **X along blade**, Y width, Z thickness. Runtime maps through `EnchantGlow.MapUeWeaponOffsetToLocal` + `Quaternion.FromToRotation(Vector3.right, lengthAxis)` (parity with `ItemEnchantGlowView`).
 
 ## Unity placement (`EnchantGlow` + `ItemEnchantGlowView`)
 
