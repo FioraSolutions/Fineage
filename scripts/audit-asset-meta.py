@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Summarize and verify l2-unity .meta import settings (#2418 phase 1).
+"""Summarize and verify l2-unity .meta import settings (#2418).
+
+Phase 1: TextureImporter / ModelImporter / AudioImporter policy drift.
+Phase 2: GPU compression + mip coverage, embedded Mesh Read/Write in .asset files.
 
 Uses ImportPolicy/asset-import-rules.json via scripts/lib/asset_import_policy.py.
 """
@@ -16,9 +19,17 @@ from pathlib import Path
 _REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_REPO / "scripts" / "lib"))
 
+from embedded_mesh_readable import (  # noqa: E402
+    asset_contains_mesh_document,
+    embedded_mesh_readable_expectation,
+    iter_embedded_mesh_policy_assets,
+    mesh_readable_values_in_asset,
+)
+
 from asset_import_policy import (  # noqa: E402
     AUDIO_EXTENSIONS,
     L2_UNITY,
+    TEXTURE_FORMAT_ID,
     MODEL_EXTENSIONS,
     TEXTURE_EXTENSIONS,
     build_audio_expectation,
@@ -40,6 +51,21 @@ from asset_import_policy import (  # noqa: E402
 )
 
 AUDIO_LOAD_NAMES = {0: "DecompressOnLoad", 1: "CompressedInMemory", 2: "Streaming"}
+
+# Standalone VRAM order-of-magnitude (bytes per texel at mip0; mips add ~33%).
+_FMT_BYTES_PER_TEXEL: dict[str, float] = {
+    "RGBA32": 4.0,
+    "DXT1": 0.5,
+    "DXT5": 1.0,
+    "BC4": 0.5,
+    "BC5": 1.0,
+    "BC7": 1.0,
+    "ASTC_4x4": 1.0,
+    "ASTC_5x5": 0.64,
+    "ASTC_6x6": 0.44,
+    "ETC2_RGBA8": 1.0,
+}
+TEXTURE_FORMAT_REV = {v: k for k, v in TEXTURE_FORMAT_ID.items()}
 
 
 def _scan_raw_metas() -> dict[str, int]:
@@ -159,9 +185,76 @@ def _policy_summary(rules: dict) -> dict:
     }
 
 
-def summary_text(raw: dict, policy: dict, rules: dict) -> str:
+def _phase2_texture_summary(rules: dict) -> dict:
+    by_rule_fmt: Counter[tuple[str, str]] = Counter()
+    mip_policy_miss = 0
+    vram_mip0_bytes = 0.0
+    uncompressed_standalone = 0
+
+    for asset in iter_policy_texture_paths():
+        rel = posix_path(asset)
+        if rel.endswith(".asset"):
+            continue
+        meta = asset.with_suffix(asset.suffix + ".meta")
+        if not meta.is_file():
+            continue
+        expectation = build_texture_expectation(rel, rules, asset)
+        if expectation is None:
+            continue
+        text = meta.read_text(encoding="utf-8")
+        current = read_texture_meta_values(text)
+        if current["enableMipMap"] != (1 if expectation.mipmaps else 0):
+            mip_policy_miss += 1
+        stand = current["platforms"].get("Standalone")
+        if stand:
+            fmt = TEXTURE_FORMAT_REV.get(stand["textureFormat"], str(stand["textureFormat"]))
+            by_rule_fmt[(expectation.rule_id, fmt)] += 1
+            want = expectation.platforms["Standalone"]
+            if stand["textureCompression"] == 0 and expectation.rule_id != "ui-icon":
+                uncompressed_standalone += 1
+            side = min(int(stand["maxTextureSize"]), 2048)
+            bpp = _FMT_BYTES_PER_TEXEL.get(fmt, 1.0)
+            vram_mip0_bytes += side * side * bpp
+
+    return {
+        "standaloneFormatByRule": {f"{rule}:{fmt}": count for (rule, fmt), count in by_rule_fmt.items()},
+        "mipPolicyMismatch": mip_policy_miss,
+        "standaloneUncompressedNonIcon": uncompressed_standalone,
+        "estimatedStandaloneMip0MiB": round(vram_mip0_bytes / (1024 * 1024), 1),
+    }
+
+
+def _phase2_embedded_mesh_summary(rules: dict) -> dict:
+    by_rule: Counter[str] = Counter()
+    readable_mesh_docs = 0
+    governed_mesh_docs = 0
+
+    for path in iter_embedded_mesh_policy_assets(rules):
+        rel = posix_path(path.resolve())
+        expectation = embedded_mesh_readable_expectation(rel, rules)
+        if expectation is None:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        if not asset_contains_mesh_document(text):
+            continue
+        governed_mesh_docs += 1
+        by_rule[expectation.rule_id] += 1
+        if any(value == 1 for value in mesh_readable_values_in_asset(text)):
+            readable_mesh_docs += 1
+
+    return {
+        "governedMeshDocuments": governed_mesh_docs,
+        "readableMeshDocuments": readable_mesh_docs,
+        "byRule": dict(by_rule),
+    }
+
+
+def summary_text(raw: dict, policy: dict, rules: dict, phase2: dict | None = None) -> str:
     lines = [
-        "=== Asset .meta audit (#2418 phase 1) ===",
+        "=== Asset .meta audit (#2418) ===",
         "",
         "Textures (raw scan under Assets/):",
         f"  total TextureImporter metas: {raw['texture_total']}",
@@ -204,6 +297,24 @@ def summary_text(raw: dict, policy: dict, rules: dict) -> str:
             f"  meshes:   {policy['drift']['mesh']}",
         ]
     )
+    if phase2:
+        tex = phase2["textures"]
+        emb = phase2["embeddedMeshes"]
+        lines.extend(
+            [
+                "",
+                "Phase 2 — textures (GPU compression / mips, governed Tree):",
+                f"  mip policy mismatches: {tex['mipPolicyMismatch']}",
+                f"  Standalone uncompressed (excl. ui-icon): {tex['standaloneUncompressedNonIcon']}",
+                f"  est. Standalone mip0 VRAM sum: {tex['estimatedStandaloneMip0MiB']} MiB (cap sizes; BC/ASTC approx)",
+                "",
+                "Phase 2 — embedded Mesh in .asset files:",
+                f"  governed Mesh documents: {emb['governedMeshDocuments']}",
+                f"  still m_IsReadable: 1:    {emb['readableMeshDocuments']}",
+            ]
+        )
+        for rule_id, count in sorted(emb["byRule"].items()):
+            lines.append(f"    [{count}] {rule_id}")
     return "\n".join(lines) + "\n"
 
 
@@ -225,15 +336,19 @@ def main() -> int:
     rules = load_rules()
     raw = _scan_raw_metas()
     policy = _policy_summary(rules)
+    phase2 = {
+        "textures": _phase2_texture_summary(rules),
+        "embeddedMeshes": _phase2_embedded_mesh_summary(rules),
+    }
 
     if args.json:
         Path(args.json).write_text(
-            json.dumps({"raw": raw, "policy": policy}, indent=2, sort_keys=True) + "\n",
+            json.dumps({"raw": raw, "policy": policy, "phase2": phase2}, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
         )
 
     if args.summary or not args.check:
-        print(summary_text(raw, policy, rules), end="")
+        print(summary_text(raw, policy, rules, phase2), end="")
 
     drift_total = sum(policy["drift"].values())
     if args.check and drift_total:

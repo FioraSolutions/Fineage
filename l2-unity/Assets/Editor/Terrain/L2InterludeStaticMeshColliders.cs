@@ -486,22 +486,42 @@ public static class L2InterludeStaticMeshColliders
             return false;
         if (cached.indexFormat != expected.indexFormat)
             return false;
-        int[] cachedTris = cached.triangles;
-        int[] expectedTris = expected.triangles;
-        if (cachedTris.Length != expectedTris.Length)
-            return false;
-        for (int i = 0; i < cachedTris.Length; i++)
+        using (Mesh.MeshDataArray cachedData = Mesh.AcquireReadOnlyMeshData(cached))
+        using (Mesh.MeshDataArray expectedData = Mesh.AcquireReadOnlyMeshData(expected))
         {
-            if (cachedTris[i] != expectedTris[i])
+            if (cachedData.Length != 1 || expectedData.Length != 1)
                 return false;
-        }
-        Vector3[] cachedVerts = cached.vertices;
-        Vector3[] expectedVerts = expected.vertices;
-        for (int i = 0; i < cachedVerts.Length; i++)
-        {
-            if (cachedVerts[i] != expectedVerts[i])
+            Mesh.MeshData cachedMesh = cachedData[0];
+            Mesh.MeshData expectedMesh = expectedData[0];
+            if (cachedMesh.subMeshCount != expectedMesh.subMeshCount)
                 return false;
+            if (cachedMesh.vertexCount != expectedMesh.vertexCount)
+                return false;
+
+            var cachedVerts = new Vector3[cachedMesh.vertexCount];
+            var expectedVerts = new Vector3[expectedMesh.vertexCount];
+            cachedMesh.GetVertices(cachedVerts);
+            expectedMesh.GetVertices(expectedVerts);
+            for (int i = 0; i < cachedVerts.Length; i++)
+            {
+                if (cachedVerts[i] != expectedVerts[i])
+                    return false;
+            }
+
+            for (int sub = 0; sub < cachedMesh.subMeshCount; sub++)
+            {
+                int[] cachedTris = cachedMesh.GetIndices(sub);
+                int[] expectedTris = expectedMesh.GetIndices(sub);
+                if (cachedTris.Length != expectedTris.Length)
+                    return false;
+                for (int i = 0; i < cachedTris.Length; i++)
+                {
+                    if (cachedTris[i] != expectedTris[i])
+                        return false;
+                }
+            }
         }
+
         return true;
     }
 
