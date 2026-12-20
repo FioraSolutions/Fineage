@@ -140,7 +140,7 @@ public static class NpcAnimationClipBinder
     /// Monsters and other meshes with bare AnimTween locomotion only: treat fist/hand style suffix as unarmed
     /// when the table has no *_hand stance rows (e.g. wolf_anim Wait/Walk/run).
     /// </summary>
-    internal static string NormalizeWeaponSuffixForMesh(string meshAnim, string weaponSuffix, AnimTweenTable table)
+    public static string NormalizeWeaponSuffixForMesh(string meshAnim, string weaponSuffix, AnimTweenTable table)
     {
         if (table == null || string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(weaponSuffix))
             return weaponSuffix;
