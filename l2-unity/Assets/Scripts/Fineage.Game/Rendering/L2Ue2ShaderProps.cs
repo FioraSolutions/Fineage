@@ -30,7 +30,7 @@ public static class L2Ue2ShaderProps
     }
 
     static readonly Regex RefLine = new Regex(
-        @"^\s*(Diffuse|Material|Material1|Material2|Texture|SelfIllumination|Opacity|FallbackMaterial)\s*=\s*\w+'(?:[\w]+\.)*([\w]+)'",
+        @"^\s*(Diffuse|Material|Material1|Material2|Texture|SelfIllumination|Opacity|FallbackMaterial)\s*=\s*\w+'(?:[^'.\r\n]+\.)*([^'.\r\n]+)'",
         RegexOptions.Multiline);
 
     public static PropsInfo Analyze(string materialName, IReadOnlyDictionary<string, string> propsByName, int depth = 0)
