@@ -98,6 +98,7 @@ public sealed class UnifiedSkillCastPipelineVisualsEditModeTests
         SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(EmptyEffectClassSkill, 1, _ => true);
         Assert.AreEqual(SkillVisualStatus.Missing, resolution.Status);
         LogAssert.Expect(LogType.Error, new Regex("\\[SkillVisualDirector\\]|\\[SkillVisual\\].*missing"));
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillVisual\\] skillId=4548.*EffectManager is missing"));
         var caster = StubEntity(ObjectId);
         Assert.DoesNotThrow(() => SkillVisualPlayback.Play(caster, resolution, null, 0));
         UnityEngine.Object.DestroyImmediate(caster.gameObject);

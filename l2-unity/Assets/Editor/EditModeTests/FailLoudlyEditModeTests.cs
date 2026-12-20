@@ -115,6 +115,9 @@ public sealed class FailLoudlyEditModeTests
         UnityEngine.TestTools.LogAssert.Expect(
             UnityEngine.LogType.Error,
             new System.Text.RegularExpressions.Regex("\\[SkillVisualDirector\\]|\\[SkillVisual\\].*missing"));
+        UnityEngine.TestTools.LogAssert.Expect(
+            UnityEngine.LogType.Error,
+            new System.Text.RegularExpressions.Regex("\\[SkillVisual\\] skillId=4548.*EffectManager is missing"));
         Assert.DoesNotThrow(() => SkillVisualPlayback.Play(_caster, resolution, null, 0));
     }
 
