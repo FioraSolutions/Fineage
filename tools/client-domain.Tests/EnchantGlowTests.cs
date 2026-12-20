@@ -347,4 +347,30 @@ public class EnchantGlowTests
         Assert.True(ssStart > 0.30f, $"Saint Spear glow must sit on the upper shaft/spearhead (got start {ssStart:F3} m)");
         Assert.True(ssEnd > 0.80f, $"Saint Spear glow must cover the spearhead blade (got end {ssEnd:F3} m)");
     }
+
+    [Theory]
+    [InlineData(0.15f)]
+    [InlineData(0.34f)]
+    [InlineData(0.69f)]
+    [InlineData(1.2f)]
+    public void ComputeBladeWispMotion_fastest_wisp_fades_at_blade_tip(float bladeLen)
+    {
+        const float baseAlong = 0.05f;
+        EnchantGlow.ComputeBladeWispMotion(baseAlong, baseAlong + bladeLen,
+            out float center, out float spawnLen, out float lifetime, out float speedScale);
+
+        Assert.True(center - spawnLen * 0.5f >= baseAlong - 1e-5f);
+        float farthest = center + spawnLen * 0.5f + EnchantGlow.BladeWispMaxTravel(lifetime, speedScale);
+        Assert.True(farthest <= baseAlong + bladeLen + 1e-4f, "overrun: " + farthest);
+        Assert.InRange(lifetime, EnchantGlow.BladeWispMinLifetime - 1e-4f, EnchantGlow.BladeWispRetailLifetime + 1e-4f);
+        Assert.InRange(speedScale, 0f, 1f);
+    }
+
+    [Fact]
+    public void ComputeBladeWispMotion_keeps_retail_lifetime_when_blade_is_long_enough()
+    {
+        EnchantGlow.ComputeBladeWispMotion(0f, 5f, out _, out _, out float lifetime, out float speedScale);
+        Assert.Equal(EnchantGlow.BladeWispRetailLifetime, lifetime);
+        Assert.Equal(1f, speedScale);
+    }
 }

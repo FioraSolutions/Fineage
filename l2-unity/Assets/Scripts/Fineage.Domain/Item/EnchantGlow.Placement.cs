@@ -245,4 +245,75 @@ public static partial class EnchantGlow
             out scaleY,
             out scaleZ);
     }
+
+    /// <summary>Retail c_u004 StartVelocity.X upper bound (16 UU/s) in meters.</summary>
+    public const float BladeWispMaxStartSpeedMeters = 16f * UuToMeters;
+    /// <summary>Retail c_u004 StartVelocity.X lower bound (4 UU/s) in meters.</summary>
+    public const float BladeWispMinStartSpeedMeters = 4f * UuToMeters;
+    /// <summary>Retail c_u004 Acceleration.X upper bound (12 UU/s^2) in meters; worst case for tip overrun.</summary>
+    public const float BladeWispMaxAccelMeters = 12f * UuToMeters;
+    /// <summary>Retail c_u004 Acceleration.X midpoint (10 UU/s^2) in meters, used as the emitter force.</summary>
+    public const float BladeWispAccelMeters = 10f * UuToMeters;
+    /// <summary>Retail c_u004 LifetimeRange (2.0 s).</summary>
+    public const float BladeWispRetailLifetime = 2.0f;
+    /// <summary>Shortest wisp life we keep; below this the wisp is slowed (UE2 VelocityLoss-style) instead of cut.</summary>
+    public const float BladeWispMinLifetime = 0.9f;
+    /// <summary>Fraction of the glow blade (from its base) that spawns wisps; the rest is travel room up to the tip.</summary>
+    public const float BladeWispSpawnFraction = 0.55f;
+
+    /// <summary>
+    /// Fits c_u004 flame wisps to the glow blade (#2635). Retail Lifetime 2.0 s + StartVelocity 4..16 UU/s +
+    /// Acceleration 9..12 UU/s^2 travels ~56 UU, but in UE2 the emitter lives inside the weapon's scaled frame, so the
+    /// wisp dies at the blade tip. Here we derive lifetime and a speed scale from the real blade extent so the fastest
+    /// wisp spawned at the far end of the spawn band reaches the tip exactly when its alpha hits 0.
+    /// Inputs are positions along the blade axis (meters, same frame): glow mesh base and tip.
+    /// </summary>
+    public static void ComputeBladeWispMotion(
+        float bladeBaseAlongMeters,
+        float bladeTipAlongMeters,
+        out float spawnCenterAlongMeters,
+        out float spawnLengthMeters,
+        out float lifetime,
+        out float speedScale)
+    {
+        float len = bladeTipAlongMeters - bladeBaseAlongMeters;
+        if (len < 1e-4f)
+            len = 1e-4f;
+        spawnLengthMeters = len * BladeWispSpawnFraction;
+        spawnCenterAlongMeters = bladeBaseAlongMeters + spawnLengthMeters * 0.5f;
+        float travel = len - spawnLengthMeters;
+
+        float t = MaxBladeWispLifetimeForTravel(travel, BladeWispMaxStartSpeedMeters, BladeWispMaxAccelMeters);
+        if (t >= BladeWispRetailLifetime)
+        {
+            lifetime = BladeWispRetailLifetime;
+            speedScale = 1f;
+            return;
+        }
+
+        if (t >= BladeWispMinLifetime)
+        {
+            lifetime = t;
+            speedScale = 1f;
+            return;
+        }
+
+        lifetime = BladeWispMinLifetime;
+        float full = BladeWispMaxTravel(lifetime, 1f);
+        speedScale = full > 1e-6f ? travel / full : 0f;
+    }
+
+    /// <summary>Farthest a c_u004 wisp travels along the blade in <paramref name="lifetime"/> at the given speed scale.</summary>
+    public static float BladeWispMaxTravel(float lifetime, float speedScale)
+    {
+        return speedScale * (BladeWispMaxStartSpeedMeters * lifetime + 0.5f * BladeWispMaxAccelMeters * lifetime * lifetime);
+    }
+
+    static float MaxBladeWispLifetimeForTravel(float travel, float v, float a)
+    {
+        if (travel <= 0f)
+            return 0f;
+        // 0.5 a t^2 + v t - travel = 0
+        return (float)((-v + Math.Sqrt(v * v + 2.0 * a * travel)) / a);
+    }
 }

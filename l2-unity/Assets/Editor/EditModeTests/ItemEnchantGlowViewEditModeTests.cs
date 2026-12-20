@@ -129,6 +129,54 @@ public sealed class ItemEnchantGlowViewEditModeTests
         Assert.IsFalse(particles.gameObject.activeSelf, "Enchant +5 (<7) must hide enchant_particles");
     }
 
+    // #2635: c_u004 flame wisps must fade out at the glow blade tip, not trail past it.
+    [TestCase(2.0f, 1.5f, 10f, 16, TestName = "Wisps_stay_on_blade_sword_forgotten_blade_plus16")]
+    [TestCase(1.4f, 0.9f, 13.5f, 20, TestName = "Wisps_stay_on_blade_2hs_plus20")]
+    [TestCase(0.8f, 0.8f, 6f, 7, TestName = "Wisps_stay_on_blade_dagger_plus7")]
+    [TestCase(1.5f, 1.0f, 20f, 12, TestName = "Wisps_stay_on_blade_pole_plus12")]
+    public void Blade_wisps_fade_out_at_glow_blade_tip(float scaleX, float scaleYZ, float offsetX, int level)
+    {
+        var weapon = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        weapon.name = "blade_wisp_tip_test";
+        Object.DestroyImmediate(weapon.GetComponent<BoxCollider>());
+        weapon.transform.localScale = new Vector3(0.83f, 0.05f, 0.12f);
+
+        var view = weapon.AddComponent<ItemEnchantGlowView>();
+        EnchantGlowPlacement placement = EnchantGlowPlacement.From(
+            EnchantGlow.DefaultMesh, scaleX, scaleYZ, scaleYZ, offsetX, 0f, 0f);
+        ExpectMissingOfficialEnchantMeshLogIfPending();
+        view.ApplyWeapon(placement, level);
+
+        Transform glow = weapon.transform.Find(ItemEnchantGlowView.ChildName);
+        Transform particles = weapon.transform.Find(ItemEnchantGlowView.ParticlesChildName);
+        Assert.IsNotNull(glow);
+        Assert.IsNotNull(particles, "enchant_particles must exist at +" + level);
+
+        Vector3 axis = Vector3.right;
+        if (EnchantGlow.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out _, out _))
+            axis = lengthAxis;
+
+        EnchantGlow.MeasureGlowMesh(glow.GetComponent<MeshFilter>().sharedMesh, out float meshLenM, out float meshMinM);
+        float glowAlong = Vector3.Dot(glow.localPosition, axis);
+        float bladeBase = glowAlong + meshMinM * glow.localScale.x;
+        float bladeTip = glowAlong + (meshMinM + meshLenM) * glow.localScale.x;
+
+        var ps = particles.GetComponent<ParticleSystem>();
+        float spawnCenter = Vector3.Dot(particles.localPosition, axis);
+        float spawnHalf = ps.shape.scale.z * 0.5f;
+        float lifetime = ps.main.startLifetime.constant;
+        float vMax = ps.main.startSpeed.constantMax;
+        float accel = ps.forceOverLifetime.x.constant;
+        float farthest = spawnCenter + spawnHalf + vMax * lifetime + 0.5f * accel * lifetime * lifetime;
+
+        Assert.GreaterOrEqual(spawnCenter - spawnHalf, bladeBase - 0.001f, "wisps must spawn on the blade, not before its base");
+        Assert.LessOrEqual(farthest, bladeTip + 0.001f, "fastest wisp must fade out at the blade tip (lifetime/speed overrun)");
+        Assert.LessOrEqual(lifetime, EnchantGlow.BladeWispRetailLifetime + 1e-4f);
+        Assert.Greater(vMax, 0f);
+
+        Object.DestroyImmediate(weapon);
+    }
+
     [Test]
     public void Stormbringer_glow_world_extent_stays_near_blade_bounds()
     {
