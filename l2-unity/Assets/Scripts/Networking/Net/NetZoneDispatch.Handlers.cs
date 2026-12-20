@@ -329,7 +329,7 @@ public sealed partial class NetZoneDispatch
                 _ = (CrestDataNetMsg)packet.Body;
                 break;
             case NetOpcode.RelationChanged:
-                _ = (RelationChangedNetMsg)packet.Body;
+                _session.ApplyRelationChanged((RelationChangedNetMsg)packet.Body);
                 break;
             case NetOpcode.CastleInfo:
                 _ = (CastleInfoNetMsg)packet.Body;
