@@ -301,14 +301,14 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                 if (knownSpeedTree.Contains(matPath))
                     continue;
 
-                string expectedShader = L2Ue2MaterialChain.NeedsChainShader(eval)
-                    ? L2Ue2MaterialChain.ChainShaderName
-                    : role == L2StaticMeshMaterialRole.RoleTreeLeaf
-                        ? TreeLeafShaderName
-                        : role == L2StaticMeshMaterialRole.RoleDecoGrass
-                            ? L2Ue2MaterialApply.GrassShaderName
-                            : role == L2StaticMeshMaterialRole.RoleFlameAdd
-                                ? L2StaticMeshMaterialRole.FlameAddShaderName
+                string expectedShader = role == L2StaticMeshMaterialRole.RoleFlameAdd
+                    ? L2StaticMeshMaterialRole.FlameAddShaderName
+                    : L2Ue2MaterialChain.NeedsChainShader(eval)
+                        ? L2Ue2MaterialChain.ChainShaderName
+                        : role == L2StaticMeshMaterialRole.RoleTreeLeaf
+                            ? TreeLeafShaderName
+                            : role == L2StaticMeshMaterialRole.RoleDecoGrass
+                                ? L2Ue2MaterialApply.GrassShaderName
                                 : StaticMeshShaderName;
 
                 Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
