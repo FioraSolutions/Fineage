@@ -18,6 +18,7 @@ public partial class CharacterCreator
         gear.Initialize(-1, raceId);
         gear.SyncEquippedArmor(appearance);
         gear.SyncEquippedWeapons(appearance.RHand, appearance.LHand);
+        gear.SyncHeroWeaponGlows();
 
         return pawnObject;
     }

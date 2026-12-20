@@ -29,14 +29,43 @@ public class WeaponHeroEffectTests
     }
 
     [Fact]
-    public void TryParseInterludeRow_dual_hero_fist_has_distinct_hands()
+    public void TryParseInterludeRow_dual_hero_fist_6618_parses_interleaved_junk1_columns()
     {
         string[] cols = DualFist6618Columns();
-        Assert.True(WeaponHeroEffect.TryParseInterludeRow(cols, out _, out var right, out var left));
+        Assert.True(WeaponHeroEffect.TryParseInterludeRow(cols, out bool hero, out var right, out var left));
+        Assert.True(hero);
         Assert.Equal("LineageEffect.e_u092_h", right.LineageEffectName);
         Assert.Equal("LineageEffect.e_u092_h", left.LineageEffectName);
-        Assert.Equal(0f, right.Attach.OffsetY);
-        Assert.Equal(1f, left.Attach.OffsetY, 3);
+        Assert.Equal(0f, right.Attach.OffsetX, 3);
+        Assert.Equal(0f, right.Attach.OffsetY, 3);
+        Assert.Equal(0f, right.Attach.OffsetZ, 3);
+        Assert.Equal(1f, right.Attach.ScaleX, 3);
+        Assert.Equal(1f, right.Attach.ScaleY, 3);
+        Assert.Equal(0f, left.Attach.OffsetX, 3);
+        Assert.Equal(0f, left.Attach.OffsetY, 3);
+        Assert.Equal(0f, left.Attach.OffsetZ, 3);
+        Assert.Equal(1f, left.Attach.ScaleX, 3);
+        Assert.Equal(1f, left.Attach.ScaleY, 3);
+    }
+
+    [Fact]
+    public void TryParseInterludeRow_dual_hero_sword_6620_infinity_wing_preserves_both_hand_offsets_and_unit_scale()
+    {
+        string[] cols = DualSword6620Columns();
+        Assert.True(WeaponHeroEffect.TryParseInterludeRow(cols, out bool hero, out var right, out var left));
+        Assert.True(hero);
+        Assert.Equal("LineageEffect.e_u092_j", right.LineageEffectName);
+        Assert.Equal("LineageEffect.e_u092_j", left.LineageEffectName);
+        Assert.Equal(5f, right.Attach.OffsetX, 3);
+        Assert.Equal(0f, right.Attach.OffsetY, 3);
+        Assert.Equal(0f, right.Attach.OffsetZ, 3);
+        Assert.Equal(1f, right.Attach.ScaleX, 3);
+        Assert.Equal(1f, right.Attach.ScaleY, 3);
+        Assert.Equal(5f, left.Attach.OffsetX, 3);
+        Assert.Equal(0f, left.Attach.OffsetY, 3);
+        Assert.Equal(0f, left.Attach.OffsetZ, 3);
+        Assert.Equal(1f, left.Attach.ScaleX, 3);
+        Assert.Equal(1f, left.Attach.ScaleY, 3);
     }
 
     [Fact]
@@ -46,14 +75,18 @@ public class WeaponHeroEffectTests
         Assert.Equal(L2WorldUnits.UuToUnity, WeaponHeroEffect.UuToMeters);
     }
 
-    [Fact]
-    public void TryParseInterludeRow_non_hero_returns_false()
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public void TryParseInterludeRow_non_hero_sentinel_returns_false(string isHeroValue)
     {
         string[] cols = new string[90];
-        cols[WeaponHeroEffect.InterludeIsHero] = "0";
-        cols[WeaponHeroEffect.InterludeEffA] = "LineageEffect.e_u092_a";
-        Assert.False(WeaponHeroEffect.TryParseInterludeRow(cols, out bool hero, out _, out _));
+        cols[WeaponHeroEffect.InterludeIsHero] = isHeroValue;
+        cols[WeaponHeroEffect.InterludeEffA] = "LineageEffect.c_u004";
+        Assert.False(WeaponHeroEffect.TryParseInterludeRow(cols, out bool hero, out var right, out var left));
         Assert.False(hero);
+        Assert.False(right.Present);
+        Assert.False(left.Present);
     }
 
     static string[] InfinityBow6619Columns()
@@ -75,13 +108,35 @@ public class WeaponHeroEffectTests
         cols[WeaponHeroEffect.InterludeIsHero] = "1";
         cols[WeaponHeroEffect.InterludeEffA] = "LineageEffect.e_u092_h";
         cols[WeaponHeroEffect.InterludeEffB] = "LineageEffect.e_u092_h";
+        cols[WeaponHeroEffect.InterludeJunk1A0 + 0] = "0";
         cols[WeaponHeroEffect.InterludeJunk1A0 + 1] = "0";
-        cols[WeaponHeroEffect.InterludeJunk1B0 + 1] = "1";
+        cols[WeaponHeroEffect.InterludeJunk1A0 + 2] = "0";
         cols[WeaponHeroEffect.InterludeJunk1A0 + 3] = "0";
-        cols[WeaponHeroEffect.InterludeJunk1B0 + 0] = "1";
+        cols[WeaponHeroEffect.InterludeJunk1A0 + 4] = "0";
+        cols[WeaponHeroEffect.InterludeJunk1B0 + 0] = "0";
         cols[WeaponHeroEffect.InterludeJunk1B0 + 1] = "1";
         cols[WeaponHeroEffect.InterludeJunk1B0 + 2] = "1";
         cols[WeaponHeroEffect.InterludeJunk1B0 + 3] = "1";
+        cols[WeaponHeroEffect.InterludeJunk1B0 + 4] = "1";
+        return cols;
+    }
+
+    static string[] DualSword6620Columns()
+    {
+        var cols = new string[90];
+        cols[WeaponHeroEffect.InterludeIsHero] = "1";
+        cols[WeaponHeroEffect.InterludeEffA] = "LineageEffect.e_u092_j";
+        cols[WeaponHeroEffect.InterludeEffB] = "LineageEffect.e_u092_j";
+        cols[WeaponHeroEffect.InterludeJunk1A0 + 0] = "5";
+        cols[WeaponHeroEffect.InterludeJunk1A0 + 1] = "0";
+        cols[WeaponHeroEffect.InterludeJunk1A0 + 2] = "0";
+        cols[WeaponHeroEffect.InterludeJunk1A0 + 3] = "5";
+        cols[WeaponHeroEffect.InterludeJunk1A0 + 4] = "0";
+        cols[WeaponHeroEffect.InterludeJunk1B0 + 0] = "0";
+        cols[WeaponHeroEffect.InterludeJunk1B0 + 1] = "1";
+        cols[WeaponHeroEffect.InterludeJunk1B0 + 2] = "1";
+        cols[WeaponHeroEffect.InterludeJunk1B0 + 3] = "1";
+        cols[WeaponHeroEffect.InterludeJunk1B0 + 4] = "1";
         return cols;
     }
 }
