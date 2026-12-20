@@ -252,28 +252,35 @@ public static partial class L2AnimClipPipeline
     static void CopyNativeKeyframeShape(SerializedProperty src, SerializedProperty dst)
     {
         dst.FindPropertyRelative("time").floatValue = src.FindPropertyRelative("time").floatValue;
-        CopyVector4Property(src.FindPropertyRelative("value"), dst.FindPropertyRelative("value"));
-        CopyVector4Property(src.FindPropertyRelative("inSlope"), dst.FindPropertyRelative("inSlope"));
-        CopyVector4Property(src.FindPropertyRelative("outSlope"), dst.FindPropertyRelative("outSlope"));
-        dst.FindPropertyRelative("tangentMode").intValue = src.FindPropertyRelative("tangentMode").intValue;
-        dst.FindPropertyRelative("weightedMode").intValue = src.FindPropertyRelative("weightedMode").intValue;
-        CopyVector4Property(src.FindPropertyRelative("inWeight"), dst.FindPropertyRelative("inWeight"));
-        CopyVector4Property(src.FindPropertyRelative("outWeight"), dst.FindPropertyRelative("outWeight"));
+        CopyMatchingVectorProperty(src.FindPropertyRelative("value"), dst.FindPropertyRelative("value"));
+        CopyMatchingVectorProperty(src.FindPropertyRelative("inSlope"), dst.FindPropertyRelative("inSlope"));
+        CopyMatchingVectorProperty(src.FindPropertyRelative("outSlope"), dst.FindPropertyRelative("outSlope"));
+        SerializedProperty dstTangent = dst.FindPropertyRelative("tangentMode");
+        SerializedProperty srcTangent = src.FindPropertyRelative("tangentMode");
+        if (dstTangent != null && srcTangent != null)
+            dstTangent.intValue = srcTangent.intValue;
+        SerializedProperty dstWeighted = dst.FindPropertyRelative("weightedMode");
+        SerializedProperty srcWeighted = src.FindPropertyRelative("weightedMode");
+        if (dstWeighted != null && srcWeighted != null)
+            dstWeighted.intValue = srcWeighted.intValue;
+        CopyMatchingVectorProperty(src.FindPropertyRelative("inWeight"), dst.FindPropertyRelative("inWeight"));
+        CopyMatchingVectorProperty(src.FindPropertyRelative("outWeight"), dst.FindPropertyRelative("outWeight"));
     }
 
     static void ZeroNativeKeyframeSlopes(SerializedProperty key, bool rotation)
     {
         ZeroVector4Property(key.FindPropertyRelative("inSlope"));
         ZeroVector4Property(key.FindPropertyRelative("outSlope"));
-        key.FindPropertyRelative("tangentMode").intValue = 0;
-        key.FindPropertyRelative("weightedMode").intValue = 0;
+        SerializedProperty tangentMode = key.FindPropertyRelative("tangentMode");
+        if (tangentMode != null)
+            tangentMode.intValue = 0;
+        SerializedProperty weightedMode = key.FindPropertyRelative("weightedMode");
+        if (weightedMode != null)
+            weightedMode.intValue = 0;
         if (rotation)
         {
             ZeroVector4Property(key.FindPropertyRelative("inWeight"));
-            key.FindPropertyRelative("outWeight").FindPropertyRelative("x").floatValue = 0f;
-            key.FindPropertyRelative("outWeight").FindPropertyRelative("y").floatValue = 0f;
-            key.FindPropertyRelative("outWeight").FindPropertyRelative("z").floatValue = 0f;
-            key.FindPropertyRelative("outWeight").FindPropertyRelative("w").floatValue = 0f;
+            ZeroVector4Property(key.FindPropertyRelative("outWeight"));
         }
     }
 
@@ -305,20 +312,31 @@ public static partial class L2AnimClipPipeline
             v.FindPropertyRelative("z").floatValue);
     }
 
-    static void CopyVector4Property(SerializedProperty src, SerializedProperty dst)
+    /// <summary>KeyframeReduction clips may store Vector3-only value/slope fields (no w).</summary>
+    static void CopyMatchingVectorProperty(SerializedProperty src, SerializedProperty dst)
     {
-        dst.FindPropertyRelative("x").floatValue = src.FindPropertyRelative("x").floatValue;
-        dst.FindPropertyRelative("y").floatValue = src.FindPropertyRelative("y").floatValue;
-        dst.FindPropertyRelative("z").floatValue = src.FindPropertyRelative("z").floatValue;
-        dst.FindPropertyRelative("w").floatValue = src.FindPropertyRelative("w").floatValue;
+        if (src == null || dst == null)
+            return;
+        foreach (string axis in new[] { "x", "y", "z", "w" })
+        {
+            SerializedProperty srcAxis = src.FindPropertyRelative(axis);
+            SerializedProperty dstAxis = dst.FindPropertyRelative(axis);
+            if (srcAxis == null || dstAxis == null)
+                continue;
+            dstAxis.floatValue = srcAxis.floatValue;
+        }
     }
 
     static void ZeroVector4Property(SerializedProperty v)
     {
-        v.FindPropertyRelative("x").floatValue = 0f;
-        v.FindPropertyRelative("y").floatValue = 0f;
-        v.FindPropertyRelative("z").floatValue = 0f;
-        v.FindPropertyRelative("w").floatValue = 0f;
+        if (v == null)
+            return;
+        foreach (string axis in new[] { "x", "y", "z", "w" })
+        {
+            SerializedProperty axisProp = v.FindPropertyRelative(axis);
+            if (axisProp != null)
+                axisProp.floatValue = 0f;
+        }
     }
 }
 #endif

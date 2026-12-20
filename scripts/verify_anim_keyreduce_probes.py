@@ -26,9 +26,10 @@ FLOAT32_SLACK = 2e-6
 # Offline Hermite can differ slightly from Unity's curve evaluator on the same YAML.
 UNITY_EVAL_HEADROOM = 3 * FLOAT32_SLACK
 
-# Top-20 FBX meshes recompressed in PR #2477 (#2417 phase 1).
+# Unity KeyframeReduction reimport meshes (#2417): batch 1 PR #2477 + batch 2 PR following #2417.
 RECOMPRESS_2417_MESH_IDS = frozenset(
     {
+        # batch 1 (PR #2477)
         "a_teleporter_FElf_m00",
         "a_trader_FDarkelf_m00",
         "a_guard_FDarkelf_m00",
@@ -49,6 +50,56 @@ RECOMPRESS_2417_MESH_IDS = frozenset(
         "a_common_people_FDarkElf_m00",
         "a_trader_MDarkElf_m00",
         "a_patriarch_MElf_m00",
+        # batch 2 (#2417)
+        "a_common_peopleC_Mhuman_m00",
+        "a_fighterguild_master_FHuman_m00",
+        "a_fighterguild_teacher_FElf_m00",
+        "a_fighterguild_teacher_MElf_m00",
+        "a_guard_MElf_m00",
+        "a_hardin_MHuman_m00",
+        "a_hardins_pupil_FHuman_m00",
+        "a_hardins_pupil_MHuman_m00",
+        "a_mageguild_master_FHuman_m00",
+        "a_mageguild_teacher_FElf_m00",
+        "a_mageguild_teacher_MElf_m00",
+        "a_maidA_FHuman_m00",
+        "a_maidB_FHuman_m00",
+        "a_patriarch_MDarkElf_m00",
+        "a_traderA_MDwarf_m00",
+        "a_traderC_Fhuman_m00",
+        "a_traderC_Mhuman_m00",
+        "a_trader_FElf_m00",
+        "a_trader_MElf_m00",
+        "e_celebrant_MDwarf_m00",
+        "e_clergyman_FOrc_m00",
+        "e_clergyman_MDwarf_m00",
+        "e_clergyman_MOrc_m00",
+        "e_collector_master_MDwarf_m00",
+        "e_collector_teacher_FDwarf_m00",
+        "e_collector_teacher_MDwarf_m00",
+        "e_common_people_MDwarf_m00",
+        "e_common_people_MOrc_m00",
+        "e_elmore_guard_Mhuman_m00",
+        "e_fighterguild_teacher_MOrc_m00",
+        "e_mageguild_teacher_FOrc_m00",
+        "e_mine_master_MDwarf_m00",
+        "e_mine_teacher_FDwarf_m00",
+        "e_mine_teacher_MDwarf_m00",
+        "e_patriarch_MOrc_m00",
+        "e_smith_Fdwarf_m00",
+        "e_smith_master_MDwarf_m00",
+        "e_teleporter_FDwarf_m00",
+        "e_teleporter_FOrc_m00",
+        "e_traderA_FDwarf_m00",
+        "e_traderA_master_MDwarf_m00",
+        "e_traderB_FDwarf_m00",
+        "e_traderB_MDwarf_m00",
+        "e_traderB_master_MDwarf_m00",
+        "e_trader_FOrc_m00",
+        "e_trader_MOrc_m00",
+        "e_warehouse_keeper_FDwarf_m00",
+        "e_warehouse_master_MDwarf_m00",
+        "yeti_cute_m00",
     }
 )
 
