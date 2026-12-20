@@ -82,6 +82,7 @@ public static class PlayerSocialAnimApply
             return false;
         }
 
+        AnimatorOverrideControllerRuntime.MaterializeAfterInPlaceMutation(animator, oc);
         return true;
     }
 

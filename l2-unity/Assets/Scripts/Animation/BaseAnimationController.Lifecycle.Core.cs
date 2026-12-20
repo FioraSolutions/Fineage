@@ -24,15 +24,16 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         _base_motion["CastEnd"] = BASE_MOTION_END;
         _base_motion["MagicShoot"] = BASE_MOTION_MAGIC_SHOOT;
 
-        // Создаем экземпляр оверрайда на основе текущего контроллера
-        if (_animator.runtimeAnimatorController is not AnimatorOverrideController)
+        // Создаем экземпляр оверрайда на основе текущего контроллера (#2618: materialize on main thread before graph eval).
+        if (_animator.runtimeAnimatorController is AnimatorOverrideController existingOverride)
         {
-            _overrideController = new AnimatorOverrideController(_animator.runtimeAnimatorController);
-            _animator.runtimeAnimatorController = _overrideController;
+            _overrideController = existingOverride;
+            AnimatorOverrideControllerRuntime.MaterializeOnMainThread(_overrideController);
         }
         else
         {
-            _overrideController = (AnimatorOverrideController)_animator.runtimeAnimatorController;
+            _overrideController = AnimatorOverrideControllerRuntime.CreateRuntimeWrap(_animator.runtimeAnimatorController);
+            _animator.runtimeAnimatorController = _overrideController;
         }
 
         // Leave death/corpse pose behind when reusing from ObjectPool.
@@ -83,8 +84,29 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     void StepRunWatchdog()
     {
         IAnimationManager animations = AnimationPacketServices.Animations;
-        if (animations != null && TryGetAnimator())
-            animations.ExpireOverdueRun(_animator.GetInteger(AnimatorUtils.OBJECT_ID));
+        if (animations == null || !TryGetAnimator())
+            return;
+        if (!_animator.isActiveAndEnabled || _animator.runtimeAnimatorController == null)
+            return;
+        if (!TryGetObjectIdParameter(out int objectId))
+            return;
+        animations.ExpireOverdueRun(objectId);
+    }
+
+    bool TryGetObjectIdParameter(out int objectId)
+    {
+        objectId = 0;
+        AnimatorControllerParameter[] parameters = _animator.parameters;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            if (parameters[i].name != AnimatorUtils.OBJECT_ID
+                || parameters[i].type != AnimatorControllerParameterType.Int)
+                continue;
+            objectId = _animator.GetInteger(AnimatorUtils.OBJECT_ID);
+            return true;
+        }
+
+        return false;
     }
 
     protected void OnDestroy()

@@ -28,17 +28,60 @@ public static class NpcAnimationClipBinder
 
         // empty weapon is correct for fox/wolf/keltir — AnimTween unarmed rows, not a missing item.
         string weaponSuffix = WeaponSuffix(entity);
-        Bind(oc, meshStem, weaponSuffix);
+        AnimatorOverrideController built = GetOrBuildLocomotionOverride(oc, meshStem, weaponSuffix);
+        AnimatorOverrideControllerRuntime.AssignIfChanged(animator, built);
     }
 
+    /// <summary>Build-only entry for tests and editor tooling (does not touch an Animator).</summary>
     public static void Bind(AnimatorOverrideController oc, string meshStem, string weaponSuffix)
+    {
+        if (oc == null || string.IsNullOrEmpty(meshStem))
+            return;
+
+        AnimatorOverrideController built = GetOrBuildLocomotionOverride(oc, meshStem, weaponSuffix);
+        if (built == oc)
+            return;
+
+        var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(built.overridesCount);
+        built.GetOverrides(pairs);
+        oc.ApplyOverrides(pairs);
+        AnimatorOverrideControllerRuntime.MaterializeOnMainThread(oc);
+    }
+
+    static AnimatorOverrideController GetOrBuildLocomotionOverride(
+        AnimatorOverrideController source,
+        string meshStem,
+        string weaponSuffix)
+    {
+        return AnimatorOverrideControllerRuntime.GetOrBuildNpcLocomotionOverride(
+            source,
+            meshStem,
+            weaponSuffix,
+            draft => PopulateLocomotionOverrides(draft, meshStem, weaponSuffix, source));
+    }
+
+    /// <summary>Writes locomotion slots onto a draft override that is not yet bound to an animator.</summary>
+    public static void PopulateLocomotionOverrides(
+        AnimatorOverrideController draft,
+        string meshStem,
+        string weaponSuffix,
+        AnimatorOverrideController templateSource)
+    {
+        ApplyLocomotionBindings(draft, meshStem, weaponSuffix, templateSource ?? draft);
+    }
+
+    static void ApplyLocomotionBindings(
+        AnimatorOverrideController oc,
+        string meshStem,
+        string weaponSuffix,
+        AnimatorOverrideController template)
     {
         if (oc == null || string.IsNullOrEmpty(meshStem))
             return;
 
         var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
         oc.GetOverrides(overrides);
-        string clipHint = FirstClipName(overrides);
+        string clipHint = FirstClipName(overrides, template);
         string clipFileStem = PrefixBeforeAo(clipHint) ?? meshStem;
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
         AnimTweenTable table = TablePacketServices.AnimTweens;
@@ -77,6 +120,16 @@ public static class NpcAnimationClipBinder
             if (resolved != null)
                 oc[original] = resolved;
         }
+    }
+
+    static string FirstClipName(
+        List<KeyValuePair<AnimationClip, AnimationClip>> overrides,
+        AnimatorOverrideController template)
+    {
+        string fromOverrides = FirstClipName(overrides);
+        if (!string.IsNullOrEmpty(fromOverrides))
+            return fromOverrides;
+        return template != null ? template.name : null;
     }
 
     static string FirstClipName(List<KeyValuePair<AnimationClip, AnimationClip>> overrides)
