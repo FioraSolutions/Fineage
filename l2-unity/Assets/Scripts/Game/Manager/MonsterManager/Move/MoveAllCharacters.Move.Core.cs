@@ -36,25 +36,21 @@ public partial class MoveAllCharacters : MonoBehaviour, IMoveAllCharacters
             bool isMove = data.IsMove();
             MovementTarget movementTarget = data.GetMovementTarget();
 
-            if (isMove == true | data.IsEntity())
+            if (!isMove)
             {
-                if (movementTarget == null || !movementTarget.TryGetTarget(out Vector3 target))
-                {
-                    _removeListMove.Add(kvp.Key);
-                    continue;
-                }
-
-                if (isMove)
-                    moving++;
-                if (!TryQueueBurstRemoteMove(kvp.Key, target, data))
-                    MoveToPoint(kvp.Key, target, data);
-            }
-            else
-            {
-
                 _removeListMove.Add(kvp.Key);
+                continue;
             }
 
+            if (movementTarget == null || !movementTarget.TryGetTarget(out Vector3 target))
+            {
+                _removeListMove.Add(kvp.Key);
+                continue;
+            }
+
+            moving++;
+            if (!TryQueueBurstRemoteMove(kvp.Key, target, data))
+                MoveToPoint(kvp.Key, target, data);
         }
 
         CompleteBurstRemoteMoves();
