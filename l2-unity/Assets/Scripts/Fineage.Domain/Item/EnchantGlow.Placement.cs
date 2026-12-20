@@ -62,28 +62,55 @@ public static partial class EnchantGlow
             ParseFloat(oz, 0f));
     }
 
+    /// <summary>
+    /// Parses Interlude weapongrp_interlude.txt rangeA/rangeB + junk2A[6]/junk2B[6].
+    /// In retail Interlude weapongrp.dat, junk2A/junk2B layout depends on wpn_mesh_cnt (whether rangeB is present):
+    /// - 1-mesh (rangeB empty): junk2A = [ScaleA(3), OffsetA(3)], junk2B = unused.
+    /// - 2-mesh (rangeB present, duals &amp; fists): junk2A = [ScaleA(3), ScaleB(3)], junk2B = [OffsetA(3), OffsetB(3)].
+    /// </summary>
     public static bool TryParseInterludeRow(string[] cols, out EnchantGlowPlacement right, out EnchantGlowPlacement left)
     {
         right = EnchantGlowPlacement.None;
         left = EnchantGlowPlacement.None;
         if (cols == null || cols.Length <= InterludeOffsetBX + 2)
             return false;
-        right = ParseInterlude(
-            cols[InterludeRangeA],
-            Col(cols, InterludeScaleAX),
-            Col(cols, InterludeScaleAX + 1),
-            Col(cols, InterludeScaleAX + 2),
-            Col(cols, InterludeOffsetAX),
-            Col(cols, InterludeOffsetAX + 1),
-            Col(cols, InterludeOffsetAX + 2));
-        left = ParseInterlude(
-            cols[InterludeRangeB],
-            Col(cols, InterludeScaleBX),
-            Col(cols, InterludeScaleBX + 1),
-            Col(cols, InterludeScaleBX + 2),
-            Col(cols, InterludeOffsetBX),
-            Col(cols, InterludeOffsetBX + 1),
-            Col(cols, InterludeOffsetBX + 2));
+
+        string rangeA = Col(cols, InterludeRangeA);
+        string rangeB = Col(cols, InterludeRangeB);
+        bool hasLeft = EnchantGlowPlacement.IsMesh(rangeB);
+
+        if (hasLeft)
+        {
+            right = ParseInterlude(
+                rangeA,
+                Col(cols, InterludeScaleAX),
+                Col(cols, InterludeScaleAX + 1),
+                Col(cols, InterludeScaleAX + 2),
+                Col(cols, InterludeDualOffsetAX),
+                Col(cols, InterludeDualOffsetAX + 1),
+                Col(cols, InterludeDualOffsetAX + 2));
+            left = ParseInterlude(
+                rangeB,
+                Col(cols, InterludeDualScaleBX),
+                Col(cols, InterludeDualScaleBX + 1),
+                Col(cols, InterludeDualScaleBX + 2),
+                Col(cols, InterludeDualOffsetBX),
+                Col(cols, InterludeDualOffsetBX + 1),
+                Col(cols, InterludeDualOffsetBX + 2));
+        }
+        else
+        {
+            right = ParseInterlude(
+                rangeA,
+                Col(cols, InterludeScaleAX),
+                Col(cols, InterludeScaleAX + 1),
+                Col(cols, InterludeScaleAX + 2),
+                Col(cols, InterludeOffsetAX),
+                Col(cols, InterludeOffsetAX + 1),
+                Col(cols, InterludeOffsetAX + 2));
+            left = EnchantGlowPlacement.None;
+        }
+
         return right.Present || left.Present;
     }
 
@@ -122,17 +149,39 @@ public static partial class EnchantGlow
     }
 
     /// <summary>
-    /// Interlude rangesample is authored ~128 UU along X; procedural stand-in is 1 m (100 UU).
-    /// weapongrp scale multiplies the mesh native extent (UE DrawScale3D).
+    /// Interlude LineageWeapons.rangesample native diameter (~18 UU = 0.343 m at 52.5 UU/m).
     /// </summary>
-    public const float RangesampleNativeLengthUu = 128f;
+    public const float RangesampleNativeLengthUu = 18f;
 
     /// <summary>
-    /// Applies weapongrp DrawScale3D and Location offset; corrects for glow mesh pivot on the length axis.
+    /// Cross-section slimming factor on Y/Z for elongated blade weapons (swords, duals, daggers, poles)
+    /// so the spherical rangesample mesh forms a sleek blade-hugging aura (~0.09-0.18 m wide) instead of a 0.5 m oval.
     /// </summary>
-    /// <param name="glowMeshMinAlongLengthMeters">
-    /// Mesh-local min on the length axis (meters). Pivots at the hilt end so offset X is the glow start.
-    /// </param>
+    public const float CrossSectionScale = 0.34f;
+
+    /// <summary>
+    /// Uniform compact scale for isotropic/spherical weapon placements (fists, maces, staves, hammers)
+    /// so their aura remains spherical and hugs the fist/weapon head instead of being squashed into a blade bar.
+    /// </summary>
+    public const float SphericalScale = 0.72f;
+
+    /// <summary>
+    /// True when weapongrp encodes an isotropic/spherical aura (ScaleX ≈ ScaleY ≈ ScaleZ), as on fists,
+    /// maces, hammers, and staves. False for elongated blade/bow placements where ScaleX &gt; ScaleY/ScaleZ.
+    /// </summary>
+    public static bool IsSpherical(EnchantGlowPlacement placement)
+    {
+        float sx = placement.ScaleX != 0f ? Math.Abs(placement.ScaleX) : 1f;
+        float sy = placement.ScaleY != 0f ? Math.Abs(placement.ScaleY) : 1f;
+        float sz = placement.ScaleZ != 0f ? Math.Abs(placement.ScaleZ) : 1f;
+        float maxCross = Math.Max(sy, sz);
+        return sx <= maxCross * 1.08f;
+    }
+
+    /// <summary>
+    /// Converts weapongrp placement (scale XYZ, offset XYZ in UU) into weapon-local Unity transform.
+    /// Preserves isotropic spheres for fists/maces/staves while slimming blade cross-sections on swords/duals/spears.
+    /// </summary>
     public static void ComputeWeaponLocalTransform(
         EnchantGlowPlacement placement,
         float glowMeshLengthMeters,
@@ -144,22 +193,35 @@ public static partial class EnchantGlow
         out float scaleY,
         out float scaleZ)
     {
-        float ox = placement.OffsetX * UuToMeters;
-        float oy = placement.OffsetY * UuToMeters;
-        float oz = placement.OffsetZ * UuToMeters;
+        float rawX = placement.ScaleX != 0f ? placement.ScaleX : 1f;
+        float rawY = placement.ScaleY != 0f ? placement.ScaleY : 1f;
+        float rawZ = placement.ScaleZ != 0f ? placement.ScaleZ : 1f;
 
-        scaleX = placement.ScaleX != 0f ? placement.ScaleX : 1f;
-        scaleY = placement.ScaleY != 0f ? placement.ScaleY : 1f;
-        scaleZ = placement.ScaleZ != 0f ? placement.ScaleZ : 1f;
-        if (glowMeshLengthMeters > 1e-6f)
+        // UE2 weapongrp Offset is in rangesample's pre-scale space (multiplied by DrawScale3D = ScaleX/Y/Z):
+        // e.g. Forgotten Blade (10*2.0=20 UU = +0.381m) sits on the blade instead of the grip,
+        // and Saint Spear (20*1.5=30 UU = +0.571m) sits on the spearhead instead of the middle of the shaft.
+        posX = placement.OffsetX * rawX * UuToMeters;
+        posY = placement.OffsetY * rawY * UuToMeters;
+        posZ = placement.OffsetZ * rawZ * UuToMeters;
+
+        if (IsSpherical(placement))
         {
-            float nativeMeters = RangesampleNativeLengthUu * UuToMeters;
-            scaleX *= nativeMeters / glowMeshLengthMeters;
+            scaleX = rawX * SphericalScale;
+            scaleY = rawY * SphericalScale;
+            scaleZ = rawZ * SphericalScale;
+            return;
         }
 
-        posX = ox - glowMeshMinAlongLengthMeters * scaleX;
-        posY = oy;
-        posZ = oz;
+        float maxCross = Math.Max(Math.Abs(rawY), Math.Abs(rawZ));
+        float aspect = maxCross > 1e-6f ? Math.Abs(rawX) / maxCross : 2f;
+        float t = (aspect - 1.08f) / (1.25f - 1.08f);
+        if (t < 0f) t = 0f;
+        else if (t > 1f) t = 1f;
+        float crossFactor = SphericalScale + (CrossSectionScale - SphericalScale) * t;
+
+        scaleX = rawX;
+        scaleY = rawY * crossFactor;
+        scaleZ = rawZ * crossFactor;
     }
 
     public static void ComputeWeaponLocalTransform(
