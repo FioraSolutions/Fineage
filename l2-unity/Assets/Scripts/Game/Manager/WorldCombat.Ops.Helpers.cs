@@ -31,6 +31,9 @@ public partial class WorldCombat : MonoBehaviour
 
         PlayerResourceCaps.EnsureMaxAtLeastCurrent(stats, status);
 
+        stats.Karma = pis.Karma;
+        status.PvpFlag = psi.PvpFlag;
+
         stats.CurrWeight = pis.CurrWeight;
         stats.MaxWeight = pis.MaxWeight;
 
@@ -129,8 +132,8 @@ public partial class WorldCombat : MonoBehaviour
                     ((PlayerStats) stats).MDef = attribute.value;
                     break;
                 case AttributeType.PVP_FLAG:
-                    break;
                 case AttributeType.KARMA:
+                    StatusUpdateSocialAttributes.TryApply(status, stats, attribute.id, attribute.value);
                     break;
                 case AttributeType.CUR_CP:
                     if (status is PlayerStatus playerCp)
