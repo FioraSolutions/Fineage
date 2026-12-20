@@ -30,7 +30,8 @@ public partial class CameraController : MonoBehaviour
         _lookAt = LookAtPoint();
         _lerpLookAt = _lookAt;
         _y = _pitchAngle;
-        _currentDistance = _camDistance;
+        _currentZoomOffsetUu = _desiredZoomOffsetUu;
+        _currentDistance = IdealOrbitDistanceMeters();
 
         _rootBone = _target.FindRecursive(child => child.tag == "Root");
         if (_rootBone != null)

@@ -45,7 +45,22 @@ public partial class CameraController
             throw new InvalidOperationException("[Camera] ControllerPacketServices.Input is not bound.");
 
         float scrollAxis = input.ZoomAxis;
-        _camDistance = Mathf.Clamp(_camDistance - scrollAxis * _zoomSpeed * 0.1f, _minDistance, _maxDistance);
+        if (Mathf.Approximately(scrollAxis, 0f))
+            return;
+
+        _desiredZoomOffsetUu = InterludeCameraZoom.ClampOffsetUu(
+            _desiredZoomOffsetUu - scrollAxis * InterludeCameraZoom.WheelStepUu);
+    }
+
+    private void AdvanceZoomDistance()
+    {
+        _currentZoomOffsetUu = InterludeCameraZoom.AdvanceCatchUpUu(
+            _currentZoomOffsetUu, _desiredZoomOffsetUu, Time.deltaTime);
+    }
+
+    float IdealOrbitDistanceMeters()
+    {
+        return InterludeCameraZoom.ViewDistanceMeters(_currentZoomOffsetUu, WorldScale);
     }
 
     private void UpdatePosition()
@@ -67,7 +82,8 @@ public partial class CameraController
             _lerpLookAt = _lookAt;
         }
 
-        float desiredDistance = _camDistance;
+        AdvanceZoomDistance();
+        float desiredDistance = IdealOrbitDistanceMeters();
         if (!_disableCollisionZoom)
         {
             if (_collisionDetector == null && _camera != null)
