@@ -119,7 +119,7 @@ public sealed class WeaponHeroGlowOrientationEditModeTests
     }
 
     [Test]
-    public void Bow_hero_glow_anchor_is_not_identity_when_blade_tilts()
+    public void Bow_hero_glow_effect_plus_x_follows_blade_when_weapon_root_yaws()
     {
         const int itemId = 6619;
         Assert.True(TryLoadHeroHandEffect(itemId, out WeaponHeroHandEffect handEffect));
@@ -134,9 +134,17 @@ public sealed class WeaponHeroGlowOrientationEditModeTests
         view.Apply(handEffect, itemId);
         Transform anchor = weapon.transform.Find(ItemWeaponHeroGlowView.AnchorName);
         Assert.IsNotNull(anchor);
-        Assert.False(
-            Quaternion.Angle(anchor.localRotation, Quaternion.identity) < 0.5f,
-            "Bow hero glow must align effect +X to bow length axis, not weapon-root identity");
+        Assert.True(
+            EnchantGlow.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out _, out _),
+            "bow blade axes");
+
+        Vector3 anchorBladeXWorld = anchor.rotation * Vector3.right;
+        Vector3 expectedWorld = (weapon.transform.rotation * lengthAxis).normalized;
+        float axisDot = Vector3.Dot(anchorBladeXWorld.normalized, expectedWorld);
+        Assert.Greater(
+            axisDot,
+            0.98f,
+            "Effect +X must track bow length in world space when the weapon root yaws");
 
         Object.DestroyImmediate(weapon);
     }
