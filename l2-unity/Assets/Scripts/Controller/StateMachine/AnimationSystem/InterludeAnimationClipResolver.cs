@@ -194,7 +194,19 @@ public static class InterludeAnimationClipResolver
             return null;
         }
 
-        string take = InterludeAnimResourceTakeTable.ResourcesTakeName(meshAnim, animTweenSequence);
+        if (!InterludeAnimResourceTakeTable.TryGetResourcesTakeName(meshAnim, animTweenSequence, out string take))
+        {
+            LogMissing(
+                "InterludeAnimResourceTake catalog row missing animTweenSequence=" + animTweenSequence
+                + " meshAnim=" + meshAnim
+                + " slotFamily=" + slotFamily
+                + " weaponSuffix=" + (string.IsNullOrEmpty(weaponSuffix) ? "(unarmed)" : weaponSuffix)
+                + " folderStem=" + folderStem
+                + " clipStem=" + clipFileStem,
+                InterludeAnimResourceTakeTable.CatalogPath);
+            return null;
+        }
+
         var expectedPaths = new List<string>(CreaturePackages.Length * 4);
         for (int p = 0; p < CreaturePackages.Length; p++)
         {

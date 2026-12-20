@@ -90,9 +90,10 @@ public static class NpcAnimationClipBinder
         string clipFileStem = PrefixBeforeAo(clipHint) ?? meshStem;
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
         AnimTweenTable table = TablePacketServices.AnimTweens;
+        string effectiveWeapon = NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, table);
         bool hasKnownWeaponStance = table != null
             && table.HasMeshAnimation(meshAnim)
-            && table.HasLocomotionForWeapon(meshAnim, weaponSuffix);
+            && table.HasLocomotionForWeapon(meshAnim, effectiveWeapon);
 
         for (int i = 0; i < overrides.Count; i++)
         {
@@ -111,7 +112,7 @@ public static class NpcAnimationClipBinder
             // rows in AnimTween. Skip absent optional slots when the mesh & stance exist in AnimTween; wait remains mandatory.
             if (hasKnownWeaponStance
                 && slot != "wait"
-                && !table.TryResolveLocomotionSequence(meshAnim, slot, weaponSuffix, out _))
+                && !table.TryResolveLocomotionSequence(meshAnim, slot, effectiveWeapon, out _))
                 continue;
 
             string hint = overrides[i].Value != null ? overrides[i].Value.name : original.name;
@@ -121,7 +122,7 @@ public static class NpcAnimationClipBinder
                 slotClipStem,
                 meshAnim,
                 slot,
-                weaponSuffix);
+                effectiveWeapon);
             if (resolved != null)
                 oc[original] = resolved;
         }
@@ -191,6 +192,21 @@ public static class NpcAnimationClipBinder
         int ao = clipName.IndexOf(".ao_", StringComparison.OrdinalIgnoreCase);
         if (ao > 0)
             return clipName.Substring(0, ao).ToLowerInvariant();
+        return null;
+    }
+
+    /// <summary>
+    /// Monsters and other meshes with bare AnimTween locomotion only: treat fist/hand style suffix as unarmed
+    /// when the table has no *_hand stance rows (e.g. wolf_anim Wait/Walk/run).
+    /// </summary>
+    public static string NormalizeWeaponSuffixForMesh(string meshAnim, string weaponSuffix, AnimTweenTable table)
+    {
+        if (table == null || string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(weaponSuffix))
+            return weaponSuffix;
+        if (table.HasLocomotionForWeapon(meshAnim, weaponSuffix))
+            return weaponSuffix;
+        if (!table.HasLocomotionForWeapon(meshAnim, null))
+            return weaponSuffix;
         return null;
     }
 
