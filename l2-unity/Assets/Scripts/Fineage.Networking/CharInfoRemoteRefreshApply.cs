@@ -10,7 +10,7 @@ public static class CharInfoRemoteRefreshApply
     public static void MergeForExistingRemote(
         CharInfoDto incoming,
         Status existingStatus,
-        PlayerStats existingStats,
+        Stats existingStats,
         bool existingDead)
     {
         if (incoming == null || existingStatus == null)
