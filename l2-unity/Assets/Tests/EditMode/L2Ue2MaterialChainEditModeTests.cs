@@ -198,7 +198,6 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
-    [Test]
     public void Combiner_use_mask_without_mask_uses_material1_alpha_in_shader()
     {
         var props = Props(
