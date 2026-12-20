@@ -1,7 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Builds the local inverse of a glove <c>e_Hand</c> AttachCoords transform for fist weapons (handness 7).
+/// Math helpers for glove <c>e_Hand</c> AttachCoords from Interlude UKX (effect socket on the glove mesh).
+/// Not used at runtime weapon attach — weapons stay identity-at-skeleton-socket (handness 7 / dualfist).
 /// </summary>
 public static class WeaponAttachFistGloveSocket
 {
