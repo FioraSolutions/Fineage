@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Drop StaticMeshes.prefab instances that do not map to a t3d StaticMeshActor.
+
+The bake saves one actor per Begin Actor Class=StaticMeshActor block. Stale prefabs
+sometimes retain extra mesh copies (same package.mesh at a near-duplicate transform) from
+an interrupted or merged bake. This tool keeps the official actor set in Meta/<tile>.t3d.
+
+Usage:
+  python3 scripts/prune_staticmeshes_prefab_from_t3d.py --tile 18_14 [--write]
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+UU_TO_UNITY = 1.0 / 52.5
+POS_TOL = 1.5  # metres in Unity space; covers Phase-A rotator round-trip
+
+
+def repo_root() -> Path:
+    return Path(__file__).resolve().parents[1]
+
+
+def ue_location_to_unity(local: tuple[float, float, float]) -> tuple[float, float, float]:
+    x, y, z = local
+    return (y * UU_TO_UNITY, z * UU_TO_UNITY, x * UU_TO_UNITY)
+
+
+def parse_t3d_actors(t3d_text: str) -> list[tuple[str, tuple[float, float, float]]]:
+    actors: list[tuple[str, tuple[float, float, float]]] = []
+    block_re = re.compile(
+        r"Begin Actor Class=StaticMeshActor Name=\S+\n(.*?)\nEnd Actor", re.S
+    )
+    for block in block_re.finditer(t3d_text):
+        body = block.group(1)
+        mesh_m = re.search(r"StaticMesh=StaticMesh'([^']+)'", body)
+        loc_m = re.search(
+            r"Location=\(X=([^,]+),Y=([^,]+),Z=([^)]+)\)", body
+        )
+        if not mesh_m or not loc_m:
+            continue
+        mesh = mesh_m.group(1)
+        loc = tuple(float(loc_m.group(i)) for i in (1, 2, 3))
+        actors.append((mesh, ue_location_to_unity(loc)))
+    return actors
+
+
+def dist3(a: tuple[float, float, float], b: tuple[float, float, float]) -> float:
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
+
+
+def split_yaml_documents(text: str) -> list[str]:
+    return [chunk for chunk in re.split(r"(?=^--- !u!)", text, flags=re.M) if chunk.strip()]
+
+
+def parse_prefab_instances(prefab_text: str) -> list[dict]:
+    """Return mesh instances: game_object_id, mesh_name, position, component_ids."""
+    chunks = split_yaml_documents(prefab_text)
+    by_id: dict[str, str] = {c.split("&", 1)[1].split("\n", 1)[0].strip(): c for c in chunks if "&" in c[:40]}
+
+    instances: list[dict] = []
+    go_re = re.compile(r"^--- !u!1 &(\d+)\nGameObject:\n(.*?)(?=^--- !u!|\Z)", re.S | re.M)
+    for go_id, body in go_re.findall(prefab_text):
+        name_m = re.search(r"^\s*m_Name: (.+)$", body, re.M)
+        if not name_m:
+            continue
+        mesh_name = name_m.group(1).strip()
+        if mesh_name == "StaticMeshes" or "." not in mesh_name:
+            continue
+        comp_ids = [int(x) for x in re.findall(r"component: \{fileID: (\d+)\}", body)]
+        transform_id = None
+        for cid in comp_ids:
+            chunk = by_id.get(str(cid), "")
+            if chunk.startswith("--- !u!4 "):
+                transform_id = cid
+                break
+        if transform_id is None:
+            continue
+        tchunk = by_id.get(str(transform_id), "")
+        pos_m = re.search(
+            r"m_LocalPosition: \{x: ([^,]+), y: ([^,]+), z: ([^}]+)\}", tchunk
+        )
+        if not pos_m:
+            continue
+        pos = tuple(float(pos_m.group(i)) for i in (1, 2, 3))
+        instances.append(
+            {
+                "game_object_id": int(go_id),
+                "component_ids": comp_ids,
+                "mesh": mesh_name,
+                "position": pos,
+            }
+        )
+    return instances
+
+
+def match_actors(
+    t3d_actors: list[tuple[str, tuple[float, float, float]]],
+    prefab_instances: list[dict],
+) -> tuple[list[dict], list[dict]]:
+    buckets: dict[str, list[tuple[float, float, float]]] = defaultdict(list)
+    for mesh, pos in t3d_actors:
+        buckets[mesh].append(pos)
+
+    matched: list[dict] = []
+    orphans: list[dict] = []
+    for inst in prefab_instances:
+        mesh = inst["mesh"]
+        candidates = buckets.get(mesh, [])
+        best_i = -1
+        best_d = POS_TOL + 1.0
+        for i, pos in enumerate(candidates):
+            d = dist3(inst["position"], pos)
+            if d < best_d:
+                best_d = d
+                best_i = i
+        if best_i >= 0:
+            candidates.pop(best_i)
+            matched.append(inst)
+        else:
+            orphans.append(inst)
+    return matched, orphans
+
+
+def remove_game_objects(prefab_text: str, go_ids: set[int]) -> str:
+    if not go_ids:
+        return prefab_text
+    comp_ids: set[int] = set()
+    chunks = split_yaml_documents(prefab_text)
+    out: list[str] = []
+    for chunk in chunks:
+        header = chunk.split("\n", 1)[0]
+        drop = False
+        m = re.match(r"^--- !u!\d+ &(\d+)", header)
+        if m:
+            cid = int(m.group(1))
+            if chunk.startswith("--- !u!1 "):
+                go_m = re.search(r"^--- !u!1 &(\d+)", chunk, re.M)
+                if go_m and int(go_m.group(1)) in go_ids:
+                    drop = True
+                    for comp in re.findall(r"component: \{fileID: (\d+)\}", chunk):
+                        comp_ids.add(int(comp))
+            elif cid in comp_ids or any(
+                re.search(rf"m_GameObject: {{fileID: {gid}}}", chunk) for gid in go_ids
+            ):
+                drop = True
+        if not drop:
+            out.append(chunk)
+    merged = "".join(out)
+    for gid in go_ids:
+        merged = re.sub(rf"^\s*- {{fileID: {gid}}}\n", "", merged, flags=re.M)
+    return merged
+
+
+def tiles_with_static_mesh_prefab(root: Path) -> list[str]:
+    maps = root / "l2-unity/Assets/Resources/Data/Maps"
+    out: list[str] = []
+    for meta in sorted(maps.glob("*/Meta/*.t3d")):
+        tile = meta.stem
+        if (maps / tile / "StaticMeshes.prefab").is_file():
+            out.append(tile)
+    return out
+
+
+def check_tile(root: Path, tile: str, write: bool) -> int:
+    t3d_path = root / "l2-unity/Assets/Resources/Data/Maps" / tile / "Meta" / f"{tile}.t3d"
+    prefab_path = root / "l2-unity/Assets/Resources/Data/Maps" / tile / "StaticMeshes.prefab"
+    t3d_text = t3d_path.read_text(encoding="utf-8")
+    prefab_text = prefab_path.read_text(encoding="utf-8")
+
+    t3d_actors = parse_t3d_actors(t3d_text)
+    prefab_instances = parse_prefab_instances(prefab_text)
+    matched, orphans = match_actors(t3d_actors, prefab_instances)
+
+    print(
+        f"{tile}: t3d actors={len(t3d_actors)} prefab instances={len(prefab_instances)} "
+        f"matched={len(matched)} orphans={len(orphans)}"
+    )
+    for inst in orphans:
+        mesh = inst["mesh"]
+        pos = inst["position"]
+        if any(
+            key in mesh
+            for key in (
+                "Orc_WH_in",
+                "Orc_Bank",
+                "Orc_BS",
+                "Orc_Agit",
+                "Orc_KingHall",
+                "Orc_Obj_wine",
+                "Orc_H01",
+            )
+        ):
+            print(
+                f"  orphan go={inst['game_object_id']} {mesh} @"
+                f"({pos[0]:.3f},{pos[1]:.3f},{pos[2]:.3f})"
+            )
+
+    if orphans and not write:
+        print("Re-run with --write to remove orphans from StaticMeshes.prefab", file=sys.stderr)
+        return 1
+
+    if write and orphans:
+        go_ids = {inst["game_object_id"] for inst in orphans}
+        pruned = remove_game_objects(prefab_text, go_ids)
+        prefab_path.write_text(pruned, encoding="utf-8")
+        print(f"Wrote {prefab_path} (removed {len(go_ids)} GameObjects)")
+
+    return 0 if not orphans else (0 if write else 1)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tile", help="Map tile id (e.g. 18_14)")
+    parser.add_argument("--all-tiles", action="store_true", help="Check every tile with StaticMeshes.prefab")
+    parser.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    if args.all_tiles == bool(args.tile):
+        parser.error("Specify exactly one of --tile or --all-tiles")
+
+    root = repo_root()
+    tiles = [args.tile] if args.tile else tiles_with_static_mesh_prefab(root)
+    rc = 0
+    for tile in tiles:
+        code = check_tile(root, tile, args.write)
+        if code != 0:
+            rc = code
+    return rc
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
