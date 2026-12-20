@@ -24,16 +24,22 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         _base_motion["CastEnd"] = BASE_MOTION_END;
         _base_motion["MagicShoot"] = BASE_MOTION_MAGIC_SHOOT;
 
-        // Создаем экземпляр оверрайда на основе текущего контроллера (#2618: materialize on main thread before graph eval).
-        if (_animator.runtimeAnimatorController is AnimatorOverrideController existingOverride)
+        CacheObjectIdParameter();
+
+        RuntimeAnimatorController previousController = _animator.runtimeAnimatorController;
+        bool needsIndependentRuntimeCopy = GetComponent<UserEntity>() != null
+            || previousController is not AnimatorOverrideController;
+
+        if (needsIndependentRuntimeCopy)
         {
-            _overrideController = existingOverride;
-            AnimatorOverrideControllerRuntime.MaterializeOnMainThread(_overrideController);
+            _overrideController = AnimatorOverrideControllerRuntime.CreateRuntimeWrap(previousController);
+            AnimatorOverrideControllerRuntime.AssignIfChanged(_animator, _overrideController, forceRebind: true);
+            AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(previousController);
         }
         else
         {
-            _overrideController = AnimatorOverrideControllerRuntime.CreateRuntimeWrap(_animator.runtimeAnimatorController);
-            _animator.runtimeAnimatorController = _overrideController;
+            _overrideController = (AnimatorOverrideController)previousController;
+            AnimatorOverrideControllerRuntime.MaterializeOnMainThread(_overrideController);
         }
 
         // Leave death/corpse pose behind when reusing from ObjectPool.
@@ -88,29 +94,33 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         if (!_animator.isActiveAndEnabled || _animator.runtimeAnimatorController == null)
             return;
-        if (!TryGetObjectIdParameter(out int objectId))
+        if (!_hasObjectIdParameter)
             return;
-        animations.ExpireOverdueRun(objectId);
+        animations.ExpireOverdueRun(_animator.GetInteger(_objectIdParameterHash));
     }
 
-    bool TryGetObjectIdParameter(out int objectId)
+    void CacheObjectIdParameter()
     {
-        objectId = 0;
+        _hasObjectIdParameter = false;
+        _objectIdParameterHash = 0;
+        if (_animator == null)
+            return;
         AnimatorControllerParameter[] parameters = _animator.parameters;
         for (int i = 0; i < parameters.Length; i++)
         {
-            if (parameters[i].name != AnimatorUtils.OBJECT_ID
-                || parameters[i].type != AnimatorControllerParameterType.Int)
+            AnimatorControllerParameter parameter = parameters[i];
+            if (parameter.name != AnimatorUtils.OBJECT_ID
+                || parameter.type != AnimatorControllerParameterType.Int)
                 continue;
-            objectId = _animator.GetInteger(AnimatorUtils.OBJECT_ID);
-            return true;
+            _hasObjectIdParameter = true;
+            _objectIdParameterHash = parameter.nameHash;
+            return;
         }
-
-        return false;
     }
 
     protected void OnDestroy()
     {
+        AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(_overrideController);
         _castPlayable?.Dispose();
         _castPlayable = null;
     }

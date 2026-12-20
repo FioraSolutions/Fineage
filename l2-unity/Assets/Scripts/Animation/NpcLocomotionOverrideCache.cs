@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Immutable NPC locomotion <see cref="AnimatorOverrideController"/> instances keyed by mesh + weapon stance (#2618).
-/// Tests construct a fresh instance; production shares one process-wide cache.
+/// Immutable NPC locomotion <see cref="AnimatorOverrideController"/> instances keyed by template + mesh + weapon (#2618).
 /// </summary>
 public sealed class NpcLocomotionOverrideCache
 {
@@ -13,18 +13,37 @@ public sealed class NpcLocomotionOverrideCache
     readonly struct CacheKey : IEquatable<CacheKey>
     {
         readonly int _baseControllerId;
+        readonly int _templateSourceId;
+        readonly string _templateSourceName;
         readonly string _meshStem;
         readonly string _weaponSuffix;
 
-        public CacheKey(RuntimeAnimatorController baseController, string meshStem, string weaponSuffix)
+        public CacheKey(
+            RuntimeAnimatorController baseController,
+            AnimatorOverrideController templateSource,
+            string meshStem,
+            string weaponSuffix)
         {
             _baseControllerId = baseController != null ? baseController.GetInstanceID() : 0;
+            _templateSourceId = TemplateSourceId(templateSource);
+            _templateSourceName = templateSource != null ? templateSource.name ?? string.Empty : string.Empty;
             _meshStem = meshStem ?? string.Empty;
             _weaponSuffix = weaponSuffix ?? string.Empty;
         }
 
+        static int TemplateSourceId(AnimatorOverrideController source)
+        {
+            if (ReferenceEquals(source, null))
+                return 0;
+            if (!source)
+                return 0;
+            return source.GetInstanceID();
+        }
+
         public bool Equals(CacheKey other) =>
             _baseControllerId == other._baseControllerId
+            && _templateSourceId == other._templateSourceId
+            && string.Equals(_templateSourceName, other._templateSourceName, StringComparison.Ordinal)
             && string.Equals(_meshStem, other._meshStem, StringComparison.Ordinal)
             && string.Equals(_weaponSuffix, other._weaponSuffix, StringComparison.Ordinal);
 
@@ -35,6 +54,8 @@ public sealed class NpcLocomotionOverrideCache
             unchecked
             {
                 int hash = _baseControllerId;
+                hash = (hash * 397) ^ _templateSourceId;
+                hash = (hash * 397) ^ StringComparer.Ordinal.GetHashCode(_templateSourceName);
                 hash = (hash * 397) ^ StringComparer.Ordinal.GetHashCode(_meshStem);
                 hash = (hash * 397) ^ StringComparer.Ordinal.GetHashCode(_weaponSuffix);
                 return hash;
@@ -43,6 +64,12 @@ public sealed class NpcLocomotionOverrideCache
     }
 
     readonly Dictionary<CacheKey, AnimatorOverrideController> _entries = new();
+    readonly Dictionary<int, CacheKey> _builtInstanceToCacheKey = new();
+
+    static NpcLocomotionOverrideCache()
+    {
+        SceneManager.sceneUnloaded += _ => Shared.ClearAndDestroyAll();
+    }
 
     public AnimatorOverrideController GetOrBuild(
         AnimatorOverrideController source,
@@ -62,38 +89,51 @@ public sealed class NpcLocomotionOverrideCache
                 "[AnimatorOverride] NPC override '" + source.name + "' has no base RuntimeAnimatorController.");
         }
 
-        AnimatorOverrideController template = ResolveTemplateOverrides(source);
-        var key = new CacheKey(baseController, meshStem, weaponSuffix);
+        int sourceId = TemplateSourceId(source);
+        if (sourceId != 0 && _builtInstanceToCacheKey.TryGetValue(sourceId, out CacheKey existingKey)
+            && _entries.TryGetValue(existingKey, out AnimatorOverrideController existingBuilt)
+            && existingBuilt != null)
+        {
+            return existingBuilt;
+        }
+
+        var key = new CacheKey(baseController, source, meshStem, weaponSuffix);
         if (_entries.TryGetValue(key, out AnimatorOverrideController cached) && cached != null)
             return cached;
 
-        var built = new AnimatorOverrideController(baseController) { name = template.name + "_rt_" + meshStem };
-        var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(template.overridesCount);
-        template.GetOverrides(pairs);
-        built.ApplyOverrides(pairs);
+        AnimatorOverrideController built = null;
+        try
+        {
+            built = AnimatorOverrideControllerRuntime.CloneFromTemplate(
+                source,
+                source.name + "_rt_" + meshStem);
+            applyLocomotionBindings?.Invoke(built);
+            AnimatorOverrideControllerRuntime.FinalizeOverridesAndMaterialize(built);
 
-        applyLocomotionBindings?.Invoke(built);
-
-        pairs.Clear();
-        built.GetOverrides(pairs);
-        built.ApplyOverrides(pairs);
-        AnimatorOverrideControllerRuntime.MaterializeOnMainThread(built);
-
-        _entries[key] = built;
-        return built;
+            _entries[key] = built;
+            _builtInstanceToCacheKey[built.GetInstanceID()] = key;
+            return built;
+        }
+        catch
+        {
+            if (built != null)
+                AnimatorOverrideControllerRuntime.DestroyRuntimeObject(built);
+            throw;
+        }
     }
 
-    AnimatorOverrideController ResolveTemplateOverrides(AnimatorOverrideController current)
+    public void ClearAndDestroyAll()
     {
-        if (current == null)
-            return null;
+        foreach (AnimatorOverrideController entry in _entries.Values)
+            AnimatorOverrideControllerRuntime.DestroyRuntimeObject(entry);
+        _entries.Clear();
+        _builtInstanceToCacheKey.Clear();
+    }
 
-        foreach (AnimatorOverrideController cached in _entries.Values)
-        {
-            if (cached == current)
-                return current;
-        }
-
-        return current;
+    static int TemplateSourceId(AnimatorOverrideController source)
+    {
+        if (ReferenceEquals(source, null) || !source)
+            return 0;
+        return source.GetInstanceID();
     }
 }

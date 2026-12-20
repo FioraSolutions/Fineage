@@ -67,11 +67,13 @@ public sealed class NpcGuardIdleStance2497EditModeTests
             oc[waitSlotKey] = atkWait1Hs;
             oc[atk01SlotKey] = atkWait1Hs;
 
-            NpcAnimationClipBinder.Bind(oc, "e_guard_morc_m00", weaponSuffix);
+            AnimatorOverrideController built =
+                NpcAnimationClipBinder.BuildLocomotionOverride(oc, "e_guard_morc_m00", weaponSuffix);
+            Assert.IsNotNull(built);
 
-            AnimationClip boundWait = oc[waitSlotKey];
-            AnimationClip boundAtkWait = oc[atkWaitSlotKey];
-            AnimationClip boundAtk01 = oc[atk01SlotKey];
+            AnimationClip boundWait = built[waitSlotKey];
+            AnimationClip boundAtkWait = built[atkWaitSlotKey];
+            AnimationClip boundAtk01 = built[atk01SlotKey];
 
             Assert.IsNotNull(boundWait);
             StringAssert.Contains(expectedWait, boundWait.name.ToLowerInvariant(),
@@ -105,7 +107,9 @@ public sealed class NpcGuardIdleStance2497EditModeTests
             Animator animator = go.AddComponent<Animator>();
             animator.runtimeAnimatorController = oc;
 
-            NpcAnimationClipBinder.Bind(oc, "e_guard_morc_m00", "bow");
+            AnimatorOverrideController built =
+                NpcAnimationClipBinder.BuildLocomotionOverride(oc, "e_guard_morc_m00", "bow");
+            animator.runtimeAnimatorController = built;
 
             AnimationClip waitClip = NpcWaitClipResolver.ResolveBaseWait(animator);
             Assert.IsNotNull(waitClip);
@@ -133,11 +137,12 @@ public sealed class NpcGuardIdleStance2497EditModeTests
         AnimatorOverrideController oc = UnityEngine.Object.Instantiate(asset);
         try
         {
-            NpcAnimationClipBinder.Bind(oc, "e_trader_morc_m00", null);
+            AnimatorOverrideController built =
+                NpcAnimationClipBinder.BuildLocomotionOverride(oc, "e_trader_morc_m00", null);
             LogAssert.NoUnexpectedReceived();
 
-            var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
-            oc.GetOverrides(pairs);
+            var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(built.overridesCount);
+            built.GetOverrides(pairs);
             AnimationClip boundWait = null;
             for (int i = 0; i < pairs.Count; i++)
             {

@@ -32,20 +32,25 @@ public static class NpcAnimationClipBinder
         AnimatorOverrideControllerRuntime.AssignIfChanged(animator, built);
     }
 
-    /// <summary>Build-only entry for tests and editor tooling (does not touch an Animator).</summary>
+    /// <summary>Immutable locomotion override for tests/editor (never mutates <paramref name="source"/>).</summary>
+    public static AnimatorOverrideController BuildLocomotionOverride(
+        AnimatorOverrideController source,
+        string meshStem,
+        string weaponSuffix)
+    {
+        if (source == null || string.IsNullOrEmpty(meshStem))
+            return null;
+        return GetOrBuildLocomotionOverride(source, meshStem, weaponSuffix);
+    }
+
+    [Obsolete("Use BuildLocomotionOverride; this API mutated controllers in place (#2618).")]
     public static void Bind(AnimatorOverrideController oc, string meshStem, string weaponSuffix)
     {
-        if (oc == null || string.IsNullOrEmpty(meshStem))
+        AnimatorOverrideController built = BuildLocomotionOverride(oc, meshStem, weaponSuffix);
+        if (built == null || built == oc)
             return;
-
-        AnimatorOverrideController built = GetOrBuildLocomotionOverride(oc, meshStem, weaponSuffix);
-        if (built == oc)
-            return;
-
-        var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(built.overridesCount);
-        built.GetOverrides(pairs);
-        oc.ApplyOverrides(pairs);
-        AnimatorOverrideControllerRuntime.MaterializeOnMainThread(oc);
+        throw new InvalidOperationException(
+            "[NpcAnimationClipBinder] Bind(oc, ...) no longer mutates in place; use BuildLocomotionOverride and assign the returned controller.");
     }
 
     static AnimatorOverrideController GetOrBuildLocomotionOverride(

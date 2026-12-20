@@ -139,32 +139,36 @@ public sealed class AnimatorOverrideController2618EditModeTests
 
         try
         {
-            for (int spawn = 0; spawn < 3; spawn++)
+            var assignedControllerIds = new HashSet<int>();
+            int firstControllerId = 0;
+            for (int spawn = 0; spawn < 6; spawn++)
             {
                 PooledNpcAnimatorLifecycle.ResetAnimators(root);
                 network.Initialize();
                 Entity entity = root.GetComponent<NpcEntity>();
                 entity.Identity = new EntityIdentity { EntityType = EntityType.NPC };
                 var controllerOc = (AnimatorOverrideController)animator.runtimeAnimatorController;
-                string weapon = spawn % 2 == 0 ? "bow" : null;
                 AnimatorOverrideController built = AnimatorOverrideControllerRuntime.GetOrBuildNpcLocomotionOverride(
                     controllerOc,
                     "e_guard_morc_m00",
-                    weapon,
+                    null,
                     draft => NpcAnimationClipBinder.PopulateLocomotionOverrides(
-                        draft, "e_guard_morc_m00", weapon, controllerOc));
+                        draft, "e_guard_morc_m00", null, controllerOc));
                 AnimatorOverrideControllerRuntime.AssignIfChanged(animator, built);
+
+                int controllerId = animator.runtimeAnimatorController.GetInstanceID();
+                assignedControllerIds.Add(controllerId);
+                if (spawn == 0)
+                    firstControllerId = controllerId;
 
                 root.SetActive(true);
                 animator.Update(0.05f);
                 root.SetActive(false);
             }
 
-            int uniqueControllers = new HashSet<int>
-            {
-                animator.runtimeAnimatorController.GetInstanceID()
-            }.Count;
-            Assert.AreEqual(1, uniqueControllers, "respawns should reuse one immutable built override");
+            Assert.AreEqual(1, assignedControllerIds.Count,
+                "repeated unarmed respawns should reuse one immutable cached override");
+            Assert.AreEqual(firstControllerId, animator.runtimeAnimatorController.GetInstanceID());
         }
         finally
         {

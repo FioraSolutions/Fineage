@@ -25,6 +25,8 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     public bool IsMotionGraphBound => _castPlayable != null && _castPlayable.IsGraphAlive;
     private bool _castIdleSkip;
+    private bool _hasObjectIdParameter;
+    private int _objectIdParameterHash;
 
     // Дубли OnAnimationShoot на одном кадре (два ивента на клипе / два слоя) — в подписчики уходит один раз.
     private int _lastDuplicateShootFrame = int.MinValue;

@@ -50,39 +50,20 @@ public static class PlayerSocialAnimApply
             return false;
         }
 
-        var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
-        oc.GetOverrides(overrides);
-        bool bound = false;
-        for (int i = 0; i < overrides.Count; i++)
+        RuntimeAnimatorController previous = animator.runtimeAnimatorController;
+        AnimatorOverrideController built;
+        try
         {
-            AnimationClip original = overrides[i].Key;
-            if (original == null)
-                continue;
-            string on = original.name;
-            string vn = overrides[i].Value != null ? overrides[i].Value.name : null;
-            if (on.IndexOf(SocialState, StringComparison.OrdinalIgnoreCase) < 0
-                && on.IndexOf(InterludeSocialAnimationCatalog.PlaceholderClipNameFragment,
-                    StringComparison.OrdinalIgnoreCase) < 0
-                && (string.IsNullOrEmpty(vn)
-                    || (vn.IndexOf(SocialState, StringComparison.OrdinalIgnoreCase) < 0
-                        && vn.IndexOf(InterludeSocialAnimationCatalog.PlaceholderClipNameFragment,
-                            StringComparison.OrdinalIgnoreCase) < 0)))
-                continue;
-
-            oc[original] = clip;
-            bound = true;
-            break;
+            built = AnimatorOverrideControllerRuntime.BuildSocialOverride(oc, clip, SocialState);
         }
-
-        if (!bound)
+        catch (InvalidOperationException ex)
         {
-            Debug.LogError(
-                "[SocialAnim] action id=" + socialActionId + " race=" + race +
-                " could not find social01 override slot on animator.");
+            Debug.LogError("[SocialAnim] action id=" + socialActionId + " race=" + race + " " + ex.Message);
             return false;
         }
 
-        AnimatorOverrideControllerRuntime.MaterializeAfterInPlaceMutation(animator, oc);
+        AnimatorOverrideControllerRuntime.AssignIfChanged(animator, built);
+        AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(previous);
         return true;
     }
 
