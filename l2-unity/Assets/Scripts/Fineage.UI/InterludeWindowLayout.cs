@@ -1055,7 +1055,6 @@ public static class InterludeWindowLayout
             Label label = new Label(control.text ?? "");
             label.name = control.name + "__text";
             label.AddToClassList("bar-label");
-            label.AddToClassList("bar-label-numbers");
             label.pickingMode = PickingMode.Ignore;
             label.style.position = Position.Absolute;
             label.style.left = 0f;

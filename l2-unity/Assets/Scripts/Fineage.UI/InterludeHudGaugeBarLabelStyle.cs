@@ -12,6 +12,8 @@ public static class InterludeHudGaugeBarLabelStyle
     /// <summary>USS class applied to every layout-built gauge overlay label.</summary>
     public const string ClassName = "il-hud-gauge-bar-label";
 
+    const string RetailFontResource = "Data/UI/Assets/Font/tahoma";
+
     /// <summary>
     /// Retail HUD default text on bars and most TextBox controls without an explicit fontColor in xdat
     /// (#FFDCDCDC in WindowLayouts.json, e.g. DialogText).
@@ -42,8 +44,18 @@ public static class InterludeHudGaugeBarLabelStyle
         label.style.unityTextOutlineColor = RetailOutlineColor;
         label.style.letterSpacing = 0f;
         label.style.paddingLeft = 0f;
-        label.style.unityFont = StyleKeyword.Null;
-        label.style.unityFontDefinition = StyleKeyword.Null;
+        label.style.unityFont = StyleKeyword.None;
+        Font font = Resources.Load<Font>(RetailFontResource);
+        if (font == null)
+        {
+            Debug.LogError(
+                "[InterludeHudGaugeBarLabelStyle] font resource '" + RetailFontResource +
+                "' did not load — gauge bar text may fall back to the panel theme.");
+        }
+        else
+        {
+            label.style.unityFontDefinition = new StyleFontDefinition(font);
+        }
     }
 
     /// <summary>
