@@ -108,8 +108,10 @@ public sealed class NpcMaterialSlotsAndIdle2531EditModeTests
         try
         {
             runtimeOc[waitKey] = null;
-            NpcAnimationClipBinder.Bind(runtimeOc, "e_trader_forc_m00", null);
-            AnimationClip boundWait = runtimeOc[waitKey];
+            AnimatorOverrideController built =
+                NpcAnimationClipBinder.BuildLocomotionOverride(runtimeOc, "e_trader_forc_m00", null);
+            Assert.IsNotNull(built);
+            AnimationClip boundWait = built[waitKey];
             Assert.IsNotNull(boundWait, "Runtime NpcAnimationClipBinder failed to resolve e_trader_FOrc_m00 wait_Hand");
             StringAssert.Contains("wait_hand", boundWait.name.ToLowerInvariant());
             Assert.IsTrue(boundWait.isLooping, "Runtime-bound e_trader_FOrc_m00 wait clip must loop");
