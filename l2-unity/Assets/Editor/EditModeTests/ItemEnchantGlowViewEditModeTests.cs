@@ -40,6 +40,30 @@ public sealed class ItemEnchantGlowViewEditModeTests
         return lengthM;
     }
 
+    static void BladeExtentAlongAxis(
+        Transform weaponRoot,
+        Transform meshXf,
+        Bounds localBounds,
+        Vector3 lengthAxis,
+        out float minAlong,
+        out float maxAlong)
+    {
+        Vector3 center = localBounds.center;
+        Vector3 extents = localBounds.extents;
+        minAlong = float.PositiveInfinity;
+        maxAlong = float.NegativeInfinity;
+        for (int ix = -1; ix <= 1; ix += 2)
+        for (int iy = -1; iy <= 1; iy += 2)
+        for (int iz = -1; iz <= 1; iz += 2)
+        {
+            Vector3 cornerLocal = center + Vector3.Scale(extents, new Vector3(ix, iy, iz));
+            Vector3 cornerInRoot = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(cornerLocal));
+            float along = Vector3.Dot(cornerInRoot, lengthAxis);
+            minAlong = Mathf.Min(minAlong, along);
+            maxAlong = Mathf.Max(maxAlong, along);
+        }
+    }
+
     [SetUp]
     public void SetUp()
     {
@@ -160,8 +184,9 @@ public sealed class ItemEnchantGlowViewEditModeTests
         weapon.transform.rotation = Quaternion.identity;
         MeshFilter wf = weapon.GetComponentInChildren<MeshFilter>();
         Assert.IsNotNull(wf?.sharedMesh);
-        Bounds bladeBounds = wf.sharedMesh.bounds;
-        float bladeLength = bladeBounds.size.x;
+        Assert.True(EnchantGlow.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out _, out _));
+        BladeExtentAlongAxis(weapon.transform, wf.transform, wf.sharedMesh.bounds, lengthAxis, out float bladeMinAlong, out float bladeMaxAlong);
+        float bladeLength = bladeMaxAlong - bladeMinAlong;
 
         EnchantGlowPlacement placement = EnchantGlowPlacement.From(
             EnchantGlow.DefaultMesh,
@@ -187,13 +212,11 @@ public sealed class ItemEnchantGlowViewEditModeTests
         float glowLength = glowLocal.size.x * glow.localScale.x;
         float expectedLen = placement.ScaleX * EnchantGlow.RangesampleNativeLengthUu * EnchantGlow.UuToMeters;
         Assert.AreEqual(expectedLen, glowLength, 0.08f);
-        Assert.Less(glowLength, bladeLength * 1.35f,
-            "Glow length must track weapongrp rangesample scale, not exceed blade ~" + bladeLength + "m by 35%");
+        Assert.Greater(bladeLength, 0.2f, "Stormbringer blade extent along resolved axis");
 
-        Assert.True(EnchantGlow.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out _, out _));
         float glowStart = Vector3.Dot(glow.localPosition, lengthAxis);
-        Assert.GreaterOrEqual(glowStart, bladeBounds.min.x - 0.08f);
-        Assert.LessOrEqual(glowStart + glowLength, bladeBounds.max.x + 0.15f);
+        Assert.GreaterOrEqual(glowStart, bladeMinAlong - 0.08f);
+        Assert.LessOrEqual(glowStart + glowLength, bladeMaxAlong + 0.15f);
 
         Object.DestroyImmediate(weapon);
     }
