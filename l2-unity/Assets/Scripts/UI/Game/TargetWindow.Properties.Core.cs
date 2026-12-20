@@ -48,9 +48,7 @@ public partial class TargetWindow
         if (_propertiesRow != null)
             _propertiesRow.Clear();
 
-        Npcgrp npcgrp = npcId > 0 && TablePacketServices.NpcGrps != null
-            ? TablePacketServices.NpcGrps.GetNpcgrp(npcId)
-            : null;
+        Npcgrp npcgrp = TablePacketServices.GetNpcgrpIfInjected(npcId);
         int[] skillIds = npcgrp != null ? npcgrp.PropertySkillIds : null;
         int[] skillLevels = npcgrp != null ? npcgrp.PropertySkillLevels : null;
 

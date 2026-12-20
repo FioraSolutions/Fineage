@@ -97,9 +97,9 @@ public partial class TargetWindow
         if (targetData?.Identity == null)
             return false;
         int npcId = targetData.Identity.NpcId;
-        if (npcId <= 0 || TablePacketServices.NpcGrps == null)
+        Npcgrp npcgrp = TablePacketServices.GetNpcgrpIfInjected(npcId);
+        if (npcgrp == null)
             return false;
-        Npcgrp npcgrp = TablePacketServices.NpcGrps.GetNpcgrp(npcId);
         int[] skillIds = npcgrp != null ? npcgrp.PropertySkillIds : null;
         int[] skillLevels = npcgrp != null ? npcgrp.PropertySkillLevels : null;
         return skillIds != null && skillLevels != null
