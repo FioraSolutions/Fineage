@@ -1,11 +1,8 @@
-using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 /// <summary>
 /// #2190: the local hero's own social gestures must play on the hero, exactly like a remote
@@ -27,10 +24,8 @@ using UnityEngine.TestTools;
 /// Attackable.java:1644), and before the #2200 unification a creature pawn reached its
 /// registered controller via the root NAC or TryPlayExactAnimatorState/TryPlayCreatureAnim
 /// — the same roster controller. Npc_Basic carries a social01 state, so an NPC gesture
-/// plays; Monster_Basic has NO social01 state (its states are wait/walk/run/atk01/death/...),
-/// so on dev a monster gesture hit the same HasState gate in PlaySocial and died with the
-/// loud "animator state missing" LogError — the unified path preserves exactly that. The
-/// creature tests below pin both pre-PR results on the unified path.
+/// plays; Monster_Basic carries social01 with a template placeholder, and pawns without an
+/// authored monster social clip skip quietly (#2212) instead of missing-state LogErrors.
 /// </summary>
 public sealed class OwnSocialActionEditModeTests
 {
@@ -210,18 +205,14 @@ public sealed class OwnSocialActionEditModeTests
     }
 
     [Test]
-    public void Monster_social_action_hits_the_same_missing_state_gate_as_dev()
+    public void Monster_social_action_skips_when_only_template_placeholder_is_bound()
     {
-        // Monster_Basic has no social01 state. On dev the same HasState gate in PlaySocial
-        // rejected the gesture with a loud LogError and no CrossFade — pin that result.
         var (monster, controller) = BuildCreature<MonsterEntity>(MonsterObjectId, "Monster_Basic");
 
-        LogAssert.Expect(LogType.Error, new Regex(".*animator state missing name=social01 controller=Monster_Basic.*"));
         EntityActionVisual.PlaySocial(monster, ApplaudWireId);
 
         Assert.IsEmpty(controller.CrossFadedStates,
-            "SocialAction 11 (Applaud) on a monster must not CrossFade: Monster_Basic has no "
-            + "social01 state, exactly as on dev before the unification; got ["
+            "SocialAction 11 on a monster with no authored social clip must not CrossFade; got ["
             + string.Join(", ", controller.CrossFadedStates) + "]");
     }
 }
