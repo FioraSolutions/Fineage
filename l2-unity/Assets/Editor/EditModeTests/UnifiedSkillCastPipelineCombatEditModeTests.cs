@@ -141,8 +141,8 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
 
     static SkillExecutionPlan MinimalPlan() =>
         SkillExecutionPlanResolver.Build(new SkillPlanRequest(
-            PowerStrike, 1, SkillPlanKind.Physical, new[] { "SpAtk" },
-            _ => new SkillPlanTiming(800, 0f, SkillPlanPhaseLength.Clips(new[] { 0.8f }), 0f, 1, false, 0, 1500)));
+            PowerStrike, 1, SkillPlanKind.Physical, new[] { "none" },
+            _ => new SkillPlanTiming(800, 0f, SkillPlanPhaseLength.Clips(Array.Empty<float>()), 0f, 1, false, 0, 1500)));
 
     SkillDamageGate AnimationContactGate()
     {
