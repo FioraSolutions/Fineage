@@ -417,9 +417,9 @@ public static partial class L2AnimClipPipeline
         if (loop)
             CloseLoopSeam(clip);
         ApplyStandardLoopSettings(clip, loop);
+        StripRedundantEulerCurves(clip);
         if (clearEditorCurves)
             ClearEditorCurves(clip);
-        StripRedundantEulerCurves(clip);
     }
 
     /// <summary>Player race standalone clips (Fighter/Magic/Elf/…): same hygiene as creatures.</summary>
