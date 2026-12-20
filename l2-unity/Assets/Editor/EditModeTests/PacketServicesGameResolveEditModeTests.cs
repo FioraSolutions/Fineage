@@ -58,7 +58,7 @@ public sealed class PacketServicesGameResolveEditModeTests
         var go = new UnityEngine.GameObject("pvc");
         var pvc = go.AddComponent<PositionValidationController>();
         var container = new ContainerBuilder();
-        container.RegisterComponent(pvc);
+        container.RegisterInstance(pvc);
         App.GameContainer = container.Build();
         Assert.AreSame(pvc, PacketServicesGameResolve.ResolveIfRegistered<PositionValidationController>());
         UnityEngine.Object.DestroyImmediate(go);
