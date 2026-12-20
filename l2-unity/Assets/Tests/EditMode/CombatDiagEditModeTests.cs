@@ -5,9 +5,8 @@ public sealed class CombatDiagEditModeTests
     [SetUp]
     public void SetUp()
     {
-        CombatDiag.Enabled = true;
         CombatDiag.LogToConsole = false;
-        CombatDiag.ResetSwingStateForTests();
+        CombatDiag.Enabled = true;
     }
 
     [TearDown]
@@ -15,7 +14,6 @@ public sealed class CombatDiagEditModeTests
     {
         CombatDiag.Enabled = false;
         CombatDiag.LogToConsole = true;
-        CombatDiag.ResetSwingStateForTests();
     }
 
     [Test]

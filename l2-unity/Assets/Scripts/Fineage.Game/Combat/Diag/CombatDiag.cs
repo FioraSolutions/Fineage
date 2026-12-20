@@ -52,7 +52,15 @@ public static partial class CombatDiag
                 CaptureMainThread();
             return _enabled.Value;
         }
-        set => _enabled = value;
+        set
+        {
+            _enabled = value;
+            if (!value)
+            {
+                lock (Swings)
+                    Swings.Clear();
+            }
+        }
     }
 
     /// <summary>When false, events still go to the diag file but not <see cref="Debug.Log"/> (tests).</summary>
@@ -79,13 +87,6 @@ public static partial class CombatDiag
     public static float MonoNow() => Time.unscaledTime;
 
     public static int CurrentFrame => OnMainThread ? Time.frameCount : -1;
-
-    /// <summary>Clears per-attacker swing state (EditMode tests).</summary>
-    public static void ResetSwingStateForTests()
-    {
-        lock (Swings)
-            Swings.Clear();
-    }
 
     /// <summary>Builds one line without writing (EditMode tests).</summary>
     public static string FormatLine(string evt, int objectId, string fields)
