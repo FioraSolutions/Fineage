@@ -5,8 +5,6 @@ public static class WeaponShotSectionResolver
     {
         if (style.IsResolved && style.IsRanged)
             return "BOW";
-        if (style.IsResolved && style.IsDualAnimSuffix)
-            return "DUAL";
 
         if (left == WeaponType.shield || left == WeaponType.arrow)
             left = WeaponType.none;
@@ -15,9 +13,14 @@ public static class WeaponShotSectionResolver
             return "BOOK";
         if (right == WeaponType.dagger || left == WeaponType.dagger)
             return "THROW";
-        if (right == WeaponType.fist || left == WeaponType.fist ||
-            right == WeaponType.dualfist || left == WeaponType.dualfist)
+        // Retail Pawn.WeaponType WT_DUALFIST (weapongrp handness 7) → weapon_shot.int [DUALFIST], not [DUAL].
+        // Dualfist items still use the "dual" locomotion suffix (CombatStyleProfile.IsDualAnimSuffix), so this
+        // must run before that branch (Engine.u/Pawn.uc:30-39; weapon_shot.int:74-78 vs 104-108).
+        if (right == WeaponType.dualfist || left == WeaponType.dualfist)
             return "DUALFIST";
+        // WT_DUAL (handness 3 dual swords and starter fist placeholders) share the dual swing set.
+        if (style.IsResolved && style.IsDualAnimSuffix)
+            return "DUAL";
         if (IsBare(right) && IsBare(left))
             return "HAND";
         if (right == WeaponType.bigword || right == WeaponType.bigblunt ||
