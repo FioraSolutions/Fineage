@@ -225,7 +225,7 @@
 }
 
 /* Legacy UXML gauges (char select, inventory weight). HUD layout gauges use il-hud-gauge-bar-label only. */
-.bar-label-numbers:not(.il-hud-gauge-bar-label) {
+.bar-label-numbers {
     -unity-font-definition: resource('Data/UI/Assets/Font/TAHOMABD');
     margin: 0;
     padding-left: 10%;
