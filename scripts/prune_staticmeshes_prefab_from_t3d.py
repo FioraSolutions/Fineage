@@ -125,6 +125,26 @@ def match_actors(
     return matched, orphans
 
 
+def scrub_dangling_local_file_id_refs(prefab_text: str) -> str:
+    """Drop m_Children (and similar) list entries that point at removed YAML documents."""
+    document_id = re.compile(r"^--- !u!\d+ &(-?\d+)", re.MULTILINE)
+    local_file_id = re.compile(r"\{fileID:\s*(\d+)\}(?!\s*,\s*guid:)")
+
+    text = prefab_text
+    for _ in range(32):
+        defined = {int(x) for x in document_id.findall(text)}
+        missing = {
+            int(x)
+            for x in local_file_id.findall(text)
+            if int(x) != 0 and int(x) not in defined
+        }
+        if not missing:
+            return text
+        for fid in missing:
+            text = re.sub(rf"^\s*- \{{fileID: {fid}\}}\n", "", text, flags=re.M)
+    return text
+
+
 def remove_game_objects(prefab_text: str, go_ids: set[int]) -> str:
     if not go_ids:
         return prefab_text
@@ -152,7 +172,7 @@ def remove_game_objects(prefab_text: str, go_ids: set[int]) -> str:
     merged = "".join(out)
     for gid in go_ids:
         merged = re.sub(rf"^\s*- {{fileID: {gid}}}\n", "", merged, flags=re.M)
-    return merged
+    return scrub_dangling_local_file_id_refs(merged)
 
 
 def tiles_with_static_mesh_prefab(root: Path) -> list[str]:
