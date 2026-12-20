@@ -101,7 +101,9 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
         SkillExecutionPlan plan = fixture.Build(use, kind, combo.GetAnimCycle(), () => DualBody(fixture));
         SkillCastSnapshot snap = Snapshot(use, 1, false);
         SkillTimelinePlan timeline = SkillTimelinePlanResolver.Build(snap, plan);
-        Assert.That(timeline.Delivery.Shape, Is.AnyOf(SkillDeliveryShape.ServerImpact, SkillDeliveryShape.Projectile));
+        Assert.IsTrue(
+            timeline.Delivery.Shape == SkillDeliveryShape.ServerImpact ||
+            timeline.Delivery.Shape == SkillDeliveryShape.Projectile);
         Assert.Greater(timeline.Release.ServerHitMs, 0);
     }
 
@@ -134,7 +136,7 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
     [Test]
     public void Timeline_instant_hit_time_is_instant_when_no_combat_phase()
     {
-        int[] emptyCycle = { "none" };
+        string[] emptyCycle = { "none" };
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             WindStrike, 1, SkillPlanKind.Magic, emptyCycle,
             _ => new SkillPlanTiming(0, 0f, SkillPlanPhaseLength.Clips(Array.Empty<float>()), 0f, 1, false, 0, 0)));
