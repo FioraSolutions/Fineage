@@ -11,40 +11,6 @@ using UnityEngine.Playables;
 /// </summary>
 public static class AnimatorOverrideControllerRuntime
 {
-    readonly struct NpcLocomotionCacheKey : IEquatable<NpcLocomotionCacheKey>
-    {
-        readonly int _baseControllerId;
-        readonly string _meshStem;
-        readonly string _weaponSuffix;
-
-        public NpcLocomotionCacheKey(RuntimeAnimatorController baseController, string meshStem, string weaponSuffix)
-        {
-            _baseControllerId = baseController != null ? baseController.GetInstanceID() : 0;
-            _meshStem = meshStem ?? string.Empty;
-            _weaponSuffix = weaponSuffix ?? string.Empty;
-        }
-
-        public bool Equals(NpcLocomotionCacheKey other) =>
-            _baseControllerId == other._baseControllerId
-            && string.Equals(_meshStem, other._meshStem, StringComparison.Ordinal)
-            && string.Equals(_weaponSuffix, other._weaponSuffix, StringComparison.Ordinal);
-
-        public override bool Equals(object obj) => obj is NpcLocomotionCacheKey other && Equals(other);
-
-        public override int GetHashCode()
-        {
-            unchecked
-            {
-                int hash = _baseControllerId;
-                hash = (hash * 397) ^ StringComparer.Ordinal.GetHashCode(_meshStem);
-                hash = (hash * 397) ^ StringComparer.Ordinal.GetHashCode(_weaponSuffix);
-                return hash;
-            }
-        }
-    }
-
-    static readonly Dictionary<NpcLocomotionCacheKey, AnimatorOverrideController> NpcLocomotionCache = new();
-
     /// <summary>
     /// Forces <c>BuildAsset</c> / binding generation on the main thread before any animator graph can touch this controller.
     /// </summary>
@@ -76,40 +42,8 @@ public static class AnimatorOverrideControllerRuntime
         AnimatorOverrideController source,
         string meshStem,
         string weaponSuffix,
-        Action<AnimatorOverrideController> applyLocomotionBindings)
-    {
-        if (source == null)
-            throw new ArgumentNullException(nameof(source));
-        if (string.IsNullOrEmpty(meshStem))
-            throw new ArgumentException("meshStem is required", nameof(meshStem));
-
-        RuntimeAnimatorController baseController = source.runtimeAnimatorController;
-        if (baseController == null)
-        {
-            throw new InvalidOperationException(
-                "[AnimatorOverride] NPC override '" + source.name + "' has no base RuntimeAnimatorController.");
-        }
-
-        AnimatorOverrideController template = ResolveNpcTemplateOverrides(source);
-        var key = new NpcLocomotionCacheKey(baseController, meshStem, weaponSuffix);
-        if (NpcLocomotionCache.TryGetValue(key, out AnimatorOverrideController cached) && cached != null)
-            return cached;
-
-        var built = new AnimatorOverrideController(baseController) { name = template.name + "_rt_" + meshStem };
-        var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(template.overridesCount);
-        template.GetOverrides(pairs);
-        built.ApplyOverrides(pairs);
-
-        applyLocomotionBindings?.Invoke(built);
-
-        pairs.Clear();
-        built.GetOverrides(pairs);
-        built.ApplyOverrides(pairs);
-        MaterializeOnMainThread(built);
-
-        NpcLocomotionCache[key] = built;
-        return built;
-    }
+        Action<AnimatorOverrideController> applyLocomotionBindings) =>
+        NpcLocomotionOverrideCache.Shared.GetOrBuild(source, meshStem, weaponSuffix, applyLocomotionBindings);
 
     /// <summary>
     /// Assign a pre-built override without leaving a dirty controller on an evaluating animator.
@@ -173,25 +107,4 @@ public static class AnimatorOverrideControllerRuntime
         return wrap;
     }
 
-    /// <summary>
-    /// Pooled animators may already wear a built <c>_rt_</c> controller; copy overrides from the cached
-    /// instance when present, otherwise from the prefab/shipped template on the animator.
-    /// </summary>
-    static AnimatorOverrideController ResolveNpcTemplateOverrides(AnimatorOverrideController current)
-    {
-        if (current == null)
-            return null;
-
-        foreach (AnimatorOverrideController cached in NpcLocomotionCache.Values)
-        {
-            if (cached == current)
-                return current;
-        }
-
-        return current;
-    }
-
-#if UNITY_INCLUDE_TESTS
-    public static void ClearCachesForTests() => NpcLocomotionCache.Clear();
-#endif
 }

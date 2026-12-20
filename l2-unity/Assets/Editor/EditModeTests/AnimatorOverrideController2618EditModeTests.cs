@@ -20,9 +20,6 @@ public sealed class AnimatorOverrideController2618EditModeTests
         InterludeAnimResourceTakeTable.EnsureLoaded();
     }
 
-    [SetUp]
-    public void ClearCache() => AnimatorOverrideControllerRuntime.ClearCachesForTests();
-
     [Test]
     public void MaterializeOnMainThread_builds_via_playable_graph_without_active_animator()
     {
@@ -58,13 +55,14 @@ public sealed class AnimatorOverrideController2618EditModeTests
         AnimatorOverrideController source = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(GuardOcPath);
         Assert.IsNotNull(source);
 
-        AnimatorOverrideController first = AnimatorOverrideControllerRuntime.GetOrBuildNpcLocomotionOverride(
+        var cache = new NpcLocomotionOverrideCache();
+        AnimatorOverrideController first = cache.GetOrBuild(
             source,
             "e_guard_morc_m00",
             "bow",
             draft => NpcAnimationClipBinder.PopulateLocomotionOverrides(draft, "e_guard_morc_m00", "bow", source));
 
-        AnimatorOverrideController second = AnimatorOverrideControllerRuntime.GetOrBuildNpcLocomotionOverride(
+        AnimatorOverrideController second = cache.GetOrBuild(
             source,
             "e_guard_morc_m00",
             "bow",
