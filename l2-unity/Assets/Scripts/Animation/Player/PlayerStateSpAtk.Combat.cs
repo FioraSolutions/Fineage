@@ -10,10 +10,6 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         int objectId = AnimatorUtils.GetObjectId(animator);
         Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Combat.cs");
 
-        float elapsed = Time.time - _startTime;
-        if (elapsed >= _serverHitTime && !_hitExecuted)
-            _hitExecuted = true;
-
         if (stateInfo.normalizedTime >= SpAtkSpeedMath.SwitchToIdleNormalizedTime)
             SwitchToIdle(animator);
     }

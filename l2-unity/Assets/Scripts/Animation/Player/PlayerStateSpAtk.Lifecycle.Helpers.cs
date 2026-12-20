@@ -94,8 +94,6 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
             _phaseToken = default;
         }
         _isSwitchIdle = false;
-        _hitExecuted = false;
-        _startTime = Time.time;
 
         float startHit = AnimationDataCache.GetEventTimeByName(animator, motionName, eventStartHitName);
         float endHit = AnimationDataCache.GetEventTimeByName(animator, motionName, eventEndHitName);
@@ -115,22 +113,19 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
         if (IsAuthoredTimingGesture())
         {
             int gestureCycleMs = serverTimeMs > 0 ? serverTimeMs : 0;
-            if (SpAtkSpeedMath.TryGesture(gestureCycleMs, clipLength, out float gestureSeconds, out float gestureSpeed))
+            if (SpAtkSpeedMath.TryGesture(gestureCycleMs, clipLength, out _, out float gestureSpeed))
             {
-                _serverHitTime = gestureSeconds;
                 // Whole clip (to the SwitchToIdle mark) has to land on the server cast end.
                 _linearPatkSpd = gestureSpeed;
             }
             else
             {
                 _linearPatkSpd = AnimPlayback.AuthoredRate;
-                _serverHitTime = clipLength / Mathf.Max(0.01f, _linearPatkSpd);
             }
             Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Lifecycle.Helpers.cs");
         }
         else if (serverTimeMs > 0 && _eventHitTimeInClip > 0.01f)
         {
-            _serverHitTime = SpAtkSpeedMath.HitSeconds(serverTimeMs);
             _linearPatkSpd = SpAtkSpeedMath.HitWindowSpeed(_eventHitTimeInClip, serverTimeMs);
             Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateSpAtk.Lifecycle.Helpers.cs");
         }
@@ -140,8 +135,6 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
             Entity entity = world != null ? world.GetEntityNoLockSync(objectId) : null;
             _linearPatkSpd = Animations.ApplyLinearMeleePAtkSpeed(
                 objectId, motionName, clipLength);
-            float cycleMs = AttackTimingHelper.ResolveAttackCycleMs(entity, motionName);
-            _serverHitTime = Mathf.Max(SpAtkSpeedMath.MinServerHitSeconds, cycleMs / 2000f);
         }
 
         // The cast playable graph owns this Animator. Update from OnStateEnter
