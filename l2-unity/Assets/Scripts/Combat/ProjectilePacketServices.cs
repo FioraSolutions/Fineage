@@ -17,24 +17,9 @@ public static class ProjectilePacketServices
     public static IProjectileManager Projectiles =>
         _projectiles != null
             ? _projectiles
-            : ResolveFromGame<IProjectileManager>()
+            : PacketServicesGameResolve.Resolve<IProjectileManager>()
               ?? LegacyProjectileManagerInstance()
               ?? FindAndBind();
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static IProjectileManager LegacyProjectileManagerInstance() => ProjectileManager.Instance;

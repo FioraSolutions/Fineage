@@ -34,25 +34,10 @@ public static class ShortcutPacketServices
     public static PlayerActions Actions =>
         (_actions as UnityEngine.Object) != null
             ? _actions
-            : ResolveFromGame<PlayerActions>() ?? LegacyPlayerActionsInstance();
+            : PacketServicesGameResolve.Resolve<PlayerActions>() ?? LegacyPlayerActionsInstance();
 
     public static PlayerShortcuts Shortcuts =>
         _shortcuts != null ? _shortcuts : LegacyPlayerShortcutsInstance();
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static PlayerActions LegacyPlayerActionsInstance() => PlayerActions.Instance;

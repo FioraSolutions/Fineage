@@ -7,21 +7,21 @@ public static partial class NetworkingPacketServices
     {
         if (_world != null)
             return _world;
-        return ResolveFromGameContainer<World>();
+        return PacketServicesGameResolve.Resolve<World>();
     }
 
     static WorldPacketApply ResolveWorldApply()
     {
         if (_worldApply != null)
             return _worldApply;
-        return ResolveFromGameContainer<WorldPacketApply>();
+        return PacketServicesGameResolve.Resolve<WorldPacketApply>();
     }
 
     static IWorldDomainSink ResolveDomain()
     {
         if (_domain != null)
             return _domain;
-        return ResolveFromGameContainer<IWorldDomainSink>();
+        return PacketServicesGameResolve.Resolve<IWorldDomainSink>();
     }
 
     static LoginWindow LegacyLoginWindowInstance() => LoginWindow.Instance;

@@ -16,7 +16,7 @@ public static partial class CombatPacketServices
     public static CombatFacingService Facing =>
         _facing != null
             ? _facing
-            : ResolveFromGame<CombatFacingService>() ?? LegacyFacingInstance();
+            : PacketServicesGameResolve.Resolve<CombatFacingService>() ?? LegacyFacingInstance();
 
     /// <summary>Non-null facing service; may spawn a host object when none is registered yet.</summary>
 
@@ -24,21 +24,6 @@ public static partial class CombatPacketServices
 
     public static StatsConverter StatsConverter =>
         _statsConverter != null ? _statsConverter : StatsConverterPacketServices.Converter;
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
 #pragma warning restore CS0618

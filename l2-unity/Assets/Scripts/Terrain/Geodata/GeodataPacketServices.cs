@@ -19,27 +19,12 @@ public static class GeodataPacketServices
     public static Geodata Geodata =>
         (_geodata as UnityEngine.Object) != null
             ? _geodata
-            : ResolveFromGame<Geodata>() ?? LegacyGeodataInstance();
+            : PacketServicesGameResolve.Resolve<Geodata>() ?? LegacyGeodataInstance();
 
     public static GeodataImporterFactory Factory =>
         (_factory as UnityEngine.Object) != null
             ? _factory
-            : ResolveFromGame<GeodataImporterFactory>() ?? LegacyFactoryInstance();
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
+            : PacketServicesGameResolve.Resolve<GeodataImporterFactory>() ?? LegacyFactoryInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static Geodata LegacyGeodataInstance() => Geodata.Instance;

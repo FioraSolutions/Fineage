@@ -22,27 +22,12 @@ public static partial class AnimationPacketServices
     public static PlayerAnimationController PlayerAnimation =>
         _playerAnimation != null
             ? _playerAnimation
-            : ResolveFromGame<PlayerAnimationController>() ?? LegacyPlayerAnimationInstance();
+            : PacketServicesGameResolve.Resolve<PlayerAnimationController>() ?? LegacyPlayerAnimationInstance();
 
     public static StriderRideService StriderRide =>
         _striderRide != null
             ? _striderRide
-            : ResolveFromGame<StriderRideService>() ?? LegacyStriderRideInstance();
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
+            : PacketServicesGameResolve.Resolve<StriderRideService>() ?? LegacyStriderRideInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
 
