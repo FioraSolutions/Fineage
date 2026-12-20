@@ -10,6 +10,8 @@ using UnityEngine;
 public sealed class ShieldLocomotionSocketEditModeTests
 {
     const string ShieldBoneSuffix = "/" + L2AnimClipPipeline.ShieldSocketBoneName;
+    const int ImperialCrusaderShield = 6377;
+    const int FineageOneHandSword = 6364;
 
     static readonly (string family, string race)[] PlayableBodies =
     {
@@ -21,6 +23,9 @@ public sealed class ShieldLocomotionSocketEditModeTests
         ("Magic", "MMagic"), ("Magic", "FMagic"),
         ("Shaman", "MShaman"), ("Shaman", "FShaman"),
     };
+
+    [OneTimeSetUp]
+    public void LoadCatalogs() => LineageWarriorAnimAlias.EnsureLoaded();
 
     [Test]
     public void Policy_epoch_is_current()
@@ -67,18 +72,17 @@ public sealed class ShieldLocomotionSocketEditModeTests
     [Test]
     public void Sword_plus_shield_resolves_walk_1HS_locomotion_state()
     {
-        const int ImperialCrusaderShield = 6377;
-        const int oneHandSwordItem = 6364;
-        var table = ItemTableLoader.LoadForTests();
-        Assert.IsTrue(table.WeaponGrps.TryGetValue(oneHandSwordItem, out Weapongrp sword));
-        Assert.IsTrue(table.WeaponGrps.TryGetValue(ImperialCrusaderShield, out Weapongrp shieldGrp));
+        WeapongrpTable table = WeapongrpTable.TryLoadForEditModeTests();
+        Assert.IsTrue(table.WeaponGrps.TryGetValue(FineageOneHandSword, out Weapongrp sword));
+        Assert.IsTrue(table.WeaponGrps.TryGetValue(ImperialCrusaderShield, out Weapongrp shield));
 
-        CombatStyleProfile swordProfile = CombatStyleProfileResolver.Resolve(sword, oneHandSwordItem);
-        CombatStyleProfile withShield =
-            CombatStyleProfileResolver.Resolve(swordProfile, shieldGrp, ImperialCrusaderShield);
+        CombatStyleProfile swordStyle = CombatStyleProfileResolver.Resolve(sword, FineageOneHandSword);
+        CombatStyleProfile shieldStyle = CombatStyleProfileResolver.Resolve(shield, ImperialCrusaderShield);
+        Assert.AreEqual("1HS", swordStyle.AnimSuffix);
+        Assert.AreEqual(swordStyle.AnimSuffix, shieldStyle.AnimSuffix);
 
         string walkState = PlayerLocomotionPose.Resolve(
-            withShield.AnimSuffix,
+            swordStyle.AnimSuffix,
             PlayerLocomotionPose.WalkFamily);
         Assert.AreEqual("walk_1HS", walkState);
         Assert.IsTrue(L2AnimClipPipeline.IsOneHandShieldLocomotionClipName(

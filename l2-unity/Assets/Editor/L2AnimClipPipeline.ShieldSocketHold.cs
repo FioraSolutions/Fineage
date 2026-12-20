@@ -307,7 +307,9 @@ public static partial class L2AnimClipPipeline
         if (dstIndex < 0)
             return false;
 
-        dstArray.GetArrayElementAtIndex(dstIndex).FindPropertyRelative("curve").Copy(srcCurve);
+        SerializedProperty dstCurve =
+            dstArray.GetArrayElementAtIndex(dstIndex).FindPropertyRelative("curve");
+        dstCurve.CopyFromSerializedProperty(srcCurve);
         dstSo.ApplyModifiedPropertiesWithoutUndo();
         return true;
     }
