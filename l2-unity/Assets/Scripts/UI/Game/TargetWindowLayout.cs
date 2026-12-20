@@ -1,20 +1,20 @@
 /// <summary>
 /// Declarative visibility for one <see cref="TargetWindow"/> presentation frame.
 /// </summary>
-public readonly struct TargetWindowLayout
+public struct TargetWindowLayout
 {
-    public bool ShowWindow { get; init; }
-    public bool ShowHealth { get; init; }
+    public bool ShowWindow;
+    public bool ShowHealth;
     /// <summary>Retail shows barMP for self / own pet only; Fineage keeps it hidden until MP chrome exists.</summary>
-    public bool ShowMana { get; init; }
-    public bool ShowRankName { get; init; }
-    public bool ShowPledge { get; init; }
-    public bool ShowAlliance { get; init; }
-    public bool ShowPledgeCrest { get; init; }
-    public bool ShowAllianceCrest { get; init; }
-    public bool ShowExpandButton { get; init; }
-    public bool ShowMobProperties { get; init; }
-    public bool ShowMobEffectIcons { get; init; }
+    public bool ShowMana;
+    public bool ShowRankName;
+    public bool ShowPledge;
+    public bool ShowAlliance;
+    public bool ShowPledgeCrest;
+    public bool ShowAllianceCrest;
+    public bool ShowExpandButton;
+    public bool ShowMobProperties;
+    public bool ShowMobEffectIcons;
 }
 
 public static class TargetWindowLayoutResolver
@@ -27,14 +27,11 @@ public static class TargetWindowLayoutResolver
     {
         if (kind == TargetKind.None)
         {
-            return new TargetWindowLayout
-            {
-                ShowWindow = false,
-            };
+            return new TargetWindowLayout { ShowWindow = false };
         }
 
         bool isCharacter = kind == TargetKind.Self || kind == TargetKind.Player;
-        bool isMobLike = kind == TargetKind.Mob || kind == TargetKind.Npc;
+        bool isMobLike = kind == TargetKind.Mob || kind == TargetKind.Npc || kind == TargetKind.Summon;
         bool pledgeBlock = isCharacter && expanded;
 
         return new TargetWindowLayout
