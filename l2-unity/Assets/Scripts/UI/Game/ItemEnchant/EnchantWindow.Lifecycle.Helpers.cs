@@ -1,38 +1,45 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
-using static L2Slot;
-using VContainer;
 
 public partial class EnchantWindow : L2PopupWindow
 {
     private void CacheTexture()
     {
-        List<string> listWait = EnchantListTextures.GetNameTexturesLoading();
-        List<string> listSuccess = EnchantListTextures.GetNameTexturesSuccess();
-        List<string> listFail = EnchantListTextures.GetNameTexturesFail();
-
-        AddCache(listWait, ref _loadingAnimWaitPng);
-        AddCache(listSuccess, ref _loadingAnimSuccessPng);
-        AddCache(listFail, ref _loadingAnimFailPng);
-
+        AddCache("loading", EnchantListTextures.GetNameTexturesLoading(), _loadingAnimWaitPng);
+        AddCache("success", EnchantListTextures.GetNameTexturesSuccess(), _loadingAnimSuccessPng);
+        AddCache("fail", EnchantListTextures.GetNameTexturesFail(), _loadingAnimFailPng);
     }
 
-    private void AddCache(List<string> list , ref List<Texture2D> animList)
+    private void AddCache(string sequenceName, List<string> paths, List<Texture2D> target)
     {
-        foreach (string href in list)
+        target.Clear();
+        if (paths == null || paths.Count == 0)
         {
-            animList.Add(IconPacketServices.Icons.LoadTextureOtherSources(href));
+            Debug.LogError("[ItemEnchantWnd] Animation texture list '" + sequenceName + "' is empty.");
+            return;
         }
+
+        int missing = 0;
+        foreach (string href in paths)
+        {
+            Texture2D tex = IconPacketServices.Icons != null
+                ? IconPacketServices.Icons.LoadTextureOtherSources(href)
+                : Resources.Load<Texture2D>(href.Replace('\', '/'));
+            if (tex != null)
+                target.Add(tex);
+            else
+                missing++;
+        }
+
+        if (missing > 0)
+            Debug.LogError("[ItemEnchantWnd] Missing " + missing + " frame(s) in enchant '" + sequenceName + "' animation sequence.");
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
     {
         InitWindow(root);
-
         yield return new WaitForEndOfFrame();
     }
 
@@ -40,35 +47,63 @@ public partial class EnchantWindow : L2PopupWindow
     {
         base.InitWindow(root);
 
-        var dragArea = GetElementByClass("drag-area");
+        if (!InterludeWindowLayout.Apply(_windowEle, LayoutName))
+        {
+            throw new InterludeDataMissingException(
+                "window layout", LayoutName, "Resources/Data/UI/Interlude/WindowLayouts.json",
+                "ItemEnchantWnd has no retail plate, grid or buttons.");
+        }
 
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
-        var buttonStart = GetElementById("StartButton");
-        Button closeButton = (Button)GetElementById("CancelButton");
-        _progressBar = GetElementById("ProgressGauge");
-        _textLabel = (Label)GetElementById("textLabel");
-        _progressBarBg = GetElementById("ProgressBg");
-        _animElement = GetElementById("animelement");
-
+        VisualElement dragArea = GetElementByClass("drag-area");
+        if (dragArea != null)
+            dragArea.AddManipulator(new DragManipulator(dragArea, _windowEle));
         RegisterClickWindowEvent(_windowEle, dragArea);
-        buttonStart.RegisterCallback<ClickEvent>((evt) => OnClick(evt));
-        closeButton.RegisterCallback<ClickEvent>((evt) => OnCancel(evt));
         WireFrameClose();
 
-        _slot1 = GetElementById("slot1");
-        _slot2 = GetElementById("slot2");
-        InitSlotElement1(_slot1);
-        InitSlotElement2(_slot2);
-        if (_slot1 != null)
-            _slot1.style.display = DisplayStyle.None;
-        var progressBox = GetElementById("pb");
-        var backPb = GetElementById("Back_Pb");
-        if (progressBox != null)
-            progressBox.style.display = DisplayStyle.None;
-        if (backPb != null)
-            backPb.style.display = DisplayStyle.None;
-        OnCenterScreen(root);
+        _textLabel = GetLabelById(TitleTextName);
+        if (_textLabel == null)
+        {
+            throw new InterludeDataMissingException(
+                "control", TitleTextName, LayoutName + " layout",
+                "ItemEnchantWnd header label (txtTitle) is missing.");
+        }
 
+        _itemWnd = GetElementById(ItemWndName);
+        if (_itemWnd == null)
+        {
+            throw new InterludeDataMissingException(
+                "control", ItemWndName, LayoutName + " layout",
+                "ItemEnchantWnd item grid (ItemWnd) is missing.");
+        }
+
+        _okButton = GetElementById(OkButtonName) as Button;
+        _cancelButton = GetElementById(CancelButtonName) as Button;
+
+        BindItemGrid(_itemWnd);
+        BuildAnimOverlay();
+
+        InterludeButtonLabel.Wire(_okButton, OkButtonName, LayoutName, OnOkClicked);
+        InterludeButtonLabel.Wire(_cancelButton, CancelButtonName, LayoutName, OnCancelClicked);
+        ApplyButtonLabels();
+        SetStatusText(GetChooseTargetPrompt());
+    }
+
+    private void BuildAnimOverlay()
+    {
+        VisualElement host = _windowEle.Q(InterludeWindowTitleChrome.BodyName) ?? _windowEle;
+        _animElement = host.Q<VisualElement>(AnimOverlayName);
+        if (_animElement == null)
+        {
+            _animElement = new VisualElement { name = AnimOverlayName };
+            host.Add(_animElement);
+        }
+
+        _animElement.pickingMode = PickingMode.Ignore;
+        _animElement.style.position = Position.Absolute;
+        _animElement.style.width = AnimOverlaySize;
+        _animElement.style.height = AnimOverlaySize;
+        _animElement.style.left = (256f - AnimOverlaySize) * 0.5f;
+        _animElement.style.top = 48f + (318f - AnimOverlaySize) * 0.5f;
+        _animElement.style.display = DisplayStyle.None;
     }
 }
