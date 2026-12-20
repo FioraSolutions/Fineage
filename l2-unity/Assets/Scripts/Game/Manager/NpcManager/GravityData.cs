@@ -9,6 +9,10 @@ public class GravityData
     /// </summary>
     public int ArmFrames = 2;
 
+    /// <summary>Last Y written by <see cref="GravityNpc"/> gravity settle (idle hysteresis, #2290).</summary>
+    public float SettledGroundY;
+    public bool HasSettledGroundY;
+
     public Entity Entity => _entity;
 
     public GravityData(Entity entity)
