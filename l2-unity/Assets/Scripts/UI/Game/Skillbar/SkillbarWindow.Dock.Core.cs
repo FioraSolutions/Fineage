@@ -19,7 +19,7 @@ public partial class SkillbarWindow
         float parentHeight = ResolveParentHeight();
         float barWidth = _windowEle.resolvedStyle.width;
         if (barWidth <= 1f)
-            barWidth = 500f;
+            barWidth = InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx;
         float barHeight = _windowEle.resolvedStyle.height;
         if (barHeight <= 1f)
             barHeight = 46f;
