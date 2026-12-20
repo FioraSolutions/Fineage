@@ -24,6 +24,24 @@ public sealed class ChangeWaitTypeSitStandGroundingEditModeTests
     }
 
     [Test]
+    public void ReplicateGroundedServerPosition_for_sit_stand_keeps_grounded_Y_not_wire_sit_Z()
+    {
+        Vector3 grounded = new Vector3(3f, 10.12f, 4f);
+        Vector3 elevatedPacket = new Vector3(3f, 12.4f, 4f);
+
+        Vector3 replicated = InterludeChangeWaitTypeApply.ReplicateGroundedServerPosition(
+            elevatedPacket, grounded, WaitType.WT_SITTING);
+
+        Assert.AreEqual(10.12f, replicated.y, 1e-4f);
+        Assert.AreEqual(elevatedPacket.x, replicated.x, 1e-4f);
+        Assert.AreEqual(elevatedPacket.z, replicated.z, 1e-4f);
+
+        Vector3 fakeDeath = InterludeChangeWaitTypeApply.ReplicateGroundedServerPosition(
+            elevatedPacket, grounded, WaitType.WT_START_FAKEDEATH);
+        Assert.AreEqual(elevatedPacket, fakeDeath);
+    }
+
+    [Test]
     public void ResolveUserPlacementReference_for_sit_stand_keeps_current_root_height_not_wire_sit_Z()
     {
         var hero = new GameObject("hero");
@@ -77,6 +95,8 @@ public sealed class ChangeWaitTypeSitStandGroundingEditModeTests
         Assert.AreEqual(rootBefore, _pawn.transform.position.y, 1e-3f, "sit must not float up with server Z");
         Assert.AreEqual(groundedRoot.x, _pawn.transform.position.x, 1e-3f);
         Assert.AreEqual(groundedRoot.z, _pawn.transform.position.z, 1e-3f);
+        Assert.AreEqual(rootBefore, _hero.Identity.ServerPosition.y, 1e-3f,
+            "replicated server root must not keep the sit collision Z offset");
     }
 
     [Test]
