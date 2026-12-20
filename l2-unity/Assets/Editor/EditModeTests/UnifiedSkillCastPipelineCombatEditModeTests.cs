@@ -172,8 +172,7 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
     {
         var go = new GameObject("stub-caster-" + objectId);
         var entity = go.AddComponent<UserEntity>();
-        var identity = go.AddComponent<EntityIdentity>();
-        identity.Id = objectId;
+        entity.Identity = new EntityIdentity { Id = objectId };
         return entity;
     }
 
