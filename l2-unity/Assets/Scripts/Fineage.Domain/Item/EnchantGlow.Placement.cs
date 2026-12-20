@@ -127,9 +127,16 @@ public static partial class EnchantGlow
     /// </summary>
     public const float RangesampleNativeLengthUu = 128f;
 
+    /// <summary>
+    /// Applies weapongrp DrawScale3D and Location offset; corrects for glow mesh pivot on the length axis.
+    /// </summary>
+    /// <param name="glowMeshMinAlongLengthMeters">
+    /// Mesh-local min on the length axis (meters). Pivots at the hilt end so offset X is the glow start.
+    /// </param>
     public static void ComputeWeaponLocalTransform(
         EnchantGlowPlacement placement,
-        float rangesampleMeshLengthMeters,
+        float glowMeshLengthMeters,
+        float glowMeshMinAlongLengthMeters,
         out float posX,
         out float posY,
         out float posZ,
@@ -137,17 +144,43 @@ public static partial class EnchantGlow
         out float scaleY,
         out float scaleZ)
     {
-        posX = placement.OffsetX * UuToMeters;
-        posY = placement.OffsetY * UuToMeters;
-        posZ = placement.OffsetZ * UuToMeters;
+        float ox = placement.OffsetX * UuToMeters;
+        float oy = placement.OffsetY * UuToMeters;
+        float oz = placement.OffsetZ * UuToMeters;
 
         scaleX = placement.ScaleX != 0f ? placement.ScaleX : 1f;
         scaleY = placement.ScaleY != 0f ? placement.ScaleY : 1f;
         scaleZ = placement.ScaleZ != 0f ? placement.ScaleZ : 1f;
-        if (rangesampleMeshLengthMeters > 1e-6f)
+        if (glowMeshLengthMeters > 1e-6f)
         {
             float nativeMeters = RangesampleNativeLengthUu * UuToMeters;
-            scaleX *= nativeMeters / rangesampleMeshLengthMeters;
+            scaleX *= nativeMeters / glowMeshLengthMeters;
         }
+
+        posX = ox - glowMeshMinAlongLengthMeters * scaleX;
+        posY = oy;
+        posZ = oz;
+    }
+
+    public static void ComputeWeaponLocalTransform(
+        EnchantGlowPlacement placement,
+        float glowMeshLengthMeters,
+        out float posX,
+        out float posY,
+        out float posZ,
+        out float scaleX,
+        out float scaleY,
+        out float scaleZ)
+    {
+        ComputeWeaponLocalTransform(
+            placement,
+            glowMeshLengthMeters,
+            0f,
+            out posX,
+            out posY,
+            out posZ,
+            out scaleX,
+            out scaleY,
+            out scaleZ);
     }
 }
