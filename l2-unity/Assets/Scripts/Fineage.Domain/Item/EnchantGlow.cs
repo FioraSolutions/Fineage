@@ -8,8 +8,8 @@ public static partial class EnchantGlow
 {
     public const int MaxLevel = 127;
 
-    /// <summary>Shared L2 world-unit scale: 52.5 Unreal units = 1 Unity meter (~0.01905 m/UU).</summary>
-    public const float UuToMeters = 1f / 52.5f;
+    /// <summary>Shared L2 world-unit scale via <see cref="L2WorldUnits.UuToUnity"/> (~0.01905 m/UU).</summary>
+    public const float UuToMeters = L2WorldUnits.UuToUnity;
 
     /// <summary>Retail Env.int [EnchantEffect] EnchantMeshShow: mesh aura starts at +4.</summary>
     public const int EnchantMeshShow = 4;

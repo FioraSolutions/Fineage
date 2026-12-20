@@ -131,7 +131,7 @@ public class EnchantGlowTests
         Assert.Equal(EnchantGlow.DefaultMesh, right.Mesh);
         Assert.Equal(0.94999999f, right.ScaleX, 5);
         Assert.Equal(11f, right.OffsetX, 5);
-        Assert.Equal(1f / 52.5f, EnchantGlow.UuToMeters, 6);
+        Assert.Equal(L2WorldUnits.UuToUnity, EnchantGlow.UuToMeters, 6);
     }
 
     [Fact]
@@ -156,8 +156,8 @@ public class EnchantGlowTests
             -1f,
             0f);
         EnchantGlow.ComputeWeaponLocalTransform(placement, 0.343f, -0.1715f, out float px, out float py, out float pz, out float sx, out float sy, out float sz);
-        Assert.Equal(10f * 2.0f / 52.5f, px, 5);
-        Assert.Equal(-1f * 1.5f / 52.5f, py, 5);
+        Assert.Equal(10f * 2.0f / L2WorldUnits.UuPerMeter, px, 5);
+        Assert.Equal(-1f * 1.5f / L2WorldUnits.UuPerMeter, py, 5);
         Assert.Equal(0f, pz, 5);
         Assert.Equal(2.0f, sx, 5);
         Assert.Equal(1.5f * EnchantGlow.CrossSectionScale, sy, 5);
@@ -194,7 +194,7 @@ public class EnchantGlowTests
         Assert.Equal(11.5f, left.OffsetX, 4);
 
         EnchantGlow.ComputeWeaponLocalTransform(left, 0.343f, out float lpx, out _, out _, out float lsx, out float lsy, out float lsz);
-        Assert.Equal(11.5f * 1.5f / 52.5f, lpx, 4);
+        Assert.Equal(11.5f * 1.5f / L2WorldUnits.UuPerMeter, lpx, 4);
         Assert.Equal(1.5f, lsx, 4);
         Assert.Equal(0.8f * EnchantGlow.CrossSectionScale, lsy, 4);
         Assert.Equal(0.8f * EnchantGlow.CrossSectionScale, lsz, 4);
@@ -230,8 +230,8 @@ public class EnchantGlowTests
 
             EnchantGlow.ComputeWeaponLocalTransform(hand, 0.343f, out float px, out float py, out float pz, out float sx, out float sy, out float sz);
             Assert.Equal(0f, px, 4);
-            Assert.Equal(1f * 0.9f / 52.5f, py, 4);
-            Assert.Equal(2f * 0.9f / 52.5f, pz, 4);
+            Assert.Equal(1f * 0.9f / L2WorldUnits.UuPerMeter, py, 4);
+            Assert.Equal(2f * 0.9f / L2WorldUnits.UuPerMeter, pz, 4);
             // Must remain spherical (sx == sy == sz), never squashed into a dual-sword bar!
             Assert.Equal(0.9f * EnchantGlow.SphericalScale, sx, 4);
             Assert.Equal(sx, sy, 4);
@@ -246,7 +246,7 @@ public class EnchantGlowTests
         var mace = EnchantGlowPlacement.From(EnchantGlow.DefaultMesh, 1.1f, 1.1f, 1.1f, 17.5f, 0f, 0f);
         Assert.True(EnchantGlow.IsSpherical(mace));
         EnchantGlow.ComputeWeaponLocalTransform(mace, 0.343f, out float mpx, out _, out _, out float msx, out float msy, out float msz);
-        Assert.Equal(17.5f * 1.1f / 52.5f, mpx, 4);
+        Assert.Equal(17.5f * 1.1f / L2WorldUnits.UuPerMeter, mpx, 4);
         Assert.Equal(msx, msy, 4);
         Assert.Equal(msx, msz, 4);
 
@@ -254,7 +254,7 @@ public class EnchantGlowTests
         var spear = EnchantGlowPlacement.From(EnchantGlow.DefaultMesh, 1.5f, 1.0f, 1.0f, 20f, 0f, 0f);
         Assert.False(EnchantGlow.IsSpherical(spear));
         EnchantGlow.ComputeWeaponLocalTransform(spear, 0.343f, out float spx, out _, out _, out float ssx, out float ssy, out _);
-        Assert.Equal(20f * 1.5f / 52.5f, spx, 4);
+        Assert.Equal(20f * 1.5f / L2WorldUnits.UuPerMeter, spx, 4);
         Assert.Equal(1.5f, ssx, 4);
         Assert.Equal(1.0f * EnchantGlow.CrossSectionScale, ssy, 4);
 

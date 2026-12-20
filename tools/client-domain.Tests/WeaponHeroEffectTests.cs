@@ -43,7 +43,7 @@ public class WeaponHeroEffectTests
     public void UuToMeters_matches_enchant_weapon_attach_contract()
     {
         Assert.Equal(EnchantGlow.UuToMeters, WeaponHeroEffect.UuToMeters);
-        Assert.Equal(0.01f, WeaponHeroEffect.UuToMeters);
+        Assert.Equal(L2WorldUnits.UuToUnity, WeaponHeroEffect.UuToMeters);
     }
 
     [Fact]
