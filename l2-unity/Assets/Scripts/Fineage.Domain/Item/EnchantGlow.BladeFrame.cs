@@ -3,7 +3,10 @@ using UnityEngine;
 public static partial class EnchantGlow
 {
     /// <summary>
-    /// Longest mesh-bound axis in weapon-root local space: +X length, +Y width, +Z thickness (UE weapongrp offsets).
+    /// Blade axis in weapon-root local space pointing from grip/hilt toward the blade tip (+X length, +Y width, +Z thickness).
+    /// Prefers Sword_Base -> Sword_Tip markers when present; otherwise uses the longest mesh-bound axis oriented
+    /// toward whichever end extends farther from the grip origin (0,0,0), since Unity FBX import negates X so
+    /// retail Interlude weapons often have their blade tip at negative X.
     /// </summary>
     public static bool TryGetWeaponBladeAxes(Transform weaponRoot, out Vector3 lengthAxis, out Vector3 widthAxis, out Vector3 thicknessAxis)
     {
@@ -13,17 +16,29 @@ public static partial class EnchantGlow
         if (weaponRoot == null)
             return false;
 
-        if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
-            return false;
+        Vector3 along = Vector3.zero;
+        Transform tipMarker = FindChildRecursive(weaponRoot, "Sword_Tip");
+        Transform baseMarker = FindChildRecursive(weaponRoot, "Sword_Base");
+        if (tipMarker != null && baseMarker != null)
+        {
+            Vector3 baseInRoot = weaponRoot.InverseTransformPoint(baseMarker.position);
+            Vector3 tipInRoot = weaponRoot.InverseTransformPoint(tipMarker.position);
+            along = tipInRoot - baseInRoot;
+        }
 
-        if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
-            return false;
+        if (along.sqrMagnitude < 1e-10f)
+        {
+            if (!TryGetWeaponMeshBounds(weaponRoot, out Transform meshXf, out Bounds localBounds))
+                return false;
+            if (!TryBladeMinMaxLocal(localBounds, out Vector3 minLocal, out Vector3 maxLocal))
+                return false;
 
-        Vector3 hiltWorld = meshXf.TransformPoint(minLocal);
-        Vector3 tipWorld = meshXf.TransformPoint(maxLocal);
-        Vector3 hiltInRoot = weaponRoot.InverseTransformPoint(hiltWorld);
-        Vector3 tipInRoot = weaponRoot.InverseTransformPoint(tipWorld);
-        Vector3 along = tipInRoot - hiltInRoot;
+            Vector3 endA = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(minLocal));
+            Vector3 endB = weaponRoot.InverseTransformPoint(meshXf.TransformPoint(maxLocal));
+            // Blade tip extends farther from the hand grip (origin) than the pommel does.
+            along = endA.sqrMagnitude > endB.sqrMagnitude ? (endA - endB) : (endB - endA);
+        }
+
         if (along.sqrMagnitude < 1e-10f)
             return false;
 
@@ -32,6 +47,22 @@ public static partial class EnchantGlow
         thicknessAxis = Vector3.Cross(lengthAxis, refUp).normalized;
         widthAxis = Vector3.Cross(thicknessAxis, lengthAxis).normalized;
         return true;
+    }
+
+    static Transform FindChildRecursive(Transform root, string targetName)
+    {
+        if (root == null)
+            return null;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform child = root.GetChild(i);
+            if (child.name == targetName)
+                return child;
+            Transform nested = FindChildRecursive(child, targetName);
+            if (nested != null)
+                return nested;
+        }
+        return null;
     }
 
     /// <summary>
