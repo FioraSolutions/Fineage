@@ -12,6 +12,10 @@ public partial class AudioService
     EventInstance _townInstance;
     string _townEventPath;
 
+    FMOD.Sound _townOggSound;
+    FMOD.Channel _townOggChannel;
+    string _townOggPath;
+
     EventInstance _loginFmodInstance;
     bool _loginFmodActive;
 
@@ -31,6 +35,9 @@ public partial class AudioService
             if (state == PLAYBACK_STATE.STOPPED && !string.IsNullOrEmpty(_townEventPath))
                 _townInstance.start();
         }
+
+        if (_townOggChannel.hasHandle())
+            _townOggChannel.setVolume(vol);
 
         foreach (KeyValuePair<EventReference, EventInstance> pair in _areaMusicInstances)
         {
@@ -164,15 +171,71 @@ public partial class AudioService
         return true;
     }
 
+    public bool PlayTownOggFile(string oggFilePath)
+    {
+        if (_disabled || string.IsNullOrEmpty(oggFilePath))
+            return false;
+
+        if (string.Equals(_townOggPath, oggFilePath, System.StringComparison.OrdinalIgnoreCase)
+            && _townOggChannel.hasHandle())
+            return true;
+
+        StopTownTheme();
+
+        FMOD.System core = RuntimeManager.CoreSystem;
+        FMOD.RESULT createResult = core.createSound(
+            oggFilePath,
+            FMOD.MODE.CREATESTREAM | FMOD.MODE.LOOP_NORMAL,
+            out FMOD.Sound sound);
+        if (createResult != FMOD.RESULT.OK || !sound.hasHandle())
+        {
+            LogAudioErrorOnce(
+                "town-ogg-create:" + oggFilePath,
+                "AudioService: failed to open town music ogg path="" + oggFilePath + "" result=" + createResult);
+            return false;
+        }
+
+        FMOD.RESULT playResult = core.playSound(sound, default(FMOD.ChannelGroup), true, out FMOD.Channel channel);
+        if (playResult != FMOD.RESULT.OK || !channel.hasHandle())
+        {
+            sound.release();
+            LogAudioErrorOnce(
+                "town-ogg-play:" + oggFilePath,
+                "AudioService: failed to play town music ogg path="" + oggFilePath + "" result=" + playResult);
+            return false;
+        }
+
+        channel.setVolume(CategoryVolume(AudioCategory.Music));
+        channel.setPaused(false);
+        _townOggSound = sound;
+        _townOggChannel = channel;
+        _townOggPath = oggFilePath;
+        AudioPlayTrace.Write("play", Time.unscaledTime, oggFilePath, "Music", null, 0, 0f, 0f, 1f, 0, "music-ogg");
+        return true;
+    }
+
     public void StopTownTheme()
     {
         _townEventPath = null;
-        if (!_townInstance.isValid())
-            return;
+        if (_townInstance.isValid())
+        {
+            _townInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+            _townInstance.release();
+            _townInstance.clearHandle();
+        }
 
-        _townInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
-        _townInstance.release();
-        _townInstance.clearHandle();
+        _townOggPath = null;
+        if (_townOggChannel.hasHandle())
+        {
+            _townOggChannel.stop();
+            _townOggChannel.clearHandle();
+        }
+
+        if (_townOggSound.hasHandle())
+        {
+            _townOggSound.release();
+            _townOggSound.clearHandle();
+        }
     }
 
     /// <summary>Login/splash intro — catalog id <see cref="AudioSoundCatalog.IdLoginIntro"/> (FMOD only).</summary>
