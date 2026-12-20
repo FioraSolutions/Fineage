@@ -25,8 +25,19 @@ public partial class TerrainConverter
         }
         map.transform.position = initialPosition;
 
-        // Move terrain to original position
-        destObject.transform.position = initialPosition;
+        // World corner from TerrainInfo metadata — not the transient Unity Terrain transform,
+        // which may carry the normalized editor offset (-128 UU) on rebaked tiles.
+        if (currentTerrainInfo != null)
+        {
+            destObject.transform.position = L2Ue2Terrain.UnityCorner(
+                currentTerrainInfo.location,
+                currentTerrainInfo.terrainScale,
+                currentTerrainInfo.generatedSectorCounter);
+        }
+        else
+        {
+            destObject.transform.position = initialPosition;
+        }
         destObject.isStatic = true;
         // The bake owns the layer: a tile that lands on Default is invisible to every layer-based ground query.
         L2TerrainLayerContract.Apply(destObject, mapToConvert);

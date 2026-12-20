@@ -102,7 +102,8 @@ public partial class SceneLoader
 
         GameObject terrainGo = UnityEngine.Object.Instantiate(terrain, root.transform);
         terrainGo.name = terrain.name;
-        terrainGo.transform.SetPositionAndRotation(terrain.transform.position, terrain.transform.rotation);
+        MapTileTerrainSheetPlacement.ApplyTerrainCorner(tile, terrainGo.transform);
+        terrainGo.transform.rotation = terrain.transform.rotation;
         BindMapTilePart(tile, tile, terrainGo);
         placed++;
 

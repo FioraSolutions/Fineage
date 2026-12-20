@@ -10,6 +10,7 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
     public const string ChildName = "enchant_glow";
     const string ShaderName = "L2/Effects/EnchantGlow";
     const string OfficialMeshPath = "Data/Animations/LineageWeapons/rangesample";
+    const string GlowTexturePath = "Data/SysTextures/LineageEffectsTextures/fx_m_t0063";
 
     static Mesh _proceduralMesh;
     static Material _sharedMaterial;
@@ -122,19 +123,39 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
         if (_weaponRenderer == null)
             _weaponRenderer = _weaponChild.AddComponent<MeshRenderer>();
 
-        float meshLengthM = Mathf.Max(mesh.bounds.size.x, 1e-6f);
+        EnchantGlow.MeasureGlowMesh(mesh, out float meshLengthM, out float meshMinAlong);
         EnchantGlow.ComputeWeaponLocalTransform(
             placement,
             meshLengthM,
+            meshMinAlong,
             out float px,
             out float py,
             out float pz,
             out float sx,
             out float sy,
             out float sz);
+
         Transform glow = _weaponChild.transform;
-        glow.localRotation = Quaternion.identity;
-        glow.localPosition = new Vector3(px, py, pz);
+        if (EnchantGlow.TryGetWeaponBladeAxes(transform, out Vector3 lengthAxis, out Vector3 widthAxis, out Vector3 thicknessAxis))
+        {
+            Quaternion align = Quaternion.FromToRotation(Vector3.right, lengthAxis);
+            Vector3 localPos = EnchantGlow.MapUeWeaponOffsetToLocal(
+                placement.OffsetX,
+                placement.OffsetY,
+                placement.OffsetZ,
+                lengthAxis,
+                widthAxis,
+                thicknessAxis);
+            localPos -= lengthAxis * (meshMinAlong * sx);
+            glow.localRotation = align;
+            glow.localPosition = localPos;
+        }
+        else
+        {
+            glow.localRotation = Quaternion.identity;
+            glow.localPosition = new Vector3(px, py, pz);
+        }
+
         glow.localScale = new Vector3(sx, sy, sz);
     }
 
@@ -193,7 +214,7 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
     {
         if (mat == null)
             return;
-        Color color = new Color(style.R, style.G, style.B, 0.45f);
+        Color color = new Color(style.R, style.G, style.B, 0.55f);
         if (mat.HasProperty("_BaseColor"))
             mat.SetColor("_BaseColor", color);
         if (mat.HasProperty("_Intensity"))
@@ -220,6 +241,19 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
         _sharedMaterial.name = "EnchantGlow";
         _sharedMaterial.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
         _sharedMaterial.SetInt("_DstBlend", (int)BlendMode.One);
+        Texture2D glowTex = Resources.Load<Texture2D>(GlowTexturePath);
+        if (glowTex == null)
+        {
+            Debug.LogError(
+                "[ItemEnchantGlowView] Enchant glow texture missing at Resources/" + GlowTexturePath +
+                ". Import LineageEffectsTextures.fx_m_t0063 from Interlude.");
+        }
+        else if (_sharedMaterial.HasProperty("_BaseMap"))
+        {
+            _sharedMaterial.SetTexture("_BaseMap", glowTex);
+            _sharedMaterial.SetTextureScale("_BaseMap", new Vector2(1f, 2.5f));
+        }
+
         return _sharedMaterial;
     }
 
@@ -255,17 +289,26 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
         if (_proceduralMesh != null)
             return _proceduralMesh;
 
-        // Unit-length diamond (octahedron) along +X, thin in YZ — tuned to 100 UU (1 m).
-        const float half = 0.5f;
+        // Hilt-pivoted diamond along +X (1 m = 100 UU before native length scale), UV.x = length fade.
+        const float length = 1f;
         const float radius = 0.06f;
         var vertices = new Vector3[]
         {
-            new Vector3(-half, 0f, 0f),
-            new Vector3(half, 0f, 0f),
-            new Vector3(0f, radius, 0f),
-            new Vector3(0f, -radius, 0f),
-            new Vector3(0f, 0f, radius),
-            new Vector3(0f, 0f, -radius)
+            new Vector3(0f, 0f, 0f),
+            new Vector3(length, 0f, 0f),
+            new Vector3(length * 0.5f, radius, 0f),
+            new Vector3(length * 0.5f, -radius, 0f),
+            new Vector3(length * 0.5f, 0f, radius),
+            new Vector3(length * 0.5f, 0f, -radius)
+        };
+        var uvs = new Vector2[]
+        {
+            new Vector2(0f, 0.5f),
+            new Vector2(1f, 0.5f),
+            new Vector2(0.5f, 1f),
+            new Vector2(0.5f, 0f),
+            new Vector2(0.5f, 0.75f),
+            new Vector2(0.5f, 0.25f)
         };
         var triangles = new int[]
         {
@@ -274,6 +317,7 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
         };
         _proceduralMesh = new Mesh { name = "rangesample_standin" };
         _proceduralMesh.vertices = vertices;
+        _proceduralMesh.uv = uvs;
         _proceduralMesh.triangles = triangles;
         _proceduralMesh.RecalculateNormals();
         _proceduralMesh.RecalculateBounds();

@@ -26,6 +26,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     bool _renderedLast;
     Entity _entity;
     Renderer[] _renderers;
+    Transform _rendererCacheRoot;
     int _rendererHierarchyCount = -1;
     readonly HashSet<string> _logged = new HashSet<string>();
     readonly HashSet<string> _firedThisLoop = new HashSet<string>();
@@ -66,8 +67,10 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
     void CacheRenderers()
     {
-        _renderers = GetComponentsInChildren<Renderer>(true);
-        _rendererHierarchyCount = transform.hierarchyCount;
+        Transform root = AnimNotifyRendererVisibilityRoot.Resolve(transform);
+        _rendererCacheRoot = root;
+        _renderers = root.GetComponentsInChildren<Renderer>(true);
+        _rendererHierarchyCount = root.hierarchyCount;
     }
 
     /// <summary>
@@ -87,7 +90,10 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     /// </summary>
     void RefreshRenderersIfStale()
     {
-        if (!AnimNotifyRendererCache.IsStale(_renderers, _rendererHierarchyCount, transform.hierarchyCount))
+        Transform root = _rendererCacheRoot != null
+            ? _rendererCacheRoot
+            : AnimNotifyRendererVisibilityRoot.Resolve(transform);
+        if (!AnimNotifyRendererCache.IsStale(_renderers, _rendererHierarchyCount, root.hierarchyCount))
             return;
         CacheRenderers();
     }

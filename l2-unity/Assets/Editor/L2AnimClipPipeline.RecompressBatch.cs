@@ -136,6 +136,8 @@ public static partial class L2AnimClipPipeline
                 EditorUtility.CopySerialized(src, existing);
                 existing.name = origName;
                 PostProcessCreatureExportClip(existing);
+                // Final strip may materialize m_EditorCurves; batch re-export persists YAML, so clear again (#2417).
+                ClearEditorCurves(existing);
                 EditorUtility.SetDirty(existing);
                 clipsUpdated++;
             }
