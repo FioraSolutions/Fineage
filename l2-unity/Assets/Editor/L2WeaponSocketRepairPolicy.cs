@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public static class L2WeaponSocketRepairPolicy
 {
-    public const float ChannelTolerance = 0.001f;
+    public const float ChannelTolerance = 0.0015f;
 
     public struct SocketTRS
     {
