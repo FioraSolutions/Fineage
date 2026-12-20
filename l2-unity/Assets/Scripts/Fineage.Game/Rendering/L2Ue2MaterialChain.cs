@@ -1005,7 +1005,18 @@ public static class L2Ue2MaterialChain
         eval.ModulateSpecular2X = Bool(props, "ModulateSpecular2X");
         eval.PerformLightingOnSpecularPass = Bool(props, "PerformLightingOnSpecularPass");
         if (eval.OutputBlending == "OB_Masked")
+        {
             eval.AlphaTest = true;
+            // UE2 D3D9 FD3DMaterialStateStage (D3DRenderInterface.cpp): OB_Masked enables
+            // D3DRS_ALPHATESTENABLE with D3DRS_ALPHAREF = 0x7F (127/255, AlphaFunc GREATER).
+            // Interlude OB_Masked shaders dump AlphaTest=false, AlphaRef=0; leaving AlphaRef=0
+            // writes _Cutoff=0 and fails to clip DXT5/mip fringes (#2614).
+            if (!eval.HasAlphaRef || eval.AlphaRef == 0)
+            {
+                eval.HasAlphaRef = true;
+                eval.AlphaRef = 127;
+            }
+        }
     }
 
     static int Byte(int value)
