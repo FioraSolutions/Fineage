@@ -63,26 +63,24 @@ public partial class AnimationManager
 
         Animator animator = controller.GetAnimator();
         float playSeconds = clipLength;
-        if (animator != null
-            && PostureClipTiming.IsPostureState(stateName)
-            && PostureClipTiming.TryStateSpeed(animator, stateName, out float stateRate, out float stateSeconds))
+        if (animator != null && PostureClipTiming.IsPostureState(stateName))
         {
-            // #2423: sit / stand at the retail length of the clip bound to this state; sit_wait gets its own
-            // rate from PlayerStatePostureRate when the animator switches automatically.
-            AnimPlayback.SetAnimatorSpeed(animator, stateRate);
-            playSeconds = stateSeconds;
-        }
-        else if (animator != null
-            && AnimPlayback.IsPostureAnimatorState(stateName)
-            && TryFindNamedClipLength(animator, stateName, out float postureClipLen)
-            && TryOfficialPostureWallClock(
-                ResolvePostureClipNameForNotify(animator, stateName),
-                controller.GetAnimatorName(),
-                out float officialWallClock))
-        {
-            float postureRate = AnimPlayback.PostureAnimatorRate(postureClipLen, officialWallClock);
-            AnimPlayback.SetAnimatorSpeed(animator, postureRate);
-            playSeconds = officialWallClock;
+            // #2423 / #2493: one timing source (AnimTween (frames-1)/30 on the bound clip). Anim-notify
+            // frame/rate disagrees with retail posture length and plays sit/stand too fast.
+            if (PostureClipTiming.TryStateSpeed(animator, stateName, out float stateRate, out float stateSeconds))
+            {
+                AnimPlayback.SetAnimatorSpeed(animator, stateRate);
+                playSeconds = stateSeconds;
+            }
+            else
+            {
+                Debug.LogError(
+                    "[ChangeWaitType] posture clip timing missing objectId=" + objectId
+                    + " state=" + stateName
+                    + " controller=" + (animator.runtimeAnimatorController != null
+                        ? animator.runtimeAnimatorController.name
+                        : "(null)"));
+            }
         }
 
         if (snapToEnd && animator != null)
@@ -98,64 +96,6 @@ public partial class AnimationManager
         if (isPickup)
             return AnimPlayback.PickupPlaySeconds(clipLength);
         return Mathf.Max(0.4f, playSeconds);
-    }
-
-    static bool TryOfficialPostureWallClock(string clipName, string ownerMeshAnimation, out float officialSeconds)
-    {
-        officialSeconds = 0f;
-        if (!AnimNotifySequenceResolver.TryResolve(
-                clipName, ownerMeshAnimation, out string animation, out string sequence, out _))
-            return false;
-
-        AnimNotifyTable.Load();
-        if (string.IsNullOrEmpty(animation)
-            || !AnimNotifyTable.TryGetByMeshSequence(animation, sequence, out var bindings)
-            || bindings == null
-            || bindings.Count == 0)
-            return false;
-
-        float rate = bindings[0].Rate;
-        int frames = bindings[0].FrameCount;
-        if (rate <= 0f || frames <= 0)
-            return false;
-
-        officialSeconds = frames / rate;
-        return true;
-    }
-
-    static string ResolvePostureClipNameForNotify(Animator animator, string stateName)
-    {
-        if (animator == null || string.IsNullOrEmpty(stateName))
-            return stateName;
-
-        RuntimeAnimatorController rac = animator.runtimeAnimatorController;
-        if (rac == null)
-            return stateName;
-
-        AnimationClip[] clips = rac.animationClips;
-        for (int i = 0; i < clips.Length; i++)
-        {
-            AnimationClip clip = clips[i];
-            if (clip == null)
-                continue;
-            if (clip.name.IndexOf(stateName, StringComparison.OrdinalIgnoreCase) >= 0)
-                return clip.name;
-        }
-
-        for (int i = 0; i < clips.Length; i++)
-        {
-            AnimationClip clip = clips[i];
-            if (clip == null)
-                continue;
-            if (stateName.Equals("sit", StringComparison.OrdinalIgnoreCase)
-                && clip.name.IndexOf("ChairSit", StringComparison.OrdinalIgnoreCase) >= 0)
-                return clip.name;
-            if (stateName.Equals("stand", StringComparison.OrdinalIgnoreCase)
-                && clip.name.IndexOf("ChairStand", StringComparison.OrdinalIgnoreCase) >= 0)
-                return clip.name;
-        }
-
-        return stateName;
     }
 
     public float PlayGesture(int objectId, string stateName)
