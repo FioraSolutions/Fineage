@@ -13,6 +13,7 @@ public sealed class ChangeWaitTypeSitStandAnimationEditModeTests
     AnimationManager _animations;
     IAnimationManager _previousAnimations;
     EntityActionMachine _machine;
+    GameObject _floor;
     readonly List<GameObject> _roots = new List<GameObject>();
     readonly List<EntityHandle> _handles = new List<EntityHandle>();
     int _nextObjectId = ObjectIdBase;
@@ -33,6 +34,12 @@ public sealed class ChangeWaitTypeSitStandAnimationEditModeTests
         _previousAnimations = ControllerPacketServices.Animations;
         ControllerPacketServices.Bind(animations: _animations);
         _machine = new EntityActionMachine(null, null, null, null, null);
+
+        _floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        _floor.name = "posture_anim_floor";
+        _floor.transform.position = new Vector3(0f, -0.5f, 0f);
+        _floor.transform.localScale = new Vector3(40f, 1f, 40f);
+        Physics.SyncTransforms();
     }
 
     [TearDown]
@@ -49,6 +56,9 @@ public sealed class ChangeWaitTypeSitStandAnimationEditModeTests
             if (_roots[i] != null)
                 Object.DestroyImmediate(_roots[i]);
         _roots.Clear();
+        if (_floor != null)
+            Object.DestroyImmediate(_floor);
+        PawnFeetProfile.ResetForTests();
     }
 
     static AnimatorOverrideController LoadOverride(CharacterRaceAnimation profile)
@@ -61,7 +71,8 @@ public sealed class ChangeWaitTypeSitStandAnimationEditModeTests
 
     (UserEntity Entity, NetworkAnimationController Controller) BuildRemotePawn(
         CharacterRaceAnimation profile,
-        int objectId)
+        int objectId,
+        float offsetX)
     {
         var root = new GameObject("pawn-" + profile);
         _roots.Add(root);
@@ -71,6 +82,11 @@ public sealed class ChangeWaitTypeSitStandAnimationEditModeTests
         var entity = root.AddComponent<UserEntity>();
         entity.Identity = new EntityIdentity { Id = objectId, EntityType = EntityType.User, Name = profile.ToString() };
         entity.RaceId = profile;
+
+        Vector3 spawn = new Vector3(offsetX, 0.5f, 0f);
+        Assert.IsTrue(
+            EntitySpawnShared.PlaceUserPawnAtServer(root, entity.Identity, profile, spawn, Quaternion.identity),
+            profile + " spawn on walk floor");
 
         var gear = root.AddComponent<UserGear>();
         gear.Initialize(objectId, profile);
@@ -109,7 +125,7 @@ public sealed class ChangeWaitTypeSitStandAnimationEditModeTests
         foreach (CharacterRaceAnimation profile in PostureRaces)
         {
             int objectId = _nextObjectId++;
-            var (entity, controller) = BuildRemotePawn(profile, objectId);
+            var (entity, controller) = BuildRemotePawn(profile, objectId, objectId - ObjectIdBase);
             Animator animator = controller.GetAnimator();
             Assert.IsNotNull(animator);
 
@@ -130,7 +146,7 @@ public sealed class ChangeWaitTypeSitStandAnimationEditModeTests
     public void ChangeWaitType_stand_plays_retail_wall_clock_for_MOrc()
     {
         int objectId = _nextObjectId++;
-        var (entity, controller) = BuildRemotePawn(CharacterRaceAnimation.MOrc, objectId);
+        var (entity, controller) = BuildRemotePawn(CharacterRaceAnimation.MOrc, objectId, 0f);
         Animator animator = controller.GetAnimator();
 
         _machine.ChangeWaitType(entity, SitDto(entity.transform.position, objectId));
