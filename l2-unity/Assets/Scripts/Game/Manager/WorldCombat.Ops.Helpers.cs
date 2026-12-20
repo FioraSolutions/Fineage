@@ -96,7 +96,7 @@ public partial class WorldCombat : MonoBehaviour
                     ((PlayerStats) stats).PAtk = attribute.value;
                     break;
                 case AttributeType.ATK_SPD:
-                    stats.PAtkSpd = attribute.value;
+                    StatusUpdateSpeedAttributes.TryApply(entity, attribute.id, attribute.value);
                     break;
                 case AttributeType.P_DEF:
                     ((PlayerStats) stats).PDef = attribute.value;
@@ -123,7 +123,7 @@ public partial class WorldCombat : MonoBehaviour
                     ((PlayerStats) stats).MAtk = attribute.value;
                     break;
                 case AttributeType.CAST_SPD:
-                    stats.MAtkSpd = attribute.value;
+                    StatusUpdateSpeedAttributes.TryApply(entity, attribute.id, attribute.value);
                     break;
                 case AttributeType.M_DEF:
                     ((PlayerStats) stats).MDef = attribute.value;

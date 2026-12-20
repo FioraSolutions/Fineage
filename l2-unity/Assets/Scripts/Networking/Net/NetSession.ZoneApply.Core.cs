@@ -54,6 +54,8 @@ public sealed partial class NetSession
             MaxCp = 0,
             Karma = spawn.Karma
         };
+        EntitySpawnCombatStatsApply.ApplyMandatoryPAtkSpd(stats, (int)spawn.EntityValue, spawn.PAtkSpd);
+        EntitySpawnCombatStatsApply.ApplyMandatoryMAtkSpd(stats, (int)spawn.EntityValue, spawn.MAtkSpd);
         // First sight of this pawn: the packet speed is the template. A missing
         // speed stays 0 (logged above) instead of a silent 120.
         PawnMoveSpeed.Apply(stats, spawn.RunSpeed, spawn.WalkSpeed, templateChanged: true);
@@ -132,11 +134,8 @@ public sealed partial class NetSession
         dto.Status.SetHp(spawn.Dead ? 0 : maxHp);
         dto.Status.SetMp(100);
         dto.Stats.MaxMp = 100;
-        if (spawn.PAtkSpd > 0)
-        {
-            dto.Stats.PAtkSpd = spawn.PAtkSpd;
-            dto.Stats.PAtkRealSpeed = spawn.PAtkSpd;
-        }
+        EntitySpawnCombatStatsApply.ApplyMandatoryPAtkSpd(dto.Stats, (int)spawn.EntityValue, spawn.PAtkSpd);
+        EntitySpawnCombatStatsApply.ApplyMandatoryMAtkSpd(dto.Stats, (int)spawn.EntityValue, spawn.MAtkSpd);
         dto.Stats.Karma = spawn.Karma;
         dto.Status.PvpFlag = spawn.PvpFlag;
         // Paperdoll is what makes peers visible in gear: without it every other player spawns
