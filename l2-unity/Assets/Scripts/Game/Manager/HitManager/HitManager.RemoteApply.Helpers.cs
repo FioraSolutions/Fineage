@@ -34,6 +34,12 @@ public partial class HitManager
                 PresentAllRows(pending, "arrow-not-released");
             return;
         }
+
+        CombatDiagHooks.OnAttackShot(
+            attacker,
+            pending.NextHitIndex,
+            pending.Playback != null ? pending.Playback.name : null);
+
         if (!PresentOnePacketHit(pending))
         {
             DropRemoteMeleeHit(attackerId);

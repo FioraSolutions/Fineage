@@ -84,6 +84,10 @@ public static class LocalCastStop
             machine.NotifyEvent(Event.ARRIVED);
 
         machine.IsMoveToPawn = false;
+
+        PlayerEntity local = DomainPacketServices.LocalPlayer;
+        if (local != null)
+            CombatDiagHooks.OnChaseHaltForAttack(local, "halt-for-attack");
     }
 }
 

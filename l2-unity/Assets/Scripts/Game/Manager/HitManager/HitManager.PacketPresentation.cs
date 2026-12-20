@@ -35,6 +35,7 @@ public partial class HitManager
 
         int hitCount = AttackHitPresentation.CountHits(packet);
         AttackHitCue cue = AttackHitWireRows.CueFor(hit, hitIndex, hitCount > 0 ? hitCount : 1);
+        CombatDiagHooks.OnHitShown(attacker, target, hit, hitIndex, hitCount, "attackshot");
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.shown",
                 "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +
@@ -65,6 +66,12 @@ public partial class HitManager
             {
                 attacker.IsSoulshotCharged = true;
                 WeaponChargePresentation.PlayMeleeSoulshotConsume(attacker);
+                CombatDiagHooks.OnHitFeedback(
+                    attacker,
+                    target != null && target.Identity != null ? target.Identity.Id : hit.TargetId,
+                    soulshotFx: true,
+                    impactFx: playColliderImpactFx,
+                    cueKind: "SoulshotConsume");
             }
             else
                 attacker.IsSoulshotCharged = false;
@@ -76,6 +83,7 @@ public partial class HitManager
         if (hit.isMiss())
         {
             CombatPipelineRuntime.Pipeline.OnHit(attacker, attackerId, target, targetId, hitIndex, flags, 0);
+            CombatDiagHooks.OnHitFeedback(attacker, targetId, soulshotFx: false, impactFx: false, cueKind: "Miss");
             return true;
         }
 
@@ -92,6 +100,12 @@ public partial class HitManager
 
         // The one hit path: reaction animation plus every sound the row's flags call for, once per row.
         CombatPipelineRuntime.Pipeline.OnHit(attacker, attackerId, target, targetId, hitIndex, flags, hit.Damage);
+        CombatDiagHooks.OnHitFeedback(
+            attacker,
+            targetId,
+            soulshotFx: hit.hasSoulshot(),
+            impactFx: playColliderImpactFx,
+            cueKind: "OnHit");
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.fx",
                 "atk=" + (attacker.Identity != null ? attacker.Identity.Id : 0) +

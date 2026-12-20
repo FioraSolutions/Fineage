@@ -43,6 +43,25 @@ public partial class PlayerStateJAtk
                 objectId, parameterName, timeAnimation);
         }
 
+        Entity swingEntity = null;
+        World world = WorldApplyPacketServices.GameWorld;
+        if (world != null && objectId > 0)
+            swingEntity = world.GetEntityNoLockSync(objectId);
+        if (swingEntity == null)
+            swingEntity = DomainPacketServices.LocalPlayer;
+        if (swingEntity != null && CombatDiagHooks.IsMeleeEntity(swingEntity))
+        {
+            string clipName = clipInfos != null && clipInfos.Length > 0 && clipInfos[0].clip != null
+                ? clipInfos[0].clip.name
+                : parameterName;
+            CombatDiagHooks.OnAnimClip(
+                swingEntity,
+                clipName,
+                timeAnimation,
+                _linearPatkSpd > 0.0001f ? _linearPatkSpd : 1f,
+                _fullCycleMs);
+        }
+
         if (!AnimatorUtils.IsLocalPlayerAnimator(animator))
             return;
 
