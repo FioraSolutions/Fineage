@@ -198,6 +198,21 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    [Test]
+    public void Combiner_use_mask_without_mask_uses_material1_alpha_in_shader()
+    {
+        var props = Props(
+            "glow", "Class=Combiner\nCombineOperation = CO_Multiply (2)\nAlphaOperation = AO_Use_Mask (0)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = Texture'T.glow_b'\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
+        Assert.AreEqual(0, eval.Errors.Count);
+        Assert.AreEqual(0, eval.AlphaOp);
+        StringAssert.Contains(
+            "_HasCombineMask > 0.5 ? mask.a : a.a",
+            File.ReadAllText(Path.Combine(Application.dataPath, "Resources/Data/Shaders/World/L2Ue2Chain.shader")));
+    }
+
+    [Test]
     public void Committed_de_fire_glow_combiner_matches_export_uniforms()
     {
         string texRoot = Path.Combine(Application.dataPath, "Resources/Data/Textures/FX_E_T");
