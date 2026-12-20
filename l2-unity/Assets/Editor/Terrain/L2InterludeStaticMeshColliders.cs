@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Syncs t3d StaticMeshActor collision flags and bakes MeshColliders on Interlude
@@ -498,26 +500,46 @@ public static class L2InterludeStaticMeshColliders
             if (cachedMesh.vertexCount != expectedMesh.vertexCount)
                 return false;
 
-            var cachedVerts = new Vector3[cachedMesh.vertexCount];
-            var expectedVerts = new Vector3[expectedMesh.vertexCount];
-            cachedMesh.GetVertices(cachedVerts);
-            expectedMesh.GetVertices(expectedVerts);
-            for (int i = 0; i < cachedVerts.Length; i++)
+            using (var cachedVerts = new NativeArray<Vector3>(cachedMesh.vertexCount, Allocator.Temp))
+            using (var expectedVerts = new NativeArray<Vector3>(expectedMesh.vertexCount, Allocator.Temp))
             {
-                if (cachedVerts[i] != expectedVerts[i])
-                    return false;
+                cachedMesh.GetVertices(cachedVerts);
+                expectedMesh.GetVertices(expectedVerts);
+                for (int i = 0; i < cachedVerts.Length; i++)
+                {
+                    if (cachedVerts[i] != expectedVerts[i])
+                        return false;
+                }
             }
 
             for (int sub = 0; sub < cachedMesh.subMeshCount; sub++)
             {
-                int[] cachedTris = cachedMesh.GetIndices(sub);
-                int[] expectedTris = expectedMesh.GetIndices(sub);
-                if (cachedTris.Length != expectedTris.Length)
+                SubMeshDescriptor cachedSub = cachedMesh.GetSubMesh(sub);
+                SubMeshDescriptor expectedSub = expectedMesh.GetSubMesh(sub);
+                if (cachedSub.indexStart != expectedSub.indexStart
+                    || cachedSub.indexCount != expectedSub.indexCount
+                    || cachedSub.baseVertex != expectedSub.baseVertex)
                     return false;
-                for (int i = 0; i < cachedTris.Length; i++)
+                int end = cachedSub.indexStart + cachedSub.indexCount;
+                if (cachedMesh.indexFormat == IndexFormat.UInt16)
                 {
-                    if (cachedTris[i] != expectedTris[i])
-                        return false;
+                    NativeArray<ushort> cachedIdx = cachedMesh.GetIndexData<ushort>();
+                    NativeArray<ushort> expectedIdx = expectedMesh.GetIndexData<ushort>();
+                    for (int i = cachedSub.indexStart; i < end; i++)
+                    {
+                        if (cachedIdx[i] != expectedIdx[i])
+                            return false;
+                    }
+                }
+                else
+                {
+                    NativeArray<uint> cachedIdx = cachedMesh.GetIndexData<uint>();
+                    NativeArray<uint> expectedIdx = expectedMesh.GetIndexData<uint>();
+                    for (int i = cachedSub.indexStart; i < end; i++)
+                    {
+                        if (cachedIdx[i] != expectedIdx[i])
+                            return false;
+                    }
                 }
             }
         }
