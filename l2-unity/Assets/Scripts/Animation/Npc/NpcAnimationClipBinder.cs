@@ -41,10 +41,10 @@ public static class NpcAnimationClipBinder
         string clipFileStem = PrefixBeforeAo(clipHint) ?? meshStem;
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
         AnimTweenTable table = TablePacketServices.AnimTweens;
-        string weaponSuffix = NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, table);
+        string effectiveWeapon = NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, table);
         bool hasKnownWeaponStance = table != null
             && table.HasMeshAnimation(meshAnim)
-            && table.HasLocomotionForWeapon(meshAnim, weaponSuffix);
+            && table.HasLocomotionForWeapon(meshAnim, effectiveWeapon);
 
         for (int i = 0; i < overrides.Count; i++)
         {
@@ -63,7 +63,7 @@ public static class NpcAnimationClipBinder
             // rows in AnimTween. Skip absent optional slots when the mesh & stance exist in AnimTween; wait remains mandatory.
             if (hasKnownWeaponStance
                 && slot != "wait"
-                && !table.TryResolveLocomotionSequence(meshAnim, slot, weaponSuffix, out _))
+                && !table.TryResolveLocomotionSequence(meshAnim, slot, effectiveWeapon, out _))
                 continue;
 
             string hint = overrides[i].Value != null ? overrides[i].Value.name : original.name;
@@ -73,7 +73,7 @@ public static class NpcAnimationClipBinder
                 slotClipStem,
                 meshAnim,
                 slot,
-                weaponSuffix);
+                effectiveWeapon);
             if (resolved != null)
                 oc[original] = resolved;
         }
