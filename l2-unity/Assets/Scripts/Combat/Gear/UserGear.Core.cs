@@ -65,6 +65,12 @@ public partial class UserGear : Gear
 
     public void UnequipArmor(int itemId, ItemSlot slot)
     {
+        if (ArmorBodySlots.IsAccessory(slot))
+        {
+            _armorDresser?.UnequipAccessory(slot, itemId);
+            return;
+        }
+
         int race = (int)_raceId;
         GetDefaultGoWithArmorModel(slot, out Armor[] defaultArmor, out GameObject[] listArmorPiece , (int)_raceId);
 
@@ -87,6 +93,14 @@ public partial class UserGear : Gear
         Armor armor = TablePacketServices.Items.GetArmor(itemId);
         if (armor == null)
         {
+            if (ArmorBodySlots.IsAccessory(slot))
+            {
+                _armorDresser?.ClearAccessory(slot);
+                if (itemId != 0)
+                    EquipmentMeshLog.OnceAccessoryMissing(itemId, slot, _raceId, null, null, "armor_not_in_item_table");
+                return;
+            }
+
             // Unknown paperdoll id → naked for that slot (avoid gingerbread torso).
             if (itemId != 0)
                 ResetSlotToNaked(slot, itemId);
@@ -100,11 +114,20 @@ public partial class UserGear : Gear
         ArmorVisual visual = ArmorVisuals.Resolve(armor, _raceId);
         if (visual.IsMissing)
         {
+            if (ArmorBodySlots.IsAccessory(slotArmor))
+            {
+                _armorDresser.ClearAccessory(slotArmor);
+                LogMissingAccessoryVisual(armor, slotArmor, visual.Reason);
+                return;
+            }
+
             ResetSlotToNaked(slotArmor, itemId);
             return;
         }
 
-        if (visual.Slot == ItemSlot.fullarmor)
+        if (ArmorBodySlots.IsAccessory(visual.Slot))
+            ApplyAccessoryArmor(visual);
+        else if (visual.Slot == ItemSlot.fullarmor)
             ApplyFullArmor(visual);
         else
             ApplySingleArmor(visual);
