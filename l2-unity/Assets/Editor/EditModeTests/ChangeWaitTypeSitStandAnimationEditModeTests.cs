@@ -59,16 +59,17 @@ public sealed class ChangeWaitTypeSitStandAnimationEditModeTests
         return oc;
     }
 
-    (PlayerEntity Entity, NetworkAnimationController Controller) BuildHero(
+    (UserEntity Entity, NetworkAnimationController Controller) BuildRemotePawn(
         CharacterRaceAnimation profile,
         int objectId)
     {
-        var root = new GameObject("hero-" + profile);
+        var root = new GameObject("pawn-" + profile);
         _roots.Add(root);
+        root.SetActive(true);
         root.AddComponent<CharacterController>();
 
-        var entity = root.AddComponent<PlayerEntity>();
-        entity.Identity = new EntityIdentity { Id = objectId, Name = profile.ToString() };
+        var entity = root.AddComponent<UserEntity>();
+        entity.Identity = new EntityIdentity { Id = objectId, EntityType = EntityType.User, Name = profile.ToString() };
         entity.RaceId = profile;
 
         var gear = root.AddComponent<UserGear>();
@@ -108,7 +109,7 @@ public sealed class ChangeWaitTypeSitStandAnimationEditModeTests
         foreach (CharacterRaceAnimation profile in PostureRaces)
         {
             int objectId = _nextObjectId++;
-            var (entity, controller) = BuildHero(profile, objectId);
+            var (entity, controller) = BuildRemotePawn(profile, objectId);
             Animator animator = controller.GetAnimator();
             Assert.IsNotNull(animator);
 
@@ -129,7 +130,7 @@ public sealed class ChangeWaitTypeSitStandAnimationEditModeTests
     public void ChangeWaitType_stand_plays_retail_wall_clock_for_MOrc()
     {
         int objectId = _nextObjectId++;
-        var (entity, controller) = BuildHero(CharacterRaceAnimation.MOrc, objectId);
+        var (entity, controller) = BuildRemotePawn(CharacterRaceAnimation.MOrc, objectId);
         Animator animator = controller.GetAnimator();
 
         _machine.ChangeWaitType(entity, SitDto(entity.transform.position, objectId));
