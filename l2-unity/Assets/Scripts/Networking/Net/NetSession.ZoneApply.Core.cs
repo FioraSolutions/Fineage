@@ -130,7 +130,7 @@ public sealed partial class NetSession
             SpawnAppearanceApplyLog.LogDefaultMoveSpeed((int)spawn.EntityValue, spawn.RunSpeed, spawn.WalkSpeed);
         dto.Stats.MaxHp = maxHp;
         dto.Status.SetHp(ResolveSpawnCurHp(spawn, maxHp));
-        dto.SetCurHpAuthoritative(spawn.CurHpOnWire && !spawn.Dead);
+        dto.SetCurHpAuthoritative(EntitySpawnRemoteHpAuthority.CurHpAuthoritative(spawn));
         dto.Status.SetMp(100);
         dto.Stats.MaxMp = 100;
         if (spawn.PAtkSpd > 0)
