@@ -120,4 +120,34 @@ public static partial class EnchantGlow
             return value;
         return fallback;
     }
+
+    /// <summary>
+    /// Interlude rangesample is authored ~128 UU along X; procedural stand-in is 1 m (100 UU).
+    /// weapongrp scale multiplies the mesh native extent (UE DrawScale3D).
+    /// </summary>
+    public const float RangesampleNativeLengthUu = 128f;
+
+    public static void ComputeWeaponLocalTransform(
+        EnchantGlowPlacement placement,
+        float rangesampleMeshLengthMeters,
+        out float posX,
+        out float posY,
+        out float posZ,
+        out float scaleX,
+        out float scaleY,
+        out float scaleZ)
+    {
+        posX = placement.OffsetX * UuToMeters;
+        posY = placement.OffsetY * UuToMeters;
+        posZ = placement.OffsetZ * UuToMeters;
+
+        scaleX = placement.ScaleX != 0f ? placement.ScaleX : 1f;
+        scaleY = placement.ScaleY != 0f ? placement.ScaleY : 1f;
+        scaleZ = placement.ScaleZ != 0f ? placement.ScaleZ : 1f;
+        if (rangesampleMeshLengthMeters > 1e-6f)
+        {
+            float nativeMeters = RangesampleNativeLengthUu * UuToMeters;
+            scaleX *= nativeMeters / rangesampleMeshLengthMeters;
+        }
+    }
 }
