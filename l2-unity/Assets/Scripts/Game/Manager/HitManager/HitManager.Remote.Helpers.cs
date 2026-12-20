@@ -29,6 +29,8 @@ public partial class HitManager
             return;
         }
 
+        CombatDiagHooks.OnAttackPacket(attacker, target, packet);
+
         // #2457: a replaced swing shows its remaining rows (and applies their held HP) before the new one is booked.
         FlushRemoteMeleeHit(attacker);
 
