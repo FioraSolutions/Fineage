@@ -11,8 +11,22 @@ public abstract partial class TimedCompositeEffectBase : BaseEffect
             return _castData;
         }
 
-        int objectId = _context != null ? _context.CasterUserId : 0;
-        int skillId = _context != null && _context.CastData != null ? _context.CastData.SkillId : 0;
+        int objectId = 0;
+        int skillId = 0;
+        if (_owner != null)
+        {
+            Entity caster = _owner.GetComponentInParent<Entity>();
+            if (caster != null)
+            {
+                if (caster.Identity != null)
+                {
+                    objectId = caster.Identity.Id;
+                }
+
+                skillId = caster.GetMagicCastData().SkillId;
+            }
+        }
+
         throw new InvalidOperationException(
             DebugPrefix + " " + site + " missing cast data objectId=" + objectId + " skillId=" + skillId);
     }
