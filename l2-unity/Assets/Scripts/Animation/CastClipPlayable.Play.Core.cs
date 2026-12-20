@@ -64,8 +64,10 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetApplyFootIK(false);
         _clipPlayable.SetSpeed(_speed);
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
-        _mixer.SetInputWeight(0, 0f);
-        _mixer.SetInputWeight(1, 1f);
+        int skillId = _castData != null ? _castData.SkillId : 0;
+        float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, overrideAnimName);
+        ApplyMixerWeights(1f, 0f);
+        BeginMixerBlend(0f, 1f, entryBlend);
         _active = true;
         float sinceCast = _castData != null ? Time.time - _castData.StartTime : -1f;
         float wallPlay = _speed > 0.0001f ? _clipLength / _speed : 0f;
@@ -107,8 +109,7 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetApplyFootIK(false);
         _clipPlayable.SetSpeed(1f);
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
-        _mixer.SetInputWeight(0, 0f);
-        _mixer.SetInputWeight(1, 1f);
+        ApplyMixerWeights(0f, 1f);
         _oneShot = true;
         _spAtkCombat = false;
         _speed = 1f;

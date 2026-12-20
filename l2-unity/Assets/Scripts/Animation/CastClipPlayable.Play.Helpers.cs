@@ -4,32 +4,25 @@ using UnityEngine;
 
 public sealed partial class CastClipPlayable
 {
-    public void Stop()
+    public void Stop(float blendOutSeconds = 0f)
     {
-        _oneShot = false;
         MagicGaitTrace.EventId(_objectId, "CastClip.Stop",
-            "finishName=" + _finishName + " finalShot=" + _finalShot + " keepGraph=True");
-        _active = false;
-        _finished = true;
+            "finishName=" + _finishName + " finalShot=" + _finalShot + " blendOut=" + blendOutSeconds.ToString("F3"));
+
         if (!_ready)
         {
+            FinishStopImmediate();
             return;
         }
 
-        _mixer.SetInputWeight(0, 1f);
-        _mixer.SetInputWeight(1, 0f);
-        if (_clipPlayable.IsValid())
+        if (blendOutSeconds > 0.0001f && _mixer.IsValid())
         {
-            _clipPlayable.SetSpeed(0f);
+            _pendingDeactivate = true;
+            BeginMixerBlend(1f, 0f, blendOutSeconds);
+            return;
         }
 
-        // The animator speed is not touched here: only the plan's phases and the run's exit change it (#2178).
-        // Stop used to set animator.speed = 1 itself — a second restore path next to the run exit.
-
-        if (_controllerPlayable.IsValid())
-        {
-            _controllerPlayable.SetSpeed(1f);
-        }
+        FinishStopImmediate();
     }
 
     void MatchAnimatorState()

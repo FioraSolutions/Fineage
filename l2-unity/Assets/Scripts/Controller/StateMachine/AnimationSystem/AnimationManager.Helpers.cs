@@ -122,7 +122,7 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             return true;
 
         SetRecentName(objectId, phase.StateName);
-        float fade = LocomotionCrossFadeSettings.FixedDuration;
+        float fade = SkillRunBlend.ResolveCombatEntrySeconds(skillId, phase.StateName, controller);
         PlayerBasicAttackCrossFade.TryPlay(controller, phase.StateName, fade);
         // Debug.Log(
             // $"AnimationManager> start crossfade {family} player {entity.name} " +
