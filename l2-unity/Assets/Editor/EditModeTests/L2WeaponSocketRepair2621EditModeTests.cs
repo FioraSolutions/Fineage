@@ -66,7 +66,8 @@ public sealed class L2WeaponSocketRepair2621EditModeTests
         var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
         Assert.IsNotNull(clip);
         float x = SampleConstant(clip, "Weapon_R_Bone", "m_LocalPosition.x");
-        Assert.AreNotEqual(-0.103008084f, x, 1e-4f, "Non-orc Wait_Hand must not carry MOrc bind stomp");
+        Assert.Greater(Mathf.Abs(x - (-0.103008084f)), 1e-4f,
+            "Non-orc Wait_Hand must not carry MOrc bind stomp");
     }
 
     static void AssertCurveConstant(AnimationClip clip, string socketBone, string property, float expected, float tol)
