@@ -72,10 +72,12 @@ public static class WorldGrounding
     }
 
     /// <summary>
-    /// Thin walk meshes (Orc plaza platform, town sidewalks) often carry a server Z on geodata under the deck.
-    /// When a lower hit was snapped but a higher deck is still within tolerance, step onto the deck.
+    /// Maximum vertical thickness of a solid deck/platform/sidewalk over terrain that leaves no standing
+    /// headroom underneath (#2529). Two walkable surfaces at the same XZ separated by at most this height
+    /// cannot be separate stories: a pawn snapped to the lower surface would be buried inside the upper deck.
+    /// Separate stories, canopies, and cave decks sit farther apart (> 1.5 m) and are never bridged.
     /// </summary>
-    const float ElevatedDeckServerSlackMeters = 0.3f;
+    public const float MaxSolidDeckThicknessMeters = 1.5f;
 
     static bool TryPickElevatedWalkDeck(
         float serverY,
@@ -85,28 +87,28 @@ public static class WorldGrounding
         out float elevatedY)
     {
         elevatedY = pickedY;
-        float highestInTol = float.NegativeInfinity;
-        float lowestInTol = float.PositiveInfinity;
+        float bestDeck = pickedY;
+        bool found = false;
         for (int i = 0; i < walkableYs.Count; i++)
         {
             float y = walkableYs[i];
+            if (y <= pickedY + 0.02f)
+                continue;
+            if (y - pickedY > MaxSolidDeckThicknessMeters)
+                continue;
             if (Mathf.Abs(y - serverY) > tolerance)
                 continue;
-            if (y > highestInTol)
-                highestInTol = y;
-            if (y < lowestInTol)
-                lowestInTol = y;
+            if (!found || y > bestDeck)
+            {
+                bestDeck = y;
+                found = true;
+            }
         }
 
-        if (highestInTol <= serverY + 0.02f || pickedY >= serverY - 0.02f)
+        if (!found)
             return false;
-        if (serverY - pickedY > ElevatedDeckServerSlackMeters)
-            return false;
-        if (highestInTol - lowestInTol > tolerance)
-            return false;
-        if (highestInTol - serverY <= serverY - pickedY)
-            return false;
-        elevatedY = highestInTol;
+
+        elevatedY = bestDeck;
         return true;
     }
 

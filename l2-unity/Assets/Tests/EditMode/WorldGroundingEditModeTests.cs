@@ -107,4 +107,58 @@ public sealed class WorldGroundingEditModeTests
         float fromUu = L2NameplateAnchor.HeightFromFeet(26.25f, nameOffset);
         Assert.AreEqual(fromFeet, fromUu, 0.001f);
     }
+
+    [Test]
+    public void Elevated_walk_deck_steps_up_when_server_z_sits_slightly_below_terrain_under_platform()
+    {
+        // Geodata 8 UU quantization can place server Y slightly below terrain under a raised plaza (#2529).
+        float server = -4.57f;
+        float terrain = -4.55f;
+        float platform = -3.66f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, platform });
+        Assert.AreEqual(platform, picked, 0.001f);
+    }
+
+    [Test]
+    public void Elevated_walk_deck_steps_up_when_server_z_is_more_than_30cm_above_terrain_under_platform()
+    {
+        float server = -4.57f;
+        float terrain = -4.98f;
+        float platform = -3.66f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, platform });
+        Assert.AreEqual(platform, picked, 0.001f);
+    }
+
+    [Test]
+    public void Elevated_walk_deck_stops_at_plaza_and_never_jumps_to_overhead_canopy()
+    {
+        // Orc plaza with overhead canopy still within SnapToleranceMeters (#2529).
+        float server = -4.57f;
+        float terrain = -4.73f;
+        float platform = -3.66f;
+        float canopy = -1.00f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, platform, canopy });
+        Assert.AreEqual(platform, picked, 0.001f);
+    }
+
+    [Test]
+    public void Two_story_lower_floor_never_teleports_to_upper_story_even_when_server_z_is_near_lower_floor()
+    {
+        float server = 19.15f;
+        float lower = 19.0f;
+        float upper = 22.0f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { lower, upper });
+        Assert.AreEqual(lower, picked, 0.001f);
+    }
+
+    [Test]
+    public void Multi_layer_solid_deck_within_thickness_cap_picks_top_walkable_surface()
+    {
+        float server = -4.90f;
+        float terrain = -5.00f;
+        float foundation = -4.35f;
+        float plazaTop = -3.66f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, foundation, plazaTop });
+        Assert.AreEqual(plazaTop, picked, 0.001f);
+    }
 }
