@@ -52,11 +52,16 @@ public readonly struct SkillDeliveryPlan
     public readonly bool RequiresAuthoritativeRows;
     public readonly bool UsesAnimationContact;
 
-    public SkillDeliveryPlan(SkillDeliveryShape shape, bool requiresAuthoritativeRows, bool usesAnimationContact)
+    /// <summary>True when plan timing carries flight after release (bolt skills, including Mix swings with catalog flight).</summary>
+    public readonly bool UsesProjectile;
+
+    public SkillDeliveryPlan(
+        SkillDeliveryShape shape, bool requiresAuthoritativeRows, bool usesAnimationContact, bool usesProjectile)
     {
         Shape = shape;
         RequiresAuthoritativeRows = requiresAuthoritativeRows;
         UsesAnimationContact = usesAnimationContact;
+        UsesProjectile = usesProjectile;
     }
 }
 

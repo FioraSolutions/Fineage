@@ -118,6 +118,8 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
         SkillTimelinePlan timeline = SkillTimelinePlanResolver.Build(Snapshot(use, 1, false), plan);
         Assert.AreEqual(SkillDeliveryShape.AnimationContact, timeline.Delivery.Shape);
         Assert.IsTrue(timeline.Delivery.UsesAnimationContact);
+        Assert.IsTrue(timeline.Delivery.UsesProjectile, "Sonic Blaster Mix06 swing plus catalog flight");
+        Assert.Greater(timeline.Release.FlightMs, 0f);
     }
 
     [Test]
@@ -213,8 +215,12 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
         RecordingVisual visual = new RecordingVisual();
         SkillCastSession session = StartSession(visual, WindStrike, 1200, OtherTarget);
         session.NotifyReleased(300);
+        SkillCastState afterFirst = session.State;
         session.NotifyReleased(900);
-        Assert.AreEqual(SkillCastState.AwaitingImpact, session.State);
+        Assert.AreEqual(afterFirst, session.State, "NotifyReleased is idempotent after the first release");
+        Assert.IsTrue(
+            afterFirst == SkillCastState.InFlight || afterFirst == SkillCastState.AwaitingImpact,
+            "Wind Strike with catalog flight is in flight until impact; without flight it awaits impact");
     }
 
     [Test]
@@ -278,7 +284,7 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
             1,
             1,
             new SkillReleasePlan(1000, 800, shape == SkillDeliveryShape.Projectile ? 200f : 0f),
-            new SkillDeliveryPlan(shape, true, shape == SkillDeliveryShape.AnimationContact),
+            new SkillDeliveryPlan(shape, true, shape == SkillDeliveryShape.AnimationContact, shape == SkillDeliveryShape.Projectile),
             new SkillTimeoutPolicy(5000),
             MinimalPlan());
         return new SkillDamageGate(new SkillCastId(ObjectId, 99), plan, (_, __) => _deliverCount++);

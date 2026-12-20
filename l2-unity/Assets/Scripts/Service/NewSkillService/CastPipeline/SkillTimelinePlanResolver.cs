@@ -22,12 +22,7 @@ public static class SkillTimelinePlanResolver
                 " has no plan timing (SkillPlanTimingResolver)");
         }
 
-        bool usesAnimationContact = false;
-        for (int i = 0; i < executionPlan.Phases.Count; i++)
-        {
-            if (executionPlan.Phases[i].Playback == SkillPlanPlayback.CombatTrigger)
-                usesAnimationContact = true;
-        }
+        bool usesAnimationContact = PlanBooksAnimationContact(executionPlan);
 
         bool usesProjectile = timing.FlightMs > 0f && !snapshot.IsSelfTarget;
         bool instant = timing.ServerCastMs <= 0 && !usesAnimationContact;
@@ -35,21 +30,34 @@ public static class SkillTimelinePlanResolver
         SkillDeliveryShape shape;
         if (instant)
             shape = SkillDeliveryShape.Instant;
-        else if (usesProjectile)
-            shape = SkillDeliveryShape.Projectile;
         else if (usesAnimationContact)
             shape = SkillDeliveryShape.AnimationContact;
+        else if (usesProjectile)
+            shape = SkillDeliveryShape.Projectile;
         else
             shape = SkillDeliveryShape.ServerImpact;
 
-        bool requiresRows = usesAnimationContact || shape == SkillDeliveryShape.Projectile || shape == SkillDeliveryShape.ServerImpact;
+        bool requiresRows = usesAnimationContact || usesProjectile || shape == SkillDeliveryShape.ServerImpact;
 
         int releaseNotifyMs = ReleaseNotifyMsOf(timing);
         var release = new SkillReleasePlan(timing.ServerCastMs, releaseNotifyMs, timing.FlightMs);
-        var delivery = new SkillDeliveryPlan(shape, requiresRows, usesAnimationContact);
+        var delivery = new SkillDeliveryPlan(shape, requiresRows, usesAnimationContact, usesProjectile);
         var timeout = SkillTimeoutPolicy.FromCast(snapshot);
 
         return new SkillTimelinePlan(executionPlan.SkillId, executionPlan.Level, release, delivery, timeout, executionPlan);
+    }
+
+    static bool PlanBooksAnimationContact(SkillExecutionPlan executionPlan)
+    {
+        for (int i = 0; i < executionPlan.Phases.Count; i++)
+        {
+            SkillPlanPhase phase = executionPlan.Phases[i];
+            if (phase.Playback == SkillPlanPlayback.CombatTrigger)
+                return true;
+            if (phase.Combat.HasValue && phase.Combat.Value.IsPlayable)
+                return true;
+        }
+        return false;
     }
 
     static int ReleaseNotifyMsOf(SkillPlanTiming timing)
