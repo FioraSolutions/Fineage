@@ -16,9 +16,10 @@ public partial class CompositeEffectV2
     void HandleV2AnimationShoot(string _)
     {
         _v2DirectShootObserved = true;
+        MagicCastData cast = RequireCastData(nameof(HandleV2AnimationShoot));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        float fromCast = _castData != null ? Time.time - _castData.StartTime : -1f;
-        float expected = _castData != null ? _castData.AnimationShotAtSeconds : -1f;
+        float fromCast = Time.time - cast.StartTime;
+        float expected = cast.AnimationShotAtSeconds;
         // Debug.Log(
             // $"{DebugPrefix} [MAGIC_SHOOT_SOURCE] source=AnimationEvent " +
             // $"fromCast={fromCast:F3}s expected={expected:F3}s delta={fromCast - expected:F3}s.");
@@ -36,10 +37,11 @@ public partial class CompositeEffectV2
     /// </summary>
     bool DeferShootUntilServerWall(string channel)
     {
-        if (_castData == null || _castData.FlightTime <= 0.001f)
+        MagicCastData cast = RequireCastData(nameof(DeferShootUntilServerWall));
+        if (cast.FlightTime <= 0.001f)
             return false;
 
-        float wall = _castData.StartTime + Mathf.Max(0f, _castData.serverTimeToShoot);
+        float wall = cast.StartTime + Mathf.Max(0f, cast.serverTimeToShoot);
         if (Time.time + 0.001f >= wall)
             return false;
 

@@ -6,12 +6,9 @@ public partial class PlayerStateSpAtk : StateMachineBehaviour
 
     static IAnimationManager Animations => AnimationPacketServices.Animations;
 
-    private float _startTime;
     private float _eventHitTimeInClip;
-    private float _serverHitTime;
     private float _linearPatkSpd = 1f;
     private bool _isSwitchIdle;
-    private bool _hitExecuted;
     private bool _applyingEnterPose;
 
     public string motionName;

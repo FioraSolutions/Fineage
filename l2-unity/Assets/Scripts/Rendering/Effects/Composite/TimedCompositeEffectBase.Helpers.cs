@@ -4,6 +4,33 @@ using UnityEngine;
 
 public abstract partial class TimedCompositeEffectBase : BaseEffect
 {
+    protected MagicCastData RequireCastData(string site)
+    {
+        if (_castData != null)
+        {
+            return _castData;
+        }
+
+        int objectId = 0;
+        int skillId = 0;
+        if (_owner != null)
+        {
+            Entity caster = _owner.GetComponentInParent<Entity>();
+            if (caster != null)
+            {
+                if (caster.Identity != null)
+                {
+                    objectId = caster.Identity.Id;
+                }
+
+                skillId = caster.GetMagicCastData().SkillId;
+            }
+        }
+
+        throw new InvalidOperationException(
+            DebugPrefix + " " + site + " missing cast data objectId=" + objectId + " skillId=" + skillId);
+    }
+
     protected void CleanupRuntimeSettings()
     {
         for (int i = 0; i < _runtimeSettings.Count; i++)
