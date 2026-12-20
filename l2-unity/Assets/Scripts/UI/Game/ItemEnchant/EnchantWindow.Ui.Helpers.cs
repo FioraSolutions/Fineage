@@ -1,32 +1,22 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.UIElements;
-using static L2Slot;
-using VContainer;
 
 public partial class EnchantWindow : L2PopupWindow
 {
-    private void InitSlotElement2(VisualElement slotBox)
-    {
-        VisualElement slotElement = L2SlotGridLayout.InstantiateSlot(_inventorySlotChoiceTemplate, slotBox);
-        _enchant2 = CreateEnchantSlot(1, slotElement, SlotType.Enchant);
-        _enchant2.AssignEmpty();
-    }
-
     public void AddEnchantItem(int objectId)
     {
-        if (_zoneWire && (objectId <= 0 || objectId == _scrollObjectId))
+        if (_state.IsZoneWire && (objectId <= 0 || objectId == _state.ScrollObjectId))
+            return;
+        if (_state.CurrentPhase != InterludeItemEnchantWnd.Phase.Selecting)
             return;
 
         PlayerInventory inventory = InventoryPacketServices.Inventory;
         if (inventory == null)
         {
-            Debug.LogError("[Inventory] enchant has no inventory model");
+            Debug.LogError("[ItemEnchantWnd] AddEnchantItem has no inventory model.");
             return;
         }
+
         ItemInstance itemInstance = inventory.GetItem(objectId);
         if (itemInstance == null)
         {
@@ -35,39 +25,92 @@ public partial class EnchantWindow : L2PopupWindow
                 worn.TryGetValue(objectId, out itemInstance);
         }
 
-        if (itemInstance != null)
+        if (itemInstance == null)
         {
-            _selectItem = itemInstance;
-            _slot2.Clear();
-            _enchant2 = ChangeSlotBoxType(_slot2, _enchant2);
-            _enchant2.AssignItem(itemInstance);
-            if (_textLabel != null)
-                _textLabel.text = NetEnchant.WithLevel(itemInstance.GetName(), itemInstance.EnchantLevel);
-        }
-        else
-            Debug.LogError("[Inventory] enchant objectId " + objectId + " is not in the inventory");
-    }
-
-    private EnchantSlot CreateEnchantSlot(int i, VisualElement slotElement, SlotType slotType)
-    {
-        return new EnchantSlot(i, slotElement, null, slotType, false);
-    }
-
-    private void OnClick(ClickEvent evt)
-    {
-        if (_awaitingRoll)
+            Debug.LogError("[ItemEnchantWnd] enchant objectId " + objectId + " is not in the inventory.");
             return;
-        if (_selectItem == null || (_zoneWire && _selectItem.ObjectId == _scrollObjectId))
+        }
+
+        int slotIndex = FindOrInsertSlot(itemInstance);
+        if (slotIndex >= 0 && slotIndex < _slots.Count)
+            SelectSlot(_slots[slotIndex]);
+    }
+
+    private int FindOrInsertSlot(ItemInstance item)
+    {
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            if (!_slots[i].IsEmpty && _slots[i].ObjectId == item.ObjectId)
+                return i;
+        }
+
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            if (_slots[i].IsEmpty)
+            {
+                _slots[i].AssignItem(item);
+                return i;
+            }
+        }
+
+        if (_slots.Count > 0)
+        {
+            _slots[0].AssignItem(item);
+            return 0;
+        }
+
+        return -1;
+    }
+
+    private void OnSlotSelected(EnchantSlot slot)
+    {
+        if (_state.CurrentPhase != InterludeItemEnchantWnd.Phase.Selecting)
+            return;
+        SelectSlot(slot);
+    }
+
+    private void OnSlotDoubleClicked(EnchantSlot slot)
+    {
+        if (_state.CurrentPhase != InterludeItemEnchantWnd.Phase.Selecting)
+            return;
+        SelectSlot(slot);
+        OnOkClicked();
+    }
+
+    private void SelectSlot(EnchantSlot slot)
+    {
+        if (slot == null || slot.IsEmpty || slot.ItemInstance == null)
+            return;
+
+        if (_selectedSlotIndex >= 0 && _selectedSlotIndex < _slots.Count && _selectedSlotIndex != slot.Position)
+            _slots[_selectedSlotIndex].UnSelectSlot();
+
+        if (!_state.SelectTarget(slot.ItemInstance.ObjectId))
+            return;
+
+        _selectedSlotIndex = slot.Position;
+        _selectItem = slot.ItemInstance;
+        slot.SetSelectedVisual(true);
+
+        if (_textLabel != null)
+            _textLabel.text = NetEnchant.WithLevel(_selectItem.GetName(), _selectItem.EnchantLevel);
+    }
+
+    private void OnOkClicked()
+    {
+        if (_state.CurrentPhase != InterludeItemEnchantWnd.Phase.Selecting)
+            return;
+
+        if (_selectItem == null || !_state.BeginConfirm())
         {
             if (_textLabel != null)
-                _textLabel.text = "Select an item to enchant.";
+                _textLabel.text = ResolvePromptText();
             return;
         }
 
         EnchantInventoryRevealPolicy.BeginRoll();
-        if (_zoneWire)
+        if (_state.IsZoneWire)
         {
-            _awaitingRoll = true;
             ZoneCommands.Send(new ZoneEnchantConfirmCommand(_selectItem.ObjectId));
             return;
         }
@@ -75,16 +118,35 @@ public partial class EnchantWindow : L2PopupWindow
         RequestEnchantItem(_selectItem.ObjectId);
     }
 
-    private void OnCancel(ClickEvent evt)
+    private void OnCancelClicked()
     {
-        if (_awaitingRoll)
+        if (_state.CurrentPhase == InterludeItemEnchantWnd.Phase.AwaitingServer)
             ItemEnchantPacketServices.ReleaseInventoryReveal();
-        if (_zoneWire)
+
+        if (_state.IsZoneWire)
         {
             HideWindow();
             return;
         }
 
         RequestEnchantItem(-1);
+        HideWindow();
+    }
+
+    private static string ResolveSysString(int id, string fallback)
+    {
+        SysStringTable table = TablePacketServices.SysStrings;
+        if (table != null)
+        {
+            string value = table.Get(id);
+            if (!string.IsNullOrEmpty(value))
+                return value;
+        }
+        return fallback;
+    }
+
+    private static string ResolvePromptText()
+    {
+        return ResolveSysString(InterludeItemEnchantWnd.SysStringPrompt, InterludeItemEnchantWnd.DefaultPromptText);
     }
 }

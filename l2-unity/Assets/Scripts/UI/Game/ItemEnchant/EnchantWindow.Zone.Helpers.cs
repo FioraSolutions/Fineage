@@ -1,11 +1,5 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
-using static L2Slot;
-using VContainer;
 
 public partial class EnchantWindow
 {
@@ -14,18 +8,15 @@ public partial class EnchantWindow
         if (_isWindowHidden)
             return;
 
-        bool cancel = _zoneWire && !_closingFromServer;
-        _zoneWire = false;
-        _awaitingRoll = false;
-        _pendingCloseFromServer = false;
+        StopEnchantAnim();
+        bool shouldSendCancel = _state.Close(_closingFromServer);
         _pendingZoneResult = default;
-        _isRun = false;
-        _isStartAnim = false;
-        _scrollObjectId = 0;
-        _selectItem = null;
+        _scrollItem = null;
+        ClearGrid();
         ItemEnchantPacketServices.ReleaseInventoryReveal();
         base.HideWindow();
-        if (!cancel)
+
+        if (!shouldSendCancel)
             return;
 
         IZoneTransport game = ZoneCommands.Transport;
@@ -33,31 +24,35 @@ public partial class EnchantWindow
             ZoneCommands.Send(new RequestEnchantItemCommand(-1));
     }
 
-    void WireFrameClose()
+    private void WireFrameClose()
     {
         if (_frameCloseWired || _windowEle == null)
             return;
-        VisualElement frameClose = GetElementByClass("btn-close-frame");
+
+        VisualElement frameClose = _windowEle.Q<VisualElement>(InterludeWindowTitleChrome.CloseButtonName)
+            ?? GetElementByClass("btn-close-frame");
         if (frameClose == null)
+        {
+            Debug.LogError("[ItemEnchantWnd] Missing title-bar close button.");
             return;
-        frameClose.RegisterCallback<MouseUpEvent>(evt => OnCancel(null));
+        }
+
+        frameClose.RegisterCallback<MouseUpEvent>(evt => OnCancelClicked());
         _frameCloseWired = true;
     }
 
-    void SetWindowTitle(string title)
+    private void SetWindowTitle(string title)
     {
         if (_windowEle == null)
             return;
-        Label label = _windowEle.Q<Label>("windows-name-label");
+
+        Label label = _windowEle.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
         if (label != null)
             label.text = title;
     }
 
     private void RequestEnchantItem(int objectId)
     {
-        //if (_selectItem != null)
-        //{
-            ZoneCommands.Send(new RequestEnchantItemCommand(objectId));
-        //}
+        ZoneCommands.Send(new RequestEnchantItemCommand(objectId));
     }
 }

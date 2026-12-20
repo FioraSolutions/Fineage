@@ -1,73 +1,70 @@
+using System.Collections;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
-using System;
-using static L2Slot;
-using System.Collections;
-using VContainer;
 
 public partial class EnchantWindow
 {
-    private async void  DecreaseProgressBar()
-    {
-        float endValue = 245;
-        int index = 0;
+    private const float LoadingPhaseSeconds = 0.75f;
+    private const float ResultPhaseSeconds = 0.70f;
 
-        while (index <= endValue)
+    private IEnumerator PlayEnchantAnimationCoroutine(bool isSuccess)
+    {
+        if (_animElement != null)
         {
-            index = index + 7;
-            float remaining = 1f - (index / endValue);
-            L2ResourceBarView.SetFillFixed(_progressBar, _progressBarBg, remaining, endValue);
-            float delayPerIteration = _moveDuration / endValue * 1000;
-            await Task.Delay((int)delayPerIteration);
+            _animElement.style.display = DisplayStyle.Flex;
+            _animElement.BringToFront();
         }
-        SetPb0(_progressBar);
-        _isRun = false ;
+
+        yield return PlayFrameSequence(_loadingAnimWaitPng, LoadingPhaseSeconds);
+
+        PlayEnchantResultSound(isSuccess);
+
+        if (isSuccess)
+        {
+            ApplySuccessFeedback(_selectItem);
+            yield return PlayFrameSequence(_loadingAnimSuccessPng, ResultPhaseSeconds);
+        }
+        else
+        {
+            ApplyFailureFeedback(_selectItem);
+            yield return PlayFrameSequence(_loadingAnimFailPng, ResultPhaseSeconds);
+        }
+
+        if (_animElement != null)
+            _animElement.style.display = DisplayStyle.None;
+
+        _animCoroutine = null;
+        bool shouldClose = _state.FinishAnimation();
+        ItemEnchantPacketServices.ReleaseInventoryReveal();
+        if (shouldClose)
+            CloseFromServer();
     }
 
-    private async void WorkerAnim(VisualElement animElement, float fadeStartTime, bool isSuccess)
+    private IEnumerator PlayFrameSequence(List<Texture2D> frames, float durationSeconds)
     {
-        if (!_isStartAnim)
+        if (_animElement == null || frames == null || frames.Count == 0)
         {
-            animElement.style.display = DisplayStyle.Flex;
-            //offset 32x32 icon up 10px
-            animElement.style.marginTop = -14;
-            _isStartAnim = true;
-
-            if (await PlayAnim(_loadingAnimWaitPng, animElement, fadeStartTime))
-            {
-                if (isSuccess)
-                {
-                    _textLabel.style.marginTop = 5;
-                    ItemInstance itemInstance = _selectItem;
-                    SetTextLabel(itemInstance);
-                    await PlayAnim(_loadingAnimSuccessPng, animElement, 0.7f);
-                }
-                else
-                {
-                    SetTextLabelFail();
-                    SetIconGradeCrystal(_selectItem.GetItemGrade());
-                    await PlayAnim(_loadingAnimFailPng, animElement, 0.7f);
-                }
-            }
-
-            animElement.style.display = DisplayStyle.None;
-            animElement.style.marginTop = 0;
+            if (durationSeconds > 0f)
+                yield return new WaitForSeconds(durationSeconds);
+            yield break;
         }
-  
+
+        float frameDelay = durationSeconds / frames.Count;
+        for (int i = 0; i < frames.Count; i++)
+        {
+            if (_animElement != null && frames[i] != null)
+                _animElement.style.backgroundImage = new StyleBackground(frames[i]);
+            yield return new WaitForSeconds(frameDelay);
+        }
     }
 
-    private async Task<bool> PlayAnim(List<Texture2D> listTextures, VisualElement animElement , float fadeStartTime)
+    private static void PlayEnchantResultSound(bool isSuccess)
     {
+        if (AudioPacketServices.Audio == null)
+            return;
 
-       foreach (Texture2D texture in listTextures)
-       {
-          animElement.style.backgroundImage = new StyleBackground(texture);
-          float delayPerIteration = fadeStartTime / listTextures.Count * 1000;
-          await Task.Delay((int)delayPerIteration);
-       }
-
-        return true;
+        string soundToken = InterludeItemEnchantWnd.ResultSoundToken(isSuccess);
+        AudioPacketServices.Audio.PlayUISound(soundToken);
     }
 }

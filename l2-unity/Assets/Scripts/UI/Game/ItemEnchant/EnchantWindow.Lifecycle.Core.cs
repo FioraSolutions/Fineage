@@ -1,11 +1,5 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.UIElements;
-using static L2Slot;
-using VContainer;
 
 public partial class EnchantWindow : L2PopupWindow
 {
@@ -31,6 +25,11 @@ public partial class EnchantWindow : L2PopupWindow
         WireItemEnchantPacketServices();
     }
 
+    private void OnDisable()
+    {
+        StopEnchantAnim();
+    }
+
     private void WireItemEnchantPacketServices()
     {
         ItemEnchantPacketServices.Bind(enchant: this);
@@ -39,7 +38,5 @@ public partial class EnchantWindow : L2PopupWindow
     protected override void LoadAssets()
     {
         _windowTemplate = LoadAsset("Data/UI/_Elements/Game/ItemEnchant/EnchantWindow");
-        _inventorySlotTemplate = LoadAsset("Data/UI/_Elements/Template/SlotEnchant");
-        _inventorySlotChoiceTemplate = LoadAsset("Data/UI/_Elements/Template/SlotEnchantChoice");
     }
 }

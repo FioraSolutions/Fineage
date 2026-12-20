@@ -1,11 +1,8 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static L2Slot;
-using VContainer;
 
 public partial class EnchantWindow : L2PopupWindow
 {
@@ -15,24 +12,34 @@ public partial class EnchantWindow : L2PopupWindow
         List<string> listSuccess = EnchantListTextures.GetNameTexturesSuccess();
         List<string> listFail = EnchantListTextures.GetNameTexturesFail();
 
-        AddCache(listWait, ref _loadingAnimWaitPng);
-        AddCache(listSuccess, ref _loadingAnimSuccessPng);
-        AddCache(listFail, ref _loadingAnimFailPng);
-
+        AddCache(listWait, _loadingAnimWaitPng, "loading");
+        AddCache(listSuccess, _loadingAnimSuccessPng, "success");
+        AddCache(listFail, _loadingAnimFailPng, "fail");
     }
 
-    private void AddCache(List<string> list , ref List<Texture2D> animList)
+    private void AddCache(List<string> list, List<Texture2D> animList, string kind)
     {
+        if (list == null || animList == null)
+            return;
+
         foreach (string href in list)
         {
-            animList.Add(IconPacketServices.Icons.LoadTextureOtherSources(href));
+            string normalized = href.Replace('\\', '/');
+            Texture2D tex = IconPacketServices.Icons != null
+                ? IconPacketServices.Icons.LoadTextureOtherSources(href)
+                : Resources.Load<Texture2D>(normalized);
+            if (tex == null)
+            {
+                Debug.LogError("[ItemEnchantWnd] Missing enchant " + kind + " animation texture: '" + normalized + "'.");
+                continue;
+            }
+            animList.Add(tex);
         }
     }
 
     protected override IEnumerator BuildWindow(VisualElement root)
     {
         InitWindow(root);
-
         yield return new WaitForEndOfFrame();
     }
 
@@ -40,35 +47,85 @@ public partial class EnchantWindow : L2PopupWindow
     {
         base.InitWindow(root);
 
-        var dragArea = GetElementByClass("drag-area");
+        _layoutReady = InterludeItemEnchantWnd.ApplyLayout(
+            _windowEle,
+            out _body,
+            out _itemWnd,
+            out _textLabel,
+            out _btnOk,
+            out _btnCancel,
+            out _animElement);
 
-        DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-        dragArea.AddManipulator(drag);
-        var buttonStart = GetElementById("StartButton");
-        Button closeButton = (Button)GetElementById("CancelButton");
-        _progressBar = GetElementById("ProgressGauge");
-        _textLabel = (Label)GetElementById("textLabel");
-        _progressBarBg = GetElementById("ProgressBg");
-        _animElement = GetElementById("animelement");
+        if (!_layoutReady)
+            return;
 
+        VisualElement dragArea = GetElementByClass("drag-area");
+        if (dragArea != null)
+            dragArea.AddManipulator(new DragManipulator(dragArea, _windowEle));
         RegisterClickWindowEvent(_windowEle, dragArea);
-        buttonStart.RegisterCallback<ClickEvent>((evt) => OnClick(evt));
-        closeButton.RegisterCallback<ClickEvent>((evt) => OnCancel(evt));
         WireFrameClose();
 
-        _slot1 = GetElementById("slot1");
-        _slot2 = GetElementById("slot2");
-        InitSlotElement1(_slot1);
-        InitSlotElement2(_slot2);
-        if (_slot1 != null)
-            _slot1.style.display = DisplayStyle.None;
-        var progressBox = GetElementById("pb");
-        var backPb = GetElementById("Back_Pb");
-        if (progressBox != null)
-            progressBox.style.display = DisplayStyle.None;
-        if (backPb != null)
-            backPb.style.display = DisplayStyle.None;
-        OnCenterScreen(root);
+        InterludeButtonLabel.Wire(_btnOk, InterludeItemEnchantWnd.OkButtonId, InterludeItemEnchantWnd.LayoutName, OnOkClicked);
+        InterludeButtonLabel.Wire(_btnCancel, InterludeItemEnchantWnd.CancelButtonId, InterludeItemEnchantWnd.LayoutName, OnCancelClicked);
+        ApplyButtonLabels();
 
+        BindGridSlots();
+    }
+
+    private void ApplyButtonLabels()
+    {
+        ApplySingleButtonLabel(_btnOk, InterludeItemEnchantWnd.SysStringOk, "OK");
+        ApplySingleButtonLabel(_btnCancel, InterludeItemEnchantWnd.SysStringCancel, "Cancel");
+    }
+
+    private void ApplySingleButtonLabel(Button button, int sysstringId, string fallbackText)
+    {
+        if (button == null)
+            return;
+
+        if (TablePacketServices.SysStrings != null && !string.IsNullOrEmpty(TablePacketServices.SysStrings.Get(sysstringId)))
+        {
+            InterludeButtonLabel.Apply(button, sysstringId, InterludeItemEnchantWnd.LayoutName);
+            return;
+        }
+
+        Label label = button.Q<Label>("ButtonLabel");
+        if (label == null)
+        {
+            label = new Label { name = "ButtonLabel" };
+            label.pickingMode = PickingMode.Ignore;
+            label.style.position = Position.Absolute;
+            label.style.left = 0f;
+            label.style.top = 0f;
+            label.style.right = 0f;
+            label.style.bottom = 0f;
+            label.style.unityTextAlign = TextAnchor.MiddleCenter;
+            button.Add(label);
+        }
+        label.text = fallbackText;
+    }
+
+    private void BindGridSlots()
+    {
+        _slots.Clear();
+        if (_itemWnd == null)
+        {
+            Debug.LogError("[ItemEnchantWnd] Cannot bind grid slots: ItemWnd is null.");
+            return;
+        }
+
+        for (int i = 0; i < InterludeItemEnchantWnd.GridCapacity; i++)
+        {
+            VisualElement cell = _itemWnd.Q<VisualElement>(InterludeItemGrid.CellName(i));
+            if (cell == null)
+            {
+                Debug.LogError("[ItemEnchantWnd] Missing ItemWnd cell '" + InterludeItemGrid.CellName(i) + "'.");
+                break;
+            }
+
+            var slot = new EnchantSlot(i, cell, null, SlotType.Enchant, false, OnSlotSelected, OnSlotDoubleClicked);
+            slot.AssignEmpty();
+            _slots.Add(slot);
+        }
     }
 }

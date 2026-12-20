@@ -59,10 +59,8 @@ public sealed class EnchantWindowInterlude2565EditModeTests
             "l2-unity/Assets/Resources/Data/UI/_Elements/Game/ItemEnchant/EnchantWindow.uxml");
         Assert.IsTrue(File.Exists(path), path);
         string uxml = File.ReadAllText(path);
-        StringAssert.Contains("itemenchant_back", uxml);
-        StringAssert.Contains("256px", uxml);
-        StringAssert.Contains("401px", uxml);
-        StringAssert.Contains("display: none", uxml);
+        StringAssert.Contains("ItemEnchantWnd", uxml);
+        Assert.IsFalse(uxml.Contains("WindowTemplate"), "InterludeWindowLayout owns chrome; WindowTemplate must not fight xdat placement.");
         Assert.IsFalse(uxml.Contains("Gauge_DF_Attribute_Earth"));
     }
 

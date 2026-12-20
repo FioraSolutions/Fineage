@@ -1,51 +1,25 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using UnityEngine;
-using UnityEngine.UIElements;
-using static L2Slot;
-using VContainer;
-
 public partial class EnchantWindow
 {
-    private void ResetProgressBar(VisualElement progressBar)
-    {
-        progressBar.style.width = Convert.ToSingle(245);
-    }
-
-    private void StartFinalEvent(float fadeStartTime, float elapsedTime, VisualElement element1)
-    {
-        if (elapsedTime >= fadeStartTime)
-        {
-            AlphaChanged(fadeStartTime, elapsedTime, element1);
-            //PlayAnim(_loadingAnimPng, _animElement , fadeStartTime);
-        }
-            
-    }
-
     public ItemInstance GetItemByPosition(int position)
     {
-        if(position == 0)
-        {
-           return  _enchant1.ItemInstance;
-        }else if (position == 1)
-        {
-            return _enchant2.ItemInstance;
-        }
-
+        if (position >= 0 && position < _slots.Count)
+            return _slots[position].ItemInstance;
         return null;
     }
 
-    private void SetIconGradeCrystal(ItemGrade itemGrade)
+    private void SetIconGradeCrystal(ItemInstance item)
     {
-        if(itemGrade == ItemGrade.d)
-        {
-            _enchant2.AssignItem(new ItemInstance(-1, 1458, ItemLocation.Inventory, 2, 1, ItemCategory.Item, false, ItemSlot.none, 0, 9999));
-        }
-        else if(itemGrade == ItemGrade.c)
-        {
-            _enchant2.AssignItem(new ItemInstance(-1, 1459, ItemLocation.Inventory, 2, 1, ItemCategory.Item, false, ItemSlot.none, 0, 9999));
-        }
+        if (item == null || _selectedSlotIndex < 0 || _selectedSlotIndex >= _slots.Count)
+            return;
+
+        int crystalId = _pendingZoneResult.CrystalItemId;
+        if (crystalId <= 0)
+            crystalId = InterludeItemEnchantWnd.CrystalItemIdForGrade(GetSafeGrade(item).ToString());
+        if (crystalId <= 0)
+            return;
+
+        int crystalCount = _pendingZoneResult.CrystalCount > 0 ? _pendingZoneResult.CrystalCount : 1;
+        _slots[_selectedSlotIndex].AssignItem(
+            new ItemInstance(-1, crystalId, ItemLocation.Inventory, _selectedSlotIndex, crystalCount, ItemCategory.Item, false, ItemSlot.none, 0, 9999));
     }
 }
