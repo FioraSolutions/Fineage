@@ -836,19 +836,6 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
         }
         else
         {
-            if (_sharedParticleMaterial.HasProperty("_Surface"))
-                _sharedParticleMaterial.SetFloat("_Surface", 1f);
-            if (_sharedParticleMaterial.HasProperty("_Blend"))
-                _sharedParticleMaterial.SetFloat("_Blend", 2f);
-            if (_sharedParticleMaterial.HasProperty("_SrcBlend"))
-                _sharedParticleMaterial.SetFloat("_SrcBlend", (float)BlendMode.One);
-            if (_sharedParticleMaterial.HasProperty("_DstBlend"))
-                _sharedParticleMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcColor);
-            if (_sharedParticleMaterial.HasProperty("_ZWrite"))
-                _sharedParticleMaterial.SetFloat("_ZWrite", 0f);
-            _sharedParticleMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            _sharedParticleMaterial.EnableKeyword("_BLENDMODE_ADD");
-            _sharedParticleMaterial.renderQueue = (int)RenderQueue.Transparent + 55;
             if (_sharedParticleMaterial.HasProperty("_BaseMap"))
                 _sharedParticleMaterial.SetTexture("_BaseMap", wisp);
             else if (_sharedParticleMaterial.HasProperty("_MainTex"))
