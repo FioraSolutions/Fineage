@@ -29,7 +29,7 @@ public partial class WorldCombat : MonoBehaviour
         stats.MaxMp = pis.MaxMp;
         stats.Sp = pis.Sp;
 
-        PlayerResourceCaps.EnsureMaxAtLeastCurrent(stats, status);
+        PlayerResourceCaps.ReconcilePlayerVitals(stats, status);
 
         stats.CurrWeight = pis.CurrWeight;
         stats.MaxWeight = pis.MaxWeight;
@@ -81,6 +81,8 @@ public partial class WorldCombat : MonoBehaviour
                 case AttributeType.MAX_HP:
                 case AttributeType.CUR_MP:
                 case AttributeType.MAX_MP:
+                case AttributeType.CUR_CP:
+                case AttributeType.MAX_CP:
                     StatusUpdateVitalAttributes.TryApply(status, stats, attribute.id, attribute.value);
                     break;
                 case AttributeType.SP:
@@ -131,13 +133,6 @@ public partial class WorldCombat : MonoBehaviour
                 case AttributeType.PVP_FLAG:
                     break;
                 case AttributeType.KARMA:
-                    break;
-                case AttributeType.CUR_CP:
-                    if (status is PlayerStatus playerCp)
-                        playerCp.Cp = attribute.value;
-                    break;
-                case AttributeType.MAX_CP:
-                    stats.MaxCp = attribute.value;
                     break;
             }
         }
