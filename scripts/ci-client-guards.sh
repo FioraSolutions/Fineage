@@ -82,6 +82,8 @@ python3 scripts/test_import_policy_rules.py
 python3 scripts/test_source_alpha.py
 python3 scripts/check-music-volume-bank-coverage.py
 python3 scripts/check-asset-import-policy.py
+python3 scripts/test_embedded_mesh_readable.py
+python3 scripts/check-embedded-mesh-readable.py
 python3 scripts/audit-asset-meta.py --check --summary
 
 python3 scripts/check-npc-monster-meter-contract.py

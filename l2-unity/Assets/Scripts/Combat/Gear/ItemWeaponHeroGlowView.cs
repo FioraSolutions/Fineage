@@ -49,7 +49,6 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
         instance.transform.localScale = Vector3.one;
         instance.gameObject.SetActive(true);
         instance.BindLifetimeToHost();
-        ParticleEmitterV2.BindHostOwnedSlotRecycle(instance.transform);
         instance.Setup(null, null, _anchor.transform);
         instance.Play();
 
