@@ -17,6 +17,24 @@ public static partial class LocomotionGait
     public const float MaxRate = 4f;
     public const float MinStrideMeters = 0.05f;
 
+    /// <summary>
+    /// Original Interlude <c>LineageWarrior.u</c>: <c>LineagePawn.BaseMovementRate = 120.0</c>
+    /// and every player race subclass (<c>MFighter</c>..<c>FDarkElf</c>) sets <c>GroundSpeed = 120.0</c>.
+    /// </summary>
+    public const float InterludePlayerBaseRunSpeedUu = 120f;
+
+    /// <summary>
+    /// Original Interlude <c>LineageWarrior.u</c>: every player race subclass sets <c>WalkingPct = 0.4</c>,
+    /// giving <c>BaseMovementRate * WalkingPct = 48.0 UU/s</c> for walk animation rate scaling.
+    /// </summary>
+    public const float InterludePlayerWalkingPct = 0.4f;
+
+    public const float InterludePlayerBaseWalkSpeedUu =
+        InterludePlayerBaseRunSpeedUu * InterludePlayerWalkingPct;
+
+    public static float InterludePlayerAuthoredSpeedUu(bool walk) =>
+        walk ? InterludePlayerBaseWalkSpeedUu : InterludePlayerBaseRunSpeedUu;
+
     static readonly Dictionary<long, float> StrideCache = new Dictionary<long, float>();
 
     public static float PlaybackRate(

@@ -336,7 +336,10 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             if (!IsSoundNotify(n))
                 continue;
             float key = n.Time + keyBias;
-            if (key < chosenKey)
+            bool chosenSurface = chosen != null && chosen.SurfaceStep;
+            int chosenRandom = chosen != null ? chosen.Random : 0;
+            if (!AnimNotifyPlaybackWindow.ShouldReplaceChosenSound(
+                chosen != null, key, n.SurfaceStep, n.Random, chosenKey, chosenSurface, chosenRandom))
                 continue;
             chosenKey = key;
             chosen = n;
