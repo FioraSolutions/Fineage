@@ -54,6 +54,10 @@ RoleStaticMesh = "static_mesh"
 RoleTreeLeaf = "tree_leaf"
 RoleDecoGrass = "deco_grass"
 RoleActor = "actor"
+RoleFlameAdd = "flame_add"
+
+# World Flameset brazier cards (OB_Brighten + de_fire_ animation); L2/World/FlameAdd, not Ue2Chain.
+FLAME_ADD_SHADER_KEYS = frozenset({("fx_e_t", "default_flame_final")})
 
 BSP_POLY_TEXTURE = re.compile(r"Begin Polygon Texture=([A-Za-z0-9_]+)\.([A-Za-z0-9_.]+)")
 
@@ -505,6 +509,11 @@ def accumulate_roles() -> tuple[dict[tuple[str, str], str], list[tuple[str, str,
     for key, role in bsp_shader_roles(props_meta).items():
         roles[key] = role_merge(roles.get(key), role, f"bsp brush {key}")
 
+    for key in FLAME_ADD_SHADER_KEYS:
+        if key in roles and roles[key] not in (RoleStaticMesh, RoleTreeLeaf, RoleFlameAdd):
+            raise SystemExit(f"flame_add override conflicts with {roles[key]} for {key}")
+        roles[key] = RoleFlameAdd
+
     world_cutout: list[tuple[str, str, str]] = []
     display, shader_rows = load_props_index()
     slot_shaders = set()
@@ -548,7 +557,7 @@ def main(argv: list[str] | None = None) -> int:
         lines.append(f"{pkg_out}\t{name_out}\t{role}\n")
         emitted += 1
         role_counts[role] += 1
-        if role in (RoleStaticMesh, RoleTreeLeaf, RoleDecoGrass):
+        if role in (RoleStaticMesh, RoleTreeLeaf, RoleDecoGrass, RoleFlameAdd):
             if name_out in known_water_material_names():
                 omitted += 1
                 continue
@@ -575,7 +584,8 @@ def main(argv: list[str] | None = None) -> int:
             committed_lines.append(f"{pkg_out}\t{name_out}\t{mat_asset}\n")
     print(
         f"roles_by_type: static_mesh={role_counts[RoleStaticMesh]} tree_leaf={role_counts[RoleTreeLeaf]} "
-        f"deco_grass={role_counts[RoleDecoGrass]} actor={role_counts[RoleActor]}",
+        f"deco_grass={role_counts[RoleDecoGrass]} flame_add={role_counts[RoleFlameAdd]} "
+        f"actor={role_counts[RoleActor]}",
         file=sys.stderr,
     )
     if omitted:

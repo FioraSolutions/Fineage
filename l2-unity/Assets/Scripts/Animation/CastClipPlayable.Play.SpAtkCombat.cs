@@ -30,6 +30,7 @@ public sealed partial class CastClipPlayable
         }
 
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
+        _castData = EntityActionSkill.ResolveCastData(_objectId);
         _finishName = phaseStateName;
         _finalShot = false;
         _oneShot = false;
@@ -53,8 +54,10 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetApplyFootIK(false);
         _clipPlayable.SetSpeed(_speed);
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
-        _mixer.SetInputWeight(0, 0f);
-        _mixer.SetInputWeight(1, 1f);
+        int skillId = _castData != null ? _castData.SkillId : 0;
+        float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, phaseStateName);
+        ApplyMixerWeights(1f, 0f);
+        BeginMixerBlend(0f, 1f, entryBlend);
         _active = true;
 
         if (Animations != null)

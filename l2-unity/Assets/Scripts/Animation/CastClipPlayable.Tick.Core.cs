@@ -4,8 +4,18 @@ using UnityEngine.Playables;
 
 public sealed partial class CastClipPlayable
 {
-    public void Tick()
+    public void Tick(float stepSeconds = -1f)
     {
+        float blendStep = stepSeconds >= 0f ? stepSeconds : Time.deltaTime;
+        if (_blendDuration > 0f)
+        {
+            AdvanceMixerBlend(blendStep);
+            if (_pendingDeactivate)
+            {
+                return;
+            }
+        }
+
         if (!_active || _finished || !_clipPlayable.IsValid())
         {
             return;
@@ -68,14 +78,26 @@ public sealed partial class CastClipPlayable
         }
 
         _spAtkCombat = false;
-        Stop();
-
+        int skillId = _castData != null ? _castData.SkillId : 0;
+        float blendOut = LocomotionCrossFadeDefaults.RemoteStopDuration;
         if (Animations != null)
         {
-            // Last statement on purpose: the continuation may start the next phase on this playable,
-            // and this tick has already closed its own state above, so nothing here can touch it.
-            Animations.NotifyMagicPhaseFinished(_phaseToken, finishedName);
+            string stance = Animations.ResolveSkillRunStanceState(_objectId);
+            IAnimationController controller = Animations.GetRegisteredController(_objectId);
+            if (!string.IsNullOrEmpty(stance) && controller != null)
+            {
+                blendOut = SkillRunBlend.ResolveStanceExitSeconds(skillId, stance, controller);
+                if (!(_finalShot && EntityActionSkill.IsLocalPlayer(_objectId)))
+                {
+                    _owner?.CrossFadeInFixedTime(stance, blendOut);
+                }
+            }
         }
+
+        _pendingPhaseNotify = Animations != null;
+        _pendingNotifyToken = _phaseToken;
+        _pendingNotifyPhaseName = finishedName;
+        Stop(blendOut);
     }
 
     private void DispatchEvents(float clipTime)

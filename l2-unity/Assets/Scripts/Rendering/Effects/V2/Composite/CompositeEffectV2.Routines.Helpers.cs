@@ -57,7 +57,13 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
 
     void StartV2ShootWatchdogIfNeeded()
     {
-        if (_castData == null || !RequiresV2AnimationShoot() || _castData.serverTimeToShoot <= 0f)
+        if (!RequiresV2AnimationShoot())
+        {
+            return;
+        }
+
+        MagicCastData cast = RequireCastData(nameof(StartV2ShootWatchdogIfNeeded));
+        if (cast.serverTimeToShoot <= 0f)
         {
             return;
         }
@@ -72,16 +78,15 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
 
     float FallbackShootDelay()
     {
-        if (_castData == null)
-            return 0f;
+        MagicCastData cast = RequireCastData(nameof(FallbackShootDelay));
 
-        if (_castData.FlightTime > 0.001f)
-            return Mathf.Max(0f, _castData.serverTimeToShoot);
+        if (cast.FlightTime > 0.001f)
+            return Mathf.Max(0f, cast.serverTimeToShoot);
 
-        if (_castData.AnimationShotAtSeconds > 0.01f)
-            return _castData.AnimationShotAtSeconds;
+        if (cast.AnimationShotAtSeconds > 0.01f)
+            return cast.AnimationShotAtSeconds;
 
-        return Mathf.Max(0f, _castData.serverTimeToShoot);
+        return Mathf.Max(0f, cast.serverTimeToShoot);
     }
 
     IEnumerator V2ShootWatchdogRoutine()

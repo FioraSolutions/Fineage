@@ -33,6 +33,11 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         return _castPlayable != null && _castPlayable.TryPlaySpAtkCombat(clip, phaseStateName);
     }
 
+    public void BlendOutCastClip(float seconds)
+    {
+        _castPlayable?.Stop(seconds);
+    }
+
     public void SetRunSpeed(float value)
     {
         if (!TryGetAnimator())

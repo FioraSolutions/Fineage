@@ -85,6 +85,7 @@ public partial class EntityActionVisual
 
         if (ControllerPacketServices.Animations != null)
         {
+            CombatDiagHooks.OnAnimTrigger(user, state, cycleMs, "remote-user");
             ControllerPacketServices.Animations.PlayAnimationTrigger(user.Identity.Id, prefix);
             // Debug.Log(user.LogTag + " Visual.MeleeAttack state=" + state + " cycleMs=" + cycleMs);
             return;

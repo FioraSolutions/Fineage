@@ -48,9 +48,15 @@ public partial class NewAttackState : AbstractAttackEvents
                 {
                     DomainPacketServices.LocalPlayer.RefreshRandomPAttack();
                     Animation random = DomainPacketServices.LocalPlayer.RandomName;
+                    string trigger = random.ToString();
+                    CombatDiagHooks.OnAnimTrigger(
+                        DomainPacketServices.LocalPlayer,
+                        trigger,
+                        attackDurationMs,
+                        "local");
                     ControllerPacketServices.Animations?.PlayAnimationTrigger(
                         _stateMachine.GetObjectId(),
-                        random.ToString());
+                        trigger);
                 }
 
                 break;

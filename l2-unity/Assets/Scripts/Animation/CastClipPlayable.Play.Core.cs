@@ -30,8 +30,8 @@ public sealed partial class CastClipPlayable
         }
 
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
-        _castData = EntityActionSkill.ResolveCastData(_objectId);
-        SkillAnimationResolver.SetActiveSkill(_castData != null ? _castData.SkillId : 0);
+        _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlay phase=" + phaseTriggerName);
+        SkillAnimationResolver.SetActiveSkill(_castData.SkillId);
         // Throws (skill, body, expected path) when the race has no take for the slot: nothing else is played in its place.
         AnimationClip clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName, raceName);
 
@@ -64,10 +64,12 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetApplyFootIK(false);
         _clipPlayable.SetSpeed(_speed);
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
-        _mixer.SetInputWeight(0, 0f);
-        _mixer.SetInputWeight(1, 1f);
+        int skillId = _castData != null ? _castData.SkillId : 0;
+        float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, overrideAnimName);
+        ApplyMixerWeights(1f, 0f);
+        BeginMixerBlend(0f, 1f, entryBlend);
         _active = true;
-        float sinceCast = _castData != null ? Time.time - _castData.StartTime : -1f;
+        float sinceCast = Time.time - _castData.StartTime;
         float wallPlay = _speed > 0.0001f ? _clipLength / _speed : 0f;
         float barRem = CastBarOverlay.Remaining01;
         Debug.Log(
@@ -79,8 +81,8 @@ public sealed partial class CastClipPlayable
             " speed=" + _speed.ToString("F3") +
             " wallPlay=" + wallPlay.ToString("F3") +
             " idx=" + _stateIndex +
-            " animShotAt=" + (_castData != null ? _castData.AnimationShotAtSeconds.ToString("F3") : "-") +
-            " sfxShoot=" + (_castData != null ? _castData.serverTimeToShoot.ToString("F3") : "-") +
+            " animShotAt=" + _castData.AnimationShotAtSeconds.ToString("F3") +
+            " sfxShoot=" + _castData.serverTimeToShoot.ToString("F3") +
             " barRemainPct=" + (barRem < 0f ? -1f : barRem * 100f).ToString("F0"));
         MagicGaitTrace.EventId(_objectId, "CastClip.TryPlay",
             "phase=" + phaseTriggerName +
@@ -107,8 +109,7 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetApplyFootIK(false);
         _clipPlayable.SetSpeed(1f);
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
-        _mixer.SetInputWeight(0, 0f);
-        _mixer.SetInputWeight(1, 1f);
+        ApplyMixerWeights(0f, 1f);
         _oneShot = true;
         _spAtkCombat = false;
         _speed = 1f;

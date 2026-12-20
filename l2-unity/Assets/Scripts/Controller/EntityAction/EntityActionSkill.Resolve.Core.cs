@@ -29,4 +29,16 @@ public partial class EntityActionSkill : IEntityActionProcess
         Entity entity = ResolveEntity(objectId);
         return entity != null ? entity.GetMagicCastData() : null;
     }
+
+    public static MagicCastData RequireCastData(int objectId, string site)
+    {
+        MagicCastData castData = ResolveCastData(objectId);
+        if (castData == null)
+        {
+            throw new InvalidOperationException(
+                "[" + site + "] missing cast data objectId=" + objectId + " skillId=0");
+        }
+
+        return castData;
+    }
 }

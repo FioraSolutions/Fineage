@@ -33,6 +33,10 @@ public sealed partial class CastClipPlayable
             return;
 
         _graph.Evaluate(seconds);
-        Tick();
+        Tick(seconds);
+        while (seconds > 0f && _blendDuration > 0f)
+        {
+            AdvanceMixerBlend(seconds);
+        }
     }
 }

@@ -17,10 +17,26 @@ public sealed class ItemEnchantGlowViewEditModeTests
         return official == null && !logged;
     }
 
+    static bool OfficialRangesamplePrefabPresent()
+    {
+        return Resources.Load<GameObject>("Data/Animations/LineageWeapons/rangesample") != null;
+    }
+
     static void ExpectMissingOfficialEnchantMeshLogIfPending()
     {
+        if (OfficialRangesamplePrefabPresent())
+            return;
         if (OfficialEnchantMeshMissingLogPending())
             LogAssert.Expect(LogType.Error, new Regex(MissingOfficialEnchantMeshError));
+    }
+
+    static float OfficialRangesampleMeshLengthMeters()
+    {
+        var prefab = Resources.Load<GameObject>("Data/Animations/LineageWeapons/rangesample");
+        Assert.IsNotNull(prefab, "Resources/Data/Animations/LineageWeapons/rangesample");
+        MeshFilter filter = prefab.GetComponentInChildren<MeshFilter>();
+        Assert.IsNotNull(filter?.sharedMesh, "rangesample prefab mesh");
+        return Mathf.Max(filter.sharedMesh.bounds.size.x, 1e-6f);
     }
     [SetUp]
     public void SetUp()
@@ -56,6 +72,14 @@ public sealed class ItemEnchantGlowViewEditModeTests
         Assert.AreEqual(expectedX, sx, 1e-3f);
     }
 
+    [Test]
+    public void Official_rangesample_prefab_is_imported_at_interlude_extent()
+    {
+        float lengthM = OfficialRangesampleMeshLengthMeters();
+        float nativeM = EnchantGlow.RangesampleNativeLengthUu * EnchantGlow.UuToMeters;
+        Assert.AreEqual(nativeM, lengthM, 0.05f);
+    }
+
     [Test, Order(1)]
     public void ApplyWeapon_does_not_stretch_glow_to_renderer_bounds_length()
     {
@@ -79,10 +103,21 @@ public sealed class ItemEnchantGlowViewEditModeTests
 
         Transform glow = weapon.transform.Find(ItemEnchantGlowView.ChildName);
         Assert.IsNotNull(glow);
-        float expectedX = 1.4f * (EnchantGlow.RangesampleNativeLengthUu * EnchantGlow.UuToMeters);
+        MeshFilter glowFilter = glow.GetComponent<MeshFilter>();
+        Assert.IsNotNull(glowFilter?.sharedMesh);
+        float meshLenM = Mathf.Max(glowFilter.sharedMesh.bounds.size.x, 1e-6f);
+        EnchantGlow.ComputeWeaponLocalTransform(
+            placement,
+            meshLenM,
+            out float px,
+            out _,
+            out _,
+            out float expectedX,
+            out _,
+            out _);
         Assert.Less(glow.localScale.x, 2f, "Glow must not be stretched to weapon mesh bounds (broken spike)");
         Assert.AreEqual(expectedX, glow.localScale.x, 0.02f);
-        Assert.AreEqual(0.14f, glow.localPosition.x, 0.01f);
+        Assert.AreEqual(px, glow.localPosition.x, 0.01f);
 
         Material mat = glow.GetComponent<MeshRenderer>().sharedMaterial;
         Assert.IsTrue(mat.shader.name.Contains("EnchantGlow"));

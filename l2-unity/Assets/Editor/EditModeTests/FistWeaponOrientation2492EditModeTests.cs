@@ -56,6 +56,70 @@ public sealed class FistWeaponOrientation2492EditModeTests
         VerifyDualFistOnBody("MFighter", "demon_splinter_m00_wp", expectAsymmetricBackPlate: true);
     }
 
+    /// <summary>
+    /// #2577 regression: glove e_Hand inverse on the skeleton socket pushed MOrc right fist ~8 cm+ off the palm
+    /// (and twisted the left mount). Identity-at-socket keeps mesh bounds near Weapon_*_Bone and the hand bone.
+    /// </summary>
+    [Test]
+    public void DualFist_identityAtSocket_meshBoundsStayNearWeaponBone_andHand()
+    {
+        const float maxSocketDistMetres = 0.12f;
+        const float maxHandDistMetres = 0.22f;
+        foreach (string body in new[] { "MOrc", "MFighter" })
+        {
+            AssertFistMeshNearBones(body, "training_gloves_m00_wp", maxSocketDistMetres, maxHandDistMetres);
+            AssertFistMeshNearBones(body, "knuckle_dust_m00_wp", maxSocketDistMetres, maxHandDistMetres);
+            AssertFistMeshNearBones(body, "triple-edged_jamadhr_m00_wp", maxSocketDistMetres, maxHandDistMetres);
+        }
+    }
+
+    [Test]
+    public void DualFist_gloveEHandInverse_onMOrc_pushesMeshFarFromSocket_like_2577_regression()
+    {
+        GameObject rigPrefab = LoadAnimPlayer("MOrc", out string folder);
+        GameObject wpnPrefab = Resources.Load<GameObject>("Data/Animations/LineageWeapons/training_gloves_m00_wp");
+        Assert.IsNotNull(rigPrefab);
+        Assert.IsNotNull(wpnPrefab);
+
+        var grp = new Weapongrp
+        {
+            Model = "LineageWeapons.training_gloves_m00_wp",
+            ModelLeft = "LineageWeapons.training_gloves_m00_wp",
+            BodyPart = ItemSlot.lrhand,
+            WeaponType = WeaponType.dualfist,
+            Handness = 7,
+        };
+        var profile = WeaponAttachProfileResolver.Resolve(grp, WeaponAttachEquipMode.BothHands);
+        var rig = UnityEngine.Object.Instantiate(rigPrefab);
+        try
+        {
+            AnimationClip waitHand = FindExactWaitHandClip(folder);
+            if (waitHand != null)
+                waitHand.SampleAnimation(rig, 0f);
+
+            Transform sock = FindBone(rig.transform, "Weapon_R_Bone");
+            Assert.IsTrue(GloveEHandSocketMetadata.TryGet("MOrc_m000_g", out var glove));
+            Assert.IsTrue(WeaponAttachFistGloveSocket.TryGetSocketInverseLocal(glove.right, true, out Vector3 invPos, out Quaternion invRot));
+
+            GameObject wpnIdentity = UnityEngine.Object.Instantiate(wpnPrefab);
+            WeaponAttachApplicator.Apply(wpnIdentity, sock, profile.Mounts[0]);
+            float distIdentity = MeshBoundsCenterDistance(wpnIdentity, sock.position);
+
+            GameObject wpnInverse = UnityEngine.Object.Instantiate(wpnPrefab);
+            var brokenMount = profile.Mounts[0].WithFistGloveSocketInverse(invPos, invRot);
+            WeaponAttachApplicator.Apply(wpnInverse, sock, brokenMount);
+            float distInverse = MeshBoundsCenterDistance(wpnInverse, sock.position);
+
+            Assert.Greater(distInverse, distIdentity + 0.04f,
+                "MOrc e_Hand inverse must move training gloves noticeably away from Weapon_R_Bone (2577 symptom)");
+            Assert.Greater(distInverse, 0.07f, "2577 MOrc right-hand offset was ~8+ cm from socket in metres space");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(rig);
+        }
+    }
+
     [Test]
     public void NonFistWeapons_KeepExpectedOrientationAndMirrorPolicy()
     {
@@ -106,6 +170,63 @@ public sealed class FistWeaponOrientation2492EditModeTests
         var pShield = WeaponAttachProfileResolver.Resolve(shield, WeaponAttachEquipMode.Shield);
         Assert.IsFalse(pShield.Mounts[0].MirrorScaleZ);
         Assert.IsTrue(pShield.Mounts[0].DoubleSidedMaterials);
+    }
+
+    static void AssertFistMeshNearBones(string body, string weaponModel, float maxSocketDist, float maxHandDist)
+    {
+        GameObject rigPrefab = LoadAnimPlayer(body, out string folder);
+        GameObject wpnPrefab = Resources.Load<GameObject>("Data/Animations/LineageWeapons/" + weaponModel);
+        Assert.IsNotNull(rigPrefab, body);
+        Assert.IsNotNull(wpnPrefab, weaponModel);
+
+        var grp = new Weapongrp
+        {
+            Model = "LineageWeapons." + weaponModel,
+            ModelLeft = "LineageWeapons." + weaponModel,
+            BodyPart = ItemSlot.lrhand,
+            WeaponType = WeaponType.dualfist,
+            Handness = 7,
+        };
+        var profile = WeaponAttachProfileResolver.Resolve(grp, WeaponAttachEquipMode.BothHands);
+        var rig = UnityEngine.Object.Instantiate(rigPrefab);
+        try
+        {
+            AnimationClip waitHand = FindExactWaitHandClip(folder);
+            if (waitHand != null)
+                waitHand.SampleAnimation(rig, 0f);
+
+            for (int h = 0; h < 2; h++)
+            {
+                bool rightHand = h == 0;
+                string side = rightHand ? "R" : "L";
+                Transform sock = FindBone(rig.transform, "Weapon_" + side + "_Bone");
+                Transform hand = FindBone(rig.transform, "Bip01_" + side + "_Hand");
+                Assert.IsNotNull(sock, body + " " + side);
+                Assert.IsNotNull(hand, body + " " + side);
+
+                GameObject wpn = UnityEngine.Object.Instantiate(wpnPrefab);
+                WeaponAttachApplicator.Apply(wpn, sock, profile.Mounts[h]);
+                float toSocket = MeshBoundsCenterDistance(wpn, sock.position);
+                float toHand = MeshBoundsCenterDistance(wpn, hand.position);
+                Assert.LessOrEqual(toSocket, maxSocketDist,
+                    body + " " + side + " " + weaponModel + " bounds centre too far from Weapon_" + side + "_Bone");
+                Assert.LessOrEqual(toHand, maxHandDist,
+                    body + " " + side + " " + weaponModel + " bounds centre too far from hand bone");
+            }
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(rig);
+        }
+    }
+
+    static float MeshBoundsCenterDistance(GameObject wpnRoot, Vector3 worldPoint)
+    {
+        MeshFilter mf = wpnRoot.GetComponentInChildren<MeshFilter>(true);
+        Assert.IsNotNull(mf, wpnRoot.name + " missing MeshFilter");
+        Assert.IsNotNull(mf.sharedMesh);
+        Vector3 center = mf.transform.TransformPoint(mf.sharedMesh.bounds.center);
+        return Vector3.Distance(center, worldPoint);
     }
 
     static void VerifyDualFistOnBody(string body, string weaponModel, bool expectAsymmetricBackPlate)
@@ -164,7 +285,6 @@ public sealed class FistWeaponOrientation2492EditModeTests
             : Vector3.Cross(thumbDir, knuckleFwd).normalized;
 
         GameObject wpn = UnityEngine.Object.Instantiate(wpnPrefab);
-        mount = ApplyBaseGloveFistSocketMount(mount, body, rightHand);
         WeaponAttachApplicator.Apply(wpn, sock, mount);
 
         MeshFilter mf = wpn.GetComponentInChildren<MeshFilter>(true);
@@ -307,16 +427,6 @@ public sealed class FistWeaponOrientation2492EditModeTests
             }
         }
         return null;
-    }
-
-    static WeaponAttachMount ApplyBaseGloveFistSocketMount(WeaponAttachMount mount, string body, bool rightHand)
-    {
-        string gloveKey = body + "_m000_g";
-        if (string.Equals(body, "FShaman", StringComparison.Ordinal))
-            gloveKey = "FShaman_M000_g";
-        if (WeaponAttachFistGloveSocket.TryGetSocketInverseLocal(gloveKey, rightHand, out Vector3 p, out Quaternion r))
-            return mount.WithFistGloveSocketInverse(p, r);
-        return mount;
     }
 
     static Transform FindBone(Transform root, string name)

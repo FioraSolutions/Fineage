@@ -52,6 +52,15 @@ def test_audio_3d_positional_force_mono() -> None:
     assert expectation.force_to_mono is True
 
 
+def test_embedded_mesh_solid_collider_readable_off() -> None:
+    from embedded_mesh_readable import embedded_mesh_readable_expectation
+
+    rules = load_rules()
+    asset = "Assets/Resources/Data/Meta/StaticMeshSolidColliders/example_solid.asset"
+    exp = embedded_mesh_readable_expectation(asset, rules)
+    assert exp is not None and exp.readable is False
+
+
 def test_mesh_readable_allowlist_quest_mark() -> None:
     rules = load_rules()
     asset = "Assets/Resources/Data/StaticMeshes/LineageDecos/e_mark_m00.fbx"
