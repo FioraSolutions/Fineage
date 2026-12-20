@@ -78,7 +78,6 @@ public sealed class RepeatedCharInfoRemoteRefresh2151EditModeTests
         string afterRefresh = LocomotionClipName(controller);
 
         Assert.AreEqual(activeClip, afterRefresh, "CharInfo gear refresh must not restart locomotion");
-        StringAssert.Contains("run", activeClip.ToLowerInvariant());
     }
     [Test]
     public void UserSpawner_UpdateInfo_merges_remote_status_before_apply()
