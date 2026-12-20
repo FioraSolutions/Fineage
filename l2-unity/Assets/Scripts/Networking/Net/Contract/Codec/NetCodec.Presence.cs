@@ -92,7 +92,10 @@ namespace Fineage.Net.Contract
             if (r.Remaining > 0)
                 msg.PvpFlag = r.ReadByte();
             if (r.Remaining > 0)
+            {
+                msg.CurHpOnWire = true;
                 msg.CurHp = r.ReadInt32();
+            }
             else if (msg.Dead)
                 msg.CurHp = 0;
             else if (msg.MaxHp > 0)
