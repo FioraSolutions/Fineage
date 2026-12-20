@@ -10,7 +10,7 @@ public sealed partial class FineageZoneTransport
         if (netSay != null)
         {
             int chatType = netSay.Data != null ? netSay.Data.Type : NetChat.All;
-            Session.SendSay(netSay.Message, chatType);
+            Session.SendSay(netSay.Message, chatType, netSay.TargetName);
             return true;
         }
 

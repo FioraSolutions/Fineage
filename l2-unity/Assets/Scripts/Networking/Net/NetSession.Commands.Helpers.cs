@@ -117,4 +117,19 @@ public sealed partial class NetSession
 
     public Task SendTargetCancel() =>
         _commandSender.SendTargetCancelAsync();
+
+    public Task SendBypassUserCmd(int commandId) =>
+        _commandSender.SendBypassUserCmdAsync(commandId);
+
+    public Task SendFriendInvite(string name) =>
+        _commandSender.SendFriendInviteAsync(name);
+
+    public Task SendFriendListRequest() =>
+        _commandSender.SendFriendListRequestAsync();
+
+    public Task SendFriendDelete(string name) =>
+        _commandSender.SendFriendDeleteAsync(name);
+
+    public Task SendBlockRequest(int type, string name) =>
+        _commandSender.SendBlockRequestAsync(type, name);
 }
