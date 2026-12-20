@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Fill the RGB under alpha=0 with the nearest visible colour (alpha unchanged).
 
-Why: an L2 texture stores the coverage mask in alpha and leaves the padding black.
-At mip level 2 and below the black padding averages into the silhouette, so every
-weapon edge darkens with distance. Measured on soul_separator_t00_wp: 50% of edge
-texels lose more than 15 luma at mip2, 78% at mip5. Character textures already
+Why: an L2 cutout texture stores the coverage mask in alpha and leaves the padding
+black. At mip level 2 and below the black padding averages into the silhouette, so
+every weapon edge darkens with distance. Measured on soul_separator_t00_wp: 50% of
+edge texels lose more than 15 luma at mip2, 78% at mip5. Character textures already
 ship dilated (FDwarf_m002_t42_u is 77% filled); the weapon atlas never was.
+
+IMPORTANT (#2544): opaque UE2 SpecularityMask shaders (ue2-shader-opaque-specular.tsv,
+e.g. claymore_t00_wp) store their specular mask in alpha — alpha=0 is visible
+non-shiny diffuse surface, NOT invisible cutout padding. Dilating those textures
+destroys their diffuse RGB with smeared blocks, so they are always skipped.
 
 Alpha is copied through untouched, so an alpha-clipped material cuts the same
 pixels before and after. Only the invisible RGB changes.
@@ -15,6 +20,13 @@ pixels before and after. Only the invisible RGB changes.
 """
 import sys
 from collections import deque
+from pathlib import Path
+
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+from l2_actor_material_tables import original_opaque_specular_shader
 
 try:
     import numpy as np
@@ -68,6 +80,10 @@ def main(argv: list[str]) -> int:
 
     dirty = 0
     for path in paths:
+        stem = Path(path).stem
+        if original_opaque_specular_shader(stem):
+            print(f"skip {path} (opaque SpecularityMask shader — alpha=0 is non-shiny diffuse, not cutout padding)")
+            continue
         with Image.open(path) as image:
             if image.mode != "RGBA":
                 print(f"skip {path} ({image.mode}, no coverage alpha)")
