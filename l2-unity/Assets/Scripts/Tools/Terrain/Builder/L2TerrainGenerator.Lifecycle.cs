@@ -71,8 +71,13 @@ public partial class L2TerrainGenerator
 
         // Debug.Log("TerrainData Size:" + terrainData.size);
 
+        Vector3 locationUu = L2TerrainPlacement.RequireLocation(
+            terrainInfo.mapName,
+            L2InterludeMapPaths.TerrainInfo0AbsolutePath(terrainInfo.mapName),
+            true,
+            terrainInfo.location);
         var unityPos = L2Ue2Terrain.UnityCorner(
-            terrainInfo.location,
+            locationUu,
             terrainInfo.terrainScale,
             terrainInfo.generatedSectorCounter)
             * worldPositionOffset;

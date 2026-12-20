@@ -36,8 +36,10 @@ public sealed class ItemEnchantGlowViewEditModeTests
         Assert.IsNotNull(prefab, "Resources/Data/Animations/LineageWeapons/rangesample");
         MeshFilter filter = prefab.GetComponentInChildren<MeshFilter>();
         Assert.IsNotNull(filter?.sharedMesh, "rangesample prefab mesh");
-        return Mathf.Max(filter.sharedMesh.bounds.size.x, 1e-6f);
+        EnchantGlow.MeasureGlowMesh(filter.sharedMesh, out float lengthM, out _);
+        return lengthM;
     }
+
     [SetUp]
     public void SetUp()
     {
@@ -53,7 +55,7 @@ public sealed class ItemEnchantGlowViewEditModeTests
     }
 
     [Test]
-    public void ComputeWeaponLocalTransform_matches_weapongrp_for_procedural_one_meter_rangesample()
+    public void ComputeWeaponLocalTransform_matches_weapongrp_for_hilt_pivoted_one_meter_mesh()
     {
         EnchantGlowPlacement placement = EnchantGlowPlacement.From(
             EnchantGlow.DefaultMesh,
@@ -64,12 +66,28 @@ public sealed class ItemEnchantGlowViewEditModeTests
             0f,
             0f);
 
-        EnchantGlow.ComputeWeaponLocalTransform(placement, 1f, out float px, out _, out _, out float sx, out float sy, out float sz);
+        EnchantGlow.ComputeWeaponLocalTransform(placement, 1f, 0f, out float px, out _, out _, out float sx, out float sy, out float sz);
         float expectedX = 1.4f * (EnchantGlow.RangesampleNativeLengthUu * EnchantGlow.UuToMeters);
         Assert.AreEqual(14f * EnchantGlow.UuToMeters, px, 1e-4f);
         Assert.AreEqual(0.7f, sy, 1e-4f);
         Assert.AreEqual(0.7f, sz, 1e-4f);
         Assert.AreEqual(expectedX, sx, 1e-3f);
+    }
+
+    [Test]
+    public void ComputeWeaponLocalTransform_compensates_center_pivoted_mesh_min_x()
+    {
+        EnchantGlowPlacement placement = EnchantGlowPlacement.From(
+            EnchantGlow.DefaultMesh,
+            1f,
+            1f,
+            1f,
+            10f,
+            0f,
+            0f);
+        float minAlong = -0.5f;
+        EnchantGlow.ComputeWeaponLocalTransform(placement, 1f, minAlong, out float px, out _, out _, out float sx, out _, out _);
+        Assert.AreEqual(0.1f - minAlong * sx, px, 1e-4f);
     }
 
     [Test]
@@ -105,10 +123,11 @@ public sealed class ItemEnchantGlowViewEditModeTests
         Assert.IsNotNull(glow);
         MeshFilter glowFilter = glow.GetComponent<MeshFilter>();
         Assert.IsNotNull(glowFilter?.sharedMesh);
-        float meshLenM = Mathf.Max(glowFilter.sharedMesh.bounds.size.x, 1e-6f);
+        EnchantGlow.MeasureGlowMesh(glowFilter.sharedMesh, out float meshLenM, out float meshMin);
         EnchantGlow.ComputeWeaponLocalTransform(
             placement,
             meshLenM,
+            meshMin,
             out float px,
             out _,
             out _,
@@ -117,13 +136,73 @@ public sealed class ItemEnchantGlowViewEditModeTests
             out _);
         Assert.Less(glow.localScale.x, 2f, "Glow must not be stretched to weapon mesh bounds (broken spike)");
         Assert.AreEqual(expectedX, glow.localScale.x, 0.02f);
-        Assert.AreEqual(px, glow.localPosition.x, 0.01f);
+        float posAlongBlade = glow.localPosition.x;
+        if (EnchantGlow.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out _, out _))
+            posAlongBlade = Vector3.Dot(glow.localPosition, lengthAxis);
+        Assert.AreEqual(px, posAlongBlade, 0.02f);
 
         Material mat = glow.GetComponent<MeshRenderer>().sharedMaterial;
         Assert.IsTrue(mat.shader.name.Contains("EnchantGlow"));
+        Assert.IsNotNull(mat.GetTexture("_BaseMap"), "Scrolling Interlude glow texture must be wired");
         Color baseColor = mat.GetColor("_BaseColor");
         Assert.Greater(baseColor.r, baseColor.b, "Level +15 weapon glow is red-dominant per EnchantGlow table");
         Assert.AreEqual(0.28f, baseColor.b, 0.001f);
+    }
+
+    [Test]
+    public void Stormbringer_glow_world_extent_stays_near_blade_bounds()
+    {
+        GameObject weaponPrefab = Resources.Load<GameObject>("Data/Animations/LineageWeapons/stormbringer_m00_wp");
+        if (weaponPrefab == null)
+            Assert.Ignore("stormbringer prefab missing");
+
+        GameObject weapon = Object.Instantiate(weaponPrefab);
+        weapon.transform.rotation = Quaternion.identity;
+
+        EnchantGlowPlacement placement = EnchantGlowPlacement.From(
+            EnchantGlow.DefaultMesh,
+            1.399999976158142f,
+            0.8999999761581421f,
+            0.8999999761581421f,
+            13.5f,
+            0f,
+            0f);
+
+        var view = weapon.AddComponent<ItemEnchantGlowView>();
+        ExpectMissingOfficialEnchantMeshLogIfPending();
+        view.ApplyWeapon(placement, 12);
+
+        Transform glow = weapon.transform.Find(ItemEnchantGlowView.ChildName);
+        Assert.IsNotNull(glow);
+        MeshFilter gf = glow.GetComponent<MeshFilter>();
+        Renderer gr = glow.GetComponent<MeshRenderer>();
+        Assert.IsNotNull(gf?.sharedMesh);
+        Assert.IsNotNull(gr);
+
+        EnchantGlow.MeasureGlowMesh(gf.sharedMesh, out float meshLenM, out float meshMinM);
+        EnchantGlow.ComputeWeaponLocalTransform(
+            placement,
+            meshLenM,
+            meshMinM,
+            out float expectedPos,
+            out _,
+            out _,
+            out float expectedScaleX,
+            out _,
+            out _);
+
+        float glowLength = meshLenM * glow.localScale.x;
+        float expectedLen = placement.ScaleX * EnchantGlow.RangesampleNativeLengthUu * EnchantGlow.UuToMeters;
+        Assert.AreEqual(expectedLen, glowLength, 0.08f);
+        Assert.AreEqual(expectedScaleX, glow.localScale.x, 0.02f);
+        Assert.Less(glow.localScale.x, 2.5f, "Stormbringer +12 glow must not stretch to mesh AABB (broken spike)");
+
+        float posAlongBlade = glow.localPosition.x;
+        if (EnchantGlow.TryGetWeaponBladeAxes(weapon.transform, out Vector3 lengthAxis, out _, out _))
+            posAlongBlade = Vector3.Dot(glow.localPosition, lengthAxis);
+        Assert.AreEqual(expectedPos, posAlongBlade, 0.02f);
+
+        Object.DestroyImmediate(weapon);
     }
 
     [Test]

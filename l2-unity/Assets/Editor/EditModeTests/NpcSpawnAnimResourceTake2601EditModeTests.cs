@@ -81,7 +81,7 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
         try
         {
             Assert.DoesNotThrow(() =>
-                NpcAnimationClipBinder.Bind(oc, "a_fighterguild_teacher_mhuman_m00", null));
+                NpcAnimationClipBinder.BuildLocomotionOverride(oc, "a_fighterguild_teacher_mhuman_m00", null));
         }
         finally
         {
@@ -118,16 +118,18 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
         AnimatorOverrideController oc = Object.Instantiate(asset);
         try
         {
-            Assert.DoesNotThrow(() => NpcAnimationClipBinder.Bind(oc, "wolf_m00", "hand"));
-            var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
-            oc.GetOverrides(pairs);
+            AnimatorOverrideController built = null;
+            Assert.DoesNotThrow(() => built = NpcAnimationClipBinder.BuildLocomotionOverride(oc, "wolf_m00", "hand"));
+            Assert.IsNotNull(built);
+            var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(built.overridesCount);
+            built.GetOverrides(pairs);
             bool anyWait = false;
             for (int i = 0; i < pairs.Count; i++)
             {
                 if (pairs[i].Key != null && pairs[i].Key.name.ToLowerInvariant().Contains("wait"))
                 {
                     anyWait = true;
-                    Assert.IsNotNull(oc[pairs[i].Key], "wait slot should bind under unarmed fallback");
+                    Assert.IsNotNull(built[pairs[i].Key], "wait slot should bind under unarmed fallback");
                     break;
                 }
             }
