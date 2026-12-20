@@ -68,7 +68,8 @@ public sealed class CameraZoomEditModeTests
     [Test]
     public void AdvanceCatchUpUu_small_delta_uses_scaled_speed()
     {
-        float step = InterludeCameraZoom.AdvanceCatchUpUu(0f, 3f, 1f);
-        Assert.AreEqual(3f / InterludeCameraZoom.CatchUpDivisor * InterludeCameraZoom.CatchUpSpeedUuPerSec, step, 1e-4f);
+        // |delta| < 6 uses (temp/6)*50*dt; with dt=0.1 and temp=3 → 2.5 UU (still below overshoot cap).
+        float step = InterludeCameraZoom.AdvanceCatchUpUu(0f, 3f, 0.1f);
+        Assert.AreEqual(2.5f, step, 1e-4f);
     }
 }
