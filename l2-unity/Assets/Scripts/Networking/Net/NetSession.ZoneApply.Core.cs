@@ -135,6 +135,7 @@ public sealed partial class NetSession
         if (spawn.PAtkSpd > 0)
         {
             dto.Stats.PAtkSpd = spawn.PAtkSpd;
+            dto.Stats.BasePAtkSpeed = spawn.PAtkSpd;
             dto.Stats.PAtkRealSpeed = spawn.PAtkSpd;
         }
         dto.Stats.Karma = spawn.Karma;
