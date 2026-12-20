@@ -100,7 +100,7 @@ public sealed class FailLoudlyEditModeTests
     {
         var noRow = new MagicSkillUseDto();
         var ex = Assert.Throws<InvalidOperationException>(
-            () => PhysicalSkillPresentation.Play(_caster, noRow, null));
+            () => EntityActionSkill.ExecutePlayerCast(_caster, noRow, null, "test"));
 
         StringAssert.Contains("has no skillgrp row", ex.Message);
         StringAssert.Contains("Skillgrp_Interlude.txt", ex.Message);

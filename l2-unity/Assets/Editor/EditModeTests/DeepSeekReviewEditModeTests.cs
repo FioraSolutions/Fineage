@@ -72,7 +72,8 @@ public sealed class DeepSeekReviewEditModeTests
         PlayerEntity caster = NewObject("NoRowCaster").AddComponent<PlayerEntity>();
         caster.Identity = new EntityIdentity { Id = ObjectId };
 
-        var ex = Assert.Throws<InvalidOperationException>(() => PhysicalSkillPresentation.Play(caster, noRow, null));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            EntityActionSkill.ExecutePlayerCast(caster, noRow, null, "test"));
         StringAssert.Contains("has no skillgrp row", ex.Message);
         StringAssert.Contains("Skillgrp_Interlude.txt", ex.Message);
     }
