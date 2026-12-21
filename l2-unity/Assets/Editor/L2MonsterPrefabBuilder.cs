@@ -32,6 +32,7 @@ public static class L2MonsterPrefabBuilder
         ("spwait", new[] { "ao_spwait", "ao_SpWait", "ao_spwait01", "ao_SpWait01" }),
         ("damageaction", new[] { "ao_takedamage", "ao_TakeDamage", "ao_damageaction", "ao_DamageAction" }),
         ("damageaction1", new[] { "ao_damageaction.001", "ao_DamageAction.001" }),
+        ("social01", new[] { "ao_social01", "ao_Social01" }),
     };
 
     [MenuItem("L2/Strip NetworkTransformReceive")]
@@ -317,7 +318,11 @@ public static class L2MonsterPrefabBuilder
 
         for (int s = 0; s < ClipNeedles.Length; s++)
         {
-            AnimationClip best = PickClip(files, ClipNeedles[s].needles, ClipNeedles[s].slot == "death");
+            bool deathNotWait = ClipNeedles[s].slot == "death";
+            bool socialSlot = ClipNeedles[s].slot == "social01";
+            AnimationClip best = socialSlot
+                ? PickSocialClip(files, ClipNeedles[s].needles)
+                : PickClip(files, ClipNeedles[s].needles, deathNotWait);
             if (best != null)
                 map[ClipNeedles[s].slot] = best;
         }
@@ -346,6 +351,31 @@ public static class L2MonsterPrefabBuilder
                 int score = n.Length;
                 if (n.IndexOf(".00", System.StringComparison.Ordinal) >= 0)
                     score += 50;
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    fallback = files[i];
+                }
+            }
+        }
+
+        return fallback;
+    }
+
+    static AnimationClip PickSocialClip(List<AnimationClip> files, string[] needles)
+    {
+        AnimationClip fallback = null;
+        int bestScore = int.MaxValue;
+        for (int i = 0; i < files.Count; i++)
+        {
+            string n = files[i].name;
+            if (n.IndexOf("_hand", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                continue;
+            for (int k = 0; k < needles.Length; k++)
+            {
+                if (n.IndexOf(needles[k], System.StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+                int score = n.Length;
                 if (score < bestScore)
                 {
                     bestScore = score;

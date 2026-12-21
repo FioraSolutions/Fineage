@@ -51,9 +51,9 @@ public static partial class L2InterludeTileBakePipeline
 
             if ((steps & L2InterludeBakeStep.GenerateStaticMeshScene) != 0)
             {
-                L2MapStaticMeshBuilder.MeshLocalYawFix = 90f; // +90 confirmed correct by visual check (bridge/ring)
-                try { L2TerrainGeneratorTool.GenerateStaticMeshesForMap(tileId); }
-                finally { L2MapStaticMeshBuilder.MeshLocalYawFix = 0f; }
+                L2TerrainGeneratorTool.GenerateStaticMeshesForMap(
+                    tileId,
+                    L2MapStaticMeshBuilder.InterludeMeshLocalYawFixDegrees);
                 SaveScenePrefab(tileId, "StaticMeshes", "StaticMeshes.prefab");
                 result.log.Add("Shnok/3 static mesh scene");
             }

@@ -38,13 +38,4 @@ public static class OfficialMusicVolumeBankCoverage
             missing.Add(track);
         }
     }
-
-    /// <summary>Orc Village MusicVolume10 uses nMusicID 181408 → T14_F.</summary>
-    public static bool TryGetOrcVillageT14F(out string eventPath)
-    {
-        eventPath = null;
-        if (!OfficialMusicBankEvents.TryResolve("T14_F", out eventPath, out _))
-            return false;
-        return true;
-    }
 }
