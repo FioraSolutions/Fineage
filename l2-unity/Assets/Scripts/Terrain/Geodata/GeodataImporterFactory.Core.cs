@@ -9,6 +9,7 @@ public partial class GeodataImporterFactory : MonoBehaviour
     private void Awake() {
         if (_instance == null) {
             _instance = this;
+            GeodataPacketServices.Bind(factory: this);
         } else {
             Destroy(this);
             return;

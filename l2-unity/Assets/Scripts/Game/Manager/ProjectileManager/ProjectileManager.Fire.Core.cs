@@ -23,10 +23,20 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
         bool isArrowStick = settings != null && settings.impactType == ProjectileImpactType.ArrowStick;
 
         float flightTime;
-        // NArrow + skill bolt share ANProjectile accel (dirMul=3000) unless the
-        // official skill AccSpeed was converted onto ProjectileData.acceleration.
+        bool linearJourney = false;
+        float authoredFlying = settings != null ? settings.authoredFlyingTimeSec : 0f;
+        float catalogSpeedUu = settings != null ? settings.catalogSpeedUuPerSec : 0f;
         float accelUnity = settings != null && !isArrowStick ? settings.acceleration : 0f;
-        flightTime = ProjectileFlightTimeCalculator.CalculateL2AccelFlightTimeSeconds(distance, accelUnity);
+        if (!isArrowStick)
+        {
+            flightTime = ProjectileFlightTimeCalculator.ResolveSkillProjectileFlightTimeSeconds(
+                distance, authoredFlying, catalogSpeedUu, accelUnity);
+            linearJourney = ProjectileFlightTimeCalculator.UsesLinearJourney(authoredFlying, catalogSpeedUu);
+        }
+        else
+        {
+            flightTime = ProjectileFlightTimeCalculator.CalculateL2AccelFlightTimeSeconds(distance, accelUnity);
+        }
 
         float requiredSpeed = distance / Mathf.Max(flightTime, 0.01f);
         int projectileId = nextId++;
@@ -56,10 +66,20 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
         projectileData.attackerEntityId = attackerEntityId;
 
 
+        AttachCastTimingSnapshot(projectileData);
+        if (projectileData.castServerHitSnapshot > 0f && projectileData.castStartTimeSnapshot > 0f)
+        {
+            flightTime = ProjectileFlightTimeCalculator.ClampFlyTimeToServerHit(
+                flightTime,
+                projectileData.castStartTimeSnapshot,
+                projectileData.castServerHitSnapshot,
+                Time.time);
+        }
+
         projectileData.flytime = flightTime;
         projectileData.lifetime = flightTime;
+        projectileData.useLinearJourney = linearJourney;
         projectileData.lastPosition = Vector3.zero;
-        AttachCastTimingSnapshot(projectileData);
         LogReplayMagicShot(projectileData);
         SetPosition(readyProjectile, startPos);
         var rotation = GetRotation(adjustedTarget, startPos);

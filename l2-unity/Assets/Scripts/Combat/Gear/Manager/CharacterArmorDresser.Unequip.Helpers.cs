@@ -19,6 +19,12 @@ public sealed partial class CharacterArmorDresser
             case ItemSlot.feet:
                 _feet = worn;
                 break;
+            case ItemSlot.hat1:
+                _hat1 = worn;
+                break;
+            case ItemSlot.hat2:
+                _hat2 = worn;
+                break;
         }
     }
 

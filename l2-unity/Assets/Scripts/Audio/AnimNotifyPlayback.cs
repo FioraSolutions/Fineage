@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -432,8 +433,13 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         {
             _shotFiredThisClip = true;
             Entity shotEntity = ResolveEntity();
-            if (shotEntity != null && CombatPacketServices.Hits != null)
-                CombatPacketServices.Hits.PresentHitAtAttackShot(shotEntity);
+            if (shotEntity != null)
+            {
+                if (SkillCastPipelinePacketServices.Pipeline.TryNotifyAnimationRelease(shotEntity, Environment.TickCount))
+                    return;
+                if (CombatPacketServices.Hits != null)
+                    CombatPacketServices.Hits.PresentHitAtAttackShot(shotEntity);
+            }
             return;
         }
 
