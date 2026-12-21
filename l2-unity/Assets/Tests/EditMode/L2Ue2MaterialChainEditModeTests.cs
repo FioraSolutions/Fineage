@@ -467,7 +467,7 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.AreEqual("V_Obj_T.Speaking_Town_T.O_rope_L", eval.DiffuseTexture);
         Assert.AreEqual("OB_Masked", eval.OutputBlending);
         Assert.IsTrue(eval.AlphaTest);
-        Assert.AreEqual(0, eval.AlphaRef);
+        Assert.AreEqual(127, eval.AlphaRef, "UE2 D3D9 OB_Masked uses AlphaRef 0x7F when props dump AlphaRef=0");
         Assert.IsTrue(eval.TwoSided);
         Assert.IsFalse(eval.ZWrite);
     }
@@ -914,6 +914,115 @@ public class L2Ue2MaterialChainEditModeTests
             LogAssert.ignoreFailingMessages = previousIgnore;
         }
         Assert.Greater(checkedShaders, 400, "expected the ~500 Opacity shaders of the corpus under " + root);
+    }
+
+    [Test]
+    public void Talking_island_house_upper_wall_sp_v_wall07b_light_writes_depth()
+    {
+        // #2609: SI_V_S.SI_H01_Rf (StaticMeshActor255 in 17_25) uses SI_V_T.sp_v_wall07b_light
+        // for the upper floor walls. Its UE2 Shader dump has OutputBlending=OB_Normal, Opacity=None,
+        // AlphaTest=false, ZWrite=false (UShader default). Leaving _ZWrite=0 on an opaque Geometry
+        // material caused later-drawn interior rafters and background to overwrite the wall pixels.
+        IReadOnlyDictionary<string, string> props =
+            L2TwoSidedMaterials.RequirePackageChainProps("SI_V_T", "sp_v_wall07b_light");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("SI_V_T", "sp_v_wall07b_light", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
+        Assert.AreEqual("OB_Normal", eval.OutputBlending);
+        Assert.IsFalse(eval.AlphaTest);
+        Assert.AreEqual(1, eval.SrcBlend);
+        Assert.AreEqual(0, eval.DstBlend);
+        Assert.IsTrue(eval.ZWrite, "opaque OB_Normal Shader must write depth (D3DRS_ZWRITEENABLE=TRUE)");
+        Assert.AreEqual("Opaque", L2Ue2MaterialApply.RenderTypeFor(eval));
+        Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Geometry, L2Ue2MaterialApply.RenderQueueFor(eval));
+
+        Shader chain = Shader.Find(L2Ue2MaterialChain.ChainShaderName);
+        Assert.IsNotNull(chain, L2Ue2MaterialChain.ChainShaderName + " missing");
+        var material = new Material(chain);
+        try
+        {
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "SI_V_T");
+            Assert.AreEqual(1f, material.GetFloat("_ZWrite"), 1e-5f,
+                "Apply must write _ZWrite=1 for opaque OB_Normal sp_v_wall07b_light");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
+
+        // Verify the committed .mat assets for every material slot of SI_V_S.SI_H01_Rf write depth.
+        string meshPropsPath = Path.Combine(
+            Application.dataPath,
+            "Resources/Data/StaticMeshes/SI_V_S/StaticMesh/SI_H01_Rf.props.txt");
+        Assert.IsTrue(File.Exists(meshPropsPath), "missing " + meshPropsPath);
+        string meshProps = File.ReadAllText(meshPropsPath);
+        MatchCollection matRefs = Regex.Matches(meshProps, @"Material\s*=\s*\w+'([^.']+)\.([^']+)'");
+        Assert.GreaterOrEqual(matRefs.Count, 13, "expected 13 material slots on SI_H01_Rf");
+        string texturesRoot = Path.Combine(Application.dataPath, "Resources/Data/Textures");
+        var pkgDirByLower = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string dir in Directory.GetDirectories(texturesRoot))
+            pkgDirByLower[Path.GetFileName(dir)] = Path.GetFileName(dir);
+
+        foreach (Match m in matRefs)
+        {
+            string pkg = m.Groups[1].Value;
+            string stem = m.Groups[2].Value;
+            Assert.IsTrue(pkgDirByLower.TryGetValue(pkg, out string actualPkg),
+                "missing texture package folder for " + pkg + "." + stem);
+            Material committed = Resources.Load<Material>("Data/Textures/" + actualPkg + "/Materials/" + stem);
+            Assert.IsNotNull(committed, "missing committed material " + actualPkg + "/Materials/" + stem);
+            Assert.AreEqual(1f, committed.GetFloat("_ZWrite"), 1e-5f,
+                "SI_H01_Rf material " + pkg + "." + stem + " must have _ZWrite=1");
+        }
+    }
+
+    [Test]
+    public void Every_opaque_ob_normal_shader_in_the_corpus_writes_depth()
+    {
+        // Regression guard over every committed opaque OB_Normal Shader dump and every committed
+        // RenderType: Opaque unblended .mat asset under Data/Textures (#2609).
+        string root = Path.Combine(Application.dataPath, "Resources/Data/Textures");
+        int checkedShaders = 0;
+        bool previousIgnore = LogAssert.ignoreFailingMessages;
+        LogAssert.ignoreFailingMessages = true;
+        try
+        {
+            foreach (string file in Directory.EnumerateFiles(root, "*.props.txt", SearchOption.AllDirectories))
+            {
+                string text = File.ReadAllText(file);
+                if (!Regex.IsMatch(text, @"^OutputBlending = OB_Normal", RegexOptions.Multiline)
+                    || !Regex.IsMatch(text, @"^Opacity = None", RegexOptions.Multiline)
+                    || !Regex.IsMatch(text, @"^AlphaTest = false", RegexOptions.Multiline)
+                    || !Regex.IsMatch(text, @"^Diffuse = Texture'", RegexOptions.Multiline))
+                    continue;
+                string name = Path.GetFileName(file);
+                name = name.Substring(0, name.Length - ".props.txt".Length);
+                L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, Props(name, text));
+                Assert.IsTrue(eval.ZWrite, name + " (" + file + "): opaque OB_Normal Shader must evaluate to ZWrite=true");
+                checkedShaders++;
+            }
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = previousIgnore;
+        }
+        Assert.Greater(checkedShaders, 50, "expected the ~94 opaque OB_Normal shaders under " + root);
+
+        int checkedOpaqueMats = 0;
+        var brokenMats = new List<string>();
+        foreach (string matFile in Directory.EnumerateFiles(root, "*.mat", SearchOption.AllDirectories))
+        {
+            string text = File.ReadAllText(matFile);
+            if (!text.Contains("RenderType: Opaque")
+                || !text.Contains("- _SrcBlend: 1")
+                || !text.Contains("- _DstBlend: 0"))
+                continue;
+            checkedOpaqueMats++;
+            if (Regex.IsMatch(text, @"^\s*- _ZWrite:\s*0\s*$", RegexOptions.Multiline))
+                brokenMats.Add(matFile);
+        }
+        Assert.Greater(checkedOpaqueMats, 50, "expected opaque unblended .mat assets under " + root);
+        Assert.IsEmpty(brokenMats,
+            "Opaque unblended materials must not have _ZWrite: 0:\n" + string.Join("\n", brokenMats));
     }
 
     static Dictionary<string, string> Props(params string[] pairs)

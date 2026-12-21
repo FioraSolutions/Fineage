@@ -49,8 +49,7 @@ public partial class AudioService
         if (_disabled || string.IsNullOrEmpty(eventPath))
             return false;
 
-        EventReference er = RuntimeManager.PathToEventReference(eventPath);
-        if (er.IsNull || !IsFmodEventAvailable(eventPath))
+        if (!TryResolveFmodEvent(eventPath, out EventReference er))
         {
             if (CombatTrace.Enabled)
                 CombatTrace.Write("snd.fmod-missing", "event=" + eventPath + " label=" + eventLabel + " owner=" + entityId);
@@ -79,9 +78,31 @@ public partial class AudioService
         return true;
     }
 
+    static bool IsUnresolvedEventReference(EventReference er) =>
+        !OfficialMusicFmodGuard.IsEventReferenceUsable(er.IsNull, er.Guid.IsNull);
+
+    static bool TryResolveFmodEvent(string eventPath, out EventReference eventReference)
+    {
+        eventReference = default;
+        if (string.IsNullOrEmpty(eventPath))
+            return false;
+
+        if (!Application.isPlaying && !RuntimeManager.IsInitialized)
+            return false;
+
+        eventReference = RuntimeManager.PathToEventReference(eventPath);
+        return OfficialMusicFmodGuard.IsResolved(
+            eventReference.IsNull,
+            eventReference.Guid.IsNull,
+            IsFmodEventAvailable(eventPath));
+    }
+
     static bool IsFmodEventAvailable(string eventPath)
     {
         if (string.IsNullOrEmpty(eventPath))
+            return false;
+
+        if (!RuntimeManager.StudioSystem.isValid())
             return false;
 
         FMOD.RESULT result = RuntimeManager.StudioSystem.getEvent(eventPath, out EventDescription description);

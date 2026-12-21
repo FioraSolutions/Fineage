@@ -70,12 +70,12 @@ public static class ControllerPacketServices
     public static TargetManager Targets =>
         _targets != null
             ? _targets
-            : ResolveFromGame<TargetManager>() ?? TargetPacketServices.Targets;
+            : PacketServicesGameResolve.ResolveIfRegistered<TargetManager>() ?? TargetPacketServices.Targets;
 
     public static InputManager Input =>
         _input != null
             ? _input
-            : ResolveFromGame<InputManager>() ?? LegacyInputManagerInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<InputManager>() ?? LegacyInputManagerInstance();
 
     /// <summary>The manager <see cref="Bind"/> stored. No container or <c>Instance</c> fallback.</summary>
     public static IClickMasks BoundClicks => _clicks;
@@ -83,7 +83,7 @@ public static class ControllerPacketServices
     public static ClickManager Clicks =>
         _clicks != null
             ? _clicks
-            : ResolveFromGame<ClickManager>() ?? LegacyClickManagerInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<ClickManager>() ?? LegacyClickManagerInstance();
 
     public static IAnimationManager Animations =>
         _animations != null ? _animations : GamePacketServices.Animations;
@@ -91,7 +91,7 @@ public static class ControllerPacketServices
     public static IMoveAllCharacters Moves =>
         _moves != null
             ? _moves
-            : ResolveFromGame<IMoveAllCharacters>() ?? LegacyMoveAllCharactersInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<IMoveAllCharacters>() ?? LegacyMoveAllCharactersInstance();
 
     public static EffectManager Effects =>
         _effects != null ? _effects : GlobalEffectsPacketServices.Effects;
@@ -99,12 +99,12 @@ public static class ControllerPacketServices
     public static BufferPanel Buffer =>
         _buffer != null
             ? _buffer
-            : ResolveFromGame<BufferPanel>() ?? LegacyBufferPanelInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<BufferPanel>() ?? LegacyBufferPanelInstance();
 
     public static DeadWindow Dead =>
         _dead != null
             ? _dead
-            : ResolveFromGame<DeadWindow>() ?? GameWindowPacketServices.Dead;
+            : PacketServicesGameResolve.ResolveIfRegistered<DeadWindow>() ?? GameWindowPacketServices.Dead;
 
     public static EventBus Bus =>
         _bus != null ? _bus : GamePacketServices.Bus;
@@ -112,25 +112,10 @@ public static class ControllerPacketServices
     public static PositionValidationController PositionValidation =>
         _positionValidation != null
             ? _positionValidation
-            : ResolveFromGame<PositionValidationController>()
+            : PacketServicesGameResolve.ResolveIfRegistered<PositionValidationController>()
               ?? LegacyPositionValidationInstance();
 
     public static void Queue(Action action) => NetworkingPacketServices.Queue(action);
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static InputManager LegacyInputManagerInstance() => InputManager.Instance;

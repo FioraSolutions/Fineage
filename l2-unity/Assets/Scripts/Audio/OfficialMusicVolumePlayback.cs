@@ -3,15 +3,14 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Plays official MusicVolume tracks (musicinfo → Music.bank) when the listener
+/// Plays official MusicVolume tracks (musicinfo -> Music.bank) when the listener
 /// is inside the volume's official brush. Replaces L2TownMusic hardcoded rings.
 /// </summary>
 public sealed class OfficialMusicVolumePlayback : MonoBehaviour
 {
     const float TickSeconds = 0.25f;
 
-    string _playingPath;
-    string _playingVolumeId;
+    readonly OfficialMusicPlaybackTracker _tracker = new OfficialMusicPlaybackTracker();
     readonly HashSet<string> _loggedMissing = new HashSet<string>();
     float _next;
 
@@ -62,15 +61,11 @@ public sealed class OfficialMusicVolumePlayback : MonoBehaviour
             return;
         }
 
-        if (_playingPath == eventPath && _playingVolumeId == volume.Id)
-            return;
-
         AudioService svc = AudioPacketServices.Service;
         if (svc == null)
             return;
-        svc.PlayTownTheme(eventPath);
-        _playingPath = eventPath;
-        _playingVolumeId = volume.Id;
+
+        _tracker.TryTransition(volume.Id, eventPath, svc.PlayTownTheme);
     }
 
     bool TryResolveEvent(OfficialMusicVolumeTable.Volume volume, int musicId, out string eventPath)
@@ -98,10 +93,8 @@ public sealed class OfficialMusicVolumePlayback : MonoBehaviour
 
     void StopTheme()
     {
-        if (_playingPath == null)
+        if (!_tracker.Reset())
             return;
-        _playingPath = null;
-        _playingVolumeId = null;
         AudioPacketServices.Service?.StopTownTheme();
     }
 

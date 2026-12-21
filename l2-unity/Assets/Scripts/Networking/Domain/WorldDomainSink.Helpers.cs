@@ -13,7 +13,8 @@ public sealed partial class WorldDomainSink : IWorldDomainSink
                 add.UserStatus,
                 add.UserStats,
                 add.UserAppearance,
-                add.UserAlikeDead));
+                add.UserAlikeDead,
+                add.UserCurHpAuthoritative));
         else if (add.Kind == KnownlistKind.Npc && add.NpcIdentity != null)
             _worldApply.UpdateNpc(NpcInfoDto.FromKnownlist(
                 add.NpcIdentity,

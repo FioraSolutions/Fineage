@@ -45,6 +45,8 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
         if (entity != null && entity.IsDead())
             return;
 
+        // Same posture interrupt as OnMoveTo and remote moves (EntityActionMove.Enter).
+        EntityActionVisual.ClearSitPose(entity);
         PlayerController controller = entity.GetComponent<PlayerController>();
         if (controller != null)
             controller.InitMoveToPawn(dto);
