@@ -16,7 +16,7 @@ public partial class EntityActionSkill
             target = caster.ActionSlot.Target;
         if (target == null && ControllerPacketServices.GameWorld != null)
             target = ControllerPacketServices.GameWorld.GetEntityNoLockSync(magic.TargetId);
-        if (target != null && target != caster)
+        if (target != null && target != caster && !target.IsDead())
             EntityActionPendingDeath.ArmSkillHit(target, magic.HitTime);
     }
 
