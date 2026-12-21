@@ -183,12 +183,15 @@ def _template_key(entry: str) -> str | None:
 
 def _replace_curve_in_entry(entry: str, key_lines: list[str]) -> str:
     cb = _curve_blob_from_keys(key_lines)
-    if "    curve:" not in entry:
+    # Replace only the curve blob; keep attribute/path/classID (Unity binds via attribute+path).
+    m = re.search(
+        r"    curve:\n.*?(?=\n    (?:attribute|classID):)",
+        entry,
+        re.DOTALL,
+    )
+    if not m:
         return entry
-    pre = entry[: entry.find("    curve:")]
-    post_m = re.search(r"\n    classID:", entry)
-    post = entry[post_m.start() + 1 :] if post_m else ""
-    return pre + cb + post
+    return entry[: m.start()] + cb.rstrip("\n") + entry[m.end() :]
 
 
 def _rotation_axis_keys(
