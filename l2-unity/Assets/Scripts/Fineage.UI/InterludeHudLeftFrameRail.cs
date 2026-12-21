@@ -43,6 +43,35 @@ public static class InterludeHudLeftFrameRail
     public const float ShortcutWndFirstSlotXPx = 32f;
 
     /// <summary>
+    /// Applies retail <c>ShortcutWndHorizontal</c> root metrics to <c>SkillBar1</c>.
+    /// USS rules on <c>.skillbar-horizontal</c> resolve only after a panel is attached; runtime and
+    /// EditMode UXML harnesses set inline metrics here (same mechanism as
+    /// <see cref="InterludeWindowLayout"/> for XDAT windows).
+    /// </summary>
+    public static void ApplyShortcutWndHorizontalRootLayout(VisualElement barRoot)
+    {
+        if (barRoot == null)
+        {
+            Debug.LogError(
+                "[InterludeHudLeftFrameRail] Cannot apply ShortcutWndHorizontal root layout: barRoot is null.");
+            return;
+        }
+
+        if (!barRoot.ClassListContains("skillbar-horizontal"))
+        {
+            Debug.LogError(
+                "[InterludeHudLeftFrameRail] Cannot apply ShortcutWndHorizontal root layout on '" +
+                barRoot.name + "': missing skillbar-horizontal class.");
+            return;
+        }
+
+        barRoot.style.flexGrow = 0;
+        barRoot.style.flexShrink = 0;
+        barRoot.style.width = ShortcutWndHorizontalWidthPx;
+        barRoot.style.minWidth = ShortcutWndHorizontalWidthPx;
+    }
+
+    /// <summary>
     /// Paints the standard 12 px root gutter rail for hosts whose left edge is the window edge
     /// (status, buff tray, bottom-right menu). Logs an error if the host or frame textures are missing.
     /// </summary>

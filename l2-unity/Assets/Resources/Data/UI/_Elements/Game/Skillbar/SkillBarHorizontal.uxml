@@ -2,7 +2,7 @@
     <ui:Template name="Slot" src="project://database/Assets/Resources/Data/UI/_Elements/Template/Slot.uxml" />
     <ui:Template name="InterludeHudVerticalColumn" src="project://database/Assets/Resources/Data/UI/_Elements/Template/InterludeHudVerticalColumn.uxml" />
     <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <ui:VisualElement name="SkillBar1" class="skillbar skillbar-horizontal" style="min-width: 504px;">
+    <ui:VisualElement name="SkillBar1" class="skillbar skillbar-horizontal">
         <ui:VisualElement name="Wrapper" class="skillbar-wrapper">
             <ui:VisualElement name="DragArea" class="skillbar-drag">
                 <ui:Instance template="InterludeHudVerticalColumn" style="margin-top: -1px; height: 48px;" />

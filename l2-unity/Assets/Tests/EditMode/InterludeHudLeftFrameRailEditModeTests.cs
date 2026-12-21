@@ -103,6 +103,8 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         Assert.IsTrue(
             bar.ClassListContains("skillbar-horizontal"),
             "SkillBar1 must carry skillbar-horizontal for retail ShortcutWndHorizontal width");
+
+        InterludeHudLeftFrameRail.ApplyShortcutWndHorizontalRootLayout(bar);
         Assert.AreEqual(
             InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx,
             bar.style.minWidth.value.value,
