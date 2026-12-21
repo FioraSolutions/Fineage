@@ -575,10 +575,15 @@ public static class L2InterludeMaterialBinder
     static Dictionary<string, string> LoadPropsIndex(IEnumerable<string> exportRoots)
     {
         var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        string committedTexDir = Path.Combine(RepoRoot, "l2-unity", TexRoot);
-        if (Directory.Exists(committedTexDir))
+        foreach (string committedRoot in new[]
         {
-            foreach (var f in Directory.GetFiles(committedTexDir, "*.props.txt", SearchOption.AllDirectories))
+            Path.Combine(RepoRoot, "l2-unity", TexRoot),
+            Path.Combine(RepoRoot, "l2-unity", "Assets/Resources/Data/SysTextures"),
+        })
+        {
+            if (!Directory.Exists(committedRoot))
+                continue;
+            foreach (var f in Directory.GetFiles(committedRoot, "*.props.txt", SearchOption.AllDirectories))
                 props[Path.GetFileName(f).Replace(".props.txt", "")] = f;
         }
         if (exportRoots != null)

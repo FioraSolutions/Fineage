@@ -126,7 +126,7 @@ public static class L2Ue2MaterialChain
     }
 
     static readonly Regex LineRe = new Regex(
-        @"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$",
+        @"^\s*([A-Za-z_][A-Za-z0-9_]*(?:\[\d+\])?)\s*=\s*(.*?)\s*$",
         RegexOptions.Compiled);
 
     static readonly Regex ObjRefRe = new Regex(
@@ -1271,6 +1271,8 @@ public static class L2Ue2MaterialChain
     {
         "EnableCollision", "UseSimpleLineCollision", "UseSimpleBoxCollision", "UseSimpleKarmaCollision",
         "UseVertexColor", "InternalVersion",
+        // UCubemap / UTexture object dumps (Faces[1..5], Palette, InternalTime[*]).
+        "Faces", "Palette", "InternalTime",
         // Cruma dump of TexModifier native matrix / jitter state — not UE2 editable props.
         "M", "CurrentVJitter",
     };
@@ -1322,9 +1324,20 @@ public static class L2Ue2MaterialChain
         HashSet<string> known = KnownAnywhere();
         foreach (var kv in props)
         {
-            if (!known.Contains(kv.Key))
-                Error(eval, eval.MaterialName, op, "property " + kv.Key + " unknown");
+            if (IsKnownPropName(known, kv.Key))
+                continue;
+            Error(eval, eval.MaterialName, op, "property " + kv.Key + " unknown");
         }
+    }
+
+    static bool IsKnownPropName(HashSet<string> known, string key)
+    {
+        if (known.Contains(key))
+            return true;
+        int bracket = key.IndexOf('[');
+        if (bracket > 0 && key.EndsWith("]", StringComparison.Ordinal))
+            return known.Contains(key.Substring(0, bracket));
+        return false;
     }
 
     static string InferOp(string body)

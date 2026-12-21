@@ -54,16 +54,25 @@ public sealed class L2TwoSidedFaceAuditEditModeTests
     }
 
     [Test]
-    public void Gludio_audit_lists_two_sided_faces_still_culled()
+    public void Gludio_and_Gludin_audits_have_no_culled_two_sided_faces()
     {
         Assert.IsTrue(Directory.Exists(DataRoot), DataRoot);
-        List<L2TileFaceAudit.Record> rows = L2TileFaceAudit.AuditTile(DataRoot, "19_21");
-        Assert.IsFalse(rows.Exists(r => r.kind == "missing-mesh"),
+        List<L2TileFaceAudit.Record> gludio = L2TileFaceAudit.AuditTile(DataRoot, "19_21");
+        Assert.IsFalse(gludio.Exists(r => r.kind == "missing-mesh"),
             "19_21 static mesh ref is missing from the importer path");
-        Assert.IsFalse(rows.Exists(r => r.kind == "culled-two-sided" && r.subject == "GL_CA_king10_sh"),
+        Assert.IsFalse(gludio.Exists(r => r.kind == "culled-two-sided" && r.subject == "GL_CA_king10_sh"),
             "GL_CA_king10_sh is TwoSided in castle_kent props and must not stay Cull Back");
-        Assert.IsFalse(rows.Exists(r => r.kind == "culled-two-sided" && r.subject == "GL_CA_king101_sh"),
+        Assert.IsFalse(gludio.Exists(r => r.kind == "culled-two-sided" && r.subject == "GL_CA_king101_sh"),
             "peer castle_kent shader GL_CA_king101_sh shares the same StaticMeshes bake path (#2155)");
+        List<L2TileFaceAudit.Record> gludioCulled = gludio.FindAll(r => r.kind == "culled-two-sided");
+        Assert.AreEqual(0, gludioCulled.Count,
+            "19_21 still has culled TwoSided materials: " + string.Join(", ", gludioCulled.ConvertAll(r => r.subject)));
+
+        List<L2TileFaceAudit.Record> gludin = L2TileFaceAudit.AuditTile(DataRoot, "17_22");
+        List<L2TileFaceAudit.Record> gludinCulled = gludin.FindAll(r => r.kind == "culled-two-sided");
+        Assert.AreEqual(0, gludinCulled.Count,
+            "17_22 still has culled TwoSided materials (e.g. GL_MainGate Gl_C_fence_m): "
+            + string.Join(", ", gludinCulled.ConvertAll(r => r.subject)));
     }
 
     static L2BspBrush Wall(Vector3 position)

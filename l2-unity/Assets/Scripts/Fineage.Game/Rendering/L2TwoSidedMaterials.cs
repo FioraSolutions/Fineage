@@ -20,11 +20,13 @@ public static class L2TwoSidedMaterials
     public const float CullBack = 2f;
     public const string PropsIndexRelative = "Data/Meta/Materials/ue2-props-index.tsv";
 
+    // Only texture/systexture roots map folder name -> UE2 shader props package.
+    // StaticMeshes/<meshPkg>/Materials/<mat>.mat stores the mesh package (e.g. GL_V_S),
+    // not the texture package (e.g. gl_v_t) where Shader/<mat>.props.txt lives (#2615).
     static readonly string[] ResourceRoots =
     {
         "Data/Textures",
         "Data/SysTextures",
-        "Data/StaticMeshes",
     };
 
     sealed class Source
@@ -480,6 +482,8 @@ public static class L2TwoSidedMaterials
         }
         if (_byName.TryGetValue(key, out List<Source> list) && list.Count == 1)
         {
+            if (!IsChainCatalogKind(list[0].Kind))
+                return false;
             twoSided = EvaluateFlag(list[0]);
             return true;
         }
@@ -657,6 +661,9 @@ public static class L2TwoSidedMaterials
 
     static bool EvaluateFlag(Source source)
     {
+        // ue2-props-index StaticMesh / Materials rows name mesh assets, not Shader objects.
+        if (!IsChainCatalogKind(source.Kind))
+            return source.Flag;
         IReadOnlyDictionary<string, string> props = PropsForPackage(source.Package);
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(source.Package, source.Name, props);
         return eval.TwoSided;
