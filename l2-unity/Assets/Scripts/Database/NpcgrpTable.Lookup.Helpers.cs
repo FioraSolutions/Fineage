@@ -9,6 +9,8 @@ public partial class NpcgrpTable
 {
     public Npcgrp GetNpcgrp(int id) {
         Npcgrp npcgrp = null;
+        if (_npcgrps == null)
+            return null;
         _npcgrps.TryGetValue(id, out npcgrp);
 
         if(npcgrp == null) {
