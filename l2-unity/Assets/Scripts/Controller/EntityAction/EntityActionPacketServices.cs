@@ -19,22 +19,7 @@ public static class EntityActionPacketServices
     public static EntityActionMachine Actions =>
         _actions != null
             ? _actions
-            : ResolveFromGame<EntityActionMachine>() ?? LegacyEntityActionMachineInstance();
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
+            : PacketServicesGameResolve.ResolveIfRegistered<EntityActionMachine>() ?? LegacyEntityActionMachineInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static EntityActionMachine LegacyEntityActionMachineInstance() => EntityActionMachine.Instance;
