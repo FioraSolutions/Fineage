@@ -89,10 +89,14 @@ public static class NetPaperdoll
                 return Feet;
             case "hat1":
             case "hair":
+            case "hairall":
+            case "dhair":
                 return Hair;
             case "hat2":
             case "hair2":
                 return Hair2;
+            case "face":
+                return Face;
             default:
                 return -1;
         }
@@ -100,6 +104,7 @@ public static class NetPaperdoll
 
     /// <summary>
     /// Two-handed weapons occupy the right hand. Full armor and formal wear occupy the chest.
+    /// Full-head hair accessories (hairall/dhair) occupy Hair (15) with a ghost icon on Hat2.
     /// A ghost icon on the other cell still clears that primary slot.
     /// </summary>
     public static int UnequipIndex(int cellIndex, string bodySlot)
@@ -108,6 +113,8 @@ public static class NetPaperdoll
             return RightHand;
         if (bodySlot == "fullarmor" || bodySlot == "alldress")
             return Chest;
+        if (bodySlot == "hairall" || bodySlot == "dhair")
+            return Hair;
         if (cellIndex < 0 || cellIndex >= Count)
             return -1;
         return cellIndex;

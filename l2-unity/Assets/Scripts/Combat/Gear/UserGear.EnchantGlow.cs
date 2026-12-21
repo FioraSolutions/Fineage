@@ -4,9 +4,13 @@ public partial class UserGear
 {
     public void SyncArmorEnchantGlows()
     {
+        SyncArmorEnchantGlows(ResolveAppearance());
+    }
+
+    public void SyncArmorEnchantGlows(PlayerAppearance appearance)
+    {
         if (_armorDresser == null)
             return;
-        PlayerAppearance appearance = ResolveAppearance();
         _armorDresser.ForEachWorn((slot, armor, mesh) =>
         {
             if (mesh == null)

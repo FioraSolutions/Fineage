@@ -17,6 +17,11 @@ public partial class EquipGear
                 AddGearEmptySlot(ItemSlot.legs);
                 break;
 
+            case ItemSlot.hairall:
+                AddGearEmptySlot(ItemSlot.hat1);
+                AddGearEmptySlot(ItemSlot.hat2);
+                break;
+
             case ItemSlot.lfinger:
                 GearItem gearSlotFinger = GetSlotByObjectId(item.ObjectId);
                 if (gearSlotFinger != null)
