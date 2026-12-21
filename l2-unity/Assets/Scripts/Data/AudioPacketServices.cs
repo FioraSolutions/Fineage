@@ -40,12 +40,12 @@ public static class AudioPacketServices
     public static AudioManager Audio =>
         _audio != null
             ? _audio
-            : ResolveFromGame<AudioManager>() ?? LegacyAudioInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<AudioManager>() ?? LegacyAudioInstance();
 
     public static AudioService Service =>
         _service != null
             ? _service
-            : ResolveFromGame<AudioService>() ?? LegacyServiceInstance();
+            : PacketServicesGameResolve.ResolveIfRegistered<AudioService>() ?? LegacyServiceInstance();
 
     public static World GameWorld =>
         _gameWorld != null ? _gameWorld : NetworkingPacketServices.GameWorld;
@@ -56,22 +56,7 @@ public static class AudioPacketServices
     public static ThirdPersonListener Listener =>
         _listener != null
             ? _listener
-            : ResolveFromGame<ThirdPersonListener>() ?? LegacyListenerInstance();
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
+            : PacketServicesGameResolve.ResolveIfRegistered<ThirdPersonListener>() ?? LegacyListenerInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static AudioManager LegacyAudioInstance() => AudioManager.Instance;

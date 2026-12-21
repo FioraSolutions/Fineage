@@ -8,7 +8,7 @@ public sealed partial class ArmorVisualResolver
             return ArmorVisual.Missing(0, null, ItemSlot.none, "armor_null");
 
         ItemSlot slot = ResolveBodySlot(armor);
-        if (!IsBodySlot(slot))
+        if (!ArmorBodySlots.IsDressable(slot))
             return ArmorVisual.Missing(armor.Id, armor, slot, "not_body_slot");
 
         if (_models == null)

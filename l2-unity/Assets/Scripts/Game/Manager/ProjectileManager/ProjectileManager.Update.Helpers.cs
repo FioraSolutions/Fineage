@@ -24,8 +24,9 @@ public partial class ProjectileManager
         float timeProgress = elapsed / Mathf.Max(projectile.flytime, 0.01f);
 
         // NArrow + skill: Accel=dir*3000 from rest → path (t/T)² (not linear).
-        float journeyProgress = ProjectileFlightTimeCalculator.CalculateL2AccelJourneyProgress(
-            elapsed, projectile.flytime);
+        float journeyProgress = projectile.useLinearJourney
+            ? ProjectileFlightTimeCalculator.CalculateL2LinearJourneyProgress(elapsed, projectile.flytime)
+            : ProjectileFlightTimeCalculator.CalculateL2AccelJourneyProgress(elapsed, projectile.flytime);
 
         Vector3 currentPosition = GetCurrentPosition(projectile, journeyProgress);
   
@@ -86,6 +87,11 @@ public partial class ProjectileManager
                     projectile.hitPoint,
                     projectile.hitDirection,
                     projectile.attackerEntityId);
+
+                if (projectile.attackerEntityId != 0)
+                    SkillCastPipelinePacketServices.Pipeline.NotifyProjectileImpact(
+                        projectile.attackerEntityId,
+                        Environment.TickCount);
             }
             else
             {

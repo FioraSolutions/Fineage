@@ -567,7 +567,7 @@ public static class InterludeWindowLayout
                 BindTexturesOnce(window.name, window.controls[0], contentHost);
                 // Window backTex is often a padded UTX (MapBack 512² into 334×413). Stretch
                 // shrinks the chrome under the still-correct xdat controls; draw Normal.
-                ApplyWindowBackTex(contentHost, rootWidth, rootHeight);
+                ApplyWindowBackTex(contentHost, rootWidth, rootHeight, InterludeWindowTitleChrome.BackTexOffsetY(window.controls[0]));
             }
 
             // One element per control position: repeated names (the eight party plates) are addressed by
@@ -1198,7 +1198,7 @@ public static class InterludeWindowLayout
     /// window (padded UTX), paint at texture pixel size from the top-left (xdat Normal),
     /// cropped by the window — do not StretchToFill the empty pad.
     /// </summary>
-    static void ApplyWindowBackTex(VisualElement host, float windowWidth, float windowHeight)
+    static void ApplyWindowBackTex(VisualElement host, float windowWidth, float windowHeight, float offsetY)
     {
         if (host == null || windowWidth <= 0f || windowHeight <= 0f)
             return;
@@ -1206,11 +1206,11 @@ public static class InterludeWindowLayout
         Texture2D texture = bg.value.texture;
         if (texture == null)
             return;
-        if (texture.width <= windowWidth && texture.height <= windowHeight)
+        if (texture.width <= windowWidth && texture.height <= windowHeight && offsetY == 0f)
             return;
         host.style.overflow = Overflow.Hidden;
         host.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
-        SetBackground(host, texture.width, texture.height, 0f, 0f, false, false);
+        SetBackground(host, texture.width, texture.height, 0f, offsetY, false, false);
     }
 
     /// <summary>
