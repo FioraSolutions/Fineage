@@ -292,7 +292,13 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             // highlights. Only a texture with a real alpha ramp is a specularity mask;
             // everything else must use the luma fallback, which picks out bright metal.
             bool opaqueSpecularShader = L2ActorMaterialSetup.IsOriginalOpaqueSpecularShader(texStem);
-            mat.SetFloat("_SpecFromAlpha", (opaqueSpecularShader || TextureHasSpecularRamp(tex)) ? 1f : 0f);
+            bool hasSpecularRamp = TextureHasSpecularRamp(tex);
+            if (opaqueSpecularShader && tex != null && tex.isReadable && !hasSpecularRamp)
+            {
+                Debug.LogError("[WeaponMaterial] opaque SpecularityMask weapon texture '" + texStem
+                    + "' has no graded specular alpha (likely exported from *_ori DXT1 or RGB without alpha)");
+            }
+            mat.SetFloat("_SpecFromAlpha", (opaqueSpecularShader || hasSpecularRamp) ? 1f : 0f);
             mat.SetFloat("_ActorAlpha", 1f);
         }
 
