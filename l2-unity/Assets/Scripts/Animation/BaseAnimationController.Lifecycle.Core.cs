@@ -62,19 +62,25 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         }
 
-        EnsureCastPlayable();
+        // Re-entrant pool reuse must re-bind bone scale lock (rig may have changed; #2307 fail-fast).
+        BindCastPlayableWhenActive();
     }
 
     void EnsureCastPlayable()
     {
         if (_castPlayable != null)
             return;
+        BindCastPlayableWhenActive();
+    }
+
+    void BindCastPlayableWhenActive()
+    {
         if (!TryGetAnimator() || _animator.runtimeAnimatorController == null)
             return;
         // MotionBoneScale.BindBones needs stream handles; bind only when the Animator can sample (#2599).
         if (!_animator.isActiveAndEnabled)
             return;
-        _castPlayable = new CastClipPlayable();
+        _castPlayable ??= new CastClipPlayable();
         _castPlayable.Bind(this, _animator);
     }
 
