@@ -108,4 +108,30 @@ public static class AnimNotifyPlaybackWindow
 
     public static bool ShouldPlayOnlyLatest(float span, float oneFrame) =>
         oneFrame > 0f && span > oneFrame;
+
+    /// <summary>
+    /// Tie-breaker when <see cref="ShouldPlayOnlyLatest"/> collapses multiple sound notifies in one frame.
+    /// Strictly later notifies still win, but at the same timestamp a guaranteed surface footstep
+    /// (<c>SurfaceStep == true</c>, <c>Random == 100</c>) is never overwritten by a co-timed low-chance
+    /// breath notify (<c>Random == 5</c>), which otherwise drops Footstep #1 95% of the time (#2527).
+    /// </summary>
+    public static bool ShouldReplaceChosenSound(
+        bool hasChosen,
+        float candidateKey,
+        bool candidateSurfaceStep,
+        int candidateRandom,
+        float chosenKey,
+        bool chosenSurfaceStep,
+        int chosenRandom)
+    {
+        if (!hasChosen)
+            return true;
+        if (candidateKey > chosenKey + 0.0001f)
+            return true;
+        if (candidateKey + 0.0001f < chosenKey)
+            return false;
+        if (candidateSurfaceStep != chosenSurfaceStep)
+            return candidateSurfaceStep;
+        return candidateRandom > chosenRandom;
+    }
 }

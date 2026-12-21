@@ -77,10 +77,10 @@ public sealed class WorldPlacementEditModeTests
 
         float driftedVisualY = 15f;
         Assert.AreEqual(
-            upperLip,
+            driftedVisualY,
             WorldGrounding.PickHeight(driftedVisualY, decks),
             0.001f,
-            "visual Y must not drive grounding on multi-layer steps");
+            "upper lip is outside MaxUpwardSnapMeters; drifted visual reference must not snap to another story");
     }
 
     [Test]

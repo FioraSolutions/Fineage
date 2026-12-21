@@ -1,70 +1,113 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
-using System;
 
 public sealed partial class EntityAbnormalVisuals : MonoBehaviour
 {
-    void TintStone(bool enable)
+    static Material ResolveTintMaterial(Renderer r)
     {
-        if (enable)
+        if (r == null)
+            return null;
+        return Application.isPlaying ? r.material : r.sharedMaterial;
+    }
+
+    static void DestroyVisualObject(UnityEngine.Object obj)
+    {
+        if (obj == null)
+            return;
+        if (Application.isPlaying)
+            Destroy(obj);
+        else
+            DestroyImmediate(obj);
+    }
+
+    void SyncTint(AbnormalAveFlags flags)
+    {
+        if (!AbnormalVisualCatalog.TryResolveTint(flags, out Color targetColor))
         {
-            if (_tintedRenderers.Count > 0)
-                return;
+            ClearTint();
+            return;
+        }
+
+        if (_hasActiveTint && _activeTintColor == targetColor)
+            return;
+
+        if (_tintedRenderers.Count == 0)
+        {
             Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < renderers.Length; i++)
             {
                 Renderer r = renderers[i];
                 if (r == null || r is ParticleSystemRenderer)
                     continue;
-                // Skip skill-effect layer FX parented under the pawn.
                 if (r.gameObject.layer == L2FxCompositorLayers.SkillEffect)
                     continue;
+                Material mat = ResolveTintMaterial(r);
                 _tintedRenderers.Add(r);
-                _rendererColors.Add(r.material != null ? r.material.color : Color.white);
-                if (r.material != null)
-                    r.material.color = new Color(0.55f, 0.55f, 0.58f, 1f);
+                _rendererColors.Add(mat != null ? mat.color : Color.white);
             }
-            return;
         }
 
         for (int i = 0; i < _tintedRenderers.Count; i++)
         {
+            Material mat = ResolveTintMaterial(_tintedRenderers[i]);
+            if (mat != null)
+                mat.color = targetColor;
+        }
+
+        _hasActiveTint = true;
+        _activeTintColor = targetColor;
+    }
+
+    void ClearTint()
+    {
+        if (!_hasActiveTint && _tintedRenderers.Count == 0)
+            return;
+
+        for (int i = 0; i < _tintedRenderers.Count; i++)
+        {
             Renderer r = _tintedRenderers[i];
-            if (r != null && r.material != null && i < _rendererColors.Count)
-                r.material.color = _rendererColors[i];
+            if (r == null || i >= _rendererColors.Count)
+                continue;
+            Material mat = ResolveTintMaterial(r);
+            if (mat != null)
+                mat.color = _rendererColors[i];
         }
         _tintedRenderers.Clear();
         _rendererColors.Clear();
+        _hasActiveTint = false;
+        _activeTintColor = Color.white;
     }
 
     void SyncFx(AbnormalAveFlags flags)
     {
-        bool wantSleep = (flags & AbnormalAveFlags.Sleep) != 0;
-        bool wantRoot = (flags & AbnormalAveFlags.Root) != 0;
-        bool wantPoison = (flags & AbnormalAveFlags.DotPoison) != 0;
-        bool wantStun = (flags & AbnormalAveFlags.Stun) != 0;
+        AbnormalVisualDescriptor[] descriptors = AbnormalVisualCatalog.AllDescriptors;
+        for (int i = 0; i < descriptors.Length; i++)
+        {
+            AbnormalVisualDescriptor desc = descriptors[i];
+            if (desc.Kind == AbnormalVisualKind.StunStars || string.IsNullOrEmpty(desc.ResourcePath))
+                continue;
 
-        if (wantSleep)
-            EnsureFx(ref _sleepFx, SleepPrefabPath, "AVE_Sleep", ResolveHeadBone(), new Vector3(0f, 0.15f, 0f), new Vector3(0f, 2.2f, 0f));
-        else
-            ClearFx(ref _sleepFx);
+            bool want = (flags & desc.Flag) != 0;
+            if (want)
+            {
+                Transform parent = desc.AttachPoint == AbnormalVisualAttachPoint.Head
+                    ? ResolveHeadBone()
+                    : transform;
+                EnsureFx(desc, parent);
+            }
+            else
+            {
+                ClearFx(desc.Flag);
+            }
+        }
 
-        if (wantRoot)
-            EnsureFx(ref _rootFx, RootPrefabPath, "AVE_Root", transform, Vector3.zero, Vector3.zero);
-        else
-            ClearFx(ref _rootFx);
-
-        if (wantPoison)
-            EnsureFx(ref _poisonFx, PoisonPrefabPath, "AVE_Poison", transform, new Vector3(0f, 0.4f, 0f), new Vector3(0f, 0.4f, 0f));
-        else
-            ClearFx(ref _poisonFx);
-
-        // Interlude AVE_STUN — three stars circling the head (Bluff, Shield Stun, Hammer Crush …).
+        // Interlude AVE_STUN / AVE_GHOST_STUN — three stars circling the head.
+        bool wantStun = (flags & (AbnormalAveFlags.Stun | AbnormalAveFlags.GhostStun)) != 0;
         if (wantStun)
             EnsureStunStars();
         else
             ClearStunStars();
-
     }
 
     void SyncStealth(AbnormalAveFlags flags)
@@ -104,6 +147,67 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         _stealthed = false;
     }
 
+    void SyncBigHead(AbnormalAveFlags flags)
+    {
+        if ((flags & AbnormalAveFlags.BigHead) != 0)
+            ApplyBigHead();
+        else
+            ClearBigHead();
+    }
+
+    void ApplyBigHead()
+    {
+        if (_bigHeadApplied)
+            return;
+        Transform head = ResolveHeadBone();
+        if (head == null)
+        {
+            Debug.LogError("[AVE_BIG_HEAD] Cannot apply BIG_HEAD scale: head bone missing on '" + gameObject.name + "'.");
+            return;
+        }
+        _bigHeadBone = head;
+        _bigHeadOriginalScale = head.localScale;
+        head.localScale = _bigHeadOriginalScale * BigHeadScaleMultiplier;
+        _bigHeadApplied = true;
+    }
+
+    void ClearBigHead()
+    {
+        if (!_bigHeadApplied)
+            return;
+        if (_bigHeadBone != null)
+            _bigHeadBone.localScale = _bigHeadOriginalScale;
+        _bigHeadBone = null;
+        _bigHeadOriginalScale = Vector3.one;
+        _bigHeadApplied = false;
+    }
+
+    void SyncBigBody(AbnormalAveFlags flags)
+    {
+        if ((flags & AbnormalAveFlags.BigBody) != 0)
+            ApplyBigBody();
+        else
+            ClearBigBody();
+    }
+
+    void ApplyBigBody()
+    {
+        if (_bigBodyApplied)
+            return;
+        _bigBodyOriginalScale = transform.localScale;
+        transform.localScale = _bigBodyOriginalScale * BigBodyScaleMultiplier;
+        _bigBodyApplied = true;
+    }
+
+    void ClearBigBody()
+    {
+        if (!_bigBodyApplied)
+            return;
+        transform.localScale = _bigBodyOriginalScale;
+        _bigBodyOriginalScale = Vector3.one;
+        _bigBodyApplied = false;
+    }
+
     void EnsureStunStars()
     {
         if (_stunFx != null)
@@ -118,40 +222,57 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     {
         if (_stunFx == null)
             return;
-        Destroy(_stunFx.gameObject);
+        DestroyVisualObject(_stunFx.gameObject);
         _stunFx = null;
     }
 
-    void EnsureFx(ref GameObject fx, string path, string name, Transform parent, Vector3 localIfParent, Vector3 localIfRoot)
+    void EnsureFx(AbnormalVisualDescriptor desc, Transform parent)
     {
-        if (fx != null)
+        if (_activeFx.TryGetValue(desc.Flag, out GameObject existing) && existing != null)
             return;
-        GameObject prefab = Resources.Load<GameObject>(path);
+
+        GameObject prefab = Resources.Load<GameObject>(desc.ResourcePath);
         if (prefab == null)
+        {
+            Debug.LogError(
+                "[AVE] Missing mapped Interlude effect prefab '" + desc.ResourcePath
+                + "' for " + desc.InterludeName
+                + " (normal=0x" + desc.NormalBitMask.ToString("X8")
+                + ", special=0x" + desc.SpecialBitMask.ToString("X8")
+                + ") on '" + gameObject.name + "'.");
             return;
+        }
+
         bool hasParent = parent != null && parent != transform;
-        fx = Instantiate(prefab, hasParent ? parent : transform);
-        fx.name = name;
-        fx.transform.localPosition = hasParent ? localIfParent : localIfRoot;
+        GameObject fx = Instantiate(prefab, hasParent ? parent : transform);
+        fx.name = "AVE_" + desc.InterludeName;
+        fx.transform.localPosition = hasParent ? desc.LocalOffsetIfBone : desc.LocalOffsetIfRoot;
         fx.transform.localRotation = Quaternion.identity;
         L2FxCompositorLayers.ApplySkillEffectLayer(fx);
+        _activeFx[desc.Flag] = fx;
     }
 
-    static void ClearFx(ref GameObject fx)
+    void ClearFx(AbnormalAveFlags flag)
     {
-        if (fx == null)
+        if (!_activeFx.TryGetValue(flag, out GameObject fx))
             return;
-        Destroy(fx);
-        fx = null;
+        _activeFx.Remove(flag);
+        DestroyVisualObject(fx);
+    }
+
+    void ClearAllFx()
+    {
+        if (_activeFx.Count == 0)
+            return;
+        foreach (KeyValuePair<AbnormalAveFlags, GameObject> kvp in _activeFx)
+            DestroyVisualObject(kvp.Value);
+        _activeFx.Clear();
     }
 
     Transform ResolveHeadBone()
     {
         var anim = GetComponentInChildren<Animator>();
-        if (anim == null)
-            return null;
-        // Monsters / broken controllers often have no humanoid Avatar — GetBoneTransform throws.
-        if (anim.isHuman && anim.avatar != null)
+        if (anim != null && anim.isHuman && anim.avatar != null)
         {
             Transform head = anim.GetBoneTransform(HumanBodyBones.Head);
             if (head != null)
@@ -162,16 +283,16 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         int bestScore = int.MinValue;
         foreach (Transform t in GetComponentsInChildren<Transform>())
         {
-            string name = t.name;
-            if (name.IndexOf("head", System.StringComparison.OrdinalIgnoreCase) < 0)
+            string boneName = t.name;
+            if (boneName.IndexOf("head", StringComparison.OrdinalIgnoreCase) < 0)
                 continue;
             int score = 0;
-            if (name.IndexOf("nub", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            if (boneName.IndexOf("nub", StringComparison.OrdinalIgnoreCase) >= 0)
                 score -= 10;
-            if (name.Equals("Bip01 head", System.StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("Head", System.StringComparison.OrdinalIgnoreCase))
+            if (boneName.Equals("Bip01 head", StringComparison.OrdinalIgnoreCase) ||
+                boneName.Equals("Head", StringComparison.OrdinalIgnoreCase))
                 score += 20;
-            if (name.IndexOf("Bip01", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            if (boneName.IndexOf("Bip01", StringComparison.OrdinalIgnoreCase) >= 0)
                 score += 5;
             if (score > bestScore)
             {
@@ -180,17 +301,5 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             }
         }
         return best;
-    }
-
-    void ClearAll()
-    {
-        ClearPetrify();
-        ClearFx(ref _sleepFx);
-        ClearFx(ref _rootFx);
-        ClearFx(ref _poisonFx);
-        ClearStunStars();
-        ClearStealth();
-        _pose = AbnormalPoseKind.None;
-        _flags = AbnormalAveFlags.None;
     }
 }

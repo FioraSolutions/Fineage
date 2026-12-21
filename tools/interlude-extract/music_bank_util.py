@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import re
+import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -10,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FMOD_META = ROOT / "l2-unity-fmod" / "Metadata"
 FMOD_MUSIC_ASSETS = ROOT / "l2-unity-fmod" / "Assets" / "Music"
 MUSIC_BANK = ROOT / "l2-unity" / "Assets" / "StreamingAssets" / "Music.bank"
+MASTER_STRINGS_BANK = ROOT / "l2-unity" / "Assets" / "StreamingAssets" / "Master.strings.bank"
 MUSICINFO_TSV = ROOT / "l2-unity" / "Assets" / "StreamingAssets" / "Data" / "Meta" / "Sounds" / "musicinfo-tracks.tsv"
 BANK_EVENTS_TSV = (
     ROOT / "l2-unity" / "Assets" / "StreamingAssets" / "Data" / "Meta" / "Sounds" / "official-music-bank-events.tsv"
@@ -33,6 +35,34 @@ def bank_has_name(bank_bytes: bytes, name: str) -> bool:
     u16 = b"\x00".join(bytes([c]) for c in raw) + b"\x00"
     u16l = b"\x00".join(bytes([c]) for c in low) + b"\x00"
     return u16 in bank_bytes or u16l in bank_bytes
+
+
+def bank_has_guid(bank_bytes: bytes, guid: str) -> bool:
+    """Return True if the FMOD GUID (little-endian 16 bytes) appears in the compiled bank."""
+    if not bank_bytes or not guid:
+        return False
+    try:
+        raw = uuid.UUID(guid.strip("{}")).bytes_le
+    except ValueError:
+        return False
+    return raw in bank_bytes
+
+
+def _parse_audio_files() -> dict[str, str]:
+    """AudioFile guid -> assetPath (e.g. Music/Interior/s16_l.ogg)."""
+    out: dict[str, str] = {}
+    audio_dir = FMOD_META / "AudioFile"
+    if not audio_dir.is_dir():
+        return out
+    for path in audio_dir.glob("*.xml"):
+        tree = ET.parse(path)
+        root = tree.getroot()
+        for obj in root.findall(".//object[@class='AudioFile']"):
+            oid = obj.attrib.get("id", "").strip("{}")
+            ap_el = obj.find("./property[@name='assetPath']/value")
+            if oid and ap_el is not None and ap_el.text:
+                out[oid] = ap_el.text.strip()
+    return out
 
 
 def _parse_folders() -> dict[str, tuple[str, str | None]]:
@@ -74,10 +104,11 @@ def _folder_path(guid: str, folders: dict[str, tuple[str, str | None]]) -> list[
     return parts
 
 
-def iter_fmod_music_events() -> list[tuple[str, str]]:
-    """Return (event_path, event_name) for every FMOD event assigned to the Music bank."""
+def iter_fmod_music_event_specs() -> list[tuple[str, str, str, list[str]]]:
+    """Return (event_path, event_name, event_guid, audio_stems) for every Music-bank FMOD event."""
     folders = _parse_folders()
-    events: list[tuple[str, str]] = []
+    audio_files = _parse_audio_files()
+    events: list[tuple[str, str, str, list[str]]] = []
     event_dir = FMOD_META / "Event"
     if not event_dir.is_dir():
         return events
@@ -95,6 +126,7 @@ def iter_fmod_music_events() -> list[tuple[str, str]]:
                 break
         if not in_music_bank:
             continue
+        eguid = event_obj.attrib.get("id", "").strip("{}")
         name_el = event_obj.find("./property[@name='name']/value")
         ename = name_el.text if name_el is not None and name_el.text else ""
         folder_guid = None
@@ -103,15 +135,30 @@ def iter_fmod_music_events() -> list[tuple[str, str]]:
                 m = guid_re.search(rel.text)
                 if m:
                     folder_guid = m.group(1)
-        if not folder_guid or not ename:
+        if not folder_guid or not ename or not eguid:
             continue
         fparts = _folder_path(folder_guid, folders)
         if not fparts or fparts[0] != "Music":
             continue
         tail = fparts[1:] + [ename]
         event_path = "event:/Music/" + "/".join(tail)
-        events.append((event_path, ename))
+        stems: list[str] = []
+        for rel in root.findall(".//relationship[@name='audioFile']/destination"):
+            if not rel.text:
+                continue
+            m = guid_re.search(rel.text)
+            if m and m.group(1) in audio_files:
+                stem = Path(audio_files[m.group(1)]).stem
+                if stem and stem not in stems:
+                    stems.append(stem)
+        events.append((event_path, ename, eguid, stems))
+    events.sort(key=lambda item: item[0])
     return events
+
+
+def iter_fmod_music_events() -> list[tuple[str, str]]:
+    """Return (event_path, event_name) for every FMOD event assigned to the Music bank."""
+    return [(path, ename) for path, ename, _, _ in iter_fmod_music_event_specs()]
 
 
 def fmod_ogg_stem_categories() -> dict[str, str]:
@@ -119,7 +166,7 @@ def fmod_ogg_stem_categories() -> dict[str, str]:
     cats: dict[str, str] = {}
     if not FMOD_MUSIC_ASSETS.is_dir():
         return cats
-    for ogg in FMOD_MUSIC_ASSETS.rglob("*.ogg"):
+    for ogg in sorted(FMOD_MUSIC_ASSETS.rglob("*.ogg"), key=lambda p: p.as_posix()):
         cats[ogg.stem.upper()] = ogg.parent.name
     return cats
 
@@ -129,17 +176,20 @@ def guess_ogg_category(track: str) -> str:
     if not track:
         return "Interior"
     upper = track.upper()
-    cats = fmod_ogg_stem_categories()
-    if upper in cats:
-        return cats[upper]
+    # Same stem can exist under multiple FMOD Asset folders (e.g. Interior/s04_f.ogg and
+    # Special/s04_f.ogg). Musicinfo uses the Special cut for these — resolve before the
+    # scanned map so rglob order cannot flip CI vs local.
+    if upper in {"S04_F", "S13_F"}:
+        return "Special"
     if upper == "INTRO":
         return "Login"
     if upper.startswith("NT_"):
         return "City"
     if upper.startswith("CT_"):
         return "Login"
-    if upper in {"S04_F", "S13_F"}:
-        return "Special"
+    cats = fmod_ogg_stem_categories()
+    if upper in cats:
+        return cats[upper]
     return "Interior"
 
 

@@ -1,5 +1,6 @@
 using System.IO;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -113,5 +114,80 @@ public sealed class NpcSpawnVisualGrounding2530EditModeTests
         Assert.GreaterOrEqual(clearance, PawnFeetProfile.MinFootBoneClearanceMeters);
         Assert.LessOrEqual(clearance, PawnFeetProfile.MaxFootBoneClearanceMeters);
         Assert.IsFalse(NpcSpawnVisualGrounding.TryApply(go, out _));
+    }
+
+    [Test]
+    public void BroadcastingTower_stays_grounded_after_Wait_and_death_clip_sampling()
+    {
+        const string waitClipPath =
+            "Assets/Resources/Data/Animations/LineageNPCs/castle_aden_controltower_jewel_m00/Model/"
+            + "castle_aden_controltower_jewel_m00.ao_castle_aden_controltower_jewel_m00.ao_ao_Wait.anim";
+        const string deathClipPath =
+            "Assets/Resources/Data/Animations/LineageNPCs/castle_aden_controltower_jewel_m00/Model/"
+            + "castle_aden_controltower_jewel_m00.ao_castle_aden_controltower_jewel_m00.ao_ao_death.anim";
+
+        AnimationClip waitClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(waitClipPath);
+        AnimationClip deathClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(deathClipPath);
+        Assert.IsNotNull(waitClip, "Wait clip missing at " + waitClipPath);
+        Assert.IsNotNull(deathClip, "death clip missing at " + deathClipPath);
+
+        GameObject go = InstantiatePrefab(CrystalPrefab);
+        Npcgrp grp = NpcgrpRow(31031);
+        EntitySpawnShared.ApplyNpcCollisionVisualScale(go, grp);
+        EntitySpawnShared.ApplyNpcClassDrawScale(go, grp);
+
+        float rootYBefore = go.transform.position.y;
+        Assert.IsTrue(NpcSpawnVisualGrounding.TryApply(go, out float lift));
+        Assert.Greater(lift, 0.5f, "DrawScale=3 crystal needs ~0.60m lift from center pivot");
+
+        Transform armature = go.transform.Find("castle_aden_controltower_jewel_m00.ao");
+        Assert.IsNotNull(armature, "expected armature child castle_aden_controltower_jewel_m00.ao");
+
+        // Sampling Wait.anim reproduces Unity Animator writing m_PositionCurves=(0,0,0) onto *.ao (#2610/#2626).
+        waitClip.SampleAnimation(go, 0f);
+        Assert.AreEqual(0f, armature.localPosition.y, 1e-4f,
+            "Wait.anim drives *.ao localPosition to (0,0,0), which previously wiped out visual grounding");
+
+        NpcSpawnVisualGrounding.ReapplyAfterAnimation(go);
+        Assert.AreEqual(rootYBefore, go.transform.position.y, 0.0001f);
+        Assert.IsTrue(NpcSpawnVisualGrounding.TryMeasureRendererBottomClearance(go.transform, out float afterWait0));
+        Assert.GreaterOrEqual(afterWait0, PawnFeetProfile.MinFootBoneClearanceMeters);
+        Assert.LessOrEqual(afterWait0, PawnFeetProfile.MaxFootBoneClearanceMeters);
+
+        // Repeated LateUpdate ticks without Animator re-writing must not drift/accumulate.
+        float armatureYAfterWait0 = armature.localPosition.y;
+        NpcSpawnVisualGrounding.ReapplyAfterAnimation(go);
+        NpcSpawnVisualGrounding.ReapplyAfterAnimation(go);
+        Assert.AreEqual(armatureYAfterWait0, armature.localPosition.y, 1e-5f,
+            "ReapplyAfterAnimation must be idempotent when Animator does not overwrite localPosition");
+
+        // Mid-cycle Wait and death clips must also stay grounded.
+        waitClip.SampleAnimation(go, 2.5f);
+        NpcSpawnVisualGrounding.ReapplyAfterAnimation(go);
+        Assert.IsTrue(NpcSpawnVisualGrounding.TryMeasureRendererBottomClearance(go.transform, out float afterWaitMid));
+        Assert.GreaterOrEqual(afterWaitMid, PawnFeetProfile.MinFootBoneClearanceMeters);
+        Assert.LessOrEqual(afterWaitMid, PawnFeetProfile.MaxFootBoneClearanceMeters);
+
+        deathClip.SampleAnimation(go, 0.5f);
+        NpcSpawnVisualGrounding.ReapplyAfterAnimation(go);
+        Assert.IsTrue(NpcSpawnVisualGrounding.TryMeasureRendererBottomClearance(go.transform, out float afterDeath));
+        Assert.GreaterOrEqual(afterDeath, PawnFeetProfile.MinFootBoneClearanceMeters);
+        Assert.LessOrEqual(afterDeath, PawnFeetProfile.MaxFootBoneClearanceMeters);
+    }
+
+    [Test]
+    public void BroadcastingTower_pool_reuse_does_not_compound_offset()
+    {
+        GameObject go = InstantiatePrefab(CrystalPrefab);
+        Npcgrp grp = NpcgrpRow(31031);
+        EntitySpawnShared.ApplyNpcCollisionVisualScale(go, grp);
+        EntitySpawnShared.ApplyNpcClassDrawScale(go, grp);
+
+        Assert.IsTrue(NpcSpawnVisualGrounding.TryApply(go, out float firstLift));
+        Assert.IsTrue(NpcSpawnVisualGrounding.TryApply(go, out float secondLift));
+        Assert.AreEqual(firstLift, secondLift, 1e-4f, "re-applying on pooled reuse must restore baseline first");
+        Assert.IsTrue(NpcSpawnVisualGrounding.TryMeasureRendererBottomClearance(go.transform, out float after));
+        Assert.GreaterOrEqual(after, PawnFeetProfile.MinFootBoneClearanceMeters);
+        Assert.LessOrEqual(after, PawnFeetProfile.MaxFootBoneClearanceMeters);
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -336,7 +337,10 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             if (!IsSoundNotify(n))
                 continue;
             float key = n.Time + keyBias;
-            if (key < chosenKey)
+            bool chosenSurface = chosen != null && chosen.SurfaceStep;
+            int chosenRandom = chosen != null ? chosen.Random : 0;
+            if (!AnimNotifyPlaybackWindow.ShouldReplaceChosenSound(
+                chosen != null, key, n.SurfaceStep, n.Random, chosenKey, chosenSurface, chosenRandom))
                 continue;
             chosenKey = key;
             chosen = n;
@@ -429,8 +433,13 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         {
             _shotFiredThisClip = true;
             Entity shotEntity = ResolveEntity();
-            if (shotEntity != null && CombatPacketServices.Hits != null)
-                CombatPacketServices.Hits.PresentHitAtAttackShot(shotEntity);
+            if (shotEntity != null)
+            {
+                if (SkillCastPipelinePacketServices.Pipeline.TryNotifyAnimationRelease(shotEntity, Environment.TickCount))
+                    return;
+                if (CombatPacketServices.Hits != null)
+                    CombatPacketServices.Hits.PresentHitAtAttackShot(shotEntity);
+            }
             return;
         }
 

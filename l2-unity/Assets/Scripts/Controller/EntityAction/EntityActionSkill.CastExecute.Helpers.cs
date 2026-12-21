@@ -4,14 +4,59 @@ using UnityEngine;
 
 public partial class EntityActionSkill
 {
-    static void ExecuteMagicSkill(Entity entity, MagicSkillUseDto magic, Entity target)
+    /// <summary>
+    /// Arms death deferral for a targeted cast so a kill row can arrive after the skill bolt or swing (Power Shot, etc.).
+    /// </summary>
+    static void ArmSkillHitForTargetedCast(Entity caster, MagicSkillUseDto magic, Entity explicitTarget)
     {
-        if (magic != null && target != null && target != entity)
+        if (magic == null || caster == null)
+            return;
+        Entity target = explicitTarget;
+        if (target == null)
+            target = caster.ActionSlot.Target;
+        if (target == null && ControllerPacketServices.GameWorld != null)
+            target = ControllerPacketServices.GameWorld.GetEntityNoLockSync(magic.TargetId);
+        if (target != null && target != caster)
             EntityActionPendingDeath.ArmSkillHit(target, magic.HitTime);
+    }
 
-        MagicGaitTrace.Event(entity, "ExecuteMagic-override",
-            "skill=" + magic.SkillId + " race=" + entity.RaceId + " hitTime=" + magic.HitTime);
-        ExecuteMagicCast(entity, magic);
+    /// <summary>
+    /// The one player cast entry for hero (state machine) and remote users: resolves plan kind, combo, SkillRun, and
+    /// <see cref="SkillCastPipelinePacketServices.Pipeline"/> via <see cref="ExecuteCast"/>.
+    /// </summary>
+    public static SkillExecutionPlan ExecutePlayerCast(
+        Entity entity, MagicSkillUseDto magic, AnimationEventsBase events, string entry)
+    {
+        if (entity == null)
+            throw new ArgumentNullException(nameof(entity), "[SkillRun] player cast without caster");
+        if (magic == null)
+            throw new ArgumentNullException(nameof(magic), "[SkillRun] player cast without MagicSkillUse");
+
+        ArmSkillHitForTargetedCast(entity, magic, null);
+        SkillPlanKind kind = SkillExecutionPlanResolver.PlayerCastKindOf(magic);
+
+        if (kind == SkillPlanKind.Magic)
+        {
+            if (entry == "magic-cast" || entry == "READY_TO_ACT")
+            {
+                MagicGaitTrace.Event(entity, "ExecuteMagic-override",
+                    "skill=" + magic.SkillId + " race=" + entity.RaceId + " hitTime=" + magic.HitTime);
+            }
+        }
+
+        AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(magic);
+
+        if (kind == SkillPlanKind.Magic && entry == "READY_TO_ACT")
+        {
+            Debug.Log(
+                "[CastSync] READY_TO_ACT skill=" + magic.SkillId +
+                " lv=" + magic.SkillLvl +
+                " hitMs=" + magic.HitTime +
+                " anim=[" + magic.SkillGrp.Animation + "]" +
+                " cycle=" + string.Join(",", combo.GetAnimCycle()));
+        }
+
+        return ExecuteCast(entity, magic, kind, combo, events, entry);
     }
 
     /// <summary>
@@ -36,9 +81,6 @@ public partial class EntityActionSkill
         return executor.ExecuteCast(magic, entity, kind, combo, events, out _);
     }
 
-    static SkillExecutionPlan ExecuteMagicCast(Entity entity, MagicSkillUseDto magic) =>
-        ExecuteCast(entity, magic, SkillPlanKind.Magic, SkillExecutionPlanResolver.CastComboOf(magic), ResolveEvents(entity), "magic-cast");
-
     static void ExecuteSelfSkill(Entity entity, MagicSkillUseDto magic)
     {
         if (magic.Kind == MagicSkillUseKind.Potion)
@@ -47,17 +89,7 @@ public partial class EntityActionSkill
             return;
         }
 
-        // Mage self-buffs (is_magic=1): CastMid/CastEnd/MagicNoTarget via override runner.
-        if (IsMagicSkill(magic))
-        {
-            ExecuteMagicCast(entity, magic);
-            return;
-        }
-
-        // Songs/dances (is_magic=3, anim W=SpAtk05) and physical self skills (Sonic Focus X=SpAtk06)
-        // play the skillgrp SpAtk phases. A one-clip override would map that gesture to CastEnd.
-        AnimationCombo selfCombo = GetCombo(magic);
-        PhysicalSkillPresentation.Play(entity, magic, ResolveEvents(entity));
+        ExecutePlayerCast(entity, magic, ResolveEvents(entity), "self-cast");
     }
 
     static void PlaySkillEffect(Entity entity, MagicSkillUseDto magic)
@@ -81,9 +113,8 @@ public partial class EntityActionSkill
     {
         Entity entity = creature.Entity;
         SkillExecutionPlanResolver.CastComboOf(magic); // the skillgrp row is required, as for every cast
-        bool magicSkill = IsMagicSkill(magic);
-        if (magicSkill && magic.TargetId != 0 && target != null && target != entity)
-            EntityActionPendingDeath.ArmSkillHit(target, magic.HitTime);
+        if (IsMagicSkill(magic))
+            ArmSkillHitForTargetedCast(entity, magic, target);
 
         SkillExecutionPlan plan = ExecuteCast(entity, magic, SkillPlanKind.Magic,
             SkillExecutionPlanResolver.NoBodyAnimationCombo(magic.SkillGrp.Animation), ResolveEvents(entity), "creature-cast");
@@ -105,9 +136,7 @@ public partial class EntityActionSkill
             RequireCreatureSkillSequence(playback, magic.SkillId, sequence);
         }
 
-        if (!magicSkill)
-            ArmPhysicalSkillHit(entity, magic);
-        // Magic and physical creature visuals: SkillExecutor.ExecuteCast after ApplyCastTiming.
+        // Magic and physical creature visuals + combat delivery: SkillExecutor.ExecuteCast after ApplyCastTiming.
 
         if (hasCreatureSequence)
         {

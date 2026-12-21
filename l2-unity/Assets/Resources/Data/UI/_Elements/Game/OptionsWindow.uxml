@@ -1,0 +1,132 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/Data/UI/_Elements/Game/OptionsWindow.uss?fileID=7433441132597879392&amp;guid=aa606320e42249e2a943dcc1d3734530&amp;type=3#OptionsWindow" />
+    <ui:VisualElement name="OptionsWindow" class="options-window" picking-mode="Position">
+        <ui:VisualElement name="Header" class="options-header" picking-mode="Position">
+            <ui:VisualElement name="HeaderBg" class="options-header-bg" picking-mode="Ignore">
+                <ui:VisualElement name="HeaderBgLeft" class="options-header-bg-left" picking-mode="Ignore" />
+                <ui:VisualElement name="HeaderBgMid" class="options-header-bg-mid" picking-mode="Ignore" />
+                <ui:VisualElement name="HeaderBgRight" class="options-header-bg-right" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="TitleLabel" text="Options" class="options-title" picking-mode="Ignore" />
+            <ui:Button name="CloseButton" text="" class="options-close-btn" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="TabBar" class="options-tab-bar">
+            <ui:Button name="VideoTabButton" text="Video" class="options-tab-btn options-tab-btn--active" />
+            <ui:Button name="AudioTabButton" text="Audio" class="options-tab-btn" />
+            <ui:Button name="GameTabButton" text="Game" class="options-tab-btn" />
+        </ui:VisualElement>
+        <ui:VisualElement name="TabLine" class="options-tab-line" picking-mode="Ignore" />
+
+        <ui:VisualElement name="Body" class="options-body">
+            <!-- VIDEO TAB -->
+            <ui:VisualElement name="VideoTabPage" class="options-tab-page">
+                <ui:VisualElement name="VideoDisplayGroup" class="options-group">
+                    <ui:Label name="VideoDisplayGroupTitle" text="Display &amp; Detail" class="options-group-title" />
+                    <ui:VisualElement class="options-grid-row">
+                        <ui:VisualElement class="options-cell">
+                            <ui:DropdownField name="ResolutionDropdown" label="Resolution" class="options-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="options-cell">
+                            <ui:DropdownField name="QualityPresetDropdown" label="Quality" class="options-dropdown" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="options-grid-row">
+                        <ui:VisualElement class="options-cell">
+                            <ui:DropdownField name="TextureDetailDropdown" label="Texture" class="options-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="options-cell">
+                            <ui:DropdownField name="ModelDetailDropdown" label="Model Detail" class="options-dropdown" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="options-grid-row">
+                        <ui:VisualElement class="options-cell">
+                            <ui:DropdownField name="FpsLimitDropdown" label="FPS Limit" class="options-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="options-cell">
+                            <ui:Toggle name="FullscreenToggle" label="Fullscreen" class="options-checkbox" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="options-checkbox-row">
+                        <ui:Toggle name="VSyncToggle" label="VSync" class="options-checkbox" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="VideoVisibilityGroup" class="options-group">
+                    <ui:Label name="VideoVisibilityGroupTitle" text="Visibility Range" class="options-group-title" />
+                    <ui:VisualElement class="options-grid-row">
+                        <ui:VisualElement class="options-cell">
+                            <ui:DropdownField name="TerrainRangeDropdown" label="Terrain Range" class="options-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="options-cell">
+                            <ui:DropdownField name="PawnRangeDropdown" label="PC/NPC Range" class="options-dropdown" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="options-grid-row">
+                        <ui:VisualElement class="options-cell">
+                            <ui:DropdownField name="PawnLimitDropdown" label="PC/NPC Limit" class="options-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="options-cell">
+                            <ui:Toggle name="LowerDetailToggle" label="Lower Detail" class="options-checkbox" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="VideoEffectsGroup" class="options-group">
+                    <ui:Label name="VideoEffectsGroupTitle" text="Effects &amp; Performance" class="options-group-title" />
+                    <ui:VisualElement class="options-grid-row">
+                        <ui:VisualElement class="options-cell">
+                            <ui:DropdownField name="AntiAliasingDropdown" label="Anti-Aliasing" class="options-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="options-cell">
+                            <ui:DropdownField name="RenderScaleDropdown" label="Render Scale" class="options-dropdown" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="options-checkbox-row">
+                        <ui:Toggle name="ShadowsToggle" label="Shadows" class="options-checkbox" />
+                        <ui:Toggle name="TextureFilterToggle" label="Texture Filter" class="options-checkbox" />
+                        <ui:Toggle name="PerfOverlayToggle" label="Perf Overlay (F11)" class="options-checkbox" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- AUDIO TAB -->
+            <ui:VisualElement name="AudioTabPage" class="options-tab-page" style="display: none;">
+                <ui:VisualElement name="AudioVolumeGroup" class="options-group">
+                    <ui:Label name="AudioVolumeGroupTitle" text="Sound Volume" class="options-group-title" />
+                    <ui:VisualElement class="options-cell-full">
+                        <ui:DropdownField name="SfxVolumeDropdown" label="SFX Vol." class="options-dropdown options-audio-dropdown" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="options-cell-full">
+                        <ui:DropdownField name="MusicVolumeDropdown" label="Music Vol." class="options-dropdown options-audio-dropdown" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="options-cell-full">
+                        <ui:DropdownField name="SystemVoiceVolumeDropdown" label="System Voice" class="options-dropdown options-audio-dropdown" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="options-cell-full">
+                        <ui:DropdownField name="TutorialVoiceVolumeDropdown" label="Tutorial Voice" class="options-dropdown options-audio-dropdown" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="options-checkbox-row">
+                        <ui:Toggle name="MuteAudioToggle" label="Mute all" class="options-checkbox" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- GAME TAB -->
+            <ui:VisualElement name="GameTabPage" class="options-tab-page" style="display: none;">
+                <ui:VisualElement name="GameGeneralGroup" class="options-group">
+                    <ui:Label name="GameGeneralGroupTitle" text="General" class="options-group-title" />
+                    <ui:VisualElement class="options-cell-full">
+                        <ui:DropdownField name="LanguageDropdown" label="Language" class="options-dropdown options-audio-dropdown" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="Footer" class="options-footer">
+            <ui:Button name="OkButton" text="OK" class="options-action-btn" />
+            <ui:Button name="CancelButton" text="Cancel" class="options-action-btn" />
+            <ui:Button name="ApplyButton" text="Apply" class="options-action-btn" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

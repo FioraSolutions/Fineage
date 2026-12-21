@@ -1,11 +1,10 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 public sealed partial class EntityAbnormalVisuals : MonoBehaviour
 {
     void ApplyPose(AbnormalPoseKind pose)
     {
-        ClearPetrify();
+        ClearAnimFreeze();
 
         switch (pose)
         {
@@ -16,7 +15,9 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
                     actions.Set(_entity, EntityActionKind.Idle, null);
                 break;
             case AbnormalPoseKind.Petrify:
-                ApplyPetrify();
+            case AbnormalPoseKind.Freeze:
+            case AbnormalPoseKind.Paralyze:
+                ApplyAnimFreeze();
                 break;
             case AbnormalPoseKind.None:
             default:
@@ -24,35 +25,34 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         }
     }
 
-    void ApplyPetrify()
+    void ApplyAnimFreeze()
     {
-        if (_petrified)
+        if (_animFrozen)
             return;
 
-        EntityActionVisual.CancelMove(_entity);
+        if (_entity != null)
+            EntityActionVisual.CancelMove(_entity);
 
         Animator animator = GetComponentInChildren<Animator>();
         if (animator != null)
         {
-            _petrifyAnimator = animator;
-            _speedBeforePetrify = animator.speed > 0.0001f ? animator.speed : 1f;
-            // FLESH_STONE: Interlude freezes the skeleton on the current frame (Anchor / Medusa).
+            _frozenAnimator = animator;
+            _speedBeforeFreeze = animator.speed > 0.0001f ? animator.speed : 1f;
+            // Interlude FLESH_STONE / FREEZING / PARALYZE: freeze skeleton on the current frame.
             AnimPlayback.SetAnimatorSpeed(animator, 0f);
         }
 
-        TintStone(true);
-        _petrified = true;
+        _animFrozen = true;
     }
 
-    void ClearPetrify()
+    void ClearAnimFreeze()
     {
-        if (!_petrified)
+        if (!_animFrozen)
             return;
-        if (_petrifyAnimator != null)
-            AnimPlayback.SetAnimatorSpeed(_petrifyAnimator, _speedBeforePetrify > 0.0001f ? _speedBeforePetrify : 1f);
-        _petrifyAnimator = null;
-        _speedBeforePetrify = 1f;
-        TintStone(false);
-        _petrified = false;
+        if (_frozenAnimator != null)
+            AnimPlayback.SetAnimatorSpeed(_frozenAnimator, _speedBeforeFreeze > 0.0001f ? _speedBeforeFreeze : 1f);
+        _frozenAnimator = null;
+        _speedBeforeFreeze = 1f;
+        _animFrozen = false;
     }
 }

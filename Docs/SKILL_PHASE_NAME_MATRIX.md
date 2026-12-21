@@ -11,9 +11,9 @@ on a path that **waits** for the phase finish event:
 
 | execution path | where it starts | waits for finish? |
 |---|---|---|
-| magic `ExecuteSkillOverride` | `NewMagicSkillsState.Helpers.cs:73` / `:101` | **no** — awaits `CastMid` / `CastEnd` / `MagicShot` (`ResolveOverrideCompletionEventName`), never an SpAtk name |
-| physical self `APPLY_SELF_SKILL` | `NewPhysicalSkillsState.Helpers.cs:48` → `PlayMixCast` | **yes** — `SkillExecutor.ExecuteSkill` → `SkillAnimationRunner.StartRun` → `AsyncPlayAnimationTrigger(spatk)` |
-| physical target `READY_TO_ACT` | `NewPhysicalSkillsState.Helpers.cs:21` → `PlayMixCast` | **yes** — same runner |
+| magic / physical hero cast | `NewSkillCastState.Helpers.cs` → `EntityActionSkill.ExecutePlayerCast` → `SkillExecutor.ExecuteCast` | **yes** — `SkillAnimationRunner.StartRun` / cast override graph per plan kind |
+| remote user cast | `EntityActionSkill.Enter` → `ExecutePlayerCast` (self / magic-cast / physical-cast) | **yes** — same runner |
+| creature cast | `EntityActionSkill.ExecuteCreatureSkill` → `ExecuteCast` | body sequence optional; plan timing via SkillRun |
 
 ## The mechanism
 

@@ -161,15 +161,9 @@ static class FineagePendingEditorJobs
         }
 
         AssetDatabase.Refresh();
-        L2MapStaticMeshBuilder.MeshLocalYawFix = 90f;
-        try
-        {
-            L2TerrainGeneratorTool.GenerateStaticMeshesForMap(tile);
-        }
-        finally
-        {
-            L2MapStaticMeshBuilder.MeshLocalYawFix = 0f;
-        }
+        L2TerrainGeneratorTool.GenerateStaticMeshesForMap(
+            tile,
+            L2MapStaticMeshBuilder.InterludeMeshLocalYawFixDegrees);
         L2InterludeTileBakePipeline.SaveNamedScenePrefab(tile, "StaticMeshes", "StaticMeshes.prefab");
         bool sceneOk = L2InterludeTileSceneCli.BuildScene(tile);
         AssetDatabase.SaveAssets();

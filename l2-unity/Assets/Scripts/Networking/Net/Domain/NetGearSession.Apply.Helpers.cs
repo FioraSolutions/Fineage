@@ -61,7 +61,7 @@ public static partial class NetGearSession
                 if (user.MaxMp > 0 || user.CurMp > 0)
                     info.Status.SetMp(user.CurMp);
                 info.Status.Cp = user.CurCp;
-                PlayerResourceCaps.EnsureMaxAtLeastCurrent(info.Stats, info.Status);
+                PlayerResourceCaps.ReconcilePlayerVitals(info.Stats, info.Status);
             }
         }
 
@@ -78,6 +78,8 @@ public static partial class NetGearSession
             info.Stats.PDef = user.PDef;
             info.Stats.MDef = user.MDef;
             info.Stats.PAtkSpd = user.PAtkSpd;
+            if (user.PAtkSpd > 0)
+                info.Stats.BasePAtkSpeed = user.PAtkSpd;
             info.Stats.MAtkSpd = user.MAtkSpd;
             info.Stats.PAccuracy = user.Accuracy;
             info.Stats.PEvasion = user.Evasion;

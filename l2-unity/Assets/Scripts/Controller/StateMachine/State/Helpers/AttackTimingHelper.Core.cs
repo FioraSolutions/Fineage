@@ -44,14 +44,21 @@ public static partial class AttackTimingHelper
         if (entity == null || entity.Stats == null)
             return 333f;
 
-        if (entity is PlayerEntity && entity.Stats.BasePAtkSpeed > 1f)
-            return entity.Stats.BasePAtkSpeed;
+        return ResolvePAtkSpdValues(entity.Stats.PAtkSpd, entity.Stats.BasePAtkSpeed);
+    }
 
-        if (entity.Stats.PAtkSpd > 1)
-            return entity.Stats.PAtkSpd;
+    /// <summary>
+    /// Resolves effective melee PAtkSpd for server-parity attack cycle math (<c>500000 / pAtkSpd</c>).
+    /// Live <paramref name="pAtkSpd"/> (updated by Zone V2 <c>NetUserInfo</c>/<c>EntitySpawn</c> and legacy
+    /// <c>UserInfo</c>) always wins over <paramref name="basePAtkSpeed"/>, which is seeded to 300 on char-select.
+    /// </summary>
+    public static float ResolvePAtkSpdValues(int pAtkSpd, float basePAtkSpeed)
+    {
+        if (pAtkSpd > 1)
+            return pAtkSpd;
 
-        if (entity.Stats.BasePAtkSpeed > 1f)
-            return entity.Stats.BasePAtkSpeed;
+        if (basePAtkSpeed > 1f)
+            return basePAtkSpeed;
 
         return 333f;
     }
