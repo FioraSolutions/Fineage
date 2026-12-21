@@ -158,7 +158,7 @@ def scan_shipped_by_mesh_sequence(mesh_by_lower: dict[str, str]) -> dict[tuple[s
     if not ANIM_ROOT.is_dir():
         return found
 
-    for anim in ANIM_ROOT.rglob("*.anim"):
+    for anim in sorted(ANIM_ROOT.rglob("*.anim"), key=lambda p: p.relative_to(ANIM_ROOT).as_posix()):
         stem = anim.stem
         file_mesh_stem = clip_mesh_stem(stem)
         if not file_mesh_stem:
@@ -199,7 +199,7 @@ def scan_shipped_takes() -> dict[str, str]:
     takes: dict[str, str] = {}
     if not ANIM_ROOT.is_dir():
         return takes
-    for anim in ANIM_ROOT.rglob("*.anim"):
+    for anim in sorted(ANIM_ROOT.rglob("*.anim"), key=lambda p: p.relative_to(ANIM_ROOT).as_posix()):
         m = AO_PATTERN.search(anim.name)
         if not m:
             continue
@@ -233,20 +233,16 @@ def main() -> int:
                 continue
             rows_dict[(mesh, seq)] = canonical
 
-    # AnimTween plain locomotion (Wait/Walk/run) with only *_Hand / *_hand UKX rows (town NPC LineageNPCs4).
+    # AnimTween plain locomotion (Wait/Walk/run/atkwait/atk01) where shipped UKX takes only exist
+    # under *_Hand (e.g. a_trader_FElf_anim) or *_1HS (e.g. a_fighterguild_teacher_Mhuman_anim).
+    # Prefer *_hand over *_1hs when both exist.
     for mesh, sequences in sorted(tween.items()):
         for seq in sorted(sequences):
             if (mesh, seq) in rows_dict or not PLAIN_LOCO_SEQS.fullmatch(seq):
                 continue
             base = seq.lower()
-            hand_keys = (
-                f"{base}_hand",
-                f"{base}_Hand".lower(),
-                f"{seq}_Hand".lower(),
-                f"{seq}_hand".lower(),
-            )
-            for hk in hand_keys:
-                take = shipped_by_mesh.get((mesh, hk))
+            for suffix in ("hand", "1hs"):
+                take = shipped_by_mesh.get((mesh, f"{base}_{suffix}"))
                 if take is not None:
                     rows_dict[(mesh, seq)] = take
                     break

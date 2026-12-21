@@ -16,22 +16,7 @@ public static class StatsConverterPacketServices
     public static StatsConverter Converter =>
         _converter != null
             ? _converter
-            : ResolveFromGame<StatsConverter>() ?? LegacyStatsConverterInstance();
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
+            : PacketServicesGameResolve.ResolveIfRegistered<StatsConverter>() ?? LegacyStatsConverterInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static StatsConverter LegacyStatsConverterInstance() => StatsConverter.Instance;

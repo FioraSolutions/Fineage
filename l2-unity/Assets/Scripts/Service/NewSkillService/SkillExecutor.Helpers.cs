@@ -35,7 +35,7 @@ public partial class SkillExecutor : MonoBehaviour
             Debug.LogError(
                 "[SkillRun] SkillExecutor has no SkillAnimationRunner (Awake not run?) skill=" +
                 (magic != null ? magic.SkillId : 0) + " kind=" + kind + " objectId=" + entity.Identity.Id);
-            OnAllAnimationFinish(actions, SkillRunEnd.Broken, false);
+            OnAllAnimationFinish(actions, SkillRunEnd.Broken, false, entity.Identity.Id, magic != null ? magic.SkillId : 0);
             run = Task.CompletedTask;
             return null;
         }
@@ -49,11 +49,10 @@ public partial class SkillExecutor : MonoBehaviour
                 objectId,
                 "ArgumentNullException: cast objectId=" + objectId + " without MagicSkillUse",
                 null,
-                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack, objectId, 0));
             return null;
         }
 
-        AnimChannel.Handle castHold = magic.CastHold;
         SkillExecutionPlan plan = BuildPlanOrReportBroken(
             () =>
             {
@@ -72,6 +71,9 @@ public partial class SkillExecutor : MonoBehaviour
             run = broken;
             return null;
         }
+
+        SkillCastPipelinePacketServices.Pipeline.OnCastPlanned(entity, magic, plan);
+        AnimChannel.Handle castHold = magic.CastHold;
 
         entity.ApplyCastTiming(plan.SkillId, plan.Timing);
         // Every cast with a body plan plays skill visuals here, after MagicCastData is filled from the same
@@ -93,7 +95,8 @@ public partial class SkillExecutor : MonoBehaviour
         }
 
         plan = plan.WithCastHold(castHold);
-        run = _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+        run = _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) =>
+            OnAllAnimationFinish(actions, end, ownsTrack, objectId, plan.SkillId));
         return plan;
     }
 
@@ -118,13 +121,17 @@ public partial class SkillExecutor : MonoBehaviour
                 objectId,
                 failure.GetType().Name + ": " + failure.Message,
                 magic,
-                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack, objectId, magic.SkillId));
             return null;
         }
     }
 
-    private void OnAllAnimationFinish(AnimationEventsBase actions, SkillRunEnd end, bool ownsTrack)
+    private void OnAllAnimationFinish(
+        AnimationEventsBase actions, SkillRunEnd end, bool ownsTrack, int objectId, int skillId)
     {
+        if (objectId > 0 && skillId > 0)
+            SkillCastPipelinePacketServices.Pipeline.OnCastRunEnded(objectId, skillId, end);
+
         OnAllAnimationFinished?.Invoke(actions, end, ownsTrack);
     }
 }
