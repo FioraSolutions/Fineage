@@ -17,6 +17,7 @@ public static class EntitySpawnCombatStatsApply
         }
 
         stats.PAtkSpd = pAtkSpd;
+        stats.BasePAtkSpeed = pAtkSpd;
         stats.PAtkRealSpeed = pAtkSpd;
     }
 

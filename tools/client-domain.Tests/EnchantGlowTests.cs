@@ -240,6 +240,14 @@ public class EnchantGlowTests
     }
 
     [Fact]
+    public void Retail_dagger_weapongrp_is_elongated_not_spherical_wisp_placement()
+    {
+        // dagger_m00_wp (weapongrp id 10): junk2A = [0.75, 0.5, 0.5, 11.0, -0.5, 0.0] — c_u004 along blade, not c_u007 fist/mace sphere.
+        var dagger = EnchantGlowPlacement.From(EnchantGlow.DefaultMesh, 0.75f, 0.5f, 0.5f, 11f, 0f, 0f);
+        Assert.False(EnchantGlow.IsSpherical(dagger));
+    }
+
+    [Fact]
     public void ComputeWeaponLocalTransform_preserves_sphere_for_mace_and_slims_spear_bow_and_2h()
     {
         // Arcana Mace (6579): (1.1, 1.1, 1.1) @ (17.5, 0, 0) -> spherical
@@ -346,5 +354,31 @@ public class EnchantGlowTests
         float ssEnd = ssPx + ssSx * halfNative;
         Assert.True(ssStart > 0.30f, $"Saint Spear glow must sit on the upper shaft/spearhead (got start {ssStart:F3} m)");
         Assert.True(ssEnd > 0.80f, $"Saint Spear glow must cover the spearhead blade (got end {ssEnd:F3} m)");
+    }
+
+    [Theory]
+    [InlineData(0.15f)]
+    [InlineData(0.34f)]
+    [InlineData(0.69f)]
+    [InlineData(1.2f)]
+    public void ComputeBladeWispMotion_fastest_wisp_fades_at_blade_tip(float bladeLen)
+    {
+        const float baseAlong = 0.05f;
+        EnchantGlow.ComputeBladeWispMotion(baseAlong, baseAlong + bladeLen,
+            out float center, out float spawnLen, out float lifetime, out float speedScale);
+
+        Assert.True(center - spawnLen * 0.5f >= baseAlong - 1e-5f);
+        float farthest = center + spawnLen * 0.5f + EnchantGlow.BladeWispMaxTravel(lifetime, speedScale);
+        Assert.True(farthest <= baseAlong + bladeLen + 1e-4f, "overrun: " + farthest);
+        Assert.InRange(lifetime, EnchantGlow.BladeWispMinLifetime - 1e-4f, EnchantGlow.BladeWispRetailLifetime + 1e-4f);
+        Assert.InRange(speedScale, 0f, 1f);
+    }
+
+    [Fact]
+    public void ComputeBladeWispMotion_keeps_retail_lifetime_when_blade_is_long_enough()
+    {
+        EnchantGlow.ComputeBladeWispMotion(0f, 5f, out _, out _, out float lifetime, out float speedScale);
+        Assert.Equal(EnchantGlow.BladeWispRetailLifetime, lifetime);
+        Assert.Equal(1f, speedScale);
     }
 }

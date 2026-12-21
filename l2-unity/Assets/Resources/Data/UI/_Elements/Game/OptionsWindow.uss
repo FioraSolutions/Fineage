@@ -1,0 +1,336 @@
+.options-window {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 440px;
+    margin-left: -220px;
+    margin-top: -235px;
+    background-image: resource('Data/UI/Assets/Windows/Windows_DF_Large_Bg_Darker');
+    -unity-slice-left: 16;
+    -unity-slice-top: 16;
+    -unity-slice-right: 16;
+    -unity-slice-bottom: 16;
+    -unity-slice-scale: 1px;
+    padding: 4px 6px 8px 6px;
+    flex-direction: column;
+}
+
+.options-header {
+    height: 24px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+.options-header-bg {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    flex-direction: row;
+}
+
+.options-header-bg-left {
+    width: 14px;
+    height: 100%;
+    background-image: resource('Data/UI/Frame/Interlude/FrameBackLeft');
+}
+
+.options-header-bg-mid {
+    flex-grow: 1;
+    height: 100%;
+    background-image: resource('Data/UI/Frame/Interlude/FrameBackMid');
+}
+
+.options-header-bg-right {
+    width: 14px;
+    height: 100%;
+    background-image: resource('Data/UI/Frame/Interlude/FrameBackRight');
+}
+
+.options-title {
+    color: rgb(232, 222, 198);
+    font-size: 12px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0 0 0 6px;
+    -unity-text-align: middle-left;
+}
+
+.options-close-btn {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    background-image: resource('Data/UI/Frame/Interlude/FrameCloseBtn');
+}
+
+.options-close-btn:hover {
+    background-image: resource('Data/UI/Frame/Interlude/frameclosebtn_over');
+}
+
+.options-close-btn:active {
+    background-image: resource('Data/UI/Frame/Interlude/FrameCloseOnBtn');
+}
+
+.options-tab-bar {
+    flex-direction: row;
+    align-items: flex-end;
+    height: 25px;
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+.options-tab-btn {
+    width: 82px;
+    height: 23px;
+    margin: 0 2px 0 0;
+    padding: 0 6px;
+    border-width: 0;
+    background-color: transparent;
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Unselected');
+    -unity-slice-left: 8;
+    -unity-slice-top: 6;
+    -unity-slice-right: 8;
+    -unity-slice-bottom: 2;
+    color: rgb(186, 178, 160);
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.options-tab-btn:hover {
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Unselected_Over');
+    color: rgb(232, 224, 204);
+}
+
+.options-tab-btn--active,
+.options-tab-btn--active:hover {
+    height: 25px;
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Tab_Selected');
+    color: rgb(245, 226, 176);
+}
+
+.options-tab-line {
+    height: 2px;
+    width: 100%;
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_Bg_line');
+    margin-bottom: 6px;
+}
+
+.options-body {
+    flex-direction: column;
+    padding: 2px 4px;
+    min-height: 335px;
+}
+
+.options-tab-page {
+    flex-direction: column;
+}
+
+.options-group {
+    background-image: resource('Data/UI/Assets/Tab/Tab_DF_bg');
+    -unity-slice-left: 8;
+    -unity-slice-top: 8;
+    -unity-slice-right: 8;
+    -unity-slice-bottom: 8;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    flex-direction: column;
+}
+
+.options-group-title {
+    color: rgb(214, 188, 134);
+    font-size: 11px;
+    -unity-font-style: bold;
+    margin: 0 0 4px 0;
+    padding: 0;
+}
+
+.options-grid-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.options-cell {
+    flex-direction: row;
+    align-items: center;
+    width: 49%;
+}
+
+.options-cell-full {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 5px;
+}
+
+.options-dropdown {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    height: 22px;
+    align-items: center;
+}
+
+.options-dropdown > .unity-base-field__label {
+    min-width: 84px;
+    max-width: 96px;
+    width: 88px;
+    color: rgb(216, 210, 196);
+    font-size: 11px;
+    margin: 0 4px 0 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.options-audio-dropdown > .unity-base-field__label {
+    min-width: 120px;
+    max-width: 130px;
+    width: 124px;
+}
+
+.options-dropdown .unity-base-popup-field__input {
+    height: 20px;
+    min-height: 20px;
+    padding: 1px 4px 1px 6px;
+    margin: 0;
+    border-width: 1px;
+    border-color: rgb(118, 102, 74);
+    border-radius: 0;
+    background-color: rgb(18, 19, 23);
+    background-image: resource('Data/UI/Assets/Windows/ComboBox_DF_Dropmenu_Bg');
+    -unity-slice-left: 4;
+    -unity-slice-top: 4;
+    -unity-slice-right: 4;
+    -unity-slice-bottom: 4;
+    color: rgb(232, 226, 212);
+    font-size: 11px;
+    align-items: center;
+}
+
+.options-dropdown .unity-base-popup-field__input:hover {
+    border-color: rgb(180, 154, 102);
+}
+
+.options-dropdown .unity-base-popup-field__text {
+    color: rgb(232, 226, 212);
+    font-size: 11px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.options-dropdown .unity-base-popup-field__arrow {
+    width: 14px;
+    height: 14px;
+    min-width: 14px;
+    min-height: 14px;
+    margin: 0;
+    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownBtn');
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+.options-dropdown:active .unity-base-popup-field__arrow {
+    background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn');
+}
+
+.options-checkbox-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 2px;
+}
+
+.options-checkbox {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    margin: 2px 10px 2px 0;
+    padding: 0;
+    min-width: 118px;
+}
+
+.options-checkbox > .unity-toggle__label {
+    color: rgb(216, 210, 196);
+    font-size: 11px;
+    margin: 0 0 0 6px;
+    padding: 0;
+    min-width: 0;
+}
+
+.options-checkbox > .unity-toggle__input {
+    flex-grow: 0;
+    width: 14px;
+    height: 14px;
+    min-width: 14px;
+    min-height: 14px;
+    margin: 0;
+    padding: 0;
+}
+
+.options-checkbox .unity-toggle__checkmark {
+    width: 14px;
+    height: 14px;
+    min-width: 14px;
+    min-height: 14px;
+    border-width: 0;
+    background-color: transparent;
+    background-image: resource('Data/UI/Common/Interlude/Interlude_CheckBox');
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+.options-checkbox:checked .unity-toggle__checkmark {
+    background-image: resource('Data/UI/Common/Interlude/Interlude_CheckBox_Checked');
+}
+
+.options-footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 6px;
+    padding-top: 4px;
+    padding-right: 4px;
+}
+
+.options-action-btn {
+    width: 74px;
+    height: 24px;
+    margin: 0 0 0 6px;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    background-image: resource('Data/UI/Assets/Button/Button_DF');
+    -unity-slice-left: 8;
+    -unity-slice-top: 6;
+    -unity-slice-right: 8;
+    -unity-slice-bottom: 6;
+    color: rgb(236, 228, 210);
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.options-action-btn:hover {
+    background-image: resource('Data/UI/Assets/Button/Button_DF_Over');
+    color: rgb(255, 244, 214);
+}
+
+.options-action-btn:active {
+    background-image: resource('Data/UI/Assets/Button/Button_DF_Down');
+}
+
+.options-action-btn:disabled {
+    background-image: resource('Data/UI/Assets/Button/Button_DF_Disable');
+    color: rgb(140, 134, 122);
+}
