@@ -253,6 +253,33 @@ public sealed partial class FineageZoneTransport
             return true;
         }
 
+        RequestFriendInviteCommand netFriendInvite = command as RequestFriendInviteCommand;
+        if (netFriendInvite != null)
+        {
+            Session.SendFriendInvite(netFriendInvite.Name);
+            return true;
+        }
+
+        if (command is RequestFriendListCommand)
+        {
+            Session.SendFriendListRequest();
+            return true;
+        }
+
+        RequestFriendDeleteCommand netFriendDelete = command as RequestFriendDeleteCommand;
+        if (netFriendDelete != null)
+        {
+            Session.SendFriendDelete(netFriendDelete.Name);
+            return true;
+        }
+
+        RequestBlockCommand netBlock = command as RequestBlockCommand;
+        if (netBlock != null)
+        {
+            Session.SendBlockRequest(netBlock.Type, netBlock.Name);
+            return true;
+        }
+
         RequestUserCommandCommand netUserCommand = command as RequestUserCommandCommand;
         if (netUserCommand != null)
         {
@@ -262,6 +289,8 @@ public sealed partial class FineageZoneTransport
                 return true;
             if (TrySendNetCraftUserCommand(netUserCommand.Id))
                 return true;
+            Session.SendBypassUserCmd(netUserCommand.Id);
+            return true;
         }
 
         // No Net opcode exists for this command yet. Returning true still drops it, but say
