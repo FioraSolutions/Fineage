@@ -164,22 +164,22 @@ public static class L2InterludeMaterialBinder
     static int ApplySharedTwoSided(Dictionary<string, string> props, HashSet<string> scope)
     {
         int n = 0;
+        L2TwoSidedMaterials.EnsureLoaded();
         foreach (string g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
         {
             string mp = AssetDatabase.GUIDToAssetPath(g);
             Material m = AssetDatabase.LoadAssetAtPath<Material>(mp);
-            if (m == null || !props.ContainsKey(m.name))
+            if (m == null)
                 continue;
             if (scope != null && !InTileScope(mp, scope))
                 continue;
-            L2Ue2ShaderProps.PropsInfo info = L2Ue2ShaderProps.Analyze(m.name, props);
-            if (!string.IsNullOrEmpty(info.detail) && info.detail.StartsWith("missing props", StringComparison.Ordinal))
+            if (!L2TwoSidedMaterials.TryResolve(m, out bool twoSided))
                 continue;
             float have = m.HasProperty("_Cull") ? m.GetFloat("_Cull") : -1f;
-            float want = L2TwoSidedMaterials.CullFor(info.twoSided);
-            if (Mathf.Abs(have - want) < 0.01f && m.doubleSidedGI == info.twoSided)
+            float want = L2TwoSidedMaterials.CullFor(twoSided);
+            if (Mathf.Abs(have - want) < 0.01f && m.doubleSidedGI == twoSided)
                 continue;
-            if (!L2TwoSidedMaterials.Apply(m, info.twoSided, m.name))
+            if (!L2TwoSidedMaterials.Apply(m, twoSided, m.name))
                 continue;
             EditorUtility.SetDirty(m);
             n++;

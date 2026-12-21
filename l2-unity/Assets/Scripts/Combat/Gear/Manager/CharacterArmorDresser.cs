@@ -15,7 +15,10 @@ public sealed partial class CharacterArmorDresser
     Worn _legs;
     Worn _gloves;
     Worn _feet;
+    Worn _hat1;
+    Worn _hat2;
     bool _fullBody;
+    bool _hairAll;
 
     public Action<GameObject> OnDestroyGameObject;
     public Action OnSyncMesh;

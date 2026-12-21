@@ -47,7 +47,7 @@ public static class SkillVisualRuntime
         if (!catalog.HasOfficialFlyingPart(resolution.SkillId))
             return;
         if (resolution.Status != SkillVisualStatus.None && resolution.Status != SkillVisualStatus.Unresolved &&
-            resolution.FlyingTime > 0f)
+            (resolution.FlyingTime > 0f || HasSpeedDerivedProjectileFlight(resolution)))
             return;
 
         string key = resolution.SkillId + "@" + resolution.Level + "@" + resolution.Status;
@@ -107,6 +107,21 @@ public static class SkillVisualRuntime
     static bool Present(string assetKey)
     {
         return true;
+    }
+
+    internal static bool HasSpeedDerivedProjectileFlight(SkillVisualResolution resolution)
+    {
+        if (resolution == null || resolution.FlyingTime > 0f)
+            return false;
+
+        for (int i = 0; i < resolution.Actions.Count; i++)
+        {
+            SkillVisualAction action = resolution.Actions[i];
+            if (action.Kind == SkillVisualPartKind.Projectile && action.Speed > 0f)
+                return true;
+        }
+
+        return false;
     }
 
     static void EnsureLoaded()
