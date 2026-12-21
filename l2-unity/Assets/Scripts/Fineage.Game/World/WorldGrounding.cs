@@ -126,7 +126,10 @@ public static class WorldGrounding
     {
         elevatedY = pickedY;
         const float surfaceEpsilon = 0.02f;
-        if (serverY - pickedY > ElevatedDeckServerSlackMeters)
+        // Slack applies only when the server height sits on/near geodata below a picked low hit — not when
+        // the packet Y is clearly on a raised plaza deck above the snapped terrain (#2529 Adventure Guildsman).
+        if (serverY <= pickedY + surfaceEpsilon
+            && pickedY - serverY > ElevatedDeckServerSlackMeters)
             return false;
 
         void tryDeckAbovePicked(float y, ref float bestDeck, ref bool found)
@@ -144,10 +147,21 @@ public static class WorldGrounding
 
         float bestDeck = float.NegativeInfinity;
         bool found = false;
+        bool geoQuantizationNearPick =
+            pickedY <= serverY + NearTieDeltaMeters
+            || (serverY < pickedY && serverY - pickedY >= -NearTieDeltaMeters);
 
         if (pickedY < serverY - surfaceEpsilon)
         {
-            // Downward snap onto geodata under a thin walk mesh; reject weak upward lifts (#2247).
+            // Downward snap under packet height: thin walk deck may sit between picked terrain and serverY (#2529).
+            for (int i = 0; i < walkableYs.Count; i++)
+            {
+                float y = walkableYs[i];
+                if (y > pickedY + surfaceEpsilon && y <= serverY + surfaceEpsilon)
+                    tryDeckAbovePicked(y, ref bestDeck, ref found);
+            }
+
+            // Reject weak upward lifts onto ledges above serverY (#2247 / #2701 gremlin hall).
             for (int i = 0; i < walkableYs.Count; i++)
             {
                 float y = walkableYs[i];
@@ -158,7 +172,7 @@ public static class WorldGrounding
                 tryDeckAbovePicked(y, ref bestDeck, ref found);
             }
         }
-        else if (pickedY <= serverY + NearTieDeltaMeters)
+        else if (geoQuantizationNearPick)
         {
             // Server at or slightly below nearest walkable (geodata quantization); step onto deck above (#2529).
             for (int i = 0; i < walkableYs.Count; i++)

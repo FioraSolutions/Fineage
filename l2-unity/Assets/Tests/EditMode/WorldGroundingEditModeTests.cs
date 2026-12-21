@@ -217,4 +217,28 @@ public sealed class WorldGroundingEditModeTests
         float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, foundation, plazaTop });
         Assert.AreEqual(plazaTop, picked, 0.001f);
     }
+
+    [Test]
+    public void Plaza_packet_height_steps_from_snapped_terrain_to_signalfire_deck()
+    {
+        // Adventure Guildsman (31784) Orc Village: packet Z on the deck while nearest tolerance hit
+        // can be terrain ~0.86 m below the Orc_signalfire walk mesh (#2529).
+        float serverPacketY = -192f / 52.5f;
+        float terrain = -5.15f;
+        float signalfireDeck = -4.2871837615966797f;
+        float picked = WorldGrounding.PickHeight(serverPacketY, new List<float> { terrain, signalfireDeck });
+        Assert.AreEqual(signalfireDeck, picked, 0.001f);
+    }
+
+    [Test]
+    public void Plaza_packet_height_steps_to_deck_when_terrain_is_nearest_tolerance_hit()
+    {
+        float serverPacketY = -192f / 52.5f;
+        float terrain = -5.15f;
+        float signalfireDeck = -4.2871837615966797f;
+        // Force terrain as the |ΔY| winner while still within snap range of both.
+        float geodataNearTerrain = -5.12f;
+        float picked = WorldGrounding.PickHeight(geodataNearTerrain, new List<float> { terrain, signalfireDeck });
+        Assert.AreEqual(signalfireDeck, picked, 0.001f);
+    }
 }
