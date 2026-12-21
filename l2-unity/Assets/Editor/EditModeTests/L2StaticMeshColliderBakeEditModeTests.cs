@@ -366,10 +366,11 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
         // 20_22 Dion Castle: Main_Gate_Tower must keep its full solid render mesh (no stripped *_solid.asset).
         GameObject prefab2022 = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Data/Maps/20_22/StaticMeshes.prefab");
         Assert.IsNotNull(prefab2022);
+        const string gateMeshRef = "Castle_Kent_s.Main_Gate_Tower";
         int gateCount = 0;
         foreach (Transform t in prefab2022.GetComponentsInChildren<Transform>(true))
         {
-            if (t.name != "Castle_Kent_s.Main_Gate_Tower")
+            if (!string.Equals(L2StaticMeshActorRef.GetMeshRef(t.gameObject), gateMeshRef, System.StringComparison.Ordinal))
                 continue;
             MeshFilter mf = t.GetComponent<MeshFilter>();
             MeshCollider mc = t.GetComponent<MeshCollider>();
@@ -377,7 +378,7 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
             Assert.AreSame(mf.sharedMesh, mc.sharedMesh, "Main_Gate_Tower should use full solid render mesh");
             gateCount++;
         }
-        Assert.Greater(gateCount, 0, "No Castle_Kent_s.Main_Gate_Tower found in 20_22");
+        Assert.Greater(gateCount, 0, "No " + gateMeshRef + " found in 20_22");
     }
 
     [Test]

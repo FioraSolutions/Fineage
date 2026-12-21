@@ -113572,7 +113572,6 @@ GameObject:
   - component: {fileID: 2697715605970919154}
   - component: {fileID: 9002448822305411498}
   - component: {fileID: 7368275696026666624}
-  - component: {fileID: 4721650789585728087}
   - component: {fileID: 3824582469716930212}
   m_Layer: 7
   m_Name: FX_E_S.Flameset.Default_Flame01
@@ -113654,28 +113653,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &4721650789585728087
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8231478010278882563}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 413121539282835896, guid: 3d522b6e34eed4149954dbd818969aac, type: 3}
 --- !u!114 &3824582469716930212
 MonoBehaviour:
   m_ObjectHideFlags: 0
