@@ -192,6 +192,59 @@ public static partial class CombatDiag
         }
     }
 
+    public static string FormatMeleeAttackPacketFields(
+        int swing,
+        int targetId,
+        int hitCount,
+        bool soulshot,
+        float pAtkSpd,
+        float cycleMs,
+        string weaponSuffix,
+        int handness,
+        int statsPAtkSpd = 0,
+        float basePAtkSpd = 0f,
+        string weaponType = null)
+    {
+        var sb = new StringBuilder(160);
+        AppendWeapon(sb, weaponSuffix, handness);
+        if (!string.IsNullOrEmpty(weaponType))
+            sb.Append(" weaponType=").Append(weaponType);
+        sb.Append(" swing=").Append(swing)
+            .Append(" tgt=").Append(targetId)
+            .Append(" hits=").Append(hitCount)
+            .Append(" ss=").Append(soulshot ? 1 : 0)
+            .Append(" pAtkSpd=").Append(pAtkSpd.ToString("F0"));
+        if (statsPAtkSpd > 0 || basePAtkSpd > 0f)
+        {
+            sb.Append(" statsPAtkSpd=").Append(statsPAtkSpd)
+                .Append(" basePAtkSpd=").Append(basePAtkSpd.ToString("F0"));
+        }
+
+        sb.Append(" cycleMs=").Append(cycleMs.ToString("F0"))
+            .Append(" dPktMs=0.0");
+        return sb.ToString();
+    }
+
+    public static string FormatMeleeAnimEndFields(
+        string animName,
+        float elapsedMs,
+        float cycleMs,
+        float animNorm,
+        string reason,
+        string weaponSuffix,
+        int handness)
+    {
+        var sb = new StringBuilder(140);
+        AppendWeapon(sb, weaponSuffix, handness);
+        sb.Append(" anim=").Append(string.IsNullOrEmpty(animName) ? "?" : animName)
+            .Append(" elapsedMs=").Append(elapsedMs.ToString("F1"))
+            .Append(" cycleMs=").Append(cycleMs.ToString("F1"))
+            .Append(" driftMs=").Append((elapsedMs - cycleMs).ToString("F1"))
+            .Append(" animNorm=").Append(animNorm.ToString("F3"))
+            .Append(" reason=").Append(string.IsNullOrEmpty(reason) ? "?" : reason);
+        return sb.ToString();
+    }
+
     public static void MeleeAttackPacket(
         int attackerId,
         int targetId,
@@ -201,26 +254,27 @@ public static partial class CombatDiag
         float cycleMs,
         string weaponSuffix,
         int handness,
-        bool ranged)
+        bool ranged,
+        int statsPAtkSpd = 0,
+        float basePAtkSpd = 0f,
+        string weaponType = null)
     {
         if (!Enabled || attackerId == 0 || ranged)
             return;
 
         int swing = BeginSwingLocked(attackerId);
-        Write("attack.packet", attackerId, sb =>
-        {
-            AppendWeapon(sb, weaponSuffix, handness);
-            sb.Append(" swing=").Append(swing)
-                .Append(" tgt=").Append(targetId)
-                .Append(" hits=").Append(hitCount)
-                .Append(" ss=").Append(soulshot ? 1 : 0)
-                .Append(" pAtkSpd=").Append(pAtkSpd.ToString("F0"))
-                .Append(" cycleMs=").Append(cycleMs.ToString("F0"))
-                .Append(" dPktMs=0.0");
-        });
+        string fields = FormatMeleeAttackPacketFields(
+            swing, targetId, hitCount, soulshot, pAtkSpd, cycleMs, weaponSuffix, handness,
+            statsPAtkSpd, basePAtkSpd, weaponType);
+        Write("attack.packet", attackerId, sb => sb.Append(fields));
     }
 
-    public static void MeleeChaseHalt(int objectId, string reason, string weaponSuffix, int handness)
+    public static void MeleeChaseHalt(
+        int objectId,
+        string reason,
+        string weaponSuffix,
+        int handness,
+        string fromState = null)
     {
         if (!Enabled || objectId == 0)
             return;
@@ -229,6 +283,28 @@ public static partial class CombatDiag
             AppendWeapon(sb, weaponSuffix, handness);
             AppendDeltas(sb, objectId);
             sb.Append(" reason=").Append(reason ?? "attack");
+            if (!string.IsNullOrEmpty(fromState))
+                sb.Append(" fromState=").Append(fromState);
+        });
+    }
+
+    public static void MeleeAnimEnd(
+        int objectId,
+        string animName,
+        float elapsedMs,
+        float cycleMs,
+        float animNorm,
+        string reason,
+        string weaponSuffix,
+        int handness)
+    {
+        if (!Enabled || objectId == 0)
+            return;
+        string fields = FormatMeleeAnimEndFields(animName, elapsedMs, cycleMs, animNorm, reason, weaponSuffix, handness);
+        Write("anim.end", objectId, sb =>
+        {
+            AppendDeltas(sb, objectId);
+            sb.Append(fields);
         });
     }
 

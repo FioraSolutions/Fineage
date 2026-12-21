@@ -78,6 +78,8 @@ public static partial class NetGearSession
             info.Stats.PDef = user.PDef;
             info.Stats.MDef = user.MDef;
             info.Stats.PAtkSpd = user.PAtkSpd;
+            if (user.PAtkSpd > 0)
+                info.Stats.BasePAtkSpeed = user.PAtkSpd;
             info.Stats.MAtkSpd = user.MAtkSpd;
             info.Stats.PAccuracy = user.Accuracy;
             info.Stats.PEvasion = user.Evasion;

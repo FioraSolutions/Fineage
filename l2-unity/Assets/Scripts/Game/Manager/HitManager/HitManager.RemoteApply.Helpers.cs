@@ -35,10 +35,13 @@ public partial class HitManager
             return;
         }
 
+        string shotClip = pending.Playback != null
+            ? (!string.IsNullOrEmpty(pending.Playback.BoundSequence) ? pending.Playback.BoundSequence : pending.Playback.name)
+            : null;
         CombatDiagHooks.OnAttackShot(
             attacker,
             pending.NextHitIndex,
-            pending.Playback != null ? pending.Playback.name : null);
+            shotClip);
 
         if (!PresentOnePacketHit(pending))
         {

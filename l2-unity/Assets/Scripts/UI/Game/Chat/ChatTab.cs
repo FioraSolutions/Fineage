@@ -42,9 +42,24 @@ public class ChatTab
         _tabContainer = tabContainer;
         _tabHeader = tabHeader;
         _scrollView = tabContainer.Q<ScrollView>("ScrollView");
+        if (_scrollView == null)
+        {
+            Debug.LogError($"[ChatTab] ScrollView is missing in tab '{_tabName}'.");
+            return;
+        }
         L2InterludeScrollView.ApplyLeftColumn(_scrollView);
         _scroller = _scrollView.verticalScroller;
+        if (_scroller == null)
+        {
+            Debug.LogError($"[ChatTab] verticalScroller is missing in tab '{_tabName}'.");
+            return;
+        }
         _content = tabContainer.Q<VisualElement>("Content");
+        if (_content == null)
+        {
+            Debug.LogError($"[ChatTab] Content container is missing in tab '{_tabName}'.");
+            return;
+        }
         // Interlude draws the lines against the tab row, not the top of the frame.
         _scrollView.contentContainer.style.flexGrow = 1f;
         _scrollView.contentContainer.style.justifyContent = Justify.FlexEnd;
@@ -87,7 +102,8 @@ public class ChatTab
         Label chatContent = dl.GetLabel();
         SetText(chatContent, message);
         dl.SetVisible(true);
-        MessagePacketServices.Chat.ScrollDown(_scroller);
+        if (_autoscroll && _scroller != null)
+            MessagePacketServices.Chat.ScrollDown(_scroller);
     }
 
 
@@ -153,21 +169,31 @@ public class ChatTab
         var lowBtn = _scroller.Q<RepeatButton>("unity-low-button");
         var dragger = _scroller.Q<VisualElement>("unity-drag-container");
 
-        highBtn.RegisterCallback<MouseUpEvent>(evt => {
-            VerifyScrollValue();
-        });
-        lowBtn.RegisterCallback<MouseUpEvent>(evt => {
-            VerifyScrollValue();
-        });
-        highBtn.AddManipulator(new ButtonClickSoundManipulator(highBtn));
-        lowBtn.AddManipulator(new ButtonClickSoundManipulator(lowBtn));
-        dragger.RegisterCallback<MouseUpEvent>(evt => {
-            VerifyScrollValue();
-        });
-        dragger.RegisterCallback<WheelEvent>(evt => {
-            VerifyScrollValue();
-        });
-        
+        if (highBtn == null || lowBtn == null || dragger == null)
+        {
+            Debug.LogError($"[ChatTab] Scrollbar controls missing in tab '{_tabName}' (high={highBtn != null}, low={lowBtn != null}, dragger={dragger != null}).");
+        }
+        else
+        {
+            highBtn.RegisterCallback<MouseUpEvent>(evt => {
+                VerifyScrollValue();
+            });
+            lowBtn.RegisterCallback<MouseUpEvent>(evt => {
+                VerifyScrollValue();
+            });
+            highBtn.AddManipulator(new ButtonClickSoundManipulator(highBtn));
+            lowBtn.AddManipulator(new ButtonClickSoundManipulator(lowBtn));
+            dragger.RegisterCallback<MouseUpEvent>(evt => {
+                VerifyScrollValue();
+            });
+            dragger.RegisterCallback<WheelEvent>(evt => {
+                VerifyScrollValue();
+            });
+        }
+
+        _scroller.valueChanged += _ => VerifyScrollValue();
+        _scrollView.RegisterCallback<WheelEvent>(_ => VerifyScrollValue());
+
         _chatWindowEle.RegisterCallback<GeometryChangedEvent>(evt => {
             if(_autoscroll) {
                 MessagePacketServices.Chat.ScrollDown(_scroller);
@@ -176,7 +202,9 @@ public class ChatTab
     }
 
     private void VerifyScrollValue() {
-        if(_scroller.highValue > 0 && _scroller.value == _scroller.highValue || _scroller.highValue == 0 && _scroller.value == 0) {
+        if (_scroller == null)
+            return;
+        if (_scroller.highValue <= 0f || _scroller.value >= _scroller.highValue - 0.5f) {
             _autoscroll = true;
         } else {
             _autoscroll = false;
