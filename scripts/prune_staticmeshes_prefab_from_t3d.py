@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import meta_dump_resolver  # noqa: E402
 
 UU_TO_UNITY = 1.0 / 52.5
-POS_TOL = 1.5  # metres in Unity space; covers Phase-A rotator round-trip
+POS_TOL = 0.05  # metres in Unity space; covers float rounding (~3mm) while rejecting shifted bDeleteMe ghosts
 
 
 def repo_root() -> Path:
@@ -99,28 +99,43 @@ def parse_prefab_instances(prefab_text: str) -> list[dict]:
 def match_actors(
     dump_actors: list[tuple[str, tuple[float, float, float]]],
     prefab_instances: list[dict],
+    pos_tol: float = POS_TOL,
 ) -> tuple[list[dict], list[dict]]:
-    buckets: dict[str, list[tuple[float, float, float]]] = defaultdict(list)
-    for mesh_ref, pos in dump_actors:
-        buckets[meta_dump_resolver.canonical_mesh(mesh_ref)].append(pos)
+    """Match prefab instances to placement actors by global closest-pair per mesh.
 
-    matched: list[dict] = []
-    orphans: list[dict] = []
-    for inst in prefab_instances:
-        key = meta_dump_resolver.canonical_mesh(inst["mesh"])
-        candidates = buckets.get(key, [])
-        best_i = -1
-        best_d = POS_TOL + 1.0
-        for i, pos in enumerate(candidates):
-            d = dist3(inst["position"], pos)
-            if d < best_d:
-                best_d = d
-                best_i = i
-        if best_i >= 0:
-            candidates.pop(best_i)
-            matched.append(inst)
-        else:
-            orphans.append(inst)
+    Matching in ascending distance order (instead of YAML document order) guarantees an exact
+    live actor is never hijacked by an earlier-listed shifted/bDeleteMe duplicate (#2548, #2549).
+    """
+    actor_buckets: dict[str, list[tuple[float, float, float]]] = defaultdict(list)
+    for mesh_ref, pos in dump_actors:
+        actor_buckets[meta_dump_resolver.canonical_mesh(mesh_ref)].append(pos)
+
+    inst_buckets: dict[str, list[int]] = defaultdict(list)
+    for idx, inst in enumerate(prefab_instances):
+        inst_buckets[meta_dump_resolver.canonical_mesh(inst["mesh"])].append(idx)
+
+    matched_indices: set[int] = set()
+    for key, inst_indices in inst_buckets.items():
+        candidates = actor_buckets.get(key)
+        if not candidates:
+            continue
+        pairs: list[tuple[float, int, int]] = []
+        for inst_idx in inst_indices:
+            pos = prefab_instances[inst_idx]["position"]
+            for cand_idx, cand_pos in enumerate(candidates):
+                d = dist3(pos, cand_pos)
+                if d <= pos_tol:
+                    pairs.append((d, inst_idx, cand_idx))
+        pairs.sort(key=lambda item: (item[0], item[1], item[2]))
+        used_cands: set[int] = set()
+        for _, inst_idx, cand_idx in pairs:
+            if inst_idx in matched_indices or cand_idx in used_cands:
+                continue
+            matched_indices.add(inst_idx)
+            used_cands.add(cand_idx)
+
+    matched = [inst for idx, inst in enumerate(prefab_instances) if idx in matched_indices]
+    orphans = [inst for idx, inst in enumerate(prefab_instances) if idx not in matched_indices]
     return matched, orphans
 
 

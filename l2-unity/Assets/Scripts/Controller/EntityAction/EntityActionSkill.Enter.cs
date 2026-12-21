@@ -67,7 +67,6 @@ public partial class EntityActionSkill
             entity.AttackTarget = target.transform;
 
         L2PawnRange.TrySnapUserToPacket(entity, magic.AttackerPos, "Skill pos");
-        BeginFacing(entity, magic, target);
         BeginVisualLock(entity, magic);
 
         // EntityActionCombatLog.LogCiPawn(entity,
