@@ -131,9 +131,9 @@ public class OlympiadSwordMaterial2544EditModeTests
 
             checkedCount++;
             string text = File.ReadAllText(matPath);
-            if (!Regex.IsMatch(text, @"- _SpecFromAlpha:\s*1")
+            if (!Regex.IsMatch(text, @"- _SpecFromAlpha:\s*1\b")
                 || text.Contains("_ALPHATEST_ON")
-                || Regex.IsMatch(text, @"- _AlphaClip:\s*1"))
+                || Regex.IsMatch(text, @"- _AlphaClip:\s*1\b"))
             {
                 offenders.Add(shader);
             }
