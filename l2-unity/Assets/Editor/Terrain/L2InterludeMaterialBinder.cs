@@ -150,6 +150,7 @@ public static class L2InterludeMaterialBinder
         log.Add(L2InterludeStaticMeshColliders.Run(postTiles));
         log.Add(L2InterludeWaterVolumes.Run(postTiles));
         log.Add("two-sided cull from original props: " + ApplySharedTwoSided(props, scope));
+        log.Add("alpha cutout from original props: " + ApplySharedAlphaCutout(props, tex, scope));
     }
 
     /// <summary>
@@ -178,6 +179,40 @@ public static class L2InterludeMaterialBinder
                 continue;
             if (!L2TwoSidedMaterials.Apply(m, twoSided, m.name))
                 continue;
+            EditorUtility.SetDirty(m);
+            n++;
+        }
+        if (n > 0)
+            AssetDatabase.SaveAssets();
+        return n;
+    }
+
+    /// <summary>
+    /// Textured materials used to skip the binder, so OB_Masked / AlphaTest stayed opaque
+    /// (_AlphaClip = 0). Route every cutout material with props through L2Ue2MaterialApply (#2614).
+    /// </summary>
+    static int ApplySharedAlphaCutout(Dictionary<string, string> props, Dictionary<string, List<string>> tex, HashSet<string> scope)
+    {
+        int n = 0;
+        foreach (string g in AssetDatabase.FindAssets("t:Material", new[] { MeshRoot, TexRoot }))
+        {
+            string mp = AssetDatabase.GUIDToAssetPath(g);
+            if (scope != null && !InTileScope(mp, scope))
+                continue;
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+            if (m == null || !props.ContainsKey(m.name) || m.shader == null)
+                continue;
+            string sh = m.shader.name;
+            if (sh != "Universal Render Pipeline/Lit" && sh != "L2/World/StaticMeshModulate2X")
+                continue;
+            L2Ue2ShaderProps.PropsInfo info = L2Ue2ShaderProps.Analyze(m.name, props);
+            if (!info.alphaTest)
+                continue;
+            L2Ue2MaterialChain.Eval chain = L2Ue2MaterialChain.Evaluate(m.name, props);
+            if (chain == null || !chain.AlphaTest || chain.Errors.Count > 0)
+                continue;
+            L2Ue2MaterialApply.Apply(m, chain, 0f, reference => LoadChainTexture(reference, tex, m.name),
+                L2Ue2MaterialApply.RequirePropsPackage(m, m.name));
             EditorUtility.SetDirty(m);
             n++;
         }

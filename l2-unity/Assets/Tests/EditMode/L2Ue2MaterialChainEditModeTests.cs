@@ -467,7 +467,7 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.AreEqual("V_Obj_T.Speaking_Town_T.O_rope_L", eval.DiffuseTexture);
         Assert.AreEqual("OB_Masked", eval.OutputBlending);
         Assert.IsTrue(eval.AlphaTest);
-        Assert.AreEqual(0, eval.AlphaRef);
+        Assert.AreEqual(127, eval.AlphaRef, "UE2 D3D9 OB_Masked uses AlphaRef 0x7F when props dump AlphaRef=0");
         Assert.IsTrue(eval.TwoSided);
         Assert.IsFalse(eval.ZWrite);
     }
