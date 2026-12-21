@@ -125,30 +125,52 @@ public static class WorldGrounding
         out float elevatedY)
     {
         elevatedY = pickedY;
-        if (pickedY >= serverY - 0.02f)
-            return false;
+        const float surfaceEpsilon = 0.02f;
         if (serverY - pickedY > ElevatedDeckServerSlackMeters)
             return false;
 
-        float bestDeck = float.NegativeInfinity;
-        bool found = false;
-        for (int i = 0; i < walkableYs.Count; i++)
+        void tryDeckAbovePicked(float y, ref float bestDeck, ref bool found)
         {
-            float y = walkableYs[i];
-            if (y <= pickedY + 0.02f)
-                continue;
-            if (y - pickedY > MaxSolidDeckThicknessMeters)
-                continue;
             if (!IsWithinSnapRange(serverY, y, tolerance))
-                continue;
-            if (y - serverY <= serverY - pickedY)
-                continue;
+                return;
+            if (y - pickedY > MaxSolidDeckThicknessMeters)
+                return;
             if (!found || y > bestDeck)
             {
                 bestDeck = y;
                 found = true;
             }
         }
+
+        float bestDeck = float.NegativeInfinity;
+        bool found = false;
+
+        if (pickedY < serverY - surfaceEpsilon)
+        {
+            // Downward snap onto geodata under a thin walk mesh; reject weak upward lifts (#2247).
+            for (int i = 0; i < walkableYs.Count; i++)
+            {
+                float y = walkableYs[i];
+                if (y <= serverY + surfaceEpsilon)
+                    continue;
+                if (y - serverY <= serverY - pickedY)
+                    continue;
+                tryDeckAbovePicked(y, ref bestDeck, ref found);
+            }
+        }
+        else if (pickedY <= serverY + NearTieDeltaMeters)
+        {
+            // Server at or slightly below nearest walkable (geodata quantization); step onto deck above (#2529).
+            for (int i = 0; i < walkableYs.Count; i++)
+            {
+                float y = walkableYs[i];
+                if (y <= pickedY + surfaceEpsilon)
+                    continue;
+                tryDeckAbovePicked(y, ref bestDeck, ref found);
+            }
+        }
+        else
+            return false;
 
         if (!found)
             return false;
