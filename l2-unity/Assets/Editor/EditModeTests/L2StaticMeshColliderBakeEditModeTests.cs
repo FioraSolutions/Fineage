@@ -298,6 +298,17 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
         Assert.IsNotNull(treeLeaf, "Oren_Darkelf_Leaf002_1.mat not found");
         Assert.IsFalse(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(treeLeaf),
             "Oren_Darkelf_Leaf002_1 (RoleTreeLeaf) must remain non-solid");
+
+        Material flameFinal = AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Resources/Data/Textures/FX_E_T/Materials/Default_Flame_Final.mat");
+        Material flameGlow = AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Resources/Data/Textures/FX_E_T/Materials/de_fire_glow_shader.mat");
+        Assert.IsNotNull(flameFinal, "Default_Flame_Final.mat");
+        Assert.IsNotNull(flameGlow, "de_fire_glow_shader.mat");
+        Assert.IsFalse(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(flameFinal),
+            "Default_Flame_Final (RoleFlameAdd) must not block solid collision");
+        Assert.IsFalse(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(flameGlow),
+            "de_fire_glow_shader (RoleFlameGlow) must not block solid collision");
     }
 
     [Test]

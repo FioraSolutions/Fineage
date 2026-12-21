@@ -55,9 +55,12 @@ RoleTreeLeaf = "tree_leaf"
 RoleDecoGrass = "deco_grass"
 RoleActor = "actor"
 RoleFlameAdd = "flame_add"
+RoleFlameGlow = "flame_glow"
 
 # World Flameset brazier cards (OB_Brighten + de_fire_ animation); L2/World/FlameAdd, not Ue2Chain.
 FLAME_ADD_SHADER_KEYS = frozenset({("fx_e_t", "default_flame_final")})
+# Brazier glow layer (Combiner FadeColor + OB_Translucent); Ue2Chain render, not walkable collision.
+FLAME_GLOW_SHADER_KEYS = frozenset({("fx_e_t", "de_fire_glow_shader")})
 
 BSP_POLY_TEXTURE = re.compile(r"Begin Polygon Texture=([A-Za-z0-9_]+)\.([A-Za-z0-9_.]+)")
 
@@ -513,6 +516,10 @@ def accumulate_roles() -> tuple[dict[tuple[str, str], str], list[tuple[str, str,
         if key in roles and roles[key] not in (RoleStaticMesh, RoleTreeLeaf, RoleFlameAdd):
             raise SystemExit(f"flame_add override conflicts with {roles[key]} for {key}")
         roles[key] = RoleFlameAdd
+    for key in FLAME_GLOW_SHADER_KEYS:
+        if key in roles and roles[key] not in (RoleStaticMesh, RoleTreeLeaf, RoleFlameAdd, RoleFlameGlow):
+            raise SystemExit(f"flame_glow override conflicts with {roles[key]} for {key}")
+        roles[key] = RoleFlameGlow
 
     world_cutout: list[tuple[str, str, str]] = []
     display, shader_rows = load_props_index()
@@ -557,7 +564,7 @@ def main(argv: list[str] | None = None) -> int:
         lines.append(f"{pkg_out}\t{name_out}\t{role}\n")
         emitted += 1
         role_counts[role] += 1
-        if role in (RoleStaticMesh, RoleTreeLeaf, RoleDecoGrass, RoleFlameAdd):
+        if role in (RoleStaticMesh, RoleTreeLeaf, RoleDecoGrass, RoleFlameAdd, RoleFlameGlow):
             if name_out in known_water_material_names():
                 omitted += 1
                 continue

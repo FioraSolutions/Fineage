@@ -61,7 +61,8 @@ public static class L2StaticMeshColliderBake
             {
                 if (string.Equals(role, L2StaticMeshMaterialRole.RoleTreeLeaf, StringComparison.Ordinal)
                     || string.Equals(role, L2StaticMeshMaterialRole.RoleDecoGrass, StringComparison.Ordinal)
-                    || string.Equals(role, L2StaticMeshMaterialRole.RoleFlameAdd, StringComparison.Ordinal))
+                    || string.Equals(role, L2StaticMeshMaterialRole.RoleFlameAdd, StringComparison.Ordinal)
+                    || string.Equals(role, L2StaticMeshMaterialRole.RoleFlameGlow, StringComparison.Ordinal))
                 {
                     return false;
                 }
@@ -95,7 +96,8 @@ public static class L2StaticMeshColliderBake
     {
         return string.Equals(role, L2StaticMeshMaterialRole.RoleTreeLeaf, StringComparison.Ordinal)
             || string.Equals(role, L2StaticMeshMaterialRole.RoleDecoGrass, StringComparison.Ordinal)
-            || string.Equals(role, L2StaticMeshMaterialRole.RoleFlameAdd, StringComparison.Ordinal);
+            || string.Equals(role, L2StaticMeshMaterialRole.RoleFlameAdd, StringComparison.Ordinal)
+            || string.Equals(role, L2StaticMeshMaterialRole.RoleFlameGlow, StringComparison.Ordinal);
     }
 
     /// <summary>

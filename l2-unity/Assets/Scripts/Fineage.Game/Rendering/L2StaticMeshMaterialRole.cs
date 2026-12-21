@@ -19,6 +19,8 @@ public static class L2StaticMeshMaterialRole
     public const string RoleActor = "actor";
     /// <summary>Flameset brazier cards (<c>OB_Brighten</c>, <c>de_fire_*</c> frames) use <see cref="FlameAddShaderName"/>.</summary>
     public const string RoleFlameAdd = "flame_add";
+    /// <summary>Flameset additive glow (<c>de_fire_glow_shader</c> combiner) — Ue2Chain render, no pawn-blocking shell.</summary>
+    public const string RoleFlameGlow = "flame_glow";
 
     public const string StaticMeshShaderName = "L2/World/StaticMeshModulate2X";
     public const string FlameAddShaderName = "L2/World/FlameAdd";
