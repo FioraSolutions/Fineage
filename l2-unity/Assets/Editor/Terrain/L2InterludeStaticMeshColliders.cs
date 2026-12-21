@@ -640,12 +640,14 @@ public static class L2InterludeStaticMeshColliders
                 string keptName = renderMesh.name + "_SolidCollider";
                 EditorUtility.CopySerialized(resolvedColliderMesh, existing);
                 existing.name = keptName;
+                MarkSolidColliderCacheMeshNonReadable(existing);
                 EditorUtility.SetDirty(existing);
             }
             return existing;
         }
         Mesh assetMesh = Object.Instantiate(resolvedColliderMesh);
         assetMesh.name = renderMesh.name + "_SolidCollider";
+        MarkSolidColliderCacheMeshNonReadable(assetMesh);
         AssetDatabase.CreateAsset(assetMesh, assetPath);
         AssetDatabase.SaveAssets();
         if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(assetMesh, out string assetGuid, out long _) || string.IsNullOrEmpty(assetGuid))
@@ -654,6 +656,16 @@ public static class L2InterludeStaticMeshColliders
             throw new System.InvalidOperationException("[Colliders] missing GUID for newly created " + assetPath);
         }
         return assetMesh;
+    }
+
+    /// <summary>
+    /// Serialized *_solid.asset meshes must stay non-readable (import policy solid-collider-cache).
+    /// </summary>
+    static void MarkSolidColliderCacheMeshNonReadable(Mesh mesh)
+    {
+        if (mesh == null)
+            return;
+        mesh.UploadMeshData(markNoLongerReadable: true);
     }
 
     static bool ColliderMeshesMatch(Mesh cached, Mesh expected)
