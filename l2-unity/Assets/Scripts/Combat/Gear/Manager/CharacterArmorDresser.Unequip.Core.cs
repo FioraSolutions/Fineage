@@ -125,6 +125,8 @@ public sealed partial class CharacterArmorDresser
             ItemSlot.legs => _legs,
             ItemSlot.gloves => _gloves,
             ItemSlot.feet => _feet,
+            ItemSlot.hat1 => _hat1,
+            ItemSlot.hat2 => _hat2,
             _ => default
         };
     }

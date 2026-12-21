@@ -25,6 +25,11 @@ class MusicBankUtilTests(unittest.TestCase):
         self.assertEqual(guess_ogg_category("T13_F"), "Interior")
         self.assertEqual(guess_ogg_category("NT_Speaking"), "City")
 
+    def test_special_field_tracks_ignore_duplicate_interior_ogg(self) -> None:
+        self.assertEqual(guess_ogg_category("S04_F"), "Special")
+        self.assertEqual(guess_ogg_category("S13_F"), "Special")
+        self.assertEqual(conventional_event_path("S04_F"), "event:/Music/Special/s04_f")
+
     def test_built_rows_resolve_s16_l_and_speaking_to_real_fmod_events(self) -> None:
         rows, _ = build_rows()
         by_track = {r["track"]: r["event_path"] for r in rows}

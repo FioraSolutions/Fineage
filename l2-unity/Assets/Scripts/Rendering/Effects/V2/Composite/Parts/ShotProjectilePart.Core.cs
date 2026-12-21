@@ -12,7 +12,8 @@ public sealed partial class ShotProjectilePart : CompositePart
         // Clock is ProjectileManager flytime (ProjectileFlightTimeCalculator at launch
         // distance), not castData.FlightTime / EffectCastDurationResolver (those only
         // shift the animation shoot: HitTime − FlightTime).
-        float flytime = ResolveLaunchFlytimeSeconds(instance, context, acceleration);
+        float flytime = ResolveLaunchFlytimeSeconds(
+            instance, context, acceleration, authoredFlyingTimeSec, catalogSpeedUuPerSec);
         if (settings != null)
         {
             settings.defaultLifeTime = flytime;
@@ -55,7 +56,9 @@ public sealed partial class ShotProjectilePart : CompositePart
     static float ResolveLaunchFlytimeSeconds(
         BaseEffect instance,
         EffectResolveContext context,
-        float accelUnity)
+        float accelUnity,
+        float authoredFlyingTimeSec,
+        float catalogSpeedUuPerSec)
     {
         if (instance == null || context == null || context.TargetTransform == null)
         {
@@ -65,7 +68,8 @@ public sealed partial class ShotProjectilePart : CompositePart
         Vector3 start = instance.transform.position;
         Vector3 aim = VectorWorldUtils.GetCollision(start, context.TargetTransform);
         float distance = Vector3.Distance(start, aim);
-        return ProjectileFlightTimeCalculator.CalculateL2AccelFlightTimeSeconds(distance, accelUnity);
+        return ProjectileFlightTimeCalculator.ResolveSkillProjectileFlightTimeSeconds(
+            distance, authoredFlyingTimeSec, catalogSpeedUuPerSec, accelUnity);
     }
 
     public override string Describe()

@@ -184,14 +184,39 @@ public static class NpcSpawnVisualGrounding
         return true;
     }
 
-    /// <summary>Persists prefab-local rig position so pooled NPCs restore before each spawn offset.</summary>
+    /// <summary>
+    /// Reapply active visual grounding offsets after an animation sample (same path as LateUpdate).
+    /// </summary>
+    public static void ReapplyAfterAnimation(GameObject go)
+    {
+        if (go == null)
+            return;
+        NpcVisualGroundOffsetBaseline[] baselines =
+            go.GetComponentsInChildren<NpcVisualGroundOffsetBaseline>(true);
+        for (int i = 0; i < baselines.Length; i++)
+            baselines[i].ReapplyAfterAnimation();
+    }
+
+    /// <summary>
+    /// Persists prefab-local rig position so pooled NPCs restore before each spawn offset, and
+    /// reapplies the vertical grounding offset in LateUpdate after the root Animator evaluates clip
+    /// position curves (e.g. *.ao m_PositionCurves = (0,0,0) in Wait/death clips, #2610/#2626).
+    /// </summary>
     sealed class NpcVisualGroundOffsetBaseline : MonoBehaviour
     {
         Vector3 _baselineLocalPosition;
+        Vector3 _lastAppliedLocalPosition;
+        float _localYOffset;
         bool _captured;
+        bool _hasOffset;
+        bool _hasLastApplied;
 
         public void Restore()
         {
+            _localYOffset = 0f;
+            _hasOffset = false;
+            _hasLastApplied = false;
+            enabled = false;
             if (!_captured)
                 return;
             transform.localPosition = _baselineLocalPosition;
@@ -205,7 +230,36 @@ public static class NpcSpawnVisualGrounding
                 _captured = true;
             }
 
-            transform.localPosition = _baselineLocalPosition + new Vector3(0f, localYOffset, 0f);
+            _localYOffset = localYOffset;
+            _hasOffset = Mathf.Abs(localYOffset) > 0.00001f;
+            Vector3 target = _baselineLocalPosition + new Vector3(0f, localYOffset, 0f);
+            transform.localPosition = target;
+            _lastAppliedLocalPosition = target;
+            _hasLastApplied = _hasOffset;
+            enabled = _hasOffset;
+        }
+
+        public void ReapplyAfterAnimation()
+        {
+            if (!_hasOffset)
+                return;
+
+            Vector3 current = transform.localPosition;
+            // Static (non-animated) children keep _lastAppliedLocalPosition across frames — skip to avoid drift.
+            // Animator-driven children (e.g. *.ao with constant (0,0,0) position curves) are reset before LateUpdate,
+            // so current differs from _lastAppliedLocalPosition and receives _localYOffset on top of the animated pose.
+            if (_hasLastApplied && (current - _lastAppliedLocalPosition).sqrMagnitude <= 1e-10f)
+                return;
+
+            current.y += _localYOffset;
+            transform.localPosition = current;
+            _lastAppliedLocalPosition = current;
+            _hasLastApplied = true;
+        }
+
+        void LateUpdate()
+        {
+            ReapplyAfterAnimation();
         }
     }
 }
