@@ -10,6 +10,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+_SCRIPTS = ROOT / "scripts"
+if str(_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS))
 ANIM_ROOT = ROOT / "l2-unity" / "Assets" / "Resources" / "Data" / "Animations"
 DT_DEFAULT = 1.0 / 24.0
 TIME_TOL = 1e-5
@@ -281,6 +284,15 @@ def process_file(path: Path) -> tuple[bool, int]:
     text, n = patch_section(text, "m_PositionCurves", False, dt)
     total += n
     text, n = patch_section(text, "m_ScaleCurves", False, dt)
+    total += n
+    from anim_clip_editor_sync import (
+        close_editor_float_loop_seams,
+        sync_editor_curves_from_native,
+    )
+
+    text, n = sync_editor_curves_from_native(text)
+    total += n
+    text, n = close_editor_float_loop_seams(text, dt)
     total += n
     if total == 0:
         return False, 0
