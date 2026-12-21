@@ -186,4 +186,23 @@ public sealed partial class NetSession
         if (_party != null) _party.ApplyAskJoinParty(dto);
         else AskJoinPartyApplyIncomingPacketServices.ApplyAskJoinParty(dto);
     }
+
+    internal void ApplyRelationChanged(RelationChangedNetMsg msg)
+    {
+        int objectId = msg.ObjectId;
+        int karma = msg.Karma;
+        byte pvpFlag = msg.PvpFlag;
+        QueueApplyIncomingPacketServices.QueueWorld(_ =>
+        {
+            World world = WorldApplyIncomingPacketServices.GameWorld;
+            if (world == null)
+                return;
+            Entity entity = world.GetEntityNoLockSync(objectId);
+            if (entity == null)
+                return;
+            PlayerSocialStatusApply.Apply(entity, karma, pvpFlag);
+            if (entity.Identity != null)
+                L2OverheadAnchor.Invalidate(entity.Identity.Id);
+        });
+    }
 }

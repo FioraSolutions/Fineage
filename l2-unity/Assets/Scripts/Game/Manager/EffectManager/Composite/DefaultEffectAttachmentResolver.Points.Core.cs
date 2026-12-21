@@ -40,6 +40,15 @@ public partial class DefaultEffectAttachmentResolver
             case EffectAttachmentPoint.TargetPosition:
                 anchor = root.position;
                 break;
+            case EffectAttachmentPoint.WorldHitPoint:
+                // Impact offsets relative to the cylinder are still measured from the pawn Location (cylinder center);
+                // until a hit point exists, anchor on the target body center like TargetCenter.
+                if (!ResolveTargetCenter(entity, root, out _, out anchor))
+                {
+                    return false;
+                }
+
+                break;
             default:
                 return false;
         }
