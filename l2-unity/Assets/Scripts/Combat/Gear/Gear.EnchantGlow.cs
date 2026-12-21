@@ -4,7 +4,11 @@ public partial class Gear
 {
     public void SyncEnchantGlows()
     {
-        PlayerAppearance appearance = ResolveAppearance();
+        SyncEnchantGlows(ResolveAppearance());
+    }
+
+    public void SyncEnchantGlows(PlayerAppearance appearance)
+    {
         int weaponEnchant = appearance != null ? appearance.WeaponEnchant : 0;
         int leftEnchant = SlotEnchant(appearance, 8);
 
@@ -51,7 +55,11 @@ public partial class Gear
 
         ItemEnchantGlowView view = hand.GetComponent<ItemEnchantGlowView>();
         if (view == null)
+        {
+            if (!placement.Present || !EnchantGlow.TryStyle(EnchantGlow.KindWeapon, enchantLevel, out _))
+                return;
             view = hand.gameObject.AddComponent<ItemEnchantGlowView>();
+        }
         view.ApplyWeapon(placement, enchantLevel);
     }
 

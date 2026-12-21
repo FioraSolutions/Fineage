@@ -35,6 +35,7 @@ public static partial class LobbyCharacterMap
             Sp = row.Sp,
             Karma = row.Karma,
             WeaponItemId = row.WeaponItemId,
+            WeaponEnchant = row.WeaponEnchant,
             Paperdoll = row.Paperdoll
         };
     }

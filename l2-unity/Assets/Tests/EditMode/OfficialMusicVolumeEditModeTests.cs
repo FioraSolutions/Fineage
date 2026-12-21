@@ -75,4 +75,61 @@ public class OfficialMusicVolumeEditModeTests
         Assert.IsFalse(OfficialBrushSolid.Contains(new Vector3(15, 5, 5), min, max, polys));
         Assert.IsFalse(OfficialBrushSolid.Contains(new Vector3(-1, 5, 5), min, max, polys));
     }
+
+    [Test]
+    public void Fmod_guard_rejects_non_null_path_with_zero_guid()
+    {
+        // In Unity Editor, EventReference.IsNull is false when Path is non-empty even if Guid is zero.
+        Assert.IsFalse(OfficialMusicFmodGuard.IsEventReferenceUsable(eventReferenceIsNull: false, guidIsNull: true));
+        Assert.IsFalse(OfficialMusicFmodGuard.IsResolved(eventReferenceIsNull: false, guidIsNull: true, studioEventAvailable: true));
+        Assert.IsFalse(OfficialMusicFmodGuard.IsResolved(eventReferenceIsNull: false, guidIsNull: false, studioEventAvailable: false));
+        Assert.IsTrue(OfficialMusicFmodGuard.IsResolved(eventReferenceIsNull: false, guidIsNull: false, studioEventAvailable: true));
+    }
+
+    [Test]
+    public void Playback_tracker_does_not_retry_failed_event_every_tick_in_same_volume()
+    {
+        var tracker = new OfficialMusicPlaybackTracker();
+        int attempts = 0;
+
+        for (int tick = 0; tick < 5; tick++)
+        {
+            bool started = tracker.TryTransition("17_25:MusicVolume_Shop", "event:/Music/Interior/s16_l", _ =>
+            {
+                attempts++;
+                return false;
+            });
+            Assert.IsFalse(started);
+        }
+
+        Assert.AreEqual(1, attempts, "Missing/failed FMOD event must not retry every tick inside the same volume");
+
+        bool moved = tracker.TryTransition("17_25:MusicVolume_Town", "event:/Music/17_25/17_25_talkingisland", _ =>
+        {
+            attempts++;
+            return true;
+        });
+        Assert.IsTrue(moved);
+        Assert.AreEqual(2, attempts);
+
+        Assert.IsTrue(tracker.Reset());
+        Assert.IsFalse(tracker.Reset());
+        tracker.TryTransition("17_25:MusicVolume_Shop", "event:/Music/Interior/s16_l", _ =>
+        {
+            attempts++;
+            return false;
+        });
+        Assert.AreEqual(3, attempts);
+    }
+
+    [Test]
+    public void Missing_town_music_error_throttle_emits_once_per_event_path()
+    {
+        AudioErrorThrottle.ClearForTests();
+        const string key = "town-missing:event:/Music/Interior/s16_l";
+        Assert.IsTrue(AudioErrorThrottle.TryEmit(key, 1f, once: true, out _));
+        Assert.IsFalse(AudioErrorThrottle.TryEmit(key, 2f, once: true, out _));
+        Assert.IsFalse(AudioErrorThrottle.TryEmit(key, 100f, once: true, out _));
+        AudioErrorThrottle.ClearForTests();
+    }
 }

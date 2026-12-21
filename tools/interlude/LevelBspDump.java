@@ -119,12 +119,32 @@ public class LevelBspDump {
                 if (levelExport == null)
                     throw new IllegalStateException("[LevelBsp] " + a[0] + " has no Level export; cannot read ULevel.Model");
                 if (model == null) {
-                    System.err.println("[LevelBsp] " + a[0]
-                        + " Level export has no Model reference; outdoor terrain-only maps bake authored BSP + sky only");
-                    Files.writeString(Path.of(a[1]), "");
-                    System.out.println("LevelBsp: 0 actors (0 polys), skipped 0 -> " + a[1]);
-                    return;
+                    // UE2 / L2 ULevel serializes Model in the binary body after ULevelBase
+                    // (two TTransArray<AActor*> actor lists + FURL), not as a tagged ObjectProperty.
+                    reader.moveTo(levelExport.pos);
+                    readProps.invoke(p);
+                    int dbNum1 = reader.readInt();
+                    reader.readInt(); // dbMax1
+                    for (int i = 0; i < dbNum1; i++) reader.readIndex();
+                    int dbNum2 = reader.readInt();
+                    reader.readInt(); // dbMax2
+                    for (int i = 0; i < dbNum2; i++) reader.readIndex();
+                    reader.readString(); // URL.Protocol
+                    reader.readString(); // URL.Host
+                    reader.readString(); // URL.Map
+                    reader.readString(); // URL.Portal
+                    int opCount = reader.readIndex();
+                    for (int i = 0; i < opCount; i++) reader.readString();
+                    reader.readInt(); // URL.Port
+                    reader.readInt(); // URL.Valid
+                    int modelRef = reader.readIndex();
+                    if (modelRef != 0) {
+                        Named mn = new ObjectReference(p, modelRef).get();
+                        if (mn instanceof ExportedObject eo) model = eo;
+                    }
                 }
+                if (model == null)
+                    throw new IllegalStateException("[LevelBsp] " + a[0] + " Level export has no Model reference");
                 if (brushModels.contains(model.name.name))
                     throw new IllegalStateException("[LevelBsp] " + a[0] + " Level.Model points at brush model "
                         + model.name.name + " instead of the compiled level BSP");

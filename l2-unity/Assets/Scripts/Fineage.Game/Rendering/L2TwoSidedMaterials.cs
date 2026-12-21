@@ -482,6 +482,8 @@ public static class L2TwoSidedMaterials
         }
         if (_byName.TryGetValue(key, out List<Source> list) && list.Count == 1)
         {
+            if (!IsChainCatalogKind(list[0].Kind))
+                return false;
             twoSided = EvaluateFlag(list[0]);
             return true;
         }
@@ -659,6 +661,9 @@ public static class L2TwoSidedMaterials
 
     static bool EvaluateFlag(Source source)
     {
+        // ue2-props-index StaticMesh / Materials rows name mesh assets, not Shader objects.
+        if (!IsChainCatalogKind(source.Kind))
+            return source.Flag;
         IReadOnlyDictionary<string, string> props = PropsForPackage(source.Package);
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(source.Package, source.Name, props);
         return eval.TwoSided;

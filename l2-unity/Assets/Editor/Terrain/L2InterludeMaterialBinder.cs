@@ -39,7 +39,7 @@ public static class L2InterludeMaterialBinder
     /// material gaps would surface as this tile's errors.</param>
     public static void Bind(IEnumerable<string> exportRoots, List<string> log, string tileScope = null)
     {
-        var roots = (exportRoots ?? Directory.GetDirectories(Path.Combine(RepoRoot, ".work"), "umodel-export-*"))
+        var roots = (exportRoots ?? GetDefaultExportRoots())
             .Where(Directory.Exists).ToList();
 
         HashSet<string> scope = null;
@@ -60,20 +60,7 @@ public static class L2InterludeMaterialBinder
         log.Add("textures copied into Assets: " + copied);
         if (copied > 0) AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
-        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var committedRoot in new[]
-        {
-            Path.Combine(Application.dataPath, "Resources", "Data", "Textures"),
-            Path.Combine(Application.dataPath, "Resources", "Data", "SysTextures"),
-        })
-        {
-            if (!Directory.Exists(committedRoot)) continue;
-            foreach (var f in Directory.GetFiles(committedRoot, "*.props.txt", SearchOption.AllDirectories))
-                props[Path.GetFileName(f).Replace(".props.txt", "")] = f;
-        }
-        foreach (var r in roots)
-            foreach (var f in Directory.GetFiles(r, "*.props.txt", SearchOption.AllDirectories))
-                props[Path.GetFileName(f).Replace(".props.txt", "")] = f;
+        var props = LoadPropsIndex(roots);
 
         var tex = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { TexRoot }))
@@ -240,11 +227,7 @@ public static class L2InterludeMaterialBinder
     [MenuItem("Shnok/0.2. [Interlude] Fix water / translucent StaticMesh materials")]
     public static void FixWaterMenu()
     {
-        string repo = RepoRoot;
-        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var r in Directory.GetDirectories(Path.Combine(repo, ".work"), "umodel-export-*"))
-            foreach (var f in Directory.GetFiles(r, "*.props.txt", SearchOption.AllDirectories))
-                props[Path.GetFileName(f).Replace(".props.txt", "")] = f;
+        var props = LoadPropsIndex(GetDefaultExportRoots());
         Debug.Log("[MatBinder] translucent (water) materials fixed: " + FixTranslucent(props));
         Debug.Log("[MatBinder] SpeedTree->Lit opaque shader mats fixed: " + FixSpeedTreeOpaque(props));
         Debug.Log("[MatBinder] collision-only shader mats: " + FixCollisionOnlyFromProps(props));
@@ -545,7 +528,42 @@ public static class L2InterludeMaterialBinder
 
     struct Info { public string tex; public bool cutout, twoSided; }
 
-    static readonly Regex Ref = new Regex(@"^\s*(Diffuse|Material|Texture|Material1|Material2|SelfIllumination|FallbackMaterial)\s*=\s*\w+'(?:[\w]+\.)*([\w]+)'", RegexOptions.Multiline);
+
+    static IEnumerable<string> GetDefaultExportRoots()
+    {
+        string workDir = Path.Combine(RepoRoot, ".work");
+        if (!Directory.Exists(workDir))
+            return Array.Empty<string>();
+        return Directory.GetDirectories(workDir, "umodel-export-*");
+    }
+
+    static Dictionary<string, string> LoadPropsIndex(IEnumerable<string> exportRoots)
+    {
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string committedRoot in new[]
+        {
+            Path.Combine(RepoRoot, "l2-unity", TexRoot),
+            Path.Combine(RepoRoot, "l2-unity", "Assets/Resources/Data/SysTextures"),
+        })
+        {
+            if (!Directory.Exists(committedRoot))
+                continue;
+            foreach (var f in Directory.GetFiles(committedRoot, "*.props.txt", SearchOption.AllDirectories))
+                props[Path.GetFileName(f).Replace(".props.txt", "")] = f;
+        }
+        if (exportRoots != null)
+        {
+            foreach (var r in exportRoots)
+            {
+                if (!Directory.Exists(r)) continue;
+                foreach (var f in Directory.GetFiles(r, "*.props.txt", SearchOption.AllDirectories))
+                    props[Path.GetFileName(f).Replace(".props.txt", "")] = f;
+            }
+        }
+        return props;
+    }
+
+    static readonly Regex Ref = new Regex(@"^\s*(Diffuse|Material|Texture|Material1|Material2|SelfIllumination|FallbackMaterial)\s*=\s*\w+'(?:[^'.\r\n]+\.)*([^'.\r\n]+)'", RegexOptions.Multiline);
 
     static Info Resolve(string name, Dictionary<string, string> props, Dictionary<string, List<string>> tex, int depth)
     {

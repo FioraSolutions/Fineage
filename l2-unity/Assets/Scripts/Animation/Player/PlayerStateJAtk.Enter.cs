@@ -49,9 +49,10 @@ public partial class PlayerStateJAtk
             swingEntity = world.GetEntityNoLockSync(objectId);
         if (swingEntity == null)
             swingEntity = DomainPacketServices.LocalPlayer;
-        if (swingEntity != null && CombatDiagHooks.IsMeleeEntity(swingEntity))
+        if (_rateFromSwingClip && swingEntity != null && CombatDiagHooks.IsMeleeEntity(swingEntity))
         {
-            string clipName = clipInfos != null && clipInfos.Length > 0 && clipInfos[0].clip != null
+            string clipName = clipInfos != null && clipInfos.Length > 0 && clipInfos[0].clip != null &&
+                PlayerBasicAttackAnim.IsSwingClipName(clipInfos[0].clip.name)
                 ? clipInfos[0].clip.name
                 : parameterName;
             CombatDiagHooks.OnAnimClip(

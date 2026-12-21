@@ -54,7 +54,12 @@ public sealed class EntityStunStars : MonoBehaviour
             quad.name = "star" + i;
             Collider collider = quad.GetComponent<Collider>();
             if (collider != null)
-                Destroy(collider);
+            {
+                if (Application.isPlaying)
+                    Destroy(collider);
+                else
+                    DestroyImmediate(collider);
+            }
             quad.transform.SetParent(transform, false);
             quad.transform.localScale = Vector3.one * StarSize;
 
@@ -77,7 +82,10 @@ public sealed class EntityStunStars : MonoBehaviour
         if (_sharedTexture == null)
             _sharedTexture = Resources.Load<Texture2D>(StarTexturePath);
         if (_sharedTexture == null)
+        {
+            Debug.LogError("[AVE_STUN] Missing retail stun star texture at Resources path '" + StarTexturePath + "'.");
             return null;
+        }
 
         // URP Particles/Unlit: _Blend 1 is additive, which is how the retail star mesh is drawn
         // (24-bit star texture with a black key — no per-pixel alpha needed).
@@ -85,7 +93,10 @@ public sealed class EntityStunStars : MonoBehaviour
         if (shader == null)
             shader = Shader.Find("Universal Render Pipeline/Unlit");
         if (shader == null)
+        {
+            Debug.LogError("[AVE_STUN] Cannot build stun star material: URP Particles/Unlit and URP Unlit shaders not found.");
             return null;
+        }
 
         Material material = new Material(shader);
         material.name = "AVE_StunStar";

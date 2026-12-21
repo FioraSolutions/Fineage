@@ -6,11 +6,23 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
     {
         int objectId = animator.GetInteger(AnimatorUtils.OBJECT_ID);
         if (!_rateFromSwingClip &&
-            PlayerBasicAttackAnim.TryGetSwingClipLength(animator, layerIndex, out float swingLen, out _))
+            PlayerBasicAttackAnim.TryGetSwingClipLength(animator, layerIndex, out float swingLen, out string swingClipName))
         {
             _linearPatkSpd = Animations.ApplyLinearMeleePAtkSpeed(
                 objectId, parameterName, swingLen);
             _rateFromSwingClip = true;
+            Entity swingEntity = WorldApplyPacketServices.GameWorld != null && objectId > 0
+                ? WorldApplyPacketServices.GameWorld.GetEntityNoLockSync(objectId)
+                : DomainPacketServices.LocalPlayer;
+            if (swingEntity != null && CombatDiagHooks.IsMeleeEntity(swingEntity))
+            {
+                CombatDiagHooks.OnAnimClip(
+                    swingEntity,
+                    !string.IsNullOrEmpty(swingClipName) ? swingClipName : parameterName,
+                    swingLen,
+                    _linearPatkSpd > 0.0001f ? _linearPatkSpd : 1f,
+                    _fullCycleMs);
+            }
         }
         if (_startTime >= 0f && _rateFromSwingClip)
             Animations.SetStatePAtkSpeed(objectId, _linearPatkSpd, "PlayerStateJAtk.Lifecycle.Core.cs");

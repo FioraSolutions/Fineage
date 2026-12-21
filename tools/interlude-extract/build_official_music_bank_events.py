@@ -1,24 +1,22 @@
 #!/usr/bin/env python3
-"""Regenerate official-music-bank-events.tsv from FMOD Music events + Music.bank verification.
+"""Regenerate official-music-bank-events.tsv from FMOD Music events + compiled bank GUID verification.
 
-Rows are only written for tracks that resolve to a confirmed Music.bank event stem
-(no invented events). Run after importing music and rebuilding Music.bank in FMOD Studio.
+Rows are only written for tracks that resolve to a real FMOD Music-bank event whose GUID is
+confirmed present in both Master.strings.bank and Music.bank (never invented conventional paths).
 """
 from __future__ import annotations
 
 import argparse
 import csv
-import shutil
 import sys
 from pathlib import Path
 
 from music_bank_util import (
     BANK_EVENTS_TSV,
+    MASTER_STRINGS_BANK,
     MUSIC_BANK,
-    bank_has_name,
-    conventional_event_path,
-    fmod_ogg_stem_categories,
-    iter_fmod_music_events,
+    bank_has_guid,
+    iter_fmod_music_event_specs,
     music_volume_track_names,
     musicinfo_unique_tracks,
 )
@@ -33,40 +31,47 @@ DOCS_TSV = (
 )
 
 
-def _index_fmod_events() -> dict[str, str]:
-    """Lowercase event leaf name -> full event path."""
+def _index_verified_fmod_events(
+    music_bank: bytes,
+    strings_bank: bytes,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Return (by_leaf, by_audio_stem) for real Music-bank events verified in both banks."""
     by_leaf: dict[str, str] = {}
-    for path, leaf in iter_fmod_music_events():
-        by_leaf[leaf.lower()] = path
-    return by_leaf
+    by_audio_stem: dict[str, str] = {}
+    for event_path, leaf, guid, stems in iter_fmod_music_event_specs():
+        if not bank_has_guid(music_bank, guid) or not bank_has_guid(strings_bank, guid):
+            continue
+        by_leaf.setdefault(leaf.lower(), event_path)
+        for stem in stems:
+            by_audio_stem.setdefault(stem.lower(), event_path)
+    return by_leaf, by_audio_stem
 
 
-def resolve_track(track: str, by_leaf: dict[str, str], bank: bytes) -> str | None:
+def resolve_track(
+    track: str,
+    by_leaf: dict[str, str],
+    by_audio_stem: dict[str, str],
+) -> str | None:
     stem = track.strip()
     if not stem:
         return None
     low = stem.lower()
-
-    if low in by_leaf and bank_has_name(bank, stem):
+    if low in by_leaf:
         return by_leaf[low]
-
-    if bank_has_name(bank, stem):
-        path = conventional_event_path(stem)
-        leaf = path.rsplit("/", 1)[-1]
-        if low in by_leaf and by_leaf[low] == path:
-            return path
-        # Bank contains the stem; conventional path is the Fineage contract until FMOD metadata catches up.
-        if leaf == low:
-            return path
+    if low in by_audio_stem:
+        return by_audio_stem[low]
     return None
 
 
 def build_rows() -> tuple[list[dict[str, str]], list[str]]:
     if not MUSIC_BANK.is_file():
         raise SystemExit(f"Missing Music.bank at {MUSIC_BANK}")
+    if not MASTER_STRINGS_BANK.is_file():
+        raise SystemExit(f"Missing Master.strings.bank at {MASTER_STRINGS_BANK}")
 
-    bank = MUSIC_BANK.read_bytes()
-    by_leaf = _index_fmod_events()
+    music_bank = MUSIC_BANK.read_bytes()
+    strings_bank = MASTER_STRINGS_BANK.read_bytes()
+    by_leaf, by_audio_stem = _index_verified_fmod_events(music_bank, strings_bank)
     rows: list[dict[str, str]] = []
     seen_paths: set[tuple[str, str]] = set()
 
@@ -78,7 +83,7 @@ def build_rows() -> tuple[list[dict[str, str]], list[str]]:
         rows.append({"track": track, "event_path": event_path})
 
     for track in sorted(musicinfo_unique_tracks()):
-        event_path = resolve_track(track, by_leaf, bank)
+        event_path = resolve_track(track, by_leaf, by_audio_stem)
         if not event_path:
             continue
         add(track, event_path)
@@ -88,7 +93,7 @@ def build_rows() -> tuple[list[dict[str, str]], list[str]]:
     missing_vol = [
         t
         for t in sorted(music_volume_track_names())
-        if resolve_track(t, by_leaf, bank) is None
+        if resolve_track(t, by_leaf, by_audio_stem) is None
     ]
     rows.sort(key=lambda r: (r["event_path"], r["track"]))
     return rows, missing_vol
@@ -134,11 +139,14 @@ def main() -> int:
         return 1
     tmp = BANK_EVENTS_TSV.with_suffix(".tsv.tmpcheck")
     write_tsv(tmp, rows)
-    if BANK_EVENTS_TSV.read_text(encoding="utf-8") != tmp.read_text(encoding="utf-8"):
-        print("official-music-bank-events.tsv is stale; run build_official_music_bank_events.py --write", file=sys.stderr)
-        tmp.unlink(missing_ok=True)
-        return 1
+    expected = tmp.read_text(encoding="utf-8")
     tmp.unlink(missing_ok=True)
+    if BANK_EVENTS_TSV.read_text(encoding="utf-8") != expected:
+        print("official-music-bank-events.tsv is stale; run build_official_music_bank_events.py --write", file=sys.stderr)
+        return 1
+    if DOCS_TSV.is_file() and DOCS_TSV.read_text(encoding="utf-8") != expected:
+        print("docs official-music-bank-events.tsv is stale; run build_official_music_bank_events.py --write", file=sys.stderr)
+        return 1
     return 0
 
 

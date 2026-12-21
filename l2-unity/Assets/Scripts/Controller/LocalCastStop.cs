@@ -80,6 +80,7 @@ public static class LocalCastStop
         if (machine == null)
             return;
 
+        string fromState = machine.State.ToString();
         if (machine.State == PlayerState.RUNNING || machine.State == PlayerState.WALKING)
             machine.NotifyEvent(Event.ARRIVED);
 
@@ -87,7 +88,7 @@ public static class LocalCastStop
 
         PlayerEntity local = DomainPacketServices.LocalPlayer;
         if (local != null)
-            CombatDiagHooks.OnChaseHaltForAttack(local, "halt-for-attack");
+            CombatDiagHooks.OnChaseHaltForAttack(local, "halt-for-attack", fromState);
     }
 }
 
