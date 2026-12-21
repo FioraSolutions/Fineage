@@ -6,7 +6,8 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// #2601: missing InterludeAnimResourceTake rows and bad weapon suffix must log loudly but never abort NPC bind/spawn.
+/// #2601: Interlude NPC locomotion catalog resolution, weapon-only town NPC stance normalization,
+/// and non-throwing missing-row diagnostics.
 /// </summary>
 public sealed class NpcSpawnAnimResourceTake2601EditModeTests
 {
@@ -48,6 +49,43 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
         StringAssert.Contains("walk_hand", clip.name.ToLowerInvariant());
     }
 
+    [TestCase("wait", "wait_1hs")]
+    [TestCase("walk", "walk_1hs")]
+    [TestCase("run", "run_1hs")]
+    [TestCase("atkwait", "atkwait_hand")]
+    public void TryLoadCreatureLocomotion_fighterguildTeacherMHuman_resolves_shipped_1hs_and_hand_takes(
+        string slot,
+        string expectedTakeFragment)
+    {
+        AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
+            "a_fighterguild_teacher_mhuman_m00",
+            "a_fighterguild_teacher_mhuman_m00",
+            "a_fighterguild_teacher_Mhuman_anim",
+            slot,
+            null);
+        Assert.IsNotNull(clip, "catalog must map plain " + slot + " to shipped take for a_fighterguild_teacher_Mhuman_anim");
+        StringAssert.Contains(expectedTakeFragment, clip.name.ToLowerInvariant());
+    }
+
+    [TestCase("a_fighterguild_teacher_fdarkelf_m00", "a_fighterguild_teacher_FDarkElf_anim", "wait")]
+    [TestCase("a_mageguild_teacher_fdarkelf_m00", "a_mageguild_teacher_FDarkElf_anim", "wait")]
+    [TestCase("a_wharfinger_mhuman_m00", "a_wharfinger_MHuman_anim", "wait")]
+    [TestCase("e_collector_teacher_mdwarf_m00", "e_collector_teacher_MDwarf_anim", "wait")]
+    public void TryLoadCreatureLocomotion_plainWait_with_1hs_only_shipped_take_resolves(
+        string folderStem,
+        string meshAnim,
+        string slot)
+    {
+        AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
+            folderStem,
+            folderStem,
+            meshAnim,
+            slot,
+            null);
+        Assert.IsNotNull(clip, "catalog must map plain " + slot + " to shipped *_1HS take for " + meshAnim);
+        StringAssert.Contains("wait_1hs", clip.name.ToLowerInvariant());
+    }
+
     [Test]
     public void TryLoadCreatureLocomotion_missingResourceTakeRow_logs_error_and_returns_null()
     {
@@ -55,38 +93,15 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
             LogType.Error,
             new Regex(
                 @"\[InterludeAnim\] clip missing InterludeAnimResourceTake catalog row missing.*"
-                + "animTweenSequence=run meshAnim=a_fighterguild_teacher_Mhuman_anim"));
+                + "animTweenSequence=atk01 meshAnim=a_fighterguild_teacher_Mhuman_anim"));
 
         AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
             "a_fighterguild_teacher_mhuman_m00",
             "a_fighterguild_teacher_mhuman_m00",
             "a_fighterguild_teacher_Mhuman_anim",
-            "run",
+            "atk01",
             null);
         Assert.IsNull(clip);
-    }
-
-    [Test]
-    public void NpcAnimationClipBinder_teacherMHuman_missingRunClip_does_not_throw()
-    {
-        var asset = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(
-            NpcOverrideFolder + "/a_fighterguild_teacher_MHuman_m00.overrideController");
-        if (asset == null)
-        {
-            Assert.Ignore("override controller not present in this checkout");
-            return;
-        }
-
-        AnimatorOverrideController oc = Object.Instantiate(asset);
-        try
-        {
-            Assert.DoesNotThrow(() =>
-                NpcAnimationClipBinder.BuildLocomotionOverride(oc, "a_fighterguild_teacher_mhuman_m00", null));
-        }
-        finally
-        {
-            Object.DestroyImmediate(oc);
-        }
     }
 
     [TestCase("pixy_anim")]
@@ -98,10 +113,77 @@ public sealed class NpcSpawnAnimResourceTake2601EditModeTests
         Assert.IsNull(NpcAnimationClipBinder.NormalizeWeaponSuffixForMesh(meshAnim, "hand", AnimTweenTable.Instance));
     }
 
-    [TestCase("a_fighterguild_master_MHuman_anim")]
-    public void NormalizeWeaponSuffix_unknownHandOnWeaponOnlyNpc_keeps_suffix(string meshAnim)
+    [TestCase("gremlin_m00", "gremlin_anim")]
+    [TestCase("a_teleporter_fhuman_m00", "a_teleporter_FHuman_anim")]
+    public void TryLoadCreatureLocomotion_gremlinAndTeleporter_withNormalizedHandSuffix_loads_wait_walk_run(
+        string folderStem,
+        string meshAnim)
     {
-        Assert.AreEqual("hand", NpcAnimationClipBinder.NormalizeWeaponSuffixForMesh(meshAnim, "hand", AnimTweenTable.Instance));
+        string effective = NpcAnimationClipBinder.NormalizeWeaponSuffixForMesh(meshAnim, "hand", AnimTweenTable.Instance);
+        Assert.IsNull(effective);
+        foreach (string slot in new[] { "wait", "walk", "run" })
+        {
+            AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
+                folderStem,
+                folderStem,
+                meshAnim,
+                slot,
+                effective);
+            Assert.IsNotNull(clip, meshAnim + " " + slot + " must load");
+        }
+    }
+
+    [TestCase("a_fighterguild_master_MHuman_anim", null)]
+    [TestCase("a_fighterguild_master_MHuman_anim", "")]
+    [TestCase("a_fighterguild_master_MHuman_anim", "hand")]
+    [TestCase("a_common_peopleA_MHuman_anim", null)]
+    [TestCase("a_common_peopleA_MHuman_anim", "hand")]
+    [TestCase("a_maidB_FHuman_anim", null)]
+    [TestCase("a_teleporter_FElf_anim", "hand")]
+    [TestCase("a_guard_MHuman_anim", null)]
+    public void NormalizeWeaponSuffix_unarmedOrHandOnWeaponOnlyNpc_falls_back_to_1hs(
+        string meshAnim,
+        string weaponSuffix)
+    {
+        Assert.AreEqual(
+            "1hs",
+            NpcAnimationClipBinder.NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, AnimTweenTable.Instance));
+    }
+
+    [TestCase("a_fighterguild_master_MHuman_anim", "bow", "bow")]
+    [TestCase("a_fighterguild_master_MHuman_anim", "pole", "pole")]
+    [TestCase("a_fighterguild_master_MHuman_anim", "1hs", "1hs")]
+    [TestCase("a_fighterguild_master_MHuman_anim", "dual", "dual")]
+    public void NormalizeWeaponSuffix_explicitWeaponOnWeaponOnlyNpc_preserves_stance(
+        string meshAnim,
+        string weaponSuffix,
+        string expected)
+    {
+        Assert.AreEqual(
+            expected,
+            NpcAnimationClipBinder.NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, AnimTweenTable.Instance));
+    }
+
+    [Test]
+    public void TryLoadCreatureLocomotion_fighterguildMasterMHuman_normalizedUnarmed_loads_1hs_locomotion()
+    {
+        string effective = NpcAnimationClipBinder.NormalizeWeaponSuffixForMesh(
+            "a_fighterguild_master_MHuman_anim",
+            "hand",
+            AnimTweenTable.Instance);
+        Assert.AreEqual("1hs", effective);
+
+        foreach (string slot in new[] { "wait", "walk", "run", "atkwait", "atk01" })
+        {
+            AnimationClip clip = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
+                "a_fighterguild_master_mhuman_m00",
+                "a_fighterguild_master_mhuman_m00",
+                "a_fighterguild_master_MHuman_anim",
+                slot,
+                effective);
+            Assert.IsNotNull(clip, "a_fighterguild_master_MHuman_anim " + slot + " (1hs) must load");
+            StringAssert.Contains("_1hs", clip.name.ToLowerInvariant());
+        }
     }
 
     [Test]
