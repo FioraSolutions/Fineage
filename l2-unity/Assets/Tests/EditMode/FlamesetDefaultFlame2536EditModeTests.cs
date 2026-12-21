@@ -146,7 +146,7 @@ public sealed class FlamesetDefaultFlame2536EditModeTests
         Assert.Greater(checkedFlame01, 1500,
             "Expected >1500 Default_Flame01 renderers across maps (via L2StaticMeshActorRef), found " + checkedFlame01);
         Assert.AreEqual(0, failures.Count,
-            "Broken Flameset material slots:\n" + string.Join("\n", failures.GetRange(0, Mathf.Min(20, failures.Count)));
+            "Broken Flameset material slots:\n" + string.Join("\n", failures.GetRange(0, Mathf.Min(20, failures.Count))));
     }
 
     static string DescribeMaterialSlots(Material[] slots)
