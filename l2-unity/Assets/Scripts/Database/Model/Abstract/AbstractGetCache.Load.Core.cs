@@ -29,6 +29,7 @@ public abstract partial class AbstractGetCache
             case "dropitemstex": return "DropItemsTex";
             case "lineagenpcstex": return "LineageNpcsTex";
             case "lineageweaponstex": return "LineageWeaponsTex";
+            case "lineageaccessorytex": return "LineageAccessoryTex";
             default:
                 return char.ToUpperInvariant(folder[0]) + folder.Substring(1);
         }

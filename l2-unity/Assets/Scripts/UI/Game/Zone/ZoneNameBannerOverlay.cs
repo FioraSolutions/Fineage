@@ -1,20 +1,26 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 
-/// <summary>Center-top zone/town name banner (Interlude ExShowScreenMessage-style fade).</summary>
+/// <summary>
+/// Interlude <c>ZoneTitleWnd</c>: zone name centered horizontally at about one fifth of the screen height,
+/// light text over a dark offset copy (<c>textZoneNameBack</c> / <c>textZoneNameFront</c>), shown for 4 s with
+/// a soft fade. Never blocks clicks.
+/// </summary>
 public sealed class ZoneNameBannerOverlay : MonoBehaviour
 {
-    const float FadeInSeconds = 0.35f;
-    const float HoldSeconds = 2.5f;
-    const float FadeOutSeconds = 0.8f;
+    static readonly Color FrontColor = new Color(0.86f, 0.86f, 0.84f, 1f);
+    static readonly Color BackColor = new Color(0f, 0f, 0f, 1f);
+    const int FontSize = 26;
 
     static ZoneNameBannerOverlay _instance;
     UIDocument _document;
-    Label _label;
-    float _phaseEnd;
-    int _phase;
+    VisualElement _root;
+    Label _front;
+    Label _back;
+    readonly ZoneTitleFadeState _fade = new ZoneTitleFadeState();
 
     public static ZoneNameBannerOverlay Instance => _instance;
+    public ZoneTitleFadeState Fade => _fade;
 
     void Awake()
     {
@@ -33,81 +39,85 @@ public sealed class ZoneNameBannerOverlay : MonoBehaviour
             _instance = null;
     }
 
-    void EnsureUi()
+    bool EnsureUi()
     {
-        if (_label != null)
-            return;
-        _document = GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
-        var root = new VisualElement { name = "ZoneNameBannerRoot" };
-        root.style.position = Position.Absolute;
-        root.style.left = 0;
-        root.style.right = 0;
-        root.style.top = 72;
-        root.style.flexDirection = FlexDirection.Row;
-        root.style.justifyContent = Justify.Center;
-        root.pickingMode = PickingMode.Ignore;
-        _document.rootVisualElement.Add(root);
+        if (_front != null)
+            return true;
+        _document = GetComponent<UIDocument>();
+        if (_document == null)
+            _document = gameObject.AddComponent<UIDocument>();
+        if (_document.rootVisualElement == null)
+        {
+            Debug.LogError("[ZoneTitle] UIDocument on " + gameObject.name + " has no rootVisualElement (PanelSettings missing) — zone title not shown.");
+            return false;
+        }
 
-        _label = new Label { name = "ZoneNameBanner" };
-        _label.style.fontSize = 22;
-        _label.style.unityFontStyleAndWeight = FontStyle.Bold;
-        _label.style.color = new Color(0.95f, 0.92f, 0.75f, 0f);
-        _label.style.unityTextAlign = TextAnchor.MiddleCenter;
-        _label.style.display = DisplayStyle.None;
-        root.Add(_label);
+        _root = new VisualElement { name = "ZoneTitleWnd" };
+        _root.style.position = Position.Absolute;
+        _root.style.left = 0;
+        _root.style.right = 0;
+        _root.style.top = Length.Percent(20);
+        _root.style.alignItems = Align.Center;
+        _root.pickingMode = PickingMode.Ignore;
+        _root.style.display = DisplayStyle.None;
+        _document.rootVisualElement.Add(_root);
+
+        var holder = new VisualElement { name = "ZoneTitleHolder" };
+        holder.pickingMode = PickingMode.Ignore;
+        _root.Add(holder);
+
+        _back = MakeLabel("textZoneNameBack", BackColor);
+        _back.style.position = Position.Absolute;
+        _back.style.left = 2;
+        _back.style.top = 2;
+        _front = MakeLabel("textZoneNameFront", FrontColor);
+        holder.Add(_back);
+        holder.Add(_front);
+        return true;
     }
 
-    public void Show(string townName)
+    static Label MakeLabel(string name, Color color)
     {
-        if (string.IsNullOrEmpty(townName))
+        var l = new Label { name = name };
+        l.pickingMode = PickingMode.Ignore;
+        l.style.fontSize = FontSize;
+        l.style.unityFontStyleAndWeight = FontStyle.Bold;
+        l.style.unityTextAlign = TextAnchor.MiddleCenter;
+        l.style.whiteSpace = WhiteSpace.NoWrap;
+        l.style.color = color;
+        return l;
+    }
+
+    public void Show(string zoneName)
+    {
+        if (string.IsNullOrEmpty(zoneName))
         {
-            Debug.LogError("[ZoneNameBanner] Show called with empty town name");
+            Debug.LogError("[ZoneTitle] Show called with empty zone name");
             return;
         }
 
-        EnsureUi();
-        _label.text = townName;
-        _label.style.display = DisplayStyle.Flex;
-        _phase = 0;
-        _phaseEnd = Time.unscaledTime + FadeInSeconds;
-        _label.style.color = new Color(0.95f, 0.92f, 0.75f, 0f);
+        if (!EnsureUi())
+            return;
+        _front.text = zoneName;
+        _back.text = zoneName;
+        _fade.Begin();
+        _root.style.display = DisplayStyle.Flex;
+        ApplyAlpha(0f);
     }
 
     void Update()
     {
-        if (_label == null || _label.style.display == DisplayStyle.None)
+        if (_root == null || !_fade.Visible)
             return;
-
-        float now = Time.unscaledTime;
-        if (now >= _phaseEnd)
+        float alpha = _fade.Advance(Time.unscaledDeltaTime);
+        if (!_fade.Visible)
         {
-            _phase++;
-            if (_phase == 1)
-                _phaseEnd = now + HoldSeconds;
-            else if (_phase == 2)
-                _phaseEnd = now + FadeOutSeconds;
-            else
-            {
-                _label.style.display = DisplayStyle.None;
-                return;
-            }
+            _root.style.display = DisplayStyle.None;
+            return;
         }
 
-        float t = Mathf.Clamp01(1f - (_phaseEnd - now) / PhaseDuration(_phase));
-        float alpha = _phase switch
-        {
-            0 => t,
-            1 => 1f,
-            _ => 1f - t,
-        };
-        _label.style.color = new Color(0.95f, 0.92f, 0.75f, alpha);
+        ApplyAlpha(alpha);
     }
 
-    static float PhaseDuration(int phase) =>
-        phase switch
-        {
-            0 => FadeInSeconds,
-            1 => HoldSeconds,
-            _ => FadeOutSeconds,
-        };
+    void ApplyAlpha(float alpha) => _root.style.opacity = alpha;
 }
