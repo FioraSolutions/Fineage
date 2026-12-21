@@ -43,6 +43,15 @@ public sealed class SkillVisualCatalog
     readonly Dictionary<string, List<UskAction>> _h5ByClass =
         new Dictionary<string, List<UskAction>>(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> _h5Classes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, PlacementShotMotion> _placementShotByAsset =
+        new Dictionary<string, PlacementShotMotion>(StringComparer.OrdinalIgnoreCase);
+
+    struct PlacementShotMotion
+    {
+        public float FlyingTime;
+        public float Speed;
+        public float AccSpeed;
+    }
 
     public int SkillCount => _descBySkillLevel.Count;
 
@@ -114,6 +123,7 @@ public sealed class SkillVisualCatalog
             return false;
         if (!parsed.LoadH5Placement(h5PlacementText, out error))
             return false;
+        parsed.OverlayH5ShotMotionFromPlacement();
         if (parsed._descBySkillLevel.Count == 0 || parsed._byClass.Count == 0)
         {
             error = "skill visual tables parsed no rows";
@@ -370,7 +380,7 @@ public sealed class SkillVisualCatalog
         for (int i = 0; i < rows.Count; i++)
         {
             UskAction flying = rows[i];
-            if (!IsFlyingShotShape(flying) || flying.FlyingTime > 0f)
+            if (!IsFlyingShotShape(flying) || flying.FlyingTime > 0f || flying.Speed > 0f)
                 continue;
             result.MissingAssets.Add(
                 "phase:shot missing field=FlyingTime effect=" + (flying.AssetKey ?? string.Empty));
@@ -413,7 +423,7 @@ public sealed class SkillVisualCatalog
                 continue;
             }
 
-            if (IsFlyingShotShape(row) && row.FlyingTime <= 0f)
+            if (IsFlyingShotShape(row) && row.FlyingTime <= 0f && row.Speed <= 0f)
                 continue;
 
             bool present = hasAsset != null && hasAsset(row.AssetKey);
@@ -511,10 +521,13 @@ public sealed class SkillVisualCatalog
 
     static bool IsProjectile(UskAction row, float flyingTime)
     {
-        if (flyingTime <= 0f || row.OnTarget || !string.Equals(row.Phase, "shot", StringComparison.Ordinal))
+        if (row.OnTarget || !string.Equals(row.Phase, "shot", StringComparison.Ordinal))
             return false;
 
-        return IsFlyingEffect(row);
+        if (!IsFlyingEffect(row))
+            return false;
+
+        return flyingTime > 0f || row.FlyingTime > 0f || row.Speed > 0f;
     }
 
     static bool TryMapPhase(
@@ -1058,6 +1071,7 @@ public sealed class SkillVisualCatalog
             }
 
             classRows.Add(row);
+            RecordPlacementShotMotion(row);
 
             string previous;
             if (!_classByObjectName.TryGetValue(objectName, out previous))
@@ -1180,6 +1194,49 @@ public sealed class SkillVisualCatalog
     /// H5 LineageSkillEffect.u placement dump (#2311). One row per L2EffectEmitter; a class without emitters has one row
     /// with an empty phase. An empty cell is a property the object does not serialize, so it holds the class default.
     /// </summary>
+    void RecordPlacementShotMotion(UskAction row)
+    {
+        if (row == null || string.IsNullOrEmpty(row.AssetKey))
+            return;
+        if (!string.Equals(row.Phase, "shot", StringComparison.Ordinal))
+            return;
+        if (row.FlyingTime <= 0f && row.Speed <= 0f && row.AccSpeed <= 0f)
+            return;
+
+        _placementShotByAsset[row.AssetKey] = new PlacementShotMotion
+        {
+            FlyingTime = row.FlyingTime,
+            Speed = row.Speed,
+            AccSpeed = row.AccSpeed
+        };
+    }
+
+    /// <summary>
+    /// H5 emitter dumps omit Speed/AccSpeed; copy them from skill-effect-placement for the same shot asset.
+    /// </summary>
+    void OverlayH5ShotMotionFromPlacement()
+    {
+        foreach (KeyValuePair<string, List<UskAction>> entry in _h5ByClass)
+        {
+            List<UskAction> rows = entry.Value;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                UskAction row = rows[i];
+                if (!string.Equals(row.Phase, "shot", StringComparison.Ordinal) || !IsFlyingEffect(row))
+                    continue;
+
+                PlacementShotMotion motion;
+                if (!_placementShotByAsset.TryGetValue(row.AssetKey ?? string.Empty, out motion))
+                    continue;
+
+                if (row.Speed <= 0f && motion.Speed > 0f)
+                    row.Speed = motion.Speed;
+                if (row.AccSpeed <= 0f && motion.AccSpeed > 0f)
+                    row.AccSpeed = motion.AccSpeed;
+            }
+        }
+    }
+
     bool LoadH5Placement(string text, out string error)
     {
         error = null;

@@ -185,6 +185,24 @@ public static class NetBypass
     /// sent, so a bypass that still carries <c>%name%</c> means the page reached the client unexpanded.
     /// Returns the first such placeholder, or null.
     /// </summary>
+    /// <summary>
+    /// When non-null, <see cref="NetSession.SendNpcLink"/> must not send and should log this Error string.
+    /// </summary>
+    public static string ValidateOutboundOrError(int npcObjectId, string command)
+    {
+        if (string.IsNullOrWhiteSpace(command))
+            return "[Net] bypass not sent to npc " + npcObjectId + ": empty bypass command.";
+        string placeholder = FindUnexpandedPlaceholder(command);
+        if (placeholder != null)
+        {
+            return "[Net] bypass '" + command + "' to npc " + npcObjectId +
+                " not sent: unexpanded placeholder " + placeholder +
+                " (the zone must expand html template tokens before sending the page).";
+        }
+
+        return null;
+    }
+
     public static string FindUnexpandedPlaceholder(string command)
     {
         if (string.IsNullOrEmpty(command))

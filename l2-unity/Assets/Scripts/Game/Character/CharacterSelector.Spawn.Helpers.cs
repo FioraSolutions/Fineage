@@ -12,6 +12,14 @@ public partial class CharacterSelector
         CharacterCreator creator = LoginPacketServices.Creator;
         if (creator == null)
             return;
+        if (info.Appreance != null && info.Appreance.WeaponEnchant == 0 && info.EnchantId > 0)
+        {
+            int weaponEnchant = EnchantGlow.Cap(info.EnchantId);
+            info.Appreance.WeaponEnchant = weaponEnchant;
+            if (info.Appreance.SlotEnchant == null || info.Appreance.SlotEnchant.Length < NetPaperdoll.Count)
+                info.Appreance.SlotEnchant = new int[NetPaperdoll.Count];
+            info.Appreance.SlotEnchant[NetPaperdoll.RightHand] = weaponEnchant;
+        }
         GameObject pawnObject = creator.CreatePawnInterlude(info.CharacterRaceAnimation, info.Appreance);
         if (pawnObject == null)
         {

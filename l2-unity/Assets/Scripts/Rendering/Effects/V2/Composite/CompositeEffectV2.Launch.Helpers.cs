@@ -89,8 +89,11 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
             }
 
             Vector3 aim = VectorWorldUtils.GetCollision(start, _context.TargetTransform);
-            float flight = ProjectileFlightTimeCalculator.CalculateL2AccelFlightTimeSeconds(
-                Vector3.Distance(start, aim));
+            float flight = ProjectileFlightTimeCalculator.ResolveSkillProjectileFlightTimeSeconds(
+                Vector3.Distance(start, aim),
+                shot.authoredFlyingTimeSec,
+                shot.catalogSpeedUuPerSec,
+                shot.acceleration);
             float impactAt =
                 _castData.AnimationShotAtSeconds +
                 flight +

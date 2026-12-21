@@ -33,8 +33,8 @@ public partial class Entity : MonoBehaviour, IWorldEntity
     public EntityActionSlot ActionSlot { get { return _actionSlot; } }
 
     /// <summary>
-    /// This pawn's cast data, created once with the pawn (the one creation site; never null, never replaced) and filled
-    /// only by <see cref="ApplyCastTiming"/>. Not in Awake: <see cref="PlayerEntity"/> hides Entity.Awake.
+    /// This pawn's cast data, created once with the pawn (field initializer; never null, never replaced) and filled
+    /// only by <see cref="ApplyCastTiming"/>.
     /// </summary>
     protected readonly MagicCastData _castData = new MagicCastData();
     protected NetworkAnimationController _networkAnimationReceive;
