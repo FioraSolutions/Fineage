@@ -97,10 +97,17 @@ public sealed class WeaponHeroGlowAttachmentEditModeTests
         foreach (int itemId in nonHeroIds)
         {
             Assert.IsTrue(rows.TryGetValue(itemId, out string[] cols), "Missing weapongrp row for itemId=" + itemId);
-            Assert.IsFalse(
-                WeaponHeroEffect.TryParseInterludeRow(cols, out bool isHero, out _, out _),
-                "Non-hero weapon itemId=" + itemId + " should not parse as hero weapon");
+            bool parsed = WeaponHeroEffect.TryParseInterludeRow(cols, out bool isHero, out var right, out _);
             Assert.IsFalse(isHero, "Non-hero weapon itemId=" + itemId + " must have isHero=false");
+            if (itemId is 6364 or 6371)
+            {
+                Assert.IsTrue(parsed, "c_u eff rows should parse attachment metadata for itemId=" + itemId);
+                Assert.IsTrue(right.Present, "Expected effA on itemId=" + itemId);
+            }
+            else
+            {
+                Assert.IsFalse(parsed, "Non-hero weapon without effA itemId=" + itemId + " should not parse");
+            }
         }
     }
 
