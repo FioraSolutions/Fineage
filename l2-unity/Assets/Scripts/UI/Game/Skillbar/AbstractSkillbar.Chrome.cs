@@ -5,6 +5,8 @@ public abstract partial class AbstractSkillbar
     protected void PaintInterludeHudChrome()
     {
         bool vertical = _windowEle?.ClassListContains("skillbar-vertical") == true;
+        if (!vertical && _windowEle?.ClassListContains("skillbar-horizontal") == true)
+            InterludeHudLeftFrameRail.ApplyShortcutWndHorizontalRootLayout(_windowEle);
 
         // Each edge is painted by exactly one mechanism, chosen by which original it mirrors.
         // The vertical shortcut is a whole-panel image in the xdat (ShortcutWndVertical, backTex

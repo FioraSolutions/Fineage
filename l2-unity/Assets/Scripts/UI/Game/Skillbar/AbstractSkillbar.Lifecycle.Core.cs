@@ -23,10 +23,11 @@ public abstract partial class AbstractSkillbar
         yield return new WaitForEndOfFrame();
 
         VisualElement dragArea = _windowEle.Q<VisualElement>("DragArea");
-        dragArea.AddManipulator(new DragManipulator(
+        InterludeHudLeftFrameRail.WireDragHandle(
             dragArea,
             _skillbarWindow,
-            () => SkillbarPacketServices.Skillbar?.PersistPosition()));
+            GetType().Name,
+            () => SkillbarPacketServices.Skillbar?.PersistPosition());
 
         for (int i = 1; i <= 12; i++)
         {

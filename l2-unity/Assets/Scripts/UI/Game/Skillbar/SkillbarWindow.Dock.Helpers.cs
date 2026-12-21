@@ -33,7 +33,7 @@ public partial class SkillbarWindow
 
         float parentWidth = ResolveParentWidth();
         float parentHeight = ResolveParentHeight();
-        float barWidth = _windowEle.resolvedStyle.width > 1f ? _windowEle.resolvedStyle.width : 500f;
+        float barWidth = _windowEle.resolvedStyle.width > 1f ? _windowEle.resolvedStyle.width : InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx;
         float barHeight = _windowEle.resolvedStyle.height > 1f ? _windowEle.resolvedStyle.height : 46f;
         if (!IsOnScreen(left, top, barWidth, barHeight, parentWidth, parentHeight))
             return;
