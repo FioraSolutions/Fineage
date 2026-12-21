@@ -16,5 +16,8 @@ public class MapGenerationData {
     public bool generateDecoLayers = true;
     public bool generateStaticMeshes = true;
     public bool generateBrushes = true;
+    /// <summary>Required when <see cref="generateStaticMeshes"/> is true.</summary>
+    public float meshLocalYawFixDegrees;
+    public bool meshLocalYawFixSpecified;
 }
 #endif
