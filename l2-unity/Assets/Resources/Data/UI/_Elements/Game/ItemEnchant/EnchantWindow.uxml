@@ -1,39 +1,8 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xmlns="UnityEngine.UIElements" editor-extension-mode="False">
-    <ui:Template name="WindowTemplate" src="project://database/Assets/Resources/Data/UI/_Elements/Template/WindowTemplate.uxml?fileID=9197481963319205126&amp;guid=57919e48a99c2de4787ca2b8810527ea&amp;type=3#WindowTemplate" />
-    <Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
-    <!-- Interlude ItemEnchantWnd (interface.xdat): 256x401, itemenchant_back, ItemWnd 240x318 @ (9,48), btnOK/btnCancel -->
-    <ui:Instance name="WindowTemplate" template="WindowTemplate" style="overflow: hidden; width: 256px; height: 401px; bottom: 0; position: absolute; flex-grow: 0; flex-shrink: 0;">
-        <AttributeOverrides element-name="windows-name-label" text="Item Enchant" />
-        <ui:GroupBox name="background" style="position: absolute; margin: 0; padding: 0; width: 256px; height: 401px; top: 38px; left: 0; align-items: stretch; justify-content: flex-start;">
-            <ui:VisualElement name="Back_Image" style="position: absolute; left: 0; top: 0; width: 256px; height: 401px; background-image: resource(&apos;Data/UI/Inventory/itemenchant_back&apos;); -unity-background-scale-mode: stretch-to-fill;" />
-        </ui:GroupBox>
-        <ui:GroupBox name="content" style="margin: 0; padding: 0; position: absolute; top: 48px; left: 9px; width: 240px; height: 318px; align-items: center; justify-content: center;">
-            <ui:GroupBox name="body" style="margin: 0; padding: 0; align-self: center; align-items: center; width: 100%; height: 100%;">
-                <ui:GroupBox name="itemBox" style="margin: 0; padding: 0; flex-direction: row; align-self: center; justify-content: center; align-items: center; width: 100%; height: 100%;">
-                    <ui:GroupBox name="slot1" style="display: none; width: 36px; height: 36px;" />
-                    <ui:GroupBox name="slot2" style="margin: 0; padding: 0; width: 240px; height: 318px; align-items: center; justify-content: center;" />
-                </ui:GroupBox>
-                <ui:GroupBox name="textBox" style="margin: 0; padding: 0; display: flex; position: absolute; top: -18px; left: 2px; height: 20px;">
-                    <ui:Label text="Place an item to be enchanted." name="textLabel" style="white-space: normal; margin: 0; padding: 0; color: rgb(220, 220, 220); font-size: 11px;" />
-                </ui:GroupBox>
-            </ui:GroupBox>
-            <ui:GroupBox name="footer" style="margin: 0; padding: 0; position: absolute; bottom: -52px; left: 0; width: 240px; height: 30px; align-items: center; justify-content: center;">
-                <ui:GroupBox name="pb" style="display: none; height: 0;" />
-                <ui:GroupBox name="buttons" style="flex-direction: row; margin: 0; padding: 0; align-self: center;">
-                    <ui:Button text="OK" name="StartButton" class="l2-button" style="height: 23px; width: 76px; margin-right: 4px; background-color: rgba(188, 188, 188, 0);">
-                        <ui:VisualElement name="ButtonBg" class="l2-button-bg" />
-                        <ui:Label text="OK" name="ButtonLabel" picking-mode="Ignore" class="button-label" />
-                    </ui:Button>
-                    <ui:Button text="Cancel" name="CancelButton" class="l2-button" style="height: 23px; width: 76px; background-color: rgba(188, 188, 188, 0);">
-                        <ui:VisualElement name="ButtonBg" class="l2-button-bg" />
-                        <ui:Label text="Cancel" name="ButtonLabel" picking-mode="Ignore" class="button-label" />
-                    </ui:Button>
-                </ui:GroupBox>
-            </ui:GroupBox>
-        </ui:GroupBox>
-        <ui:VisualElement name="animelement" style="width: 216px; height: 216px; position: absolute; align-self: center; display: none; background-image: resource(&apos;Data/UI/Enchant/loading_anim/ItemEnchant_DF_Effect_Loading_33&apos;); top: 18%;" />
-        <ui:VisualElement name="Back_Pb" style="display: none;" />
-        <ui:VisualElement name="ProgressGauge" style="display: none;" />
-        <ui:VisualElement name="ProgressBg" style="display: none;" />
-    </ui:Instance>
-</ui:UXML>
+<engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <!--
+        Hosts the Interlude ItemEnchantWnd (256x401, itemenchant_back, txtTitle, ItemWnd 6x9, btnOK, btnCancel).
+        All plate, label, grid and button geometry is placed by InterludeWindowLayout from docs/ui-original/ItemEnchantWnd.json.
+        Nothing is authored here: a second tree would fight the xdat placement (two layouts, one window).
+    -->
+    <engine:VisualElement name="ItemEnchantWnd" picking-mode="Position" />
+</engine:UXML>

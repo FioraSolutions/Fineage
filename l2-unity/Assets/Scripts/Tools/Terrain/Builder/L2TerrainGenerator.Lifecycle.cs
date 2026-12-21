@@ -15,7 +15,17 @@ public partial class L2TerrainGenerator
         }
 
         if (generationData.generateStaticMeshes) {
-            GenerateStaticMeshes(terrainInfo);
+            if (!generationData.meshLocalYawFixSpecified) {
+                throw new System.InvalidOperationException(
+                    "[Terrain] " + generationData.mapName
+                    + ": meshLocalYawFixDegrees was not set for static mesh generation; use "
+                    + nameof(L2MapStaticMeshBuilder) + "." + nameof(L2MapStaticMeshBuilder.InterludeMeshLocalYawFixDegrees)
+                    + " for Interlude tiles or "
+                    + nameof(L2MapStaticMeshBuilder) + "." + nameof(L2MapStaticMeshBuilder.ShnokMeshLocalYawFixDegrees)
+                    + " for legacy Shnok.");
+            }
+
+            GenerateStaticMeshes(terrainInfo, generationData.meshLocalYawFixDegrees);
         }
 
         if (!generationData.generateUVLayers && !generationData.generateHeightmaps) {
