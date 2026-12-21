@@ -16,6 +16,8 @@ public sealed partial class CharacterArmorDresser
         slot = ArmorBodySlots.Normalize(slot);
         if (slot == ItemSlot.fullarmor)
             return _fullBody && Same(_chest.Armor, armor);
+        if (slot == ItemSlot.hairall)
+            return _hairAll && Same(_hat1.Armor, armor);
 
         return Same(GetRegion(slot).Armor, armor);
     }
