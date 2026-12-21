@@ -132,10 +132,20 @@ public static class PostureClipTiming
         return null;
     }
 
-    static bool IsNextPosture(Animator animator, int layerIndex)
+    static bool IsPostureHash(int shortNameHash) =>
+        shortNameHash == SitHash || shortNameHash == SitWaitHash || shortNameHash == StandHash;
+
+    static bool IsNextPosture(Animator animator, int layerIndex) =>
+        IsPostureHash(animator.GetNextAnimatorStateInfo(layerIndex).shortNameHash);
+
+    /// <summary>True when the animator is currently playing or transitioning into sit / sit_wait / stand.</summary>
+    public static bool IsAnimatorInPostureState(Animator animator, int layerIndex = 0)
     {
-        int h = animator.GetNextAnimatorStateInfo(layerIndex).shortNameHash;
-        return h == SitHash || h == SitWaitHash || h == StandHash;
+        if (animator == null)
+            return false;
+        if (IsPostureHash(animator.GetCurrentAnimatorStateInfo(layerIndex).shortNameHash))
+            return true;
+        return animator.IsInTransition(layerIndex) && IsNextPosture(animator, layerIndex);
     }
 
     /// <summary>Leaving a posture state for a non-posture state (wait, locomotion, cast…) restores speed 1.</summary>
