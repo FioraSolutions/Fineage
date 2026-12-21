@@ -197,6 +197,9 @@ public sealed class PooledNpcAnimatorLifecycle2599EditModeTests
 
         var root = new GameObject("pooled_monster_proto_2599");
         root.SetActive(false);
+        Transform bone = new GameObject("Bone").transform;
+        bone.SetParent(root.transform, false);
+
         var entity = root.AddComponent<MonsterEntity>();
         entity.Identity = new EntityIdentity { Id = 94000, EntityType = EntityType.Monster };
         root.AddComponent<NetworkAnimationController>();

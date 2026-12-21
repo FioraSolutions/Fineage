@@ -62,15 +62,17 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         }
 
-        _castPlayable ??= new CastClipPlayable();
-        _castPlayable.Bind(this, _animator);
+        EnsureCastPlayable();
     }
 
     void EnsureCastPlayable()
     {
         if (_castPlayable != null)
             return;
-        if (!TryGetAnimator())
+        if (!TryGetAnimator() || _animator.runtimeAnimatorController == null)
+            return;
+        // MotionBoneScale.BindBones needs stream handles; bind only when the Animator can sample (#2599).
+        if (!_animator.isActiveAndEnabled)
             return;
         _castPlayable = new CastClipPlayable();
         _castPlayable.Bind(this, _animator);
@@ -81,6 +83,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         // The graph self-evaluates in GameTime mode; this is the playable's per-frame step (phase
         // done, event dispatch). A caller that drives the graph by hand gets both through
         // CastClipPlayable.Evaluate, which is the same production step.
+        EnsureCastPlayable();
         _castPlayable?.Tick();
         StepRunWatchdog();
     }
