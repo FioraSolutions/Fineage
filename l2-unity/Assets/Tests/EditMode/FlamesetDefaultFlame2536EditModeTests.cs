@@ -16,6 +16,7 @@ public sealed class FlamesetDefaultFlame2536EditModeTests
         "Assets/Resources/Data/Textures/FX_E_T/Materials/de_fire_glow_shader.mat";
     const string DeFireGlowShaderProps =
         "Assets/Resources/Data/Textures/FX_E_T/Shader/Flameset/de_fire_glow_shader.props.txt";
+    const string DefaultFlame01MeshRef = "FX_E_S.Flameset.Default_Flame01";
 
     [Test]
     public void Default_Flame_Final_committed_mat_uses_FlameAdd_shader()
@@ -80,25 +81,15 @@ public sealed class FlamesetDefaultFlame2536EditModeTests
     [Test]
     public void Default_Flame01_renderers_across_all_maps_have_valid_Flame_and_Glow_materials()
     {
-        string flameGuid = AssetDatabase.AssetPathToGUID(DefaultFlameFinalMat);
-        string glowGuid = AssetDatabase.AssetPathToGUID(DeFireGlowShaderMat);
-        Assert.IsFalse(string.IsNullOrEmpty(flameGuid), "Missing GUID for " + DefaultFlameFinalMat);
-        Assert.IsFalse(string.IsNullOrEmpty(glowGuid), "Missing GUID for " + DeFireGlowShaderMat);
-
-        Material flameMat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(flameGuid));
-        Material glowMat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(glowGuid));
-        Assert.IsNotNull(flameMat, "Flame material failed to load via GUID " + flameGuid);
-        Assert.IsNotNull(glowMat, "Glow material failed to load via GUID " + glowGuid);
-        Assert.IsNotNull(flameMat.shader, "Flame material shader is null");
-        Assert.IsNotNull(glowMat.shader, "Glow material shader is null");
+        Material flameMat = AssetDatabase.LoadAssetAtPath<Material>(DefaultFlameFinalMat);
+        Material glowMat = AssetDatabase.LoadAssetAtPath<Material>(DeFireGlowShaderMat);
+        Assert.IsNotNull(flameMat, DefaultFlameFinalMat);
+        Assert.IsNotNull(glowMat, DeFireGlowShaderMat);
+        Assert.IsNotNull(flameMat.shader, DefaultFlameFinalMat + " shader");
+        Assert.IsNotNull(glowMat.shader, DeFireGlowShaderMat + " shader");
 
         string mapsRoot = Path.Combine(Application.dataPath, "Resources/Data/Maps");
         Assert.IsTrue(Directory.Exists(mapsRoot), "Maps root not found: " + mapsRoot);
-
-        var goNameRegex = new System.Text.RegularExpressions.Regex(@"^  m_Name:[ \t]*(.*)$", System.Text.RegularExpressions.RegexOptions.Multiline);
-        var compRegex = new System.Text.RegularExpressions.Regex(@"component: \{fileID: (-?\d+)\}");
-        var matEntryRegex = new System.Text.RegularExpressions.Regex(@"guid:\s*([0-9a-fA-F]{32})");
-        var docHeaderRegex = new System.Text.RegularExpressions.Regex(@"^(\d+) &(-?\d+)");
 
         int checkedFlame01 = 0;
         var failures = new List<string>();
@@ -110,80 +101,61 @@ public sealed class FlamesetDefaultFlame2536EditModeTests
                 && text.IndexOf("Default_Flame", System.StringComparison.OrdinalIgnoreCase) < 0)
                 continue;
 
-            string[] docs = text.Split(new[] { "--- !u!" }, System.StringSplitOptions.None);
-            var byId = new Dictionary<string, (string cls, string body)>(docs.Length);
-            for (int i = 1; i < docs.Length; i++)
-            {
-                var hm = docHeaderRegex.Match(docs[i]);
-                if (hm.Success)
-                    byId[hm.Groups[2].Value] = (hm.Groups[1].Value, docs[i]);
-            }
+            string assetPath = "Assets" + prefabPath.Substring(Application.dataPath.Length).Replace('\\', '/');
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            Assert.IsNotNull(prefab, assetPath);
 
             string tile = Path.GetFileName(Path.GetDirectoryName(prefabPath));
-            foreach (var kv in byId)
+            foreach (Transform child in prefab.transform)
             {
-                if (kv.Value.cls != "1")
-                    continue;
-                var nm = goNameRegex.Match(kv.Value.body);
-                if (!nm.Success)
-                    continue;
-                string goName = nm.Groups[1].Value.Trim().Trim('\'', '"');
-                if (goName.IndexOf("FX_E_S.Flameset.", System.StringComparison.OrdinalIgnoreCase) < 0
-                    && goName.IndexOf("Default_Flame", System.StringComparison.OrdinalIgnoreCase) < 0)
+                string meshRef = L2StaticMeshActorRef.GetMeshRef(child.gameObject);
+                bool isFlameset = meshRef.IndexOf("Flameset", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    || meshRef.IndexOf("Default_Flame", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!isFlameset)
                     continue;
 
-                foreach (System.Text.RegularExpressions.Match cm in compRegex.Matches(kv.Value.body))
+                MeshRenderer renderer = child.GetComponent<MeshRenderer>();
+                if (renderer == null)
                 {
-                    if (!byId.TryGetValue(cm.Groups[1].Value, out var comp) || comp.cls != "23")
-                        continue;
+                    failures.Add(tile + ": " + child.name + " (" + meshRef + ") missing MeshRenderer");
+                    continue;
+                }
 
-                    int matIdx = comp.body.IndexOf("m_Materials:", System.StringComparison.Ordinal);
-                    if (matIdx < 0)
+                Material[] slots = renderer.sharedMaterials;
+                if (string.Equals(meshRef, DefaultFlame01MeshRef, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    checkedFlame01++;
+                    if (slots == null || slots.Length != 2 || slots[0] != flameMat || slots[1] != glowMat)
                     {
-                        failures.Add(tile + ": " + goName + " missing m_Materials block");
-                        continue;
+                        failures.Add(tile + ": " + child.name + " meshRef " + meshRef + " expected ["
+                            + DefaultFlameFinalMat + ", " + DeFireGlowShaderMat + "] got ["
+                            + DescribeMaterialSlots(slots) + "]");
                     }
-
-                    var slotGuids = new List<string>();
-                    using (var sr = new StringReader(comp.body.Substring(matIdx)))
+                }
+                else
+                {
+                    for (int s = 0; s < slots.Length; s++)
                     {
-                        sr.ReadLine(); // skip m_Materials:
-                        string line;
-                        while ((line = sr.ReadLine()) != null)
-                        {
-                            string trimmed = line.TrimStart();
-                            if (!trimmed.StartsWith("- ", System.StringComparison.Ordinal))
-                                break;
-                            var gm = matEntryRegex.Match(trimmed);
-                            slotGuids.Add(gm.Success ? gm.Groups[1].Value.ToLowerInvariant() : string.Empty);
-                        }
-                    }
-
-                    if (goName.IndexOf("Default_Flame01", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        checkedFlame01++;
-                        if (slotGuids.Count != 2
-                            || !string.Equals(slotGuids[0], flameGuid, System.StringComparison.OrdinalIgnoreCase)
-                            || !string.Equals(slotGuids[1], glowGuid, System.StringComparison.OrdinalIgnoreCase))
-                        {
-                            failures.Add(tile + ": " + goName + " expected [" + flameGuid + ", " + glowGuid
-                                + "] got [" + string.Join(", ", slotGuids) + "]");
-                        }
-                    }
-                    else
-                    {
-                        for (int s = 0; s < slotGuids.Count; s++)
-                        {
-                            string assetPath = string.IsNullOrEmpty(slotGuids[s]) ? string.Empty : AssetDatabase.GUIDToAssetPath(slotGuids[s]);
-                            if (string.IsNullOrEmpty(assetPath))
-                                failures.Add(tile + ": " + goName + " slot " + s + " dangling GUID '" + slotGuids[s] + "'");
-                        }
+                        if (slots[s] == null)
+                            failures.Add(tile + ": " + child.name + " (" + meshRef + ") slot " + s + " is null");
                     }
                 }
             }
         }
 
-        Assert.Greater(checkedFlame01, 1500, "Expected >1500 Default_Flame01 renderers across maps, found " + checkedFlame01);
-        Assert.AreEqual(0, failures.Count, "Broken Flameset material slots:\n" + string.Join("\n", failures.GetRange(0, Mathf.Min(20, failures.Count))));
+        Assert.Greater(checkedFlame01, 1500,
+            "Expected >1500 Default_Flame01 renderers across maps (via L2StaticMeshActorRef), found " + checkedFlame01);
+        Assert.AreEqual(0, failures.Count,
+            "Broken Flameset material slots:\n" + string.Join("\n", failures.GetRange(0, Mathf.Min(20, failures.Count)));
+    }
+
+    static string DescribeMaterialSlots(Material[] slots)
+    {
+        if (slots == null || slots.Length == 0)
+            return "(empty)";
+        var names = new string[slots.Length];
+        for (int i = 0; i < slots.Length; i++)
+            names[i] = slots[i] != null ? AssetDatabase.GetAssetPath(slots[i]) : "(null)";
+        return string.Join(", ", names);
     }
 }
