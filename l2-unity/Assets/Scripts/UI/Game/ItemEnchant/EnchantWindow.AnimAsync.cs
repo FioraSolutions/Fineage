@@ -1,73 +1,70 @@
+using System.Collections;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
-using System;
-using static L2Slot;
-using System.Collections;
-using VContainer;
 
 public partial class EnchantWindow
 {
-    private async void  DecreaseProgressBar()
+    private IEnumerator PlayEnchantAnimationCoroutine(bool isSuccess)
     {
-        float endValue = 245;
-        int index = 0;
-
-        while (index <= endValue)
+        if (_animElement != null)
         {
-            index = index + 7;
-            float remaining = 1f - (index / endValue);
-            L2ResourceBarView.SetFillFixed(_progressBar, _progressBarBg, remaining, endValue);
-            float delayPerIteration = _moveDuration / endValue * 1000;
-            await Task.Delay((int)delayPerIteration);
+            _animElement.BringToFront();
+            _animElement.style.display = DisplayStyle.Flex;
         }
-        SetPb0(_progressBar);
-        _isRun = false ;
+
+        yield return PlayFrameSequenceCoroutine(_loadingAnimWaitPng, WaitAnimDuration);
+
+        PlayEnchantResultSound(isSuccess);
+        if (isSuccess)
+        {
+            SetResultTextSuccess(_selectItem);
+            yield return PlayFrameSequenceCoroutine(_loadingAnimSuccessPng, ResultAnimDuration);
+        }
+        else
+        {
+            SetResultTextFail();
+            if (_selectItem != null)
+                SetSelectedCellCrystal(_selectItem.GetItemGrade());
+            yield return PlayFrameSequenceCoroutine(_loadingAnimFailPng, ResultAnimDuration);
+        }
+
+        if (_animElement != null)
+        {
+            _animElement.style.display = DisplayStyle.None;
+            _animElement.style.backgroundImage = StyleKeyword.None;
+        }
+
+        _animCoroutine = null;
+        ItemEnchantPacketServices.ReleaseInventoryReveal();
+        bool shouldClose = _session.PendingCloseFromServer;
+        _session.CompleteAnimation();
+        if (shouldClose)
+        {
+            CloseFromServer();
+        }
+        else
+        {
+            UpdateControlsInteractivity(true);
+        }
     }
 
-    private async void WorkerAnim(VisualElement animElement, float fadeStartTime, bool isSuccess)
+    private IEnumerator PlayFrameSequenceCoroutine(List<Texture2D> frames, float totalDuration)
     {
-        if (!_isStartAnim)
+        if (_animElement == null || frames == null || frames.Count == 0)
         {
-            animElement.style.display = DisplayStyle.Flex;
-            //offset 32x32 icon up 10px
-            animElement.style.marginTop = -14;
-            _isStartAnim = true;
-
-            if (await PlayAnim(_loadingAnimWaitPng, animElement, fadeStartTime))
-            {
-                if (isSuccess)
-                {
-                    _textLabel.style.marginTop = 5;
-                    ItemInstance itemInstance = _selectItem;
-                    SetTextLabel(itemInstance);
-                    await PlayAnim(_loadingAnimSuccessPng, animElement, 0.7f);
-                }
-                else
-                {
-                    SetTextLabelFail();
-                    SetIconGradeCrystal(_selectItem.GetItemGrade());
-                    await PlayAnim(_loadingAnimFailPng, animElement, 0.7f);
-                }
-            }
-
-            animElement.style.display = DisplayStyle.None;
-            animElement.style.marginTop = 0;
+            if (totalDuration > 0f)
+                yield return new WaitForSecondsRealtime(totalDuration);
+            yield break;
         }
-  
-    }
 
-    private async Task<bool> PlayAnim(List<Texture2D> listTextures, VisualElement animElement , float fadeStartTime)
-    {
-
-       foreach (Texture2D texture in listTextures)
-       {
-          animElement.style.backgroundImage = new StyleBackground(texture);
-          float delayPerIteration = fadeStartTime / listTextures.Count * 1000;
-          await Task.Delay((int)delayPerIteration);
-       }
-
-        return true;
+        float frameDuration = totalDuration > 0f ? totalDuration / frames.Count : 0.016f;
+        for (int i = 0; i < frames.Count; i++)
+        {
+            Texture2D frame = frames[i];
+            if (frame != null)
+                _animElement.style.backgroundImage = new StyleBackground(frame);
+            yield return new WaitForSecondsRealtime(frameDuration);
+        }
     }
 }

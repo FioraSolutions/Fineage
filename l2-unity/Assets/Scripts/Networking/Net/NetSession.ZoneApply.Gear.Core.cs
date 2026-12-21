@@ -108,14 +108,17 @@ public sealed partial class NetSession
         stats.MaxHp = msg.MaxHp;
         stats.MaxMp = msg.MaxMp;
         stats.MaxCp = msg.MaxCp;
-        stats.Cp = msg.Cp;
         if (status != null)
         {
             status.SetHp(msg.Hp);
             status.SetMp(msg.Mp);
             status.Cp = msg.Cp;
+            PlayerResourceCaps.ReconcilePlayerVitals(stats, status);
         }
 
+        CharacterInfoWindow characterInfo = HudCorePacketServices.CharacterInfo;
+        if (characterInfo != null)
+            characterInfo.UpdateValues();
         NetCraftSession.UpdateMpFromPlayer(msg.Mp, msg.MaxMp);
     }
 }

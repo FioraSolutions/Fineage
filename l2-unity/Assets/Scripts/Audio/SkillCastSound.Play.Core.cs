@@ -98,6 +98,7 @@ public static partial class SkillCastSound
         PlayVoiceKind(caster, castVoice, dto.SkillId);
 
         int casterId = caster.Identity != null ? caster.Identity.Id : 0;
+        int scheduleGeneration = BumpScheduleGeneration(casterId);
         _pending[casterId] = new PendingCast
         {
             ShotClip = shotClip ?? "",
@@ -113,6 +114,7 @@ public static partial class SkillCastSound
             HitTimeMs = dto.HitTime,
             ShotDelaySec = shotDelay,
             SkillId = dto.SkillId,
+            ScheduleGeneration = scheduleGeneration,
         };
         if (caster == DomainPacketServices.LocalPlayer)
             _localReleaseCasterId = casterId;
@@ -121,14 +123,54 @@ public static partial class SkillCastSound
         string throwCapture = throwVoice ?? "";
         Entity casterCapture = caster;
         int idCapture = casterId;
+        int releaseGen = scheduleGeneration;
         InterludeSfx.PlayAfter(shotDelay, () =>
-            PlayRelease(idCapture, casterCapture, shotCapture, throwCapture, "timer"));
+        {
+            if (!IsScheduleCurrent(idCapture, releaseGen))
+                return;
+            PlayRelease(idCapture, casterCapture, shotCapture, throwCapture, "timer");
+        });
 
         // Explode backup if projectile callback missed (impact ≈ HitTime in Fineage timing).
         if (HasAnyCue(explodeCue, expEffects) || !string.IsNullOrEmpty(explodeClip))
         {
             Vector3 hitPos = targetTf != null ? targetTf.position : pos;
-            InterludeSfx.PlayAfter(explodeDelay, () => TryPlayExplode(casterId, hitPos, "timer"));
+            int explodeGen = scheduleGeneration;
+            InterludeSfx.PlayAfter(explodeDelay, () =>
+            {
+                if (!IsScheduleCurrent(casterId, explodeGen))
+                    return;
+                TryPlayExplode(casterId, hitPos, "timer");
+            });
         }
+    }
+
+    /// <summary>Invalidates delayed RELEASE / EXPLODE timers for this caster (re-cast, cancel, despawn).</summary>
+    public static void EndCast(int casterId)
+    {
+        if (casterId <= 0)
+            return;
+        BumpScheduleGeneration(casterId);
+        _pending.Remove(casterId);
+        if (_localReleaseCasterId == casterId)
+            _localReleaseCasterId = 0;
+    }
+
+    static int BumpScheduleGeneration(int casterId)
+    {
+        if (casterId <= 0)
+            return 0;
+        int next = 1;
+        if (_scheduleGeneration.TryGetValue(casterId, out int current))
+            next = current + 1;
+        _scheduleGeneration[casterId] = next;
+        return next;
+    }
+
+    static bool IsScheduleCurrent(int casterId, int generation)
+    {
+        if (casterId <= 0 || generation <= 0)
+            return false;
+        return _scheduleGeneration.TryGetValue(casterId, out int current) && current == generation;
     }
 }

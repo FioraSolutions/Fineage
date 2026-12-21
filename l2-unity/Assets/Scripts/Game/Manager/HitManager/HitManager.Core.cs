@@ -51,6 +51,7 @@ public partial class HitManager
 
     private void Update()
     {
+        SkillCastPipelinePacketServices.Pipeline.TickTimeouts(Environment.TickCount);
         TickRemoteMeleeHits();
         TickArrowsInFlight();
     }
