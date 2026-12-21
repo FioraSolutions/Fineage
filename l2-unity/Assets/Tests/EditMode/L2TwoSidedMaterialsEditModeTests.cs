@@ -14,6 +14,16 @@ public sealed class L2TwoSidedMaterialsEditModeTests
 
     static readonly string[] PropsRoots = { "Textures", "SysTextures", "StaticMeshes" };
 
+    /// <summary>L2TwoSidedMaterials.PackageFromDataPath is internal (texture/systexture roots only, #2615).</summary>
+    static string PackageFromDataPath(string dataPath)
+    {
+        MethodInfo method = typeof(L2TwoSidedMaterials).GetMethod(
+            "PackageFromDataPath",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.IsNotNull(method, "L2TwoSidedMaterials.PackageFromDataPath");
+        return (string)method.Invoke(null, new object[] { dataPath });
+    }
+
     [Test]
     public void EnsureLoaded_does_not_log_on_cross_package_basenames()
     {
@@ -279,11 +289,11 @@ public sealed class L2TwoSidedMaterialsEditModeTests
     public void GlMainGate_FenceMaterial_IsTwoSided_AndResolvesFromStaticMeshAssetPath()
     {
         Assert.IsNull(
-            L2TwoSidedMaterials.PackageFromDataPath("Assets/Resources/Data/StaticMeshes/GL_V_S/Materials/Gl_C_fence_m.mat"),
+            PackageFromDataPath("Assets/Resources/Data/StaticMeshes/GL_V_S/Materials/Gl_C_fence_m.mat"),
             "StaticMeshes/<meshPkg> is a mesh package, not a UE2 texture/shader props package");
         Assert.AreEqual(
             "gl_v_t",
-            L2TwoSidedMaterials.PackageFromDataPath("Assets/Resources/Data/Textures/gl_v_t/Materials/Gl_C_fence_m.mat"));
+            PackageFromDataPath("Assets/Resources/Data/Textures/gl_v_t/Materials/Gl_C_fence_m.mat"));
 
         Material mat = Resources.Load<Material>("Data/StaticMeshes/GL_V_S/Materials/Gl_C_fence_m");
         Assert.IsNotNull(mat, "Missing StaticMeshes/GL_V_S/Materials/Gl_C_fence_m.mat");
