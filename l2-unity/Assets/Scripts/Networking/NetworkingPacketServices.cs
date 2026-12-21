@@ -33,7 +33,7 @@ public static partial class NetworkingPacketServices
         _events != null ? _events : ResolveFromApp<EventProcessor>();
 
     public static PlayerController Player =>
-        _player != null ? _player : ResolveFromGameContainer<PlayerController>();
+        _player != null ? _player : PacketServicesGameResolve.Resolve<PlayerController>();
 
     public static World GameWorld => ResolveWorld();
 
@@ -51,27 +51,6 @@ public static partial class NetworkingPacketServices
         _loginWindow != null
             ? _loginWindow
             : ResolveFromApp<LoginWindow>() ?? LegacyLoginWindowInstance();
-
-
-
-
-
-
-
-    static T ResolveFromGameContainer<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
 
     static T ResolveFromApp<T>() where T : class
     {

@@ -32,6 +32,9 @@ public sealed class InterludeHudGaugeBarLabelEditModeTests
         StringAssert.Contains("-unity-text-outline-width: 1px;", uss);
         StringAssert.Contains("Legacy UXML gauges (char select, inventory weight)", uss);
         StringAssert.Contains(".il-char-select .bar-label-numbers", uss);
+        StringAssert.Contains(".bar-label-numbers {", uss);
+        StringAssert.DoesNotContain(".bar-label-numbers:not(", uss,
+            "Unity UI Toolkit does not support :not(); HUD gauges use il-hud-gauge-bar-label in code (#2639)");
         StringAssert.Contains(".status-window .il-hud-gauge-bar-label", uss);
     }
 

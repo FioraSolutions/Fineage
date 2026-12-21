@@ -18,6 +18,9 @@ public static class L2StaticMeshActorMaterialSlots
 
     public static void AssignMissingSlots(GameObject root, string meshFbxPath, string meshRef)
     {
+        if (AllRendererSlotsAssigned(root))
+            return;
+
         string propsPath = ResolvePropsPath(meshFbxPath, meshRef);
         string propsText = File.ReadAllText(propsPath);
         var refs = ParseMaterialRefs(propsText);
@@ -96,40 +99,115 @@ public static class L2StaticMeshActorMaterialSlots
     {
         string meshName = Path.GetFileNameWithoutExtension(meshFbxPath);
         string meshDir = Path.GetDirectoryName(meshFbxPath) ?? "";
-        string staticMeshDir = Path.Combine(meshDir, "StaticMesh").Replace('\\', '/');
-        if (!Directory.Exists(staticMeshDir))
+        string committedDir = Path.Combine(meshDir, "StaticMesh").Replace('\\', '/');
+        if (!string.IsNullOrWhiteSpace(L2InterludeClientSettings.UModelExportRoot)
+            && TryResolvePropsFromUModelExport(meshRef, meshName, out string propsPath))
+            return propsPath;
+
+        if (TryResolvePropsInDir(committedDir, meshName, meshRef, out propsPath))
+            return propsPath;
+
+        if (TryResolvePropsFromUModelExport(meshRef, meshName, out propsPath))
+            return propsPath;
+
+        throw new FileNotFoundException("[StaticMesh] " + meshRef + " has no StaticMesh props under "
+            + committedDir + " or UModel export root (mesh " + meshFbxPath + ")");
+    }
+
+    static bool TryResolvePropsFromUModelExport(string meshRef, string meshName, out string propsPath)
+    {
+        propsPath = null;
+        string exportRoot = L2InterludeClientSettings.UModelExportRoot;
+        if (string.IsNullOrWhiteSpace(exportRoot) || string.IsNullOrEmpty(meshRef))
+            return false;
+
+        string[] parts = meshRef.Split('.');
+        if (parts.Length < 2)
+            return false;
+
+        string pkg = parts[0];
+        string exportPkgDir = Path.Combine(exportRoot, pkg).Replace('\\', '/');
+        if (!Directory.Exists(exportPkgDir))
         {
-            throw new FileNotFoundException("[StaticMesh] " + meshRef + " has no StaticMesh props folder at "
-                + staticMeshDir + " (mesh " + meshFbxPath + ")");
+            foreach (string child in Directory.GetDirectories(exportRoot))
+            {
+                if (string.Equals(Path.GetFileName(child), pkg, StringComparison.OrdinalIgnoreCase))
+                {
+                    exportPkgDir = child.Replace('\\', '/');
+                    break;
+                }
+            }
         }
+
+        string exportStaticMeshDir = Path.Combine(exportPkgDir, "StaticMesh").Replace('\\', '/');
+        string exportMeshName = parts[parts.Length - 1];
+        return TryResolvePropsInDir(exportStaticMeshDir, exportMeshName, meshRef, out propsPath)
+            || (exportMeshName != meshName
+                && TryResolvePropsInDir(exportStaticMeshDir, meshName, meshRef, out propsPath));
+    }
+
+    static bool AllRendererSlotsAssigned(GameObject root)
+    {
+        foreach (MeshRenderer mr in root.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            Material[] mats = mr.sharedMaterials;
+            if (mats == null || mats.Length == 0)
+                return false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null)
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    static bool TryResolvePropsInDir(string staticMeshDir, string meshName, string meshRef, out string propsPath)
+    {
+        propsPath = null;
+        if (!Directory.Exists(staticMeshDir))
+            return false;
 
         string primary = Path.Combine(staticMeshDir, meshName + ".props.txt").Replace('\\', '/');
         if (File.Exists(primary))
-            return primary;
+        {
+            propsPath = primary;
+            return true;
+        }
 
         string suffix01 = Path.Combine(staticMeshDir, meshName + "01.props.txt").Replace('\\', '/');
         if (File.Exists(suffix01))
-            return suffix01;
+        {
+            propsPath = suffix01;
+            return true;
+        }
 
         if (meshName.Length > 2 && char.IsDigit(meshName[meshName.Length - 2]) && meshName[meshName.Length - 1] == '1')
         {
             string trimmed = meshName.Substring(0, meshName.Length - 1);
             string trim01 = Path.Combine(staticMeshDir, trimmed + "01.props.txt").Replace('\\', '/');
             if (File.Exists(trim01))
-                return trim01;
+            {
+                propsPath = trim01;
+                return true;
+            }
         }
 
         string[] matches = Directory.GetFiles(staticMeshDir, meshName + "*.props.txt");
         if (matches.Length == 1)
-            return matches[0].Replace('\\', '/');
+        {
+            propsPath = matches[0].Replace('\\', '/');
+            return true;
+        }
+
         if (matches.Length > 1)
         {
             throw new InvalidDataException("[StaticMesh] " + meshRef + " ambiguous props files under " + staticMeshDir
                 + " for mesh basename '" + meshName + "': " + string.Join(", ", matches));
         }
 
-        throw new FileNotFoundException("[StaticMesh] " + meshRef + " missing props at " + staticMeshDir + "/"
-            + meshName + ".props.txt (or " + meshName + "01.props.txt); mesh " + meshFbxPath, primary);
+        return false;
     }
 
     public static List<string> ParseMaterialRefs(string propsText)

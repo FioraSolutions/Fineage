@@ -10,7 +10,7 @@ public sealed partial class FineageZoneTransport
         if (netSay != null)
         {
             int chatType = netSay.Data != null ? netSay.Data.Type : NetChat.All;
-            Session.SendSay(netSay.Message, chatType);
+            Session.SendSay(netSay.Message, chatType, netSay.TargetName);
             return true;
         }
 
@@ -64,13 +64,21 @@ public sealed partial class FineageZoneTransport
             if (IsAdminBypass(bypass) && NetGiveCommand.TryParse(bypass, out int giveItemId, out int giveCount))
                 bypass = "admin_create_item " + giveItemId + " " + giveCount;
 
-            NetBypassTarget.Resolution target = NetBypassTarget.Resolve(bypass, NetNpcSession.ActiveNpcObjectId);
+            NetBypassTarget.Resolution target = NetBypassTarget.Resolve(
+                bypass, NetNpcSession.ActiveNpcObjectId, NetNpcSession.WindowsOpen);
+            if (target.Kind == NetBypassTarget.Kind.Refuse)
+            {
+                Debug.LogError(NetBypassTarget.RefuseLogMessage(
+                    bypass, NetNpcSession.ActiveNpcObjectId, NetNpcSession.WindowsOpen));
+                return true;
+            }
+
             if (target.Kind == NetBypassTarget.Kind.SendWithoutNpc)
             {
                 Debug.LogWarning(
-                    $"[npc-link] bypass '{bypass}' sent without an NPC: no NPC page is open " +
-                    $"(ActiveNpcObjectId={NetNpcSession.ActiveNpcObjectId}, WindowsOpen={NetNpcSession.WindowsOpen}); " +
-                    "the zone validates it against the page it last showed.");
+                    "[npc-link] bypass '" + bypass + "' sent without an NPC: the open page has no NPC object id " +
+                    "(ActiveNpcObjectId=" + NetNpcSession.ActiveNpcObjectId + ", WindowsOpen=" +
+                    NetNpcSession.WindowsOpen + "); the zone validates it against the page it last showed.");
             }
 
             Session.SendNpcLink(target.NpcObjectId, bypass);
