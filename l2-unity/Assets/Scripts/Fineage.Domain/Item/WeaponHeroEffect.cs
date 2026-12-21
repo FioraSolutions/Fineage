@@ -70,10 +70,9 @@ public static partial class WeaponHeroEffect
             return false;
 
         // Retail Interlude Weapongrp_interlude.txt sets is_hero = 1 for the 11 hero weapons (6611..6621)
-        // and is_hero = -1 for all 1,302 non-hero weapons.
+        // and is_hero = -1 for all 1,302 non-hero weapons. effA/effB also carry c_u000..c_u008 (+7+) effects
+        // on non-hero rows; parse those for attachment metadata without treating is_hero = -1 as hero.
         isHeroWeapon = ParseInt(Col(cols, InterludeIsHero), 0) > 0;
-        if (!isHeroWeapon)
-            return false;
 
         string effA = NormalizeEffectName(Col(cols, InterludeEffA));
         string effB = NormalizeEffectName(Col(cols, InterludeEffB));
@@ -95,6 +94,8 @@ public static partial class WeaponHeroEffect
                 left = right;
         }
 
+        if (isHeroWeapon)
+            return true;
         return right.Present || left.Present;
     }
 

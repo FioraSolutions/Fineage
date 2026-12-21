@@ -78,11 +78,26 @@ public class WeaponHeroEffectTests
     [Theory]
     [InlineData("0")]
     [InlineData("-1")]
-    public void TryParseInterludeRow_non_hero_sentinel_returns_false(string isHeroValue)
+    public void TryParseInterludeRow_non_hero_sentinel_parses_eff_but_not_classified_as_hero(string isHeroValue)
     {
         string[] cols = new string[90];
         cols[WeaponHeroEffect.InterludeIsHero] = isHeroValue;
         cols[WeaponHeroEffect.InterludeEffA] = "LineageEffect.c_u004";
+        Assert.True(WeaponHeroEffect.TryParseInterludeRow(cols, out bool hero, out var right, out var left));
+        Assert.False(hero);
+        Assert.True(right.Present);
+        Assert.Equal("LineageEffect.c_u004", right.LineageEffectName);
+        Assert.True(left.Present);
+        Assert.Equal(right.LineageEffectName, left.LineageEffectName);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public void TryParseInterludeRow_non_hero_without_eff_returns_false(string isHeroValue)
+    {
+        string[] cols = new string[90];
+        cols[WeaponHeroEffect.InterludeIsHero] = isHeroValue;
         Assert.False(WeaponHeroEffect.TryParseInterludeRow(cols, out bool hero, out var right, out var left));
         Assert.False(hero);
         Assert.False(right.Present);
