@@ -41,13 +41,18 @@ public partial class HitManager
             targetEntity = ResolveEntityFromWorld(attackerEntity.TargetId);
         }
 
-        resolvedHitDirection = ResolveSoulshotImpactDirection(attackerEntity, targetEntity, resolvedHitPoint);
-        if (resolvedHitDirection.sqrMagnitude < 0.0001f && hitDirection.sqrMagnitude > 0.0001f)
-        {
-            Vector3 flat = hitDirection;
-            flat.y = 0f;
-            resolvedHitDirection = flat.sqrMagnitude > 0.0001f ? flat.normalized : Vector3.forward;
-        }
+        Vector3 casterPos = attackerEntity != null && attackerEntity.transform != null
+            ? attackerEntity.transform.position
+            : projectilePrefab.transform.position;
+        Vector3 targetPos = targetEntity != null && targetEntity.transform != null
+            ? targetEntity.transform.position
+            : resolvedHitPoint;
+        resolvedHitDirection = VectorWorldUtils.ResolveImpactDirection(
+            projectilePrefab.transform.position,
+            resolvedHitPoint,
+            casterPos,
+            targetPos,
+            hitDirection);
 
         return true;
     }

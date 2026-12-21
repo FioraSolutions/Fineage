@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// Single unified Interlude vertical scrollbar helper (L2UI_CH3 dark-blue thumb + square up/down
-/// arrows) shared across all scrollable windows (ChatWnd, SystemMsgWnd, InventoryWnd, etc.) (#2461).
+/// arrows) shared across all scrollable windows (ChatWnd, SystemMsgWnd, InventoryWnd, etc.) (#2461, #2268).
 /// </summary>
 public static class L2InterludeScrollView
 {
@@ -24,6 +24,9 @@ public static class L2InterludeScrollView
     public const float ScrollColumnWidthPx =
         ScrollerWidthPx + ScrollerMarginLeftPx + ScrollerMarginRightPx;
 
+    /// <summary>Left text inset on chat and system-message lines so text clears the 2px frame border even when the Auto scroller is hidden (#2268).</summary>
+    public const float TextLeftPaddingPx = 4f;
+
     /// <summary>
     /// Inset from the chat host left edge to the vertical scroller. ChatWnd tab areas and SystemMsgWnd must
     /// use the same host padding-left (0) so both scrollbars share one vertical line (#2545).
@@ -31,7 +34,11 @@ public static class L2InterludeScrollView
     public static float ChatScrollColumnInsetFromHostPx => ScrollerMarginLeftPx;
 
     public const string ScrollBarUpResource = "Data/UI/Assets/Scrollbar/ScrollBarUpBtn";
+    public const string ScrollBarUpOverResource = "Data/UI/Assets/Scrollbar/scrollbarupbtn_over";
+    public const string ScrollBarUpOnResource = "Data/UI/Assets/Scrollbar/ScrollBarUpOnBtn";
     public const string ScrollBarDownResource = "Data/UI/Assets/Scrollbar/ScrollBarDownBtn";
+    public const string ScrollBarDownOverResource = "Data/UI/Assets/Scrollbar/scrollbardownbtn_over";
+    public const string ScrollBarDownOnResource = "Data/UI/Assets/Scrollbar/ScrollBarDownOnBtn";
     public const string ScrollBarThumbResource = "Data/UI/Assets/Scrollbar/SliderBar";
     public const string ScrollBarTrackResource = "Data/UI/Assets/Scrollbar/ScrollBarBack";
 
@@ -43,7 +50,10 @@ public static class L2InterludeScrollView
     public static void ApplyLeftColumn(ScrollView scrollView)
     {
         if (scrollView == null)
+        {
+            Debug.LogError("[L2InterludeScrollView] ApplyLeftColumn called with null ScrollView.");
             return;
+        }
 
         ApplyCommon(scrollView, ScrollerVisibility.Auto);
         scrollView.RemoveFromClassList(RightColumnClass);
@@ -57,6 +67,13 @@ public static class L2InterludeScrollView
             viewport.style.marginRight = 0f;
             viewport.style.paddingLeft = 0f;
         }
+
+        VisualElement content = scrollView.contentContainer;
+        if (content != null)
+        {
+            content.style.minWidth = 0f;
+            content.style.overflow = Overflow.Hidden;
+        }
     }
 
     /// <summary>
@@ -65,7 +82,10 @@ public static class L2InterludeScrollView
     public static void ApplyRightColumn(ScrollView scrollView)
     {
         if (scrollView == null)
+        {
+            Debug.LogError("[L2InterludeScrollView] ApplyRightColumn called with null ScrollView.");
             return;
+        }
 
         ApplyCommon(scrollView, ScrollerVisibility.AlwaysVisible);
         scrollView.RemoveFromClassList(LeftColumnClass);
@@ -79,16 +99,25 @@ public static class L2InterludeScrollView
         scrollView.verticalScrollerVisibility = verticalScrollerVisibility;
         scrollView.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
 
+        if (scrollView.verticalScroller == null)
+            Debug.LogError($"[L2InterludeScrollView] verticalScroller is missing on ScrollView '{scrollView.name}'.");
+
         VisualElement viewport = scrollView.contentViewport;
-        if (viewport != null)
+        if (viewport == null)
+            Debug.LogError($"[L2InterludeScrollView] contentViewport is missing on ScrollView '{scrollView.name}'.");
+        else
             viewport.style.overflow = Overflow.Hidden;
     }
 
     static void SetContainerDirection(ScrollView scrollView, FlexDirection direction)
     {
         VisualElement container = scrollView.Q(className: "unity-scroll-view__content-and-vertical-scroll-container");
-        if (container != null)
-            container.style.flexDirection = direction;
+        if (container == null)
+        {
+            Debug.LogError($"[L2InterludeScrollView] unity-scroll-view__content-and-vertical-scroll-container is missing on ScrollView '{scrollView.name}'.");
+            return;
+        }
+        container.style.flexDirection = direction;
     }
 
     public static bool TryGetVerticalScroller(ScrollView scrollView, out Scroller scroller)
@@ -101,7 +130,11 @@ public static class L2InterludeScrollView
     {
         bool ok = true;
         ok &= ValidateTexture(ScrollBarUpResource, logPrefix);
+        ok &= ValidateTexture(ScrollBarUpOverResource, logPrefix);
+        ok &= ValidateTexture(ScrollBarUpOnResource, logPrefix);
         ok &= ValidateTexture(ScrollBarDownResource, logPrefix);
+        ok &= ValidateTexture(ScrollBarDownOverResource, logPrefix);
+        ok &= ValidateTexture(ScrollBarDownOnResource, logPrefix);
         ok &= ValidateTexture(ScrollBarThumbResource, logPrefix);
         ok &= ValidateTexture(ScrollBarTrackResource, logPrefix);
         return ok;

@@ -72,26 +72,22 @@ public partial class SkillExecutor : MonoBehaviour
             return null;
         }
 
-        SkillCastPipelinePacketServices.Pipeline.OnCastPlanned(entity, magic, plan);
         AnimChannel.Handle castHold = magic.CastHold;
 
         entity.ApplyCastTiming(plan.SkillId, plan.Timing);
-        // Every cast with a body plan plays skill visuals here, after MagicCastData is filled from the same
-        // timing (cast → server shoot wall → fly → hit). Physical Mix/SpAtk used to call PlayIfKnown from
-        // parallel callers and could race stale timing; magic-only dispatch skipped Sonic Blaster / Storm.
+        // Session Start (in OnCastPlanned) runs ISkillVisualDirector after MagicCastData reflects this plan timing.
+        SkillCastPipelinePacketServices.Pipeline.OnCastPlanned(entity, magic, plan);
         if (plan.Phases.Count > 0)
         {
-            Skillgrp skill = magic.SkillGrp;
             MagicCastData cast = entity.GetMagicCastData();
             ShotOrbDebug.Log(
-                "[ShotOrb] ExecuteCast PlayEffect skill=" + plan.SkillId +
+                "[ShotOrb] ExecuteCast visuals session skill=" + plan.SkillId +
                 " kind=" + plan.Kind +
                 " entity=" + entity.name +
                 " cast=" + (cast != null) +
                 " shoot=" + (cast != null ? cast.serverTimeToShoot.ToString("0.###") : "-") +
                 " flight=" + (cast != null ? cast.FlightTime.ToString("0.###") : "-") +
                 " targetId=" + (cast != null ? cast.TargetObjectId.ToString() : "-"));
-            SkillVisualEffectDispatch.PlayFromSkill(entity, skill, cast, phaseCombo);
         }
 
         plan = plan.WithCastHold(castHold);

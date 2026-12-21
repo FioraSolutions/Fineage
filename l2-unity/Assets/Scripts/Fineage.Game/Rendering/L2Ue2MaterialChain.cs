@@ -1160,6 +1160,14 @@ public static class L2Ue2MaterialChain
                 bool alphaBlendedOpacity = output != "OB_Masked" && !string.IsNullOrEmpty(eval.OpacityTexture);
                 eval.SrcBlend = alphaBlendedOpacity ? 5 : 1;
                 eval.DstBlend = alphaBlendedOpacity ? 10 : 0;
+                // UE2 D3DDrv (FD3DRenderInterface::SetShaderMaterial): an opaque OB_Normal Shader
+                // (no Opacity slot, no AlphaTest) always writes depth (D3DRS_ZWRITEENABLE = TRUE).
+                // UShader.ZWrite defaults to false in Interlude .utx dumps and is only consulted
+                // when the Shader is transparent/opacity-blended; leaving _ZWrite=0 on opaque
+                // OB_Normal walls (e.g. SI_V_T.sp_v_wall07b_light on SI_H01_Rf, #2609) causes
+                // later-drawn interior geometry and background to overwrite the wall pixels.
+                if (!alphaBlendedOpacity && output != "OB_Masked" && !eval.AlphaTest)
+                    eval.ZWrite = true;
                 break;
         }
     }

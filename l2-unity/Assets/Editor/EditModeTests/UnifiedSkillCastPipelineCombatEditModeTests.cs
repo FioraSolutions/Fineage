@@ -18,6 +18,8 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
     SkillCastPipeline _pipeline;
     SkillCastResourceRegistry _resources;
     int _deliverCount;
+    PlayerEntity _caster;
+    PlayerEntity _previousLocal;
 
     [OneTimeSetUp]
     public void BindSkillgrp() => EditModeSkillgrp.Bind();
@@ -26,6 +28,12 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
     public void SetUp()
     {
         _deliverCount = 0;
+        _previousLocal = DomainPacketServices.LocalPlayer;
+        var go = new GameObject("pipeline-combat-caster-" + ObjectId);
+        _caster = go.AddComponent<PlayerEntity>();
+        _caster.Identity = new EntityIdentity { Id = ObjectId };
+        DomainPacketServices.Bind(localPlayer: _caster);
+
         _resources = new SkillCastResourceRegistry();
         _pipeline = new SkillCastPipeline(_resources);
         SkillCastPipeline.TestDeliverSink = (_, __, ___, ____) => _deliverCount++;
@@ -40,6 +48,10 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
         _pipeline.Clear();
         CastLease.Clear();
         AnimChannel.Clear();
+        DomainPacketServices.Bind(localPlayer: _previousLocal);
+        if (_caster != null)
+            UnityEngine.Object.DestroyImmediate(_caster.gameObject);
+        _caster = null;
     }
 
     [Test]
@@ -58,11 +70,11 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
             use,
             Environment.TickCount);
 
-        _pipeline.OnSkillHitRows(StubEntity(ObjectId), PowerStrike, StubRows());
+        _pipeline.OnSkillHitRows(_caster, PowerStrike, StubRows());
         Assert.AreEqual(0, _deliverCount);
-        _pipeline.TryNotifyAnimationRelease(StubEntity(ObjectId), 400);
+        _pipeline.TryNotifyAnimationRelease(_caster, 400);
         Assert.AreEqual(1, _deliverCount);
-        _pipeline.TryNotifyAnimationRelease(StubEntity(ObjectId), 900);
+        _pipeline.TryNotifyAnimationRelease(_caster, 900);
         Assert.AreEqual(1, _deliverCount);
     }
 
@@ -82,8 +94,8 @@ public sealed class UnifiedSkillCastPipelineCombatEditModeTests
             use,
             Environment.TickCount);
         _pipeline.CancelCast(ObjectId, "test");
-        _pipeline.OnSkillHitRows(StubEntity(ObjectId), PowerStrike, StubRows());
-        _pipeline.TryNotifyAnimationRelease(StubEntity(ObjectId), 300);
+        _pipeline.OnSkillHitRows(_caster, PowerStrike, StubRows());
+        _pipeline.TryNotifyAnimationRelease(_caster, 300);
         Assert.AreEqual(0, _deliverCount);
     }
 

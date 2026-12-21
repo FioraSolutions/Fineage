@@ -87,6 +87,11 @@ public partial class ProjectileManager
                     projectile.hitPoint,
                     projectile.hitDirection,
                     projectile.attackerEntityId);
+
+                if (projectile.attackerEntityId != 0)
+                    SkillCastPipelinePacketServices.Pipeline.NotifyProjectileImpact(
+                        projectile.attackerEntityId,
+                        Environment.TickCount);
             }
             else
             {
