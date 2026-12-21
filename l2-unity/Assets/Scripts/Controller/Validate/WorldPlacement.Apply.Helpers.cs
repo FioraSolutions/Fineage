@@ -119,16 +119,22 @@ public static partial class WorldPlacement
         CollectWalkableYs(position, mask, ys, 0f);
     }
 
+    /// <summary>Pawn footprint radius for downward probes at raised-platform edges (#2529).</summary>
+    const float WalkProbeFootprintRadiusMeters = 0.4f;
+
     static void CollectWalkableYs(Vector3 position, LayerMask mask, List<float> ys, float maxDrop)
     {
         ys.Clear();
         float originY = position.y + DefaultStartAbove;
         float distance = DefaultStartAbove + (maxDrop > 0.001f ? maxDrop : DefaultMaxDistance);
         AppendHits(position, originY, distance, mask, 0f, ys);
+        // Thin rays at plaza/platform edges can hit only terrain underneath while the deck top sits
+        // just outside the ray footprint; always union the same footprint sphere gravity uses.
+        AppendHits(position, originY, distance, mask, WalkProbeFootprintRadiusMeters, ys);
         if (ys.Count == 0)
             AppendHits(position, HighOriginY, HighMaxDistance, mask, 0f, ys);
         if (ys.Count == 0)
-            AppendHits(position, HighOriginY, HighMaxDistance, mask, 0.4f, ys);
+            AppendHits(position, HighOriginY, HighMaxDistance, mask, WalkProbeFootprintRadiusMeters, ys);
     }
 
     static void AppendHits(

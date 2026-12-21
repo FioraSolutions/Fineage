@@ -163,4 +163,82 @@ public sealed class WorldGroundingEditModeTests
         float fromUu = L2NameplateAnchor.HeightFromFeet(26.25f, nameOffset);
         Assert.AreEqual(fromFeet, fromUu, 0.001f);
     }
+
+    [Test]
+    public void Elevated_walk_deck_steps_up_when_server_z_sits_slightly_below_terrain_under_platform()
+    {
+        // Geodata 8 UU quantization can place server Y slightly below terrain under a raised plaza (#2529).
+        float server = -4.57f;
+        float terrain = -4.55f;
+        float platform = -3.66f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, platform });
+        Assert.AreEqual(platform, picked, 0.001f);
+    }
+
+    [Test]
+    public void Elevated_walk_deck_steps_up_when_server_z_is_more_than_30cm_above_terrain_under_platform()
+    {
+        float server = -4.57f;
+        float terrain = -4.98f;
+        float platform = -3.66f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, platform });
+        Assert.AreEqual(platform, picked, 0.001f);
+    }
+
+    [Test]
+    public void Elevated_walk_deck_stops_at_plaza_and_never_jumps_to_overhead_canopy()
+    {
+        // Orc plaza with overhead canopy still within SnapToleranceMeters (#2529).
+        float server = -4.57f;
+        float terrain = -4.73f;
+        float platform = -3.66f;
+        float canopy = -1.00f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, platform, canopy });
+        Assert.AreEqual(platform, picked, 0.001f);
+    }
+
+    [Test]
+    public void Two_story_lower_floor_never_teleports_to_upper_story_even_when_server_z_is_near_lower_floor()
+    {
+        float server = 19.15f;
+        float lower = 19.0f;
+        float upper = 22.0f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { lower, upper });
+        Assert.AreEqual(lower, picked, 0.001f);
+    }
+
+    [Test]
+    public void Multi_layer_solid_deck_within_thickness_cap_picks_top_walkable_surface()
+    {
+        float server = -4.90f;
+        float terrain = -5.00f;
+        float foundation = -4.35f;
+        float plazaTop = -3.66f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, foundation, plazaTop });
+        Assert.AreEqual(plazaTop, picked, 0.001f);
+    }
+
+    [Test]
+    public void Plaza_packet_height_steps_from_snapped_terrain_to_signalfire_deck()
+    {
+        // Adventure Guildsman (31784) Orc Village: packet Z on the deck while nearest tolerance hit
+        // can be terrain ~0.86 m below the Orc_signalfire walk mesh (#2529).
+        float serverPacketY = -192f * L2WorldUnits.UuToUnity;
+        float terrain = -5.15f;
+        float signalfireDeck = -4.2871837615966797f;
+        float picked = WorldGrounding.PickHeight(serverPacketY, new List<float> { terrain, signalfireDeck });
+        Assert.AreEqual(signalfireDeck, picked, 0.001f);
+    }
+
+    [Test]
+    public void Plaza_packet_height_steps_to_deck_when_terrain_is_nearest_tolerance_hit()
+    {
+        float serverPacketY = -192f * L2WorldUnits.UuToUnity;
+        float terrain = -5.15f;
+        float signalfireDeck = -4.2871837615966797f;
+        // Force terrain as the |ΔY| winner while still within snap range of both.
+        float geodataNearTerrain = -5.12f;
+        float picked = WorldGrounding.PickHeight(geodataNearTerrain, new List<float> { terrain, signalfireDeck });
+        Assert.AreEqual(signalfireDeck, picked, 0.001f);
+    }
 }

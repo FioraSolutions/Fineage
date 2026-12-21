@@ -122,13 +122,16 @@ public static partial class EntitySpawnShared
                 if (TryApplyGroundSnap(go, identity))
                     yield break;
 
-                // Tile mesh is present but outside snap tolerance — keep server Y.
+                // Tile mesh is present but outside snap tolerance — keep server Y and report loudly (#2529).
                 Vector3 reference = new Vector3(
                     go.transform.position.x,
                     identity.ServerPosition.y,
                     go.transform.position.z);
                 if (WorldPlacement.HasAnyWalkableHit(reference))
+                {
+                    LogOutOfToleranceNpcGround(identity, reference);
                     yield break;
+                }
             }
         }
         finally
@@ -136,5 +139,26 @@ public static partial class EntitySpawnShared
             if (id != 0)
                 _awaitingWalkableGround.Remove(id);
         }
+    }
+
+    static readonly List<float> _npcGroundDiagYs = new List<float>(16);
+
+    static void LogOutOfToleranceNpcGround(EntityIdentity identity, Vector3 reference)
+    {
+        WorldPlacement.ProbeWalkableYs(reference, _npcGroundDiagYs);
+        string nearest = WorldGrounding.TryGetNearestWalkableY(reference.y, _npcGroundDiagYs, out float nearestY)
+            ? "nearestWalkableY=" + nearestY.ToString("F3")
+            : "nearestWalkableY=<none>";
+        Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(reference);
+        Debug.LogError(
+            "[EntitySpawnShared] NPC ground snap out of tolerance (>"
+            + WorldGrounding.SnapToleranceMeters.ToString("F1")
+            + " m) npcId=" + identity.NpcId
+            + " objectId=" + identity.Id
+            + " name='" + identity.Name + "'"
+            + " tile=" + VectorUtils.GetSwMapName(l2)
+            + " serverY=" + reference.y.ToString("F3")
+            + " " + nearest
+            + " unity=(" + reference.x.ToString("F2") + "," + reference.z.ToString("F2") + ")");
     }
 }

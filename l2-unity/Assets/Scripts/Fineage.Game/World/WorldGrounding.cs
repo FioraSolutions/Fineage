@@ -34,7 +34,11 @@ public static class WorldGrounding
     public const float NearTieDeltaMeters = 0.15f;
 
     /// <summary>
-    /// Max solid deck thickness above a lower surface for <see cref="TryPickElevatedWalkDeck"/>.
+    /// Max solid deck thickness above a lower walkable surface for <see cref="TryPickElevatedWalkDeck"/> (#2529).
+    /// Two walkable surfaces at the same XZ separated by at most this height cannot be separate stories:
+    /// a pawn snapped to the lower surface would be buried inside the upper deck.
+    /// Thin walk meshes (Orc plaza platform, town sidewalks) often carry server Z on geodata under the deck;
+    /// when a lower hit was snapped but a thin solid deck is directly overhead, step onto the deck.
     /// Separate stories, canopies, and raised overhangs sit farther apart and are never bridged.
     /// </summary>
     public const float MaxSolidDeckThicknessMeters = 1.5f;
@@ -108,10 +112,10 @@ public static class WorldGrounding
     }
 
     /// <summary>
-    /// Thin walk meshes (Orc plaza platform, town sidewalks) often carry a server Z on geodata under the deck.
-    /// When a lower hit was snapped but a thin solid deck is directly overhead, step onto the deck.
+    /// Max downward gap between <paramref name="serverY"/> and the picked lower hit before skipping
+    /// elevated-deck step-up (geodata quantization can exceed ~0.3 m under plaza meshes; #2529).
     /// </summary>
-    const float ElevatedDeckServerSlackMeters = 0.3f;
+    const float ElevatedDeckServerSlackMeters = 0.5f;
 
     static bool TryPickElevatedWalkDeck(
         float serverY,
@@ -121,30 +125,66 @@ public static class WorldGrounding
         out float elevatedY)
     {
         elevatedY = pickedY;
-        if (pickedY >= serverY - 0.02f)
-            return false;
-        if (serverY - pickedY > ElevatedDeckServerSlackMeters)
+        const float surfaceEpsilon = 0.02f;
+        // Slack applies only when the server height sits on/near geodata below a picked low hit — not when
+        // the packet Y is clearly on a raised plaza deck above the snapped terrain (#2529 Adventure Guildsman).
+        if (serverY <= pickedY + surfaceEpsilon
+            && pickedY - serverY > ElevatedDeckServerSlackMeters)
             return false;
 
-        float bestDeck = float.NegativeInfinity;
-        bool found = false;
-        for (int i = 0; i < walkableYs.Count; i++)
+        void tryDeckAbovePicked(float y, ref float bestDeck, ref bool found)
         {
-            float y = walkableYs[i];
-            if (y <= serverY + 0.02f)
-                continue;
             if (!IsWithinSnapRange(serverY, y, tolerance))
-                continue;
+                return;
             if (y - pickedY > MaxSolidDeckThicknessMeters)
-                continue;
-            if (y - serverY <= serverY - pickedY)
-                continue;
+                return;
             if (!found || y > bestDeck)
             {
                 bestDeck = y;
                 found = true;
             }
         }
+
+        float bestDeck = float.NegativeInfinity;
+        bool found = false;
+        bool geoQuantizationNearPick =
+            pickedY <= serverY + NearTieDeltaMeters
+            || (serverY < pickedY && serverY - pickedY >= -NearTieDeltaMeters);
+
+        if (pickedY < serverY - surfaceEpsilon)
+        {
+            // Downward snap under packet height: thin walk deck may sit between picked terrain and serverY (#2529).
+            for (int i = 0; i < walkableYs.Count; i++)
+            {
+                float y = walkableYs[i];
+                if (y > pickedY + surfaceEpsilon && y <= serverY + surfaceEpsilon)
+                    tryDeckAbovePicked(y, ref bestDeck, ref found);
+            }
+
+            // Reject weak upward lifts onto ledges above serverY (#2247 / #2701 gremlin hall).
+            for (int i = 0; i < walkableYs.Count; i++)
+            {
+                float y = walkableYs[i];
+                if (y <= serverY + surfaceEpsilon)
+                    continue;
+                if (y - serverY <= serverY - pickedY)
+                    continue;
+                tryDeckAbovePicked(y, ref bestDeck, ref found);
+            }
+        }
+        else if (geoQuantizationNearPick)
+        {
+            // Server at or slightly below nearest walkable (geodata quantization); step onto deck above (#2529).
+            for (int i = 0; i < walkableYs.Count; i++)
+            {
+                float y = walkableYs[i];
+                if (y <= pickedY + surfaceEpsilon)
+                    continue;
+                tryDeckAbovePicked(y, ref bestDeck, ref found);
+            }
+        }
+        else
+            return false;
 
         if (!found)
             return false;
