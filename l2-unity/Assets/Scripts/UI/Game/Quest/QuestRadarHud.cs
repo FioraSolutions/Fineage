@@ -1,23 +1,28 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Compass in <c>RadarContainerWnd</c> (102×102). Retail Interlude draws the metal <c>radar_back</c> disc (Y-squash
-/// on <c>RadarDiscTilt</c>), a red <c>radar_n</c> on the rim, centre <c>radar_myself</c>, and quest blips — not the
-/// centre blue heading ring (#2570). <c>radar_n</c> and <c>radar_target</c> use elliptical rim math.
+/// Compass in <c>RadarContainerWnd</c> (102×102). Retail Interlude draws the metal <c>radar_back</c> disc
+/// (camera-pitch Y-squash on <c>RadarDiscTilt</c>), a red <c>radar_n</c> on the rim, centre <c>radar_myself</c>,
+/// and quest blips — not the centre blue heading ring (#2570). <c>radar_n</c> and <c>radar_target</c> use
+/// elliptical rim math synchronized with the current camera pitch tilt (#2271).
 /// </summary>
 public sealed class QuestRadarHud : MonoBehaviour
 {
-    readonly System.Collections.Generic.List<QuestTarget> _targets = new();
+    readonly List<QuestTarget> _targets = new();
+    readonly List<VisualElement> _targetBlips = new();
 
     VisualElement _host;
+    VisualElement _icons;
     VisualElement _compass;
     VisualElement _discTilt;
     VisualElement _back;
     VisualElement _north;
-    VisualElement _target;
     VisualElement _self;
+    Texture2D _targetTexture;
     float _sizePx;
+    float _appliedVerticalScale = -1f;
     bool _assetsFailed;
     bool _ready;
 
@@ -25,6 +30,8 @@ public sealed class QuestRadarHud : MonoBehaviour
     {
         if (_host != null && _host.parent != null)
             _host.RemoveFromHierarchy();
+        if (_icons != null && _icons.parent != null)
+            _icons.RemoveFromHierarchy();
     }
 
     void LateUpdate()
@@ -35,38 +42,43 @@ public sealed class QuestRadarHud : MonoBehaviour
         PlayerEntity player = DomainPacketServices.LocalPlayer;
         if (player == null)
         {
-            _host.style.display = DisplayStyle.None;
+            SetHudVisible(false);
             return;
         }
 
-        _host.style.display = DisplayStyle.Flex;
+        SetHudVisible(true);
 
-        Vector3 fwd = ResolveRadarForward(player);
+        Vector3 camFwd3D = ResolveRadarCameraForward(player);
+        float pitchDeg = QuestRadarOrientation.CameraPitchDegrees(camFwd3D);
+        float verticalScale = QuestRadarOrientation.DiscVerticalScaleForPitch(pitchDeg);
+        ApplyDiscTilt(verticalScale);
+
+        Vector3 fwd = ResolveRadarForward(player, camFwd3D);
         float faceAng = QuestRadarOrientation.CameraForwardAngleRad(fwd);
         ApplyBackRotation(faceAng);
-        PlaceNorthOnRim(faceAng);
+        PlaceNorthOnRim(faceAng, verticalScale);
 
         QuestTargetService.CollectRadarTargets(_targets);
-        if (_targets.Count == 0)
-        {
-            _target.style.display = DisplayStyle.None;
+        UpdateTargetBlips(faceAng, verticalScale);
+    }
+
+    void SetHudVisible(bool visible)
+    {
+        DisplayStyle display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        if (_host != null)
+            _host.style.display = display;
+        if (_icons != null)
+            _icons.style.display = display;
+    }
+
+    void ApplyDiscTilt(float verticalScale)
+    {
+        if (_discTilt == null)
             return;
-        }
-
-        QuestTarget target = _targets[0];
-        Vector3 playerL2 = QuestTargetService.PlayerL2();
-        float planarUu = QuestTargetService.PlanarUu(playerL2.x, playerL2.y, target.X, target.Y);
-        float toAng = QuestRadarOrientation.TargetBearingRad(playerL2.x, playerL2.y, target.X, target.Y);
-        float rel = toAng - faceAng;
-
-        // Quest blip sits at its distance inside the disc; a target beyond radar range stays on the rim
-        // in its direction instead of disappearing.
-        float radiusFraction = QuestRadarOrientation.QuestBlipRadiusFraction(planarUu, QuestTargetService.RadarRadiusUu);
-        QuestRadarOrientation.RimBlipRect(_sizePx, rel, radiusFraction, QuestRadarLayout.TargetPx,
-            out float left, out float top);
-        _target.style.display = DisplayStyle.Flex;
-        _target.style.left = left;
-        _target.style.top = top;
+        if (Mathf.Abs(verticalScale - _appliedVerticalScale) < 1e-4f)
+            return;
+        _appliedVerticalScale = verticalScale;
+        _discTilt.style.scale = new Scale(new Vector3(1f, verticalScale, 1f));
     }
 
     void ApplyBackRotation(float faceAngRad)
@@ -76,16 +88,60 @@ public sealed class QuestRadarHud : MonoBehaviour
         ApplyZRotation(_back, QuestRadarOrientation.DialRotationDegrees(faceAngRad));
     }
 
-    void PlaceNorthOnRim(float faceAngRad)
+    void PlaceNorthOnRim(float faceAngRad, float verticalScale)
     {
         if (_north == null)
             return;
         float bearing = QuestRadarOrientation.NorthRimBearingRad(faceAngRad);
-        QuestRadarOrientation.RimBlipRect(_sizePx, bearing, 1f, QuestRadarLayout.NorthPx, out float left,
-            out float top);
+        QuestRadarOrientation.RimBlipRect(_sizePx, bearing, 1f, QuestRadarLayout.NorthPx, verticalScale,
+            out float left, out float top);
         _north.style.left = left;
         _north.style.top = top;
         ApplyZRotation(_north, 0f);
+    }
+
+    void UpdateTargetBlips(float faceAngRad, float verticalScale)
+    {
+        int count = _targets.Count;
+        if (count > 0)
+        {
+            Vector3 playerL2 = QuestTargetService.PlayerL2();
+            for (int i = 0; i < count; i++)
+            {
+                VisualElement blip = EnsureTargetBlip(i);
+                QuestTarget target = _targets[i];
+                float planarUu = QuestTargetService.PlanarUu(playerL2.x, playerL2.y, target.X, target.Y);
+                float toAng = QuestRadarOrientation.TargetBearingRad(playerL2.x, playerL2.y, target.X, target.Y);
+                float rel = toAng - faceAngRad;
+
+                // Quest blip sits at its distance inside the disc; a target beyond radar range stays on the rim
+                // in its direction instead of disappearing.
+                float radiusFraction = QuestRadarOrientation.QuestBlipRadiusFraction(
+                    planarUu, QuestTargetService.RadarRadiusUu);
+                QuestRadarOrientation.RimBlipRect(_sizePx, rel, radiusFraction, QuestRadarLayout.TargetPx,
+                    verticalScale, out float left, out float top);
+                blip.style.display = DisplayStyle.Flex;
+                blip.style.left = left;
+                blip.style.top = top;
+            }
+        }
+
+        for (int i = count; i < _targetBlips.Count; i++)
+            _targetBlips[i].style.display = DisplayStyle.None;
+    }
+
+    VisualElement EnsureTargetBlip(int index)
+    {
+        while (_targetBlips.Count <= index)
+        {
+            VisualElement blip = Image(_targetTexture, QuestRadarLayout.TargetPx, 0f, 0f);
+            blip.name = "RadarTargetBlip" + _targetBlips.Count;
+            blip.style.display = DisplayStyle.None;
+            _compass.Add(blip);
+            _targetBlips.Add(blip);
+        }
+
+        return _targetBlips[index];
     }
 
     bool EnsureUi()
@@ -124,11 +180,16 @@ public sealed class QuestRadarHud : MonoBehaviour
             }
         }
 
+        _targetTexture = textures[(int)QuestRadarLayout.Part.Target];
+
         _host = new VisualElement { name = "RadarContainerWnd" };
         _host.pickingMode = PickingMode.Ignore;
         root.Add(_host);
         if (!InterludeWindowLayout.Apply(_host, "RadarContainerWnd"))
         {
+            Debug.LogError("[QuestRadar] failed to apply InterludeWindowLayout for 'RadarContainerWnd'.");
+            _host.RemoveFromHierarchy();
+            _host = null;
             _assetsFailed = true;
             return false;
         }
@@ -137,6 +198,8 @@ public sealed class QuestRadarHud : MonoBehaviour
         if (_compass == null)
         {
             Debug.LogError("[QuestRadar] Radar is missing from RadarContainerWnd.");
+            _host.RemoveFromHierarchy();
+            _host = null;
             _assetsFailed = true;
             return false;
         }
@@ -149,6 +212,8 @@ public sealed class QuestRadarHud : MonoBehaviour
         if (_sizePx <= 1f)
         {
             Debug.LogError("[QuestRadar] Radar has no positive size in the extracted layout.");
+            _host.RemoveFromHierarchy();
+            _host = null;
             _assetsFailed = true;
             return false;
         }
@@ -162,7 +227,7 @@ public sealed class QuestRadarHud : MonoBehaviour
         _discTilt.style.height = _sizePx;
         _discTilt.style.transformOrigin = new StyleTransformOrigin(
             new TransformOrigin(Length.Percent(50), Length.Percent(50)));
-        _discTilt.style.scale = new Scale(new Vector3(1f, QuestRadarOrientation.DiscVerticalScale, 1f));
+        ApplyDiscTilt(QuestRadarOrientation.DiscVerticalScale);
         _compass.Add(_discTilt);
 
         QuestRadarLayout.PartRect(QuestRadarLayout.Part.Back, _sizePx, out float backLeft, out float backTop,
@@ -180,10 +245,9 @@ public sealed class QuestRadarHud : MonoBehaviour
         _self = Image(textures[(int)QuestRadarLayout.Part.Self], selfSize, selfLeft, selfTop);
         _compass.Add(_self);
 
-        _target = Image(textures[(int)QuestRadarLayout.Part.Target], QuestRadarLayout.TargetPx, 0f, 0f);
-        _compass.Add(_target);
+        VisualElement initialTarget = EnsureTargetBlip(0);
 
-        if (_back == null || _north == null || _self == null || _target == null)
+        if (_back == null || _north == null || _self == null || initialTarget == null)
         {
             Debug.LogError("[QuestRadar] the part table produced a radar without one of its drawn parts.");
             _assetsFailed = true;
@@ -192,15 +256,15 @@ public sealed class QuestRadarHud : MonoBehaviour
 
         SetRotationOriginCenter(_back);
 
-        _target.style.display = DisplayStyle.None;
+        _icons = new VisualElement { name = "RadarWnd" };
+        _icons.pickingMode = PickingMode.Ignore;
+        root.Add(_icons);
+        if (InterludeWindowLayout.Apply(_icons, "RadarWnd"))
+            ShowOnlyIcon(_icons, "icon1");
+        else
+            Debug.LogError("[QuestRadar] failed to apply InterludeWindowLayout for 'RadarWnd'.");
 
-        VisualElement icons = new VisualElement { name = "RadarWnd" };
-        icons.pickingMode = PickingMode.Ignore;
-        root.Add(icons);
-        if (InterludeWindowLayout.Apply(icons, "RadarWnd"))
-            ShowOnlyIcon(icons, "icon1");
-
-        _host.style.display = DisplayStyle.None;
+        SetHudVisible(false);
         _ready = true;
         return true;
     }
@@ -215,7 +279,6 @@ public sealed class QuestRadarHud : MonoBehaviour
     {
         if (element == null)
             return;
-        element.transform.rotation = Quaternion.Euler(0f, 0f, degrees);
         element.style.rotate = new Rotate(new Angle(degrees, AngleUnit.Degree));
     }
 
@@ -250,10 +313,17 @@ public sealed class QuestRadarHud : MonoBehaviour
         return tex;
     }
 
-    static Vector3 ResolveRadarForward(PlayerEntity player)
+    static Vector3 ResolveRadarCameraForward(PlayerEntity player)
     {
         CameraController camera = CameraPacketServices.Controller;
-        Vector3 fwd = camera != null ? camera.transform.forward : player.transform.forward;
+        if (camera != null)
+            return camera.transform.forward;
+        return player.transform.forward;
+    }
+
+    static Vector3 ResolveRadarForward(PlayerEntity player, Vector3 camFwd3D)
+    {
+        Vector3 fwd = camFwd3D;
         fwd.y = 0f;
         if (fwd.sqrMagnitude < 1e-6f)
             fwd = player.transform.forward;
