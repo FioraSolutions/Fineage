@@ -132,7 +132,8 @@ public sealed class ItemEnchantGlowViewEditModeTests
     // #2635: c_u004 flame wisps must fade out at the glow blade tip, not trail past it.
     [TestCase(2.0f, 1.5f, 10f, 16, TestName = "Wisps_stay_on_blade_sword_forgotten_blade_plus16")]
     [TestCase(1.4f, 0.9f, 13.5f, 20, TestName = "Wisps_stay_on_blade_2hs_plus20")]
-    [TestCase(0.8f, 0.8f, 6f, 7, TestName = "Wisps_stay_on_blade_dagger_plus7")]
+    // Retail dagger_m00_wp junk2A: scale (0.75, 0.5, 0.5), offset X 11 UU — elongated, not isotropic (c_u004 blade wisps).
+    [TestCase(0.75f, 0.5f, 11f, 7, TestName = "Wisps_stay_on_blade_dagger_plus7")]
     [TestCase(1.5f, 1.0f, 20f, 12, TestName = "Wisps_stay_on_blade_pole_plus12")]
     public void Blade_wisps_fade_out_at_glow_blade_tip(float scaleX, float scaleYZ, float offsetX, int level)
     {

@@ -240,6 +240,14 @@ public class EnchantGlowTests
     }
 
     [Fact]
+    public void Retail_dagger_weapongrp_is_elongated_not_spherical_wisp_placement()
+    {
+        // dagger_m00_wp (weapongrp id 10): junk2A = [0.75, 0.5, 0.5, 11.0, -0.5, 0.0] — c_u004 along blade, not c_u007 fist/mace sphere.
+        var dagger = EnchantGlowPlacement.From(EnchantGlow.DefaultMesh, 0.75f, 0.5f, 0.5f, 11f, 0f, 0f);
+        Assert.False(EnchantGlow.IsSpherical(dagger));
+    }
+
+    [Fact]
     public void ComputeWeaponLocalTransform_preserves_sphere_for_mace_and_slims_spear_bow_and_2h()
     {
         // Arcana Mace (6579): (1.1, 1.1, 1.1) @ (17.5, 0, 0) -> spherical
