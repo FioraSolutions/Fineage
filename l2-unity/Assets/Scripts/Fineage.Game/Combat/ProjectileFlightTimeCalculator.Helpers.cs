@@ -39,4 +39,24 @@ public static partial class ProjectileFlightTimeCalculator
     {
         return CalculateL2AccelJourneyProgress(elapsedSec, flyTimeSec);
     }
+
+    /// <summary>
+    /// Mobius hit time is wall-clock from cast start. A skill orb launched before that moment (early AnimationShoot) must not
+    /// land sooner than <paramref name="hitTimeSeconds"/> — stretch fly time so impact SFX / explode align with HitTime, after RELEASE.
+    /// </summary>
+    public static float ClampFlyTimeToServerHit(float flightSeconds, float castStartTime, float hitTimeSeconds, float now)
+    {
+        if (hitTimeSeconds <= 0.0001f || castStartTime <= 0f)
+        {
+            return flightSeconds;
+        }
+
+        float remaining = (castStartTime + hitTimeSeconds) - now;
+        if (remaining <= 0.0001f)
+        {
+            return flightSeconds;
+        }
+
+        return Mathf.Max(flightSeconds, remaining);
+    }
 }

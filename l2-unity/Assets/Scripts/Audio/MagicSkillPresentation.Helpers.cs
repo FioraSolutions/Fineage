@@ -173,9 +173,21 @@ public static partial class MagicSkillPresentation
                 " lease=" + endedLease +
                 " t=" + Time.realtimeSinceStartup.ToString("F3"));
             CastBarOverlay.Cancel();
+            SkillCastSound.EndCast(objectId);
+            TearDownCastMotionGraph(objectId);
         }
 
         return ownsChannel || endedLease;
+    }
+
+    static void TearDownCastMotionGraph(int objectId)
+    {
+        IAnimationManager animations = AnimationPacketServices.Animations;
+        if (animations == null)
+            return;
+        IAnimationController controller = animations.GetRegisteredController(objectId);
+        BaseAnimationController body = controller as BaseAnimationController;
+        body?.TearDownCastMotionGraph();
     }
 
     /// <summary>
