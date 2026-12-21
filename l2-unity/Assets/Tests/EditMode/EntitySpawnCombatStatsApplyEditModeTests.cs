@@ -12,6 +12,7 @@ public sealed class EntitySpawnCombatStatsApplyEditModeTests
         var stats = new PlayerStats();
         EntitySpawnCombatStatsApply.ApplyMandatoryPAtkSpd(stats, 9001, 420);
         Assert.AreEqual(420, stats.PAtkSpd);
+        Assert.AreEqual(420f, stats.BasePAtkSpeed);
         Assert.AreEqual(420, stats.PAtkRealSpeed);
     }
 

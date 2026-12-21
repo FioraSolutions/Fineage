@@ -3,20 +3,45 @@ using UnityEngine;
 
 /// <summary>
 /// One rule for standing a pawn on the world: the server height is the authority.
-/// Pick the nearest walkable height within <see cref="SnapToleranceMeters"/>;
-/// otherwise keep the server height. No per-area or per-mob exceptions.
+/// Pick the nearest walkable height within <see cref="SnapToleranceMeters"/> downward
+/// and <see cref="MaxUpwardSnapMeters"/> upward; otherwise keep the server height.
+/// No per-area or per-mob exceptions.
 /// </summary>
 public static class WorldGrounding
 {
     /// <summary>
-    /// Max |ΔY| from the server height for a mesh hit to replace it.
+    /// Max downward drop from the server height for a mesh hit to replace it.
     /// Covers town geodata-vs-brush (up to ~2 m) and stacked cave decks (~4 m),
     /// but not a basement shell about 9 m down.
     /// </summary>
     public const float SnapToleranceMeters = 4.2f;
 
-    /// <summary>When two hits are this close in |ΔY|, prefer the higher deck.</summary>
+    /// <summary>
+    /// Max upward lift above the server height for a walkable hit to replace it (#2247).
+    /// Prevents floor pawns from snapping up onto raised concrete ledges, overhangs,
+    /// or upper stories while still allowing thin plaza decks and gentle floor slopes.
+    /// </summary>
+    public const float MaxUpwardSnapMeters = 1.5f;
+
+    /// <summary>Max separation between two near-tie surfaces when preferring the higher deck.</summary>
     public const float NearTieMeters = 0.75f;
+
+    /// <summary>
+    /// Max |ΔY| difference from the closest hit for another surface to count as a near-tie
+    /// (~1 Interlude geodata quantum, 8 UU ≈ 0.15 m). Prevents a distant raised ledge from
+    /// beating an exact floor hit under the pawn (#2247).
+    /// </summary>
+    public const float NearTieDeltaMeters = 0.15f;
+
+    /// <summary>
+    /// Max solid deck thickness above a lower walkable surface for <see cref="TryPickElevatedWalkDeck"/> (#2529).
+    /// Two walkable surfaces at the same XZ separated by at most this height cannot be separate stories:
+    /// a pawn snapped to the lower surface would be buried inside the upper deck.
+    /// Thin walk meshes (Orc plaza platform, town sidewalks) often carry server Z on geodata under the deck;
+    /// when a lower hit was snapped but a thin solid deck is directly overhead, step onto the deck.
+    /// Separate stories, canopies, and raised overhangs sit farther apart and are never bridged.
+    /// </summary>
+    public const float MaxSolidDeckThicknessMeters = 1.5f;
 
     /// <summary>
     /// Pull nameplate depth toward the camera so the label does not z-fight
@@ -24,10 +49,19 @@ public static class WorldGrounding
     /// </summary>
     public const float NameplateDepthBiasMeters = 0.15f;
 
+    static bool IsWithinSnapRange(float serverY, float candidateY, float tolerance)
+    {
+        float delta = candidateY - serverY;
+        if (delta < 0f)
+            return -delta <= tolerance;
+        float maxUp = tolerance < MaxUpwardSnapMeters ? tolerance : MaxUpwardSnapMeters;
+        return delta <= maxUp;
+    }
+
     /// <summary>
     /// Choose a walkable Y nearest to <paramref name="serverY"/>.
-    /// Returns <paramref name="serverY"/> when nothing is within
-    /// <paramref name="tolerance"/>. Among near-ties, the higher surface wins.
+    /// Returns <paramref name="serverY"/> when nothing is within snap range.
+    /// Among genuine near-ties, the higher surface wins.
     /// </summary>
     public static float PickHeight(
         float serverY,
@@ -38,33 +72,39 @@ public static class WorldGrounding
             return serverY;
 
         float bestAbs = float.PositiveInfinity;
-        for (int i = 0; i < walkableYs.Count; i++)
-        {
-            float abs = Mathf.Abs(walkableYs[i] - serverY);
-            if (abs < bestAbs)
-                bestAbs = abs;
-        }
-
-        if (bestAbs > tolerance)
-            return serverY;
-
-        float bestY = float.NegativeInfinity;
-        bool found = false;
+        float nearestY = serverY;
+        bool hasAny = false;
         for (int i = 0; i < walkableYs.Count; i++)
         {
             float y = walkableYs[i];
-            float abs = Mathf.Abs(y - serverY);
-            if (abs > bestAbs + NearTieMeters)
+            if (!IsWithinSnapRange(serverY, y, tolerance))
                 continue;
-            if (!found || y > bestY)
+            float abs = Mathf.Abs(y - serverY);
+            if (!hasAny || abs < bestAbs || (Mathf.Approximately(abs, bestAbs) && y > nearestY))
             {
-                bestY = y;
-                found = true;
+                bestAbs = abs;
+                nearestY = y;
+                hasAny = true;
             }
         }
 
-        if (!found)
+        if (!hasAny)
             return serverY;
+
+        float bestY = nearestY;
+        for (int i = 0; i < walkableYs.Count; i++)
+        {
+            float y = walkableYs[i];
+            if (!IsWithinSnapRange(serverY, y, tolerance))
+                continue;
+            float abs = Mathf.Abs(y - serverY);
+            if (abs > bestAbs + NearTieDeltaMeters)
+                continue;
+            if (y - nearestY > NearTieMeters)
+                continue;
+            if (y > bestY)
+                bestY = y;
+        }
 
         if (TryPickElevatedWalkDeck(serverY, walkableYs, bestY, tolerance, out float elevatedY))
             return elevatedY;
@@ -72,12 +112,10 @@ public static class WorldGrounding
     }
 
     /// <summary>
-    /// Maximum vertical thickness of a solid deck/platform/sidewalk over terrain that leaves no standing
-    /// headroom underneath (#2529). Two walkable surfaces at the same XZ separated by at most this height
-    /// cannot be separate stories: a pawn snapped to the lower surface would be buried inside the upper deck.
-    /// Separate stories, canopies, and cave decks sit farther apart (> 1.5 m) and are never bridged.
+    /// Max downward gap between <paramref name="serverY"/> and the picked lower hit before skipping
+    /// elevated-deck step-up (geodata quantization can exceed ~0.3 m under plaza meshes; #2529).
     /// </summary>
-    public const float MaxSolidDeckThicknessMeters = 1.5f;
+    const float ElevatedDeckServerSlackMeters = 0.5f;
 
     static bool TryPickElevatedWalkDeck(
         float serverY,
@@ -87,7 +125,12 @@ public static class WorldGrounding
         out float elevatedY)
     {
         elevatedY = pickedY;
-        float bestDeck = pickedY;
+        if (pickedY >= serverY - 0.02f)
+            return false;
+        if (serverY - pickedY > ElevatedDeckServerSlackMeters)
+            return false;
+
+        float bestDeck = float.NegativeInfinity;
         bool found = false;
         for (int i = 0; i < walkableYs.Count; i++)
         {
@@ -96,7 +139,9 @@ public static class WorldGrounding
                 continue;
             if (y - pickedY > MaxSolidDeckThicknessMeters)
                 continue;
-            if (Mathf.Abs(y - serverY) > tolerance)
+            if (!IsWithinSnapRange(serverY, y, tolerance))
+                continue;
+            if (y - serverY <= serverY - pickedY)
                 continue;
             if (!found || y > bestDeck)
             {
@@ -107,14 +152,13 @@ public static class WorldGrounding
 
         if (!found)
             return false;
-
         elevatedY = bestDeck;
         return true;
     }
 
     /// <summary>
     /// The one "is there ground here" rule: true when a walkable height lies within
-    /// <paramref name="tolerance"/> of the server height (then <paramref name="y"/> is that height).
+    /// snap range of the server height (then <paramref name="y"/> is that height).
     /// False means no ground was found: the caller must report it, not invent a height.
     /// </summary>
     public static bool TryPick(
@@ -128,7 +172,7 @@ public static class WorldGrounding
             return false;
         for (int i = 0; i < walkableYs.Count; i++)
         {
-            if (Mathf.Abs(walkableYs[i] - serverY) > tolerance)
+            if (!IsWithinSnapRange(serverY, walkableYs[i], tolerance))
                 continue;
             y = PickHeight(serverY, walkableYs, tolerance);
             return true;

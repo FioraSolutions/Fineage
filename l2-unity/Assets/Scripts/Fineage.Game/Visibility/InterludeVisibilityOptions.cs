@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Interlude option.ini / l2.ini clipping semantics wired for the client visibility manager.
-/// UI can land later; values persist in PlayerPrefs with original key names.
+/// Single source of truth shared between Options Video tab and VisibilityManager (#2264, #2270).
 /// </summary>
 public static class InterludeVisibilityOptions
 {
@@ -28,8 +28,10 @@ public static class InterludeVisibilityOptions
     /// <summary>Meters per unit of [ClippingRange] Terrain.</summary>
     public const float TerrainClipMetersPerUnit = 18f;
 
-    static readonly float[] PawnClipPresetToUnits = { 2f, 2.5f, 3f, 4f, 5f, 6f };
-    static readonly float[] TerrainClipPresetToUnits = { 4f, 5f, 6f, 8f, 10f, 12f };
+    public static readonly float[] PawnClipPresetToUnits = { 2f, 2.5f, 3f, 4f, 5f, 6f };
+    public static readonly float[] TerrainClipPresetToUnits = { 4f, 5f, 6f, 8f, 10f, 12f };
+    public static readonly string[] RangePresetLabels = { "Near", "Short", "Normal", "Far", "Very Far", "Max" };
+    public static readonly int[] RenderCharacterCountPresets = { 20, 35, 50, 80, 120, 200 };
 
     public static float PawnClippingUnits
     {
@@ -42,7 +44,21 @@ public static class InterludeVisibilityOptions
         }
         set
         {
-            PlayerPrefs.SetFloat(KPawnClip, Mathf.Max(0.5f, value));
+            float clamped = Mathf.Max(0.5f, value);
+            PlayerPrefs.SetFloat(KPawnClip, clamped);
+            PlayerPrefs.SetInt(KPawnClipPreset, FindNearestPresetIndex(PawnClipPresetToUnits, clamped));
+            PlayerPrefs.Save();
+        }
+    }
+
+    public static int PawnClippingPresetIndex
+    {
+        get => FindNearestPresetIndex(PawnClipPresetToUnits, PawnClippingUnits);
+        set
+        {
+            int idx = Mathf.Clamp(value, 0, PawnClipPresetToUnits.Length - 1);
+            PlayerPrefs.SetInt(KPawnClipPreset, idx);
+            PlayerPrefs.SetFloat(KPawnClip, PawnClipPresetToUnits[idx]);
             PlayerPrefs.Save();
         }
     }
@@ -58,7 +74,21 @@ public static class InterludeVisibilityOptions
         }
         set
         {
-            PlayerPrefs.SetFloat(KTerrainClip, Mathf.Max(1f, value));
+            float clamped = Mathf.Max(1f, value);
+            PlayerPrefs.SetFloat(KTerrainClip, clamped);
+            PlayerPrefs.SetInt(KTerrainClipPreset, FindNearestPresetIndex(TerrainClipPresetToUnits, clamped));
+            PlayerPrefs.Save();
+        }
+    }
+
+    public static int TerrainClippingPresetIndex
+    {
+        get => FindNearestPresetIndex(TerrainClipPresetToUnits, TerrainClippingUnits);
+        set
+        {
+            int idx = Mathf.Clamp(value, 0, TerrainClipPresetToUnits.Length - 1);
+            PlayerPrefs.SetInt(KTerrainClipPreset, idx);
+            PlayerPrefs.SetFloat(KTerrainClip, TerrainClipPresetToUnits[idx]);
             PlayerPrefs.Save();
         }
     }
@@ -70,6 +100,16 @@ public static class InterludeVisibilityOptions
         {
             PlayerPrefs.SetInt(KRenderCharacterCount, Mathf.Clamp(value, 8, 512));
             PlayerPrefs.Save();
+        }
+    }
+
+    public static int RenderCharacterCountPresetIndex
+    {
+        get => FindNearestPresetIndex(RenderCharacterCountPresets, RenderCharacterCount);
+        set
+        {
+            int idx = Mathf.Clamp(value, 0, RenderCharacterCountPresets.Length - 1);
+            RenderCharacterCount = RenderCharacterCountPresets[idx];
         }
     }
 
@@ -103,5 +143,37 @@ public static class InterludeVisibilityOptions
             2 => 0.7f,
             _ => 0.55f,
         };
+    }
+
+    static int FindNearestPresetIndex(float[] table, float value)
+    {
+        int best = 0;
+        float bestDiff = Mathf.Abs(table[0] - value);
+        for (int i = 1; i < table.Length; i++)
+        {
+            float diff = Mathf.Abs(table[i] - value);
+            if (diff < bestDiff)
+            {
+                bestDiff = diff;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    static int FindNearestPresetIndex(int[] table, int value)
+    {
+        int best = 0;
+        int bestDiff = Mathf.Abs(table[0] - value);
+        for (int i = 1; i < table.Length; i++)
+        {
+            int diff = Mathf.Abs(table[i] - value);
+            if (diff < bestDiff)
+            {
+                bestDiff = diff;
+                best = i;
+            }
+        }
+        return best;
     }
 }

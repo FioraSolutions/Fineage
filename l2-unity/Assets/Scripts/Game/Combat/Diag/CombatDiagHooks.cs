@@ -18,7 +18,10 @@ public static class CombatDiagHooks
         bool soulshot = first != null && first.hasSoulshot();
         float pAtkSpd = AttackTimingHelper.ResolvePAtkSpd(attacker);
         float cycleMs = AttackTimingHelper.ResolveAttackCycleMs(attacker, null);
+        int statsPAtkSpd = attacker.Stats != null ? attacker.Stats.PAtkSpd : 0;
+        float basePAtkSpd = attacker.Stats != null ? attacker.Stats.BasePAtkSpeed : 0f;
         DescribeWeapon(attacker, out string suffix, out int handness);
+        string weaponType = ResolveWeaponType(attacker);
         CombatDiag.MeleeAttackPacket(
             attackerId,
             targetId,
@@ -28,16 +31,34 @@ public static class CombatDiagHooks
             cycleMs,
             suffix,
             handness,
-            ranged: false);
+            ranged: false,
+            statsPAtkSpd: statsPAtkSpd,
+            basePAtkSpd: basePAtkSpd,
+            weaponType: weaponType);
     }
 
-    public static void OnChaseHaltForAttack(Entity entity, string reason)
+    public static void OnChaseHaltForAttack(Entity entity, string reason, string fromState = null)
     {
         if (!CombatDiag.Enabled || entity == null || !IsMeleeEntity(entity))
             return;
         int id = entity.Identity != null ? entity.Identity.Id : 0;
         DescribeWeapon(entity, out string suffix, out int handness);
-        CombatDiag.MeleeChaseHalt(id, reason, suffix, handness);
+        CombatDiag.MeleeChaseHalt(id, reason, suffix, handness, fromState);
+    }
+
+    public static void OnAnimEnd(
+        Entity entity,
+        string animName,
+        float elapsedMs,
+        float cycleMs,
+        float animNorm,
+        string reason)
+    {
+        if (!CombatDiag.Enabled || entity == null || !IsMeleeEntity(entity))
+            return;
+        int id = entity.Identity != null ? entity.Identity.Id : 0;
+        DescribeWeapon(entity, out string suffix, out int handness);
+        CombatDiag.MeleeAnimEnd(id, animName, elapsedMs, cycleMs, animNorm, reason, suffix, handness);
     }
 
     public static void OnMeleeAttackStart(Entity attacker, Entity target, float distUu)
@@ -135,5 +156,19 @@ public static class CombatDiagHooks
             return 3;
 
         return -1;
+    }
+
+    static string ResolveWeaponType(Entity entity)
+    {
+        if (entity?.Gear == null)
+            return "none";
+
+        Weapon weapon = entity.Gear.EquippedRightHandWeapon
+            ?? entity.Gear.EquippedLeftHandWeapon
+            ?? entity.Gear.EquippedLeftHandShield;
+        if (weapon?.Weapongrp != null)
+            return weapon.Weapongrp.WeaponType.ToString();
+
+        return "fist";
     }
 }
