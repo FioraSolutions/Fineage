@@ -196,18 +196,38 @@ public static class NpcAnimationClipBinder
     }
 
     /// <summary>
-    /// Monsters and other meshes with bare AnimTween locomotion only: treat fist/hand style suffix as unarmed
-    /// when the table has no *_hand stance rows (e.g. wolf_anim Wait/Walk/run).
+    /// Resolves the effective AnimTween weapon stance for an NPC/monster mesh:
+    /// 1. Requested non-empty stance exists in AnimTween -> keep it.
+    /// 2. Bare / *_Hand unarmed stance exists -> null (covers monsters with bogus "hand" suffix like wolf_anim / gremlin_anim).
+    /// 3. Unarmed request (null / "" / "hand") on a weapon-only town NPC mesh that has no bare or *_Hand rows in AnimTween
+    ///    (e.g. a_fighterguild_master_MHuman_anim, a_common_peopleA_MHuman_anim, a_teleporter_FElf_anim) -> "1hs"
+    ///    when 1hs locomotion exists (or the sole stance if only one exists).
     /// </summary>
     public static string NormalizeWeaponSuffixForMesh(string meshAnim, string weaponSuffix, AnimTweenTable table)
     {
-        if (table == null || string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(weaponSuffix))
+        if (table == null || string.IsNullOrEmpty(meshAnim))
             return weaponSuffix;
-        if (table.HasLocomotionForWeapon(meshAnim, weaponSuffix))
+
+        bool isUnarmedRequest = string.IsNullOrEmpty(weaponSuffix)
+            || string.Equals(weaponSuffix, "hand", StringComparison.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrEmpty(weaponSuffix) && table.HasLocomotionForWeapon(meshAnim, weaponSuffix))
             return weaponSuffix;
-        if (!table.HasLocomotionForWeapon(meshAnim, null))
-            return weaponSuffix;
-        return null;
+
+        if (table.HasLocomotionForWeapon(meshAnim, null))
+            return null;
+
+        if (isUnarmedRequest)
+        {
+            if (table.HasLocomotionForWeapon(meshAnim, "1hs"))
+                return "1hs";
+
+            string[] stances = table.LocomotionWeaponSuffixes(meshAnim);
+            if (stances != null && stances.Length == 1)
+                return stances[0];
+        }
+
+        return weaponSuffix;
     }
 
     static string WeaponSuffix(Entity entity)

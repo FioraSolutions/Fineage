@@ -36,7 +36,8 @@ public static partial class InterludeDomainMap
             UserStatus = dto.Status,
             UserStats = dto.Stats,
             UserAppearance = dto.Appearance,
-            UserAlikeDead = dto.AlikeDead
+            UserAlikeDead = dto.AlikeDead,
+            UserCurHpAuthoritative = dto.CurHpAuthoritative
         };
     }
 }

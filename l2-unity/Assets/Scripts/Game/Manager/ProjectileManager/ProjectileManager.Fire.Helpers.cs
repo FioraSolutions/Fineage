@@ -52,13 +52,43 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
     public void StopProjectile(int projectileId)
     {
         if (activeProjectiles.TryGetValue(projectileId, out ProjectileData projectile))
+            TeardownProjectile(projectile, projectileId);
+    }
+
+    public void StopAllProjectilesForAttacker(int attackerEntityId)
+    {
+        if (attackerEntityId == 0 || activeProjectiles.Count == 0)
+            return;
+
+        var remove = new List<int>();
+        foreach (KeyValuePair<int, ProjectileData> pair in activeProjectiles)
         {
-            projectile.isActive = false;
-            if (projectile.prefab != null && projectile.impactType == ProjectileImpactType.EffectOnly)
-            {
-                Destroy(projectile.prefab);
-            }
-            activeProjectiles.Remove(projectileId);
+            ProjectileData projectile = pair.Value;
+            if (projectile != null && projectile.attackerEntityId == attackerEntityId)
+                remove.Add(pair.Key);
         }
+
+        for (int i = 0; i < remove.Count; i++)
+        {
+            int id = remove[i];
+            if (activeProjectiles.TryGetValue(id, out ProjectileData projectile))
+                TeardownProjectile(projectile, id);
+        }
+    }
+
+    void TeardownProjectile(ProjectileData projectile, int projectileId)
+    {
+        if (projectile == null)
+            return;
+
+        projectile.isActive = false;
+        if (projectile.prefab != null)
+        {
+            CompositeProjectileLaunchHelper.SetPartVisualsVisible(projectile.prefab.transform, false);
+            if (projectile.impactType == ProjectileImpactType.EffectOnly)
+                Destroy(projectile.prefab);
+        }
+
+        activeProjectiles.Remove(projectileId);
     }
 }

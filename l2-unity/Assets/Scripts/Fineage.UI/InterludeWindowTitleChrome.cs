@@ -45,9 +45,23 @@ public static class InterludeWindowTitleChrome
 
     public static bool NeedsChrome(InterludeLayoutControl root)
     {
-        if (root == null || string.IsNullOrEmpty(root.text))
+        if (root == null)
+            return false;
+        bool hasTitle = !string.IsNullOrEmpty(root.text) || root.name == "ItemEnchantWnd";
+        if (!hasTitle)
             return false;
         return root.width >= 100f && root.height >= 100f;
+    }
+
+    /// <summary>
+    /// ItemEnchantWnd's itemenchant_back (256x512, 380px active art) starts below the 20px title bar
+    /// so the 6x9 slot grid aligns with ItemWnd at (9, 48) and the footer aligns with btnOK/btnCancel at y=372.
+    /// </summary>
+    public static float BackTexOffsetY(InterludeLayoutControl root)
+    {
+        if (root != null && root.name == "ItemEnchantWnd")
+            return TitleBarHeight;
+        return 0f;
     }
 
     public static VisualElement Ensure(

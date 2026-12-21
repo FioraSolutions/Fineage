@@ -107,16 +107,18 @@ public sealed class FailLoudlyEditModeTests
     }
 
     [Test]
-    public void Skill_visual_with_an_asset_the_catalog_reports_missing_throws_with_the_skill_and_the_asset()
+    public void Skill_visual_with_an_asset_the_catalog_reports_missing_logs_fail_soft_without_throw()
     {
         SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(EmptyEffectClassSkill, 1, key => true);
         Assert.AreEqual(SkillVisualStatus.Missing, resolution.Status, "precondition: the committed report lists this skill");
 
-        var ex = Assert.Throws<InvalidOperationException>(
-            () => SkillVisualPlayback.Play(_caster, resolution, null, 0));
-
-        StringAssert.Contains("[SkillVisual] skill=" + EmptyEffectClassSkill, ex.Message);
-        StringAssert.Contains("phase:casting missing field=EffectClass", ex.Message);
+        UnityEngine.TestTools.LogAssert.Expect(
+            UnityEngine.LogType.Error,
+            new System.Text.RegularExpressions.Regex("\\[SkillVisualDirector\\]|\\[SkillVisual\\].*missing"));
+        UnityEngine.TestTools.LogAssert.Expect(
+            UnityEngine.LogType.Error,
+            new System.Text.RegularExpressions.Regex("\\[SkillVisual\\] skillId=4548.*EffectManager is missing"));
+        Assert.DoesNotThrow(() => SkillVisualPlayback.Play(_caster, resolution, null, 0));
     }
 
     [Test]

@@ -41,10 +41,10 @@ public partial class AudioService
 
     public void PlayAreaMusic(EventReference musicEvent, int priority)
     {
-        if (_disabled || musicEvent.IsNull)
+        if (_disabled || IsUnresolvedEventReference(musicEvent))
         {
-            if (musicEvent.IsNull)
-                LogAudioError("AudioService: missing FMOD music event (null EventReference).");
+            if (IsUnresolvedEventReference(musicEvent))
+                LogAudioErrorOnce("area-missing:" + musicEvent, "AudioService: missing FMOD music event (null or empty GUID EventReference) id=\"" + musicEvent + "\"");
             return;
         }
 
@@ -113,6 +113,12 @@ public partial class AudioService
 
     EventInstance CreateMusicInstance(EventReference musicEvent)
     {
+        if (IsUnresolvedEventReference(musicEvent))
+        {
+            LogAudioErrorOnce("area-create:" + musicEvent, "AudioService: missing FMOD music event id=\"" + musicEvent + "\" (GUID empty)");
+            return default;
+        }
+
         EventInstance inst = RuntimeManager.CreateInstance(musicEvent);
         if (!inst.isValid())
         {
@@ -124,34 +130,38 @@ public partial class AudioService
         return inst;
     }
 
-    public void PlayTownTheme(string fmodEventPath)
+    public bool PlayTownTheme(string fmodEventPath)
     {
         if (_disabled || string.IsNullOrEmpty(fmodEventPath))
-            return;
+            return false;
 
         if (_townEventPath == fmodEventPath && _townInstance.isValid())
-            return;
+            return true;
 
         StopTownTheme();
 
-        EventReference er = RuntimeManager.PathToEventReference(fmodEventPath);
-        if (er.IsNull)
+        if (!TryResolveFmodEvent(fmodEventPath, out EventReference er))
         {
-            LogAudioError("AudioService: missing FMOD town music event id=\"" + fmodEventPath + "\"");
-            return;
+            LogAudioErrorOnce(
+                "town-missing:" + fmodEventPath,
+                "AudioService: missing FMOD town music event id=\"" + fmodEventPath + "\" (GUID empty or bank not loaded)");
+            return false;
         }
 
         _townInstance = RuntimeManager.CreateInstance(er);
         if (!_townInstance.isValid())
         {
-            LogAudioError("AudioService: failed to create town music instance id=\"" + fmodEventPath + "\"");
-            return;
+            LogAudioErrorOnce(
+                "town-create:" + fmodEventPath,
+                "AudioService: failed to create town music instance id=\"" + fmodEventPath + "\"");
+            return false;
         }
 
         _townInstance.setVolume(CategoryVolume(AudioCategory.Music));
         _townInstance.start();
         _townEventPath = fmodEventPath;
         AudioPlayTrace.Write("play", Time.unscaledTime, fmodEventPath, "Music", null, 0, 0f, 0f, 1f, 0, "music");
+        return true;
     }
 
     public void StopTownTheme()
@@ -180,10 +190,11 @@ public partial class AudioService
             return;
         }
 
-        EventReference er = RuntimeManager.PathToEventReference(spec.Id);
-        if (er.IsNull)
+        if (!TryResolveFmodEvent(spec.Id, out EventReference er))
         {
-            LogAudioError("AudioService: missing FMOD music event id=\"" + spec.Id + "\" catalog=\"" + AudioSoundCatalog.IdLoginIntro + "\"");
+            LogAudioErrorOnce(
+                "login-missing:" + spec.Id,
+                "AudioService: missing FMOD music event id=\"" + spec.Id + "\" catalog=\"" + AudioSoundCatalog.IdLoginIntro + "\" (GUID empty or bank not loaded)");
             return;
         }
 
