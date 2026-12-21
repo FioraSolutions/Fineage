@@ -1144,9 +1144,11 @@ public static class L2Ue2MaterialChain
                 case "FB_AlphaBlend":
                 case "FB_AlphaModulate_MightNotFogCorrectly":
                     eval.SrcBlend = 5; eval.DstBlend = 10; break;
-                case "FB_Translucent": eval.SrcBlend = 5; eval.DstBlend = 10; break;
+                // Live-proven L2 Interlude D3DDrv.dll blend table (PTDS_DrawStyle_Reference):
+                // Translucent = One/One (additive), Brighten = One/OneMinusSrcColor (screen).
+                case "FB_Translucent": eval.SrcBlend = 1; eval.DstBlend = 1; break;
                 case "FB_Darken": eval.SrcBlend = 0; eval.DstBlend = 6; break;
-                case "FB_Brighten": eval.SrcBlend = 1; eval.DstBlend = 1; break;
+                case "FB_Brighten": eval.SrcBlend = 1; eval.DstBlend = 6; break;
                 case "FB_Invisible": eval.SrcBlend = 0; eval.DstBlend = 1; break;
             }
             return;
@@ -1154,8 +1156,8 @@ public static class L2Ue2MaterialChain
         switch (output)
         {
             case "OB_Modulate": eval.SrcBlend = 2; eval.DstBlend = 0; break;
-            case "OB_Translucent": eval.SrcBlend = 5; eval.DstBlend = 10; break;
-            case "OB_Brighten": eval.SrcBlend = 1; eval.DstBlend = 1; break;
+            case "OB_Translucent": eval.SrcBlend = 1; eval.DstBlend = 1; break;
+            case "OB_Brighten": eval.SrcBlend = 1; eval.DstBlend = 6; break;
             case "OB_Darken": eval.SrcBlend = 0; eval.DstBlend = 6; break;
             case "OB_Invisible": eval.SrcBlend = 0; eval.DstBlend = 1; break;
             default:

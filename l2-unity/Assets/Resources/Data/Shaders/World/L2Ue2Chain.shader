@@ -295,7 +295,11 @@ Shader "L2/World/Ue2Chain"
                 // D3D9 fixed-function output is 8-bit UNORM [0, 1] before fog; without saturate,
                 // diffuse + SelfIllumination + Specular (e.g. DE Village lanterns DE_V_cube_deco3_c)
                 // exceeds 1.0 in URP HDR and blows out to white under bloom/tonemapping.
-                rgb = L2_LinearFog(saturate(rgb), IN.viewAbsZ);
+                bool fogToBlack = (_SrcBlend > 0.5 && _SrcBlend < 1.5)
+                    && ((_DstBlend > 0.5 && _DstBlend < 1.5) || (_DstBlend > 5.5 && _DstBlend < 6.5));
+                rgb = fogToBlack
+                    ? L2_LinearFogBlack(saturate(rgb), IN.viewAbsZ)
+                    : L2_LinearFog(saturate(rgb), IN.viewAbsZ);
                 return half4(rgb, alpha);
             }
             ENDHLSL
