@@ -58,6 +58,8 @@ public partial class UserInfoDto
         int pAttackSpd2 = reader.ReadI();
         _info.Stats.MDef = reader.ReadI();
         int pvpFlag = reader.ReadI();
+        if (_info.Status != null)
+            _info.Status.PvpFlag = pvpFlag;
         _info.Stats.Karma = reader.ReadI();
         int runSpeed = reader.ReadI();
         _info.Stats.Speed = runSpeed;

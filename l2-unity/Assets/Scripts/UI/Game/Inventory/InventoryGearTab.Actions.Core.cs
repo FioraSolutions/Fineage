@@ -65,6 +65,15 @@ public partial class InventoryGearTab : L2Tab
             case ItemSlot.legs:
                 _equip.Legs(item);
                 break;
+            case ItemSlot.hairall:
+                _equip.HairAll(item);
+                break;
+            case ItemSlot.hat1:
+                _equip.Hat1(item);
+                break;
+            case ItemSlot.hat2:
+                _equip.Hat2(item);
+                break;
             default:
                 _equip.DefaultAssign(item);
                 break;
