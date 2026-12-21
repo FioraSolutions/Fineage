@@ -19,6 +19,9 @@ public sealed partial class CastClipPlayable
         _mixer = default;
         _scaleLock?.Dispose();
         _scaleLock = null;
+        _owner = null;
+        _animator = null;
+        _clock = null;
     }
 
     /// <summary>
