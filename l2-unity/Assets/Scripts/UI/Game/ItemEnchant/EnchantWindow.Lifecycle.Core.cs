@@ -1,11 +1,5 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.UIElements;
-using static L2Slot;
-using VContainer;
 
 public partial class EnchantWindow : L2PopupWindow
 {
@@ -31,6 +25,13 @@ public partial class EnchantWindow : L2PopupWindow
         WireItemEnchantPacketServices();
     }
 
+    private void OnDestroy()
+    {
+        StopEnchantAnim();
+        if (_instance == this)
+            _instance = null;
+    }
+
     private void WireItemEnchantPacketServices()
     {
         ItemEnchantPacketServices.Bind(enchant: this);
@@ -39,7 +40,7 @@ public partial class EnchantWindow : L2PopupWindow
     protected override void LoadAssets()
     {
         _windowTemplate = LoadAsset("Data/UI/_Elements/Game/ItemEnchant/EnchantWindow");
-        _inventorySlotTemplate = LoadAsset("Data/UI/_Elements/Template/SlotEnchant");
-        _inventorySlotChoiceTemplate = LoadAsset("Data/UI/_Elements/Template/SlotEnchantChoice");
+        if (_windowTemplate == null)
+            Debug.LogError("[ItemEnchantWnd] Missing UXML template: Data/UI/_Elements/Game/ItemEnchant/EnchantWindow");
     }
 }
