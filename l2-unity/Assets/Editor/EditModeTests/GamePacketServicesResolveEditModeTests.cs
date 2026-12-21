@@ -3,9 +3,8 @@ using NUnit.Framework;
 using VContainer;
 
 /// <summary>
-/// #2238: GamePacketServices.ResolveFromGame used to catch every resolve failure and return null, so a game scope that
-/// could not resolve a service silently handed callers the legacy singleton. A scope that exists must resolve or throw
-/// (VContainerException names the type); only "no game scope at all" yields null.
+/// #2238 / #2243: *PacketServices game resolve goes through <see cref="PacketServicesGameResolve"/>. A scope that exists
+/// must resolve or throw (VContainerException names the type); only "no game scope at all" yields null.
 /// </summary>
 public sealed class GamePacketServicesResolveEditModeTests
 {

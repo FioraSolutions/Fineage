@@ -99,13 +99,18 @@ public sealed partial class NetCommandSender
             _nextSeq());
     }
 
-    public Task SendSayAsync(string text, int chatType)
+    public Task SendSayAsync(string text, int chatType, string target = "")
     {
         if (!TryGetZone(out NetTransport zone))
             return Task.CompletedTask;
         return zone.SendAsync(
             NetOpcode.Say,
-            NetCodec.EncodeSay(new SayNetMsg { Text = text ?? "", ChatType = chatType }),
+            NetCodec.EncodeSay(new SayNetMsg
+            {
+                Text = text ?? "",
+                ChatType = chatType,
+                Target = target ?? ""
+            }),
             _nextSeq());
     }
 

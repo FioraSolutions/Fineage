@@ -6,7 +6,7 @@ using UnityEngine;
 
 public partial class L2TerrainGenerator
 {
-    public void GenerateStaticMeshes(L2TerrainInfo terrainInfo) {
+    public void GenerateStaticMeshes(L2TerrainInfo terrainInfo, float meshLocalYawFixDegrees) {
         // Multi-tile AutoBake left prior "StaticMeshes" roots in the open scene;
         // GameObject.Find then saved Prefab Variants pointing at the wrong tile.
         foreach (var leftover in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
@@ -18,7 +18,7 @@ public partial class L2TerrainGenerator
         GameObject staticMeshesGo = new GameObject("StaticMeshes");
 
         foreach (var staticMesh in terrainInfo.staticMeshes) {
-            L2MapStaticMeshBuilder.BuildSingleStaticMesh(staticMesh, staticMeshesGo);
+            L2MapStaticMeshBuilder.BuildSingleStaticMesh(staticMesh, staticMeshesGo, meshLocalYawFixDegrees);
         }
     }
 
