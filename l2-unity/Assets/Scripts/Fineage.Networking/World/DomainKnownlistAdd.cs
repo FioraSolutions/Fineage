@@ -12,6 +12,7 @@ public sealed class DomainKnownlistAdd
     public PlayerStats UserStats;
     public PlayerAppearance UserAppearance;
     public bool UserAlikeDead;
+    public bool UserCurHpAuthoritative;
 
     public EntityIdentity NpcIdentity;
     public NpcStatusInterlude NpcStatus;

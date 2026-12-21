@@ -18,6 +18,11 @@ public static class NetBypassTarget
         /// handlers such as <c>player_help</c> with no NPC (RequestBypassToServer.java:238-247). Sent with NPC 0.
         /// </summary>
         SendWithoutNpc,
+        /// <summary>
+        /// No HTML window is open, the link does not name an NPC, and it is not an admin or community-board command.
+        /// Retail only receives bypasses from an open page or chat GM commands; do not send this silently.
+        /// </summary>
+        Refuse,
     }
 
     public readonly struct Resolution
@@ -63,7 +68,7 @@ public static class NetBypassTarget
             || word.StartsWith("_bbs", StringComparison.OrdinalIgnoreCase);
     }
 
-    public static Resolution Resolve(string bypass, int activeNpcObjectId)
+    public static Resolution Resolve(string bypass, int activeNpcObjectId, bool htmlWindowsOpen)
     {
         if (NeedsNoNpc(bypass))
             return new Resolution(Kind.Send, 0);
@@ -71,6 +76,16 @@ public static class NetBypassTarget
             return new Resolution(Kind.Send, activeNpcObjectId);
         if (WithoutBypassPrefix(bypass).StartsWith("npc_", StringComparison.OrdinalIgnoreCase))
             return new Resolution(Kind.Send, 0); // the link names its NPC; the zone reads the id from it
-        return new Resolution(Kind.SendWithoutNpc, 0);
+        if (htmlWindowsOpen)
+            return new Resolution(Kind.SendWithoutNpc, 0);
+        return new Resolution(Kind.Refuse, 0);
+    }
+
+    /// <summary>LogError text when <see cref="Kind.Refuse"/>; tested by EditMode guards.</summary>
+    public static string RefuseLogMessage(string bypass, int activeNpcObjectId, bool htmlWindowsOpen)
+    {
+        return "[npc-link] bypass '" + (bypass ?? "") + "' not sent: no NPC page is open " +
+            "(ActiveNpcObjectId=" + activeNpcObjectId + ", WindowsOpen=" + htmlWindowsOpen +
+            "); open the HTML window that owns this link or use an npc_-prefixed / admin / _bbs link.";
     }
 }

@@ -16,22 +16,7 @@ public static class IconPacketServices
     public static IconManager Icons =>
         _icons != null
             ? _icons
-            : ResolveFromGame<IconManager>() ?? LegacyIconManagerInstance();
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
+            : PacketServicesGameResolve.ResolveIfRegistered<IconManager>() ?? LegacyIconManagerInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static IconManager LegacyIconManagerInstance() => IconManager.Instance;
