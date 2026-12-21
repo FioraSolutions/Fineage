@@ -88,7 +88,10 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
             DesableLastPlayerAnimationElseTrue(objectId, controller);
             SetRecentName(objectId, locoStateName);
             // A skill run's scaled animator speed is restored by the run's own exit (#2226 5b S6: SkillAnimationRunner.RestorePawnSpeed),
-            // the one owner of run speed; locomotion entry does not reset it again.
+            // the one owner of run speed; locomotion entry does not reset skill speed. When leaving a posture state
+            // (sit / sit_wait / stand) directly for locomotion, restore speed immediately so frame 0 does not run at posture rate.
+            if (PostureClipTiming.IsAnimatorInPostureState(controller.GetAnimator()))
+                AnimPlayback.RestoreAnimatorSpeed(controller);
             if (family == PlayerLocomotionFamily.Walk || family == PlayerLocomotionFamily.Run)
             {
                 LocomotionRates.Refresh(GetModel(objectId).GetActor());

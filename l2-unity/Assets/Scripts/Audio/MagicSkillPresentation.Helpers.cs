@@ -60,8 +60,6 @@ public static partial class MagicSkillPresentation
         PlayerStatePacketServices.PlayerState.ChangeIntention(
             isMagic ? Intention.INTENTION_MAGIC_ATTACK : Intention.INTENTION_PHYSICAL_SKILLS_ATTACK,
             dto);
-        if (!isMagic)
-            BeginLocalSkillSwing(entity, dto);
     }
 
     /// <summary>
@@ -107,23 +105,6 @@ public static partial class MagicSkillPresentation
             throw new System.InvalidOperationException(
                 "[CastSync] MagicSkillUse of objectId=" + objectId + " has no registered pawn (IAnimationManager.RegisterController)");
         return caster;
-    }
-
-    /// <summary>
-    /// The hero's physical skill clip is the swing: HitManager shows the server's MagicSkillLaunched rows at its
-    /// AnimNotify_AttackShot (melee) or when its arrow arrives (bow), like the auto-attack.
-    /// </summary>
-    static void BeginLocalSkillSwing(Entity entity, MagicSkillUseDto dto)
-    {
-        HitManager hits = CombatPacketServices.Hits;
-        if (hits == null || entity.Identity == null || dto.TargetId == entity.Identity.Id)
-            return;
-        Entity target = GamePacketServices.GameWorld != null
-            ? GamePacketServices.GameWorld.GetEntityNoLockSync(dto.TargetId)
-            : null;
-        if (target == null || target.IsDead())
-            return;
-        hits.BeginSkillSwing(entity, target, dto.SkillId);
     }
 
     /// <summary>
@@ -173,9 +154,21 @@ public static partial class MagicSkillPresentation
                 " lease=" + endedLease +
                 " t=" + Time.realtimeSinceStartup.ToString("F3"));
             CastBarOverlay.Cancel();
+            SkillCastSound.EndCast(objectId);
+            TearDownCastMotionGraph(objectId);
         }
 
         return ownsChannel || endedLease;
+    }
+
+    static void TearDownCastMotionGraph(int objectId)
+    {
+        IAnimationManager animations = AnimationPacketServices.Animations;
+        if (animations == null)
+            return;
+        IAnimationController controller = animations.GetRegisteredController(objectId);
+        BaseAnimationController body = controller as BaseAnimationController;
+        body?.TearDownCastMotionGraph();
     }
 
     /// <summary>
@@ -277,11 +270,13 @@ public static partial class MagicSkillPresentation
     public static void AbortLocalCast()
     {
         CastBarOverlay.Cancel();
-        CombatPacketServices.Hits?.CancelSkillSwing(DomainPacketServices.LocalPlayer);
-        CombatPacketServices.Facing?.EndFollowLocal("cast-aborted");
         Entity local = DomainPacketServices.LocalPlayer;
         if (local?.Identity != null)
+        {
+            SkillCastPipelinePacketServices.Pipeline.CancelCast(local.Identity.Id, "abort-local");
             CancelCastChannel(local.Identity.Id, "abort-local");
+        }
+        CombatPacketServices.Facing?.EndFollowLocal("cast-aborted");
         if (PlayerStatePacketServices.PlayerState != null)
             PlayerStatePacketServices.PlayerState.NotifyEvent(Event.CANCEL);
     }

@@ -145,6 +145,7 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
             _weaponChild = existing != null ? existing.gameObject : new GameObject(ChildName);
             _weaponChild.transform.SetParent(transform, false);
         }
+        _weaponChild.layer = gameObject.layer;
 
         Mesh mesh = ResolveMesh(placement.Mesh);
         MeshFilter filter = _weaponChild.GetComponent<MeshFilter>();
@@ -210,6 +211,7 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
             _particleChild = existing != null ? existing.gameObject : new GameObject(ParticlesChildName);
             _particleChild.transform.SetParent(transform, false);
         }
+        _particleChild.layer = gameObject.layer;
 
         if (_particleSystem == null)
             _particleSystem = _particleChild.GetComponent<ParticleSystem>();
@@ -465,6 +467,7 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
             _sparkChild = existing != null ? existing.gameObject : new GameObject(SparksChildName);
             _sparkChild.transform.SetParent(transform, false);
         }
+        _sparkChild.layer = gameObject.layer;
 
         if (_sparkSystem == null)
             _sparkSystem = _sparkChild.GetComponent<ParticleSystem>();
