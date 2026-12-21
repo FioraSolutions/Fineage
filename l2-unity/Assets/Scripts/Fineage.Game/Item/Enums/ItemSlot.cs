@@ -26,6 +26,7 @@
     pendant = 24,
     alldress = 25,
     onepiece = 26,
+    hairall = 27,
 }
 
 public class ItemSlotParser {
@@ -61,6 +62,16 @@ public class ItemSlotParser {
                 return ItemSlot.lrhand;
             case "alldress":
                 return ItemSlot.alldress;
+            case "hair":
+            case "hat1":
+                return ItemSlot.hat1;
+            case "hair2":
+            case "face":
+            case "hat2":
+                return ItemSlot.hat2;
+            case "hairall":
+            case "dhair":
+                return ItemSlot.hairall;
             default:
                 return ItemSlot.feet;
         }
@@ -104,7 +115,7 @@ public class ItemSlotParser {
             case 18:
                 return ItemSlot.hat2;
             case 19:
-                return ItemSlot.hat1;
+                return ItemSlot.hairall;
             default:
                 return ItemSlot.none;
         }

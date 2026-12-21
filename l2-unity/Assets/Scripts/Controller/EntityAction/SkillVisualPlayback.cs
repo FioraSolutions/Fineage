@@ -123,7 +123,9 @@ public static class SkillVisualPlayback
                 showBeforeAnimationShoot = false,
                 impactType = ProjectileImpactType.EffectOnly,
                 speed = speed,
-                acceleration = ProjectileAcceleration(action)
+                acceleration = ProjectileAcceleration(action),
+                authoredFlyingTimeSec = resolution.FlyingTime,
+                catalogSpeedUuPerSec = action.Speed
             };
         }
         else if (action.Kind == SkillVisualPartKind.Impact)

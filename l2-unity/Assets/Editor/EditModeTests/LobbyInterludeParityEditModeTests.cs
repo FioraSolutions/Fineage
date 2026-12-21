@@ -43,6 +43,11 @@ public sealed class LobbyInterludeParityEditModeTests
         Assert.IsFalse(
             uss.Contains(".bar-label-numbers {\n}"),
             "Empty global .bar-label-numbers blocks reset HUD gauge label layout");
+        StringAssert.Contains("Legacy UXML gauges (char select, inventory weight)", uss);
+        StringAssert.Contains(".bar-label-numbers {", uss);
+        Assert.IsFalse(
+            uss.Contains(".bar-label-numbers:not("),
+            "Unity UI Toolkit does not support :not(); char select uses .il-char-select .bar-label-numbers (#2639)");
         StringAssert.Contains(
             ".status-window .il-hud-gauge-bar-label",
             uss,

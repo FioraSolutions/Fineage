@@ -5,6 +5,7 @@ public static partial class PlayerCommands
     static PlayerCommands()
     {
         _byId = new PlayerCommandData[MAX_ID + 1];
+        _byCommand = new System.Collections.Generic.Dictionary<string, PlayerCommandData>(StringComparer.OrdinalIgnoreCase);
 
         Register(PlayerCommand.LOC,                     0,  "/loc");
         Register(PlayerCommand.GM,                      1,  "/GM");
@@ -124,6 +125,8 @@ public static partial class PlayerCommands
 
     private static void Register(PlayerCommand type, int id, string command)
     {
-        _byId[id] = new PlayerCommandData(id, type, command);
+        var data = new PlayerCommandData(id, type, command);
+        _byId[id] = data;
+        _byCommand[command] = data;
     }
 }
