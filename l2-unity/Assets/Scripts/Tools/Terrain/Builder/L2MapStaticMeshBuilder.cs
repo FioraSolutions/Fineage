@@ -10,9 +10,12 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
     /// Interlude FBX (umodel .pskx -> Blender psk import -> FBX) keep UE local X on Unity X, while placement maps
     /// UE X -> Unity Z ((y,z,x)/52.5). Net effect: every mesh was turned -90 deg about Y around its own pivot
     /// (Mother Tree ring/house/bridge at 21_19). Interlude bake sets this to +90 = mesh-local pre-rotation.
-    /// Original Shnok assets keep 0.
+    /// Original Shnok assets keep 0. Callers must pass this explicitly — there is no mutable default.
     /// </summary>
-    public static float MeshLocalYawFix = 0f;
+    public const float InterludeMeshLocalYawFixDegrees = 90f;
+
+    /// <summary>Legacy Shnok FBX import path; do not use for Interlude tile bakes.</summary>
+    public const float ShnokMeshLocalYawFixDegrees = 0f;
 
     [MenuItem("Shnok/[StaticMeshes] Build static meshes from a tile t3d")]
     static void BuildSoundsMenu() {
@@ -27,22 +30,22 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
             // carries the retired StaticMeshActor.json, so the pick is read through it.
             string tile = Path.GetFileNameWithoutExtension(fileToProcess);
             L2StaticMeshActor data = L2T3dStaticMeshActorImporter.GetL2StaticMeshActor(tile);
-            GenerateStaticMeshes(data);
+            GenerateStaticMeshes(data, ShnokMeshLocalYawFixDegrees);
         }
     }
 
-    public static void GenerateStaticMeshes(L2StaticMeshActor staticMeshActor) {
+    public static void GenerateStaticMeshes(L2StaticMeshActor staticMeshActor, float meshLocalYawFixDegrees) {
         Vector3 basePosition = new Vector3(staticMeshActor.y, staticMeshActor.z, staticMeshActor.x) * L2WorldUnits.UuToUnity;
         GameObject staticMeshesGo = new GameObject("StaticMeshes");
         GameObject container = new GameObject("StaticMeshes");
         staticMeshesGo.transform.parent = container.transform;
 
         foreach (var staticMesh in staticMeshActor.staticMeshes) {
-            BuildSingleStaticMesh(staticMesh, container);
+            BuildSingleStaticMesh(staticMesh, container, meshLocalYawFixDegrees);
         }
     }
 
-    public static void BuildSingleStaticMesh(L2StaticMesh staticMesh, GameObject container) {
+    public static void BuildSingleStaticMesh(L2StaticMesh staticMesh, GameObject container, float meshLocalYawFixDegrees) {
         string who = string.IsNullOrEmpty(staticMesh.actorName) ? "StaticMeshActor" : staticMesh.actorName;
         if (!string.IsNullOrEmpty(staticMesh.unparsedStaticMesh)) {
             throw new System.InvalidOperationException("[StaticMesh] " + who + " has an unparsed StaticMesh line: "
@@ -70,7 +73,7 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
             drawScale,
             staticMesh.drawScale3D,
             staticMesh.hasDrawScale3D,
-            MeshLocalYawFix,
+            meshLocalYawFixDegrees,
             go.transform.rotation,
             go.transform.localScale,
             staticMesh.staticMesh);

@@ -66,6 +66,39 @@ public partial class UserGear : Gear
             nakedMeshes);
     }
 
+    void ApplyAccessoryArmor(ArmorVisual visual)
+    {
+        if (visual.Parts.Length == 0)
+        {
+            _armorDresser.ClearAccessory(visual.Slot);
+            LogMissingAccessoryVisual(visual.Armor, visual.Slot, "empty_parts");
+            return;
+        }
+
+        ArmorVisualPart part = visual.Parts[0];
+        GameObject accessoryMesh = CreateArmorMesh(part.Mesh, part.Material);
+        if (accessoryMesh == null)
+        {
+            _armorDresser.ClearAccessory(visual.Slot);
+            LogMissingAccessoryVisual(visual.Armor, visual.Slot, "mesh_instantiate_failed");
+            return;
+        }
+
+        _armorDresser.ApplyAccessory(visual.Armor, visual.Slot, accessoryMesh);
+    }
+
+    void LogMissingAccessoryVisual(Armor armor, ItemSlot slot, string reason)
+    {
+        int raceIdx = (int)_raceId;
+        string model = armor != null && armor.Armorgrp != null && armor.Armorgrp.FirstModel != null && raceIdx < armor.Armorgrp.FirstModel.Length
+            ? armor.Armorgrp.FirstModel[raceIdx]
+            : null;
+        string texture = armor != null && armor.Armorgrp != null && armor.Armorgrp.FirstTexture != null && raceIdx < armor.Armorgrp.FirstTexture.Length
+            ? armor.Armorgrp.FirstTexture[raceIdx]
+            : null;
+        EquipmentMeshLog.OnceAccessoryMissing(armor != null ? armor.Id : 0, slot, _raceId, model, texture, reason);
+    }
+
     void ResetSlotToNaked(ItemSlot slotArmor, int itemId)
     {
         EquipmentMeshLog.Once("armor", itemId);

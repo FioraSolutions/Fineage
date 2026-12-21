@@ -23,7 +23,7 @@ public sealed class InterludeItemgrpVisualEditModeTests
         Assert.AreEqual(ItemSlot.alldress, ItemSlotParser.FromInterludeArmor(16));
         Assert.AreEqual(ItemSlot.hat1, ItemSlotParser.FromInterludeArmor(17));
         Assert.AreEqual(ItemSlot.hat2, ItemSlotParser.FromInterludeArmor(18));
-        Assert.AreEqual(ItemSlot.hat1, ItemSlotParser.FromInterludeArmor(19));
+        Assert.AreEqual(ItemSlot.hairall, ItemSlotParser.FromInterludeArmor(19));
         Assert.AreEqual(ItemSlot.none, ItemSlotParser.FromInterludeArmor(13));
         Assert.AreEqual(ItemSlot.none, ItemSlotParser.FromInterludeArmor(99));
     }

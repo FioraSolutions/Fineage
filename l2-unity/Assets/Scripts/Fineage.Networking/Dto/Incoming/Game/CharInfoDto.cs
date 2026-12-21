@@ -12,6 +12,11 @@ public partial class CharInfoDto : IWireDto
     public PlayerStats Stats { get; private set; }
     public PlayerAppearance Appearance { get; private set; }
     public bool AlikeDead { get; private set; }
+    /// <summary>
+    /// When false, <see cref="Status"/> HP/MP/CP were stubbed for first sight (CharInfo wire or spawn without CurHp tail).
+    /// <see cref="CharInfoRemoteRefreshApply"/> preserves existing values on remote refresh.
+    /// </summary>
+    public bool CurHpAuthoritative { get; private set; }
     public int PacketRace { get; private set; }
     public int PacketClassFirst { get; private set; }
     public int PacketClassSecond { get; private set; }
@@ -33,7 +38,8 @@ public partial class CharInfoDto : IWireDto
         PlayerStatus status,
         PlayerStats stats,
         PlayerAppearance appearance,
-        bool alikeDead)
+        bool alikeDead,
+        bool curHpAuthoritative = false)
     {
         var dto = new CharInfoDto();
         dto.Identity = identity;
@@ -41,8 +47,11 @@ public partial class CharInfoDto : IWireDto
         dto.Stats = stats;
         dto.Appearance = appearance;
         dto.AlikeDead = alikeDead;
+        dto.SetCurHpAuthoritative(curHpAuthoritative);
         return dto;
     }
+
+    public void SetCurHpAuthoritative(bool authoritative) => CurHpAuthoritative = authoritative;
 
     public void ReadFrom(PacketReader reader)
     {
@@ -60,6 +69,7 @@ public partial class CharInfoDto : IWireDto
 
     void ApplyStubHpFromAlikeDead()
     {
+        CurHpAuthoritative = false;
         if (Stats.MaxHp <= 0)
             Stats.MaxHp = 100;
 

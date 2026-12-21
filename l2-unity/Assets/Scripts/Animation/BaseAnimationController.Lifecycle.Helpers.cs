@@ -38,6 +38,15 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         _castPlayable?.Stop(seconds);
     }
 
+    /// <summary>
+    /// Destroys the cast <see cref="UnityEngine.Playables.PlayableGraph"/> (cancel, despawn, session end). The next cast rebuilds it.
+    /// </summary>
+    public void TearDownCastMotionGraph()
+    {
+        _castPlayable?.Dispose();
+        _castPlayable = null;
+    }
+
     public void SetRunSpeed(float value)
     {
         if (!TryGetAnimator())

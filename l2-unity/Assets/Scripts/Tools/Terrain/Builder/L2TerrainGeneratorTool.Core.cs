@@ -31,7 +31,7 @@ public partial class L2TerrainGeneratorTool : MonoBehaviour
             return;
         }
 
-        GenerateStaticMeshesForMap(tileId);
+        GenerateStaticMeshesForMap(tileId, L2MapStaticMeshBuilder.InterludeMeshLocalYawFixDegrees);
     }
 }
 #endif
