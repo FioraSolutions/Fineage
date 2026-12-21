@@ -134,6 +134,19 @@ float3 L2_LinearFog(float3 rgb, float viewAbsZ)
     return rgb;
 }
 
+// Additive (One/One) and screen-brighten (One/OneMinusSrcColor) passes must fog toward black
+// (D3D9 D3DRS_FOGCOLOR = 0), otherwise black transparent corners pick up _L2FogColor and render
+// as glowing fog-tinted rectangles at distance (#2536).
+float3 L2_LinearFogBlack(float3 rgb, float viewAbsZ)
+{
+    if (_L2FogEnable > 0.5)
+    {
+        float f = saturate((_L2FogEnd - viewAbsZ) * _L2FogScale);
+        rgb *= f;
+    }
+    return rgb;
+}
+
 float3 L2_Modulate2XFog(float3 albedo, float3 vertexColor, float3 ambient, float viewAbsZ, float intensity01)
 {
     return L2_LinearFog(L2_Modulate2X(albedo, L2_TerrainColor0(vertexColor, ambient, intensity01)), viewAbsZ);

@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Plays official MusicVolume tracks (musicinfo -> Music.bank) when the listener
-/// is inside the volume's official brush. Replaces L2TownMusic hardcoded rings.
+/// Plays official MusicVolume tracks (musicinfo -> Music.bank or local retail .ogg stream)
+/// when the listener is inside the volume's official brush. Replaces L2TownMusic hardcoded rings.
 /// </summary>
 public sealed class OfficialMusicVolumePlayback : MonoBehaviour
 {
@@ -50,13 +50,16 @@ public sealed class OfficialMusicVolumePlayback : MonoBehaviour
             return;
         }
 
-        int musicId = volume.musicId;
         WorldClock clock = WorldClockPacketServices.Clock;
-        if (volume.hasNightMusic && clock != null && clock.IsNightTime() && volume.nightMusicId != 0)
-            musicId = volume.nightMusicId;
-
-        if (!TryResolveEvent(volume, musicId, out string eventPath))
+        bool isNight = clock != null && clock.IsNightTime();
+        OfficialMusicResolution resolution = OfficialMusicVolumeResolver.Resolve(volume, isNight);
+        if (!resolution.Resolved)
         {
+            if (!string.IsNullOrEmpty(resolution.Error))
+            {
+                int musicId = OfficialMusicVolumeResolver.SelectMusicId(volume, isNight);
+                LogOnce("missing:" + volume.Id + ":" + musicId, resolution.Error);
+            }
             StopTheme();
             return;
         }
@@ -65,30 +68,10 @@ public sealed class OfficialMusicVolumePlayback : MonoBehaviour
         if (svc == null)
             return;
 
-        _tracker.TryTransition(volume.Id, eventPath, svc.PlayTownTheme);
-    }
-
-    bool TryResolveEvent(OfficialMusicVolumeTable.Volume volume, int musicId, out string eventPath)
-    {
-        eventPath = null;
-        IReadOnlyList<string> tracks = OfficialMusicInfo.TracksFor(musicId);
-        if (tracks.Count == 0)
-        {
-            LogOnce("id:" + musicId, "OfficialMusicVolumePlayback: musicinfo has no tracks for nMusicID="
-                + musicId + " map=\"" + volume.map + "\" name=\"" + volume.name + "\"");
-            return false;
-        }
-
-        for (int i = 0; i < tracks.Count; i++)
-        {
-            if (OfficialMusicBankEvents.TryResolve(tracks[i], out eventPath, out _))
-                return true;
-        }
-
-        LogOnce("tracks:" + musicId, "OfficialMusicVolumePlayback: no Music.bank event for nMusicID="
-            + musicId + " map=\"" + volume.map + "\" name=\"" + volume.name
-            + "\" tracks=" + string.Join(",", tracks));
-        return false;
+        _tracker.TryTransition(volume.Id, resolution.Target, target =>
+            resolution.Kind == OfficialMusicSourceKind.FmodBankEvent
+                ? svc.PlayTownTheme(target)
+                : svc.PlayTownOggFile(target));
     }
 
     void StopTheme()

@@ -65,7 +65,8 @@ public static class PlayerIdleAnimationBootstrap
 
         string animationRequest = ResolveStandingAnimationRequest(entity);
         animations.PlayAnimation(objectId, animationRequest, true);
-        animator.Update(0f);
+        if (animator.isActiveAndEnabled)
+            animator.Update(0f);
     }
 
     static string ResolveStandingAnimationRequest(Entity entity)

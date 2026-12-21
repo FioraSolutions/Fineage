@@ -124,7 +124,7 @@ public static class AnimatorOverrideControllerRuntime
         try
         {
             animator.runtimeAnimatorController = built;
-            if (rebind)
+            if (rebind && wasActiveInHierarchy)
                 animator.Rebind();
         }
         finally

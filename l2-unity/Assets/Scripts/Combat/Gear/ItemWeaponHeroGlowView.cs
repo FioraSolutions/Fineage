@@ -24,7 +24,10 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
         string effectKey = handEffect.LineageEffectName + "|" + resourcesPath;
         if (_liveEffect != null && _liveEffectKey == effectKey)
         {
-            ApplyAttach(_anchor != null ? _anchor.transform : transform, handEffect.Attach, transform);
+            Transform anchorTransform = _anchor != null ? _anchor.transform : transform;
+            ApplyAttach(anchorTransform, handEffect.Attach, transform);
+            if (_anchor != null)
+                SetLayerRecursively(_anchor, gameObject.layer);
             return;
         }
 
@@ -43,10 +46,14 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
         }
 
         EnsureAnchor();
+        ApplyAttach(_anchor.transform, handEffect.Attach, transform);
+
         BaseEffect instance = Instantiate(prefab, _anchor.transform);
         instance.gameObject.name = "HeroGlow_" + WeaponHeroEffect.ShortClassName(handEffect.LineageEffectName);
+        instance.transform.localPosition = Vector3.zero;
         instance.transform.localRotation = Quaternion.identity;
         instance.transform.localScale = Vector3.one;
+        SetLayerRecursively(_anchor, gameObject.layer);
         instance.gameObject.SetActive(true);
         instance.BindLifetimeToHost();
         instance.Setup(null, null, _anchor.transform);
@@ -54,7 +61,6 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
 
         _liveEffect = instance;
         _liveEffectKey = effectKey;
-        ApplyAttach(_anchor.transform, handEffect.Attach, transform);
     }
 
     public void Clear()
@@ -83,6 +89,17 @@ public sealed class ItemWeaponHeroGlowView : MonoBehaviour
         _anchor.transform.SetParent(transform, false);
         _anchor.transform.localRotation = Quaternion.identity;
         _anchor.transform.localScale = Vector3.one;
+        _anchor.layer = gameObject.layer;
+    }
+
+    static void SetLayerRecursively(GameObject root, int layer)
+    {
+        if (root == null)
+            return;
+        root.layer = layer;
+        Transform t = root.transform;
+        for (int i = 0; i < t.childCount; i++)
+            SetLayerRecursively(t.GetChild(i).gameObject, layer);
     }
 
     static void ApplyAttach(Transform anchor, WeaponHeroAttach attach, Transform weaponRoot)

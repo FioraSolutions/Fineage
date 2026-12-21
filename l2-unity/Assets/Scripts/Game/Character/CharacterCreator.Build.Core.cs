@@ -20,6 +20,7 @@ public partial class CharacterCreator
         gear.SyncEquippedWeapons(appearance.RHand, appearance.LHand);
         gear.SyncArmorEnchantGlows(appearance);
         gear.SyncEnchantGlows(appearance);
+        gear.SyncHeroWeaponGlows();
 
         return pawnObject;
     }

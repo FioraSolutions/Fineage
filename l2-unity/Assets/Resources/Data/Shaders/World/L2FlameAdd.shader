@@ -1,5 +1,6 @@
-// Unlit additive flame card. Black texels add nothing, so the 24-bit
-// Flameset frames (de_fire_0000..0015) read as a fire without an alpha mask.
+// Unlit OB_Brighten flame card (D3D9 D3DBLEND_ONE / D3DBLEND_INVSRCCOLOR = screen blend).
+// Black texels add nothing (src + dst * (1 - src) = dst), and bright flame cores stay bounded
+// in [0, 1] instead of blowing out to solid white rectangles under URP HDR/bloom (#2536).
 Shader "L2/World/FlameAdd"
 {
     Properties
@@ -20,7 +21,7 @@ Shader "L2/World/FlameAdd"
 
         Cull Off
         ZWrite Off
-        Blend One One
+        Blend One OneMinusSrcColor
 
         Pass
         {
@@ -33,6 +34,7 @@ Shader "L2/World/FlameAdd"
             #pragma target 2.0
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "L2Modulate2XLighting.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -53,6 +55,7 @@ Shader "L2/World/FlameAdd"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float viewAbsZ : TEXCOORD1;
             };
 
             float3 FlameObjectScale()
@@ -66,8 +69,9 @@ Shader "L2/World/FlameAdd"
             Varyings Vert(Attributes IN)
             {
                 Varyings OUT;
-                // Flameset is one camera-facing card. The imported mesh is a cross,
-                // so the second card is edge-on and reads as a peeled white strip.
+                // Default_Flame01 is a single flat card per slot (not a cross mesh) with
+                // UStaticMesh.bUseBillBoard = true. Cylindrical billboard around world up so
+                // the card faces the camera from every angle in both Scene View and Play Mode.
                 float3 pivot = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
                 float3 scale = FlameObjectScale();
                 float3 toCamera = _WorldSpaceCameraPos - pivot;
@@ -77,28 +81,17 @@ Shader "L2/World/FlameAdd"
                 if (toCameraLenSq > 1e-8)
                     right = normalize(cross(float3(0.0, 1.0, 0.0), toCamera * rsqrt(toCameraLenSq)));
 
-                float3 nWS = TransformObjectToWorldNormal(IN.normalOS);
-                float nLen = dot(nWS, nWS);
-                float align = 1.0;
-                if (nLen > 1e-8 && toCameraLenSq > 1e-8)
-                    align = abs(dot(nWS * rsqrt(nLen), toCamera * rsqrt(toCameraLenSq)));
-
-                float3 worldPos = pivot;
-                // The card whose normal faces the camera stays. Width may be local X or Z.
-                // The crossed card collapses, so it is not a bright edge beside the flame.
-                if (align >= 0.35)
-                {
-                    float side = IN.positionOS.x * scale.x;
-                    float depth = IN.positionOS.z * scale.z;
-                    if (abs(depth) > abs(side))
-                        side = depth;
-                    worldPos = pivot
-                        + right * side
-                        + float3(0.0, 1.0, 0.0) * (IN.positionOS.y * scale.y);
-                }
+                float side = IN.positionOS.x * scale.x;
+                float depth = IN.positionOS.z * scale.z;
+                if (abs(depth) > abs(side))
+                    side = depth;
+                float3 worldPos = pivot
+                    + right * side
+                    + float3(0.0, 1.0, 0.0) * (IN.positionOS.y * scale.y);
 
                 OUT.positionCS = TransformWorldToHClip(worldPos);
                 OUT.uv = TRANSFORM_TEX(IN.uv, _BaseMap);
+                OUT.viewAbsZ = abs(TransformWorldToView(worldPos).z);
                 return OUT;
             }
 
@@ -108,7 +101,8 @@ Shader "L2/World/FlameAdd"
                 half3 rgb = tex.rgb * _BaseColor.rgb;
                 // 32-bit frames store the shape in alpha. 24-bit frames do not.
                 half mask = tex.a < 0.99h ? tex.a : 1.0h;
-                return half4(rgb * mask, 1);
+                float3 outRgb = L2_LinearFogBlack(saturate(rgb * mask), IN.viewAbsZ);
+                return half4(outRgb, 1);
             }
             ENDHLSL
         }

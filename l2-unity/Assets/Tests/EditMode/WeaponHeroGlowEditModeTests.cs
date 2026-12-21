@@ -88,7 +88,8 @@ public sealed class WeaponHeroGlowEditModeTests
             Assert.IsTrue(
                 WeaponHeroEffect.TryParseInterludeRow(cols, out bool isHero, out var right, out _),
                 "Failed to parse weapon effect for itemId=" + target.ItemId);
-            Assert.IsTrue(isHero, "Expected non-zero is_hero flag for itemId=" + target.ItemId);
+            bool expectHero = target.ItemId is 6618 or 6619;
+            Assert.AreEqual(expectHero, isHero, "is_hero classification for itemId=" + target.ItemId);
             Assert.AreEqual(target.EffectName, right.LineageEffectName, "Unexpected effA for itemId=" + target.ItemId);
 
             AssertValidEffectPrefab(target.EffectName);

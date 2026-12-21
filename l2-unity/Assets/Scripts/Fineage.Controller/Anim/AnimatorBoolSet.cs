@@ -22,7 +22,7 @@ public static class AnimatorBoolSet
 
     public static bool Has(Animator animator, string name, AnimatorControllerParameterType type)
     {
-        if (animator == null || string.IsNullOrEmpty(name) || animator.runtimeAnimatorController == null)
+        if (animator == null || !animator.isActiveAndEnabled || string.IsNullOrEmpty(name) || animator.runtimeAnimatorController == null)
             return false;
 
         Dictionary<int, AnimatorControllerParameterType> map = MapOf(animator);

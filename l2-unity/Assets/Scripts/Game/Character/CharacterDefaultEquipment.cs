@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using static ModelTable;
 
@@ -13,6 +13,7 @@ public class CharacterDefaultEquipment
         gear.SyncEquippedWeapons(appearance.RHand, appearance.LHand);
         gear.SyncArmorEnchantGlows(appearance);
         gear.SyncEnchantGlows(appearance);
+        gear.SyncHeroWeaponGlows();
     }
 
 
