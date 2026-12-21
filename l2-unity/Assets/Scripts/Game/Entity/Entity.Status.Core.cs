@@ -6,12 +6,17 @@ public partial class Entity
 {
     protected virtual void Awake()
     {
-        Animator = GetComponent<Animator>();
+        ResolveAnimator();
+    }
 
+    protected void ResolveAnimator()
+    {
+        if (Animator != null)
+            return;
+
+        Animator = GetComponent<Animator>();
         if (Animator == null)
-        {
-            Animator = GetComponentInChildren<Animator>();
-        }
+            Animator = GetComponentInChildren<Animator>(true);
     }
 
     public void HideObject()

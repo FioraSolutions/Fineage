@@ -16,22 +16,7 @@ public static class GravityNpcPacketServices
     public static IGravity Gravity =>
         (_gravity as UnityEngine.Object) != null
             ? _gravity
-            : ResolveFromGame<GravityNpc>() ?? LegacyGravityInstance();
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
+            : PacketServicesGameResolve.ResolveIfRegistered<GravityNpc>() ?? LegacyGravityInstance();
 
 #pragma warning disable CS0618 // Locator fallback until all call sites are [Inject]
     static IGravity LegacyGravityInstance() => GravityNpc.Instance;
