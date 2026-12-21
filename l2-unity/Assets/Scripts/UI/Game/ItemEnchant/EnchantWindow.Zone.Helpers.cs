@@ -1,11 +1,4 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using UnityEngine;
 using UnityEngine.UIElements;
-using static L2Slot;
-using VContainer;
 
 public partial class EnchantWindow
 {
@@ -15,16 +8,17 @@ public partial class EnchantWindow
             return;
 
         bool cancel = _zoneWire && !_closingFromServer;
+        StopEnchantAnim();
         _zoneWire = false;
-        _awaitingRoll = false;
-        _pendingCloseFromServer = false;
         _pendingZoneResult = default;
-        _isRun = false;
-        _isStartAnim = false;
-        _scrollObjectId = 0;
+        _scrollItem = null;
         _selectItem = null;
+        _session.Close();
+        ClearGrid();
+        UpdateControlsInteractivity(true);
         ItemEnchantPacketServices.ReleaseInventoryReveal();
         base.HideWindow();
+
         if (!cancel)
             return;
 
@@ -33,31 +27,29 @@ public partial class EnchantWindow
             ZoneCommands.Send(new RequestEnchantItemCommand(-1));
     }
 
-    void WireFrameClose()
+    private void WireFrameClose()
     {
         if (_frameCloseWired || _windowEle == null)
             return;
-        VisualElement frameClose = GetElementByClass("btn-close-frame");
+        VisualElement frameClose = GetElementByClass("btn-close-frame")
+            ?? _windowEle.Q(InterludeWindowTitleChrome.CloseButtonName);
         if (frameClose == null)
             return;
-        frameClose.RegisterCallback<MouseUpEvent>(evt => OnCancel(null));
+        frameClose.RegisterCallback<MouseUpEvent>(evt => OnCancelClicked());
         _frameCloseWired = true;
     }
 
-    void SetWindowTitle(string title)
+    private void SetWindowTitle(string title)
     {
         if (_windowEle == null)
             return;
-        Label label = _windowEle.Q<Label>("windows-name-label");
+        Label label = _windowEle.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
         if (label != null)
-            label.text = title;
+            label.text = title ?? "";
     }
 
     private void RequestEnchantItem(int objectId)
     {
-        //if (_selectItem != null)
-        //{
-            ZoneCommands.Send(new RequestEnchantItemCommand(objectId));
-        //}
+        ZoneCommands.Send(new RequestEnchantItemCommand(objectId));
     }
 }

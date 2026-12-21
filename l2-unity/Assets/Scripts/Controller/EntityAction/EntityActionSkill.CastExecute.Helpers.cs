@@ -105,9 +105,7 @@ public partial class EntityActionSkill
             RequireCreatureSkillSequence(playback, magic.SkillId, sequence);
         }
 
-        if (!magicSkill)
-            ArmPhysicalSkillHit(entity, magic);
-        // Magic and physical creature visuals: SkillExecutor.ExecuteCast after ApplyCastTiming.
+        // Magic and physical creature visuals + combat delivery: SkillExecutor.ExecuteCast after ApplyCastTiming.
 
         if (hasCreatureSequence)
         {

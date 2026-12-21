@@ -44,9 +44,11 @@ public partial class ProjectileManager
             if (activeProjectiles.TryGetValue(projectileId, out ProjectileData projectile))
             {
                 Entity hit = ResolveProjectileTarget(projectile);
-                if (projectile.prefab != null && projectile.impactType == ProjectileImpactType.EffectOnly)
+                if (projectile.prefab != null)
                 {
-                    Destroy(projectile.prefab);
+                    CompositeProjectileLaunchHelper.SetPartVisualsVisible(projectile.prefab.transform, false);
+                    if (projectile.impactType == ProjectileImpactType.EffectOnly)
+                        Destroy(projectile.prefab);
                 }
                 activeProjectiles.Remove(projectileId);
                 if (hit != null)

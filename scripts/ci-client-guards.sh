@@ -117,6 +117,7 @@ python3 scripts/check-meta-dump-resolver-usage.py
 python3 tools/interlude-extract/reconcile_sma_actors.py --check
 # Baked StaticMeshes.prefab must not retain mesh instances that are not in Meta/<tile>.t3d (#2548).
 # Expand the tile list as more Orc Village / world tiles are reconciled (see prune_staticmeshes_prefab_from_t3d.py --all-tiles).
+python3 -m unittest scripts/test_prune_staticmeshes_prefab_from_t3d.py
 python3 scripts/prune_staticmeshes_prefab_from_t3d.py --tile 18_14
 python3 scripts/check-water-materials.py
 python3 scripts/check-world-material-modulate2x.py --self-test

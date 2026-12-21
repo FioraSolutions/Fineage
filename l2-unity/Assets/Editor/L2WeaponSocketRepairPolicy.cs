@@ -54,18 +54,17 @@ public static class L2WeaponSocketRepairPolicy
 
     static float TargetConstant(string propertyName, SocketTRS t)
     {
-        if (propertyName.EndsWith(".x", System.StringComparison.Ordinal))
-            return EndsWith(propertyName, "m_LocalPosition") ? t.pos.x : t.rot.x;
-        if (propertyName.EndsWith(".y", System.StringComparison.Ordinal))
-            return EndsWith(propertyName, "m_LocalPosition") ? t.pos.y : t.rot.y;
-        if (propertyName.EndsWith(".z", System.StringComparison.Ordinal))
-            return EndsWith(propertyName, "m_LocalPosition") ? t.pos.z : t.rot.z;
-        if (propertyName.EndsWith(".w", System.StringComparison.Ordinal))
-            return t.rot.w;
-        return float.NaN;
+        switch (propertyName)
+        {
+            case "m_LocalPosition.x": return t.pos.x;
+            case "m_LocalPosition.y": return t.pos.y;
+            case "m_LocalPosition.z": return t.pos.z;
+            case "m_LocalRotation.x": return t.rot.x;
+            case "m_LocalRotation.y": return t.rot.y;
+            case "m_LocalRotation.z": return t.rot.z;
+            case "m_LocalRotation.w": return t.rot.w;
+            default: return float.NaN;
+        }
     }
-
-    static bool EndsWith(string value, string suffix) =>
-        value.IndexOf(suffix, System.StringComparison.Ordinal) == 0;
 }
 #endif
