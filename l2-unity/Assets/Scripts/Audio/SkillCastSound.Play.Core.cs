@@ -173,4 +173,15 @@ public static partial class SkillCastSound
             return false;
         return _scheduleGeneration.TryGetValue(casterId, out int current) && current == generation;
     }
+
+    internal static bool TryGetPendingExplodeState(int casterId, out bool pendingExplode, out bool explodePlayed)
+    {
+        pendingExplode = false;
+        explodePlayed = false;
+        if (!_pending.TryGetValue(casterId, out PendingCast pending))
+            return false;
+        pendingExplode = pending.PendingExplode;
+        explodePlayed = pending.ExplodePlayed;
+        return true;
+    }
 }

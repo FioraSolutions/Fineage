@@ -155,5 +155,8 @@ public sealed class Issue2598CastScheduleEditModeTests
 
         body.TearDownCastMotionGraph();
         Assert.IsFalse(body.IsMotionGraphBound);
+
+        body.TearDownCastMotionGraph();
+        Assert.IsFalse(body.IsMotionGraphBound, "second teardown must stay safe");
     }
 }

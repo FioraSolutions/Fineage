@@ -8,7 +8,7 @@ using System.Collections.Generic;
 public sealed class SkillCastCoordinator
 {
     readonly Dictionary<int, ulong> _nextGeneration = new Dictionary<int, ulong>();
-    readonly Dictionary<ulong, SkillCastSession> _sessions = new Dictionary<ulong, SkillCastSession>();
+    readonly Dictionary<SkillCastId, SkillCastSession> _sessions = new Dictionary<SkillCastId, SkillCastSession>();
     readonly ISkillCastResourceRegistry _resources;
     readonly Func<SkillCastId, SkillTimelinePlan, ISkillDamageGate> _damageGateFactory;
 
@@ -38,12 +38,33 @@ public sealed class SkillCastCoordinator
         PruneStale(id.CasterObjectId, id.Generation);
         ISkillDamageGate gate = _damageGateFactory(id, timeline);
         var session = new SkillCastSession(snapshot, timeline, facing, visual, gate, _resources, magic);
-        _sessions[id.Generation] = session;
-        session.Start();
+        _sessions[id] = session;
+        try
+        {
+            session.Start();
+        }
+        catch
+        {
+            _sessions.Remove(id);
+            session.Cancel();
+            throw;
+        }
+
         return session;
     }
 
-    public bool TryGet(in SkillCastId id, out SkillCastSession session) => _sessions.TryGetValue(id.Generation, out session);
+    public bool TryGet(in SkillCastId id, out SkillCastSession session)
+    {
+        if (!_sessions.TryGetValue(id, out session))
+            return false;
+        if (session.CastId != id)
+        {
+            session = null;
+            return false;
+        }
+
+        return true;
+    }
 
     public ulong NextGenerationFor(int casterObjectId)
     {
@@ -59,17 +80,21 @@ public sealed class SkillCastCoordinator
 
     void PruneStale(int casterObjectId, ulong liveGeneration)
     {
-        var remove = new List<ulong>();
-        foreach (KeyValuePair<ulong, SkillCastSession> pair in _sessions)
+        var remove = new List<SkillCastId>();
+        foreach (KeyValuePair<SkillCastId, SkillCastSession> pair in _sessions)
         {
-            if (pair.Value.CastId.CasterObjectId != casterObjectId)
+            if (pair.Key.CasterObjectId != casterObjectId)
                 continue;
-            if (pair.Key >= liveGeneration)
+            if (pair.Key.Generation >= liveGeneration)
                 continue;
             remove.Add(pair.Key);
         }
-        foreach (ulong gen in remove)
-            _sessions.Remove(gen);
+        foreach (SkillCastId castId in remove)
+        {
+            if (_sessions.TryGetValue(castId, out SkillCastSession stale))
+                stale.Cancel();
+            _sessions.Remove(castId);
+        }
         if (_resources is SkillCastResourceRegistry concrete)
             concrete.ReleaseAllForCaster(casterObjectId, liveGeneration - 1);
     }

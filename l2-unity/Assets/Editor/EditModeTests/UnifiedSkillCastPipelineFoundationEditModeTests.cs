@@ -261,6 +261,78 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
                 use));
         Assert.IsFalse(CastLease.IsHeldBy(ObjectId));
         Assert.IsFalse(_resources.IsHeld(id));
+        Assert.IsFalse(_coordinator.TryGet(id, out _), "faulted Start must not leave a dangling coordinator session");
+    }
+
+    [Test]
+    public void Coordinator_same_generation_different_casters_do_not_collide()
+    {
+        const int otherCaster = 920003;
+        RecordingVisual visualA = new RecordingVisual();
+        RecordingVisual visualB = new RecordingVisual();
+        var idA = new SkillCastId(ObjectId, 1);
+        var idB = new SkillCastId(otherCaster, 1);
+        MagicSkillUseDto useA = Use(WindStrike, ObjectId, 1200, OtherTarget);
+        MagicSkillUseDto useB = Use(WindStrike, otherCaster, 1200, ObjectId);
+        SkillTimelinePlan timeline = BuildTimeline(useA);
+
+        SkillCastSession sessionA = _coordinator.StartCast(
+            SkillCastSnapshot.Capture(idA, useA, Actor(false), () => SkillCastTargetCapture.FromMagic(useA, ObjectId)),
+            timeline,
+            new RecordingFacing(),
+            visualA,
+            useA);
+        SkillCastSession sessionB = _coordinator.StartCast(
+            SkillCastSnapshot.Capture(idB, useB, Actor(false), () => SkillCastTargetCapture.FromMagic(useB, otherCaster)),
+            timeline,
+            new RecordingFacing(),
+            visualB,
+            useB);
+
+        Assert.AreNotSame(sessionA, sessionB);
+        Assert.IsTrue(_coordinator.TryGet(idA, out SkillCastSession gotA) && ReferenceEquals(gotA, sessionA));
+        Assert.IsTrue(_coordinator.TryGet(idB, out SkillCastSession gotB) && ReferenceEquals(gotB, sessionB));
+        Assert.IsFalse(_coordinator.TryGet(new SkillCastId(otherCaster, 99), out _));
+    }
+
+    [Test]
+    public void PruneStale_cancels_evicted_sessions_for_same_caster_only()
+    {
+        const int otherCaster = 920004;
+        RecordingVisual firstVisual = new RecordingVisual();
+        RecordingVisual otherCasterVisual = new RecordingVisual();
+        SkillCastId firstId = new SkillCastId(ObjectId, 1);
+        SkillCastId otherId = new SkillCastId(otherCaster, 1);
+        MagicSkillUseDto use = Use(WindStrike, ObjectId, 1500, OtherTarget);
+        SkillTimelinePlan timeline = BuildTimeline(use);
+
+        _coordinator.StartCast(
+            SkillCastSnapshot.Capture(firstId, use, Actor(false), () => SkillCastTargetCapture.FromMagic(use, ObjectId)),
+            timeline,
+            new RecordingFacing(),
+            firstVisual,
+            use);
+        _coordinator.StartCast(
+            SkillCastSnapshot.Capture(otherId, use, Actor(false), () => SkillCastTargetCapture.FromMagic(use, otherCaster)),
+            timeline,
+            new RecordingFacing(),
+            otherCasterVisual,
+            use);
+
+        SkillCastId secondGen = _coordinator.NewCastId(ObjectId);
+        RecordingVisual secondVisual = new RecordingVisual();
+        _coordinator.StartCast(
+            SkillCastSnapshot.Capture(secondGen, use, Actor(false), () => SkillCastTargetCapture.FromMagic(use, ObjectId)),
+            timeline,
+            new RecordingFacing(),
+            secondVisual,
+            use);
+
+        Assert.AreEqual(1, firstVisual.EndCount, "superseded session must tear down drivers");
+        Assert.AreEqual(0, otherCasterVisual.EndCount, "PruneStale must not cancel another caster's session");
+        Assert.IsFalse(_coordinator.TryGet(firstId, out _));
+        Assert.IsTrue(_coordinator.TryGet(otherId, out _));
+        Assert.IsTrue(_coordinator.TryGet(secondGen, out _));
     }
 
     [Test]

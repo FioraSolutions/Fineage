@@ -43,7 +43,10 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     /// </summary>
     public void TearDownCastMotionGraph()
     {
-        _castPlayable?.Dispose();
+        if (_castPlayable == null)
+            return;
+
+        _castPlayable.Dispose();
         _castPlayable = null;
     }
 

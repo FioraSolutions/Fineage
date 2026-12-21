@@ -13,6 +13,8 @@ public static partial class SkillCastSound
     public static float Volume = 0.8f;
     public static float VoiceVolume = 1f;
     const float InterludeVolumeMax = 255f;
+    /// <summary>Wall-clock guard between scheduled RELEASE and impact so explode never leads the shot.</summary>
+    const float ReleaseGuardEpsilon = 0.02f;
 
     static readonly CharacterRaceAnimation[] RaceSlots =
     {
@@ -94,6 +96,8 @@ public static partial class SkillCastSound
         public SkillSoundCue[] ExpEffects;
         public bool ShotPlayed;
         public bool ExplodePlayed;
+        public bool PendingExplode;
+        public Vector3 PendingExplodePos;
         public float StartTime;
         public float HitTimeMs;
         public float ShotDelaySec;
