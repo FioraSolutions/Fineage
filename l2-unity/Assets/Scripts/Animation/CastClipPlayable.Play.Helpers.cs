@@ -27,7 +27,7 @@ public sealed partial class CastClipPlayable
 
     void MatchAnimatorState()
     {
-        if (!_controllerPlayable.IsValid() || _animator == null)
+        if (!_controllerPlayable.IsValid() || _animator == null || !_animator.isActiveAndEnabled)
         {
             return;
         }

@@ -24,18 +24,22 @@ public static class PooledNpcAnimatorLifecycle
                 continue;
 
             AnimPlayback.RestoreAnimatorSpeed(animator);
+            // Rebind/Play/Update on an inactive pooled instance log
+            // "Game object with animator is inactive" / "Can't call Animator.Update on inactive object" (#2503, #2599).
+            // ReturnToPool resets while active (before SetActive(false)); spawn re-applies base wait after SetActive(true).
+            if (!animator.isActiveAndEnabled)
+                continue;
+
             animator.Rebind();
             PlayBaseLocomotionState(animator);
-            // Rebind/Play on an inactive pooled instance are ignored until the hierarchy is active (#2503).
-            if (animator.isActiveAndEnabled)
-                animator.Update(0f);
+            animator.Update(0f);
         }
     }
 
     /// <summary>Leave pooled death/corpse states — Monster_Basic defaults to wait when present.</summary>
     static void PlayBaseLocomotionState(Animator animator)
     {
-        if (animator == null || animator.runtimeAnimatorController == null)
+        if (animator == null || animator.runtimeAnimatorController == null || !animator.isActiveAndEnabled)
             return;
 
         int waitHash = Animator.StringToHash("wait");

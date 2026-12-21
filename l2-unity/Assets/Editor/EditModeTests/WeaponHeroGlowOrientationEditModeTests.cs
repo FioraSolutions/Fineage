@@ -11,10 +11,16 @@ public sealed class WeaponHeroGlowOrientationEditModeTests
     static readonly (int itemId, string prefabPath)[] HeroWeaponPrefabs =
     {
         (6611, "Data/Animations/LineageWeapons/the_sword_of_hero_m00_wp"),
+        (6612, "Data/Animations/LineageWeapons/the_two_handed_sword_of_hero_m00_wp"),
+        (6613, "Data/Animations/LineageWeapons/the_axe_of_hero_m00_wp"),
+        (6614, "Data/Animations/LineageWeapons/the_mace_of_hero_m00_wp"),
+        (6615, "Data/Animations/LineageWeapons/the_hammer_of_hero_m00_wp"),
+        (6616, "Data/Animations/LineageWeapons/the_staff_of_hero_m00_wp"),
+        (6617, "Data/Animations/LineageWeapons/the_dagger_of_hero_m00_wp"),
+        (6618, "Data/Animations/LineageWeapons/the_fist_of_hero_m00_wp"),
         (6619, "Data/Animations/LineageWeapons/the_bow_of_hero_m00_wp"),
         (6620, "Data/Animations/LineageWeapons/the_dualsword_of_hero_m00_wp"),
         (6621, "Data/Animations/LineageWeapons/the_pole_of_hero_m00_wp"),
-        (6618, "Data/Animations/LineageWeapons/the_fist_of_hero_m00_wp"),
     };
 
     [TearDown]

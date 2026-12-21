@@ -46,7 +46,8 @@ public sealed class MotionGraphAvatar : MonoBehaviour
 
         built.hideFlags = HideFlags.HideAndDontSave;
         animator.avatar = built;
-        animator.Rebind();
+        if (animator.isActiveAndEnabled)
+            animator.Rebind();
 
         MotionGraphAvatar host = animator.GetComponent<MotionGraphAvatar>();
         if (host == null)

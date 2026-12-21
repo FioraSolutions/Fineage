@@ -636,6 +636,187 @@ public sealed class DarkElfVillageBspCsgEditModeTests
         }
     }
 
+    // ---- #2202 Dark Elf spawn hall & west exit clearance invariants ---------
+
+    [Test]
+    public void Spawn_hall_has_no_dividing_wall_in_dump_or_baked_mesh()
+    {
+        // #2202 regression: raw pre-CSG bakes left additive brush walls
+        // dividing the Shilen Temple hall around DE spawn (28295, 11063, -4224).
+        // Verify unobstructed line-of-sight from spawn at player chest height
+        // (Z=-4150) to all four hall boundaries in both 20_18.t3d and the baked
+        // Brushes_Mesh.asset.
+        var spawn = new Vector3(28295f, 11063f, -4150f);
+        var hallSegments = new[]
+        {
+            new KeyValuePair<string, Vector3>("+X east to statue wall", new Vector3(30400f, 11063f, -4150f)),
+            new KeyValuePair<string, Vector3>("-X west to exit stairs", new Vector3(27600f, 11063f, -4150f)),
+            new KeyValuePair<string, Vector3>("-Y north hall wall", new Vector3(28295f, 10320f, -4150f)),
+            new KeyValuePair<string, Vector3>("+Y south hall wall", new Vector3(28295f, 11740f, -4150f)),
+        };
+
+        var brushes = Load2018();
+        foreach (var seg in hallSegments)
+        {
+            string dumpHit = FindFirstDumpSegmentHit(brushes, spawn, seg.Value);
+            Assert.IsNull(dumpHit,
+                "20_18.t3d has a wall dividing the DE spawn hall (" + seg.Key + "): " + dumpHit);
+        }
+
+        Mesh bspMesh = LoadBaked2018BspMesh();
+        foreach (var seg in hallSegments)
+        {
+            string meshHit = FindFirstBakedMeshSegmentHit(bspMesh, UeToUnity(spawn), UeToUnity(seg.Value));
+            Assert.IsNull(meshHit,
+                "baked Brushes_Mesh has a wall dividing the DE spawn hall (" + seg.Key + "): " + meshHit);
+        }
+    }
+
+    [Test]
+    public void Spawn_west_exit_doorway_is_unobstructed_and_portal_faces_excluded()
+    {
+        // #2202 regression: the west temple exit doorway (X=26328,
+        // Y=10776..11288, Z=-3778..-3248) must not be sealed by BSP geometry
+        // or leftover PF_Invisible / PF_Portal / ZonePortal sheet faces.
+        var brushes = Load2018();
+        foreach (var b in brushes)
+        {
+            if (b.name == "Brush279" || b.name == "Brush281") continue;
+            foreach (var p in b.polygons)
+            {
+                if (L2BspPolyFlags.Contains(p.polyFlags, "PF_Invisible")
+                    || L2BspPolyFlags.Contains(p.polyFlags, "PF_Portal")
+                    || L2BspPolyFlags.IsPortalCapTexture(p.texture))
+                {
+                    Assert.IsFalse(L2BspPolyFlags.ShouldRenderPolygon(p.polyFlags, p.texture),
+                        b.name + " portal/invisible polygon must be excluded from world mesh: " + p.texture);
+                    continue;
+                }
+
+                Assert.IsTrue(L2BspPolyFlags.ShouldRenderPolygon(p.polyFlags, p.texture),
+                    b.name + " carries unexpected non-renderable polygon: " + p.texture);
+                Assert.IsTrue(L2BspPolyFlags.IsBrushTextureRenderable(p.texture),
+                    b.name + " carries non-renderable texture in compiled world dump: " + p.texture);
+            }
+        }
+
+        Mesh bspMesh = LoadBaked2018BspMesh();
+        float[] ys = { 10880f, 11032f, 11180f };
+        float[] zs = { -3700f, -3550f };
+        for (int yi = 0; yi < ys.Length; yi++)
+        {
+            for (int zi = 0; zi < zs.Length; zi++)
+            {
+                var inside = new Vector3(26500f, ys[yi], zs[zi]);
+                var outside = new Vector3(25000f, ys[yi], zs[zi]);
+                string label = "Y=" + ys[yi] + ", Z=" + zs[zi];
+
+                string dumpHit = FindFirstDumpSegmentHit(brushes, inside, outside);
+                Assert.IsNull(dumpHit,
+                    "20_18.t3d blocks DE temple west exit (" + label + "): " + dumpHit);
+
+                string meshHit = FindFirstBakedMeshSegmentHit(bspMesh, UeToUnity(inside), UeToUnity(outside));
+                Assert.IsNull(meshHit,
+                    "baked Brushes_Mesh blocks DE temple west exit (" + label + "): " + meshHit);
+            }
+        }
+    }
+
+    static Vector3 UeToUnity(Vector3 ue)
+    {
+        float uuToUnity = L2WorldUnits.UuToUnity;
+        return new Vector3(ue.y * uuToUnity, ue.z * uuToUnity, ue.x * uuToUnity);
+    }
+
+    static Mesh LoadBaked2018BspMesh()
+    {
+        GameObject brushesPrefab = LoadPrefab(Tile2018Dir + "/Brushes.prefab");
+        MeshFilter mf = brushesPrefab.GetComponentInChildren<MeshFilter>(true);
+        Assert.IsNotNull(mf, "Brushes.prefab has no MeshFilter");
+        Assert.IsNotNull(mf.sharedMesh, "Brushes.prefab has no sharedMesh");
+        return mf.sharedMesh;
+    }
+
+    static string FindFirstDumpSegmentHit(List<L2BspBrush> brushes, Vector3 start, Vector3 end)
+    {
+        Vector3 dir = end - start;
+        float segLen = dir.magnitude;
+        if (segLen <= 1e-4f) return null;
+        Vector3 rayDir = dir / segLen;
+
+        foreach (var b in brushes)
+        {
+            if (b.name == "Brush279" || b.name == "Brush281") continue;
+            foreach (var p in b.polygons)
+            {
+                if (!L2BspPolyFlags.ShouldRenderPolygon(p.polyFlags, p.texture)) continue;
+                if (!L2BspPolyFlags.IsBrushTextureRenderable(p.texture)) continue;
+                Vector3[] w = WorldVerts(b, p);
+                if (w.Length < 3) continue;
+                for (int i = 1; i + 1 < w.Length; i++)
+                {
+                    if (SegmentIntersectsTriangle(start, rayDir, segLen, w[0], w[i], w[i + 1], out float t))
+                    {
+                        Vector3 hit = start + rayDir * t;
+                        return b.name + " (" + p.texture + ") at UE " + hit;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    static string FindFirstBakedMeshSegmentHit(Mesh mesh, Vector3 start, Vector3 end)
+    {
+        Vector3 dir = end - start;
+        float segLen = dir.magnitude;
+        if (segLen <= 1e-4f) return null;
+        Vector3 rayDir = dir / segLen;
+
+        Vector3[] verts = mesh.vertices;
+        for (int sub = 0; sub < mesh.subMeshCount; sub++)
+        {
+            int[] tris = mesh.GetTriangles(sub);
+            for (int i = 0; i + 2 < tris.Length; i += 3)
+            {
+                if (SegmentIntersectsTriangle(start, rayDir, segLen,
+                    verts[tris[i]], verts[tris[i + 1]], verts[tris[i + 2]], out float t))
+                {
+                    Vector3 hit = start + rayDir * t;
+                    return "submesh[" + sub + "] at Unity " + hit;
+                }
+            }
+        }
+        return null;
+    }
+
+    static bool SegmentIntersectsTriangle(
+        Vector3 origin, Vector3 dir, float maxDist,
+        Vector3 v0, Vector3 v1, Vector3 v2, out float t)
+    {
+        t = 0f;
+        const float eps = 1e-6f;
+        Vector3 e1 = v1 - v0;
+        Vector3 e2 = v2 - v0;
+        Vector3 h = Vector3.Cross(dir, e2);
+        float a = Vector3.Dot(e1, h);
+        if (a > -eps && a < eps) return false;
+
+        float f = 1f / a;
+        Vector3 s = origin - v0;
+        float u = f * Vector3.Dot(s, h);
+        if (u < -eps || u > 1f + eps) return false;
+
+        Vector3 q = Vector3.Cross(s, e1);
+        float v = f * Vector3.Dot(dir, q);
+        if (v < -eps || u + v > 1f + eps) return false;
+
+        float hitT = f * Vector3.Dot(e2, q);
+        if (hitT <= eps || hitT >= maxDist - eps) return false;
+        t = hitT;
+        return true;
+    }
+
     const string StaticMeshModulate2XShader = "L2/World/StaticMeshModulate2X";
 
     static void AssertBspMaterialIsOpaque(Material mat, string label)

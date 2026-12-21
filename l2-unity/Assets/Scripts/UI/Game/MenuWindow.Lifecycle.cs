@@ -46,6 +46,7 @@ public partial class MenuWindow : L2Window
 
         ApplyInterludeMenuTextures();
         DockToBottomRight();
+        InterludeHudLeftFrameRail.WireDragHandle(_windowEle, _windowEle, InterludeHudLeftFrameRail.MenuWndContext);
 
         // Interlude MenuWnd: CharInfo / Inventory / Map / SystemMenu only.
         WireMenuButton("CharacterButton", () => HudCorePacketServices.CharacterInfo.ToggleHideWindow());
