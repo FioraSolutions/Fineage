@@ -25,7 +25,7 @@ public struct NetCharacterSummary
     public bool IsLastPlayed;
     public int CurHp, MaxHp, CurMp, MaxMp, CurCp, MaxCp;
     public long Exp;
-    public int Sp, Karma, WeaponItemId;
+    public int Sp, Karma, WeaponItemId, WeaponEnchant;
     /// <summary>Equipped item ids by paperdoll slot (length 17). Null when the login did not send key 25.</summary>
     public int[] Paperdoll;
 }
