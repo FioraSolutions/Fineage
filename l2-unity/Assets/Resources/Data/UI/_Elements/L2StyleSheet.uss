@@ -3753,6 +3753,14 @@
     position: absolute;
 }
 
+/* ShortcutWndHorizontal root (SkillBar1): retail total width from interface.xdat */
+.skillbar-horizontal {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 504px;
+    min-width: 504px;
+}
+
 .skillbar-container {
     flex-grow: 1;
 }

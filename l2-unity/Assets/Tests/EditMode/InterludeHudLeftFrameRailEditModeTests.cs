@@ -100,11 +100,14 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         VisualElement drag = tree.Q("DragArea");
         Assert.IsNotNull(bar, "SkillBar1 root element");
         Assert.IsNotNull(drag, "SkillBarHorizontal DragArea element");
+        Assert.IsTrue(
+            bar.ClassListContains("skillbar-horizontal"),
+            "SkillBar1 must carry skillbar-horizontal for retail ShortcutWndHorizontal width");
         Assert.AreEqual(
             InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx,
-            bar.style.width.value.value,
+            bar.style.minWidth.value.value,
             0.01f,
-            "SkillBar1 inline width must match retail ShortcutWndHorizontal (504 px)");
+            "SkillBar1 min-width must match retail ShortcutWndHorizontal (504 px)");
 
         drag.style.width = InterludeSmallWndLeftRail.StandardGutterWidthPx;
         drag.style.height = 46f;
@@ -135,6 +138,7 @@ public sealed class InterludeHudLeftFrameRailEditModeTests
         string uss = File.ReadAllText(ussPath);
 
         AssertCssPx(uss, ".skillbar-window", "width", InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx);
+        AssertCssPx(uss, ".skillbar-horizontal", "width", InterludeHudLeftFrameRail.ShortcutWndHorizontalWidthPx);
         AssertCssPx(uss, ".skillbar-drag", "width", InterludeSmallWndLeftRail.StandardGutterWidthPx);
         AssertCssPx(uss, ".skillbar-arrow-control", "width", InterludeHudLeftFrameRail.ShortcutWndArrowColumnWidthPx);
         AssertCssPx(uss, ".skillbar-slot-container", "padding-left", InterludeHudLeftFrameRail.ShortcutWndSlotLeftPaddingPx);
