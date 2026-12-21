@@ -80,7 +80,7 @@ public partial class CharSelectedDto : IWireDto
         if (_info.Stats.MaxCp <= 0)
             _info.Stats.MaxCp = System.Math.Max(_info.Status.Cp, 100);
 
-        PlayerResourceCaps.EnsureMaxAtLeastCurrent(_info.Stats, _info.Status);
+        PlayerResourceCaps.ReconcilePlayerVitals(_info.Stats, _info.Status);
         _info.Stats.MaxExp = LevelServer.GetExp(_info.Stats.Level + 1);
 
         _info.Stats.Karma = reader.ReadI();

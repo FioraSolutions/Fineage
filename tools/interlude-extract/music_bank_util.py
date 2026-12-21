@@ -119,7 +119,7 @@ def fmod_ogg_stem_categories() -> dict[str, str]:
     cats: dict[str, str] = {}
     if not FMOD_MUSIC_ASSETS.is_dir():
         return cats
-    for ogg in FMOD_MUSIC_ASSETS.rglob("*.ogg"):
+    for ogg in sorted(FMOD_MUSIC_ASSETS.rglob("*.ogg"), key=lambda p: p.as_posix()):
         cats[ogg.stem.upper()] = ogg.parent.name
     return cats
 
@@ -129,6 +129,11 @@ def guess_ogg_category(track: str) -> str:
     if not track:
         return "Interior"
     upper = track.upper()
+    # Same stem can exist under multiple FMOD Asset folders (e.g. Interior/s04_f.ogg and
+    # Special/s04_f.ogg). Musicinfo uses the Special cut for these — resolve before the
+    # scanned map so rglob order cannot flip CI vs local.
+    if upper in {"S04_F", "S13_F"}:
+        return "Special"
     cats = fmod_ogg_stem_categories()
     if upper in cats:
         return cats[upper]
@@ -138,8 +143,6 @@ def guess_ogg_category(track: str) -> str:
         return "City"
     if upper.startswith("CT_"):
         return "Login"
-    if upper in {"S04_F", "S13_F"}:
-        return "Special"
     return "Interior"
 
 

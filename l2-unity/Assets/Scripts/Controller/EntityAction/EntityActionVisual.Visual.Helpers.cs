@@ -87,6 +87,9 @@ public static partial class EntityActionVisual
             return;
         }
 
+        if (!CreatureSocialAnimApply.ShouldPlayCreatureSocial(entity, animator))
+            return;
+
         if (IsEntityTranslating(entity))
         {
             SocialActionLocomotionArbitration.DeferWhileTranslating(entity, actionId);

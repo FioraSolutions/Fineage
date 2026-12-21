@@ -66,11 +66,20 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
         projectileData.attackerEntityId = attackerEntityId;
 
 
+        AttachCastTimingSnapshot(projectileData);
+        if (projectileData.castServerHitSnapshot > 0f && projectileData.castStartTimeSnapshot > 0f)
+        {
+            flightTime = ProjectileFlightTimeCalculator.ClampFlyTimeToServerHit(
+                flightTime,
+                projectileData.castStartTimeSnapshot,
+                projectileData.castServerHitSnapshot,
+                Time.time);
+        }
+
         projectileData.flytime = flightTime;
         projectileData.lifetime = flightTime;
         projectileData.useLinearJourney = linearJourney;
         projectileData.lastPosition = Vector3.zero;
-        AttachCastTimingSnapshot(projectileData);
         LogReplayMagicShot(projectileData);
         SetPosition(readyProjectile, startPos);
         var rotation = GetRotation(adjustedTarget, startPos);
