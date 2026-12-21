@@ -19,11 +19,14 @@ public static class L2StaticMeshMaterialRole
     public const string RoleActor = "actor";
     /// <summary>Flameset brazier cards (<c>OB_Brighten</c>, <c>de_fire_*</c> frames) use <see cref="FlameAddShaderName"/>.</summary>
     public const string RoleFlameAdd = "flame_add";
+    /// <summary>Flameset additive glow (<c>de_fire_glow_shader</c> combiner) — Ue2Chain render, no pawn-blocking shell.</summary>
+    public const string RoleFlameGlow = "flame_glow";
 
     public const string StaticMeshShaderName = "L2/World/StaticMeshModulate2X";
     public const string FlameAddShaderName = "L2/World/FlameAdd";
 
     static Dictionary<string, string> _byKey;
+    static Dictionary<string, string> _uniqueRoleByName;
     static Dictionary<string, string> _committedMatByRoleKey;
     static bool _loaded;
 
@@ -34,6 +37,23 @@ public static class L2StaticMeshMaterialRole
         if (string.IsNullOrEmpty(package) || string.IsNullOrEmpty(materialName))
             return false;
         return _byKey.TryGetValue(Key(package, materialName), out role);
+    }
+
+    /// <summary>
+    /// Returns the role for <paramref name="materialName"/> when every row with that short name
+    /// in <see cref="IndexRelative"/> agrees on the same role (empty/ambiguous returns false).
+    /// </summary>
+    public static bool TryGetUniqueRole(string materialName, out string role)
+    {
+        role = null;
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        string nameKey = materialName.ToLowerInvariant();
+        if (!_uniqueRoleByName.TryGetValue(nameKey, out string found) || found == null)
+            return false;
+        role = found;
+        return true;
     }
 
     public static string Require(string package, string materialName, string context)
@@ -73,6 +93,7 @@ public static class L2StaticMeshMaterialRole
             return;
         _loaded = true;
         _byKey = new Dictionary<string, string>(StringComparer.Ordinal);
+        _uniqueRoleByName = new Dictionary<string, string>(StringComparer.Ordinal);
         _committedMatByRoleKey = new Dictionary<string, string>(StringComparer.Ordinal);
         string path = Path.Combine(Application.streamingAssetsPath, IndexRelative);
         if (!File.Exists(path))
@@ -96,6 +117,11 @@ public static class L2StaticMeshMaterialRole
                     + " in " + IndexRelative + " at " + path + ":" + (i + 1));
             }
             _byKey.Add(rowKey, cells[2]);
+            string shortKey = cells[1].ToLowerInvariant();
+            if (!_uniqueRoleByName.TryGetValue(shortKey, out string existingRole))
+                _uniqueRoleByName[shortKey] = cells[2];
+            else if (existingRole != null && !string.Equals(existingRole, cells[2], StringComparison.Ordinal))
+                _uniqueRoleByName[shortKey] = null;
         }
 
         string committedPath = Path.Combine(Application.streamingAssetsPath, CommittedMatIndexRelative);
@@ -157,6 +183,7 @@ public static class L2StaticMeshMaterialRole
     {
         _loaded = false;
         _byKey = null;
+        _uniqueRoleByName = null;
         _committedMatByRoleKey = null;
         EnsureLoaded();
     }

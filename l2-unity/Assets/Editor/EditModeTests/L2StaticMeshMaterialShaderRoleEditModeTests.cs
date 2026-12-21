@@ -275,7 +275,8 @@ public sealed class L2StaticMeshMaterialShaderRoleEditModeTests
                 string role = L2StaticMeshMaterialRole.Require(pkg, materialName, matPath);
                 if (role != L2StaticMeshMaterialRole.RoleStaticMesh && role != L2StaticMeshMaterialRole.RoleTreeLeaf
                     && role != L2StaticMeshMaterialRole.RoleDecoGrass
-                    && role != L2StaticMeshMaterialRole.RoleFlameAdd)
+                    && role != L2StaticMeshMaterialRole.RoleFlameAdd
+                    && role != L2StaticMeshMaterialRole.RoleFlameGlow)
                     Assert.Fail("committed row without world role: " + line);
 
                 L2Ue2MaterialChain.Eval eval;

@@ -2946,6 +2946,7 @@ GameObject:
   - component: {fileID: 401890634519280722}
   - component: {fileID: 7291130113080106077}
   - component: {fileID: 6173542387816232081}
+  - component: {fileID: 153230591245735291}
   m_Layer: 7
   m_Name: Field_Deco_Artifact_S.straw_s.GL_straw03
   m_TagString: Untagged
@@ -3043,6 +3044,28 @@ MonoBehaviour:
   bBlockPlayers: 1
   bBlockKarma: 1
   bBlockZeroExtentTraces: 1
+--- !u!64 &153230591245735291
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229466351051590078}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 92086612651468741, guid: 1b216fcbd9a9a4e49b55b0bc4c1da901, type: 3}
 --- !u!1 &233217672302454632
 GameObject:
   m_ObjectHideFlags: 0
@@ -9429,7 +9452,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: f18e2ea9c9b984df589dc47fe8b00162, type: 2}
+  m_Mesh: {fileID: -418920610877939420, guid: 2204960dee5774fef9176577aed2f20a, type: 3}
 --- !u!114 &3774483544840339828
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25270,7 +25293,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: f18e2ea9c9b984df589dc47fe8b00162, type: 2}
+  m_Mesh: {fileID: -418920610877939420, guid: 2204960dee5774fef9176577aed2f20a, type: 3}
 --- !u!114 &5598297436102557529
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27666,7 +27689,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: f18e2ea9c9b984df589dc47fe8b00162, type: 2}
+  m_Mesh: {fileID: -418920610877939420, guid: 2204960dee5774fef9176577aed2f20a, type: 3}
 --- !u!114 &5279039270622174533
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41922,7 +41945,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: ef0dc2e4219e34ef68ebd49779ddf2ee, type: 2}
+  m_Mesh: {fileID: 1523819593408337758, guid: cbd3c9719224c40298e4c0c8c7c20e1a, type: 3}
 --- !u!114 &4801673510541654286
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -56830,7 +56853,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: f18e2ea9c9b984df589dc47fe8b00162, type: 2}
+  m_Mesh: {fileID: -418920610877939420, guid: 2204960dee5774fef9176577aed2f20a, type: 3}
 --- !u!114 &639984212150270238
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -57898,7 +57921,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: f18e2ea9c9b984df589dc47fe8b00162, type: 2}
+  m_Mesh: {fileID: -418920610877939420, guid: 2204960dee5774fef9176577aed2f20a, type: 3}
 --- !u!114 &4533644473927209667
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -70820,7 +70843,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 57a1c4fc84d134f68abc5f598de8b3fd, type: 2}
+  m_Mesh: {fileID: -1273686593339851965, guid: 22130f6fe076ee3468735060c2bf94b7, type: 3}
 --- !u!114 &1808020746487406320
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -83907,6 +83930,7 @@ GameObject:
   - component: {fileID: 3809799631512104883}
   - component: {fileID: 988364245719619103}
   - component: {fileID: 1648216396316537102}
+  - component: {fileID: 3207506733335622856}
   m_Layer: 7
   m_Name: Field_Deco_Artifact_S.straw_s.GL_straw03
   m_TagString: Untagged
@@ -84004,6 +84028,28 @@ MonoBehaviour:
   bBlockPlayers: 1
   bBlockKarma: 1
   bBlockZeroExtentTraces: 1
+--- !u!64 &3207506733335622856
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4599857498508830410}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 92086612651468741, guid: 1b216fcbd9a9a4e49b55b0bc4c1da901, type: 3}
 --- !u!1 &4620820578549297337
 GameObject:
   m_ObjectHideFlags: 0
@@ -89166,7 +89212,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: f18e2ea9c9b984df589dc47fe8b00162, type: 2}
+  m_Mesh: {fileID: -418920610877939420, guid: 2204960dee5774fef9176577aed2f20a, type: 3}
 --- !u!114 &5369670906167424887
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -103675,7 +103721,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: f18e2ea9c9b984df589dc47fe8b00162, type: 2}
+  m_Mesh: {fileID: -418920610877939420, guid: 2204960dee5774fef9176577aed2f20a, type: 3}
 --- !u!114 &2866487558609597490
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -106734,7 +106780,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: f70d53d84d9774d9ba575483368cb589, type: 2}
+  m_Mesh: {fileID: 7656640040550786742, guid: 4f453d4e4d9de6040a53fda882e43cae, type: 3}
 --- !u!114 &8324569006615768062
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120043,7 +120089,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 4226244a558114e8fa053e4fdf5b526c, type: 2}
+  m_Mesh: {fileID: -3517896743506028690, guid: 996ca31f97510084093f9dcff778430e, type: 3}
 --- !u!114 &858778145232961587
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -166751,7 +166797,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: ef0dc2e4219e34ef68ebd49779ddf2ee, type: 2}
+  m_Mesh: {fileID: 1523819593408337758, guid: cbd3c9719224c40298e4c0c8c7c20e1a, type: 3}
 --- !u!114 &8290115453028023312
 MonoBehaviour:
   m_ObjectHideFlags: 0
