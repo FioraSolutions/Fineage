@@ -65,7 +65,7 @@ public partial class Entity : ILocomotionActor
         if (raw <= 0)
             return 0f;
         float authoredUu = (this is PlayerEntity || this is UserEntity)
-            ? LocomotionGait.InterludePlayerAuthoredSpeedUu(walk)
+            ? global::LocomotionGait.InterludePlayerAuthoredSpeedUu(walk)
             : raw;
         return StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, authoredUu);
     }
