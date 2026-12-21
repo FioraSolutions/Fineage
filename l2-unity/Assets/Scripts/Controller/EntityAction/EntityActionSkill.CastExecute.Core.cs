@@ -18,24 +18,16 @@ public partial class EntityActionSkill
 
     static void ExecutePhysicalSkill(Entity entity, MagicSkillUseDto magic)
     {
+        if (magic != null && entity != null)
+        {
+            Entity target = entity.ActionSlot.Target;
+            if (target == null && ControllerPacketServices.GameWorld != null)
+                target = ControllerPacketServices.GameWorld.GetEntityNoLockSync(magic.TargetId);
+            if (target != null && target != entity)
+                EntityActionPendingDeath.ArmSkillHit(target, magic.HitTime);
+        }
+
         PhysicalSkillPresentation.Play(entity, magic, ResolveEvents(entity));
-        // Visuals: SkillExecutor.ExecuteCast (after ApplyCastTiming).
-        ArmPhysicalSkillHit(entity, magic);
-    }
-
-    static void ArmPhysicalSkillHit(Entity entity, MagicSkillUseDto magic)
-    {
-        var hits = CombatPacketServices.Hits;
-        if (hits == null || entity == null || magic == null)
-            return;
-
-        Entity target = entity.ActionSlot.Target;
-        if (target == null && ControllerPacketServices.GameWorld != null)
-            target = ControllerPacketServices.GameWorld.GetEntityNoLockSync(magic.TargetId);
-        if (target == null || target == entity || target.IsDead())
-            return;
-
-        EntityActionPendingDeath.ArmSkillHit(target, magic.HitTime);
-        hits.BeginSkillSwing(entity, target, magic.SkillId);
+        // Visuals and combat delivery: SkillExecutor.ExecuteCast + SkillCastPipeline (after ApplyCastTiming).
     }
 }

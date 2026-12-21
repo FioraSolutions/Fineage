@@ -72,8 +72,6 @@ public partial class TargetWindow
         _boundNpcId = -1;
         if (_propertiesRow != null)
             _propertiesRow.Clear();
-        if (_expandButton != null)
-            _expandButton.style.display = DisplayStyle.None;
         SetExpanded(false);
     }
 }

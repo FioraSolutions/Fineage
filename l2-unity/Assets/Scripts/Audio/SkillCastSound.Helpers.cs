@@ -103,6 +103,12 @@ public static partial class SkillCastSound
         PendingCast pending;
         if (!_pending.TryGetValue(casterId, out pending) || pending.ExplodePlayed)
             return;
+        // Flying skills: RELEASE (shot + orb launch) is at HitTime − flight; explode is impact at HitTime — never before RELEASE.
+        if (!pending.ShotPlayed && pending.ShotDelaySec > 0.001f &&
+            pending.ShotDelaySec + 0.02f < pending.HitTimeMs / 1000f)
+        {
+            return;
+        }
         if (!HasAnyCue(pending.ExplodeCue, pending.ExpEffects) && string.IsNullOrEmpty(pending.ExplodeClip))
             return;
         pending.ExplodePlayed = true;
