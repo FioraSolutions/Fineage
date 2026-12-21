@@ -384,6 +384,14 @@ def process(path, args, log):
                             drop_lines.update(range(k.start, k.end))
         new_lines = [l for i, l in enumerate(lines) if i not in drop_lines]
         new_text = "\n".join(new_lines)
+        if "Fighter/MFighter/Clips" in path.replace(os.sep, "/"):
+            scripts = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "scripts")
+            if scripts not in sys.path:
+                sys.path.insert(0, scripts)
+            from anim_clip_editor_sync import postprocess_reduced_player_clip_yaml
+
+            new_text, _ = postprocess_reduced_player_clip_yaml(new_text)
+            new_lines = new_text.split("\n")
         # round-trip check: re-parse output and compare skeletons + key counts
         new_curves, _ = parse_clip(new_lines)
         if skeleton(lines, curves) != skeleton(new_lines, new_curves):
