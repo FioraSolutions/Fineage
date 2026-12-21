@@ -49,7 +49,7 @@ public partial class CharacterSelector
             LoginPacketServices.CharSelect.SelectLobbySlot(index);
     }
 
-    static CharSelectInfoPackage ToSelectPackage(LobbyCharacter character)
+    public static CharSelectInfoPackage ToSelectPackage(LobbyCharacter character)
     {
         CharSelectInfoPackage info = new CharSelectInfoPackage();
         info.Name = character.Name;
@@ -70,6 +70,7 @@ public partial class CharacterSelector
         info.Sp = character.Sp;
         info.Karma = character.Karma;
         ApplyLobbyPaperdoll(info.Appreance, character);
+        info.EnchantId = (byte)Mathf.Clamp(info.Appreance.WeaponEnchant, 0, byte.MaxValue);
         int baseClass = (int)BaseClass.Fighter;
         if (CharacterClassParser.IsMage(character.ClassId))
             baseClass = (int)BaseClass.MMagic;
@@ -96,6 +97,12 @@ public partial class CharacterSelector
 
         if (appearance.RHand == 0 && character.WeaponItemId > 0)
             appearance.RHand = character.WeaponItemId;
+
+        int weaponEnchant = EnchantGlow.Cap(character.WeaponEnchant);
+        appearance.WeaponEnchant = weaponEnchant;
+        if (appearance.SlotEnchant == null || appearance.SlotEnchant.Length < NetPaperdoll.Count)
+            appearance.SlotEnchant = new int[NetPaperdoll.Count];
+        appearance.SlotEnchant[NetPaperdoll.RightHand] = weaponEnchant;
     }
 
     void MoveLobbyPawn(int characterIndex, int pawnDataIndex)

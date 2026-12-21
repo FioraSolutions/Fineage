@@ -63,7 +63,11 @@ Shader "L2/World/TerrainLayerModulate2X"
         Cull [_Cull]
         ZWrite Off
         ZTest LEqual
-        Offset -1, -1
+        // Same mesh + transform as the opaque terrain base pass (L2TerrainSplatModulate2X):
+        // slope-scaled depth bias (Offset -1, ...) pulls terrain overlays 1-5 cm toward the camera
+        // at grazing angles, painting over low StaticMesh doorway thresholds (e.g. TI shop SI_V_S.SI_SH02
+        // at +3.8 mm above 17_25 terrain, #2611). Keep slope factor 0 and a 1-ULP unit bias.
+        Offset 0, -1
         Blend SrcAlpha OneMinusSrcAlpha
         ColorMask RGBA
 

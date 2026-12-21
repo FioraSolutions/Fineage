@@ -8,8 +8,12 @@ public partial class PlayerController
     {
         bool wasMoving = _isMove;
         ActivateIfNotMoving(_isMove);
-        if (!wasMoving && !KeepsRunGait())
-            _moveTimer = 0f;
+        if (!wasMoving)
+        {
+            _verticalVelocity = _controller != null && _controller.isGrounded ? -2f : 0f;
+            if (!KeepsRunGait())
+                _moveTimer = 0f;
+        }
         _movementTarget = movementTarget;
         _isMove = true;
     }
@@ -107,7 +111,7 @@ public partial class PlayerController
                 && Mathf.Abs(geoY - transform.position.y) <= WorldGrounding.SnapToleranceMeters)
                 stayOnDeck = true;
         }
-        if (_controller.isGrounded)
+        if (_controller.isGrounded || (_isFirst && Placement.HasFloorWithin(transform.position, 0.1f)))
         {
             _verticalVelocity = -2f;
         }

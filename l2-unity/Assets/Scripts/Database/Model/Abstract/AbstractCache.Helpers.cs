@@ -15,19 +15,49 @@ public abstract partial class AbstractCache : AbstractGetCache
         if (folderFile.Length < 2) return null;
 
 
-        string modelPath = $"Data/Animations/{folderFile[0]}/{folderFile[1]}";
+        string package = folderFile[0];
+        string asset = folderFile[1];
+        GameObject armorPiece = (GameObject)Resources.Load($"Data/Animations/{package}/{asset}");
+        if (armorPiece != null)
+            return armorPiece;
 
-        GameObject armorPiece = (GameObject)Resources.Load(modelPath);
-        if (armorPiece == null)
+        // Interlude Armorgrp mixes casing on accessory packages/race prefixes
+        // (e.g. Lineageaccessory.Mfighter_partymask_m000_a vs LineageAccessory/MFighter_partymask_m000_a).
+        string canonPackage = CanonicalArmorModelPackage(package);
+        string canonAsset = CanonicalRacePrefixAsset(asset);
+        if (canonPackage != package || canonAsset != asset)
         {
-            // Debug.LogWarning($"Can't find armor model at {modelPath}");
-        }
-        else
-        {
-            // Debug.Log($"Successfully loaded armor model at {modelPath}");
+            armorPiece = (GameObject)Resources.Load($"Data/Animations/{canonPackage}/{canonAsset}");
+            if (armorPiece != null)
+                return armorPiece;
+            if (canonPackage != package)
+                armorPiece = (GameObject)Resources.Load($"Data/Animations/{canonPackage}/{asset}");
         }
 
         return armorPiece;
+    }
+
+    static string CanonicalArmorModelPackage(string package)
+    {
+        if (string.IsNullOrEmpty(package))
+            return package;
+        if (string.Equals(package, "lineageaccessory", StringComparison.OrdinalIgnoreCase))
+            return "LineageAccessory";
+        return package;
+    }
+
+    static string CanonicalRacePrefixAsset(string asset)
+    {
+        if (string.IsNullOrEmpty(asset))
+            return asset;
+        int under = asset.IndexOf('_');
+        if (under <= 0)
+            return asset;
+        string prefix = asset.Substring(0, under);
+        string canon = CanonicalSysTexturePackage(prefix);
+        if (string.Equals(canon, prefix, StringComparison.Ordinal))
+            return asset;
+        return canon + asset.Substring(under);
     }
 
     /// <summary>

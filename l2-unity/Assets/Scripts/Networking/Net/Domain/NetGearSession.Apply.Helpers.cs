@@ -61,7 +61,7 @@ public static partial class NetGearSession
                 if (user.MaxMp > 0 || user.CurMp > 0)
                     info.Status.SetMp(user.CurMp);
                 info.Status.Cp = user.CurCp;
-                PlayerResourceCaps.EnsureMaxAtLeastCurrent(info.Stats, info.Status);
+                PlayerResourceCaps.ReconcilePlayerVitals(info.Stats, info.Status);
             }
         }
 

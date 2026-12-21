@@ -10,6 +10,8 @@ public sealed partial class ShotProjectilePart : CompositePart
     public float speed;
     /// <summary>Official AccSpeed converted to Unity units per second squared. 0 keeps the ANProjectile default.</summary>
     public float acceleration;
+    public float authoredFlyingTimeSec;
+    public float catalogSpeedUuPerSec;
 
     public override bool WantsAnimationShoot =>
         spawnTiming == CompositePartSpawnTiming.OnAnimationShoot ||

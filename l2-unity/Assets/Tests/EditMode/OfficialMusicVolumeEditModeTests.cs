@@ -282,5 +282,4 @@ NT_Speaking	event:/Music/17_25/17_25_talkingisland
         Assert.AreEqual("event:/Music/l2_lobby/nt_oren", played[1]);
         Assert.AreEqual("event:/Music/17_25/17_25_talkingisland", played[2]);
     }
-
 }
