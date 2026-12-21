@@ -24,48 +24,59 @@ public sealed partial class CastClipPlayable
         }
 
         // Sample bind scale, then put the controller back so a mid-walk cast does not restart it.
-        AnimatorStateInfo playing = animator.GetCurrentAnimatorStateInfo(0);
-        AnimatorControllerParameter[] parameters = animator.parameters;
-        var saved = new ParameterSample[parameters.Length];
-        for (int i = 0; i < parameters.Length; i++)
+        // Pooled NPCs bind while inactive during InitializeNpcAnimation; skip inactive Animator API calls (#2599).
+        bool canSampleAnimator = animator.isActiveAndEnabled;
+        AnimatorStateInfo playing = default;
+        ParameterSample[] saved = null;
+        if (canSampleAnimator)
         {
-            AnimatorControllerParameter parameter = parameters[i];
-            saved[i] = new ParameterSample
+            playing = animator.GetCurrentAnimatorStateInfo(0);
+            AnimatorControllerParameter[] parameters = animator.parameters;
+            saved = new ParameterSample[parameters.Length];
+            for (int i = 0; i < parameters.Length; i++)
             {
-                hash = parameter.nameHash,
-                type = parameter.type,
-                floatValue = parameter.type == AnimatorControllerParameterType.Float
-                    ? animator.GetFloat(parameter.nameHash) : 0f,
-                intValue = parameter.type == AnimatorControllerParameterType.Int
-                    ? animator.GetInteger(parameter.nameHash) : 0,
-                boolValue = parameter.type == AnimatorControllerParameterType.Bool
-                    && animator.GetBool(parameter.nameHash),
-            };
+                AnimatorControllerParameter parameter = parameters[i];
+                saved[i] = new ParameterSample
+                {
+                    hash = parameter.nameHash,
+                    type = parameter.type,
+                    floatValue = parameter.type == AnimatorControllerParameterType.Float
+                        ? animator.GetFloat(parameter.nameHash) : 0f,
+                    intValue = parameter.type == AnimatorControllerParameterType.Int
+                        ? animator.GetInteger(parameter.nameHash) : 0,
+                    boolValue = parameter.type == AnimatorControllerParameterType.Bool
+                        && animator.GetBool(parameter.nameHash),
+                };
+            }
+
+            animator.Rebind();
         }
 
-        animator.Rebind();
         var boneHandles = new System.Collections.Generic.List<TransformStreamHandle>();
         var boneScales = new System.Collections.Generic.List<Vector3>();
         MotionBoneScale.BindBones(animator, boneHandles, boneScales);
 
-        for (int i = 0; i < saved.Length; i++)
+        if (saved != null)
         {
-            ParameterSample sample = saved[i];
-            switch (sample.type)
+            for (int i = 0; i < saved.Length; i++)
             {
-                case AnimatorControllerParameterType.Float:
-                    animator.SetFloat(sample.hash, sample.floatValue);
-                    break;
-                case AnimatorControllerParameterType.Int:
-                    animator.SetInteger(sample.hash, sample.intValue);
-                    break;
-                case AnimatorControllerParameterType.Bool:
-                    animator.SetBool(sample.hash, sample.boolValue);
-                    break;
+                ParameterSample sample = saved[i];
+                switch (sample.type)
+                {
+                    case AnimatorControllerParameterType.Float:
+                        animator.SetFloat(sample.hash, sample.floatValue);
+                        break;
+                    case AnimatorControllerParameterType.Int:
+                        animator.SetInteger(sample.hash, sample.intValue);
+                        break;
+                    case AnimatorControllerParameterType.Bool:
+                        animator.SetBool(sample.hash, sample.boolValue);
+                        break;
+                }
             }
         }
 
-        if (playing.fullPathHash != 0)
+        if (canSampleAnimator && playing.fullPathHash != 0)
         {
             animator.Play(playing.fullPathHash, 0, playing.normalizedTime);
             animator.Update(0f);
