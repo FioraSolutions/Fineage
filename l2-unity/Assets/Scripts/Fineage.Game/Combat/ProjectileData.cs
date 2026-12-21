@@ -39,6 +39,11 @@ public partial class ProjectileData
     public float projectileLaunchGlobalFromCast;
     public int attackerEntityId;
     public float acceleration;
+    /// <summary>skillgrp/uso FlyingTime (seconds). 0 means derive from Speed or accel at launch.</summary>
+    public float authoredFlyingTimeSec;
+    /// <summary>Official Speed column (UU/s) when FlyingTime is not authored.</summary>
+    public float catalogSpeedUuPerSec;
+    public bool useLinearJourney;
     public Vector3 rotPerSecondEuler;
     public Vector3 spinEuler;
 }

@@ -118,8 +118,13 @@ public class LevelBspDump {
                 }
                 if (levelExport == null)
                     throw new IllegalStateException("[LevelBsp] " + a[0] + " has no Level export; cannot read ULevel.Model");
-                if (model == null)
-                    throw new IllegalStateException("[LevelBsp] " + a[0] + " Level export has no Model reference");
+                if (model == null) {
+                    System.err.println("[LevelBsp] " + a[0]
+                        + " Level export has no Model reference; outdoor terrain-only maps bake authored BSP + sky only");
+                    Files.writeString(Path.of(a[1]), "");
+                    System.out.println("LevelBsp: 0 actors (0 polys), skipped 0 -> " + a[1]);
+                    return;
+                }
                 if (brushModels.contains(model.name.name))
                     throw new IllegalStateException("[LevelBsp] " + a[0] + " Level.Model points at brush model "
                         + model.name.name + " instead of the compiled level BSP");

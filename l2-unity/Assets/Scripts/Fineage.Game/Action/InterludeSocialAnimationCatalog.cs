@@ -15,6 +15,9 @@ public static class InterludeSocialAnimationCatalog
 
     public const string PlaceholderClipNameFragment = "ao_social01";
 
+    /// <summary>Override-slot key on Monster_Basic template motion for random-idle social.</summary>
+    public const string MonsterSocialPlaceholderClipName = "Monster_Basic.ao_social01_placeholder";
+
     /// <summary>Wire SocialAction id → clip stem, in wire-id order.</summary>
     static readonly (int WireId, string ClipStem)[] Rows =
     {

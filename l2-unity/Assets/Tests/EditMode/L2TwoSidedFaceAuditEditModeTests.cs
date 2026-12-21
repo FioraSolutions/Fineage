@@ -60,8 +60,10 @@ public sealed class L2TwoSidedFaceAuditEditModeTests
         List<L2TileFaceAudit.Record> rows = L2TileFaceAudit.AuditTile(DataRoot, "19_21");
         Assert.IsFalse(rows.Exists(r => r.kind == "missing-mesh"),
             "19_21 static mesh ref is missing from the importer path");
-        Assert.IsTrue(rows.Exists(r => r.kind == "culled-two-sided" && r.subject == "GL_CA_king10_sh"),
-            "GL_CA_king10_sh is TwoSided in castle_kent props and still Cull Back");
+        Assert.IsFalse(rows.Exists(r => r.kind == "culled-two-sided" && r.subject == "GL_CA_king10_sh"),
+            "GL_CA_king10_sh is TwoSided in castle_kent props and must not stay Cull Back");
+        Assert.IsFalse(rows.Exists(r => r.kind == "culled-two-sided" && r.subject == "GL_CA_king101_sh"),
+            "peer castle_kent shader GL_CA_king101_sh shares the same StaticMeshes bake path (#2155)");
     }
 
     static L2BspBrush Wall(Vector3 position)

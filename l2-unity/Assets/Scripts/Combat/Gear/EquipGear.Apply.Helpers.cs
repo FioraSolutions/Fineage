@@ -41,4 +41,34 @@ public partial class EquipGear
 
         AddGearSlotAssign(ItemSlot.chest, item);
     }
+
+    public void HairAll(ItemInstance item)
+    {
+        AddGearSlotAssign(ItemSlot.hat1, item);
+        AddGearSlotAssignAlpha(ItemSlot.hat2, item, 0.8f);
+    }
+
+    public void Hat1(ItemInstance item)
+    {
+        if (GearSlotGetItemSlot(ItemSlot.hat1) == ItemSlot.hairall ||
+            GearSlotGetItemSlot(ItemSlot.hat2) == ItemSlot.hairall)
+        {
+            AddGearEmptySlot(ItemSlot.hat1);
+            AddGearEmptySlot(ItemSlot.hat2);
+        }
+
+        AddGearSlotAssign(ItemSlot.hat1, item);
+    }
+
+    public void Hat2(ItemInstance item)
+    {
+        if (GearSlotGetItemSlot(ItemSlot.hat1) == ItemSlot.hairall ||
+            GearSlotGetItemSlot(ItemSlot.hat2) == ItemSlot.hairall)
+        {
+            AddGearEmptySlot(ItemSlot.hat1);
+            AddGearEmptySlot(ItemSlot.hat2);
+        }
+
+        AddGearSlotAssign(ItemSlot.hat2, item);
+    }
 }

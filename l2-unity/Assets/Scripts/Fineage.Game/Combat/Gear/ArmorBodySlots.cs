@@ -15,4 +15,16 @@ public static class ArmorBodySlots
             || slot == ItemSlot.gloves
             || slot == ItemSlot.feet;
     }
+
+    public static bool IsAccessory(ItemSlot slot)
+    {
+        return slot == ItemSlot.hat1
+            || slot == ItemSlot.hat2
+            || slot == ItemSlot.hairall;
+    }
+
+    public static bool IsDressable(ItemSlot slot)
+    {
+        return IsBody(slot) || IsAccessory(slot);
+    }
 }
