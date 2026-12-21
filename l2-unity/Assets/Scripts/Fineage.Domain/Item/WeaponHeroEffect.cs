@@ -2,8 +2,9 @@ using System;
 using System.Globalization;
 
 /// <summary>
-/// Interlude weapongrp hero-weapon glow: <c>is_hero</c> plus <c>effA</c>/<c>effB</c>
-/// (<see cref="LineageEffect.e_u092_*"/>) and junk1A/junk1B attachment offsets (Unreal units).
+/// Interlude weapongrp hero-weapon glow: <c>is_hero</c> (&gt; 0, i.e. 1 for Infinity weapons 6611..6621;
+/// retail non-hero rows use -1) plus <c>effA</c>/<c>effB</c> (<see cref="LineageEffect.e_u092_*"/>)
+/// and junk1A/junk1B attachment offsets/scales (Unreal units).
 /// </summary>
 public readonly struct WeaponHeroAttach
 {
@@ -68,18 +69,33 @@ public static partial class WeaponHeroEffect
         if (cols == null || cols.Length <= InterludeJunk1A0 + 4)
             return false;
 
-        isHeroWeapon = ParseInt(Col(cols, InterludeIsHero), 0) != 0;
-        if (!isHeroWeapon)
-            return false;
+        // Retail Interlude Weapongrp_interlude.txt sets is_hero = 1 for the 11 hero weapons (6611..6621)
+        // and is_hero = -1 for all 1,302 non-hero weapons. effA/effB also carry c_u000..c_u008 (+7+) effects
+        // on non-hero rows; parse those for attachment metadata without treating is_hero = -1 as hero.
+        isHeroWeapon = ParseInt(Col(cols, InterludeIsHero), 0) > 0;
 
         string effA = NormalizeEffectName(Col(cols, InterludeEffA));
         string effB = NormalizeEffectName(Col(cols, InterludeEffB));
-        right = new WeaponHeroHandEffect(effA, ParseAttach(cols, InterludeJunk1A0));
         if (!string.IsNullOrEmpty(effB))
-            left = new WeaponHeroHandEffect(effB, ParseAttach(cols, InterludeJunk1B0));
-        else if (right.Present)
-            left = right;
+        {
+            // L2FileEdit interleaved layout when both effA and effB are present (e.g. 6618 Fang, 6620 Wing):
+            //   junk1A[0..2] = effA offset (x, y, z)
+            //   junk1A[3..4], junk1B[0] = effB offset (x, y, z)
+            //   junk1B[1..2] = (effA scale, effB scale)
+            //   junk1B[3..4] = (effA velocity/scaleY, effB velocity/scaleY)
+            ParseDualAttach(cols, out WeaponHeroAttach attachA, out WeaponHeroAttach attachB);
+            right = new WeaponHeroHandEffect(effA, attachA);
+            left = new WeaponHeroHandEffect(effB, attachB);
+        }
+        else
+        {
+            right = new WeaponHeroHandEffect(effA, ParseSingleAttach(cols, InterludeJunk1A0));
+            if (right.Present)
+                left = right;
+        }
 
+        if (isHeroWeapon)
+            return true;
         return right.Present || left.Present;
     }
 
@@ -109,18 +125,35 @@ public static partial class WeaponHeroEffect
             : lineageEffectName.Trim();
     }
 
-    static WeaponHeroAttach ParseAttach(string[] cols, int offsetIndex)
+    static WeaponHeroAttach ParseSingleAttach(string[] cols, int offsetIndex)
     {
         float ox = ParseFloat(Col(cols, offsetIndex), 0f);
         float oy = ParseFloat(Col(cols, offsetIndex + 1), 0f);
         float oz = ParseFloat(Col(cols, offsetIndex + 2), 0f);
-        float sx = ParseFloat(Col(cols, offsetIndex + 3), 1f);
-        float sy = ParseFloat(Col(cols, offsetIndex + 4), 1f);
-        if (sx == 0f)
-            sx = 1f;
-        if (sy == 0f)
-            sy = 1f;
+        float sx = NonZeroOrOne(ParseFloat(Col(cols, offsetIndex + 3), 1f));
+        float sy = NonZeroOrOne(ParseFloat(Col(cols, offsetIndex + 4), 1f));
         return new WeaponHeroAttach(ox, oy, oz, sx, sy);
+    }
+
+    static void ParseDualAttach(string[] cols, out WeaponHeroAttach attachA, out WeaponHeroAttach attachB)
+    {
+        float ax = ParseFloat(Col(cols, InterludeJunk1A0 + 0), 0f);
+        float ay = ParseFloat(Col(cols, InterludeJunk1A0 + 1), 0f);
+        float az = ParseFloat(Col(cols, InterludeJunk1A0 + 2), 0f);
+        float bx = ParseFloat(Col(cols, InterludeJunk1A0 + 3), 0f);
+        float by = ParseFloat(Col(cols, InterludeJunk1A0 + 4), 0f);
+        float bz = ParseFloat(Col(cols, InterludeJunk1B0 + 0), 0f);
+        float sxA = NonZeroOrOne(ParseFloat(Col(cols, InterludeJunk1B0 + 1), 1f));
+        float sxB = NonZeroOrOne(ParseFloat(Col(cols, InterludeJunk1B0 + 2), 1f));
+        float syA = NonZeroOrOne(ParseFloat(Col(cols, InterludeJunk1B0 + 3), 1f));
+        float syB = NonZeroOrOne(ParseFloat(Col(cols, InterludeJunk1B0 + 4), 1f));
+        attachA = new WeaponHeroAttach(ax, ay, az, sxA, syA);
+        attachB = new WeaponHeroAttach(bx, by, bz, sxB, syB);
+    }
+
+    static float NonZeroOrOne(float value)
+    {
+        return value == 0f ? 1f : value;
     }
 
     static string NormalizeEffectName(string value)
