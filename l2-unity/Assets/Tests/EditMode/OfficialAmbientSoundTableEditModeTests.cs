@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using NUnit.Framework;
 using UnityEngine;
@@ -41,8 +42,40 @@ public class OfficialAmbientSoundTableEditModeTests
         Assert.AreEqual(expected.y, unity.y, 0.01f);
         Assert.AreEqual(expected.z, unity.z, 0.01f);
         Assert.AreEqual(AmbientSoundType.AST1_Night, OfficialAmbientSoundTable.ForMap("17_25")[1].Type);
-        Assert.AreEqual(1.55f, OfficialAmbientSoundUnits.PitchToMultiplier(55f), 0.0001f);
+        Assert.AreEqual(55f / 64f, OfficialAmbientSoundUnits.PitchToMultiplier(55f), 0.0001f);
+        Assert.AreEqual(1f, OfficialAmbientSoundUnits.PitchToMultiplier(64f), 0.0001f);
+        Assert.AreEqual(1f, OfficialAmbientSoundUnits.PitchToMultiplier(0f), 0.0001f);
+        Assert.AreEqual(2f, OfficialAmbientSoundUnits.PitchToMultiplier(128f), 0.0001f);
         Assert.AreEqual(250f / 255f, OfficialAmbientSoundUnits.VolumeToScale(250f), 0.0001f);
+        Assert.AreEqual(190f / 255f, OfficialAmbientSoundUnits.VolumeToScale(0f), 0.0001f);
+        Assert.AreEqual(64f, OfficialAmbientSoundUnits.ResolveSoundRadiusUu(0f), 0.0001f);
+        Assert.AreEqual(90f, OfficialAmbientSoundUnits.ResolveSoundRadiusUu(90f), 0.0001f);
+    }
+
+    [Test]
+    public void Ambient_type_gating_blocks_water_on_dry_land_and_respects_day_night()
+    {
+        Assert.IsTrue(OfficialAmbientSoundUnits.IsTypeActive(AmbientSoundType.AST1_Always, isNight: false, isUnderwater: false));
+        Assert.IsTrue(OfficialAmbientSoundUnits.IsTypeActive(AmbientSoundType.AST1_Day, isNight: false, isUnderwater: false));
+        Assert.IsFalse(OfficialAmbientSoundUnits.IsTypeActive(AmbientSoundType.AST1_Day, isNight: true, isUnderwater: false));
+        Assert.IsFalse(OfficialAmbientSoundUnits.IsTypeActive(AmbientSoundType.AST1_Night, isNight: false, isUnderwater: false));
+        Assert.IsTrue(OfficialAmbientSoundUnits.IsTypeActive(AmbientSoundType.AST1_Night, isNight: true, isUnderwater: false));
+        Assert.IsFalse(OfficialAmbientSoundUnits.IsTypeActive(AmbientSoundType.AST1_Water, isNight: false, isUnderwater: false));
+        Assert.IsTrue(OfficialAmbientSoundUnits.IsTypeActive(AmbientSoundType.AST1_Water, isNight: false, isUnderwater: true));
+    }
+
+    [Test]
+    public void Collect_unique_maps_deduplicates_active_scene_in_tile_grid()
+    {
+        var maps = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        OfficialAmbientSoundUnits.CollectUniqueMaps(22, 22, 2, "22_22", maps, seen);
+        Assert.AreEqual(25, maps.Count, "Active scene already inside 5x5 tile grid must not be scanned twice");
+
+        OfficialAmbientSoundUnits.CollectUniqueMaps(22, 22, 2, "Game", maps, seen);
+        Assert.AreEqual(26, maps.Count, "Non-tile active scene name should be appended once");
+        Assert.IsTrue(maps.Contains("Game"));
     }
 
     [Test]

@@ -12,9 +12,6 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
             return false;
         }
 
-        objectToReturn.transform.SetParent(parent);
-        ResetPosition(objectToReturn);
-
         PooledInstance pooled = objectToReturn.GetComponent<PooledInstance>();
         if (PooledNpcAnimatorLifecycle.AppliesTo(tag))
         {
@@ -24,9 +21,13 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
                 pooled.RestoreSharedMaterials();
             }
 
+            // Reset while still active in the world hierarchy — _PoolSlot_* is inactive, so resetting
+            // after SetParent(parent) would run on an inactive Animator (#2599).
             PooledNpcAnimatorLifecycle.ResetAnimators(objectToReturn);
         }
 
+        objectToReturn.transform.SetParent(parent);
+        ResetPosition(objectToReturn);
         objectToReturn.SetActive(false);
         return true;
     }

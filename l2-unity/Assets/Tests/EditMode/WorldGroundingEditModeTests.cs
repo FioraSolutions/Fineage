@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Pure grounding picker: server Y is authority, nearest walkable within
-/// tolerance wins, near-ties prefer the higher deck, a miss keeps server Y.
+/// snap range wins, near-ties prefer the higher deck, a miss keeps server Y.
 /// </summary>
 public sealed class WorldGroundingEditModeTests
 {
@@ -68,6 +68,62 @@ public sealed class WorldGroundingEditModeTests
         Assert.LessOrEqual(Mathf.Abs(higher - lower), WorldGrounding.NearTieMeters);
         float picked = WorldGrounding.PickHeight(server, new List<float> { lower, higher });
         Assert.AreEqual(higher, picked, 0.001f);
+    }
+
+    [Test]
+    public void Human_fighter_spawn_gremlin_does_not_snap_up_onto_adjacent_central_ledge()
+    {
+        // Talking Island HF spawn (17_25 SI_Fighter_In): Gremlin spawn Z = -3148 UU (-59.96 m),
+        // hall floor = -59.69 m, central concrete ledge rim = -58.97 m (#2247).
+        float serverY = -59.96f;
+        float hallFloor = -59.69f;
+        float centralLedgeRim = -58.97f;
+        var ys = new List<float> { hallFloor, centralLedgeRim };
+
+        Assert.AreEqual(hallFloor, WorldGrounding.PickHeight(serverY, ys), 0.001f,
+            "Gremlin spawning on the hall floor must not be pulled up onto the central concrete ledge");
+    }
+
+    [Test]
+    public void Floor_pawn_never_snaps_up_onto_overhanging_concrete_ledge_when_floor_is_present()
+    {
+        // Talking Island HF spawn (17_25 SI_Fighter_Hall): floor = -59.69 m, serverY slightly above floor,
+        // overhead concrete slab at -55.29 m (still within 4.2 m downward tolerance, > 1.5 m upward) (#2247).
+        float serverY = -59.50f;
+        float hallFloor = -59.69f;
+        float overhangingLedge = -55.29f;
+        var ys = new List<float> { hallFloor, overhangingLedge };
+
+        Assert.AreEqual(hallFloor, WorldGrounding.PickHeight(serverY, ys), 0.001f,
+            "Elevated deck rule must never lift a floor pawn onto an overhanging ledge > 1.5 m above");
+    }
+
+    [Test]
+    public void Single_hit_raised_ledge_above_max_upward_snap_is_rejected_and_keeps_server_y()
+    {
+        // When only an elevated concrete ledge above serverY is hit (no floor collider under the edge),
+        // upward snap beyond MaxUpwardSnapMeters must be rejected rather than teleporting the mob up (#2247).
+        float serverY = -59.12f;
+        float raisedLedge = serverY + WorldGrounding.MaxUpwardSnapMeters + 0.5f;
+        var ys = new List<float> { raisedLedge };
+
+        Assert.IsFalse(WorldGrounding.TryPick(serverY, ys, out float picked));
+        Assert.AreEqual(serverY, picked, 0.001f);
+        Assert.AreEqual(serverY, WorldGrounding.PickHeight(serverY, ys), 0.001f);
+    }
+
+    [Test]
+    public void Gentle_floor_slope_within_upward_and_downward_range_still_grounds_cleanly()
+    {
+        float serverY = -59.12f;
+        float gentleUphill = serverY + 0.45f;
+        float gentleDownhill = serverY - 0.55f;
+
+        Assert.IsTrue(WorldGrounding.TryPick(serverY, new List<float> { gentleUphill }, out float upPicked));
+        Assert.AreEqual(gentleUphill, upPicked, 0.001f);
+
+        Assert.IsTrue(WorldGrounding.TryPick(serverY, new List<float> { gentleDownhill }, out float downPicked));
+        Assert.AreEqual(gentleDownhill, downPicked, 0.001f);
     }
 
     [Test]

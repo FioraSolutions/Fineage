@@ -9,8 +9,14 @@ public partial class MenuWindow : L2Window
     {
         VisualElement ele = _windowEle.Q(elementName);
         if (ele == null)
+        {
+            Debug.LogError("[MenuWnd] Missing UI element '" + elementName + "' in MenuWindow.uxml.");
             return;
-        L2SlotIconView.TrySetResourcesBackground(ele, resourcesPath);
+        }
+        if (!L2SlotIconView.TrySetResourcesBackground(ele, resourcesPath))
+        {
+            Debug.LogError("[MenuWnd] Missing Interlude menu texture '" + resourcesPath + "' for '" + elementName + "'.");
+        }
     }
 
     void PaintButtonStates(string buttonName, string normalPath, string overPath, string downPath)

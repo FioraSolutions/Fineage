@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ROLE_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-shader-role.tsv"
 COMMITTED_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/staticmesh-material-committed-mat.tsv"
+TEXTURE_FLAGS_TSV = ROOT / "l2-unity/Assets/StreamingAssets/Data/Meta/Materials/ue2-world-texture-flags.tsv"
 
 URP_LIT = "933532a4fcc9baf4fa0491de14d08ed7"
 SPEEDTREE = "9920c1f1781549a46ba081a2a15a16ec"
@@ -30,7 +31,32 @@ MAINTEX_RE = re.compile(
 )
 
 
-def opaque_static_mesh_material(name: str, shader_guid: str, tex_guid: str) -> str:
+def load_texture_flags() -> dict[tuple[str, str], tuple[bool, bool, bool]]:
+    flags: dict[tuple[str, str], tuple[bool, bool, bool]] = {}
+    if not TEXTURE_FLAGS_TSV.is_file():
+        return flags
+    for line in TEXTURE_FLAGS_TSV.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        pkg, tex, bm, ba, b2 = line.split("\t")
+        flags[(pkg.lower(), tex.lower())] = (bm == "1", ba == "1", b2 == "1")
+    return flags
+
+
+def opaque_static_mesh_material(
+    name: str,
+    shader_guid: str,
+    tex_guid: str,
+    *,
+    alpha_cutout: bool = False,
+    two_sided: bool = False,
+) -> str:
+    render_type = "TransparentCutout" if alpha_cutout else "Opaque"
+    queue = 2450 if alpha_cutout else -1
+    alpha_clip = 1 if alpha_cutout else 0
+    cutoff = "0.49803922" if alpha_cutout else "0.5"
+    cull = 0 if two_sided else 2
+    ds_gi = 1 if two_sided else 0
     return f"""%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!21 &2100000
@@ -48,10 +74,10 @@ Material:
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_DoubleSidedGI: {ds_gi}
+  m_CustomRenderQueue: {queue}
   stringTagMap:
-    RenderType: Opaque
+    RenderType: {render_type}
   disabledShaderPasses:
   - MOTIONVECTORS
   m_LockedProperties: 
@@ -68,9 +94,9 @@ Material:
         m_Offset: {{x: 0, y: 0}}
     m_Ints: []
     m_Floats:
-    - _AlphaClip: 0
-    - _Cull: 2
-    - _Cutoff: 0.5
+    - _AlphaClip: {alpha_clip}
+    - _Cull: {cull}
+    - _Cutoff: {cutoff}
     - _DstBlend: 0
     - _L2FloorMode: 0
     - _L2HasSunMask: 0
@@ -115,6 +141,7 @@ def load_committed() -> list[tuple[str, str, Path]]:
 def main() -> int:
     dry = "--dry-run" in sys.argv
     roles = load_roles()
+    tex_flags = load_texture_flags()
     migrated = skipped = failed = 0
     for pkg, name, mat_path in load_committed():
         key = (pkg.lower(), name.lower())
@@ -136,7 +163,8 @@ def main() -> int:
             failed += 1
             continue
         shader_guid = ROLE_TO_SHADER[role]
-        new_body = opaque_static_mesh_material(mat_path.stem, shader_guid, tex_guid)
+        bm, ba, b2 = tex_flags.get(key, (False, False, False))
+        new_body = opaque_static_mesh_material(mat_path.stem, shader_guid, tex_guid, alpha_cutout=(bm or ba), two_sided=b2)
         if dry:
             print("would migrate", mat_path.relative_to(ROOT), "->", role)
         else:

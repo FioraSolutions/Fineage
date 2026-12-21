@@ -43,7 +43,9 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         }
 
         // Leave death/corpse pose behind when reusing from ObjectPool.
-        if (_animator != null)
+        // InitializeNpcAnimation runs while the pooled instance is still inactive;
+        // Rebind/Update on an inactive Animator logs "Can't call Animator.Update on inactive object" (#2599).
+        if (_animator != null && _animator.isActiveAndEnabled)
         {
             _animator.Rebind();
             _animator.Update(0f);
@@ -60,17 +62,25 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         }
 
-        _castPlayable ??= new CastClipPlayable();
-        _castPlayable.Bind(this, _animator);
+        // Re-entrant pool reuse must re-bind bone scale lock (rig may have changed; #2307 fail-fast).
+        BindCastPlayableWhenActive();
     }
 
     void EnsureCastPlayable()
     {
         if (_castPlayable != null)
             return;
-        if (!TryGetAnimator())
+        BindCastPlayableWhenActive();
+    }
+
+    void BindCastPlayableWhenActive()
+    {
+        if (!TryGetAnimator() || _animator.runtimeAnimatorController == null)
             return;
-        _castPlayable = new CastClipPlayable();
+        // MotionBoneScale.BindBones needs stream handles; bind only when the Animator can sample (#2599).
+        if (!_animator.isActiveAndEnabled)
+            return;
+        _castPlayable ??= new CastClipPlayable();
         _castPlayable.Bind(this, _animator);
     }
 
@@ -79,6 +89,7 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         // The graph self-evaluates in GameTime mode; this is the playable's per-frame step (phase
         // done, event dispatch). A caller that drives the graph by hand gets both through
         // CastClipPlayable.Evaluate, which is the same production step.
+        EnsureCastPlayable();
         _castPlayable?.Tick();
         StepRunWatchdog();
     }
@@ -87,6 +98,8 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     /// The run watchdog's frame step for this pawn (#2226 5b S4), right after the phase step on the same clock: a run whose
     /// plan deadline passed with no phase finish ends Expired. No manager bound: no runs to watch.
     /// </summary>
+    bool _objectIdParameterCached;
+
     void StepRunWatchdog()
     {
         IAnimationManager animations = AnimationPacketServices.Animations;
@@ -94,6 +107,8 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
             return;
         if (!_animator.isActiveAndEnabled || _animator.runtimeAnimatorController == null)
             return;
+        if (!_objectIdParameterCached)
+            CacheObjectIdParameter();
         if (!_hasObjectIdParameter)
             return;
         animations.ExpireOverdueRun(_animator.GetInteger(_objectIdParameterHash));
@@ -103,8 +118,10 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     {
         _hasObjectIdParameter = false;
         _objectIdParameterHash = 0;
-        if (_animator == null)
+        _objectIdParameterCached = false;
+        if (_animator == null || !_animator.isActiveAndEnabled)
             return;
+        _objectIdParameterCached = true;
         AnimatorControllerParameter[] parameters = _animator.parameters;
         for (int i = 0; i < parameters.Length; i++)
         {

@@ -167,7 +167,7 @@ public partial class WeapongrpTable
             grp.HeroEffectLeft = heroLeft;
         }
         else if (ids.Length > WeaponHeroEffect.InterludeIsHero &&
-                 int.TryParse(ReadCell(ids, WeaponHeroEffect.InterludeIsHero), out int heroFlag) && heroFlag != 0)
+                 int.TryParse(ReadCell(ids, WeaponHeroEffect.InterludeIsHero), out int heroFlag) && heroFlag > 0)
         {
             grp.IsHeroWeapon = true;
         }

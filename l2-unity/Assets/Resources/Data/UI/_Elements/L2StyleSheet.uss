@@ -324,10 +324,15 @@
 }
 
 .chat-window .chat-content {
-    padding: 4px 2px 0 2px;
+    padding: 1px 4px 1px 4px;
     margin: 0;
+    min-width: 0;
+    font-size: 11px;
     color: rgb(220, 220, 220);
+    white-space: normal;
+    text-overflow: clip;
     overflow: hidden;
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
 }
 
 .chat-window .chatting-fontsize {
@@ -427,9 +432,6 @@
 
 .l2-scroll-view .unity-slider {
     margin: 15px 0 15px 0;
-}
-
-.l2-scroll-view .unity-base-slider__drag-container {
     background-color: transparent;
     min-width: 14px;
     width: 14px;
@@ -438,7 +440,7 @@
     border-radius: 0;
 }
 
-.l2-scroll-view .unity-slider {
+.l2-scroll-view .unity-base-slider__drag-container {
     background-color: transparent;
     min-width: 14px;
     width: 14px;
@@ -452,6 +454,10 @@
     background-color: transparent;
     background-image: resource('Data/UI/Assets/Scrollbar/ScrollBarBack');
     -unity-background-scale-mode: stretch-to-fill;
+    left: 0;
+    right: 0;
+    margin-left: 0;
+    margin-right: 0;
     min-width: 14px;
     width: 14px;
     padding: 0;
@@ -461,10 +467,14 @@
 
 .l2-scroll-view .unity-base-slider__dragger,
 .l2-scroll-windows .unity-base-slider__dragger {
+    left: 0;
+    right: 0;
+    margin-left: 0;
+    margin-right: 0;
     min-width: 14px;
     width: 14px;
-    margin-left: -3px;
     background-image: resource('Data/UI/Assets/Scrollbar/SliderBar');
+    -unity-background-image-tint-color: rgb(255, 255, 255);
     background-color: transparent;
     -unity-slice-top: 8;
     -unity-slice-left: 0;
@@ -472,6 +482,18 @@
     -unity-slice-right: 2;
     -unity-slice-scale: 1;
     border-width: 0;
+}
+
+.l2-scroll-view .unity-base-slider__dragger:hover,
+.l2-scroll-windows .unity-base-slider__dragger:hover {
+    -unity-background-image-tint-color: rgb(255, 248, 224);
+}
+
+.l2-scroll-view .unity-base-slider__dragger:active,
+.l2-scroll-view .unity-base-slider__dragger:active:hover,
+.l2-scroll-windows .unity-base-slider__dragger:active,
+.l2-scroll-windows .unity-base-slider__dragger:active:hover {
+    -unity-background-image-tint-color: rgb(215, 205, 185);
 }
 
 .l2-scroll-windows .unity-base-slider__drag-container,
@@ -497,6 +519,9 @@
     -unity-slice-bottom: 2;
     -unity-slice-right: 2;
     -unity-slice-scale: 0;
+    left: 0;
+    margin: 0;
+    padding: 0;
     width: 14px;
     height: 14px;
     border-width: 0;
@@ -808,8 +833,13 @@
     flex-shrink: 0;
 }
 
+/* Matches Interlude ChatWnd.uc SetScrollBarPosition(5, 10, -25): clear the top resize header. */
+.chat-window .l2-scroll-view--left-column .unity-scroller {
+    margin-top: 10px;
+}
+
 .chat-window .l2-scroll-view .unity-scroll-view__content-viewport {
-    margin-top: 2px;
+    margin-top: 10px;
     margin-bottom: 2px;
 }
 
@@ -1414,9 +1444,10 @@
     margin-bottom: 1px;
     margin-left: 0;
     padding-top: 0;
-    padding-right: 2px;
+    padding-right: 4px;
     padding-bottom: 0;
-    padding-left: 2px;
+    padding-left: 4px;
+    min-width: 0;
     overflow: hidden;
     font-size: 11px;
     color: rgb(220, 220, 220);
@@ -3749,8 +3780,16 @@
 .skillbar-window {
     flex-grow: 0;
     height: 46px;
-    width: 506px;
+    width: 504px;
     position: absolute;
+}
+
+/* ShortcutWndHorizontal root (SkillBar1): retail total width from interface.xdat */
+.skillbar-horizontal {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 504px;
+    min-width: 504px;
 }
 
 .skillbar-container {
@@ -3764,20 +3803,23 @@
 
 .skillbar-drag {
     flex-grow: 0;
-    width: 17px;
+    flex-shrink: 0;
+    width: 12px;
+    min-width: 12px;
+    max-width: 12px;
     display: flex;
     overflow: hidden;
 }
 
 .button-expand {
     position: absolute;
-    left: 4px;
+    left: 1px;
     top: 8px;
 }
 
 .button-minimize {
     position: absolute;
-    left: 4px;
+    left: 1px;
     top: 8px;
     display: none;
 }
@@ -3797,7 +3839,10 @@
 
 .skillbar-arrow-control {
     flex-grow: 0;
-    width: 17px;
+    flex-shrink: 0;
+    width: 18px;
+    min-width: 18px;
+    max-width: 18px;
     background-color: rgba(0, 0, 0, 0.22);
     display: flex;
     background-image: resource('Data/UI/Assets/SkillBar/ShortcutWnd_DF_NumberGroupBox');
@@ -3821,8 +3866,8 @@
     flex-direction: row;
     display: flex;
     margin-top: 3px;
-    padding-left: 6px;
-    padding-right: 3px;
+    padding-left: 2px;
+    padding-right: 2px;
 }
 
 .skillbar-darkener {

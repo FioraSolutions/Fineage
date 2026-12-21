@@ -83,4 +83,13 @@ public static class SpecialAnimationNames
         return arrayMagicAtkSpecials;
     }
 
+    /// <summary>SpAtk and cast-graph specials for the unified hero skill-cast state (MAGIC_SKILLS and PHYSICAL_SKILLS).</summary>
+    public static Animation[] GetSkillCastAnimations()
+    {
+        Animation[] combined = new Animation[arrayPhisicalAtkSpecials.Length + arrayMagicAtkSpecials.Length];
+        arrayPhisicalAtkSpecials.CopyTo(combined, 0);
+        arrayMagicAtkSpecials.CopyTo(combined, arrayPhisicalAtkSpecials.Length);
+        return combined;
+    }
+
 }

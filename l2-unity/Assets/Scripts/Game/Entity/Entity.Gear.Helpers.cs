@@ -95,9 +95,15 @@ public partial class Entity
 
         if (this is PlayerEntity playerEntity)
             playerEntity.RefreshRunSpeed();
+        else
+            RefreshLocomotionAnimRates();
     }
 
     private void OnWeaponUnequipped(string lastWeaponAnim)
     {
+        if (this is PlayerEntity playerEntity)
+            playerEntity.RefreshRunSpeed();
+        else
+            RefreshLocomotionAnimRates();
     }
 }
