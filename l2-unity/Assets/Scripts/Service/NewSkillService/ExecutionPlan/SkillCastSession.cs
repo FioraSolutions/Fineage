@@ -16,6 +16,7 @@ public sealed class SkillCastSession
     readonly ISkillFacingDriver _facing;
     readonly ISkillVisualDirector _visual;
     readonly ISkillCastResourceRegistry _resources;
+    readonly MagicSkillUseDto _magic;
     bool _released;
     bool _resourcesHeld;
 
@@ -25,7 +26,8 @@ public sealed class SkillCastSession
         ISkillFacingDriver facing,
         ISkillVisualDirector visual,
         ISkillDamageGate damageGate,
-        ISkillCastResourceRegistry resources)
+        ISkillCastResourceRegistry resources,
+        MagicSkillUseDto magic)
     {
         Snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
         Timeline = timeline ?? throw new ArgumentNullException(nameof(timeline));
@@ -34,6 +36,7 @@ public sealed class SkillCastSession
         _visual = visual ?? throw new ArgumentNullException(nameof(visual));
         DamageGate = damageGate ?? throw new ArgumentNullException(nameof(damageGate));
         _resources = resources ?? throw new ArgumentNullException(nameof(resources));
+        _magic = magic;
         State = SkillCastState.Created;
     }
 
@@ -59,7 +62,8 @@ public sealed class SkillCastSession
                 CastId,
                 Snapshot.Actor.Pawn,
                 Snapshot.ServerCastTimeMs,
-                SkillExecutionPlanResolver.CastChannel);
+                SkillExecutionPlanResolver.CastChannel,
+                _magic);
             acquired = true;
             _resourcesHeld = true;
             _facing.BeginCast(Snapshot);

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 /// <summary>Gameplay cast lease and animation channel opens tied to a <see cref="SkillCastId"/> generation.</summary>
 public interface ISkillCastResourceRegistry
 {
-    void Acquire(SkillCastId castId, EntityHandle pawn, int castTimeMs, AnimChannel.Kind channel);
+    void Acquire(SkillCastId castId, EntityHandle pawn, int castTimeMs, AnimChannel.Kind channel, MagicSkillUseDto magic);
     void Release(SkillCastId castId);
 }
 
@@ -38,7 +38,7 @@ public sealed class SkillCastResourceRegistry : ISkillCastResourceRegistry
     public bool IsHeld(in SkillCastId castId) =>
         _byGeneration.TryGetValue(castId.Generation, out Lease lease) && lease.Active && lease.CastId.Equals(castId);
 
-    public void Acquire(SkillCastId castId, EntityHandle pawn, int castTimeMs, AnimChannel.Kind channel)
+    public void Acquire(SkillCastId castId, EntityHandle pawn, int castTimeMs, AnimChannel.Kind channel, MagicSkillUseDto magic)
     {
         if (_byGeneration.TryGetValue(castId.Generation, out Lease existing) && existing.Active)
         {
@@ -48,6 +48,8 @@ public sealed class SkillCastResourceRegistry : ISkillCastResourceRegistry
 
         CastLease.Begin(castId.CasterObjectId, castTimeMs);
         AnimChannel.Handle handle = AnimChannel.Begin(channel, pawn);
+        if (magic != null)
+            magic.BindCastHold(handle);
         _byGeneration[castId.Generation] = new Lease
         {
             CastId = castId,

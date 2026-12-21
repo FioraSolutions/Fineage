@@ -21,6 +21,7 @@ public interface ISkillDamageGate
     SkillCastId CastId { get; }
     bool IsDelivered { get; }
     bool IsCanceled { get; }
+    bool IsAuthorizedPending { get; }
 
     void NotifyRowsReceived(int atMs);
     void NotifyReleaseOrImpact(int atMs);

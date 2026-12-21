@@ -26,7 +26,8 @@ public sealed class SkillCastCoordinator
         SkillCastSnapshot snapshot,
         SkillTimelinePlan timeline,
         ISkillFacingDriver facing,
-        ISkillVisualDirector visual)
+        ISkillVisualDirector visual,
+        MagicSkillUseDto magic)
     {
         if (snapshot == null)
             throw new ArgumentNullException(nameof(snapshot));
@@ -36,7 +37,7 @@ public sealed class SkillCastCoordinator
         SkillCastId id = snapshot.CastId;
         PruneStale(id.CasterObjectId, id.Generation);
         ISkillDamageGate gate = _damageGateFactory(id, timeline);
-        var session = new SkillCastSession(snapshot, timeline, facing, visual, gate, _resources);
+        var session = new SkillCastSession(snapshot, timeline, facing, visual, gate, _resources, magic);
         _sessions[id.Generation] = session;
         session.Start();
         return session;
