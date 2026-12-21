@@ -17,23 +17,8 @@ public static class ManagerInteractionPacketServices
     }
 
     public static ItemDropPicker DropPicker =>
-        _dropPicker != null ? _dropPicker : ResolveFromGameContainer<ItemDropPicker>();
+        _dropPicker != null ? _dropPicker : PacketServicesGameResolve.Resolve<ItemDropPicker>();
 
     public static L2ActorFade ActorFade =>
-        _actorFade != null ? _actorFade : ResolveFromGameContainer<L2ActorFade>();
-
-    static T ResolveFromGameContainer<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-
-        try
-        {
-            return App.GameContainer.Resolve<T>();
-        }
-        catch
-        {
-            return null;
-        }
-    }
+        _actorFade != null ? _actorFade : PacketServicesGameResolve.Resolve<L2ActorFade>();
 }

@@ -347,9 +347,7 @@ public sealed class L2TwoSidedMaterialsEditModeTests
 
         Assert.Greater(checkedCount, 200, "Expected to audit >200 TwoSided StaticMesh materials");
         Assert.AreEqual(0, bad.Count,
-            "StaticMesh materials with TwoSided = true in Interlude props must have _Cull: 0 and m_DoubleSidedGI: 1:
-"
-            + string.Join("
-", bad));
+            "StaticMesh materials with TwoSided = true in Interlude props must have _Cull: 0 and m_DoubleSidedGI: 1:\n"
+            + string.Join("\n", bad));
     }
 }

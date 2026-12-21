@@ -186,6 +186,7 @@ public partial class PlayerInventory
             case ItemSlot.boots:
                 return NetPaperdoll.Feet;
             case ItemSlot.hat1:
+            case ItemSlot.hairall:
                 return NetPaperdoll.Hair;
             case ItemSlot.hat2:
                 return NetPaperdoll.Hair2;

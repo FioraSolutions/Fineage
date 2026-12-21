@@ -19,7 +19,6 @@ public class NewMagicAttackIntention : IntentionBase
 
             int objectId = _stateMachine.Player.Identity.Id;
             ControllerPacketServices.Animations.SetSpTimeAtk(objectId, useSkill.HitTime);
-            SkillCastFacing.ApplyLocalHero(_stateMachine.Player, useSkill);
 
             IfUseSelf(objectId, useSkill);
 
