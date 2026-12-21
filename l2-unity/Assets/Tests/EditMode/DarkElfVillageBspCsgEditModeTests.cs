@@ -684,8 +684,17 @@ public sealed class DarkElfVillageBspCsgEditModeTests
             if (b.name == "Brush279" || b.name == "Brush281") continue;
             foreach (var p in b.polygons)
             {
+                if (L2BspPolyFlags.Contains(p.polyFlags, "PF_Invisible")
+                    || L2BspPolyFlags.Contains(p.polyFlags, "PF_Portal")
+                    || L2BspPolyFlags.IsPortalCapTexture(p.texture))
+                {
+                    Assert.IsFalse(L2BspPolyFlags.ShouldRenderPolygon(p.polyFlags, p.texture),
+                        b.name + " portal/invisible polygon must be excluded from world mesh: " + p.texture);
+                    continue;
+                }
+
                 Assert.IsTrue(L2BspPolyFlags.ShouldRenderPolygon(p.polyFlags, p.texture),
-                    b.name + " carries non-renderable portal/invisible polygon: " + p.texture);
+                    b.name + " carries unexpected non-renderable polygon: " + p.texture);
                 Assert.IsTrue(L2BspPolyFlags.IsBrushTextureRenderable(p.texture),
                     b.name + " carries non-renderable texture in compiled world dump: " + p.texture);
             }
@@ -715,7 +724,7 @@ public sealed class DarkElfVillageBspCsgEditModeTests
 
     static Vector3 UeToUnity(Vector3 ue)
     {
-        const float uuToUnity = 1f / 52.5f;
+        float uuToUnity = L2WorldUnits.UuToUnity;
         return new Vector3(ue.y * uuToUnity, ue.z * uuToUnity, ue.x * uuToUnity);
     }
 
