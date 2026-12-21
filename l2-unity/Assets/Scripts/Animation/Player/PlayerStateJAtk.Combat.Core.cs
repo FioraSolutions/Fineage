@@ -23,6 +23,16 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
         }
 
         float elapsedMs = TimeUtils.ConvertSecToMs(Time.time - _startTime);
+        if (DomainPacketServices.LocalPlayer != null)
+        {
+            CombatDiagHooks.OnAnimEnd(
+                DomainPacketServices.LocalPlayer,
+                parameterName,
+                elapsedMs,
+                _fullCycleMs,
+                _lastAnimNormalized,
+                IsDieTarget() ? "dieTarget" : "cycle-end");
+        }
         // Debug.Log(
             // $"{JATK_EARLY_LOG} SwitchToIdle FIRE anim={parameterName} " +
             // $"reason={(IsDieTarget() ? "dieTarget" : "cycle-end")} " +
