@@ -134,15 +134,15 @@ def guess_ogg_category(track: str) -> str:
     # scanned map so rglob order cannot flip CI vs local.
     if upper in {"S04_F", "S13_F"}:
         return "Special"
-    cats = fmod_ogg_stem_categories()
-    if upper in cats:
-        return cats[upper]
     if upper == "INTRO":
         return "Login"
     if upper.startswith("NT_"):
         return "City"
     if upper.startswith("CT_"):
         return "Login"
+    cats = fmod_ogg_stem_categories()
+    if upper in cats:
+        return cats[upper]
     return "Interior"
 
 

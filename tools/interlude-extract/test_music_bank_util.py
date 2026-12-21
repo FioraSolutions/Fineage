@@ -19,6 +19,7 @@ class MusicBankUtilTests(unittest.TestCase):
 
     def test_special_field_tracks_ignore_duplicate_interior_ogg(self) -> None:
         self.assertEqual(guess_ogg_category("S04_F"), "Special")
+        self.assertEqual(guess_ogg_category("S13_F"), "Special")
         self.assertEqual(conventional_event_path("S04_F"), "event:/Music/Special/s04_f")
 
 
