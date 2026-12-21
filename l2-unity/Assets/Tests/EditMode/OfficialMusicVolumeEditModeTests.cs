@@ -180,21 +180,15 @@ public class OfficialMusicVolumeEditModeTests
     public void Resolver_uses_bank_first_then_ogg_stream_and_fails_loudly_when_missing()
     {
         OfficialMusicInfo.LoadFrom(
-            "id	cnt	track
-"
-            + "172501	1	NT_Speaking
-"
-            + "222201	1	NT_Giran
-"
-            + "192101	1	NT_Gludio
-"
-            + "202201	1	NT_Dion
-",
+            "id\tcnt\ttrack\n"
+            + "172501\t1\tNT_Speaking\n"
+            + "222201\t1\tNT_Giran\n"
+            + "192101\t1\tNT_Gludio\n"
+            + "202201\t1\tNT_Dion\n",
             "test://musicinfo");
         OfficialMusicBankEvents.LoadFrom(
-            "track	event_path
-NT_Speaking	event:/Music/17_25/17_25_talkingisland
-",
+            "track\tevent_path\n"
+            + "NT_Speaking\tevent:/Music/17_25/17_25_talkingisland\n",
             "test://bank");
 
         string tempDir = Path.Combine(Path.GetTempPath(), "fineage-music-test-" + System.Guid.NewGuid().ToString("N"));

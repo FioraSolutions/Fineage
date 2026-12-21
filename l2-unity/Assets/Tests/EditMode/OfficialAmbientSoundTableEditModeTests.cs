@@ -24,12 +24,9 @@ public class OfficialAmbientSoundTableEditModeTests
     public void Loads_official_rows_and_converts_units()
     {
         OfficialAmbientSoundTable.LoadFrom(
-            "map	name	sound	x	y	z	radius	volume	pitch	type	random	start
-"
-            + "17_25	AmbientSoundObject1	AmbSound.Insect_Night.in_cricket_03	-91331.8	252042.8	-3374.0	80	250	55	AST1_Night	40	12.5
-"
-            + "17_25	AmbientSoundObject2	AmbSound.Waves.small_03	-90000	252000	-3300	150	255	0	2	0	0
-",
+            "map\tname\tsound\tx\ty\tz\tradius\tvolume\tpitch\ttype\trandom\tstart\n"
+            + "17_25\tAmbientSoundObject1\tAmbSound.Insect_Night.in_cricket_03\t-91331.8\t252042.8\t-3374.0\t80\t250\t55\tAST1_Night\t40\t12.5\n"
+            + "17_25\tAmbientSoundObject2\tAmbSound.Waves.small_03\t-90000\t252000\t-3300\t150\t255\t0\t2\t0\t0\n",
             "test://official-ambient-objects.tsv");
 
         Assert.AreEqual(2, OfficialAmbientSoundTable.Count);
@@ -85,14 +82,10 @@ public class OfficialAmbientSoundTableEditModeTests
     public void Resolves_official_ambient_dat_tokens()
     {
         OfficialWaveTable.LoadFrom(
-            "package	group	name	resources_path
-"
-            + "ambsound	Insect_Night	in_cricket_03	Data/Sounds/AmbSound/Insect_Night/in_cricket_03
-"
-            + "AmbSound2	Weather	rain_01	Data/Sounds/AmbSound2/Weather/rain_01
-"
-            + "ambsound	Weather	rain_01	Data/Sounds/AmbSound/Weather/rain_01
-",
+            "package\tgroup\tname\tresources_path\n"
+            + "ambsound\tInsect_Night\tin_cricket_03\tData/Sounds/AmbSound/Insect_Night/in_cricket_03\n"
+            + "AmbSound2\tWeather\train_01\tData/Sounds/AmbSound2/Weather/rain_01\n"
+            + "ambsound\tWeather\train_01\tData/Sounds/AmbSound/Weather/rain_01\n",
             "test://official-waves.tsv");
 
         Assert.IsTrue(OfficialWaveTable.TryResolveDatToken(
@@ -111,10 +104,8 @@ public class OfficialAmbientSoundTableEditModeTests
         const string path = "test://official-ambient-objects.tsv";
         var ex = Assert.Throws<InvalidOperationException>(() =>
             OfficialAmbientSoundTable.LoadFrom(
-                "map	name	sound	x	y	z	radius	volume	pitch	type	random	start
-"
-                + "20_18	AmbientSoundObject347		1	2	3	80	250	0	AST1_Always	0	0
-",
+                "map\tname\tsound\tx\ty\tz\tradius\tvolume\tpitch\ttype\trandom\tstart\n"
+                + "20_18\tAmbientSoundObject347\t\t1\t2\t3\t80\t250\t0\tAST1_Always\t0\t0\n",
                 path));
         string message = ex.Message;
         Assert.IsTrue(message.Contains("path=\"" + path + "\""), message);
@@ -131,7 +122,7 @@ public class OfficialAmbientSoundTableEditModeTests
         OfficialAmbientSoundTable.ErrorLogged = msg => logged = msg;
         OfficialAmbientSoundTable.LoadFrom((byte[])null, "test://missing.tsv.gz");
         Assert.IsNotNull(logged);
-        Assert.IsTrue(logged.Contains("path="test://missing.tsv.gz""), logged);
+        Assert.IsTrue(logged.Contains("path=\"test://missing.tsv.gz\""), logged);
         Assert.IsFalse(OfficialAmbientSoundTable.HasActors);
     }
 }
