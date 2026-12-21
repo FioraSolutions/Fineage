@@ -9,6 +9,8 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
 
     void LateUpdate()
     {
+        if (!Application.isPlaying)
+            return;
         SyncNow();
     }
 

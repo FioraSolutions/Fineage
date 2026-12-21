@@ -1,6 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// <see cref="ExecuteAlways"/> is required so <see cref="OnDisable"/> runs when a pooled pawn is
+/// deactivated in the Editor / EditMode (otherwise only play-mode disable callbacks fire).
+/// </summary>
+[DisallowMultipleComponent]
+[ExecuteAlways]
 public sealed partial class EntityAbnormalVisuals : MonoBehaviour
 {
     const float BigHeadScaleMultiplier = 2.0f;
