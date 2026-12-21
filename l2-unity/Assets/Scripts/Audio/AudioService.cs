@@ -28,7 +28,12 @@ public partial class AudioService : MonoBehaviour
     Bus _ambientBus;
     Bus _sfxBus;
     Bus _uiBus;
-    Bus _voiceBus;
+    Bus _systemVoiceBus;
+    Bus _tutorialVoiceBus;
+    VCA _sfxVca;
+    VCA _musicVca;
+    VCA _systemVoiceVca;
+    VCA _tutorialVoiceVca;
 
     AudioEmitterPool _pool;
     Transform _clipRoot;
@@ -154,7 +159,30 @@ public partial class AudioService : MonoBehaviour
         _ambientBus = RuntimeManager.GetBus("bus:/Ambient");
         _sfxBus = RuntimeManager.GetBus("bus:/SFX");
         _uiBus = RuntimeManager.GetBus("bus:/UI");
-        _voiceBus = RuntimeManager.GetBus("bus:/SFX");
+        TryGetOptionalBus("bus:/SystemVoice", out _systemVoiceBus);
+        TryGetOptionalBus("bus:/TutorialVoice", out _tutorialVoiceBus);
+        TryGetOptionalVca("vca:/SFX", out _sfxVca);
+        TryGetOptionalVca("vca:/Music", out _musicVca);
+        TryGetOptionalVca("vca:/SystemVoice", out _systemVoiceVca);
+        TryGetOptionalVca("vca:/TutorialVoice", out _tutorialVoiceVca);
+    }
+
+    static void TryGetOptionalBus(string path, out Bus bus)
+    {
+        bus = default;
+        if (!RuntimeManager.IsInitialized)
+            return;
+        if (RuntimeManager.StudioSystem.getBus(path, out Bus found) == FMOD.RESULT.OK)
+            bus = found;
+    }
+
+    static void TryGetOptionalVca(string path, out VCA vca)
+    {
+        vca = default;
+        if (!RuntimeManager.IsInitialized)
+            return;
+        if (RuntimeManager.StudioSystem.getVCA(path, out VCA found) == FMOD.RESULT.OK)
+            vca = found;
     }
 
     void ApplyBusVolumes()
@@ -167,17 +195,32 @@ public partial class AudioService : MonoBehaviour
             SetBusVolume(_ambientBus, 0f);
             SetBusVolume(_sfxBus, 0f);
             SetBusVolume(_uiBus, 0f);
-            SetBusVolume(_voiceBus, 0f);
+            SetBusVolume(_systemVoiceBus, 0f);
+            SetBusVolume(_tutorialVoiceBus, 0f);
+            SetVcaVolume(_sfxVca, 0f);
+            SetVcaVolume(_musicVca, 0f);
+            SetVcaVolume(_systemVoiceVca, 0f);
+            SetVcaVolume(_tutorialVoiceVca, 0f);
             return;
         }
 
         float master = _masterVolume * 0.75f * GameSettings.Master;
+        float sfxVol = _sfxVolume * GameSettings.Sfx;
+        float musicVol = _musicVolume * 0.7f * GameSettings.Music;
+        float sysVoiceVol = _voiceVolume * GameSettings.SystemVoice;
+        float tutVoiceVol = _voiceVolume * GameSettings.TutorialVoice;
+
         SetBusVolume(_masterBus, master);
-        SetBusVolume(_musicBus, _musicVolume * 0.7f * GameSettings.Music);
+        SetBusVolume(_musicBus, musicVol);
         SetBusVolume(_ambientBus, _ambientVolume * WorldSoundMix.AmbientBusScale * GameSettings.Ambient);
-        SetBusVolume(_sfxBus, _sfxVolume * GameSettings.Sfx);
+        SetBusVolume(_sfxBus, sfxVol);
         SetBusVolume(_uiBus, _uiVolume * GameSettings.Sfx);
-        SetBusVolume(_voiceBus, _voiceVolume * GameSettings.Voice);
+        SetBusVolume(_systemVoiceBus, sysVoiceVol);
+        SetBusVolume(_tutorialVoiceBus, tutVoiceVol);
+        SetVcaVolume(_sfxVca, GameSettings.Sfx);
+        SetVcaVolume(_musicVca, GameSettings.Music);
+        SetVcaVolume(_systemVoiceVca, GameSettings.SystemVoice);
+        SetVcaVolume(_tutorialVoiceVca, GameSettings.TutorialVoice);
     }
 
     static void SetBusVolume(Bus bus, float volume)
@@ -185,6 +228,13 @@ public partial class AudioService : MonoBehaviour
         if (!bus.isValid())
             return;
         bus.setVolume(volume);
+    }
+
+    static void SetVcaVolume(VCA vca, float volume)
+    {
+        if (!vca.isValid())
+            return;
+        vca.setVolume(volume);
     }
 
     /// <summary>
@@ -200,7 +250,8 @@ public partial class AudioService : MonoBehaviour
             case AudioCategory.Music: return GameSettings.Music * _musicVolume;
             case AudioCategory.Ambient: return GameSettings.Ambient * _ambientVolume;
             case AudioCategory.Ui: return GameSettings.Sfx * _uiVolume;
-            case AudioCategory.Voice: return GameSettings.Voice * _voiceVolume;
+            case AudioCategory.Voice: return GameSettings.SystemVoice * _voiceVolume;
+            case AudioCategory.TutorialVoice: return GameSettings.TutorialVoice * _voiceVolume;
             default: return GameSettings.Sfx * _sfxVolume;
         }
     }

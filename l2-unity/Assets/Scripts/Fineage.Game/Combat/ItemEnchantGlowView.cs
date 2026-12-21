@@ -42,6 +42,8 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
     GameObject _sparkChild;
     ParticleSystem _sparkSystem;
     bool _armorMode;
+    float _bladeBaseAlongM;
+    float _bladeTipAlongM;
 
     public void ApplyWeapon(EnchantGlowPlacement placement, int enchantLevel)
     {
@@ -190,6 +192,10 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
 
         glowLocalScale = new Vector3(sx, sy, sz);
         glow.localScale = glowLocalScale;
+
+        // Blade extent of the glow mesh along its length axis, relative to glowLocalPos (weapon-local meters).
+        _bladeBaseAlongM = meshMinAlong * sx;
+        _bladeTipAlongM = (meshMinAlong + meshLengthM) * sx;
     }
 
     void UpdateWeaponParticles(
@@ -308,26 +314,36 @@ public sealed class ItemEnchantGlowView : MonoBehaviour
             // c_u000 / c_u004 / c_u006 (swords, duals, 2H, daggers, spears):
             // Rotate Box shape by (0, 90, 0) so Unity Box's +Z emission normal points strictly along emitter local +X
             // (the weapon blade axis), matching force.x (local +X). Transverse spread is +-0.01905 m (1 UU) on Y/Z.
-            _particleChild.transform.localPosition = glowLocalPos - lengthAxis * (bladeSpanM * 0.25f);
+            EnchantGlow.ComputeBladeWispMotion(
+                _bladeBaseAlongM,
+                _bladeTipAlongM,
+                out float spawnCenterM,
+                out float spawnLengthM,
+                out float wispLifetime,
+                out float speedScale);
+
+            _particleChild.transform.localPosition = glowLocalPos + lengthAxis * spawnCenterM;
             _particleChild.transform.localRotation = align;
             _particleChild.transform.localScale = Vector3.one;
 
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.rotation = new Vector3(0f, 90f, 0f);
             // In shape space before +90 deg Y rotation: Z maps to +X (blade length), X/Y are transverse cross-section.
-            shape.scale = new Vector3(0.0381f, 0.0381f, bladeSpanM * 0.65f);
+            shape.scale = new Vector3(0.0381f, 0.0381f, spawnLengthM);
 
-            // Retail c_u004 converted via 1 UU = 0.01905 m:
-            // Lifetime = 2.0 s, StartVelocity.X = 4..16 UU/s, Acceleration.X = 9..12 UU/s^2, StartSize = 2.2..3.2 x 7..10 UU.
-            main.startLifetime = 2.0f;
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.0762f, 0.3048f);
+            // Retail c_u004 (1 UU = 0.01905 m): Lifetime 2.0 s, StartVelocity.X 4..16 UU/s, Acceleration.X 9..12 UU/s^2,
+            // StartSize 2.2..3.2 x 7..10 UU. Lifetime/speed are fitted to the blade so wisps fade out at the tip (#2635).
+            main.startLifetime = wispLifetime;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(
+                EnchantGlow.BladeWispMinStartSpeedMeters * speedScale,
+                EnchantGlow.BladeWispMaxStartSpeedMeters * speedScale);
             main.startSizeX = new ParticleSystem.MinMaxCurve(0.042f, 0.061f);
             main.startSizeY = new ParticleSystem.MinMaxCurve(0.133f, 0.191f);
             main.startSizeZ = 0.001f;
 
             force.enabled = true;
             force.space = ParticleSystemSimulationSpace.Local;
-            force.x = 0.1905f; // 10 UU/s^2 (midpoint of c_u004 9..12 UU/s^2)
+            force.x = EnchantGlow.BladeWispAccelMeters * speedScale; // c_u004 9..12 UU/s^2 midpoint
             force.y = 0f;
             force.z = 0f;
 

@@ -7,4 +7,5 @@ public enum AudioCategory
     Sfx,
     Ui,
     Voice,
+    TutorialVoice,
 }

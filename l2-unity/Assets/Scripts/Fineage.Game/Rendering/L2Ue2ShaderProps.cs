@@ -30,7 +30,7 @@ public static class L2Ue2ShaderProps
     }
 
     static readonly Regex RefLine = new Regex(
-        @"^\s*(Diffuse|Material|Material1|Material2|Texture|SelfIllumination|Opacity|FallbackMaterial)\s*=\s*\w+'(?:[\w]+\.)*([\w]+)'",
+        @"^\s*(Diffuse|Material|Material1|Material2|Texture|SelfIllumination|Opacity|FallbackMaterial)\s*=\s*\w+'(?:[^'.\r\n]+\.)*([^'.\r\n]+)'",
         RegexOptions.Multiline);
 
     public static PropsInfo Analyze(string materialName, IReadOnlyDictionary<string, string> propsByName, int depth = 0)
@@ -44,9 +44,12 @@ public static class L2Ue2ShaderProps
         }
         info.propsPath = path;
         string txt = File.ReadAllText(path);
+        bool obMasked = Regex.IsMatch(txt, @"^\s*OutputBlending\s*=\s*OB_Masked\b", RegexOptions.Multiline);
         info.alphaTest = Regex.IsMatch(txt, @"^\s*AlphaTest\s*=\s*true", RegexOptions.Multiline)
-            || Regex.IsMatch(txt, @"^\s*bAlphaTest\s*=\s*true", RegexOptions.Multiline);
-        info.alphaRef = ParseInt(txt, @"^\s*AlphaRef\s*=\s*(\d+)", 128);
+            || Regex.IsMatch(txt, @"^\s*bAlphaTest\s*=\s*true", RegexOptions.Multiline)
+            || obMasked;
+        int parsedAlphaRef = ParseInt(txt, @"^\s*AlphaRef\s*=\s*(\d+)", obMasked ? 127 : 128);
+        info.alphaRef = (obMasked && parsedAlphaRef == 0) ? 127 : parsedAlphaRef;
         info.twoSided = Regex.IsMatch(txt, @"^\s*TwoSided\s*=\s*true", RegexOptions.Multiline);
         info.zWrite = !Regex.IsMatch(txt, @"^\s*ZWrite\s*=\s*false", RegexOptions.Multiline);
         info.hasOpacityMap = Regex.IsMatch(txt, @"^\s*Opacity\s*=\s*\w+'", RegexOptions.Multiline);

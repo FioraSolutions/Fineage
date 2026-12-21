@@ -33,12 +33,20 @@ public static partial class CombatDiag
         public string ClipId;
     }
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void CaptureMainThread()
+    static void EnsureInitialized()
     {
-        _mainThreadId = Thread.CurrentThread.ManagedThreadId;
-        _path = L2DiagPaths.DiagFile(FileName);
-        _enabled = ResolveDefault(Environment.GetEnvironmentVariable(Variable));
+        if (_mainThreadId < 0)
+            _mainThreadId = Thread.CurrentThread.ManagedThreadId;
+        if (string.IsNullOrEmpty(_path))
+            _path = L2DiagPaths.DiagFile(FileName);
+        if (!_enabled.HasValue)
+            _enabled = ResolveDefault(Environment.GetEnvironmentVariable(Variable));
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void OnSubsystemRegistration()
+    {
+        EnsureInitialized();
         Swings.Clear();
     }
 
@@ -48,8 +56,7 @@ public static partial class CombatDiag
     {
         get
         {
-            if (!_enabled.HasValue)
-                CaptureMainThread();
+            EnsureInitialized();
             return _enabled.Value;
         }
         set
@@ -170,6 +177,8 @@ public static partial class CombatDiag
     {
         if (!Enabled || objectId == 0)
             return;
+
+        EnsureInitialized();
 
         var sb = new StringBuilder(220);
         AppendHeader(sb, evt, objectId);

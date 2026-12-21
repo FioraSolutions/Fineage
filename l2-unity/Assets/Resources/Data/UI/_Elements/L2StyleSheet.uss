@@ -3780,8 +3780,16 @@
 .skillbar-window {
     flex-grow: 0;
     height: 46px;
-    width: 506px;
+    width: 504px;
     position: absolute;
+}
+
+/* ShortcutWndHorizontal root (SkillBar1): retail total width from interface.xdat */
+.skillbar-horizontal {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 504px;
+    min-width: 504px;
 }
 
 .skillbar-container {
@@ -3795,20 +3803,23 @@
 
 .skillbar-drag {
     flex-grow: 0;
-    width: 17px;
+    flex-shrink: 0;
+    width: 12px;
+    min-width: 12px;
+    max-width: 12px;
     display: flex;
     overflow: hidden;
 }
 
 .button-expand {
     position: absolute;
-    left: 4px;
+    left: 1px;
     top: 8px;
 }
 
 .button-minimize {
     position: absolute;
-    left: 4px;
+    left: 1px;
     top: 8px;
     display: none;
 }
@@ -3828,7 +3839,10 @@
 
 .skillbar-arrow-control {
     flex-grow: 0;
-    width: 17px;
+    flex-shrink: 0;
+    width: 18px;
+    min-width: 18px;
+    max-width: 18px;
     background-color: rgba(0, 0, 0, 0.22);
     display: flex;
     background-image: resource('Data/UI/Assets/SkillBar/ShortcutWnd_DF_NumberGroupBox');
@@ -3852,8 +3866,8 @@
     flex-direction: row;
     display: flex;
     margin-top: 3px;
-    padding-left: 6px;
-    padding-right: 3px;
+    padding-left: 2px;
+    padding-right: 2px;
 }
 
 .skillbar-darkener {
