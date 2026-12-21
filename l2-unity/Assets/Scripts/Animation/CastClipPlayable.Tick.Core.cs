@@ -78,7 +78,7 @@ public sealed partial class CastClipPlayable
         }
 
         _spAtkCombat = false;
-        int skillId = _castData != null ? _castData.SkillId : 0;
+        int skillId = EntityActionSkill.RequireCastData(_objectId, "CastClip.phaseDone").SkillId;
         float blendOut = LocomotionCrossFadeDefaults.RemoteStopDuration;
         if (Animations != null)
         {

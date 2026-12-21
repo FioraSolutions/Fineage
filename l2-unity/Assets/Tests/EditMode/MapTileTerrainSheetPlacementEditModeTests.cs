@@ -54,6 +54,23 @@ public sealed class MapTileTerrainSheetPlacementEditModeTests
     }
 
     [Test]
+    public void Giran_22_22_corner_covers_town_teleport()
+    {
+        const string tile = "22_22";
+        Vector3 corner = MapTileTerrainSheetPlacement.RequireUnityCorner(tile);
+        string infoPath = Path.Combine(Application.dataPath, "Resources/Data/Maps", tile, "Meta", "TerrainInfo0.txt");
+        L2DecoTerrainInfo0Reader.TerrainMeta meta = L2DecoTerrainInfo0Reader.Load(tile, infoPath);
+        float extent = meta.GeneratedSectorCounter * meta.ScaleX * L2WorldUnits.UuToUnity;
+
+        const float giranTeleportX = 2830.476f;
+        const float giranTeleportZ = 1588.571f;
+        Assert.GreaterOrEqual(giranTeleportX, corner.x - 0.5f, "Giran teleport X below terrain min");
+        Assert.LessOrEqual(giranTeleportX, corner.x + extent + 0.5f, "Giran teleport X above terrain max");
+        Assert.GreaterOrEqual(giranTeleportZ, corner.z - 0.5f, "Giran teleport Z below terrain min");
+        Assert.LessOrEqual(giranTeleportZ, corner.z + extent + 0.5f, "Giran teleport Z above terrain max");
+    }
+
+    [Test]
     public void Dion_20_22_corner_covers_town_static_mesh_extent()
     {
         const string tile = "20_22";

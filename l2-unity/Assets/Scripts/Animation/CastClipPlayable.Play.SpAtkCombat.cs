@@ -30,7 +30,7 @@ public sealed partial class CastClipPlayable
         }
 
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
-        _castData = EntityActionSkill.ResolveCastData(_objectId);
+        _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlaySpAtkCombat phase=" + phaseStateName);
         _finishName = phaseStateName;
         _finalShot = false;
         _oneShot = false;
@@ -54,7 +54,7 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetApplyFootIK(false);
         _clipPlayable.SetSpeed(_speed);
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
-        int skillId = _castData != null ? _castData.SkillId : 0;
+        int skillId = _castData.SkillId;
         float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, phaseStateName);
         ApplyMixerWeights(1f, 0f);
         BeginMixerBlend(0f, 1f, entryBlend);
