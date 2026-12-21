@@ -367,6 +367,30 @@ def close_editor_float_loop_seams(text: str, dt: float | None = None) -> tuple[s
     return head + "".join(out) + tail, changed
 
 
+def sync_animation_clip_stop_time(text: str) -> tuple[str, int]:
+    """Extend m_StopTime through the loop-seam bridge frame on editor float curves."""
+    times: list[float] = []
+    bound = text.find("m_FloatCurves:")
+    if bound > 0:
+        times.extend(float(t) for t in re.findall(r"time: ([\d.]+)", text[:bound]))
+    m = re.search(r"\n  m_EditorCurves:\n", text)
+    if m:
+        end = text.find("\n  m_EulerEditorCurves:", m.end())
+        if end < 0:
+            end = len(text)
+        times.extend(float(t) for t in re.findall(r"time: ([\d.]+)", text[m.end() : end]))
+    if not times:
+        return text, 0
+    max_time = max(times)
+    stop_m = re.search(r"m_StopTime: ([\d.]+)", text)
+    if not stop_m:
+        return text, 0
+    old = float(stop_m.group(1))
+    if abs(old - max_time) <= TIME_TOL:
+        return text, 0
+    return re.sub(r"m_StopTime: [\d.]+", f"m_StopTime: {max_time}", text, count=1), 1
+
+
 def postprocess_reduced_player_clip_yaml(text: str) -> tuple[str, int]:
     """After keyreduce: resync editor floats from native, then close loop seams."""
     import importlib.util
@@ -393,12 +417,16 @@ def postprocess_reduced_player_clip_yaml(text: str) -> tuple[str, int]:
     ):
         text, n = loop.patch_section(text, section, rot, dt)
         changed += n
+    text, n = sync_animation_clip_stop_time(text)
+    changed += n
     return text, changed
 
 
 def needs_loop_seam_close_yaml(text: str, seam_closed_native) -> bool:
     """Unity L2AnimClipPipeline.NeedsLoopSeamClose equivalent for committed YAML."""
     dt = read_dt(text)
+    stop_m = re.search(r"m_StopTime: ([\d.]+)", text)
+    stop_time = float(stop_m.group(1)) if stop_m else None
     for section, rot in (
         ("m_RotationCurves", True),
         ("m_PositionCurves", False),
@@ -424,6 +452,8 @@ def needs_loop_seam_close_yaml(text: str, seam_closed_native) -> bool:
     sec = text[m.end() : end]
     for entry in sec.split("  - serializedVersion: 2\n")[1:]:
         keys = re.findall(r"time: ([\d.]+)\n\s+value: ([\d.eE+-]+)", entry)
+        if stop_time is not None:
+            keys = [(t, v) for t, v in keys if float(t) <= stop_time + TIME_TOL]
         if len(keys) < 2:
             continue
         times = [float(k[0]) for k in keys]
