@@ -7,7 +7,7 @@ public partial class Entity : MonoBehaviour, IWorldEntity
     public bool HasAnimator()
     {
         if (Animator == null)
-            Animator = GetComponentInChildren<Animator>(true);
+            ResolveAnimator();
         return Animator != null && Animator.runtimeAnimatorController != null;
     }
 

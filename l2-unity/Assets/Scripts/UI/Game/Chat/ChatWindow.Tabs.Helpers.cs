@@ -50,12 +50,9 @@ public partial class ChatWindow
                     }
                     else
                     {
-                        var commands = PlayerCommands.FindByText(text);
-                        if (commands != null)
+                        if (PlayerCommands.TryParse(text, out PlayerCommandData command, out string argument))
                         {
-                            if (!TryRunActionUseFromChat(commands))
-                                ZoneCommands.Send(new RequestUserCommandCommand(commands.Id));
-                            // Debug.Log("ChatWindow: requested player command :" + commands  + " id: " + commands.Id);
+                            ExecutePlayerCommand(command, argument);
                         }
                         else
                         {

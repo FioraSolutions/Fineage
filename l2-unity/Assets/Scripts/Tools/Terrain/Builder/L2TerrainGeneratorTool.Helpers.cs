@@ -20,7 +20,7 @@ public partial class L2TerrainGeneratorTool : MonoBehaviour
         return GenerateMap(mapsToGenerate);
     }
 
-    public static void GenerateStaticMeshesForMap(string mapName) {
+    public static void GenerateStaticMeshesForMap(string mapName, float meshLocalYawFixDegrees) {
         List<MapGenerationData> mapsToGenerate = new List<MapGenerationData>();
         MapGenerationData data = new MapGenerationData();
         data.mapName = mapName;
@@ -28,6 +28,8 @@ public partial class L2TerrainGeneratorTool : MonoBehaviour
         data.generateUVLayers = false;
         data.generateHeightmaps = false;
         data.generateStaticMeshes = true;
+        data.meshLocalYawFixDegrees = meshLocalYawFixDegrees;
+        data.meshLocalYawFixSpecified = true;
         data.generationMode = GenerationMode.Generate;
         mapsToGenerate.Add(data);
         GenerateMap(mapsToGenerate);

@@ -188,6 +188,12 @@ def build_terrain_info0(tile_id: str, meta: dict, tile_tex_pkg: str) -> str:
     lx, ly, lz = meta["location"]
     lines.append(f"Location=(X={lx:.6f},Y={ly:.6f},Z={lz:.6f})")
     lines.append("DrawScale=10.000000")
+    sectors = int(meta.get("sectors") or 0)
+    if sectors <= 0:
+        raise SystemExit(
+            f"ERROR {tile_id}: heightmap sector count missing; cannot write GeneratedSectorCounter"
+        )
+    lines.append(f"GeneratedSectorCounter={sectors}")
     return "\n".join(lines) + "\n"
 
 
@@ -202,6 +208,7 @@ def build_t3d(tile_id: str, terrain_info0: str, static_meshes: list[dict]) -> tu
             "EdgeTurnBitmap(",
             "Location=",
             "DrawScale=",
+            "GeneratedSectorCounter=",
         )):
             out.append("    " + line)
     out.append("End Actor")
@@ -251,6 +258,7 @@ OWNED_FIELDS = (
     "TerrainScale=",
     "Location=",
     "DrawScale=",
+    "GeneratedSectorCounter=",
 )
 
 # Of the owned fields, only these are ever inserted into a file that already exists: the bake
@@ -260,6 +268,7 @@ REQUIRED_FIELDS = (
     "TerrainMap=",
     "TerrainScale=",
     "Location=",
+    "GeneratedSectorCounter=",
 )
 
 
@@ -389,6 +398,11 @@ def main() -> None:
             raise SystemExit(f"missing {p}")
 
     meta = parse_metadata(meta_path)
+    raw_bytes = raw_path.read_bytes()
+    side = int((len(raw_bytes) // 2) ** 0.5)
+    if side * side * 2 != len(raw_bytes):
+        raise SystemExit(f"ERROR {tile_id}: unexpected heightmap raw size {len(raw_bytes)}")
+    meta["sectors"] = side
     qpath = src / "quadvisibility.txt"
     qwords = load_quad_visibility(qpath)
     if qwords is None:
@@ -449,6 +463,9 @@ def main() -> None:
             info0_path.write_text(merged, encoding="utf-8")
             print(f"{tile_id}: updated placement/scale fields in {info0_path.name}")
         terrain_info0 = merged
+    else:
+        info0_path.write_text(terrain_info0, encoding="utf-8")
+        print(f"{tile_id}: wrote {info0_path.name}")
 
     t3d_body, individuals = build_t3d(tile_id, terrain_info0, static_meshes)
     # BSP brushes (tools/interlude/BrushDump.java -> <extract>/<tile>/brushes.t3d): walk decks/floors that are not
