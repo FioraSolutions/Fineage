@@ -26,6 +26,7 @@ public sealed partial class UserSpawner
             // " id=" + identity.Id + " " + GearFlowLog.Paperdoll(info.Appearance));
 
         bool wasCorpse = user.GetDead();
+        CharInfoRemoteRefreshApply.MergeForExistingRemote(info, user.Status, user.Stats, wasCorpse);
         user.Status = info.Status;
         user.Stats = info.Stats;
         user.Appearance = info.Appearance;
