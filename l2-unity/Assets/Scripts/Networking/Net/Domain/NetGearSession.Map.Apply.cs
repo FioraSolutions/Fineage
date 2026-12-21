@@ -85,9 +85,12 @@ public static partial class NetGearSession
             case "both_fingers":
                 return ItemSlot.lfinger;
             case "hair":
-            case "hairall":
                 return ItemSlot.hat1;
+            case "hairall":
+            case "dhair":
+                return ItemSlot.hairall;
             case "hair2":
+            case "face":
                 return ItemSlot.hat2;
             case "alldress":
                 return ItemSlot.chest;

@@ -22,20 +22,12 @@ public static class DispatcherPacketServices
         {
             if (_dispatcher != null)
                 return _dispatcher;
-            UnityMainThreadDispatcher resolved = ResolveFromGame<UnityMainThreadDispatcher>();
+            UnityMainThreadDispatcher resolved = PacketServicesGameResolve.ResolveIfRegistered<UnityMainThreadDispatcher>();
             if (resolved != null)
                 return resolved;
 #pragma warning disable CS0618 // Locator fallback until scene bind
             return UnityMainThreadDispatcher.Instance();
 #pragma warning restore CS0618
         }
-    }
-
-    static T ResolveFromGame<T>() where T : class
-    {
-        if (App.GameContainer == null)
-            return null;
-        try { return App.GameContainer.Resolve<T>(); }
-        catch { return null; }
     }
 }
