@@ -279,7 +279,9 @@ public static class GameSettings
             lodBias = Mathf.Min(lodBias, 0.6f);
         QualitySettings.lodBias = lodBias;
 
-        QualitySettings.shadows = (!lower && ShadowsEnabled) ? ShadowQuality.All : ShadowQuality.Disable;
+        QualitySettings.shadows = (!lower && ShadowsEnabled)
+            ? UnityEngine.ShadowQuality.All
+            : UnityEngine.ShadowQuality.Disable;
         QualitySettings.anisotropicFiltering = (!lower && TextureFilterEnabled)
             ? AnisotropicFiltering.Enable
             : AnisotropicFiltering.Disable;

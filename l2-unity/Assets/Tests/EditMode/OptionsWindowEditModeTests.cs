@@ -204,7 +204,7 @@ public sealed class OptionsWindowEditModeTests
 
         Assert.IsTrue(GameSettings.LowerDetail);
         Assert.IsTrue(GameSettings.ShadowsEnabled);
-        Assert.AreEqual(ShadowQuality.Disable, QualitySettings.shadows);
+        Assert.AreEqual(UnityEngine.ShadowQuality.Disable, QualitySettings.shadows);
         Assert.AreEqual(AnisotropicFiltering.Disable, QualitySettings.anisotropicFiltering);
         Assert.GreaterOrEqual(QualitySettings.globalTextureMipmapLimit, 1);
         Assert.AreEqual(0, QualitySettings.antiAliasing);
