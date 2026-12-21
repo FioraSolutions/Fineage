@@ -81,8 +81,8 @@ public static class OfficialMusicOggCatalog
 
         if (!HasValidOggHeader(candidate, out string headerTag))
         {
-            error = "OfficialMusicOggCatalog: invalid Ogg header "" + headerTag + "" for track="" + stem
-                + "" path="" + candidate + "" (if L2SD, run tools/interlude-extract/import_interlude_music_ogg.py)";
+            error = "OfficialMusicOggCatalog: invalid Ogg header \"" + headerTag + "\" for track=\"" + stem
+                + "\" path=\"" + candidate + "\" (if L2SD, run tools/interlude-extract/import_interlude_music_ogg.py)";
             return false;
         }
 
@@ -185,7 +185,7 @@ public static class OfficialMusicVolumeResolver
         if (tracks.Count == 0)
         {
             string err = "OfficialMusicVolumePlayback: musicinfo has no tracks for nMusicID="
-                + musicId + " map="" + volume.map + "" name="" + volume.name + """;
+                + musicId + " map=\"" + volume.map + "\" name=\"" + volume.name + "\"";
             return new OfficialMusicResolution(OfficialMusicSourceKind.None, null, null, err);
         }
 
@@ -211,8 +211,8 @@ public static class OfficialMusicVolumeResolver
             return new OfficialMusicResolution(OfficialMusicSourceKind.None, null, tracks[0], firstOggError);
 
         string missing = "OfficialMusicVolumePlayback: no Music.bank event or StreamingAssets/Music/*.ogg for nMusicID="
-            + musicId + " map="" + volume.map + "" name="" + volume.name
-            + "" tracks=" + string.Join(",", tracks);
+            + musicId + " map=\"" + volume.map + "\" name=\"" + volume.name
+            + "\" tracks=" + string.Join(",", tracks);
         return new OfficialMusicResolution(OfficialMusicSourceKind.None, null, tracks[0], missing);
     }
 }

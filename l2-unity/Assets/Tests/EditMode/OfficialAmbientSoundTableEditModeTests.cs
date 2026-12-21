@@ -117,10 +117,10 @@ public class OfficialAmbientSoundTableEditModeTests
 ",
                 path));
         string message = ex.Message;
-        Assert.IsTrue(message.Contains("path="" + path + """), message);
+        Assert.IsTrue(message.Contains("path=\"" + path + "\""), message);
         Assert.IsTrue(message.Contains("line=2"), message);
-        Assert.IsTrue(message.Contains("map="20_18""), message);
-        Assert.IsTrue(message.Contains("name="AmbientSoundObject347""), message);
+        Assert.IsTrue(message.Contains("map=\"20_18\""), message);
+        Assert.IsTrue(message.Contains("name=\"AmbientSoundObject347\""), message);
         Assert.IsTrue(message.Contains("empty sound"), message);
     }
 

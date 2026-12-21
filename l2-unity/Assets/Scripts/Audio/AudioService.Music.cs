@@ -191,7 +191,7 @@ public partial class AudioService
         {
             LogAudioErrorOnce(
                 "town-ogg-create:" + oggFilePath,
-                "AudioService: failed to open town music ogg path="" + oggFilePath + "" result=" + createResult);
+                "AudioService: failed to open town music ogg path=\"" + oggFilePath + "\" result=" + createResult);
             return false;
         }
 
@@ -201,7 +201,7 @@ public partial class AudioService
             sound.release();
             LogAudioErrorOnce(
                 "town-ogg-play:" + oggFilePath,
-                "AudioService: failed to play town music ogg path="" + oggFilePath + "" result=" + playResult);
+                "AudioService: failed to play town music ogg path=\"" + oggFilePath + "\" result=" + playResult);
             return false;
         }
 
