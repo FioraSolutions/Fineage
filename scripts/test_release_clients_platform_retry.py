@@ -40,6 +40,12 @@ def needs_of(block: str) -> list[str]:
     return [raw]
 
 
+def job_if_expression(block: str) -> str:
+    m = re.search(r"^\s+if:\s*(\$\{\{.*?\}\})", block, re.MULTILINE | re.DOTALL)
+    assert m is not None, "job block has no if: expression"
+    return m.group(1)
+
+
 class PlatformRetryGraphTest(unittest.TestCase):
     def setUp(self) -> None:
         self.text = workflow_text()
@@ -68,15 +74,43 @@ class PlatformRetryGraphTest(unittest.TestCase):
         after = job_block(self.text, "after-build-macos")
         self.assertIn("needs.build-macos.result", after)
         self.assertIn("failure|cancelled", after)
-        self.assertRegex(after, r"if:\s*\$\{\{\s*always\(\)")
-        self.assertNotIn("cancelled()", after, "a cancelled primary makes cancelled() true here and skips the outcome job")
+        if_expr = job_if_expression(after)
+        self.assertIn("always()", if_expr)
+        self.assertNotIn(
+            "cancelled()",
+            if_expr,
+            "outcome job if must stay always(); workflow cancelled() belongs in diagnostics only",
+        )
+        self.assertIn("primary_result: ${{ steps.outcome.outputs.primary_result }}", after)
+        self.assertIn("workflow_cancelled: ${{ steps.outcome.outputs.workflow_cancelled }}", after)
+        self.assertRegex(after, r"WORKFLOW_CANCELLED:\s*\$\{\{\s*cancelled\(\)\s*\}\}")
 
     def test_after_build_windows_reads_primary_result(self) -> None:
         after = job_block(self.text, "after-build-windows")
         self.assertIn("needs.build-windows.result", after)
         self.assertIn("failure|cancelled", after)
-        self.assertRegex(after, r"if:\s*\$\{\{\s*always\(\)")
-        self.assertNotIn("cancelled()", after, "a cancelled primary makes cancelled() true here and skips the outcome job")
+        if_expr = job_if_expression(after)
+        self.assertIn("always()", if_expr)
+        self.assertNotIn(
+            "cancelled()",
+            if_expr,
+            "outcome job if must stay always(); workflow cancelled() belongs in diagnostics only",
+        )
+        self.assertIn("primary_result: ${{ steps.outcome.outputs.primary_result }}", after)
+        self.assertIn("workflow_cancelled: ${{ steps.outcome.outputs.workflow_cancelled }}", after)
+        self.assertRegex(after, r"WORKFLOW_CANCELLED:\s*\$\{\{\s*cancelled\(\)\s*\}\}")
+
+    def test_macos_retry_skips_when_workflow_cancelled(self) -> None:
+        retry = job_block(self.text, "build-macos-retry")
+        if_expr = job_if_expression(retry)
+        self.assertIn("!cancelled()", if_expr)
+        self.assertNotIn("always()", if_expr)
+
+    def test_windows_retry_skips_when_workflow_cancelled(self) -> None:
+        retry = job_block(self.text, "build-windows-retry")
+        if_expr = job_if_expression(retry)
+        self.assertIn("!cancelled()", if_expr)
+        self.assertNotIn("always()", if_expr)
 
 
 def main() -> int:
