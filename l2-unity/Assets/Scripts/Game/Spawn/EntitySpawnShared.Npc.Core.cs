@@ -146,6 +146,8 @@ public static partial class EntitySpawnShared
 
         CrowdAnimTest.Apply(controller);
         CrowdAnimTest.KeepAnimatorUpdating(controller.gameObject);
+        if (!animator.isActiveAndEnabled)
+            return;
         Entity entity = controller.GetComponent<Entity>() ?? controller.GetComponentInParent<Entity>();
         NpcIdleAnimationBootstrap.Apply(controller, entity);
     }

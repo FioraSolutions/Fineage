@@ -7,6 +7,7 @@ public sealed partial class EntityActionMachine
 {
     public void Revive(Entity entity)
     {
+        EntityActionPendingDeath.Cancel(entity);
         if (!IsAllowed(entity))
             return;
 
@@ -150,6 +151,7 @@ public sealed partial class EntityActionMachine
         if (entity.Identity == null)
             return;
 
+        EntityActionPendingDeath.Cancel(entity);
         L2PawnRange.ClearIgnoredPawn(entity);
         _activeIds.Remove(entity.Identity.Id);
         _active.Remove(entity);

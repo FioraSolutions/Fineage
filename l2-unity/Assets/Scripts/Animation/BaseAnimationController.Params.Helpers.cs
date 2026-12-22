@@ -23,12 +23,14 @@ public partial class BaseAnimationController
 
     void DriveCrossFade(string stateName, float duration, int layer)
     {
+        RecordStateRequest(Animator.StringToHash(stateName), duration, 0f, normalizedDuration: true, layer);
         _animator.CrossFade(stateName, duration, layer);
         _castPlayable?.CrossFade(Animator.StringToHash(stateName), duration, layer);
     }
 
     void DriveCrossFadeInFixedTime(string stateName, int stateHash, float fixedDuration, int layer, float fixedTimeOffset)
     {
+        RecordStateRequest(stateHash, fixedDuration, fixedTimeOffset, normalizedDuration: false, layer);
         _animator.CrossFadeInFixedTime(stateName, fixedDuration, layer, fixedTimeOffset);
         _castPlayable?.CrossFadeInFixedTime(stateHash, fixedDuration, layer, fixedTimeOffset);
     }
@@ -96,5 +98,37 @@ public partial class BaseAnimationController
         if (!TryGetAnimator())
             return default;
         return  _animator.GetCurrentAnimatorStateInfo(0);
+    }
+
+    // Base-layer state request issued this frame. The Animator only starts it on its next evaluation, so a cast graph
+    // (re)bound later in the same frame (CastClipPlayable.Bind -> Animator.Rebind) would drop it: the death CrossFade
+    // sent with the cast teardown left the corpse standing in wait. Bind re-issues it after restoring the layer.
+    int _stateRequestFrame = -1;
+    int _stateRequestHash;
+    float _stateRequestDuration;
+    float _stateRequestOffset;
+    bool _stateRequestNormalized;
+
+    void RecordStateRequest(int stateHash, float duration, float fixedTimeOffset, bool normalizedDuration, int layer)
+    {
+        if (layer != 0)
+            return;
+        _stateRequestFrame = Time.frameCount;
+        _stateRequestHash = stateHash;
+        _stateRequestDuration = duration;
+        _stateRequestOffset = fixedTimeOffset;
+        _stateRequestNormalized = normalizedDuration;
+    }
+
+    /// <summary>Re-issues this frame's base-layer state request on <paramref name="animator"/>; false when there is none.</summary>
+    internal bool ReissueStateRequestOfThisFrame(Animator animator)
+    {
+        if (animator == null || _stateRequestFrame != Time.frameCount)
+            return false;
+        if (_stateRequestNormalized)
+            animator.CrossFade(_stateRequestHash, _stateRequestDuration, 0);
+        else
+            animator.CrossFadeInFixedTime(_stateRequestHash, _stateRequestDuration, 0, _stateRequestOffset);
+        return true;
     }
 }

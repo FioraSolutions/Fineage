@@ -28,6 +28,7 @@ public sealed partial class FineageZoneTransport
             // needs to compensate. The local reuse/MP copy only greys the skillbar.
             int targetId = ResolveSelectedTargetObjectId();
             bool ctrl = netSkill.CtrlPressed != 0;
+            SkillActivationGate.OnRequested(netSkill.SkillId);
             Session.SendUseSkill(netSkill.SkillId, targetId, ctrl);
             return true;
         }

@@ -13,20 +13,19 @@ public sealed class CameraZoomEditModeTests
     }
 
     [Test]
-    public void ResolveZoomAxis_passes_normalized_scroll_when_not_over_ui()
+    public void ResolveZoomAxis_passes_raw_scroll_when_not_over_ui()
     {
-        Assert.AreEqual(1f, InterludeCameraZoom.ResolveZoomAxis(120f, mouseOverUi: false), 1e-5f);
-        Assert.AreEqual(-1f, InterludeCameraZoom.ResolveZoomAxis(-120f, mouseOverUi: false), 1e-5f);
+        Assert.AreEqual(-6.5f, InterludeCameraZoom.ResolveZoomAxis(-6.5f, mouseOverUi: false), 1e-5f);
+        Assert.AreEqual(1f, InterludeCameraZoom.ResolveZoomAxis(1f, mouseOverUi: false), 1e-5f);
+        Assert.AreEqual(0f, InterludeCameraZoom.ResolveZoomAxis(0f, mouseOverUi: false), 1e-5f);
     }
 
     [Test]
-    public void NormalizeScrollDelta_wheel_120_and_trackpad_fractions()
+    public void One_mac_wheel_gesture_moves_a_fraction_of_the_zoom_range()
     {
-        Assert.AreEqual(1f, InterludeCameraZoom.NormalizeScrollDelta(120f), 1e-5f);
-        Assert.AreEqual(-2f, InterludeCameraZoom.NormalizeScrollDelta(-240f), 1e-5f);
-        Assert.AreEqual(0.1f, InterludeCameraZoom.NormalizeScrollDelta(12f), 1e-5f);
-        Assert.AreEqual(1f / 120f, InterludeCameraZoom.NormalizeScrollDelta(1f), 1e-5f);
-        Assert.AreEqual(-0.5f / 120f, InterludeCameraZoom.NormalizeScrollDelta(-0.5f), 1e-5f);
+        // Measured gestures summed -47..-158 scroll units: 117.5..395 UU of the 1200 UU range.
+        Assert.AreEqual(117.5f, 47f * InterludeCameraZoom.ZoomUuPerScrollUnit, 1e-3f);
+        Assert.AreEqual(395f, 158f * InterludeCameraZoom.ZoomUuPerScrollUnit, 1e-3f);
     }
 
     [Test]
@@ -49,27 +48,4 @@ public sealed class CameraZoomEditModeTests
         Assert.AreEqual(VectorUtils.ConvertL2UuToMeters(250f) * WorldScale, defaultM, 1e-4f);
     }
 
-    [Test]
-    public void AdvanceCatchUpUu_converges_without_overshoot()
-    {
-        float current = 0f;
-        float desired = 200f;
-        for (int i = 0; i < 500; i++)
-        {
-            float next = InterludeCameraZoom.AdvanceCatchUpUu(current, desired, 0.016f);
-            Assert.GreaterOrEqual(next, current - 1e-5f);
-            Assert.LessOrEqual(next, desired + 1e-5f);
-            current = next;
-        }
-
-        Assert.AreEqual(desired, current, 0.05f);
-    }
-
-    [Test]
-    public void AdvanceCatchUpUu_small_delta_uses_scaled_speed()
-    {
-        // |delta| < 6 uses (temp/6)*50*dt; with dt=0.1 and temp=3 → 2.5 UU (still below overshoot cap).
-        float step = InterludeCameraZoom.AdvanceCatchUpUu(0f, 3f, 0.1f);
-        Assert.AreEqual(2.5f, step, 1e-4f);
-    }
 }

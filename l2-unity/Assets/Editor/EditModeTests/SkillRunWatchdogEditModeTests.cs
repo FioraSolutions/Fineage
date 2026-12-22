@@ -89,4 +89,82 @@ public sealed class SkillRunWatchdogEditModeTests
             walls += plan.Timing.Cast.WallSecondsOf(phase.StateIndex);
         Assert.AreEqual(Mathf.Max(ServerCastTimeMs / 1000f, walls), plan.RunDeadlineSeconds, 1e-5f);
     }
+
+    [Test]
+    public void Preempted_run_watchdog_and_stale_token_do_not_release_newer_handle_or_complete_newer_run()
+    {
+        AnimChannel.Handle oldHandle = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
+        RunLease oldRun = _manager.BeginRun(ObjectId, runId: 10);
+        _manager.SetRunPlan(oldRun, Plan());
+        PhaseToken oldToken = _manager.CapturePlaybackToken(ObjectId);
+
+        // Newer skill preempts the old cast and takes a new AnimChannel handle + RunLease.
+        AnimChannel.Handle newHandle = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
+        RunLease newRun = _manager.BeginRun(ObjectId, runId: 11);
+        _manager.SetRunPlan(newRun, Plan());
+
+        Assert.AreEqual(PhaseAwaitResult.Preempted, oldRun.EndedBy);
+        Assert.IsTrue(newRun.IsLive);
+
+        // Stale phase completion from the preempted clip must NOT complete the newer run.
+        _manager.NotifyMagicPhaseFinished(oldToken, "SpAtk06_hand");
+        Assert.IsTrue(newRun.IsLive, "stale token must not complete newer run");
+
+        // Releasing the old handle (e.g. from an old watchdog exit) must NOT release the newer handle.
+        Assert.IsFalse(AnimChannel.End(oldHandle), "old handle release must be a no-op");
+        Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, ObjectId), "newer handle stays held");
+        Assert.IsTrue(AnimChannel.End(newHandle), "newer handle still owned and releasable");
+    }
+
+    [Test]
+    public void CastClipPlayable_decouples_phase_completion_from_blend_out_and_clears_pending_deactivate_on_preempt()
+    {
+        string tick = System.IO.File.ReadAllText(
+            UnityEngine.Application.dataPath + "/Scripts/Animation/CastClipPlayable.Tick.Core.cs");
+        string blend = System.IO.File.ReadAllText(
+            UnityEngine.Application.dataPath + "/Scripts/Animation/CastClipPlayable.Blend.cs");
+        string core = System.IO.File.ReadAllText(
+            UnityEngine.Application.dataPath + "/Scripts/Animation/CastClipPlayable.cs");
+
+        Assert.That(tick, Does.Contain("Stop(blendOut, CastClipExitReason.Completed)"));
+        Assert.That(tick, Does.Contain("animations?.NotifyMagicPhaseFinished(completedToken, finishedName)"));
+        Assert.That(tick, Does.Contain("CastClipExitReason.Broken"));
+        Assert.That(blend, Does.Not.Contain("NotifyMagicPhaseFinished"), "blend-out must be visual-only");
+        Assert.That(core, Does.Contain("PreemptActivePlaybackIfNeeded"));
+    }
+
+    [Test]
+    public void PendingDeath_Cancel_prevents_replaying_death_on_revived_entity_and_matches_by_reference_identity()
+    {
+        EntityActionPendingDeath.Clear();
+        var goA = new GameObject("PendingDeathTest_A");
+        var goB = new GameObject("PendingDeathTest_B");
+        try
+        {
+            var entityA = goA.AddComponent<MonsterEntity>();
+            var entityB = goB.AddComponent<MonsterEntity>();
+            entityA.Identity = new EntityIdentity { Id = 424242 };
+            entityB.Identity = new EntityIdentity { Id = 424242 };
+
+            EntityActionPendingDeath.Queue(entityA, alreadyCorpse: false, source: "test-die");
+            Assert.IsTrue(EntityActionPendingDeath.HasQueued(entityA));
+
+            // Different Entity instance sharing the same ObjectId must NOT cancel entityA queued death.
+            Assert.IsFalse(EntityActionPendingDeath.Cancel(entityB));
+            Assert.IsTrue(EntityActionPendingDeath.HasQueued(entityA));
+
+            // Reviving entityA cancels its queued death so Flush / Tick cannot replay death on it.
+            Assert.IsTrue(EntityActionPendingDeath.Cancel(entityA));
+            Assert.IsFalse(EntityActionPendingDeath.HasQueued(entityA));
+            EntityActionPendingDeath.Flush(entityA);
+            EntityActionPendingDeath.Tick();
+            Assert.IsFalse(entityA.GetDead(), "revived entity must not be marked dead after Cancel + Flush/Tick");
+        }
+        finally
+        {
+            EntityActionPendingDeath.Clear();
+            Object.DestroyImmediate(goA);
+            Object.DestroyImmediate(goB);
+        }
+    }
 }

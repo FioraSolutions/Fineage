@@ -301,8 +301,17 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             return;
         if (_profile == null)
             _profile = CrowdLodProfileCatalog.LoadActive();
-        CrowdTierVisualPolicy.Apply(root, tier, _profile);
+        CrowdTierVisualPolicy.Apply(root, tier, _profile, IsDyingWithoutHeldPose(root));
         ApplyCulledDraw(root, tier);
+    }
+
+    // A dead pawn plays its death clip to the held last frame (MonsterStateDeath sets DeathPoseHeld); until then its
+    // Animator must keep evaluating, or the death CrossFade stays pending and the corpse stands.
+    static bool IsDyingWithoutHeldPose(Transform root)
+    {
+        if (!root.TryGetComponent(out Entity entity) || !entity.GetDead())
+            return false;
+        return entity.ActionSlot == null || !entity.ActionSlot.DeathPoseHeld;
     }
 
     // Culling uses forceRenderingOff, never Renderer.enabled: un-culling with enabled = true also switched on

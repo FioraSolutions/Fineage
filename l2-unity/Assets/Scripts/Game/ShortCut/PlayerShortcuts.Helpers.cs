@@ -109,4 +109,72 @@ public partial class PlayerShortcuts : MonoBehaviour
                 break;
         }
     }
+
+    /// <summary>Stops hold-repeat on every skillbar slot bound to <paramref name="skillId"/> until the key is released.</summary>
+    public void SuppressSkillHoldRepeat(int skillId)
+    {
+        if (_shortcuts == null || _pageMap == null || skillId <= 0)
+            return;
+
+        foreach (Shortcut shortcut in _shortcuts.Values)
+        {
+            if (shortcut.Type != Shortcut.TYPE_SKILL || shortcut.Id != skillId)
+                continue;
+            if (shortcut.Slot < 0 || shortcut.Slot >= SkillbarHotkeyRepeatEngine.SlotCount)
+                continue;
+
+            for (int bar = 0; bar < _pageMap.Length; bar++)
+            {
+                if (_pageMap[bar] != shortcut.Page)
+                    continue;
+                SkillbarHotkeyRepeatEngine.SuppressUntilRelease(ref _hotkeyRepeat[bar, shortcut.Slot]);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Wires <see cref="SkillActivationRejectionTracker"/> between outgoing UseSkill, incoming MagicSkillUse,
+/// and incoming Zone Reject: stops hold-repeat on explicit skill rejections and returns a stale
+/// PHYSICAL_SKILLS / MAGIC_SKILLS state (with no live server cast lease) to idle so fresh input works immediately.
+/// </summary>
+public static class SkillActivationGate
+{
+    public static readonly SkillActivationRejectionTracker Tracker = new SkillActivationRejectionTracker();
+
+    public static void OnRequested(int skillId)
+    {
+        Tracker.OnRequested(skillId);
+    }
+
+    public static void OnAccepted(int skillId)
+    {
+        Tracker.OnAccepted(skillId);
+    }
+
+    public static void OnReject(string code)
+    {
+        if (!Tracker.TryConsumeRejection(code, out int rejectedSkillId, out bool isLatestAttempt))
+            return;
+
+        ShortcutPacketServices.Shortcuts?.SuppressSkillHoldRepeat(rejectedSkillId);
+
+        // Only return a stale PHYSICAL_SKILLS / MAGIC_SKILLS state to idle when this rejection matches the
+        // latest attempt (no newer skill request is still pending) and no live server cast lease is held.
+        if (!isLatestAttempt)
+            return;
+
+        PlayerStateMachine fsm = PlayerStatePacketServices.PlayerState;
+        if (fsm != null
+            && !CastLease.IsHeld
+            && (fsm.State == PlayerState.PHYSICAL_SKILLS || fsm.State == PlayerState.MAGIC_SKILLS))
+        {
+            fsm.ChangeIntention(Intention.INTENTION_IDLE);
+        }
+    }
+
+    public static void Reset()
+    {
+        Tracker.Reset();
+    }
 }

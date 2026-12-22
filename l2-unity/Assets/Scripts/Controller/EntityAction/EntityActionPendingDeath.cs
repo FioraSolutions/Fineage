@@ -8,35 +8,40 @@ using UnityEngine;
 /// </summary>
 public static class EntityActionPendingDeath
 {
-    const float FlyGraceSeconds = 2f;
+    // Mobius onMagicHitTimer sends MagicSkillLaunched, the damage and Die in one step at hitTime: the server never waits
+    // for a bolt's flight. The only thing the client may wait for is a projectile instance it really spawned and that is
+    // still flying toward the dying entity; the death plays the frame that projectile lands or is removed. A skill
+    // without a projectile (Sonic Rage, Triple Slash ...) never defers: there is no timer here.
 
     struct Queued
     {
         public Entity Entity;
+        public int ObjectId;
         public bool AlreadyCorpse;
         public string Source;
-        public float FlushAt;
     }
 
-    static readonly Dictionary<int, float> ArmedUntil = new Dictionary<int, float>();
-    static readonly Dictionary<int, Queued> QueuedDeaths = new Dictionary<int, Queued>();
+    // Keyed by Entity reference identity (never ObjectId alone) so a respawned or pooled instance
+    // reusing the same ObjectId can never be confused with an earlier entity's queued death.
+    static readonly List<Queued> QueuedDeaths = new List<Queued>();
 
-    public static void ArmSkillHit(Entity target, int hitTimeMs)
+    static int IndexOfEntity(Entity entity)
     {
-        if (target == null || target.Identity == null)
-            return;
-        float until = Time.time + Mathf.Max(hitTimeMs / 1000f, 0.15f) + FlyGraceSeconds;
-        ArmedUntil[target.Identity.Id] = until;
+        for (int i = 0; i < QueuedDeaths.Count; i++)
+        {
+            if (ReferenceEquals(QueuedDeaths[i].Entity, entity))
+                return i;
+        }
+        return -1;
     }
+
+    public static bool HasQueued(Entity entity) => entity != null && IndexOfEntity(entity) >= 0;
 
     public static bool ShouldDefer(Entity entity)
     {
         if (entity == null || entity.Identity == null)
             return false;
-        if (HasInboundProjectile(entity))
-            return true;
-        int id = entity.Identity.Id;
-        return ArmedUntil.TryGetValue(id, out float until) && Time.time < until;
+        return HasInboundProjectile(entity);
     }
 
     public static void Queue(Entity entity, bool alreadyCorpse, string source)
@@ -44,82 +49,111 @@ public static class EntityActionPendingDeath
         if (entity == null || entity.Identity == null)
             return;
         int id = entity.Identity.Id;
-        float flushAt = Time.time + FlyGraceSeconds;
-        if (ArmedUntil.TryGetValue(id, out float until) && until > flushAt)
-            flushAt = until;
         if (CombatTrace.Enabled)
-            CombatTrace.Write("death.deferred", "id=" + id + " source=" + source + " waitMs=" + (int)((flushAt - Time.time) * 1000f)
-                + " projectile=" + HasInboundProjectile(entity));
-        QueuedDeaths[id] = new Queued
+            CombatTrace.Write("death.deferred", "id=" + id + " source=" + source + " projectile=" + HasInboundProjectile(entity));
+        var entry = new Queued
         {
             Entity = entity,
+            ObjectId = id,
             AlreadyCorpse = alreadyCorpse,
-            Source = source,
-            FlushAt = flushAt
+            Source = source
         };
+        int idx = IndexOfEntity(entity);
+        if (idx >= 0)
+            QueuedDeaths[idx] = entry;
+        else
+            QueuedDeaths.Add(entry);
     }
 
+    /// <summary>
+    /// Cancels a queued death for <paramref name="entity"/> (matched strictly by reference identity)
+    /// when the entity is revived, despawned, or torn down before the in-flight projectile lands.
+    /// </summary>
+    public static bool Cancel(Entity entity)
+    {
+        if (entity == null)
+            return false;
+        int idx = IndexOfEntity(entity);
+        if (idx < 0)
+            return false;
+        QueuedDeaths.RemoveAt(idx);
+        return true;
+    }
+
+    /// <summary>Fallback cancellation when a Revive packet arrives without a resolved Entity reference.</summary>
+    public static bool CancelByObjectId(int objectId)
+    {
+        if (objectId == 0)
+            return false;
+        bool removed = false;
+        for (int i = QueuedDeaths.Count - 1; i >= 0; i--)
+        {
+            if (QueuedDeaths[i].ObjectId == objectId)
+            {
+                QueuedDeaths.RemoveAt(i);
+                removed = true;
+            }
+        }
+        return removed;
+    }
+
+    /// <summary>Clears all queued deaths on zone session disconnect / teardown.</summary>
+    public static void Clear()
+    {
+        QueuedDeaths.Clear();
+    }
+
+    /// <summary>A projectile toward <paramref name="entity"/> landed: its queued death plays now.</summary>
     public static void Flush(Entity entity)
     {
-        if (entity == null || entity.Identity == null)
+        if (entity == null)
             return;
-        int id = entity.Identity.Id;
-        ArmedUntil.Remove(id);
-        if (!QueuedDeaths.TryGetValue(id, out Queued queued))
+        int idx = IndexOfEntity(entity);
+        if (idx < 0)
             return;
-        QueuedDeaths.Remove(id);
+        if (HasInboundProjectile(entity))
+            return; // another live projectile of the same volley is still flying at it
+        Queued queued = QueuedDeaths[idx];
+        QueuedDeaths.RemoveAt(idx);
         PlayQueued(queued);
     }
 
+    /// <summary>
+    /// Per frame (ProjectileManager.Update, after its removals): a queued death whose target has no live projectile
+    /// left plays. This covers every removal path (hit, despawn, destroyed prefab) without a timeout.
+    /// </summary>
     public static void Tick()
     {
-        if (QueuedDeaths.Count == 0 && ArmedUntil.Count == 0)
+        if (QueuedDeaths.Count == 0)
             return;
 
-        List<int> expiredArms = null;
-        foreach (var kv in ArmedUntil)
+        List<Queued> ready = null;
+        for (int i = QueuedDeaths.Count - 1; i >= 0; i--)
         {
-            if (Time.time < kv.Value)
-                continue;
-            expiredArms ??= new List<int>();
-            expiredArms.Add(kv.Key);
-        }
-        if (expiredArms != null)
-        {
-            for (int i = 0; i < expiredArms.Count; i++)
-                ArmedUntil.Remove(expiredArms[i]);
-        }
-
-        List<int> ready = null;
-        foreach (var kv in QueuedDeaths)
-        {
-            Queued queued = kv.Value;
+            Queued queued = QueuedDeaths[i];
             Entity entity = queued.Entity;
-            bool inbound = HasInboundProjectile(entity);
-            if (inbound && Time.time < queued.FlushAt)
+            if (entity != null && HasInboundProjectile(entity))
                 continue;
-            if (ShouldDefer(entity) && Time.time < queued.FlushAt)
-                continue;
-            ready ??= new List<int>();
-            ready.Add(kv.Key);
+            QueuedDeaths.RemoveAt(i);
+            ready ??= new List<Queued>();
+            ready.Add(queued);
         }
         if (ready == null)
             return;
         for (int i = 0; i < ready.Count; i++)
-        {
-            int id = ready[i];
-            if (!QueuedDeaths.TryGetValue(id, out Queued queued))
-                continue;
-            QueuedDeaths.Remove(id);
-            ArmedUntil.Remove(id);
-            PlayQueued(queued);
-        }
+            PlayQueued(ready[i]);
     }
 
     static void PlayQueued(Queued queued)
     {
         Entity entity = queued.Entity;
         if (entity == null)
+        {
+            Debug.LogError("[PendingDeath] queued death dropped: entity destroyed source=" + queued.Source);
+            return;
+        }
+        // Verify the entity is still active and valid in the world before replaying a deferred death.
+        if (!entity.gameObject.activeInHierarchy)
             return;
         EntityActionVisual.PlayDeath(entity, queued.AlreadyCorpse);
     }

@@ -4,10 +4,11 @@ using UnityEngine;
 
 public sealed partial class CastClipPlayable
 {
-    public void Stop(float blendOutSeconds = 0f)
+    public void Stop(float blendOutSeconds = 0f, CastClipExitReason reason = CastClipExitReason.Cancelled)
     {
+        LastExitReason = reason;
         MagicGaitTrace.EventId(_objectId, "CastClip.Stop",
-            "finishName=" + _finishName + " finalShot=" + _finalShot + " blendOut=" + blendOutSeconds.ToString("F3"));
+            "finishName=" + _finishName + " finalShot=" + _finalShot + " reason=" + reason + " blendOut=" + blendOutSeconds.ToString("F3"));
 
         if (!_ready)
         {
@@ -53,5 +54,8 @@ public sealed partial class CastClipPlayable
         _controllerPlayable.SetSpeed(1f);
         AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
         _controllerPlayable.Play(state.fullPathHash, 0, state.normalizedTime);
+        // The graph's controller takes over the Animator's output: carry a running base-layer transition (death
+        // CrossFade, locomotion blend) over too, or the graph plays the source state and the transition is lost.
+        LayerTransition.Capture(_animator, state).Restore(_controllerPlayable);
     }
 }

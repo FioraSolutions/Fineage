@@ -2,6 +2,19 @@
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 
+/// <summary>
+/// Semantic exit reason of a <see cref="CastClipPlayable"/> phase. Only <see cref="Completed"/> emits
+/// <see cref="IAnimationManager.NotifyMagicPhaseFinished"/>; visual blend-out never owns phase completion.
+/// </summary>
+public enum CastClipExitReason
+{
+    None = 0,
+    Completed = 1,
+    Preempted = 2,
+    Cancelled = 3,
+    Broken = 4,
+}
+
 public sealed partial class CastClipPlayable
 {
     static IAnimationManager Animations => AnimationPacketServices.Animations;
@@ -61,4 +74,23 @@ public sealed partial class CastClipPlayable
     public bool IsGraphAlive => _ready && _graph.IsValid() && _controllerPlayable.IsValid();
 
     public bool IsActive => _active;
+
+    /// <summary>True while the playable is visually blending out to the base layer after a clip ended or stopped.</summary>
+    public bool IsBlendingOut => _pendingDeactivate && _blendDuration > 0f;
+
+    /// <summary>Why the most recent cast clip exited (Completed, Preempted, Cancelled or Broken).</summary>
+    public CastClipExitReason LastExitReason { get; private set; }
+
+    /// <summary>
+    /// Clears any in-flight blend-out before starting a new clip on this playable so an earlier clip's
+    /// visual blend-out can never complete or deactivate the incoming clip.
+    /// </summary>
+    void PreemptActivePlaybackIfNeeded()
+    {
+        if (_active || _pendingDeactivate)
+            LastExitReason = CastClipExitReason.Preempted;
+        _pendingDeactivate = false;
+        _blendDuration = 0f;
+        _blendElapsed = 0f;
+    }
 }

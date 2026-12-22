@@ -67,14 +67,6 @@ public partial class ProjectileManager : AbstractProjectile, IProjectileManager
 
 
         AttachCastTimingSnapshot(projectileData);
-        if (projectileData.castServerHitSnapshot > 0f && projectileData.castStartTimeSnapshot > 0f)
-        {
-            flightTime = ProjectileFlightTimeCalculator.ClampFlyTimeToServerHit(
-                flightTime,
-                projectileData.castStartTimeSnapshot,
-                projectileData.castServerHitSnapshot,
-                Time.time);
-        }
 
         projectileData.flytime = flightTime;
         projectileData.lifetime = flightTime;

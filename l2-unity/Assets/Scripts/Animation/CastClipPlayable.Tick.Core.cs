@@ -16,8 +16,15 @@ public sealed partial class CastClipPlayable
             }
         }
 
-        if (!_active || _finished || !_clipPlayable.IsValid())
+        if (!_active || _finished)
         {
+            return;
+        }
+
+        if (!_clipPlayable.IsValid())
+        {
+            // Invalid playable mid-phase: mark Broken and stop visually, never notify Completed.
+            Stop(0f, CastClipExitReason.Broken);
             return;
         }
 
@@ -94,10 +101,14 @@ public sealed partial class CastClipPlayable
             }
         }
 
-        _pendingPhaseNotify = Animations != null;
-        _pendingNotifyToken = _phaseToken;
-        _pendingNotifyPhaseName = finishedName;
-        Stop(blendOut);
+        // Decouple semantic phase completion from visual blend-out: start blend-out first (visual only),
+        // then notify completion immediately as the last statement of this tick so the SkillRun completes
+        // on time instead of waiting for blend-out and tripping the watchdog. If the synchronous continuation
+        // starts a follow-up phase on this playable, PreemptActivePlaybackIfNeeded cancels this blend-out.
+        IAnimationManager animations = Animations;
+        PhaseToken completedToken = _phaseToken;
+        Stop(blendOut, CastClipExitReason.Completed);
+        animations?.NotifyMagicPhaseFinished(completedToken, finishedName);
     }
 
     private void DispatchEvents(float clipTime)

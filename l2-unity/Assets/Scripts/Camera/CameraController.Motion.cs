@@ -49,13 +49,9 @@ public partial class CameraController
             return;
 
         _desiredZoomOffsetUu = InterludeCameraZoom.ClampOffsetUu(
-            _desiredZoomOffsetUu - scrollAxis * InterludeCameraZoom.WheelStepUu);
-    }
-
-    private void AdvanceZoomDistance()
-    {
-        _currentZoomOffsetUu = InterludeCameraZoom.AdvanceCatchUpUu(
-            _currentZoomOffsetUu, _desiredZoomOffsetUu, Time.deltaTime);
+            _desiredZoomOffsetUu - scrollAxis * InterludeCameraZoom.ZoomUuPerScrollUnit);
+        // Plain scroll: the view distance takes the new zoom at once, no catch-up crawl.
+        _currentZoomOffsetUu = _desiredZoomOffsetUu;
     }
 
     float IdealOrbitDistanceMeters()
@@ -82,7 +78,6 @@ public partial class CameraController
             _lerpLookAt = _lookAt;
         }
 
-        AdvanceZoomDistance();
         float desiredDistance = IdealOrbitDistanceMeters();
         if (!_disableCollisionZoom)
         {

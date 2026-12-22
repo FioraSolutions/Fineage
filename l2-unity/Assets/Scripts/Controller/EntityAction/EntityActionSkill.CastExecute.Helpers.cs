@@ -5,22 +5,6 @@ using UnityEngine;
 public partial class EntityActionSkill
 {
     /// <summary>
-    /// Arms death deferral for a targeted cast so a kill row can arrive after the skill bolt or swing (Power Shot, etc.).
-    /// </summary>
-    static void ArmSkillHitForTargetedCast(Entity caster, MagicSkillUseDto magic, Entity explicitTarget)
-    {
-        if (magic == null || caster == null)
-            return;
-        Entity target = explicitTarget;
-        if (target == null)
-            target = caster.ActionSlot.Target;
-        if (target == null && ControllerPacketServices.GameWorld != null)
-            target = ControllerPacketServices.GameWorld.GetEntityNoLockSync(magic.TargetId);
-        if (target != null && target != caster && !target.IsDead())
-            EntityActionPendingDeath.ArmSkillHit(target, magic.HitTime);
-    }
-
-    /// <summary>
     /// The one player cast entry for hero (state machine) and remote users: resolves plan kind, combo, SkillRun, and
     /// <see cref="SkillCastPipelinePacketServices.Pipeline"/> via <see cref="ExecuteCast"/>.
     /// </summary>
@@ -32,7 +16,6 @@ public partial class EntityActionSkill
         if (magic == null)
             throw new ArgumentNullException(nameof(magic), "[SkillRun] player cast without MagicSkillUse");
 
-        ArmSkillHitForTargetedCast(entity, magic, null);
         SkillPlanKind kind = SkillExecutionPlanResolver.PlayerCastKindOf(magic);
 
         if (kind == SkillPlanKind.Magic)
@@ -113,8 +96,6 @@ public partial class EntityActionSkill
     {
         Entity entity = creature.Entity;
         SkillExecutionPlanResolver.CastComboOf(magic); // the skillgrp row is required, as for every cast
-        if (IsMagicSkill(magic))
-            ArmSkillHitForTargetedCast(entity, magic, target);
 
         SkillExecutionPlan plan = ExecuteCast(entity, magic, SkillPlanKind.Magic,
             SkillExecutionPlanResolver.NoBodyAnimationCombo(magic.SkillGrp.Animation), ResolveEvents(entity), "creature-cast");

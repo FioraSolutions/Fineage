@@ -13,9 +13,6 @@ public sealed partial class CastClipPlayable
     float _blendDuration;
     float _blendElapsed;
     bool _pendingDeactivate;
-    bool _pendingPhaseNotify;
-    PhaseToken _pendingNotifyToken;
-    string _pendingNotifyPhaseName;
 
     void ApplyMixerWeights(float w0, float w1)
     {
@@ -93,12 +90,6 @@ public sealed partial class CastClipPlayable
         if (_controllerPlayable.IsValid())
         {
             _controllerPlayable.SetSpeed(1f);
-        }
-
-        if (_pendingPhaseNotify && Animations != null)
-        {
-            Animations.NotifyMagicPhaseFinished(_pendingNotifyToken, _pendingNotifyPhaseName);
-            _pendingPhaseNotify = false;
         }
     }
 }

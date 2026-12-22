@@ -55,7 +55,7 @@ public partial class Entity
         // A creature whose retail MobSkillAnimgrp row names no body sequence plays no clip, so no AttackShot notify can
         // release its shot visuals: they spawn at once (#2178). Decided here, with the cast timing; written by Setup,
         // the one member writer of MagicCastData.
-        _castData.Setup(timing, this is not UserEntity && !HasCreatureSkillSequence(skillId));
+        _castData.Setup(timing, (this is NpcEntity || this is MonsterEntity) && !HasCreatureSkillSequence(skillId));
     }
 
     bool HasCreatureSkillSequence(int skillId)

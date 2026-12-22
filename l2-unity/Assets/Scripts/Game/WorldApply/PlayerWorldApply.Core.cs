@@ -66,6 +66,7 @@ public sealed partial class PlayerWorldApply : EntityWorldApply
 
     public override void OnRevive(Entity entity, ReviveDto dto)
     {
+        EntityActionPendingDeath.Cancel(entity);
         EntityActionVisual.ClearFakeDeathPose(entity);
         EntityActionVisual.ClearSitPose(entity);
         entity.SetDead(false);

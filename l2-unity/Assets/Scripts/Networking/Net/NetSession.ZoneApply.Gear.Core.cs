@@ -84,6 +84,7 @@ public sealed partial class NetSession
             NetChatFeed.NoteSystem(line);
         if (NetEnchant.ClearsWindow(code))
             ItemEnchantPacketServices.Enchant?.AbortZone();
+        SkillActivationGate.OnReject(code);
     }
 
     internal void ApplyPlayerStats(PlayerStatsMsg msg)

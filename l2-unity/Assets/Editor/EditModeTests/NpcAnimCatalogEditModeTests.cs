@@ -190,4 +190,59 @@ public sealed class NpcAnimCatalogEditModeTests
 
         return InterludeAnimClipNameParse.AnimTweenSequenceFromClipName(clipStem);
     }
+
+    [Test]
+    public void All_imported_npc_death_clips_are_one_shot_and_deathwait_clips_loop()
+    {
+        string[] folders =
+        {
+            "Assets/Resources/Data/Animations/LineageNPCs",
+            "Assets/Resources/Data/Animations/LineageNPCs2",
+            "Assets/Resources/Data/Animations/LineageNPCs4",
+            "Assets/Resources/Data/Animations/LineageNPCsEV",
+        };
+        var existingFolders = new System.Collections.Generic.List<string>();
+        foreach (string folder in folders)
+        {
+            if (UnityEditor.AssetDatabase.IsValidFolder(folder))
+                existingFolders.Add(folder);
+        }
+
+        string[] guids = UnityEditor.AssetDatabase.FindAssets("t:AnimationClip", existingFolders.ToArray());
+        Assert.Greater(guids.Length, 0, "expected imported NPC AnimationClips");
+
+        var violations = new System.Collections.Generic.List<string>();
+        int deathChecked = 0;
+        int deathWaitChecked = 0;
+        foreach (string guid in guids)
+        {
+            string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+            // Runtime NPC controllers bind the extracted .anim clips; embedded FBX takes are unused
+            // and out of FineageAssetImportPostprocessor's loop policy (.anim only). LoadAssetAtPath on
+            // an .fbx returns an arbitrary first take, so checking it tests nothing real.
+            if (!path.EndsWith(".anim", System.StringComparison.OrdinalIgnoreCase))
+                continue;
+            AnimationClip clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (clip == null)
+                continue;
+
+            // Check deathwait BEFORE death (shared production classifier).
+            if (L2AnimClipPipeline.IsDeathWaitSequence(clip.name))
+            {
+                deathWaitChecked++;
+                if (!clip.isLooping)
+                    violations.Add("deathwait must loop (m_LoopTime=1): " + path);
+            }
+            else if (L2AnimClipPipeline.IsDeathSequence(clip.name))
+            {
+                deathChecked++;
+                if (clip.isLooping)
+                    violations.Add("death must NOT loop (m_LoopTime=0): " + path);
+            }
+        }
+
+        Assert.Greater(deathChecked, 0, "expected at least one NPC death clip");
+        Assert.Greater(deathWaitChecked, 0, "expected at least one NPC deathwait clip");
+        Assert.IsEmpty(violations, string.Join("\n", violations));
+    }
 }

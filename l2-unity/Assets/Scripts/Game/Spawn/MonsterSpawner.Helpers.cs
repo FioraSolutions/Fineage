@@ -15,17 +15,18 @@ public sealed partial class MonsterSpawner
         // CharInfoSpeedLog.LogNpcPacket(monster, "OnNpcInfo update");
     }
 
-    private static void InitMonster(Entity npc, Npcgrp npcgrp, GameObject npcGo, IWorldSpawnRegistration world, IGravity gravity)
+    private static NetworkAnimationController InitMonster(Entity npc, Npcgrp npcgrp, GameObject npcGo, IGravity gravity)
     {
         NetworkAnimationController animationController =
             EntitySpawnShared.RequireAnimation<NetworkAnimationController>("MonsterSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
         EntitySpawnShared.InitializeNpcAnimation(animationController);
         EntitySpawnShared.LogStriderAppear("spawn", npc);
         EntitySpawnShared.BindGearAndAnimation(npc, npcGo, animationController);
-        EntitySpawnShared.RegisterAnimation(world, npc.Identity.Id, animationController, npc);
         EntitySpawnShared.ApplyNpcMoveSpeeds(npc, true);
 
         if (gravity != null)
             gravity.AddGravity(npc.Identity.Id, new GravityData(npc));
+
+        return animationController;
     }
 }

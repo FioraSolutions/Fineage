@@ -32,6 +32,8 @@ public sealed partial class NetSession : MonoBehaviour
     {
         BumpZoneEpoch(reason);
         MagicSkillPresentation.EndSession();
+        SkillActivationGate.Reset();
+        EntityActionPendingDeath.Clear();
         _lobbyFlow?.ResetForDisconnect();
         NetTransport previousZone = _zone;
         _zone = null;
