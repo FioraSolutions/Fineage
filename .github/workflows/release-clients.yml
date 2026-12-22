@@ -341,10 +341,15 @@ jobs:
   # Neither leaves a process behind to retry inside.
   #
   # A runner retry must not list the cancelled reusable-workflow job in `needs`:
-  # when that job ends cancelled, GitHub skips every dependent in the chain before
-  # evaluating `always()` on the retry (issue #2369). Record the primary result in
-  # `after-build-*` (still depends on the primary, gated by always() only: a cancelled `needs` makes cancelled() true for dependents, which would skip the outcome job too), then
-  # start the retry from that outcome job only.
+  # when that job ends with result `cancelled`, GitHub skips every dependent in the
+  # chain before evaluating `if:` on the retry (actions/runner#2369). Record the
+  # primary in `after-build-*` (depends on the primary with `always()` so a
+  # runner-timeout `cancelled` primary still runs the outcome job). Start the retry
+  # from that outcome only, with `!cancelled()` on the retry: like `always()`, it
+  # lifts the implicit `success()` on `needs`, but is false when the workflow run
+  # itself was cancelled (manual cancel), so a human abort does not launch Unity.
+  # Note: `needs.<job>.result == 'cancelled'` is per-job (e.g. runner never acquired);
+  # that is not the same as workflow-level `cancelled()`.
 
   build-windows:
     name: Fineage-Windows-x64
@@ -377,11 +382,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run_retry: ${{ steps.outcome.outputs.run_retry }}
+      primary_result: ${{ steps.outcome.outputs.primary_result }}
+      workflow_cancelled: ${{ steps.outcome.outputs.workflow_cancelled }}
     steps:
       - id: outcome
         env:
           PRIMARY: ${{ needs.build-windows.result }}
+          WORKFLOW_CANCELLED: ${{ cancelled() }}
         run: |
+          echo "primary_result=$PRIMARY" >> "$GITHUB_OUTPUT"
+          echo "workflow_cancelled=$WORKFLOW_CANCELLED" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Windows primary outcome::primary_result=$PRIMARY workflow_cancelled=$WORKFLOW_CANCELLED"
           case "$PRIMARY" in
             failure|cancelled) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
             *) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
@@ -390,7 +401,7 @@ jobs:
   build-windows-retry:
     name: Fineage-Windows-x64 (runner retry)
     needs: [prepare, after-build-windows]
-    if: ${{ always() && needs.prepare.result == 'success' && needs.after-build-windows.outputs.run_retry == 'true' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.after-build-windows.outputs.run_retry == 'true' }}
     uses: ./.github/workflows/release-client-platform.yml
     with:
       runner: ubuntu-latest
@@ -453,11 +464,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run_retry: ${{ steps.outcome.outputs.run_retry }}
+      primary_result: ${{ steps.outcome.outputs.primary_result }}
+      workflow_cancelled: ${{ steps.outcome.outputs.workflow_cancelled }}
     steps:
       - id: outcome
         env:
           PRIMARY: ${{ needs.build-macos.result }}
+          WORKFLOW_CANCELLED: ${{ cancelled() }}
         run: |
+          echo "primary_result=$PRIMARY" >> "$GITHUB_OUTPUT"
+          echo "workflow_cancelled=$WORKFLOW_CANCELLED" >> "$GITHUB_OUTPUT"
+          echo "::notice title=macOS primary outcome::primary_result=$PRIMARY workflow_cancelled=$WORKFLOW_CANCELLED"
           case "$PRIMARY" in
             failure|cancelled) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
             *) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
@@ -469,7 +486,7 @@ jobs:
     # when arm64 capacity is exhausted. The player is then x86_64 (Rosetta 2 on
     # Apple Silicon), which Docs/PLAYTEST_RELEASE.md records as the fallback.
     needs: [prepare, after-build-macos]
-    if: ${{ always() && needs.prepare.result == 'success' && needs.after-build-macos.outputs.run_retry == 'true' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.after-build-macos.outputs.run_retry == 'true' }}
     uses: ./.github/workflows/release-client-platform.yml
     with:
       runner: macos-26-intel
