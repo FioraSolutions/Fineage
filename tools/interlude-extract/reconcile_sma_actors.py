@@ -53,6 +53,7 @@ from meta_dump_resolver import MATCH_TOLERANCE_UU, canonical_mesh  # noqa: E402
 
 # A Phase A yaw round-trips through degrees, which costs up to ~3 rotator units.
 YAW_TOLERANCE_U = 4
+SCALE3D_TOLERANCE = 1e-4
 
 _ROT = re.compile(r"(Pitch|Yaw|Roll)=(-?\d+)")
 _VEC = re.compile(r"([XYZ])=(-?[\d.]+)")
@@ -195,8 +196,15 @@ def t3d_blocks(text: str) -> list[dict]:
         location = re.search(r"^[ \t]*Location=\((.*?)\)", body, re.M)
         sway = re.search(r"^[ \t]*SwayRotationOrig=\((.*?)\)", body, re.M)
         rotation = re.search(r"^[ \t]*Rotation=\((.*?)\)", body, re.M)
+        scale3d = re.search(r"^[ \t]*DrawScale3D=\((.*?)\)", body, re.M)
         vector = dict(_VEC.findall(location.group(1))) if location else {}
         rotator = dict(_ROT.findall((sway or rotation).group(1))) if (sway or rotation) else {}
+        s3_map = dict(_VEC.findall(scale3d.group(1))) if scale3d else None
+        draw_scale3d = (
+            float(s3_map.get("X", 1.0)),
+            float(s3_map.get("Y", 1.0)),
+            float(s3_map.get("Z", 1.0)),
+        ) if s3_map is not None else None
         blocks.append({
             "name": match.group("name"),
             "start": match.start(),
@@ -208,6 +216,7 @@ def t3d_blocks(text: str) -> list[dict]:
             "y": float(vector.get("Y", 0.0)),
             "z": float(vector.get("Z", 0.0)),
             "yaw": int(rotator.get("Yaw", 0)) % 65536,
+            "draw_scale3d": draw_scale3d,
         })
     return blocks
 
@@ -253,8 +262,9 @@ def classify(tile: str) -> dict:
         unmatched_missing.remove(hit)
         renamed.append((block, hit))
 
-    # Placement drift on the actors both sides describe under the same name.
+    # Placement and DrawScale3D drift on the actors both sides describe under the same name.
     drift = []
+    scale3d_drift = []
     for block in blocks:
         actor = live.get(block["name"])
         if actor is None or not block["mesh"]:
@@ -265,6 +275,10 @@ def classify(tile: str) -> dict:
         yaw_delta = min(yaw_delta, 65536 - yaw_delta)
         if distance > MATCH_TOLERANCE_UU or yaw_delta > YAW_TOLERANCE_U:
             drift.append((distance, yaw_delta, block, actor))
+        t3d_s3 = block["draw_scale3d"] or (1.0, 1.0, 1.0)
+        official_s3 = actor.draw_scale3d or (1.0, 1.0, 1.0)
+        if max(abs(a - b) for a, b in zip(t3d_s3, official_s3)) > SCALE3D_TOLERANCE:
+            scale3d_drift.append((block, actor))
 
     return {
         "tile": tile,
@@ -277,6 +291,7 @@ def classify(tile: str) -> dict:
         "missing": unmatched_missing,
         "foreign": foreign,
         "renamed": renamed,
+        "scale3d_drift": scale3d_drift,
         "drift": drift,
     }
 
@@ -466,6 +481,27 @@ def apply(tile: str, report: dict) -> str:
                          lambda match: match.group(1) + actor.name, block["text"], count=1)
         edits.append((block["start"], block["end"], renamed))
 
+    for block, actor in report["scale3d_drift"]:
+        eol = "\r\n" if "\r\n" in block["text"] else "\n"
+        official_s3 = actor.draw_scale3d or (1.0, 1.0, 1.0)
+        non_identity = any(abs(v - 1.0) > SCALE3D_TOLERANCE for v in official_s3)
+        line_re = re.compile(r"^[ \t]*DrawScale3D=\(.*?\)[ \t]*\r?\n?", re.M)
+        if non_identity:
+            new_line = "%s    DrawScale3D=%s" % (block["indent"], _vec(*official_s3))
+            if line_re.search(block["text"]):
+                updated = line_re.sub(new_line + eol, block["text"], count=1)
+            else:
+                updated = re.sub(
+                    r"(^[ \t]*End Actor[ \t]*\r?$)",
+                    lambda m: new_line + eol + m.group(1),
+                    block["text"],
+                    count=1,
+                    flags=re.M,
+                )
+        else:
+            updated = line_re.sub("", block["text"], count=1)
+        edits.append((block["start"], block["end"], updated))
+
     # A tile with no StaticMeshActor block at all has no block to anchor on: appending after
     # the last one keeps the map's own actor run together instead of splitting a sibling.
     anchor = report["blocks"][-1]["end"] if report["blocks"] else None
@@ -501,20 +537,25 @@ def main() -> int:
             failed = True
             continue
 
-        problems = len(report["missing"]) + len(report["foreign"]) + len(report["renamed"])
+        problems = (len(report["missing"]) + len(report["foreign"])
+                    + len(report["renamed"]) + len(report["scale3d_drift"]))
         if not problems and not report["drift"]:
             continue
 
         if problems:
             failed = True
-            print("%s: %d missing, %d foreign, %d renamed"
-                  % (tile, len(report["missing"]), len(report["foreign"]), len(report["renamed"])))
+            print("%s: %d missing, %d foreign, %d renamed, %d scale3d-drift"
+                  % (tile, len(report["missing"]), len(report["foreign"]),
+                     len(report["renamed"]), len(report["scale3d_drift"])))
             for actor in report["missing"]:
                 print("  missing-from-t3d %s: %s @(%s,%s,%s)" % (actor.name, actor.mesh, actor.x, actor.y, actor.z))
             for reason, block in report["foreign"]:
                 print("  %s %s: %s" % (reason, block["name"], block["mesh"]))
             for block, actor in report["renamed"]:
                 print("  renamed %s -> %s: %s" % (block["name"], actor.name, actor.mesh))
+            for block, actor in report["scale3d_drift"]:
+                print("  scale3d-drift %s: t3d=%s official=%s (%s)"
+                      % (block["name"], block["draw_scale3d"], actor.draw_scale3d, actor.mesh))
 
         if report["drift"]:
             worst = max(report["drift"], key=lambda item: item[0])
