@@ -345,11 +345,11 @@ jobs:
   # chain before evaluating `if:` on the retry (actions/runner#2369). Record the
   # primary in `after-build-*` (depends on the primary with `always()` so a
   # runner-timeout `cancelled` primary still runs the outcome job). Start the retry
-  # from that outcome only, with `!cancelled()` on the retry: like `always()`, it
-  # lifts the implicit `success()` on `needs`, but is false when the workflow run
-  # itself was cancelled (manual cancel), so a human abort does not launch Unity.
-  # Note: `needs.<job>.result == 'cancelled'` is per-job (e.g. runner never acquired);
-  # that is not the same as workflow-level `cancelled()`.
+  # from that outcome only, with a workflow-cancel guard on the retry job if: (see
+  # build-*-retry). Like always(), it lifts the implicit success() on needs, but the
+  # retry is false when the workflow run itself was cancelled (manual abort).
+  # Note: needs.<job>.result == 'cancelled' is per-job (e.g. runner never acquired);
+  # that is not the same as the workflow-level cancel status check on the retry if.
 
   build-windows:
     name: Fineage-Windows-x64
@@ -385,14 +385,18 @@ jobs:
       primary_result: ${{ steps.outcome.outputs.primary_result }}
       workflow_cancelled: ${{ steps.outcome.outputs.workflow_cancelled }}
     steps:
+      - id: cancel_state
+        if: cancelled()
+        run: echo "cancelled=true" >> "$GITHUB_OUTPUT"
       - id: outcome
+        if: always()
         env:
           PRIMARY: ${{ needs.build-windows.result }}
+          WORKFLOW_CANCELLED: ${{ steps.cancel_state.outputs.cancelled == 'true' }}
         run: |
-          WF_CANCELLED="${{ cancelled() }}"
           echo "primary_result=$PRIMARY" >> "$GITHUB_OUTPUT"
-          echo "workflow_cancelled=$WF_CANCELLED" >> "$GITHUB_OUTPUT"
-          echo "::notice title=Windows primary outcome::primary_result=$PRIMARY workflow_cancelled=$WF_CANCELLED"
+          echo "workflow_cancelled=$WORKFLOW_CANCELLED" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Windows primary outcome::primary_result=$PRIMARY workflow_cancelled=$WORKFLOW_CANCELLED"
           case "$PRIMARY" in
             failure|cancelled) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
             *) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
@@ -467,14 +471,18 @@ jobs:
       primary_result: ${{ steps.outcome.outputs.primary_result }}
       workflow_cancelled: ${{ steps.outcome.outputs.workflow_cancelled }}
     steps:
+      - id: cancel_state
+        if: cancelled()
+        run: echo "cancelled=true" >> "$GITHUB_OUTPUT"
       - id: outcome
+        if: always()
         env:
           PRIMARY: ${{ needs.build-macos.result }}
+          WORKFLOW_CANCELLED: ${{ steps.cancel_state.outputs.cancelled == 'true' }}
         run: |
-          WF_CANCELLED="${{ cancelled() }}"
           echo "primary_result=$PRIMARY" >> "$GITHUB_OUTPUT"
-          echo "workflow_cancelled=$WF_CANCELLED" >> "$GITHUB_OUTPUT"
-          echo "::notice title=macOS primary outcome::primary_result=$PRIMARY workflow_cancelled=$WF_CANCELLED"
+          echo "workflow_cancelled=$WORKFLOW_CANCELLED" >> "$GITHUB_OUTPUT"
+          echo "::notice title=macOS primary outcome::primary_result=$PRIMARY workflow_cancelled=$WORKFLOW_CANCELLED"
           case "$PRIMARY" in
             failure|cancelled) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
             *) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
