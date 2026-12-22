@@ -43,6 +43,7 @@ public sealed class SkillCastAuditFixesEditModeTests
         _targetRoot = new GameObject("audit-target");
         _target = _targetRoot.AddComponent<NpcEntity>();
         _target.Identity = new EntityIdentity { Id = TargetId };
+        _target.Status = new Status();
         _target.Status.SetHp(100);
         _caster.ActionSlot.Target = _target;
     }
@@ -71,8 +72,11 @@ public sealed class SkillCastAuditFixesEditModeTests
 
     static void BeginCastSound(Entity caster, MagicSkillUseDto dto)
     {
+        // EditMode has skillsoundgrp rows but not streamed audio clips; missing-asset logs are expected.
         LogAssert.Expect(LogType.Error, new Regex(
             "\\[SkillCastSound\\] missing clip .* skill=" + dto.SkillId + " "));
+        LogAssert.Expect(LogType.Error, new Regex(
+            "\\[SkillCastSound\\] voice missing skillId=" + dto.SkillId + " "));
         SkillCastSound.OnMagicSkillUse(caster, dto);
     }
 
@@ -109,6 +113,9 @@ public sealed class SkillCastAuditFixesEditModeTests
             SkillCastSound.TryGetPendingExplodeState(CasterId, out bool pending, out bool played) && pending && !played,
             "early explode timer must defer, not drop");
 
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=1177 phase=shot"));
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=1177 "));
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=1177 phase=exp"));
         LogAssert.Expect(LogType.Log, new Regex("\\[CastSync\\] PIPELINE.hit EXPLODE "));
         release();
         Assert.IsTrue(
