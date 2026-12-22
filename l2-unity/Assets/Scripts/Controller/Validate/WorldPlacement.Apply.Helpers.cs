@@ -122,11 +122,25 @@ public static partial class WorldPlacement
     /// <summary>Pawn footprint radius for downward probes at raised-platform edges (#2529).</summary>
     const float WalkProbeFootprintRadiusMeters = 0.4f;
 
+    /// <summary>
+    /// Headroom-bounded downward probe start above server Y: stays below overhead roofs, canopies,
+    /// and upper stories while clearing every surface within <see cref="WorldGrounding.MaxUpwardSnapMeters"/>.
+    /// PhysX RaycastAll/SphereCastAll returns at most one hit per MeshCollider, so a +50 m ray hits a
+    /// canopy/upper layer on a multi-layer static mesh (e.g. Orc_signalfire) and hides the deck below.
+    /// </summary>
+    const float HeadroomProbeAboveMeters = WorldGrounding.MaxUpwardSnapMeters + 0.1f;
+
     static void CollectWalkableYs(Vector3 position, LayerMask mask, List<float> ys, float maxDrop)
     {
         ys.Clear();
+        float drop = maxDrop > 0.001f ? maxDrop : DefaultMaxDistance;
+        float headroomOriginY = position.y + HeadroomProbeAboveMeters;
+        float headroomDistance = HeadroomProbeAboveMeters + drop;
+        AppendHits(position, headroomOriginY, headroomDistance, mask, 0f, ys);
+        AppendHits(position, headroomOriginY, headroomDistance, mask, WalkProbeFootprintRadiusMeters, ys);
+
         float originY = position.y + DefaultStartAbove;
-        float distance = DefaultStartAbove + (maxDrop > 0.001f ? maxDrop : DefaultMaxDistance);
+        float distance = DefaultStartAbove + drop;
         AppendHits(position, originY, distance, mask, 0f, ys);
         // Thin rays at plaza/platform edges can hit only terrain underneath while the deck top sits
         // just outside the ray footprint; always union the same footprint sphere gravity uses.
