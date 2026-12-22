@@ -91,6 +91,9 @@ public static partial class L2AnimClipPipeline
                 continue;
             if (FloatCurveAlreadySeamClosed(cv, dt))
                 continue;
+            if (b.propertyName.StartsWith("m_LocalRotation.", StringComparison.Ordinal)
+                && RotationFloatGroupAlreadySeamClosed(clip, binds, b.path))
+                continue;
 
             float v = cv[0].value;
             if (b.propertyName.StartsWith("m_LocalRotation.", StringComparison.Ordinal)
@@ -114,8 +117,14 @@ public static partial class L2AnimClipPipeline
         for (int i = 0; i < binds.Length; i++)
         {
             AnimationCurve cv = AnimationUtility.GetEditorCurve(clip, binds[i]);
-            if (cv != null && cv.length >= 2 && !FloatCurveAlreadySeamClosed(cv, dt))
-                return true;
+            if (cv == null || cv.length < 2)
+                continue;
+            if (FloatCurveAlreadySeamClosed(cv, dt))
+                continue;
+            if (binds[i].propertyName.StartsWith("m_LocalRotation.", StringComparison.Ordinal)
+                && RotationFloatGroupAlreadySeamClosed(clip, binds, binds[i].path))
+                continue;
+            return true;
         }
 
         return false;
@@ -126,11 +135,26 @@ public static partial class L2AnimClipPipeline
         if (cv.length < 2)
             return true;
         Keyframe last = cv[cv.length - 1];
-        Keyframe prev = cv[cv.length - 2];
         Keyframe first = cv[0];
-        if (Mathf.Abs(last.time - prev.time - dt) > LoopSeamTimeTolerance)
-            return false;
         return Mathf.Abs(last.value - first.value) <= LoopSeamValueTolerance;
+    }
+
+    static bool RotationFloatGroupAlreadySeamClosed(AnimationClip clip, EditorCurveBinding[] binds, string path)
+    {
+        float dot = 0f;
+        int found = 0;
+        for (int j = 0; j < binds.Length; j++)
+        {
+            if (binds[j].path != path || !binds[j].propertyName.StartsWith("m_LocalRotation.", StringComparison.Ordinal))
+                continue;
+            AnimationCurve cj = AnimationUtility.GetEditorCurve(clip, binds[j]);
+            if (cj == null || cj.length < 2)
+                return false;
+            dot += cj[0].value * cj[cj.length - 1].value;
+            found++;
+        }
+
+        return found == 4 && Mathf.Abs(dot) > 1f - LoopSeamValueTolerance;
     }
 
     static bool CloseLoopSeamNativeCurves(AnimationClip clip, float dt)
