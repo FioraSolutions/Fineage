@@ -388,11 +388,11 @@ jobs:
       - id: outcome
         env:
           PRIMARY: ${{ needs.build-windows.result }}
-          WORKFLOW_CANCELLED: ${{ cancelled() }}
         run: |
+          WF_CANCELLED="${{ cancelled() }}"
           echo "primary_result=$PRIMARY" >> "$GITHUB_OUTPUT"
-          echo "workflow_cancelled=$WORKFLOW_CANCELLED" >> "$GITHUB_OUTPUT"
-          echo "::notice title=Windows primary outcome::primary_result=$PRIMARY workflow_cancelled=$WORKFLOW_CANCELLED"
+          echo "workflow_cancelled=$WF_CANCELLED" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Windows primary outcome::primary_result=$PRIMARY workflow_cancelled=$WF_CANCELLED"
           case "$PRIMARY" in
             failure|cancelled) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
             *) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
@@ -470,11 +470,11 @@ jobs:
       - id: outcome
         env:
           PRIMARY: ${{ needs.build-macos.result }}
-          WORKFLOW_CANCELLED: ${{ cancelled() }}
         run: |
+          WF_CANCELLED="${{ cancelled() }}"
           echo "primary_result=$PRIMARY" >> "$GITHUB_OUTPUT"
-          echo "workflow_cancelled=$WORKFLOW_CANCELLED" >> "$GITHUB_OUTPUT"
-          echo "::notice title=macOS primary outcome::primary_result=$PRIMARY workflow_cancelled=$WORKFLOW_CANCELLED"
+          echo "workflow_cancelled=$WF_CANCELLED" >> "$GITHUB_OUTPUT"
+          echo "::notice title=macOS primary outcome::primary_result=$PRIMARY workflow_cancelled=$WF_CANCELLED"
           case "$PRIMARY" in
             failure|cancelled) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
             *) echo run_retry=false >> "$GITHUB_OUTPUT" ;;

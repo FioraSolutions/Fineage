@@ -46,6 +46,14 @@ def job_if_expression(block: str) -> str:
     return m.group(1)
 
 
+def step_env_blocks(text: str) -> list[str]:
+    """Return the YAML body of each step-level env: block in the workflow."""
+    blocks: list[str] = []
+    for m in re.finditer(r"^      env:\n((?:        .+\n)*)", text, re.MULTILINE):
+        blocks.append(m.group(1))
+    return blocks
+
+
 class PlatformRetryGraphTest(unittest.TestCase):
     def setUp(self) -> None:
         self.text = workflow_text()
@@ -83,7 +91,7 @@ class PlatformRetryGraphTest(unittest.TestCase):
         )
         self.assertIn("primary_result: ${{ steps.outcome.outputs.primary_result }}", after)
         self.assertIn("workflow_cancelled: ${{ steps.outcome.outputs.workflow_cancelled }}", after)
-        self.assertRegex(after, r"WORKFLOW_CANCELLED:\s*\$\{\{\s*cancelled\(\)\s*\}\}")
+        self.assertRegex(after, r'WF_CANCELLED="\$\{\{\s*cancelled\(\)\s*\}\}"')
 
     def test_after_build_windows_reads_primary_result(self) -> None:
         after = job_block(self.text, "after-build-windows")
@@ -98,7 +106,15 @@ class PlatformRetryGraphTest(unittest.TestCase):
         )
         self.assertIn("primary_result: ${{ steps.outcome.outputs.primary_result }}", after)
         self.assertIn("workflow_cancelled: ${{ steps.outcome.outputs.workflow_cancelled }}", after)
-        self.assertRegex(after, r"WORKFLOW_CANCELLED:\s*\$\{\{\s*cancelled\(\)\s*\}\}")
+        self.assertRegex(after, r'WF_CANCELLED="\$\{\{\s*cancelled\(\)\s*\}\}"')
+
+    def test_cancelled_status_function_never_in_step_env(self) -> None:
+        for env_body in step_env_blocks(self.text):
+            self.assertNotIn(
+                "cancelled()",
+                env_body,
+                "GitHub Actions rejects cancelled() inside step env:; use if: or run: only",
+            )
 
     def test_macos_retry_skips_when_workflow_cancelled(self) -> None:
         retry = job_block(self.text, "build-macos-retry")
