@@ -16,11 +16,26 @@ public static class EntityActionPendingDeath
     struct Queued
     {
         public Entity Entity;
+        public int ObjectId;
         public bool AlreadyCorpse;
         public string Source;
     }
 
-    static readonly Dictionary<int, Queued> QueuedDeaths = new Dictionary<int, Queued>();
+    // Keyed by Entity reference identity (never ObjectId alone) so a respawned or pooled instance
+    // reusing the same ObjectId can never be confused with an earlier entity's queued death.
+    static readonly List<Queued> QueuedDeaths = new List<Queued>();
+
+    static int IndexOfEntity(Entity entity)
+    {
+        for (int i = 0; i < QueuedDeaths.Count; i++)
+        {
+            if (ReferenceEquals(QueuedDeaths[i].Entity, entity))
+                return i;
+        }
+        return -1;
+    }
+
+    public static bool HasQueued(Entity entity) => entity != null && IndexOfEntity(entity) >= 0;
 
     public static bool ShouldDefer(Entity entity)
     {
@@ -36,25 +51,70 @@ public static class EntityActionPendingDeath
         int id = entity.Identity.Id;
         if (CombatTrace.Enabled)
             CombatTrace.Write("death.deferred", "id=" + id + " source=" + source + " projectile=" + HasInboundProjectile(entity));
-        QueuedDeaths[id] = new Queued
+        var entry = new Queued
         {
             Entity = entity,
+            ObjectId = id,
             AlreadyCorpse = alreadyCorpse,
             Source = source
         };
+        int idx = IndexOfEntity(entity);
+        if (idx >= 0)
+            QueuedDeaths[idx] = entry;
+        else
+            QueuedDeaths.Add(entry);
+    }
+
+    /// <summary>
+    /// Cancels a queued death for <paramref name="entity"/> (matched strictly by reference identity)
+    /// when the entity is revived, despawned, or torn down before the in-flight projectile lands.
+    /// </summary>
+    public static bool Cancel(Entity entity)
+    {
+        if (entity == null)
+            return false;
+        int idx = IndexOfEntity(entity);
+        if (idx < 0)
+            return false;
+        QueuedDeaths.RemoveAt(idx);
+        return true;
+    }
+
+    /// <summary>Fallback cancellation when a Revive packet arrives without a resolved Entity reference.</summary>
+    public static bool CancelByObjectId(int objectId)
+    {
+        if (objectId == 0)
+            return false;
+        bool removed = false;
+        for (int i = QueuedDeaths.Count - 1; i >= 0; i--)
+        {
+            if (QueuedDeaths[i].ObjectId == objectId)
+            {
+                QueuedDeaths.RemoveAt(i);
+                removed = true;
+            }
+        }
+        return removed;
+    }
+
+    /// <summary>Clears all queued deaths on zone session disconnect / teardown.</summary>
+    public static void Clear()
+    {
+        QueuedDeaths.Clear();
     }
 
     /// <summary>A projectile toward <paramref name="entity"/> landed: its queued death plays now.</summary>
     public static void Flush(Entity entity)
     {
-        if (entity == null || entity.Identity == null)
+        if (entity == null)
             return;
-        int id = entity.Identity.Id;
-        if (!QueuedDeaths.TryGetValue(id, out Queued queued))
+        int idx = IndexOfEntity(entity);
+        if (idx < 0)
             return;
         if (HasInboundProjectile(entity))
             return; // another live projectile of the same volley is still flying at it
-        QueuedDeaths.Remove(id);
+        Queued queued = QueuedDeaths[idx];
+        QueuedDeaths.RemoveAt(idx);
         PlayQueued(queued);
     }
 
@@ -67,25 +127,21 @@ public static class EntityActionPendingDeath
         if (QueuedDeaths.Count == 0)
             return;
 
-        List<int> ready = null;
-        foreach (var kv in QueuedDeaths)
+        List<Queued> ready = null;
+        for (int i = QueuedDeaths.Count - 1; i >= 0; i--)
         {
-            Entity entity = kv.Value.Entity;
+            Queued queued = QueuedDeaths[i];
+            Entity entity = queued.Entity;
             if (entity != null && HasInboundProjectile(entity))
                 continue;
-            ready ??= new List<int>();
-            ready.Add(kv.Key);
+            QueuedDeaths.RemoveAt(i);
+            ready ??= new List<Queued>();
+            ready.Add(queued);
         }
         if (ready == null)
             return;
         for (int i = 0; i < ready.Count; i++)
-        {
-            int id = ready[i];
-            if (!QueuedDeaths.TryGetValue(id, out Queued queued))
-                continue;
-            QueuedDeaths.Remove(id);
-            PlayQueued(queued);
-        }
+            PlayQueued(ready[i]);
     }
 
     static void PlayQueued(Queued queued)
@@ -96,6 +152,9 @@ public static class EntityActionPendingDeath
             Debug.LogError("[PendingDeath] queued death dropped: entity destroyed source=" + queued.Source);
             return;
         }
+        // Verify the entity is still active and valid in the world before replaying a deferred death.
+        if (!entity.gameObject.activeInHierarchy)
+            return;
         EntityActionVisual.PlayDeath(entity, queued.AlreadyCorpse);
     }
 

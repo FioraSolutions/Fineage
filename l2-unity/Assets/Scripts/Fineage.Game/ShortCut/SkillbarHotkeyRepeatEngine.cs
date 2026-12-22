@@ -104,15 +104,34 @@ public static class SkillbarHotkeyRepeatGate
 }
 
 /// <summary>
-/// Correlates an active local skill activation attempt with explicit server skill-rejection codes
-/// (Fineage.Protocol.SkillProtocol) so a rejected skill stops hold-repeat immediately without letting
-/// a late rejection cancel a newer accepted cast or reacting to unrelated messages.
+/// Bounded FIFO correlation of pending local skill activation attempts with explicit server skill-rejection
+/// codes (Fineage.Protocol.SkillProtocol). Server Reject packets carry no request ID, so matching pending
+/// activations in FIFO order ensures a late rejection for an earlier skill (e.g. skill 7) never suppresses
+/// hold-repeat or cancels the cast state of a newer pending/accepted skill (e.g. skill 8).
 /// </summary>
 public sealed class SkillActivationRejectionTracker
 {
+    public const int MaxPendingAttempts = 16;
+
+    readonly struct PendingAttempt
+    {
+        public readonly int SkillId;
+        public readonly int Generation;
+
+        public PendingAttempt(int skillId, int generation)
+        {
+            SkillId = skillId;
+            Generation = generation;
+        }
+    }
+
+    readonly System.Collections.Generic.Queue<PendingAttempt> _pending =
+        new System.Collections.Generic.Queue<PendingAttempt>(MaxPendingAttempts);
+
     public int ActiveSkillId { get; private set; }
     public int AttemptGeneration { get; private set; }
-    public bool AwaitingResponse { get; private set; }
+    public int PendingCount => _pending.Count;
+    public bool AwaitingResponse => _pending.Count > 0;
 
     public static bool IsSkillRejectionCode(string code)
     {
@@ -143,7 +162,9 @@ public sealed class SkillActivationRejectionTracker
     {
         AttemptGeneration++;
         ActiveSkillId = skillId;
-        AwaitingResponse = true;
+        while (_pending.Count >= MaxPendingAttempts)
+            _pending.Dequeue();
+        _pending.Enqueue(new PendingAttempt(skillId, AttemptGeneration));
         return AttemptGeneration;
     }
 
@@ -151,23 +172,42 @@ public sealed class SkillActivationRejectionTracker
     {
         AttemptGeneration++;
         ActiveSkillId = skillId;
-        AwaitingResponse = false;
+        // Drain up to and including the matching pending request (any older unanswered requests were
+        // already superseded); if none matched (e.g. server-initiated cast), clear stale pending entries.
+        bool matched = false;
+        int remaining = _pending.Count;
+        while (remaining-- > 0)
+        {
+            PendingAttempt head = _pending.Dequeue();
+            if (head.SkillId == skillId)
+            {
+                matched = true;
+                break;
+            }
+        }
+        if (!matched)
+            _pending.Clear();
     }
 
-    public bool TryConsumeRejection(string code, out int rejectedSkillId)
+    public bool TryConsumeRejection(string code, out int rejectedSkillId) =>
+        TryConsumeRejection(code, out rejectedSkillId, out _);
+
+    public bool TryConsumeRejection(string code, out int rejectedSkillId, out bool isLatestAttempt)
     {
         rejectedSkillId = 0;
-        if (!AwaitingResponse || !IsSkillRejectionCode(code))
+        isLatestAttempt = false;
+        if (_pending.Count == 0 || !IsSkillRejectionCode(code))
             return false;
-        rejectedSkillId = ActiveSkillId;
-        AwaitingResponse = false;
+        PendingAttempt oldest = _pending.Dequeue();
+        rejectedSkillId = oldest.SkillId;
+        isLatestAttempt = oldest.Generation == AttemptGeneration && _pending.Count == 0;
         return true;
     }
 
     public void Reset()
     {
+        _pending.Clear();
         ActiveSkillId = 0;
         AttemptGeneration = 0;
-        AwaitingResponse = false;
     }
 }

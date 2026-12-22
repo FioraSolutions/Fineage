@@ -154,13 +154,16 @@ public static class SkillActivationGate
 
     public static void OnReject(string code)
     {
-        if (!Tracker.TryConsumeRejection(code, out int rejectedSkillId))
+        if (!Tracker.TryConsumeRejection(code, out int rejectedSkillId, out bool isLatestAttempt))
             return;
 
         ShortcutPacketServices.Shortcuts?.SuppressSkillHoldRepeat(rejectedSkillId);
 
-        // If no server cast lease is active and the hero is sitting in a skill-cast state from a prior cast,
-        // return to ready/idle so the next player input is never blocked by a stale PHYSICAL_SKILLS state.
+        // Only return a stale PHYSICAL_SKILLS / MAGIC_SKILLS state to idle when this rejection matches the
+        // latest attempt (no newer skill request is still pending) and no live server cast lease is held.
+        if (!isLatestAttempt)
+            return;
+
         PlayerStateMachine fsm = PlayerStatePacketServices.PlayerState;
         if (fsm != null
             && !CastLease.IsHeld
@@ -168,5 +171,10 @@ public static class SkillActivationGate
         {
             fsm.ChangeIntention(Intention.INTENTION_IDLE);
         }
+    }
+
+    public static void Reset()
+    {
+        Tracker.Reset();
     }
 }

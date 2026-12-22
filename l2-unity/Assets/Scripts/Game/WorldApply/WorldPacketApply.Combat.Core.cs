@@ -51,6 +51,11 @@ public sealed partial class WorldPacketApply
             return;
 
         Entity entity = GetEntity(dto.ObjectId);
+        if (entity != null)
+            EntityActionPendingDeath.Cancel(entity);
+        else
+            EntityActionPendingDeath.CancelByObjectId(dto.ObjectId);
+
         EntityWorldApply apply;
         if (entity == null || !TryResolve(entity, out apply))
             return;

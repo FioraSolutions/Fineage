@@ -132,4 +132,39 @@ public sealed class SkillRunWatchdogEditModeTests
         Assert.That(blend, Does.Not.Contain("NotifyMagicPhaseFinished"), "blend-out must be visual-only");
         Assert.That(core, Does.Contain("PreemptActivePlaybackIfNeeded"));
     }
+
+    [Test]
+    public void PendingDeath_Cancel_prevents_replaying_death_on_revived_entity_and_matches_by_reference_identity()
+    {
+        EntityActionPendingDeath.Clear();
+        var goA = new GameObject("PendingDeathTest_A");
+        var goB = new GameObject("PendingDeathTest_B");
+        try
+        {
+            var entityA = goA.AddComponent<MonsterEntity>();
+            var entityB = goB.AddComponent<MonsterEntity>();
+            entityA.Identity = new EntityIdentity { Id = 424242 };
+            entityB.Identity = new EntityIdentity { Id = 424242 };
+
+            EntityActionPendingDeath.Queue(entityA, alreadyCorpse: false, source: "test-die");
+            Assert.IsTrue(EntityActionPendingDeath.HasQueued(entityA));
+
+            // Different Entity instance sharing the same ObjectId must NOT cancel entityA queued death.
+            Assert.IsFalse(EntityActionPendingDeath.Cancel(entityB));
+            Assert.IsTrue(EntityActionPendingDeath.HasQueued(entityA));
+
+            // Reviving entityA cancels its queued death so Flush / Tick cannot replay death on it.
+            Assert.IsTrue(EntityActionPendingDeath.Cancel(entityA));
+            Assert.IsFalse(EntityActionPendingDeath.HasQueued(entityA));
+            EntityActionPendingDeath.Flush(entityA);
+            EntityActionPendingDeath.Tick();
+            Assert.IsFalse(entityA.GetDead(), "revived entity must not be marked dead after Cancel + Flush/Tick");
+        }
+        finally
+        {
+            EntityActionPendingDeath.Clear();
+            Object.DestroyImmediate(goA);
+            Object.DestroyImmediate(goB);
+        }
+    }
 }

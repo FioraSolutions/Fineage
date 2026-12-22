@@ -207,4 +207,37 @@ public sealed class SkillbarHotkeyRepeatEditModeTests
         // Late skill_unsuitable_terms from earlier skill 7 must NOT cancel accepted skill 8
         Assert.IsFalse(tracker.TryConsumeRejection("skill_unsuitable_terms", out _));
     }
+
+    [Test]
+    public void Late_rejection_for_skill_7_after_skill_8_requested_does_not_suppress_or_cancel_skill_8()
+    {
+        var tracker = new SkillActivationRejectionTracker();
+        var slot7 = default(SkillbarHotkeyRepeatEngine.SlotState);
+        var slot8 = default(SkillbarHotkeyRepeatEngine.SlotState);
+
+        // Player presses skill 7, then immediately presses skill 8 before MagicSkillUse arrives
+        Assert.IsTrue(SkillbarHotkeyRepeatEngine.Advance(ref slot7, Press(0.0), allowHoldRepeat: true, out _));
+        tracker.OnRequested(7);
+        Assert.IsTrue(SkillbarHotkeyRepeatEngine.Advance(ref slot8, Press(0.05), allowHoldRepeat: true, out _));
+        tracker.OnRequested(8);
+        Assert.AreEqual(2, tracker.PendingCount);
+
+        // Late Reject arrives for skill 7 (FIFO oldest)
+        Assert.IsTrue(tracker.TryConsumeRejection("skill_unsuitable_terms", out int rejectedId, out bool isLatest));
+        Assert.AreEqual(7, rejectedId, "FIFO rejection must attribute to skill 7, not skill 8");
+        Assert.IsFalse(isLatest, "skill 8 is still pending, so skill 7 reject must NOT reset skill 8 cast state");
+        Assert.AreEqual(1, tracker.PendingCount);
+
+        // Only skill 7 slot is suppressed; skill 8 continues hold-repeat normally
+        SkillbarHotkeyRepeatEngine.SuppressUntilRelease(ref slot7);
+        double afterDelay = 0.05 + SkillbarHotkeyRepeatEngine.InitialHoldDelaySeconds + SkillbarHotkeyRepeatEngine.RepeatIntervalSeconds + 0.05;
+        Assert.IsFalse(SkillbarHotkeyRepeatEngine.Advance(ref slot7, Hold(afterDelay), allowHoldRepeat: true, out _));
+        Assert.IsTrue(SkillbarHotkeyRepeatEngine.Advance(ref slot8, Hold(afterDelay), allowHoldRepeat: true, out bool repeat8));
+        Assert.IsTrue(repeat8, "skill 8 repeat must remain unaffected by late skill 7 reject");
+
+        // Reset clears pending queue cleanly (disconnect / session teardown)
+        tracker.Reset();
+        Assert.AreEqual(0, tracker.PendingCount);
+        Assert.IsFalse(tracker.AwaitingResponse);
+    }
 }
