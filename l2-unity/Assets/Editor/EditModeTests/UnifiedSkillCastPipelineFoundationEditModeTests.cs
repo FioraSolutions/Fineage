@@ -301,32 +301,34 @@ public sealed class UnifiedSkillCastPipelineFoundationEditModeTests
         const int otherCaster = 920004;
         RecordingVisual firstVisual = new RecordingVisual();
         RecordingVisual otherCasterVisual = new RecordingVisual();
-        SkillCastId firstId = new SkillCastId(ObjectId, 1);
-        SkillCastId otherId = new SkillCastId(otherCaster, 1);
-        MagicSkillUseDto use = Use(WindStrike, ObjectId, 1500, OtherTarget);
-        SkillTimelinePlan timeline = BuildTimeline(use);
+        SkillCastId firstId = _coordinator.NewCastId(ObjectId);
+        SkillCastId otherId = _coordinator.NewCastId(otherCaster);
+        MagicSkillUseDto useFirst = Use(WindStrike, ObjectId, 1500, OtherTarget);
+        MagicSkillUseDto useOther = Use(WindStrike, otherCaster, 1500, ObjectId);
+        MagicSkillUseDto useSecond = Use(WindStrike, ObjectId, 1500, OtherTarget);
+        SkillTimelinePlan timeline = BuildTimeline(useFirst);
 
         _coordinator.StartCast(
-            SkillCastSnapshot.Capture(firstId, use, Actor(false), () => SkillCastTargetCapture.FromMagic(use, ObjectId)),
+            SkillCastSnapshot.Capture(firstId, useFirst, Actor(false), () => SkillCastTargetCapture.FromMagic(useFirst, ObjectId)),
             timeline,
             new RecordingFacing(),
             firstVisual,
-            use);
+            useFirst);
         _coordinator.StartCast(
-            SkillCastSnapshot.Capture(otherId, use, Actor(false), () => SkillCastTargetCapture.FromMagic(use, otherCaster)),
+            SkillCastSnapshot.Capture(otherId, useOther, Actor(false), () => SkillCastTargetCapture.FromMagic(useOther, otherCaster)),
             timeline,
             new RecordingFacing(),
             otherCasterVisual,
-            use);
+            useOther);
 
         SkillCastId secondGen = _coordinator.NewCastId(ObjectId);
         RecordingVisual secondVisual = new RecordingVisual();
         _coordinator.StartCast(
-            SkillCastSnapshot.Capture(secondGen, use, Actor(false), () => SkillCastTargetCapture.FromMagic(use, ObjectId)),
+            SkillCastSnapshot.Capture(secondGen, useSecond, Actor(false), () => SkillCastTargetCapture.FromMagic(useSecond, ObjectId)),
             timeline,
             new RecordingFacing(),
             secondVisual,
-            use);
+            useSecond);
 
         Assert.AreEqual(1, firstVisual.EndCount, "superseded session must tear down drivers");
         Assert.AreEqual(0, otherCasterVisual.EndCount, "PruneStale must not cancel another caster's session");
