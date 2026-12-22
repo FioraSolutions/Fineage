@@ -1,22 +1,17 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// EditMode coverage for DeepSeek R1 audit fixes: pending death arming and deferred skill explode SFX.
+/// EditMode coverage for DeepSeek R1 audit fixes: projectile-only death deferral and deferred skill explode SFX.
 /// </summary>
 public sealed class SkillCastAuditFixesEditModeTests
 {
     const int CasterId = 940001;
     const int TargetId = 940002;
-
-    static readonly MethodInfo ArmSkillHitForTargetedCast = typeof(EntityActionSkill).GetMethod(
-        "ArmSkillHitForTargetedCast",
-        BindingFlags.Static | BindingFlags.NonPublic);
 
     readonly List<(float delay, Action action)> _delayed = new List<(float, Action)>();
     Action<float, Action> _previousDelayed;
@@ -81,21 +76,23 @@ public sealed class SkillCastAuditFixesEditModeTests
     }
 
     [Test]
-    public void ArmSkillHitForTargetedCast_skips_dead_target()
+    public void Targeted_cast_never_defers_death_without_inbound_projectile_live_or_dead()
     {
-        Assert.NotNull(ArmSkillHitForTargetedCast, "ArmSkillHitForTargetedCast must exist");
+        // The unified skill-hit flow has no per-cast arming timer: Die is deferred only while a projectile the client
+        // really spawned is still flying at the entity (EntityActionPendingDeath.ShouldDefer -> HasInboundToward).
+        Assert.IsNull(typeof(EntityActionPendingDeath).GetMethod("ArmSkillHit"), "cast-time death arming must stay removed");
         MagicSkillUseDto magic = Use(3, 1500, TargetId);
+        Assert.AreEqual(TargetId, magic.TargetId);
 
-        ArmSkillHitForTargetedCast.Invoke(null, new object[] { _caster, magic, _target });
-        Assert.IsTrue(EntityActionPendingDeath.ShouldDefer(_target), "live target arms death deferral");
-
-        EntityActionPendingDeath.Flush(_target);
+        Assert.IsFalse(EntityActionPendingDeath.ShouldDefer(_target), "live target without projectile must not defer");
+        Assert.IsFalse(EntityActionPendingDeath.HasQueued(_target));
 
         _target.Status.SetHp(0);
         Assert.IsTrue(_target.IsDead());
 
-        ArmSkillHitForTargetedCast.Invoke(null, new object[] { _caster, magic, _target });
-        Assert.IsFalse(EntityActionPendingDeath.ShouldDefer(_target), "dead target must not be armed");
+        Assert.IsFalse(EntityActionPendingDeath.ShouldDefer(_target), "dead target must not defer");
+        EntityActionPendingDeath.Flush(_target);
+        Assert.IsFalse(EntityActionPendingDeath.HasQueued(_target), "dead target must not hold a queued death");
     }
 
     [Test]
