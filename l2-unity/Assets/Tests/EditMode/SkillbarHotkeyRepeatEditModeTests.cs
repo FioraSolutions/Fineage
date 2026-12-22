@@ -274,4 +274,30 @@ public sealed class SkillbarHotkeyRepeatEditModeTests
         Assert.AreEqual(0, tracker.DroppedOldestCount);
         Assert.AreEqual(0, tracker.PendingCount);
     }
+
+    [Test]
+    public void Accept_for_overflow_dropped_request_is_absorbed_and_next_reject_matches_live_request()
+    {
+        var tracker = new SkillActivationRejectionTracker();
+        for (int i = 0; i < SkillActivationRejectionTracker.MaxPendingAttempts; i++)
+            tracker.OnRequested(7);
+        tracker.OnRequested(8);
+        Assert.AreEqual(1, tracker.DroppedOldestCount);
+        Assert.AreEqual(SkillActivationRejectionTracker.MaxPendingAttempts, tracker.PendingCount);
+
+        // Server accepts the dropped (oldest) request: absorbed, live queue untouched.
+        tracker.OnAccepted(7);
+        Assert.AreEqual(0, tracker.DroppedOldestCount);
+        Assert.AreEqual(SkillActivationRejectionTracker.MaxPendingAttempts, tracker.PendingCount);
+
+        // Next reject belongs to the oldest live request: not swallowed, not shifted.
+        Assert.IsTrue(tracker.TryConsumeRejection("skill_reuse", out int rejectedId, out bool isLatest));
+        Assert.AreEqual(7, rejectedId);
+        Assert.IsFalse(isLatest);
+        while (tracker.PendingCount > 1)
+            Assert.IsTrue(tracker.TryConsumeRejection("skill_reuse", out _));
+        Assert.IsTrue(tracker.TryConsumeRejection("skill_reuse", out rejectedId, out isLatest));
+        Assert.AreEqual(8, rejectedId);
+        Assert.IsTrue(isLatest);
+    }
 }

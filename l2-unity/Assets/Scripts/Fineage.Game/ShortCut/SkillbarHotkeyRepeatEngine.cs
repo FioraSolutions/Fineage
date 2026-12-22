@@ -180,6 +180,13 @@ public sealed class SkillActivationRejectionTracker
     public void OnAccepted(int skillId)
     {
         ActiveSkillId = skillId;
+        // FIFO: the oldest outstanding request was evicted by the capacity bound; this accept answers it,
+        // so absorb it without touching the live queue.
+        if (_droppedOldestCount > 0)
+        {
+            _droppedOldestCount--;
+            return;
+        }
         // Drain up to and including the matching pending request (any older unanswered requests were
         // already superseded); if none matched (e.g. server-initiated cast), clear stale pending entries.
         bool matched = false;
