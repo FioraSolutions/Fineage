@@ -11,7 +11,7 @@ public partial class HitManager
     /// </summary>
     public void ArmRemoteMeleeHit(Entity attacker, Entity target, AttackDto dto)
     {
-        if (dto == null || !(attacker is MonsterEntity || attacker is UserEntity))
+        if (dto == null || !(attacker is MonsterEntity || attacker is NpcEntity || attacker is UserEntity))
             return;
         SchedulePacketHits(attacker, target, dto);
     }

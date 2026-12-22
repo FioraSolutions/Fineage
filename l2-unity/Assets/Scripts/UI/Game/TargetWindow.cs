@@ -59,6 +59,8 @@ public partial class TargetWindow : L2Window
             return true;
         if (identity.EntityType == EntityType.Player || identity.EntityType == EntityType.User)
             return true;
+        if (identity.EntityType == EntityType.Monster)
+            return false;
         return identity.IsHideHpBar;
     }
 }

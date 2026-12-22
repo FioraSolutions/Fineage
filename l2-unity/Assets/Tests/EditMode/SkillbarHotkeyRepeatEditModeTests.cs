@@ -162,4 +162,49 @@ public sealed class SkillbarHotkeyRepeatEditModeTests
         Assert.That(input, Does.Contain("SkillbarHeld"));
         Assert.That(input, Does.Contain("WasReleasedThisFrame"));
     }
+
+    [Test]
+    public void Rejected_skill_stops_hold_repeat_immediately_and_fresh_keypress_works()
+    {
+        var tracker = new SkillActivationRejectionTracker();
+        var state = default(SkillbarHotkeyRepeatEngine.SlotState);
+
+        // Initial keypress fires skill 7 (Sonic Storm)
+        Assert.IsTrue(SkillbarHotkeyRepeatEngine.Advance(ref state, Press(0.0), allowHoldRepeat: true, out bool first));
+        Assert.IsTrue(first);
+        tracker.OnRequested(7);
+
+        // Server rejects with skill_unsuitable_terms (not enough charges)
+        Assert.IsTrue(tracker.TryConsumeRejection("skill_unsuitable_terms", out int rejectedId));
+        Assert.AreEqual(7, rejectedId);
+        SkillbarHotkeyRepeatEngine.SuppressUntilRelease(ref state);
+
+        // Holding the key past initial delay + repeat interval must NOT repeat
+        double afterDelay = SkillbarHotkeyRepeatEngine.InitialHoldDelaySeconds + SkillbarHotkeyRepeatEngine.RepeatIntervalSeconds + 0.05;
+        Assert.IsFalse(SkillbarHotkeyRepeatEngine.Advance(ref state, Hold(afterDelay), allowHoldRepeat: true, out bool repeat));
+        Assert.IsFalse(repeat);
+
+        // Release and press again -> works immediately
+        var release = new SkillbarHotkeyRepeatEngine.FrameInput { ReleasedThisFrame = true, IsPressed = false, Now = afterDelay + 0.1 };
+        Assert.IsFalse(SkillbarHotkeyRepeatEngine.Advance(ref state, release, allowHoldRepeat: true, out _));
+        Assert.IsTrue(SkillbarHotkeyRepeatEngine.Advance(ref state, Press(afterDelay + 0.2), allowHoldRepeat: true, out bool fresh));
+        Assert.IsTrue(fresh);
+    }
+
+    [Test]
+    public void Late_rejection_after_new_cast_accepted_does_not_cancel_new_cast_and_unrelated_reject_ignored()
+    {
+        var tracker = new SkillActivationRejectionTracker();
+        tracker.OnRequested(7);
+        // Unrelated reject code must not consume the attempt
+        Assert.IsFalse(tracker.TryConsumeRejection("enchant_scroll_missing", out _));
+        Assert.IsTrue(tracker.AwaitingResponse);
+
+        // New skill 8 is accepted by server (MagicSkillUse arrived)
+        tracker.OnAccepted(8);
+        Assert.IsFalse(tracker.AwaitingResponse);
+
+        // Late skill_unsuitable_terms from earlier skill 7 must NOT cancel accepted skill 8
+        Assert.IsFalse(tracker.TryConsumeRejection("skill_unsuitable_terms", out _));
+    }
 }

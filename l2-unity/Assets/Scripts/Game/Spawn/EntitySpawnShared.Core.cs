@@ -30,14 +30,14 @@ public static partial class EntitySpawnShared
         if (npcName == null || npcgrp == null)
         {
             ReportUnresolved(
-                identity.NpcId,
+                identity,
                 "no entry in Npcgrp_Classic.txt / NpcName_Classic-eu.txt");
             return false;
         }
 
         if (NpcMeshless.IsMeshless(npcgrp.Mesh))
         {
-            ReportUnresolved(identity.NpcId, NpcMeshless.FormatError(npcgrp.ClassName, npcgrp.Mesh));
+            ReportUnresolved(identity, NpcMeshless.FormatError(npcgrp.ClassName, npcgrp.Mesh));
             return false;
         }
 
@@ -51,7 +51,7 @@ public static partial class EntitySpawnShared
             if (!resolved)
             {
                 ReportUnresolved(
-                    identity.NpcId,
+                    identity,
                     "mesh '" + npcgrp.Mesh + "': " + ImportedMeshFolders.Describe(npcgrp.Mesh)
                     + " and no fallback mesh resolved");
                 return false;

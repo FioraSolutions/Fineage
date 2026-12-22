@@ -358,17 +358,39 @@ public static partial class L2AnimClipPipeline
     public static bool ShouldLoopNpcLocomotion(string clipName) =>
         ShouldLoopCreatureLocomotion(clipName);
 
+    /// <summary>Shared classifier: death-wait corpse loop (must be checked BEFORE <see cref="IsDeathSequence"/>).</summary>
+    public static bool IsDeathWaitSequence(string clipName)
+    {
+        if (string.IsNullOrEmpty(clipName))
+            return false;
+        string sequence = InterludeAnimClipNameParse.AnimTweenSequenceFromClipName(clipName);
+        return !string.IsNullOrEmpty(sequence) && sequence.ToLowerInvariant().Contains("deathwait");
+    }
+
+    /// <summary>Shared classifier: one-shot death fall clip (excludes <see cref="IsDeathWaitSequence"/>).</summary>
+    public static bool IsDeathSequence(string clipName)
+    {
+        if (IsDeathWaitSequence(clipName))
+            return false;
+        if (string.IsNullOrEmpty(clipName))
+            return false;
+        string sequence = InterludeAnimClipNameParse.AnimTweenSequenceFromClipName(clipName);
+        return !string.IsNullOrEmpty(sequence) && sequence.ToLowerInvariant().Contains("death");
+    }
+
     public static bool ShouldLoopCreatureLocomotion(string clipName)
     {
         if (string.IsNullOrEmpty(clipName))
+            return false;
+        if (IsDeathWaitSequence(clipName))
+            return true;
+        if (IsDeathSequence(clipName))
             return false;
         string sequence = InterludeAnimClipNameParse.AnimTweenSequenceFromClipName(clipName);
         if (string.IsNullOrEmpty(sequence))
             return false;
         string n = sequence.ToLowerInvariant();
         if (n.Contains("spwait") || n.Contains("social") || n.Contains("atk01"))
-            return false;
-        if (n.Contains("death") && !n.Contains("deathwait") && !n.Contains("atkwait"))
             return false;
         return n.Contains("wait") || n.Contains("walk") || n.Contains("run") || n.Contains("swim");
     }
@@ -468,6 +490,7 @@ public static partial class L2AnimClipPipeline
             "Assets/Resources/Data/Animations/LineageNPCs",
             "Assets/Resources/Data/Animations/LineageNPCs2",
             "Assets/Resources/Data/Animations/LineageNPCs4",
+            "Assets/Resources/Data/Animations/LineageNPCsEV",
         };
         string[] guids = AssetDatabase.FindAssets("t:AnimationClip", folders);
         int changed = 0;

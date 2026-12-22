@@ -43,13 +43,15 @@ public sealed partial class MonsterSpawner
         EntitySpawnShared.SanitizeCharacterControllerStepOffset(npcGo);
         EntitySpawnShared.DisableLegacyPositionSync(npcGo);
 
+        NetworkAnimationController animationController = null;
         return EntitySpawnShared.FinalizeNpcSpawnAfterInit(
             npcGo,
             identity,
             npc,
-            () => InitMonster(npc, request.Npcgrp, npcGo, world, _gravity),
+            () => animationController = InitMonster(npc, request.Npcgrp, npcGo, _gravity),
             entity =>
             {
+                EntitySpawnShared.RegisterAnimation(world, entity.Identity.Id, animationController, entity);
                 PetSummonRise.TryBegin(entity);
                 _deco.Start(entity);
                 // CharInfoSpeedLog.LogNpcPacket(npc, "OnNpcInfo spawn");

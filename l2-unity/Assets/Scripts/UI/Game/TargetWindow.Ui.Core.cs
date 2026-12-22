@@ -39,6 +39,12 @@ public partial class TargetWindow : L2Window
         _propertiesRow = GetElementById("NpcInfo");
         _expandButton = GetElementById("ExpandBtn") as Button;
 
+        // Keep foreground controls above layout-injected SmallWnd/SmallWindow2 plates and left rail.
+        _nameLabel?.BringToFront();
+        _HPBarBG?.BringToFront();
+        closeBtnHandle?.BringToFront();
+        _effectsRow?.BringToFront();
+
         if (_expandButton != null)
         {
             _expandButton.AddManipulator(new ButtonClickSoundManipulator(_expandButton));

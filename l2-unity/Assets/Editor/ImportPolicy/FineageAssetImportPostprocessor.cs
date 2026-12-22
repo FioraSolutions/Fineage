@@ -93,6 +93,28 @@ public sealed class FineageAssetImportPostprocessor : AssetPostprocessor
         foreach (string path in importedAssets)
         {
             string normalized = path.Replace('\\', '/');
+            if (normalized.EndsWith(".anim", StringComparison.OrdinalIgnoreCase)
+                && (normalized.StartsWith("Assets/Resources/Data/Animations/LineageNPCs", StringComparison.OrdinalIgnoreCase)
+                    || normalized.StartsWith("Assets/Resources/Data/Animations/LineageMonsters", StringComparison.OrdinalIgnoreCase)))
+            {
+                AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(normalized);
+                if (clip != null)
+                {
+                    if (L2AnimClipPipeline.IsDeathWaitSequence(clip.name))
+                    {
+                        AnimationClipSettings st = AnimationUtility.GetAnimationClipSettings(clip);
+                        if (!st.loopTime)
+                            L2AnimClipPipeline.ApplyStandardLoopSettings(clip, true);
+                    }
+                    else if (L2AnimClipPipeline.IsDeathSequence(clip.name))
+                    {
+                        AnimationClipSettings st = AnimationUtility.GetAnimationClipSettings(clip);
+                        if (st.loopTime)
+                            L2AnimClipPipeline.ApplyStandardLoopSettings(clip, false);
+                    }
+                }
+                continue;
+            }
             if (!normalized.EndsWith(".png") && !normalized.EndsWith(".jpg") && !normalized.EndsWith(".jpeg")
                 && !normalized.EndsWith(".tga") && !normalized.EndsWith(".psd"))
                 continue;

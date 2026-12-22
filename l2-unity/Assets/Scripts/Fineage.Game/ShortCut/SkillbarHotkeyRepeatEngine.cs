@@ -17,9 +17,20 @@ public static class SkillbarHotkeyRepeatEngine
     public struct SlotState
     {
         public bool Active;
+        public bool SuppressedUntilRelease;
         public double HoldStartTime;
         public double LastTriggerTime;
         public int ModifierFingerprint;
+    }
+
+    /// <summary>
+    /// Stops hold-repeat for a currently held slot until the player releases the key.
+    /// A fresh keypress after release fires immediately.
+    /// </summary>
+    public static void SuppressUntilRelease(ref SlotState state)
+    {
+        if (state.Active)
+            state.SuppressedUntilRelease = true;
     }
 
     public struct FrameInput
@@ -55,6 +66,7 @@ public static class SkillbarHotkeyRepeatEngine
         if (input.PressedThisFrame)
         {
             state.Active = true;
+            state.SuppressedUntilRelease = false;
             state.HoldStartTime = input.Now;
             state.LastTriggerTime = input.Now;
             state.ModifierFingerprint = input.ModifierFingerprint;
@@ -62,7 +74,7 @@ public static class SkillbarHotkeyRepeatEngine
             return true;
         }
 
-        if (!state.Active)
+        if (!state.Active || state.SuppressedUntilRelease)
             return false;
 
         if (input.ModifierFingerprint != state.ModifierFingerprint)
@@ -89,4 +101,73 @@ public static class SkillbarHotkeyRepeatGate
 {
     public static bool IsSuppressed(bool applicationFocused, bool chatOpen, bool textInputFocused) =>
         !applicationFocused || chatOpen || textInputFocused;
+}
+
+/// <summary>
+/// Correlates an active local skill activation attempt with explicit server skill-rejection codes
+/// (Fineage.Protocol.SkillProtocol) so a rejected skill stops hold-repeat immediately without letting
+/// a late rejection cancel a newer accepted cast or reacting to unrelated messages.
+/// </summary>
+public sealed class SkillActivationRejectionTracker
+{
+    public int ActiveSkillId { get; private set; }
+    public int AttemptGeneration { get; private set; }
+    public bool AwaitingResponse { get; private set; }
+
+    public static bool IsSkillRejectionCode(string code)
+    {
+        if (string.IsNullOrEmpty(code))
+            return false;
+        switch (code)
+        {
+            case "skill_unknown":
+            case "skill_passive":
+            case "skill_reuse":
+            case "skill_mp":
+            case "skill_hp":
+            case "not_enough_items":
+            case "skill_target":
+            case "skill_range":
+            case "skill_dead":
+            case "skill_muted":
+            case "skill_no_combat":
+            case "skill_effect":
+            case "skill_unsuitable_terms":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public int OnRequested(int skillId)
+    {
+        AttemptGeneration++;
+        ActiveSkillId = skillId;
+        AwaitingResponse = true;
+        return AttemptGeneration;
+    }
+
+    public void OnAccepted(int skillId)
+    {
+        AttemptGeneration++;
+        ActiveSkillId = skillId;
+        AwaitingResponse = false;
+    }
+
+    public bool TryConsumeRejection(string code, out int rejectedSkillId)
+    {
+        rejectedSkillId = 0;
+        if (!AwaitingResponse || !IsSkillRejectionCode(code))
+            return false;
+        rejectedSkillId = ActiveSkillId;
+        AwaitingResponse = false;
+        return true;
+    }
+
+    public void Reset()
+    {
+        ActiveSkillId = 0;
+        AttemptGeneration = 0;
+        AwaitingResponse = false;
+    }
 }

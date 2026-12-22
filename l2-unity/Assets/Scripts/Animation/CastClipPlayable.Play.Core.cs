@@ -29,6 +29,7 @@ public sealed partial class CastClipPlayable
             return false;
         }
 
+        PreemptActivePlaybackIfNeeded();
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlay phase=" + phaseTriggerName);
         SkillAnimationResolver.SetActiveSkill(_castData.SkillId);
@@ -100,6 +101,7 @@ public sealed partial class CastClipPlayable
             Bind(_owner, _animator);
         if (!IsGraphAlive || clip == null)
             return false;
+        PreemptActivePlaybackIfNeeded();
         if (_clipPlayable.IsValid())
         {
             _mixer.DisconnectInput(1);

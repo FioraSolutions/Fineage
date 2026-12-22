@@ -27,10 +27,12 @@ public sealed partial class CastClipPlayable
         // Pooled NPCs bind while inactive during InitializeNpcAnimation; skip inactive Animator API calls (#2599).
         bool canSampleAnimator = animator.isActiveAndEnabled;
         AnimatorStateInfo playing = default;
+        LayerTransition transition = default;
         ParameterSample[] saved = null;
         if (canSampleAnimator)
         {
             playing = animator.GetCurrentAnimatorStateInfo(0);
+            transition = LayerTransition.Capture(animator, playing);
             AnimatorControllerParameter[] parameters = animator.parameters;
             saved = new ParameterSample[parameters.Length];
             for (int i = 0; i < parameters.Length; i++)
@@ -80,6 +82,10 @@ public sealed partial class CastClipPlayable
         {
             animator.Play(playing.fullPathHash, 0, playing.normalizedTime);
             animator.Update(0f);
+            // Rebind dropped the layer's transition: a state request of this frame (not evaluated yet) wins, else the
+            // transition that was already running resumes where it was.
+            if (owner.ReissueStateRequestOfThisFrame(animator) || transition.Restore(animator))
+                animator.Update(0f);
         }
 
         _graph = PlayableGraph.Create(animator.name + ".CastClip");
@@ -116,5 +122,49 @@ public sealed partial class CastClipPlayable
         public float floatValue;
         public int intValue;
         public bool boolValue;
+    }
+
+    /// <summary>Base-layer transition in flight: next state, time left of the blend, and where the next state is.</summary>
+    readonly struct LayerTransition
+    {
+        readonly bool _active;
+        readonly int _nextHash;
+        readonly float _remainingSeconds;
+        readonly float _nextOffsetSeconds;
+
+        LayerTransition(int nextHash, float remainingSeconds, float nextOffsetSeconds)
+        {
+            _active = true;
+            _nextHash = nextHash;
+            _remainingSeconds = remainingSeconds;
+            _nextOffsetSeconds = nextOffsetSeconds;
+        }
+
+        public static LayerTransition Capture(Animator animator, AnimatorStateInfo current)
+        {
+            if (animator == null || !animator.IsInTransition(0))
+                return default;
+            AnimatorStateInfo next = animator.GetNextAnimatorStateInfo(0);
+            AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+            float total = info.durationUnit == DurationUnit.Fixed ? info.duration : info.duration * current.length;
+            float remaining = Mathf.Max(0f, total * (1f - info.normalizedTime));
+            return new LayerTransition(next.fullPathHash, remaining, next.normalizedTime * next.length);
+        }
+
+        public bool Restore(Animator animator)
+        {
+            if (!_active || animator == null)
+                return false;
+            animator.CrossFadeInFixedTime(_nextHash, _remainingSeconds, 0, _nextOffsetSeconds);
+            return true;
+        }
+
+        public bool Restore(AnimatorControllerPlayable playable)
+        {
+            if (!_active || !playable.IsValid())
+                return false;
+            playable.CrossFadeInFixedTime(_nextHash, _remainingSeconds, 0, _nextOffsetSeconds);
+            return true;
+        }
     }
 }
