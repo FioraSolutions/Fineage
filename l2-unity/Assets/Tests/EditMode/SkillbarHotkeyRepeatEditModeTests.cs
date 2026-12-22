@@ -240,4 +240,38 @@ public sealed class SkillbarHotkeyRepeatEditModeTests
         Assert.AreEqual(0, tracker.PendingCount);
         Assert.IsFalse(tracker.AwaitingResponse);
     }
+
+    [Test]
+    public void Older_accept_then_latest_rejection_resets_stale_skill_state()
+    {
+        var tracker = new SkillActivationRejectionTracker();
+        tracker.OnRequested(7);
+        tracker.OnRequested(8);
+        tracker.OnAccepted(7);
+        Assert.AreEqual(2, tracker.AttemptGeneration, "accept must not bump the request generation");
+
+        Assert.IsTrue(tracker.TryConsumeRejection("skill_unsuitable_terms", out int rejectedId, out bool isLatest));
+        Assert.AreEqual(8, rejectedId);
+        Assert.IsTrue(isLatest, "skill 8 is the latest request, so its reject must reset stale skill state");
+        Assert.IsFalse(tracker.AwaitingResponse);
+    }
+
+    [Test]
+    public void Overflowed_requests_consume_rejects_as_uncorrelatable_without_matching_newer_skill()
+    {
+        var tracker = new SkillActivationRejectionTracker();
+        for (int i = 0; i < SkillActivationRejectionTracker.MaxPendingAttempts; i++)
+            tracker.OnRequested(7);
+        tracker.OnRequested(8);
+        Assert.AreEqual(1, tracker.DroppedOldestCount);
+
+        Assert.IsFalse(tracker.TryConsumeRejection("skill_unsuitable_terms", out _), "the dropped request's reject is not correlatable");
+        Assert.AreEqual(0, tracker.DroppedOldestCount);
+        Assert.IsTrue(tracker.TryConsumeRejection("skill_unsuitable_terms", out int rejectedId));
+        Assert.AreEqual(7, rejectedId);
+
+        tracker.Reset();
+        Assert.AreEqual(0, tracker.DroppedOldestCount);
+        Assert.AreEqual(0, tracker.PendingCount);
+    }
 }

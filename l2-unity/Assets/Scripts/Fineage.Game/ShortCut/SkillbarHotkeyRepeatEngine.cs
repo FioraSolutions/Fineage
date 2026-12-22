@@ -128,8 +128,14 @@ public sealed class SkillActivationRejectionTracker
     readonly System.Collections.Generic.Queue<PendingAttempt> _pending =
         new System.Collections.Generic.Queue<PendingAttempt>(MaxPendingAttempts);
 
+    // Requests evicted by the capacity bound: their Rejects may still arrive and are consumed first as
+    // uncorrelatable, so they can never shift the queue onto a newer live attempt.
+    int _droppedOldestCount;
+
     public int ActiveSkillId { get; private set; }
+    /// <summary>Generation of the latest outgoing request; incremented only by <see cref="OnRequested"/>.</summary>
     public int AttemptGeneration { get; private set; }
+    public int DroppedOldestCount => _droppedOldestCount;
     public int PendingCount => _pending.Count;
     public bool AwaitingResponse => _pending.Count > 0;
 
@@ -163,14 +169,16 @@ public sealed class SkillActivationRejectionTracker
         AttemptGeneration++;
         ActiveSkillId = skillId;
         while (_pending.Count >= MaxPendingAttempts)
+        {
             _pending.Dequeue();
+            _droppedOldestCount++;
+        }
         _pending.Enqueue(new PendingAttempt(skillId, AttemptGeneration));
         return AttemptGeneration;
     }
 
     public void OnAccepted(int skillId)
     {
-        AttemptGeneration++;
         ActiveSkillId = skillId;
         // Drain up to and including the matching pending request (any older unanswered requests were
         // already superseded); if none matched (e.g. server-initiated cast), clear stale pending entries.
@@ -187,6 +195,8 @@ public sealed class SkillActivationRejectionTracker
         }
         if (!matched)
             _pending.Clear();
+        if (_pending.Count == 0)
+            _droppedOldestCount = 0;
     }
 
     public bool TryConsumeRejection(string code, out int rejectedSkillId) =>
@@ -196,7 +206,14 @@ public sealed class SkillActivationRejectionTracker
     {
         rejectedSkillId = 0;
         isLatestAttempt = false;
-        if (_pending.Count == 0 || !IsSkillRejectionCode(code))
+        if (!IsSkillRejectionCode(code))
+            return false;
+        if (_droppedOldestCount > 0)
+        {
+            _droppedOldestCount--;
+            return false;
+        }
+        if (_pending.Count == 0)
             return false;
         PendingAttempt oldest = _pending.Dequeue();
         rejectedSkillId = oldest.SkillId;
@@ -207,6 +224,7 @@ public sealed class SkillActivationRejectionTracker
     public void Reset()
     {
         _pending.Clear();
+        _droppedOldestCount = 0;
         ActiveSkillId = 0;
         AttemptGeneration = 0;
     }
