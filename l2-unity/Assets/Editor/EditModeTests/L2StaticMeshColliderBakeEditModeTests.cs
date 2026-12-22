@@ -400,63 +400,73 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
         int checkedPlacements = 0;
         int missingSolid = 0;
         var report = new System.Text.StringBuilder();
+        var solidByMaterial = new System.Collections.Generic.Dictionary<Material, bool>();
+        int unwalkableLayer = LayerMask.NameToLayer("Unwalkable");
 
-        foreach (string tileDir in Directory.GetDirectories(mapsAbs))
+        bool prevIgnore = UnityEngine.TestTools.LogAssert.ignoreFailingMessages;
+        UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+        try
         {
-            string tile = Path.GetFileName(tileDir);
-            string prefabPath = "Assets/Resources/Data/Maps/" + tile + "/StaticMeshes.prefab";
-            if (!File.Exists(Path.Combine(Path.GetDirectoryName(Application.dataPath), prefabPath)))
-                continue;
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            Assert.IsNotNull(prefab, prefabPath);
-
-            foreach (MeshFilter mf in prefab.GetComponentsInChildren<MeshFilter>(true))
+            foreach (string tileDir in Directory.GetDirectories(mapsAbs))
             {
-                if (mf == null || mf.sharedMesh == null)
+                string tile = Path.GetFileName(tileDir);
+                string prefabPath = "Assets/Resources/Data/Maps/" + tile + "/StaticMeshes.prefab";
+                if (!File.Exists(Path.Combine(Path.GetDirectoryName(Application.dataPath), prefabPath)))
                     continue;
-                if (L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
-                    continue;
-                if (mf.gameObject.layer == LayerMask.NameToLayer("Unwalkable")
-                    || mf.gameObject.name.StartsWith("speaking_tree_s.", System.StringComparison.Ordinal))
-                    continue;
-                var flags = mf.GetComponent<L2InterludeStaticMeshActorCollision>();
-                if (flags == null || !flags.WantsMeshCollider)
-                    continue;
-                MeshRenderer mr = mf.GetComponent<MeshRenderer>();
-                if (mr == null)
-                    continue;
-                Material[] mats = mr.sharedMaterials;
-                if (mats == null || mats.Length != mf.sharedMesh.subMeshCount)
-                    continue;
-                bool anyNull = false;
-                bool anySolid = false;
-                for (int i = 0; i < mats.Length; i++)
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                Assert.IsNotNull(prefab, prefabPath);
+
+                foreach (MeshFilter mf in prefab.GetComponentsInChildren<MeshFilter>(true))
                 {
-                    if (mats[i] == null) { anyNull = true; break; }
-                    bool prevIgnore = UnityEngine.TestTools.LogAssert.ignoreFailingMessages;
-                    UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
-                    try
+                    if (mf == null || mf.sharedMesh == null)
+                        continue;
+                    if (L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
+                        continue;
+                    if (mf.gameObject.layer == unwalkableLayer
+                        || mf.gameObject.name.StartsWith("speaking_tree_s.", System.StringComparison.Ordinal))
+                        continue;
+                    var flags = mf.GetComponent<L2InterludeStaticMeshActorCollision>();
+                    if (flags == null || !flags.WantsMeshCollider)
+                        continue;
+                    MeshRenderer mr = mf.GetComponent<MeshRenderer>();
+                    if (mr == null)
+                        continue;
+                    Material[] mats = mr.sharedMaterials;
+                    if (mats == null || mats.Length != mf.sharedMesh.subMeshCount)
+                        continue;
+                    bool anyNull = false;
+                    bool anySolid = false;
+                    for (int i = 0; i < mats.Length; i++)
                     {
-                        if (L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(mats[i]))
+                        Material mat = mats[i];
+                        if (mat == null) { anyNull = true; break; }
+                        if (anySolid)
+                            continue;
+                        if (!solidByMaterial.TryGetValue(mat, out bool blocks))
+                        {
+                            blocks = L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(mat);
+                            solidByMaterial[mat] = blocks;
+                        }
+                        if (blocks)
                             anySolid = true;
                     }
-                    finally
+                    if (anyNull || !anySolid)
+                        continue;
+
+                    checkedPlacements++;
+                    MeshCollider mc = mf.GetComponent<MeshCollider>();
+                    if (mc == null || !mc.enabled || mc.sharedMesh == null)
                     {
-                        UnityEngine.TestTools.LogAssert.ignoreFailingMessages = prevIgnore;
+                        missingSolid++;
+                        if (missingSolid <= 25)
+                            report.AppendLine(prefabPath + " -> " + mf.gameObject.name);
                     }
                 }
-                if (anyNull || !anySolid)
-                    continue;
-
-                checkedPlacements++;
-                MeshCollider mc = mf.GetComponent<MeshCollider>();
-                if (mc == null || !mc.enabled || mc.sharedMesh == null)
-                {
-                    missingSolid++;
-                    if (missingSolid <= 25)
-                        report.AppendLine(prefabPath + " -> " + mf.gameObject.name);
-                }
             }
+        }
+        finally
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = prevIgnore;
         }
 
         Assert.Greater(checkedPlacements, 0, "no solid StaticMesh placements found");

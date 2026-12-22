@@ -19,14 +19,14 @@ public sealed class SkillCastResourceRegistry : ISkillCastResourceRegistry
         public bool Active;
     }
 
-    readonly Dictionary<ulong, Lease> _byGeneration = new Dictionary<ulong, Lease>();
+    readonly Dictionary<SkillCastId, Lease> _byCast = new Dictionary<SkillCastId, Lease>();
 
     public int ActiveCount
     {
         get
         {
             int count = 0;
-            foreach (Lease lease in _byGeneration.Values)
+            foreach (Lease lease in _byCast.Values)
             {
                 if (lease.Active)
                     count++;
@@ -36,11 +36,11 @@ public sealed class SkillCastResourceRegistry : ISkillCastResourceRegistry
     }
 
     public bool IsHeld(in SkillCastId castId) =>
-        _byGeneration.TryGetValue(castId.Generation, out Lease lease) && lease.Active && lease.CastId.Equals(castId);
+        _byCast.TryGetValue(castId, out Lease lease) && lease.Active;
 
     public void Acquire(SkillCastId castId, EntityHandle pawn, int castTimeMs, AnimChannel.Kind channel, MagicSkillUseDto magic)
     {
-        if (_byGeneration.TryGetValue(castId.Generation, out Lease existing) && existing.Active)
+        if (_byCast.TryGetValue(castId, out Lease existing) && existing.Active)
         {
             throw new InvalidOperationException(
                 "[SkillCastResources] cast " + castId + " already holds a lease (generation reuse)");
@@ -50,7 +50,7 @@ public sealed class SkillCastResourceRegistry : ISkillCastResourceRegistry
         AnimChannel.Handle handle = AnimChannel.Begin(channel, pawn);
         if (magic != null)
             magic.BindCastHold(handle);
-        _byGeneration[castId.Generation] = new Lease
+        _byCast[castId] = new Lease
         {
             CastId = castId,
             Channel = channel,
@@ -61,9 +61,7 @@ public sealed class SkillCastResourceRegistry : ISkillCastResourceRegistry
 
     public void Release(SkillCastId castId)
     {
-        if (!_byGeneration.TryGetValue(castId.Generation, out Lease lease) || !lease.Active)
-            return;
-        if (!lease.CastId.Equals(castId))
+        if (!_byCast.TryGetValue(castId, out Lease lease) || !lease.Active)
             return;
 
         lease.Active = false;
@@ -73,26 +71,26 @@ public sealed class SkillCastResourceRegistry : ISkillCastResourceRegistry
 
     public void ReleaseAllForCaster(int casterObjectId, ulong maxGenerationInclusive)
     {
-        var remove = new List<ulong>();
-        foreach (KeyValuePair<ulong, Lease> pair in _byGeneration)
+        var remove = new List<SkillCastId>();
+        foreach (KeyValuePair<SkillCastId, Lease> pair in _byCast)
         {
             Lease lease = pair.Value;
             if (!lease.Active)
                 continue;
-            if (lease.CastId.CasterObjectId != casterObjectId)
+            if (pair.Key.CasterObjectId != casterObjectId)
                 continue;
-            if (pair.Key > maxGenerationInclusive)
+            if (pair.Key.Generation > maxGenerationInclusive)
                 continue;
-            Release(lease.CastId);
+            Release(pair.Key);
             remove.Add(pair.Key);
         }
-        foreach (ulong gen in remove)
-            _byGeneration.Remove(gen);
+        foreach (SkillCastId id in remove)
+            _byCast.Remove(id);
     }
 
     public void Clear()
     {
-        foreach (Lease lease in _byGeneration.Values)
+        foreach (Lease lease in _byCast.Values)
         {
             if (!lease.Active)
                 continue;
@@ -100,6 +98,6 @@ public sealed class SkillCastResourceRegistry : ISkillCastResourceRegistry
             CastLease.End(lease.CastId.CasterObjectId);
             lease.Active = false;
         }
-        _byGeneration.Clear();
+        _byCast.Clear();
     }
 }

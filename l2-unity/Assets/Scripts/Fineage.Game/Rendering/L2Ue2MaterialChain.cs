@@ -761,15 +761,24 @@ public static class L2Ue2MaterialChain
     static Slot ResolveEnv(Ctx ctx, Dictionary<string, string> props)
     {
         Slot slot = Child(ctx, props, "TexEnvMap");
-        if (!props.TryGetValue("EnvMapType", out string raw) || !TryEnum(raw, "EM_", out int envType, out string envName))
+        // Engine.u/TexEnvMap.uc defaultproperties: EnvMapType=1 (EM_CameraSpace).
+        int envType;
+        if (!props.TryGetValue("EnvMapType", out string raw))
         {
-            Error(ctx.Eval, ctx.Root, "TexEnvMap", "property EnvMapType missing");
-            return slot;
+            envType = 1;
         }
-        if (envName != "EM_WorldSpace" && envName != "EM_CameraSpace" && envName != "EM_Sphere")
+        else
         {
-            Error(ctx.Eval, ctx.Root, "TexEnvMap", "property EnvMapType '" + envName + "' unknown");
-            return slot;
+            if (!TryEnum(raw, "EM_", out envType, out string envName))
+            {
+                Error(ctx.Eval, ctx.Root, "TexEnvMap", "property EnvMapType invalid");
+                return slot;
+            }
+            if (envName != "EM_WorldSpace" && envName != "EM_CameraSpace" && envName != "EM_Sphere" && envName != "EM_SphereMap")
+            {
+                Error(ctx.Eval, ctx.Root, "TexEnvMap", "property EnvMapType '" + envName + "' unknown");
+                return slot;
+            }
         }
         slot.IsEnv = true;
         slot.EnvType = envType;
