@@ -217,6 +217,11 @@ public sealed class NpcAnimCatalogEditModeTests
         foreach (string guid in guids)
         {
             string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+            // Runtime NPC controllers bind the extracted .anim clips; embedded FBX takes are unused
+            // and out of FineageAssetImportPostprocessor's loop policy (.anim only). LoadAssetAtPath on
+            // an .fbx returns an arbitrary first take, so checking it tests nothing real.
+            if (!path.EndsWith(".anim", System.StringComparison.OrdinalIgnoreCase))
+                continue;
             AnimationClip clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
             if (clip == null)
                 continue;
