@@ -75,23 +75,6 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         return TryBuildPrefab(fbxPath, prefabPath, meshName, texMap);
     }
 
-    static Mesh EnsureVolumetricSourceMesh(Mesh source, string fbxPath)
-    {
-        WeaponMeshTopology.Report report = WeaponMeshTopology.Analyze(source, source.name);
-        if (!report.IsDegenerate)
-            return source;
-        Mesh fixedMesh = WeaponMeshTopology.BuildSolidifiedMesh(source);
-        if (fixedMesh == null)
-            return source;
-        Debug.LogWarning(
-            "[L2WeaponPrefabBuilder] weapon FBX '"
-            + fbxPath
-            + "' is single-sided ("
-            + report.FailureReason
-            + "). Using in-editor solidify; rebake with tools/interlude/weapon_mesh_solidify.py --fix");
-        return fixedMesh;
-    }
-
     public static int BuildMissingPrefabs()
     {
         if (!AssetDatabase.IsValidFolder(ModelsFolder) || !AssetDatabase.IsValidFolder(PrefabFolder))
@@ -141,7 +124,7 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             return false;
         }
 
-        Mesh weaponMesh = EnsureVolumetricSourceMesh(srcFilter.sharedMesh, fbxPath);
+        Mesh weaponMesh = srcFilter.sharedMesh;
 
         GameObject go = new GameObject(name);
         MeshFilter mf = go.AddComponent<MeshFilter>();
@@ -308,11 +291,22 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
             // which reads as a mirror instead of the few polished edges Interlude
             // highlights. Only a texture with a real alpha ramp is a specularity mask;
             // everything else must use the luma fallback, which picks out bright metal.
-            mat.SetFloat("_SpecFromAlpha", TextureHasSpecularRamp(tex) ? 1f : 0f);
+            bool opaqueSpecularShader = L2ActorMaterialSetup.IsOriginalOpaqueSpecularShader(texStem);
+            bool hasSpecularRamp = TextureHasSpecularRamp(tex);
+            if (opaqueSpecularShader && tex != null && tex.isReadable && !hasSpecularRamp)
+            {
+                Debug.LogError("[WeaponMaterial] opaque SpecularityMask weapon texture '" + texStem
+                    + "' has no graded specular alpha (likely exported from *_ori DXT1 or RGB without alpha)");
+            }
+            mat.SetFloat("_SpecFromAlpha", (opaqueSpecularShader || hasSpecularRamp) ? 1f : 0f);
             mat.SetFloat("_ActorAlpha", 1f);
         }
 
-        if (!L2TwoSidedMaterials.TryGetProps(texStem, out _))
+        if (TryGetWeaponTwoSidedFlag(texStem, out bool weaponTwoSided))
+        {
+            L2TwoSidedMaterials.Apply(mat, weaponTwoSided, texStem);
+        }
+        else if (!L2TwoSidedMaterials.TryGetProps(texStem, out _))
         {
             Debug.LogError("[TwoSided] weapon material " + texStem
                 + " props missing; original TwoSided flag unknown (LineageWeapons material build)");
@@ -327,7 +321,9 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         // black padding, and the mesh UVs of the padding triangles sit outside every
         // island. Without the clip the padding draws as flat black, which is the band
         // and the loose diamonds around a dagger. AlphaRef 128 matches the mask.
-        if (!shield && TextureHasCoverageAlpha(tex))
+        // Opaque UE2 SpecularityMask shaders (e.g. claymore_t00_wp) store sharp specular masks
+        // in DXT3 alpha — never alpha-clip them even if the alpha distribution looks binary (#2499).
+        if (!shield && !L2ActorMaterialSetup.IsOriginalOpaqueSpecularShader(texStem) && TextureHasCoverageAlpha(tex))
         {
             mat.SetFloat("_AlphaClip", 1f);
             mat.SetFloat("_Cutoff", 0.498039216f);
@@ -431,6 +427,42 @@ public class L2WeaponPrefabBuilder : AssetPostprocessor
         mat.SetOverrideTag("RenderType", "TransparentCutout");
         mat.renderQueue = 2450;
         mat.doubleSidedGI = true;
+    }
+
+
+    const string WeaponTwoSidedTsvRelative = "Data/Meta/Materials/ue2-weapon-twosided.tsv";
+    static Dictionary<string, bool> _weaponTwoSidedMap;
+
+    /// <summary>
+    /// Authoritative TwoSided / bTwoSided flags from original Interlude LineageWeaponsTex.utx (#2547).
+    /// </summary>
+    public static bool TryGetWeaponTwoSidedFlag(string materialName, out bool twoSided)
+    {
+        twoSided = false;
+        if (string.IsNullOrEmpty(materialName))
+            return false;
+        if (_weaponTwoSidedMap == null)
+            _weaponTwoSidedMap = LoadWeaponTwoSidedMap();
+        return _weaponTwoSidedMap.TryGetValue(materialName, out twoSided);
+    }
+
+    static Dictionary<string, bool> LoadWeaponTwoSidedMap()
+    {
+        var map = new Dictionary<string, bool>(System.StringComparer.OrdinalIgnoreCase);
+        string full = Path.Combine(Application.streamingAssetsPath, WeaponTwoSidedTsvRelative);
+        if (!File.Exists(full))
+            return map;
+        foreach (string raw in File.ReadAllLines(full))
+        {
+            string line = raw.Trim();
+            if (string.IsNullOrEmpty(line) || line.StartsWith("#") || line.StartsWith("package	"))
+                continue;
+            string[] parts = line.Split('	');
+            if (parts.Length < 4)
+                continue;
+            map[parts[1].Trim()] = string.Equals(parts[3].Trim(), "true", System.StringComparison.OrdinalIgnoreCase);
+        }
+        return map;
     }
 
     static Dictionary<string, string> LoadTexMap()

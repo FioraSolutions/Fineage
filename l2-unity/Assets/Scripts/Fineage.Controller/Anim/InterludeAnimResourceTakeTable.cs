@@ -45,13 +45,85 @@ public static class InterludeAnimResourceTakeTable
         }
     }
 
+    public static string CatalogPath =>
+        Path.Combine(Application.streamingAssetsPath, RelativePath);
+
+    public static bool TryGetResourcesTakeName(
+        string meshAnim,
+        string animTweenSequence,
+        out string resourcesTake)
+    {
+        resourcesTake = null;
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(animTweenSequence))
+            return false;
+        return ByMeshSequence.TryGetValue(meshAnim + "\0" + animTweenSequence, out resourcesTake);
+    }
+
     public static string ResourcesTakeName(string meshAnim, string animTweenSequence)
     {
         EnsureLoaded();
         if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(animTweenSequence))
-            return animTweenSequence;
-        if (ByMeshSequence.TryGetValue(meshAnim + "\0" + animTweenSequence, out string take))
+        {
+            throw new InvalidOperationException(
+                "InterludeAnimResourceTake: empty meshAnim or animTweenSequence"
+                + " meshAnim=\"" + meshAnim + "\""
+                + " animTweenSequence=\"" + animTweenSequence + "\""
+                + " path=\"" + CatalogPath + "\"");
+        }
+
+        if (TryGetResourcesTakeName(meshAnim, animTweenSequence, out string take))
             return take;
-        return animTweenSequence;
+
+        throw new InvalidOperationException(
+            "InterludeAnimResourceTake: no catalog row"
+            + " meshAnim=\"" + meshAnim + "\""
+            + " animTweenSequence=\"" + animTweenSequence + "\""
+            + " path=\"" + CatalogPath + "\"");
     }
+
+    /// <summary>
+    /// True when the shipped take table lists weapon-suffixed override takes for this body/slot but no bare
+    /// ao_{slotStem}_{race} take (e.g. ShieldAtk_1HS_MFighter only). Other slots must not use weapon-suffixed fallback.
+    /// </summary>
+    public static bool PlayerOverrideSlotIsWeaponSuffixedOnly(string meshAnim, string slotStem, string race)
+    {
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(slotStem) || string.IsNullOrEmpty(race))
+            return false;
+
+        string bareTake = slotStem + "_" + race;
+        bool hasBare = false;
+        bool hasSuffixed = false;
+        foreach (KeyValuePair<string, string> kv in ByMeshSequence)
+        {
+            string[] parts = kv.Key.Split('\0');
+            if (parts.Length != 2 || !string.Equals(parts[0], meshAnim, StringComparison.OrdinalIgnoreCase))
+                continue;
+            string resourcesTake = kv.Value;
+            if (string.Equals(resourcesTake, bareTake, StringComparison.OrdinalIgnoreCase))
+            {
+                hasBare = true;
+                continue;
+            }
+
+            if (!resourcesTake.StartsWith(slotStem + "_", StringComparison.OrdinalIgnoreCase) ||
+                !resourcesTake.EndsWith("_" + race, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            string middle = resourcesTake.Substring(
+                slotStem.Length + 1,
+                resourcesTake.Length - slotStem.Length - 1 - race.Length - 1);
+            if (middle.Length > 0 && OverrideWeaponMiddleTokens.Contains(middle))
+                hasSuffixed = true;
+        }
+
+        return !hasBare && hasSuffixed;
+    }
+
+    static readonly HashSet<string> OverrideWeaponMiddleTokens =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "1HS", "2HS", "dual", "Dual", "bow", "Bow", "pole", "Pole", "hand", "Hand",
+        };
 }

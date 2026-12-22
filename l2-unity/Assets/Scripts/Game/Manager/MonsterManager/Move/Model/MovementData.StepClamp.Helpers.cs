@@ -14,13 +14,21 @@ public partial class MovementData
         }
         else
         {
-            dest = new Vector3(target.x, _entity.transform.position.y, target.z);
+            float serverY = PawnGroundReferenceY(_entity.transform.position.y);
+            dest = new Vector3(target.x, serverY, target.z);
+            dest = WorldPlacement.KeepOnBrushForPawn(dest, serverY);
         }
-        dest = GroundSnapHelper.SnapToGroundOrKeep(dest);
         if (_entity is UserEntity)
             EntitySpawnShared.ApplyGroundedTransform(_entity.gameObject, dest, _entity.transform.rotation);
         else
             _entity.transform.position = dest;
+
+        if (_entity.Identity != null && (_entity is MonsterEntity || _entity is NpcEntity))
+        {
+            IGravity gravity = GravityNpcPacketServices.Gravity;
+            gravity?.InvalidateRestingFloor(_entity.Identity.Id);
+        }
+
         SetEventToTypeEntity(_entity);
         EntitySpawnShared.LogStriderGait("arrived", _entity);
     }

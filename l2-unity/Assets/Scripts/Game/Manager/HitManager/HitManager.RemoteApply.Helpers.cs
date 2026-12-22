@@ -34,6 +34,15 @@ public partial class HitManager
                 PresentAllRows(pending, "arrow-not-released");
             return;
         }
+
+        string shotClip = pending.Playback != null
+            ? (!string.IsNullOrEmpty(pending.Playback.BoundSequence) ? pending.Playback.BoundSequence : pending.Playback.name)
+            : null;
+        CombatDiagHooks.OnAttackShot(
+            attacker,
+            pending.NextHitIndex,
+            shotClip);
+
         if (!PresentOnePacketHit(pending))
         {
             DropRemoteMeleeHit(attackerId);
@@ -101,6 +110,7 @@ public partial class HitManager
         if (!_remoteHits.TryGetValue(attackerId, out pending))
             return;
         _remoteHits.Remove(attackerId);
+        ReleaseDeferredHpOfSwing(pending);
     }
 
     void ClearRemoteMeleeHits()
@@ -112,6 +122,7 @@ public partial class HitManager
             DropRemoteMeleeHit(_remoteHitScratch[i]);
         _remoteHitScratch.Clear();
         _skillAwaitingRows.Clear();
+        DeferredTargetHp.ClearAll();
     }
 
     static bool IsBowWeapon(Entity attacker) => CombatStyleEntity.IsRanged(attacker);

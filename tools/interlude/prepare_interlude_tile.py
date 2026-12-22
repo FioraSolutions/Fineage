@@ -8,13 +8,14 @@ import json
 import re
 import shutil
 import struct
+import subprocess
+import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UNITY = REPO_ROOT / "l2-unity"
 MAPS = UNITY / "Assets/Resources/Data/Maps"
 TEXTURES = UNITY / "Assets/Resources/Data/Textures"
-
 
 def unreal_rotator(deg: float) -> int:
     return int(round(deg * 65536.0 / 360.0))
@@ -187,6 +188,12 @@ def build_terrain_info0(tile_id: str, meta: dict, tile_tex_pkg: str) -> str:
     lx, ly, lz = meta["location"]
     lines.append(f"Location=(X={lx:.6f},Y={ly:.6f},Z={lz:.6f})")
     lines.append("DrawScale=10.000000")
+    sectors = int(meta.get("sectors") or 0)
+    if sectors <= 0:
+        raise SystemExit(
+            f"ERROR {tile_id}: heightmap sector count missing; cannot write GeneratedSectorCounter"
+        )
+    lines.append(f"GeneratedSectorCounter={sectors}")
     return "\n".join(lines) + "\n"
 
 
@@ -201,6 +208,7 @@ def build_t3d(tile_id: str, terrain_info0: str, static_meshes: list[dict]) -> tu
             "EdgeTurnBitmap(",
             "Location=",
             "DrawScale=",
+            "GeneratedSectorCounter=",
         )):
             out.append("    " + line)
     out.append("End Actor")
@@ -250,6 +258,7 @@ OWNED_FIELDS = (
     "TerrainScale=",
     "Location=",
     "DrawScale=",
+    "GeneratedSectorCounter=",
 )
 
 # Of the owned fields, only these are ever inserted into a file that already exists: the bake
@@ -259,6 +268,7 @@ REQUIRED_FIELDS = (
     "TerrainMap=",
     "TerrainScale=",
     "Location=",
+    "GeneratedSectorCounter=",
 )
 
 
@@ -300,6 +310,32 @@ def fill_missing_fields(lines: list[str], terrain_info0: str, indent: str = "") 
     insert_at = last_owned + 1 if last_owned >= 0 else 0
     out[insert_at:insert_at] = [indent + line for line in missing]
     return out
+
+
+def strip_brush_actors(text: str) -> str:
+    """Remove every top-level Brush actor block; static meshes may sit after early sky brushes (#2064 17_25)."""
+    lines = text.splitlines()
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith("Begin Actor Class=Brush Name="):
+            while i < len(lines) and lines[i].strip() != "End Actor":
+                i += 1
+            if i < len(lines):
+                i += 1
+            continue
+        out.append(lines[i])
+        i += 1
+    body = "\n".join(out)
+    if text.endswith("\n") and body and not body.endswith("\n"):
+        body += "\n"
+    return body
+
+
+def append_merged_brush_dump(base_t3d: str, merged_brush_text: str) -> str:
+    merged_brush_text = merged_brush_text.lstrip("\n")
+    base = base_t3d.rstrip("\n") + "\n"
+    return base + merged_brush_text + ("\n" if not merged_brush_text.endswith("\n") else "")
 
 
 def patch_t3d_terrain_actor(text: str, terrain_info0: str) -> str:
@@ -362,6 +398,11 @@ def main() -> None:
             raise SystemExit(f"missing {p}")
 
     meta = parse_metadata(meta_path)
+    raw_bytes = raw_path.read_bytes()
+    side = int((len(raw_bytes) // 2) ** 0.5)
+    if side * side * 2 != len(raw_bytes):
+        raise SystemExit(f"ERROR {tile_id}: unexpected heightmap raw size {len(raw_bytes)}")
+    meta["sectors"] = side
     qpath = src / "quadvisibility.txt"
     qwords = load_quad_visibility(qpath)
     if qwords is None:
@@ -422,26 +463,64 @@ def main() -> None:
             info0_path.write_text(merged, encoding="utf-8")
             print(f"{tile_id}: updated placement/scale fields in {info0_path.name}")
         terrain_info0 = merged
+    else:
+        info0_path.write_text(terrain_info0, encoding="utf-8")
+        print(f"{tile_id}: wrote {info0_path.name}")
 
     t3d_body, individuals = build_t3d(tile_id, terrain_info0, static_meshes)
     # BSP brushes (tools/interlude/BrushDump.java -> <extract>/<tile>/brushes.t3d): walk decks/floors that are not
     # StaticMeshes (e.g. Elven Village bridge decks over O_E_Brg). L2BrushBuilder bakes them into Brushes.prefab.
     brushes_t3d = src / "brushes.t3d"
+    level_bsp_t3d = src / "level_bsp.t3d"
+    if level_bsp_t3d.is_file() and not brushes_t3d.is_file():
+        raise SystemExit(
+            f"ERROR {tile_id}: {brushes_t3d} is missing but {level_bsp_t3d} exists; "
+            f"BrushDump must succeed (tools/interlude/BrushDump.java) before merge"
+        )
     if brushes_t3d.is_file():
-        t3d_body = t3d_body.rstrip("\n") + "\n" + brushes_t3d.read_text(encoding="utf-8")
-        print(f"{tile_id}: appended BSP brushes from {brushes_t3d}")
+        if not level_bsp_t3d.is_file():
+            raise SystemExit(
+                f"ERROR {tile_id}: {level_bsp_t3d} is missing; the compiled level BSP is the source of the "
+                f"tile's CSG boundary (tools/interlude/LevelBspDump.java) and the authored brush polygons "
+                f"alone lose every surface drawn on a CSG_Subtract brush"
+            )
+        merged_t3d = src / "brushes_merged.t3d"
+        subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "tools/interlude/merge_level_bsp.py"),
+                "--authored",
+                str(brushes_t3d),
+                "--compiled",
+                str(level_bsp_t3d),
+                "--out",
+                str(merged_t3d),
+            ],
+            check=True,
+        )
+        merged_brush_text = merged_t3d.read_text(encoding="utf-8")
+        t3d_body = append_merged_brush_dump(t3d_body, merged_brush_text)
+        print(f"{tile_id}: appended BSP brushes (sky authored + compiled level BSP) from {merged_t3d}")
+    elif level_bsp_t3d.is_file():
+        raise SystemExit(
+            f"ERROR {tile_id}: {level_bsp_t3d} without {brushes_t3d}; BrushDump must succeed before prepare"
+        )
     else:
         print(f"WARN {tile_id}: no {brushes_t3d} (BSP decks/floors will be missing)")
     uniq_individuals = sorted(set(individuals))
     t3d_path = meta_dir / f"{tile_id}.t3d"
     if t3d_path.is_file():
-        # Same rule as TerrainInfo0: only the placement/scale fields of the TerrainInfo actor are
-        # rewritten. Static-mesh actors and BSP brushes already in the file stay as they are.
+        # TerrainInfo placement fields only; BSP brushes are always replaced from the merged dump so
+        # stale authored subtract shells cannot survive beside compiled Model<N> geometry (#2333).
         existing = t3d_path.read_text(encoding="utf-8")
-        merged = patch_t3d_terrain_actor(existing, terrain_info0)
-        if merged != existing:
-            t3d_path.write_text(merged, encoding="utf-8")
-            print(f"{tile_id}: updated placement/scale fields in {t3d_path.name}")
+        body = patch_t3d_terrain_actor(existing, terrain_info0)
+        if brushes_t3d.is_file():
+            body = strip_brush_actors(body)
+            body = append_merged_brush_dump(body, merged_brush_text)
+        if body != existing:
+            t3d_path.write_text(body, encoding="utf-8")
+            print(f"{tile_id}: updated {t3d_path.name} (terrain patch"
+                  + (" + compiled BSP brushes)" if brushes_t3d.is_file() else ")"))
     else:
         t3d_path.write_text(t3d_body, encoding="utf-8")
     (meta_dir / "StaticMeshActorIndividuals.txt").write_text(

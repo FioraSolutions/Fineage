@@ -12,27 +12,22 @@ public sealed partial class NetSession : MonoBehaviour
     /// Play mode marks the host DontDestroyOnLoad. EditMode cannot: Unity throws
     /// when a script calls it outside play mode, which is how the game-scope graph test builds this callback.
     /// </summary>
-    public static NetSession CreateForCompositionRoot()
+    public static NetSession CreateForCompositionRoot(IZoneSessionClipAudio zoneClipAudio)
     {
+        if (zoneClipAudio == null)
+            throw new ArgumentNullException(nameof(zoneClipAudio));
         if (Instance != null)
+        {
+            Instance.AssertZoneClipAudioBinding(zoneClipAudio);
             return Instance;
+        }
         var go = new GameObject("NetSession");
         if (Application.isPlaying)
             DontDestroyOnLoad(go);
-        Instance = go.AddComponent<NetSession>();
-        return Instance;
-    }
-
-    /// <summary>
-    /// Legacy self-create path. Prefer <see cref="NetworkingPacketServices.Session"/> after
-    /// AppLifetimeScope binds the composition-root host.
-    /// </summary>
-    [System.Obsolete("Use NetworkingPacketServices.Session (bound by AppLifetimeScope). Composition root may call CreateForCompositionRoot.")]
-    public static NetSession Ensure()
-    {
-        Debug.LogWarning(
-            "[Net] NetSession.Ensure() bypasses DI — migrate caller to NetworkingPacketServices.Session");
-        return CreateForCompositionRoot();
+        var session = go.AddComponent<NetSession>();
+        session.BindZoneClipAudio(zoneClipAudio);
+        Instance = session;
+        return session;
     }
 
     /// <summary>Bound session host, or null if composition has not created one yet.</summary>

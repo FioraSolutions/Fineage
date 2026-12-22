@@ -42,6 +42,11 @@ public partial class AudioService
         AudioSource bus = category == AudioCategory.Voice ? _voiceChannel : _oneShot2D;
         if (bus == null)
         {
+            EnsureClipHierarchy();
+            bus = category == AudioCategory.Voice ? _voiceChannel : _oneShot2D;
+        }
+        if (bus == null)
+        {
             LogAudioError("AudioService: 2D channel missing for category=" + category);
             return false;
         }
@@ -302,12 +307,15 @@ public partial class AudioService
         var runner = GetComponent<AudioServiceRunner>();
         if (runner == null)
             runner = gameObject.AddComponent<AudioServiceRunner>();
-        runner.StartCoroutine(DelayThen(delaySeconds, action));
+        int epoch = _zoneClipSessionEpoch;
+        runner.StartCoroutine(DelayThen(delaySeconds, epoch, action));
     }
 
-    static System.Collections.IEnumerator DelayThen(float delay, System.Action action)
+    System.Collections.IEnumerator DelayThen(float delay, int epoch, System.Action action)
     {
         yield return new WaitForSecondsRealtime(delay);
+        if (epoch != _zoneClipSessionEpoch)
+            yield break;
         action();
     }
 }

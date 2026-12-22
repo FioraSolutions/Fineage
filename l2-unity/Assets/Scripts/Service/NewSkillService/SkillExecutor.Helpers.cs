@@ -35,7 +35,7 @@ public partial class SkillExecutor : MonoBehaviour
             Debug.LogError(
                 "[SkillRun] SkillExecutor has no SkillAnimationRunner (Awake not run?) skill=" +
                 (magic != null ? magic.SkillId : 0) + " kind=" + kind + " objectId=" + entity.Identity.Id);
-            OnAllAnimationFinish(actions, SkillRunEnd.Broken, false);
+            OnAllAnimationFinish(actions, SkillRunEnd.Broken, false, entity.Identity.Id, magic != null ? magic.SkillId : 0);
             run = Task.CompletedTask;
             return null;
         }
@@ -49,11 +49,10 @@ public partial class SkillExecutor : MonoBehaviour
                 objectId,
                 "ArgumentNullException: cast objectId=" + objectId + " without MagicSkillUse",
                 null,
-                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack, objectId, 0));
             return null;
         }
 
-        AnimChannel.Handle castHold = magic.CastHold;
         SkillExecutionPlan plan = BuildPlanOrReportBroken(
             () =>
             {
@@ -73,24 +72,27 @@ public partial class SkillExecutor : MonoBehaviour
             return null;
         }
 
+        AnimChannel.Handle castHold = magic.CastHold;
+
         entity.ApplyCastTiming(plan.SkillId, plan.Timing);
-        // Visuals pinned to a cast clip belong to plans with a body animation. A skill with none (NPC "None")
-        // has no clip to pin its shot to; its caller times the visuals from the same MagicCastData.
-        if (plan.Kind == SkillPlanKind.Magic && plan.Phases.Count > 0)
+        // Session Start (in OnCastPlanned) runs ISkillVisualDirector after MagicCastData reflects this plan timing.
+        SkillCastPipelinePacketServices.Pipeline.OnCastPlanned(entity, magic, plan);
+        if (plan.Phases.Count > 0)
         {
-            Skillgrp skill = magic.SkillGrp;
             MagicCastData cast = entity.GetMagicCastData();
             ShotOrbDebug.Log(
-                "[ShotOrb] ExecuteCast PlayEffect skill=" + plan.SkillId +
+                "[ShotOrb] ExecuteCast visuals session skill=" + plan.SkillId +
+                " kind=" + plan.Kind +
                 " entity=" + entity.name +
                 " cast=" + (cast != null) +
                 " shoot=" + (cast != null ? cast.serverTimeToShoot.ToString("0.###") : "-") +
+                " flight=" + (cast != null ? cast.FlightTime.ToString("0.###") : "-") +
                 " targetId=" + (cast != null ? cast.TargetObjectId.ToString() : "-"));
-            SkillVisualEffectDispatch.PlayFromSkill(entity, skill, cast, phaseCombo);
         }
 
         plan = plan.WithCastHold(castHold);
-        run = _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+        run = _animRunner.Run(plan, objectId, Animations, (end, ownsTrack) =>
+            OnAllAnimationFinish(actions, end, ownsTrack, objectId, plan.SkillId));
         return plan;
     }
 
@@ -115,13 +117,17 @@ public partial class SkillExecutor : MonoBehaviour
                 objectId,
                 failure.GetType().Name + ": " + failure.Message,
                 magic,
-                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack));
+                (end, ownsTrack) => OnAllAnimationFinish(actions, end, ownsTrack, objectId, magic.SkillId));
             return null;
         }
     }
 
-    private void OnAllAnimationFinish(AnimationEventsBase actions, SkillRunEnd end, bool ownsTrack)
+    private void OnAllAnimationFinish(
+        AnimationEventsBase actions, SkillRunEnd end, bool ownsTrack, int objectId, int skillId)
     {
+        if (objectId > 0 && skillId > 0)
+            SkillCastPipelinePacketServices.Pipeline.OnCastRunEnded(objectId, skillId, end);
+
         OnAllAnimationFinished?.Invoke(actions, end, ownsTrack);
     }
 }

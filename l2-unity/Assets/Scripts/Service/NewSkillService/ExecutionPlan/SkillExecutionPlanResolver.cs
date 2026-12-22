@@ -78,6 +78,25 @@ public static class SkillExecutionPlanResolver
         return combo;
     }
 
+    /// <summary>
+    /// The plan kind a player's cast is built with (#2289): <see cref="SkillPlanKind.Magic"/> when the skillgrp row says
+    /// <c>is_magic=1</c> or its AnimationCombo plays cast/throw clips (<see cref="SetupDurationHelper.IsCastStyleCombo"/>),
+    /// otherwise <see cref="SkillPlanKind.Physical"/>. The one rule behind <c>EntityActionSkill.IsMagicSkill</c> and the
+    /// hero's MAGIC / PHYSICAL_SKILLS intention (<c>MagicSkillPresentation.PresentLocal</c>), so a plan test picks the kind
+    /// production picks. A cast without a skillgrp row throws naming the skill.
+    /// </summary>
+    public static SkillPlanKind PlayerCastKindOf(MagicSkillUseDto magic)
+    {
+        if (magic == null)
+            throw new ArgumentNullException(nameof(magic), "[SkillPlan] no MagicSkillUse to take the plan kind from");
+        Skillgrp grp = magic.SkillGrp;
+        if (grp == null)
+            throw new InvalidOperationException(
+                "[SkillPlan] skill=" + magic.SkillId + " level=" + magic.SkillLvl +
+                " has no skillgrp row (Data/Meta/Skillgrp_Interlude.txt): its plan kind cannot be resolved");
+        return grp.IsMagic == 1 || SetupDurationHelper.IsCastStyleCombo(magic) ? SkillPlanKind.Magic : SkillPlanKind.Physical;
+    }
+
     /// <summary>The skillgrp animation authors no body animation: empty after the table normalised the retail "None", or the literal.</summary>
     public static bool IsNoBodyAnimation(string animTag) =>
         string.IsNullOrWhiteSpace(animTag) || string.Equals(animTag.Trim(), "None", StringComparison.OrdinalIgnoreCase);
@@ -206,23 +225,32 @@ public static class SkillExecutionPlanResolver
             }
         }
 
+        // The combat state of every swing is resolved once, here before the timing, from the caster's body (#2168): the play side plays
+        // exactly this state and awaits its finish; it never re-resolves race/weapon from the pawn.
+        SkillBodyProfile body = null;
+        for (int i = 0; i < phases.Length; i++)
+        {
+            if (phases[i].Playback == SkillPlanPlayback.CombatTrigger)
+            {
+                body = body ?? BodyOf(request);
+                phases[i] = phases[i].WithCombat(body.ResolveSwing(request.SkillId, i, phases[i].Trigger));
+                continue;
+            }
+            // A magic cast slot whose cycle entry is an SpAtk stem plays the body's SpAtk state: resolve it once here
+            // too (same resolver), so the timing reads the retail-empty slot from the phase and never re-resolves it.
+            if (phases[i].Playback == SkillPlanPlayback.CastOverride && IsSpAtkEntry(phases[i].Clip))
+            {
+                body = body ?? BodyOf(request);
+                phases[i] = phases[i].WithCombat(body.ResolveSwing(request.SkillId, i, phases[i].Clip.TrimEnd('_') + "_"));
+            }
+        }
+
         SkillPlanTiming timing = request.TimingOf(Array.AsReadOnly(phases));
         if (timing == null)
         {
             throw new ArgumentException(
                 "[SkillPlan] skill=" + request.SkillId + " level=" + request.Level + " kind=" + request.Kind +
                 " timing builder returned no timing (MagicSkillUse.hitTime → SkillPlanTimingResolver)");
-        }
-
-        // The combat state of every swing is resolved once, here, from the caster's body (#2168): the play side plays
-        // exactly this state and awaits its finish; it never re-resolves race/weapon from the pawn.
-        SkillBodyProfile body = null;
-        for (int i = 0; i < phases.Length; i++)
-        {
-            if (phases[i].Playback != SkillPlanPlayback.CombatTrigger)
-                continue;
-            body = body ?? BodyOf(request);
-            phases[i] = phases[i].WithCombat(body.ResolveSwing(request.SkillId, i, phases[i].Trigger));
         }
 
         for (int i = 0; i < phases.Length; i++)

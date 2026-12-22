@@ -18,8 +18,6 @@ public sealed class ItemIconResolverEditModeTests
 {
     private const string FixturePath = "Tests/EditMode/Fixtures/gm-shop-item-icons.json";
 
-    // GM-shop icons the original client cannot serve; they keep the placeholder and log the error.
-    private static readonly string[] KnownMissingIcons = { "accessary_mask_of_chaotic_i00" };
 
     private static List<(int Id, string Icon)> LoadGmItems()
     {
@@ -60,9 +58,9 @@ public sealed class ItemIconResolverEditModeTests
     public void Every_icon_name_in_the_item_tables_resolves_or_is_an_enumerated_exception()
     {
         var onDisk = IconFilesOnDisk();
-        var exceptions = ItemIconExceptions.Load();
+        var exceptions = ItemIconExceptionTable.Load();
         var unresolved = new List<string>();
-        foreach (string reference in ItemIconExceptions.References())
+        foreach (string reference in IconReferencesFromItemTables())
         {
             string name = ItemIconIndex.ObjectName(reference);
             if (onDisk.Contains(name.ToLowerInvariant()))
@@ -91,33 +89,24 @@ public sealed class ItemIconResolverEditModeTests
         var gmItems = LoadGmItems();
         Assert.Greater(gmItems.Count, 4000, "GM shop fixture looks truncated");
         var onDisk = IconFilesOnDisk();
-        var placeholder = new Texture2D(1, 1);
-        var errors = new List<string>();
         var unresolved = new List<string>();
-        try
+        foreach (var (id, icon) in gmItems)
         {
-            foreach (var (id, icon) in gmItems)
-            {
-                string name = ItemIconResolver.CleanName(icon);
-                if (!onDisk.Contains(name.ToLowerInvariant()))
-                    continue;
-                Texture2D tex = ItemIconResolver.Resolve(
-                    id, icon, p => Resources.Load<Texture2D>(p), placeholder, errors.Add);
-                if (tex == null || ReferenceEquals(tex, placeholder))
-                    unresolved.Add(id + " " + icon);
-            }
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(placeholder);
+            if (ItemIconExceptionTable.IsEnumeratedReference(icon))
+                continue;
+            string name = ItemIconResolver.CleanName(icon);
+            if (!onDisk.Contains(name.ToLowerInvariant()))
+                continue;
+            Texture2D tex = ItemIconResolver.Resolve(id, icon, p => Resources.Load<Texture2D>(p));
+            if (tex == null)
+                unresolved.Add(id + " " + icon);
         }
 
         CollectionAssert.IsEmpty(unresolved, "items whose icon PNG exists but did not load: " + string.Join(", ", unresolved.Take(20)));
-        CollectionAssert.IsEmpty(errors);
     }
 
     [Test]
-    public void Gm_shop_items_without_an_icon_file_are_exactly_the_known_missing_icons()
+    public void Gm_shop_items_without_an_icon_file_are_none()
     {
         var onDisk = IconFilesOnDisk();
         var missing = LoadGmItems()
@@ -126,82 +115,44 @@ public sealed class ItemIconResolverEditModeTests
             .Distinct()
             .OrderBy(n => n)
             .ToArray();
-        CollectionAssert.AreEqual(KnownMissingIcons, missing);
+        CollectionAssert.IsEmpty(missing);
+    }
+
+    /// <summary>Regression for #2129: wrong etcitemgrp icon stems and one missing mask export.</summary>
+    [Test]
+    public void Issue2129_items_have_icon_names_and_indexed_pngs()
+    {
+        var onDisk = IconFilesOnDisk();
+        var rows = new (int Id, string Icon)[]
+        {
+            (9162, "icon.etc_sign_i00"),
+            (9168, "icon.etc_stone_piece_i00"),
+            (9169, "icon.etc_trans_form_i00"),
+            (9170, "icon.etc_madicine_bottle_i00"),
+            (9171, "icon.etc_wise_man_stone_i00"),
+            (9176, "icon.etc_wise_man_stone_i02"),
+            (9208, "icon.accessary_mask_of_chaotic_i00"),
+        };
+        foreach (var (id, icon) in rows)
+        {
+            string name = ItemIconResolver.CleanName(icon);
+            Assert.IsFalse(string.IsNullOrEmpty(name), id + " icon name");
+            Assert.IsTrue(onDisk.Contains(name.ToLowerInvariant()), id + " missing png " + name);
+            Assert.True(ItemIconIndex.TryGetResourcePath(icon, out string path, out string why), why);
+            Assert.IsNotNull(ItemIconResolver.Resolve(id, icon, _ => Texture2D.whiteTexture));
+        }
     }
 
     [Test]
-    public void A_missing_icon_returns_the_placeholder_and_logs_the_reference_and_the_reason()
+    public void An_item_without_an_icon_name_throws()
     {
-        var placeholder = new Texture2D(1, 1);
-        var errors = new List<string>();
-        try
-        {
-            Texture2D tex = ItemIconResolver.Resolve(
-                9208, "icon.accessary_mask_of_chaotic_i00", p => null, placeholder, errors.Add);
-            Assert.AreSame(placeholder, tex);
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(placeholder);
-        }
-
-        Assert.AreEqual(1, errors.Count);
-        StringAssert.Contains("item 9208", errors[0]);
-        StringAssert.Contains("icon.accessary_mask_of_chaotic_i00", errors[0]);
-        StringAssert.Contains("no icon file named 'accessary_mask_of_chaotic_i00'", errors[0]);
-    }
-
-    [Test]
-    public void An_item_without_an_icon_name_logs_an_error_too()
-    {
-        var errors = new List<string>();
-        Texture2D tex = ItemIconResolver.Resolve(77, "", p => throw new AssertionException("must not load"), null, errors.Add);
-        Assert.IsNull(tex);
-        Assert.AreEqual(1, errors.Count);
-        StringAssert.Contains("item 77", errors[0]);
-    }
-}
-
-/// <summary>
-/// The enumerated icon references the shipped Index.utx cannot serve, read from the committed
-/// exception table. A reference outside this set is a gap, not a known miss.
-/// </summary>
-public static class ItemIconExceptions
-{
-    public const string TablePath = "../docs/interlude-ref/world/icon-exceptions.tsv";
-
-    static HashSet<string> _references;
-
-    static string ResolvedTablePath() =>
-        Path.GetFullPath(Path.Combine(Application.dataPath, TablePath));
-
-    public static HashSet<string> Load()
-    {
-        if (_references != null)
-            return _references;
-        _references = new HashSet<string>(StringComparer.Ordinal);
-        string path = ResolvedTablePath();
-        if (!File.Exists(path))
-        {
-            Debug.LogError("[IconIndex] exception table missing: " + path);
-            return _references;
-        }
-        foreach (string line in File.ReadAllLines(path))
-        {
-            if (line.Length == 0 || line[0] == '#' || line.StartsWith("reference\t", StringComparison.Ordinal))
-                continue;
-            int tab = line.IndexOf('\t');
-            if (tab > 0)
-                _references.Add(line.Substring(0, tab));
-        }
-        // An empty table would make every unresolvable name look like a gap, so say it loudly.
-        if (_references.Count == 0)
-            Debug.LogError("[IconIndex] exception table is empty: " + path);
-        return _references;
+        var ex = Assert.Throws<InterludeDataMissingException>(() =>
+            ItemIconResolver.Resolve(77, "", _ => throw new AssertionException("must not load")));
+        StringAssert.Contains("77", ex.DataId);
     }
 
     /// <summary>Every icon reference written by the Interlude item tables.</summary>
-    public static IEnumerable<string> References()
+    static IEnumerable<string> IconReferencesFromItemTables()
     {
         string meta = Path.Combine(Application.streamingAssetsPath, "Data/Meta");
         foreach (string table in new[]

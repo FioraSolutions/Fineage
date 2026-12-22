@@ -9,5 +9,7 @@ public enum PlayerAnimWeapon
     TwoHS,
     Pole,
     Dual,
-    Bow
+    Bow,
+    /// <summary>Dual fist (weapongrp handness 7): LineageWarrior.int weapon index 7, distinct from bare hand 0.</summary>
+    DualFist
 }

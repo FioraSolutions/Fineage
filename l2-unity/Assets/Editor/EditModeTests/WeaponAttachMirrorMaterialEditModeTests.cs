@@ -26,7 +26,7 @@ public sealed class WeaponAttachMirrorMaterialEditModeTests
         }
 
         GameObject instance = Object.Instantiate(prefab);
-        var mount = new WeaponAttachMount(WeaponAttachSocket.LeftHand, grp.Model, mirrorScaleX: true);
+        var mount = new WeaponAttachMount(WeaponAttachSocket.LeftHand, grp.Model, mirrorScaleZ: true);
         var socket = new GameObject("Weapon_L_Bone").transform;
         WeaponAttachApplicator.Apply(instance, socket, mount);
 
@@ -70,7 +70,7 @@ public sealed class WeaponAttachMirrorMaterialEditModeTests
 
             GameObject instance = Object.Instantiate(prefab);
             Transform socket = new GameObject("socket").transform;
-            var mount = new WeaponAttachMount(WeaponAttachSocket.LeftHand, key, mirrorScaleX: true);
+            var mount = new WeaponAttachMount(WeaponAttachSocket.LeftHand, key, mirrorScaleZ: true);
             WeaponAttachApplicator.Apply(instance, socket, mount);
             IList<string> offenders = CollectFlatMirrorSlots(instance);
             if (offenders.Count > 0)

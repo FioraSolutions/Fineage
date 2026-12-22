@@ -201,6 +201,40 @@ public sealed class RequestUserCommandCommand : INetworkCommand
     }
 }
 
+public sealed class RequestFriendInviteCommand : INetworkCommand
+{
+    public string Name;
+
+    public RequestFriendInviteCommand(string name)
+    {
+        Name = name;
+    }
+}
+
+public sealed class RequestFriendListCommand : INetworkCommand { }
+
+public sealed class RequestFriendDeleteCommand : INetworkCommand
+{
+    public string Name;
+
+    public RequestFriendDeleteCommand(string name)
+    {
+        Name = name;
+    }
+}
+
+public sealed class RequestBlockCommand : INetworkCommand
+{
+    public int Type;
+    public string Name;
+
+    public RequestBlockCommand(int type, string name)
+    {
+        Type = type;
+        Name = name;
+    }
+}
+
 public sealed class RequestDestroyItemCommand : INetworkCommand
 {
     public int ObjectId;
@@ -290,6 +324,17 @@ public sealed class RequestTutorialPassCmdToServerCommand : INetworkCommand
     public RequestTutorialPassCmdToServerCommand(string text)
     {
         Text = text;
+    }
+}
+
+/// <summary>Mobius RequestTutorialClientEvent (Net 0x03FF / retail 0x7E): an armed tutorial detector fired.</summary>
+public sealed class RequestTutorialClientEventCommand : INetworkCommand
+{
+    public int EventId;
+
+    public RequestTutorialClientEventCommand(int eventId)
+    {
+        EventId = eventId;
     }
 }
 

@@ -507,8 +507,8 @@ void L2FxUnifiedSprite_ResolveFlipbook(
     }
     else if (_FlipbookMode > 1.5)
     {
-        int frame = L2Fx_FlipbookSubDivisionRandomFrame(
-            _SpriteMotionRandStateBits, _StartTime, s0, s1, 19.0);
+        int frame = L2Fx_FlipbookSubDivisionRandomFrameExclusive(
+            _SpriteMotionRandStateBits, _StartTime, s0, s1, uSub, vSub, 19.0);
         uvA = L2Fx_FlipbookAtlasUV(baseUv, frame, uSub, vSub);
         uvB = uvA;
     }

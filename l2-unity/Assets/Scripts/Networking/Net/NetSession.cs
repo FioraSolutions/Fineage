@@ -50,6 +50,7 @@ public sealed partial class NetSession : MonoBehaviour
             _helloZone,
             SessionObjectId > 0);
 
+    public bool IsLobbyConnected => _lobbyFlow != null && _lobbyFlow.IsLobbyConnected;
     public bool HasHandoff => _lobbyFlow != null && _lobbyFlow.HasHandoff;
     public HandoffMsg LastHandoff => _lobbyFlow?.LastHandoff;
 

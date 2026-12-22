@@ -2,7 +2,9 @@ Materials[1] =
 {
     Materials[0] =
     {
-        Material = Texture'Etc.O_stone'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'V_Obj_T.Etc.O_stone'
         EnableCollision = true
     }
 }

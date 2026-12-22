@@ -35,6 +35,8 @@ public partial class MoveAllCharacters
 
     public bool IsMoving(int objId)
     {
+        if (_moveDict == null)
+            return false;
         if (_moveDict.ContainsKey(objId))
         {
             MovementData data = _moveDict[objId];

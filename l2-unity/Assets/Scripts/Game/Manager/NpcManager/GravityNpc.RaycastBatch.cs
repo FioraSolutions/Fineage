@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Unity.Collections;
 using UnityEngine;
 
 public partial class GravityNpc
@@ -9,6 +8,7 @@ public partial class GravityNpc
   readonly List<Transform> _gravityBodies = new List<Transform>(64);
   readonly List<Entity> _gravityEntities = new List<Entity>(64);
   readonly List<Vector3> _gravityFeet = new List<Vector3>(64);
+  readonly List<GravityData> _gravityBatchData = new List<GravityData>(64);
 
   void StepGravityWithBatchRays()
   {
@@ -17,6 +17,7 @@ public partial class GravityNpc
     _gravityBodies.Clear();
     _gravityEntities.Clear();
     _gravityFeet.Clear();
+    _gravityBatchData.Clear();
 
     foreach (KeyValuePair<int, GravityData> kvp in _dict)
     {
@@ -52,41 +53,45 @@ public partial class GravityNpc
       _gravityReferences.Add(new Vector3(feet.x, refY, feet.z));
       _gravityBodies.Add(body);
       _gravityEntities.Add(entity);
+      _gravityBatchData.Add(data);
     }
 
     int count = _gravityReferences.Count;
     if (count == 0)
       return;
 
-    LayerMask mask = WorldPlacement.CurrentWalkableMask;
-    var nativeRefs = new NativeArray<Vector3>(count, Allocator.TempJob);
-    var nativeHits = new NativeArray<RaycastHit>(count, Allocator.TempJob);
-    for (int i = 0; i < count; i++)
-      nativeRefs[i] = _gravityReferences[i];
-
-    using (FineagePerfProfiling.GravityRaycastBatch.Auto())
-      GravityPrimaryRaycastBatch.Probe(nativeRefs, mask, nativeHits);
+    IMoveRoster moves = MoveAllCharactersPacketServices.BoundMoves;
 
     for (int i = 0; i < count; i++)
     {
       Vector3 feet = _gravityFeet[i];
       Transform body = _gravityBodies[i];
       Entity entity = _gravityEntities[i];
-      Vector3 reference = _gravityReferences[i];
+      GravityData data = _gravityBatchData[i];
+      float serverY = _gravityReferences[i].y;
 
-      Vector3 stood;
-      if (!WorldPlacement.TrySnapWalkableFromRaycastHit(reference, nativeHits[i], out stood))
-        stood = WorldPlacement.KeepOnBrush(reference);
+      Vector3 serverAuth = entity != null && entity.Identity != null
+        ? entity.Identity.ServerPosition
+        : new Vector3(feet.x, serverY, feet.z);
 
-      if ((stood - feet).sqrMagnitude < 0.0001f)
+      bool locomotion = false;
+      if (entity != null && entity.Identity != null && moves != null)
+        locomotion = moves.IsMoving(entity.Identity.Id);
+
+      if (data != null && !data.RestingAtFloor.ShouldProbeFloor(locomotion, serverAuth))
         continue;
 
-      WorldPlacement.ApplyPose(body.gameObject, stood, body.rotation);
-      if (entity != null && entity.Identity != null)
-        entity.Identity.Position = stood;
-    }
+      Vector3 stood = WorldPlacement.KeepOnBrushForPawn(feet, serverY);
 
-    nativeRefs.Dispose();
-    nativeHits.Dispose();
+      if (stood != feet)
+      {
+        WorldPlacement.ApplyPose(body.gameObject, stood, body.rotation);
+        if (entity != null && entity.Identity != null)
+          entity.Identity.Position = stood;
+      }
+
+      if (!locomotion && data != null)
+        data.RestingAtFloor.MarkAtRestOnFloor(serverAuth);
+    }
   }
 }

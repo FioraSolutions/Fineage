@@ -84,4 +84,51 @@ public sealed partial class NetCommandSender
             NetCodec.EncodePledgeCommand(message),
             _nextSeq());
     }
+
+    public Task SendBypassUserCmdAsync(int commandId)
+    {
+        if (!TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.BypassUserCmd,
+            NetCodec.EncodeBypassUserCmd(new BypassUserCmdNetMsg { CommandId = commandId }),
+            _nextSeq());
+    }
+
+    public Task SendFriendInviteAsync(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || !TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.FriendInvite,
+            NetCodec.EncodeFriendInvite(new FriendInviteNetMsg { Name = name.Trim() }),
+            _nextSeq());
+    }
+
+    public Task SendFriendListRequestAsync()
+    {
+        if (!TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(NetOpcode.FriendListRequest, Array.Empty<byte>(), _nextSeq());
+    }
+
+    public Task SendFriendDeleteAsync(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || !TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.FriendDelete,
+            NetCodec.EncodeFriendDelete(new FriendDeleteNetMsg { Name = name.Trim() }),
+            _nextSeq());
+    }
+
+    public Task SendBlockRequestAsync(int type, string name)
+    {
+        if (!TryGetZone(out NetTransport zone))
+            return Task.CompletedTask;
+        return zone.SendAsync(
+            NetOpcode.BlockRequest,
+            NetCodec.EncodeBlockRequest(new BlockRequestNetMsg { Type = type, Name = name ?? "" }),
+            _nextSeq());
+    }
 }

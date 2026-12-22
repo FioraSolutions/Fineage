@@ -51,6 +51,7 @@ public sealed partial class EntityActionAttack : IEntityActionProcess
                 // " target=" + EntityActionCombatLog.Describe(target));
             // CharInfoSpeedLog.LogAttack(entity, target);
             float atkDist = VectorUtils.Distance2D(entity.transform.position, target.transform.position);
+            CombatDiagHooks.OnMeleeAttackStart(entity, target, atkDist);
             // if (atkDist >= 2f)
                 // EntityActionCombatLog.LogGap(entity, "Attack FAR", target,
                     // " dist2d=" + atkDist.ToString("F2") +

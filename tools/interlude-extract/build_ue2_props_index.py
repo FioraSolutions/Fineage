@@ -7,11 +7,14 @@ and the editor importers read to find a material's props, and
 writes that set, so a package import (e.g. the group-qualified props for SysTextures)
 cannot land without an index row:
 
-    package  name  kind  root  resourcePath
+    package  name  kind  group  root  resourcePath
 
-`kind` is the class/group folder directly above the file (Shader, Materials, TexPanner,
-...), `root` is the Resources folder it lives under, and `resourcePath` is the Resources
-path without the .txt suffix. Rows are ordered by package, then name, both case-insensitive.
+`kind` is the UE2 class folder (Shader, TexEnvMap, Cubemap, …). `group` is the UE2
+group package inside that class folder when present (e.g. Cubes under TexEnvMap), else
+empty. `root` is the Resources folder (`Textures`, `SysTextures`, `StaticMeshes`).
+`resourcePath` is the Resources path without the `.txt` suffix on the TextAsset.
+
+Rows are ordered by package, then name, both case-insensitive.
 
   python3 tools/interlude-extract/build_ue2_props_index.py --check
 """
@@ -30,6 +33,7 @@ SUFFIX = ".props.txt"
 
 def rows() -> list[str]:
     out: list[str] = []
+    by_row_key: dict[tuple[str, str, str, str], str] = {}
     for root, prefix in ROOTS:
         base = RES / prefix
         if not base.is_dir():
@@ -38,15 +42,22 @@ def rows() -> list[str]:
             if path.name.startswith("._"):
                 continue
             rel = path.relative_to(base)
-            # <package>/<Class>[/<Group>]/<Name>.props.txt
-            if len(rel.parts) < 3:
-                raise SystemExit(f"props outside a class/group folder: {path}")
+            # <package>/<Class>/<Name>.props.txt  or  <package>/<Class>/<Group>/<Name>.props.txt
+            if len(rel.parts) not in (3, 4):
+                raise SystemExit(f"props path depth must be class or class/group/name: {path}")
             package = rel.parts[0]
-            kind = rel.parts[-2]
-            # resourcePath is the Resources path without .txt: the TextAsset keeps the .props stem.
-            resource = (Path(prefix) / rel.parent / rel.name[: -len(".txt")]).as_posix()
+            kind = rel.parts[1]
+            group = rel.parts[2] if len(rel.parts) == 4 else ""
             name = path.name[: -len(SUFFIX)]
-            out.append(f"{package}\t{name}\t{kind}\t{root}\t{resource}")
+            resource = (Path(prefix) / rel.parent / rel.name[: -len(".txt")]).as_posix()
+            row_key = (package.lower(), kind.lower(), group.lower(), name.lower())
+            if row_key in by_row_key:
+                raise SystemExit(
+                    "duplicate props index row: "
+                    f"{package}\t{name}\t{kind}\t{group}\n  {by_row_key[row_key]}\n  {resource}"
+                )
+            by_row_key[row_key] = resource
+            out.append(f"{package}\t{name}\t{kind}\t{group}\t{root}\t{resource}")
     out.sort(key=lambda row: (row.split("\t")[0].lower(), row.split("\t")[1].lower()))
     return out
 
@@ -55,12 +66,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="exit 1 when the index differs from the tree; write nothing")
     args = ap.parse_args(argv)
-    text = "package\tname\tkind\troot\tresourcePath\n" + "\n".join(rows()) + "\n"
+    text = "package\tname\tkind\tgroup\troot\tresourcePath\n" + "\n".join(rows()) + "\n"
     if args.check:
         current = INDEX.read_text(encoding="utf-8") if INDEX.is_file() else ""
         if current != text:
-            have = set(current.splitlines()) - {"package\tname\tkind\troot\tresourcePath"}
-            want = set(text.splitlines()) - {"package\tname\tkind\troot\tresourcePath"}
+            have = set(current.splitlines()) - {"package\tname\tkind\tgroup\troot\tresourcePath"}
+            want = set(text.splitlines()) - {"package\tname\tkind\tgroup\troot\tresourcePath"}
             for row in sorted(want - have)[:20]:
                 print(f"missing row: {row}", file=sys.stderr)
             for row in sorted(have - want)[:20]:

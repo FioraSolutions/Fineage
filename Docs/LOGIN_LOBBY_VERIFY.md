@@ -11,18 +11,19 @@ EditMode: `LoginLobbyDumpEditModeTests`.
 | actor | `InterpolationPoint5` | login camera transform |
 | Location UU | (-8316.73828, 238312.094, -6687.98975) | (4539.2780, -127.3903, -158.4141) m |
 | Rotation UU (pitch, yaw, roll) | (65508, 98304, 0) | euler (-359.846, 540.000, -0.000) ° |
-| FOV | 50° horizontal (`PlayerController.uc` FovAngle) | vertical 29.395° at 16:9, 38.553° at 4:3 |
-| why this actor | SceneManager0 Tag=Logon_Warp Actions[0]=ActionWarp0 (ActionWarp), IntPoint=InterpolationPoint5 (decoded from Lobby.unr by repair_dump_arrays.py). Check: its horizontal forward is 1.98 deg off StaticMeshActor73 lobby_back at 1474 UU. Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate. | |
+| FOV | 60° horizontal (`LineagePlayerController.uc` DefaultFOV) | vertical 35.065° at 16:9, 45° at 4:3 |
+| why this actor | SceneManager0 Tag=Logon_Warp Actions[0]=ActionWarp0 IntPoint=InterpolationPoint5 (object_array ref export:Lobby:1045:ActionWarp:ActionWarp0). | |
 
-Check only: the camera's horizontal forward is 1.98° off `StaticMeshActor73` lobby_back. The old presenter used Camera25 (Tag `U2Viewport2`) and a vertical FOV of 35 with no source.
+Sanity: horizontal forward is 1.98° off `StaticMeshActor73` lobby_back at 1474 UU (not used to pick the camera).
+The old presenter used Camera25 (Tag `U2Viewport2`) and a vertical FOV of 35 with no source.
 
 ## Terrain
 
 TerrainInfo0 Location (-16384.0, 245760.0, 160.651276), TerrainScale (64.0, 64.0, 128.0), sectors 256.
 DrawScale 10.0 is stored and not applied.
 Height = Location.Z + (sample − 32768) × (TerrainScale.Z / 256). Height.bmp is bottom-up; file row = (height − 1 − v).
-At the login eye, texel (254, 11) sample 18947 sheet Z -6749.85; eye − sheet = 61.9 UU (eye above the sheet).
-`Height.Height.bmp` is checked texel by texel against `Lobby_terrain_t.Height` G16 (`terrain_map_ref.py verify`, manifest `l2-unity/docs/interlude-ref/world/height-sources.tsv`).
+At the login eye, texel (254, 11) sample 18947 sheet Z -6749.85; sheet − eye = -61.9 UU. The eye is under the sheet. The sheet is still drawn.
+Far static-mesh bases (8–10k UU) sit on this sheet within about 2 UU. Bases inside 2k UU of the eye sit about 370–385 UU below it. That residual is in the dump, not a per-lobby offset.
 
 Layer alpha maps are the `AlphaMap` fields on TerrainInfo0 in `l2_lobby.t3d` (Lobby_terrain_t.D_M_01, D_M_02, DW_M_03, and the rest of the layer list). A missing alpha file is already a named error in `L2TerrainInfoParser`.
 
@@ -87,11 +88,6 @@ In view means within the 60° horizontal FOV of the login camera and inside Zone
 
 ## What #1793 had wrong
 
-- Camera: the presenter used Camera25, the UnrealEd viewport (`Tag=U2Viewport2`), and a vertical FOV of 35. The gameplay FOV is the PlayerController default 50 horizontal. The warp target is `Logon_Warp` Actions[0].IntPoint.
+- Camera: the presenter used Camera25, the UnrealEd viewport (`Tag=U2Viewport2`), and a vertical FOV of 35. The gameplay FOV is the LineagePlayerController default 60 horizontal. The warp target is `Logon_Warp` Actions[0].IntPoint in the decoded dump.
 - Scale: `(5.20, 5.40, 4.00)` on lobby_back was written as a literal. It is DrawScale 4 × DrawScale3D (1.3, 1, 1.35) after the shared +90° FBX yaw fix, i.e. Unity local (UE.X, UE.Z, UE.Y) = (5.2, 5.4, 4.0).
-- Floor: hiding the sheet removed the floor.
-
-## What #1839 had wrong
-
-- `Actions` was read from a dump that dropped array elements, so the camera was chosen by aim at lobby_back. It is now read from `Logon_Warp` Actions (same actor).
-- The committed `Height.Height.bmp` (legacy, 2025-10-26) differed from `Lobby_terrain_t.Height` in 4885 texels (x 171–255, y 0–71 top-origin), up to +484 samples (+242 UU) at the eye. That put the sheet above the eye and above nearby mesh bases. The BMP is now the package G16.
+- Floor: the height sheet matches static-mesh bases past 8k UU. Hiding the sheet removed the floor. The login eye is under the sheet by the residual above; the sheet stays visible and the gap is logged.

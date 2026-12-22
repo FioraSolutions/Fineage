@@ -53,6 +53,7 @@ public sealed class DarkElfTerrainSheetPlayModeTests
     Mesh _sourceMesh;
 
     [UnityTest]
+    [Timeout(600000)] // production boot + LoadSWMap can exceed 300s on loaded CI runners (see #2274).
     public IEnumerator DarkElfTerrainSheet()
     {
         // Production boot logs data gaps (e.g. ModelTable slots whose .mat is

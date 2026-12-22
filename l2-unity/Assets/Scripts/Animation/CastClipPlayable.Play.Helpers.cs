@@ -4,37 +4,31 @@ using UnityEngine;
 
 public sealed partial class CastClipPlayable
 {
-    public void Stop()
+    public void Stop(float blendOutSeconds = 0f, CastClipExitReason reason = CastClipExitReason.Cancelled)
     {
-        _oneShot = false;
+        LastExitReason = reason;
         MagicGaitTrace.EventId(_objectId, "CastClip.Stop",
-            "finishName=" + _finishName + " finalShot=" + _finalShot + " keepGraph=True");
-        _active = false;
-        _finished = true;
+            "finishName=" + _finishName + " finalShot=" + _finalShot + " reason=" + reason + " blendOut=" + blendOutSeconds.ToString("F3"));
+
         if (!_ready)
         {
+            FinishStopImmediate();
             return;
         }
 
-        _mixer.SetInputWeight(0, 1f);
-        _mixer.SetInputWeight(1, 0f);
-        if (_clipPlayable.IsValid())
+        if (blendOutSeconds > 0.0001f && _mixer.IsValid())
         {
-            _clipPlayable.SetSpeed(0f);
+            _pendingDeactivate = true;
+            BeginMixerBlend(1f, 0f, blendOutSeconds);
+            return;
         }
 
-        // The animator speed is not touched here: only the plan's phases and the run's exit change it (#2178).
-        // Stop used to set animator.speed = 1 itself — a second restore path next to the run exit.
-
-        if (_controllerPlayable.IsValid())
-        {
-            _controllerPlayable.SetSpeed(1f);
-        }
+        FinishStopImmediate();
     }
 
     void MatchAnimatorState()
     {
-        if (!_controllerPlayable.IsValid() || _animator == null)
+        if (!_controllerPlayable.IsValid() || _animator == null || !_animator.isActiveAndEnabled)
         {
             return;
         }
@@ -60,5 +54,8 @@ public sealed partial class CastClipPlayable
         _controllerPlayable.SetSpeed(1f);
         AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
         _controllerPlayable.Play(state.fullPathHash, 0, state.normalizedTime);
+        // The graph's controller takes over the Animator's output: carry a running base-layer transition (death
+        // CrossFade, locomotion blend) over too, or the graph plays the source state and the transition is lost.
+        LayerTransition.Capture(_animator, state).Restore(_controllerPlayable);
     }
 }

@@ -1,0 +1,32 @@
+Materials[3] =
+{
+    Materials[0] =
+    {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Oren_HEV_T.elf_vi_004'
+        EnableCollision = true
+        
+    }
+    Materials[1] =
+    {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'Oren_HEV_T.efl_vi_022_shader'
+        EnableCollision = true
+        
+    }
+    Materials[2] =
+    {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Oren_HEV_T.elf_vi_023'
+        EnableCollision = true
+        
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

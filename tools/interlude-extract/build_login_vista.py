@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """Write LoginVista.json and Docs/LOGIN_LOBBY_VERIFY.md from the Lobby.unr dump.
 
-The login camera is SceneManager Tag=Logon_Warp's action target. This dump's
-Actions array has no object_array (Cruma omitted the inline ref). The script
-then keeps the single InterpolationPoint whose horizontal forward aims at
-StaticMeshActor lobby_back within 3 degrees, and exits 1 if that is not unique.
-Camera actors tagged U2Viewport* are UnrealEd viewports and are not candidates.
+The login camera is SceneManager Tag=Logon_Warp → Actions[0] ActionWarp.IntPoint.
+``Actions.object_array`` must come from the lossless dump (``repair_dump_arrays.py``);
+if it is missing, the script exits with the dump file name and a concrete reason.
 
 Usage (repo root):
   python3 tools/interlude-extract/build_login_vista.py
@@ -18,13 +16,15 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ue2_import_qualified as ue2_qual
+
 ROOT = Path(__file__).resolve().parents[2]
 DUMP = ROOT / "l2-unity/docs/interlude-ref/world/env/Lobby.json"
 BMP = ROOT / "l2-unity/Assets/Resources/Data/Textures/lobby_terrain_t/Height.Height.bmp"
 VISTA = ROOT / "l2-unity/Assets/Resources/Data/Maps/l2_lobby/Meta/LoginVista.json"
 DOC = ROOT / "Docs/LOGIN_LOBBY_VERIFY.md"
 UU = 52.5
-AIM_DEG = 3.0
 
 
 def die(msg: str) -> None:
@@ -103,44 +103,67 @@ def main() -> None:
     smp = props(sm)
     if (smp.get("Tag") or {}).get("value") != "Logon_Warp":
         die("SceneManager0 Tag is not Logon_Warp")
-    actions = smp.get("Actions") or {}
-    object_array = actions.get("object_array") or []
-    if object_array:
-        die("Actions object_array is present; follow that ref instead of the aim rule (not implemented)")
-
-    arch_e = None
-    for e in data["exports"]:
-        if e["class"] != "StaticMeshActor":
-            continue
-        ref = (props(e).get("StaticMesh") or {}).get("ref") or ""
-        if ref.endswith("lobby_back"):
-            arch_e = e
-            break
-    if arch_e is None:
-        die("no StaticMeshActor uses lobby_back")
-    arch = vec(props(arch_e).get("Location"))
-
-    aimed = []
-    for e in data["exports"]:
-        if e["class"] != "InterpolationPoint":
-            continue
-        p = props(e)
-        loc = vec(p.get("Location"))
-        r = rot(p.get("Rotation"))
-        if not loc:
-            continue
-        fx, fy, fz = forward(r)
-        dx, dy = arch["x"] - loc["x"], arch["y"] - loc["y"]
-        dist = math.hypot(dx, dy)
-        if dist < 1:
-            continue
-        fhl = math.hypot(fx, fy) or 1.0
-        hang = math.degrees(math.acos(max(-1.0, min(1.0, (fx * dx + fy * dy) / (fhl * dist)))))
-        if hang <= AIM_DEG and dist < 8000:
-            aimed.append((hang, dist, e, loc, r))
-    if len(aimed) != 1:
-        die(f"expected one InterpolationPoint aimed at lobby_back within {AIM_DEG} deg, found {len(aimed)}")
-    hang, dist, cam_e, cam_loc, cam_rot = aimed[0]
+    dump_name = DUMP.name
+    actions_prop = smp.get("Actions")
+    if actions_prop is None:
+        die(f"{dump_name}: SceneManager0 is missing Actions property")
+    object_array = actions_prop.get("object_array")
+    if not object_array:
+        die(
+            f"{dump_name}: SceneManager0.Actions has no object_array "
+            "(re-run repair_dump_arrays.py on the Lobby.unr lossless export)"
+        )
+    array_size = actions_prop.get("array_size")
+    if array_size is not None and array_size != len(object_array):
+        die(
+            f"{dump_name}: SceneManager0.Actions array_size {array_size} "
+            f"!= object_array length {len(object_array)}"
+        )
+    if len(object_array) != 1:
+        die(
+            f"{dump_name}: SceneManager0 Logon_Warp Actions has "
+            f"{len(object_array)} entries, expected 1"
+        )
+    entry = object_array[0]
+    if "index" not in entry:
+        die(f"{dump_name}: SceneManager0.Actions[0] is missing index")
+    warp_idx = int(entry["index"])
+    if warp_idx <= 0 or warp_idx > len(data["exports"]):
+        die(f"{dump_name}: Actions[0] index {warp_idx} is not an export")
+    warp_e = data["exports"][warp_idx - 1]
+    if warp_e.get("class") not in ("ActionWarp", "ActionMoveCamera"):
+        die(
+            f"{dump_name}: Actions[0] is {warp_e.get('class')}, "
+            "expected ActionWarp or ActionMoveCamera"
+        )
+    warp_p = props(warp_e)
+    int_point_prop = warp_p.get("IntPoint")
+    if int_point_prop is None:
+        die(f"{dump_name}: {warp_e['name']} is missing IntPoint property")
+    if "index" not in int_point_prop:
+        die(f"{dump_name}: {warp_e['name']}.IntPoint is missing index")
+    ip_idx = int(int_point_prop["index"])
+    if ip_idx <= 0 or ip_idx > len(data["exports"]):
+        die(f"{dump_name}: {warp_e['name']} IntPoint index {ip_idx} is not an export")
+    cam_e = data["exports"][ip_idx - 1]
+    if cam_e.get("class") != "InterpolationPoint":
+        die(
+            f"{dump_name}: {warp_e['name']}.IntPoint is {cam_e.get('class')}, "
+            "expected InterpolationPoint"
+        )
+    cam_p = props(cam_e)
+    cam_loc = vec(cam_p.get("Location"))
+    if cam_loc is None:
+        die(f"{dump_name}: {cam_e['name']} is missing Location")
+    rot_prop = cam_p.get("Rotation")
+    if rot_prop is None:
+        die(f"{dump_name}: {cam_e['name']} is missing Rotation")
+    cam_rot = rot(rot_prop)
+    ref_note = entry.get("ref") or str(warp_idx)
+    camera_reason = (
+        f"SceneManager0 Tag=Logon_Warp Actions[0]={warp_e['name']} "
+        f"IntPoint={cam_e['name']} (object_array ref {ref_note})."
+    )
 
     zone = "ZoneInfo0"
     region = props(cam_e).get("Region") or {}
@@ -207,9 +230,14 @@ def main() -> None:
     skins = (sky_sun_p.get("Skins") or {}).get("object_array") or []
     if not sky_sun_location or len(skins) != 1:
         die("NSun0 must have one Location and one original Sun01 skin")
-    skin = skins[0].get("ref") or ""
-    if skin != "import:Engine:Texture:Sun01":
-        die(f"NSun0 skin is {skin}, expected the original Engine.Sun01")
+    skin_idx = skins[0].get("index")
+    if skin_idx is None:
+        die("NSun0 Skins[0] is missing import index")
+    if "imports" not in data:
+        die(f"{DUMP.name}: dump is missing imports table")
+    skin = ue2_qual.assert_qualified_matches(skins[0], data["imports"], int(skin_idx))
+    if skin != "l2_skies.FlareSet.Sun01":
+        die(f"NSun0 skin is {skin}, expected l2_skies.FlareSet.Sun01 from import outer chain")
     region = (sky_sun_p.get("Region") or {}).get("subproperties") or [[]]
     region_zones = [sp.get("ref") or "" for sp in region[0] if sp.get("name") == "Zone"]
     if not any(ref.endswith(":SkyZoneInfo:SkyZoneInfo0") for ref in region_zones):
@@ -249,14 +277,8 @@ def main() -> None:
 
     vista = {
         "cameraActor": cam_e["name"],
-        "cameraReason": (
-            "SceneManager0 Tag=Logon_Warp Actions has array_size but no object_array. "
-            f"{cam_e['name']} is the only InterpolationPoint whose horizontal forward "
-            f"aims at {arch_e['name']} lobby_back within {AIM_DEG:.0f} deg "
-            f"(error {hang:.2f} deg, distance {dist:.0f} UU). "
-            "Camera25 Tag=U2Viewport2 is the UnrealEd viewport and is not a candidate."
-        ),
-        "actionsObjectArray": False,
+        "cameraReason": camera_reason,
+        "actionsObjectArray": True,
         "zoneActor": zone,
         "horizontalFov": 60.0,
         "fovSource": (
@@ -279,7 +301,7 @@ def main() -> None:
     VISTA.write_text(json.dumps(vista, indent=2) + "\n")
     print(f"wrote {VISTA}")
 
-    write_doc(data, vista, arch_e, arch, hang)
+    write_doc(data, vista)
     print(f"wrote {DOC}")
 
 
@@ -295,7 +317,7 @@ def sheet_height(samples, w, h, tloc, tscale, x, y):
     return z, iu, iv, sample
 
 
-def write_doc(data, vista, arch_e, arch, hang) -> None:
+def write_doc(data, vista) -> None:
     if not BMP.is_file():
         die(f"missing height bmp {BMP}")
     raw = BMP.read_bytes()
@@ -367,8 +389,35 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a("| FOV | 60° horizontal (`LineagePlayerController.uc` DefaultFOV) | vertical 35.065° at 16:9, 45° at 4:3 |")
     a(f"| why this actor | {vista['cameraReason']} | |")
     a("")
-    a(f"Aim error to `{arch_e['name']}` lobby_back is {hang:.2f}°. "
-      "The old presenter used Camera25 (Tag `U2Viewport2`) and a vertical FOV of 35 with no source.")
+    arch_e = None
+    for e in data["exports"]:
+        if e["class"] != "StaticMeshActor":
+            continue
+        ref = (props(e).get("StaticMesh") or {}).get("ref") or ""
+        if ref.endswith("lobby_back"):
+            arch_e = e
+            break
+    if arch_e is not None:
+        arch_loc = vec(props(arch_e).get("Location"))
+        if arch_loc is not None:
+            fx, fy, _ = forward(cr)
+            dx, dy = arch_loc["x"] - cam["x"], arch_loc["y"] - cam["y"]
+            dist = math.hypot(dx, dy)
+            if dist >= 1:
+                fhl = math.hypot(fx, fy) or 1.0
+                hang = math.degrees(
+                    math.acos(
+                        max(-1.0, min(1.0, (fx * dx + fy * dy) / (fhl * dist)))
+                    )
+                )
+                a(
+                    f"Sanity: horizontal forward is {hang:.2f}° off `{arch_e['name']}` "
+                    f"lobby_back at {dist:.0f} UU (not used to pick the camera)."
+                )
+    a(
+        "The old presenter used Camera25 (Tag `U2Viewport2`) and a vertical FOV of 35 "
+        "with no source."
+    )
     a("")
     a("## Terrain")
     a("")
@@ -437,7 +486,7 @@ def write_doc(data, vista, arch_e, arch, hang) -> None:
     a("")
     a("## What #1793 had wrong")
     a("")
-    a("- Camera: the presenter used Camera25, the UnrealEd viewport (`Tag=U2Viewport2`), and a vertical FOV of 35. The gameplay FOV is the LineagePlayerController default 60 horizontal. The warp target is not stored: `Actions` has no `object_array`.")
+    a("- Camera: the presenter used Camera25, the UnrealEd viewport (`Tag=U2Viewport2`), and a vertical FOV of 35. The gameplay FOV is the LineagePlayerController default 60 horizontal. The warp target is `Logon_Warp` Actions[0].IntPoint in the decoded dump.")
     a("- Scale: `(5.20, 5.40, 4.00)` on lobby_back was written as a literal. It is DrawScale 4 × DrawScale3D (1.3, 1, 1.35) after the shared +90° FBX yaw fix, i.e. Unity local (UE.X, UE.Z, UE.Y) = (5.2, 5.4, 4.0).")
     a("- Floor: the height sheet matches static-mesh bases past 8k UU. Hiding the sheet removed the floor. The login eye is under the sheet by the residual above; the sheet stays visible and the gap is logged.")
     DOC.write_text("\n".join(lines) + "\n")

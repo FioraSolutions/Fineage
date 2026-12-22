@@ -29,7 +29,7 @@ public partial class NewMoveToPawnIntention : IntentionBase
             // MoveToPawnAdjust and then adds DestinationOffset. The packet distance is that adjust.
             // Debug.Log("NewMoveToPawnIntention > dist " + distance + " stopDist " + model.Distance());
 
-            if (distance > model.Distance())
+            if (ChaseStopRing.NeedsApproach(sourPosition, tarPosition, model.Distance()))
             {
                 // Stop ring is the packet distance. ReachedDestination does not add collision radii for a pawn goal.
                 L2PawnRange.IgnorePawnCollision(DomainPacketServices.LocalPlayer, model.TarEntity());

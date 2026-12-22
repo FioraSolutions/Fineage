@@ -11,7 +11,5 @@ public interface IWorldPlacement
 
     bool TryResolveGeodataY(Vector3 serverUnityPos, out float y);
 
-    bool TryLiftOutOfFloor(Vector3 feet, out float y);
-
     void ApplyPose(GameObject go, Vector3 position, Quaternion rotation);
 }

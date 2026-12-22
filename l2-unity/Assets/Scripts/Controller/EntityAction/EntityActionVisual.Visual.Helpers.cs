@@ -87,9 +87,22 @@ public static partial class EntityActionVisual
             return;
         }
 
+        if (!CreatureSocialAnimApply.ShouldPlayCreatureSocial(entity, animator))
+            return;
+
+        if (IsEntityTranslating(entity))
+        {
+            SocialActionLocomotionArbitration.DeferWhileTranslating(entity, actionId);
+            return;
+        }
+
         AnimPlayback.PrepareGesture(controller);
         controller.CrossFadeInFixedTime(socialState, LocomotionCrossFadeSettings.FixedDuration);
     }
+
+    /// <summary>Replays a wire SocialAction deferred during locomotion (#2501).</summary>
+    public static void FlushDeferredSocialAction(Entity entity) =>
+        SocialActionLocomotionArbitration.FlushDeferred(entity);
 
     public static void PlayWaitType(Entity entity, WaitType waitType)
     {
@@ -153,11 +166,8 @@ public static partial class EntityActionVisual
         // clip ends (PlayerStateStand → EntityActionMachine.CompletePostureTransition), so no wait CrossFade cuts it.
         if ((entity is PlayerEntity || entity is UserEntity)
             && entity.Identity != null
-            && ControllerPacketServices.Animations != null)
-        {
-            ControllerPacketServices.Animations.PlayExactAnimatorState(entity.Identity.Id, "stand");
+            && TryPlayPostureAnimatorState(entity, "stand"))
             return;
-        }
 
         if (entity.Identity != null && ControllerPacketServices.Animations != null)
             ControllerPacketServices.Animations.PlayAnimation(
@@ -165,21 +175,38 @@ public static partial class EntityActionVisual
     }
 
     /// <summary>
-    /// The hero CrossFades the Player_Basic <c>sit</c> state through AnimationManager (no bool graph drives it);
-    /// everyone else CrossFades the same state on their override controller.
+    /// Sit via <see cref="IAnimationManager.PlayExactAnimatorState"/> (retail sit rate #2423, auto sit_wait).
     /// </summary>
     static void PlaySitClip(Entity entity)
     {
-        if (entity is PlayerEntity && entity.Identity != null && ControllerPacketServices.Animations != null)
-        {
-            ControllerPacketServices.Animations.PlayExactAnimatorState(entity.Identity.Id, "sit");
+        if (entity?.Identity == null)
             return;
+
+        // Errors only when the pawn is registered but the sit state is missing (inside TryPlayPostureAnimatorState).
+        TryPlayPostureAnimatorState(entity, "sit");
+    }
+
+    /// <summary>
+    /// Posture sit/stand only through <see cref="IAnimationManager"/>; names object/race/state on failure.
+    /// </summary>
+    /// <returns>True when playback was attempted through the manager.</returns>
+    static bool TryPlayPostureAnimatorState(Entity entity, string stateName)
+    {
+        IAnimationManager animations = ControllerPacketServices.Animations;
+        if (entity?.Identity == null || animations == null || string.IsNullOrEmpty(stateName))
+            return false;
+
+        int objectId = entity.Identity.Id;
+        if (animations.GetRegisteredController(objectId) == null)
+            return false;
+
+        if (!animations.TryPlayExactAnimatorState(objectId, stateName, out _))
+        {
+            Debug.LogError(
+                "[ChangeWaitType] posture animation missing objectId=" + objectId
+                + " race=" + entity.RaceId + " controller state=" + stateName);
         }
 
-        NetworkAnimationController nac = entity.GetAnimatorController();
-        if (nac == null)
-            return;
-        AnimPlayback.RestoreAnimatorSpeed(nac);
-        nac.CrossFadeInFixedTime("sit", LocomotionCrossFadeSettings.FixedDuration);
+        return true;
     }
 }

@@ -6,8 +6,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-CLIENT="${CRUMA_CLIENT:-$HOME/Downloads/L2_Interlude_Client/Lineage II}"
-OUT="${1:-$ROOT/l2-unity/Assets/StreamingAssets/Data/Meta/World/ue2-staticmesh-sway.tsv}"
+CLIENT="${CRUMA_CLIENT:-$HOME/Projects/l2-ref/interlude/Lineage II}"
+WORLD="${ROOT}/l2-unity/Assets/StreamingAssets/Data/Meta/World"
+SLOTS_OUT="${1:-$WORLD/ue2-staticmesh-material-slots.tsv}"
+SWAY_OUT="${2:-$WORLD/ue2-staticmesh-sway.tsv}"
 
 if [[ -n "${CRUMA_JAR:-}" ]]; then
   JAR="$CRUMA_JAR"
@@ -24,4 +26,4 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 TOOL_DIR="$(cd "$(dirname "$0")" && pwd)"
 javac --release 25 -proc:none -cp "$JAR" -d "$work" "$TOOL_DIR/ExportStaticMeshSway.java"
-"$JAVA" --enable-native-access=ALL-UNNAMED -cp "$work:$JAR" ExportStaticMeshSway "$CLIENT" "$OUT"
+"$JAVA" --enable-native-access=ALL-UNNAMED -cp "$work:$JAR" ExportStaticMeshSway "$CLIENT" "$SLOTS_OUT" "$SWAY_OUT"

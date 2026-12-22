@@ -1,4 +1,5 @@
 ﻿#if (UNITY_EDITOR)
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -24,16 +25,32 @@ public partial class TerrainConverter
         }
         map.transform.position = initialPosition;
 
-        // Move terrain to original position
-        destObject.transform.position = initialPosition;
+        // World corner from TerrainInfo metadata — not the transient Unity Terrain transform,
+        // which may carry the normalized editor offset (-128 UU) on rebaked tiles.
+        if (currentTerrainInfo != null)
+        {
+            destObject.transform.position = L2Ue2Terrain.UnityCorner(
+                currentTerrainInfo.location,
+                currentTerrainInfo.terrainScale,
+                currentTerrainInfo.generatedSectorCounter);
+        }
+        else
+        {
+            destObject.transform.position = initialPosition;
+        }
         destObject.isStatic = true;
         // The bake owns the layer: a tile that lands on Default is invisible to every layer-based ground query.
         L2TerrainLayerContract.Apply(destObject, mapToConvert);
 
 
-        // Apply material to terrain
-        if(terrainMat != null) {
-            destObject.GetComponent<Renderer>().material = terrainMat;
+        // Apply material to terrain (shared slot only; .material creates a non-asset instance that
+        // PrefabUtility.SaveAsPrefabAsset serializes as {fileID: 0}).
+        if (terrainMat != null) {
+            MeshRenderer renderer = destObject.GetComponent<MeshRenderer>();
+            if (renderer == null)
+                throw new InvalidOperationException(
+                    "[Interlude terrain] " + mapToConvert + ": terrain mesh has no MeshRenderer");
+            renderer.sharedMaterial = terrainMat;
         }
 
         return destObject;

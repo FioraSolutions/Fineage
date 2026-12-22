@@ -15,10 +15,20 @@ public partial class L2TerrainGenerator
         }
 
         if (generationData.generateStaticMeshes) {
-            GenerateStaticMeshes(terrainInfo);
+            if (!generationData.meshLocalYawFixSpecified) {
+                throw new System.InvalidOperationException(
+                    "[Terrain] " + generationData.mapName
+                    + ": meshLocalYawFixDegrees was not set for static mesh generation; use "
+                    + nameof(L2MapStaticMeshBuilder) + "." + nameof(L2MapStaticMeshBuilder.InterludeMeshLocalYawFixDegrees)
+                    + " for Interlude tiles or "
+                    + nameof(L2MapStaticMeshBuilder) + "." + nameof(L2MapStaticMeshBuilder.ShnokMeshLocalYawFixDegrees)
+                    + " for legacy Shnok.");
+            }
+
+            GenerateStaticMeshes(terrainInfo, generationData.meshLocalYawFixDegrees);
         }
 
-        if (!generationData.generateDecoLayers && !generationData.generateUVLayers && !generationData.generateHeightmaps) {
+        if (!generationData.generateUVLayers && !generationData.generateHeightmaps) {
             return null;
         }
 
@@ -40,8 +50,6 @@ public partial class L2TerrainGenerator
         TerrainData terrainData = terrain.terrainData;
         terrainData.baseMapResolution = L2TerrainGeneratorTool.UV_LAYER_ALPHAMAP_SIZE;
         terrainData.alphamapResolution = L2TerrainGeneratorTool.UV_LAYER_ALPHAMAP_SIZE;
-
-        terrainData.SetDetailResolution(512, 32);
 
         // Just to initialize
         terrainData.size = new Vector3(1015f, 603f, 1015f);
@@ -66,10 +74,6 @@ public partial class L2TerrainGenerator
             GenerateHeightmaps(terrainData, terrainInfo, grid);
         }
 
-        if (generationData.generateDecoLayers) {
-            GenerateDecoLayers(terrainData, terrainInfo);
-        }
-
         float tx = terrainInfo.generatedSectorCounter * terrainInfo.terrainScale.y;
         float ty = terrainInfo.generatedSectorCounter * terrainInfo.terrainScale.z;
         float tz = terrainInfo.generatedSectorCounter * terrainInfo.terrainScale.x;
@@ -77,8 +81,13 @@ public partial class L2TerrainGenerator
 
         // Debug.Log("TerrainData Size:" + terrainData.size);
 
+        Vector3 locationUu = L2TerrainPlacement.RequireLocation(
+            terrainInfo.mapName,
+            L2InterludeMapPaths.TerrainInfo0AbsolutePath(terrainInfo.mapName),
+            true,
+            terrainInfo.location);
         var unityPos = L2Ue2Terrain.UnityCorner(
-            terrainInfo.location,
+            locationUu,
             terrainInfo.terrainScale,
             terrainInfo.generatedSectorCounter)
             * worldPositionOffset;

@@ -57,15 +57,29 @@ public abstract partial class BaseAnimationManager
         return animationName + GetEquipAnimName(objectId);
     }
 
+    /// <summary>Player body controller name registered for this objectId; throws when the pawn has no controller.</summary>
+    string BodyNameOf(int objectId)
+    {
+        IAnimationController controller = GetRegisteredController(objectId);
+        if (controller == null)
+            throw new InvalidOperationException(
+                "[Animation] objectId=" + objectId + " has no registered animation controller: body weapon token cannot be resolved");
+        string bodyName = controller.GetAnimatorName();
+        if (string.IsNullOrEmpty(bodyName))
+            throw new InvalidOperationException(
+                "[Animation] objectId=" + objectId + " animation controller has no animator/body name: body weapon token cannot be resolved");
+        return bodyName;
+    }
+
     public string GetEquipAnimName(int objectId)
     {
         Entity entity = GetEntity(objectId);
         if (entity is PlayerEntity player)
-            return player.GetEquippedWeaponName();
+            return LineageWarriorBodyWeapon.Token(BodyNameOf(objectId), player.Gear, player.GetEquippedWeaponName());
 
         UserEntity user = entity as UserEntity;
         if (user != null)
-            return user.WeaponAnim;
+            return LineageWarriorBodyWeapon.Token(BodyNameOf(objectId), user.Gear, user.WeaponAnim);
 
         // Char-select pawn: not an Entity, the actor itself carries the weapon token.
         if (entity == null)
@@ -76,6 +90,21 @@ public abstract partial class BaseAnimationManager
         }
 
         return "";
+    }
+
+    /// <summary>
+    /// Weapon suffix for SpAtk skill phases (<see cref="LineageWarriorBodyWeapon.SpAtkToken"/>): keyed on the equipped
+    /// weapon's weapongrp handness. Gear with no weapon in hand (bare hands) and a pawn without gear (char-select,
+    /// EditMode timing pawns) keep the locomotion token. There is no WeaponType fallback.
+    /// </summary>
+    public string GetSpAtkEquipAnimName(int objectId)
+    {
+        Entity entity = GetEntity(objectId);
+        Weapon equipped = LineageWarriorBodyWeapon.EquippedWeapon(entity != null ? entity.Gear : null);
+        string bodyToken = GetEquipAnimName(objectId);
+        if (equipped == null)
+            return bodyToken;
+        return LineageWarriorBodyWeapon.SpAtkToken(bodyToken, equipped.Id, equipped.Weapongrp);
     }
 
     public string GetLastAnimationName(int objectId)

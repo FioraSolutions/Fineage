@@ -25,7 +25,9 @@ public static class L2FistRotationTest
             var piece = (GameObject)PrefabUtility.InstantiatePrefab(pf);
             piece.transform.SetParent(rig.transform.parent != null ? rig.transform.parent : rig.transform, false);
         }
-        rig.AddComponent<SkinnedMeshSync>().SyncMesh();
+        rig.AddComponent<SkinnedMeshSync>();
+        SkinnedMeshSync.CaptureAnimRestPose(rig);
+        rig.GetComponentInChildren<SkinnedMeshSync>(true).SyncMesh();
 
         Transform wr = Find(rig, "Weapon_R_Bone");
         Transform hand = Find(rig, "Bip01_R_Hand");

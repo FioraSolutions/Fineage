@@ -83,6 +83,17 @@ public static partial class SkillCastSound
         }
         else
             MagicSkillOrbLaunch.ForceAtRelease(caster, skillId);
+
+        TryFlushPendingExplode(casterId);
+    }
+
+    static void TryFlushPendingExplode(int casterId)
+    {
+        if (!_pending.TryGetValue(casterId, out PendingCast pending) || !pending.PendingExplode)
+            return;
+        pending.PendingExplode = false;
+        _pending[casterId] = pending;
+        TryPlayExplode(casterId, pending.PendingExplodePos, "release-deferred");
     }
 
     /// <summary>The release caster is gone: destroyed, or its id no longer names this entity in the world (DeleteObject pooled it).</summary>
@@ -103,6 +114,15 @@ public static partial class SkillCastSound
         PendingCast pending;
         if (!_pending.TryGetValue(casterId, out pending) || pending.ExplodePlayed)
             return;
+        // Flying skills: RELEASE (shot + orb launch) is at HitTime − flight; explode is impact at HitTime — never before RELEASE.
+        if (!pending.ShotPlayed && pending.ShotDelaySec > 0.001f &&
+            pending.ShotDelaySec + ReleaseGuardEpsilon < pending.HitTimeMs / 1000f)
+        {
+            pending.PendingExplode = true;
+            pending.PendingExplodePos = pos;
+            _pending[casterId] = pending;
+            return;
+        }
         if (!HasAnyCue(pending.ExplodeCue, pending.ExpEffects) && string.IsNullOrEmpty(pending.ExplodeClip))
             return;
         pending.ExplodePlayed = true;

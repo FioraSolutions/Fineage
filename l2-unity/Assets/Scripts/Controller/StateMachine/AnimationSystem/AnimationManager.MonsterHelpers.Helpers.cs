@@ -62,6 +62,27 @@ public partial class AnimationManager
         AnimPlayback.PrepareGesture(controller);
 
         Animator animator = controller.GetAnimator();
+        float playSeconds = clipLength;
+        if (animator != null && PostureClipTiming.IsPostureState(stateName))
+        {
+            // #2423 / #2493: one timing source (AnimTween (frames-1)/30 on the bound clip). Anim-notify
+            // frame/rate disagrees with retail posture length and plays sit/stand too fast.
+            if (PostureClipTiming.TryStateSpeed(animator, stateName, out float stateRate, out float stateSeconds))
+            {
+                AnimPlayback.SetAnimatorSpeed(animator, stateRate);
+                playSeconds = stateSeconds;
+            }
+            else
+            {
+                Debug.LogError(
+                    "[ChangeWaitType] posture clip timing missing objectId=" + objectId
+                    + " state=" + stateName
+                    + " controller=" + (animator.runtimeAnimatorController != null
+                        ? animator.runtimeAnimatorController.name
+                        : "(null)"));
+            }
+        }
+
         if (snapToEnd && animator != null)
         {
             animator.Play(stateName, 0, 1f);
@@ -74,7 +95,7 @@ public partial class AnimationManager
 
         if (isPickup)
             return AnimPlayback.PickupPlaySeconds(clipLength);
-        return Mathf.Max(0.4f, clipLength);
+        return Mathf.Max(0.4f, playSeconds);
     }
 
     public float PlayGesture(int objectId, string stateName)
@@ -149,7 +170,7 @@ public partial class AnimationManager
 
         if (!PlayerSpAtkAnim.TryParse(token, out _, out _, out stateName))
         {
-            string weapon = GetEquipAnimName(objectId);
+            string weapon = GetSpAtkEquipAnimName(objectId);
             if (string.IsNullOrEmpty(weapon))
             {
                 Debug.LogError(
@@ -164,7 +185,9 @@ public partial class AnimationManager
         }
 
         AnimationClip clip = SkillAnimationDatabase.GetSpAtkCombatClip(stateName, race);
-        if (clip == null)
+        // Same source as the plan (ResolveCombatPhase): a LineageWarrior.int slot that is not set plays nothing in
+        // retail (length 0) and is not a missing clip.
+        if (clip == null && !SkillAnimationDatabase.IsRetailEmptySpAtkSlot(stateName, race))
         {
             Entity entity = GetEntity(objectId);
             int skillId = entity != null && entity.GetMagicCastData() != null

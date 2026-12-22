@@ -37,6 +37,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         _profile = CrowdLodProfileCatalog.LoadActive();
         VisibilityPacketServices.Bind(this);
         VisibilityTierRegistry.Bind(GetTier, ShouldShowNameplate, () => _histogramLine);
+        FineageVisibilityPawnCountRegistry.Bind(() => _entries.Count);
         VisibilityTerrainRegistry.PublishTerrainDecoDrawMeters(InterludeVisibilityOptions.TerrainDrawDistanceMeters);
     }
 
@@ -46,6 +47,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         {
             VisibilityPacketServices.Bind(null);
             VisibilityTierRegistry.Clear();
+            FineageVisibilityPawnCountRegistry.Clear();
             VisibilityTerrainRegistry.Clear();
         }
     }
@@ -68,6 +70,9 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         _entries.Add(new Entry(entityId, root));
         _indexById[entityId] = index;
         _tierById[entityId] = CrowdDetailTier.T1Near;
+        // Do not wait for LateUpdate / a valid audio listener: pooled pawns can still carry
+        // forceRenderingOff from a previous culled life (#2518).
+        ApplyTierDrawState(root, CrowdDetailTier.T1Near);
     }
 
     public void Unregister(int entityId)
@@ -80,6 +85,8 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
 
         if (!_indexById.TryGetValue(entityId, out int removeIndex))
             return;
+
+        PawnCrowdDrawVisibility.ReleaseCrowdDrawOverrides(_entries[removeIndex].Root);
 
         int lastIndex = _entries.Count - 1;
         if (removeIndex != lastIndex)
@@ -136,6 +143,9 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     {
         using (FineagePerfProfiling.CrowdTier.Auto())
         {
+            // #2459: publish the player pawn as the draw-distance origin for pawns, deco and props every frame.
+            bool hasPlayer = AudioWorldGate.TryGetListenerPosition(out Vector3 playerPos);
+            VisibilityDistanceOrigin.PublishPlayer(hasPlayer, playerPos);
             StepTiers();
             ApplyTerrainDrawDistance();
         }
@@ -221,10 +231,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
             _tierById[id] = tier;
             Transform root = _entries[i].Root;
             if (root != null)
-            {
-                CrowdTierVisualPolicy.Apply(root, tier, _profile);
-                ApplyCulledDraw(root, tier);
-            }
+                ApplyTierDrawState(root, tier);
         }
 
         positions.Dispose();
@@ -238,7 +245,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         }
 
         _histogramLine = FormatHistogram(count);
-        ReportMassCull(count, culledNow, observer);
+        ReportMassCull(count, culledNow, observer, culledByRange, culledByCap);
         TraceCullJump(count, culledNow, culledByRange, culledByCap, observer);
     }
 
@@ -272,7 +279,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     // Every tracked pawn culled at once is what a player sees as "all mobs and NPCs vanished";
     // report each entry into that state (at most once per 10 s) with the numbers that tell
     // range, frustum and character cap apart.
-    void ReportMassCull(int tracked, int culled, float3 observer)
+    void ReportMassCull(int tracked, int culled, float3 observer, int culledByRange, int culledByCap)
     {
         const int MinTracked = 8;
         bool all = tracked >= MinTracked && culled == tracked;
@@ -281,9 +288,30 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
         if (!entered || Time.unscaledTime < _massCullNextReportAt)
             return;
         _massCullNextReportAt = Time.unscaledTime + 10f;
+        int culledByFrustum = culled - culledByRange - culledByCap;
         Debug.LogWarning("[Visibility] all " + tracked + " tracked pawns culled; observer=" + observer +
                          " pawnDrawMeters=" + math.sqrt(InterludeVisibilityOptions.PawnDrawDistanceSq) +
-                         " cap=" + InterludeVisibilityOptions.RenderCharacterCount);
+                         " cap=" + InterludeVisibilityOptions.RenderCharacterCount +
+                         " range=" + culledByRange + " charCap=" + culledByCap + " frustum=" + culledByFrustum);
+    }
+
+    void ApplyTierDrawState(Transform root, CrowdDetailTier tier)
+    {
+        if (root == null)
+            return;
+        if (_profile == null)
+            _profile = CrowdLodProfileCatalog.LoadActive();
+        CrowdTierVisualPolicy.Apply(root, tier, _profile, IsDyingWithoutHeldPose(root));
+        ApplyCulledDraw(root, tier);
+    }
+
+    // A dead pawn plays its death clip to the held last frame (MonsterStateDeath sets DeathPoseHeld); until then its
+    // Animator must keep evaluating, or the death CrossFade stays pending and the corpse stands.
+    static bool IsDyingWithoutHeldPose(Transform root)
+    {
+        if (!root.TryGetComponent(out Entity entity) || !entity.GetDead())
+            return false;
+        return entity.ActionSlot == null || !entity.ActionSlot.DeathPoseHeld;
     }
 
     // Culling uses forceRenderingOff, never Renderer.enabled: un-culling with enabled = true also switched on
@@ -291,14 +319,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     // magenta box around the Gremlin), alpha overlays and skeleton placeholder meshes.
     static void ApplyCulledDraw(Transform root, CrowdDetailTier tier)
     {
-        bool hide = tier == CrowdDetailTier.TCulled;
-        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(false);
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            Renderer r = renderers[i];
-            if (r != null && r.forceRenderingOff != hide)
-                r.forceRenderingOff = hide;
-        }
+        PawnCrowdDrawVisibility.ApplyCulledDraw(root, tier == CrowdDetailTier.TCulled);
     }
 
     string FormatHistogram(int tracked)
@@ -311,12 +332,16 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
     void ApplyPawnFrustumCull(NativeArray<float3> positions, CrowdDetailTier[] tierScratch, float pawnDrawMaxSq)
     {
         Camera cam = GameplayCamera();
+        // #2459: draw distance from the player pawn; frustum planes stay from the camera. Published for deco/props too.
+        bool hasPlayerForDistance = AudioWorldGate.TryGetListenerPosition(out Vector3 playerPosForDistance);
+        VisibilityDistanceOrigin.PublishPlayer(hasPlayerForDistance, playerPosForDistance);
         if (cam == null || positions.Length == 0)
             return;
 
         float pawnDrawMeters = math.sqrt(pawnDrawMaxSq);
         const float pawnBoundsRadius = 1.5f;
         float3 camPos = cam.transform.position;
+        float3 distanceOrigin = hasPlayerForDistance ? (float3)playerPosForDistance : camPos;
 
         NativeArray<float4> frustumPlanes =
             new NativeArray<float4>(VisibilitySphereFrustumCull.FrustumPlaneCount, Allocator.TempJob);
@@ -331,6 +356,7 @@ public sealed class VisibilityManager : MonoBehaviour, IVisibilityRoster
                     positions[i],
                     pawnBoundsRadius,
                     camPos,
+                    distanceOrigin,
                     pawnDrawMeters,
                     frustumPlanes))
             {

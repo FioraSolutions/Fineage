@@ -1,4 +1,4 @@
-﻿using VContainer;
+using VContainer;
 using UnityEngine;
 
 public partial class UserEntity : NetworkEntity
@@ -39,7 +39,13 @@ public partial class UserEntity : NetworkEntity
         if (userGear != null)
             userGear.SyncArmorEnchantGlows();
         if (_gear != null)
+        {
             _gear.SyncEnchantGlows();
+            _gear.SyncHeroWeaponGlows();
+        }
+        L2ActorPointLights.TryRegisterActorRoot(transform);
+        if (Identity != null)
+            PlayerLocomotionPoseSync.SyncFromPlayingClip(this);
     }
 
     public override float UpdateRunSpeed(float speed)

@@ -21,7 +21,17 @@ public sealed partial class CastClipPlayable
             return false;
 
         _objectId = _animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        if (_objectId == 0)
+        {
+            Debug.LogError(
+                "[CastClip] animator '" + _animator.name + "' objectId=0 before SpAtk phase '" + phaseStateName +
+                "' — RegisterAnimation / spawn idle bootstrap must set AnimatorUtils.OBJECT_ID after Rebind");
+            return false;
+        }
+
+        PreemptActivePlaybackIfNeeded();
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
+        _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlaySpAtkCombat phase=" + phaseStateName);
         _finishName = phaseStateName;
         _finalShot = false;
         _oneShot = false;
@@ -45,8 +55,10 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetApplyFootIK(false);
         _clipPlayable.SetSpeed(_speed);
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
-        _mixer.SetInputWeight(0, 0f);
-        _mixer.SetInputWeight(1, 1f);
+        int skillId = _castData.SkillId;
+        float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, phaseStateName);
+        ApplyMixerWeights(1f, 0f);
+        BeginMixerBlend(0f, 1f, entryBlend);
         _active = true;
 
         if (Animations != null)

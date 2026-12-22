@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 public sealed class SkillAnimationUnplayablePhaseEditModeTests
 {
     static SkillExecutionPlan MagicPlan(string[] cycle) =>
-        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, 60000)));
+        SkillExecutionPlanResolver.Build(new SkillPlanRequest(1177, 1, SkillPlanKind.Magic, cycle, _ => new SkillPlanTiming(0, 0f, SkillPlanPhaseLength.Clips(System.Array.Empty<float>()), 0f, 1, false, 0, 60000)));
 
     const int ObjectId = 900001;
 
@@ -40,30 +40,34 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     /// is never renamed to a playable one and no clip is borrowed.
     /// </summary>
     [Test]
+    public void LogMissingCombatClip_reports_npc_or_non_retail_empty_spatk_once()
+    {
+        var misses = new SkillAnimationMissLog(new UnityConsoleMissSink());
+        LogAssert.Expect(LogType.Error, new Regex(@"\[SkillAnimation\] clip missing skillId=424241"));
+        SkillAnimationResolver.LogMissingCombatClip(misses, 424241, "wolf_m00", "SpAtk03_1HS");
+        SkillAnimationResolver.LogMissingCombatClip(misses, 424241, "wolf_m00", "SpAtk03_1HS");
+    }
+
+    [Test]
     public void Missing_mix_take_is_reported_with_skill_phase_race_and_expected_clip()
     {
         // Unique skill id keeps the one-shot miss log for this key independent of other tests.
         const int skillId = 424242;
-        LogAssert.Expect(
-            LogType.Error,
-            new Regex("clip missing skillId=424242.*body=MFighter.*weapon=1HS.*expectedClip=SpAtk08_1HS.*path=Resources/"));
+        // LineageWarrior.int MFighter SpAtk08AnimName has only [3] (dual): [1] is NAME_None, retail plays nothing.
 
         // A fresh miss log is a fresh owner: the one-shot dedup cannot leak in from another test.
         var misses = new SkillAnimationMissLog(new UnityConsoleMissSink());
         CombatPhaseResolution phase = SkillAnimationResolver.ResolveCombatPhase(
             "SpAtk08_1HS", "MFighter", skillId, null, misses);
 
-        Assert.AreEqual(CombatPhaseStatus.MissingClip, phase.Status);
+        Assert.AreEqual(CombatPhaseStatus.RetailEmptySlot, phase.Status);
         Assert.IsTrue(phase.IsUnplayable);
         Assert.IsFalse(phase.IsPlayable);
         Assert.AreEqual("SpAtk08_1HS", phase.StateName, "a missing take keeps its own name");
         Assert.IsNull(phase.Clip, "a missing take must not borrow a clip");
         Assert.AreEqual(skillId, phase.SkillId);
         Assert.AreEqual("MFighter", phase.RaceName);
-        Assert.IsFalse(string.IsNullOrEmpty(phase.ExpectedClipPath), "the miss must name the expected clip");
-
-        // The explicit report is the same error, deduplicated: still exactly one LogError.
-        SkillAnimationResolver.LogUnplayablePhase(misses, phase);
+        Assert.IsTrue(string.IsNullOrEmpty(phase.ExpectedClipPath), "a retail-empty slot names no expected clip");
     }
 
     /// <summary>
@@ -77,9 +81,7 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
     public void Unplayable_mix_phase_returns_without_waiting_and_leaves_the_channel_to_the_run()
     {
         // SpAtk13 is the second phase of Mix05 and has no non-Dual take in this tree.
-        LogAssert.Expect(
-            LogType.Error,
-            new Regex("clip missing skillId=1.*body=MFighter.*weapon=1HS.*expectedClip=SpAtk13_1HS"));
+        // LineageWarrior.int MFighter SpAtk13AnimName[1] is not set: retail plays nothing for this phase.
 
         var manager = new AnimationManager();
         var controller = new FakeAnimationController("MFighter");
@@ -94,9 +96,9 @@ public sealed class SkillAnimationUnplayablePhaseEditModeTests
         // The plan resolves the swing from the pawn's body once (#2168); the runner plays the plan's phase.
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             1, 1, SkillPlanKind.Physical, new[] { "SpAtk13" },
-            _ => new SkillPlanTiming(0, 0f, System.Array.Empty<float>(), 0f, 1, false, 0, 60000),
+            _ => new SkillPlanTiming(0, 0f, SkillPlanPhaseLength.Clips(System.Array.Empty<float>()), 0f, 1, false, 0, 60000),
             () => manager.BodyProfileOf(ObjectId)));
-        Assert.AreEqual(CombatPhaseStatus.MissingClip, plan.Phases[0].Combat.Value.Status, "the miss is on the plan's phase");
+        Assert.AreEqual(CombatPhaseStatus.RetailEmptySlot, plan.Phases[0].Combat.Value.Status, "the retail-empty slot is on the plan's phase");
         Task<PhaseAwaitResult> task = manager.AsyncPlayPlannedPhase(manager.BeginRun(ObjectId, runId: 1), plan.Phases[0]);
 
         Assert.IsTrue(task.IsCompleted, "an unplayable phase must not await a finish event");

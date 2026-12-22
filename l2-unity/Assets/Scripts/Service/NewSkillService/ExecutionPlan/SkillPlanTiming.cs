@@ -42,8 +42,12 @@ public sealed class SkillPlanTiming
     /// </summary>
     public readonly CastPhaseTiming Cast;
 
+    /// <summary>
+    /// Plan timing from explicit phase lengths: a clip length (always > 0) or a LineageWarrior.int slot that is not
+    /// set (<see cref="SkillPlanPhaseLength.RetailEmptySlot"/>, retail length 0). No flag decides whether 0 is allowed.
+    /// </summary>
     public SkillPlanTiming(
-        int serverCastMs, float flightMs, float[] clipDurations, float shotEventSeconds,
+        int serverCastMs, float flightMs, SkillPlanPhaseLength[] phaseLengths, float shotEventSeconds,
         int castStyle, bool mixCombo, int targetObjectId, int serverCastTimeMs)
     {
         if (serverCastTimeMs < 0)
@@ -52,17 +56,25 @@ public sealed class SkillPlanTiming
         if (serverCastMs < 0)
             throw new ArgumentOutOfRangeException(nameof(serverCastMs), serverCastMs,
                 "MagicSkillUse.hitTime must be >= 0 (server skillTime, Creature.java:1809-1832)");
-        if (clipDurations == null)
-            throw new ArgumentNullException(nameof(clipDurations));
         if (float.IsNaN(flightMs) || float.IsInfinity(flightMs) || flightMs < 0f)
             throw new ArgumentOutOfRangeException(nameof(flightMs), flightMs,
                 "flight time must be a finite value >= 0 (skill visual catalog FlyingTime)");
         if (float.IsNaN(shotEventSeconds) || float.IsInfinity(shotEventSeconds) || shotEventSeconds < 0f)
             throw new ArgumentOutOfRangeException(nameof(shotEventSeconds), shotEventSeconds,
                 "shot event time must be a finite value >= 0 (clip AttackShot / OnAnimationShoot)");
-        for (int i = 0; i < clipDurations.Length; i++)
+        if (phaseLengths == null)
+            throw new ArgumentNullException(nameof(phaseLengths));
+        float[] clipDurations = new float[phaseLengths.Length];
+        for (int i = 0; i < phaseLengths.Length; i++)
         {
-            float d = clipDurations[i];
+            // A retail-empty LineageWarrior.int slot plays nothing and has length 0 (engine.dll 0x104ed3fa -> 0x104ed47b).
+            if (phaseLengths[i].IsRetailEmptySlot)
+            {
+                clipDurations[i] = 0f;
+                continue;
+            }
+            float d = phaseLengths[i].Seconds;
+            clipDurations[i] = d;
             if (float.IsNaN(d) || float.IsInfinity(d) || d <= 0f)
                 throw new ArgumentOutOfRangeException(nameof(clipDurations), d,
                     "clip " + i + " length must be a finite value > 0 (a phase without a clip cannot be timed)");
@@ -136,7 +148,7 @@ public static class SkillPlanTimingResolver
                     (durations == null ? "null" : durations.Length + " lengths") + " for [" + string.Join(",", clips) + "]");
             for (int i = 0; i < durations.Length; i++)
             {
-                if (!(durations[i] > 0f))
+                if (!(durations[i] > 0f) && !IsRetailEmptyPhase(phases[i]))
                     throw new InvalidOperationException(
                         "cast timing skill=" + magic.SkillId + " lv=" + magic.SkillLvl + " objectId=" + objectId +
                         ": no clip for phase " + i + " '" + clips[i] +
@@ -150,11 +162,61 @@ public static class SkillPlanTimingResolver
         bool selfCast = magic.TargetId == objectId;
         float flightMs = SetupDurationHelper.ResolveMagicFlightTimeMs(magic.SkillId, magic.SkillLvl, selfCast);
 
+        var lengths = new SkillPlanPhaseLength[durations.Length];
+        for (int i = 0; i < durations.Length; i++)
+            lengths[i] = !(durations[i] > 0f) && IsRetailEmptyPhase(phases[i])
+                ? SkillPlanPhaseLength.RetailEmptySlot
+                : SkillPlanPhaseLength.Clip(durations[i]);
         return new SkillPlanTiming(
-            magic.HitTime, flightMs, durations, shotEvent, grp.CastStyle, IsMixCombo(grp), magic.TargetId, magic.CastTime);
+            magic.HitTime, flightMs, lengths, shotEvent, grp.CastStyle, IsMixCombo(grp), magic.TargetId, magic.CastTime);
+    }
+
+    /// <summary>
+    /// A phase that plays nothing because its LineageWarrior.int slot is not set (RetailEmptySlot): a combat swing
+    /// carries it on the phase; a magic cast slot (CastOverride) names the SpAtk stem, resolved on the caster's body.
+    /// </summary>
+    /// <summary>
+    /// True when the phase plays nothing because its LineageWarrior.int slot is not set (RetailEmptySlot). Reads only
+    /// the combat resolution the plan resolver bound to the phase (combat swings and magic SpAtk cast slots).
+    /// </summary>
+    public static bool IsRetailEmptyPhase(SkillPlanPhase phase)
+    {
+        return phase.Combat.HasValue && phase.Combat.Value.Status == CombatPhaseStatus.RetailEmptySlot;
     }
 
     static bool IsMixCombo(Skillgrp grp) =>
         !string.IsNullOrEmpty(grp.Animation) &&
         grp.Animation.IndexOf("Mix", StringComparison.OrdinalIgnoreCase) >= 0;
+}
+
+/// <summary>
+/// Length of one plan phase: the clip length, or a LineageWarrior.int SpAtk slot that is not set. Retail plays nothing
+/// for an unset slot and gives the phase length 0 (engine.dll timing 0x104ed3f0: FindSeq 0x104ed3fa, null ->
+/// 0x104ed47b stores length 0).
+/// </summary>
+public readonly struct SkillPlanPhaseLength
+{
+    public readonly float Seconds;
+    public readonly bool IsRetailEmptySlot;
+
+    SkillPlanPhaseLength(float seconds, bool retailEmptySlot)
+    {
+        Seconds = seconds;
+        IsRetailEmptySlot = retailEmptySlot;
+    }
+
+    public static SkillPlanPhaseLength Clip(float seconds) => new SkillPlanPhaseLength(seconds, false);
+
+    public static SkillPlanPhaseLength RetailEmptySlot => new SkillPlanPhaseLength(0f, true);
+
+    /// <summary>Clip lengths of phases that all play a clip (test fixtures and callers without retail-empty slots).</summary>
+    public static SkillPlanPhaseLength[] Clips(float[] seconds)
+    {
+        if (seconds == null)
+            throw new ArgumentNullException(nameof(seconds));
+        var lengths = new SkillPlanPhaseLength[seconds.Length];
+        for (int i = 0; i < lengths.Length; i++)
+            lengths[i] = Clip(seconds[i]);
+        return lengths;
+    }
 }

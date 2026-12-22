@@ -9,7 +9,15 @@ using UnityEngine.UIElements;
 public partial class MapWindow
 {
     const string PartyPinTexture = "Data/UI/Map/MinimapPos";
-    const string QuestPinTexture = "Data/UI/Map/Radar/radar_target";
+    /// <summary>
+    /// Interlude quest mark on the map: <c>L2UI_CH3.Minimap.mapicon_mark</c>, the 32x32 push pin with a yellow
+    /// head and a metal needle (the radar itself uses the 8x8 red <c>radar_target</c> dot, the map does not).
+    /// </summary>
+    public const string QuestPinTexture = "Data/UI/Map/mapicon_mark";
+    public const float QuestPinSizePx = 32f;
+    /// <summary>Needle tip of <c>mapicon_mark</c> inside its 32x32 texture; the tip marks the quest location.</summary>
+    public const float QuestPinTipXPx = 3f;
+    public const float QuestPinTipYPx = 26f;
 
     int _partyLocIndex = -1;
     string _lastCurLocLabel = "";
@@ -17,6 +25,7 @@ public partial class MapWindow
     int _lastCurLocCellY = int.MinValue;
     readonly List<VisualElement> _worldPartyPins = new();
     VisualElement _worldQuestPin;
+    bool _deferPlayerSnap;
 
     void WireLocButtons(Button myLoc, Button partyLoc, Button targetLoc)
     {
@@ -75,11 +84,23 @@ public partial class MapWindow
     {
         if (!L2MapLocalPlayer.TryMapPlaneFromLocalPlayer(out Vector2 l2XY))
         {
-            Debug.LogError("[MapWindow] Local player missing; cannot AdjustMapView to player.");
+            if (MapPlayerAdjustViewPolicy.ShouldDeferSnapUntilLocalPlayer(localPlayerOnMap: false))
+                _deferPlayerSnap = true;
             return;
         }
 
+        _deferPlayerSnap = false;
         SnapToWorldPoint(l2XY.x, l2XY.y, zoomToTown);
+    }
+
+    internal void TryApplyDeferredPlayerSnap()
+    {
+        if (!_deferPlayerSnap)
+            return;
+        if (!L2MapLocalPlayer.TryMapPlaneFromLocalPlayer(out Vector2 l2XY))
+            return;
+        _deferPlayerSnap = false;
+        SnapToWorldPoint(l2XY.x, l2XY.y, zoomToTown: true);
     }
 
     /// <summary>
@@ -210,15 +231,15 @@ public partial class MapWindow
 
         if (_worldQuestPin == null)
         {
-            _worldQuestPin = MakeWorldPin(map, QuestPinTexture, 12f);
+            _worldQuestPin = MakeWorldPin(map, QuestPinTexture, QuestPinSizePx);
             _worldQuestPin.name = "world-quest-pin";
         }
 
         if (QuestTargetService.TryPrimary(out QuestTarget target))
         {
             Vector2 q = DetailedMapProjection.ProjectWorldMapPixel(target.X, target.Y);
-            _worldQuestPin.style.left = q.x - 6f;
-            _worldQuestPin.style.top = q.y - 6f;
+            _worldQuestPin.style.left = q.x - QuestPinTipXPx;
+            _worldQuestPin.style.top = q.y - QuestPinTipYPx;
             _worldQuestPin.style.display = DisplayStyle.Flex;
         }
         else

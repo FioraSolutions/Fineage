@@ -53,8 +53,8 @@ public sealed class LocalCastStopApproachEditModeTests
         // A real (disconnected) NetSession so the transport's SendUseSkill is a wire no-op: the test
         // drives the press path, never the network. Without a bound session the static Session
         // getter would throw on NetSession.Instance.
-        _sessionGo = new GameObject("LocalCastStopTestSession");
-        _session = _sessionGo.AddComponent<NetSession>();
+        _session = NetSession.CreateForCompositionRoot(NoOpZoneSessionClipAudio.Instance);
+        _sessionGo = _session.gameObject;
         typeof(NetSession).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic)
             ?.Invoke(_session, null);
         NetworkingPacketServices.Bind(session: _session);

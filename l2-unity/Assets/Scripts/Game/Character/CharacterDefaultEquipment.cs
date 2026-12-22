@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using static ModelTable;
 
@@ -9,8 +9,11 @@ public class CharacterDefaultEquipment
     {
         gear.SyncEquippedArmor(appearance);
         // Same path as Entity.EquipAllWeapons / world spawn — dual fist / lrhand
-        // only equips both meshes when SyncEquippedWeapons sees WeaponType.fist.
+        // dual-fist weapons (dualfist / fist on lrhand) equip on both hands via WeaponAttachLayout.
         gear.SyncEquippedWeapons(appearance.RHand, appearance.LHand);
+        gear.SyncArmorEnchantGlows(appearance);
+        gear.SyncEnchantGlows(appearance);
+        gear.SyncHeroWeaponGlows();
     }
 
 

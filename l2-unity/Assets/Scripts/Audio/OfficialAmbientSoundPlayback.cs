@@ -30,6 +30,8 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
         new List<(OfficialAmbientSoundTable.Entry, float, float)>();
     readonly HashSet<string> _loggedMissing = new HashSet<string>();
     readonly Stack<AudioSource> _pool = new Stack<AudioSource>();
+    readonly List<string> _scanMaps = new List<string>(32);
+    readonly HashSet<string> _scanMapsSeen = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
     float _next;
 
     void OnEnable()
@@ -40,6 +42,13 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
 
     void OnDisable()
     {
+        StopAllVoices();
+    }
+
+    void StopAllVoices()
+    {
+        if (_voices.Count == 0)
+            return;
         foreach (var pair in _voices)
             Release(pair.Value);
         _voices.Clear();
@@ -54,7 +63,10 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
         if (!OfficialAmbientSoundTable.HasActors)
             return;
         if (!AudioWorldGate.TryGetListenerPosition(out Vector3 ear))
+        {
+            StopAllVoices();
             return;
+        }
 
         CollectCandidates(ear);
         WorldSoundMix.KeepLoudest(_candidates, c => c.priority, MaxVoices);
@@ -88,15 +100,11 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
         Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(ear);
         VectorUtils.GetSwMapTile(l2, out int tileX, out int tileY);
 
-        for (int dx = -TileReach; dx <= TileReach; dx++)
-        {
-            for (int dy = -TileReach; dy <= TileReach; dy++)
-                ConsiderMap(VectorUtils.FormatSwMapName(tileX + dx, tileY + dy), ear);
-        }
-
         Scene scene = SceneManager.GetActiveScene();
-        if (scene.IsValid() && !string.IsNullOrEmpty(scene.name))
-            ConsiderMap(scene.name, ear);
+        string sceneName = scene.IsValid() ? scene.name : null;
+        OfficialAmbientSoundUnits.CollectUniqueMaps(tileX, tileY, TileReach, sceneName, _scanMaps, _scanMapsSeen);
+        for (int i = 0; i < _scanMaps.Count; i++)
+            ConsiderMap(_scanMaps[i], ear);
     }
 
     void ConsiderMap(string map, Vector3 ear)
@@ -107,7 +115,7 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
             OfficialAmbientSoundTable.Entry entry = rows[i];
             if (!IsTypeActive(entry.Type))
                 continue;
-            float radiusUu = Ue2SoundAudibility.ResolveActorSoundRadiusUu(entry.RadiusUu);
+            float radiusUu = OfficialAmbientSoundUnits.ResolveSoundRadiusUu(entry.RadiusUu);
             float dist = Vector3.Distance(ear, entry.UnityPosition);
             WorldSoundMix.Decision decision = WorldSoundMix.Evaluate(
                 dist, radiusUu, OfficialAmbientSoundUnits.VolumeToScale(entry.Volume));
@@ -157,13 +165,6 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
     bool TryCreateVoice(OfficialAmbientSoundTable.Entry entry, float distance, out Voice voice)
     {
         voice = null;
-        if (string.IsNullOrEmpty(entry.Sound))
-        {
-            LogOnce("empty:" + entry.Id, OfficialWaveTable.FormatMissingWaveError(
-                null, entry.Sound, "ambient actor map=\"" + entry.Map + "\" name=\"" + entry.Name + "\""));
-            return false;
-        }
-
         string resourcesPath;
         string error;
         if (entry.Sound.IndexOf('.') >= 0)
@@ -199,7 +200,7 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
         source.pitch = OfficialAmbientSoundUnits.PitchToMultiplier(entry.Pitch);
         source.volume = WorldSoundMix.AmbientLoopVolume(
             OfficialAmbientSoundUnits.VolumeToScale(entry.Volume), service.AmbientUserScale);
-        AudioService.ApplyUe2LoopFalloff(source, Ue2SoundAudibility.ResolveActorSoundRadiusUu(entry.RadiusUu));
+        AudioService.ApplyUe2LoopFalloff(source, OfficialAmbientSoundUnits.ResolveSoundRadiusUu(entry.RadiusUu));
         source.transform.position = entry.UnityPosition;
         if (source.loop && clip.length > 0f && entry.StartTime != 0f)
         {
@@ -301,7 +302,7 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
 
     static void TraceAmbient(OfficialAmbientSoundTable.Entry entry, float distance, string action, string reason)
     {
-        float radiusUu = Ue2SoundAudibility.ResolveActorSoundRadiusUu(entry.RadiusUu);
+        float radiusUu = OfficialAmbientSoundUnits.ResolveSoundRadiusUu(entry.RadiusUu);
         float scale = OfficialAmbientSoundUnits.VolumeToScale(entry.Volume);
         float applied = WorldSoundMix.Evaluate(distance, radiusUu, scale).Priority;
         AudioPlayTrace.Write(
@@ -320,18 +321,9 @@ public sealed class OfficialAmbientSoundPlayback : MonoBehaviour
 
     static bool IsTypeActive(AmbientSoundType type)
     {
-        if (type == AmbientSoundType.AST1_Always
-            || type == AmbientSoundType.AST1_Water
-            || type == AmbientSoundType.AST1_RangeTime)
-            return true;
-
         WorldClock clock = WorldClockPacketServices.Clock;
         bool night = clock != null && clock.IsNightTime();
-        if (type == AmbientSoundType.AST1_Day)
-            return !night;
-        if (type == AmbientSoundType.AST1_Night)
-            return night;
-        return true;
+        return OfficialAmbientSoundUnits.IsTypeActive(type, night, isUnderwater: false);
     }
 
     static bool RollChance(int ambientRandom)

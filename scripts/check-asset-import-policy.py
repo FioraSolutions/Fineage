@@ -15,13 +15,17 @@ sys.path.insert(0, str(_REPO / "scripts" / "lib"))
 from asset_import_policy import (  # noqa: E402
     L2_UNITY,
     apply_audio_meta,
+    apply_mesh_meta_readable,
     apply_texture_meta,
     audio_meta_matches,
     build_audio_expectation,
     build_texture_expectation,
     iter_policy_audio_paths,
+    iter_policy_mesh_paths,
     iter_policy_texture_paths,
     load_rules,
+    mesh_meta_matches,
+    mesh_readable_expectation,
     posix_path,
     resolve_texture_rule,
     texture_meta_matches,
@@ -60,8 +64,11 @@ def main() -> int:
     errors: list[str] = []
     texture_counts: Counter[str] = Counter()
     audio_counts: Counter[str] = Counter()
+    mesh_readable_allow = 0
+    mesh_readable_deny = 0
     touched_textures = 0
     touched_audio = 0
+    touched_meshes = 0
 
     if args.apply:
         check_required_readable(rules, errors)
@@ -132,6 +139,32 @@ def main() -> int:
         elif not audio_meta_matches(text, expectation):
             errors.append(f"audio meta drift: {rel} (rule {expectation.rule_id})")
 
+    for mesh in iter_policy_mesh_paths():
+        rel = posix_path(mesh)
+        meta_path = mesh.with_suffix(mesh.suffix + ".meta")
+        if not meta_path.is_file():
+            errors.append(f"missing mesh meta: {rel}.meta")
+            continue
+        expectation = mesh_readable_expectation(rel, rules)
+        if expectation is None:
+            continue
+        if expectation.readable:
+            mesh_readable_allow += 1
+        else:
+            mesh_readable_deny += 1
+        text = meta_path.read_text(encoding="utf-8")
+        if "ModelImporter:" not in text:
+            errors.append(f"not a ModelImporter meta: {rel}.meta")
+            continue
+        if args.apply:
+            updated = apply_mesh_meta_readable(text, expectation)
+            if updated != text:
+                meta_path.write_text(updated, encoding="utf-8", newline="\n")
+                touched_meshes += 1
+        elif not mesh_meta_matches(text, expectation):
+            label = expectation.allow_reason or "default policy"
+            errors.append(f"mesh meta drift: {rel} (readable={expectation.readable}: {label})")
+
     if not args.apply:
         check_required_readable(rules, errors)
 
@@ -142,6 +175,9 @@ def main() -> int:
         "audioAssets": sum(audio_counts.values()),
         "touchedTextures": touched_textures,
         "touchedAudio": touched_audio,
+        "touchedMeshes": touched_meshes,
+        "meshReadableAllowlisted": mesh_readable_allow,
+        "meshReadableDefaultOff": mesh_readable_deny,
         "errors": len(errors),
     }
 
@@ -162,8 +198,10 @@ def main() -> int:
 
     print(
         "asset import policy OK: "
-        f"{report['textureAssets']} textures, {report['audioAssets']} audio "
-        f"({len(texture_counts)} texture rules, {len(audio_counts)} audio rules active)"
+        f"{report['textureAssets']} textures, {report['audioAssets']} audio, "
+        f"{report['meshReadableAllowlisted'] + report['meshReadableDefaultOff']} meshes "
+        f"({len(texture_counts)} texture rules, {len(audio_counts)} audio rules active; "
+        f"{report['meshReadableAllowlisted']} mesh allowlist readable)"
     )
     return 0
 

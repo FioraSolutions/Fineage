@@ -49,6 +49,13 @@ public class Weapongrp : Abstractgrp
     /// <summary>Dual-wield / left-hand Enchanted / rangeB placement, when present.</summary>
     public EnchantGlowPlacement EnchantedLeft { get; set; }
 
+    /// <summary>Interlude weapongrp <c>is_hero</c> (Infinity / hero weapons).</summary>
+    public bool IsHeroWeapon { get; set; }
+    /// <summary>Hero glow LineageEffect from <c>effA</c> (right / primary hand).</summary>
+    public WeaponHeroHandEffect HeroEffectRight { get; set; }
+    /// <summary>Hero glow from <c>effB</c> when dual-wield hero weapons differ per hand.</summary>
+    public WeaponHeroHandEffect HeroEffectLeft { get; set; }
+
     public string GetSpeedName()
     {
         if(_patkspeed != 0)

@@ -6,6 +6,11 @@ public partial class CompositeEffectV2
 {
     void ProcessV2Shoot(string channel)
     {
+        if (RequiresV2AnimationShoot() || _pendingAnimationShoot.Count > 0)
+        {
+            RequireCastData(nameof(ProcessV2Shoot) + " channel=" + channel);
+        }
+
         SpawnPendingAnimationShootParts(shotsOnly: false);
         NotifySpawnedPartsAnimationShoot(channel);
     }

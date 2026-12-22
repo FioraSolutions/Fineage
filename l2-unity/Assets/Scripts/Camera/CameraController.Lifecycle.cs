@@ -32,7 +32,8 @@ public partial class CameraController : MonoBehaviour
     {
         _lerpLookAt = Vector3.zero;
         _y = _pitchAngle;
-        _currentDistance = _camDistance;
+        _currentZoomOffsetUu = _desiredZoomOffsetUu;
+        _currentDistance = InterludeCameraZoom.ViewDistanceMeters(_currentZoomOffsetUu, WorldScale);
         ApplyL2Fov();
     }
 

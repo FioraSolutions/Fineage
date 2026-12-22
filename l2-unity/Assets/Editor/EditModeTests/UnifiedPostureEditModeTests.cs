@@ -8,6 +8,7 @@ using UnityEngine.TestTools;
 /// </summary>
 public sealed class UnifiedPostureEditModeTests
 {
+    GameObject _floor;
     GameObject _go;
     UserEntity _remote;
     EntityActionMachine _machine;
@@ -41,6 +42,8 @@ public sealed class UnifiedPostureEditModeTests
     public void SetUp()
     {
         LogAssert.ignoreFailingMessages = true;
+        // Prior suites may leave AnimationManager.Instance bound; posture apply does not register animators.
+        AnimationManager.Unbind();
         // Other suites leave a disposed game scope and a dead move roster bound; this test
         // exercises only the posture apply, so run it with no game scope.
         _savedGameContainer = App.GameContainer;
@@ -54,18 +57,35 @@ public sealed class UnifiedPostureEditModeTests
         }
         IsolatedStatics[0].SetValue(null, new RecordingMoves());
         PostureTracker.ClearAll();
+        _floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        _floor.name = "posture_floor";
+        _floor.transform.position = new Vector3(0f, -0.5f, 0f);
+        _floor.transform.localScale = new Vector3(20f, 1f, 20f);
+        Physics.SyncTransforms();
+
         _go = new GameObject("posture-remote");
+        _go.AddComponent<CharacterController>();
         _remote = _go.AddComponent<UserEntity>();
-        _remote.Identity = new EntityIdentity { Id = 777001 };
+        _remote.Identity = new EntityIdentity { Id = 777001, Name = "Remote" };
+        _remote.RaceId = CharacterRaceAnimation.FElf;
+        Assert.IsTrue(EntitySpawnShared.PlaceUserPawnAtServer(
+            _go,
+            _remote.Identity,
+            _remote.RaceId,
+            new Vector3(0f, 0.5f, 0f),
+            Quaternion.identity));
         _machine = new EntityActionMachine(null, null, null, null, null);
     }
 
     [TearDown]
     public void TearDown()
     {
+        if (_floor != null)
+            Object.DestroyImmediate(_floor);
         if (_go != null)
             Object.DestroyImmediate(_go);
         PostureTracker.ClearAll();
+        PawnFeetProfile.ResetForTests();
         App.GameContainer = _savedGameContainer;
         if (_savedStatics != null)
             for (int i = 0; i < IsolatedStatics.Length; i++)

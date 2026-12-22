@@ -14,10 +14,15 @@ public partial class IconManager
         for (int i = 1; i <= cooldownImageCount; i++)
         {
             string iconName = $"{coolTimeName}{i}";
-            Texture2D icon = LoadTextureByName(iconName, cooldownPath);
-
-            if (icon == null || icon.name == "NOIMAGE")
+            Texture2D icon = TryLoadTextureByName(iconName, cooldownPath);
+            if (icon == null)
+            {
+                FineageLog.Error(
+                    FineageLogCategory.World,
+                    "[IconManager] cooldown texture '" + iconName + "' did not load from Resources/"
+                    + cooldownPath + " (expected Assets/Resources/" + cooldownPath + "/" + iconName + ".tga)");
                 continue;
+            }
 
             if (!_otherIconsCooltime.ContainsKey(i))
                 _otherIconsCooltime.Add(i, icon);
@@ -49,12 +54,18 @@ public partial class IconManager
         {
             return _interfaceIcon[nameIcon];
         }
-        return _noImageIcon;
+        throw new InterludeDataMissingException("interface-icon", nameIcon, "IconManager interface cache", "no interface icon cached");
     }
 
     public Texture2D LoadTextureByName(string name , string iconFolder = null)
     {
         Texture2D found = TryLoadTextureByName(name, iconFolder);
-        return found != null ? found : _noImageIcon;
+        if (found != null)
+            return found;
+        throw new InterludeDataMissingException(
+            "texture",
+            name ?? "",
+            iconFolder ?? ItemIconResolver.IconFolder,
+            "named texture did not load");
     }
 }

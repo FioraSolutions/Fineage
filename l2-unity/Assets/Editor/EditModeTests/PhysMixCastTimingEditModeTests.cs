@@ -25,7 +25,7 @@ public sealed class PhysMixCastTimingEditModeTests
         cast.SkillId = 6;
         // style 10 is Mix06 (skillgrp). Shot time is inside the loaded clip; the pin
         // moves that frame onto HitTime when nothing is flying.
-        var timing = new SkillPlanTiming(1596, 0f, new[] { 0.8f }, 0.44f, 10, true, 99, 0);
+        var timing = new SkillPlanTiming(1596, 0f, SkillPlanPhaseLength.Clips(new[] { 0.8f }), 0.44f, 10, true, 99, 0);
         cast.Setup(timing, false);
 
         Assert.AreEqual(6, cast.SkillId);
@@ -41,7 +41,7 @@ public sealed class PhysMixCastTimingEditModeTests
     {
         var cast = new MagicCastData();
         cast.SkillId = 1;
-        var timing = new SkillPlanTiming(1733, 0f, new[] { 0.7f, 0.65f, 0.8f }, 0.4f, 9, true, 50, 0);
+        var timing = new SkillPlanTiming(1733, 0f, SkillPlanPhaseLength.Clips(new[] { 0.7f, 0.65f, 0.8f }), 0.4f, 9, true, 50, 0);
         cast.Setup(timing, false);
         CastPhaseSpeeds speeds = timing.Cast.Speeds;
 
@@ -188,6 +188,9 @@ public sealed class PhysMixCastTimingEditModeTests
             "skill_id\tbinding\tvisual_key\th5_effects\tsource\n" +
             "6\tnone\t\t\tSkillgrp.dat:desc=(empty)\n" +
             "99\tnone\t\t\tSkillgrp.dat:desc=(empty)\n",
+            "class\tflying_time\tphase\teffect_class\tattach_on\tattach_bone_name\tb_spawn_on_target\t" +
+            "b_on_multi_target\tb_relative_to_cylinder\toffset_x\toffset_y\toffset_z\tscale_size\tspawn_delay\tb_absolute\teffect_super\n" +
+            "l2_0_skill\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\n",
             out SkillVisualCatalog catalog,
             out error), error);
 

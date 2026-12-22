@@ -9,6 +9,7 @@ public sealed partial class FineageZoneTransport
         MoveToCommand netMove = command as MoveToCommand;
         if (netMove != null)
         {
+            QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.PlayerMoved);
             SendMove(netMove.From, netMove.To);
             return true;
         }

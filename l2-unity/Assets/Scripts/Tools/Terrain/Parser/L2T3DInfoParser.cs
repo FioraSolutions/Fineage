@@ -107,15 +107,27 @@ public partial class L2T3DInfoParser {
 
                         if (line.StartsWith("DrawScale=")) {
                             string[] parts = line.Split("=");
+                            mesh.sawDrawScale = true;
                             mesh.scaleX = float.Parse(parts[1]);
                             mesh.scaleY = float.Parse(parts[1]);
                             mesh.scaleZ = float.Parse(parts[1]);
                         }
 
                         if (line.StartsWith("DrawScale3D=")) {
-                            mesh.drawScale3D = L2MetaDataUtils.ParseVector3(line);
+                            mesh.drawScale3D = L2MetaDataUtils.ParseDrawScale3D(line);
                             mesh.hasDrawScale3D = true;
                         }
+
+                        if (line.StartsWith("bCollideActors="))
+                            mesh.collision.bCollideActors = L2MetaDataUtils.ParseT3dBoolLine(line);
+                        if (line.StartsWith("bBlockActors="))
+                            mesh.collision.bBlockActors = L2MetaDataUtils.ParseT3dBoolLine(line);
+                        if (line.StartsWith("bBlockPlayers="))
+                            mesh.collision.bBlockPlayers = L2MetaDataUtils.ParseT3dBoolLine(line);
+                        if (line.StartsWith("bBlockKarma="))
+                            mesh.collision.bBlockKarma = L2MetaDataUtils.ParseT3dBoolLine(line);
+                        if (line.StartsWith("bBlockZeroExtentTraces="))
+                            mesh.collision.bBlockZeroExtentTraces = L2MetaDataUtils.ParseT3dBoolLine(line);
                     }
                     if (!sawStaticMesh) {
                         mesh.staticMesh = null;

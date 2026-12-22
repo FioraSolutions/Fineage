@@ -33,8 +33,8 @@ public partial class Entity : MonoBehaviour, IWorldEntity
     public EntityActionSlot ActionSlot { get { return _actionSlot; } }
 
     /// <summary>
-    /// This pawn's cast data, created once with the pawn (the one creation site; never null, never replaced) and filled
-    /// only by <see cref="ApplyCastTiming"/>. Not in Awake: <see cref="PlayerEntity"/> hides Entity.Awake.
+    /// This pawn's cast data, created once with the pawn (field initializer; never null, never replaced) and filled
+    /// only by <see cref="ApplyCastTiming"/>.
     /// </summary>
     protected readonly MagicCastData _castData = new MagicCastData();
     protected NetworkAnimationController _networkAnimationReceive;
@@ -104,6 +104,11 @@ public partial class Entity : MonoBehaviour, IWorldEntity
     /// </summary>
     public System.Collections.Generic.List<EffectHolder> TargetEffects { get; } =
         new System.Collections.Generic.List<EffectHolder>();
+
+    /// <summary>Official Interlude abnormal visual effect normal bitmask (Mobius <c>AbnormalVisualEffect</c> type=0).</summary>
+    public uint AbnormalEffectMask { get; private set; }
+    /// <summary>Official Interlude abnormal visual effect special bitmask (Mobius <c>AbnormalVisualEffect</c> type=1).</summary>
+    public uint SpecialAbnormalEffectMask { get; private set; }
 
 
     /// <summary>Melee/bow soulshot charge — HitManager may spawn SoulshotImpact on the target.</summary>

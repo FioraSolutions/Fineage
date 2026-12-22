@@ -127,6 +127,12 @@ public interface IAnimationManager : IAnimationRoster
     public void SetSpTimeAtk(int objectId , int timeAtk);
     /// <summary>The run exit's restore of <paramref name="objectId"/>'s animator speed (through <see cref="AnimPlayback.RestoreAnimatorSpeed"/>).</summary>
     public void RestoreAnimatorSpeed(int objectId);
+
+    /// <summary>Locomotion state (wait / atkwait_* ) after a skill run for this pawn.</summary>
+    string ResolveSkillRunStanceState(int objectId);
+
+    /// <summary>Skill-end stance crossfade and cast overlay blend-out (#2291).</summary>
+    void CompleteSkillRunPresentation(int objectId, SkillExecutionPlan plan, SkillRunEnd end);
     float ApplyLinearMeleePAtkSpeed(int objectId, string animName, float clipLengthSec);
     void SetPAtkSpeed(int objectId, float patkspd);
 

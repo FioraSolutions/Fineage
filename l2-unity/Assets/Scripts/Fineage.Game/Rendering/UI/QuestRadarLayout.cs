@@ -7,8 +7,7 @@
 /// (nwindow.dll) compose the window:
 /// <list type="number">
 /// <item><c>radar_back</c> — the metal compass disc with spikes, a 100x100 quad centred at (1,1);</item>
-/// <item><c>radar_arrow</c> — the rotating heading arrow, also a 100x100 quad at (1,1);</item>
-/// <item><c>radar_n</c> — the fixed north mark, rim radius <see cref="RimRadiusPx"/> from the centre;</item>
+/// <item><c>radar_n</c> — the north mark on the rim (<see cref="QuestRadarOrientation"/>);</item>
 /// <item><c>radar_myself</c> — the self blip at the centre (the <c>radar_center</c> quad in the .psk
 /// export is drawn with this texture; there is no separate <c>radar_center</c> image);</item>
 /// <item><c>radar_target</c> — the tracked quest blip, 8x8.</item>
@@ -22,11 +21,20 @@ public static class QuestRadarLayout
     /// <summary>Original <c>RadarContainerWnd</c> is 102x102; both disc parts are 100x100 quads centred in it.</summary>
     public const float ContainerPx = 102f;
 
-    /// <summary><c>radar_back</c> and <c>radar_arrow</c> quads (both 100x100, centred at (1,1)).</summary>
+    /// <summary><c>radar_back</c> disc quad (100x100, centred at (1,1)).</summary>
     public const float DiscQuadPx = 100f;
 
-    /// <summary><c>radar_n</c> quad; the texture is 16x16.</summary>
-    public const float NorthPx = 16f;
+    /// <summary><c>L2UI_CH3.Radar.radar_n</c> source texture (white glyph on transparency).</summary>
+    public const float NorthTexturePx = 16f;
+
+    /// <summary>
+    /// On-screen north-mark quad in the compass HUD (retail Interlude is red and smaller than the 16px texture;
+    /// see <c>docs/ui-original/RadarMapWnd-retail-compass.png</c>). Tinted with <see cref="NorthTintColor"/>.
+    /// </summary>
+    public const float NorthPx = 12f;
+
+    /// <summary>Retail compass north letter colour (white <c>radar_n</c> texture × red tint).</summary>
+    public static readonly UnityEngine.Color NorthTintColor = new(1f, 0f, 0f, 1f);
 
     /// <summary><c>radar_myself</c> quad; the texture is 16x16.</summary>
     public const float SelfPx = 16f;
@@ -54,10 +62,10 @@ public static class QuestRadarLayout
     /// <summary>
     /// One entry per part, in draw order. Adding a part means adding it here before it is drawn.
     /// </summary>
+    /// <summary>Parts <see cref="QuestRadarHud"/> draws, back-to-front (no centre <c>radar_arrow</c> on retail compass).</summary>
     public static readonly Part[] DrawOrder =
     {
         Part.Back,
-        Part.Arrow,
         Part.North,
         Part.Self,
         Part.Target,
@@ -70,6 +78,8 @@ public static class QuestRadarLayout
     /// </summary>
     public static readonly UndrawnPart[] UndrawnParts =
     {
+        new UndrawnPart("radar_arrow", DiscQuadPx,
+            "centre blue ring+arrow texture; quest-guide effect elsewhere, not the retail compass HUD (#2570)"),
         new UndrawnPart("radar_time", 0f, "clock/ring part, 32 vertices in the .psk export; size not measured"),
         new UndrawnPart("radar_dot_enemy", 5f, "enemy target dot"),
         new UndrawnPart("radar_dot_party", 5f, "party member dot"),

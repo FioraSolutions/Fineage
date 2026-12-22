@@ -19,4 +19,44 @@ public static partial class L2NameplateAnchor
         float ch = CollisionHeightToUnityMeters(collisionHeight);
         return 2f * ch + headHeightOffset;
     }
+
+    /// <summary>
+    /// Interlude pawn Location is capsule centre (feet + CH); the standing skull sits at feet + 2×CH.
+    /// Local Y of the capsule top without name offset.
+    /// </summary>
+    public static float CapsuleTopLocalYFromFeet(float collisionHeight) =>
+        HeightFromFeet(collisionHeight, 0f);
+
+    /// <summary>
+    /// Slop below capsule top before we treat the bone as death pose / wrong rig and use feet + 2×CH instead.
+    /// </summary>
+    public const float HeadBoneBelowCapsuleTopToleranceMeters = 0.04f;
+
+    /// <summary>Reject absurdly high bones above retail name band.</summary>
+    public const float HeadBoneMaxAboveCapsuleTopFraction = 1.6f;
+
+    /// <summary>
+    /// Whether a resolved head bone should drive <see cref="L2OverheadAnchor"/> instead of feet + 2×CH.
+    /// </summary>
+    public static bool ShouldTrustHeadBoneForOverhead(
+        float headLocalYFromFeet,
+        float collisionHeight,
+        float belowTopToleranceMeters = HeadBoneBelowCapsuleTopToleranceMeters,
+        float maxFractionAboveTop = HeadBoneMaxAboveCapsuleTopFraction)
+    {
+        if (collisionHeight <= 0.0001f)
+            return true;
+
+        float capsuleTop = CapsuleTopLocalYFromFeet(collisionHeight);
+        if (capsuleTop <= 0.05f)
+            return true;
+
+        if (headLocalYFromFeet < capsuleTop - belowTopToleranceMeters)
+            return false;
+
+        if (headLocalYFromFeet > capsuleTop * maxFractionAboveTop)
+            return false;
+
+        return true;
+    }
 }

@@ -148,7 +148,7 @@ public static class L2NpcImportBatch
         else
         {
             mats = BindMaterials(item, shader);
-            AssignMaterials(instance, mats);
+            AssignMaterials(instance, mats, fbxPath, item);
         }
         L2ActorMeshPolicy.DisableSkeletonPlaceholders(instance.transform);
         L2ActorMeshPolicy.DisableAlphaOverlays(instance.transform);
@@ -201,6 +201,11 @@ public static class L2NpcImportBatch
                 item.asset + suf,
                 props,
                 logMissingTexture: true);
+
+            SyncModelMaterialCopy(
+                AnimRoot + "/" + item.package + "/" + item.asset + "/Model/Materials",
+                item.asset + suf,
+                mat);
 
             map[suf] = mat;
         }
@@ -315,6 +320,26 @@ public static class L2NpcImportBatch
         return next;
     }
 
+    /// <summary>
+    /// FBX import leaves placeholder URP Lit mats under Model/Materials; mirror canonical SysTextures mats.
+    /// </summary>
+    static void SyncModelMaterialCopy(string modelMatDir, string matAssetName, Material canonical)
+    {
+        if (canonical == null)
+            return;
+        Directory.CreateDirectory(Abs(modelMatDir));
+        string path = modelMatDir + "/" + matAssetName + ".mat";
+        Material copy = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (copy == null)
+        {
+            copy = new Material(canonical) { name = matAssetName };
+            AssetDatabase.CreateAsset(copy, path);
+        }
+        else
+            EditorUtility.CopySerialized(canonical, copy);
+        EditorUtility.SetDirty(copy);
+    }
+
     static string FindTexAsset(string folder, string asset)
     {
         string png = folder + "/" + asset + ".png";
@@ -420,6 +445,12 @@ public static class L2NpcImportBatch
                 {
                     L2ActorMaterialSetupEditor.ApplyToMaterial(mat, shader, tex, slotName, props, false);
                 }
+
+                SyncModelMaterialCopy(
+                    AnimRoot + "/" + item.package + "/" + item.asset + "/Model/Materials",
+                    slotName,
+                    mat);
+
                 slots[i] = mat;
                 bound++;
             }
@@ -470,46 +501,152 @@ public static class L2NpcImportBatch
         return dot >= 0 ? reference.Substring(dot + 1) : reference;
     }
 
-    static void AssignMaterials(GameObject root, Dictionary<string, Material> mats)
+    internal static string[] ReadFbxMaterialNames(string absFbxPath)
+    {
+        if (string.IsNullOrEmpty(absFbxPath) || !File.Exists(absFbxPath))
+            return Array.Empty<string>();
+        byte[] bytes = File.ReadAllBytes(absFbxPath);
+        string ascii = System.Text.Encoding.ASCII.GetString(bytes);
+        var matches = System.Text.RegularExpressions.Regex.Matches(ascii, @"Material::([A-Za-z0-9_.\-]+)");
+        if (matches.Count == 0)
+            matches = System.Text.RegularExpressions.Regex.Matches(ascii, @"([A-Za-z0-9_.\-]+)\x00\x01Material");
+        var names = new List<string>(matches.Count);
+        for (int i = 0; i < matches.Count; i++)
+            names.Add(matches[i].Groups[1].Value);
+        return names.ToArray();
+    }
+
+    internal static Material PickSingleSlotMaterial(string rendererName, Dictionary<string, Material> mats)
+    {
+        if (mats == null || mats.Count == 0)
+            return null;
+        string n = (rendererName ?? "").ToLowerInvariant();
+        Material pick = null;
+        if (n.EndsWith("_wand") || n.Contains("_t00_wand"))
+            mats.TryGetValue("_t00_wand", out pick);
+        else if (n.EndsWith("_b00") || n.Contains("_t00_b00"))
+            mats.TryGetValue("_t00_b00", out pick);
+        else if (n.EndsWith("_b01") || n.Contains("_t00_b01"))
+            mats.TryGetValue("_t00_b01", out pick);
+        else if (n.EndsWith("_f") || n.Contains("_t00_f"))
+            mats.TryGetValue("_t00_f", out pick);
+        else if (n.EndsWith("_h") || n.Contains("_t00_h"))
+            mats.TryGetValue("_t00_h", out pick);
+        else if (n.EndsWith("_t00") || n.Contains("_t00_"))
+            mats.TryGetValue("_t00", out pick);
+        else if (n.EndsWith("_t01") || n.Contains("_t01_"))
+            mats.TryGetValue("_t01", out pick);
+
+        if (pick == null && mats.TryGetValue("_t00_b00", out var body))
+            pick = body;
+        if (pick == null && mats.TryGetValue("_t00", out var t00))
+            pick = t00;
+        return pick;
+    }
+
+    static Material ResolveSlotMaterial(string slotName, Dictionary<string, Material> mats)
+    {
+        if (string.IsNullOrEmpty(slotName))
+            return null;
+        string leaf = slotName;
+        int dot = leaf.LastIndexOf('.');
+        if (dot >= 0)
+            leaf = leaf.Substring(dot + 1);
+
+        string lower = leaf.ToLowerInvariant();
+        foreach (string suf in Suffixes)
+        {
+            if (lower.EndsWith(suf) && mats.TryGetValue(suf, out Material m) && m != null)
+                return m;
+        }
+
+        string direct = TexRoot + "/Materials/" + leaf + ".mat";
+        Material loaded = AssetDatabase.LoadAssetAtPath<Material>(direct);
+        if (loaded != null)
+            return loaded;
+        return null;
+    }
+
+    static void AssignMaterials(GameObject root, Dictionary<string, Material> mats, string fbxPath, Item item)
     {
         if (root == null || mats.Count == 0)
             return;
+
+        string[] fbxSlotNames = ReadFbxMaterialNames(Abs(fbxPath));
+        bool hasNamedFbxSlots = fbxSlotNames.Length > 0
+            && !fbxSlotNames[0].StartsWith("material_", StringComparison.OrdinalIgnoreCase);
+
         foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
         {
             if (renderer == null)
                 continue;
-            string n = renderer.name.ToLowerInvariant();
-            Material pick = null;
-            if (n.Contains("wand"))
-                mats.TryGetValue("_t00_wand", out pick);
-            else if (n.Contains("_b00") || n.EndsWith("b00"))
-                mats.TryGetValue("_t00_b00", out pick);
-            else if (n.Contains("_b01") || n.EndsWith("b01"))
-                mats.TryGetValue("_t00_b01", out pick);
-            else if (n.Contains("_f") && !n.Contains("_b0"))
-                mats.TryGetValue("_t00_f", out pick);
-            else if (n.Contains("_h"))
-                mats.TryGetValue("_t00_h", out pick);
-            else if (n.Contains("_t00") || n.EndsWith("t00"))
-                mats.TryGetValue("_t00", out pick);
-            else if (n.Contains("_t01") || n.EndsWith("t01"))
-                mats.TryGetValue("_t01", out pick);
-
-            if (pick == null && mats.TryGetValue("_t00_b00", out var body))
-                pick = body;
-            if (pick == null && mats.TryGetValue("_t00", out var t00))
-                pick = t00;
-            if (pick == null)
-                continue;
 
             var slots = renderer.sharedMaterials;
-            if (slots == null || slots.Length == 0)
-                renderer.sharedMaterial = pick;
+            if (slots == null || slots.Length <= 1)
+            {
+                Material pick = PickSingleSlotMaterial(renderer.name, mats);
+                if (pick == null)
+                    continue;
+                if (slots == null || slots.Length == 0)
+                    renderer.sharedMaterial = pick;
+                else
+                {
+                    slots[0] = pick;
+                    renderer.sharedMaterials = slots;
+                }
+                renderer.enabled = true;
+                continue;
+            }
+
+            // Multi-slot mesh: bind each submesh slot individually from FBX material names or manifest order.
+            // Never collapse distinct submesh slots onto a single material based on renderer.name (#2531).
+            string[] orderedNames = null;
+            if (hasNamedFbxSlots && fbxSlotNames.Length == slots.Length)
+                orderedNames = fbxSlotNames;
+            else if (item != null && item.textures != null && item.textures.Length == slots.Length)
+                orderedNames = item.textures;
+
+            if (orderedNames != null)
+            {
+                bool allResolved = true;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    Material m = ResolveSlotMaterial(orderedNames[i], mats);
+                    if (m == null)
+                    {
+                        Debug.LogError("[NpcImport] mesh " + (item != null ? item.asset : root.name)
+                            + " renderer " + renderer.name + " slot " + i + " (" + orderedNames[i]
+                            + "): missing material; refusing to collapse slot onto another texture");
+                        allResolved = false;
+                        continue;
+                    }
+                    slots[i] = m;
+                }
+                if (allResolved)
+                    renderer.sharedMaterials = slots;
+            }
             else
             {
-                for (int i = 0; i < slots.Length; i++)
-                    slots[i] = pick;
-                renderer.sharedMaterials = slots;
+                var orderedMats = new List<Material>(slots.Length);
+                foreach (string suf in Suffixes)
+                {
+                    if (mats.TryGetValue(suf, out Material m) && m != null)
+                        orderedMats.Add(m);
+                }
+                if (orderedMats.Count == slots.Length)
+                {
+                    for (int i = 0; i < slots.Length; i++)
+                        slots[i] = orderedMats[i];
+                    renderer.sharedMaterials = slots;
+                }
+                else
+                {
+                    Debug.LogError("[NpcImport] mesh " + (item != null ? item.asset : root.name)
+                        + " renderer " + renderer.name + " has " + slots.Length
+                        + " material slots but FBX names=" + fbxSlotNames.Length
+                        + " and matched suffixes=" + orderedMats.Count
+                        + "; refusing to collapse all slots onto one material");
+                }
             }
 
             renderer.enabled = true;
@@ -547,15 +684,8 @@ public static class L2NpcImportBatch
         return map;
     }
 
-    static void PostProcessNpcClip(AnimationClip clip)
-    {
-        if (clip == null)
-            return;
-        L2AnimClipPipeline.StripRedundantEulerCurves(clip);
-        L2AnimClipPipeline.ApplyStandardLoopSettings(
-            clip,
-            L2AnimClipPipeline.ShouldLoopNpcLocomotion(clip.name));
-    }
+    static void PostProcessNpcClip(AnimationClip clip) =>
+        L2AnimClipPipeline.PostProcessCreatureExportClip(clip);
 
     static string Normalize(string n)
     {
@@ -583,52 +713,88 @@ public static class L2NpcImportBatch
         return ov;
     }
 
-    static void ApplyOverrides(AnimatorOverrideController ov, Dictionary<string, AnimationClip> clips)
+    internal static bool IsPeacefulWaitClipKey(string normalizedKey)
     {
-        AnimationClip Find(params string[] keys)
+        if (string.IsNullOrEmpty(normalizedKey))
+            return false;
+        string k = normalizedKey.ToLowerInvariant();
+        if (!k.Contains("wait"))
+            return false;
+        if (k.Contains("spwait") || k.Contains("atkwait") || k.Contains("deathwait") || k.Contains("death_wait")
+            || k.Contains("table_") || k.Contains("chair_"))
+            return false;
+        return true;
+    }
+
+    internal static AnimationClip SelectClipForSlot(string slotName, Dictionary<string, AnimationClip> clips)
+    {
+        if (clips == null || clips.Count == 0)
+            return null;
+
+        AnimationClip FindWhere(Func<string, bool> predicate, params string[] preferredSubstrings)
         {
-            foreach (string key in keys)
+            foreach (string sub in preferredSubstrings)
             {
                 foreach (var kv in clips)
                 {
-                    if (kv.Key.Contains(key))
+                    string k = kv.Key.ToLowerInvariant();
+                    if (predicate(k) && k.Contains(sub))
                         return kv.Value;
                 }
             }
-
-            return clips.Count > 0 ? clips.Values.First() : null;
+            foreach (var kv in clips)
+            {
+                if (predicate(kv.Key.ToLowerInvariant()))
+                    return kv.Value;
+            }
+            return null;
         }
 
-        AnimationClip wait = Find("wait_1hs", "wait", "wait_pole", "wait_bow");
+        AnimationClip wait = FindWhere(IsPeacefulWaitClipKey, "wait_hand", "wait_1hs", "wait_pole", "wait_bow", "wait");
+        AnimationClip atkWait = FindWhere(k => k.Contains("atkwait"), "atkwait_hand", "atkwait_1hs", "atkwait");
+        AnimationClip deathWait = FindWhere(k => k.Contains("deathwait") || k.Contains("death_wait"), "deathwait", "death_wait");
+        AnimationClip death = FindWhere(k => k.Contains("death") && !k.Contains("deathwait") && !k.Contains("death_wait"), "death_hand", "death");
+        AnimationClip social = FindWhere(k => k.Contains("social"), "social01", "social");
+        AnimationClip spwait = FindWhere(k => k.Contains("spwait"), "spwait01", "spwait");
+        AnimationClip walk = FindWhere(k => k.Contains("walk"), "walk_hand", "walk");
+        AnimationClip run = FindWhere(k => k.Contains("run"), "run_hand", "run");
+        AnimationClip atk = FindWhere(k => k.Contains("atk") && !k.Contains("atkwait"), "atk01_hand", "atk01", "atk");
+
+        string slot = (slotName ?? "").ToLowerInvariant();
+        if (slot.Contains("deathwait") || slot.Contains("death_wait"))
+            return deathWait ?? death ?? wait;
+        if (slot.Contains("death"))
+            return death ?? wait;
+        if (slot.Contains("social"))
+            return social ?? wait;
+        if (slot.Contains("walk"))
+            return walk ?? wait;
+        if (slot.Contains("run"))
+            return run ?? walk ?? wait;
+        if (slot.Contains("spwait"))
+            return spwait ?? wait;
+        if (slot.Contains("atkwait"))
+            return atkWait ?? wait;
+        if (slot.Contains("wait"))
+            return wait;
+        if (slot.Contains("atk"))
+            return atk ?? atkWait ?? wait;
+        return null;
+    }
+
+    static void ApplyOverrides(AnimatorOverrideController ov, Dictionary<string, AnimationClip> clips)
+    {
+        AnimationClip wait = SelectClipForSlot("wait_hand", clips);
         if (wait == null)
-            Debug.LogError("[NpcImport] missing base wait clip for override " + ov.name);
-        AnimationClip death = Find("death_hand", "death");
-        AnimationClip deathWait = Find("deathwait", "death_wait");
-        AnimationClip social = Find("social01", "social");
-        AnimationClip spwait = Find("spwait01", "spwait");
-        AnimationClip walk = Find("walk");
-        AnimationClip run = Find("run");
+            Debug.LogError("[NpcImport] missing peaceful base wait clip for override " + ov.name);
 
         var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>();
         ov.GetOverrides(pairs);
         var next = new List<KeyValuePair<AnimationClip, AnimationClip>>();
         foreach (var kv in pairs)
         {
-            string slot = kv.Key != null ? kv.Key.name.ToLowerInvariant() : "";
-            AnimationClip o = null;
-            if (slot.Contains("deathwait") || slot.Contains("death_wait"))
-                o = deathWait ?? death ?? wait;
-            else if (slot.Contains("death"))
-                o = death ?? wait;
-            else if (slot.Contains("social"))
-                o = social ?? wait;
-            else if (slot.Contains("walk"))
-                o = walk ?? wait;
-            else if (slot.Contains("run"))
-                o = run ?? walk ?? wait;
-            else if (slot.Contains("spwait") || slot.Contains("atkwait") || slot.Contains("wait")
-                     || slot.Contains("atk"))
-                o = (slot.Contains("spwait") ? spwait : null) ?? wait;
+            string slot = kv.Key != null ? kv.Key.name : "";
+            AnimationClip o = SelectClipForSlot(slot, clips);
             next.Add(new KeyValuePair<AnimationClip, AnimationClip>(kv.Key, o));
         }
 

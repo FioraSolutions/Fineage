@@ -11,15 +11,10 @@ public partial class L2Particle
         // _firstPlayStack = EffectDoublePlayLog.CaptureStack();
 #endif
         _playStartedAt = Time.time;
+        RebindHostOwnedEmissionIfNeeded();
         ResetTimer();
-        if (!_skipScheduledDestroyForDebug &&
-            !IsDestroyDeferredUntilHomeArrival &&
-            !IsLifetimeOwnedByProjectile &&
-            !IsLifetimeOwnedByAuthoredStreams &&
-            !IsLifetimeOwnedByHost)
-        {
+        if (!_skipScheduledDestroyForDebug && !SkipsScheduledLifetimeDestroy)
             DestoryEffect(_settings, _castData);
-        }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (_skipScheduledDestroyForDebug)
@@ -40,8 +35,16 @@ public partial class L2Particle
 #endif
     }
 
+    void RebindHostOwnedEmissionIfNeeded()
+    {
+        if (IsLifetimeOwnedByHost)
+            ParticleEmitterV2.BindHostOwnedEmission(transform);
+    }
+
     public void ResetTimer()
     {
+        RebindHostOwnedEmissionIfNeeded();
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // if (_playStartedAt > 0f && Time.time - _playStartedAt > 0.02f && Time.time - _playStartedAt < 8f)
             // EffectDoublePlayLog.Repeat("L2Particle.ResetTimer", this, _playStartedAt, _firstPlayStack);

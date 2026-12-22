@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Official terrain-layer color UV. Layer Scale is the ToWorld basis: UU covered
+/// Official terrain-layer color UV (UE2 ATerrainInfo::CalcLayerTexCoords). TerrainScale is the ToHeightmap basis: UU covered
 /// by one repeat at UScale 1. UScale enlarges that repeat (the same direction the
 /// previous shader used when it divided world/128 by UScale).
 /// _Layer_N_UV.xy is that repeat in UU. .zw is UPan/VPan in UV units.

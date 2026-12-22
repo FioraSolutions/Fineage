@@ -22,6 +22,8 @@ public sealed partial class PlaytestEndpoint
     public string GameHost { get; private set; }
     public int LoginPort { get; private set; }
     public int GamePort { get; private set; }
+    public string NetTlsSpkiPins { get; private set; }
+    public string AllowedZoneHosts { get; private set; }
     public bool OverrideLogin { get; private set; }
     public bool OverrideGameHost { get; private set; }
     public bool OverrideGamePort { get; private set; }

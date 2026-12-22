@@ -30,12 +30,15 @@ public sealed partial class EntityActionMachine
             if (!alreadyCorpse && EntityActionPendingDeath.ShouldDefer(entity))
             {
                 EntityActionPendingDeath.Queue(entity, alreadyCorpse, src);
+                if (entity.ActionSlot != null)
+                    entity.ActionSlot.Write(EntityActionKind.Stop, null, null, entity.ActionSlot.Destination);
+                Track(entity, EntityActionKind.Stop);
             }
             else
             {
                 EntityActionVisual.PlayDeath(entity, alreadyCorpse);
+                Set(entity, EntityActionKind.Stop, null);
             }
-            Set(entity, EntityActionKind.Stop, null);
         }
 
         StopAttackersOf(entity);

@@ -10,7 +10,9 @@ using UnityEngine;
 public sealed class FailLoudlyEditModeTests
 {
     const int ObjectId = 910001;
-    const int VampiricNpcSkill = 4999; // follows skill 1147, which has an empty desc: a catalog-reported missing asset
+    // 4548 (skill.usk skill.qu.4548) has a casting action without EffectClass: a catalog-reported missing asset.
+    // (4999 followed skill 1147 with an empty desc until #2311 resolved 1147 from the H5 placement.)
+    const int EmptyEffectClassSkill = 4548;
 
     GameObject _root;
     PlayerEntity _caster;
@@ -98,23 +100,25 @@ public sealed class FailLoudlyEditModeTests
     {
         var noRow = new MagicSkillUseDto();
         var ex = Assert.Throws<InvalidOperationException>(
-            () => PhysicalSkillPresentation.Play(_caster, noRow, null));
+            () => EntityActionSkill.ExecutePlayerCast(_caster, noRow, null, "test"));
 
         StringAssert.Contains("has no skillgrp row", ex.Message);
         StringAssert.Contains("Skillgrp_Interlude.txt", ex.Message);
     }
 
     [Test]
-    public void Skill_visual_with_an_asset_the_catalog_reports_missing_throws_with_the_skill_and_the_asset()
+    public void Skill_visual_with_an_asset_the_catalog_reports_missing_logs_fail_soft_without_throw()
     {
-        SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(VampiricNpcSkill, 1, key => true);
+        SkillVisualResolution resolution = SkillVisualRuntime.Catalog().Resolve(EmptyEffectClassSkill, 1, key => true);
         Assert.AreEqual(SkillVisualStatus.Missing, resolution.Status, "precondition: the committed report lists this skill");
 
-        var ex = Assert.Throws<InvalidOperationException>(
-            () => SkillVisualPlayback.Play(_caster, resolution, null, 0));
-
-        StringAssert.Contains("[SkillVisual] skill=" + VampiricNpcSkill, ex.Message);
-        StringAssert.Contains("followed skill=1147 empty desc", ex.Message);
+        UnityEngine.TestTools.LogAssert.Expect(
+            UnityEngine.LogType.Error,
+            new System.Text.RegularExpressions.Regex("\\[SkillVisualDirector\\]|\\[SkillVisual\\].*missing"));
+        UnityEngine.TestTools.LogAssert.Expect(
+            UnityEngine.LogType.Error,
+            new System.Text.RegularExpressions.Regex("\\[SkillVisual\\] skillId=4548.*EffectManager is missing"));
+        Assert.DoesNotThrow(() => SkillVisualPlayback.Play(_caster, resolution, null, 0));
     }
 
     [Test]

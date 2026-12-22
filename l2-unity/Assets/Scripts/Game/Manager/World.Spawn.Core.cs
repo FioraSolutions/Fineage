@@ -27,6 +27,7 @@ public partial class World
         int id = entity.Identity.Id;
         _entities.RegisterPlayer(id, entity);
         _entityWait.Notify(id, entity);
+        L2ActorPointLights.SetGlobalOriginTransform(entity.transform);
         L2ActorPointLights.TryRegisterActorRoot(entity.transform);
         _visibility.Register(id, entity.transform, isLocalPlayer: true);
     }

@@ -13,4 +13,10 @@ public static class ItemEnchantPacketServices
 
     public static EnchantWindow Enchant =>
         _enchant != null ? _enchant : EnchantWindow.Instance;
+
+    public static void ReleaseInventoryReveal()
+    {
+        EnchantInventoryRevealPolicy.EndRoll();
+        InventoryPacketServices.Inventory?.FlushEnchantInventoryReveal();
+    }
 }

@@ -39,4 +39,21 @@ public partial class GravityNpc : MonoBehaviour, IGravity
             _dict.Add(id, data);
         }
     }
+
+    public void InvalidateRestingFloor(int entityId)
+    {
+        if (_dict != null && _dict.TryGetValue(entityId, out GravityData data) && data != null)
+            data.RestingAtFloor.InvalidateAtRest();
+    }
+
+    public void InvalidateAllRestingFloors()
+    {
+        if (_dict == null)
+            return;
+        foreach (GravityData data in _dict.Values)
+        {
+            if (data != null)
+                data.RestingAtFloor.InvalidateAtRest();
+        }
+    }
 }

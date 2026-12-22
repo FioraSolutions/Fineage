@@ -41,32 +41,32 @@ public static partial class WorldPlacement
     /// </summary>
     public static Vector3 KeepOnBrush(Vector3 feet)
     {
-        if (TrySnapWalkable(feet, WalkableMask(null), out Vector3 snapped))
-            return snapped;
-        return feet;
+        return KeepOnBrushForPawn(feet, feet.y);
     }
 
     /// <summary>
-    /// Snap when a batched primary down-ray hit is walkable (first CollectWalkableYs probe).
-    /// Returns false when the hit is unusable — callers should fall back to <see cref="KeepOnBrush"/>.
+    /// CharInfo / gravity / move settle: keep <paramref name="feet"/> XZ but pick walkable Y
+    /// from the deck nearest <paramref name="serverY"/> (same rule as spawn).
+    /// On miss, server Y is kept — never snap to a distant upper lip from visual drift.
+    /// </summary>
+    public static Vector3 KeepOnBrushForPawn(Vector3 feet, float serverY)
+    {
+        Vector3 reference = new Vector3(feet.x, serverY, feet.z);
+        if (TrySnapWalkable(reference, WalkableMask(null), out Vector3 snapped))
+            return new Vector3(feet.x, snapped.y, feet.z);
+        return new Vector3(feet.x, serverY, feet.z);
+    }
+
+    /// <summary>
+    /// Multi-layer walkable probe at <paramref name="feet"/> (server Y is authority on Y).
+    /// The raycast hit is ignored; batched single-hit probes are not safe on stepped floors.
     /// </summary>
     public static bool TrySnapWalkableFromRaycastHit(Vector3 feet, RaycastHit hit, out Vector3 snapped)
     {
         snapped = feet;
         if (!IsWalkableHit(hit))
             return false;
-
-        _scratchYs.Clear();
-        _scratchYs.Add(hit.point.y);
-        float y = WorldGrounding.PickHeight(feet.y, _scratchYs);
-        snapped = new Vector3(feet.x, y, feet.z);
-        for (int i = 0; i < _scratchYs.Count; i++)
-        {
-            if (Mathf.Abs(_scratchYs[i] - feet.y) <= WorldGrounding.SnapToleranceMeters)
-                return true;
-        }
-
-        return false;
+        return TrySnapWalkable(feet, WalkableMask(null), out snapped);
     }
 
     /// <summary>
@@ -80,38 +80,6 @@ public static partial class WorldPlacement
             return false;
         y = snapped.y;
         return Mathf.Abs(y - position.y) > 0.001f;
-    }
-
-    /// <summary>
-    /// Feet clipped through the brush. A face just above the capsule is that floor.
-    /// </summary>
-    public static bool TryLiftOutOfFloor(Vector3 feet, out float y)
-    {
-        y = feet.y;
-        LayerMask mask = WalkableMask(null);
-        Vector3 probe = new Vector3(feet.x, feet.y + 0.7f, feet.z);
-        CollectWalkableYs(probe, mask, _scratchYs);
-        if (_scratchYs.Count == 0)
-            return false;
-
-        float best = float.PositiveInfinity;
-        bool found = false;
-        for (int i = 0; i < _scratchYs.Count; i++)
-        {
-            float lift = _scratchYs[i] - feet.y;
-            if (lift < 0.05f || lift > 0.7f)
-                continue;
-            if (!found || _scratchYs[i] < best)
-            {
-                best = _scratchYs[i];
-                found = true;
-            }
-        }
-
-        if (!found)
-            return false;
-        y = best;
-        return true;
     }
 
     /// <summary>True when a walkable surface is within <paramref name="meters"/> of the feet.</summary>
@@ -151,16 +119,36 @@ public static partial class WorldPlacement
         CollectWalkableYs(position, mask, ys, 0f);
     }
 
+    /// <summary>Pawn footprint radius for downward probes at raised-platform edges (#2529).</summary>
+    const float WalkProbeFootprintRadiusMeters = 0.4f;
+
+    /// <summary>
+    /// Headroom-bounded downward probe start above server Y: stays below overhead roofs, canopies,
+    /// and upper stories while clearing every surface within <see cref="WorldGrounding.MaxUpwardSnapMeters"/>.
+    /// PhysX RaycastAll/SphereCastAll returns at most one hit per MeshCollider, so a +50 m ray hits a
+    /// canopy/upper layer on a multi-layer static mesh (e.g. Orc_signalfire) and hides the deck below.
+    /// </summary>
+    const float HeadroomProbeAboveMeters = WorldGrounding.MaxUpwardSnapMeters + 0.1f;
+
     static void CollectWalkableYs(Vector3 position, LayerMask mask, List<float> ys, float maxDrop)
     {
         ys.Clear();
+        float drop = maxDrop > 0.001f ? maxDrop : DefaultMaxDistance;
+        float headroomOriginY = position.y + HeadroomProbeAboveMeters;
+        float headroomDistance = HeadroomProbeAboveMeters + drop;
+        AppendHits(position, headroomOriginY, headroomDistance, mask, 0f, ys);
+        AppendHits(position, headroomOriginY, headroomDistance, mask, WalkProbeFootprintRadiusMeters, ys);
+
         float originY = position.y + DefaultStartAbove;
-        float distance = DefaultStartAbove + (maxDrop > 0.001f ? maxDrop : DefaultMaxDistance);
+        float distance = DefaultStartAbove + drop;
         AppendHits(position, originY, distance, mask, 0f, ys);
+        // Thin rays at plaza/platform edges can hit only terrain underneath while the deck top sits
+        // just outside the ray footprint; always union the same footprint sphere gravity uses.
+        AppendHits(position, originY, distance, mask, WalkProbeFootprintRadiusMeters, ys);
         if (ys.Count == 0)
             AppendHits(position, HighOriginY, HighMaxDistance, mask, 0f, ys);
         if (ys.Count == 0)
-            AppendHits(position, HighOriginY, HighMaxDistance, mask, 0.4f, ys);
+            AppendHits(position, HighOriginY, HighMaxDistance, mask, WalkProbeFootprintRadiusMeters, ys);
     }
 
     static void AppendHits(
@@ -172,19 +160,11 @@ public static partial class WorldPlacement
         List<float> ys)
     {
         Vector3 origin = new Vector3(position.x, originY, position.z);
-        bool prevBackfaces = Physics.queriesHitBackfaces;
-        Physics.queriesHitBackfaces = true;
-        RaycastHit[] hits;
-        try
-        {
-            hits = sphereRadius > 0.001f
-                ? Physics.SphereCastAll(origin, sphereRadius, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore)
-                : Physics.RaycastAll(origin, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore);
-        }
-        finally
-        {
-            Physics.queriesHitBackfaces = prevBackfaces;
-        }
+        // Front faces only: the baked BSP mesh carries a reversed copy of every triangle, and a downward probe
+        // must land on the upward-facing copy, never on a reversed duplicate or a ceiling underside.
+        RaycastHit[] hits = sphereRadius > 0.001f
+            ? Physics.SphereCastAll(origin, sphereRadius, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore)
+            : Physics.RaycastAll(origin, Vector3.down, maxDistance, mask, QueryTriggerInteraction.Ignore);
 
         if (hits == null)
             return;
@@ -204,7 +184,7 @@ public static partial class WorldPlacement
             return false;
         if (hit.normal.y < 0.5f)
             return false;
-        if (IsWaterCollider(hit.collider) || IsFoliageCollider(hit.collider) || IsActorCollider(hit.collider))
+        if (IsWaterCollider(hit.collider) || IsActorCollider(hit.collider))
             return false;
         return true;
     }
@@ -230,33 +210,6 @@ public static partial class WorldPlacement
                 || lower.Contains("waterplane")
                 || lower.Contains("watersurface")
                 || lower.Contains("water_surface"))
-                return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Import stopgap: tree/bush mesh names on StaticMesh until colliders leave the walk mask.
-    /// </summary>
-    static bool IsFoliageCollider(Collider collider)
-    {
-        if (collider == null)
-            return false;
-
-        Transform t = collider.transform;
-        for (int depth = 0; depth < 4 && t != null; depth++, t = t.parent)
-        {
-            string n = t.name;
-            if (string.IsNullOrEmpty(n))
-                continue;
-            string lower = n.ToLowerInvariant();
-            if (lower.Contains("tree")
-                || lower.Contains("bush")
-                || lower.Contains("foliage")
-                || lower.Contains("grass")
-                || lower.Contains("leaf")
-                || lower.Contains("plant"))
                 return true;
         }
 

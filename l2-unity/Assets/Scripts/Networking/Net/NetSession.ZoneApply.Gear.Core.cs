@@ -20,6 +20,9 @@ public sealed partial class NetSession
         }
 
         deleteObjectGround.ApplyPickup(msg.PickerObjectId, msg.ItemObjectId);
+
+        if (msg.PickerObjectId > 0 && msg.PickerObjectId == SessionObjectId)
+            QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.ItemPickedUp);
     }
 
     internal void ApplyDropItem(DropItemNetMsg drop)
@@ -81,6 +84,7 @@ public sealed partial class NetSession
             NetChatFeed.NoteSystem(line);
         if (NetEnchant.ClearsWindow(code))
             ItemEnchantPacketServices.Enchant?.AbortZone();
+        SkillActivationGate.OnReject(code);
     }
 
     internal void ApplyPlayerStats(PlayerStatsMsg msg)
@@ -105,14 +109,17 @@ public sealed partial class NetSession
         stats.MaxHp = msg.MaxHp;
         stats.MaxMp = msg.MaxMp;
         stats.MaxCp = msg.MaxCp;
-        stats.Cp = msg.Cp;
         if (status != null)
         {
             status.SetHp(msg.Hp);
             status.SetMp(msg.Mp);
             status.Cp = msg.Cp;
+            PlayerResourceCaps.ReconcilePlayerVitals(stats, status);
         }
 
+        CharacterInfoWindow characterInfo = HudCorePacketServices.CharacterInfo;
+        if (characterInfo != null)
+            characterInfo.UpdateValues();
         NetCraftSession.UpdateMpFromPlayer(msg.Mp, msg.MaxMp);
     }
 }

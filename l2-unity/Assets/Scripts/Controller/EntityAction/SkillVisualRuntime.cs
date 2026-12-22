@@ -47,7 +47,7 @@ public static class SkillVisualRuntime
         if (!catalog.HasOfficialFlyingPart(resolution.SkillId))
             return;
         if (resolution.Status != SkillVisualStatus.None && resolution.Status != SkillVisualStatus.Unresolved &&
-            resolution.FlyingTime > 0f)
+            (resolution.FlyingTime > 0f || HasSpeedDerivedProjectileFlight(resolution)))
             return;
 
         string key = resolution.SkillId + "@" + resolution.Level + "@" + resolution.Status;
@@ -109,6 +109,21 @@ public static class SkillVisualRuntime
         return true;
     }
 
+    internal static bool HasSpeedDerivedProjectileFlight(SkillVisualResolution resolution)
+    {
+        if (resolution == null || resolution.FlyingTime > 0f)
+            return false;
+
+        for (int i = 0; i < resolution.Actions.Count; i++)
+        {
+            SkillVisualAction action = resolution.Actions[i];
+            if (action.Kind == SkillVisualPartKind.Projectile && action.Speed > 0f)
+                return true;
+        }
+
+        return false;
+    }
+
     static void EnsureLoaded()
     {
         if (_catalog != null)
@@ -119,15 +134,18 @@ public static class SkillVisualRuntime
         string placementPath = Path.Combine(root, "skill-effect-placement.txt");
         string prefabPath = Path.Combine(root, "effect-prefabs.txt");
         string tablePath = Path.Combine(root, "skill-visual-table.txt");
-        if (!File.Exists(descPath) || !File.Exists(placementPath) || !File.Exists(prefabPath) || !File.Exists(tablePath))
+        string h5PlacementPath = Path.Combine(root, "skill-effects-h5-placement.txt");
+        if (!File.Exists(descPath) || !File.Exists(placementPath) || !File.Exists(prefabPath) || !File.Exists(tablePath) ||
+            !File.Exists(h5PlacementPath))
             throw new InvalidOperationException(
                 "[SkillVisual] catalog files missing under " + root +
                 " desc=" + File.Exists(descPath) +
                 " placement=" + File.Exists(placementPath) +
                 " prefabs=" + File.Exists(prefabPath) +
-                " table=" + File.Exists(tablePath));
+                " table=" + File.Exists(tablePath) +
+                " h5placement=" + File.Exists(h5PlacementPath));
 
-        if (!SkillVisualCatalog.TryParse(File.ReadAllText(descPath), File.ReadAllText(placementPath), File.ReadAllText(tablePath), out SkillVisualCatalog catalog, out string error))
+        if (!SkillVisualCatalog.TryParse(File.ReadAllText(descPath), File.ReadAllText(placementPath), File.ReadAllText(tablePath), File.ReadAllText(h5PlacementPath), out SkillVisualCatalog catalog, out string error))
             throw new InvalidOperationException("[SkillVisual] catalog parse failed: " + error);
 
         var prefabs = new Dictionary<string, string>(StringComparer.Ordinal);

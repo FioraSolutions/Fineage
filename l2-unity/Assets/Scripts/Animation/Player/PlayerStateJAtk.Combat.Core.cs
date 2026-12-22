@@ -23,6 +23,16 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
         }
 
         float elapsedMs = TimeUtils.ConvertSecToMs(Time.time - _startTime);
+        if (DomainPacketServices.LocalPlayer != null)
+        {
+            CombatDiagHooks.OnAnimEnd(
+                DomainPacketServices.LocalPlayer,
+                parameterName,
+                elapsedMs,
+                _fullCycleMs,
+                _lastAnimNormalized,
+                IsDieTarget() ? "dieTarget" : "cycle-end");
+        }
         // Debug.Log(
             // $"{JATK_EARLY_LOG} SwitchToIdle FIRE anim={parameterName} " +
             // $"reason={(IsDieTarget() ? "dieTarget" : "cycle-end")} " +
@@ -36,8 +46,17 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
 
         _isSwitchIdle = true;
 
+        PlayerStateMachine machine = PlayerStatePacketServices.PlayerState;
+        PlayerController mover = ControllerPacketServices.Player;
+        if (machine != null && mover != null && machine.TryFlushPendingMoveToPawn(mover))
+        {
+            if (CombatTrace.Enabled)
+                CombatTrace.Write("chase.flush", "who=local reason=swing-end pending-move-to-pawn");
+            return;
+        }
+
         // A Move packet may already have started the walk. Do not pull that back into atkwait.
-        if (PlayerStatePacketServices.PlayerState != null && PlayerStatePacketServices.PlayerState.ShouldKeepLocomotion())
+        if (machine != null && machine.ShouldKeepLocomotion())
         {
             // Debug.Log(
                 // $"{JATK_EARLY_LOG} SwitchToIdle SKIP_LOCOMOTION anim={parameterName} " +
@@ -45,7 +64,9 @@ public partial class PlayerStateJAtk : StateMachineBehaviour
             return;
         }
 
-        PlayerStatePacketServices.PlayerState.ChangeIntention(Intention.INTENTION_IDLE);
-        PlayerStatePacketServices.PlayerState.NotifyEvent(Event.WAIT_RETURN, NewIdleState.WaitReturnFromCombatSmb);
+        if (machine == null)
+            return;
+        machine.ChangeIntention(Intention.INTENTION_IDLE);
+        machine.NotifyEvent(Event.WAIT_RETURN, NewIdleState.WaitReturnFromCombatSmb);
     }
 }

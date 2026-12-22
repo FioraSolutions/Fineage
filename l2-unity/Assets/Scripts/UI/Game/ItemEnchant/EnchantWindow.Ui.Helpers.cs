@@ -1,32 +1,23 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
-using static L2Slot;
-using VContainer;
 
 public partial class EnchantWindow : L2PopupWindow
 {
-    private void InitSlotElement2(VisualElement slotBox)
-    {
-        VisualElement slotElement = L2SlotGridLayout.InstantiateSlot(_inventorySlotChoiceTemplate, slotBox);
-        _enchant2 = CreateEnchantSlot(1, slotElement, SlotType.Enchant);
-        _enchant2.AssignEmpty();
-    }
-
     public void AddEnchantItem(int objectId)
     {
-        if (_zoneWire && (objectId <= 0 || objectId == _scrollObjectId))
+        if (!_session.CanSelect)
+            return;
+        if (_zoneWire && (objectId <= 0 || objectId == _session.ScrollObjectId))
             return;
 
         PlayerInventory inventory = InventoryPacketServices.Inventory;
         if (inventory == null)
         {
-            Debug.LogError("[Inventory] enchant has no inventory model");
+            Debug.LogError("[ItemEnchantWnd] Enchant has no inventory model.");
             return;
         }
+
         ItemInstance itemInstance = inventory.GetItem(objectId);
         if (itemInstance == null)
         {
@@ -35,47 +26,68 @@ public partial class EnchantWindow : L2PopupWindow
                 worn.TryGetValue(objectId, out itemInstance);
         }
 
-        if (itemInstance != null)
+        if (itemInstance == null)
         {
-            _selectItem = itemInstance;
-            _slot2.Clear();
-            _enchant2 = ChangeSlotBoxType(_slot2, _enchant2);
-            _enchant2.AssignItem(itemInstance);
-            if (_textLabel != null)
-                _textLabel.text = NetEnchant.WithLevel(itemInstance.GetName(), itemInstance.EnchantLevel);
-        }
-        else
-            Debug.LogError("[Inventory] enchant objectId " + objectId + " is not in the inventory");
-    }
-
-    private EnchantSlot CreateEnchantSlot(int i, VisualElement slotElement, SlotType slotType)
-    {
-        return new EnchantSlot(i, slotElement, null, slotType, false);
-    }
-
-    private void OnClick(ClickEvent evt)
-    {
-        if (_awaitingRoll)
-            return;
-        if (_selectItem == null || (_zoneWire && _selectItem.ObjectId == _scrollObjectId))
-        {
-            if (_textLabel != null)
-                _textLabel.text = "Select an item to enchant.";
+            Debug.LogError("[ItemEnchantWnd] Enchant target objectId " + objectId + " is not in the inventory.");
             return;
         }
 
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            if (!_slots[i].IsEmpty && _slots[i].Item.ObjectId == objectId)
+            {
+                SelectSlot(_slots[i]);
+                return;
+            }
+        }
+
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            if (_slots[i].IsEmpty)
+            {
+                _listedItems.Add(itemInstance);
+                _slots[i].AssignItem(itemInstance);
+                SelectSlot(_slots[i]);
+                return;
+            }
+        }
+
+        // Grid full: replace the first cell so drag-and-drop still selects the item.
+        _slots[0].AssignItem(itemInstance);
+        SelectSlot(_slots[0]);
+    }
+
+    private void OnOkClicked()
+    {
+        if (_session.IsAnimatingOrRolling)
+            return;
+
+        int targetObjectId;
+        if (!_session.TryBeginRoll(out targetObjectId))
+        {
+            SetStatusText(GetChooseTargetPrompt());
+            return;
+        }
+
+        UpdateControlsInteractivity(false);
+        EnchantInventoryRevealPolicy.BeginRoll();
         if (_zoneWire)
         {
-            _awaitingRoll = true;
-            ZoneCommands.Send(new ZoneEnchantConfirmCommand(_selectItem.ObjectId));
+            ZoneCommands.Send(new ZoneEnchantConfirmCommand(targetObjectId));
             return;
         }
 
-        RequestEnchantItem(_selectItem.ObjectId);
+        RequestEnchantItem(targetObjectId);
     }
 
-    private void OnCancel(ClickEvent evt)
+    private void OnCancelClicked()
     {
+        if (_session.IsAnimatingOrRolling)
+        {
+            StopEnchantAnim();
+            ItemEnchantPacketServices.ReleaseInventoryReveal();
+        }
+
         if (_zoneWire)
         {
             HideWindow();
@@ -83,5 +95,33 @@ public partial class EnchantWindow : L2PopupWindow
         }
 
         RequestEnchantItem(-1);
+        HideWindow();
+    }
+
+    private void ApplyButtonLabels()
+    {
+        InterludeButtonLabel.Apply(_okButton, InterludeButtonLabel.SysStringOk, LayoutName);
+        InterludeButtonLabel.Apply(_cancelButton, InterludeButtonLabel.SysStringCancel, LayoutName);
+    }
+
+    private void SetStatusText(string text)
+    {
+        if (_textLabel != null)
+            _textLabel.text = text ?? "";
+    }
+
+    private string GetChooseTargetPrompt()
+    {
+        string sys = TablePacketServices.SysStrings != null
+            ? TablePacketServices.SysStrings.GetInterlude(ItemEnchantSessionState.SysStringChooseTarget)
+            : null;
+        return !string.IsNullOrEmpty(sys) ? sys : "Choose Enchant Target";
+    }
+
+    private void UpdateControlsInteractivity(bool interactive)
+    {
+        if (_okButton != null)
+            _okButton.SetEnabled(interactive);
+        InterludeItemGrid.SetFaded(_itemWnd, !interactive);
     }
 }

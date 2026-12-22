@@ -1,0 +1,43 @@
+Materials[5] =
+{
+    Materials[0] =
+    {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'speaking_tree_t.tree.msbark3'
+        EnableCollision = true
+    }
+    Materials[1] =
+    {
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'speaking_tree_t.tree.msbarkrt3'
+        EnableCollision = true
+    }
+    Materials[2] =
+    {
+        bNoDynamicShadowCast = true
+        EnableCollisionforShadow = true
+        Material = Shader'speaking_tree_t.tree.Leaf22_1'
+        EnableCollision = false
+    }
+    Materials[3] =
+    {
+        bNoDynamicShadowCast = true
+        EnableCollisionforShadow = true
+        Material = Shader'speaking_tree_t.tree.Leaf21_1'
+        EnableCollision = false
+    }
+    Materials[4] =
+    {
+        bNoDynamicShadowCast = true
+        EnableCollisionforShadow = true
+        Material = Shader'speaking_tree_t.tree.Leaf23_1'
+        EnableCollision = false
+    }
+}
+UseSimpleLineCollision = false
+UseSimpleBoxCollision = false
+UseSimpleKarmaCollision = false
+UseVertexColor = false
+InternalVersion = 0

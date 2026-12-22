@@ -49,7 +49,10 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
 
         if (_castData == null)
         {
-            return true;
+            Debug.LogError(
+                "[SkillVisual] composite shot part '" + (part != null ? part.name : "?") +
+                "' launch check without MagicCastData; refusing immediate launch (cast timing must be applied first)");
+            return false;
         }
 
         float shootAt = _castData.StartTime + Mathf.Max(0f, _castData.serverTimeToShoot);
@@ -86,8 +89,11 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
             }
 
             Vector3 aim = VectorWorldUtils.GetCollision(start, _context.TargetTransform);
-            float flight = ProjectileFlightTimeCalculator.CalculateL2AccelFlightTimeSeconds(
-                Vector3.Distance(start, aim));
+            float flight = ProjectileFlightTimeCalculator.ResolveSkillProjectileFlightTimeSeconds(
+                Vector3.Distance(start, aim),
+                shot.authoredFlyingTimeSec,
+                shot.catalogSpeedUuPerSec,
+                shot.acceleration);
             float impactAt =
                 _castData.AnimationShotAtSeconds +
                 flight +

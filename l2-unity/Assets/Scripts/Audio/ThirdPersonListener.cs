@@ -14,6 +14,8 @@ public class ThirdPersonListener : MonoBehaviour
 
     private FMOD.ATTRIBUTES_3D _attributes = new FMOD.ATTRIBUTES_3D();
 
+    private Camera _boundCamera;
+
     private static ThirdPersonListener _instance;
 
     [System.Obsolete("Use AudioPacketServices.Listener or [Inject] ThirdPersonListener instead")]
@@ -51,12 +53,14 @@ public class ThirdPersonListener : MonoBehaviour
     }
 
     private void OnDisable() {
+        _boundCamera = null;
         if (_instance == this) {
             _instance = FindActiveListener();
         }
     }
 
     void OnDestroy() {
+        _boundCamera = null;
         if (_instance == this) {
             _instance = null;
         }
@@ -99,9 +103,20 @@ public class ThirdPersonListener : MonoBehaviour
 
         _attributes.position = FMODUnity.RuntimeUtils.ToFMODVector(listenAt.position);
 
-        FMODUnity.StudioListener studio = _cam.GetComponent<FMODUnity.StudioListener>();
-        if (studio == null)
-            studio = _cam.AddComponent<FMODUnity.StudioListener>();
+        Camera listenCamera = _cam.GetComponent<Camera>();
+        if (listenCamera == null)
+            listenCamera = _cam.GetComponentInChildren<Camera>();
+        if (listenCamera == null)
+            throw new InvalidOperationException(
+                "ThirdPersonListener: camera GameObject has no Camera component; name="
+                + _cam.name);
+
+        if (listenCamera != _boundCamera)
+        {
+            StudioListenerLifecycle.Attach(listenCamera);
+            AudioListenerLifecycle.Attach(listenCamera);
+            _boundCamera = listenCamera;
+        }
 
         _attributes.forward = FMODUnity.RuntimeUtils.ToFMODVector(_cam.transform.forward);
         _attributes.up = FMODUnity.RuntimeUtils.ToFMODVector(_cam.transform.up);

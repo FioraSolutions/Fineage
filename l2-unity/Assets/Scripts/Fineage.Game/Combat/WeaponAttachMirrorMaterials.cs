@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Runtime and validation policy for mirrored weapon mounts (negative X scale at socket).
+/// Runtime and validation policy for mirrored weapon mounts (negative Z scale at left socket).
 /// Negative scale flips winding; thin volumetric sub-parts need double-sided materials, not cull flip.
 /// </summary>
 public static class WeaponAttachMirrorMaterials
@@ -10,7 +10,7 @@ public static class WeaponAttachMirrorMaterials
     public const float CullFront = 1f;
     public const float CullBack = 2f;
 
-    public static void ApplyForNegativeScaleX(GameObject weaponRoot)
+    public static void ApplyForNegativeScale(GameObject weaponRoot)
     {
         if (weaponRoot == null)
             return;

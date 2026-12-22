@@ -16,41 +16,43 @@ public static class AudioSessionBootstrap
         if (!Application.isPlaying)
             return;
 
-        if (!AudioSessionRules.ShouldCreatePrefab(HasAudioManager(), HasMusicManager()))
-            return;
-
         if (_bootstrapping)
             return;
 
-        _bootstrapping = true;
-        try
+        if (AudioSessionRules.ShouldCreatePrefab(HasAudioManager(), HasMusicManager()))
         {
-            if (!AudioSessionRules.ShouldCreatePrefab(HasAudioManager(), HasMusicManager()))
-                return;
-
-            GameObject prefab = Resources.Load<GameObject>(AudioSessionRules.SoundPrefabResourcesPath);
-            if (prefab == null)
+            _bootstrapping = true;
+            try
             {
-                FineageLog.Error(
-                    FineageLogCategory.World,
-                    "AudioSessionBootstrap: missing Resources/" + AudioSessionRules.SoundPrefabResourcesPath);
-                return;
+                GameObject prefab = Resources.Load<GameObject>(AudioSessionRules.SoundPrefabResourcesPath);
+                if (prefab == null)
+                {
+                    FineageLog.Error(
+                        FineageLogCategory.World,
+                        "AudioSessionBootstrap: missing Resources/" + AudioSessionRules.SoundPrefabResourcesPath);
+                }
+                else
+                {
+                    GameObject session = Object.Instantiate(prefab);
+                    session.name = "Sound (session)";
+                    Object.DontDestroyOnLoad(session);
+                    FineageLog.Info(FineageLogCategory.World, "AudioSessionBootstrap: instantiated persistent Sound session");
+                }
             }
+            finally
+            {
+                _bootstrapping = false;
+            }
+        }
 
-            GameObject session = Object.Instantiate(prefab);
-            session.name = "Sound (session)";
-            Object.DontDestroyOnLoad(session);
-            FineageLog.Info(FineageLogCategory.World, "AudioSessionBootstrap: instantiated persistent Sound session");
-        }
-        finally
-        {
-            _bootstrapping = false;
-        }
+        // Menu may already contain Sound (active or inactive); packet services must bind either way.
+        AudioManager.EnsurePacketServicesBound();
+        AudioListenerLifecycle.EnsureStartupListener();
     }
 
     static bool HasAudioManager() =>
-        Object.FindFirstObjectByType<AudioManager>(FindObjectsInactive.Include) != null;
+        Object.FindFirstObjectByType<AudioManager>(FindObjectsInactive.Exclude) != null;
 
     static bool HasMusicManager() =>
-        Object.FindFirstObjectByType<MusicManager>(FindObjectsInactive.Include) != null;
+        Object.FindFirstObjectByType<MusicManager>(FindObjectsInactive.Exclude) != null;
 }

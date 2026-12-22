@@ -8,5 +8,6 @@ public class SitStandAction : L2Action
     {
         // Mobius action 0 → zone toggles sit/stand → ChangeWaitType (Sit action, Relax, chat /sit).
         InterludeRequestActionUse.TrySend((int)ActionType.Sit);
+        QuestTutorialClientEvents.TryFireByTrigger(InterludeTutorialClientEventTrigger.SatDown);
     }
 }

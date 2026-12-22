@@ -11,10 +11,10 @@ public partial class Entity : ILocomotionActor
     protected string LocomotionWeaponSuffix()
     {
         if (_gear != null && !string.IsNullOrEmpty(_gear.WeaponAnim))
-            return _gear.WeaponAnim;
+            return LineageWarriorBodyWeapon.Token(LocomotionBodyName(), _gear, _gear.WeaponAnim);
         UserEntity user = this as UserEntity;
         if (user != null && !string.IsNullOrEmpty(user.WeaponAnim))
-            return user.WeaponAnim;
+            return LineageWarriorBodyWeapon.Token(LocomotionBodyName(), user.Gear, user.WeaponAnim);
         return "hand";
     }
 
@@ -50,8 +50,12 @@ public partial class Entity : ILocomotionActor
     }
 
     /// <summary>
-    /// Pawn GroundSpeed in meters: the planar speed at which PlayAnim rate is 1.
-    /// BaseRunSpeed / BaseWalkingSpeed from the server template. 0 is missing, not a default.
+    /// Pawn authored movement rate in meters: the planar speed at which PlayAnim rate is 1.
+    /// For player bodies (<see cref="PlayerEntity"/> / <see cref="UserEntity"/>), original Interlude
+    /// <c>LineageWarrior.u</c> defines <c>BaseMovementRate = 120</c> and <c>WalkingPct = 0.4</c>
+    /// (<c>48 UU/s</c> walk) across all 14 races; using it avoids 1.46x-1.88x slow walk playback and
+    /// buffed-on-spawn BaseRunSpeed corruption (#2527). NPCs/monsters keep their server template base.
+    /// Returns 0 when the packet has not supplied a speed yet (fail-loud, no default).
     /// </summary>
     float AuthoredSpeedMeters(bool walk)
     {
@@ -60,7 +64,24 @@ public partial class Entity : ILocomotionActor
         int raw = walk ? _stats.BaseWalkingSpeed : _stats.BaseRunSpeed;
         if (raw <= 0)
             return 0f;
-        return StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, raw);
+        float authoredUu = (this is PlayerEntity || this is UserEntity)
+            ? global::LocomotionGait.InterludePlayerAuthoredSpeedUu(walk)
+            : raw;
+        return StatsConverterPacketServices.Converter.ConvertStat(Stat.SPEED, authoredUu);
+    }
+
+    string LocomotionBodyName()
+    {
+        string name = LocomotionAnimationController != null ? LocomotionAnimationController.GetAnimatorName() : null;
+        if (string.IsNullOrEmpty(name) && _networkAnimationReceive != null)
+            name = _networkAnimationReceive.GetAnimatorName();
+        if (string.IsNullOrEmpty(name))
+        {
+            Animator animator = GetComponentInChildren<Animator>(true);
+            if (animator != null && animator.runtimeAnimatorController != null)
+                name = animator.runtimeAnimatorController.name;
+        }
+        return name;
     }
 
     int ILocomotionActor.LocomotionObjectId => Identity != null ? Identity.Id : 0;

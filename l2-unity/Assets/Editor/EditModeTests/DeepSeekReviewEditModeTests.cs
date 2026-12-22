@@ -54,7 +54,7 @@ public sealed class DeepSeekReviewEditModeTests
 
         SkillExecutionPlan plan = SkillExecutionPlanResolver.Build(new SkillPlanRequest(
             SweepSkill, 1, SkillPlanKind.Physical, combo.GetAnimCycle(),
-            _ => new SkillPlanTiming(0, 0f, Array.Empty<float>(), 0f, 1, false, 0, 60000), DualFighter));
+            _ => new SkillPlanTiming(0, 0f, SkillPlanPhaseLength.Clips(Array.Empty<float>()), 0f, 1, false, 0, 60000), DualFighter));
 
         Assert.AreEqual(1, plan.Phases.Count);
         Assert.AreEqual(SkillPlanPlayback.CastOverride, plan.Phases[0].Playback);
@@ -72,7 +72,8 @@ public sealed class DeepSeekReviewEditModeTests
         PlayerEntity caster = NewObject("NoRowCaster").AddComponent<PlayerEntity>();
         caster.Identity = new EntityIdentity { Id = ObjectId };
 
-        var ex = Assert.Throws<InvalidOperationException>(() => PhysicalSkillPresentation.Play(caster, noRow, null));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            EntityActionSkill.ExecutePlayerCast(caster, noRow, null, "test"));
         StringAssert.Contains("has no skillgrp row", ex.Message);
         StringAssert.Contains("Skillgrp_Interlude.txt", ex.Message);
     }

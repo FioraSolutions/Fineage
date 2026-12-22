@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Pure grounding picker: server Y is authority, nearest walkable within
-/// tolerance wins, near-ties prefer the higher deck, a miss keeps server Y.
+/// snap range wins, near-ties prefer the higher deck, a miss keeps server Y.
 /// </summary>
 public sealed class WorldGroundingEditModeTests
 {
@@ -39,6 +39,27 @@ public sealed class WorldGroundingEditModeTests
     }
 
     [Test]
+    public void Elevated_walk_deck_steps_up_when_server_z_sits_on_geodata_under_platform()
+    {
+        float server = -4.57f;
+        float terrain = -4.73f;
+        float platform = -3.66f;
+        var ys = new List<float> { terrain, platform };
+        float picked = WorldGrounding.PickHeight(server, ys);
+        Assert.AreEqual(platform, picked, 0.001f,
+            "Orc plaza–style deck: geodata under the mesh must not snap to terrain below the platform");
+    }
+
+    [Test]
+    public void Elevated_walk_deck_rule_does_not_raise_pawn_standing_on_lower_floor()
+    {
+        float server = 20f;
+        float lower = 19f;
+        float upper = 22f;
+        Assert.AreEqual(lower, WorldGrounding.PickHeight(server, new List<float> { lower, upper }), 0.001f);
+    }
+
+    [Test]
     public void Near_tie_prefers_the_higher_deck()
     {
         float server = 10f;
@@ -47,6 +68,62 @@ public sealed class WorldGroundingEditModeTests
         Assert.LessOrEqual(Mathf.Abs(higher - lower), WorldGrounding.NearTieMeters);
         float picked = WorldGrounding.PickHeight(server, new List<float> { lower, higher });
         Assert.AreEqual(higher, picked, 0.001f);
+    }
+
+    [Test]
+    public void Human_fighter_spawn_gremlin_does_not_snap_up_onto_adjacent_central_ledge()
+    {
+        // Talking Island HF spawn (17_25 SI_Fighter_In): Gremlin spawn Z = -3148 UU (-59.96 m),
+        // hall floor = -59.69 m, central concrete ledge rim = -58.97 m (#2247).
+        float serverY = -59.96f;
+        float hallFloor = -59.69f;
+        float centralLedgeRim = -58.97f;
+        var ys = new List<float> { hallFloor, centralLedgeRim };
+
+        Assert.AreEqual(hallFloor, WorldGrounding.PickHeight(serverY, ys), 0.001f,
+            "Gremlin spawning on the hall floor must not be pulled up onto the central concrete ledge");
+    }
+
+    [Test]
+    public void Floor_pawn_never_snaps_up_onto_overhanging_concrete_ledge_when_floor_is_present()
+    {
+        // Talking Island HF spawn (17_25 SI_Fighter_Hall): floor = -59.69 m, serverY slightly above floor,
+        // overhead concrete slab at -55.29 m (still within 4.2 m downward tolerance, > 1.5 m upward) (#2247).
+        float serverY = -59.50f;
+        float hallFloor = -59.69f;
+        float overhangingLedge = -55.29f;
+        var ys = new List<float> { hallFloor, overhangingLedge };
+
+        Assert.AreEqual(hallFloor, WorldGrounding.PickHeight(serverY, ys), 0.001f,
+            "Elevated deck rule must never lift a floor pawn onto an overhanging ledge > 1.5 m above");
+    }
+
+    [Test]
+    public void Single_hit_raised_ledge_above_max_upward_snap_is_rejected_and_keeps_server_y()
+    {
+        // When only an elevated concrete ledge above serverY is hit (no floor collider under the edge),
+        // upward snap beyond MaxUpwardSnapMeters must be rejected rather than teleporting the mob up (#2247).
+        float serverY = -59.12f;
+        float raisedLedge = serverY + WorldGrounding.MaxUpwardSnapMeters + 0.5f;
+        var ys = new List<float> { raisedLedge };
+
+        Assert.IsFalse(WorldGrounding.TryPick(serverY, ys, out float picked));
+        Assert.AreEqual(serverY, picked, 0.001f);
+        Assert.AreEqual(serverY, WorldGrounding.PickHeight(serverY, ys), 0.001f);
+    }
+
+    [Test]
+    public void Gentle_floor_slope_within_upward_and_downward_range_still_grounds_cleanly()
+    {
+        float serverY = -59.12f;
+        float gentleUphill = serverY + 0.45f;
+        float gentleDownhill = serverY - 0.55f;
+
+        Assert.IsTrue(WorldGrounding.TryPick(serverY, new List<float> { gentleUphill }, out float upPicked));
+        Assert.AreEqual(gentleUphill, upPicked, 0.001f);
+
+        Assert.IsTrue(WorldGrounding.TryPick(serverY, new List<float> { gentleDownhill }, out float downPicked));
+        Assert.AreEqual(gentleDownhill, downPicked, 0.001f);
     }
 
     [Test]
@@ -85,5 +162,83 @@ public sealed class WorldGroundingEditModeTests
         // Raw Interlude UU half-height 26.25 → 0.5 m.
         float fromUu = L2NameplateAnchor.HeightFromFeet(26.25f, nameOffset);
         Assert.AreEqual(fromFeet, fromUu, 0.001f);
+    }
+
+    [Test]
+    public void Elevated_walk_deck_steps_up_when_server_z_sits_slightly_below_terrain_under_platform()
+    {
+        // Geodata 8 UU quantization can place server Y slightly below terrain under a raised plaza (#2529).
+        float server = -4.57f;
+        float terrain = -4.55f;
+        float platform = -3.66f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, platform });
+        Assert.AreEqual(platform, picked, 0.001f);
+    }
+
+    [Test]
+    public void Elevated_walk_deck_steps_up_when_server_z_is_more_than_30cm_above_terrain_under_platform()
+    {
+        float server = -4.57f;
+        float terrain = -4.98f;
+        float platform = -3.66f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, platform });
+        Assert.AreEqual(platform, picked, 0.001f);
+    }
+
+    [Test]
+    public void Elevated_walk_deck_stops_at_plaza_and_never_jumps_to_overhead_canopy()
+    {
+        // Orc plaza with overhead canopy still within SnapToleranceMeters (#2529).
+        float server = -4.57f;
+        float terrain = -4.73f;
+        float platform = -3.66f;
+        float canopy = -1.00f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, platform, canopy });
+        Assert.AreEqual(platform, picked, 0.001f);
+    }
+
+    [Test]
+    public void Two_story_lower_floor_never_teleports_to_upper_story_even_when_server_z_is_near_lower_floor()
+    {
+        float server = 19.15f;
+        float lower = 19.0f;
+        float upper = 22.0f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { lower, upper });
+        Assert.AreEqual(lower, picked, 0.001f);
+    }
+
+    [Test]
+    public void Multi_layer_solid_deck_within_thickness_cap_picks_top_walkable_surface()
+    {
+        float server = -4.90f;
+        float terrain = -5.00f;
+        float foundation = -4.35f;
+        float plazaTop = -3.66f;
+        float picked = WorldGrounding.PickHeight(server, new List<float> { terrain, foundation, plazaTop });
+        Assert.AreEqual(plazaTop, picked, 0.001f);
+    }
+
+    [Test]
+    public void Plaza_packet_height_steps_from_snapped_terrain_to_signalfire_deck()
+    {
+        // Adventure Guildsman (31784) Orc Village: packet Z on the deck while nearest tolerance hit
+        // can be terrain ~0.86 m below the Orc_signalfire walk mesh (#2529).
+        float serverPacketY = -192f * L2WorldUnits.UuToUnity;
+        float terrain = -5.15f;
+        float signalfireDeck = -4.2871837615966797f;
+        float picked = WorldGrounding.PickHeight(serverPacketY, new List<float> { terrain, signalfireDeck });
+        Assert.AreEqual(signalfireDeck, picked, 0.001f);
+    }
+
+    [Test]
+    public void Plaza_packet_height_steps_to_deck_when_terrain_is_nearest_tolerance_hit()
+    {
+        float serverPacketY = -192f * L2WorldUnits.UuToUnity;
+        float terrain = -5.15f;
+        float signalfireDeck = -4.2871837615966797f;
+        // Force terrain as the |ΔY| winner while still within snap range of both.
+        float geodataNearTerrain = -5.12f;
+        float picked = WorldGrounding.PickHeight(geodataNearTerrain, new List<float> { terrain, signalfireDeck });
+        Assert.AreEqual(signalfireDeck, picked, 0.001f);
     }
 }

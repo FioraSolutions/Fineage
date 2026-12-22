@@ -29,6 +29,7 @@ public partial class ChatWindow : L2Window
         yield return new WaitForEndOfFrame();
 
         InterludeWindowLayout.Apply(_windowEle, "ChatWnd");
+        ApplyInterludeChatChrome(_windowEle);
 
         _chatInput = GetElementById("ChatInputField") as TextField;
         VisualElement edit = GetElementById("ChatEditBox");
@@ -77,5 +78,39 @@ public partial class ChatWindow : L2Window
         L2InterludeHudSkinPipeline.ValidateTextures(
             InterludeHudWindowCatalog.ChatWnd,
             nameof(ChatWindow));
+        L2InterludeScrollView.ValidateInterludeTextures(nameof(ChatWindow));
+    }
+
+    /// <summary>
+    /// Interlude C6 ChatWnd bottom-left chrome (#1954):
+    /// Hammer (<c>ChatFilterBtn</c>) at (5, bottom 5), English IME <c>A</c> (<c>LanguageTexture</c>)
+    /// at (24, bottom 5), <c>MessengerBtn</c> left of the tab row at (5, bottom 24).
+    /// Hides <c>PartyMatchingBtn</c> which collided at (5, bottom 5) in the Korean xdat dump.
+    /// </summary>
+    public static void ApplyInterludeChatChrome(VisualElement chatRoot)
+    {
+        if (chatRoot == null)
+            return;
+
+        VisualElement partyMatch = chatRoot.Q("PartyMatchingBtn");
+        if (partyMatch != null)
+            partyMatch.style.display = DisplayStyle.None;
+
+        VisualElement filterBtn = chatRoot.Q("ChatFilterBtn");
+        if (filterBtn != null)
+        {
+            filterBtn.style.left = 5f;
+            filterBtn.style.bottom = 5f;
+            filterBtn.style.top = StyleKeyword.Auto;
+        }
+
+        VisualElement langTex = chatRoot.Q("LanguageTexture");
+        if (langTex != null)
+        {
+            langTex.style.left = 24f;
+            langTex.style.bottom = 5f;
+            langTex.style.top = StyleKeyword.Auto;
+            L2SlotIconView.TrySetResourcesBackground(langTex, "Data/UI/Chat/chatting_imeen");
+        }
     }
 }

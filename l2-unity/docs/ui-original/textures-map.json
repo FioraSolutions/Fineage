@@ -1,7 +1,7 @@
 {
   "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. Newly imported textures (imported=true) are the exact USize×VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
-  "count": 184,
-  "importedThisChange": 136,
+  "count": 204,
+  "importedThisChange": 137,
   "alreadyPresent": 30,
   "textures": [
     {
@@ -433,10 +433,11 @@
     {
       "unreal": "L2UI_CH3.PlayerStatusWnd.ps_sizecontrol1",
       "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Status/Interlude/Status_Interlude_Ps_Sizecontrol1.png",
         "l2-unity/Assets/Resources/Data/UI/Assets/Frame/Frame_DF_Ver/ps_sizecontrol1.png",
         "l2-unity/Assets/Resources/Data/UI/Frame/Frame_DF_Ver/ps_sizecontrol1.png"
       ],
-      "imported": false
+      "imported": true
     },
     {
       "unreal": "L2UI_CH3.PlayerStatusWnd.ps_levelback",
@@ -1797,6 +1798,206 @@
       "imported": true,
       "importRule": "ui",
       "note": "TutorialBtnWnd / QuestBtnWnd flashing HUD notification buttons (NCEffectButton)"
+    },
+    {
+      "unreal": "L2UI_CH3.PetWnd.Petinterface_back1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack1.png"
+      ],
+      "width": 256,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PetWnd.Petinterface_back2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack2.png"
+      ],
+      "width": 256,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PetWnd.petinterface_back31",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack31.png"
+      ],
+      "width": 256,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PetWnd.petinterface_back32",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack32.png"
+      ],
+      "width": 256,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PetWnd.petinterface_back33",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceBack33.png"
+      ],
+      "width": 256,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PetWnd.petinterface_tab1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceTab1.png"
+      ],
+      "width": 128,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PetWnd.petinterface_tab2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetinterfaceTab2.png"
+      ],
+      "width": 128,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PetWnd.petitem_click",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PetitemClick.png"
+      ],
+      "width": 32,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SummonWnd.summon_back1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_SummonBack1.png"
+      ],
+      "width": 256,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SummonWnd.summon_back2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_SummonBack2.png"
+      ],
+      "width": 256,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SummonedWnd.petinterface_back31",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_SummonBack31.png"
+      ],
+      "width": 256,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SummonedWnd.petinterface_back32",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_SummonBack32.png"
+      ],
+      "width": 256,
+      "height": 128,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SummonWnd.summon_tab1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_SummonTab1.png"
+      ],
+      "width": 128,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.SummonWnd.summon_tab2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_SummonTab2.png"
+      ],
+      "width": 128,
+      "height": 32,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PlayerStatusWnd.ps_foodbar",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PsFoodbar.png"
+      ],
+      "width": 8,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PlayerStatusWnd.ps_weightbar1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PsWeightbar1.png"
+      ],
+      "width": 8,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PlayerStatusWnd.ps_weightbar2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PsWeightbar2.png"
+      ],
+      "width": 8,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PlayerStatusWnd.ps_weightbar3",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PsWeightbar3.png"
+      ],
+      "width": 8,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.PlayerStatusWnd.ps_weightbar4",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Pet/Interlude/Pet_Interlude_PsWeightbar4.png"
+      ],
+      "width": 8,
+      "height": 16,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.InventoryWnd.itemenchant_back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/itemenchant_back.png"
+      ],
+      "width": 256,
+      "height": 512,
+      "imported": true,
+      "importRule": "ui"
     }
   ]
 }

@@ -29,6 +29,8 @@ public partial class InputManager : MonoBehaviour
     private InputAction _clanAction;
     private InputAction _validateAction;
     private InputAction _questJournalAction;
+    private InputAction _communityBoardAction;
+    private InputAction _macroAction;
 
     #endregion
 
@@ -67,17 +69,24 @@ public partial class InputManager : MonoBehaviour
     [field: SerializeField] public bool OpenMap { get; private set; }
     [field: SerializeField] public bool OpenClan { get; private set; }
     [field: SerializeField] public bool OpenQuestJournal { get; private set; }
+    [field: SerializeField] public bool OpenCommunityBoard { get; private set; }
+    [field: SerializeField] public bool OpenMacro { get; private set; }
     [field: SerializeField] public bool CloseWindow { get; private set; }
     [field: SerializeField] public bool Validate { get; private set; }
 
     public InputAction[,] SkillbarActions { get; private set; }
     public bool[,] SkillbarInputs { get; private set; }
+    public bool[,] SkillbarPressedThisFrame { get; private set; }
+    public bool[,] SkillbarReleasedThisFrame { get; private set; }
+    public bool[,] SkillbarHeld { get; private set; }
 
     #endregion
 
     private PlayerInput _playerInput;
 
     private static InputManager _instance;
+
+    bool _rightClickOrbitDrag;
     [System.Obsolete("Use ControllerPacketServices.Input instead")]
         public static InputManager Instance { get { return _instance; } }
 

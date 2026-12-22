@@ -21,20 +21,47 @@ public partial class PlayerShortcuts : MonoBehaviour
 
     private void VerifySkillbarInputs()
     {
+        InputManager input = Input;
+        if (input == null || input.SkillbarPressedThisFrame == null)
+            return;
+
+        ChatWindow chat = MessagePacketServices.Chat;
+        L2GameUI gameUi = SystemUIPacketServices.Ui;
+        bool suppressed = SkillbarHotkeyRepeatGate.IsSuppressed(
+            Application.isFocused,
+            chat != null && chat.ChatOpened,
+            gameUi != null && gameUi.HasTextInputFocus());
+
+        int modifierFingerprint = InputManager.SkillbarModifierFingerprint();
+        double now = Time.unscaledTimeAsDouble;
+
         foreach (Shortcut shortcut in _shortcuts.Values)
         {
-            for (int i = 0; i < _pageMap.Length; i++)
+            if (shortcut.Slot < 0 || shortcut.Slot >= SkillbarHotkeyRepeatEngine.SlotCount)
+                continue;
+
+            for (int bar = 0; bar < _pageMap.Length; bar++)
             {
-                if (_pageMap[i] == shortcut.Page)
+                if (_pageMap[bar] != shortcut.Page)
+                    continue;
+
+                var frame = new SkillbarHotkeyRepeatEngine.FrameInput
                 {
-                    InputManager input = Input;
-                    if (input == null)
-                        continue;
-                    bool shortcutUsed = input.SkillbarInputs[i, shortcut.Slot];
-                    if (shortcutUsed)
-                    {
-                        UseShortcut(shortcut);
-                    }
+                    Suppressed = suppressed,
+                    PressedThisFrame = input.SkillbarPressedThisFrame[bar, shortcut.Slot],
+                    ReleasedThisFrame = input.SkillbarReleasedThisFrame[bar, shortcut.Slot],
+                    IsPressed = input.SkillbarHeld[bar, shortcut.Slot],
+                    ModifierFingerprint = modifierFingerprint,
+                    Now = now,
+                };
+
+                bool allowRepeat = SkillbarHotkeyRepeatPolicy.AllowHoldRepeat(
+                    shortcut, SkillToggleRules.IsToggle, NetAutoShot.IsShotItem);
+                ref SkillbarHotkeyRepeatEngine.SlotState state = ref _hotkeyRepeat[bar, shortcut.Slot];
+                if (SkillbarHotkeyRepeatEngine.Advance(ref state, in frame, allowRepeat, out bool fire) && fire)
+                {
+                    input.SkillbarInputs[bar, shortcut.Slot] = true;
+                    UseShortcut(shortcut);
                 }
             }
         }
@@ -81,5 +108,73 @@ public partial class PlayerShortcuts : MonoBehaviour
             default:
                 break;
         }
+    }
+
+    /// <summary>Stops hold-repeat on every skillbar slot bound to <paramref name="skillId"/> until the key is released.</summary>
+    public void SuppressSkillHoldRepeat(int skillId)
+    {
+        if (_shortcuts == null || _pageMap == null || skillId <= 0)
+            return;
+
+        foreach (Shortcut shortcut in _shortcuts.Values)
+        {
+            if (shortcut.Type != Shortcut.TYPE_SKILL || shortcut.Id != skillId)
+                continue;
+            if (shortcut.Slot < 0 || shortcut.Slot >= SkillbarHotkeyRepeatEngine.SlotCount)
+                continue;
+
+            for (int bar = 0; bar < _pageMap.Length; bar++)
+            {
+                if (_pageMap[bar] != shortcut.Page)
+                    continue;
+                SkillbarHotkeyRepeatEngine.SuppressUntilRelease(ref _hotkeyRepeat[bar, shortcut.Slot]);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Wires <see cref="SkillActivationRejectionTracker"/> between outgoing UseSkill, incoming MagicSkillUse,
+/// and incoming Zone Reject: stops hold-repeat on explicit skill rejections and returns a stale
+/// PHYSICAL_SKILLS / MAGIC_SKILLS state (with no live server cast lease) to idle so fresh input works immediately.
+/// </summary>
+public static class SkillActivationGate
+{
+    public static readonly SkillActivationRejectionTracker Tracker = new SkillActivationRejectionTracker();
+
+    public static void OnRequested(int skillId)
+    {
+        Tracker.OnRequested(skillId);
+    }
+
+    public static void OnAccepted(int skillId)
+    {
+        Tracker.OnAccepted(skillId);
+    }
+
+    public static void OnReject(string code)
+    {
+        if (!Tracker.TryConsumeRejection(code, out int rejectedSkillId, out bool isLatestAttempt))
+            return;
+
+        ShortcutPacketServices.Shortcuts?.SuppressSkillHoldRepeat(rejectedSkillId);
+
+        // Only return a stale PHYSICAL_SKILLS / MAGIC_SKILLS state to idle when this rejection matches the
+        // latest attempt (no newer skill request is still pending) and no live server cast lease is held.
+        if (!isLatestAttempt)
+            return;
+
+        PlayerStateMachine fsm = PlayerStatePacketServices.PlayerState;
+        if (fsm != null
+            && !CastLease.IsHeld
+            && (fsm.State == PlayerState.PHYSICAL_SKILLS || fsm.State == PlayerState.MAGIC_SKILLS))
+        {
+            fsm.ChangeIntention(Intention.INTENTION_IDLE);
+        }
+    }
+
+    public static void Reset()
+    {
+        Tracker.Reset();
     }
 }

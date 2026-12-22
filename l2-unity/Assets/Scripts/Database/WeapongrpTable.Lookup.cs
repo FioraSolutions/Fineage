@@ -109,7 +109,8 @@ public partial class WeapongrpTable
         if (TryReadInt(ids, InterludeWeight, out int weight))
             grp.Weight = weight;
 
-        grp.BodyPart = BodyPartFromInterlude(handness);
+        int bodyPartCode = TryReadInt(ids, InterludeBodyPart, out int bodyPartValue) ? bodyPartValue : handness;
+        grp.BodyPart = BodyPartFromInterlude(bodyPartCode);
         grp.Grade = GradeFromInterlude(crystalType);
 
         int weaponTypeCode = TryReadInt(ids, InterludeWeaponType, out int typeValue) ? typeValue : 0;
@@ -157,6 +158,18 @@ public partial class WeapongrpTable
             EnchantGlow.TryParseInterludeRow(ids, out EnchantGlowPlacement right, out EnchantGlowPlacement left);
             grp.EnchantedRight = right;
             grp.EnchantedLeft = left;
+        }
+
+        if (WeaponHeroEffect.TryParseInterludeRow(ids, out bool isHero, out WeaponHeroHandEffect heroRight, out WeaponHeroHandEffect heroLeft))
+        {
+            grp.IsHeroWeapon = isHero;
+            grp.HeroEffectRight = heroRight;
+            grp.HeroEffectLeft = heroLeft;
+        }
+        else if (ids.Length > WeaponHeroEffect.InterludeIsHero &&
+                 int.TryParse(ReadCell(ids, WeaponHeroEffect.InterludeIsHero), out int heroFlag) && heroFlag > 0)
+        {
+            grp.IsHeroWeapon = true;
         }
     }
 

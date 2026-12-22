@@ -4,32 +4,35 @@ import com.rost.cruma.core.unreal.UArchiveLoader;
 import com.rost.cruma.core.unreal.UArchiveLoader.USearchConfig;
 import com.rost.cruma.core.unreal.UObject;
 import com.rost.cruma.core.unreal.UObjectExport;
+import com.rost.cruma.core.unreal.UObjectRef;
 import com.rost.cruma.core.unreal.UStaticMesh;
 import java.io.BufferedWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * Per-mesh sway fields of every UStaticMesh in the client's StaticMeshes/*.usx:
- * bSwayObject, Frequency, MaxSwayAngle (native UStaticMesh fields, licensee > 11).
- * One TSV row per export, keyed by the full object path Package[.Group].Name that the
- * map t3d / StaticMeshActor.json use. No binary payload is written.
- * Any mesh Cruma cannot deserialize is a failure naming the package and export; the
- * tool then exits 3 so a partial table never ships.
+ * Every UStaticMesh export in the client's StaticMeshes/*.usx: per material slot,
+ * retail mesh path (package outer chain), sway fields, and Material reference
+ * (class + qualified import/export path from Cruma's UObjectRef.peekFullName).
+ * Writes ue2-staticmesh-material-slots.tsv (one row per slot) and derives
+ * ue2-staticmesh-sway.tsv (one row per mesh) for sway actors.
  */
 public final class ExportStaticMeshSway {
     public static void main(String[] args) throws Exception {
-        if (args.length < 2) {
-            System.err.println("usage: ExportStaticMeshSway <client root> <out.tsv>");
+        if (args.length < 3) {
+            System.err.println("usage: ExportStaticMeshSway <client root> <slots.tsv> <sway.tsv>");
             System.exit(2);
         }
         Path root = Path.of(args[0]);
-        Path out = Path.of(args[1]);
+        Path slotsOut = Path.of(args[1]);
+        Path swayOut = Path.of(args[2]);
         var entries = ClientSearchPaths.read(root);
         if (entries == null || entries.isEmpty()) entries = ClientSearchPaths.DEFAULT;
         List<USearchConfig> configs = new ArrayList<>();
@@ -45,8 +48,12 @@ public final class ExportStaticMeshSway {
                 .forEach(packages::add);
         }
 
-        List<String> rows = new ArrayList<>();
+        List<String> slotRows = new ArrayList<>();
+        List<String> swayRows = new ArrayList<>();
+        Set<String> swayMeshKeys = new LinkedHashSet<>();
         List<String> failures = new ArrayList<>();
+        int meshCount = 0;
+        int shaderSlots = 0;
         for (Path p : packages) {
             String file = p.getFileName().toString();
             String pkg = file.substring(0, file.length() - 4);
@@ -72,19 +79,54 @@ public final class ExportStaticMeshSway {
                         failures.add(pkg + "\t" + path + "\tloaded as " + (o == null ? "null" : o.getClass().getName()));
                         continue;
                     }
-                    rows.add(path + "\t" + pkg + "\t" + (sm.isSwayObject() ? "1" : "0") + "\t"
-                        + fmt(sm.getFrequency()) + "\t" + fmt(sm.getMaxSwayAngle()));
+                    meshCount++;
+                    String sway = sm.isSwayObject() ? "1" : "0";
+                    String freq = fmt(sm.getFrequency());
+                    String angle = fmt(sm.getMaxSwayAngle());
+                    String meshKey = path.toLowerCase(Locale.ROOT);
+                    if (swayMeshKeys.add(meshKey)) {
+                        swayRows.add(path + "\t" + pkg + "\t" + sway + "\t" + freq + "\t" + angle);
+                    }
+                    UStaticMesh.Material[] materials = sm.getMaterials();
+                    if (materials == null) {
+                        failures.add(pkg + "\t" + path + "\tMaterials array null");
+                        continue;
+                    }
+                    for (int slot = 0; slot < materials.length; slot++) {
+                        UObjectRef ref = materials[slot].getMaterial();
+                        if (ref == null || ref.isNull()) {
+                            slotRows.add(path + "\t" + pkg + "\t" + sway + "\t" + freq + "\t" + angle + "\t" + slot
+                                + "\tNone\tNone");
+                            continue;
+                        }
+                        String matClass = ref.peekClassName();
+                        String matPath = ref.peekFullName();
+                        if (matClass == null || matClass.isEmpty() || matPath == null || matPath.isEmpty()) {
+                            failures.add(pkg + "\t" + path + "\tslot " + slot + " material ref missing class/path");
+                            continue;
+                        }
+                        slotRows.add(path + "\t" + pkg + "\t" + sway + "\t" + freq + "\t" + angle + "\t" + slot
+                            + "\t" + matClass + "\t" + matPath);
+                        if ("Shader".equals(matClass)) shaderSlots++;
+                    }
                 } catch (Throwable t) {
                     failures.add(pkg + "\t" + path + "\t" + t);
                 }
             }
         }
-        rows.sort(String.CASE_INSENSITIVE_ORDER);
-        try (BufferedWriter w = Files.newBufferedWriter(out, StandardCharsets.UTF_8)) {
-            w.write("mesh\tpackage\tbSwayObject\tFrequency\tMaxSwayAngle\n");
-            for (String r : rows) { w.write(r); w.write('\n'); }
+        slotRows.sort(String.CASE_INSENSITIVE_ORDER);
+        swayRows.sort(String.CASE_INSENSITIVE_ORDER);
+        Files.createDirectories(slotsOut.getParent());
+        try (BufferedWriter w = Files.newBufferedWriter(slotsOut, StandardCharsets.UTF_8)) {
+            w.write("mesh\tmesh_package\tbSwayObject\tFrequency\tMaxSwayAngle\tslot_index\tmaterial_class\tmaterial_path\n");
+            for (String r : slotRows) { w.write(r); w.write('\n'); }
         }
-        System.out.println("meshes=" + rows.size() + " packages=" + packages.size() + " failures=" + failures.size());
+        try (BufferedWriter w = Files.newBufferedWriter(swayOut, StandardCharsets.UTF_8)) {
+            w.write("mesh\tpackage\tbSwayObject\tFrequency\tMaxSwayAngle\n");
+            for (String r : swayRows) { w.write(r); w.write('\n'); }
+        }
+        System.out.println("packages=" + packages.size() + " meshes=" + meshCount + " slot_rows=" + slotRows.size()
+            + " shader_slots=" + shaderSlots + " failures=" + failures.size());
         if (!failures.isEmpty()) {
             for (String f : failures) System.err.println("FAIL\t" + f);
             System.exit(3);
@@ -107,7 +149,6 @@ public final class ExportStaticMeshSway {
     }
 
     static String fmt(float v) {
-        // Shortest round-trip float text, so the TSV holds the exact serialized float.
         return Float.toString(v);
     }
 }

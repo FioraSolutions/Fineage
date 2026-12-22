@@ -148,45 +148,21 @@ public sealed partial class GameLifetimeScope
                 // NetSession lives outside the scope, so it must be injected explicitly.
                 NetSession netSession = NetworkingPacketServices.Session;
                 if (netSession == null)
-                    netSession = NetSession.CreateForCompositionRoot();
+                {
+                    throw new InvalidOperationException(
+                        "[GameLifetimeScope] NetSession not bound — AppLifetimeScope must create the DDOL session host before the game scope builds.");
+                }
+
                 NetworkingPacketServices.Bind(session: netSession);
                 container.InjectGameObject(netSession.gameObject);
                 ApplyServices.Bind(
                     inventory: container.Resolve<InventoryApplyService>(),
                     status: container.Resolve<StatusApplyService>());
                 if (App.Container != null)
-                {
-                    try
-                    {
-                        EventProcessor events = App.Container.Resolve<EventProcessor>();
-                        events.WireGameApply(worldApply);
-                    }
-                    catch
-                    {
-                    }
-                }
+                    WireAppScopeEventProcessor(worldApply);
 
                 if (App.Container != null)
-                {
-                    try
-                    {
-                        LobbyFlowController lobby = App.Container.Resolve<LobbyFlowController>();
-                        lobby.WireGame(
-                            container.Resolve<World>(),
-                            domain,
-                            worldApply,
-                            container.Resolve<PacketApplyQueue>(),
-                            runtime.Ui);
-                        GameManager manager = App.Container.Resolve<GameManager>();
-                        if (runtime.Ui != null)
-                            manager.WireGameUi(runtime.Ui);
-                        else
-                            Debug.LogError("[GameLifetimeScope] L2GameUI missing — GameRuntime.Ui was not registered, so GameManager has no game loading UI.");
-                    }
-                    catch
-                    {
-                    }
-                }
+                    WireAppScopeLobbyFlow(container, domain, worldApply, runtime);
             }
             catch (Exception ex)
             {
@@ -212,6 +188,52 @@ public sealed partial class GameLifetimeScope
         }
 
         builder.RegisterComponent(found).AsSelf().As<ICharacterInfoValues>();
+    }
+
+    static void WireAppScopeEventProcessor(WorldPacketApply worldApply)
+    {
+        try
+        {
+            EventProcessor events = App.Container.Resolve<EventProcessor>();
+            events.WireGameApply(worldApply);
+        }
+        catch (VContainerException ex)
+        {
+            Debug.LogError(
+                "[GameLifetimeScope] EventProcessor missing from App scope — WireGameApply did not run. " + ex.Message);
+            throw;
+        }
+    }
+
+    static void WireAppScopeLobbyFlow(
+        IObjectResolver gameContainer,
+        IWorldDomainSink domain,
+        WorldPacketApply worldApply,
+        GameRuntime runtime)
+    {
+        try
+        {
+            LobbyFlowController lobby = App.Container.Resolve<LobbyFlowController>();
+            lobby.WireGame(
+                gameContainer.Resolve<World>(),
+                domain,
+                worldApply,
+                gameContainer.Resolve<PacketApplyQueue>(),
+                runtime.Ui);
+            GameManager manager = App.Container.Resolve<GameManager>();
+            if (runtime.Ui != null)
+                manager.WireGameUi(runtime.Ui);
+            else
+                Debug.LogError(
+                    "[GameLifetimeScope] L2GameUI missing — GameRuntime.Ui was not registered, so GameManager has no game loading UI.");
+        }
+        catch (VContainerException ex)
+        {
+            Debug.LogError(
+                "[GameLifetimeScope] App-scope lobby/game wiring failed — LobbyFlowController or GameManager was not resolved. "
+                + ex.Message);
+            throw;
+        }
     }
 
     static void RequireCharacterInfo(IObjectResolver container)

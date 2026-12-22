@@ -19,6 +19,10 @@ public abstract partial class L2UI : MonoBehaviour, IUiLoading
     public bool UILoaded { get { return _uiLoaded; } set { _uiLoaded = value; } }
     public VisualElement RootElement { get { return _rootElement; } }
 
+    /// <summary>True when a <see cref="TextField"/> (or other text entry) owns UI Toolkit focus.</summary>
+    public bool HasTextInputFocus() =>
+        _focusedElement is TextField || _focusedElement is BaseField<string>;
+
 
 
     /// <summary>

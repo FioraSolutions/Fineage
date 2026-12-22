@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Export LineageWeapons.ukx from a local Interlude client and solidify every .pskx to FBX.
+# Export LineageWeapons.ukx from a local Interlude client and convert every .pskx to FBX.
 # Does not commit game binaries; writes only into the working tree under .work/.
 set -euo pipefail
 
@@ -32,11 +32,9 @@ docker run --rm \
   -v "$UMODEL:/umodel:ro" \
   ubuntu:22.04 /bin/bash -lc '/umodel -path=/client -game=l2 -export -out=/export animations/LineageWeapons.ukx'
 
-echo "== Blender: pskx -> FBX with weapon solidify"
+echo "== Blender: pskx -> FBX"
 "$BLENDER" -b -P "$REPO/tools/interlude/weapon_pskx_to_fbx.py" -- "$EXPORT_ROOT"
 
-echo "== Python solidify pass on exported FBX"
-python3 "$REPO/tools/interlude/weapon_mesh_solidify.py" --fix "$EXPORT_ROOT/animations"/*.fbx 2>/dev/null || true
 find "$EXPORT_ROOT" -name '*.fbx' -print0 | while IFS= read -r -d '' f; do
   dest="$UNITY_MODELS/$(basename "$f")"
   if [[ -f "$dest" ]]; then
@@ -50,12 +48,9 @@ done
 echo "== Unity: reimport + rebuild weapon prefabs"
 UNITY="${UNITY_BIN:-/Applications/Unity/Hub/Editor/6000.3.27f1/Unity.app/Contents/MacOS/Unity}"
 "$UNITY" -batchmode -nographics -quit -projectPath "$REPO/l2-unity" \
-  -executeMethod L2WeaponMeshPipeline.RunFixCli \
-  -logFile /tmp/fineage-weapon-mesh-fix.log
-"$UNITY" -batchmode -nographics -quit -projectPath "$REPO/l2-unity" \
   -executeMethod L2WeaponPrefabBuilder.BuildAll \
   -logFile /tmp/fineage-weapon-prefab-build.log
 
 echo "Done. Verify with:"
-echo "  python3 tools/interlude/weapon_mesh_solidify.py --audit"
+echo "  python3 scripts/check-weapon-mesh-topology.py"
 echo "  $UNITY -batchmode -quit -projectPath $REPO/l2-unity -executeMethod L2WeaponMeshPipeline.RunAuditCli"

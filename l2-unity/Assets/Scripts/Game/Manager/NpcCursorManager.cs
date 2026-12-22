@@ -19,6 +19,7 @@ public partial class NpcCursorManager : MonoBehaviour
     private Texture2D _handCursor;
     private bool _loggedMissing;
     private bool _loggedMissingForceAttack;
+    private bool _loggedMissingPickup;
     private bool _loggedMissingHand;
     private ItemEntity _stickyDropItem;
     const int DefaultCursorId = GameCursor.DefaultId;

@@ -11,11 +11,17 @@ public partial class Gear
 {
     private void ActivateGameObject(GameObject go, Weapongrp grp, WeaponAttachEquipMode mode, Transform[] refreshAllBone)
     {
-        if (go != null)
-        {
-            SetType(mode, grp, refreshAllBone);
-            go.SetActive(true);
-        }
+        if (go == null || grp == null)
+            return;
+
+        WeaponAttachProfile profile = WeaponAttachProfileResolver.Resolve(grp, mode);
+        if (profile.Mounts.Count == 0)
+            return;
+
+        bool rightHand = mode != WeaponAttachEquipMode.LeftHand;
+        WeaponAttachMount mount = EnrichFistMount(profile.Mounts[0], grp, rightHand);
+        SetTypeFromMount(mount, refreshAllBone, WeaponWorldScale);
+        go.SetActive(true);
     }
 
     private void ActivateDualHand(
@@ -29,14 +35,16 @@ public partial class Gear
         WeaponAttachProfile profile = WeaponAttachProfileResolver.Resolve(grp, WeaponAttachEquipMode.BothHands);
         if (profile.Mounts.Count >= 2)
         {
+            WeaponAttachMount rightMount = EnrichFistMount(profile.Mounts[0], grp, rightHand: true);
+            WeaponAttachMount leftMount = EnrichFistMount(profile.Mounts[1], grp, rightHand: false);
             if (rightGo != null)
             {
-                AbstractMeshManager.ApplyWeaponMount(rightGo, profile.Mounts[0], refreshAllBone);
+                AbstractMeshManager.ApplyWeaponMount(rightGo, rightMount, refreshAllBone, WeaponWorldScale);
                 rightGo.SetActive(true);
             }
             if (leftGo != null)
             {
-                AbstractMeshManager.ApplyWeaponMount(leftGo, profile.Mounts[1], refreshAllBone);
+                AbstractMeshManager.ApplyWeaponMount(leftGo, leftMount, refreshAllBone, WeaponWorldScale);
                 leftGo.SetActive(true);
             }
             return;
@@ -44,7 +52,7 @@ public partial class Gear
 
         if (rightGo != null && profile.Mounts.Count > 0)
         {
-            AbstractMeshManager.ApplyWeaponMount(rightGo, profile.Mounts[0], refreshAllBone);
+            AbstractMeshManager.ApplyWeaponMount(rightGo, profile.Mounts[0], refreshAllBone, WeaponWorldScale);
             rightGo.SetActive(true);
         }
     }
@@ -54,7 +62,7 @@ public partial class Gear
         if (go == null)
             return;
         var mount = new WeaponAttachMount(WeaponAttachSocket.RightHand, modelKey);
-        AbstractMeshManager.ApplyWeaponMount(go, mount, refreshAllBone);
+        AbstractMeshManager.ApplyWeaponMount(go, mount, refreshAllBone, WeaponWorldScale);
         go.SetActive(true);
     }
 
@@ -73,6 +81,19 @@ public partial class Gear
         _combatStyle = profile ?? CombatStyleProfile.Unresolved;
         _weaponAnim = _combatStyle.AnimSuffix;
         _weaponRange = _combatStyle.AttackRangeUu;
+    }
+
+    /// <summary>Recompute stance from the weapon that drives pawn animations (right, left weapon, shield, bare).</summary>
+    void RefreshCombatStyleFromEquippedWeapons()
+    {
+        if (_rightHandWeapon != null)
+            UpdateCombatStyleFromWeapon(_rightHandWeapon);
+        else if (_leftHandWeapon != null)
+            UpdateCombatStyleFromWeapon(_leftHandWeapon);
+        else if (_leftHandShield != null)
+            UpdateCombatStyleFromWeapon(_leftHandShield);
+        else
+            ApplyCombatStyleProfile(CombatStyleProfileResolver.ResolveBareHand());
     }
 
     private void UpdateWeaponType(WeaponType weaponType)

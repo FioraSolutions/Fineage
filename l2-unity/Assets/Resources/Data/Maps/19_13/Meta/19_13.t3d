@@ -1,0 +1,4658 @@
+Begin Map
+Begin Actor Class=TerrainInfo Name=TerrainInfo0
+    TerrainMap=Texture'T_19_13.Height.19_13'
+    TerrainScale=(X=128.000000,Y=128.000000,Z=76.000000)
+    Layers(0)=(Texture=Texture'T_texture.Texture.Base',AlphaMap=Texture'T_texture.Texture.layer0',UScale=1.000000,VScale=1.000000,TerrainMatrix=(XPlane=(X=0.007813),YPlane=(Y=0.007813),ZPlane=(Z=3.368421),WPlane=(W=1.000000,X=0.062500,Y=-0.093750,Z=365031.500000)),KFriction=196608.000000,KRestitution=-9567.051758,Scale=(X=128.000000,Y=128.000000,Z=76.000000),ToWorld(0)=(X=1024.000000,Y=-1536.000000,Z=32171.964844),ToWorld(1)=(X=128.000000),ToWorld(2)=(Y=128.000000),ToWorld(3)=(Z=0.296875),ToMaskmap(0)=(X=-131072.000000,Y=196608.000000,Z=-9551.051758),ToMaskmap(1)=(X=0.007813),ToMaskmap(2)=(Y=0.007813),ToMaskmap(3)=(Z=3.368421))
+    Layers(1)=(Texture=Texture'T_19_13.ORC_G3',AlphaMap=Texture'T_19_13.Height.19_13_splat1',UScale=1.000000,VScale=1.000000,TerrainMatrix=(XPlane=(X=0.007813),YPlane=(Y=0.007813),ZPlane=(Z=3.368421),WPlane=(W=1.000000,X=0.062500,Y=-0.093750,Z=365031.500000)),KFriction=196608.000000,KRestitution=-9567.051758,Scale=(X=32.000000,Y=32.000000,Z=76.000000),ToWorld(0)=(X=4096.000000,Y=-6144.000000,Z=32171.964844),ToWorld(1)=(X=32.000000),ToWorld(2)=(Y=32.000000),ToWorld(3)=(Z=0.296875),ToMaskmap(0)=(X=-131072.000000,Y=196608.000000,Z=-9551.051758),ToMaskmap(1)=(X=0.031250),ToMaskmap(2)=(Y=0.031250),ToMaskmap(3)=(Z=3.368421))
+    Layers(2)=(Texture=Texture'T_19_13.ORC_S3',AlphaMap=Texture'T_19_13.Height.19_13_splat2',UScale=1.000000,VScale=1.000000,TerrainMatrix=(XPlane=(X=0.007813),YPlane=(Y=0.007813),ZPlane=(Z=3.368421),WPlane=(W=1.000000,X=0.062500,Y=-0.093750,Z=365031.500000)),KFriction=196608.000000,KRestitution=-9567.051758,Scale=(X=32.000000,Y=32.000000,Z=76.000000),ToWorld(0)=(X=4096.000000,Y=-6144.000000,Z=32171.964844),ToWorld(1)=(X=32.000000),ToWorld(2)=(Y=32.000000),ToWorld(3)=(Z=0.296875),ToMaskmap(0)=(X=-131072.000000,Y=196608.000000,Z=-9551.051758),ToMaskmap(1)=(X=0.031250),ToMaskmap(2)=(Y=0.031250),ToMaskmap(3)=(Z=3.368421))
+    Layers(3)=(Texture=Texture'T_19_13.ORC_S4',AlphaMap=Texture'T_19_13.Height.19_13_splat3',UScale=1.000000,VScale=1.000000,TerrainMatrix=(XPlane=(X=0.007813),YPlane=(Y=0.007813),ZPlane=(Z=3.368421),WPlane=(W=1.000000,X=0.062500,Y=-0.093750,Z=365031.500000)),KFriction=196608.000000,KRestitution=-9567.051758,Scale=(X=32.000000,Y=32.000000,Z=76.000000),ToWorld(0)=(X=4096.000000,Y=-6144.000000,Z=32171.964844),ToWorld(1)=(X=32.000000),ToWorld(2)=(Y=32.000000),ToWorld(3)=(Z=0.296875),ToMaskmap(0)=(X=-131072.000000,Y=196608.000000,Z=-9551.051758),ToMaskmap(1)=(X=0.031250),ToMaskmap(2)=(Y=0.031250),ToMaskmap(3)=(Z=3.368421))
+    Layers(4)=(Texture=Texture'T_19_13.ORC_SN2',AlphaMap=Texture'T_19_13.Height.19_13_splat4',UScale=1.000000,VScale=1.000000,TerrainMatrix=(XPlane=(X=0.007813),YPlane=(Y=0.007813),ZPlane=(Z=3.368421),WPlane=(W=1.000000,X=0.062500,Y=-0.093750,Z=365031.500000)),KFriction=196608.000000,KRestitution=-9567.051758,Scale=(X=32.000000,Y=32.000000,Z=76.000000),ToWorld(0)=(X=4096.000000,Y=-6144.000000,Z=32171.964844),ToWorld(1)=(X=32.000000),ToWorld(2)=(Y=32.000000),ToWorld(3)=(Z=0.296875),ToMaskmap(0)=(X=-131072.000000,Y=196608.000000,Z=-9551.051758),ToMaskmap(1)=(X=0.031250),ToMaskmap(2)=(Y=0.031250),ToMaskmap(3)=(Z=3.368421))
+    Layers(5)=(Texture=Texture'T_19_13.ORC_SN1',AlphaMap=Texture'T_19_13.Height.19_13_splat5',UScale=1.000000,VScale=1.000000,TerrainMatrix=(XPlane=(X=0.007813),YPlane=(Y=0.007813),ZPlane=(Z=3.368421),WPlane=(W=1.000000,X=0.062500,Y=-0.093750,Z=365031.500000)),KFriction=196608.000000,KRestitution=-9567.051758,Scale=(X=32.000000,Y=32.000000,Z=76.000000),ToWorld(0)=(X=4096.000000,Y=-6144.000000,Z=32171.964844),ToWorld(1)=(X=32.000000),ToWorld(2)=(Y=32.000000),ToWorld(3)=(Z=0.296875),ToMaskmap(0)=(X=-131072.000000,Y=196608.000000,Z=-9551.051758),ToMaskmap(1)=(X=0.031250),ToMaskmap(2)=(Y=0.031250),ToMaskmap(3)=(Z=3.368421))
+    Layers(6)=(Texture=Texture'T_19_13.ORC_C1',AlphaMap=Texture'T_19_13.Height.19_13_splat6',UScale=1.000000,VScale=1.000000,TerrainMatrix=(XPlane=(X=0.007813),YPlane=(Y=0.007813),ZPlane=(Z=3.368421),WPlane=(W=1.000000,X=0.062500,Y=-0.093750,Z=365031.500000)),KFriction=196608.000000,KRestitution=-9567.051758,Scale=(X=32.000000,Y=32.000000,Z=76.000000),ToWorld(0)=(X=4096.000000,Y=-6144.000000,Z=32171.964844),ToWorld(1)=(X=32.000000),ToWorld(2)=(Y=32.000000),ToWorld(3)=(Z=0.296875),ToMaskmap(0)=(X=-131072.000000,Y=196608.000000,Z=-9551.051758),ToMaskmap(1)=(X=0.031250),ToMaskmap(2)=(Y=0.031250),ToMaskmap(3)=(Z=3.368421))
+    QuadVisibilityBitmap(0)=-1
+    QuadVisibilityBitmap(1)=-1
+    QuadVisibilityBitmap(2)=-1
+    QuadVisibilityBitmap(3)=-1
+    QuadVisibilityBitmap(4)=-1
+    QuadVisibilityBitmap(5)=-1
+    QuadVisibilityBitmap(6)=-1
+    QuadVisibilityBitmap(7)=-1
+    QuadVisibilityBitmap(8)=-1
+    QuadVisibilityBitmap(9)=-1
+    QuadVisibilityBitmap(10)=-1
+    QuadVisibilityBitmap(11)=-1
+    QuadVisibilityBitmap(12)=-1
+    QuadVisibilityBitmap(13)=-1
+    QuadVisibilityBitmap(14)=-1
+    QuadVisibilityBitmap(15)=-1
+    QuadVisibilityBitmap(16)=-1
+    QuadVisibilityBitmap(17)=-1
+    QuadVisibilityBitmap(18)=-1
+    QuadVisibilityBitmap(19)=-1
+    QuadVisibilityBitmap(20)=-1
+    QuadVisibilityBitmap(21)=-1
+    QuadVisibilityBitmap(22)=-1
+    QuadVisibilityBitmap(23)=-1
+    QuadVisibilityBitmap(24)=-1
+    QuadVisibilityBitmap(25)=-1
+    QuadVisibilityBitmap(26)=-1
+    QuadVisibilityBitmap(27)=-1
+    QuadVisibilityBitmap(28)=-1
+    QuadVisibilityBitmap(29)=-1
+    QuadVisibilityBitmap(30)=-1
+    QuadVisibilityBitmap(31)=-1
+    QuadVisibilityBitmap(32)=-1
+    QuadVisibilityBitmap(33)=-1
+    QuadVisibilityBitmap(34)=-1
+    QuadVisibilityBitmap(35)=-1
+    QuadVisibilityBitmap(36)=-1
+    QuadVisibilityBitmap(37)=-1
+    QuadVisibilityBitmap(38)=-1
+    QuadVisibilityBitmap(39)=-1
+    QuadVisibilityBitmap(40)=-1
+    QuadVisibilityBitmap(41)=-1
+    QuadVisibilityBitmap(42)=-1
+    QuadVisibilityBitmap(43)=-1
+    QuadVisibilityBitmap(44)=-1
+    QuadVisibilityBitmap(45)=-1
+    QuadVisibilityBitmap(46)=-1
+    QuadVisibilityBitmap(47)=-1
+    QuadVisibilityBitmap(48)=-1
+    QuadVisibilityBitmap(49)=-1
+    QuadVisibilityBitmap(50)=-1
+    QuadVisibilityBitmap(51)=-1
+    QuadVisibilityBitmap(52)=-1
+    QuadVisibilityBitmap(53)=-1
+    QuadVisibilityBitmap(54)=-1
+    QuadVisibilityBitmap(55)=-1
+    QuadVisibilityBitmap(56)=-1
+    QuadVisibilityBitmap(57)=-1
+    QuadVisibilityBitmap(58)=-1
+    QuadVisibilityBitmap(59)=-1
+    QuadVisibilityBitmap(60)=-1
+    QuadVisibilityBitmap(61)=-1
+    QuadVisibilityBitmap(62)=-1
+    QuadVisibilityBitmap(63)=-1
+    QuadVisibilityBitmap(64)=-1
+    QuadVisibilityBitmap(65)=-1
+    QuadVisibilityBitmap(66)=-1
+    QuadVisibilityBitmap(67)=-1
+    QuadVisibilityBitmap(68)=-1
+    QuadVisibilityBitmap(69)=-1
+    QuadVisibilityBitmap(70)=-1
+    QuadVisibilityBitmap(71)=-1
+    QuadVisibilityBitmap(72)=-1
+    QuadVisibilityBitmap(73)=-1
+    QuadVisibilityBitmap(74)=-1
+    QuadVisibilityBitmap(75)=-1
+    QuadVisibilityBitmap(76)=-1
+    QuadVisibilityBitmap(77)=-1
+    QuadVisibilityBitmap(78)=-1
+    QuadVisibilityBitmap(79)=-1
+    QuadVisibilityBitmap(80)=-1
+    QuadVisibilityBitmap(81)=-1
+    QuadVisibilityBitmap(82)=-1
+    QuadVisibilityBitmap(83)=-1
+    QuadVisibilityBitmap(84)=-1
+    QuadVisibilityBitmap(85)=-1
+    QuadVisibilityBitmap(86)=-1
+    QuadVisibilityBitmap(87)=-1
+    QuadVisibilityBitmap(88)=-1
+    QuadVisibilityBitmap(89)=-1
+    QuadVisibilityBitmap(90)=-1
+    QuadVisibilityBitmap(91)=-1
+    QuadVisibilityBitmap(92)=-1
+    QuadVisibilityBitmap(93)=-1
+    QuadVisibilityBitmap(94)=-1
+    QuadVisibilityBitmap(95)=-1
+    QuadVisibilityBitmap(96)=-1
+    QuadVisibilityBitmap(97)=-1
+    QuadVisibilityBitmap(98)=-1
+    QuadVisibilityBitmap(99)=-1
+    QuadVisibilityBitmap(100)=-1
+    QuadVisibilityBitmap(101)=-1
+    QuadVisibilityBitmap(102)=-1
+    QuadVisibilityBitmap(103)=-1
+    QuadVisibilityBitmap(104)=-1
+    QuadVisibilityBitmap(105)=-1
+    QuadVisibilityBitmap(106)=-1
+    QuadVisibilityBitmap(107)=-1
+    QuadVisibilityBitmap(108)=-1
+    QuadVisibilityBitmap(109)=-1
+    QuadVisibilityBitmap(110)=-1
+    QuadVisibilityBitmap(111)=-1
+    QuadVisibilityBitmap(112)=-1
+    QuadVisibilityBitmap(113)=-1
+    QuadVisibilityBitmap(114)=-1
+    QuadVisibilityBitmap(115)=-1
+    QuadVisibilityBitmap(116)=-1
+    QuadVisibilityBitmap(117)=-1
+    QuadVisibilityBitmap(118)=-1
+    QuadVisibilityBitmap(119)=-1
+    QuadVisibilityBitmap(120)=-1
+    QuadVisibilityBitmap(121)=-1
+    QuadVisibilityBitmap(122)=-1
+    QuadVisibilityBitmap(123)=-1
+    QuadVisibilityBitmap(124)=-1
+    QuadVisibilityBitmap(125)=-1
+    QuadVisibilityBitmap(126)=-1
+    QuadVisibilityBitmap(127)=-1
+    QuadVisibilityBitmap(128)=-1
+    QuadVisibilityBitmap(129)=-1
+    QuadVisibilityBitmap(130)=-1
+    QuadVisibilityBitmap(131)=-1
+    QuadVisibilityBitmap(132)=-1
+    QuadVisibilityBitmap(133)=-1
+    QuadVisibilityBitmap(134)=-1
+    QuadVisibilityBitmap(135)=-1
+    QuadVisibilityBitmap(136)=-1
+    QuadVisibilityBitmap(137)=-1
+    QuadVisibilityBitmap(138)=-1
+    QuadVisibilityBitmap(139)=-1
+    QuadVisibilityBitmap(140)=-1
+    QuadVisibilityBitmap(141)=-1
+    QuadVisibilityBitmap(142)=-1
+    QuadVisibilityBitmap(143)=-1
+    QuadVisibilityBitmap(144)=-1
+    QuadVisibilityBitmap(145)=-1
+    QuadVisibilityBitmap(146)=-1
+    QuadVisibilityBitmap(147)=-1
+    QuadVisibilityBitmap(148)=-1
+    QuadVisibilityBitmap(149)=-1
+    QuadVisibilityBitmap(150)=-1
+    QuadVisibilityBitmap(151)=-1
+    QuadVisibilityBitmap(152)=-1
+    QuadVisibilityBitmap(153)=-1
+    QuadVisibilityBitmap(154)=-1
+    QuadVisibilityBitmap(155)=-1
+    QuadVisibilityBitmap(156)=-1
+    QuadVisibilityBitmap(157)=-1
+    QuadVisibilityBitmap(158)=-1
+    QuadVisibilityBitmap(159)=-1
+    QuadVisibilityBitmap(160)=-1
+    QuadVisibilityBitmap(161)=-1
+    QuadVisibilityBitmap(162)=-1
+    QuadVisibilityBitmap(163)=-1
+    QuadVisibilityBitmap(164)=-1
+    QuadVisibilityBitmap(165)=-1
+    QuadVisibilityBitmap(166)=-1
+    QuadVisibilityBitmap(167)=-1
+    QuadVisibilityBitmap(168)=-1
+    QuadVisibilityBitmap(169)=-1
+    QuadVisibilityBitmap(170)=-1
+    QuadVisibilityBitmap(171)=-1
+    QuadVisibilityBitmap(172)=-1
+    QuadVisibilityBitmap(173)=-1
+    QuadVisibilityBitmap(174)=-1
+    QuadVisibilityBitmap(175)=-1
+    QuadVisibilityBitmap(176)=-1
+    QuadVisibilityBitmap(177)=-1
+    QuadVisibilityBitmap(178)=-1
+    QuadVisibilityBitmap(179)=-1
+    QuadVisibilityBitmap(180)=-1
+    QuadVisibilityBitmap(181)=-1
+    QuadVisibilityBitmap(182)=-1
+    QuadVisibilityBitmap(183)=-1
+    QuadVisibilityBitmap(184)=-1
+    QuadVisibilityBitmap(185)=-1
+    QuadVisibilityBitmap(186)=-1
+    QuadVisibilityBitmap(187)=-1
+    QuadVisibilityBitmap(188)=-1
+    QuadVisibilityBitmap(189)=-1
+    QuadVisibilityBitmap(190)=-1
+    QuadVisibilityBitmap(191)=-1
+    QuadVisibilityBitmap(192)=-1
+    QuadVisibilityBitmap(193)=-1
+    QuadVisibilityBitmap(194)=-1
+    QuadVisibilityBitmap(195)=-1
+    QuadVisibilityBitmap(196)=-1
+    QuadVisibilityBitmap(197)=-1
+    QuadVisibilityBitmap(198)=-1
+    QuadVisibilityBitmap(199)=-1
+    QuadVisibilityBitmap(200)=-1
+    QuadVisibilityBitmap(201)=-1
+    QuadVisibilityBitmap(202)=-1
+    QuadVisibilityBitmap(203)=-1
+    QuadVisibilityBitmap(204)=-1
+    QuadVisibilityBitmap(205)=-1
+    QuadVisibilityBitmap(206)=-1
+    QuadVisibilityBitmap(207)=-1
+    QuadVisibilityBitmap(208)=-1
+    QuadVisibilityBitmap(209)=-1
+    QuadVisibilityBitmap(210)=-1
+    QuadVisibilityBitmap(211)=-1
+    QuadVisibilityBitmap(212)=-1
+    QuadVisibilityBitmap(213)=-1
+    QuadVisibilityBitmap(214)=-1
+    QuadVisibilityBitmap(215)=-1
+    QuadVisibilityBitmap(216)=-1
+    QuadVisibilityBitmap(217)=-1
+    QuadVisibilityBitmap(218)=-1
+    QuadVisibilityBitmap(219)=-1
+    QuadVisibilityBitmap(220)=-1
+    QuadVisibilityBitmap(221)=-1
+    QuadVisibilityBitmap(222)=-1
+    QuadVisibilityBitmap(223)=-1
+    QuadVisibilityBitmap(224)=-1
+    QuadVisibilityBitmap(225)=-1
+    QuadVisibilityBitmap(226)=-1
+    QuadVisibilityBitmap(227)=-1
+    QuadVisibilityBitmap(228)=-1
+    QuadVisibilityBitmap(229)=-1
+    QuadVisibilityBitmap(230)=-1
+    QuadVisibilityBitmap(231)=-1
+    QuadVisibilityBitmap(232)=-1
+    QuadVisibilityBitmap(233)=-1
+    QuadVisibilityBitmap(234)=-1
+    QuadVisibilityBitmap(235)=-1
+    QuadVisibilityBitmap(236)=-1
+    QuadVisibilityBitmap(237)=-1
+    QuadVisibilityBitmap(238)=-1
+    QuadVisibilityBitmap(239)=-1
+    QuadVisibilityBitmap(240)=-1
+    QuadVisibilityBitmap(241)=-1
+    QuadVisibilityBitmap(242)=-1
+    QuadVisibilityBitmap(243)=-1
+    QuadVisibilityBitmap(244)=-1
+    QuadVisibilityBitmap(245)=-1
+    QuadVisibilityBitmap(246)=-1
+    QuadVisibilityBitmap(247)=-1
+    QuadVisibilityBitmap(248)=-1
+    QuadVisibilityBitmap(249)=-1
+    QuadVisibilityBitmap(250)=-1
+    QuadVisibilityBitmap(251)=-1
+    QuadVisibilityBitmap(252)=-1
+    QuadVisibilityBitmap(253)=-1
+    QuadVisibilityBitmap(254)=-1
+    QuadVisibilityBitmap(255)=-1
+    QuadVisibilityBitmap(256)=-1
+    QuadVisibilityBitmap(257)=-1
+    QuadVisibilityBitmap(258)=-1
+    QuadVisibilityBitmap(259)=-1
+    QuadVisibilityBitmap(260)=-1
+    QuadVisibilityBitmap(261)=-1
+    QuadVisibilityBitmap(262)=-1
+    QuadVisibilityBitmap(263)=-1
+    QuadVisibilityBitmap(264)=-1
+    QuadVisibilityBitmap(265)=-1
+    QuadVisibilityBitmap(266)=-1
+    QuadVisibilityBitmap(267)=-1
+    QuadVisibilityBitmap(268)=-1
+    QuadVisibilityBitmap(269)=-1
+    QuadVisibilityBitmap(270)=-1
+    QuadVisibilityBitmap(271)=-1
+    QuadVisibilityBitmap(272)=-1
+    QuadVisibilityBitmap(273)=-1
+    QuadVisibilityBitmap(274)=-1
+    QuadVisibilityBitmap(275)=-1
+    QuadVisibilityBitmap(276)=-1
+    QuadVisibilityBitmap(277)=-1
+    QuadVisibilityBitmap(278)=-1
+    QuadVisibilityBitmap(279)=-1
+    QuadVisibilityBitmap(280)=-1
+    QuadVisibilityBitmap(281)=-1
+    QuadVisibilityBitmap(282)=-1
+    QuadVisibilityBitmap(283)=-1
+    QuadVisibilityBitmap(284)=-1
+    QuadVisibilityBitmap(285)=-1
+    QuadVisibilityBitmap(286)=-1
+    QuadVisibilityBitmap(287)=-1
+    QuadVisibilityBitmap(288)=-1
+    QuadVisibilityBitmap(289)=-1
+    QuadVisibilityBitmap(290)=-1
+    QuadVisibilityBitmap(291)=-1
+    QuadVisibilityBitmap(292)=-1
+    QuadVisibilityBitmap(293)=-1
+    QuadVisibilityBitmap(294)=-1
+    QuadVisibilityBitmap(295)=-1
+    QuadVisibilityBitmap(296)=-1
+    QuadVisibilityBitmap(297)=-1
+    QuadVisibilityBitmap(298)=-1
+    QuadVisibilityBitmap(299)=-1
+    QuadVisibilityBitmap(300)=-1
+    QuadVisibilityBitmap(301)=-1
+    QuadVisibilityBitmap(302)=-1
+    QuadVisibilityBitmap(303)=-1
+    QuadVisibilityBitmap(304)=-1
+    QuadVisibilityBitmap(305)=-1
+    QuadVisibilityBitmap(306)=-1
+    QuadVisibilityBitmap(307)=-1
+    QuadVisibilityBitmap(308)=-1
+    QuadVisibilityBitmap(309)=-1
+    QuadVisibilityBitmap(310)=-1
+    QuadVisibilityBitmap(311)=-1
+    QuadVisibilityBitmap(312)=-1
+    QuadVisibilityBitmap(313)=-1
+    QuadVisibilityBitmap(314)=-1
+    QuadVisibilityBitmap(315)=-1
+    QuadVisibilityBitmap(316)=-1
+    QuadVisibilityBitmap(317)=-1
+    QuadVisibilityBitmap(318)=-1
+    QuadVisibilityBitmap(319)=-1
+    QuadVisibilityBitmap(320)=-1
+    QuadVisibilityBitmap(321)=-1
+    QuadVisibilityBitmap(322)=-1
+    QuadVisibilityBitmap(323)=-1
+    QuadVisibilityBitmap(324)=-1
+    QuadVisibilityBitmap(325)=-1
+    QuadVisibilityBitmap(326)=-1
+    QuadVisibilityBitmap(327)=-1
+    QuadVisibilityBitmap(328)=-1
+    QuadVisibilityBitmap(329)=-1
+    QuadVisibilityBitmap(330)=-1
+    QuadVisibilityBitmap(331)=-1
+    QuadVisibilityBitmap(332)=-1
+    QuadVisibilityBitmap(333)=-1
+    QuadVisibilityBitmap(334)=-1
+    QuadVisibilityBitmap(335)=-1
+    QuadVisibilityBitmap(336)=-1
+    QuadVisibilityBitmap(337)=-1
+    QuadVisibilityBitmap(338)=-1
+    QuadVisibilityBitmap(339)=-1
+    QuadVisibilityBitmap(340)=-1
+    QuadVisibilityBitmap(341)=-1
+    QuadVisibilityBitmap(342)=-1
+    QuadVisibilityBitmap(343)=-1
+    QuadVisibilityBitmap(344)=-1
+    QuadVisibilityBitmap(345)=-1
+    QuadVisibilityBitmap(346)=-1
+    QuadVisibilityBitmap(347)=-1
+    QuadVisibilityBitmap(348)=-1
+    QuadVisibilityBitmap(349)=-1
+    QuadVisibilityBitmap(350)=-1
+    QuadVisibilityBitmap(351)=-1
+    QuadVisibilityBitmap(352)=-1
+    QuadVisibilityBitmap(353)=-1
+    QuadVisibilityBitmap(354)=-1
+    QuadVisibilityBitmap(355)=-1
+    QuadVisibilityBitmap(356)=-1
+    QuadVisibilityBitmap(357)=-1
+    QuadVisibilityBitmap(358)=-1
+    QuadVisibilityBitmap(359)=-1
+    QuadVisibilityBitmap(360)=-1
+    QuadVisibilityBitmap(361)=-1
+    QuadVisibilityBitmap(362)=-1
+    QuadVisibilityBitmap(363)=-1
+    QuadVisibilityBitmap(364)=-1
+    QuadVisibilityBitmap(365)=-1
+    QuadVisibilityBitmap(366)=-1
+    QuadVisibilityBitmap(367)=-1
+    QuadVisibilityBitmap(368)=-1
+    QuadVisibilityBitmap(369)=-1
+    QuadVisibilityBitmap(370)=-1
+    QuadVisibilityBitmap(371)=-1
+    QuadVisibilityBitmap(372)=-1
+    QuadVisibilityBitmap(373)=-1
+    QuadVisibilityBitmap(374)=-1
+    QuadVisibilityBitmap(375)=-1
+    QuadVisibilityBitmap(376)=-1
+    QuadVisibilityBitmap(377)=-1
+    QuadVisibilityBitmap(378)=-1
+    QuadVisibilityBitmap(379)=-1
+    QuadVisibilityBitmap(380)=-1
+    QuadVisibilityBitmap(381)=-1
+    QuadVisibilityBitmap(382)=-1
+    QuadVisibilityBitmap(383)=-1
+    QuadVisibilityBitmap(384)=-1
+    QuadVisibilityBitmap(385)=-1
+    QuadVisibilityBitmap(386)=-1
+    QuadVisibilityBitmap(387)=-1
+    QuadVisibilityBitmap(388)=-1
+    QuadVisibilityBitmap(389)=-1
+    QuadVisibilityBitmap(390)=-1
+    QuadVisibilityBitmap(391)=-1
+    QuadVisibilityBitmap(392)=-1
+    QuadVisibilityBitmap(393)=-1
+    QuadVisibilityBitmap(394)=-1
+    QuadVisibilityBitmap(395)=-1
+    QuadVisibilityBitmap(396)=-1
+    QuadVisibilityBitmap(397)=-1
+    QuadVisibilityBitmap(398)=-1
+    QuadVisibilityBitmap(399)=-1
+    QuadVisibilityBitmap(400)=-1
+    QuadVisibilityBitmap(401)=-1
+    QuadVisibilityBitmap(402)=-1
+    QuadVisibilityBitmap(403)=-1
+    QuadVisibilityBitmap(404)=-1
+    QuadVisibilityBitmap(405)=-1
+    QuadVisibilityBitmap(406)=-1
+    QuadVisibilityBitmap(407)=-1
+    QuadVisibilityBitmap(408)=-1
+    QuadVisibilityBitmap(409)=-1
+    QuadVisibilityBitmap(410)=-1
+    QuadVisibilityBitmap(411)=-1
+    QuadVisibilityBitmap(412)=-1
+    QuadVisibilityBitmap(413)=-1
+    QuadVisibilityBitmap(414)=-1
+    QuadVisibilityBitmap(415)=-1
+    QuadVisibilityBitmap(416)=-1
+    QuadVisibilityBitmap(417)=-1
+    QuadVisibilityBitmap(418)=-1
+    QuadVisibilityBitmap(419)=-1
+    QuadVisibilityBitmap(420)=-1
+    QuadVisibilityBitmap(421)=-1
+    QuadVisibilityBitmap(422)=-1
+    QuadVisibilityBitmap(423)=-1
+    QuadVisibilityBitmap(424)=-1
+    QuadVisibilityBitmap(425)=-1
+    QuadVisibilityBitmap(426)=-1
+    QuadVisibilityBitmap(427)=-1
+    QuadVisibilityBitmap(428)=-1
+    QuadVisibilityBitmap(429)=-1
+    QuadVisibilityBitmap(430)=-1
+    QuadVisibilityBitmap(431)=-1
+    QuadVisibilityBitmap(432)=-1
+    QuadVisibilityBitmap(433)=-1
+    QuadVisibilityBitmap(434)=-1
+    QuadVisibilityBitmap(435)=-1
+    QuadVisibilityBitmap(436)=-1
+    QuadVisibilityBitmap(437)=-1
+    QuadVisibilityBitmap(438)=-1
+    QuadVisibilityBitmap(439)=-1
+    QuadVisibilityBitmap(440)=-1
+    QuadVisibilityBitmap(441)=-1
+    QuadVisibilityBitmap(442)=-1
+    QuadVisibilityBitmap(443)=-1
+    QuadVisibilityBitmap(444)=-1
+    QuadVisibilityBitmap(445)=-1
+    QuadVisibilityBitmap(446)=-1
+    QuadVisibilityBitmap(447)=-1
+    QuadVisibilityBitmap(448)=-1
+    QuadVisibilityBitmap(449)=-1
+    QuadVisibilityBitmap(450)=-1
+    QuadVisibilityBitmap(451)=-1
+    QuadVisibilityBitmap(452)=-1
+    QuadVisibilityBitmap(453)=-1
+    QuadVisibilityBitmap(454)=-1
+    QuadVisibilityBitmap(455)=-1
+    QuadVisibilityBitmap(456)=-1
+    QuadVisibilityBitmap(457)=-1
+    QuadVisibilityBitmap(458)=-1
+    QuadVisibilityBitmap(459)=-1
+    QuadVisibilityBitmap(460)=-1
+    QuadVisibilityBitmap(461)=-1
+    QuadVisibilityBitmap(462)=-1
+    QuadVisibilityBitmap(463)=-1
+    QuadVisibilityBitmap(464)=-1
+    QuadVisibilityBitmap(465)=-1
+    QuadVisibilityBitmap(466)=-1
+    QuadVisibilityBitmap(467)=-1
+    QuadVisibilityBitmap(468)=-1
+    QuadVisibilityBitmap(469)=-1
+    QuadVisibilityBitmap(470)=-1
+    QuadVisibilityBitmap(471)=-1
+    QuadVisibilityBitmap(472)=-1
+    QuadVisibilityBitmap(473)=-1
+    QuadVisibilityBitmap(474)=-1
+    QuadVisibilityBitmap(475)=-1
+    QuadVisibilityBitmap(476)=-1
+    QuadVisibilityBitmap(477)=-1
+    QuadVisibilityBitmap(478)=-1
+    QuadVisibilityBitmap(479)=-1
+    QuadVisibilityBitmap(480)=-1
+    QuadVisibilityBitmap(481)=-1
+    QuadVisibilityBitmap(482)=-1
+    QuadVisibilityBitmap(483)=-1
+    QuadVisibilityBitmap(484)=-1
+    QuadVisibilityBitmap(485)=-1
+    QuadVisibilityBitmap(486)=-1
+    QuadVisibilityBitmap(487)=-1
+    QuadVisibilityBitmap(488)=-1
+    QuadVisibilityBitmap(489)=-1
+    QuadVisibilityBitmap(490)=-1
+    QuadVisibilityBitmap(491)=-1
+    QuadVisibilityBitmap(492)=-1
+    QuadVisibilityBitmap(493)=-1
+    QuadVisibilityBitmap(494)=-1
+    QuadVisibilityBitmap(495)=-1
+    QuadVisibilityBitmap(496)=-1
+    QuadVisibilityBitmap(497)=-1
+    QuadVisibilityBitmap(498)=-1
+    QuadVisibilityBitmap(499)=-1
+    QuadVisibilityBitmap(500)=-1
+    QuadVisibilityBitmap(501)=-1
+    QuadVisibilityBitmap(502)=-1
+    QuadVisibilityBitmap(503)=-1
+    QuadVisibilityBitmap(504)=-1
+    QuadVisibilityBitmap(505)=-1
+    QuadVisibilityBitmap(506)=-1
+    QuadVisibilityBitmap(507)=-1
+    QuadVisibilityBitmap(508)=-1
+    QuadVisibilityBitmap(509)=-1
+    QuadVisibilityBitmap(510)=-1
+    QuadVisibilityBitmap(511)=-1
+    QuadVisibilityBitmap(512)=-1
+    QuadVisibilityBitmap(513)=-1
+    QuadVisibilityBitmap(514)=-1
+    QuadVisibilityBitmap(515)=-1
+    QuadVisibilityBitmap(516)=-1
+    QuadVisibilityBitmap(517)=-1
+    QuadVisibilityBitmap(518)=-1
+    QuadVisibilityBitmap(519)=-1
+    QuadVisibilityBitmap(520)=-1
+    QuadVisibilityBitmap(521)=-1
+    QuadVisibilityBitmap(522)=-1
+    QuadVisibilityBitmap(523)=-1
+    QuadVisibilityBitmap(524)=-1
+    QuadVisibilityBitmap(525)=-1
+    QuadVisibilityBitmap(526)=-1
+    QuadVisibilityBitmap(527)=-1
+    QuadVisibilityBitmap(528)=-1
+    QuadVisibilityBitmap(529)=-1
+    QuadVisibilityBitmap(530)=-1
+    QuadVisibilityBitmap(531)=-1
+    QuadVisibilityBitmap(532)=-1
+    QuadVisibilityBitmap(533)=-1
+    QuadVisibilityBitmap(534)=-1
+    QuadVisibilityBitmap(535)=-1
+    QuadVisibilityBitmap(536)=-1
+    QuadVisibilityBitmap(537)=-1
+    QuadVisibilityBitmap(538)=-1
+    QuadVisibilityBitmap(539)=-1
+    QuadVisibilityBitmap(540)=-1
+    QuadVisibilityBitmap(541)=-1
+    QuadVisibilityBitmap(542)=-1
+    QuadVisibilityBitmap(543)=-1
+    QuadVisibilityBitmap(544)=-1
+    QuadVisibilityBitmap(545)=-1
+    QuadVisibilityBitmap(546)=-1
+    QuadVisibilityBitmap(547)=-1
+    QuadVisibilityBitmap(548)=-1
+    QuadVisibilityBitmap(549)=-1
+    QuadVisibilityBitmap(550)=-1
+    QuadVisibilityBitmap(551)=-1
+    QuadVisibilityBitmap(552)=-1
+    QuadVisibilityBitmap(553)=-1
+    QuadVisibilityBitmap(554)=-1
+    QuadVisibilityBitmap(555)=-1
+    QuadVisibilityBitmap(556)=-1
+    QuadVisibilityBitmap(557)=-1
+    QuadVisibilityBitmap(558)=-1
+    QuadVisibilityBitmap(559)=-1
+    QuadVisibilityBitmap(560)=-1
+    QuadVisibilityBitmap(561)=-1
+    QuadVisibilityBitmap(562)=-1
+    QuadVisibilityBitmap(563)=-1
+    QuadVisibilityBitmap(564)=-1
+    QuadVisibilityBitmap(565)=-1
+    QuadVisibilityBitmap(566)=-1
+    QuadVisibilityBitmap(567)=-1
+    QuadVisibilityBitmap(568)=-1
+    QuadVisibilityBitmap(569)=-1
+    QuadVisibilityBitmap(570)=-1
+    QuadVisibilityBitmap(571)=-1
+    QuadVisibilityBitmap(572)=-1
+    QuadVisibilityBitmap(573)=-1
+    QuadVisibilityBitmap(574)=-1
+    QuadVisibilityBitmap(575)=-1
+    QuadVisibilityBitmap(576)=-1
+    QuadVisibilityBitmap(577)=-1
+    QuadVisibilityBitmap(578)=-1
+    QuadVisibilityBitmap(579)=-1
+    QuadVisibilityBitmap(580)=-1
+    QuadVisibilityBitmap(581)=-1
+    QuadVisibilityBitmap(582)=-1
+    QuadVisibilityBitmap(583)=-1
+    QuadVisibilityBitmap(584)=-1
+    QuadVisibilityBitmap(585)=-1
+    QuadVisibilityBitmap(586)=-1
+    QuadVisibilityBitmap(587)=-1
+    QuadVisibilityBitmap(588)=-1
+    QuadVisibilityBitmap(589)=-1
+    QuadVisibilityBitmap(590)=-1
+    QuadVisibilityBitmap(591)=-1
+    QuadVisibilityBitmap(592)=-1
+    QuadVisibilityBitmap(593)=-1
+    QuadVisibilityBitmap(594)=-1
+    QuadVisibilityBitmap(595)=-1
+    QuadVisibilityBitmap(596)=-1
+    QuadVisibilityBitmap(597)=-1
+    QuadVisibilityBitmap(598)=-1
+    QuadVisibilityBitmap(599)=-1
+    QuadVisibilityBitmap(600)=-1
+    QuadVisibilityBitmap(601)=-1
+    QuadVisibilityBitmap(602)=-1
+    QuadVisibilityBitmap(603)=-1
+    QuadVisibilityBitmap(604)=-1
+    QuadVisibilityBitmap(605)=-1
+    QuadVisibilityBitmap(606)=-1
+    QuadVisibilityBitmap(607)=-1
+    QuadVisibilityBitmap(608)=-1
+    QuadVisibilityBitmap(609)=-1
+    QuadVisibilityBitmap(610)=-1
+    QuadVisibilityBitmap(611)=-1
+    QuadVisibilityBitmap(612)=-1
+    QuadVisibilityBitmap(613)=-1
+    QuadVisibilityBitmap(614)=-1
+    QuadVisibilityBitmap(615)=-1
+    QuadVisibilityBitmap(616)=-1
+    QuadVisibilityBitmap(617)=-1
+    QuadVisibilityBitmap(618)=-1
+    QuadVisibilityBitmap(619)=-1
+    QuadVisibilityBitmap(620)=-1
+    QuadVisibilityBitmap(621)=-1
+    QuadVisibilityBitmap(622)=-1
+    QuadVisibilityBitmap(623)=-1
+    QuadVisibilityBitmap(624)=-1
+    QuadVisibilityBitmap(625)=-1
+    QuadVisibilityBitmap(626)=-1
+    QuadVisibilityBitmap(627)=-1
+    QuadVisibilityBitmap(628)=-1
+    QuadVisibilityBitmap(629)=-1
+    QuadVisibilityBitmap(630)=-1
+    QuadVisibilityBitmap(631)=-1
+    QuadVisibilityBitmap(632)=-1
+    QuadVisibilityBitmap(633)=-1
+    QuadVisibilityBitmap(634)=-1
+    QuadVisibilityBitmap(635)=-1
+    QuadVisibilityBitmap(636)=-1
+    QuadVisibilityBitmap(637)=-1
+    QuadVisibilityBitmap(638)=-1
+    QuadVisibilityBitmap(639)=-1
+    QuadVisibilityBitmap(640)=-1
+    QuadVisibilityBitmap(641)=-1
+    QuadVisibilityBitmap(642)=-1
+    QuadVisibilityBitmap(643)=-1
+    QuadVisibilityBitmap(644)=-1
+    QuadVisibilityBitmap(645)=-1
+    QuadVisibilityBitmap(646)=-1
+    QuadVisibilityBitmap(647)=-1
+    QuadVisibilityBitmap(648)=-1
+    QuadVisibilityBitmap(649)=-1
+    QuadVisibilityBitmap(650)=-1
+    QuadVisibilityBitmap(651)=-1
+    QuadVisibilityBitmap(652)=-1
+    QuadVisibilityBitmap(653)=-1
+    QuadVisibilityBitmap(654)=-1
+    QuadVisibilityBitmap(655)=-1
+    QuadVisibilityBitmap(656)=-1
+    QuadVisibilityBitmap(657)=-1
+    QuadVisibilityBitmap(658)=-1
+    QuadVisibilityBitmap(659)=-1
+    QuadVisibilityBitmap(660)=-1
+    QuadVisibilityBitmap(661)=-1
+    QuadVisibilityBitmap(662)=-1
+    QuadVisibilityBitmap(663)=-1
+    QuadVisibilityBitmap(664)=-1
+    QuadVisibilityBitmap(665)=-1
+    QuadVisibilityBitmap(666)=-1
+    QuadVisibilityBitmap(667)=-1
+    QuadVisibilityBitmap(668)=-1
+    QuadVisibilityBitmap(669)=-1
+    QuadVisibilityBitmap(670)=-1
+    QuadVisibilityBitmap(671)=-1
+    QuadVisibilityBitmap(672)=-1
+    QuadVisibilityBitmap(673)=-1
+    QuadVisibilityBitmap(674)=-1
+    QuadVisibilityBitmap(675)=-1
+    QuadVisibilityBitmap(676)=-1
+    QuadVisibilityBitmap(677)=-1
+    QuadVisibilityBitmap(678)=-1
+    QuadVisibilityBitmap(679)=-1
+    QuadVisibilityBitmap(680)=-1
+    QuadVisibilityBitmap(681)=-1
+    QuadVisibilityBitmap(682)=-1
+    QuadVisibilityBitmap(683)=-1
+    QuadVisibilityBitmap(684)=-1
+    QuadVisibilityBitmap(685)=-1
+    QuadVisibilityBitmap(686)=-1
+    QuadVisibilityBitmap(687)=-1
+    QuadVisibilityBitmap(688)=-1
+    QuadVisibilityBitmap(689)=-1
+    QuadVisibilityBitmap(690)=-1
+    QuadVisibilityBitmap(691)=-1
+    QuadVisibilityBitmap(692)=-1
+    QuadVisibilityBitmap(693)=-1
+    QuadVisibilityBitmap(694)=-1
+    QuadVisibilityBitmap(695)=-1
+    QuadVisibilityBitmap(696)=-1
+    QuadVisibilityBitmap(697)=-1
+    QuadVisibilityBitmap(698)=-1
+    QuadVisibilityBitmap(699)=-1
+    QuadVisibilityBitmap(700)=-1
+    QuadVisibilityBitmap(701)=-1
+    QuadVisibilityBitmap(702)=-1
+    QuadVisibilityBitmap(703)=-1
+    QuadVisibilityBitmap(704)=-1
+    QuadVisibilityBitmap(705)=-1
+    QuadVisibilityBitmap(706)=-1
+    QuadVisibilityBitmap(707)=-1
+    QuadVisibilityBitmap(708)=-1
+    QuadVisibilityBitmap(709)=-1
+    QuadVisibilityBitmap(710)=-1
+    QuadVisibilityBitmap(711)=-1
+    QuadVisibilityBitmap(712)=-1
+    QuadVisibilityBitmap(713)=-1
+    QuadVisibilityBitmap(714)=-1
+    QuadVisibilityBitmap(715)=-1
+    QuadVisibilityBitmap(716)=-1
+    QuadVisibilityBitmap(717)=-1
+    QuadVisibilityBitmap(718)=-1
+    QuadVisibilityBitmap(719)=-1
+    QuadVisibilityBitmap(720)=-1
+    QuadVisibilityBitmap(721)=-1
+    QuadVisibilityBitmap(722)=-1
+    QuadVisibilityBitmap(723)=-1
+    QuadVisibilityBitmap(724)=-1
+    QuadVisibilityBitmap(725)=-1
+    QuadVisibilityBitmap(726)=-1
+    QuadVisibilityBitmap(727)=-1
+    QuadVisibilityBitmap(728)=-1
+    QuadVisibilityBitmap(729)=-1
+    QuadVisibilityBitmap(730)=-1
+    QuadVisibilityBitmap(731)=-1
+    QuadVisibilityBitmap(732)=-1
+    QuadVisibilityBitmap(733)=-1
+    QuadVisibilityBitmap(734)=-1
+    QuadVisibilityBitmap(735)=-1
+    QuadVisibilityBitmap(736)=-1
+    QuadVisibilityBitmap(737)=-1
+    QuadVisibilityBitmap(738)=-1
+    QuadVisibilityBitmap(739)=-1
+    QuadVisibilityBitmap(740)=-1
+    QuadVisibilityBitmap(741)=-1
+    QuadVisibilityBitmap(742)=-1
+    QuadVisibilityBitmap(743)=-1
+    QuadVisibilityBitmap(744)=-1
+    QuadVisibilityBitmap(745)=-1
+    QuadVisibilityBitmap(746)=-1
+    QuadVisibilityBitmap(747)=-1
+    QuadVisibilityBitmap(748)=-1
+    QuadVisibilityBitmap(749)=-1
+    QuadVisibilityBitmap(750)=-1
+    QuadVisibilityBitmap(751)=-1
+    QuadVisibilityBitmap(752)=-1
+    QuadVisibilityBitmap(753)=-1
+    QuadVisibilityBitmap(754)=-1
+    QuadVisibilityBitmap(755)=-1
+    QuadVisibilityBitmap(756)=-1
+    QuadVisibilityBitmap(757)=-1
+    QuadVisibilityBitmap(758)=-1
+    QuadVisibilityBitmap(759)=-1
+    QuadVisibilityBitmap(760)=-1
+    QuadVisibilityBitmap(761)=-1
+    QuadVisibilityBitmap(762)=-1
+    QuadVisibilityBitmap(763)=-1
+    QuadVisibilityBitmap(764)=-1
+    QuadVisibilityBitmap(765)=-1
+    QuadVisibilityBitmap(766)=-1
+    QuadVisibilityBitmap(767)=-1
+    QuadVisibilityBitmap(768)=-1
+    QuadVisibilityBitmap(769)=-1
+    QuadVisibilityBitmap(770)=-1
+    QuadVisibilityBitmap(771)=-1
+    QuadVisibilityBitmap(772)=-1
+    QuadVisibilityBitmap(773)=-1
+    QuadVisibilityBitmap(774)=-1
+    QuadVisibilityBitmap(775)=-1
+    QuadVisibilityBitmap(776)=-1
+    QuadVisibilityBitmap(777)=-1
+    QuadVisibilityBitmap(778)=-1
+    QuadVisibilityBitmap(779)=-1
+    QuadVisibilityBitmap(780)=-1
+    QuadVisibilityBitmap(781)=-1
+    QuadVisibilityBitmap(782)=-1
+    QuadVisibilityBitmap(783)=-1
+    QuadVisibilityBitmap(784)=-1
+    QuadVisibilityBitmap(785)=-1
+    QuadVisibilityBitmap(786)=-1
+    QuadVisibilityBitmap(787)=-1
+    QuadVisibilityBitmap(788)=-1
+    QuadVisibilityBitmap(789)=-1
+    QuadVisibilityBitmap(790)=-1
+    QuadVisibilityBitmap(791)=-1
+    QuadVisibilityBitmap(792)=-1
+    QuadVisibilityBitmap(793)=-1
+    QuadVisibilityBitmap(794)=-1
+    QuadVisibilityBitmap(795)=-1
+    QuadVisibilityBitmap(796)=-1
+    QuadVisibilityBitmap(797)=-1
+    QuadVisibilityBitmap(798)=-1
+    QuadVisibilityBitmap(799)=-1
+    QuadVisibilityBitmap(800)=-1
+    QuadVisibilityBitmap(801)=-1
+    QuadVisibilityBitmap(802)=-1
+    QuadVisibilityBitmap(803)=-1
+    QuadVisibilityBitmap(804)=-1
+    QuadVisibilityBitmap(805)=-1
+    QuadVisibilityBitmap(806)=-1
+    QuadVisibilityBitmap(807)=-1
+    QuadVisibilityBitmap(808)=-1
+    QuadVisibilityBitmap(809)=-1
+    QuadVisibilityBitmap(810)=-1
+    QuadVisibilityBitmap(811)=-1
+    QuadVisibilityBitmap(812)=-1
+    QuadVisibilityBitmap(813)=-1
+    QuadVisibilityBitmap(814)=-1
+    QuadVisibilityBitmap(815)=-1
+    QuadVisibilityBitmap(816)=-1
+    QuadVisibilityBitmap(817)=-1
+    QuadVisibilityBitmap(818)=-1
+    QuadVisibilityBitmap(819)=-1
+    QuadVisibilityBitmap(820)=-1
+    QuadVisibilityBitmap(821)=-1
+    QuadVisibilityBitmap(822)=-1
+    QuadVisibilityBitmap(823)=-1
+    QuadVisibilityBitmap(824)=-1
+    QuadVisibilityBitmap(825)=-1
+    QuadVisibilityBitmap(826)=-1
+    QuadVisibilityBitmap(827)=-1
+    QuadVisibilityBitmap(828)=-1
+    QuadVisibilityBitmap(829)=-1
+    QuadVisibilityBitmap(830)=-1
+    QuadVisibilityBitmap(831)=-1
+    QuadVisibilityBitmap(832)=-1
+    QuadVisibilityBitmap(833)=-1
+    QuadVisibilityBitmap(834)=-1
+    QuadVisibilityBitmap(835)=-1
+    QuadVisibilityBitmap(836)=-1
+    QuadVisibilityBitmap(837)=-1
+    QuadVisibilityBitmap(838)=-1
+    QuadVisibilityBitmap(839)=-1
+    QuadVisibilityBitmap(840)=-1
+    QuadVisibilityBitmap(841)=-1
+    QuadVisibilityBitmap(842)=-1
+    QuadVisibilityBitmap(843)=-1
+    QuadVisibilityBitmap(844)=-1
+    QuadVisibilityBitmap(845)=-1
+    QuadVisibilityBitmap(846)=-1
+    QuadVisibilityBitmap(847)=-1
+    QuadVisibilityBitmap(848)=-1
+    QuadVisibilityBitmap(849)=-1
+    QuadVisibilityBitmap(850)=-1
+    QuadVisibilityBitmap(851)=-1
+    QuadVisibilityBitmap(852)=-1
+    QuadVisibilityBitmap(853)=-1
+    QuadVisibilityBitmap(854)=-1
+    QuadVisibilityBitmap(855)=-1
+    QuadVisibilityBitmap(856)=-1
+    QuadVisibilityBitmap(857)=-1
+    QuadVisibilityBitmap(858)=-1
+    QuadVisibilityBitmap(859)=-1
+    QuadVisibilityBitmap(860)=-1
+    QuadVisibilityBitmap(861)=-1
+    QuadVisibilityBitmap(862)=-1
+    QuadVisibilityBitmap(863)=-1
+    QuadVisibilityBitmap(864)=-1
+    QuadVisibilityBitmap(865)=-1
+    QuadVisibilityBitmap(866)=-1
+    QuadVisibilityBitmap(867)=-1
+    QuadVisibilityBitmap(868)=-1
+    QuadVisibilityBitmap(869)=-1
+    QuadVisibilityBitmap(870)=-1
+    QuadVisibilityBitmap(871)=-1
+    QuadVisibilityBitmap(872)=-1
+    QuadVisibilityBitmap(873)=-1
+    QuadVisibilityBitmap(874)=-1
+    QuadVisibilityBitmap(875)=-1
+    QuadVisibilityBitmap(876)=-1
+    QuadVisibilityBitmap(877)=-1
+    QuadVisibilityBitmap(878)=-1
+    QuadVisibilityBitmap(879)=-1
+    QuadVisibilityBitmap(880)=-1
+    QuadVisibilityBitmap(881)=-1
+    QuadVisibilityBitmap(882)=-1
+    QuadVisibilityBitmap(883)=-1
+    QuadVisibilityBitmap(884)=-1
+    QuadVisibilityBitmap(885)=-1
+    QuadVisibilityBitmap(886)=-1
+    QuadVisibilityBitmap(887)=-1
+    QuadVisibilityBitmap(888)=-1
+    QuadVisibilityBitmap(889)=-1
+    QuadVisibilityBitmap(890)=-1
+    QuadVisibilityBitmap(891)=-1
+    QuadVisibilityBitmap(892)=-1
+    QuadVisibilityBitmap(893)=-1
+    QuadVisibilityBitmap(894)=-1
+    QuadVisibilityBitmap(895)=-1
+    QuadVisibilityBitmap(896)=-1
+    QuadVisibilityBitmap(897)=-1
+    QuadVisibilityBitmap(898)=-1
+    QuadVisibilityBitmap(899)=-1
+    QuadVisibilityBitmap(900)=-1
+    QuadVisibilityBitmap(901)=-1
+    QuadVisibilityBitmap(902)=-1
+    QuadVisibilityBitmap(903)=-1
+    QuadVisibilityBitmap(904)=-1
+    QuadVisibilityBitmap(905)=-1
+    QuadVisibilityBitmap(906)=-1
+    QuadVisibilityBitmap(907)=-1
+    QuadVisibilityBitmap(908)=-1
+    QuadVisibilityBitmap(909)=-1
+    QuadVisibilityBitmap(910)=-1
+    QuadVisibilityBitmap(911)=-1
+    QuadVisibilityBitmap(912)=-1
+    QuadVisibilityBitmap(913)=-1
+    QuadVisibilityBitmap(914)=-1
+    QuadVisibilityBitmap(915)=-1
+    QuadVisibilityBitmap(916)=-1
+    QuadVisibilityBitmap(917)=-1
+    QuadVisibilityBitmap(918)=-1
+    QuadVisibilityBitmap(919)=-1
+    QuadVisibilityBitmap(920)=-1
+    QuadVisibilityBitmap(921)=-1
+    QuadVisibilityBitmap(922)=-1
+    QuadVisibilityBitmap(923)=-1
+    QuadVisibilityBitmap(924)=-1
+    QuadVisibilityBitmap(925)=-1
+    QuadVisibilityBitmap(926)=-1
+    QuadVisibilityBitmap(927)=-1
+    QuadVisibilityBitmap(928)=-1
+    QuadVisibilityBitmap(929)=-1
+    QuadVisibilityBitmap(930)=-1
+    QuadVisibilityBitmap(931)=-1
+    QuadVisibilityBitmap(932)=-1
+    QuadVisibilityBitmap(933)=-1
+    QuadVisibilityBitmap(934)=-1
+    QuadVisibilityBitmap(935)=-1
+    QuadVisibilityBitmap(936)=-1
+    QuadVisibilityBitmap(937)=-1
+    QuadVisibilityBitmap(938)=-1
+    QuadVisibilityBitmap(939)=-1
+    QuadVisibilityBitmap(940)=-1
+    QuadVisibilityBitmap(941)=-1
+    QuadVisibilityBitmap(942)=-1
+    QuadVisibilityBitmap(943)=-1
+    QuadVisibilityBitmap(944)=-1
+    QuadVisibilityBitmap(945)=-1
+    QuadVisibilityBitmap(946)=-1
+    QuadVisibilityBitmap(947)=-1
+    QuadVisibilityBitmap(948)=-1
+    QuadVisibilityBitmap(949)=-1
+    QuadVisibilityBitmap(950)=-1
+    QuadVisibilityBitmap(951)=-1
+    QuadVisibilityBitmap(952)=-1
+    QuadVisibilityBitmap(953)=-1
+    QuadVisibilityBitmap(954)=-1
+    QuadVisibilityBitmap(955)=-1
+    QuadVisibilityBitmap(956)=-1
+    QuadVisibilityBitmap(957)=-1
+    QuadVisibilityBitmap(958)=-1
+    QuadVisibilityBitmap(959)=-1
+    QuadVisibilityBitmap(960)=-1
+    QuadVisibilityBitmap(961)=-1
+    QuadVisibilityBitmap(962)=-1
+    QuadVisibilityBitmap(963)=-1
+    QuadVisibilityBitmap(964)=-1
+    QuadVisibilityBitmap(965)=-1
+    QuadVisibilityBitmap(966)=-1
+    QuadVisibilityBitmap(967)=-1
+    QuadVisibilityBitmap(968)=-1
+    QuadVisibilityBitmap(969)=-1
+    QuadVisibilityBitmap(970)=-1
+    QuadVisibilityBitmap(971)=-1
+    QuadVisibilityBitmap(972)=-1
+    QuadVisibilityBitmap(973)=-1
+    QuadVisibilityBitmap(974)=-1
+    QuadVisibilityBitmap(975)=-1
+    QuadVisibilityBitmap(976)=-1
+    QuadVisibilityBitmap(977)=-1
+    QuadVisibilityBitmap(978)=-1
+    QuadVisibilityBitmap(979)=-1
+    QuadVisibilityBitmap(980)=-1
+    QuadVisibilityBitmap(981)=-1
+    QuadVisibilityBitmap(982)=-1
+    QuadVisibilityBitmap(983)=-1
+    QuadVisibilityBitmap(984)=-1
+    QuadVisibilityBitmap(985)=-1
+    QuadVisibilityBitmap(986)=-1
+    QuadVisibilityBitmap(987)=-1
+    QuadVisibilityBitmap(988)=-1
+    QuadVisibilityBitmap(989)=-1
+    QuadVisibilityBitmap(990)=-1
+    QuadVisibilityBitmap(991)=-1
+    QuadVisibilityBitmap(992)=-1
+    QuadVisibilityBitmap(993)=-1
+    QuadVisibilityBitmap(994)=-1
+    QuadVisibilityBitmap(995)=-1
+    QuadVisibilityBitmap(996)=-1
+    QuadVisibilityBitmap(997)=-1
+    QuadVisibilityBitmap(998)=-1
+    QuadVisibilityBitmap(999)=-1
+    QuadVisibilityBitmap(1000)=-1
+    QuadVisibilityBitmap(1001)=-1
+    QuadVisibilityBitmap(1002)=-1
+    QuadVisibilityBitmap(1003)=-1
+    QuadVisibilityBitmap(1004)=-1
+    QuadVisibilityBitmap(1005)=-1
+    QuadVisibilityBitmap(1006)=-1
+    QuadVisibilityBitmap(1007)=-1
+    QuadVisibilityBitmap(1008)=-1
+    QuadVisibilityBitmap(1009)=-1
+    QuadVisibilityBitmap(1010)=-1
+    QuadVisibilityBitmap(1011)=-1
+    QuadVisibilityBitmap(1012)=-1
+    QuadVisibilityBitmap(1013)=-1
+    QuadVisibilityBitmap(1014)=-1
+    QuadVisibilityBitmap(1015)=-1
+    QuadVisibilityBitmap(1016)=-1
+    QuadVisibilityBitmap(1017)=-1
+    QuadVisibilityBitmap(1018)=-1
+    QuadVisibilityBitmap(1019)=-1
+    QuadVisibilityBitmap(1020)=-1
+    QuadVisibilityBitmap(1021)=-1
+    QuadVisibilityBitmap(1022)=-1
+    QuadVisibilityBitmap(1023)=-1
+    QuadVisibilityBitmap(1024)=-1
+    QuadVisibilityBitmap(1025)=-1
+    QuadVisibilityBitmap(1026)=-1
+    QuadVisibilityBitmap(1027)=-1
+    QuadVisibilityBitmap(1028)=-1
+    QuadVisibilityBitmap(1029)=-1
+    QuadVisibilityBitmap(1030)=-1
+    QuadVisibilityBitmap(1031)=-1
+    QuadVisibilityBitmap(1032)=-1
+    QuadVisibilityBitmap(1033)=-1
+    QuadVisibilityBitmap(1034)=-1
+    QuadVisibilityBitmap(1035)=-1
+    QuadVisibilityBitmap(1036)=-1
+    QuadVisibilityBitmap(1037)=-1
+    QuadVisibilityBitmap(1038)=-1
+    QuadVisibilityBitmap(1039)=-1
+    QuadVisibilityBitmap(1040)=-1
+    QuadVisibilityBitmap(1041)=-1
+    QuadVisibilityBitmap(1042)=-1
+    QuadVisibilityBitmap(1043)=-1
+    QuadVisibilityBitmap(1044)=-1
+    QuadVisibilityBitmap(1045)=-1
+    QuadVisibilityBitmap(1046)=-1
+    QuadVisibilityBitmap(1047)=-1
+    QuadVisibilityBitmap(1048)=-1
+    QuadVisibilityBitmap(1049)=-1
+    QuadVisibilityBitmap(1050)=-1
+    QuadVisibilityBitmap(1051)=-1
+    QuadVisibilityBitmap(1052)=-1
+    QuadVisibilityBitmap(1053)=-1
+    QuadVisibilityBitmap(1054)=-1
+    QuadVisibilityBitmap(1055)=-1
+    QuadVisibilityBitmap(1056)=-1
+    QuadVisibilityBitmap(1057)=-1
+    QuadVisibilityBitmap(1058)=-1
+    QuadVisibilityBitmap(1059)=-1
+    QuadVisibilityBitmap(1060)=-1
+    QuadVisibilityBitmap(1061)=-1
+    QuadVisibilityBitmap(1062)=-1
+    QuadVisibilityBitmap(1063)=-1
+    QuadVisibilityBitmap(1064)=-1
+    QuadVisibilityBitmap(1065)=-1
+    QuadVisibilityBitmap(1066)=-1
+    QuadVisibilityBitmap(1067)=-1
+    QuadVisibilityBitmap(1068)=-1
+    QuadVisibilityBitmap(1069)=-1
+    QuadVisibilityBitmap(1070)=-1
+    QuadVisibilityBitmap(1071)=-1
+    QuadVisibilityBitmap(1072)=-1
+    QuadVisibilityBitmap(1073)=-1
+    QuadVisibilityBitmap(1074)=-1
+    QuadVisibilityBitmap(1075)=-1
+    QuadVisibilityBitmap(1076)=-1
+    QuadVisibilityBitmap(1077)=-1
+    QuadVisibilityBitmap(1078)=-1
+    QuadVisibilityBitmap(1079)=-1
+    QuadVisibilityBitmap(1080)=-1
+    QuadVisibilityBitmap(1081)=-1
+    QuadVisibilityBitmap(1082)=-1
+    QuadVisibilityBitmap(1083)=-1
+    QuadVisibilityBitmap(1084)=-1
+    QuadVisibilityBitmap(1085)=-1
+    QuadVisibilityBitmap(1086)=-1
+    QuadVisibilityBitmap(1087)=-1
+    QuadVisibilityBitmap(1088)=-1
+    QuadVisibilityBitmap(1089)=-1
+    QuadVisibilityBitmap(1090)=-1
+    QuadVisibilityBitmap(1091)=-1
+    QuadVisibilityBitmap(1092)=-1
+    QuadVisibilityBitmap(1093)=-1
+    QuadVisibilityBitmap(1094)=-1
+    QuadVisibilityBitmap(1095)=-1
+    QuadVisibilityBitmap(1096)=-1
+    QuadVisibilityBitmap(1097)=-1
+    QuadVisibilityBitmap(1098)=-1
+    QuadVisibilityBitmap(1099)=-1
+    QuadVisibilityBitmap(1100)=-1
+    QuadVisibilityBitmap(1101)=-1
+    QuadVisibilityBitmap(1102)=-1
+    QuadVisibilityBitmap(1103)=-1
+    QuadVisibilityBitmap(1104)=-1
+    QuadVisibilityBitmap(1105)=-1
+    QuadVisibilityBitmap(1106)=-1
+    QuadVisibilityBitmap(1107)=-1
+    QuadVisibilityBitmap(1108)=-1
+    QuadVisibilityBitmap(1109)=-1
+    QuadVisibilityBitmap(1110)=-1
+    QuadVisibilityBitmap(1111)=-1
+    QuadVisibilityBitmap(1112)=-1
+    QuadVisibilityBitmap(1113)=-1
+    QuadVisibilityBitmap(1114)=-1
+    QuadVisibilityBitmap(1115)=-1
+    QuadVisibilityBitmap(1116)=-1
+    QuadVisibilityBitmap(1117)=-1
+    QuadVisibilityBitmap(1118)=-1
+    QuadVisibilityBitmap(1119)=-1
+    QuadVisibilityBitmap(1120)=-1
+    QuadVisibilityBitmap(1121)=-1
+    QuadVisibilityBitmap(1122)=-1
+    QuadVisibilityBitmap(1123)=-1
+    QuadVisibilityBitmap(1124)=-1
+    QuadVisibilityBitmap(1125)=-1
+    QuadVisibilityBitmap(1126)=-1
+    QuadVisibilityBitmap(1127)=-1
+    QuadVisibilityBitmap(1128)=-1
+    QuadVisibilityBitmap(1129)=-1
+    QuadVisibilityBitmap(1130)=-1
+    QuadVisibilityBitmap(1131)=-1
+    QuadVisibilityBitmap(1132)=-1
+    QuadVisibilityBitmap(1133)=-1
+    QuadVisibilityBitmap(1134)=-1
+    QuadVisibilityBitmap(1135)=-1
+    QuadVisibilityBitmap(1136)=-1
+    QuadVisibilityBitmap(1137)=-1
+    QuadVisibilityBitmap(1138)=-1
+    QuadVisibilityBitmap(1139)=-1
+    QuadVisibilityBitmap(1140)=-1
+    QuadVisibilityBitmap(1141)=-1
+    QuadVisibilityBitmap(1142)=-1
+    QuadVisibilityBitmap(1143)=-1
+    QuadVisibilityBitmap(1144)=-1
+    QuadVisibilityBitmap(1145)=-1
+    QuadVisibilityBitmap(1146)=-1
+    QuadVisibilityBitmap(1147)=-1
+    QuadVisibilityBitmap(1148)=-1
+    QuadVisibilityBitmap(1149)=-1
+    QuadVisibilityBitmap(1150)=-1
+    QuadVisibilityBitmap(1151)=-1
+    QuadVisibilityBitmap(1152)=-1
+    QuadVisibilityBitmap(1153)=-1
+    QuadVisibilityBitmap(1154)=-1
+    QuadVisibilityBitmap(1155)=-1
+    QuadVisibilityBitmap(1156)=-1
+    QuadVisibilityBitmap(1157)=-1
+    QuadVisibilityBitmap(1158)=-1
+    QuadVisibilityBitmap(1159)=-1
+    QuadVisibilityBitmap(1160)=-1
+    QuadVisibilityBitmap(1161)=-1
+    QuadVisibilityBitmap(1162)=-1
+    QuadVisibilityBitmap(1163)=-1
+    QuadVisibilityBitmap(1164)=-1
+    QuadVisibilityBitmap(1165)=-1
+    QuadVisibilityBitmap(1166)=-1
+    QuadVisibilityBitmap(1167)=-1
+    QuadVisibilityBitmap(1168)=-1
+    QuadVisibilityBitmap(1169)=-1
+    QuadVisibilityBitmap(1170)=-1
+    QuadVisibilityBitmap(1171)=-1
+    QuadVisibilityBitmap(1172)=-1
+    QuadVisibilityBitmap(1173)=-1
+    QuadVisibilityBitmap(1174)=-1
+    QuadVisibilityBitmap(1175)=-1
+    QuadVisibilityBitmap(1176)=-1
+    QuadVisibilityBitmap(1177)=-1
+    QuadVisibilityBitmap(1178)=-1
+    QuadVisibilityBitmap(1179)=-1
+    QuadVisibilityBitmap(1180)=-1
+    QuadVisibilityBitmap(1181)=-1
+    QuadVisibilityBitmap(1182)=-1
+    QuadVisibilityBitmap(1183)=-1
+    QuadVisibilityBitmap(1184)=-1
+    QuadVisibilityBitmap(1185)=-1
+    QuadVisibilityBitmap(1186)=-1
+    QuadVisibilityBitmap(1187)=-1
+    QuadVisibilityBitmap(1188)=-1
+    QuadVisibilityBitmap(1189)=-1
+    QuadVisibilityBitmap(1190)=-1
+    QuadVisibilityBitmap(1191)=-1
+    QuadVisibilityBitmap(1192)=-1
+    QuadVisibilityBitmap(1193)=-1
+    QuadVisibilityBitmap(1194)=-1
+    QuadVisibilityBitmap(1195)=-1
+    QuadVisibilityBitmap(1196)=-1
+    QuadVisibilityBitmap(1197)=-1
+    QuadVisibilityBitmap(1198)=-1
+    QuadVisibilityBitmap(1199)=-1
+    QuadVisibilityBitmap(1200)=-1
+    QuadVisibilityBitmap(1201)=-1
+    QuadVisibilityBitmap(1202)=-1
+    QuadVisibilityBitmap(1203)=-1
+    QuadVisibilityBitmap(1204)=-1
+    QuadVisibilityBitmap(1205)=-1
+    QuadVisibilityBitmap(1206)=-1
+    QuadVisibilityBitmap(1207)=-1
+    QuadVisibilityBitmap(1208)=-1
+    QuadVisibilityBitmap(1209)=-1
+    QuadVisibilityBitmap(1210)=-1
+    QuadVisibilityBitmap(1211)=-1
+    QuadVisibilityBitmap(1212)=-1
+    QuadVisibilityBitmap(1213)=-1
+    QuadVisibilityBitmap(1214)=-1
+    QuadVisibilityBitmap(1215)=-1
+    QuadVisibilityBitmap(1216)=-1
+    QuadVisibilityBitmap(1217)=-1
+    QuadVisibilityBitmap(1218)=-1
+    QuadVisibilityBitmap(1219)=-1
+    QuadVisibilityBitmap(1220)=-1
+    QuadVisibilityBitmap(1221)=-1
+    QuadVisibilityBitmap(1222)=-1
+    QuadVisibilityBitmap(1223)=-1
+    QuadVisibilityBitmap(1224)=-1
+    QuadVisibilityBitmap(1225)=-1
+    QuadVisibilityBitmap(1226)=-1
+    QuadVisibilityBitmap(1227)=-1
+    QuadVisibilityBitmap(1228)=-1
+    QuadVisibilityBitmap(1229)=-1
+    QuadVisibilityBitmap(1230)=-1
+    QuadVisibilityBitmap(1231)=-1
+    QuadVisibilityBitmap(1232)=-1
+    QuadVisibilityBitmap(1233)=-1
+    QuadVisibilityBitmap(1234)=-1
+    QuadVisibilityBitmap(1235)=-1
+    QuadVisibilityBitmap(1236)=-1
+    QuadVisibilityBitmap(1237)=-1
+    QuadVisibilityBitmap(1238)=-1
+    QuadVisibilityBitmap(1239)=-1
+    QuadVisibilityBitmap(1240)=-1
+    QuadVisibilityBitmap(1241)=-1
+    QuadVisibilityBitmap(1242)=-1
+    QuadVisibilityBitmap(1243)=-1
+    QuadVisibilityBitmap(1244)=-1
+    QuadVisibilityBitmap(1245)=-1
+    QuadVisibilityBitmap(1246)=-1
+    QuadVisibilityBitmap(1247)=-1
+    QuadVisibilityBitmap(1248)=-1
+    QuadVisibilityBitmap(1249)=-1
+    QuadVisibilityBitmap(1250)=-1
+    QuadVisibilityBitmap(1251)=-1
+    QuadVisibilityBitmap(1252)=-1
+    QuadVisibilityBitmap(1253)=-1
+    QuadVisibilityBitmap(1254)=-1
+    QuadVisibilityBitmap(1255)=-1
+    QuadVisibilityBitmap(1256)=-1
+    QuadVisibilityBitmap(1257)=-1
+    QuadVisibilityBitmap(1258)=-1
+    QuadVisibilityBitmap(1259)=-1
+    QuadVisibilityBitmap(1260)=-1
+    QuadVisibilityBitmap(1261)=-1
+    QuadVisibilityBitmap(1262)=-1
+    QuadVisibilityBitmap(1263)=-1
+    QuadVisibilityBitmap(1264)=-1
+    QuadVisibilityBitmap(1265)=-1
+    QuadVisibilityBitmap(1266)=-1
+    QuadVisibilityBitmap(1267)=-1
+    QuadVisibilityBitmap(1268)=-1
+    QuadVisibilityBitmap(1269)=-1
+    QuadVisibilityBitmap(1270)=-1
+    QuadVisibilityBitmap(1271)=-1
+    QuadVisibilityBitmap(1272)=-1
+    QuadVisibilityBitmap(1273)=-1
+    QuadVisibilityBitmap(1274)=-1
+    QuadVisibilityBitmap(1275)=-1
+    QuadVisibilityBitmap(1276)=-1
+    QuadVisibilityBitmap(1277)=-1
+    QuadVisibilityBitmap(1278)=-1
+    QuadVisibilityBitmap(1279)=-1
+    QuadVisibilityBitmap(1280)=-1
+    QuadVisibilityBitmap(1281)=-1
+    QuadVisibilityBitmap(1282)=-1
+    QuadVisibilityBitmap(1283)=-1
+    QuadVisibilityBitmap(1284)=-1
+    QuadVisibilityBitmap(1285)=-1
+    QuadVisibilityBitmap(1286)=-1
+    QuadVisibilityBitmap(1287)=-1
+    QuadVisibilityBitmap(1288)=-1
+    QuadVisibilityBitmap(1289)=-1
+    QuadVisibilityBitmap(1290)=-1
+    QuadVisibilityBitmap(1291)=-1
+    QuadVisibilityBitmap(1292)=-1
+    QuadVisibilityBitmap(1293)=-1
+    QuadVisibilityBitmap(1294)=-1
+    QuadVisibilityBitmap(1295)=-1
+    QuadVisibilityBitmap(1296)=-1
+    QuadVisibilityBitmap(1297)=-1
+    QuadVisibilityBitmap(1298)=-1
+    QuadVisibilityBitmap(1299)=-1
+    QuadVisibilityBitmap(1300)=-1
+    QuadVisibilityBitmap(1301)=-1
+    QuadVisibilityBitmap(1302)=-1
+    QuadVisibilityBitmap(1303)=-1
+    QuadVisibilityBitmap(1304)=-1
+    QuadVisibilityBitmap(1305)=-1
+    QuadVisibilityBitmap(1306)=-1
+    QuadVisibilityBitmap(1307)=-1
+    QuadVisibilityBitmap(1308)=-1
+    QuadVisibilityBitmap(1309)=-1
+    QuadVisibilityBitmap(1310)=-1
+    QuadVisibilityBitmap(1311)=-1
+    QuadVisibilityBitmap(1312)=-1
+    QuadVisibilityBitmap(1313)=-1
+    QuadVisibilityBitmap(1314)=-1
+    QuadVisibilityBitmap(1315)=-1
+    QuadVisibilityBitmap(1316)=-1
+    QuadVisibilityBitmap(1317)=-1
+    QuadVisibilityBitmap(1318)=-1
+    QuadVisibilityBitmap(1319)=-1
+    QuadVisibilityBitmap(1320)=-1
+    QuadVisibilityBitmap(1321)=-1
+    QuadVisibilityBitmap(1322)=-1
+    QuadVisibilityBitmap(1323)=-1
+    QuadVisibilityBitmap(1324)=-1
+    QuadVisibilityBitmap(1325)=-1
+    QuadVisibilityBitmap(1326)=-1
+    QuadVisibilityBitmap(1327)=-1
+    QuadVisibilityBitmap(1328)=-1
+    QuadVisibilityBitmap(1329)=-1
+    QuadVisibilityBitmap(1330)=-1
+    QuadVisibilityBitmap(1331)=-1
+    QuadVisibilityBitmap(1332)=-1
+    QuadVisibilityBitmap(1333)=-1
+    QuadVisibilityBitmap(1334)=-1
+    QuadVisibilityBitmap(1335)=-1
+    QuadVisibilityBitmap(1336)=-1
+    QuadVisibilityBitmap(1337)=-1
+    QuadVisibilityBitmap(1338)=-1
+    QuadVisibilityBitmap(1339)=-1
+    QuadVisibilityBitmap(1340)=-1
+    QuadVisibilityBitmap(1341)=-1
+    QuadVisibilityBitmap(1342)=-1
+    QuadVisibilityBitmap(1343)=-1
+    QuadVisibilityBitmap(1344)=-1
+    QuadVisibilityBitmap(1345)=-1
+    QuadVisibilityBitmap(1346)=-1
+    QuadVisibilityBitmap(1347)=-1
+    QuadVisibilityBitmap(1348)=-1
+    QuadVisibilityBitmap(1349)=-1
+    QuadVisibilityBitmap(1350)=-1
+    QuadVisibilityBitmap(1351)=-1
+    QuadVisibilityBitmap(1352)=-1
+    QuadVisibilityBitmap(1353)=-1
+    QuadVisibilityBitmap(1354)=-1
+    QuadVisibilityBitmap(1355)=-1
+    QuadVisibilityBitmap(1356)=-1
+    QuadVisibilityBitmap(1357)=-1
+    QuadVisibilityBitmap(1358)=-1
+    QuadVisibilityBitmap(1359)=-1
+    QuadVisibilityBitmap(1360)=-1
+    QuadVisibilityBitmap(1361)=-1
+    QuadVisibilityBitmap(1362)=-1
+    QuadVisibilityBitmap(1363)=-1
+    QuadVisibilityBitmap(1364)=-1
+    QuadVisibilityBitmap(1365)=-1
+    QuadVisibilityBitmap(1366)=-1
+    QuadVisibilityBitmap(1367)=-1
+    QuadVisibilityBitmap(1368)=-1
+    QuadVisibilityBitmap(1369)=-1
+    QuadVisibilityBitmap(1370)=-1
+    QuadVisibilityBitmap(1371)=-1
+    QuadVisibilityBitmap(1372)=-1
+    QuadVisibilityBitmap(1373)=-1
+    QuadVisibilityBitmap(1374)=-1
+    QuadVisibilityBitmap(1375)=-1
+    QuadVisibilityBitmap(1376)=-1
+    QuadVisibilityBitmap(1377)=-1
+    QuadVisibilityBitmap(1378)=-1
+    QuadVisibilityBitmap(1379)=-1
+    QuadVisibilityBitmap(1380)=-1
+    QuadVisibilityBitmap(1381)=-1
+    QuadVisibilityBitmap(1382)=-1
+    QuadVisibilityBitmap(1383)=-1
+    QuadVisibilityBitmap(1384)=-1
+    QuadVisibilityBitmap(1385)=-1
+    QuadVisibilityBitmap(1386)=-1
+    QuadVisibilityBitmap(1387)=-1
+    QuadVisibilityBitmap(1388)=-1
+    QuadVisibilityBitmap(1389)=-1
+    QuadVisibilityBitmap(1390)=-1
+    QuadVisibilityBitmap(1391)=-1
+    QuadVisibilityBitmap(1392)=-1
+    QuadVisibilityBitmap(1393)=-1
+    QuadVisibilityBitmap(1394)=-1
+    QuadVisibilityBitmap(1395)=-1
+    QuadVisibilityBitmap(1396)=-1
+    QuadVisibilityBitmap(1397)=-1
+    QuadVisibilityBitmap(1398)=-1
+    QuadVisibilityBitmap(1399)=-1
+    QuadVisibilityBitmap(1400)=-1
+    QuadVisibilityBitmap(1401)=-1
+    QuadVisibilityBitmap(1402)=-1
+    QuadVisibilityBitmap(1403)=-1
+    QuadVisibilityBitmap(1404)=-1
+    QuadVisibilityBitmap(1405)=-1
+    QuadVisibilityBitmap(1406)=-1
+    QuadVisibilityBitmap(1407)=-1
+    QuadVisibilityBitmap(1408)=-1
+    QuadVisibilityBitmap(1409)=-1
+    QuadVisibilityBitmap(1410)=-1
+    QuadVisibilityBitmap(1411)=-1
+    QuadVisibilityBitmap(1412)=-1
+    QuadVisibilityBitmap(1413)=-1
+    QuadVisibilityBitmap(1414)=-1
+    QuadVisibilityBitmap(1415)=-1
+    QuadVisibilityBitmap(1416)=-1
+    QuadVisibilityBitmap(1417)=-1
+    QuadVisibilityBitmap(1418)=-1
+    QuadVisibilityBitmap(1419)=-1
+    QuadVisibilityBitmap(1420)=-1
+    QuadVisibilityBitmap(1421)=-1
+    QuadVisibilityBitmap(1422)=-1
+    QuadVisibilityBitmap(1423)=-1
+    QuadVisibilityBitmap(1424)=-1
+    QuadVisibilityBitmap(1425)=-1
+    QuadVisibilityBitmap(1426)=-1
+    QuadVisibilityBitmap(1427)=-1
+    QuadVisibilityBitmap(1428)=-1
+    QuadVisibilityBitmap(1429)=-1
+    QuadVisibilityBitmap(1430)=-1
+    QuadVisibilityBitmap(1431)=-1
+    QuadVisibilityBitmap(1432)=-1
+    QuadVisibilityBitmap(1433)=-1
+    QuadVisibilityBitmap(1434)=-1
+    QuadVisibilityBitmap(1435)=-1
+    QuadVisibilityBitmap(1436)=-1
+    QuadVisibilityBitmap(1437)=-1
+    QuadVisibilityBitmap(1438)=-1
+    QuadVisibilityBitmap(1439)=-1
+    QuadVisibilityBitmap(1440)=-1
+    QuadVisibilityBitmap(1441)=-1
+    QuadVisibilityBitmap(1442)=-1
+    QuadVisibilityBitmap(1443)=-1
+    QuadVisibilityBitmap(1444)=-1
+    QuadVisibilityBitmap(1445)=-1
+    QuadVisibilityBitmap(1446)=-1
+    QuadVisibilityBitmap(1447)=-1
+    QuadVisibilityBitmap(1448)=-1
+    QuadVisibilityBitmap(1449)=-1
+    QuadVisibilityBitmap(1450)=-1
+    QuadVisibilityBitmap(1451)=-1
+    QuadVisibilityBitmap(1452)=-1
+    QuadVisibilityBitmap(1453)=-1
+    QuadVisibilityBitmap(1454)=-1
+    QuadVisibilityBitmap(1455)=-1
+    QuadVisibilityBitmap(1456)=-1
+    QuadVisibilityBitmap(1457)=-1
+    QuadVisibilityBitmap(1458)=-1
+    QuadVisibilityBitmap(1459)=-1
+    QuadVisibilityBitmap(1460)=-1
+    QuadVisibilityBitmap(1461)=-1
+    QuadVisibilityBitmap(1462)=-1
+    QuadVisibilityBitmap(1463)=-1
+    QuadVisibilityBitmap(1464)=-1
+    QuadVisibilityBitmap(1465)=-1
+    QuadVisibilityBitmap(1466)=-1
+    QuadVisibilityBitmap(1467)=-1
+    QuadVisibilityBitmap(1468)=-1
+    QuadVisibilityBitmap(1469)=-1
+    QuadVisibilityBitmap(1470)=-1
+    QuadVisibilityBitmap(1471)=-1
+    QuadVisibilityBitmap(1472)=-1
+    QuadVisibilityBitmap(1473)=-1
+    QuadVisibilityBitmap(1474)=-1
+    QuadVisibilityBitmap(1475)=-1
+    QuadVisibilityBitmap(1476)=-1
+    QuadVisibilityBitmap(1477)=-1
+    QuadVisibilityBitmap(1478)=-1
+    QuadVisibilityBitmap(1479)=-1
+    QuadVisibilityBitmap(1480)=-1
+    QuadVisibilityBitmap(1481)=-1
+    QuadVisibilityBitmap(1482)=-1
+    QuadVisibilityBitmap(1483)=-1
+    QuadVisibilityBitmap(1484)=-1
+    QuadVisibilityBitmap(1485)=-1
+    QuadVisibilityBitmap(1486)=-1
+    QuadVisibilityBitmap(1487)=-1
+    QuadVisibilityBitmap(1488)=-1
+    QuadVisibilityBitmap(1489)=-1
+    QuadVisibilityBitmap(1490)=-1
+    QuadVisibilityBitmap(1491)=-1
+    QuadVisibilityBitmap(1492)=-1
+    QuadVisibilityBitmap(1493)=-1
+    QuadVisibilityBitmap(1494)=-1
+    QuadVisibilityBitmap(1495)=-1
+    QuadVisibilityBitmap(1496)=-1
+    QuadVisibilityBitmap(1497)=-1
+    QuadVisibilityBitmap(1498)=-1
+    QuadVisibilityBitmap(1499)=-1
+    QuadVisibilityBitmap(1500)=-1
+    QuadVisibilityBitmap(1501)=-1
+    QuadVisibilityBitmap(1502)=-1
+    QuadVisibilityBitmap(1503)=-1
+    QuadVisibilityBitmap(1504)=-1
+    QuadVisibilityBitmap(1505)=-1
+    QuadVisibilityBitmap(1506)=-1
+    QuadVisibilityBitmap(1507)=-1
+    QuadVisibilityBitmap(1508)=-1
+    QuadVisibilityBitmap(1509)=-1
+    QuadVisibilityBitmap(1510)=-1
+    QuadVisibilityBitmap(1511)=-1
+    QuadVisibilityBitmap(1512)=-1
+    QuadVisibilityBitmap(1513)=-1
+    QuadVisibilityBitmap(1514)=-1
+    QuadVisibilityBitmap(1515)=-1
+    QuadVisibilityBitmap(1516)=-1
+    QuadVisibilityBitmap(1517)=-1
+    QuadVisibilityBitmap(1518)=-1
+    QuadVisibilityBitmap(1519)=-1
+    QuadVisibilityBitmap(1520)=-1
+    QuadVisibilityBitmap(1521)=-1
+    QuadVisibilityBitmap(1522)=-1
+    QuadVisibilityBitmap(1523)=-1
+    QuadVisibilityBitmap(1524)=-1
+    QuadVisibilityBitmap(1525)=-1
+    QuadVisibilityBitmap(1526)=-1
+    QuadVisibilityBitmap(1527)=-1
+    QuadVisibilityBitmap(1528)=-1
+    QuadVisibilityBitmap(1529)=-1
+    QuadVisibilityBitmap(1530)=-1
+    QuadVisibilityBitmap(1531)=-1
+    QuadVisibilityBitmap(1532)=-1
+    QuadVisibilityBitmap(1533)=-1
+    QuadVisibilityBitmap(1534)=-1
+    QuadVisibilityBitmap(1535)=-1
+    QuadVisibilityBitmap(1536)=-1
+    QuadVisibilityBitmap(1537)=-1
+    QuadVisibilityBitmap(1538)=-1
+    QuadVisibilityBitmap(1539)=-1
+    QuadVisibilityBitmap(1540)=-1
+    QuadVisibilityBitmap(1541)=-1
+    QuadVisibilityBitmap(1542)=-1
+    QuadVisibilityBitmap(1543)=-1
+    QuadVisibilityBitmap(1544)=-1
+    QuadVisibilityBitmap(1545)=-1
+    QuadVisibilityBitmap(1546)=-1
+    QuadVisibilityBitmap(1547)=-1
+    QuadVisibilityBitmap(1548)=-1
+    QuadVisibilityBitmap(1549)=-1
+    QuadVisibilityBitmap(1550)=-1
+    QuadVisibilityBitmap(1551)=-1
+    QuadVisibilityBitmap(1552)=-1
+    QuadVisibilityBitmap(1553)=-1
+    QuadVisibilityBitmap(1554)=-1
+    QuadVisibilityBitmap(1555)=-1
+    QuadVisibilityBitmap(1556)=-1
+    QuadVisibilityBitmap(1557)=-1
+    QuadVisibilityBitmap(1558)=-1
+    QuadVisibilityBitmap(1559)=-1
+    QuadVisibilityBitmap(1560)=-1
+    QuadVisibilityBitmap(1561)=-1
+    QuadVisibilityBitmap(1562)=-1
+    QuadVisibilityBitmap(1563)=-1
+    QuadVisibilityBitmap(1564)=-1
+    QuadVisibilityBitmap(1565)=-1
+    QuadVisibilityBitmap(1566)=-1
+    QuadVisibilityBitmap(1567)=-1
+    QuadVisibilityBitmap(1568)=-1
+    QuadVisibilityBitmap(1569)=-1
+    QuadVisibilityBitmap(1570)=-1
+    QuadVisibilityBitmap(1571)=-1
+    QuadVisibilityBitmap(1572)=-1
+    QuadVisibilityBitmap(1573)=-1
+    QuadVisibilityBitmap(1574)=-1
+    QuadVisibilityBitmap(1575)=-1
+    QuadVisibilityBitmap(1576)=-1
+    QuadVisibilityBitmap(1577)=-1
+    QuadVisibilityBitmap(1578)=-1
+    QuadVisibilityBitmap(1579)=-1
+    QuadVisibilityBitmap(1580)=-1
+    QuadVisibilityBitmap(1581)=-1
+    QuadVisibilityBitmap(1582)=-1
+    QuadVisibilityBitmap(1583)=-1
+    QuadVisibilityBitmap(1584)=-1
+    QuadVisibilityBitmap(1585)=-1
+    QuadVisibilityBitmap(1586)=-1
+    QuadVisibilityBitmap(1587)=-1
+    QuadVisibilityBitmap(1588)=-1
+    QuadVisibilityBitmap(1589)=-1
+    QuadVisibilityBitmap(1590)=-1
+    QuadVisibilityBitmap(1591)=-1
+    QuadVisibilityBitmap(1592)=-1
+    QuadVisibilityBitmap(1593)=-1
+    QuadVisibilityBitmap(1594)=-1
+    QuadVisibilityBitmap(1595)=-1
+    QuadVisibilityBitmap(1596)=-1
+    QuadVisibilityBitmap(1597)=-1
+    QuadVisibilityBitmap(1598)=-1
+    QuadVisibilityBitmap(1599)=-1
+    QuadVisibilityBitmap(1600)=-1
+    QuadVisibilityBitmap(1601)=-1
+    QuadVisibilityBitmap(1602)=-1
+    QuadVisibilityBitmap(1603)=-1
+    QuadVisibilityBitmap(1604)=-1
+    QuadVisibilityBitmap(1605)=-1
+    QuadVisibilityBitmap(1606)=-1
+    QuadVisibilityBitmap(1607)=-1
+    QuadVisibilityBitmap(1608)=-1
+    QuadVisibilityBitmap(1609)=-1
+    QuadVisibilityBitmap(1610)=-1
+    QuadVisibilityBitmap(1611)=-1
+    QuadVisibilityBitmap(1612)=-1
+    QuadVisibilityBitmap(1613)=-1
+    QuadVisibilityBitmap(1614)=-1
+    QuadVisibilityBitmap(1615)=-1
+    QuadVisibilityBitmap(1616)=-1
+    QuadVisibilityBitmap(1617)=-1
+    QuadVisibilityBitmap(1618)=-1
+    QuadVisibilityBitmap(1619)=-1
+    QuadVisibilityBitmap(1620)=-1
+    QuadVisibilityBitmap(1621)=-1
+    QuadVisibilityBitmap(1622)=-1
+    QuadVisibilityBitmap(1623)=-1
+    QuadVisibilityBitmap(1624)=-1
+    QuadVisibilityBitmap(1625)=-1
+    QuadVisibilityBitmap(1626)=-1
+    QuadVisibilityBitmap(1627)=-1
+    QuadVisibilityBitmap(1628)=-1
+    QuadVisibilityBitmap(1629)=-1
+    QuadVisibilityBitmap(1630)=-1
+    QuadVisibilityBitmap(1631)=-1
+    QuadVisibilityBitmap(1632)=-1
+    QuadVisibilityBitmap(1633)=-1
+    QuadVisibilityBitmap(1634)=-1
+    QuadVisibilityBitmap(1635)=-1
+    QuadVisibilityBitmap(1636)=-1
+    QuadVisibilityBitmap(1637)=-1
+    QuadVisibilityBitmap(1638)=-1
+    QuadVisibilityBitmap(1639)=-1
+    QuadVisibilityBitmap(1640)=-1
+    QuadVisibilityBitmap(1641)=-1
+    QuadVisibilityBitmap(1642)=-1
+    QuadVisibilityBitmap(1643)=-1
+    QuadVisibilityBitmap(1644)=-1
+    QuadVisibilityBitmap(1645)=-1
+    QuadVisibilityBitmap(1646)=-1
+    QuadVisibilityBitmap(1647)=-1
+    QuadVisibilityBitmap(1648)=-1
+    QuadVisibilityBitmap(1649)=-1
+    QuadVisibilityBitmap(1650)=-1
+    QuadVisibilityBitmap(1651)=-1
+    QuadVisibilityBitmap(1652)=-1
+    QuadVisibilityBitmap(1653)=-1
+    QuadVisibilityBitmap(1654)=-1
+    QuadVisibilityBitmap(1655)=-1
+    QuadVisibilityBitmap(1656)=-1
+    QuadVisibilityBitmap(1657)=-1
+    QuadVisibilityBitmap(1658)=-1
+    QuadVisibilityBitmap(1659)=-1
+    QuadVisibilityBitmap(1660)=-1
+    QuadVisibilityBitmap(1661)=-1
+    QuadVisibilityBitmap(1662)=-1
+    QuadVisibilityBitmap(1663)=-1
+    QuadVisibilityBitmap(1664)=-1
+    QuadVisibilityBitmap(1665)=-1
+    QuadVisibilityBitmap(1666)=-1
+    QuadVisibilityBitmap(1667)=-1
+    QuadVisibilityBitmap(1668)=-1
+    QuadVisibilityBitmap(1669)=-1
+    QuadVisibilityBitmap(1670)=-1
+    QuadVisibilityBitmap(1671)=-1
+    QuadVisibilityBitmap(1672)=-1
+    QuadVisibilityBitmap(1673)=-1
+    QuadVisibilityBitmap(1674)=-1
+    QuadVisibilityBitmap(1675)=-1
+    QuadVisibilityBitmap(1676)=-1
+    QuadVisibilityBitmap(1677)=-1
+    QuadVisibilityBitmap(1678)=-1
+    QuadVisibilityBitmap(1679)=-1
+    QuadVisibilityBitmap(1680)=-1
+    QuadVisibilityBitmap(1681)=-1
+    QuadVisibilityBitmap(1682)=-1
+    QuadVisibilityBitmap(1683)=-1
+    QuadVisibilityBitmap(1684)=-1
+    QuadVisibilityBitmap(1685)=-1
+    QuadVisibilityBitmap(1686)=-1
+    QuadVisibilityBitmap(1687)=-1
+    QuadVisibilityBitmap(1688)=-1
+    QuadVisibilityBitmap(1689)=-1
+    QuadVisibilityBitmap(1690)=-1
+    QuadVisibilityBitmap(1691)=-1
+    QuadVisibilityBitmap(1692)=-1
+    QuadVisibilityBitmap(1693)=-1
+    QuadVisibilityBitmap(1694)=-1
+    QuadVisibilityBitmap(1695)=-1
+    QuadVisibilityBitmap(1696)=-1
+    QuadVisibilityBitmap(1697)=-1
+    QuadVisibilityBitmap(1698)=-1
+    QuadVisibilityBitmap(1699)=-1
+    QuadVisibilityBitmap(1700)=-1
+    QuadVisibilityBitmap(1701)=-1
+    QuadVisibilityBitmap(1702)=-1
+    QuadVisibilityBitmap(1703)=-1
+    QuadVisibilityBitmap(1704)=-1
+    QuadVisibilityBitmap(1705)=-1
+    QuadVisibilityBitmap(1706)=-1
+    QuadVisibilityBitmap(1707)=-1
+    QuadVisibilityBitmap(1708)=-1
+    QuadVisibilityBitmap(1709)=-1
+    QuadVisibilityBitmap(1710)=-1
+    QuadVisibilityBitmap(1711)=-1
+    QuadVisibilityBitmap(1712)=-1
+    QuadVisibilityBitmap(1713)=-1
+    QuadVisibilityBitmap(1714)=-1
+    QuadVisibilityBitmap(1715)=-1
+    QuadVisibilityBitmap(1716)=-1
+    QuadVisibilityBitmap(1717)=-1
+    QuadVisibilityBitmap(1718)=-1
+    QuadVisibilityBitmap(1719)=-1
+    QuadVisibilityBitmap(1720)=-1
+    QuadVisibilityBitmap(1721)=-1
+    QuadVisibilityBitmap(1722)=-1
+    QuadVisibilityBitmap(1723)=-1
+    QuadVisibilityBitmap(1724)=-1
+    QuadVisibilityBitmap(1725)=-1
+    QuadVisibilityBitmap(1726)=-1
+    QuadVisibilityBitmap(1727)=-1
+    QuadVisibilityBitmap(1728)=-1
+    QuadVisibilityBitmap(1729)=-1
+    QuadVisibilityBitmap(1730)=-1
+    QuadVisibilityBitmap(1731)=-1
+    QuadVisibilityBitmap(1732)=-1
+    QuadVisibilityBitmap(1733)=-1
+    QuadVisibilityBitmap(1734)=-1
+    QuadVisibilityBitmap(1735)=-1
+    QuadVisibilityBitmap(1736)=-1
+    QuadVisibilityBitmap(1737)=-1
+    QuadVisibilityBitmap(1738)=-1
+    QuadVisibilityBitmap(1739)=-1
+    QuadVisibilityBitmap(1740)=-1
+    QuadVisibilityBitmap(1741)=-1
+    QuadVisibilityBitmap(1742)=-1
+    QuadVisibilityBitmap(1743)=-1
+    QuadVisibilityBitmap(1744)=-1
+    QuadVisibilityBitmap(1745)=-1
+    QuadVisibilityBitmap(1746)=-1
+    QuadVisibilityBitmap(1747)=-1
+    QuadVisibilityBitmap(1748)=-1
+    QuadVisibilityBitmap(1749)=-1
+    QuadVisibilityBitmap(1750)=-1
+    QuadVisibilityBitmap(1751)=-1
+    QuadVisibilityBitmap(1752)=-1
+    QuadVisibilityBitmap(1753)=-1
+    QuadVisibilityBitmap(1754)=-1
+    QuadVisibilityBitmap(1755)=-1
+    QuadVisibilityBitmap(1756)=-1
+    QuadVisibilityBitmap(1757)=-1
+    QuadVisibilityBitmap(1758)=-1
+    QuadVisibilityBitmap(1759)=-1
+    QuadVisibilityBitmap(1760)=-1
+    QuadVisibilityBitmap(1761)=-1
+    QuadVisibilityBitmap(1762)=-1
+    QuadVisibilityBitmap(1763)=-1
+    QuadVisibilityBitmap(1764)=-1
+    QuadVisibilityBitmap(1765)=-1
+    QuadVisibilityBitmap(1766)=-1
+    QuadVisibilityBitmap(1767)=-1
+    QuadVisibilityBitmap(1768)=-1
+    QuadVisibilityBitmap(1769)=-1
+    QuadVisibilityBitmap(1770)=-1
+    QuadVisibilityBitmap(1771)=-1
+    QuadVisibilityBitmap(1772)=-1
+    QuadVisibilityBitmap(1773)=-1
+    QuadVisibilityBitmap(1774)=-1
+    QuadVisibilityBitmap(1775)=-1
+    QuadVisibilityBitmap(1776)=-1
+    QuadVisibilityBitmap(1777)=-1
+    QuadVisibilityBitmap(1778)=-1
+    QuadVisibilityBitmap(1779)=-1
+    QuadVisibilityBitmap(1780)=-1
+    QuadVisibilityBitmap(1781)=-1
+    QuadVisibilityBitmap(1782)=-1
+    QuadVisibilityBitmap(1783)=-1
+    QuadVisibilityBitmap(1784)=-1
+    QuadVisibilityBitmap(1785)=-1
+    QuadVisibilityBitmap(1786)=-1
+    QuadVisibilityBitmap(1787)=-1
+    QuadVisibilityBitmap(1788)=-1
+    QuadVisibilityBitmap(1789)=-1
+    QuadVisibilityBitmap(1790)=-1
+    QuadVisibilityBitmap(1791)=-1
+    QuadVisibilityBitmap(1792)=-1
+    QuadVisibilityBitmap(1793)=-1
+    QuadVisibilityBitmap(1794)=-1
+    QuadVisibilityBitmap(1795)=-1
+    QuadVisibilityBitmap(1796)=-1
+    QuadVisibilityBitmap(1797)=-1
+    QuadVisibilityBitmap(1798)=-1
+    QuadVisibilityBitmap(1799)=-1
+    QuadVisibilityBitmap(1800)=-1
+    QuadVisibilityBitmap(1801)=-1
+    QuadVisibilityBitmap(1802)=-1
+    QuadVisibilityBitmap(1803)=-1
+    QuadVisibilityBitmap(1804)=-1
+    QuadVisibilityBitmap(1805)=-1
+    QuadVisibilityBitmap(1806)=-1
+    QuadVisibilityBitmap(1807)=-1
+    QuadVisibilityBitmap(1808)=-1
+    QuadVisibilityBitmap(1809)=-1
+    QuadVisibilityBitmap(1810)=-1
+    QuadVisibilityBitmap(1811)=-1
+    QuadVisibilityBitmap(1812)=-1
+    QuadVisibilityBitmap(1813)=-1
+    QuadVisibilityBitmap(1814)=-1
+    QuadVisibilityBitmap(1815)=-1
+    QuadVisibilityBitmap(1816)=-1
+    QuadVisibilityBitmap(1817)=-1
+    QuadVisibilityBitmap(1818)=-1
+    QuadVisibilityBitmap(1819)=-1
+    QuadVisibilityBitmap(1820)=-1
+    QuadVisibilityBitmap(1821)=-1
+    QuadVisibilityBitmap(1822)=-1
+    QuadVisibilityBitmap(1823)=-1
+    QuadVisibilityBitmap(1824)=-1
+    QuadVisibilityBitmap(1825)=-1
+    QuadVisibilityBitmap(1826)=-1
+    QuadVisibilityBitmap(1827)=-1
+    QuadVisibilityBitmap(1828)=-1
+    QuadVisibilityBitmap(1829)=-1
+    QuadVisibilityBitmap(1830)=-1
+    QuadVisibilityBitmap(1831)=-1
+    QuadVisibilityBitmap(1832)=-1
+    QuadVisibilityBitmap(1833)=-1
+    QuadVisibilityBitmap(1834)=-1
+    QuadVisibilityBitmap(1835)=-1
+    QuadVisibilityBitmap(1836)=-1
+    QuadVisibilityBitmap(1837)=-1
+    QuadVisibilityBitmap(1838)=-1
+    QuadVisibilityBitmap(1839)=-1
+    QuadVisibilityBitmap(1840)=-1
+    QuadVisibilityBitmap(1841)=-1
+    QuadVisibilityBitmap(1842)=-1
+    QuadVisibilityBitmap(1843)=-1
+    QuadVisibilityBitmap(1844)=-1
+    QuadVisibilityBitmap(1845)=-1
+    QuadVisibilityBitmap(1846)=-1
+    QuadVisibilityBitmap(1847)=-1
+    QuadVisibilityBitmap(1848)=-1
+    QuadVisibilityBitmap(1849)=-1
+    QuadVisibilityBitmap(1850)=-1
+    QuadVisibilityBitmap(1851)=-1
+    QuadVisibilityBitmap(1852)=-1
+    QuadVisibilityBitmap(1853)=-1
+    QuadVisibilityBitmap(1854)=-1
+    QuadVisibilityBitmap(1855)=-1
+    QuadVisibilityBitmap(1856)=-1
+    QuadVisibilityBitmap(1857)=-1
+    QuadVisibilityBitmap(1858)=-1
+    QuadVisibilityBitmap(1859)=-1
+    QuadVisibilityBitmap(1860)=-1
+    QuadVisibilityBitmap(1861)=-1
+    QuadVisibilityBitmap(1862)=-1
+    QuadVisibilityBitmap(1863)=-1
+    QuadVisibilityBitmap(1864)=-1
+    QuadVisibilityBitmap(1865)=-1
+    QuadVisibilityBitmap(1866)=-1
+    QuadVisibilityBitmap(1867)=-1
+    QuadVisibilityBitmap(1868)=-1
+    QuadVisibilityBitmap(1869)=-1
+    QuadVisibilityBitmap(1870)=-1
+    QuadVisibilityBitmap(1871)=-1
+    QuadVisibilityBitmap(1872)=-1
+    QuadVisibilityBitmap(1873)=-1
+    QuadVisibilityBitmap(1874)=-1
+    QuadVisibilityBitmap(1875)=-1
+    QuadVisibilityBitmap(1876)=-1
+    QuadVisibilityBitmap(1877)=-1
+    QuadVisibilityBitmap(1878)=-1
+    QuadVisibilityBitmap(1879)=-1
+    QuadVisibilityBitmap(1880)=-1
+    QuadVisibilityBitmap(1881)=-1
+    QuadVisibilityBitmap(1882)=-1
+    QuadVisibilityBitmap(1883)=-1
+    QuadVisibilityBitmap(1884)=-1
+    QuadVisibilityBitmap(1885)=-1
+    QuadVisibilityBitmap(1886)=-1
+    QuadVisibilityBitmap(1887)=-1
+    QuadVisibilityBitmap(1888)=-1
+    QuadVisibilityBitmap(1889)=-1
+    QuadVisibilityBitmap(1890)=-1
+    QuadVisibilityBitmap(1891)=-1
+    QuadVisibilityBitmap(1892)=-1
+    QuadVisibilityBitmap(1893)=-1
+    QuadVisibilityBitmap(1894)=-1
+    QuadVisibilityBitmap(1895)=-1
+    QuadVisibilityBitmap(1896)=-1
+    QuadVisibilityBitmap(1897)=-1
+    QuadVisibilityBitmap(1898)=-1
+    QuadVisibilityBitmap(1899)=-1
+    QuadVisibilityBitmap(1900)=-1
+    QuadVisibilityBitmap(1901)=-1
+    QuadVisibilityBitmap(1902)=-1
+    QuadVisibilityBitmap(1903)=-1
+    QuadVisibilityBitmap(1904)=-1
+    QuadVisibilityBitmap(1905)=-1
+    QuadVisibilityBitmap(1906)=-1
+    QuadVisibilityBitmap(1907)=-1
+    QuadVisibilityBitmap(1908)=-1
+    QuadVisibilityBitmap(1909)=-1
+    QuadVisibilityBitmap(1910)=-1
+    QuadVisibilityBitmap(1911)=-1
+    QuadVisibilityBitmap(1912)=-1
+    QuadVisibilityBitmap(1913)=-1
+    QuadVisibilityBitmap(1914)=-1
+    QuadVisibilityBitmap(1915)=-1
+    QuadVisibilityBitmap(1916)=-1
+    QuadVisibilityBitmap(1917)=-1
+    QuadVisibilityBitmap(1918)=-1
+    QuadVisibilityBitmap(1919)=-1
+    QuadVisibilityBitmap(1920)=-1
+    QuadVisibilityBitmap(1921)=-1
+    QuadVisibilityBitmap(1922)=-1
+    QuadVisibilityBitmap(1923)=-1
+    QuadVisibilityBitmap(1924)=-1
+    QuadVisibilityBitmap(1925)=-1
+    QuadVisibilityBitmap(1926)=-1
+    QuadVisibilityBitmap(1927)=-1
+    QuadVisibilityBitmap(1928)=-1
+    QuadVisibilityBitmap(1929)=-1
+    QuadVisibilityBitmap(1930)=-1
+    QuadVisibilityBitmap(1931)=-1
+    QuadVisibilityBitmap(1932)=-1
+    QuadVisibilityBitmap(1933)=-1
+    QuadVisibilityBitmap(1934)=-1
+    QuadVisibilityBitmap(1935)=-1
+    QuadVisibilityBitmap(1936)=-1
+    QuadVisibilityBitmap(1937)=-1
+    QuadVisibilityBitmap(1938)=-1
+    QuadVisibilityBitmap(1939)=-1
+    QuadVisibilityBitmap(1940)=-1
+    QuadVisibilityBitmap(1941)=-1
+    QuadVisibilityBitmap(1942)=-1
+    QuadVisibilityBitmap(1943)=-1
+    QuadVisibilityBitmap(1944)=-1
+    QuadVisibilityBitmap(1945)=-1
+    QuadVisibilityBitmap(1946)=-1
+    QuadVisibilityBitmap(1947)=-1
+    QuadVisibilityBitmap(1948)=-1
+    QuadVisibilityBitmap(1949)=-1
+    QuadVisibilityBitmap(1950)=-1
+    QuadVisibilityBitmap(1951)=-1
+    QuadVisibilityBitmap(1952)=-1
+    QuadVisibilityBitmap(1953)=-1
+    QuadVisibilityBitmap(1954)=-1
+    QuadVisibilityBitmap(1955)=-1
+    QuadVisibilityBitmap(1956)=-1
+    QuadVisibilityBitmap(1957)=-1
+    QuadVisibilityBitmap(1958)=-1
+    QuadVisibilityBitmap(1959)=-1
+    QuadVisibilityBitmap(1960)=-1
+    QuadVisibilityBitmap(1961)=-1
+    QuadVisibilityBitmap(1962)=-1
+    QuadVisibilityBitmap(1963)=-1
+    QuadVisibilityBitmap(1964)=-1
+    QuadVisibilityBitmap(1965)=-1
+    QuadVisibilityBitmap(1966)=-1
+    QuadVisibilityBitmap(1967)=-1
+    QuadVisibilityBitmap(1968)=-1
+    QuadVisibilityBitmap(1969)=-1
+    QuadVisibilityBitmap(1970)=-1
+    QuadVisibilityBitmap(1971)=-1
+    QuadVisibilityBitmap(1972)=-1
+    QuadVisibilityBitmap(1973)=-1
+    QuadVisibilityBitmap(1974)=-1
+    QuadVisibilityBitmap(1975)=-1
+    QuadVisibilityBitmap(1976)=-1
+    QuadVisibilityBitmap(1977)=-1
+    QuadVisibilityBitmap(1978)=-1
+    QuadVisibilityBitmap(1979)=-1
+    QuadVisibilityBitmap(1980)=-1
+    QuadVisibilityBitmap(1981)=-1
+    QuadVisibilityBitmap(1982)=-1
+    QuadVisibilityBitmap(1983)=-1
+    QuadVisibilityBitmap(1984)=-1
+    QuadVisibilityBitmap(1985)=-1
+    QuadVisibilityBitmap(1986)=-1
+    QuadVisibilityBitmap(1987)=-1
+    QuadVisibilityBitmap(1988)=-1
+    QuadVisibilityBitmap(1989)=-1
+    QuadVisibilityBitmap(1990)=-1
+    QuadVisibilityBitmap(1991)=-1
+    QuadVisibilityBitmap(1992)=-1
+    QuadVisibilityBitmap(1993)=-1
+    QuadVisibilityBitmap(1994)=-1
+    QuadVisibilityBitmap(1995)=-1
+    QuadVisibilityBitmap(1996)=-1
+    QuadVisibilityBitmap(1997)=-1
+    QuadVisibilityBitmap(1998)=-1
+    QuadVisibilityBitmap(1999)=-1
+    QuadVisibilityBitmap(2000)=-1
+    QuadVisibilityBitmap(2001)=-1
+    QuadVisibilityBitmap(2002)=-1
+    QuadVisibilityBitmap(2003)=-1
+    QuadVisibilityBitmap(2004)=-1
+    QuadVisibilityBitmap(2005)=-1
+    QuadVisibilityBitmap(2006)=-1
+    QuadVisibilityBitmap(2007)=-1
+    QuadVisibilityBitmap(2008)=-1
+    QuadVisibilityBitmap(2009)=-1
+    QuadVisibilityBitmap(2010)=-1
+    QuadVisibilityBitmap(2011)=-1
+    QuadVisibilityBitmap(2012)=-1
+    QuadVisibilityBitmap(2013)=-1
+    QuadVisibilityBitmap(2014)=-1
+    QuadVisibilityBitmap(2015)=-1
+    QuadVisibilityBitmap(2016)=-1
+    QuadVisibilityBitmap(2017)=-1
+    QuadVisibilityBitmap(2018)=-1
+    QuadVisibilityBitmap(2019)=-1
+    QuadVisibilityBitmap(2020)=-1
+    QuadVisibilityBitmap(2021)=-1
+    QuadVisibilityBitmap(2022)=-1
+    QuadVisibilityBitmap(2023)=-1
+    QuadVisibilityBitmap(2024)=-1
+    QuadVisibilityBitmap(2025)=-1
+    QuadVisibilityBitmap(2026)=-1
+    QuadVisibilityBitmap(2027)=-1
+    QuadVisibilityBitmap(2028)=-1
+    QuadVisibilityBitmap(2029)=-1
+    QuadVisibilityBitmap(2030)=-1
+    QuadVisibilityBitmap(2031)=-1
+    QuadVisibilityBitmap(2032)=-1
+    QuadVisibilityBitmap(2033)=-1
+    QuadVisibilityBitmap(2034)=-1
+    QuadVisibilityBitmap(2035)=-1
+    QuadVisibilityBitmap(2036)=-1
+    QuadVisibilityBitmap(2037)=-1
+    QuadVisibilityBitmap(2038)=-1
+    QuadVisibilityBitmap(2039)=-1
+    QuadVisibilityBitmap(2040)=-1
+    QuadVisibilityBitmap(2041)=-1
+    QuadVisibilityBitmap(2042)=-1
+    QuadVisibilityBitmap(2043)=-1
+    QuadVisibilityBitmap(2044)=-1
+    QuadVisibilityBitmap(2045)=-1
+    QuadVisibilityBitmap(2046)=-1
+    QuadVisibilityBitmap(2047)=-1
+    Location=(X=-16384.000000,Y=-147456.000000,Z=160.651300)
+    DrawScale=10.000000
+    GeneratedSectorCounter=256
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor11
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-19435.318400,Y=-132324.671900,Z=-2254.022700)
+    SwayRotationOrig=(Yaw=-4712)
+    DrawScale=0.650000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor197
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_st3h'
+    Location=(X=-21329.107400,Y=-131978.937500,Z=-1004.344500)
+    SwayRotationOrig=(Yaw=-30160)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor196
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_st4h'
+    Location=(X=-21379.388700,Y=-132160.562500,Z=-1020.283400)
+    SwayRotationOrig=(Yaw=-20568)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor194
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone01'
+    Location=(X=-22676.570300,Y=-131361.046900,Z=-697.056300)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor82
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-3007.895300,Y=-137242.421900,Z=-1942.439500)
+    SwayRotationOrig=(Yaw=-19168)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor137
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-13162.280300,Y=-142332.890600,Z=-8.980800)
+    SwayRotationOrig=(Yaw=5632)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor54
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree03'
+    Location=(X=-10474.598600,Y=-135133.015600,Z=-2707.459500)
+    SwayRotationOrig=(Yaw=15608)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor52
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree03'
+    Location=(X=-10216.937500,Y=-135416.625000,Z=-2706.304900)
+    SwayRotationOrig=(Yaw=4048)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor53
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree03'
+    Location=(X=-9549.025400,Y=-135954.468800,Z=-2653.873500)
+    SwayRotationOrig=(Yaw=-3560)
+    DrawScale=0.690000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor48
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-885.212300,Y=-134172.687500,Z=-3049.179200)
+    SwayRotationOrig=(Yaw=-21248)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor64
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone01'
+    Location=(X=-2260.614500,Y=-136151.171900,Z=-2627.078600)
+    SwayRotationOrig=(Yaw=-6632)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor39
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone09'
+    Location=(X=-3734.891800,Y=-135782.390600,Z=-2626.769800)
+    SwayRotationOrig=(Pitch=1608,Yaw=-12576)
+    DrawScale=1.100000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor220
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock07'
+    Location=(X=-18788.591800,Y=-134941.093800,Z=-1928.707600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor208
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone07'
+    Location=(X=-23751.119100,Y=-132369.406300,Z=-736.770800)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor200
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone04'
+    Location=(X=-24117.058600,Y=-133392.968800,Z=-1034.341600)
+    SwayRotationOrig=(Yaw=-42928)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor207
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-21457.775400,Y=-131442.953100,Z=-733.800800)
+    SwayRotationOrig=(Yaw=-8616)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor60
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree03'
+    Location=(X=-12713.293900,Y=-138153.562500,Z=-2378.443100)
+    SwayRotationOrig=(Yaw=6696)
+    DrawScale=0.850000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor238
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-13719.937500,Y=-137603.312500,Z=-1506.500100)
+    SwayRotationOrig=(Pitch=816,Yaw=5440,Roll=904)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor198
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_st2h'
+    Location=(X=-21434.925800,Y=-131683.703100,Z=-865.157600)
+    SwayRotationOrig=(Yaw=-4176)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor139
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-13122.411100,Y=-141819.390600,Z=-46.488900)
+    SwayRotationOrig=(Yaw=31736)
+    DrawScale=1.300000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor172
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-17102.400400,Y=-138041.265600,Z=-628.599300)
+    SwayRotationOrig=(Yaw=11040)
+    DrawScale=1.050000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor142
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-12589.757800,Y=-142044.640600,Z=-24.219700)
+    SwayRotationOrig=(Yaw=-18640)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor138
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone04'
+    Location=(X=-13299.680700,Y=-142182.984400,Z=-17.056300)
+    SwayRotationOrig=(Yaw=-25320)
+    DrawScale=1.730000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor95
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-6410.992700,Y=-140870.531300,Z=-882.766600)
+    SwayRotationOrig=(Yaw=14224)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor17
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree03'
+    Location=(X=-12082.285200,Y=-138119.640600,Z=-2338.401900)
+    SwayRotationOrig=(Yaw=15112)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor211
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock06'
+    Location=(X=-16982.666000,Y=-134124.625000,Z=-1652.094500)
+    SwayRotationOrig=(Yaw=18072)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor310
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-9913.406300,Y=-133654.062500,Z=-2242.878900)
+    SwayRotationOrig=(Yaw=2808)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor694
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-1355.863600,Y=-142463.218800,Z=-1520.397100)
+    SwayRotationOrig=(Yaw=-1624)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor693
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-1282.336200,Y=-141801.453100,Z=-1520.836800)
+    SwayRotationOrig=(Yaw=-11888)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor692
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-1746.621100,Y=-141002.781300,Z=-1846.404900)
+    SwayRotationOrig=(Yaw=7584)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor689
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-1802.480800,Y=-138750.265600,Z=-2341.960200)
+    SwayRotationOrig=(Yaw=51440)
+    DrawScale=0.890000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor688
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-1209.869800,Y=-139243.031300,Z=-2220.973400)
+    SwayRotationOrig=(Yaw=44320)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor24
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree04'
+    Location=(X=-12684.209000,Y=-132984.171900,Z=-3003.671900)
+    SwayRotationOrig=(Yaw=9688)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor256
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock01'
+    Location=(X=-18884.048800,Y=-135320.046900,Z=-1543.643200)
+    SwayRotationOrig=(Yaw=-16248)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor91
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-6648.358400,Y=-141469.390600,Z=-877.872700)
+    SwayRotationOrig=(Yaw=-34336)
+    DrawScale=1.300000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor691
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-2936.440400,Y=-140110.093800,Z=-2098.336700)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.050000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor27
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-7963.732900,Y=-132120.281300,Z=-3044.534900)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.750000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor186
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-15967.412100,Y=-138277.718800,Z=-283.250700)
+    SwayRotationOrig=(Yaw=-3776)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor190
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone02'
+    Location=(X=-24524.474600,Y=-132388.015600,Z=-742.086000)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor191
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone05'
+    Location=(X=-24609.875000,Y=-132354.343800,Z=-749.509800)
+    SwayRotationOrig=(Yaw=15880)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor166
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone03'
+    Location=(X=-11979.215800,Y=-134781.343800,Z=-2503.161100)
+    SwayRotationOrig=(Yaw=22200)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor21
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-13305.612300,Y=-132383.515600,Z=-2995.419700)
+    SwayRotationOrig=(Yaw=-8008)
+    DrawScale=0.690000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor35
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone07'
+    Location=(X=-5913.674300,Y=-134246.687500,Z=-2837.864700)
+    SwayRotationOrig=(Yaw=-18584)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor38
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone01'
+    Location=(X=-3849.932400,Y=-135804.343800,Z=-2619.143800)
+    SwayRotationOrig=(Yaw=48208)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor40
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-3741.425800,Y=-135648.109400,Z=-2597.793900)
+    SwayRotationOrig=(Yaw=3072)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor43
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree03'
+    Location=(X=-4630.066900,Y=-133699.578100,Z=-2802.168900)
+    SwayRotationOrig=(Pitch=-415,Yaw=41093)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor105
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-6303.749500,Y=-138837.734400,Z=-1322.369400)
+    SwayRotationOrig=(Yaw=27328)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor55
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-4052.238300,Y=-136119.750000,Z=-2661.128200)
+    SwayRotationOrig=(Yaw=-16328)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor56
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone07'
+    Location=(X=-2605.870800,Y=-133484.109400,Z=-2824.232200)
+    SwayRotationOrig=(Yaw=2480)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor57
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone06'
+    Location=(X=-2610.557400,Y=-133528.296900,Z=-2825.827100)
+    SwayRotationOrig=(Yaw=23904)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor58
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone08'
+    Location=(X=-2558.255100,Y=-133551.328100,Z=-2829.736300)
+    SwayRotationOrig=(Yaw=-29424)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor59
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone04'
+    Location=(X=-4531.436500,Y=-133792.218800,Z=-2833.181900)
+    SwayRotationOrig=(Yaw=45144)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor106
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-11183.406300,Y=-133187.828100,Z=-2842.412400)
+    SwayRotationOrig=(Yaw=-3600)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor125
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone09'
+    Location=(X=-11889.772500,Y=-133599.703100,Z=-2749.527600)
+    SwayRotationOrig=(Yaw=-14304)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor126
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_st4h'
+    Location=(X=-11976.282200,Y=-133558.890600,Z=-2822.788100)
+    SwayRotationOrig=(Pitch=1512,Yaw=7720)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor128
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-11943.072300,Y=-133431.203100,Z=-2812.177200)
+    SwayRotationOrig=(Pitch=-1352,Yaw=-30608,Roll=1936)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor129
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone01'
+    Location=(X=-11979.360400,Y=-133351.906300,Z=-2843.328400)
+    SwayRotationOrig=(Yaw=14680)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor130
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_st2h'
+    Location=(X=-11900.773400,Y=-133348.687500,Z=-2852.035900)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor131
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone11'
+    Location=(X=-11831.023400,Y=-133465.187500,Z=-2742.238800)
+    SwayRotationOrig=(Yaw=22168)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor22
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree04'
+    Location=(X=-13390.732400,Y=-133304.484400,Z=-3012.537400)
+    SwayRotationOrig=(Yaw=704)
+    DrawScale=0.680000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor23
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree04'
+    Location=(X=-13000.009800,Y=-133261.828100,Z=-3014.960200)
+    SwayRotationOrig=(Yaw=-3848)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor26
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree04'
+    Location=(X=-10781.793900,Y=-132141.625000,Z=-2899.783000)
+    SwayRotationOrig=(Yaw=20888)
+    DrawScale=0.630000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor49
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-595.569100,Y=-135249.281300,Z=-3004.103500)
+    SwayRotationOrig=(Yaw=-6624)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor97
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-6602.767600,Y=-140850.859400,Z=-915.043600)
+    SwayRotationOrig=(Yaw=-11896)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor50
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-4590.674300,Y=-136485.437500,Z=-2745.289300)
+    SwayRotationOrig=(Yaw=-37128)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor51
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-4245.570800,Y=-136619.875000,Z=-2743.360800)
+    SwayRotationOrig=(Yaw=-39560)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor45
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-1540.513500,Y=-135401.687500,Z=-2895.306200)
+    SwayRotationOrig=(Yaw=-8456)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor44
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-1045.335900,Y=-135395.656300,Z=-2996.180700)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor62
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone05'
+    Location=(X=-2143.056900,Y=-132665.859400,Z=-2859.429400)
+    SwayRotationOrig=(Pitch=-1240,Yaw=25624,Roll=-32)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor63
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone02'
+    Location=(X=-2085.763200,Y=-132551.468800,Z=-2842.635700)
+    SwayRotationOrig=(Pitch=1136,Yaw=4920,Roll=-384)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor96
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone03'
+    Location=(X=-6900.029800,Y=-141316.265600,Z=-1016.662200)
+    SwayRotationOrig=(Yaw=3248)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor85
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-3877.958700,Y=-132142.359400,Z=-3032.723100)
+    SwayRotationOrig=(Yaw=12240)
+    DrawScale=0.680000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor89
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone07'
+    Location=(X=-6713.604000,Y=-141910.421900,Z=-505.335900)
+    SwayRotationOrig=(Yaw=-104256)
+    DrawScale=1.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor107
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone02'
+    Location=(X=-6279.764200,Y=-138759.046900,Z=-1436.901700)
+    SwayRotationOrig=(Yaw=33160)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor108
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone04'
+    Location=(X=-6468.022500,Y=-138679.656300,Z=-1340.145300)
+    SwayRotationOrig=(Yaw=8120)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor109
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-6436.594700,Y=-138779.890600,Z=-1311.248900)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor110
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-6427.211900,Y=-138694.218800,Z=-1367.003700)
+    SwayRotationOrig=(Pitch=5576,Yaw=-32648,Roll=-5200)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor111
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone06'
+    Location=(X=-875.136200,Y=-136385.390600,Z=-1786.676500)
+    SwayRotationOrig=(Yaw=2400)
+    DrawScale=0.400000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor112
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone08'
+    Location=(X=-838.835300,Y=-136404.687500,Z=-1786.080900)
+    SwayRotationOrig=(Yaw=-7000)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor113
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone09'
+    Location=(X=-11176.011700,Y=-133144.890600,Z=-2820.840100)
+    SwayRotationOrig=(Yaw=-33616)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor114
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone01'
+    Location=(X=-11222.569300,Y=-133142.140600,Z=-2801.237100)
+    SwayRotationOrig=(Yaw=-32680)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor115
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone04'
+    Location=(X=-11259.171900,Y=-133669.312500,Z=-2641.225100)
+    SwayRotationOrig=(Yaw=-4464,Roll=2048)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor67
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone01'
+    Location=(X=-7302.133800,Y=-131976.375000,Z=-2966.184300)
+    SwayRotationOrig=(Yaw=-23664)
+    DrawScale=1.100000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor68
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone09'
+    Location=(X=-7276.510300,Y=-134606.296900,Z=-2810.982900)
+    SwayRotationOrig=(Pitch=-160,Yaw=15176,Roll=-624)
+    DrawScale=0.400000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor69
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone11'
+    Location=(X=-7232.959000,Y=-134618.609400,Z=-2823.453600)
+    SwayRotationOrig=(Yaw=8528)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor70
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone02'
+    Location=(X=-2755.561800,Y=-133413.140600,Z=-2839.512000)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor74
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone02'
+    Location=(X=-1874.838300,Y=-135341.359400,Z=-2914.928700)
+    SwayRotationOrig=(Yaw=4344)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor75
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone05'
+    Location=(X=-950.932600,Y=-133355.218800,Z=-3015.149700)
+    SwayRotationOrig=(Pitch=-2616,Roll=-840)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor167
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-11824.555700,Y=-134569.750000,Z=-2498.262900)
+    SwayRotationOrig=(Pitch=1064,Yaw=-43664,Roll=-1400)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor168
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone01'
+    Location=(X=-11484.238300,Y=-136036.750000,Z=-2651.871300)
+    SwayRotationOrig=(Yaw=-14248)
+    DrawScale=0.400000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor169
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-8671.565400,Y=-137435.484400,Z=-2441.784900)
+    SwayRotationOrig=(Yaw=46928)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor170
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-8639.733400,Y=-137122.453100,Z=-2516.783700)
+    SwayRotationOrig=(Yaw=53208)
+    DrawScale=0.950000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor171
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-17284.127000,Y=-138118.625000,Z=-646.747400)
+    SwayRotationOrig=(Yaw=-22776)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor173
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-14794.347700,Y=-141686.703100,Z=313.889700)
+    SwayRotationOrig=(Yaw=-42528)
+    DrawScale=4.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor174
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone07'
+    Location=(X=-14161.596700,Y=-141716.390600,Z=342.395500)
+    SwayRotationOrig=(Yaw=-32384)
+    DrawScale=2.300000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor175
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-14659.276400,Y=-141765.343800,Z=865.310200)
+    SwayRotationOrig=(Yaw=28544)
+    DrawScale=3.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor141
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-12936.115200,Y=-141870.359400,Z=-47.419800)
+    SwayRotationOrig=(Yaw=15240)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor143
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone04'
+    Location=(X=-9623.585900,Y=-138351.781300,Z=-2000.130600)
+    SwayRotationOrig=(Yaw=-14384)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor144
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-9707.416000,Y=-138312.453100,Z=-2020.459100)
+    SwayRotationOrig=(Yaw=-9288)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor145
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-9511.279300,Y=-138329.031300,Z=-1998.832400)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor146
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-9530.747100,Y=-138245.937500,Z=-2037.070800)
+    SwayRotationOrig=(Yaw=-25280)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor147
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-9403.890600,Y=-138280.453100,Z=-2020.245600)
+    SwayRotationOrig=(Yaw=-36864)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor149
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-8719.843800,Y=-140643.671900,Z=-1439.738800)
+    SwayRotationOrig=(Yaw=57568)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor150
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-8506.825200,Y=-140672.593800,Z=-1333.465900)
+    SwayRotationOrig=(Yaw=20888)
+    DrawScale=1.300000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor151
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone03'
+    Location=(X=-8501.540000,Y=-140495.718800,Z=-1360.958400)
+    SwayRotationOrig=(Yaw=3344)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor152
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-10283.562500,Y=-142397.546900,Z=-551.957500)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor153
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-13508.769500,Y=-139895.531300,Z=-741.579500)
+    SwayRotationOrig=(Yaw=-43920)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor154
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone03'
+    Location=(X=-13531.155300,Y=-139848.906300,Z=-758.746500)
+    SwayRotationOrig=(Yaw=-13056)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor155
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-12272.882800,Y=-140196.015600,Z=-862.553500)
+    SwayRotationOrig=(Yaw=-37520)
+    DrawScale=0.850000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor156
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-12322.772500,Y=-140041.625000,Z=-879.242700)
+    SwayRotationOrig=(Yaw=9448)
+    DrawScale=1.100000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor157
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-15102.441400,Y=-139003.171900,Z=-934.516900)
+    SwayRotationOrig=(Yaw=-22592)
+    DrawScale=0.850000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor158
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-15154.935500,Y=-138357.062500,Z=-981.431900)
+    SwayRotationOrig=(Yaw=5336)
+    DrawScale=1.100000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor86
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-4215.852500,Y=-133014.109400,Z=-2842.688500)
+    SwayRotationOrig=(Yaw=-21032)
+    DrawScale=0.680000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor87
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone07'
+    Location=(X=-6314.991200,Y=-141552.781300,Z=-802.335900)
+    SwayRotationOrig=(Yaw=-165760)
+    DrawScale=1.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor98
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-6506.707500,Y=-140766.453100,Z=-891.467200)
+    SwayRotationOrig=(Yaw=-21824)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor99
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-6363.309100,Y=-140751.562500,Z=-925.467200)
+    SwayRotationOrig=(Yaw=-35344)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor100
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone07'
+    Location=(X=-6794.410200,Y=-141684.406300,Z=-880.335900)
+    SwayRotationOrig=(Yaw=-167824)
+    DrawScale=1.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor101
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-6212.378400,Y=-141276.687500,Z=-648.911500)
+    SwayRotationOrig=(Pitch=-1728,Yaw=-14960,Roll=-2224)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor102
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-6388.619100,Y=-141305.906300,Z=-799.757300)
+    SwayRotationOrig=(Yaw=10728)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor103
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-6144.100100,Y=-140316.734400,Z=-1236.880400)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor104
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-6383.461400,Y=-138878.000000,Z=-1350.304300)
+    SwayRotationOrig=(Yaw=-32064)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor159
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-15196.683600,Y=-138106.875000,Z=-982.595300)
+    SwayRotationOrig=(Yaw=26608)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor160
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-14466.195300,Y=-140466.437500,Z=-743.043300)
+    SwayRotationOrig=(Yaw=18656)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor162
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-13654.769500,Y=-138995.015600,Z=-1472.222900)
+    SwayRotationOrig=(Yaw=-45440)
+    DrawScale=1.000000
+    DrawScale3D=(X=1.000000,Y=1.000000,Z=0.300000)
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor161
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-14156.276400,Y=-140712.484400,Z=-703.298000)
+    SwayRotationOrig=(Yaw=-3712)
+    DrawScale=1.100000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor298
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-18194.732400,Y=-134475.640600,Z=-2202.834500)
+    SwayRotationOrig=(Yaw=-3704)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor165
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone04'
+    Location=(X=-11876.548800,Y=-134783.250000,Z=-2507.139600)
+    SwayRotationOrig=(Yaw=28016)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor176
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-16132.500000,Y=-138349.140600,Z=-252.184700)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.850000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor177
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone07'
+    Location=(X=-16578.425800,Y=-136497.093800,Z=-1397.868400)
+    SwayRotationOrig=(Yaw=67816)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor178
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-16241.790000,Y=-136331.640600,Z=-1030.871600)
+    SwayRotationOrig=(Yaw=2128)
+    DrawScale=3.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor180
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone07'
+    Location=(X=-16103.301800,Y=-136400.359400,Z=-1274.868400)
+    SwayRotationOrig=(Yaw=14776)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor181
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-16519.941400,Y=-136393.578100,Z=-961.367800)
+    SwayRotationOrig=(Pitch=-744,Yaw=-22840,Roll=-3608)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor182
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-16268.676800,Y=-136634.906300,Z=-1402.730800)
+    SwayRotationOrig=(Yaw=49248)
+    DrawScale=3.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor183
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-14180.265600,Y=-135155.968800,Z=-1185.766000)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor184
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone11'
+    Location=(X=-14006.565400,Y=-135257.750000,Z=-1229.771100)
+    SwayRotationOrig=(Yaw=3840)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor240
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-13643.646500,Y=-137494.359400,Z=-1612.106700)
+    SwayRotationOrig=(Pitch=208,Yaw=22472,Roll=-1912)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor241
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-13670.810500,Y=-137628.437500,Z=-1569.106700)
+    SwayRotationOrig=(Pitch=208,Yaw=17992,Roll=-1912)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor243
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-14909.118200,Y=-139782.562500,Z=-823.553400)
+    SwayRotationOrig=(Yaw=-37520)
+    DrawScale=0.950000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor244
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-13615.768600,Y=-138844.015600,Z=-1378.242700)
+    SwayRotationOrig=(Yaw=33936)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor245
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-12233.329100,Y=-140100.234400,Z=-902.330600)
+    SwayRotationOrig=(Yaw=-5720)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor246
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-15052.512700,Y=-139290.609400,Z=-895.242700)
+    SwayRotationOrig=(Yaw=-6816)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor247
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-13610.863300,Y=-139081.296900,Z=-1510.064300)
+    SwayRotationOrig=(Yaw=30424)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor212
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock06'
+    Location=(X=-18084.150400,Y=-134894.796900,Z=-2000.103000)
+    SwayRotationOrig=(Yaw=-1408)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor213
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-17763.880900,Y=-134538.015600,Z=-2141.328100)
+    SwayRotationOrig=(Pitch=-1624,Yaw=-1448)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor214
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-16900.171900,Y=-133993.312500,Z=-1628.379900)
+    SwayRotationOrig=(Yaw=4152)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor215
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock01'
+    Location=(X=-17472.957000,Y=-134758.187500,Z=-1573.038100)
+    SwayRotationOrig=(Yaw=22000)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor216
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock01'
+    Location=(X=-17756.810500,Y=-134453.859400,Z=-2220.038100)
+    SwayRotationOrig=(Pitch=-5288,Yaw=54792)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor217
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock06'
+    Location=(X=-19959.132800,Y=-134868.671900,Z=-1754.094500)
+    SwayRotationOrig=(Pitch=2048,Yaw=6472,Roll=72)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor218
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-18435.804700,Y=-134986.625000,Z=-1673.184800)
+    SwayRotationOrig=(Yaw=-12144)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor219
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-18502.722700,Y=-135038.359400,Z=-1738.381000)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor222
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock06'
+    Location=(X=-16832.123000,Y=-134090.109400,Z=-1430.103000)
+    SwayRotationOrig=(Yaw=20624)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor223
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-16704.502000,Y=-134038.109400,Z=-1489.328200)
+    SwayRotationOrig=(Yaw=7192)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor224
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock01'
+    Location=(X=-17468.910200,Y=-134396.921900,Z=-2088.038100)
+    SwayRotationOrig=(Yaw=24184)
+    DrawScale=0.850000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor225
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-17939.851600,Y=-134767.578100,Z=-2110.086900)
+    SwayRotationOrig=(Yaw=-6760)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor226
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-18239.511700,Y=-134442.468800,Z=-2201.945600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor227
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-18256.845700,Y=-134511.984400,Z=-2189.866200)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor229
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock01'
+    Location=(X=-17099.744100,Y=-133928.203100,Z=-2009.038100)
+    SwayRotationOrig=(Yaw=22000)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor195
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone11'
+    Location=(X=-22525.695300,Y=-131457.015600,Z=-707.335300)
+    SwayRotationOrig=(Yaw=-1056)
+    DrawScale=0.400000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor201
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone05'
+    Location=(X=-23993.835900,Y=-133438.578100,Z=-946.250800)
+    SwayRotationOrig=(Yaw=-9032)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor202
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone02'
+    Location=(X=-24289.015600,Y=-133165.031300,Z=-900.970200)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor203
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_st3h'
+    Location=(X=-21338.912100,Y=-131850.921900,Z=-994.017200)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor204
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_st4h'
+    Location=(X=-21392.781300,Y=-131728.531300,Z=-897.283400)
+    SwayRotationOrig=(Yaw=3712)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor205
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-21386.330100,Y=-131603.921900,Z=-853.006300)
+    SwayRotationOrig=(Yaw=-14800)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor206
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_st2h'
+    Location=(X=-21458.841800,Y=-131468.921900,Z=-816.143900)
+    SwayRotationOrig=(Yaw=-16264)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor209
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone08'
+    Location=(X=-23775.982400,Y=-132395.953100,Z=-743.998700)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor210
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock07'
+    Location=(X=-18843.935500,Y=-135012.406300,Z=-1816.186500)
+    SwayRotationOrig=(Yaw=7816)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor279
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Ruins_Pir02'
+    Location=(X=-17996.324200,Y=-133414.390600,Z=-2195.868700)
+    SwayRotationOrig=(Yaw=-136)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor280
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-18354.168000,Y=-133353.546900,Z=-2208.829600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor281
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-17739.980500,Y=-134122.484400,Z=-2151.721400)
+    SwayRotationOrig=(Yaw=-6264)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor282
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-18125.394500,Y=-135233.640600,Z=-1258.606400)
+    SwayRotationOrig=(Yaw=20192)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor283
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-18151.402300,Y=-135240.156300,Z=-1240.510700)
+    SwayRotationOrig=(Yaw=-12624)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor284
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-18778.242200,Y=-135017.609400,Z=-1794.793600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor287
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock06'
+    Location=(X=-17096.212900,Y=-134596.359400,Z=-1301.094500)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor259
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-16230.796900,Y=-133788.546900,Z=-1172.991600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor260
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-16240.111300,Y=-133708.953100,Z=-1205.857800)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor261
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock07'
+    Location=(X=-16375.511700,Y=-133530.703100,Z=-1311.234400)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor262
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-16372.934600,Y=-133416.203100,Z=-1375.383900)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor263
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-16593.869100,Y=-133036.078100,Z=-1590.839600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor264
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock01'
+    Location=(X=-16530.699200,Y=-133113.421900,Z=-1491.642500)
+    SwayRotationOrig=(Yaw=-6288)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor265
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-16644.712900,Y=-133427.546900,Z=-1583.924400)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor230
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-17250.660200,Y=-133427.484400,Z=-2221.084200)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor231
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-17271.472700,Y=-133484.546900,Z=-2198.633800)
+    SwayRotationOrig=(Yaw=-5520)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor232
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock07'
+    Location=(X=-16870.964800,Y=-133791.781300,Z=-1887.779700)
+    SwayRotationOrig=(Yaw=19080)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor233
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock01'
+    Location=(X=-16692.601600,Y=-133786.671900,Z=-1576.038000)
+    SwayRotationOrig=(Yaw=9000)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor234
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-17399.318400,Y=-134621.593800,Z=-1617.767900)
+    SwayRotationOrig=(Yaw=5456)
+    DrawScale=1.300000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor235
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-17563.271500,Y=-133867.031300,Z=-2222.569300)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor236
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-17556.324200,Y=-133786.171900,Z=-2191.483400)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor237
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-17499.937500,Y=-133713.421900,Z=-2181.789100)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor199
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-21349.652300,Y=-132015.375000,Z=-835.935500)
+    SwayRotationOrig=(Yaw=-15784)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor266
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-16658.332000,Y=-133348.406300,Z=-1603.904100)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor94
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone04'
+    Location=(X=-6542.689000,Y=-141038.765600,Z=-901.222700)
+    SwayRotationOrig=(Yaw=-16152)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor276
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Ruins_Stone04'
+    Location=(X=-18467.507800,Y=-133392.671900,Z=-2276.702400)
+    SwayRotationOrig=(Pitch=-7184,Yaw=4120)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor84
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone07'
+    Location=(X=-6218.383800,Y=-141374.578100,Z=-745.422500)
+    SwayRotationOrig=(Yaw=5872)
+    DrawScale=1.300000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor92
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone02'
+    Location=(X=-6978.821300,Y=-141559.843800,Z=-900.151500)
+    SwayRotationOrig=(Yaw=-57592)
+    DrawScale=2.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor271
+    StaticMesh=StaticMesh'Rion_Pagrio_Temple_s.pagrio_deco01'
+    Location=(X=-18157.505900,Y=-133566.578100,Z=-2231.744400)
+    SwayRotationOrig=(Yaw=16336)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor192
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-22820.160200,Y=-131826.921900,Z=-726.578600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor193
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone09'
+    Location=(X=-22477.367200,Y=-132481.734400,Z=-834.177900)
+    SwayRotationOrig=(Yaw=-5280)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor135
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-12550.501000,Y=-142148.046900,Z=-26.056300)
+    SwayRotationOrig=(Yaw=22480)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor136
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-12581.952100,Y=-142268.265600,Z=-43.521300)
+    SwayRotationOrig=(Yaw=-5144)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor294
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-18753.209000,Y=-134324.125000,Z=-2190.738500)
+    SwayRotationOrig=(Yaw=12112)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor305
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-14689.181600,Y=-132710.687500,Z=-1978.042600)
+    SwayRotationOrig=(Yaw=-22240)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor134
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-12389.697300,Y=-142195.000000,Z=-43.333300)
+    SwayRotationOrig=(Yaw=-4720)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor321
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-20347.839800,Y=-136418.359400,Z=-1031.244500)
+    SwayRotationOrig=(Yaw=8552)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor320
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-20249.476600,Y=-136455.015600,Z=-1037.785600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor316
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-14064.915000,Y=-134543.015600,Z=-1488.329200)
+    SwayRotationOrig=(Yaw=-5008)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor315
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-14780.539100,Y=-132838.437500,Z=-1902.905600)
+    SwayRotationOrig=(Yaw=34600)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor317
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock07'
+    Location=(X=-13963.663100,Y=-134589.828100,Z=-1554.984700)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor319
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-20364.421900,Y=-136523.921900,Z=-996.146000)
+    SwayRotationOrig=(Yaw=7456)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor311
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-9868.091800,Y=-133630.015600,Z=-2246.291500)
+    SwayRotationOrig=(Yaw=29952)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor277
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Ruins_Stone05'
+    Location=(X=-18003.605500,Y=-133758.234400,Z=-2275.857900)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor295
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-19151.703100,Y=-134765.750000,Z=-2205.089100)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor255
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-18842.847700,Y=-135319.281300,Z=-1473.133800)
+    SwayRotationOrig=(Yaw=-16816)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor308
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone11'
+    Location=(X=-10604.522500,Y=-131649.406300,Z=-2899.914800)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor253
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone04'
+    Location=(X=-9958.109400,Y=-137829.078100,Z=-2209.221700)
+    SwayRotationOrig=(Yaw=-24144)
+    DrawScale=0.400000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor306
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock06'
+    Location=(X=-14944.098600,Y=-132955.250000,Z=-2091.134300)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+    DrawScale3D=(X=1.500000,Y=1.500000,Z=0.500000)
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor307
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-13990.473600,Y=-134482.312500,Z=-1499.905600)
+    SwayRotationOrig=(Yaw=84504)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor288
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock06'
+    Location=(X=-20017.845700,Y=-135014.968800,Z=-1514.094500)
+    SwayRotationOrig=(Yaw=22064)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor250
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-13776.072300,Y=-138675.593800,Z=-1440.204700)
+    SwayRotationOrig=(Yaw=-10912)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor83
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone01'
+    Location=(X=-3059.699200,Y=-137285.781300,Z=-1917.270500)
+    SwayRotationOrig=(Yaw=11264)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor188
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone03'
+    Location=(X=-25702.568400,Y=-131543.140600,Z=-806.177900)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor65
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone03'
+    Location=(X=-2175.915000,Y=-132582.484400,Z=-2867.968000)
+    SwayRotationOrig=(Yaw=4776)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor66
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone06'
+    Location=(X=-2211.102800,Y=-132662.500000,Z=-2831.054200)
+    SwayRotationOrig=(Pitch=-288,Yaw=53984,Roll=-624)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor76
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone04'
+    Location=(X=-4312.913600,Y=-131897.375000,Z=-3080.794700)
+    SwayRotationOrig=(Pitch=-608)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor77
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree03'
+    Location=(X=-12473.175800,Y=-136862.531300,Z=-2595.170900)
+    SwayRotationOrig=(Yaw=-20696)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor78
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone05'
+    Location=(X=-4335.163100,Y=-131834.296900,Z=-3078.082300)
+    SwayRotationOrig=(Pitch=-1128,Yaw=-1768)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor79
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone11'
+    Location=(X=-2173.565400,Y=-136118.265600,Z=-2661.200900)
+    SwayRotationOrig=(Yaw=27160)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor80
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree03'
+    Location=(X=-12251.159200,Y=-136505.218800,Z=-2612.724100)
+    SwayRotationOrig=(Yaw=-18320)
+    DrawScale=0.680000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor90
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone07'
+    Location=(X=-6687.141100,Y=-141678.718800,Z=-928.335900)
+    SwayRotationOrig=(Yaw=-130128)
+    DrawScale=1.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor93
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-7083.863300,Y=-141430.578100,Z=-781.843500)
+    SwayRotationOrig=(Yaw=30208)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor116
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone06'
+    Location=(X=-11288.885700,Y=-133640.859400,Z=-2567.907700)
+    SwayRotationOrig=(Yaw=9240,Roll=2048)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor117
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone02'
+    Location=(X=-11055.049800,Y=-133061.437500,Z=-2914.337200)
+    SwayRotationOrig=(Yaw=-7120)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor119
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-12909.122100,Y=-131898.687500,Z=-2883.164300)
+    SwayRotationOrig=(Yaw=-7856)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor123
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-12346.348600,Y=-132505.171900,Z=-2942.491700)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor187
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone02'
+    Location=(X=-25723.906300,Y=-131435.203100,Z=-778.874600)
+    SwayRotationOrig=(Yaw=-10632)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor248
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-13562.183600,Y=-138646.546900,Z=-1418.232500)
+    SwayRotationOrig=(Yaw=25880)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor249
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone04'
+    Location=(X=-13578.604500,Y=-138596.406300,Z=-1434.105300)
+    SwayRotationOrig=(Yaw=4664)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor251
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-13391.255900,Y=-139112.203100,Z=-1576.388700)
+    SwayRotationOrig=(Yaw=32448)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor133
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_st2h'
+    Location=(X=-11801.538100,Y=-133530.156300,Z=-2770.170900)
+    SwayRotationOrig=(Yaw=26936)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor164
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone05'
+    Location=(X=-11820.255900,Y=-134734.968800,Z=-2520.940900)
+    SwayRotationOrig=(Pitch=1136,Yaw=-5016)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor301
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-17119.939500,Y=-132534.078100,Z=-1767.864400)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor300
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-17151.502000,Y=-132433.296900,Z=-1805.270300)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor303
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-17602.701200,Y=-132003.203100,Z=-1936.051800)
+    SwayRotationOrig=(Yaw=15680)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor304
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Ruins_Stone02'
+    Location=(X=-19071.052700,Y=-133991.953100,Z=-2244.879400)
+    SwayRotationOrig=(Pitch=4992,Yaw=21792,Roll=6472)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor132
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-11855.105500,Y=-133409.000000,Z=-2828.068800)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor268
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Ruins_Pir03'
+    Location=(X=-18491.074200,Y=-133698.968800,Z=-2231.431200)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor61
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree03'
+    Location=(X=-12342.030300,Y=-137614.015600,Z=-2461.672900)
+    SwayRotationOrig=(Yaw=600)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor47
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-1317.690900,Y=-134706.656300,Z=-2991.241200)
+    SwayRotationOrig=(Yaw=-12792)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor36
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone09'
+    Location=(X=-3678.181600,Y=-135582.390600,Z=-2629.818400)
+    SwayRotationOrig=(Yaw=-41152)
+    DrawScale=1.100000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor71
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone03'
+    Location=(X=-1904.427900,Y=-135399.312500,Z=-2939.714600)
+    SwayRotationOrig=(Yaw=-64224)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor12
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-913.751700,Y=-143375.578100,Z=-1245.810100)
+    SwayRotationOrig=(Yaw=6544)
+    DrawScale=1.050000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor14
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-18499.722700,Y=-134955.359400,Z=-1738.381000)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor15
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-17571.482400,Y=-132027.421900,Z=-1919.551900)
+    SwayRotationOrig=(Yaw=-7616)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor16
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-17324.966800,Y=-134744.078100,Z=-1479.096900)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor25
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree04'
+    Location=(X=-10517.417000,Y=-132736.421900,Z=-2907.093000)
+    SwayRotationOrig=(Yaw=11256)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor13
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-18852.021500,Y=-135313.968800,Z=-1538.275300)
+    SwayRotationOrig=(Yaw=15256)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor29
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone03'
+    Location=(X=-5950.023400,Y=-134265.015600,Z=-2887.380600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor4
+    StaticMesh=StaticMesh'world_bridge_S.world_bridge12'
+    Location=(X=-11587.002900,Y=-134159.609400,Z=-1974.805200)
+    SwayRotationOrig=(Yaw=17428,Roll=-1880)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor6
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-22030.195300,Y=-131959.421900,Z=-733.044600)
+    SwayRotationOrig=(Yaw=2624)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor5
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-24486.175800,Y=-132653.375000,Z=-768.273800)
+    SwayRotationOrig=(Yaw=-240)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor37
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone10'
+    Location=(X=-7212.604000,Y=-132025.843800,Z=-3015.904500)
+    SwayRotationOrig=(Yaw=36272)
+    DrawScale=1.200000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor10
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-19689.433600,Y=-132695.234400,Z=-2247.080300)
+    SwayRotationOrig=(Yaw=12816)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor0
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-9404.577100,Y=-140110.765600,Z=-1626.275300)
+    SwayRotationOrig=(Yaw=15568)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor34
+    StaticMesh=StaticMesh'world_bridge_S.world_bridge12'
+    Location=(X=-8066.086900,Y=-136071.312500,Z=-1976.808600)
+    SwayRotationOrig=(Pitch=88,Yaw=4272,Roll=2096)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor33
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-2809.644000,Y=-132929.187500,Z=-2897.692400)
+    SwayRotationOrig=(Yaw=15808)
+    DrawScale=0.790000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor3
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone02'
+    Location=(X=-4609.732900,Y=-133803.656300,Z=-2829.749800)
+    SwayRotationOrig=(Yaw=9128)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor30
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-7746.167500,Y=-132561.359400,Z=-3029.935100)
+    SwayRotationOrig=(Yaw=12304)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor7
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-19950.695300,Y=-132106.375000,Z=-2252.971200)
+    SwayRotationOrig=(Yaw=12200)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor8
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-10192.180700,Y=-140100.375000,Z=-1766.001600)
+    SwayRotationOrig=(Yaw=16072)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor2
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone06'
+    Location=(X=-12076.885700,Y=-132933.859400,Z=-2959.907700)
+    SwayRotationOrig=(Yaw=-80)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor1
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone04'
+    Location=(X=-12148.770500,Y=-132987.828100,Z=-2995.894800)
+    SwayRotationOrig=(Yaw=-13784)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor42
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree03'
+    Location=(X=-4335.782200,Y=-133496.359400,Z=-2799.247800)
+    SwayRotationOrig=(Pitch=-415,Yaw=16413)
+    DrawScale=1.100000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor41
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree03'
+    Location=(X=-4721.537600,Y=-133225.000000,Z=-2811.301000)
+    SwayRotationOrig=(Yaw=-1192)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor140
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone03'
+    Location=(X=-12970.538100,Y=-141736.968800,Z=-41.380200)
+    SwayRotationOrig=(Yaw=-3304)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor185
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone01'
+    Location=(X=-14062.533200,Y=-135281.765600,Z=-1194.472400)
+    SwayRotationOrig=(Yaw=-10992)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor81
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone02'
+    Location=(X=-1774.165000,Y=-135339.296900,Z=-2904.002200)
+    SwayRotationOrig=(Yaw=19400)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor31
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-3693.451900,Y=-132731.046900,Z=-2911.449700)
+    SwayRotationOrig=(Yaw=10792)
+    DrawScale=0.560000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor46
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-763.499900,Y=-134769.765600,Z=-3023.022700)
+    SwayRotationOrig=(Yaw=6168)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor124
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-12314.002900,Y=-132364.031300,Z=-2967.743900)
+    SwayRotationOrig=(Yaw=5792)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor28
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone08'
+    Location=(X=-5908.468800,Y=-134219.656300,Z=-2835.485800)
+    SwayRotationOrig=(Yaw=16600)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor163
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwerf_stone08'
+    Location=(X=-11125.323200,Y=-134777.437500,Z=-2617.908400)
+    SwayRotationOrig=(Yaw=5840)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor148
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone03'
+    Location=(X=-9848.362300,Y=-137978.000000,Z=-2163.150100)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor32
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-3180.259800,Y=-132147.453100,Z=-2916.910900)
+    SwayRotationOrig=(Yaw=17792)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor299
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-17219.226600,Y=-132502.390600,Z=-1834.784400)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor121
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-12290.806600,Y=-132530.531300,Z=-2977.629600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor122
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-12296.252900,Y=-132485.375000,Z=-3001.071500)
+    SwayRotationOrig=(Yaw=74664)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor267
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Ruins_Stone05'
+    Location=(X=-18345.871100,Y=-133777.453100,Z=-2228.808100)
+    SwayRotationOrig=(Pitch=3856,Yaw=-5224,Roll=6504)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor118
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-12864.028300,Y=-131925.093800,Z=-2886.324200)
+    SwayRotationOrig=(Yaw=12176)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor718
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-19922.988300,Y=-137002.468800,Z=-1488.643800)
+    SwayRotationOrig=(Yaw=-280)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor744
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-2394.440400,Y=-138683.218800,Z=-2362.447300)
+    SwayRotationOrig=(Yaw=27792)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor723
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-19240.980500,Y=-138466.500000,Z=-1676.757000)
+    SwayRotationOrig=(Yaw=-11616)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor722
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-19678.959000,Y=-138096.609400,Z=-1614.541700)
+    SwayRotationOrig=(Yaw=-3680)
+    DrawScale=0.900000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor734
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-8266.677700,Y=-137738.359400,Z=-2216.487500)
+    SwayRotationOrig=(Yaw=28456)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor749
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-7973.453600,Y=-132943.796900,Z=-3027.360800)
+    SwayRotationOrig=(Yaw=-68416)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor743
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-2212.358900,Y=-140215.125000,Z=-2201.319100)
+    SwayRotationOrig=(Yaw=8608)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor737
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-8968.492200,Y=-137218.484400,Z=-2495.783700)
+    SwayRotationOrig=(Yaw=63752)
+    DrawScale=0.700000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor728
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-9461.757800,Y=-140485.718800,Z=-1620.377800)
+    SwayRotationOrig=(Yaw=-352)
+    DrawScale=1.100000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor729
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-9748.251000,Y=-140081.812500,Z=-1695.386500)
+    SwayRotationOrig=(Yaw=26520)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor775
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-4250.503400,Y=-132563.531300,Z=-2945.587200)
+    SwayRotationOrig=(Yaw=696)
+    DrawScale=0.680000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor702
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-8120.347200,Y=-138188.875000,Z=-1971.784900)
+    SwayRotationOrig=(Yaw=41456)
+    DrawScale=0.900000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor727
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-19278.896500,Y=-138084.437500,Z=-1636.822300)
+    SwayRotationOrig=(Yaw=7584)
+    DrawScale=0.900000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor725
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-18662.539100,Y=-138440.359400,Z=-1676.977100)
+    SwayRotationOrig=(Yaw=-20000)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor731
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-8473.663100,Y=-138082.875000,Z=-2035.950200)
+    SwayRotationOrig=(Yaw=22928)
+    DrawScale=1.050000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor724
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-18115.984400,Y=-137922.671900,Z=-1562.465800)
+    SwayRotationOrig=(Yaw=280)
+    DrawScale=0.900000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor735
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-9099.668900,Y=-140402.812500,Z=-1518.761500)
+    SwayRotationOrig=(Yaw=57472)
+    DrawScale=0.850000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor721
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-19663.072300,Y=-137632.734400,Z=-1556.781700)
+    SwayRotationOrig=(Yaw=7864)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor720
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-19969.945300,Y=-137775.703100,Z=-1581.374400)
+    SwayRotationOrig=(Yaw=-1480)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor748
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-7536.507800,Y=-133312.000000,Z=-2991.289300)
+    SwayRotationOrig=(Yaw=-68232)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor730
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree05'
+    Location=(X=-9842.735400,Y=-140469.703100,Z=-1679.757600)
+    SwayRotationOrig=(Yaw=24392)
+    DrawScale=1.050000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor726
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-18999.423800,Y=-138146.468800,Z=-1630.254000)
+    SwayRotationOrig=(Yaw=-336)
+    DrawScale=0.900000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor747
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-1040.877900,Y=-137777.109400,Z=-2297.201900)
+    SwayRotationOrig=(Yaw=41160)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor719
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-19994.380900,Y=-137434.468800,Z=-1550.862900)
+    SwayRotationOrig=(Yaw=10520)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor742
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-1733.288900,Y=-139547.078100,Z=-2231.238500)
+    SwayRotationOrig=(Yaw=18888)
+    DrawScale=0.890000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor738
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-3083.539800,Y=-138345.843800,Z=-2278.589800)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor746
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-1242.681200,Y=-138616.218800,Z=-2293.625500)
+    SwayRotationOrig=(Yaw=24632)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor740
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-4075.912100,Y=-138934.171900,Z=-2106.748500)
+    SwayRotationOrig=(Yaw=-3160)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor741
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-2319.043900,Y=-139066.343800,Z=-2455.490200)
+    SwayRotationOrig=(Yaw=11768)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor739
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-3267.067100,Y=-139081.000000,Z=-2338.927000)
+    SwayRotationOrig=(Yaw=7120)
+    DrawScale=0.890000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor745
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree01'
+    Location=(X=-1893.778000,Y=-138114.390600,Z=-2278.590300)
+    SwayRotationOrig=(Yaw=34912)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor88
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone07'
+    Location=(X=-6207.684600,Y=-141569.421900,Z=-620.335900)
+    SwayRotationOrig=(Yaw=-52472)
+    DrawScale=1.500000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor773
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree08'
+    Location=(X=-7591.451700,Y=-134508.078100,Z=-2785.557400)
+    SwayRotationOrig=(Yaw=-11520)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor20
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-13630.917000,Y=-131954.218800,Z=-2989.159900)
+    SwayRotationOrig=(Yaw=10744)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor18
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-19712.992200,Y=-134076.125000,Z=-1784.465100)
+    SwayRotationOrig=(Yaw=36504)
+    DrawScale=0.620000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor19
+    StaticMesh=StaticMesh'world_bridge_S.world_bridge12'
+    Location=(X=-11584.194300,Y=-134159.843800,Z=-1976.334500)
+    SwayRotationOrig=(Yaw=17428,Roll=-1880)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor9
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-18815.021500,Y=-135305.968800,Z=-1538.275300)
+    SwayRotationOrig=(Yaw=15256)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor2167
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-8782.181600,Y=-140726.312500,Z=-1328.738800)
+    SwayRotationOrig=(Yaw=23776)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor2165
+    StaticMesh=StaticMesh'field_deco_S.Dwarf_stone.Dwarf_stone06'
+    Location=(X=-11077.769500,Y=-134700.015600,Z=-2633.222900)
+    SwayRotationOrig=(Pitch=2656,Yaw=-34968,Roll=-2792)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor2166
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock06'
+    Location=(X=-14852.098600,Y=-132758.250000,Z=-2233.134300)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor704
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree07'
+    Location=(X=-18677.669900,Y=-137971.296900,Z=-1590.073000)
+    SwayRotationOrig=(Yaw=10696)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor285
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree02'
+    Location=(X=-19452.228500,Y=-133040.921900,Z=-2248.465100)
+    SwayRotationOrig=(Yaw=36504)
+    DrawScale=0.650000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor290
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-18612.050800,Y=-134410.062500,Z=-2175.542000)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor270
+    StaticMesh=StaticMesh'Rion_Pagrio_Temple_s.pagrio_deco01'
+    Location=(X=-18338.527300,Y=-133566.625000,Z=-2231.744400)
+    SwayRotationOrig=(Yaw=49104)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor273
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock04'
+    Location=(X=-17835.328100,Y=-134110.031300,Z=-2222.411100)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor292
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock03'
+    Location=(X=-18696.714800,Y=-134432.265600,Z=-2074.550300)
+    SwayRotationOrig=(Yaw=12048)
+    DrawScale=2.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor274
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock05'
+    Location=(X=-17803.607400,Y=-134112.484400,Z=-2231.851600)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=0.600000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor286
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone01'
+    Location=(X=-19627.484400,Y=-134153.171900,Z=-1768.406700)
+    SwayRotationOrig=(Yaw=0)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor3230
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_stone07'
+    Location=(X=-25664.699200,Y=-131514.265600,Z=-735.172500)
+    SwayRotationOrig=(Yaw=-10952)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor127
+    StaticMesh=StaticMesh'field_deco_S.Orc_stone.Orc_st3h'
+    Location=(X=-11941.378900,Y=-133358.437500,Z=-2846.705100)
+    SwayRotationOrig=(Yaw=-5176,Roll=-6472)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor296
+    StaticMesh=StaticMesh'Field_Deco_Orc_S.Orc_Rock02'
+    Location=(X=-18614.068400,Y=-134501.468800,Z=-2165.233400)
+    SwayRotationOrig=(Yaw=-8208)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor750
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-7785.304700,Y=-133674.296900,Z=-2975.128200)
+    SwayRotationOrig=(Yaw=-53840)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor774
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree08'
+    Location=(X=-7401.037600,Y=-134671.281300,Z=-2784.605200)
+    SwayRotationOrig=(Yaw=21888)
+    DrawScale=0.800000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor772
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree08'
+    Location=(X=-7509.396000,Y=-134988.859400,Z=-2729.734100)
+    SwayRotationOrig=(Yaw=1496)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor751
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-5647.191900,Y=-136936.984400,Z=-2824.918000)
+    SwayRotationOrig=(Yaw=-7408)
+    DrawScale=1.150000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor753
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-4754.151900,Y=-137026.734400,Z=-2750.371600)
+    SwayRotationOrig=(Yaw=13664)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor770
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree08'
+    Location=(X=-6473.065900,Y=-136256.625000,Z=-2834.925800)
+    SwayRotationOrig=(Yaw=5304)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor752
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Orctree01'
+    Location=(X=-5923.837400,Y=-136715.796900,Z=-2844.001500)
+    SwayRotationOrig=(Yaw=-15864)
+    DrawScale=1.000000
+End Actor
+Begin Actor Class=StaticMeshActor Name=StaticMeshActor769
+    StaticMesh=StaticMesh'RionSctgart_tree_s.tree.Dwarftree08'
+    Location=(X=-6780.280300,Y=-136029.125000,Z=-2784.768800)
+    SwayRotationOrig=(Yaw=-10336)
+    DrawScale=1.150000
+End Actor
+End Map
+Begin Actor Class=Brush Name=Brush279
+    CsgOper=CSG_Add
+    PolyFlags=8
+    Location=(X=263.000000,Y=264377.000000,Z=24470.000000)
+    Begin Brush Name=Model283
+       Begin PolyList
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00000.277016,+00008.250000,-00150.295898
+             Normal   +00000.000000,+00001.000000,+00000.000000
+             TextureU +00008.000000,+00000.000000,+00000.000000
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00004.204549,+00033.626328,+00009.452854
+             Vertex   +00004.204549,+00033.626328,-00002.414795
+             Vertex   -00004.756001,+00033.626328,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   -00024.520599,+00017.041824,-00002.414795
+             Vertex   -00020.040325,+00024.801901,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   -00020.040325,+00024.801901,-00002.414795
+             Vertex   -00013.176150,+00030.561625,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV -00000.000050,-00000.062500,+00000.000000
+             Vertex   -00013.176150,+00030.561625,-00002.414795
+             Vertex   -00004.756001,+00033.626328,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   -00004.756001,+00033.626328,-00002.414795
+             Vertex   +00004.204549,+00033.626328,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   +00004.204549,+00033.626328,-00002.414795
+             Vertex   +00012.624724,+00030.561625,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   +00012.624724,+00030.561625,-00002.414795
+             Vertex   +00019.488899,+00024.801901,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   +00019.488899,+00024.801901,-00002.414795
+             Vertex   +00023.969175,+00017.041824,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV -00000.000050,-00000.062500,+00000.000000
+             Vertex   +00023.969175,+00017.041824,-00002.414795
+             Vertex   +00025.525150,+00008.217400,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV -00000.000050,-00000.062500,+00000.000000
+             Vertex   +00025.525150,+00008.217400,-00002.414795
+             Vertex   +00023.969175,-00000.607000,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   +00023.969175,-00000.607000,-00002.414795
+             Vertex   +00019.488899,-00008.367075,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   +00019.488899,-00008.367075,-00002.414795
+             Vertex   +00012.624724,-00014.126801,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV -00000.000050,-00000.062500,+00000.000000
+             Vertex   +00012.624724,-00014.126801,-00002.414795
+             Vertex   +00004.204549,-00017.191500,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   +00004.204549,-00017.191500,-00002.414795
+             Vertex   -00004.756001,-00017.191475,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   -00004.756001,-00017.191475,-00002.414795
+             Vertex   -00013.176150,-00014.126801,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   -00013.176150,-00014.126801,-00002.414795
+             Vertex   -00020.040325,-00008.367075,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV +00000.000032,-00000.062500,+00000.000000
+             Vertex   -00020.040325,-00008.367075,-00002.414795
+             Vertex   -00024.520599,-00000.607000,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV -00000.000050,-00000.062500,+00000.000000
+             Vertex   -00024.520599,-00000.607000,-00002.414795
+             Vertex   -00026.076601,+00008.217425,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00022.072906,-00117.000000,-00150.294922
+             Normal   -00000.984807,+00000.173651,+00000.000000
+             TextureU +00001.389213,+00007.878457,+00000.001370
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00026.076601,+00008.217425,+00009.452854
+             Vertex   -00024.520599,+00017.041824,+00009.452854
+             Vertex   -00026.076601,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00022.072906,-00117.000000,-00150.294922
+             Normal   -00000.984807,+00000.173651,+00000.000000
+             TextureU +00001.389213,+00007.878457,+00000.001370
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00024.520599,+00017.041824,+00009.452854
+             Vertex   -00024.520599,+00017.041824,-00002.414795
+             Vertex   -00026.076601,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00067.748032,-00109.125000,-00150.294922
+             Normal   -00000.866026,+00000.499999,+00000.000000
+             TextureU +00003.999991,+00006.928208,+00000.001363
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00024.520599,+00017.041824,+00009.452854
+             Vertex   -00020.040325,+00024.801901,+00009.452854
+             Vertex   -00024.520599,+00017.041824,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00067.748032,-00109.125000,-00150.294922
+             Normal   -00000.866026,+00000.499999,+00000.000000
+             TextureU +00003.999991,+00006.928208,+00000.001363
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00020.040325,+00024.801901,+00009.452854
+             Vertex   -00020.040325,+00024.801901,-00002.414795
+             Vertex   -00024.520599,+00017.041824,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00109.566505,-00083.703125,-00150.294922
+             Normal   -00000.642787,+00000.766045,+00000.000000
+             TextureU +00006.128356,+00005.142301,+00000.001347
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00020.040325,+00024.801901,+00009.452854
+             Vertex   -00013.176150,+00030.561625,+00009.452854
+             Vertex   -00020.040325,+00024.801901,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00109.566505,-00083.703125,-00150.294922
+             Normal   -00000.642787,+00000.766045,+00000.000000
+             TextureU +00006.128356,+00005.142301,+00000.001347
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00013.176150,+00030.561625,+00009.452854
+             Vertex   -00013.176150,+00030.561625,-00002.414795
+             Vertex   -00020.040325,+00024.801901,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00141.632416,-00043.312500,-00150.294922
+             Normal   -00000.342022,+00000.939692,+00000.000000
+             TextureU +00007.517534,+00002.736180,+00000.001334
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00013.176150,+00030.561625,+00009.452854
+             Vertex   -00004.756001,+00033.626328,+00009.452854
+             Vertex   -00013.176150,+00030.561625,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00141.632416,-00043.312500,-00150.294922
+             Normal   -00000.342022,+00000.939692,+00000.000000
+             TextureU +00007.517534,+00002.736180,+00000.001334
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00004.756001,+00033.626328,+00009.452854
+             Vertex   -00004.756001,+00033.626328,-00002.414795
+             Vertex   -00013.176150,+00030.561625,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00000.277016,+00008.250000,-00150.295898
+             Normal   +00000.000000,+00001.000000,+00000.000000
+             TextureU +00008.000000,+00000.000000,+00000.000000
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00004.756001,+00033.626328,+00009.452854
+             Vertex   +00004.204549,+00033.626328,+00009.452854
+             Vertex   -00004.756001,+00033.626328,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00025.631195,-00165.093750,-00002.415040
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU -00000.062500,+00000.000000,+00000.000000
+             TextureV -00000.000050,-00000.062500,+00000.000000
+             Vertex   -00026.076601,+00008.217425,-00002.414795
+             Vertex   -00024.520599,+00017.041824,-00002.414795
+             Vertex   -00000.275726,+00008.217425,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00008.666290,+00011.406250,-00150.295898
+             Normal   +00000.342021,+00000.939692,+00000.000000
+             TextureU +00007.517538,-00002.736169,+00000.001334
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00004.204549,+00033.626328,+00009.452854
+             Vertex   +00012.624724,+00030.561625,+00009.452854
+             Vertex   +00004.204549,+00033.626328,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00008.666290,+00011.406250,-00150.295898
+             Normal   +00000.342021,+00000.939692,+00000.000000
+             TextureU +00007.517538,-00002.736169,+00000.001334
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00012.624724,+00030.561625,+00009.452854
+             Vertex   +00012.624724,+00030.561625,-00002.414795
+             Vertex   +00004.204549,+00033.626328,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00013.972519,+00019.984375,-00150.295898
+             Normal   +00000.642787,+00000.766045,+00000.000000
+             TextureU +00006.128356,-00005.142301,+00000.001347
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00012.624724,+00030.561625,+00009.452854
+             Vertex   +00019.488899,+00024.801901,+00009.452854
+             Vertex   +00012.624724,+00030.561625,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00013.972519,+00019.984375,-00150.295898
+             Normal   +00000.642787,+00000.766045,+00000.000000
+             TextureU +00006.128356,-00005.142301,+00000.001347
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00019.488899,+00024.801901,+00009.452854
+             Vertex   +00019.488899,+00024.801901,-00002.414795
+             Vertex   +00012.624724,+00030.561625,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00013.675766,+00031.968750,-00150.295898
+             Normal   +00000.866026,+00000.499999,+00000.000000
+             TextureU +00003.999991,-00006.928208,+00000.001363
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00019.488899,+00024.801901,+00009.452854
+             Vertex   +00023.969175,+00017.041824,+00009.452854
+             Vertex   +00019.488899,+00024.801901,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00013.675766,+00031.968750,-00150.295898
+             Normal   +00000.866026,+00000.499999,+00000.000000
+             TextureU +00003.999991,-00006.928208,+00000.001363
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00023.969175,+00017.041824,+00009.452854
+             Vertex   +00023.969175,+00017.041824,-00002.414795
+             Vertex   +00019.488899,+00024.801901,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00006.309647,+00044.109375,-00150.295898
+             Normal   +00000.984808,+00000.173647,+00000.000000
+             TextureU +00001.389174,-00007.878464,+00000.001370
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00023.969175,+00017.041824,+00009.452854
+             Vertex   +00025.525150,+00008.217400,+00009.452854
+             Vertex   +00023.969175,+00017.041824,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   -00006.309647,+00044.109375,-00150.295898
+             Normal   +00000.984808,+00000.173647,+00000.000000
+             TextureU +00001.389174,-00007.878464,+00000.001370
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00025.525150,+00008.217400,+00009.452854
+             Vertex   +00025.525150,+00008.217400,-00002.414795
+             Vertex   +00023.969175,+00017.041824,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00007.875160,+00052.843750,-00150.295898
+             Normal   +00000.984808,-00000.173648,+00000.000000
+             TextureU -00001.389171,-00007.878464,+00000.001370
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00025.525150,+00008.217400,+00009.452854
+             Vertex   +00023.969175,-00000.607000,+00009.452854
+             Vertex   +00025.525150,+00008.217400,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00007.875160,+00052.843750,-00150.295898
+             Normal   +00000.984808,-00000.173648,+00000.000000
+             TextureU -00001.389171,-00007.878464,+00000.001370
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00023.969175,-00000.607000,+00009.452854
+             Vertex   +00023.969175,-00000.607000,-00002.414795
+             Vertex   +00025.525150,+00008.217400,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00026.949318,+00054.906250,-00150.295898
+             Normal   +00000.866026,-00000.500000,+00000.000000
+             TextureU -00003.999991,-00006.928208,+00000.001363
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00023.969175,-00000.607000,+00009.452854
+             Vertex   +00019.488899,-00008.367075,+00009.452854
+             Vertex   +00023.969175,-00000.607000,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00026.949318,+00054.906250,-00150.295898
+             Normal   +00000.866026,-00000.500000,+00000.000000
+             TextureU -00003.999991,-00006.928208,+00000.001363
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00019.488899,-00008.367075,+00009.452854
+             Vertex   +00019.488899,-00008.367075,-00002.414795
+             Vertex   +00023.969175,-00000.607000,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00047.608917,+00048.187500,-00150.294922
+             Normal   +00000.642788,-00000.766044,+00000.000000
+             TextureU -00006.128356,-00005.142301,+00000.001347
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00019.488899,-00008.367075,+00009.452854
+             Vertex   +00012.624724,-00014.126801,+00009.452854
+             Vertex   +00019.488899,-00008.367075,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00047.608917,+00048.187500,-00150.294922
+             Normal   +00000.642788,-00000.766044,+00000.000000
+             TextureU -00006.128356,-00005.142301,+00000.001347
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00012.624724,-00014.126801,+00009.452854
+             Vertex   +00012.624724,-00014.126801,-00002.414795
+             Vertex   +00019.488899,-00008.367075,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00066.220734,+00032.343750,-00150.294922
+             Normal   +00000.342021,-00000.939692,+00000.000000
+             TextureU -00007.517538,-00002.736169,+00000.001334
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00012.624724,-00014.126801,+00009.452854
+             Vertex   +00004.204549,-00017.191500,+00009.452854
+             Vertex   +00012.624724,-00014.126801,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00066.220734,+00032.343750,-00150.294922
+             Normal   +00000.342021,-00000.939692,+00000.000000
+             TextureU -00007.517538,-00002.736169,+00000.001334
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00004.204549,-00017.191500,+00009.452854
+             Vertex   +00004.204549,-00017.191500,-00002.414795
+             Vertex   +00012.624724,-00014.126801,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00079.156738,+00008.250000,-00150.294922
+             Normal   -00000.000003,-00001.000000,+00000.000000
+             TextureU -00008.000000,+00000.000000,+00000.000000
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   +00004.204549,-00017.191500,+00009.452854
+             Vertex   -00004.756001,-00017.191475,+00009.452854
+             Vertex   +00004.204549,-00017.191500,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00079.156738,+00008.250000,-00150.294922
+             Normal   -00000.000003,-00001.000000,+00000.000000
+             TextureU -00008.000000,+00000.000000,+00000.000000
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00004.756001,-00017.191475,+00009.452854
+             Vertex   -00004.756001,-00017.191475,-00002.414795
+             Vertex   +00004.204549,-00017.191500,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00083.110565,-00022.000000,-00150.294922
+             Normal   -00000.342019,-00000.939693,+00000.000000
+             TextureU -00007.517540,+00002.736163,+00000.001334
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00004.756001,-00017.191475,+00009.452854
+             Vertex   -00013.176150,-00014.126801,+00009.452854
+             Vertex   -00004.756001,-00017.191475,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00083.110565,-00022.000000,-00150.294922
+             Normal   -00000.342019,-00000.939693,+00000.000000
+             TextureU -00007.517540,+00002.736163,+00000.001334
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00013.176150,-00014.126801,+00009.452854
+             Vertex   -00013.176150,-00014.126801,-00002.414795
+             Vertex   -00004.756001,-00017.191475,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00075.305298,-00054.921875,-00150.294922
+             Normal   -00000.642788,-00000.766044,+00000.000000
+             TextureU -00006.128356,+00005.142301,+00000.001347
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00013.176150,-00014.126801,+00009.452854
+             Vertex   -00020.040325,-00008.367075,+00009.452854
+             Vertex   -00013.176150,-00014.126801,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00075.305298,-00054.921875,-00150.294922
+             Normal   -00000.642788,-00000.766044,+00000.000000
+             TextureU -00006.128356,+00005.142301,+00000.001347
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00020.040325,-00008.367075,+00009.452854
+             Vertex   -00020.040325,-00008.367075,-00002.414795
+             Vertex   -00013.176150,-00014.126801,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00054.239441,-00085.671875,-00150.294922
+             Normal   -00000.866026,-00000.499999,+00000.000000
+             TextureU -00003.999991,+00006.928208,+00000.001363
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00020.040325,-00008.367075,+00009.452854
+             Vertex   -00024.520599,-00000.607000,+00009.452854
+             Vertex   -00020.040325,-00008.367075,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00054.239441,-00085.671875,-00150.294922
+             Normal   -00000.866026,-00000.499999,+00000.000000
+             TextureU -00003.999991,+00006.928208,+00000.001363
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00024.520599,-00000.607000,+00009.452854
+             Vertex   -00024.520599,-00000.607000,-00002.414795
+             Vertex   -00020.040325,-00008.367075,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00020.526649,-00108.078125,-00150.294922
+             Normal   -00000.984807,-00000.173650,+00000.000000
+             TextureU -00001.389197,+00007.878460,+00000.001370
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00024.520599,-00000.607000,+00009.452854
+             Vertex   -00026.076601,+00008.217425,+00009.452854
+             Vertex   -00024.520599,-00000.607000,-00002.414795
+          End Polygon
+          Begin Polygon Texture=L2_Skies.Shaders.HazeRing_Final Flags=4194568
+             Origin   +00020.526649,-00108.078125,-00150.294922
+             Normal   -00000.984807,-00000.173650,+00000.000000
+             TextureU -00001.389197,+00007.878460,+00000.001370
+             TextureV +00000.000000,+00000.000000,-00008.000000
+             Vertex   -00026.076601,+00008.217425,+00009.452854
+             Vertex   -00026.076601,+00008.217425,-00002.414795
+             Vertex   -00024.520599,-00000.607000,-00002.414795
+          End Polygon
+       End PolyList
+    End Brush
+    PrePivot=(X=0.018066,Y=11.000000,Z=-3.219727)
+End Actor
+Begin Actor Class=Brush Name=Brush281
+    CsgOper=CSG_Add
+    PolyFlags=8
+    Location=(X=-80.000000,Y=264736.000000,Z=24480.000000)
+    Begin Brush Name=Model321
+       Begin PolyList
+          Begin Polygon Texture=L2_Skies.Shaders.Cloud_Final Flags=4194312
+             Origin   -00258.416656,-00448.000000,+00000.000000
+             Normal   +00000.000000,+00000.000000,-00001.000000
+             TextureU +00010.000000,+00000.000000,+00000.000000
+             TextureV +00000.005040,-00009.999999,+00000.000000
+             Vertex   -00258.416656,-00447.988892,+00000.000000
+             Vertex   -00258.416656,+00256.000000,+00000.000000
+             Vertex   +00461.583313,+00256.000000,+00000.000000
+             Vertex   +00461.583313,-00447.988892,+00000.000000
+          End Polygon
+       End PolyList
+    End Brush
+    PrePivot=(X=-248.000000,Y=262.000000,Z=-4.000000)
+End Actor

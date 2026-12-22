@@ -113,4 +113,13 @@ public partial class SelectableCharacterEntity : MonoBehaviour, ILocomotionActor
         _destEulerAngles = new Vector3(0, 360.00f * destination.Yaw / 65536, 0);
         _hasDestYaw = true;
     }
+
+    /// <summary>
+    /// Lobby rotate buttons turned the pawn: the slot facing becomes the current yaw, otherwise the
+    /// arrival facing in Update turns it back to the slot yaw every frame (#2347).
+    /// </summary>
+    public void KeepCurrentYawAsSlotFacing() {
+        _destEulerAngles = new Vector3(0f, transform.eulerAngles.y, 0f);
+        _hasDestYaw = true;
+    }
 }

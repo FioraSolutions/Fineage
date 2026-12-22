@@ -91,6 +91,7 @@ public sealed class GameLifetimeScopeCycleEditModeTests
         try
         {
             var appBuilder = new ContainerBuilder();
+            appBuilder.Register<IZoneSessionClipAudio>(_ => NoOpZoneSessionClipAudio.Instance, Lifetime.Singleton);
             app.Install(appBuilder);
             _appContainer = appBuilder.Build() as Container;
             appBuilt = _appContainer != null;

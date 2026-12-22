@@ -29,9 +29,7 @@ public sealed partial class PlayerSpawner
         if (go == null)
             return null;
 
-        EntitySpawnShared.SanitizeCharacterControllerStepOffset(go);
         EntitySpawnShared.AdoptPawn(go, world.UsersContainer, identity.Name);
-        EntitySpawnShared.PlaceUserPawnAtServer(go, identity, raceId, identity.Position, identity.Heading);
 
         PlayerEntity player = go.GetComponent<PlayerEntity>();
         player.Status = status;
@@ -57,15 +55,21 @@ public sealed partial class PlayerSpawner
         EnsureLocalPlayerComponents(go);
         controller.enabled = true;
         controller.Initialize();
-        CharacterController cc = go.GetComponent<CharacterController>();
-        if (cc != null)
-            cc.enabled = true;
         App.InjectGameObject(go);
+        EntitySpawnShared.PlaceUserPawnForSpawn(
+            go,
+            identity,
+            raceId,
+            appearance,
+            identity.PlayerClass,
+            appearance.Sex,
+            identity.Position,
+            identity.Heading,
+            localSimulatedCharacterController: true);
         go.SetActive(true);
 
         PlayerAnimationController animation = EntitySpawnShared.RequireAnimation<PlayerAnimationController>(
             "PlayerSpawner", "local player objectId=" + identity.Id + " name=" + identity.Name + " raceId=" + raceId, go);
-        animation.Initialize();
         EntitySpawnShared.RegisterAnimation(world, identity.Id, animation, player);
 
         Gear gear = go.GetComponent<Gear>();
@@ -107,6 +111,8 @@ public sealed partial class PlayerSpawner
         if (PlayerStatePacketServices.PlayerState != null)
             PlayerStatePacketServices.PlayerState.Player = player;
 
+        EntitySpawnShared.InitializePlayerAnimation(animation, player);
+        EntitySpawnShared.FinalizePlayerSpawnGear(player);
         world.RegisterPlayer(player);
         return player;
     }
@@ -117,6 +123,16 @@ public sealed partial class PlayerSpawner
             return;
 
         PlayerEntity player = (PlayerEntity)entity;
+        PlayerAppearance packetAppearance = userInfo.PlayerInfoInterlude.Appearance;
+        if (player.Appearance != null && packetAppearance != null)
+        {
+            PlayerPawnCollisionApply.MergePacketThenEnsure(
+                player.Appearance,
+                packetAppearance,
+                player.Identity != null ? player.Identity.PlayerClass : 0,
+                player.Appearance is PlayerAppearance live ? live.Sex : packetAppearance.Sex);
+        }
+
         // GearFlowLog.Info("PlayerSpawner.UpdateInfo " +
             // GearFlowLog.Entity(player) + " " + GearFlowLog.Paperdoll(player));
         PlayerStats statsIntr = userInfo.PlayerInfoInterlude.Stats;

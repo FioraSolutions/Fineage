@@ -6,12 +6,18 @@ using UnityEngine;
 /// </summary>
 public static class CrowdTierVisualPolicy
 {
-    public static void Apply(Transform root, CrowdDetailTier tier, CrowdLodProfile profile)
+    /// <param name="keepAnimatorActive">
+    /// True while the pawn must finish an animation whatever its draw tier (a dying pawn until its death pose is held):
+    /// CullCompletely would freeze the Animator and drop the pending death transition. Renderer culling is unchanged.
+    /// </param>
+    public static void Apply(Transform root, CrowdDetailTier tier, CrowdLodProfile profile, bool keepAnimatorActive = false)
     {
         if (root == null || profile == null)
             return;
 
-        AnimatorCullingMode cull = profile.AnimatorCullingForTier(tier);
+        AnimatorCullingMode cull = keepAnimatorActive
+            ? AnimatorCullingMode.CullUpdateTransforms
+            : profile.AnimatorCullingForTier(tier);
 
         Animator[] animators = root.GetComponentsInChildren<Animator>(false);
         for (int i = 0; i < animators.Length; i++)

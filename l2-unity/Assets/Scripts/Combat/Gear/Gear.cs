@@ -57,13 +57,29 @@ public partial class Gear : AbstractMeshManager
     public Weapon EquippedRightHandWeapon => _rightHandWeapon;
 
     public Weapon EquippedLeftHandShield => _leftHandShield;
+    /// <summary>Weapon held in the left hand that is not a shield (bow, dual off-hand); null otherwise.</summary>
+    public Weapon EquippedLeftHandWeapon => _leftHandShield == null ? _leftHandWeapon : null;
 
     public Transform ShieldAttachPoint => GetShieldBone();
+
+    /// <summary>World scale for held weapons/shields. NPC/monster gear keeps 1; UserGear uses Interlude Pawn.WeaponScale.</summary>
+    protected virtual float WeaponWorldScale => 1f;
 
     public virtual void Initialize(int ownderId, CharacterRaceAnimation raceId) {
         _ownerId = ownderId;
         _raceId = raceId;
         ApplyCombatStyleProfile(CombatStyleProfileResolver.ResolveBareHand());
+    }
+
+    /// <summary>
+    /// Clears cached hand attach transforms so the next equip pass resolves against the live rig
+    /// (world spawn after lobby, pooled remote users, etc.).
+    /// </summary>
+    public void InvalidateHandAttachBones()
+    {
+        _rightHandBone = null;
+        _leftHandBone = null;
+        _shieldBone = null;
     }
 
     void LateUpdate()

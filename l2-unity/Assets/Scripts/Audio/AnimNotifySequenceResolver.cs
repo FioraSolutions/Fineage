@@ -29,10 +29,11 @@ public static class AnimNotifySequenceResolver
         }
 
         string stripped = StripCloneSuffix(clipName);
+        string sequenceFromTake = InterludeAnimClipNameParse.AnimTweenSequenceFromClipName(stripped);
         // npcgrp mesh stem can invent keltir_anim while the ukx package is Fox_anim and
         // the baked take is young_fox_m00.ao_Walk — resolve an existing MeshAnimation first.
         string owner = ResolveExistingOwner(animationHint, stripped);
-        if (TryTakeExact(stripped, owner, clipName, out animation, out sequence, out error))
+        if (TryTakeExact(sequenceFromTake, owner, clipName, out animation, out sequence, out error))
             return sequence != null;
         if (error != null)
             return false;
@@ -44,7 +45,7 @@ public static class AnimNotifySequenceResolver
         {
             if (owner != null && !AnimNotifyTable.AnimationHasSequence(owner, name))
                 continue;
-            int score = Score(stripped, name, owner);
+            int score = Score(sequenceFromTake, name, owner);
             if (score < 0)
                 continue;
             if (score > bestScore)
@@ -100,14 +101,14 @@ public static class AnimNotifySequenceResolver
     public static string ResolveExistingOwner(string animationHint, string clipName)
     {
         AnimNotifyTable.Load();
-        if (AnimNotifyTable.TryCanonicalAnimation(animationHint, out string canonical))
+        if (TryCanonicalAnimationOrAlias(animationHint, out string canonical))
             return canonical;
 
         string stem = ClipMeshStem(clipName);
         while (!string.IsNullOrEmpty(stem))
         {
             string key = InterludeAnimationClipResolver.DeriveMeshAnimKey(stem);
-            if (AnimNotifyTable.TryCanonicalAnimation(key, out canonical))
+            if (TryCanonicalAnimationOrAlias(key, out canonical))
                 return canonical;
 
             int us = stem.IndexOf('_');
@@ -117,6 +118,18 @@ public static class AnimNotifySequenceResolver
         }
 
         return string.IsNullOrEmpty(animationHint) ? null : animationHint;
+    }
+
+    static bool TryCanonicalAnimationOrAlias(string key, out string canonical)
+    {
+        if (AnimNotifyTable.TryCanonicalAnimation(key, out canonical))
+            return true;
+        if (!string.IsNullOrEmpty(key)
+            && key.EndsWith("_anim", StringComparison.OrdinalIgnoreCase)
+            && AnimNotifyTable.TryCanonicalAnimation(key + "ation", out canonical))
+            return true;
+        canonical = null;
+        return false;
     }
 
     static string ClipMeshStem(string clipName)

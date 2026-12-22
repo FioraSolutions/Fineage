@@ -37,7 +37,6 @@ OWN_STATE = {
     "Scripts/Game/Manager/MonsterManager/Dead/L2ActorFade.Apply.Helpers.cs": (1, "death fade of a live actor"),
     "Scripts/Game/Manager/MonsterManager/DeadMonster.Core.cs": (1, "death fade of a live actor"),
     "Scripts/Game/Item/DropVisual/ItemDropMaterialService.Apply.Helpers.cs": (2, "drop-item tint material"),
-    "Scripts/Fineage.Game/Combat/ItemEnchantGlowView.cs": (2, "enchant glow overlay"),
     "Scripts/Fineage.Game/Combat/WeaponAttachMirrorMaterials.cs": (1, "mirrored weapon material clone"),
     "Scripts/Rendering/L2FxCompositor/L2NameplateOverlayQueue.Core.cs": (1, "nameplate overlay queue"),
     "Scripts/Rendering/L2FxCompositor/L2NameplateOverlayQueue.Helpers.cs": (1, "nameplate overlay queue"),
@@ -49,7 +48,6 @@ TO_ROUTE = {
     "Editor/Terrain/L2InterludeMaterialBinder.cs": (17, "bake binder writes cull/clip/blend/ZWrite from props itself "
                                                        "(incl. a 0.5 AlphaRef default); route through L2Ue2MaterialApply"),
     "Scripts/Tools/Terrain/Builder/L2MaterialBuilder.Save.Helpers.cs": (6, "terrain/brush builder writes _Cull/_Surface/_DstBlend"),
-    "Scripts/Tools/Terrain/Builder/L2MaterialBuilder.Save.Core.cs": (2, "terrain/brush builder writes _AlphaClip"),
     "Editor/L2ActorMaterialSetup.Editor.cs": (8, "actor skins: blend/ZWrite kept local; cull+clip already shared"),
     "Editor/L2ActorRaceMaterials.cs": (1, "actor race materials"),
     "Editor/L2OrcNpcPrefabBuilder.cs": (2, "orc prefab builder"),

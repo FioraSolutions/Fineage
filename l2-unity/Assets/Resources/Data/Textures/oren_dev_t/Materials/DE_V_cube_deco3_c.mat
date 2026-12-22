@@ -8,71 +8,88 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: DE_V_cube_deco3_c
-  m_Shader: {fileID: -6465566751694194690, guid: 9920c1f1781549a46ba081a2a15a16ec, type: 3}
+  m_Shader: {fileID: 4800000, guid: da2642b3844b42fe8be32d7d4bb147b4, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - BACKFACE_NORMAL_MODE_MIRROR
-  - _WINDQUALITY_BEST
+  m_ValidKeywords: []
   m_InvalidKeywords: []
-  m_LightmapFlags: 2
+  m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
+  m_CustomRenderQueue: 3000
+  stringTagMap:
+    RenderType: Transparent
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _BumpMap:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 01354eb26ff1c45ee929d87e4143c3a9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CombineMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _ExtraTex:
+    - _CombineMask:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _MainTex:
+    - _DetailMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _SubsurfaceTex:
+    - _EmissionMap:
+        m_Texture: {fileID: 2800000, guid: 6a184a09345564e9ebefd58c73739e38, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMask:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - unity_Lightmaps:
+    - _EnvMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - unity_LightmapsInd:
-        m_Texture: {fileID: 0}
+    - _OpacityMap:
+        m_Texture: {fileID: 2800000, guid: 01354eb26ff1c45ee929d87e4143c3a9, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - unity_ShadowMasks:
-        m_Texture: {fileID: 0}
+    - _SpecMask:
+        m_Texture: {fileID: 2800000, guid: 2e094728e15d34d568e5d074fa747e2a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecularMap:
+        m_Texture: {fileID: 2800000, guid: 6a184a09345564e9ebefd58c73739e38, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - BACKFACE_NORMAL_MODE: 1
-    - EFFECT_BILLBOARD: 0
-    - EFFECT_EXTRA_TEX: 0
-    - _AlphaClipThreshold: 0.5
-    - _Glossiness: 0
-    - _HueVariationKwToggle: 0
-    - _Metallic: 0
-    - _OldHueVarBehavior: 0
-    - _QueueControl: 0
-    - _QueueOffset: 0
-    - _SubsurfaceIndirect: 0.25
-    - _SubsurfaceKwToggle: 0
-    - _WINDQUALITY: 4
-    - _WindQuality: 0
+    - _AlphaClip: 0
+    - _AlphaOp: -1
+    - _CombineOp: -1
+    - _Cull: 2
+    - _Cutoff: 0
+    - _DetailScale: 8
+    - _DstBlend: 10
+    - _EnvMapType: -1
+    - _HasCombine: 0
+    - _HasCombineMask: 0
+    - _HasDetail: 0
+    - _HasEmit: 1
+    - _HasEmitMask: 0
+    - _HasEnv: 0
+    - _HasOpacity: 1
+    - _HasSpec: 1
+    - _HasSpecMask: 1
+    - _LightSpecular: 0
+    - _Modulate2X: 1
+    - _ModulateSpecular2X: 0
+    - _SrcBlend: 5
+    - _ZWrite: 0
     m_Colors:
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _HueVariationColor: {r: 1, g: 0.5, b: 0, a: 0.2}
-    - _SubsurfaceColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &6681034562779206989

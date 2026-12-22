@@ -330,14 +330,21 @@ def shader_diffuse(shader_root: Path | None, asset: str) -> str | None:
 
 
 def to_png(src: Path, dst: Path) -> None:
-    """TGA/PNG -> PNG. ImageMagick like the rest of the pipeline; Pillow when it is not installed."""
+    """TGA/PNG -> PNG, capped to FINEAGE_TEXTURE_MAX_EDGE (default 2048) for import-policy parity."""
+    sys.path.insert(0, str(REPO / "scripts" / "lib"))
+    from texture_export_optimize import env_max_edge, optimize_image_file  # noqa: PLC0415
+
+    if src.suffix.lower() == ".png" and src.resolve() == dst.resolve():
+        optimize_image_file(dst, max_edge=env_max_edge())
+        return
     if shutil.which("magick"):
         subprocess.run(["magick", str(src), str(dst)], check=True)
-        return
-    from PIL import Image  # noqa: PLC0415 - optional dependency, only on boxes without ImageMagick
+    else:
+        from PIL import Image  # noqa: PLC0415
 
-    with Image.open(src) as im:
-        im.convert("RGBA").save(dst)
+        with Image.open(src) as im:
+            im.convert("RGBA").save(dst)
+    optimize_image_file(dst, max_edge=env_max_edge())
 
 
 def resolve_texture_source(tex_root: Path, shader_root: Path | None, asset: str) -> Path | None:
@@ -367,6 +374,7 @@ def import_texture(tex_root: Path, asset: str, tex_pkg: str, png_meta_template: 
     out_dir.mkdir(parents=True, exist_ok=True)
     if src.suffix.lower() == ".png":
         shutil.copy2(src, out_png)
+        to_png(out_png, out_png)
     else:
         to_png(src, out_png)
     g = guid()

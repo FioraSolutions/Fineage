@@ -12,6 +12,14 @@ public partial class CharacterSelector
         CharacterCreator creator = LoginPacketServices.Creator;
         if (creator == null)
             return;
+        if (info.Appreance != null && info.Appreance.WeaponEnchant == 0 && info.EnchantId > 0)
+        {
+            int weaponEnchant = EnchantGlow.Cap(info.EnchantId);
+            info.Appreance.WeaponEnchant = weaponEnchant;
+            if (info.Appreance.SlotEnchant == null || info.Appreance.SlotEnchant.Length < NetPaperdoll.Count)
+                info.Appreance.SlotEnchant = new int[NetPaperdoll.Count];
+            info.Appreance.SlotEnchant[NetPaperdoll.RightHand] = weaponEnchant;
+        }
         GameObject pawnObject = creator.CreatePawnInterlude(info.CharacterRaceAnimation, info.Appreance);
         if (pawnObject == null)
         {
@@ -22,7 +30,7 @@ public partial class CharacterSelector
         }
 
         pawnObject.GetComponent<SelectableCharacterEntity>().CharacterInfoInterlude = info;
-        pawnObject.GetComponent<SelectableCharacterEntity>().WeaponAnim = pawnObject.GetComponent<UserGear>().WeaponAnim;
+        pawnObject.GetComponent<SelectableCharacterEntity>().WeaponAnim = LineageWarriorBodyWeapon.Token(_characters[id].CharacterRaceAnimation.ToString(), pawnObject.GetComponent<UserGear>(), pawnObject.GetComponent<UserGear>().WeaponAnim);
         string name = info.Name;
         creator.PlacePawn(pawnObject, _pawnData[id], name, _container);
         _characterGameObjects.Add(pawnObject);
@@ -45,7 +53,7 @@ public partial class CharacterSelector
             return;
         GameObject pawnObject = creator.CreatePawn(_characters[id].CharacterRaceAnimation, _characters[id].PlayerAppearance);
         pawnObject.GetComponent<SelectableCharacterEntity>().CharacterInfo = _characters[id];
-        pawnObject.GetComponent<SelectableCharacterEntity>().WeaponAnim = pawnObject.GetComponent<UserGear>().WeaponAnim;
+        pawnObject.GetComponent<SelectableCharacterEntity>().WeaponAnim = LineageWarriorBodyWeapon.Token(_characters[id].CharacterRaceAnimation.ToString(), pawnObject.GetComponent<UserGear>(), pawnObject.GetComponent<UserGear>().WeaponAnim);
         creator.PlacePawn(pawnObject, _pawnData[id], _characters[id].Name, _container);
         _characterGameObjects.Add(pawnObject);
     }

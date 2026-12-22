@@ -43,6 +43,16 @@ public static partial class TablePacketServices
     public static NpcgrpTable NpcGrps =>
         _npcGrps != null ? _npcGrps : NpcgrpTable.Instance;
 
+    /// <summary>
+    /// Lookup without touching <see cref="NpcgrpTable.Instance"/> (EditMode harnesses without DI must not log bootstrap errors).
+    /// </summary>
+    public static Npcgrp GetNpcgrpIfInjected(int npcId)
+    {
+        if (npcId <= 0 || _npcGrps == null)
+            return null;
+        return _npcGrps.GetNpcgrp(npcId);
+    }
+
     public static NpcNameTable NpcNames =>
         _npcNames != null ? _npcNames : NpcNameTable.Instance;
 

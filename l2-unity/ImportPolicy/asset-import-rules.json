@@ -383,6 +383,80 @@
       "compression": "Compressed"
     }
   ],
+  "embeddedMeshReadable": {
+    "allowReadableGlobs": [
+      {
+        "id": "bsp-map-meshes",
+        "pathGlobs": [
+          "Assets/Resources/Data/Maps/**"
+        ],
+        "reason": "BSP Brushes_Mesh / tile meshes: L2BrushPortal and sun-mask baking read vertices"
+      },
+      {
+        "id": "world-bridge-vertex-light",
+        "pathGlobs": [
+          "Assets/Resources/Data/StaticMeshes/world_bridge_S/**"
+        ],
+        "reason": "Vertex-light bridge meshes (serialized Mesh assets)"
+      },
+      {
+        "id": "beam-emitter-reference",
+        "pathGlobs": [
+          "Assets/Resources/Data/Shaders/Skills/Common/Decompile_Common/BeamEmitter_Reference/**"
+        ],
+        "reason": "Reference strip meshes for beam parity tests"
+      }
+    ],
+    "readableOffGlobs": [
+      {
+        "id": "effects-static-mesh",
+        "pathGlobs": [
+          "Assets/Resources/Data/StaticMeshes/LineageEffectsStaticmeshes/**"
+        ],
+        "excludePathGlobs": [
+          "Assets/Resources/Data/StaticMeshes/LineageEffectsStaticmeshes/sh2_frames/**"
+        ],
+        "reason": "World FX static meshes; render-only at runtime (sh2 frame bank texture stays in requiredReadableAssets)"
+      },
+      {
+        "id": "solid-collider-cache",
+        "pathGlobs": [
+          "Assets/Resources/Data/Meta/StaticMeshSolidColliders/**"
+        ],
+        "reason": "Baked MeshCollider shells assigned as sharedMesh; no runtime CPU vertex reads"
+      }
+    ]
+  },
+  "meshImporter": {
+    "pathGlobs": [
+      "Assets/**"
+    ],
+    "excludePathGlobs": [
+      "Assets/Plugins/**"
+    ],
+    "defaultReadable": false,
+    "allowlist": [
+      {
+        "pathGlobs": [
+          "Assets/Resources/Data/StaticMeshes/LineageDecos/e_mark_m00.fbx"
+        ],
+        "reason": "NameplateQuestMarkDrawer.BuildGlyph reads mesh vertices at runtime"
+      },
+      {
+        "pathGlobs": [
+          "Assets/Resources/Data/StaticMeshes/Dion_NorthVillage_S/**",
+          "Assets/Resources/Data/StaticMeshes/GL_CV_S/**",
+          "Assets/Resources/Data/StaticMeshes/GL_V_S/**",
+          "Assets/Resources/Data/StaticMeshes/SI_V_S/**",
+          "Assets/Resources/Data/StaticMeshes/Schtgart_Dwarf_Village_S/**",
+          "Assets/Resources/Data/StaticMeshes/Rune_Village_S/**",
+          "Assets/Resources/Data/StaticMeshes/Dion_SV_S/**",
+          "Assets/Resources/Data/StaticMeshes/Door_Set_S/**"
+        ],
+        "reason": "L2DoorPassage removes door-slab submeshes from MeshCollider.sharedMesh at runtime"
+      }
+    ]
+  },
   "audioRules": [
     {
       "id": "audio-streaming-long",
@@ -399,13 +473,49 @@
       "loadInBackground": true
     },
     {
+      "id": "audio-ambient",
+      "pathGlobs": [
+        "Assets/Resources/Data/Sounds/AmbSound/**",
+        "Assets/Resources/Data/Sounds/AmbSound2/**"
+      ],
+      "loadType": "DecompressOnLoad",
+      "compressionFormat": "Vorbis",
+      "quality": 1.0,
+      "loadInBackground": false,
+      "durationOverrides": {
+        "streamingMinSeconds": 30.0,
+        "compressedInMemoryMinSeconds": 3.0,
+        "streamingQuality": 0.75,
+        "compressedInMemoryQuality": 0.65
+      }
+    },
+    {
+      "id": "audio-3d-positional",
+      "pathGlobs": [
+        "Assets/Resources/Data/Sounds/MonSound/**",
+        "Assets/Resources/Data/Sounds/StepSound/**",
+        "Assets/Resources/Data/Sounds/Voice/**",
+        "Assets/Resources/Data/Sounds/SkillVoice/**",
+        "Assets/Resources/Data/Sounds/SkillSound/**"
+      ],
+      "loadType": "DecompressOnLoad",
+      "compressionFormat": "Vorbis",
+      "quality": 1.0,
+      "loadInBackground": false,
+      "forceToMono": true,
+      "durationOverrides": {
+        "streamingMinSeconds": 30.0,
+        "compressedInMemoryMinSeconds": 3.0,
+        "streamingQuality": 0.75,
+        "compressedInMemoryQuality": 0.65
+      }
+    },
+    {
       "id": "audio-sfx-short",
       "pathGlobs": [
-        "Assets/Resources/Data/Sounds/SkillVoice/**",
-        "Assets/Resources/Data/Sounds/MonSound/**",
         "Assets/Resources/Data/Sounds/ItemSound/**",
-        "Assets/Resources/Data/Sounds/HumanSound/**",
-        "Assets/Resources/Data/Sounds/Interface/**"
+        "Assets/Resources/Data/Sounds/InterfaceSound/**",
+        "Assets/Resources/Data/Sounds/MessengerSound/**"
       ],
       "loadType": "DecompressOnLoad",
       "compressionFormat": "Vorbis",
@@ -424,7 +534,7 @@
       "durationOverrides": {
         "streamingMinSeconds": 30.0,
         "compressedInMemoryMinSeconds": 3.0,
-        "streamingQuality": 0.7,
+        "streamingQuality": 0.75,
         "compressedInMemoryQuality": 0.65
       }
     },

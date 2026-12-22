@@ -43,12 +43,38 @@ public sealed class MotionBoneScale : IDisposable
                 "' has no Avatar — bone scale lock was not created, so a clip would inflate the mesh.");
         }
 
-        Transform[] transforms = animator.GetComponentsInChildren<Transform>(true);
+        // Only the rig recorded when the avatar was bound. GetComponentsInChildren would also return
+        // weapons/shields attached to bones after that; they are not streamed by the avatar, and a
+        // pooled monster re-binds with the previous life's weapon still on the bone, so the job then
+        // failed to resolve that handle every frame and aborted the remaining bones (#2307).
+        Transform[] transforms = MotionGraphAvatar.RigOf(animator);
+        string[] paths = MotionGraphAvatar.RigPathsOf(animator);
+        if (transforms == null)
+        {
+            throw new InvalidOperationException(
+                "[MotionPipeline] " + Describe(animator) +
+                " has no recorded rig — the avatar was not bound through MotionGraphAvatar, so the bone scale lock was not created.");
+        }
+
         for (int i = 0; i < transforms.Length; i++)
         {
             Transform bone = transforms[i];
-            if (bone == null || bone == animator.transform)
+            if (bone == animator.transform)
                 continue;
+            if (bone == null)
+            {
+                throw new InvalidOperationException(
+                    "[MotionPipeline] " + Describe(animator) +
+                    " lost rig bone '" + paths[i] + "' after its avatar was bound — bone scale lock was not created.");
+            }
+
+            if (!bone.IsChildOf(animator.transform))
+            {
+                throw new InvalidOperationException(
+                    "[MotionPipeline] " + Describe(animator) +
+                    " rig bone '" + paths[i] + "' is no longer under the Animator — bone scale lock was not created.");
+            }
+
             handles.Add(animator.BindStreamTransform(bone));
             scales.Add(bone.localScale);
         }
@@ -59,6 +85,15 @@ public sealed class MotionBoneScale : IDisposable
                 "[MotionPipeline] Animator '" + animator.name +
                 "' has no bones — bone scale lock was not created, so a clip would inflate the mesh.");
         }
+    }
+
+    static string Describe(Animator animator)
+    {
+        Entity entity = animator.GetComponentInParent<Entity>(true);
+        string npcId = entity != null && entity.Identity != null
+            ? entity.Identity.NpcId.ToString()
+            : "none";
+        return "npcId=" + npcId + " mesh='" + animator.name + "'";
     }
 
     public static MotionBoneScale Create(

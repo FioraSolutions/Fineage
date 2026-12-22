@@ -29,6 +29,10 @@ Shader "L2/World/Ue2Chain"
         _HasEnv ("Has Env", Float) = 0
         _HasCombine ("Has Combine", Float) = 0
         _HasCombineMask ("Has Combine Mask", Float) = 0
+        _CombineModulateScale ("Combiner Modulate Scale", Float) = 1
+        _CombineInvertMask ("Combiner Invert Mask", Float) = 0
+        _HasCombineMaterial2Color ("Combiner Material2 Is Color", Float) = 0
+        _CombineMaterial2Color ("Combiner Material2 Color", Color) = (1, 1, 1, 1)
         _Modulate2X ("Modulate 2X", Float) = 1
         _ModulateSpecular2X ("Modulate Specular 2X", Float) = 0
         _LightSpecular ("Light Specular", Float) = 0
@@ -80,6 +84,10 @@ Shader "L2/World/Ue2Chain"
         float _HasEnv;
         float _HasCombine;
         float _HasCombineMask;
+        float _CombineModulateScale;
+        float _CombineInvertMask;
+        float _HasCombineMaterial2Color;
+        float4 _CombineMaterial2Color;
         float _Modulate2X;
         float _ModulateSpecular2X;
         float _LightSpecular;
@@ -93,6 +101,8 @@ Shader "L2/World/Ue2Chain"
 
     float4 L2_Combine(float4 a, float4 b, float4 mask)
     {
+        if (_CombineInvertMask > 0.5)
+            mask.a = 1.0 - mask.a;
         float4 c = a;
         if (_CombineOp < 0.5) c = a;
         else if (_CombineOp < 1.5) c = b;
@@ -103,9 +113,20 @@ Shader "L2/World/Ue2Chain"
         else if (_CombineOp < 6.5) c = a + b * mask.a;
         else c.rgb = mask.rgb;
 
+        // Combiner.uc / Beyond Unreal Combiner: Modulate2X/4X only when CombineOperation is CO_Multiply.
+        // D3D modulate2x clamps the doubled product to [0,1] — saturate after multiply.
+        if (_CombineOp > 1.5 && _CombineOp < 2.5)
+        {
+            if (_CombineModulateScale > 3.5)
+                c.rgb = saturate(c.rgb * 4.0);
+            else if (_CombineModulateScale > 1.5)
+                c.rgb = saturate(c.rgb * 2.0);
+        }
+
         float al = c.a;
         if (_AlphaOp < -0.5) al = c.a;
-        else if (_AlphaOp < 0.5) al = mask.a;
+        // AO_Use_Mask without a Mask texture: retail uses Material1 alpha, not an opaque 1.0 mask.
+        else if (_AlphaOp < 0.5) al = _HasCombineMask > 0.5 ? mask.a : a.a;
         else if (_AlphaOp < 1.5) al = a.a * b.a;
         else if (_AlphaOp < 2.5) al = saturate(a.a + b.a);
         else if (_AlphaOp < 3.5) al = a.a;
@@ -123,7 +144,9 @@ Shader "L2/World/Ue2Chain"
         float4 diff = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, TRANSFORM_TEX(uv, _BaseMap)) * _BaseColor;
         if (_HasCombine > 0.5)
         {
-            float4 b = SAMPLE_TEXTURE2D(_CombineMap, sampler_CombineMap, TRANSFORM_TEX(uv, _CombineMap));
+            float4 b = _HasCombineMaterial2Color > 0.5
+                ? _CombineMaterial2Color
+                : SAMPLE_TEXTURE2D(_CombineMap, sampler_CombineMap, TRANSFORM_TEX(uv, _CombineMap));
             float4 mask = _HasCombineMask > 0.5
                 ? SAMPLE_TEXTURE2D(_CombineMask, sampler_CombineMask, TRANSFORM_TEX(uv, _CombineMask))
                 : float4(1, 1, 1, 1);
@@ -269,7 +292,14 @@ Shader "L2/World/Ue2Chain"
                     rgb += spec;
                 }
 
-                rgb = L2_LinearFog(rgb, IN.viewAbsZ);
+                // D3D9 fixed-function output is 8-bit UNORM [0, 1] before fog; without saturate,
+                // diffuse + SelfIllumination + Specular (e.g. DE Village lanterns DE_V_cube_deco3_c)
+                // exceeds 1.0 in URP HDR and blows out to white under bloom/tonemapping.
+                bool fogToBlack = (_SrcBlend > 0.5 && _SrcBlend < 1.5)
+                    && ((_DstBlend > 0.5 && _DstBlend < 1.5) || (_DstBlend > 5.5 && _DstBlend < 6.5));
+                rgb = fogToBlack
+                    ? L2_LinearFogBlack(saturate(rgb), IN.viewAbsZ)
+                    : L2_LinearFog(saturate(rgb), IN.viewAbsZ);
                 return half4(rgb, alpha);
             }
             ENDHLSL
@@ -279,7 +309,7 @@ Shader "L2/World/Ue2Chain"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
-            ZWrite On
+            ZWrite [_ZWrite]
             ColorMask R
             Cull [_Cull]
 
@@ -326,7 +356,7 @@ Shader "L2/World/Ue2Chain"
         {
             Name "DepthNormalsOnly"
             Tags { "LightMode" = "DepthNormalsOnly" }
-            ZWrite On
+            ZWrite [_ZWrite]
             Cull [_Cull]
 
             HLSLPROGRAM

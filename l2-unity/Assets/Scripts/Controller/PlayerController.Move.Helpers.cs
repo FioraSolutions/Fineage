@@ -8,8 +8,12 @@ public partial class PlayerController
     {
         bool wasMoving = _isMove;
         ActivateIfNotMoving(_isMove);
-        if (!wasMoving && !KeepsRunGait())
-            _moveTimer = 0f;
+        if (!wasMoving)
+        {
+            _verticalVelocity = _controller != null && _controller.isGrounded ? -2f : 0f;
+            if (!KeepsRunGait())
+                _moveTimer = 0f;
+        }
         _movementTarget = movementTarget;
         _isMove = true;
     }
@@ -22,6 +26,19 @@ public partial class PlayerController
         _moveStoppedAt = Time.time;
         _switchWalkToRun = false;
 
+    }
+
+    /// <summary>True while click-to-move (or chase target) is still driving locomotion.</summary>
+    public bool TryGetQueuedMoveDestination(out Vector3 destination)
+    {
+        if (!_isMove || _movementTarget == null)
+        {
+            destination = default;
+            return false;
+        }
+
+        destination = _movementTarget.GetTarget();
+        return true;
     }
 
     private void ActivateIfNotMoving(bool is_move)
@@ -67,7 +84,18 @@ public partial class PlayerController
             // "distanceUu=" + moveToPawnPacket.DistanceUu +
             // " distanceMeters=" + moveToPawnPacket.Distance.ToString("F3") +
             // " selectedTargetId=" + DomainPacketServices.LocalPlayer.TargetId);
-        ThinkMoveToPawn(new ModelMovePawn(DomainPacketServices.LocalPlayer, target, moveToPawnPacket.Distance));
+        LocalMoveToPawnChase.ApplyFromPacket(
+            this,
+            new ModelMovePawn(DomainPacketServices.LocalPlayer, target, moveToPawnPacket.Distance));
+    }
+
+    public bool TryGetChaseActor(out Entity entity)
+    {
+        entity = null;
+        if (_movementTarget == null || !_movementTarget.IsActorTarget())
+            return false;
+        entity = _movementTarget.GetActorEntity();
+        return entity != null;
     }
 
     private float ApplyGravity(float deltaTime)
@@ -83,7 +111,7 @@ public partial class PlayerController
                 && Mathf.Abs(geoY - transform.position.y) <= WorldGrounding.SnapToleranceMeters)
                 stayOnDeck = true;
         }
-        if (_controller.isGrounded)
+        if (_controller.isGrounded || (_isFirst && Placement.HasFloorWithin(transform.position, 0.1f)))
         {
             _verticalVelocity = -2f;
         }
@@ -98,16 +126,6 @@ public partial class PlayerController
                 _verticalVelocity = -TerminalVelocity;
         }
         return _verticalVelocity;
-    }
-
-    void RecoverFeetIfUnderFloor()
-    {
-        if (!Placement.TryLiftOutOfFloor(transform.position, out float deck))
-            return;
-        Vector3 p = transform.position;
-        p.y = deck;
-        Placement.ApplyPose(gameObject, p, transform.rotation);
-        _verticalVelocity = -2f;
     }
 
 }

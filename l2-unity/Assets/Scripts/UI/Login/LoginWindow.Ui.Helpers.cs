@@ -161,7 +161,7 @@ public partial class LoginWindow
             evt.PreventDefault();
 
         } else if (keyCode == KeyCode.Return || keyCode == KeyCode.KeypadEnter) {
-            AudioPacketServices.Audio.PlayUISound("click_01");
+            AudioPacketServices.Audio.PlayUISound(InterfaceWindowSounds.ButtonClickToken);
             LoginButtonPressed();
             evt.PreventDefault();
         }

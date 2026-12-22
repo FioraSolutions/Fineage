@@ -11,9 +11,10 @@ public partial class PlayerController
 
         if (PawnIntention.IsMoveToPawn & _isMove == false)
         {
+            Vector3 self = VectorUtils.To2D(transform.position);
             Vector3 targetPosition = VectorUtils.To2D(_movementTarget.GetTarget());
-            float distance = VectorUtils.Distance2D(transform.position, targetPosition);
-            if (distance > _movementTarget.GetDistance())
+            float stop = _movementTarget.GetDistance();
+            if (ChaseStopRing.NeedsApproach(self, targetPosition, stop))
             {
                 // Debug.Log("IsMoveToPawn запуск повтора т.е IsMoveToPawn " + PlayerStatePacketServices.PlayerState.IsMoveToPawn + " state " + PlayerStatePacketServices.PlayerState.State + " Distance " + distance);
                 _isMove = true;

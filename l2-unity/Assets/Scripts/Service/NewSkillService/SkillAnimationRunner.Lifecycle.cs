@@ -184,6 +184,8 @@ public partial class SkillAnimationRunner
             if (run != null)
                 animationManager.EndRun(run);
             RestorePawnSpeed(animationManager, objectId, end, ownsTrack);
+            if (ownsTrack && end != SkillRunEnd.Preempted && animationManager != null && plan != null)
+                animationManager.CompleteSkillRunPresentation(objectId, plan, end);
             FinishRun(end, handle, objectId, phaseIndex, detail, ownsTrack, onComplete);
         }
     }

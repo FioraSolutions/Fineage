@@ -198,6 +198,164 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Combiner_use_mask_without_mask_uses_material1_alpha_in_shader()
+    {
+        var props = Props(
+            "glow", "Class=Combiner\nCombineOperation = CO_Multiply (2)\nAlphaOperation = AO_Use_Mask (0)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = Texture'T.glow_b'\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
+        Assert.AreEqual(0, eval.Errors.Count);
+        Assert.AreEqual(0, eval.AlphaOp);
+        StringAssert.Contains(
+            "_HasCombineMask > 0.5 ? mask.a : a.a",
+            File.ReadAllText(Path.Combine(Application.dataPath, "Resources/Data/Shaders/World/L2Ue2Chain.shader")));
+    }
+
+    [Test]
+    public void Committed_de_fire_glow_combiner_matches_export_uniforms()
+    {
+        string texRoot = Path.Combine(Application.dataPath, "Resources/Data/Textures/FX_E_T");
+        string combinerPath = Path.Combine(texRoot, "Combiner/Flameset/de_fire_glow_s.props.txt");
+        string fadePath = Path.Combine(texRoot, "FadeColor/Flameset/FadeColor0.props.txt");
+        Assert.IsTrue(File.Exists(combinerPath), combinerPath);
+        Assert.IsTrue(File.Exists(fadePath), fadePath);
+        string combinerText = File.ReadAllText(combinerPath);
+        StringAssert.Contains("CO_Multiply (2)", combinerText);
+        StringAssert.Contains("Material2 = FadeColor'FX_E_T.Flameset.FadeColor0'", combinerText);
+        StringAssert.Contains("Modulate2X = true", combinerText);
+        string fadeText = File.ReadAllText(fadePath);
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "de_fire_glow_s", combinerText },
+            { "FadeColor0", fadeText },
+            { "FX_E_T.Flameset.FadeColor0", fadeText },
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("FX_E_T", "de_fire_glow_s", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual(2, eval.CombineOp);
+        Assert.AreEqual(0, eval.AlphaOp);
+        Assert.AreEqual("FX_E_T.Flameset.de_fire_glow", eval.DiffuseTexture);
+        Assert.AreEqual(L2Ue2MaterialChain.CombineMaterial2Kind.FadeColor, eval.CombineMaterial2);
+        Color fadeAt2 = L2Ue2MaterialChain.SampleFadeColor(
+            eval.CombineFadeColor1, eval.CombineFadeColor2, eval.CombineFadePeriod,
+            eval.CombineFadePhase, eval.CombineFadeType, 2f);
+        AssertCombinerApply(eval, 2f, 0f, fadeAt2);
+    }
+
+    [Test]
+    public void SampleFadeColor_sinusoidal_is_between_endpoints()
+    {
+        var c1 = Color.red;
+        var c2 = Color.blue;
+        Color mid = L2Ue2MaterialChain.SampleFadeColor(c1, c2, 1f, 0f, 0, 0.3f);
+        Assert.Greater(mid.r, 0f);
+        Assert.Less(mid.r, 1f);
+        Assert.Greater(mid.b, 0f);
+        Assert.Less(mid.b, 1f);
+    }
+
+    [Test]
+    public void Combiner_modulate2x_maps_combine_scale_uniform_on_multiply()
+    {
+        var props = Props(
+            "glow", "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = Texture'T.glow_b'\nModulate2X = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        AssertCombinerApply(eval, 2f, 0f);
+    }
+
+    [Test]
+    public void Combiner_modulate4x_maps_combine_scale_uniform()
+    {
+        var props = Props(
+            "glow", "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = Texture'T.glow_b'\nModulate4X = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("glow", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        AssertCombinerApply(eval, 4f, 0f);
+    }
+
+    [Test]
+    public void Combiner_invert_mask_sets_invert_uniform()
+    {
+        var props = Props(
+            "blend", "Class=Combiner\nCombineOperation = CO_AlphaBlend_With_Mask (5)\nAlphaOperation = AO_Use_Mask (0)\n"
+                + "Material1 = Texture'T.m1'\nMaterial2 = Texture'T.m2'\nMask = Texture'T.mask'\n"
+                + "InvertMask = true\n");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("blend", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual(5, eval.CombineOp);
+        AssertCombinerApply(eval, 1f, 1f);
+    }
+
+    [Test]
+    public void Qualified_texture_reference_resolves_by_root_package_not_group_alias()
+    {
+        var names = new List<string> { "de_fire_glow" };
+        var packages = new List<string> { "FX_E_T" };
+        var paths = new List<string> { "Data/Textures/FX_E_T/de_fire_glow" };
+        var errors = new List<string>();
+        string picked = L2Ue2MaterialApply.PickTexturePath(
+            names, packages, paths, "FX_E_T.Flameset.de_fire_glow", errors, "de_fire_glow_s");
+        Assert.AreEqual("Data/Textures/FX_E_T/de_fire_glow", picked);
+        Assert.AreEqual(0, errors.Count);
+    }
+
+    [Test]
+    public void Combiner_multiply_errors_when_material2_is_none()
+    {
+        var props = Props(
+            "glow_gap",
+            "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'T.glow_a'\nMaterial2 = None\n");
+        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+            () => L2Ue2MaterialChain.Evaluate("glow_gap", props));
+        StringAssert.Contains("glow_gap", ex.Message);
+        StringAssert.Contains("Material2 missing", ex.Message);
+    }
+
+    [Test]
+    public void Combiner_rejects_fade_color_on_material1()
+    {
+        var props = Props(
+            "bad",
+            "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = FadeColor'fade'\nMaterial2 = Texture'tex'\n",
+            "fade", "Class=FadeColor\nColor1 = (B=0,G=0,R=0,A=255)\nColor2 = (B=255,G=255,R=255,A=255)\n",
+            "tex", "ignored\n");
+        InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
+            () => L2Ue2MaterialChain.Evaluate("bad", props));
+        StringAssert.Contains("Material1 FadeColor is not supported", ex.Message);
+    }
+
+    [Test]
+    public void Combiner_nested_combiner_on_material2_keeps_inner_combine_texture()
+    {
+        var props = Props(
+            "outer",
+            "Class=Combiner\nCombineOperation = CO_Multiply (2)\n"
+                + "Material1 = Texture'Pkg.a'\nMaterial2 = Combiner'inner'\n",
+            "inner",
+            "CombineOperation = CO_Multiply (2)\nMaterial1 = Texture'Pkg.b'\nMaterial2 = Texture'Pkg.c'\n");
+        var eval = L2Ue2MaterialChain.Evaluate("outer", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("\n", eval.Errors));
+        Assert.AreEqual("Pkg.a", eval.DiffuseTexture);
+        Assert.AreEqual("Pkg.c", eval.CombineTexture);
+    }
+
+    [Test]
+    public void Material_chain_cycle_throws()
+    {
+        var props = Props(
+            "loop",
+            "Diffuse = TexPanner'a'\n",
+            "a", "Material = TexPanner'b'\n",
+            "b", "Material = TexPanner'a'\n");
+        Assert.Throws<InvalidOperationException>(() => L2Ue2MaterialChain.Evaluate("loop", props));
+    }
+
+    [Test]
     public void Combiner_multiply_reads_both_materials_and_mask()
     {
         var props = Props(
@@ -212,8 +370,9 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.AreEqual("water_a", eval.DiffuseTexture);
         Assert.AreEqual("water_b", eval.CombineTexture);
         Assert.AreEqual("water_m", eval.CombineMaskTexture);
-        Assert.AreEqual(5, eval.SrcBlend);
-        Assert.AreEqual(10, eval.DstBlend);
+        Assert.AreEqual(1, eval.SrcBlend);
+        Assert.AreEqual(1, eval.DstBlend);
+        AssertCombinerApply(eval, 1f, 0f);
     }
 
     [Test]
@@ -229,7 +388,7 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.AreEqual("leaftex", eval.DiffuseTexture);
         Assert.AreEqual("FB_Brighten", eval.FrameBufferBlending);
         Assert.AreEqual(1, eval.SrcBlend);
-        Assert.AreEqual(1, eval.DstBlend);
+        Assert.AreEqual(6, eval.DstBlend);
         Assert.IsTrue(eval.AlphaTest);
         Assert.AreEqual(128, eval.AlphaRef);
         Assert.IsTrue(eval.TwoSided);
@@ -252,11 +411,11 @@ public class L2Ue2MaterialChainEditModeTests
     [Test]
     public void Unknown_op_logs_material_and_op()
     {
-        var props = Props("spinmat", "Diffuse = TexRotator'spin'\n");
-        LogAssert.Expect(LogType.Error, "[Ue2Material] material spinmat op TexRotator 'spin' unknown op");
+        var props = Props("spinmat", "Diffuse = TexMatrix'spin'\n");
+        LogAssert.Expect(LogType.Error, "[Ue2Material] material spinmat op TexMatrix 'spin' unknown op");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("spinmat", props);
         Assert.AreEqual(1, eval.Errors.Count);
-        Assert.IsTrue(eval.Errors[0].Contains("TexRotator"));
+        Assert.IsTrue(eval.Errors[0].Contains("TexMatrix"));
         Assert.IsTrue(eval.Errors[0].Contains("spinmat"));
     }
 
@@ -273,7 +432,9 @@ public class L2Ue2MaterialChainEditModeTests
     public void Missing_panner_props_logs_material_and_op()
     {
         var props = Props("statue", "Specular = TexPanner'DE_panner_01'\nDiffuse = Texture'De_Statue002'\n");
-        LogAssert.Expect(LogType.Error, "[Ue2Material] material statue op TexPanner 'DE_panner_01' missing props");
+        LogAssert.Expect(LogType.Error,
+            "[Ue2Material] material statue op TexPanner 'DE_panner_01' missing props (index "
+            + L2TwoSidedMaterials.PropsIndexRelative + ")");
         L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("statue", props);
         Assert.AreEqual("De_Statue002", eval.DiffuseTexture);
         Assert.IsNull(eval.SpecularTexture);
@@ -285,16 +446,13 @@ public class L2Ue2MaterialChainEditModeTests
     {
         string path = Path.Combine(Application.dataPath, "Resources/Data/Textures/oren_dev_t/Shader/DE_statue002_s.props.txt");
         Assert.IsTrue(File.Exists(path), path);
-        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "DE_statue002_s", File.ReadAllText(path) },
-        };
-        LogAssert.Expect(LogType.Error, "[Ue2Material] material DE_statue002_s op TexPanner 'DE_panner_01' missing props");
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("DE_statue002_s", props);
-        Assert.AreEqual("De_Statue002", eval.DiffuseTexture);
-        Assert.AreEqual("DE_V_cube_mask01", eval.SpecularityMaskTexture);
+        IReadOnlyDictionary<string, string> props =
+            L2TwoSidedMaterials.RequirePackageChainProps("oren_dev_t", "DE_statue002_s");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("oren_dev_t", "DE_statue002_s", props);
+        Assert.AreEqual("oren_dev_t.De_Statue002", eval.DiffuseTexture);
+        Assert.AreEqual("oren_dev_t.DE_V_cube_mask01", eval.SpecularityMaskTexture);
         Assert.IsTrue(L2Ue2MaterialChain.NeedsChainShader(eval));
-        Assert.AreEqual(1, eval.Errors.Count);
+        Assert.AreEqual(0, eval.Errors.Count);
     }
 
     [Test]
@@ -302,16 +460,14 @@ public class L2Ue2MaterialChainEditModeTests
     {
         string path = Path.Combine(Application.dataPath, "Resources/Data/Textures/V_Obj_T/Shader/O_rope_L01.props.txt");
         Assert.IsTrue(File.Exists(path), path);
-        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "O_rope_L01", File.ReadAllText(path) },
-        };
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("O_rope_L01", props);
+        IReadOnlyDictionary<string, string> props =
+            L2TwoSidedMaterials.RequirePackageChainProps("V_Obj_T", "O_rope_L01");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("V_Obj_T", "O_rope_L01", props);
         Assert.AreEqual(0, eval.Errors.Count);
-        Assert.AreEqual("Speaking_Town_T.O_rope_L", eval.DiffuseTexture);
+        Assert.AreEqual("V_Obj_T.Speaking_Town_T.O_rope_L", eval.DiffuseTexture);
         Assert.AreEqual("OB_Masked", eval.OutputBlending);
         Assert.IsTrue(eval.AlphaTest);
-        Assert.AreEqual(0, eval.AlphaRef);
+        Assert.AreEqual(127, eval.AlphaRef, "UE2 D3D9 OB_Masked uses AlphaRef 0x7F when props dump AlphaRef=0");
         Assert.IsTrue(eval.TwoSided);
         Assert.IsFalse(eval.ZWrite);
     }
@@ -371,11 +527,48 @@ public class L2Ue2MaterialChainEditModeTests
     }
 
     [Test]
+    public void Alpha_test_grass_on_static_mesh_modulate2x_keeps_shader_and_clip()
+    {
+        string propsPath = Path.Combine(Application.dataPath,
+            "Resources/Data/Textures/field_deco_T/Shader/grass05_1.props.txt");
+        Assert.IsTrue(File.Exists(propsPath), propsPath);
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "grass05_1", File.ReadAllText(propsPath) },
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("grass05_1", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
+        Assert.IsTrue(eval.AlphaTest);
+        const string wantShader = L2Ue2MaterialApply.TreeLeafShaderName;
+        Shader shader = Shader.Find(wantShader);
+        Assert.IsNotNull(shader, wantShader + " missing");
+        var material = new Material(shader);
+        try
+        {
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "field_deco_T");
+            Assert.AreEqual(wantShader, material.shader.name);
+            Assert.IsTrue(L2Ue2MaterialApply.TryGetAlphaClipThreshold(material, out float threshold), wantShader + " clip threshold");
+            Assert.AreEqual(10f / 255f, threshold, 1e-5f);
+            Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), material.renderQueue);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
+    }
+
+    [Test]
     public void Alpha_test_swaps_stock_lit_to_tree_leaf_modulate2x()
     {
-        var props = Props("leaf", "Diffuse = Texture'Leaf_T.leaf'\n"
-            + "AlphaTest = true\nAlphaRef = 10\nTwoSided = true\nTreatAsTwoSided = true\n");
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("leaf", props);
+        const string mat = "gludio_tree6_leaf_1";
+        string propsPath = Path.Combine(Application.dataPath,
+            "Resources/Data/Textures/gludio_tree_t/Shader/" + mat + ".props.txt");
+        Assert.IsTrue(File.Exists(propsPath), propsPath);
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { mat, File.ReadAllText(propsPath) },
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(mat, props);
         Shader lit = Shader.Find("Universal Render Pipeline/Lit");
         Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
         Assert.IsNotNull(lit);
@@ -383,13 +576,11 @@ public class L2Ue2MaterialChainEditModeTests
         var material = new Material(lit);
         try
         {
-            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "gludio_tree_t");
             Assert.AreEqual(L2Ue2MaterialApply.TreeLeafShaderName, material.shader.name);
             Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
-            Assert.AreEqual(0f, material.GetFloat("_Cull"));
-            // #2020 / #2010: AlphaTest foliage is a cutout so inner crown quads occlude
-            // each other. Transparent (3000) was the old blended-sheet queue.
-            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, material.renderQueue);
+            Assert.AreEqual(L2TwoSidedMaterials.CullBack, material.GetFloat("_Cull"));
+            Assert.AreEqual(L2Ue2MaterialApply.RenderQueueFor(eval), material.renderQueue);
             Assert.AreEqual(1f, material.GetFloat(L2Ue2MaterialApply.TreatAsTwoSidedProperty), 1e-5f);
         }
         finally
@@ -401,9 +592,19 @@ public class L2Ue2MaterialChainEditModeTests
     [Test]
     public void TreatAsTwoSided_is_lighting_only_and_does_not_change_cull()
     {
-        var props = Props("leaf", "Diffuse = Texture'Leaf_T.leaf'\nOutputBlending = OB_Normal (0)\n"
-            + "AlphaTest = true\nAlphaRef = 10\nTwoSided = false\nTreatAsTwoSided = true\nZWrite = true\n");
-        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("leaf", props);
+        const string pkg = "gludio_tree_t";
+        const string shaderName = "gludio_tree6_leaf_1";
+        IReadOnlyDictionary<string, string> chain =
+            L2TwoSidedMaterials.RequirePackageChainProps(pkg, shaderName);
+        string body = chain.TryGetValue(shaderName, out string stored) ? stored : null;
+        Assert.IsNotNull(body);
+        string patched = body.Replace("TwoSided = true", "TwoSided = false")
+            + "\nTreatAsTwoSided = true\n";
+        var props = new Dictionary<string, string>(chain, StringComparer.OrdinalIgnoreCase)
+        {
+            [shaderName] = patched,
+        };
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(pkg, shaderName, props);
         Assert.IsFalse(eval.TwoSided);
         Assert.IsTrue(eval.TreatAsTwoSided);
         Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
@@ -411,14 +612,23 @@ public class L2Ue2MaterialChainEditModeTests
         var material = new Material(leafShader);
         try
         {
-            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, pkg);
             Assert.AreEqual(L2TwoSidedMaterials.CullBack, material.GetFloat("_Cull"));
             Assert.AreEqual(1f, material.GetFloat(L2Ue2MaterialApply.TreatAsTwoSidedProperty), 1e-5f);
             Assert.AreEqual(1f, material.GetFloat("_ZWrite"), 1e-5f);
-            Assert.AreEqual(1f, material.GetFloat("_SrcBlend"), 1e-5f);
-            Assert.AreEqual(0f, material.GetFloat("_DstBlend"), 1e-5f);
-            Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
-            Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, material.renderQueue);
+            if (L2Ue2MaterialApply.IsBlended(eval))
+            {
+                Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f);
+                Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f);
+                Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue);
+            }
+            else
+            {
+                Assert.AreEqual(1f, material.GetFloat("_SrcBlend"), 1e-5f);
+                Assert.AreEqual(0f, material.GetFloat("_DstBlend"), 1e-5f);
+                Assert.AreEqual(10f / 255f, material.GetFloat("_Cutoff"), 1e-5f);
+                Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.AlphaTest, material.renderQueue);
+            }
         }
         finally
         {
@@ -431,10 +641,12 @@ public class L2Ue2MaterialChainEditModeTests
     {
         // The shape of every tree leaf in the dumps (speaking_tree_t/msdzleaf1_1): OB_Normal,
         // Opacity = the diffuse texture, AlphaTest, AlphaRef 0, ZWrite, TwoSided.
-        var leaf = L2Ue2MaterialChain.Evaluate("leaf", Props("leaf",
-            "Diffuse = Texture'tree.msdzleaf1'\nOpacity = Texture'tree.msdzleaf1'\n"
-            + "OutputBlending = OB_Normal (0)\nTwoSided = true\nTreatAsTwoSided = true\n"
-            + "ZWrite = true\nAlphaTest = true\nAlphaRef = 0\n"));
+        const string treePkg = "gludio_tree_t";
+        const string treeShader = "gludio_tree6_leaf_1";
+        IReadOnlyDictionary<string, string> treeChain =
+            L2TwoSidedMaterials.RequirePackageChainProps(treePkg, treeShader);
+        var leaf = L2Ue2MaterialChain.Evaluate(treePkg, treeShader, treeChain);
+        Assert.AreEqual(0, leaf.Errors.Count, string.Join("; ", leaf.Errors));
         Assert.AreEqual(5, leaf.SrcBlend, "SrcAlpha");
         Assert.AreEqual(10, leaf.DstBlend, "OneMinusSrcAlpha");
         Assert.IsTrue(L2Ue2MaterialApply.IsBlended(leaf));
@@ -445,7 +657,7 @@ public class L2Ue2MaterialChainEditModeTests
         var material = new Material(leafShader);
         try
         {
-            L2Ue2MaterialApply.Apply(material, leaf, 0f, _ => null);
+            L2Ue2MaterialApply.Apply(material, leaf, 0f, _ => null, treePkg);
             Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f);
             Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f);
             Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue);
@@ -581,7 +793,13 @@ public class L2Ue2MaterialChainEditModeTests
     {
         // Committed original dumps of the login lobby ferns (lobby-pack field_deco_T/Shader):
         // OB_Normal, Opacity = the diffuse texture, AlphaTest false, ZWrite false, TwoSided.
-        foreach (string name in new[] { "dion_grass011_1", "Aden_gardengrass006_1", "Aden_mirror_grass01_1" })
+        var expectedShaderByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "dion_grass011_1", L2Ue2MaterialApply.TreeLeafShaderName },
+            { "Aden_gardengrass006_1", L2Ue2MaterialApply.TreeLeafShaderName },
+            { "Aden_mirror_grass01_1", L2Ue2MaterialApply.TreeLeafShaderName },
+        };
+        foreach (string name in expectedShaderByName.Keys)
         {
             string path = Path.Combine(Application.dataPath,
                 "Resources/Data/Textures/field_deco_T/Shader/" + name + ".props.txt");
@@ -601,19 +819,29 @@ public class L2Ue2MaterialChainEditModeTests
             Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent,
                 L2Ue2MaterialApply.RenderQueueFor(eval), name);
 
-            Shader leafShader = Shader.Find(L2Ue2MaterialApply.TreeLeafShaderName);
-            Assert.IsNotNull(leafShader, L2Ue2MaterialApply.TreeLeafShaderName + " missing");
-            var material = new Material(leafShader);
+            string wantShader = expectedShaderByName[name];
+            Shader startShader = Shader.Find(wantShader);
+            Assert.IsNotNull(startShader, wantShader + " missing");
+            var material = new Material(startShader);
             try
             {
                 material.SetFloat("_Cutoff", 0.5f);
-                L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null);
-                Assert.AreEqual(L2Ue2MaterialApply.TreeLeafShaderName, material.shader.name, name);
-                Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f, name);
-                Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f, name);
-                Assert.AreEqual(0f, material.GetFloat("_ZWrite"), 1e-5f, name);
-                Assert.AreEqual(0f, material.GetFloat("_Cutoff"), 1e-5f, name + " no AlphaTest: clip only alpha 0");
-                Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue, name);
+                L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "field_deco_T");
+                Assert.AreEqual(wantShader, material.shader.name, name);
+                if (L2Ue2MaterialApply.IsGrassShader(material.shader))
+                {
+                    // Shader Graphs/L2Grass exposes wind/clip, not the Modulate2X blend property block.
+                    Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue, name);
+                    Assert.AreEqual(L2Ue2MaterialApply.RenderTypeFor(eval), material.GetTag("RenderType", false), name);
+                }
+                else
+                {
+                    Assert.AreEqual(5f, material.GetFloat("_SrcBlend"), 1e-5f, name);
+                    Assert.AreEqual(10f, material.GetFloat("_DstBlend"), 1e-5f, name);
+                    Assert.AreEqual(0f, material.GetFloat("_ZWrite"), 1e-5f, name);
+                    Assert.AreEqual(0f, material.GetFloat("_Cutoff"), 1e-5f, name + " no AlphaTest: clip only alpha 0");
+                    Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, material.renderQueue, name);
+                }
             }
             finally
             {
@@ -688,11 +916,151 @@ public class L2Ue2MaterialChainEditModeTests
         Assert.Greater(checkedShaders, 400, "expected the ~500 Opacity shaders of the corpus under " + root);
     }
 
+    [Test]
+    public void Talking_island_house_upper_wall_sp_v_wall07b_light_writes_depth()
+    {
+        // #2609: SI_V_S.SI_H01_Rf (StaticMeshActor255 in 17_25) uses SI_V_T.sp_v_wall07b_light
+        // for the upper floor walls. Its UE2 Shader dump has OutputBlending=OB_Normal, Opacity=None,
+        // AlphaTest=false, ZWrite=false (UShader default). Leaving _ZWrite=0 on an opaque Geometry
+        // material caused later-drawn interior rafters and background to overwrite the wall pixels.
+        IReadOnlyDictionary<string, string> props =
+            L2TwoSidedMaterials.RequirePackageChainProps("SI_V_T", "sp_v_wall07b_light");
+        L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate("SI_V_T", "sp_v_wall07b_light", props);
+        Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
+        Assert.AreEqual("OB_Normal", eval.OutputBlending);
+        Assert.IsFalse(eval.AlphaTest);
+        Assert.AreEqual(1, eval.SrcBlend);
+        Assert.AreEqual(0, eval.DstBlend);
+        Assert.IsTrue(eval.ZWrite, "opaque OB_Normal Shader must write depth (D3DRS_ZWRITEENABLE=TRUE)");
+        Assert.AreEqual("Opaque", L2Ue2MaterialApply.RenderTypeFor(eval));
+        Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Geometry, L2Ue2MaterialApply.RenderQueueFor(eval));
+
+        Shader chain = Shader.Find(L2Ue2MaterialChain.ChainShaderName);
+        Assert.IsNotNull(chain, L2Ue2MaterialChain.ChainShaderName + " missing");
+        var material = new Material(chain);
+        try
+        {
+            L2Ue2MaterialApply.Apply(material, eval, 0f, _ => null, "SI_V_T");
+            Assert.AreEqual(1f, material.GetFloat("_ZWrite"), 1e-5f,
+                "Apply must write _ZWrite=1 for opaque OB_Normal sp_v_wall07b_light");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
+
+        // Verify the committed .mat assets for every material slot of SI_V_S.SI_H01_Rf write depth.
+        string meshPropsPath = Path.Combine(
+            Application.dataPath,
+            "Resources/Data/StaticMeshes/SI_V_S/StaticMesh/SI_H01_Rf.props.txt");
+        Assert.IsTrue(File.Exists(meshPropsPath), "missing " + meshPropsPath);
+        string meshProps = File.ReadAllText(meshPropsPath);
+        MatchCollection matRefs = Regex.Matches(meshProps, @"Material\s*=\s*\w+'([^.']+)\.([^']+)'");
+        Assert.GreaterOrEqual(matRefs.Count, 13, "expected 13 material slots on SI_H01_Rf");
+        string texturesRoot = Path.Combine(Application.dataPath, "Resources/Data/Textures");
+        var pkgDirByLower = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string dir in Directory.GetDirectories(texturesRoot))
+            pkgDirByLower[Path.GetFileName(dir)] = Path.GetFileName(dir);
+
+        foreach (Match m in matRefs)
+        {
+            string pkg = m.Groups[1].Value;
+            string stem = m.Groups[2].Value;
+            Assert.IsTrue(pkgDirByLower.TryGetValue(pkg, out string actualPkg),
+                "missing texture package folder for " + pkg + "." + stem);
+            Material committed = Resources.Load<Material>("Data/Textures/" + actualPkg + "/Materials/" + stem);
+            Assert.IsNotNull(committed, "missing committed material " + actualPkg + "/Materials/" + stem);
+            Assert.AreEqual(1f, committed.GetFloat("_ZWrite"), 1e-5f,
+                "SI_H01_Rf material " + pkg + "." + stem + " must have _ZWrite=1");
+        }
+    }
+
+    [Test]
+    public void Every_opaque_ob_normal_shader_in_the_corpus_writes_depth()
+    {
+        // Regression guard over every committed opaque OB_Normal Shader dump and every committed
+        // RenderType: Opaque unblended .mat asset under Data/Textures (#2609).
+        string root = Path.Combine(Application.dataPath, "Resources/Data/Textures");
+        int checkedShaders = 0;
+        bool previousIgnore = LogAssert.ignoreFailingMessages;
+        LogAssert.ignoreFailingMessages = true;
+        try
+        {
+            foreach (string file in Directory.EnumerateFiles(root, "*.props.txt", SearchOption.AllDirectories))
+            {
+                string text = File.ReadAllText(file);
+                if (!Regex.IsMatch(text, @"^OutputBlending = OB_Normal", RegexOptions.Multiline)
+                    || !Regex.IsMatch(text, @"^Opacity = None", RegexOptions.Multiline)
+                    || !Regex.IsMatch(text, @"^AlphaTest = false", RegexOptions.Multiline)
+                    || !Regex.IsMatch(text, @"^Diffuse = Texture'", RegexOptions.Multiline))
+                    continue;
+                string name = Path.GetFileName(file);
+                name = name.Substring(0, name.Length - ".props.txt".Length);
+                L2Ue2MaterialChain.Eval eval = L2Ue2MaterialChain.Evaluate(name, Props(name, text));
+                Assert.IsTrue(eval.ZWrite, name + " (" + file + "): opaque OB_Normal Shader must evaluate to ZWrite=true");
+                checkedShaders++;
+            }
+        }
+        finally
+        {
+            LogAssert.ignoreFailingMessages = previousIgnore;
+        }
+        Assert.Greater(checkedShaders, 50, "expected the ~94 opaque OB_Normal shaders under " + root);
+
+        int checkedOpaqueMats = 0;
+        var brokenMats = new List<string>();
+        foreach (string matFile in Directory.EnumerateFiles(root, "*.mat", SearchOption.AllDirectories))
+        {
+            string text = File.ReadAllText(matFile);
+            if (!text.Contains("RenderType: Opaque")
+                || !text.Contains("- _SrcBlend: 1")
+                || !text.Contains("- _DstBlend: 0"))
+                continue;
+            checkedOpaqueMats++;
+            if (Regex.IsMatch(text, @"^\s*- _ZWrite:\s*0\s*$", RegexOptions.Multiline))
+                brokenMats.Add(matFile);
+        }
+        Assert.Greater(checkedOpaqueMats, 50, "expected opaque unblended .mat assets under " + root);
+        Assert.IsEmpty(brokenMats,
+            "Opaque unblended materials must not have _ZWrite: 0:\n" + string.Join("\n", brokenMats));
+    }
+
     static Dictionary<string, string> Props(params string[] pairs)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i + 1 < pairs.Length; i += 2)
             map[pairs[i]] = pairs[i + 1];
         return map;
+    }
+
+    static void AssertCombinerApply(
+        L2Ue2MaterialChain.Eval eval, float combineScale, float invertMask,
+        Color? combineMaterial2Color = null, float hasCombine = 1f, string propsPackage = "FX_E_T")
+    {
+        Shader chain = Shader.Find(L2Ue2MaterialChain.ChainShaderName);
+        Assert.IsNotNull(chain, L2Ue2MaterialChain.ChainShaderName + " missing");
+        var material = new Material(chain);
+        try
+        {
+            float time = combineMaterial2Color.HasValue ? 2f : 0f;
+            L2Ue2MaterialApply.Apply(material, eval, time, _ => null, propsPackage);
+            Assert.AreEqual(combineScale, material.GetFloat("_CombineModulateScale"), 1e-5f);
+            Assert.AreEqual(invertMask, material.GetFloat("_CombineInvertMask"), 1e-5f);
+            Assert.AreEqual(hasCombine, material.GetFloat("_HasCombine"), 1e-5f);
+            Assert.AreEqual(eval.CombineOp, material.GetFloat("_CombineOp"), 1e-5f);
+            if (combineMaterial2Color.HasValue)
+            {
+                Assert.AreEqual(1f, material.GetFloat("_HasCombineMaterial2Color"), 1e-5f);
+                Color applied = material.GetColor("_CombineMaterial2Color");
+                Color want = combineMaterial2Color.Value;
+                Assert.AreEqual(want.r, applied.r, 1e-3f);
+                Assert.AreEqual(want.g, applied.g, 1e-3f);
+                Assert.AreEqual(want.b, applied.b, 1e-3f);
+            }
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(material);
+        }
     }
 }

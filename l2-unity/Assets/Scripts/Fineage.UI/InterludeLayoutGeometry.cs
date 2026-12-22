@@ -164,8 +164,9 @@ public static class InterludeLayoutGeometry
 
             bool hasWidth;
             bool hasHeight;
-            float width = Axis(control.width, parentRect.Width, out hasWidth);
-            float height = Axis(control.height, parentRect.Height, out hasHeight);
+            float width = ResolveAxis(control, parentRect.Width, widthAxis: true, out hasWidth);
+            float height = ResolveAxis(control, parentRect.Height, widthAxis: false, out hasHeight);
+            height = InterludeNameCtrlLayout.ResolveHeight(control, height, hasHeight);
 
             float refLeft = 0f;
             float refTop = 0f;
@@ -283,6 +284,29 @@ public static class InterludeLayoutGeometry
         hasSize = true;
         if (value <= 0f)
             return parent + value;
+        return value;
+    }
+
+    /// <summary>
+    /// xdat relative size: parent * percent + offset when <see cref="InterludeLayoutControl.sizeAbsoluteValues"/> is 0.
+    /// </summary>
+    public static float ResolveAxis(InterludeLayoutControl control, float parent, bool widthAxis, out bool hasSize)
+    {
+        float value = widthAxis ? control.width : control.height;
+        if (control.sizeAbsoluteValues != 0)
+            return Axis(value, parent, out hasSize);
+
+        if (value <= -9000f)
+        {
+            hasSize = false;
+            return 0f;
+        }
+
+        hasSize = true;
+        float percent = widthAxis ? control.sizePercentWidth : control.sizePercentHeight;
+        float scaled = parent * percent;
+        if (value <= 0f)
+            return scaled + value;
         return value;
     }
 
@@ -421,6 +445,10 @@ public class InterludeLayoutControl
     public int fontType;
     public int maxLength;
     public int autosize;
+    /// <summary>1 = absolute pixels (legacy default), 0 = parent-relative percent sizing from the xdat.</summary>
+    public int sizeAbsoluteValues = 1;
+    public float sizePercentWidth;
+    public float sizePercentHeight;
     /// <summary>TextureCtrl draw mode from the xdat (Stretch / Tile / Normal / Draggable); empty for other controls.</summary>
     public string texType;
     /// <summary>TextureCtrl source rectangle in texture pixels; uvW/uvH 0 = the whole texture.</summary>

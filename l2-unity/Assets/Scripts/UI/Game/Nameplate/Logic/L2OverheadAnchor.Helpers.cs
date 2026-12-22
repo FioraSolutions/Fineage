@@ -44,20 +44,18 @@ public static partial class L2OverheadAnchor
 
         if (head == null)
         {
-            if (!TryFindHeadBone(root, out head) || head == null)
+            if (!L2PawnHeadBoneResolve.TryResolve(root, out head) || head == null)
                 return false;
             if (cacheKey != 0)
                 cache[cacheKey] = head;
         }
 
-        // Only trust the bone when it still sits near the standing head height.
-        // A death pose drops the bone; collision height then keeps the name stable
-        // until the pawn stands up and the bone rises back into the band.
+        // Retail name base: feet + 2×collisionHeight + NameOffset. Trust a live head bone only
+        // when it sits at or above the capsule top (death poses drop below and fall back to CH).
         if (collisionHeight > 0.0001f)
         {
-            float expected = L2NameplateAnchor.HeightFromFeet(collisionHeight, 0f);
             float localY = root.InverseTransformPoint(head.position).y;
-            if (expected > 0.05f && (localY < expected * 0.45f || localY > expected * 1.6f))
+            if (!L2NameplateAnchor.ShouldTrustHeadBoneForOverhead(localY, collisionHeight))
                 return false;
         }
 
@@ -94,33 +92,4 @@ public static partial class L2OverheadAnchor
         return 1.2f + NameOffsetMeters;
     }
 
-    static bool TryFindHeadBone(Transform root, out Transform head)
-    {
-        head = null;
-        float bestY = float.NegativeInfinity;
-        Transform[] all = root.GetComponentsInChildren<Transform>(true);
-        for (int i = 0; i < all.Length; i++)
-        {
-            Transform t = all[i];
-            if (t == null || string.IsNullOrEmpty(t.name))
-                continue;
-            string n = t.name;
-            if (!n.Equals("Bip01_head", StringComparison.OrdinalIgnoreCase)
-                && !n.Equals("Bip01 Head", StringComparison.OrdinalIgnoreCase)
-                && !n.Equals("Bip01_Head", StringComparison.OrdinalIgnoreCase)
-                && !n.Equals("Bip01 head", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            float y = root.InverseTransformPoint(t.position).y;
-            if (y > bestY)
-            {
-                bestY = y;
-                head = t;
-            }
-        }
-
-        return head != null;
-    }
 }

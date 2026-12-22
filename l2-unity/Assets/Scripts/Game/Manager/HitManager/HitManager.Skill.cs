@@ -16,6 +16,44 @@ public partial class HitManager
     readonly Dictionary<int, RemoteMeleeHit> _skillAwaitingRows = new Dictionary<int, RemoteMeleeHit>();
 
     /// <summary>MagicSkillUse of a physical skill on a target: the caster's skill clip is the swing.</summary>
+    /// <summary>
+    /// Presents skill hit rows at the unified <see cref="SkillDamageGate"/> delivery moment. Does not book a skill swing on
+    /// <see cref="BeginSkillSwing"/>; animation contact is signaled separately through <see cref="SkillCastPipeline"/>.
+    /// </summary>
+    public void DeliverSkillCastRows(Entity attacker, int skillId, Hit[] rows, SkillDeliveryPlan delivery)
+    {
+        if (attacker == null || attacker.Identity == null || rows == null || rows.Length == 0)
+            return;
+        if (skillId <= 0)
+            throw new ArgumentException("[Skill] gated skill delivery with no skill id attackerId=" + attacker.Identity.Id, nameof(skillId));
+
+        AttackDto packet = BuildSkillHitPacket(attacker.Identity.Id, rows);
+        CombatPipelineRuntime.OnAttackPacket(attacker, packet);
+
+        if (delivery.Shape == SkillDeliveryShape.ServerImpact || delivery.Shape == SkillDeliveryShape.Instant)
+        {
+            PresentSpellRows(attacker, skillId, rows);
+            return;
+        }
+
+        Entity target = ResolveEntityFromWorld(rows[0].TargetId);
+        if (target == null)
+            target = ResolveAttackHitTarget(null, rows[0]);
+        var swing = new RemoteMeleeHit
+        {
+            AttackerId = attacker.Identity.Id,
+            Attacker = attacker,
+            Target = target,
+            SkillId = skillId,
+            BookedFrame = Time.frameCount,
+            Packet = packet,
+            HitCount = rows.Length,
+            Ranged = IsBowWeapon(attacker),
+        };
+        BookDeferredHpRows(swing);
+        PresentAllRows(swing, "skill-cast-gate");
+    }
+
     public void BeginSkillSwing(Entity attacker, Entity target, int skillId)
     {
         if (attacker == null || attacker.Identity == null || target == null || target == attacker)
@@ -55,6 +93,7 @@ public partial class HitManager
         RemoteMeleeHit booked;
         if (_remoteHits.TryGetValue(attackerId, out booked) && booked == swing)
             _remoteHits.Remove(attackerId);
+        ReleaseDeferredHpOfSwing(swing);
         if (CombatTrace.Enabled)
             CombatTrace.Write("hit.skill.cancel", "atk=" + attackerId + " skill=" + (swing != null ? swing.SkillId : 0));
     }
@@ -84,6 +123,7 @@ public partial class HitManager
         _skillAwaitingRows.Remove(attackerId);
         swing.Packet = packet;
         swing.HitCount = rows.Length;
+        BookDeferredHpRows(swing);
         RemoteMeleeHit booked;
         bool stillBooked = _remoteHits.TryGetValue(attackerId, out booked) && booked == swing;
         if (CombatTrace.Enabled)

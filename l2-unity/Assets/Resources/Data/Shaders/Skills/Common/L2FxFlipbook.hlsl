@@ -112,6 +112,39 @@ int L2Fx_FlipbookSubDivisionRandomFrame(float seed, float startTime, int frameSt
     return clamp(idx, lo, hi);
 }
 
+// Matches UE2/L2 SpawnParticle UseRandomSubdivision (see L2FxHE_AtlasSubdivision.hlsl):
+//   if frameEnd == 0: trunc(frand * U * V)           -> [0, U*V)
+//   else if frameEnd > frameStart: [frameStart, frameEnd) (frameEnd is EXCLUSIVE)
+//   else: frameStart
+int L2Fx_FlipbookSubDivisionRandomFrameExclusive(
+    float seed,
+    float startTime,
+    int frameStart,
+    int frameEnd,
+    int uSubdivisions,
+    int vSubdivisions,
+    float salt)
+{
+    int tiles = L2Fx_FlipbookCellCount(uSubdivisions, vSubdivisions);
+    if (frameEnd == 0)
+    {
+        if (tiles <= 1)
+            return 0;
+        float t = L2Fx_Hash11((seed * 17.0) + (startTime * 31.0) + salt);
+        return clamp((int)floor(t * (float)tiles), 0, tiles - 1);
+    }
+
+    int span = frameEnd - frameStart;
+    if (span <= 1)
+    {
+        return clamp(frameStart, 0, tiles - 1);
+    }
+
+    float t = L2Fx_Hash11((seed * 17.0) + (startTime * 31.0) + salt);
+    int idx = frameStart + (int)floor(t * (float)span);
+    return clamp(idx, frameStart, frameEnd - 1);
+}
+
 // Atlas UV for one quad: same SubDivision mapping as L2Fx_FlipbookAtlasUV.
 float2 L2Fx_FlipbookSubDivisionAtlasUV(
     float2 customUv01,

@@ -1,24 +1,20 @@
-Materials[4] =
+Materials[2] =
 {
     Materials[0] =
     {
-        Material = Texture'gl_p_gate_fence'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Gludio_Port_T.GL_p_wood06'
         EnableCollision = true
+        
     }
     Materials[1] =
     {
-        Material = Texture'GL_p_wood06'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'Gludio_Port_T.GL_wood4a'
         EnableCollision = true
-    }
-    Materials[2] =
-    {
-        Material = Texture'GL_wood4a'
-        EnableCollision = true
-    }
-    Materials[3] =
-    {
-        Material = Texture'GL_wood4a'
-        EnableCollision = true
+        
     }
 }
 UseSimpleLineCollision = false

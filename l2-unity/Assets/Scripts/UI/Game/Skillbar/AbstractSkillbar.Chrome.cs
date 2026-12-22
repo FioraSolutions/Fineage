@@ -5,6 +5,8 @@ public abstract partial class AbstractSkillbar
     protected void PaintInterludeHudChrome()
     {
         bool vertical = _windowEle?.ClassListContains("skillbar-vertical") == true;
+        if (!vertical && _windowEle?.ClassListContains("skillbar-horizontal") == true)
+            InterludeHudLeftFrameRail.ApplyShortcutWndHorizontalRootLayout(_windowEle);
 
         // Each edge is painted by exactly one mechanism, chosen by which original it mirrors.
         // The vertical shortcut is a whole-panel image in the xdat (ShortcutWndVertical, backTex
@@ -25,7 +27,7 @@ public abstract partial class AbstractSkillbar
             {
                 // The rail fills the whole drag gutter, so it is the only painter here; stamping a
                 // second plate tile onto the same host would just be overpainted by it.
-                L2InterludeHudVerticalFrame.PaintHostRail(drag, GetType().Name);
+                InterludeHudLeftFrameRail.PaintEdgeHost(drag, GetType().Name);
             }
         }
 

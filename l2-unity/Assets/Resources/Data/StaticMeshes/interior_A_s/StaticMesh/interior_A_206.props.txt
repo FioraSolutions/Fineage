@@ -2,32 +2,44 @@ Materials[6] =
 {
     Materials[0] =
     {
-        Material = Texture'interior_A_furniture07-1'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'interior_A_t.interior_A_furniture07-1'
         EnableCollision = true
     }
     Materials[1] =
     {
-        Material = Shader'z_A_deco04'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_A_t.z_A_deco04'
         EnableCollision = true
     }
     Materials[2] =
     {
-        Material = Texture'interior_B_furniture12'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'interior_B_t.interior_B_furniture12'
         EnableCollision = true
     }
     Materials[3] =
     {
-        Material = Shader'z_furniture13'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Shader'interior_B_t.z_furniture13'
         EnableCollision = true
     }
     Materials[4] =
     {
-        Material = Texture'interior_A_furniture21'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'interior_A_t.interior_A_furniture21'
         EnableCollision = true
     }
     Materials[5] =
     {
-        Material = Texture'interior_A_candle01'
+        bNoDynamicShadowCast = false
+        EnableCollisionforShadow = false
+        Material = Texture'interior_A_t.interior_A_candle01'
         EnableCollision = true
     }
 }

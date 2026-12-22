@@ -25,6 +25,8 @@ public sealed partial class NpcSpawner
         npc.NpcData = new NpcData(request.NpcName, request.Npcgrp);
         EntitySpawnShared.ApplyNpcIdentity(npc, request);
         EntitySpawnShared.ApplyNpcCollisionVisualScale(npcGo, request.Npcgrp);
+        EntitySpawnShared.ApplyNpcClassDrawScale(npcGo, request.Npcgrp);
+        EntitySpawnShared.ApplyNpcPickVolume(npcGo, npc, request.Npcgrp);
         EntitySpawnShared.ResetNpcRuntimeForSpawn(npc);
 
         npcGo.transform.name = request.Prefab != null
@@ -32,26 +34,31 @@ public sealed partial class NpcSpawner
             : identity.Name;
         EntitySpawnShared.SanitizeCharacterControllerStepOffset(npcGo);
         EntitySpawnShared.DisableLegacyPositionSync(npcGo);
-        npcGo.SetActive(true);
-        EntitySpawnShared.ReapplyGroundAfterActivate(npcGo, identity);
 
-        InitNpc(npc, request.Npcgrp, npcGo, world);
-        PetSummonRise.TryBegin(npc);
-        _deco.Start(npc);
-        world.RegisterNpc(npc);
-        if (_appearFade != null && !npc.IsDead())
-            _appearFade.Begin(npc);
-        return npc;
+        NetworkAnimationController animationController = null;
+        return EntitySpawnShared.FinalizeNpcSpawnAfterInit(
+            npcGo,
+            identity,
+            npc,
+            () => animationController = InitNpc(npc, request.Npcgrp, npcGo),
+            entity =>
+            {
+                EntitySpawnShared.RegisterAnimation(world, entity.Identity.Id, animationController, entity);
+                PetSummonRise.TryBegin(entity);
+                _deco.Start(entity);
+                if (_appearFade != null && !entity.IsDead())
+                    _appearFade.Begin(entity);
+            },
+            world.RegisterNpc);
     }
 
-    private static void InitNpc(Entity npc, Npcgrp npcgrp, GameObject npcGo, IWorldSpawnRegistration world)
+    private static NetworkAnimationController InitNpc(Entity npc, Npcgrp npcgrp, GameObject npcGo)
     {
         NetworkAnimationController animationController =
             EntitySpawnShared.RequireAnimation<NetworkAnimationController>("NpcSpawner", EntitySpawnShared.NpcSubject(npc, npcgrp), npcGo);
         EntitySpawnShared.InitializeNpcAnimation(animationController);
         EntitySpawnShared.LogStriderAppear("spawn", npc);
         EntitySpawnShared.BindGearAndAnimation(npc, npcGo, animationController);
-        EntitySpawnShared.RegisterAnimation(world, npc.Identity.Id, animationController, npc);
         EntitySpawnShared.ApplyNpcMoveSpeeds(npc, false);
 
         if (npc.name.Equals("Leandro") || npc.name.Equals("Remy"))
@@ -60,5 +67,7 @@ public sealed partial class NpcSpawner
             if (gravity != null)
                 gravity.AddGravity(npc.Identity.Id, new GravityData(npc));
         }
+
+        return animationController;
     }
 }

@@ -7,7 +7,7 @@ public partial class NewAttackIntention : IntentionBase
     {
         if (ControllerPacketServices.Targets != null)
         {
-            ControllerPacketServices.Targets.SetTarget(new ObjectData(targetEntity.gameObject), "#ffffff");
+            ControllerPacketServices.Targets.EnsureTarget(new ObjectData(targetEntity.gameObject), "#ffffff");
             return;
         }
 

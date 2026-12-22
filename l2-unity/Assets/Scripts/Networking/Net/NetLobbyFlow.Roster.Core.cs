@@ -12,9 +12,15 @@ public sealed partial class NetLobbyFlow
         _awaitingLoginUi = false;
         try
         {
-            _lobby?.Dispose();
+            DisposeLobby();
             _helloLobby = false;
-            _lobby = new NetTransport(OnLobbyPacket, reason => _post(() => OnLobbyClosed(reason)));
+            NetTransport lobby = null;
+            lobby = new NetTransport(OnLobbyPacket, reason =>
+            {
+                NetTransport closed = lobby;
+                _post(() => OnLobbyClosed(closed, reason));
+            });
+            _lobby = lobby;
             await _lobby.ConnectAsync(FineageWireConfig.LoginHost, FineageWireConfig.LoginPort);
             _awaitingLoginUi = true;
             await SendHelloAsync(_lobby, "unity-net");

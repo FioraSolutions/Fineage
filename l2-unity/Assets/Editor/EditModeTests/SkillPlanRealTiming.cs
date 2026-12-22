@@ -20,11 +20,27 @@ public sealed class SkillPlanRealTiming : IDisposable
     public PlayerEntity Caster { get; }
     public int ObjectId { get; }
     public string Race { get; }
+    public string WeaponToken { get; }
 
     public SkillPlanRealTiming(int objectId, string race)
+        : this(objectId, race, DualWeaponToken)
     {
+    }
+
+    /// <summary>The locomotion weapon token the existing plan tests register their pawn with.</summary>
+    public const string DualWeaponToken = "dual";
+
+    /// <summary>
+    /// The same body with the pawn's weapon anim token <paramref name="weaponToken"/> (hand, 1HS, 2HS, pole, dual, bow),
+    /// which AnimationManager reads for the SpAtk clip and the combat body profile (#2289 matrix over weapons).
+    /// </summary>
+    public SkillPlanRealTiming(int objectId, string race, string weaponToken)
+    {
+        if (string.IsNullOrEmpty(weaponToken))
+            throw new ArgumentException("SkillPlanRealTiming: no weapon token for body " + race, nameof(weaponToken));
         ObjectId = objectId;
         Race = race;
+        WeaponToken = weaponToken;
         AnimTweenTable.Instance.Initialize();
         InterludeAnimResourceTakeTable.EnsureLoaded();
         LineageWarriorAnimAlias.EnsureLoaded();
@@ -46,7 +62,7 @@ public sealed class SkillPlanRealTiming : IDisposable
         controller.SetInt(AnimatorUtils.OBJECT_ID, objectId);
 
         Manager = new AnimationManager();
-        Manager.RegisterController(objectId, controller, new RealTimingActor(objectId));
+        Manager.RegisterController(objectId, controller, new RealTimingActor(objectId, weaponToken));
 
         _casterGo = new GameObject("RealTimingCaster");
         Caster = _casterGo.AddComponent<PlayerEntity>();
@@ -89,11 +105,12 @@ public sealed class SkillPlanRealTiming : IDisposable
     sealed class RealTimingActor : ILocomotionActor
     {
         readonly int _objectId;
-        public RealTimingActor(int objectId) { _objectId = objectId; }
+        readonly string _weaponToken;
+        public RealTimingActor(int objectId, string weaponToken) { _objectId = objectId; _weaponToken = weaponToken; }
         public int LocomotionObjectId => _objectId;
         public PlayerLocomotionPlayback.Subject LocomotionSubject => default;
         public IAnimationController LocomotionController => null;
-        public string LocomotionWeaponToken => "dual";
+        public string LocomotionWeaponToken => _weaponToken;
         public bool UsesNpcLocomotionClipNames => false;
         public bool TryResolveSpeeds(
             bool walk, Animator animator, string clipName,

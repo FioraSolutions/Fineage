@@ -29,7 +29,10 @@ public partial class WorldCombat : MonoBehaviour
         stats.MaxMp = pis.MaxMp;
         stats.Sp = pis.Sp;
 
-        PlayerResourceCaps.EnsureMaxAtLeastCurrent(stats, status);
+        PlayerResourceCaps.ReconcilePlayerVitals(stats, status);
+
+        stats.Karma = pis.Karma;
+        status.PvpFlag = psi.PvpFlag;
 
         stats.CurrWeight = pis.CurrWeight;
         stats.MaxWeight = pis.MaxWeight;
@@ -73,9 +76,16 @@ public partial class WorldCombat : MonoBehaviour
                     ((PlayerStats) stats).Men = (byte)attribute.value;
                     break;
                 case AttributeType.CUR_HP:
+                    // #2457: hold the target's HP decrease until its booked hit row is presented (AttackShot).
+                    if (!hpIsSkillCost && DeferredTargetHp.TryHoldHpDrop(entity, id, attribute.value, Time.unscaledTime))
+                        break;
+                    StatusUpdateVitalAttributes.TryApply(status, stats, attribute.id, attribute.value);
+                    break;
                 case AttributeType.MAX_HP:
                 case AttributeType.CUR_MP:
                 case AttributeType.MAX_MP:
+                case AttributeType.CUR_CP:
+                case AttributeType.MAX_CP:
                     StatusUpdateVitalAttributes.TryApply(status, stats, attribute.id, attribute.value);
                     break;
                 case AttributeType.SP:
@@ -91,7 +101,7 @@ public partial class WorldCombat : MonoBehaviour
                     ((PlayerStats) stats).PAtk = attribute.value;
                     break;
                 case AttributeType.ATK_SPD:
-                    stats.PAtkSpd = attribute.value;
+                    StatusUpdateSpeedAttributes.TryApply(entity, attribute.id, attribute.value);
                     break;
                 case AttributeType.P_DEF:
                     ((PlayerStats) stats).PDef = attribute.value;
@@ -118,21 +128,14 @@ public partial class WorldCombat : MonoBehaviour
                     ((PlayerStats) stats).MAtk = attribute.value;
                     break;
                 case AttributeType.CAST_SPD:
-                    stats.MAtkSpd = attribute.value;
+                    StatusUpdateSpeedAttributes.TryApply(entity, attribute.id, attribute.value);
                     break;
                 case AttributeType.M_DEF:
                     ((PlayerStats) stats).MDef = attribute.value;
                     break;
                 case AttributeType.PVP_FLAG:
-                    break;
                 case AttributeType.KARMA:
-                    break;
-                case AttributeType.CUR_CP:
-                    if (status is PlayerStatus playerCp)
-                        playerCp.Cp = attribute.value;
-                    break;
-                case AttributeType.MAX_CP:
-                    stats.MaxCp = attribute.value;
+                    StatusUpdateSocialAttributes.TryApply(status, stats, attribute.id, attribute.value);
                     break;
             }
         }

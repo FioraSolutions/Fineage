@@ -16,9 +16,8 @@ public abstract partial class AbstractPoolManager : MonoBehaviour
             prefab.SetActive(false);
         }
 
-        GameObject obj = parentTag != null
-            ? Instantiate(prefab, parentTag)
-            : Instantiate(prefab, poolParent);
+        Transform parent = parentTag != null ? parentTag : poolParent;
+        GameObject obj = InstantiatePoolPrefab(tag, prefab, parent);
 
         if (prefabWasActive)
         {
@@ -28,6 +27,13 @@ public abstract partial class AbstractPoolManager : MonoBehaviour
         EnsurePooledMeta(obj, tag, prefab);
         SanitizeCharacterControllerStepOffset(obj);
         return obj;
+    }
+
+    protected virtual GameObject InstantiatePoolPrefab(ObjectType tag, GameObject prefab, Transform parent)
+    {
+        return parent != null
+            ? Instantiate(prefab, parent)
+            : Instantiate(prefab);
     }
 
     protected GameObject CopyObject(GameObject prefab, Transform parentTag, Transform poolParent)

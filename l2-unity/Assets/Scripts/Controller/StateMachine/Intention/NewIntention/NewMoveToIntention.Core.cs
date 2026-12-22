@@ -28,11 +28,13 @@ public partial class NewMoveToIntention : IntentionBase
             //PlayerController.Instance.transform.position = oldVector;
             //float distTest2 = VectorUtils.Distance2D(PlayerController.Instance.transform.position, oldVector);
 
-            DebugLineDraw.ShowDrawLineDebug(DomainPacketServices.LocalPlayer.Identity.Id, oldPosition, newPosition, Color.red);
-
             PlayerController player = ControllerPacketServices.Player;
             if (player == null)
                 return;
+
+            Entity local = DomainPacketServices.LocalPlayer;
+            if (local?.Identity != null)
+                DebugLineDraw.ShowDrawLineDebug(local.Identity.Id, oldPosition, newPosition, Color.red);
 
             float distToDest = VectorUtils.Distance2D(player.transform.position, newPosition);
             float packetSpan = VectorUtils.Distance2D(oldPosition, newPosition);
@@ -42,9 +44,16 @@ public partial class NewMoveToIntention : IntentionBase
             // Only skip when the packet itself is a zero-length stop AND we are already there.
             // Approach MoveState can arrive while the transform still sits on the previous
             // PositionCorrection — treating that as "arrived" left run-anim with no locomotion.
-            if (distToDest <= 0.12f && packetSpan <= 0.12f)
+            if (packetSpan <= 0.12f)
             {
                 L2PawnRange.ClearIgnoredPawn(DomainPacketServices.LocalPlayer);
+                if (distToDest <= 0.12f)
+                {
+                    StandIfSeated();
+                    return;
+                }
+
+                LocalMovementReconcile.OnZeroLengthMoveState(oldPosition);
                 StandIfSeated();
                 return;
             }

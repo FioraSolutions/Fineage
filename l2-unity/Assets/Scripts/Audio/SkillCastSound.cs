@@ -13,6 +13,8 @@ public static partial class SkillCastSound
     public static float Volume = 0.8f;
     public static float VoiceVolume = 1f;
     const float InterludeVolumeMax = 255f;
+    /// <summary>Wall-clock guard between scheduled RELEASE and impact so explode never leads the shot.</summary>
+    const float ReleaseGuardEpsilon = 0.02f;
 
     static readonly CharacterRaceAnimation[] RaceSlots =
     {
@@ -52,6 +54,8 @@ public static partial class SkillCastSound
     static Dictionary<long, SkillSoundRow> _bySkillLevel;
     static readonly Dictionary<int, int> _defaultLevel = new Dictionary<int, int>();
     static readonly Dictionary<int, PendingCast> _pending = new Dictionary<int, PendingCast>();
+    /// <summary>Per-caster schedule generation: incremented on every new cast and on cancel so PlayAfter callbacks from a superseded cast no-op.</summary>
+    static readonly Dictionary<int, int> _scheduleGeneration = new Dictionary<int, int>();
     static int _localReleaseCasterId;
     static bool _grpTried;
 
@@ -92,10 +96,13 @@ public static partial class SkillCastSound
         public SkillSoundCue[] ExpEffects;
         public bool ShotPlayed;
         public bool ExplodePlayed;
+        public bool PendingExplode;
+        public Vector3 PendingExplodePos;
         public float StartTime;
         public float HitTimeMs;
         public float ShotDelaySec;
         public int SkillId;
+        public int ScheduleGeneration;
     }
 
     [Serializable]

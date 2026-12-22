@@ -69,6 +69,7 @@ Shader "L2/World/TreeLeafModulate2X"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma target 2.0
+            #pragma multi_compile_instancing
             #include "L2TreeCommon.hlsl"
 
             struct Attributes
@@ -78,6 +79,7 @@ Shader "L2/World/TreeLeafModulate2X"
                 float2 uv : TEXCOORD0;
                 float4 sunMask : TEXCOORD3;
                 float4 color : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
@@ -92,6 +94,7 @@ Shader "L2/World/TreeLeafModulate2X"
             Varyings Vert(Attributes IN)
             {
                 Varyings OUT;
+                UNITY_SETUP_INSTANCE_ID(IN);
                 float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
                 OUT.positionCS = L2_TreeClipPos(positionWS);
                 OUT.uv = L2_TreeUv(IN.uv);
@@ -132,6 +135,7 @@ Shader "L2/World/TreeLeafModulate2X"
             #pragma vertex DepthVert
             #pragma fragment DepthFrag
             #pragma target 2.0
+            #pragma multi_compile_instancing
             #include "L2TreeCommon.hlsl"
 
             struct DepthAttrs
@@ -139,6 +143,7 @@ Shader "L2/World/TreeLeafModulate2X"
                 float4 positionOS : POSITION;
                 float2 uv : TEXCOORD0;
                 float4 color : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct DepthVaryings
@@ -151,6 +156,7 @@ Shader "L2/World/TreeLeafModulate2X"
             DepthVaryings DepthVert(DepthAttrs IN)
             {
                 DepthVaryings OUT;
+                UNITY_SETUP_INSTANCE_ID(IN);
                 OUT.positionCS = L2_TreeClipPos(TransformObjectToWorld(IN.positionOS.xyz));
                 OUT.uv = L2_TreeUv(IN.uv);
                 OUT.vertexAlpha = L2_TreeVertexColor(IN.color).a;
@@ -177,6 +183,7 @@ Shader "L2/World/TreeLeafModulate2X"
             #pragma vertex DepthNormalsVert
             #pragma fragment DepthNormalsFrag
             #pragma target 2.0
+            #pragma multi_compile_instancing
             #include "L2TreeCommon.hlsl"
 
             struct DNAttrs
@@ -185,6 +192,7 @@ Shader "L2/World/TreeLeafModulate2X"
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
                 float4 color : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct DNVaryings
@@ -198,6 +206,7 @@ Shader "L2/World/TreeLeafModulate2X"
             DNVaryings DepthNormalsVert(DNAttrs IN)
             {
                 DNVaryings OUT;
+                UNITY_SETUP_INSTANCE_ID(IN);
                 OUT.positionCS = L2_TreeClipPos(TransformObjectToWorld(IN.positionOS.xyz));
                 OUT.uv = L2_TreeUv(IN.uv);
                 OUT.vertexAlpha = L2_TreeVertexColor(IN.color).a;

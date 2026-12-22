@@ -30,10 +30,16 @@ public partial class PlayerStateJatkBow : StateMachineBehaviour
             // " releaseAt=" + _releaseAt.ToString("F3"));
         if (DomainPacketServices.LocalPlayer != null)
             DomainPacketServices.LocalPlayer.IsAttack = false;
-        if (PlayerStatePacketServices.PlayerState != null && PlayerStatePacketServices.PlayerState.ShouldKeepLocomotion())
+        PlayerStateMachine machine = PlayerStatePacketServices.PlayerState;
+        PlayerController mover = ControllerPacketServices.Player;
+        if (machine != null && mover != null && machine.TryFlushPendingMoveToPawn(mover))
             return;
-        PlayerStatePacketServices.PlayerState.ChangeIntention(Intention.INTENTION_IDLE);
-        PlayerStatePacketServices.PlayerState.NotifyEvent(Event.WAIT_RETURN, NewIdleState.WaitReturnFromCombatSmb);
+        if (machine != null && machine.ShouldKeepLocomotion())
+            return;
+        if (machine == null)
+            return;
+        machine.ChangeIntention(Intention.INTENTION_IDLE);
+        machine.NotifyEvent(Event.WAIT_RETURN, NewIdleState.WaitReturnFromCombatSmb);
     }
 
     private void StopAnimationTrigger(Animator animator, string animParameterName)

@@ -40,7 +40,6 @@ public sealed partial class UserSpawner
         // Root only: server XYZ onto the walk mesh. Nothing here depends on gear or the animator, so the order of
         // visual init below cannot move the pawn (the old feet settle read bounds of a body that had no meshes yet).
         EntitySpawnShared.AdoptPawn(go, world.UsersContainer, identity.Name);
-        EntitySpawnShared.PlaceUserPawnAtServer(go, identity, raceId, identity.Position, identity.Heading);
 
         UserEntity user = go.GetComponent<UserEntity>();
         if (user == null)
@@ -76,9 +75,18 @@ public sealed partial class UserSpawner
         if (share != null)
             share.enabled = false;
 
-        EntitySpawnShared.SanitizeCharacterControllerStepOffset(go);
         EntitySpawnShared.DisableLegacyPositionSync(go);
         App.InjectGameObject(go);
+        EntitySpawnShared.PlaceUserPawnForSpawn(
+            go,
+            identity,
+            raceId,
+            appearance,
+            identity.PlayerClass,
+            appearance.Sex,
+            identity.Position,
+            identity.Heading,
+            localSimulatedCharacterController: false);
         go.SetActive(true);
 
         UserGear gear = go.GetComponent<UserGear>();
@@ -87,7 +95,6 @@ public sealed partial class UserSpawner
 
         NetworkAnimationController animation = EntitySpawnShared.RequireAnimation<NetworkAnimationController>(
             "UserSpawner", "user objectId=" + identity.Id + " name=" + identity.Name + " raceId=" + raceId, go);
-        animation.Initialize();
 
         user.Initialize();
         // Fade swaps in material instances. Snapshot must include armor/weapons equipped above,
@@ -97,6 +104,7 @@ public sealed partial class UserSpawner
             pooled.RecaptureSharedMaterials();
 
         EntitySpawnShared.RegisterAnimation(world, identity.Id, animation, user);
+        EntitySpawnShared.InitializePlayerAnimation(animation, user);
 
         // Gear and animator are up: verify the race's sole-at-root contract once. No gravity for remotes —
         // the replicated root is placed, not simulated.

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -26,6 +27,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     bool _renderedLast;
     Entity _entity;
     Renderer[] _renderers;
+    Transform _rendererCacheRoot;
     int _rendererHierarchyCount = -1;
     readonly HashSet<string> _logged = new HashSet<string>();
     readonly HashSet<string> _firedThisLoop = new HashSet<string>();
@@ -66,8 +68,19 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
 
     void CacheRenderers()
     {
-        _renderers = GetComponentsInChildren<Renderer>(true);
-        _rendererHierarchyCount = transform.hierarchyCount;
+        Transform root = AnimNotifyRendererVisibilityRoot.Resolve(transform);
+        _rendererCacheRoot = root;
+        _renderers = root.GetComponentsInChildren<Renderer>(true);
+        _rendererHierarchyCount = root.hierarchyCount;
+    }
+
+    /// <summary>
+    /// Spawn-time gear finalize attaches weapons after the first renderer cache; refresh immediately so
+    /// footstep / swing notifies are not suppressed until the next equip (#2521).
+    /// </summary>
+    public void InvalidateRendererCacheForGearChange()
+    {
+        CacheRenderers();
     }
 
     /// <summary>
@@ -78,7 +91,10 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
     /// </summary>
     void RefreshRenderersIfStale()
     {
-        if (!AnimNotifyRendererCache.IsStale(_renderers, _rendererHierarchyCount, transform.hierarchyCount))
+        Transform root = _rendererCacheRoot != null
+            ? _rendererCacheRoot
+            : AnimNotifyRendererVisibilityRoot.Resolve(transform);
+        if (!AnimNotifyRendererCache.IsStale(_renderers, _rendererHierarchyCount, root.hierarchyCount))
             return;
         CacheRenderers();
     }
@@ -167,7 +183,10 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         float rate = bindings.Count > 0 ? bindings[0].Rate : 0f;
         int frames = bindings.Count > 0 ? bindings[0].FrameCount : 0;
         CheckAttackClipHasShot(bindings, clipName);
-        bool freshOneShot = _freshClip && !state.loop;
+        // A clip that just started (clip change or a blend restarting the same clip) plays from its first frame,
+        // looping or not: imported attack clips keep Loop Time on (Fox atk01, MOrc Atk01_Hand), so gating this on
+        // !state.loop left a late first observation as a mid-cycle join and lost the notifies before it (#2453).
+        bool freshOneShot = _freshClip;
         _freshClip = false;
         AnimNotifyPlaybackWindow.Result step = AnimNotifyPlaybackWindow.Step(
             _hasLast, _lastNormalized, cycle, Time.deltaTime, rate, frames, freshOneShot);
@@ -318,7 +337,10 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
             if (!IsSoundNotify(n))
                 continue;
             float key = n.Time + keyBias;
-            if (key < chosenKey)
+            bool chosenSurface = chosen != null && chosen.SurfaceStep;
+            int chosenRandom = chosen != null ? chosen.Random : 0;
+            if (!AnimNotifyPlaybackWindow.ShouldReplaceChosenSound(
+                chosen != null, key, n.SurfaceStep, n.Random, chosenKey, chosenSurface, chosenRandom))
                 continue;
             chosenKey = key;
             chosen = n;
@@ -411,8 +433,13 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         {
             _shotFiredThisClip = true;
             Entity shotEntity = ResolveEntity();
-            if (shotEntity != null && CombatPacketServices.Hits != null)
-                CombatPacketServices.Hits.PresentHitAtAttackShot(shotEntity);
+            if (shotEntity != null)
+            {
+                if (SkillCastPipelinePacketServices.Pipeline.TryNotifyAnimationRelease(shotEntity, Environment.TickCount))
+                    return;
+                if (CombatPacketServices.Hits != null)
+                    CombatPacketServices.Hits.PresentHitAtAttackShot(shotEntity);
+            }
             return;
         }
 
@@ -523,7 +550,7 @@ public sealed class AnimNotifyPlayback : MonoBehaviour
         if (!AnimNotifySoundResolver.TryPlayWave(
             service, wave, transform.position, volume, binding.Radius, out string playError, contextHint,
             GetInstanceID(), Ue2SoundAudibility.SlotForNotifyClass(binding.ClassName), id,
-            "AnimNotify", name))
+            "AnimNotify", name, notifyBinding: binding))
         {
             if (_logged.Add("wave:" + wave))
                 Log(playError ?? AnimNotifySoundResolver.FormatMissingWaveError(wave, binding.Id));

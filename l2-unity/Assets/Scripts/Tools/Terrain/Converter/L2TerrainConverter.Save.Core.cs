@@ -1,4 +1,5 @@
 ﻿#if (UNITY_EDITOR)
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -24,10 +25,10 @@ public partial class TerrainConverter
         // splat overlays never draw and URP lighting washes the base to white.
         Shader baseShader = Shader.Find(L2TerrainLayerStack.BaseShaderName);
         if (baseShader == null) {
-            Debug.LogError(
-                "[TerrainUv] " + mapToConvert + ": shader "
-                + L2TerrainLayerStack.BaseShaderName + " missing; material not built.");
-            return null;
+            string path = Path.Combine(saveFolder, mapToConvert + "_Mat.mat").Replace("\\", "/");
+            throw new InvalidOperationException(
+                "[Interlude terrain] " + mapToConvert + ": shader "
+                + L2TerrainLayerStack.BaseShaderName + " missing; cannot write terrain material at " + path);
         }
         Material terrainMat = new Material(baseShader);
 
@@ -89,7 +90,7 @@ public partial class TerrainConverter
             }
             var repeatErrors = new List<string>();
             if (!L2TerrainLayerUv.TryRepeat(
-                    uvl.layerScale.x, uvl.layerScale.y, uvl.uScale, uvl.vScale, uvl.uPan, uvl.vPan,
+                    terrainInfo.terrainScale.x, terrainInfo.terrainScale.y, uvl.uScale, uvl.vScale, uvl.uPan, uvl.vPan,
                     uvl.diffuseTextureRef, repeatErrors, out Vector4 repeat)) {
                 for (int e = 0; e < repeatErrors.Count; e++)
                     Debug.LogError(repeatErrors[e] + " on " + mapToConvert);

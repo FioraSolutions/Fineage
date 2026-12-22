@@ -25,6 +25,7 @@ public partial class InventoryTab : L2Tab
         base.Initialize(chatWindowEle, tabContainer, tabHeader, initEmpty, isSwitchTab);
 
         _selectedSlot = -1;
+        L2InterludeScrollView.ApplyRightColumn(tabContainer.Q<ScrollView>("ScrollView"));
         _contentContainer = tabContainer.Q<VisualElement>("Content");
         CreateEmptyInventory(initEmpty);
     }

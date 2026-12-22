@@ -22,7 +22,7 @@ public sealed partial class FineageZoneTransport : IZoneTransport
     {
         NetSession session = Session;
         if (session == null)
-            return;
+            throw new InvalidOperationException("[Net] SendMove: NetSession is not bound.");
 
         Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(toUnity);
         session.SendMove(

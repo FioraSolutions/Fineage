@@ -48,6 +48,11 @@ public static class NpcIdleAnimationBootstrap
 
         NpcIdleScheduler.Ensure(entity);
 
+        // InitializeNpcAnimation runs on inactive pooled instances; Play/Update on inactive spams warnings (#2503, #2599).
+        // FinalizeNpcSpawnAfterInit calls RestartNpcIdleAfterActivate right after SetActive(true).
+        if (!animator.isActiveAndEnabled)
+            return;
+
         int waitHash = Animator.StringToHash("wait");
         if (animator.HasState(0, waitHash))
         {

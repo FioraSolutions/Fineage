@@ -338,6 +338,7 @@ public static class InterludeWindowLayout
         _file = null;
         _byName = null;
         _logged.Clear();
+        InterludeNameCtrlLayout.ResetForEditModeTests();
     }
 #endif
 
@@ -566,7 +567,7 @@ public static class InterludeWindowLayout
                 BindTexturesOnce(window.name, window.controls[0], contentHost);
                 // Window backTex is often a padded UTX (MapBack 512² into 334×413). Stretch
                 // shrinks the chrome under the still-correct xdat controls; draw Normal.
-                ApplyWindowBackTex(contentHost, rootWidth, rootHeight);
+                ApplyWindowBackTex(contentHost, rootWidth, rootHeight, InterludeWindowTitleChrome.BackTexOffsetY(window.controls[0]));
             }
 
             // One element per control position: repeated names (the eight party plates) are addressed by
@@ -694,6 +695,13 @@ public static class InterludeWindowLayout
     /// native, not xdat), it has content, nothing is authored at <c>x = 0</c>, and the leftmost
     /// content starts at a positive x. That last number is the gutter width the rail must fill.
     /// </summary>
+    /// <summary>
+    /// Interlude SmallWnd HUD windows inset their plate trio at x = 12; the column to the left is the
+    /// native frame rail (<see cref="InterludeSmallWndLeftRail"/>). Controls such as PetStatusWnd.btnBuff
+    /// sit in that gutter at x &gt; 0 but must not shrink the rail below the plate inset.
+    /// </summary>
+    const float SmallWndPlateInsetPx = InterludeSmallWndLeftRail.StandardGutterWidthPx;
+
     static bool TryResolveRootGutter(InterludeLayoutWindow window, out float gutter)
     {
         gutter = 0f;
@@ -705,6 +713,7 @@ public static class InterludeWindowLayout
             return false;
 
         float leftmost = float.MaxValue;
+        float plateInset = 0f;
         bool anyAtZero = false;
         for (int i = 1; i < window.controls.Length; i++)
         {
@@ -718,12 +727,21 @@ public static class InterludeWindowLayout
             }
             if (control.x > 0f && control.x < leftmost)
                 leftmost = control.x;
+
+            string type = control.type ?? "";
+            if (type == "Texture" || type == "Window")
+            {
+                if (control.x >= SmallWndPlateInsetPx && (plateInset <= 0f || control.x < plateInset))
+                    plateInset = control.x;
+            }
         }
 
         if (anyAtZero || leftmost == float.MaxValue)
             return false;
 
         gutter = leftmost;
+        if (plateInset >= SmallWndPlateInsetPx && gutter < plateInset)
+            gutter = plateInset;
         return true;
     }
 
@@ -947,7 +965,18 @@ public static class InterludeWindowLayout
             return;
         }
 
-        if (size.HasWidth && size.Width > 0f)
+        // xdat autosize=1: text may use the full measured box; maxWidth + Hidden + Label
+        // padding was clipping "Quest Status" → "Quest Statu:". When an autosized TextBox also
+        // stores width=0 / height=0 (e.g. TargetStatusWnd txtPledge / txtAlliance, PetWnd txtLvHead),
+        // 0 means size-to-content rather than full parent height; stretching height to parentHeight
+        // with MiddleLeft alignment pushed Clan/Ally below the 76 px TargetStatusWnd border.
+        bool autosize = control.autosize == 1;
+        bool autoWidth = autosize && control.width == 0f;
+        bool autoHeight = autosize && control.height == 0f;
+
+        if (autoWidth)
+            element.style.width = StyleKeyword.Auto;
+        else if (size.HasWidth && size.Width > 0f)
             element.style.width = size.Width;
         else if (control.width > -9000f && (!size.HasWidth || size.Width <= 0f))
         {
@@ -957,7 +986,9 @@ public static class InterludeWindowLayout
                 "' width " + control.width + " resolved to " + size.Width + ".");
         }
 
-        if (size.HasHeight && size.Height > 0f)
+        if (autoHeight)
+            element.style.height = StyleKeyword.Auto;
+        else if (size.HasHeight && size.Height > 0f)
             element.style.height = size.Height;
         else if (control.height > -9000f && (!size.HasHeight || size.Height <= 0f))
         {
@@ -979,9 +1010,6 @@ public static class InterludeWindowLayout
             element.style.maxHeight = StyleKeyword.Null;
             return;
         }
-        // xdat autosize=1: text may use the full measured box; maxWidth + Hidden + Label
-        // padding was clipping "Quest Status" → "Quest Statu:".
-        bool autosize = control.autosize == 1;
         element.style.overflow = autosize ? Overflow.Visible : Overflow.Hidden;
         if (!autosize && size.HasWidth && size.Width > 0f)
             element.style.maxWidth = size.Width;
@@ -1027,14 +1055,13 @@ public static class InterludeWindowLayout
             Label label = new Label(control.text ?? "");
             label.name = control.name + "__text";
             label.AddToClassList("bar-label");
-            label.AddToClassList("bar-label-numbers");
             label.pickingMode = PickingMode.Ignore;
             label.style.position = Position.Absolute;
             label.style.left = 0f;
             label.style.top = 0f;
             label.style.right = 0f;
             label.style.bottom = 0f;
-            ApplyTextStyle(windowName, control, label);
+            InterludeHudGaugeBarLabelStyle.Apply(label);
             element.Add(label);
 
             return;
@@ -1079,21 +1106,23 @@ public static class InterludeWindowLayout
 
     static void ApplyTextStyle(string windowName, InterludeLayoutControl control, VisualElement element)
     {
-        if (control.fontType != -9999)
-        {
-            LogOnce(
-                "font:" + windowName + "/" + control.name,
-                "[InterludeLayout] window '" + windowName + "' control '" + control.name +
-                "' fontType " + control.fontType + " has no face in the extracted layout.");
-        }
+        string fontResource = null;
+        if (control.fontType == -9999)
+            fontResource = DefaultFontResource;
+        else if (InterludeFontTypeTable.TryGetResourcesFontPath(control.fontType, out string typed))
+            fontResource = typed;
         else
+            Debug.LogError(InterludeFontTypeTable.FormatMissingFontTypeError(control.fontType));
+
+        if (!string.IsNullOrEmpty(fontResource))
         {
-            Font font = Resources.Load<Font>(DefaultFontResource);
+            Font font = Resources.Load<Font>(fontResource);
             if (font == null)
             {
                 LogOnce(
-                    "font-missing",
-                    "[InterludeLayout] default font resource '" + DefaultFontResource + "' did not load.");
+                    "font-missing:" + fontResource,
+                    "[InterludeLayout] window '" + windowName + "' control '" + control.name +
+                    "' font resource '" + fontResource + "' did not load.");
             }
             else
             {
@@ -1124,9 +1153,11 @@ public static class InterludeWindowLayout
                 element.style.color = color;
         }
 
-        // TextBox height 12 is the Tahoma 9 line. The default 14px face overflows
-        // the autosized box and the 76px minimap buttons.
-        if (control.height > 0f && control.height < 40f)
+        // TextBox height 12 is the Tahoma 9 line. Autosized TextBoxes with height 0
+        // (TargetStatusWnd txtPledge/txtAlliance, PetWnd/SummonedWnd txtLvHead) use the same 9 px
+        // face; the default 14 px face overflows the autosized box and 16 px row pitch.
+        if ((control.height > 0f && control.height < 40f)
+            || (control.autosize == 1 && control.height == 0f))
             element.style.fontSize = 9f;
 
         if (string.IsNullOrEmpty(control.textAlign) || control.textAlign == "Undefined")
@@ -1167,7 +1198,7 @@ public static class InterludeWindowLayout
     /// window (padded UTX), paint at texture pixel size from the top-left (xdat Normal),
     /// cropped by the window — do not StretchToFill the empty pad.
     /// </summary>
-    static void ApplyWindowBackTex(VisualElement host, float windowWidth, float windowHeight)
+    static void ApplyWindowBackTex(VisualElement host, float windowWidth, float windowHeight, float offsetY)
     {
         if (host == null || windowWidth <= 0f || windowHeight <= 0f)
             return;
@@ -1175,11 +1206,11 @@ public static class InterludeWindowLayout
         Texture2D texture = bg.value.texture;
         if (texture == null)
             return;
-        if (texture.width <= windowWidth && texture.height <= windowHeight)
+        if (texture.width <= windowWidth && texture.height <= windowHeight && offsetY == 0f)
             return;
         host.style.overflow = Overflow.Hidden;
         host.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
-        SetBackground(host, texture.width, texture.height, 0f, 0f, false, false);
+        SetBackground(host, texture.width, texture.height, 0f, offsetY, false, false);
     }
 
     /// <summary>
@@ -1412,14 +1443,6 @@ public static class InterludeWindowLayout
     {
         if (string.IsNullOrEmpty(path))
             return null;
-        Texture2D texture = Resources.Load<Texture2D>(path);
-        if (texture == null)
-        {
-            Debug.LogError(
-                "[InterludeLayout] window '" + windowName + "' control '" + controlName +
-                "' " + slot + " '" + path + "' did not load.");
-        }
-
-        return texture;
+        return L2UiResources.LoadTexture(path);
     }
 }

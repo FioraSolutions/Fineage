@@ -58,18 +58,25 @@ public static partial class EntitySpawnShared
     /// replicated height. <paramref name="reportMissing"/> is true after a tile finished loading: a pawn still
     /// without ground then is an error naming the tile and coordinates, once per object.
     /// </summary>
-    public static void ReapplyUserGround(UserEntity user, bool reportMissing)
+    public static void ReapplyUserGround(Entity entity, bool reportMissing)
     {
-        if (user == null || user.Identity == null)
+        if (entity == null || entity.Identity == null)
             return;
 
-        EntityIdentity identity = user.Identity;
+        EntityIdentity identity = entity.Identity;
         if (!_pendingUserGround.TryGetValue(identity.Id, out bool reported))
+        {
+            // Already grounded on spawn: the ground under the hero may still change when the rest of the tile
+            // joins physics (terrain first, BSP brushes after). Re-run the same placement rule at the current XZ
+            // while the local hero is not moving, so spawn ends on the same floor the first move stands on.
+            if (entity is PlayerEntity)
+                RegroundIdleLocalPlayer(entity);
             return;
+        }
 
         Vector3 reference = new Vector3(
-            user.transform.position.x, identity.ServerPosition.y, user.transform.position.z);
-        if (PlaceUserPawn(user.gameObject, identity, user.RaceId, reference, user.transform.rotation))
+            entity.transform.position.x, identity.ServerPosition.y, entity.transform.position.z);
+        if (PlaceUserPawn(entity.gameObject, identity, entity.RaceId, reference, entity.transform.rotation))
             return;
 
         if (reportMissing && !reported)
@@ -79,8 +86,24 @@ public static partial class EntitySpawnShared
         }
     }
 
+    static void RegroundIdleLocalPlayer(Entity entity)
+    {
+        PlayerController controller = entity.GetComponent<PlayerController>();
+        if (controller != null && controller.RunningToDestination)
+            return;
+
+        // Current position is the reference: it is where the hero stands now, on whatever ground was present at spawn.
+        Vector3 reference = entity.transform.position;
+        WorldPlacement.ProbeWalkableYs(reference, _userGroundProbe);
+        if (!WorldGrounding.TryPick(reference.y, _userGroundProbe, out _))
+            return;
+
+        PlaceUserPawn(entity.gameObject, entity.Identity, entity.RaceId, reference, entity.transform.rotation);
+    }
+
     public static void ForgetUserGround(int objectId)
     {
         _pendingUserGround.Remove(objectId);
+        _awaitingUserGroundSnap.Remove(objectId);
     }
 }

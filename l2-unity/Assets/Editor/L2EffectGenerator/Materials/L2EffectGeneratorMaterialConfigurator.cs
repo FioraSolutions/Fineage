@@ -194,7 +194,7 @@ public static class L2EffectGeneratorMaterialConfigurator
         SetFloat(
             material,
             "_ColorFadeAlphaBlend",
-            string.Equals(emitter.DrawStyle, "PTDS_AlphaBlend", StringComparison.OrdinalIgnoreCase)
+            string.Equals(L2EffectUcEmitterParser.NormalizeDrawStyle(emitter.DrawStyle), "PTDS_AlphaBlend", StringComparison.OrdinalIgnoreCase)
                 ? 1f
                 : 0f);
         SetFloat(material, "_FadeIn", emitter.FadeIn ? 1f : 0f);
@@ -220,7 +220,7 @@ public static class L2EffectGeneratorMaterialConfigurator
         SetFloat(material, "_PtvdMode", ResolvePtvdMode(emitter.GetVelocityDirectionFrom));
         SetFloat(material, "_MotionMode", ResolveMotionMode(emitter));
         SetFloat(material, "_TransformMode",
-            string.Equals(emitter.UseRotationFrom, "PTRS_Actor", StringComparison.OrdinalIgnoreCase)
+            string.Equals(L2EffectUcEmitterParser.NormalizeUseRotationFrom(emitter.UseRotationFrom), "PTRS_Actor", StringComparison.OrdinalIgnoreCase)
                 ? 1f
                 : 0f);
         SetFloat(material, "_OffsetSource", 0f);
@@ -346,7 +346,7 @@ public static class L2EffectGeneratorMaterialConfigurator
         SetFloat(material, "_SpinMode", emitter.SpinParticles ? 1f : 0f);
         SetFloat(material, "_FlipbookMode", ResolveFlipbookMode(emitter));
         SetFloat(material, "_ColorFadeAlphaBlend",
-            string.Equals(emitter.DrawStyle, "PTDS_AlphaBlend", StringComparison.OrdinalIgnoreCase)
+            string.Equals(L2EffectUcEmitterParser.NormalizeDrawStyle(emitter.DrawStyle), "PTDS_AlphaBlend", StringComparison.OrdinalIgnoreCase)
                 ? 1f
                 : 0f);
 
@@ -433,7 +433,7 @@ public static class L2EffectGeneratorMaterialConfigurator
         BlendMode src = BlendMode.One;
         BlendMode dst = BlendMode.One;
         bool zWrite = false;
-        string drawStyle = (emitter.DrawStyle ?? string.Empty).Trim();
+        string drawStyle = L2EffectUcEmitterParser.NormalizeDrawStyle(emitter.DrawStyle);
         if (string.Equals(drawStyle, "PTDS_Regular", StringComparison.OrdinalIgnoreCase))
         {
             src = BlendMode.One;
@@ -477,12 +477,6 @@ public static class L2EffectGeneratorMaterialConfigurator
 
         SetFloat(material, "_SrcBlend", (float)src);
         SetFloat(material, "_DstBlend", (float)dst);
-        if (string.Equals(drawStyle, "PTDS_Brighten", StringComparison.OrdinalIgnoreCase))
-        {
-            // Force INVSRCCOLOR (10). Enum cast alone has serialized as 6 on mesh mats.
-            SetFloat(material, "_SrcBlend", 1f);
-            SetFloat(material, "_DstBlend", 10f);
-        }
         SetFloat(material, "_ZWrite", zWrite ? 1f : 0f);
         bool cullOff = !IsMeshEmitter(emitter.ClassName) || emitter.RenderTwoSided;
         SetFloat(material, "_Cull", cullOff ? (float)CullMode.Off : (float)CullMode.Back);
@@ -734,10 +728,9 @@ public static class L2EffectGeneratorMaterialConfigurator
 
         if (forceBrightenBlend)
         {
-            // Numeric literals: UnityEngine.Rendering.BlendMode One=1, OneMinusSrcColor=10.
-            // Enum cast has been observed to serialize as OneMinusSrcAlpha (6) on mesh mats.
-            SetFloat(material, "_SrcBlend", 1f);
-            SetFloat(material, "_DstBlend", 10f);
+            // UnityEngine.Rendering.BlendMode: One=1, OneMinusSrcColor=6 (D3DBLEND_INVSRCCOLOR).
+            SetFloat(material, "_SrcBlend", (float)BlendMode.One);
+            SetFloat(material, "_DstBlend", (float)BlendMode.OneMinusSrcColor);
         }
 
         if (forceBillboard)
@@ -988,6 +981,7 @@ public static class L2EffectGeneratorMaterialConfigurator
 
     static float ResolveOrientationMode(string useDirectionAs)
     {
+        useDirectionAs = L2EffectUcEmitterParser.NormalizeUseDirectionAs(useDirectionAs);
         if (string.Equals(useDirectionAs, "PTDU_Forward", StringComparison.OrdinalIgnoreCase))
             return 3f;
         if (string.Equals(useDirectionAs, "PTDU_Normal", StringComparison.OrdinalIgnoreCase))
@@ -1009,6 +1003,7 @@ public static class L2EffectGeneratorMaterialConfigurator
 
     static float ResolvePtvdMode(string mode)
     {
+        mode = L2EffectUcEmitterParser.NormalizeGetVelocityDirectionFrom(mode);
         if (string.Equals(mode, "PTVD_StartPositionAndOwner", StringComparison.OrdinalIgnoreCase))
             return 1f;
         if (string.Equals(mode, "PTVD_OwnerAndStartPosition", StringComparison.OrdinalIgnoreCase))

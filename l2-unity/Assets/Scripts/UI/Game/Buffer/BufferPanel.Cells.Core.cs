@@ -50,12 +50,13 @@ public partial class BufferPanel
     public void AddDataCell(int skillId, int skillLevel)
     {
         if (skillLevel == 0) return;
-        if (_content.style.opacity == 0) _content.style.opacity = 1;
+        SyncVisibility();
         if (_filterData.IsContain(skillId)) return;
 
         DataCell data = _filterData.GetEmptyCell();
         data.RefreshData(skillId, true, skillLevel);
         data.ShowCell(true);
+        SyncVisibility();
     }
 
     public void AddDataCellToTime(int skillId, int skillLevel, int time)
@@ -69,7 +70,7 @@ public partial class BufferPanel
         if (skill == null)
             Debug.LogWarning($"BufferPanel.AddDataCellToTime: skillgrp missing skillId={skillId} level={skillLevel} — still showing tray cell");
 
-        if (_content.style.opacity == 0) _content.style.opacity = 1;
+        SyncVisibility();
         if (_filterData.IsContain(skillId))
         {
             DataCell existing = _filterData.FilterBySkillId(skillId);
@@ -88,6 +89,7 @@ public partial class BufferPanel
         data.ShowCell(true);
         data.SetActiveTime(time);
         _bLink.StartBlinking(data);
+        SyncVisibility();
     }
 
     public void RemoveAllEffects()
@@ -100,12 +102,33 @@ public partial class BufferPanel
         HideContentElseNoElements();
     }
 
+    /// <summary>
+    /// Interlude AbnormalStatusWnd.uc UpdateWindowSize: show the entire window (including the
+    /// shared 12 px left drag rail) when at least one abnormal/penalty icon is active, and hide
+    /// the entire window when 0 icons are active (#2460).
+    /// </summary>
+    public void SyncVisibility()
+    {
+        bool hasElements = _filterData != null && _filterData.HasElements();
+        if (hasElements)
+        {
+            if (_windowEle != null)
+                ShowWindow();
+            if (_content != null)
+                _content.style.opacity = 1;
+        }
+        else
+        {
+            if (_content != null)
+                _content.style.opacity = 0;
+            if (_windowEle != null)
+                HideWindow();
+        }
+    }
+
     private void HideContentElseNoElements()
     {
-        if (!_filterData.HasElements())
-        {
-            _content.style.opacity = 0;
-        }
+        SyncVisibility();
     }
 
     private void ResetList(List<DataCell> list)

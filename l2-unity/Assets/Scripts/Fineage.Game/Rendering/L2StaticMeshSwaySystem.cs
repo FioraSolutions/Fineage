@@ -4,20 +4,16 @@ using UnityEngine;
 
 /// <summary>
 /// The single StaticMesh sway path: binds every swaying actor of a loaded tile to its
-/// <see cref="L2StaticMeshSway"/> and steps all of them on one fixed 60 Hz clock
-/// (<see cref="L2StaticMeshSwayStep.CallsPerSecond"/>), independent of the frame rate.
+/// <see cref="L2StaticMeshSway"/> and steps each drawn instance once per frame with wall-clock
+/// <paramref name="deltaTime"/> (retail <c>FWind.DeltaSeconds</c> semantics).
 /// </summary>
 public static class L2StaticMeshSwaySystem
 {
     /// <summary>Match tolerance between the data Location and the baked child position (Unity units).</summary>
     public const float PositionTolerance = 0.05f;
 
-    /// <summary>Upper bound of catch-up calls in one frame after a hitch; the remainder is dropped.</summary>
-    const int MaxCallsPerFrame = 8;
-
     static readonly System.Random Rng = new System.Random();
     static readonly Func<float> Rand = () => (float)Rng.NextDouble();
-    static float _accumulator;
     static L2StaticMeshSwayDriver _driver;
 
     /// <summary>
@@ -33,13 +29,14 @@ public static class L2StaticMeshSwaySystem
         if (actors.Count == 0)
             return 0;
 
-        var byName = new Dictionary<string, List<Transform>>(StringComparer.OrdinalIgnoreCase);
+        var byMesh = new Dictionary<string, List<Transform>>(StringComparer.OrdinalIgnoreCase);
         Transform root = staticMeshesRoot.transform;
         for (int i = 0; i < root.childCount; i++)
         {
             Transform child = root.GetChild(i);
-            if (!byName.TryGetValue(child.name, out List<Transform> list))
-                byName[child.name] = list = new List<Transform>();
+            string meshKey = L2StaticMeshActorRef.GetMeshRef(child.gameObject);
+            if (!byMesh.TryGetValue(meshKey, out List<Transform> list))
+                byMesh[meshKey] = list = new List<Transform>();
             list.Add(child);
         }
 
@@ -60,7 +57,7 @@ public static class L2StaticMeshSwaySystem
             Vector3 expected = VectorUtils.ConvertPosToUnity(a.LocationUu);
             Transform best = null;
             float bestDistance = PositionTolerance;
-            if (byName.TryGetValue(a.Mesh, out List<Transform> candidates))
+            if (byMesh.TryGetValue(a.Mesh, out List<Transform> candidates))
             {
                 for (int c = 0; c < candidates.Count; c++)
                 {
@@ -103,16 +100,13 @@ public static class L2StaticMeshSwaySystem
         return bound;
     }
 
-    /// <summary>Advance every drawn swaying actor by the fixed-rate calls owed for <paramref name="deltaTime"/>.</summary>
+    /// <summary>Advance every drawn swaying actor by one <c>FWind::Sway</c> call when <paramref name="deltaTime"/> &gt; 0.</summary>
     public static void Tick(float deltaTime)
     {
-        _accumulator += Mathf.Max(0f, deltaTime) * L2StaticMeshSwayStep.CallsPerSecond;
-        int calls = (int)_accumulator;
-        if (calls <= 0)
+        if (!(deltaTime >= 0f) || float.IsInfinity(deltaTime))
+            throw new ArgumentOutOfRangeException(nameof(deltaTime));
+        if (deltaTime == 0f)
             return;
-        _accumulator -= calls;
-        if (calls > MaxCallsPerFrame)
-            calls = MaxCallsPerFrame;
 
         if (!TryWindRotation(out Vector3Int wind))
             return;
@@ -127,7 +121,7 @@ public static class L2StaticMeshSwaySystem
                 continue;
             }
             if (s.IsDrawn)
-                s.Advance(calls, wind, Rand);
+                s.Advance(deltaTime, wind, Rand);
         }
     }
 

@@ -36,24 +36,6 @@ public partial class NewPhysicalSkillsIntention : IntentionBase
 
             int objectId = _stateMachine.Player.Identity.Id;
             ControllerPacketServices.Animations.SetSpTimeAtk(objectId , useSkill.HitTime);
-            Entity targetEntity = ControllerPacketServices.GameWorld.GetEntityNoLockSync(useSkill.TargetId);
-            // Bow SpAtk: live follow until shoot. Other phys skills: one-shot snapshot.
-            if (objectId != useSkill.TargetId &&
-                targetEntity != null &&
-                CombatFacingService.IsPlayerUsingBow(DomainPacketServices.LocalPlayer))
-            {
-                CombatPacketServices.EnsureFacing().BeginFollow(
-                    objectId,
-                    ControllerPacketServices.Player.transform,
-                    targetEntity.transform);
-            }
-            else if (targetEntity != null)
-            {
-                CombatPacketServices.EnsureFacing().TurnOnce(
-                    objectId,
-                    ControllerPacketServices.Player.transform,
-                    targetEntity.transform);
-            }
 
             IfUseSelf(objectId, useSkill);
 

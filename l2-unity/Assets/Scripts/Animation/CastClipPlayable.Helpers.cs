@@ -19,6 +19,9 @@ public sealed partial class CastClipPlayable
         _mixer = default;
         _scaleLock?.Dispose();
         _scaleLock = null;
+        _owner = null;
+        _animator = null;
+        _clock = null;
     }
 
     /// <summary>
@@ -33,6 +36,10 @@ public sealed partial class CastClipPlayable
             return;
 
         _graph.Evaluate(seconds);
-        Tick();
+        Tick(seconds);
+        while (seconds > 0f && _blendDuration > 0f)
+        {
+            AdvanceMixerBlend(seconds);
+        }
     }
 }

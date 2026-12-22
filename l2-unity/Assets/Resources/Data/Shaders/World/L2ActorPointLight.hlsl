@@ -22,8 +22,10 @@ float3 L2_ActorOnePoint(float4 pos, float4 color, float4 atten, float3 worldPos,
     float3 dir = toLight / max(dist, 1e-5);
     float ndotl = saturate(dot(n, dir));
     float inside = step(dist, radius) * step(0.001, radius);
+    float t = saturate(dist / max(radius, 1e-5));
+    float falloff = (1.0 - t) * (1.0 - t) * (1.0 + 2.0 * t);
     float denom = max(atten.x + atten.y * dist, 1e-5);
-    return color.rgb * ndotl * (inside / denom);
+    return color.rgb * ndotl * falloff * (inside / denom);
 }
 
 float3 L2_ActorPointSum(float3 worldPos, float3 worldNormal)

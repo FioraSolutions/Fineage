@@ -32,13 +32,12 @@ public sealed class BspShaderTextureChainEditModeTests
     public void Iron_net_1_committed_props_resolve_to_Iron_net_texture()
     {
         string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-        string propsPath = Path.Combine(projectRoot, "Assets", "Resources", "Data", "Textures",
-            "oren_dev_t", "Shader", "Iron_net_1.props.txt");
-        Assert.IsTrue(File.Exists(propsPath), "missing committed props " + propsPath);
-        var props = Props("Iron_net_1", File.ReadAllText(propsPath));
-        var eval = L2Ue2MaterialChain.Evaluate("Iron_net_1", props);
+        IReadOnlyDictionary<string, string> chain =
+            L2TwoSidedMaterials.RequirePackageChainProps("oren_dev_t", "Iron_net_1");
+        var props = new Dictionary<string, string>(chain, StringComparer.OrdinalIgnoreCase);
+        var eval = L2Ue2MaterialChain.Evaluate("oren_dev_t", "Iron_net_1", props);
         Assert.AreEqual(0, eval.Errors.Count, string.Join("; ", eval.Errors));
-        Assert.AreEqual("Iron_net", eval.DiffuseTexture);
+        Assert.AreEqual("Iron_net", L2Ue2MaterialChain.ShortName(eval.DiffuseTexture));
         Assert.IsTrue(File.Exists(Path.Combine(projectRoot, "Assets", "Resources", "Data", "Textures",
             "oren_dev_t", "Iron_net.png")), "Iron_net.png missing next to its props");
     }

@@ -41,6 +41,8 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
 
         GameObject objectToSpawn = objectPool.Dequeue();
         EnsurePooledMeta(objectToSpawn, tag, prefab);
+        if (PooledNpcAnimatorLifecycle.AppliesTo(tag))
+            PooledNpcAnimatorLifecycle.ResetAnimators(objectToSpawn);
         // Debug.Log(
             // $"[ObjectPool] Spawn REUSED {tag}/{prefab.name} " +
             // $"queue={objectPool.Count}/{objectTypePoolLimits[tag]}");

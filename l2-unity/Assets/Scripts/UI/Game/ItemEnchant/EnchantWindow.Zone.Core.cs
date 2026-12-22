@@ -1,41 +1,33 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using UnityEngine;
-using UnityEngine.UIElements;
-using static L2Slot;
-using VContainer;
-
 public partial class EnchantWindow
 {
     public void BeginZoneSelect(ItemInstance scroll)
     {
-        _zoneWire = true;
-        _scrollObjectId = scroll != null ? scroll.ObjectId : 0;
-        _selectItem = null;
-        if (_enchant1 == null || scroll == null)
+        if (scroll == null)
             return;
 
+        _zoneWire = true;
+        _scrollItem = scroll;
         ShowWindow(scroll);
-        AudioPacketServices.Audio.PlayUISound("window_open");
-        if (_textLabel != null)
-            _textLabel.text = "Select an item to enchant.";
-        SetWindowTitle("Enchant");
+        AudioPacketServices.Audio?.PlayUISound("window_open");
     }
 
     public void ApplyZoneResult(NetEnchantResult result)
     {
-        _awaitingRoll = false;
+        _pendingZoneResult = result;
         NetEnchant.ResultAnim anim = NetEnchant.AnimOf(result.Result);
         if (anim == NetEnchant.ResultAnim.Close || anim == NetEnchant.ResultAnim.None)
         {
+            _session.ApplyOutcome(ItemEnchantOutcome.Close, true);
+            ItemEnchantPacketServices.ReleaseInventoryReveal();
             CloseFromServer();
             return;
         }
 
-        _pendingCloseFromServer = true;
-        StartEnchantAnim(anim == NetEnchant.ResultAnim.Success);
+        ItemEnchantOutcome outcome = anim == NetEnchant.ResultAnim.Success
+            ? ItemEnchantOutcome.Success
+            : ItemEnchantOutcome.Fail;
+        _session.ApplyOutcome(outcome, true);
+        StartEnchantAnim(outcome == ItemEnchantOutcome.Success);
     }
 
     public void AbortZone()
@@ -45,7 +37,7 @@ public partial class EnchantWindow
         CloseFromServer();
     }
 
-    void CloseFromServer()
+    private void CloseFromServer()
     {
         _closingFromServer = true;
         HideWindow();

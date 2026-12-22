@@ -3,16 +3,13 @@ using UnityEngine;
 public static class FineagePerfOverlayBootstrap
 {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void InstallOverlay()
+    static void InstallDriver()
     {
-        if (!FineagePerfOverlaySettings.Enabled)
+        if (Object.FindAnyObjectByType<FineageClientPerfDriver>() != null)
             return;
 
-        if (Object.FindAnyObjectByType<FineageFrameTimingOverlay>() != null)
-            return;
-
-        var go = new GameObject(nameof(FineageFrameTimingOverlay));
+        var go = new GameObject(nameof(FineageClientPerfDriver));
         go.hideFlags = HideFlags.HideAndDontSave;
-        go.AddComponent<FineageFrameTimingOverlay>();
+        go.AddComponent<FineageClientPerfDriver>();
     }
 }

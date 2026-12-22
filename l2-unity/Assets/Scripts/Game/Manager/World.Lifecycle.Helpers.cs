@@ -50,6 +50,8 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
         if (_deadManager != null)
             _deadManager.OnReadyToRemove -= RemoveObject;
         _entityWait.CancelAll();
+        if (_instance == this)
+            ClearPerfMetricsContext();
         _instance = null;
     }
 }

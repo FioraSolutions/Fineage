@@ -1,0 +1,6861 @@
+{
+  "schemaVersion": 2,
+  "canonicalSources": {
+    "fdarkelf": "FDarkElf_m001_u",
+    "fdwarf": "FDwarf_m001_u",
+    "felf": "FElf_m001_u",
+    "ffighter": "FFighter_m001_u",
+    "fmagic": "FMagic_m001_u",
+    "forc": "FOrc_m001_u",
+    "fshaman": "FShaman_m001_u",
+    "mdarkelf": "MDarkElf_m001_u",
+    "mdwarf": "MDwarf_m001_u",
+    "melf": "MElf_m001_u",
+    "mfighter": "MFighter_m001_u",
+    "mmagic": "MMagic_m001_u",
+    "morc": "MOrc_m001_u",
+    "mshaman": "MShaman_m001_u"
+  },
+  "parts": [
+    {
+      "mesh": "FDarkElf_m000_f",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m000_m00_ah",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m000_m00_bh",
+      "race": "fdarkelf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        -0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m001_m00_ah",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m001_m00_bh",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m002_m00_ah",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m002_m00_bh",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m003_m00_ah",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m003_m00_bh",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m004_m00_ah",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m004_m00_bh",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m005_m00_ah",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m005_m00_bh",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m006_m00_bh",
+      "race": "fdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m008_m00_bh",
+      "race": "fdarkelf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        -0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m009_m00_bh",
+      "race": "fdarkelf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        -0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDarkElf_m011_l_ad00",
+      "race": "fdarkelf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Pelvis",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_Pelvis",
+      "attachPos": [
+        -0.036399,
+        -1e-05,
+        0.0
+      ],
+      "attachRot": [
+        -1e-06,
+        1e-06,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m000_f",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m000_m00_bh",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m000_u",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": [
+        {
+          "bone": "bip01_spine",
+          "pos": [
+            0.11344,
+            -0.1332,
+            -0.064106
+          ],
+          "rot": [
+            -0.198903,
+            0.014839,
+            -0.148119,
+            0.968648
+          ]
+        },
+        {
+          "bone": "Bip01_Spine1",
+          "pos": [
+            0.104534,
+            -0.137603,
+            -0.06444
+          ],
+          "rot": [
+            -0.016542,
+            -0.098451,
+            -0.442003,
+            0.891441
+          ]
+        },
+        {
+          "bone": "bip01_spine2",
+          "pos": [
+            0.113429,
+            -0.107986,
+            -0.078209
+          ],
+          "rot": [
+            0.172595,
+            -0.138722,
+            -0.443414,
+            0.868534
+          ]
+        },
+        {
+          "bone": "Bip01_Neck",
+          "pos": [
+            0.153914,
+            0.020844,
+            -0.085849
+          ],
+          "rot": [
+            0.151832,
+            -0.178663,
+            -0.467211,
+            0.852491
+          ]
+        },
+        {
+          "bone": "Bip01_head",
+          "pos": [
+            0.182772,
+            0.05488,
+            -0.094202
+          ],
+          "rot": [
+            -0.004027,
+            0.012089,
+            -0.237497,
+            0.971305
+          ]
+        },
+        {
+          "bone": "Bip01_R_Clavicle",
+          "pos": [
+            -0.115671,
+            0.02894,
+            0.137349
+          ],
+          "rot": [
+            -0.453251,
+            0.081856,
+            0.2637,
+            0.847541
+          ]
+        },
+        {
+          "bone": "Bip01_R_UpperArm",
+          "pos": [
+            -0.18914,
+            -0.029483,
+            0.025888
+          ],
+          "rot": [
+            -0.123779,
+            -0.233464,
+            0.310881,
+            0.912977
+          ]
+        },
+        {
+          "bone": "Bip01_R_Forearm",
+          "pos": [
+            -0.158408,
+            -0.096998,
+            -0.017801
+          ],
+          "rot": [
+            -0.254415,
+            -0.071414,
+            0.845433,
+            0.46413
+          ]
+        },
+        {
+          "bone": "Bip01_L_Clavicle",
+          "pos": [
+            0.054579,
+            0.045459,
+            -0.158072
+          ],
+          "rot": [
+            0.456882,
+            0.118864,
+            -0.050434,
+            0.880106
+          ]
+        },
+        {
+          "bone": "Bip01_L_UpperArm",
+          "pos": [
+            -0.072805,
+            0.010434,
+            -0.140943
+          ],
+          "rot": [
+            0.036187,
+            0.057675,
+            -0.626665,
+            0.776309
+          ]
+        },
+        {
+          "bone": "Bip01_L_Forearm",
+          "pos": [
+            0.035278,
+            0.129469,
+            -0.124072
+          ],
+          "rot": [
+            0.054869,
+            0.040316,
+            -0.362135,
+            0.929636
+          ]
+        }
+      ]
+    },
+    {
+      "mesh": "MDarkElf_m001_m00_ah",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m001_m00_bh",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m002_m00_bh",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m003_m00_ah",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m003_m00_bh",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m004_m00_ah",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m004_m00_bh",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m008_m00_bh",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDarkElf_m009_m00_bh",
+      "race": "mdarkelf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m000_f",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m000_m00_ah",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m000_m00_bh",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m001_m00_ah",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m001_m00_bh",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m002_m00_ah",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m002_m00_bh",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m003_m00_ah",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m003_m00_bh",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m004_m00_ah",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m004_m00_bh",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m005_m00_ah",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m005_m00_bh",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m006_m00_ah",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m006_m00_bh",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m008_m00_bh",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m009_l_ad00",
+      "race": "fdwarf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Pelvis",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_Pelvis",
+      "attachPos": [
+        -0.025619,
+        0.00421,
+        0.0
+      ],
+      "attachRot": [
+        -2e-06,
+        1e-06,
+        -0.056219,
+        0.998418
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FDwarf_m009_m00_bh",
+      "race": "fdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        22.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDwarf_m000_f",
+      "race": "mdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        20.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDwarf_m000_m00_ah",
+      "race": "mdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        20.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDwarf_m000_m00_bh",
+      "race": "mdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        20.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDwarf_m001_m00_bh",
+      "race": "mdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        20.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDwarf_m002_m00_bh",
+      "race": "mdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        20.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDwarf_m003_m00_bh",
+      "race": "mdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        20.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDwarf_m004_m00_ah",
+      "race": "mdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        20.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDwarf_m004_m00_bh",
+      "race": "mdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        20.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDwarf_m008_m00_bh",
+      "race": "mdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        20.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MDwarf_m009_m00_bh",
+      "race": "mdwarf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        20.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m000_f",
+      "race": "felf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m000_m00_ah",
+      "race": "felf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m000_m00_bh",
+      "race": "felf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m001_m00_ah",
+      "race": "felf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m001_m00_bh",
+      "race": "felf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m002_m00_ah",
+      "race": "felf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m002_m00_bh",
+      "race": "felf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m003_m00_ah",
+      "race": "felf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m003_m00_bh",
+      "race": "felf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        -0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m004_m00_ah",
+      "race": "felf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m004_m00_bh",
+      "race": "felf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m005_m00_ah",
+      "race": "felf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m005_m00_bh",
+      "race": "felf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        -0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m006_m00_ah",
+      "race": "felf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m006_m00_bh",
+      "race": "felf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m008_m00_bh",
+      "race": "felf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m009_m00_bh",
+      "race": "felf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FElf_m012_l_ad00",
+      "race": "felf",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Pelvis",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_Pelvis",
+      "attachPos": [
+        -0.029901,
+        0.006535,
+        0.0
+      ],
+      "attachRot": [
+        -2e-06,
+        1e-06,
+        -0.039658,
+        0.999213
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_M008_m00_bh",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m000_f",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m000_m00_ah",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m000_m00_bh",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m001_m00_ah",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m001_m00_bh",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m002_m00_ah",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m002_m00_bh",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m003_m00_ah",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m003_m00_bh",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m004_f",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m004_m00_ah",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m004_m00_bh",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MElf_m009_m00_bh",
+      "race": "melf",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m000_f",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m000_m00_ah",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m000_m00_bh",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m001_m00_ah",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m001_m00_bh",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m002_m00_ah",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m002_m00_bh",
+      "race": "ffighter",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m003_m00_ah",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m003_m00_bh",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m004_m00_bh",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m005_m00_ah",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m005_m00_bh",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m006_m00_bh",
+      "race": "ffighter",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Head",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_head",
+      "attachPos": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m008_m00_bh",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m009_m00_bh",
+      "race": "ffighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FFighter_m013_l_ad00",
+      "race": "ffighter",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Pelvis",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_Pelvis",
+      "attachPos": [
+        -0.030689,
+        0.009678,
+        0.0
+      ],
+      "attachRot": [
+        -2e-06,
+        1e-06,
+        -0.000398,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        26.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m000_f",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m000_m00_ah",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m000_m00_bh",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m001_m00_ah",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m001_m00_bh",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m002_m00_ah",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m002_m00_bh",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m003_m00_bh",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m004_f",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        27.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m004_m00_ah",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m004_m00_bh",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m008_m00_bh",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MFighter_m009_m00_bh",
+      "race": "mfighter",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.2
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.03,
+        1.03,
+        1.03
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_M000_M00_bh",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_M002_M00_ah",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_M002_M00_bh",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_M003_M00_ah",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_M003_M00_bh",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_M004_M00_ah",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_M004_M00_bh",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_M005_M00_ah",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_M005_M00_bh",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_m000_f",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_m000_m00_ah",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_m001_m00_ah",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_m001_m00_bh",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_m006_m00_ah",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_m006_m00_bh",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_m008_m00_bh",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_m009_m00_bh",
+      "race": "fmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FMagic_m014_l_ad00",
+      "race": "fmagic",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Pelvis",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_Pelvis",
+      "attachPos": [
+        -0.040007,
+        -1.8e-05,
+        0.0
+      ],
+      "attachRot": [
+        -2e-06,
+        1e-06,
+        0.000474,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_M002_M00_ah",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_M002_M00_bh",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_M003_M00_ah",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_M003_M00_bh",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_m000_f",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_m000_m00_ah",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_m000_m00_bh",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_m001_m00_ah",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_m001_m00_bh",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_m004_m00_ah",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_m004_m00_bh",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_m008_m00_bh",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MMagic_m009_m00_bh",
+      "race": "mmagic",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        25.3
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m000_f",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m000_m00_ah",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m000_m00_bh",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m001_m00_bh",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m002_m00_bh",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m003_m00_bh",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m004_m00_bh",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m005_m00_bh",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m006_m00_bh",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m008_l_ad00",
+      "race": "forc",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Pelvis",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_Pelvis",
+      "attachPos": [
+        -0.034985,
+        0.009678,
+        0.0
+      ],
+      "attachRot": [
+        -1e-06,
+        1e-06,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m008_m00_bh",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FOrc_m009_m00_bh",
+      "race": "forc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MOrc_m000_f",
+      "race": "morc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        31.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MOrc_m000_m00_ah",
+      "race": "morc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        31.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MOrc_m000_m00_bh",
+      "race": "morc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        31.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MOrc_m001_m00_bh",
+      "race": "morc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        31.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MOrc_m002_m00_bh",
+      "race": "morc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        31.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MOrc_m003_m00_bh",
+      "race": "morc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        31.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MOrc_m004_m00_bh",
+      "race": "morc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        31.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MOrc_m008_m00_bh",
+      "race": "morc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        31.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MOrc_m009_m00_bh",
+      "race": "morc",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        31.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_M000_m00_bh",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m000_f",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m000_m00_ah",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m001_m00_bh",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m002_m00_bh",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m003_m00_bh",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m004_m00_bh",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m005_m00_bh",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m006_m00_bh",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m008_m00_bh",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m009_l_ad00",
+      "race": "fshaman",
+      "rigClass": "IndependentAttachedSkeleton",
+      "attachmentTarget": "Pelvis",
+      "rootWeightedToHead": false,
+      "attachParentBone": "Bip01_Pelvis",
+      "attachPos": [
+        -0.033696,
+        0.009674,
+        0.0
+      ],
+      "attachRot": [
+        -1e-06,
+        1e-06,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "FShaman_m009_m00_bh",
+      "race": "fshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        28.5
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MShaman_M000_m00_bh",
+      "race": "mshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MShaman_m000_f",
+      "race": "mshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MShaman_m000_m00_ah",
+      "race": "mshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MShaman_m001_m00_bh",
+      "race": "mshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MShaman_m002_m00_bh",
+      "race": "mshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MShaman_m003_m00_bh",
+      "race": "mshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MShaman_m004_m00_bh",
+      "race": "mshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": true,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MShaman_m008_m00_bh",
+      "race": "mshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    },
+    {
+      "mesh": "MShaman_m009_m00_bh",
+      "race": "mshaman",
+      "rigClass": "SharedBodySkeleton",
+      "attachmentTarget": "None",
+      "rootWeightedToHead": false,
+      "attachParentBone": "",
+      "attachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attachRot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        30.0
+      ],
+      "rotOrigin": [
+        0,
+        192,
+        0
+      ],
+      "meshScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rebases": []
+    }
+  ]
+}

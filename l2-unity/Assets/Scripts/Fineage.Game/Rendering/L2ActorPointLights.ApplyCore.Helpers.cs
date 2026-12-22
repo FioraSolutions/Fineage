@@ -38,15 +38,17 @@ public static partial class L2ActorPointLights
 
         Transform actorRoot = animator.transform;
         int rootId = actorRoot.GetInstanceID();
-        if (GroupsByRoot.ContainsKey(rootId))
-            return false;
+        GroupsByRoot.TryGetValue(rootId, out ActorGroup existing);
 
-        SkinnedMeshRenderer[] skinned = animator.GetComponentsInChildren<SkinnedMeshRenderer>(false);
-        ActorGroup group = null;
-        for (int s = 0; s < skinned.Length; s++)
+        Renderer[] renderers = animator.GetComponentsInChildren<Renderer>(false);
+        ActorGroup group = existing;
+        if (group != null)
+            group.Renderers.Clear();
+
+        for (int s = 0; s < renderers.Length; s++)
         {
-            SkinnedMeshRenderer renderer = skinned[s];
-            if (!IsActor(renderer))
+            Renderer renderer = renderers[s];
+            if (renderer == null || !IsActor(renderer))
                 continue;
             if (group == null)
             {
@@ -61,8 +63,22 @@ public static partial class L2ActorPointLights
         if (group == null)
             return false;
 
-        GroupsByRoot.Add(rootId, group);
-        Groups.Add(group);
+        if (group.Renderers.Count == 0)
+        {
+            if (existing != null)
+            {
+                GroupsByRoot.Remove(rootId);
+                Groups.Remove(existing);
+            }
+            return false;
+        }
+
+        group.Applied = false;
+        if (existing == null)
+        {
+            GroupsByRoot.Add(rootId, group);
+            Groups.Add(group);
+        }
         return true;
     }
 
@@ -98,7 +114,7 @@ public static partial class L2ActorPointLights
             if (material == null || material.shader == null)
                 continue;
             string name = material.shader.name;
-            if (name == "L2/World/ActorModulate2X" || name == "L2/World/ActorEnvSpecular")
+            if (name == "L2/World/ActorModulate2X" || name == "L2/World/ActorEnvSpecular" || name == "L2/World/ActorEnvAdd")
                 return true;
         }
         return false;

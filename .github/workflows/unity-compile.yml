@@ -52,83 +52,77 @@ jobs:
       checks: write
       pull-requests: read
     steps:
-      # Change detection through the GitHub API, before any checkout: a docs-only or
-      # non-Unity PR costs seconds here instead of a ~3 min full checkout.
+      # pulls.listFiles times out on huge diffs; list paths via scripts/ci_pr_changed_paths.py (API → git).
+      - name: Fetch path resolver script
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESOLVER_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p scripts
+          curl -fsSL \
+            -H "Accept: application/vnd.github.raw" \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/scripts/ci_pr_changed_paths.py?ref=${RESOLVER_REF}" \
+            -o scripts/ci_pr_changed_paths.py \
+          || curl -fsSL \
+            -H "Accept: application/vnd.github.raw" \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/scripts/ci_pr_changed_paths.py?ref=${GITHUB_BASE_REF:-dev}" \
+            -o scripts/ci_pr_changed_paths.py
+
+      - name: Resolve PR changed paths
+        if: github.event_name == 'pull_request'
+        id: prpaths
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/ci_pr_changed_paths.py resolve \
+            --owner "${{ github.repository_owner }}" \
+            --repo-name "${{ github.event.repository.name }}" \
+            --pull-number "${{ github.event.pull_request.number }}" \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --out "$RUNNER_TEMP/changed-paths.json"
+
+      - name: Checkout PR head for git diff
+        uses: actions/checkout@v4
+        if: github.event_name == 'pull_request' && steps.prpaths.outputs.need_git == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+
+      - name: Resolve PR changed paths (git)
+        if: github.event_name == 'pull_request' && steps.prpaths.outputs.need_git == 'true'
+        run: |
+          python3 scripts/ci_pr_changed_paths.py resolve \
+            --owner "${{ github.repository_owner }}" \
+            --repo-name "${{ github.event.repository.name }}" \
+            --pull-number "${{ github.event.pull_request.number }}" \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --out "$RUNNER_TEMP/changed-paths.json" \
+            --git-only
+
       - name: Scope — did Unity project input change?
         id: scope
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const transient = (e) => e && (e.status === 429 || (e.status >= 500 && e.status <= 599));
-            const withRetry = async (label, fn) => {
-              for (let attempt = 1; ; attempt++) {
-                try {
-                  return await fn();
-                } catch (e) {
-                  if (!transient(e) || attempt >= 6) throw e;
-                  const wait = Math.min(60, 5 * 2 ** (attempt - 1));
-                  core.warning(`${label} failed with ${e.status}; retry ${attempt}/6 in ${wait}s`);
-                  await new Promise((r) => setTimeout(r, wait * 1000));
-                }
-              }
-            };
-            const isUnityInput = (f) =>
-              (f.startsWith('l2-unity/') && !f.startsWith('l2-unity/docs/') && !f.endsWith('.md')) ||
-              f === '.github/workflows/unity-compile.yml';
-
-            let changed = null; // null = unknown → run Unity
-            const ev = context.eventName;
-            if (ev === 'pull_request') {
-              const files = await withRetry('listFiles', () =>
-                github.paginate(github.rest.pulls.listFiles, {
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  pull_number: context.issue.number,
-                  per_page: 100,
-                }));
-              if (files.length < 3000) {
-                changed = files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
-              }
-            } else if (ev === 'push') {
-              const before = context.payload.before;
-              if (before && !/^0+$/.test(before)) {
-                try {
-                  const cmp = await withRetry('compareCommits', () =>
-                    github.rest.repos.compareCommits({
-                      owner: context.repo.owner,
-                      repo: context.repo.repo,
-                      base: before,
-                      head: context.sha,
-                    }));
-                  const files = cmp.data.files || [];
-                  if (files.length < 300) {
-                    changed = files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
-                  }
-                } catch (e) {
-                  core.warning(`compare ${before}...${context.sha} failed: ${e.message}`);
-                }
-              }
-            }
-
-            const unity = changed === null || changed.some(isUnityInput);
-            core.info(`${ev}: ${changed === null ? 'change set unknown' : changed.length + ' changed path(s)'} → unity=${unity}`);
-            core.setOutput('unity', unity ? 'true' : 'false');
-
-            // Input for scripts/ci-unity-test-selection.py. The PR is re-read live (not from the event
-            // payload) so an edited PR body/label is honoured on a re-run.
-            const selection = { head_ref: '', labels: [], body: '', changed };
-            if (unity && ev === 'pull_request') {
-              const pr = await withRetry('getPull', () =>
-                github.rest.pulls.get({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  pull_number: context.issue.number,
-                }));
-              selection.head_ref = pr.data.head.ref;
-              selection.labels = (pr.data.labels || []).map((l) => l.name);
-              selection.body = pr.data.body || '';
-            }
-            require('fs').writeFileSync(`${process.env.RUNNER_TEMP}/selection-input.json`, JSON.stringify(selection));
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PATHS_ARG=""
+          PR_ARG=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            PATHS_ARG="--paths-file $RUNNER_TEMP/changed-paths.json"
+            PR_ARG="--pull-number ${{ github.event.pull_request.number }}"
+          fi
+          python3 scripts/ci_pr_changed_paths.py unity-scope \
+            --owner "${{ github.repository_owner }}" \
+            --repo-name "${{ github.event.repository.name }}" \
+            --event "${{ github.event_name }}" \
+            $PR_ARG \
+            --before-sha "${{ github.event.before }}" \
+            --head-sha "${{ github.sha }}" \
+            --selection-out "$RUNNER_TEMP/selection-input.json" \
+            $PATHS_ARG
 
       - name: Nothing for Unity — report success
         if: steps.scope.outputs.unity != 'true'

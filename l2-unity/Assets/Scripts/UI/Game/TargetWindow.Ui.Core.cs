@@ -39,6 +39,12 @@ public partial class TargetWindow : L2Window
         _propertiesRow = GetElementById("NpcInfo");
         _expandButton = GetElementById("ExpandBtn") as Button;
 
+        // Keep foreground controls above layout-injected SmallWnd/SmallWindow2 plates and left rail.
+        _nameLabel?.BringToFront();
+        _HPBarBG?.BringToFront();
+        closeBtnHandle?.BringToFront();
+        _effectsRow?.BringToFront();
+
         if (_expandButton != null)
         {
             _expandButton.AddManipulator(new ButtonClickSoundManipulator(_expandButton));
@@ -50,8 +56,13 @@ public partial class TargetWindow : L2Window
         }
 
         if (_propertiesRow != null)
+        {
             _propertiesRow.style.display = DisplayStyle.None;
+            // Keep NpcInfo above layout-injected SmallWnd/SmallWindow2 plates so hover tooltips receive pointer events.
+            _propertiesRow.BringToFront();
+        }
 
+        ApplyLayout(TargetWindowLayoutResolver.Resolve(TargetKind.None, null, false, false));
         RefreshPlateHeight();
     }
 
@@ -82,16 +93,11 @@ public partial class TargetWindow : L2Window
                         targetData.Status.GetHp(),
                         targetData.Stats.MaxHp));
 
-                TooogleHide(ShouldHideHpBar(targetData));
             }
-            ApplyRetailControlVisibility();
-
-            BindEffects(targetData);
+            BindTarget(targetData);
             TickEffectTimers();
-            BindProperties(targetData);
         } else {
-            ClearEffects();
-            ClearProperties();
+            BindTarget(null);
             HideWindow();
         }
     }

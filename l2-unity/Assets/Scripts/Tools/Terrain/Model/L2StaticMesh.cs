@@ -2,6 +2,9 @@
 using UnityEngine;
 
 public class L2StaticMesh {
+    /// <summary>UE2 <c>Actor.DrawScale</c> default when the map omits DrawScale= (see Actor.uc).</summary>
+    public const float Ue2DefaultDrawScale = 1f;
+
     public string actorName { get; set; }
     public string staticMesh { get; set; }
     // A StaticMesh= line that is neither StaticMesh'...' nor None.
@@ -15,6 +18,7 @@ public class L2StaticMesh {
     //public int pitch { get; set; }
     public Vector3 eulerAngles;
     public float scale { get; set; }
+    public bool sawDrawScale;
     public float scaleX { get; set; }
     public float scaleY { get; set; }
     public float scaleZ { get; set; }
@@ -22,5 +26,6 @@ public class L2StaticMesh {
     public Vector3 drawScale3D = Vector3.one;
     public bool hasDrawScale3D;
     public Vector3 prePivot;
+    public L2StaticMeshActorCollisionDefaults collision = L2StaticMeshActorCollisionDefaults.StaticMeshActorDefaults();
 }
 #endif

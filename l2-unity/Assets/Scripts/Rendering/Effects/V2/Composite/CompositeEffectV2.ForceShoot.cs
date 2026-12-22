@@ -16,6 +16,11 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
         }
 
         RefreshV2Context();
+        if (RequiresV2AnimationShoot() || _pendingAnimationShoot.Count > 0 || HasUnlaunchedShotProjectile())
+        {
+            RequireCastData(nameof(ForceShootNow) + " channel=" + channel);
+        }
+
         ShotOrbDebug.Log(
             "[ShotOrb] ForceShootNow channel=" + channel +
             " go=" + name +
@@ -25,7 +30,7 @@ public partial class CompositeEffectV2 : CompositePrefabEffect
             " launched=" + _launchedProjectiles.Count +
             " parts=" + (_v2Parts != null ? _v2Parts.Length : 0) +
             " cast=" + (_castData != null) +
-            " shoot=" + (_castData != null ? _castData.serverTimeToShoot.ToString("0.###") : "-") +
+            " shoot=" + (_castData != null ? _castData.serverTimeToShoot.ToString("0.###") : "n/a") +
             " target=" + (_context != null && _context.TargetTransform != null
                 ? _context.TargetTransform.name
                 : "null"));

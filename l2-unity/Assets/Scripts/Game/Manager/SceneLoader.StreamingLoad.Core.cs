@@ -71,8 +71,28 @@ public partial class SceneLoader
         AddTile(wanted, tileX, tileY);
 
         Geodata geodata = WorldPacketServices.Geodata;
-        float mapSize = geodata != null ? geodata.MapSize : 624.1524f;
-        float edge = mapSize > 0f ? _tilePreloadDistance / mapSize : 0.12f;
+        string standing = VectorUtils.FormatSwMapName(tileX, tileY);
+        float mapSize;
+        string mapSizeSource;
+        if (geodata != null)
+        {
+            mapSize = geodata.MapSize;
+            mapSizeSource = "Geodata.MapSize (WorldPacketServices.Geodata)";
+        }
+        else
+        {
+            mapSize = MapTileLoadPolicy.DefaultGeodataMapSizeUu;
+            mapSizeSource =
+                "Geodata._mapSize default ("
+                + MapTileLoadPolicy.DefaultGeodataMapSizeUu
+                + ") when WorldPacketServices.Geodata is null";
+        }
+
+        float edge = MapTileLoadPolicy.SeamlessPreloadEdgeFraction(
+            _tilePreloadDistance,
+            mapSize,
+            standing,
+            mapSizeSource);
         float fx = l2Pos.x / VectorUtils.SwTileSizeUu - Mathf.Floor(l2Pos.x / VectorUtils.SwTileSizeUu);
         float fy = l2Pos.y / VectorUtils.SwTileSizeUu - Mathf.Floor(l2Pos.y / VectorUtils.SwTileSizeUu);
 

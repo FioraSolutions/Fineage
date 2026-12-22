@@ -52,10 +52,8 @@ public partial class EntityActionSkill
         if (!keepMove)
             EntityActionVisual.CancelMove(entity);
 
-        Entity target = ControllerPacketServices.GameWorld != null
-            ? ControllerPacketServices.GameWorld.GetEntityNoLockSync(magic.TargetId)
-            : null;
-        bool selfCast = entity.Identity != null && entity.Identity.Id == magic.TargetId;
+        Entity target = SkillCastFacing.ResolveTarget(entity, magic);
+        bool selfCast = SkillCastFacing.IsSelfCast(entity, magic, target);
 
         // A dead target is legal: the zone only emits MagicSkillUse for a cast it accepted, and Interlude resolves
         // corpse targets (CORPSE_MOB / AREA_CORPSE_MOB / PC_BODY: Sweeper, Corpse Life Drain/Burst/Plague, Resurrection)
@@ -69,7 +67,6 @@ public partial class EntityActionSkill
             entity.AttackTarget = target.transform;
 
         L2PawnRange.TrySnapUserToPacket(entity, magic.AttackerPos, "Skill pos");
-        BeginFacing(entity, magic, target, selfCast);
         BeginVisualLock(entity, magic);
 
         // EntityActionCombatLog.LogCiPawn(entity,

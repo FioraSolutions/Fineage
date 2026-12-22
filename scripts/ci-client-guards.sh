@@ -11,12 +11,16 @@ python3 scripts/check-anim-rotation-hygiene.py
 # but unity-editmode is not a PR gate, so a new prefab without a re-run of build_skill_visual_runtime.py
 # used to land red on dev (#2106 did).
 python3 scripts/check-effect-prefab-index.py
+python3 scripts/test_prefab_nested_references.py
+python3 scripts/check-prefab-nested-references.py
 python3 scripts/check-frozen-incoming-packet-actions.py
 python3 scripts/check-frozen-net-domain-maps.py
 python3 scripts/check-no-os-vault-login.py
 python3 scripts/check-net-zone-inbound-opcodes.py
 python3 scripts/gen_imported_mesh_folders.py --check
 python3 scripts/reconcile_npcgrp_interlude.py --check > /dev/null
+python3 scripts/strip_noninterlude_npcgrp_packages.py --check > /dev/null
+python3 scripts/strip_unimported_npcgrp_packages.py --check > /dev/null
 python3 scripts/gen-npc-quest-list.py --check
 python3 scripts/check-single-psk-importer.py
 
@@ -45,15 +49,21 @@ python3 scripts/check-clip-rig-contract-single-path.py
 python3 scripts/check-single-urp-global-settings.py
 python3 scripts/check-unity-editmode-guards.py
 bash scripts/check-interlude-javac.sh
+python3 -m unittest -q tools/interlude/test_merge_level_bsp.py
+python3 scripts/test_l2_drawscale3d_parse.py
+python3 tools/interlude-extract/build_staticmesh_material_shader_roles.py --check
 python3 tools/interlude-extract/lobby_mesh_resolve.py --check
 python3 tools/interlude-extract/check_lobby_camera_zone.py
 python3 tools/interlude-extract/terrain_map_ref.py check-manifest
-(cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays test_check_props_corpus test_import_ue2_props test_ue2_indexes)
+(cd tools/interlude-extract && python3 -m unittest -q test_terrain_map_ref test_repair_dump_arrays test_check_props_corpus test_import_ue2_props test_ue2_indexes test_music_bank_util)
 python3 scripts/check-ue2-material-single-path.py --self-test
 python3 scripts/check-ue2-material-single-path.py
 python3 scripts/check-render-state-writers.py --self-test
 python3 scripts/check-render-state-writers.py
 python3 scripts/check-texture-alpha-import.py
+python3 scripts/check-texture-dimensions.py --self-test
+python3 scripts/check-texture-dimensions.py
+python3 scripts/test_texture_export_optimize.py
 unknown_arg_err="$(mktemp)"
 set +e
 bash scripts/login-lobby-rebuild.sh --not-a-real-flag >"$unknown_arg_err" 2>&1
@@ -70,7 +80,11 @@ rm -f "$unknown_arg_err"
 python3 scripts/test_asset_import_policy_meta.py
 python3 scripts/test_import_policy_rules.py
 python3 scripts/test_source_alpha.py
+python3 scripts/check-music-volume-bank-coverage.py
 python3 scripts/check-asset-import-policy.py
+python3 scripts/test_embedded_mesh_readable.py
+python3 scripts/check-embedded-mesh-readable.py
+python3 scripts/audit-asset-meta.py --check --summary
 
 python3 scripts/check-npc-monster-meter-contract.py
 python3 scripts/check-weapon-mesh-topology.py
@@ -84,8 +98,12 @@ python3 scripts/check-armor-material-coverage.py --self-test
 python3 scripts/check-armor-material-coverage.py
 python3 scripts/check-npc-material-coverage.py --self-test
 python3 scripts/check-npc-material-coverage.py
+python3 scripts/check-l2-actor-material-setup-parity.py --self-test
+python3 scripts/check-l2-actor-material-setup-parity.py
 python3 scripts/check-world-emitter-sources.py --self-test
 python3 scripts/check-world-emitter-sources.py
+python3 scripts/check-world-emitter-prefabs.py --self-test
+python3 scripts/check-world-emitter-prefabs.py
 python3 scripts/check-shader-depth-passes.py --self-test
 python3 scripts/check-shader-depth-passes.py
 python3 scripts/check-tree-wind-sway.py
@@ -97,7 +115,13 @@ python3 scripts/check-meta-dump-resolver-usage.py
 # The t3d actor set must equal the live actors of the official level dump. Without this the
 # phantom bDeleteMe actors #2064 removed would drift back in with the next Phase A write.
 python3 tools/interlude-extract/reconcile_sma_actors.py --check
+# Baked StaticMeshes.prefab must not retain mesh instances that are not in Meta/<tile>.t3d (#2548).
+# Expand the tile list as more Orc Village / world tiles are reconciled (see prune_staticmeshes_prefab_from_t3d.py --all-tiles).
+python3 -m unittest scripts/test_prune_staticmeshes_prefab_from_t3d.py
+python3 scripts/prune_staticmeshes_prefab_from_t3d.py --tile 18_14
 python3 scripts/check-water-materials.py
+python3 scripts/check-world-material-modulate2x.py --self-test
+python3 scripts/check-world-material-modulate2x.py
 python3 scripts/check-uu-scale-single-definition.py
 python3 scripts/check-terrain-intensity.py
 python3 scripts/check-terrain-data-layout.py
@@ -121,5 +145,7 @@ FINEAGE_REQUIRE_CONTRACT_SYNC=1 python3 scripts/gen-magic-skill-use-kinds.py --c
   --backend "$(dirname "$(dirname "$backend_contract")")"
 python3 scripts/ci-unity-test-selection.py --self-check
 python3 scripts/test_ci_unity_test_selection.py
+python3 scripts/test_ci_pr_changed_paths.py
 # #2288: the Library cache key must be content-addressed, or every run reimports the asset tree.
 python3 scripts/test_ci_unity_library_cache.py
+python3 scripts/test_release_clients_platform_retry.py

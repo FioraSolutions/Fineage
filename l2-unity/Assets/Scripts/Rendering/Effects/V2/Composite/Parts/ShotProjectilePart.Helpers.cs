@@ -82,6 +82,8 @@ public sealed partial class ShotProjectilePart : CompositePart
             impactType = impactType,
             speed = speed > 0.01f ? speed : 10f,
             acceleration = acceleration,
+            authoredFlyingTimeSec = authoredFlyingTimeSec,
+            catalogSpeedUuPerSec = catalogSpeedUuPerSec,
             rotPerSecondEuler = rotPerSecondEuler
         };
         ShotOrbDebug.Log(

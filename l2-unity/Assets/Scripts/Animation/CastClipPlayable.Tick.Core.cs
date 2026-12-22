@@ -4,10 +4,27 @@ using UnityEngine.Playables;
 
 public sealed partial class CastClipPlayable
 {
-    public void Tick()
+    public void Tick(float stepSeconds = -1f)
     {
-        if (!_active || _finished || !_clipPlayable.IsValid())
+        float blendStep = stepSeconds >= 0f ? stepSeconds : Time.deltaTime;
+        if (_blendDuration > 0f)
         {
+            AdvanceMixerBlend(blendStep);
+            if (_pendingDeactivate)
+            {
+                return;
+            }
+        }
+
+        if (!_active || _finished)
+        {
+            return;
+        }
+
+        if (!_clipPlayable.IsValid())
+        {
+            // Invalid playable mid-phase: mark Broken and stop visually, never notify Completed.
+            Stop(0f, CastClipExitReason.Broken);
             return;
         }
 
@@ -68,14 +85,30 @@ public sealed partial class CastClipPlayable
         }
 
         _spAtkCombat = false;
-        Stop();
-
+        int skillId = EntityActionSkill.RequireCastData(_objectId, "CastClip.phaseDone").SkillId;
+        float blendOut = LocomotionCrossFadeDefaults.RemoteStopDuration;
         if (Animations != null)
         {
-            // Last statement on purpose: the continuation may start the next phase on this playable,
-            // and this tick has already closed its own state above, so nothing here can touch it.
-            Animations.NotifyMagicPhaseFinished(_phaseToken, finishedName);
+            string stance = Animations.ResolveSkillRunStanceState(_objectId);
+            IAnimationController controller = Animations.GetRegisteredController(_objectId);
+            if (!string.IsNullOrEmpty(stance) && controller != null)
+            {
+                blendOut = SkillRunBlend.ResolveStanceExitSeconds(skillId, stance, controller);
+                if (!(_finalShot && EntityActionSkill.IsLocalPlayer(_objectId)))
+                {
+                    _owner?.CrossFadeInFixedTime(stance, blendOut);
+                }
+            }
         }
+
+        // Decouple semantic phase completion from visual blend-out: start blend-out first (visual only),
+        // then notify completion immediately as the last statement of this tick so the SkillRun completes
+        // on time instead of waiting for blend-out and tripping the watchdog. If the synchronous continuation
+        // starts a follow-up phase on this playable, PreemptActivePlaybackIfNeeded cancels this blend-out.
+        IAnimationManager animations = Animations;
+        PhaseToken completedToken = _phaseToken;
+        Stop(blendOut, CastClipExitReason.Completed);
+        animations?.NotifyMagicPhaseFinished(completedToken, finishedName);
     }
 
     private void DispatchEvents(float clipTime)

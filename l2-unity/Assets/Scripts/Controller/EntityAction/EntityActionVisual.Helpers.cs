@@ -12,6 +12,19 @@ public static partial class EntityActionVisual
     }
 
     /// <summary>
+    /// True when the bound move roster is stepping this pawn (walk/run must own the full-body graph).
+    /// Uses only <see cref="MoveAllCharactersPacketServices.BoundMoves"/> — not legacy
+    /// <c>MoveAllCharacters.Instance</c>, which can be unset in EditMode and throw from <c>IsMoving</c>.
+    /// </summary>
+    internal static bool IsEntityTranslating(Entity entity)
+    {
+        if (entity?.Identity == null)
+            return false;
+        IMoveRoster roster = MoveAllCharactersPacketServices.BoundMoves;
+        return roster != null && roster.IsMoving(entity.Identity.Id);
+    }
+
+    /// <summary>
     /// Npc_Basic / Monster_Basic bare-state pawns (not User weapon-suffix path).
     /// Town combatants are <c>type: Guard</c> (TI Guard + elven Sentinel); they share this
     /// SMB with Folks for locomotion — Attack/Die packets only arrive for Guards/Monsters.

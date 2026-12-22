@@ -16,27 +16,11 @@ public partial class EntityActionSkill
         user.BeginAttackVisual(durationSec);
     }
 
-    static void ExecutePhysicalSkill(Entity entity, MagicSkillUseDto magic)
+    static void ExecutePhysicalSkill(Entity entity, MagicSkillUseDto magic) =>
+        ExecutePlayerCast(entity, magic, ResolveEvents(entity), "physical-cast");
+
+    static void ExecuteMagicSkill(Entity entity, MagicSkillUseDto magic, Entity target)
     {
-        PhysicalSkillPresentation.Play(entity, magic, ResolveEvents(entity));
-        // skillgrp desc, otherwise the skill.usk row. No shared melee swing when the combo is missing.
-        SkillVisualEffectDispatch.PlayIfKnown(entity, magic, GetCombo(magic));
-        ArmPhysicalSkillHit(entity, magic);
-    }
-
-    static void ArmPhysicalSkillHit(Entity entity, MagicSkillUseDto magic)
-    {
-        var hits = CombatPacketServices.Hits;
-        if (hits == null || entity == null || magic == null)
-            return;
-
-        Entity target = entity.ActionSlot.Target;
-        if (target == null && ControllerPacketServices.GameWorld != null)
-            target = ControllerPacketServices.GameWorld.GetEntityNoLockSync(magic.TargetId);
-        if (target == null || target == entity || target.IsDead())
-            return;
-
-        EntityActionPendingDeath.ArmSkillHit(target, magic.HitTime);
-        hits.BeginSkillSwing(entity, target, magic.SkillId);
+        ExecutePlayerCast(entity, magic, ResolveEvents(entity), "magic-cast");
     }
 }

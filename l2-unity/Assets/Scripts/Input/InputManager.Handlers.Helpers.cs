@@ -32,19 +32,35 @@ public partial class InputManager : MonoBehaviour
 
         if (!mouseOverUi)
         {
+            if (RightClickDown)
+                _rightClickOrbitDrag = false;
+
             if (RightClickHeld && CameraMoving)
             {
+                _rightClickOrbitDrag = true;
                 TurnCamera = true;
                 gameUi?.DisableMouse();
             }
-
-            ZoomAxis = _zoomAxisAction.ReadValue<float>();
         }
+
+        float rawScroll = _zoomAxisAction.ReadValue<float>();
+        ZoomAxis = InterludeCameraZoom.ResolveZoomAxis(rawScroll, mouseOverUi);
 
         if (RightClickUp)
         {
             TurnCamera = false;
             gameUi?.EnableMouse();
+
+            if (!mouseOverUi && !_rightClickOrbitDrag)
+            {
+                CameraController camera = CameraPacketServices.Controller;
+                if (camera == null)
+                    throw new InvalidOperationException("[Input] CameraPacketServices.Controller is not bound.");
+
+                camera.InitializePovToCharacterFacing();
+            }
+
+            _rightClickOrbitDrag = false;
         }
 
         ChatWindow chat = MessagePacketServices.Chat;
@@ -60,6 +76,8 @@ public partial class InputManager : MonoBehaviour
             OpenCharacerStatus = _characterStatusAction.WasPerformedThisFrame();
             OpenInventory = _inventoryAction.WasPerformedThisFrame();
             OpenSystemMenu = _systemMenuAction.WasPerformedThisFrame();
+            OpenCommunityBoard = _communityBoardAction != null && _communityBoardAction.WasPerformedThisFrame();
+            OpenMacro = _macroAction != null && _macroAction.WasPerformedThisFrame();
             OpenActions = _actionsAction.WasPerformedThisFrame();
             OpenMap = _mapAction != null && _mapAction.WasPerformedThisFrame();
             OpenClan = _clanAction != null && _clanAction.WasPerformedThisFrame();
@@ -73,21 +91,48 @@ public partial class InputManager : MonoBehaviour
             OpenMap = false;
             OpenClan = false;
             OpenQuestJournal = false;
+            OpenCommunityBoard = false;
+            OpenMacro = false;
         }
 
         MoveForward = LeftClickHeld && RightClickHeld;
         Move = MoveInput.y != 0 || MoveInput.x != 0 || MoveForward;
 
-        if (SkillbarActions == null || SkillbarInputs == null)
+        if (SkillbarActions == null || SkillbarPressedThisFrame == null)
             return;
 
         for (int skillbar = 0; skillbar < 5; skillbar++)
         {
             for (int i = 0; i < 12; i++)
             {
-                SkillbarInputs[skillbar, i] = SkillbarActions[skillbar, i].WasPerformedThisFrame();
+                InputAction action = SkillbarActions[skillbar, i];
+                bool pressed = action.WasPerformedThisFrame();
+                bool released = action.WasReleasedThisFrame();
+                bool held = action.IsPressed();
+                SkillbarPressedThisFrame[skillbar, i] = pressed;
+                SkillbarReleasedThisFrame[skillbar, i] = released;
+                SkillbarHeld[skillbar, i] = held;
+                // Filled by PlayerShortcuts hold-to-repeat; cleared here so a missing shortcut never sticks true.
+                SkillbarInputs[skillbar, i] = false;
             }
         }
+    }
+
+    /// <summary>Shift/Ctrl/Alt state used to cancel hold-repeat when modifiers change mid-hold.</summary>
+    public static int SkillbarModifierFingerprint()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+            return 0;
+
+        int fingerprint = 0;
+        if (keyboard.shiftKey.isPressed)
+            fingerprint |= 1;
+        if (keyboard.ctrlKey.isPressed)
+            fingerprint |= 2;
+        if (keyboard.altKey.isPressed)
+            fingerprint |= 4;
+        return fingerprint;
     }
 
     void OnDestroy()

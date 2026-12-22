@@ -124,6 +124,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--packages", default="", help="comma-separated packages; default every folder under --src")
     ap.add_argument("--replace", action="store_true", help="overwrite a destination whose bytes differ from the export")
     ap.add_argument("--check", action="store_true", help="report what would change; place nothing")
+    ap.add_argument(
+        "--qualify-staticmesh-materials",
+        action="store_true",
+        help="after import, rewrite StaticMesh Material= paths from hosting .usx import dumps",
+    )
+    ap.add_argument("--qualify-dump-dir", type=Path, help="ExportPackageProperties JSON dir (with --qualify-staticmesh-materials)")
+    ap.add_argument("--qualify-client", type=Path, help="Interlude client root for missing dump export")
+    ap.add_argument("--qualify-export-missing", action="store_true", help="export dumps before qualify")
     args = ap.parse_args(argv)
 
     roots = [r.strip() for r in args.roots.split(",") if r.strip()]
@@ -193,7 +201,25 @@ def main(argv: list[str] | None = None) -> int:
         print(f"... {len(errors) - 50} more", file=sys.stderr)
     verb = "would place" if args.check else "placed"
     print(f"{verb} {placed} props, {identical} already identical, {len(errors)} problems")
-    return 1 if errors else 0
+    if errors:
+        return 1
+
+    if args.qualify_staticmesh_materials and "StaticMeshes" in roots and not args.check:
+        if args.qualify_dump_dir is None:
+            ap.error("--qualify-staticmesh-materials requires --qualify-dump-dir")
+        from qualify_staticmesh_props_materials import main as qualify_main
+
+        qargv = ["--dump-dir", str(args.qualify_dump_dir), "--props-root", str(RES / "Data/StaticMeshes")]
+        if args.qualify_client is not None:
+            qargv.extend(["--client", str(args.qualify_client)])
+        if args.qualify_export_missing:
+            qargv.append("--export-missing")
+        pkgs = ",".join(p.name for p in packages)
+        if pkgs:
+            qargv.extend(["--packages", pkgs])
+        return qualify_main(qargv)
+
+    return 0
 
 
 if __name__ == "__main__":

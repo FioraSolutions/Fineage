@@ -33,6 +33,23 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         return _castPlayable != null && _castPlayable.TryPlaySpAtkCombat(clip, phaseStateName);
     }
 
+    public void BlendOutCastClip(float seconds)
+    {
+        _castPlayable?.Stop(seconds);
+    }
+
+    /// <summary>
+    /// Destroys the cast <see cref="UnityEngine.Playables.PlayableGraph"/> (cancel, despawn, session end). The next cast rebuilds it.
+    /// </summary>
+    public void TearDownCastMotionGraph()
+    {
+        if (_castPlayable == null)
+            return;
+
+        _castPlayable.Dispose();
+        _castPlayable = null;
+    }
+
     public void SetRunSpeed(float value)
     {
         if (!TryGetAnimator())

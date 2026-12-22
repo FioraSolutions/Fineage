@@ -18,8 +18,28 @@ public sealed class CombatSoundCueSink : ICombatSoundSink
                 (string.IsNullOrEmpty(cue.Sequence) ? "" : " seq=" + cue.Sequence) + " played=" + played);
         }
 
+        if (CombatDiag.Enabled && cue.Attacker is Entity atk && CombatDiagHooks.IsMeleeEntity(atk) &&
+            IsMeleeSwingCue(cue.Kind))
+        {
+            CombatDiagHooks.OnHitFeedback(
+                atk,
+                cue.TargetId,
+                soulshotFx: cue.Flags.Soulshot,
+                impactFx: cue.Kind is CombatCueKind.Impact or CombatCueKind.ImpactCrit or CombatCueKind.ShieldBlock,
+                cueKind: cue.Kind.ToString());
+        }
+
         return played;
     }
+
+    static bool IsMeleeSwingCue(CombatCueKind kind) =>
+        kind == CombatCueKind.SwingWhoosh
+        || kind == CombatCueKind.SwingShing
+        || kind == CombatCueKind.AttackerVoice
+        || kind == CombatCueKind.Impact
+        || kind == CombatCueKind.ImpactCrit
+        || kind == CombatCueKind.ShieldBlock
+        || kind == CombatCueKind.Miss;
 
     static bool Dispatch(CombatSoundCue cue)
     {

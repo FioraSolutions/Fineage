@@ -26,13 +26,74 @@ public static class NpcAnimationClipBinder
         if (string.IsNullOrEmpty(meshStem))
             return;
 
-        var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
-        oc.GetOverrides(overrides);
-        string clipHint = FirstClipName(overrides);
-        string clipFileStem = PrefixBeforeAo(clipHint) ?? meshStem;
         // empty weapon is correct for fox/wolf/keltir — AnimTween unarmed rows, not a missing item.
         string weaponSuffix = WeaponSuffix(entity);
+        AnimatorOverrideController built = GetOrBuildLocomotionOverride(oc, meshStem, weaponSuffix);
+        AnimatorOverrideControllerRuntime.AssignIfChanged(animator, built);
+    }
+
+    /// <summary>Immutable locomotion override for tests/editor (never mutates <paramref name="source"/>).</summary>
+    public static AnimatorOverrideController BuildLocomotionOverride(
+        AnimatorOverrideController source,
+        string meshStem,
+        string weaponSuffix)
+    {
+        if (source == null || string.IsNullOrEmpty(meshStem))
+            return null;
+        return GetOrBuildLocomotionOverride(source, meshStem, weaponSuffix);
+    }
+
+    [Obsolete("Use BuildLocomotionOverride; this API mutated controllers in place (#2618).")]
+    public static void Bind(AnimatorOverrideController oc, string meshStem, string weaponSuffix)
+    {
+        AnimatorOverrideController built = BuildLocomotionOverride(oc, meshStem, weaponSuffix);
+        if (built == null || built == oc)
+            return;
+        throw new InvalidOperationException(
+            "[NpcAnimationClipBinder] Bind(oc, ...) no longer mutates in place; use BuildLocomotionOverride and assign the returned controller.");
+    }
+
+    static AnimatorOverrideController GetOrBuildLocomotionOverride(
+        AnimatorOverrideController source,
+        string meshStem,
+        string weaponSuffix)
+    {
+        return AnimatorOverrideControllerRuntime.GetOrBuildNpcLocomotionOverride(
+            source,
+            meshStem,
+            weaponSuffix,
+            draft => PopulateLocomotionOverrides(draft, meshStem, weaponSuffix, source));
+    }
+
+    /// <summary>Writes locomotion slots onto a draft override that is not yet bound to an animator.</summary>
+    public static void PopulateLocomotionOverrides(
+        AnimatorOverrideController draft,
+        string meshStem,
+        string weaponSuffix,
+        AnimatorOverrideController templateSource)
+    {
+        ApplyLocomotionBindings(draft, meshStem, weaponSuffix, templateSource ?? draft);
+    }
+
+    static void ApplyLocomotionBindings(
+        AnimatorOverrideController oc,
+        string meshStem,
+        string weaponSuffix,
+        AnimatorOverrideController template)
+    {
+        if (oc == null || string.IsNullOrEmpty(meshStem))
+            return;
+
+        var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
+        oc.GetOverrides(overrides);
+        string clipHint = FirstClipName(overrides, template);
+        string clipFileStem = PrefixBeforeAo(clipHint) ?? meshStem;
         string meshAnim = InterludeAnimationClipResolver.ResolveCreatureMeshAnimation(meshStem, clipHint);
+        AnimTweenTable table = TablePacketServices.AnimTweens;
+        string effectiveWeapon = NormalizeWeaponSuffixForMesh(meshAnim, weaponSuffix, table);
+        bool hasKnownWeaponStance = table != null
+            && table.HasMeshAnimation(meshAnim)
+            && table.HasLocomotionForWeapon(meshAnim, effectiveWeapon);
 
         for (int i = 0; i < overrides.Count; i++)
         {
@@ -40,21 +101,41 @@ public static class NpcAnimationClipBinder
             if (original == null)
                 continue;
 
-            string hint = overrides[i].Value != null ? overrides[i].Value.name : original.name;
-            string slot = DetectSlot(hint) ?? DetectSlot(original.name);
+            // The base controller's original clip defines the Animator state slot (wait / atkwait / atk01 / walk / run).
+            // Never infer the slot from overrides[i].Value: a misbaked AtkWait clip in the wait slot would be
+            // misclassified as atkwait and rebound to AtkWait_<weapon> instead of Wait_<weapon> (#2497).
+            string slot = DetectSlot(original.name);
             if (slot == null)
                 continue;
 
+            // Stationary Interlude town NPCs (e.g. e_trader_MOrc: wait_Hand only) legitimately have no walk/run/atk01/atkwait
+            // rows in AnimTween. Skip absent optional slots when the mesh & stance exist in AnimTween; wait remains mandatory.
+            if (hasKnownWeaponStance
+                && slot != "wait"
+                && !table.TryResolveLocomotionSequence(meshAnim, slot, effectiveWeapon, out _))
+                continue;
+
+            string hint = overrides[i].Value != null ? overrides[i].Value.name : original.name;
             string slotClipStem = PrefixBeforeAo(hint) ?? clipFileStem;
             AnimationClip resolved = InterludeAnimationClipResolver.TryLoadCreatureLocomotion(
                 meshStem,
                 slotClipStem,
                 meshAnim,
                 slot,
-                weaponSuffix);
+                effectiveWeapon);
             if (resolved != null)
                 oc[original] = resolved;
         }
+    }
+
+    static string FirstClipName(
+        List<KeyValuePair<AnimationClip, AnimationClip>> overrides,
+        AnimatorOverrideController template)
+    {
+        string fromOverrides = FirstClipName(overrides);
+        if (!string.IsNullOrEmpty(fromOverrides))
+            return fromOverrides;
+        return template != null ? template.name : null;
     }
 
     static string FirstClipName(List<KeyValuePair<AnimationClip, AnimationClip>> overrides)
@@ -112,6 +193,41 @@ public static class NpcAnimationClipBinder
         if (ao > 0)
             return clipName.Substring(0, ao).ToLowerInvariant();
         return null;
+    }
+
+    /// <summary>
+    /// Resolves the effective AnimTween weapon stance for an NPC/monster mesh:
+    /// 1. Requested non-empty stance exists in AnimTween -> keep it.
+    /// 2. Bare / *_Hand unarmed stance exists -> null (covers monsters with bogus "hand" suffix like wolf_anim / gremlin_anim).
+    /// 3. Unarmed request (null / "" / "hand") on a weapon-only town NPC mesh that has no bare or *_Hand rows in AnimTween
+    ///    (e.g. a_fighterguild_master_MHuman_anim, a_common_peopleA_MHuman_anim, a_teleporter_FElf_anim) -> "1hs"
+    ///    when 1hs locomotion exists (or the sole stance if only one exists).
+    /// </summary>
+    public static string NormalizeWeaponSuffixForMesh(string meshAnim, string weaponSuffix, AnimTweenTable table)
+    {
+        if (table == null || string.IsNullOrEmpty(meshAnim))
+            return weaponSuffix;
+
+        bool isUnarmedRequest = string.IsNullOrEmpty(weaponSuffix)
+            || string.Equals(weaponSuffix, "hand", StringComparison.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrEmpty(weaponSuffix) && table.HasLocomotionForWeapon(meshAnim, weaponSuffix))
+            return weaponSuffix;
+
+        if (table.HasLocomotionForWeapon(meshAnim, null))
+            return null;
+
+        if (isUnarmedRequest)
+        {
+            if (table.HasLocomotionForWeapon(meshAnim, "1hs"))
+                return "1hs";
+
+            string[] stances = table.LocomotionWeaponSuffixes(meshAnim);
+            if (stances != null && stances.Length == 1)
+                return stances[0];
+        }
+
+        return weaponSuffix;
     }
 
     static string WeaponSuffix(Entity entity)

@@ -33,6 +33,8 @@ public sealed partial class MonsterSpawner
         }
         npc.NpcData = new NpcData(request.NpcName, request.Npcgrp);
         EntitySpawnShared.ApplyNpcIdentity(npc, request);
+        EntitySpawnShared.ApplyNpcClassDrawScale(npcGo, request.Npcgrp);
+        EntitySpawnShared.ApplyNpcPickVolume(npcGo, npc, request.Npcgrp);
         EntitySpawnShared.ResetNpcRuntimeForSpawn(npc);
 
         npcGo.transform.name = request.Prefab != null
@@ -40,14 +42,20 @@ public sealed partial class MonsterSpawner
             : identity.Name;
         EntitySpawnShared.SanitizeCharacterControllerStepOffset(npcGo);
         EntitySpawnShared.DisableLegacyPositionSync(npcGo);
-        npcGo.SetActive(true);
-        EntitySpawnShared.ReapplyGroundAfterActivate(npcGo, identity);
 
-        InitMonster(npc, request.Npcgrp, npcGo, world, _gravity);
-        PetSummonRise.TryBegin(npc);
-        _deco.Start(npc);
-        // CharInfoSpeedLog.LogNpcPacket(npc, "OnNpcInfo spawn");
-        world.RegisterNpc(npc);
-        return npc;
+        NetworkAnimationController animationController = null;
+        return EntitySpawnShared.FinalizeNpcSpawnAfterInit(
+            npcGo,
+            identity,
+            npc,
+            () => animationController = InitMonster(npc, request.Npcgrp, npcGo, _gravity),
+            entity =>
+            {
+                EntitySpawnShared.RegisterAnimation(world, entity.Identity.Id, animationController, entity);
+                PetSummonRise.TryBegin(entity);
+                _deco.Start(entity);
+                // CharInfoSpeedLog.LogNpcPacket(npc, "OnNpcInfo spawn");
+            },
+            world.RegisterNpc);
     }
 }

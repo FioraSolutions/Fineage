@@ -8,13 +8,12 @@ public partial class CameraController : MonoBehaviour, ICameraCollisionMask
     // L2 rotator: 65536 = 360°. CameraPitch hardcoded -2700 (= -14.83° in UE).
     // Unity Euler X is inverted vs UE pitch: negative UE pitch (look down) → positive Unity X.
     public const float L2PitchDegrees = 2700f * 360f / 65536f;
-    public const float L2FovHorizontal = 90f;
+    // LineagePlayerController.uc: DefaultFOV = 60.0 (horizontal degrees in UE2).
+    public const float L2FovHorizontal = 60f;
     public const float L2DistanceMeters = 2.3f;
     public const float L2HeightOffsetMeters = 0.2f;
     public const float L2CollisionRadiusMeters = 0.1f;
     public const float L2TraceExtraMeters = 0.3f;
-    public const float L2MinDistanceMeters = 1f;
-    public const float L2MaxDistanceMeters = 6f;
     public const float L2ReferencePlayerHeight = 1.6f;
 
     private Vector3 _lerpLookAt;
@@ -39,11 +38,9 @@ public partial class CameraController : MonoBehaviour, ICameraCollisionMask
     [Tooltip("A/B: skip collision pull-in; camera stays at zoom distance (test nameplate wave).")]
     [SerializeField] private bool _disableCollisionZoom = false;
 
-    [Header("Zoom controls")]
-    [SerializeField] private float _minDistance = L2MinDistanceMeters * (0.85f / L2ReferencePlayerHeight);
-    [SerializeField] private float _maxDistance = 14f;
-    [SerializeField] private float _zoomSpeed = 5f;
-    [SerializeField] private float _camDistance = L2DistanceMeters * (0.85f / L2ReferencePlayerHeight) + 0.5f;
+    [Header("Zoom controls (Interlude CurZoomingDist / DesiredZoomingDist, UU offset from 250 UU base)")]
+    [SerializeField] private float _desiredZoomOffsetUu;
+    private float _currentZoomOffsetUu;
     [SerializeField] private float _currentDistance = 0;
 
     [Header("Bone stickiness")]
@@ -59,7 +56,7 @@ public partial class CameraController : MonoBehaviour, ICameraCollisionMask
 
     public bool StickToBone { get { return _stickToBone; } set { _stickToBone = value; } }
     public float CurrentDistance { get { return _currentDistance; } }
-    public float MaxDistance { get { return _maxDistance; } }
+    public float MaxDistance => InterludeCameraZoom.ViewDistanceMeters(InterludeCameraZoom.MaxZoomOffsetUu, WorldScale);
 
     public float WorldScale
     {

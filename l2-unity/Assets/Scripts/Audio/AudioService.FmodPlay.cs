@@ -34,8 +34,11 @@ public partial class AudioService
             resourcesPath = entry.ResourcesPath;
         }
 
-        if (!string.IsNullOrEmpty(resourcesPath) && PlayClip2D(resourcesPath, AudioCategory.Ui))
+        if (!string.IsNullOrEmpty(resourcesPath))
+        {
+            PlayClip2D(resourcesPath, AudioCategory.Ui);
             return;
+        }
 
         LogAudioError(error ?? OfficialWaveTable.FormatMissingWaveError(null, soundName, "UI sound"));
     }
