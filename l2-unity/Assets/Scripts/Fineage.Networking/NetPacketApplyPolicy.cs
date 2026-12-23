@@ -39,7 +39,6 @@ public static class NetPacketApplyPolicy
         RegisterCoalesceLatest(NetOpcode.PositionCorrection, EntityKey<PositionCorrectionMsg>(NetOpcode.PositionCorrection, m => m.EntityValue));
         RegisterCoalesceMerge(NetOpcode.StatusUpdate, CoalesceStrategy.MergeAttributeMap, EntityKey<StatusUpdateNetMsg>(NetOpcode.StatusUpdate, m => m.EntityValue));
         RegisterCoalesceLatest(NetOpcode.ChangeMoveType, EntityKey<ChangeMoveTypeNetMsg>(NetOpcode.ChangeMoveType, m => m.EntityValue));
-        RegisterCoalesceLatest(NetOpcode.AttackState, EntityKey<AttackStateMsg>(NetOpcode.AttackState, m => m.AttackerValue));
         RegisterCoalesceLatest(NetOpcode.PartyMemberUpdate, EntityKey<PartyMemberUpdateNetMsg>(NetOpcode.PartyMemberUpdate, m => (ulong)m.ObjectId));
         RegisterCoalesce(NetOpcode.PartyMemberPosition, CoalesceStrategy.MergeKeyedRows, PartyMemberPositionKey);
 

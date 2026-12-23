@@ -7,7 +7,8 @@ using UnityEngine;
 
 /// <summary>
 /// Socket-thread → main-thread apply pump (B3 budget / audit #3 / #9).
-/// Preserve queue is never dropped; coalesce lane merges/replaces per policy; only discardable packets drop oldest.
+/// Preserve and coalesce share one FIFO apply order so causal per-entity packets are not reordered.
+/// Coalesce lane merges/replaces per policy between barriers; only discardable packets drop oldest.
 /// </summary>
 public sealed class NetMainThreadPump
 {
@@ -28,23 +29,22 @@ public sealed class NetMainThreadPump
 
     static readonly Stopwatch Clock = Stopwatch.StartNew();
 
-    readonly ConcurrentQueue<NetQueuedWork> _preserve = new ConcurrentQueue<NetQueuedWork>();
+    readonly ConcurrentQueue<ApplyOrderItem> _applyOrder = new ConcurrentQueue<ApplyOrderItem>();
     readonly ConcurrentQueue<NetQueuedWork> _discardable = new ConcurrentQueue<NetQueuedWork>();
 
     readonly ConcurrentDictionary<long, CoalesceSlot> _coalescePending = new ConcurrentDictionary<long, CoalesceSlot>();
-    readonly ConcurrentQueue<long> _coalesceOrder = new ConcurrentQueue<long>();
-
     readonly ConcurrentDictionary<ushort, long> _droppedByOpcode = new ConcurrentDictionary<ushort, long>();
     readonly ConcurrentDictionary<ushort, long> _coalescedByOpcode = new ConcurrentDictionary<ushort, long>();
     readonly ConcurrentQueue<string> _deferredWarnings = new ConcurrentQueue<string>();
     readonly ConcurrentQueue<string> _deferredErrors = new ConcurrentQueue<string>();
 
+    int _preserveQueued;
     long _preserveHighWater;
     double _nextDepthLogTime;
     double _nextDropLogTime;
     double _nextPreserveHighWaterLogTime;
 
-    public int PreserveCount => _preserve.Count;
+    public int PreserveCount => Volatile.Read(ref _preserveQueued);
     public int DiscardableCount => _discardable.Count;
     public int CoalesceSlotCount => _coalescePending.Count;
     public int Depth => PreserveCount + DiscardableCount + CoalesceSlotCount;
@@ -73,8 +73,7 @@ public sealed class NetMainThreadPump
             switch (NetPacketApplyPolicy.GetDisposition(opcode))
             {
                 case NetPacketApplyPolicy.Disposition.Preserve:
-                    _preserve.Enqueue(work);
-                    TrackPreserveHighWater();
+                    EnqueuePreserve(work);
                     break;
                 case NetPacketApplyPolicy.Disposition.Coalesce:
                     EnqueueCoalesce(work);
@@ -95,10 +94,9 @@ public sealed class NetMainThreadPump
     {
         using (NetReceiveProfiling.Drain.Auto())
         {
-            DrainQueue(_preserve, int.MaxValue, long.MaxValue);
             long budgetEndTicks = BudgetEndTicks();
             int applyBudget = MaxNormalActionsPerFrame;
-            applyBudget = DrainCoalesce(applyBudget, budgetEndTicks);
+            DrainApplyOrder(ref applyBudget, budgetEndTicks);
             DrainQueue(_discardable, applyBudget, budgetEndTicks);
             FlushDeferredLogs();
             MaybeWarnDepth();
@@ -111,13 +109,18 @@ public sealed class NetMainThreadPump
 
     static bool HasTimeRemaining(long budgetEndTicks) => Clock.ElapsedTicks < budgetEndTicks;
 
+    void EnqueuePreserve(NetQueuedWork work)
+    {
+        _applyOrder.Enqueue(ApplyOrderItem.Preserve(work));
+        TrackPreserveQueued(Interlocked.Increment(ref _preserveQueued));
+    }
+
     void EnqueueCoalesce(NetQueuedWork work)
     {
         long key = NetPacketApplyPolicy.GetCoalesceKey(work.Opcode, work.CoalesceBody);
         if (key == 0 || work.MergeAnchor == null)
         {
-            _preserve.Enqueue(work);
-            TrackPreserveHighWater();
+            EnqueuePreserve(work);
             return;
         }
 
@@ -147,7 +150,7 @@ public sealed class NetMainThreadPump
         {
             var slot = new CoalesceSlot(work);
             _coalescePending[key] = slot;
-            _coalesceOrder.Enqueue(key);
+            _applyOrder.Enqueue(ApplyOrderItem.Coalesce(key));
         }
     }
 
@@ -168,9 +171,62 @@ public sealed class NetMainThreadPump
         _discardable.Enqueue(work);
     }
 
-    void TrackPreserveHighWater()
+    void DrainApplyOrder(ref int applyBudget, long budgetEndTicks)
     {
-        int depth = _preserve.Count;
+        var deferred = new Queue<ApplyOrderItem>();
+        try
+        {
+            while (true)
+            {
+                ApplyOrderItem item;
+                if (deferred.Count > 0)
+                {
+                    if (!deferred.TryDequeue(out item))
+                        break;
+                }
+                else if (!_applyOrder.TryDequeue(out item))
+                {
+                    break;
+                }
+
+                if (item.Kind == ApplyOrderKind.Preserve)
+                {
+                    RunWork(item.PreserveWork);
+                    Interlocked.Decrement(ref _preserveQueued);
+                    continue;
+                }
+
+                if (applyBudget <= 0 || !HasTimeRemaining(budgetEndTicks))
+                {
+                    deferred.Enqueue(item);
+                    while (_applyOrder.TryDequeue(out ApplyOrderItem rest))
+                        deferred.Enqueue(rest);
+                    break;
+                }
+
+                applyBudget--;
+                if (!TryApplyCoalesceSlot(item.CoalesceKey))
+                    continue;
+            }
+        }
+        finally
+        {
+            while (deferred.Count > 0)
+                _applyOrder.Enqueue(deferred.Dequeue());
+        }
+    }
+
+    bool TryApplyCoalesceSlot(long key)
+    {
+        if (!_coalescePending.TryRemove(key, out CoalesceSlot slot))
+            return false;
+
+        RunWork(new NetQueuedWork(slot.Apply, slot.Opcode, slot.Anchor?.Body, slot.Anchor));
+        return true;
+    }
+
+    void TrackPreserveQueued(int depth)
+    {
         long observed = depth;
         long prior;
         do
@@ -192,20 +248,6 @@ public sealed class NetMainThreadPump
         _deferredErrors.Enqueue(
             $"[Net] preserve queue high-water {depth} (threshold {PreserveHighWaterThreshold}, peak {_preserveHighWater}); "
             + "packets are not dropped — main-thread apply is behind.");
-    }
-
-    int DrainCoalesce(int maxActions, long budgetEndTicks)
-    {
-        int remaining = maxActions;
-        while (remaining > 0 && HasTimeRemaining(budgetEndTicks) && _coalesceOrder.TryDequeue(out long key))
-        {
-            if (!_coalescePending.TryRemove(key, out CoalesceSlot slot))
-                continue;
-            remaining--;
-            RunWork(new NetQueuedWork(slot.Apply, slot.Opcode, slot.Anchor?.Body, slot.Anchor));
-        }
-
-        return remaining;
     }
 
     static void DrainQueue(ConcurrentQueue<NetQueuedWork> queue, int maxActions, long budgetEndTicks)
@@ -284,6 +326,32 @@ public sealed class NetMainThreadPump
         foreach (KeyValuePair<ushort, long> kv in map)
             sum += kv.Value;
         return sum;
+    }
+
+    enum ApplyOrderKind
+    {
+        Preserve,
+        Coalesce,
+    }
+
+    readonly struct ApplyOrderItem
+    {
+        internal readonly ApplyOrderKind Kind;
+        internal readonly NetQueuedWork PreserveWork;
+        internal readonly long CoalesceKey;
+
+        ApplyOrderItem(ApplyOrderKind kind, NetQueuedWork preserveWork, long coalesceKey)
+        {
+            Kind = kind;
+            PreserveWork = preserveWork;
+            CoalesceKey = coalesceKey;
+        }
+
+        public static ApplyOrderItem Preserve(NetQueuedWork work) =>
+            new ApplyOrderItem(ApplyOrderKind.Preserve, work, 0);
+
+        public static ApplyOrderItem Coalesce(long key) =>
+            new ApplyOrderItem(ApplyOrderKind.Coalesce, default, key);
     }
 
     sealed class CoalesceSlot
