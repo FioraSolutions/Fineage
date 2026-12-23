@@ -65,14 +65,16 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
         Assert.Greater(Mathf.Abs(xAfterUnfrozen - xUnfrozen), 0.01f,
             "control: graph evaluation must advance the idle clip without abnormal freeze");
 
-        xUnfrozen = motionRoot.localPosition.x;
         body.ApplyAbnormalMotionFreeze();
         body.SetAnimatorSpeed(1.25f);
         InvokeMatchAnimatorState(body);
+        InvokeGraphEvaluateOnly(body, 0f);
+        float xFrozen = motionRoot.localPosition.x;
+
         InvokeGraphEvaluateOnly(body, 0.35f);
 
         Assert.AreEqual(0f, animator.speed, 0.0001f);
-        Assert.AreEqual(xUnfrozen, motionRoot.localPosition.x, 0.0001f,
+        Assert.AreEqual(xFrozen, motionRoot.localPosition.x, 0.0001f,
             "petrified graph evaluation must not advance skeletal pose");
         Assert.AreEqual(0f, ReadControllerPlayableSpeed(body), 0.0001f);
 
@@ -129,7 +131,9 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
     {
         GameObject go = Track(new GameObject("MotionPawn2731"));
         go.SetActive(false);
-        new GameObject("Bone").transform.SetParent(go.transform, false);
+        Transform bone = new GameObject("Bone").transform;
+        bone.SetParent(go.transform, false);
+        bone.localPosition = Vector3.zero;
         animator = go.AddComponent<Animator>();
         Avatar avatar = AvatarBuilder.BuildGenericAvatar(go, "");
         Assert.IsTrue(avatar.isValid);
@@ -139,13 +143,19 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
         body = go.AddComponent<BaseAnimationController>();
         go.SetActive(true);
         body.SetInt(AnimatorUtils.OBJECT_ID, ObjectId);
-        motionRoot = go.transform;
+        motionRoot = go.transform.Find("Bone");
+        Assert.IsNotNull(motionRoot, "Bone child required for clip sampling");
     }
 
     void BuildMotionPawnOn(GameObject go, out BaseAnimationController body, out Animator animator, out Transform motionRoot)
     {
         go.SetActive(false);
-        new GameObject("Bone").transform.SetParent(go.transform, false);
+        if (go.transform.Find("Bone") == null)
+        {
+            Transform bone = new GameObject("Bone").transform;
+            bone.SetParent(go.transform, false);
+            bone.localPosition = Vector3.zero;
+        }
         if (!go.TryGetComponent(out animator))
             animator = go.AddComponent<Animator>();
         Avatar avatar = AvatarBuilder.BuildGenericAvatar(go, "");
@@ -157,7 +167,8 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
             body = go.AddComponent<BaseAnimationController>();
         go.SetActive(true);
         body.SetInt(AnimatorUtils.OBJECT_ID, ObjectId);
-        motionRoot = go.transform;
+        motionRoot = go.transform.Find("Bone");
+        Assert.IsNotNull(motionRoot, "Bone child required for clip sampling");
     }
 
     void AssignTestController(Animator animator)
@@ -166,7 +177,7 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
         AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(_controllerPath);
         controller.AddParameter(AnimatorUtils.OBJECT_ID, AnimatorControllerParameterType.Int);
         AnimationClip idle = new AnimationClip { name = "wait", frameRate = 30f };
-        idle.SetCurve("", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0f, 0f, 1f, 1f));
+        idle.SetCurve("Bone", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0f, 0f, 1f, 1f));
         controller.AddMotion(idle);
         animator.runtimeAnimatorController = controller;
     }
