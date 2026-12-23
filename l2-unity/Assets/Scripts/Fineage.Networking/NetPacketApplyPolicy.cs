@@ -29,6 +29,7 @@ public static class NetPacketApplyPolicy
     static readonly Disposition[] ByOpcode = new Disposition[ushort.MaxValue + 1];
     static readonly Func<object, long>[] CoalesceKeyByOpcode = new Func<object, long>[ushort.MaxValue + 1];
     static readonly CoalesceStrategy[] CoalesceStrategyByOpcode = new CoalesceStrategy[ushort.MaxValue + 1];
+    static readonly Func<object, ulong>[] BarrierEntityByOpcode = new Func<object, ulong>[ushort.MaxValue + 1];
 
     static NetPacketApplyPolicy()
     {
@@ -41,6 +42,12 @@ public static class NetPacketApplyPolicy
         RegisterCoalesceLatest(NetOpcode.ChangeMoveType, EntityKey<ChangeMoveTypeNetMsg>(NetOpcode.ChangeMoveType, m => m.EntityValue));
         RegisterCoalesceLatest(NetOpcode.PartyMemberUpdate, EntityKey<PartyMemberUpdateNetMsg>(NetOpcode.PartyMemberUpdate, m => (ulong)m.ObjectId));
         RegisterCoalesce(NetOpcode.PartyMemberPosition, CoalesceStrategy.MergeKeyedRows, PartyMemberPositionKey);
+
+        RegisterBarrierEntity<MagicSkillUseNetMsg>(NetOpcode.MagicSkillUse, m => (ulong)(uint)m.CasterObjectId);
+        RegisterBarrierEntity<MagicSkillLaunchedNetMsg>(NetOpcode.MagicSkillLaunched, m => (ulong)(uint)m.CasterObjectId);
+        RegisterBarrierEntity<MagicSkillCanceledNetMsg>(NetOpcode.MagicSkillCanceled, m => (ulong)(uint)m.ObjectId);
+        RegisterBarrierEntity<AttackStateMsg>(NetOpcode.AttackState, m => m.AttackerValue);
+        RegisterBarrierEntity<TeleportToLocationNetMsg>(NetOpcode.TeleportToLocation, m => (ulong)(uint)m.ObjectId);
 
         RegisterDiscardable(NetOpcode.PlaySound);
     }
@@ -57,6 +64,42 @@ public static class NetPacketApplyPolicy
         Func<object, long> fn = CoalesceKeyByOpcode[opcode];
         return fn == null ? 0 : fn(body);
     }
+
+    /// <summary>Entity id for per-entity preserve barriers; 0 = global barrier only.</summary>
+    public static ulong GetBarrierEntityId(ushort opcode, object body)
+    {
+        if (body == null)
+            return 0;
+
+        long coalesceKey = GetCoalesceKey(opcode, body);
+        if (coalesceKey != 0)
+            return (ulong)(uint)coalesceKey;
+
+        Func<object, ulong> fn = BarrierEntityByOpcode[opcode];
+        return fn == null ? 0 : fn(body);
+    }
+
+    public static bool TryUnpackCoalesceKey(long key, out ushort opcode, out ulong entityId)
+    {
+        if (key == 0)
+        {
+            opcode = 0;
+            entityId = 0;
+            return false;
+        }
+
+        opcode = (ushort)(key >> 32);
+        entityId = (ulong)(uint)key;
+        return true;
+    }
+
+    public static bool UsesGlobalBarrierEpoch(ushort opcode) => opcode == NetOpcode.PartyMemberPosition;
+
+    /// <summary>Movement opcodes that share causal ordering within an entity and must not coalesce across intervening siblings.</summary>
+    public static bool IsMovementGroupOpcode(ushort opcode) =>
+        opcode == NetOpcode.MoveState
+        || opcode == NetOpcode.PositionCorrection
+        || opcode == NetOpcode.ChangeMoveType;
 
     public static object MergeCoalesceBodies(ushort opcode, object accumulated, object incoming) =>
         NetPacketCoalesceMerge.Merge(opcode, accumulated, incoming);
@@ -77,6 +120,9 @@ public static class NetPacketApplyPolicy
         RegisterCoalesce(opcode, strategy, body => body is T typed ? keyFromBody(typed) : 0);
 
     static void RegisterDiscardable(ushort opcode) => ByOpcode[opcode] = Disposition.Discardable;
+
+    static void RegisterBarrierEntity<T>(ushort opcode, Func<T, ulong> fromBody) where T : class =>
+        BarrierEntityByOpcode[opcode] = body => body is T typed ? fromBody(typed) : 0;
 
     static Func<T, long> EntityKey<T>(ushort opcode, Func<T, ulong> entityValue) where T : class =>
         m => PackCoalesceKey(opcode, entityValue(m));
