@@ -15,10 +15,10 @@ public sealed class SkillVisualCatalog
     public const string SourceUsk = "skill.usk";
     public const string SourceTable = "skill-visual-table";
     public const string TablePath = "StreamingAssets/Data/Meta/SkillVisual/skill-visual-table.txt";
-    public const string TableSourcePath = "docs/interlude-ref/skill-effects-h5-map.csv";
+    public const string TableSourcePath = "skill-effects-h5-map.csv (interlude-ref extract)";
     public const string SourceH5Placement = "LineageSkillEffect.u";
     public const string H5PlacementPath = "StreamingAssets/Data/Meta/SkillVisual/skill-effects-h5-placement.txt";
-    public const string H5PlacementSourcePath = "docs/interlude-ref/skill-effects-h5-placement.tsv";
+    public const string H5PlacementSourcePath = "skill-effects-h5-placement.tsv (interlude-ref extract)";
 
     // L2EffectEmitter class defaults of H5 LineageSkillEffect.u, read off the dump itself: a bool is serialized only
     // with the value opposite to its default. bSpawnOnTarget and bRelativeToCylinder are serialized only as 0, so their

@@ -14,7 +14,8 @@ Manifest (`<Icon>\\_icon-index.txt`), one entry per line:
   <canonical-stem>\\t<lowercase-stem>     a resolvable icon
   !<canonical-stem>\\t!<lowercase-stem>   a second file that differs only by case (an error)
 
-Exceptions (`Docs/interlude-ref/.../icon-exceptions.tsv`) enumerate every icon reference in the
+Exceptions (`docs/interlude-ref/.../icon-exceptions.tsv`, synced to
+`StreamingAssets/Data/Meta/icon-exceptions.tsv`) enumerate every icon reference in the
 client item tables that the shipped `Icon.utx` cannot serve. They are listed, with the reason,
 instead of being skipped: a new name here is a data change that has to be seen in review.
 """
@@ -30,6 +31,7 @@ ICONS = REPO / "l2-unity/Assets/Resources/Data/SysTextures/Icon"
 MANIFEST = ICONS / "_icon-index.txt"
 META = REPO / "l2-unity/Assets/StreamingAssets/Data/Meta"
 EXCEPTIONS = REPO / "l2-unity/docs/interlude-ref/world/icon-exceptions.tsv"
+RUNTIME_EXCEPTIONS = META / "icon-exceptions.tsv"
 ITEM_TABLES = (
     "Weapongrp_interlude.txt",
     "Armorgrp_interlude.txt",
@@ -146,6 +148,10 @@ def main(argv: list[str] | None = None) -> int:
     ) + "\n"
     exceptions_disk = EXCEPTIONS.read_text(encoding="utf-8") if EXCEPTIONS.is_file() else ""
     exceptions_drift = exceptions_disk != exception_text
+    runtime_exceptions_disk = (
+        RUNTIME_EXCEPTIONS.read_text(encoding="utf-8") if RUNTIME_EXCEPTIONS.is_file() else ""
+    )
+    runtime_exceptions_drift = runtime_exceptions_disk != exception_text
 
     if args.check:
         if clashes:
@@ -156,6 +162,12 @@ def main(argv: list[str] | None = None) -> int:
         if exceptions_drift:
             print(f"ERROR {EXCEPTIONS.relative_to(REPO)} is stale; rerun without --check", file=sys.stderr)
             return 1
+        if runtime_exceptions_drift:
+            print(
+                f"ERROR {RUNTIME_EXCEPTIONS.relative_to(REPO)} is stale; rerun without --check",
+                file=sys.stderr,
+            )
+            return 1
         print(f"icon index matches {len(stems)} PNGs, {len(rows)} enumerated exceptions")
         return 0
 
@@ -164,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
     if exceptions_drift:
         EXCEPTIONS.parent.mkdir(parents=True, exist_ok=True)
         EXCEPTIONS.write_text(exception_text, encoding="utf-8")
+    if runtime_exceptions_drift:
+        RUNTIME_EXCEPTIONS.write_text(exception_text, encoding="utf-8")
     print(f"indexed {len(stems)} icons, {len(clashes)} case collisions, "
           f"{len(rows)} exceptions -> {MANIFEST.relative_to(REPO)}")
     return 1 if clashes else 0

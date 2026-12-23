@@ -40,7 +40,7 @@ public static class ItemIconResolver
             throw new InterludeDataMissingException(
                 "itemicon",
                 itemId.ToString(),
-                ItemIconExceptionTable.RelativePathFromAssets,
+                ItemIconExceptionTable.RelativePath,
                 "icon '" + iconName + "' is enumerated as absent from the Interlude Icon.utx; expected "
                 + (ExpectedAssetPath(iconName) ?? "<unindexed>"));
 

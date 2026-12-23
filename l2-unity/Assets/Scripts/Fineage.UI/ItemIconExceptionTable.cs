@@ -5,13 +5,15 @@ using UnityEngine;
 
 /// <summary>
 /// Icon references the shipped Interlude Icon.utx cannot serve, listed in
-/// <c>l2-unity/docs/interlude-ref/world/icon-exceptions.tsv</c>. Boot does not cache enumerated
+/// <c>StreamingAssets/Data/Meta/icon-exceptions.tsv</c> (generated with
+/// <c>tools/interlude-extract/build_icon_index.py</c>). Boot does not cache enumerated
 /// names; <see cref="IconManager.GetIcon"/> fails with <see cref="InterludeDataMissingException"/>.
 /// An empty table is valid when every Interlude item icon resolves.
 /// </summary>
 public static class ItemIconExceptionTable
 {
-    public const string RelativePathFromAssets = "../docs/interlude-ref/world/icon-exceptions.tsv";
+    /// <summary>Relative to <see cref="Application.streamingAssetsPath"/>; ships in standalone builds.</summary>
+    public const string RelativePath = "Data/Meta/icon-exceptions.tsv";
 
     static HashSet<string> _references;
 
@@ -20,7 +22,7 @@ public static class ItemIconExceptionTable
         if (_references != null)
             return _references;
         _references = new HashSet<string>(StringComparer.Ordinal);
-        string path = Path.GetFullPath(Path.Combine(Application.dataPath, RelativePathFromAssets));
+        string path = Path.Combine(Application.streamingAssetsPath, RelativePath);
         if (!File.Exists(path))
             throw new InterludeDataMissingException("itemicon-table", "icon-exceptions.tsv", path, "exception table missing");
         foreach (string line in File.ReadAllLines(path))
