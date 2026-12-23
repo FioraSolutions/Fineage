@@ -59,11 +59,11 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
         body.Initialize();
         Assert.IsTrue(body.IsMotionGraphBound, "precondition: cast graph bound");
 
-        float xUnfrozen = motionRoot.localPosition.x;
+        float normUnfrozen = ReadControllerNormalizedTime(body);
         InvokeGraphEvaluateOnly(body, 0.35f);
-        float xAfterUnfrozen = motionRoot.localPosition.x;
-        Assert.Greater(Mathf.Abs(xAfterUnfrozen - xUnfrozen), 0.01f,
-            "control: graph evaluation must advance the idle clip without abnormal freeze");
+        float normAfterUnfrozen = ReadControllerNormalizedTime(body);
+        Assert.Greater(normAfterUnfrozen, normUnfrozen + 0.05f,
+            "control: graph evaluation must advance the controller playable without abnormal freeze");
 
         body.ApplyAbnormalMotionFreeze();
         body.SetAnimatorSpeed(1.25f);
@@ -214,10 +214,21 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
 
     static float ReadControllerPlayableSpeed(BaseAnimationController body)
     {
+        AnimatorControllerPlayable playable = ReadControllerPlayable(body);
+        return (float)playable.GetSpeed();
+    }
+
+    static float ReadControllerNormalizedTime(BaseAnimationController body)
+    {
+        AnimatorControllerPlayable playable = ReadControllerPlayable(body);
+        return playable.GetCurrentAnimatorStateInfo(0).normalizedTime;
+    }
+
+    static AnimatorControllerPlayable ReadControllerPlayable(BaseAnimationController body)
+    {
         object cast = GetCastPlayable(body);
         FieldInfo controllerField = cast.GetType().GetField("_controllerPlayable",
             BindingFlags.Instance | BindingFlags.NonPublic);
-        AnimatorControllerPlayable playable = (AnimatorControllerPlayable)controllerField.GetValue(cast);
-        return (float)playable.GetSpeed();
+        return (AnimatorControllerPlayable)controllerField.GetValue(cast);
     }
 }
