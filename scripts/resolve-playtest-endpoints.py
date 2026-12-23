@@ -19,6 +19,7 @@ from playtest_hosts import (
     GAME_PORT,
     LOGIN_HOST,
     LOGIN_PORT,
+    NET_TLS_SPKI_PINS,
     PUBLIC_HOST,
 )
 
@@ -30,6 +31,7 @@ def resolve(env: dict[str, str]) -> dict[str, str]:
         "game_host": env.get("FINEAGE_GAME_HOST", "").strip() or GAME_HOST,
         "login_port": env.get("FINEAGE_LOGIN_PORT", "").strip() or str(LOGIN_PORT),
         "game_port": env.get("FINEAGE_GAME_PORT", "").strip() or str(GAME_PORT),
+        "net_tls_spki_pins": env.get("FINEAGE_NET_TLS_SPKI_PINS", "").strip() or NET_TLS_SPKI_PINS,
     }
 
 
@@ -41,6 +43,7 @@ def self_test() -> int:
         "game_host": GAME_HOST,
         "login_port": str(LOGIN_PORT),
         "game_port": str(GAME_PORT),
+        "net_tls_spki_pins": NET_TLS_SPKI_PINS,
     }, defaults
     # A blank override is not an override: the job output must stay a host.
     assert resolve({"FINEAGE_PUBLIC_HOST": "   "})["public_host"] == PUBLIC_HOST
@@ -51,6 +54,7 @@ def self_test() -> int:
             "FINEAGE_GAME_HOST": "game.example",
             "FINEAGE_LOGIN_PORT": "4106",
             "FINEAGE_GAME_PORT": "9777",
+            "FINEAGE_NET_TLS_SPKI_PINS": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         }
     )
     assert overridden == {
@@ -59,6 +63,7 @@ def self_test() -> int:
         "game_host": "game.example",
         "login_port": "4106",
         "game_port": "9777",
+        "net_tls_spki_pins": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     }, overridden
     print("resolve-playtest-endpoints self-test OK")
     return 0
