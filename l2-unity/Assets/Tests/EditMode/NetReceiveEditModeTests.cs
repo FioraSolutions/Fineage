@@ -407,7 +407,7 @@ public sealed class NetReceiveEditModeTests
     {
         var pump = new NetMainThreadPump();
         var order = new object();
-        var sequence = new List<int>();
+        var sequence = new System.Collections.Generic.List<int>();
 
         const int budget = NetMainThreadPump.MaxNormalActionsPerFrame;
         for (int i = 0; i < budget + 1; i++)
