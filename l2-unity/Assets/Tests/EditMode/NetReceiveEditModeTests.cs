@@ -353,6 +353,8 @@ public sealed class NetReceiveEditModeTests
     {
         var pump = new NetMainThreadPump();
         var order = string.Empty;
+        int? appliedDest1 = null;
+        int? appliedDest2 = null;
         const ulong entity = 303;
 
         var move1Anchor = new ZoneApplyPacket
@@ -366,17 +368,38 @@ public sealed class NetReceiveEditModeTests
             Body = new MoveStateMsg { EntityValue = entity, DestX = 20 },
         };
 
-        pump.Post(() => order += "1", NetOpcode.MoveState, move1Anchor.Body, move1Anchor);
+        pump.Post(
+            () =>
+            {
+                order += "1";
+                appliedDest1 = ((MoveStateMsg)move1Anchor.Body).DestX;
+            },
+            NetOpcode.MoveState,
+            move1Anchor.Body,
+            move1Anchor);
         pump.Post(
             () => order += "T",
             NetOpcode.TeleportToLocation,
             new TeleportToLocationNetMsg { ObjectId = (int)entity });
-        pump.Post(() => order += "2", NetOpcode.MoveState, move2Anchor.Body, move2Anchor);
+        pump.Post(
+            () =>
+            {
+                order += "2";
+                appliedDest2 = ((MoveStateMsg)move2Anchor.Body).DestX;
+            },
+            NetOpcode.MoveState,
+            move2Anchor.Body,
+            move2Anchor);
 
-        Assert.AreEqual(2, pump.CoalesceSlotCount, "Two move segments separated by teleport must not share one slot.");
+        Assert.AreEqual(
+            1,
+            pump.CoalesceSlotCount,
+            "Pending dict holds only the latest segment key; the first segment stays on the apply-order queue.");
         pump.DrainFrame();
         Assert.AreEqual("1T2", order);
-        Assert.AreEqual(1, pump.GetCoalescedCount(NetOpcode.MoveState));
+        Assert.AreEqual(0, pump.GetCoalescedCount(NetOpcode.MoveState));
+        Assert.AreEqual(10, appliedDest1);
+        Assert.AreEqual(20, appliedDest2);
     }
 
     [Test]
