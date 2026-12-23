@@ -110,7 +110,6 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         }
 
         _frozenAnimator = null;
-        _speedBeforeFreeze = 1f;
         _animFrozen = false;
     }
 }

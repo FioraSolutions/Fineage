@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Playables;
 
 public sealed partial class CastClipPlayable
 {
@@ -25,4 +26,13 @@ public sealed partial class CastClipPlayable
 
     /// <summary>Re-applies zero speeds on the motion graph after bind or while petrified.</summary>
     public void SyncAbnormalMotionFreeze() => ApplyFrozenPlayableSpeeds();
+
+    public void RestoreSpeedAfterAbnormalFreeze(float controllerSpeed)
+    {
+        if (!IsGraphAlive)
+            return;
+        SetControllerSpeed(controllerSpeed);
+        if (_active && !_finished && _clipPlayable.IsValid())
+            _clipPlayable.SetSpeed(ClampPlayableSpeed(_speed));
+    }
 }

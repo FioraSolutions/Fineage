@@ -24,7 +24,6 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     bool _animFrozen;
     Animator _frozenAnimator;
     BaseAnimationController _motionController;
-    float _speedBeforeFreeze = 1f;
 
     bool _hasActiveTint;
     Color _activeTintColor;

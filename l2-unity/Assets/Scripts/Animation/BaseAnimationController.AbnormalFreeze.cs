@@ -25,6 +25,6 @@ public partial class BaseAnimationController
         AbnormalAnimFreezeGate.ClearAnimator(_animator);
         AnimPlayback.RestoreAnimatorSpeed(this);
         if (_castPlayable != null && _castPlayable.IsGraphAlive)
-            _castPlayable.SetControllerSpeed(_animator.speed);
+            _castPlayable.RestoreSpeedAfterAbnormalFreeze(_animator.speed);
     }
 }
