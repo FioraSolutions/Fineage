@@ -335,7 +335,8 @@ jobs:
   # because both observed failures kill the job outright:
   #   - macOS arm64: "The job was not acquired by Runner of type hosted"
   #     (capacity; several runs never executed a single step; GitHub then
-  #     cancels the queued job after ~15 min — runner_id 0, zero steps)
+  #     ends the queued job after ~15 min — UI may show cancelled while
+  #     needs.*.result is `abandoned`, runner_id 0, zero steps)
   #   - Ubuntu: "The hosted runner lost communication with the server" ~1h into
   #     the cold import on a 4 vCPU / 16 GB box
   # Neither leaves a process behind to retry inside.
@@ -398,8 +399,8 @@ jobs:
           echo "workflow_cancelled=$WORKFLOW_CANCELLED" >> "$GITHUB_OUTPUT"
           echo "::notice title=Windows primary outcome::primary_result=$PRIMARY workflow_cancelled=$WORKFLOW_CANCELLED"
           case "$PRIMARY" in
-            failure|cancelled) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
-            *) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
+            success|skipped) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
+            *) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
           esac
 
   build-windows-retry:
@@ -484,8 +485,8 @@ jobs:
           echo "workflow_cancelled=$WORKFLOW_CANCELLED" >> "$GITHUB_OUTPUT"
           echo "::notice title=macOS primary outcome::primary_result=$PRIMARY workflow_cancelled=$WORKFLOW_CANCELLED"
           case "$PRIMARY" in
-            failure|cancelled) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
-            *) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
+            success|skipped) echo run_retry=false >> "$GITHUB_OUTPUT" ;;
+            *) echo run_retry=true >> "$GITHUB_OUTPUT" ;;
           esac
 
   build-macos-retry:

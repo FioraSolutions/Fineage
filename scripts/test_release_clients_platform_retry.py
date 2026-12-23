@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Structural guard for platform runner retries in release-clients.yml (#2369).
 
-When a reusable-workflow primary job ends cancelled or failed, a runner-retry job that
-still lists that job in `needs` is skipped before its `if` runs. The workflow must record
-the primary result in `after-build-*` and gate the retry on that outcome job only.
+When a reusable-workflow primary job ends cancelled, failed, or abandoned (runner never
+acquired), a runner-retry job that still lists that job in `needs` is skipped before its
+`if` runs. The workflow must record the primary result in `after-build-*` and gate the
+retry on that outcome job only.
 """
 from __future__ import annotations
 
@@ -84,7 +85,13 @@ class PlatformRetryGraphTest(unittest.TestCase):
     def test_after_build_macos_reads_primary_result(self) -> None:
         after = job_block(self.text, "after-build-macos")
         self.assertIn("needs.build-macos.result", after)
-        self.assertIn("failure|cancelled", after)
+        self.assertIn("success|skipped", after)
+        self.assertRegex(
+            after,
+            r"success\|skipped\)\s+echo run_retry=false",
+            "only success/skipped must skip runner retry (failure/cancelled/abandoned retry)",
+        )
+        self.assertRegex(after, r"\*\)\s+echo run_retry=true")
         job_if = job_if_expression(after)
         self.assertIn("always()", job_if)
         self.assertNotIn(
@@ -108,7 +115,13 @@ class PlatformRetryGraphTest(unittest.TestCase):
     def test_after_build_windows_reads_primary_result(self) -> None:
         after = job_block(self.text, "after-build-windows")
         self.assertIn("needs.build-windows.result", after)
-        self.assertIn("failure|cancelled", after)
+        self.assertIn("success|skipped", after)
+        self.assertRegex(
+            after,
+            r"success\|skipped\)\s+echo run_retry=false",
+            "only success/skipped must skip runner retry (failure/cancelled/abandoned retry)",
+        )
+        self.assertRegex(after, r"\*\)\s+echo run_retry=true")
         job_if = job_if_expression(after)
         self.assertIn("always()", job_if)
         self.assertNotIn(
