@@ -63,7 +63,7 @@ public sealed partial class CastClipPlayable
 
         _clipPlayable = AnimationClipPlayable.Create(_graph, clip);
         _clipPlayable.SetApplyFootIK(false);
-        _clipPlayable.SetSpeed(_speed);
+        _clipPlayable.SetSpeed(ClampPlayableSpeed(_speed));
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
         int skillId = _castData.SkillId;
         float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, overrideAnimName);
@@ -109,7 +109,7 @@ public sealed partial class CastClipPlayable
         }
         _clipPlayable = AnimationClipPlayable.Create(_graph, clip);
         _clipPlayable.SetApplyFootIK(false);
-        _clipPlayable.SetSpeed(1f);
+        _clipPlayable.SetSpeed(ClampPlayableSpeed(1f));
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
         ApplyMixerWeights(0f, 1f);
         _oneShot = true;

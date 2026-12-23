@@ -51,7 +51,7 @@ public sealed partial class CastClipPlayable
             }
         }
 
-        _controllerPlayable.SetSpeed(1f);
+        _controllerPlayable.SetSpeed(ClampPlayableSpeed(1f));
         AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
         _controllerPlayable.Play(state.fullPathHash, 0, state.normalizedTime);
         // The graph's controller takes over the Animator's output: carry a running base-layer transition (death

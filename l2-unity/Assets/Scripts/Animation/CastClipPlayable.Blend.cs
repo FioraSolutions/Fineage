@@ -89,7 +89,7 @@ public sealed partial class CastClipPlayable
 
         if (_controllerPlayable.IsValid())
         {
-            _controllerPlayable.SetSpeed(1f);
+            _controllerPlayable.SetSpeed(ClampPlayableSpeed(1f));
         }
     }
 }
