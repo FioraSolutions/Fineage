@@ -223,7 +223,8 @@ public sealed class NetMainThreadPump
         if (slot == null)
             return;
 
-        _coalescePending.TryRemove(new KeyValuePair<long, CoalesceSlot>(slot.Key, slot));
+        if (_coalescePending.TryGetValue(slot.Key, out CoalesceSlot current) && ReferenceEquals(current, slot))
+            _coalescePending.TryRemove(slot.Key, out _);
         RunWork(new NetQueuedWork(slot.Apply, slot.Opcode, slot.Anchor?.Body, slot.Anchor));
     }
 
