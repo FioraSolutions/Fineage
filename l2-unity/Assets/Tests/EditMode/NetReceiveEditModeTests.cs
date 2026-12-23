@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Fineage.Net.Contract;
@@ -709,5 +710,180 @@ public sealed class NetReceiveEditModeTests
             Assert.AreEqual(finalHp, Volatile.Read(ref appliedHp), "Run " + run);
             Assert.AreEqual(0, pump.CoalesceSlotCount);
         }
+    }
+
+    [Test]
+    public void Policy_AttackState_barrier_includes_attacker_and_target()
+    {
+        var ids = new List<ulong>();
+        NetPacketApplyPolicy.CollectBarrierEntityIds(
+            NetOpcode.AttackState,
+            new AttackStateMsg { AttackerValue = 8, TargetValue = 7 },
+            ids);
+        CollectionAssert.AreEquivalent(new ulong[] { 8, 7 }, ids);
+    }
+
+    [Test]
+    public void Drain_StatusUpdate_AttackState_StatusUpdate_on_target_preserves_order()
+    {
+        var pump = new NetMainThreadPump();
+        var order = new List<string>();
+        const int curHpAttr = (int)StatusUpdate.AttributeType.CUR_HP;
+        const ulong target = 7;
+        const ulong attacker = 8;
+
+        var hp100 = new StatusUpdateNetMsg
+        {
+            EntityValue = target,
+            AttributeIds = new[] { curHpAttr },
+            Values = new[] { 100 },
+        };
+        var hp100Anchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = hp100 };
+        var hp80 = new StatusUpdateNetMsg
+        {
+            EntityValue = target,
+            AttributeIds = new[] { curHpAttr },
+            Values = new[] { 80 },
+        };
+        var hp80Anchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = hp80 };
+
+        pump.Post(() => order.Add("hp100"), NetOpcode.StatusUpdate, hp100, hp100Anchor);
+        pump.Post(
+            () => order.Add("atk"),
+            NetOpcode.AttackState,
+            new AttackStateMsg { AttackerValue = attacker, TargetValue = target });
+        pump.Post(() => order.Add("hp80"), NetOpcode.StatusUpdate, hp80, hp80Anchor);
+
+        Assert.AreEqual(1, pump.CoalesceSlotCount, "Latest StatusUpdate slot only; earlier HP stays on apply-order FIFO.");
+        Assert.AreEqual(0, pump.GetCoalescedCount(NetOpcode.StatusUpdate), "Attack must not merge HP rows across the hit.");
+
+        pump.DrainFrame();
+        CollectionAssert.AreEqual(new[] { "hp100", "atk", "hp80" }, order);
+        Assert.AreEqual(100, hp100.Values[0]);
+        Assert.AreEqual(80, hp80.Values[0]);
+    }
+
+    [Test]
+    public void Drain_MagicSkillLaunched_barriers_every_target_Hp_status()
+    {
+        var pump = new NetMainThreadPump();
+        var order = new List<string>();
+        const int curHpAttr = (int)StatusUpdate.AttributeType.CUR_HP;
+        const ulong targetA = 10;
+        const ulong targetB = 11;
+
+        var hpA1 = new StatusUpdateNetMsg
+        {
+            EntityValue = targetA,
+            AttributeIds = new[] { curHpAttr },
+            Values = new[] { 100 },
+        };
+        var hpA1Anchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = hpA1 };
+        var hpA2 = new StatusUpdateNetMsg
+        {
+            EntityValue = targetA,
+            AttributeIds = new[] { curHpAttr },
+            Values = new[] { 80 },
+        };
+        var hpA2Anchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = hpA2 };
+        var hpB1 = new StatusUpdateNetMsg
+        {
+            EntityValue = targetB,
+            AttributeIds = new[] { curHpAttr },
+            Values = new[] { 90 },
+        };
+        var hpB1Anchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = hpB1 };
+        var hpB2 = new StatusUpdateNetMsg
+        {
+            EntityValue = targetB,
+            AttributeIds = new[] { curHpAttr },
+            Values = new[] { 70 },
+        };
+        var hpB2Anchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = hpB2 };
+
+        pump.Post(() => order.Add("a1"), NetOpcode.StatusUpdate, hpA1, hpA1Anchor);
+        pump.Post(() => order.Add("b1"), NetOpcode.StatusUpdate, hpB1, hpB1Anchor);
+        pump.Post(
+            () => order.Add("launch"),
+            NetOpcode.MagicSkillLaunched,
+            new MagicSkillLaunchedNetMsg
+            {
+                CasterObjectId = 5,
+                TargetObjectIds = new[] { (int)targetA, (int)targetB },
+            });
+        pump.Post(() => order.Add("a2"), NetOpcode.StatusUpdate, hpA2, hpA2Anchor);
+        pump.Post(() => order.Add("b2"), NetOpcode.StatusUpdate, hpB2, hpB2Anchor);
+
+        Assert.AreEqual(2, pump.CoalesceSlotCount, "One pending StatusUpdate slot per target entity.");
+        Assert.AreEqual(0, pump.GetCoalescedCount(NetOpcode.StatusUpdate), "Skill launch must not merge HP across any target.");
+
+        pump.DrainFrame();
+        CollectionAssert.AreEqual(new[] { "a1", "b1", "launch", "a2", "b2" }, order);
+        Assert.AreEqual(100, hpA1.Values[0]);
+        Assert.AreEqual(80, hpA2.Values[0]);
+        Assert.AreEqual(90, hpB1.Values[0]);
+        Assert.AreEqual(70, hpB2.Values[0]);
+    }
+
+    [Test]
+    public void Drain_EntitySpawn_does_not_block_other_entity_StatusUpdate_coalesce()
+    {
+        AssertPreserveDoesNotBlockUnrelatedStatusCoalesce(
+            NetOpcode.EntitySpawn,
+            new EntitySpawnMsg { EntityValue = 1 });
+    }
+
+    [Test]
+    public void Drain_EntityDespawn_does_not_block_other_entity_StatusUpdate_coalesce()
+    {
+        AssertPreserveDoesNotBlockUnrelatedStatusCoalesce(
+            NetOpcode.EntityDespawn,
+            new EntityDespawnMsg { EntityValue = 1 });
+    }
+
+    [Test]
+    public void Drain_EntityDie_does_not_block_other_entity_StatusUpdate_coalesce()
+    {
+        AssertPreserveDoesNotBlockUnrelatedStatusCoalesce(
+            NetOpcode.EntityDie,
+            new EntityDieMsg { EntityValue = 1 });
+    }
+
+    [Test]
+    public void Drain_AutoAttackStart_does_not_block_other_entity_StatusUpdate_coalesce()
+    {
+        AssertPreserveDoesNotBlockUnrelatedStatusCoalesce(
+            NetOpcode.AutoAttackStart,
+            new AttackStanceNetMsg { EntityValue = 1 });
+    }
+
+    static void AssertPreserveDoesNotBlockUnrelatedStatusCoalesce(ushort preserveOpcode, object preserveBody)
+    {
+        const ulong otherEntity = 2;
+        const int curHpAttr = (int)StatusUpdate.AttributeType.CUR_HP;
+        var pump = new NetMainThreadPump();
+
+        var hp50 = new StatusUpdateNetMsg
+        {
+            EntityValue = otherEntity,
+            AttributeIds = new[] { curHpAttr },
+            Values = new[] { 50 },
+        };
+        var hp50Anchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = hp50 };
+        var hp40 = new StatusUpdateNetMsg
+        {
+            EntityValue = otherEntity,
+            AttributeIds = new[] { curHpAttr },
+            Values = new[] { 40 },
+        };
+        var hp40Anchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = hp40 };
+
+        pump.Post(() => { }, preserveOpcode, preserveBody);
+        pump.Post(() => { }, NetOpcode.StatusUpdate, hp50, hp50Anchor);
+        pump.Post(() => { }, NetOpcode.StatusUpdate, hp40, hp40Anchor);
+
+        Assert.AreEqual(1, pump.CoalesceSlotCount);
+        Assert.AreEqual(1, pump.GetCoalescedCount(NetOpcode.StatusUpdate));
+        Assert.AreEqual(40, hp40.Values[0]);
     }
 }

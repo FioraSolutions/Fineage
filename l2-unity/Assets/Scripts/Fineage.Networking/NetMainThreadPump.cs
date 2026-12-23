@@ -101,17 +101,6 @@ public sealed class NetMainThreadPump
 
     public void Post(Action action) => Post(action, 0);
 
-    /// <summary>Clears coalesce barrier and movement-tail state (e.g. zone epoch rollover). Queued work is unchanged.</summary>
-    public void ClearBarrierState()
-    {
-        lock (_coalesceSync)
-        {
-            _globalBarrierEpoch = 0;
-            _entityBarrierEpoch.Clear();
-            _movementTailByEntity.Clear();
-        }
-    }
-
     public void DrainFrame()
     {
         using (NetReceiveProfiling.Drain.Auto())
@@ -141,15 +130,20 @@ public sealed class NetMainThreadPump
 
     void BumpBarrierForPreserve(NetQueuedWork work)
     {
-        ulong entityId = NetPacketApplyPolicy.GetBarrierEntityId(work.Opcode, work.CoalesceBody);
-        if (entityId == 0)
+        var entityIds = new List<ulong>(4);
+        NetPacketApplyPolicy.CollectBarrierEntityIds(work.Opcode, work.CoalesceBody, entityIds);
+        if (entityIds.Count == 0)
         {
             _globalBarrierEpoch++;
             return;
         }
 
-        _entityBarrierEpoch.TryGetValue(entityId, out long prior);
-        _entityBarrierEpoch[entityId] = prior + 1;
+        for (int i = 0; i < entityIds.Count; i++)
+        {
+            ulong entityId = entityIds[i];
+            _entityBarrierEpoch.TryGetValue(entityId, out long prior);
+            _entityBarrierEpoch[entityId] = prior + 1;
+        }
     }
 
     void EnqueueCoalesce(NetQueuedWork work)
