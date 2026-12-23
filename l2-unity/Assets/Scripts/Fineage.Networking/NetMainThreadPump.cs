@@ -38,8 +38,12 @@ public sealed class NetMainThreadPump
     readonly ConcurrentQueue<string> _deferredWarnings = new ConcurrentQueue<string>();
     readonly ConcurrentQueue<string> _deferredErrors = new ConcurrentQueue<string>();
 
-    /// <summary>Preserve posts bump this so coalesce cannot merge across a preserve barrier (socket thread).</summary>
-    long _barrierEpoch;
+    readonly object _coalesceSync = new object();
+    readonly Dictionary<ulong, long> _entityBarrierEpoch = new Dictionary<ulong, long>();
+    readonly Dictionary<ulong, CoalesceSlot> _movementTailByEntity = new Dictionary<ulong, CoalesceSlot>();
+
+    /// <summary>Global preserve barrier for entity-less packets and opcode-specific global lanes.</summary>
+    long _globalBarrierEpoch;
 
     /// <summary>Main-thread only: one coalesce item deferred when the frame budget is exhausted (never re-queued to _applyOrder).</summary>
     ApplyOrderItem _deferredApplyItem;
@@ -118,9 +122,23 @@ public sealed class NetMainThreadPump
 
     void EnqueuePreserve(NetQueuedWork work)
     {
-        Interlocked.Increment(ref _barrierEpoch);
+        lock (_coalesceSync)
+            BumpBarrierForPreserve(work);
         _applyOrder.Enqueue(ApplyOrderItem.Preserve(work));
         TrackPreserveQueued(Interlocked.Increment(ref _preserveQueued));
+    }
+
+    void BumpBarrierForPreserve(NetQueuedWork work)
+    {
+        ulong entityId = NetPacketApplyPolicy.GetBarrierEntityId(work.Opcode, work.CoalesceBody);
+        if (entityId == 0)
+        {
+            _globalBarrierEpoch++;
+            return;
+        }
+
+        _entityBarrierEpoch.TryGetValue(entityId, out long prior);
+        _entityBarrierEpoch[entityId] = prior + 1;
     }
 
     void EnqueueCoalesce(NetQueuedWork work)
@@ -132,35 +150,58 @@ public sealed class NetMainThreadPump
             return;
         }
 
-        long epochAtPost = Volatile.Read(ref _barrierEpoch);
-        if (_coalescePending.TryGetValue(key, out CoalesceSlot prior) && prior.BarrierEpoch == epochAtPost)
+        lock (_coalesceSync)
         {
-            RecordCoalesced(work.Opcode);
-            if (prior.Opcode != work.Opcode)
-                RecordCoalesced(prior.Opcode);
+            long epochAtPost = ReadBarrierEpochForKey(key);
+            NetPacketApplyPolicy.TryUnpackCoalesceKey(key, out ushort opcode, out ulong entityId);
+            bool movementGroup = NetPacketApplyPolicy.IsMovementGroupOpcode(opcode);
 
-            NetPacketApplyPolicy.CoalesceStrategy strategy = NetPacketApplyPolicy.GetCoalesceStrategy(work.Opcode);
-            if (strategy == NetPacketApplyPolicy.CoalesceStrategy.LatestWins)
+            if (_coalescePending.TryGetValue(key, out CoalesceSlot prior)
+                && prior.BarrierEpoch == epochAtPost
+                && (!movementGroup || IsMovementTail(entityId, prior)))
             {
-                prior.Apply = work.Apply;
-                prior.Opcode = work.Opcode;
-                prior.Anchor = work.MergeAnchor;
+                RecordCoalesced(work.Opcode);
+                if (prior.Opcode != work.Opcode)
+                    RecordCoalesced(prior.Opcode);
+
+                NetPacketApplyPolicy.CoalesceStrategy strategy = NetPacketApplyPolicy.GetCoalesceStrategy(work.Opcode);
+                if (strategy == NetPacketApplyPolicy.CoalesceStrategy.LatestWins)
+                {
+                    prior.Apply = work.Apply;
+                    prior.Opcode = work.Opcode;
+                    prior.Anchor = work.MergeAnchor;
+                }
+                else
+                {
+                    prior.Anchor.Body = NetPacketApplyPolicy.MergeCoalesceBodies(
+                        work.Opcode,
+                        prior.Anchor.Body,
+                        work.CoalesceBody);
+                    prior.CoalescedBodies++;
+                }
+                return;
             }
-            else
-            {
-                prior.Anchor.Body = NetPacketApplyPolicy.MergeCoalesceBodies(
-                    work.Opcode,
-                    prior.Anchor.Body,
-                    work.CoalesceBody);
-                prior.CoalescedBodies++;
-            }
-        }
-        else
-        {
+
             var slot = new CoalesceSlot(key, epochAtPost, work);
             _coalescePending[key] = slot;
+            if (movementGroup && entityId != 0)
+                _movementTailByEntity[entityId] = slot;
             _applyOrder.Enqueue(ApplyOrderItem.Coalesce(slot));
         }
+    }
+
+    bool IsMovementTail(ulong entityId, CoalesceSlot prior) =>
+        _movementTailByEntity.TryGetValue(entityId, out CoalesceSlot tail) && ReferenceEquals(tail, prior);
+
+    long ReadBarrierEpochForKey(long key)
+    {
+        if (!NetPacketApplyPolicy.TryUnpackCoalesceKey(key, out ushort opcode, out ulong entityId))
+            return _globalBarrierEpoch;
+
+        if (NetPacketApplyPolicy.UsesGlobalBarrierEpoch(opcode) || entityId == 0)
+            return _globalBarrierEpoch;
+
+        return _entityBarrierEpoch.TryGetValue(entityId, out long epoch) ? epoch : 0;
     }
 
     void EnqueueDiscardable(NetQueuedWork work)
@@ -206,14 +247,17 @@ public sealed class NetMainThreadPump
             return true;
         }
 
-        if (applyBudget <= 0 || !HasTimeRemaining(budgetEndTicks))
+        bool preserveAhead = Volatile.Read(ref _preserveQueued) > 0;
+        if (!preserveAhead && (applyBudget <= 0 || !HasTimeRemaining(budgetEndTicks)))
         {
             _deferredApplyItem = item;
             _hasDeferredApplyItem = true;
             return false;
         }
 
-        applyBudget--;
+        if (!preserveAhead)
+            applyBudget--;
+
         ApplyCoalesceSlot(item.CoalesceSlot);
         return true;
     }
@@ -223,9 +267,26 @@ public sealed class NetMainThreadPump
         if (slot == null)
             return;
 
-        if (_coalescePending.TryGetValue(slot.Key, out CoalesceSlot current) && ReferenceEquals(current, slot))
+        NetQueuedWork work;
+        lock (_coalesceSync)
+        {
+            if (!_coalescePending.TryGetValue(slot.Key, out CoalesceSlot current) || !ReferenceEquals(current, slot))
+                return;
+
             _coalescePending.TryRemove(slot.Key, out _);
-        RunWork(new NetQueuedWork(slot.Apply, slot.Opcode, slot.Anchor?.Body, slot.Anchor));
+            if (NetPacketApplyPolicy.TryUnpackCoalesceKey(slot.Key, out ushort opcode, out ulong entityId)
+                && NetPacketApplyPolicy.IsMovementGroupOpcode(opcode)
+                && entityId != 0
+                && _movementTailByEntity.TryGetValue(entityId, out CoalesceSlot tail)
+                && ReferenceEquals(tail, slot))
+            {
+                _movementTailByEntity.Remove(entityId);
+            }
+
+            work = new NetQueuedWork(slot.Apply, slot.Opcode, slot.Anchor?.Body, slot.Anchor);
+        }
+
+        RunWork(work);
     }
 
     void TrackPreserveQueued(int depth)
