@@ -754,8 +754,8 @@ public sealed class NetReceiveEditModeTests
             new AttackStateMsg { AttackerValue = attacker, TargetValue = target });
         pump.Post(() => order.Add("hp80"), NetOpcode.StatusUpdate, hp80, hp80Anchor);
 
-        Assert.AreEqual(2, pump.CoalesceSlotCount, "Attack must split HP coalesce on the target.");
-        Assert.AreEqual(0, pump.GetCoalescedCount(NetOpcode.StatusUpdate));
+        Assert.AreEqual(1, pump.CoalesceSlotCount, "Latest StatusUpdate slot only; earlier HP stays on apply-order FIFO.");
+        Assert.AreEqual(0, pump.GetCoalescedCount(NetOpcode.StatusUpdate), "Attack must not merge HP rows across the hit.");
 
         pump.DrainFrame();
         CollectionAssert.AreEqual(new[] { "hp100", "atk", "hp80" }, order);
@@ -814,8 +814,8 @@ public sealed class NetReceiveEditModeTests
         pump.Post(() => order.Add("a2"), NetOpcode.StatusUpdate, hpA2, hpA2Anchor);
         pump.Post(() => order.Add("b2"), NetOpcode.StatusUpdate, hpB2, hpB2Anchor);
 
-        Assert.AreEqual(4, pump.CoalesceSlotCount);
-        Assert.AreEqual(0, pump.GetCoalescedCount(NetOpcode.StatusUpdate));
+        Assert.AreEqual(2, pump.CoalesceSlotCount, "One pending StatusUpdate slot per target entity.");
+        Assert.AreEqual(0, pump.GetCoalescedCount(NetOpcode.StatusUpdate), "Skill launch must not merge HP across any target.");
 
         pump.DrainFrame();
         CollectionAssert.AreEqual(new[] { "a1", "b1", "launch", "a2", "b2" }, order);
