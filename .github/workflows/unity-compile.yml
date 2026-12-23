@@ -332,11 +332,16 @@ jobs:
     if: github.event_name != 'pull_request' && needs.unity.result == 'success'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       actions: write
     steps:
       - uses: actions/checkout@v4
         with:
           lfs: false
+          sparse-checkout: |
+            l2-unity/Packages/manifest.json
+            l2-unity/ProjectSettings/ProjectVersion.txt
+          sparse-checkout-cone-mode: false
 
       - name: Prune old Library caches
         continue-on-error: true
