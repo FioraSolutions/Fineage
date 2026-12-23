@@ -49,7 +49,6 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: read
-      actions: write
       checks: write
       pull-requests: read
     steps:
@@ -274,17 +273,6 @@ jobs:
           path: l2-unity/Library
           key: ${{ steps.cachekey.outputs.key }}
 
-      - name: Prune old Library caches
-        if: ${{ success() && github.event_name != 'pull_request' && matrix.platform == 'editmode' && steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none' && steps.unity.outcome == 'success' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PREFIX: ${{ steps.cachekey.outputs.prefix }}
-        run: |
-          set -euo pipefail
-          gh cache list --key "$PREFIX" --ref "$GITHUB_REF" --sort created_at --order desc --json id \
-            --jq '.[1:][].id' \
-            | xargs -r -n1 gh cache delete || true
-
       # Red-proof must never pass on zero matched tests: every
       # named test in this leg's slice must appear in the results, by name.
       - name: Red-proof slice matched its named tests
@@ -337,3 +325,26 @@ jobs:
             **/*test-results*.xml
           if-no-files-found: ignore
           retention-days: 14
+
+  prune-unity-library-cache:
+    name: prune Library caches
+    needs: unity
+    if: github.event_name != 'pull_request' && needs.unity.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Prune old Library caches
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: unity-library-${{ hashFiles('l2-unity/Packages/manifest.json', 'l2-unity/ProjectSettings/ProjectVersion.txt') }}-
+        run: |
+          set -euo pipefail
+          gh cache list --key "$PREFIX" --ref "$GITHUB_REF" --sort created_at --order desc --json id \
+            --jq '.[1:][].id' \
+            | xargs -r -n1 gh cache delete

@@ -1,25 +1,17 @@
+#if UNITY_STANDALONE_OSX
 using System;
 using UnityEditor;
 using UnityEditor.Build;
-using UnityEditor.Build.Reporting;
-using UnityEditor.OSXStandalone;
 
-/// <summary>
-/// Playtest CI builds macOS on Linux (game-ci mac-mono editor image). Force ARM64 so
-/// Apple Silicon players get a native binary; universal (x64ARM64) would approach the
-/// 2 GiB GitHub Release asset cap given the Windows zip size.
-/// </summary>
-public sealed class FineageCiOsxBuildSettings : IPreprocessBuildWithReport
+public static class FineageCiOsxBuildSettings
 {
-    public int callbackOrder => 0;
-
-    public void OnPreprocessBuild(BuildReport report)
+    [InitializeOnLoadMethod]
+    private static void Apply()
     {
-        if (report.summary.platform != BuildTarget.StandaloneOSX)
+        // game-ci does not forward GITHUB_ACTIONS into the Docker container, but it forwards GITHUB_SHA.
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_SHA")))
             return;
-        if (!string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase))
-            return;
-
-        UserBuildSettings.architecture = UnityEditor.Build.OSArchitecture.ARM64;
+        UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
     }
 }
+#endif

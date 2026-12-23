@@ -136,7 +136,13 @@ runs:
         tar -xzf "/tmp/${tarball}" -C /tmp
         rcodesign="/tmp/apple-codesign-${RCODESIGN_VERSION}-x86_64-unknown-linux-musl/rcodesign"
         chmod +x "$rcodesign"
-        "$rcodesign" sign "$app"
+        sudo "$rcodesign" sign "$app"
+        info="$(file -b "$app"/Contents/MacOS/*)"
+        echo "$info"
+        if ! grep -q arm64 <<<"$info" || grep -qE 'x86_64|universal' <<<"$info"; then
+          echo "::error title=Wrong macOS architecture::$info"
+          exit 1
+        fi
 
     - name: Zip client
       shell: bash

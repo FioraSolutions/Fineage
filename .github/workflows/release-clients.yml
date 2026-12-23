@@ -342,8 +342,8 @@ jobs:
   # which holds the single build body. A retry is a new job on a new runner when
   # the primary dies from infrastructure (runner lost communication, capacity,
   # OOM during a cold import). Neither leaves a process behind to retry inside.
-  # macOS players are built on ubuntu-latest (same mac-mono Docker image as Windows),
-  # not on hosted macOS runners (14 GiB disk, no swap).
+  # macOS players are built on ubuntu-latest (unityci mac-mono Docker image; Windows
+  # uses windows-mono on the same runners), not on hosted macOS runners (14 GiB disk).
   #
   # A runner retry must not list the cancelled reusable-workflow job in `needs`:
   # when that job ends with result `cancelled`, GitHub skips every dependent in the

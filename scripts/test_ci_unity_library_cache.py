@@ -57,11 +57,14 @@ class SingleKeySourceTest(unittest.TestCase):
         self.restore = step_body(self.text, "Restore Unity Library")
         self.save = step_body(self.text, "Save Unity Library")
 
-    def test_key_expression_appears_exactly_once(self) -> None:
-        self.assertEqual(self.text.count(MANIFEST_EXPR), 1,
-                         f"the Library key expression must be defined in exactly one place "
-                         f"({MANIFEST_EXPR!r}), found {self.text.count(MANIFEST_EXPR)}; a second copy is "
-                         "how restore and save drift apart into a permanent miss")
+    def test_key_expression_appears_exactly_once_in_unity_steps(self) -> None:
+        unity_only = self.text.split("prune-unity-library-cache:")[0]
+        self.assertEqual(
+            unity_only.count(MANIFEST_EXPR),
+            1,
+            f"restore/save must share one Library key expression ({MANIFEST_EXPR!r}); "
+            f"found {unity_only.count(MANIFEST_EXPR)} before prune job",
+        )
 
     def test_the_single_expression_lives_in_the_cachekey_step(self) -> None:
         self.assertIn(MANIFEST_EXPR, self.cachekey,
@@ -124,12 +127,34 @@ class LibraryCacheKeyTest(unittest.TestCase):
 
 class LibraryCachePruneTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.prune = step_body(workflow_text(), "Prune old Library caches")
-        self.save = step_body(workflow_text(), "Save Unity Library")
+        self.text = workflow_text()
+        self.prune = step_body(self.text, "Prune old Library caches")
 
-    def test_prune_shares_save_guard(self) -> None:
-        self.assertEqual(input_of(self.prune, "if"), input_of(self.save, "if"),
-                         "Prune must run under the same guard as Save Unity Library")
+    def test_unity_job_does_not_have_actions_write(self) -> None:
+        unity_block = re.search(
+            r"^  unity:\n((?:    .*\n|\s*\n)*)",
+            self.text,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(unity_block)
+        assert unity_block is not None
+        self.assertNotIn("actions: write", unity_block.group(0))
+
+    def test_prune_job_runs_only_off_pull_requests(self) -> None:
+        job = re.search(
+            r"^  prune-unity-library-cache:\n((?:    .*\n|\s*\n)*)",
+            self.text,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(job)
+        assert job is not None
+        m_if = re.search(r"^\s+if:\s*(.+)$", job.group(0), re.MULTILINE)
+        self.assertIsNotNone(m_if)
+        assert m_if is not None
+        self.assertIn("github.event_name != 'pull_request'", m_if.group(1))
+
+    def test_prune_step_continues_on_error(self) -> None:
+        self.assertIn("continue-on-error: true", self.prune)
 
     def test_prune_deletes_older_entries_for_prefix_and_ref(self) -> None:
         self.assertIn("gh cache list", self.prune)
@@ -137,6 +162,7 @@ class LibraryCachePruneTest(unittest.TestCase):
         self.assertIn('--ref "$GITHUB_REF"', self.prune)
         self.assertIn("gh cache delete", self.prune)
         self.assertIn("'.[1:][].id'", self.prune)
+        self.assertNotIn("|| true", self.prune)
 
 
 class LibraryCacheSavePolicyTest(unittest.TestCase):
