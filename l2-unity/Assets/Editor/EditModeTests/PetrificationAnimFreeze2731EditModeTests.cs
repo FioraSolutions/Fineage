@@ -59,28 +59,36 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
         body.Initialize();
         Assert.IsTrue(body.IsMotionGraphBound, "precondition: cast graph bound");
 
-        float normUnfrozen = ReadControllerNormalizedTime(body);
+        Assert.Greater(ReadControllerPlayableSpeed(body), 0f, "precondition: controller playable speed > 0");
+        double timeUnfrozen = ReadControllerPlayableTime(body);
         InvokeGraphEvaluateOnly(body, 0.35f);
-        float normAfterUnfrozen = ReadControllerNormalizedTime(body);
-        Assert.Greater(normAfterUnfrozen, normUnfrozen + 0.05f,
-            "control: graph evaluation must advance the controller playable without abnormal freeze");
+        Assert.GreaterOrEqual(ReadControllerPlayableTime(body) - timeUnfrozen, 0.25,
+            "control: graph evaluation must advance controller playable time without abnormal freeze");
 
         body.ApplyAbnormalMotionFreeze();
         body.SetAnimatorSpeed(1.25f);
         InvokeMatchAnimatorState(body);
         InvokeGraphEvaluateOnly(body, 0f);
         float xFrozen = motionRoot.localPosition.x;
+        double timeFrozen = ReadControllerPlayableTime(body);
 
         InvokeGraphEvaluateOnly(body, 0.35f);
 
         Assert.AreEqual(0f, animator.speed, 0.0001f);
+        Assert.AreEqual(0f, ReadControllerPlayableSpeed(body), 0.0001f);
+        Assert.AreEqual(timeFrozen, ReadControllerPlayableTime(body), 0.0001,
+            "petrified graph evaluation must not advance controller playable time");
         Assert.AreEqual(xFrozen, motionRoot.localPosition.x, 0.0001f,
             "petrified graph evaluation must not advance skeletal pose");
-        Assert.AreEqual(0f, ReadControllerPlayableSpeed(body), 0.0001f);
 
         body.ClearAbnormalMotionFreeze();
         body.SetAnimatorSpeed(1f);
         Assert.AreEqual(1f, animator.speed, 0.0001f);
+        Assert.Greater(ReadControllerPlayableSpeed(body), 0f);
+        double timeResumed = ReadControllerPlayableTime(body);
+        InvokeGraphEvaluateOnly(body, 0.35f);
+        Assert.GreaterOrEqual(ReadControllerPlayableTime(body) - timeResumed, 0.25,
+            "unfrozen graph evaluation must advance controller playable time again");
     }
 
     [Test]
@@ -218,10 +226,10 @@ public sealed class PetrificationAnimFreeze2731EditModeTests
         return (float)playable.GetSpeed();
     }
 
-    static float ReadControllerNormalizedTime(BaseAnimationController body)
+    static double ReadControllerPlayableTime(BaseAnimationController body)
     {
         AnimatorControllerPlayable playable = ReadControllerPlayable(body);
-        return playable.GetCurrentAnimatorStateInfo(0).normalizedTime;
+        return playable.GetTime();
     }
 
     static AnimatorControllerPlayable ReadControllerPlayable(BaseAnimationController body)
