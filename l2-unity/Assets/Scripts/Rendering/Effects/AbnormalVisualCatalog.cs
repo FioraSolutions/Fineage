@@ -537,8 +537,12 @@ public static class AbnormalVisualCatalog
             if (slot.Equals("STEALTH", StringComparison.OrdinalIgnoreCase)
                 || slot.Equals("DANCE_OF_SHADOW", StringComparison.OrdinalIgnoreCase))
                 return AbnormalAveFlags.Stealth;
-            if (slot.Equals("TURN_STONE", StringComparison.OrdinalIgnoreCase))
+            if (slot.Equals("TURN_STONE", StringComparison.OrdinalIgnoreCase)
+                || slot.Equals("HOLD_2", StringComparison.OrdinalIgnoreCase)
+                || slot.Equals("PETRIFICATION", StringComparison.OrdinalIgnoreCase))
                 return AbnormalAveFlags.FleshStone;
+            if (slot.Equals("HOLD_1", StringComparison.OrdinalIgnoreCase))
+                return AbnormalAveFlags.Paralyze;
             if (slot.Equals("SLEEP", StringComparison.OrdinalIgnoreCase))
                 return AbnormalAveFlags.Sleep;
             if (slot.Equals("STUN", StringComparison.OrdinalIgnoreCase)
@@ -626,6 +630,8 @@ public static class AbnormalVisualCatalog
             case 1418:
             case 1427:
                 return AbnormalAveFlags.Invincibility;
+            case 4515:
+                return AbnormalAveFlags.FleshStone;
             case 4382:
             case 4492:
                 return AbnormalAveFlags.BigHead;

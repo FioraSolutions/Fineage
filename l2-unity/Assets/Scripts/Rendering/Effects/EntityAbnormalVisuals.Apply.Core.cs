@@ -63,6 +63,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
 
         _pose = pose;
         _flags = flags;
+        EnforceAnimFreeze();
     }
 
     /// <summary>Detaches every active abnormal visual and restores animator, materials, and scales.</summary>
