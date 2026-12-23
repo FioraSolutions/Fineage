@@ -19,6 +19,7 @@ LANDING_URL = "https://fineage.evpoint.by"
 # Local Fineage-Backend sockets. Never bake these into a playtest zip.
 LOCAL_LOGIN_PORT = 9106
 LOCAL_GAME_PORT = 9777
+NET_TLS_SPKI_PINS = "cLyW/Opj9cdRTJKUd1XrCwL3q5x/5GM44S6qIjcXcgk="
 
 _HOST_FIELDS = (
     ("host", "FINEAGE_PUBLIC_HOST"),
@@ -34,6 +35,7 @@ def endpoint_defaults() -> dict[str, object]:
         "gameHost": GAME_HOST,
         "loginPort": LOGIN_PORT,
         "gamePort": GAME_PORT,
+        "fineageNetTlsSpkiPins": NET_TLS_SPKI_PINS,
     }
 
 

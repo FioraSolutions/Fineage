@@ -35,6 +35,10 @@ inputs:
     description: Game TCP port override. Empty keeps 7777.
     required: false
     default: ""
+  netTlsSpkiPins:
+    description: Comma-separated Net TLS SPKI SHA-256 pins. Empty keeps the public default.
+    required: false
+    default: ""
   unityEmail:
     description: Unity account email (Personal or Pro/Plus)
     required: true
@@ -57,6 +61,7 @@ runs:
         FINEAGE_GAME_HOST: ${{ inputs.gameHost }}
         FINEAGE_LOGIN_PORT: ${{ inputs.loginPort }}
         FINEAGE_GAME_PORT: ${{ inputs.gamePort }}
+        FINEAGE_NET_TLS_SPKI_PINS: ${{ inputs.netTlsSpkiPins }}
       run: python3 scripts/bake-playtest-endpoint.py
 
     # ubuntu-latest has no swap. game-ci sets Docker --memory to ~95% of RAM and,

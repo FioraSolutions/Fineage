@@ -4,8 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -17,11 +20,39 @@ from playtest_hosts import (
     LOCAL_LOGIN_PORT,
     LOGIN_HOST,
     LOGIN_PORT,
+    NET_TLS_SPKI_PINS,
     PUBLIC_HOST,
     endpoint_defaults,
     refuse_shipped_loopback,
     shipped_endpoint_problems,
 )
+
+SPKI_PIN_RE = re.compile(r"^[A-Za-z0-9+/]{43}=$")
+
+
+def validate_spki_pin(pin: str) -> None:
+    pin = pin.strip()
+    if not SPKI_PIN_RE.fullmatch(pin):
+        raise SystemExit(
+            "Each SPKI pin must be 44 characters of URL-safe Base64 SHA-256 "
+            f"(43 alphanumeric/+ characters plus '='); got {pin!r}"
+        )
+    try:
+        decoded = base64.b64decode(pin, validate=True)
+    except binascii.Error as exc:
+        raise SystemExit(f"SPKI pin is not valid Base64: {pin!r}") from exc
+    if len(decoded) != 32:
+        raise SystemExit(
+            f"SPKI pin must decode to 32 bytes (SHA-256); {pin!r} decoded to {len(decoded)} bytes"
+        )
+
+
+def validate_spki_pins_csv(value: str) -> None:
+    parts = [p.strip() for p in value.split(",") if p.strip()]
+    if not parts:
+        raise SystemExit("fineageNetTlsSpkiPins must list at least one pin")
+    for pin in parts:
+        validate_spki_pin(pin)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 STREAMING = REPO_ROOT / "l2-unity/Assets/StreamingAssets/fineage-endpoint.json"
@@ -51,12 +82,15 @@ def endpoint_from_env(env: dict[str, str]) -> dict[str, object]:
     defaults = endpoint_defaults()
     login_port = optional_port(env, "FINEAGE_LOGIN_PORT") or defaults["loginPort"]
     game_port = optional_port(env, "FINEAGE_GAME_PORT") or defaults["gamePort"]
+    pins = pick(env, "FINEAGE_NET_TLS_SPKI_PINS", defaults["fineageNetTlsSpkiPins"])
+    validate_spki_pins_csv(str(pins))
     return {
         "host": pick(env, "FINEAGE_PUBLIC_HOST", defaults["host"]),
         "loginHost": pick(env, "FINEAGE_LOGIN_HOST", defaults["loginHost"]),
         "gameHost": pick(env, "FINEAGE_GAME_HOST", defaults["gameHost"]),
         "loginPort": login_port,
         "gamePort": game_port,
+        "fineageNetTlsSpkiPins": pins,
     }
 
 
@@ -78,10 +112,12 @@ def write_endpoint(directory: Path | None, payload: dict[str, object]) -> None:
 def self_test() -> int:
     defaults = endpoint_defaults()
     source = ENDPOINT_SOURCE.read_text(encoding="utf-8")
-    for marker in (PUBLIC_HOST, LOGIN_HOST, GAME_HOST):
-        if f'"{marker}"' not in source:
+    for marker in (PUBLIC_HOST, LOGIN_HOST, GAME_HOST, NET_TLS_SPKI_PINS):
+        if marker not in source:
             print(f"{ENDPOINT_SOURCE} is missing {marker}", file=sys.stderr)
             return 1
+
+    validate_spki_pin(NET_TLS_SPKI_PINS)
 
     for path in (STREAMING, RESOURCES):
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -98,6 +134,7 @@ def self_test() -> int:
         "FINEAGE_GAME_HOST": GAME_HOST,
         "FINEAGE_LOGIN_PORT": str(LOGIN_PORT),
         "FINEAGE_GAME_PORT": str(GAME_PORT),
+        "FINEAGE_NET_TLS_SPKI_PINS": NET_TLS_SPKI_PINS,
     }
     assert endpoint_from_env(public_env) == defaults
     assert shipped_endpoint_problems(endpoint_from_env(public_env)) == []
@@ -160,6 +197,17 @@ def self_test() -> int:
             if (dest / "fineage-endpoint.json").exists() or (dest / "FineagePlaytest.json").exists():
                 print(f"loopback bake wrote JSON for {env}", file=sys.stderr)
                 return 1
+
+    try:
+        validate_spki_pins_csv("not-a-valid-pin")
+    except SystemExit:
+        pass
+    else:
+        print("validate_spki_pins_csv must reject malformed pins", file=sys.stderr)
+        return 1
+
+    backup = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    validate_spki_pins_csv(f"{NET_TLS_SPKI_PINS},{backup}")
 
     print("bake-playtest-endpoint self-test OK")
     return 0

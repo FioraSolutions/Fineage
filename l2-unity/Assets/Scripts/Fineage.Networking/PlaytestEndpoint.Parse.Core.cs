@@ -16,7 +16,7 @@ public sealed partial class PlaytestEndpoint
         int loginPort = DefaultLoginPort;
         int gamePort = DefaultGamePort;
         bool gamePortSet = true;
-        string netTlsSpkiPins = string.Empty;
+        string netTlsSpkiPins = DefaultNetTlsSpkiPins;
         string allowedZoneHosts = string.Empty;
 
         ApplyLayer(ParseLayer(input.BakedJson), ref publicHost, ref loginHost, ref gameHost, ref loginPort, ref gamePort, ref gamePortSet, ref netTlsSpkiPins, ref allowedZoneHosts);

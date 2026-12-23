@@ -64,6 +64,10 @@ on:
         required: false
         type: string
         default: ""
+      netTlsSpkiPins:
+        required: false
+        type: string
+        default: ""
     secrets:
       UNITY_EMAIL:
         required: true
@@ -141,6 +145,7 @@ jobs:
           gameHost: ${{ inputs.gameHost }}
           loginPort: ${{ inputs.loginPort }}
           gamePort: ${{ inputs.gamePort }}
+          netTlsSpkiPins: ${{ inputs.netTlsSpkiPins }}
           unityEmail: ${{ secrets.UNITY_EMAIL }}
           unityPassword: ${{ secrets.UNITY_PASSWORD }}
           unitySerial: ${{ secrets.UNITY_SERIAL }}

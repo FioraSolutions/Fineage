@@ -58,6 +58,10 @@ on:
         description: Override game TCP port (default 7777)
         required: false
         type: string
+      net_tls_spki_pins:
+        description: Override Net TLS SPKI SHA-256 pins (comma-separated). Empty keeps the public default.
+        required: false
+        type: string
       create_release:
         description: Publish a GitHub Release (full mode only)
         required: false
@@ -92,6 +96,7 @@ jobs:
       game_host: ${{ steps.endpoints.outputs.game_host }}
       login_port: ${{ steps.endpoints.outputs.login_port }}
       game_port: ${{ steps.endpoints.outputs.game_port }}
+      net_tls_spki_pins: ${{ steps.endpoints.outputs.net_tls_spki_pins }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -107,6 +112,7 @@ jobs:
           FINEAGE_PUBLIC_HOST: ${{ github.event_name == 'workflow_dispatch' && inputs.public_host || secrets.FINEAGE_PUBLIC_HOST }}
           FINEAGE_LOGIN_HOST: ${{ github.event_name == 'workflow_dispatch' && inputs.login_host || secrets.FINEAGE_LOGIN_HOST }}
           FINEAGE_GAME_HOST: ${{ github.event_name == 'workflow_dispatch' && inputs.game_host || secrets.FINEAGE_GAME_HOST }}
+          FINEAGE_NET_TLS_SPKI_PINS: ${{ github.event_name == 'workflow_dispatch' && inputs.net_tls_spki_pins || secrets.FINEAGE_NET_TLS_SPKI_PINS }}
         run: python3 scripts/check-release-secrets.py
 
       - name: Resolve playtest endpoints
@@ -117,6 +123,7 @@ jobs:
           FINEAGE_GAME_HOST: ${{ github.event_name == 'workflow_dispatch' && inputs.game_host || secrets.FINEAGE_GAME_HOST }}
           FINEAGE_LOGIN_PORT: ${{ github.event_name == 'workflow_dispatch' && inputs.login_port || secrets.FINEAGE_LOGIN_PORT }}
           FINEAGE_GAME_PORT: ${{ github.event_name == 'workflow_dispatch' && inputs.game_port || secrets.FINEAGE_GAME_PORT }}
+          FINEAGE_NET_TLS_SPKI_PINS: ${{ github.event_name == 'workflow_dispatch' && inputs.net_tls_spki_pins || secrets.FINEAGE_NET_TLS_SPKI_PINS }}
         # Empty keeps the Cloudflare default, exactly as bake-playtest-endpoint.py
         # and release-notes.py read these variables. The defaults live in one
         # place (scripts/playtest_hosts.py) instead of being repeated in YAML.
@@ -133,6 +140,7 @@ jobs:
           FINEAGE_GAME_HOST: ${{ github.event_name == 'workflow_dispatch' && inputs.game_host || secrets.FINEAGE_GAME_HOST }}
           FINEAGE_LOGIN_PORT: ${{ github.event_name == 'workflow_dispatch' && inputs.login_port || secrets.FINEAGE_LOGIN_PORT }}
           FINEAGE_GAME_PORT: ${{ github.event_name == 'workflow_dispatch' && inputs.game_port || secrets.FINEAGE_GAME_PORT }}
+          FINEAGE_NET_TLS_SPKI_PINS: ${{ github.event_name == 'workflow_dispatch' && inputs.net_tls_spki_pins || secrets.FINEAGE_NET_TLS_SPKI_PINS }}
           RELEASE_REF_TYPE: ${{ github.ref_type }}
           RELEASE_REF_NAME: ${{ github.ref_name }}
           RELEASE_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'full' }}
@@ -371,6 +379,7 @@ jobs:
       gameHost: ${{ needs.prepare.outputs.game_host }}
       loginPort: ${{ needs.prepare.outputs.login_port }}
       gamePort: ${{ needs.prepare.outputs.game_port }}
+      netTlsSpkiPins: ${{ needs.prepare.outputs.net_tls_spki_pins }}
     secrets:
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
@@ -423,6 +432,7 @@ jobs:
       gameHost: ${{ needs.prepare.outputs.game_host }}
       loginPort: ${{ needs.prepare.outputs.login_port }}
       gamePort: ${{ needs.prepare.outputs.game_port }}
+      netTlsSpkiPins: ${{ needs.prepare.outputs.net_tls_spki_pins }}
     secrets:
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
@@ -457,6 +467,7 @@ jobs:
       gameHost: ${{ needs.prepare.outputs.game_host }}
       loginPort: ${{ needs.prepare.outputs.login_port }}
       gamePort: ${{ needs.prepare.outputs.game_port }}
+      netTlsSpkiPins: ${{ needs.prepare.outputs.net_tls_spki_pins }}
     secrets:
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
@@ -509,6 +520,7 @@ jobs:
       gameHost: ${{ needs.prepare.outputs.game_host }}
       loginPort: ${{ needs.prepare.outputs.login_port }}
       gamePort: ${{ needs.prepare.outputs.game_port }}
+      netTlsSpkiPins: ${{ needs.prepare.outputs.net_tls_spki_pins }}
     secrets:
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
