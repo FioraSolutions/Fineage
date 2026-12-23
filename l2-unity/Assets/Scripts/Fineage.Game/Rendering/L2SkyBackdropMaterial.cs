@@ -142,11 +142,13 @@ public static class L2SkyBackdropMaterial
     public static Dictionary<string, string> LoadProps()
     {
         var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        string[] paths =
+        var paths = new List<string>
         {
-            Path.Combine(Application.dataPath, "../docs/interlude-ref/world/env/l2_skies.json"),
             Path.Combine(Application.streamingAssetsPath, "Data/Meta/l2_skies.json"),
         };
+#if UNITY_EDITOR
+        paths.Insert(0, Path.Combine(Application.dataPath, "../docs/interlude-ref/world/env/l2_skies.json"));
+#endif
         foreach (string path in paths)
         {
             if (!File.Exists(path))

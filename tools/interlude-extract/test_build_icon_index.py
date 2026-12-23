@@ -53,6 +53,13 @@ class IconIndexTests(unittest.TestCase):
         self.assertEqual(icons.manifest_lines(self.stems),
                          icons.MANIFEST.read_text(encoding="utf-8").splitlines())
 
+    def test_runtime_exception_table_matches_docs_extract(self) -> None:
+        self.assertTrue(icons.RUNTIME_EXCEPTIONS.is_file())
+        self.assertEqual(
+            icons.EXCEPTIONS.read_text(encoding="utf-8"),
+            icons.RUNTIME_EXCEPTIONS.read_text(encoding="utf-8"),
+        )
+
     def test_the_classic_tables_are_not_part_of_the_interlude_exception_set(self) -> None:
         # Classic is a separate source (base dictionary), not Interlude data. Its later-chronicle
         # names must never appear as enumerated Interlude exceptions.

@@ -13,6 +13,9 @@ python3 scripts/check-anim-rotation-hygiene.py
 python3 scripts/check-effect-prefab-index.py
 python3 scripts/test_prefab_nested_references.py
 python3 scripts/check-prefab-nested-references.py
+python3 scripts/check-runtime-repo-paths.py --self-test
+python3 scripts/check-runtime-repo-paths.py
+python3 tools/interlude-extract/build_icon_index.py --check
 python3 scripts/check-frozen-incoming-packet-actions.py
 python3 scripts/check-frozen-net-domain-maps.py
 python3 scripts/check-no-os-vault-login.py

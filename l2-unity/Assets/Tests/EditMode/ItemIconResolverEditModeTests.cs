@@ -11,7 +11,7 @@ using UnityEngine;
 /// that exists. UE2 object names are case-insensitive and the PNGs carry one canonical name from
 /// the original Icon.utx, so the resolution goes through the committed manifest rather than a
 /// direct Resources.Load of the reference. Names the shipped Icon.utx cannot serve are enumerated
-/// in <c>Docs/interlude-ref/world/icon-exceptions.tsv</c>; a new one fails this test instead of
+/// in <c>StreamingAssets/Data/Meta/icon-exceptions.tsv</c>; a new one fails this test instead of
 /// being skipped.
 /// </summary>
 public sealed class ItemIconResolverEditModeTests
