@@ -652,7 +652,7 @@ public sealed class NetReceiveEditModeTests
         pump.Post(
             () => { },
             NetOpcode.SystemMessage,
-            new SystemMessageNetMsg { MessageId = 1 });
+            new SystemMessageNetMsg { Id = 1 });
         pump.Post(() => { }, NetOpcode.MoveState, moveAfter.Body, moveAfter);
 
         Assert.AreEqual(1, pump.CoalesceSlotCount);
