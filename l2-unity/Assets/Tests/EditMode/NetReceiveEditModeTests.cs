@@ -517,33 +517,54 @@ public sealed class NetReceiveEditModeTests
     [Test]
     public void Drain_per_entity_barrier_does_not_block_other_entity_coalesce()
     {
-        var pump = new NetMainThreadPump();
         ulong entityA = 10;
         ulong entityB = 20;
 
-        pump.Post(
-            () => { },
-            NetOpcode.MagicSkillUse,
-            new MagicSkillUseNetMsg { CasterObjectId = (int)entityA });
-
-        var moveA1 = new ZoneApplyPacket
+        var pumpOther = new NetMainThreadPump();
+        var moveB1 = new ZoneApplyPacket
         {
             Opcode = NetOpcode.MoveState,
             Body = new MoveStateMsg { EntityValue = entityB, DestX = 1 },
         };
-        var moveA2 = new ZoneApplyPacket
+        var moveB2 = new ZoneApplyPacket
         {
             Opcode = NetOpcode.MoveState,
             Body = new MoveStateMsg { EntityValue = entityB, DestX = 2 },
         };
 
-        pump.Post(() => { }, NetOpcode.MoveState, moveA1.Body, moveA1);
-        pump.Post(() => { }, NetOpcode.MoveState, moveA2.Body, moveA2);
+        pumpOther.Post(() => { }, NetOpcode.MoveState, moveB1.Body, moveB1);
+        pumpOther.Post(
+            () => { },
+            NetOpcode.MagicSkillUse,
+            new MagicSkillUseNetMsg { CasterObjectId = (int)entityA });
+        pumpOther.Post(() => { }, NetOpcode.MoveState, moveB2.Body, moveB2);
 
-        Assert.AreEqual(1, pump.CoalesceSlotCount);
-        Assert.AreEqual(1, pump.GetCoalescedCount(NetOpcode.MoveState));
-        pump.DrainFrame();
-        Assert.AreEqual(2, ((MoveStateMsg)moveA2.Body).DestX);
+        Assert.AreEqual(1, pumpOther.CoalesceSlotCount);
+        Assert.AreEqual(1, pumpOther.GetCoalescedCount(NetOpcode.MoveState));
+        pumpOther.DrainFrame();
+        Assert.AreEqual(2, ((MoveStateMsg)moveB2.Body).DestX);
+
+        var pumpSame = new NetMainThreadPump();
+        var moveA1 = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = entityA, DestX = 1 },
+        };
+        var moveA2 = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = entityA, DestX = 2 },
+        };
+
+        pumpSame.Post(() => { }, NetOpcode.MoveState, moveA1.Body, moveA1);
+        pumpSame.Post(
+            () => { },
+            NetOpcode.MagicSkillUse,
+            new MagicSkillUseNetMsg { CasterObjectId = (int)entityA });
+        pumpSame.Post(() => { }, NetOpcode.MoveState, moveA2.Body, moveA2);
+
+        Assert.AreEqual(1, pumpSame.CoalesceSlotCount, "Latest MoveState slot only; first segment stays on apply-order FIFO.");
+        Assert.AreEqual(0, pumpSame.GetCoalescedCount(NetOpcode.MoveState), "Same-entity preserve must split MoveState segments.");
     }
 
     [Test]
@@ -573,7 +594,7 @@ public sealed class NetReceiveEditModeTests
         pump.Post(() => order += "c", NetOpcode.PositionCorrection, correction.Body, correction);
         pump.Post(() => order += "2", NetOpcode.MoveState, move2.Body, move2);
 
-        Assert.AreEqual(3, pump.CoalesceSlotCount);
+        Assert.AreEqual(2, pump.CoalesceSlotCount, "Move1 and Move2 share MoveState key; PositionCorrection is the second pending slot.");
         Assert.AreEqual(0, pump.GetCoalescedCount(NetOpcode.MoveState));
         pump.DrainFrame();
         Assert.AreEqual("1c2", order);
@@ -607,84 +628,86 @@ public sealed class NetReceiveEditModeTests
         pump.Post(() => order += "t", NetOpcode.ChangeMoveType, changeType.Body, changeType);
         pump.Post(() => order += "2", NetOpcode.MoveState, move2.Body, move2);
 
-        Assert.AreEqual(3, pump.CoalesceSlotCount);
+        Assert.AreEqual(2, pump.CoalesceSlotCount, "Move1 and Move2 share MoveState key; ChangeMoveType is the second pending slot.");
         pump.DrainFrame();
         Assert.AreEqual("1t2", order);
+    }
+
+    [Test]
+    public void Drain_global_preserve_barriers_entity_keyed_coalesce()
+    {
+        var pump = new NetMainThreadPump();
+        var moveBefore = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = 9, DestX = 1 },
+        };
+        var moveAfter = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = 9, DestX = 2 },
+        };
+
+        pump.Post(() => { }, NetOpcode.MoveState, moveBefore.Body, moveBefore);
+        pump.Post(
+            () => { },
+            NetOpcode.SystemMessage,
+            new SystemMessageNetMsg { MessageId = 1 });
+        pump.Post(() => { }, NetOpcode.MoveState, moveAfter.Body, moveAfter);
+
+        Assert.AreEqual(1, pump.CoalesceSlotCount);
+        Assert.AreEqual(0, pump.GetCoalescedCount(NetOpcode.MoveState));
     }
 
     [Test]
     public void Stress_StatusUpdate_latest_hp_never_lost_under_concurrent_posts()
     {
         const int curHpAttr = (int)StatusUpdate.AttributeType.CUR_HP;
-        const int outerRuns = 512;
+        const int outerRuns = 2000;
         const ulong entity = 88;
+        const int finalHp = 200;
 
         for (int run = 0; run < outerRuns; run++)
         {
             var pump = new NetMainThreadPump();
-            int seq = 0;
-            int highestPosted = 0;
             int appliedHp = -1;
-            var start = new ManualResetEventSlim(false);
+            var producerDone = new ManualResetEventSlim(false);
 
-            var workers = new Thread[4];
-            for (int w = 0; w < workers.Length; w++)
+            var producer = new Thread(() =>
             {
-                workers[w] = new Thread(() =>
+                for (int hp = 1; hp <= finalHp; hp++)
                 {
-                    start.Wait();
-                    for (;;)
+                    var body = new StatusUpdateNetMsg
                     {
-                        int hp = Interlocked.Increment(ref seq);
-                        if (hp > 200)
-                            return;
-
-                        UpdateMax(ref highestPosted, hp);
-                        var body = new StatusUpdateNetMsg
+                        EntityValue = entity,
+                        AttributeIds = new[] { curHpAttr },
+                        Values = new[] { hp },
+                    };
+                    var anchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = body };
+                    pump.Post(
+                        () =>
                         {
-                            EntityValue = entity,
-                            AttributeIds = new[] { curHpAttr },
-                            Values = new[] { hp },
-                        };
-                        var anchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = body };
-                        pump.Post(
-                            () =>
-                            {
-                                var applied = (StatusUpdateNetMsg)anchor.Body;
-                                int row = Array.IndexOf(applied.AttributeIds, curHpAttr);
-                                appliedHp = applied.Values[row];
-                            },
-                            NetOpcode.StatusUpdate,
-                            body,
-                            anchor);
-                    }
-                });
-            }
+                            var applied = (StatusUpdateNetMsg)anchor.Body;
+                            int row = Array.IndexOf(applied.AttributeIds, curHpAttr);
+                            Volatile.Write(ref appliedHp, applied.Values[row]);
+                        },
+                        NetOpcode.StatusUpdate,
+                        body,
+                        anchor);
+                }
 
-            foreach (Thread t in workers)
-                t.Start();
-            start.Set();
+                producerDone.Set();
+            });
 
-            foreach (Thread t in workers)
-                t.Join(TimeSpan.FromSeconds(30));
-
-            while (pump.Depth > 0)
+            producer.Start();
+            while (!producerDone.IsSet || pump.Depth > 0)
                 pump.DrainFrame();
 
-            Assert.AreEqual(highestPosted, appliedHp, "Run " + run + ": merged StatusUpdate must retain the latest HP.");
+            producer.Join(TimeSpan.FromSeconds(30));
+            Assert.IsFalse(producer.IsAlive);
+
+            Assert.AreEqual(finalHp, Volatile.Read(ref appliedHp), "Run " + run);
             Assert.AreEqual(0, pump.CoalesceSlotCount);
         }
-    }
-
-    static void UpdateMax(ref int target, int candidate)
-    {
-        int current;
-        do
-        {
-            current = Volatile.Read(ref target);
-            if (candidate <= current)
-                return;
-        }
-        while (Interlocked.CompareExchange(ref target, candidate, current) != current);
     }
 }
