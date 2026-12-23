@@ -32,7 +32,11 @@ def workflow_text() -> str:
 
 def step_body(text: str, name: str) -> str:
     """The YAML block of one step, from its `- name:` line to the next `- name:`/`- uses:`."""
-    m = re.search(rf"^(\s*)- name: {re.escape(name)}\n((?:\1\s+.*\n|\s*\n)*)", text, re.MULTILINE)
+    m = re.search(
+        rf"^([ \t]+)- name: {re.escape(name)}\n((?:\1[ \t]+.*\n|\s*\n)*)",
+        text,
+        re.MULTILINE,
+    )
     assert m is not None, f"workflow has no step named {name!r}"
     return m.group(0)
 
@@ -116,6 +120,23 @@ class LibraryCacheKeyTest(unittest.TestCase):
         """A Library from another engine/package set must never be served as a hit."""
         self.assertIn("LIBRARY_KEY_PREFIX", self.cachekey,
                       "the key prefix must be the engine + package manifest namespace")
+
+
+class LibraryCachePruneTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.prune = step_body(workflow_text(), "Prune old Library caches")
+        self.save = step_body(workflow_text(), "Save Unity Library")
+
+    def test_prune_shares_save_guard(self) -> None:
+        self.assertEqual(input_of(self.prune, "if"), input_of(self.save, "if"),
+                         "Prune must run under the same guard as Save Unity Library")
+
+    def test_prune_deletes_older_entries_for_prefix_and_ref(self) -> None:
+        self.assertIn("gh cache list", self.prune)
+        self.assertIn('--key "$PREFIX"', self.prune)
+        self.assertIn('--ref "$GITHUB_REF"', self.prune)
+        self.assertIn("gh cache delete", self.prune)
+        self.assertIn("'.[1:][].id'", self.prune)
 
 
 class LibraryCacheSavePolicyTest(unittest.TestCase):

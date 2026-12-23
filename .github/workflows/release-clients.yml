@@ -339,15 +339,11 @@ jobs:
           exit 1
 
   # Primary attempts and their retries both call release-client-platform.yml,
-  # which holds the single build body. A retry is a new job on a new runner
-  # because both observed failures kill the job outright:
-  #   - macOS arm64: "The job was not acquired by Runner of type hosted"
-  #     (capacity; several runs never executed a single step; GitHub then
-  #     ends the queued job after ~15 min — UI may show cancelled while
-  #     needs.*.result is `abandoned`, runner_id 0, zero steps)
-  #   - Ubuntu: "The hosted runner lost communication with the server" ~1h into
-  #     the cold import on a 4 vCPU / 16 GB box
-  # Neither leaves a process behind to retry inside.
+  # which holds the single build body. A retry is a new job on a new runner when
+  # the primary dies from infrastructure (runner lost communication, capacity,
+  # OOM during a cold import). Neither leaves a process behind to retry inside.
+  # macOS players are built on ubuntu-latest (same mac-mono Docker image as Windows),
+  # not on hosted macOS runners (14 GiB disk, no swap).
   #
   # A runner retry must not list the cancelled reusable-workflow job in `needs`:
   # when that job ends with result `cancelled`, GitHub skips every dependent in the
@@ -440,8 +436,6 @@ jobs:
 
   build-macos:
     name: Fineage-macOS
-    # arm64 is what Mac players get. The pool is small (3 vCPU / 7 GB) and does
-    # not always hand out a runner, so build-macos-retry covers the gap on Intel.
     needs: [prepare]
     if: >-
       always() &&
@@ -457,11 +451,12 @@ jobs:
       )
     uses: ./.github/workflows/release-client-platform.yml
     with:
-      runner: macos-latest
+      runner: ubuntu-latest
       label: Fineage-macOS
       targetPlatform: StandaloneOSX
       artifact: Fineage-macOS
       unityVersion: ${{ needs.prepare.outputs.unity_version }}
+      freeDiskSpace: true
       publicHost: ${{ needs.prepare.outputs.public_host }}
       loginHost: ${{ needs.prepare.outputs.login_host }}
       gameHost: ${{ needs.prepare.outputs.game_host }}
@@ -502,19 +497,17 @@ jobs:
 
   build-macos-retry:
     name: Fineage-macOS (runner retry)
-    # macos-26-intel: 4 vCPU / 14 GB and a separate pool, so it still builds
-    # when arm64 capacity is exhausted. The player is then x86_64 (Rosetta 2 on
-    # Apple Silicon), which Docs/PLAYTEST_RELEASE.md records as the fallback.
     needs: [prepare, after-build-macos]
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.after-build-macos.outputs.run_retry == 'true' }}
     uses: ./.github/workflows/release-client-platform.yml
     with:
-      runner: macos-26-intel
+      runner: ubuntu-latest
       label: Fineage-macOS (runner retry)
       targetPlatform: StandaloneOSX
       artifact: Fineage-macOS
       uploadName: Fineage-macOS-retry
       unityVersion: ${{ needs.prepare.outputs.unity_version }}
+      freeDiskSpace: true
       publicHost: ${{ needs.prepare.outputs.public_host }}
       loginHost: ${{ needs.prepare.outputs.login_host }}
       gameHost: ${{ needs.prepare.outputs.game_host }}

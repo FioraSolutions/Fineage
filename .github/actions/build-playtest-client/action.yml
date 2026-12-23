@@ -116,6 +116,28 @@ runs:
         version: ${{ inputs.unityVersion }}
         allowDirtyBuild: true
 
+    - name: Ad-hoc sign macOS app bundle
+      shell: bash
+      if: inputs.targetPlatform == 'StandaloneOSX'
+      env:
+        RCODESIGN_VERSION: "0.29.0"
+        RCODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
+      run: |
+        set -euo pipefail
+        app="$(find build -name 'Fineage.app' -type d -print -quit)"
+        if [ -z "$app" ]; then
+          echo "::error title=macOS app missing::No Fineage.app under build/ after StandaloneOSX build."
+          exit 1
+        fi
+        tarball="apple-codesign-${RCODESIGN_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        url="https://github.com/Indygreg/apple-platform-rs/releases/download/apple-codesign%2F${RCODESIGN_VERSION}/${tarball}"
+        curl -fsSL -o "/tmp/${tarball}" "$url"
+        echo "${RCODESIGN_SHA256}  /tmp/${tarball}" | sha256sum -c -
+        tar -xzf "/tmp/${tarball}" -C /tmp
+        rcodesign="/tmp/apple-codesign-${RCODESIGN_VERSION}-x86_64-unknown-linux-musl/rcodesign"
+        chmod +x "$rcodesign"
+        "$rcodesign" sign "$app"
+
     - name: Zip client
       shell: bash
       run: python3 scripts/pack-client.py --build build --notes release-notes --output "dist/${{ inputs.artifact }}.zip"

@@ -49,6 +49,7 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: read
+      actions: write
       checks: write
       pull-requests: read
     steps:
@@ -272,6 +273,17 @@ jobs:
         with:
           path: l2-unity/Library
           key: ${{ steps.cachekey.outputs.key }}
+
+      - name: Prune old Library caches
+        if: ${{ success() && github.event_name != 'pull_request' && matrix.platform == 'editmode' && steps.scope.outputs.unity == 'true' && steps.select.outputs.mode != 'none' && steps.unity.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: ${{ steps.cachekey.outputs.prefix }}
+        run: |
+          set -euo pipefail
+          gh cache list --key "$PREFIX" --ref "$GITHUB_REF" --sort created_at --order desc --json id \
+            --jq '.[1:][].id' \
+            | xargs -r -n1 gh cache delete || true
 
       # Red-proof must never pass on zero matched tests: every
       # named test in this leg's slice must appear in the results, by name.
