@@ -223,4 +223,270 @@ public sealed class NetReceiveEditModeTests
         pump.DrainFrame();
         Assert.Greater(pump.DiscardableCount, 0, "2 ms × many packets should exceed the 4 ms apply budget.");
     }
+
+    [Test]
+    public void Policy_AttackState_is_preserved_not_coalesced()
+    {
+        Assert.AreEqual(
+            NetPacketApplyPolicy.Disposition.Preserve,
+            NetPacketApplyPolicy.GetDisposition(NetOpcode.AttackState));
+    }
+
+    [Test]
+    public void Merge_StatusUpdate_hp_skill_cost_flag_follows_incoming_hp_row_not_or()
+    {
+        const int curHpAttr = (int)StatusUpdate.AttributeType.CUR_HP;
+        var prior = new StatusUpdateNetMsg
+        {
+            EntityValue = 3,
+            AttributeIds = new[] { curHpAttr },
+            Values = new[] { 80 },
+            HpIsSkillCost = false,
+        };
+        var incoming = new StatusUpdateNetMsg
+        {
+            EntityValue = 3,
+            AttributeIds = new[] { curHpAttr },
+            Values = new[] { 70 },
+            HpIsSkillCost = true,
+        };
+
+        var merged = (StatusUpdateNetMsg)NetPacketApplyPolicy.MergeCoalesceBodies(
+            NetOpcode.StatusUpdate,
+            prior,
+            incoming);
+
+        Assert.IsTrue(merged.HpIsSkillCost, "Incoming HP row wins; must not OR conflicting flags.");
+        Assert.AreEqual(70, merged.Values[0]);
+    }
+
+    [Test]
+    public void Drain_MoveState_then_MagicSkillUse_preserves_post_order()
+    {
+        var pump = new NetMainThreadPump();
+        var order = string.Empty;
+        const ulong entity = 101;
+
+        var moveBody = new MoveStateMsg { EntityValue = entity, DestX = 1 };
+        var moveAnchor = new ZoneApplyPacket { Opcode = NetOpcode.MoveState, Body = moveBody };
+
+        pump.Post(() => order += "m", NetOpcode.MoveState, moveBody, moveAnchor);
+        pump.Post(
+            () => order += "s",
+            NetOpcode.MagicSkillUse,
+            new MagicSkillUseNetMsg { CasterObjectId = (int)entity });
+
+        pump.DrainFrame();
+        Assert.AreEqual("ms", order);
+    }
+
+    [Test]
+    public void Drain_MoveState_then_Teleport_does_not_apply_stale_move_after_teleport()
+    {
+        var pump = new NetMainThreadPump();
+        var order = string.Empty;
+        const ulong entity = 202;
+
+        var moveBody = new MoveStateMsg { EntityValue = entity, DestX = 9 };
+        var moveAnchor = new ZoneApplyPacket { Opcode = NetOpcode.MoveState, Body = moveBody };
+        pump.Post(() => order += "m", NetOpcode.MoveState, moveBody, moveAnchor);
+        pump.Post(
+            () => order += "t",
+            NetOpcode.TeleportToLocation,
+            new TeleportToLocationNetMsg { ObjectId = (int)entity });
+
+        pump.DrainFrame();
+        Assert.AreEqual("mt", order);
+    }
+
+    [Test]
+    public void Drain_two_AttackState_same_attacker_both_apply_in_order()
+    {
+        var pump = new NetMainThreadPump();
+        var order = string.Empty;
+        const ulong attacker = 55;
+
+        pump.Post(
+            () => order += "1",
+            NetOpcode.AttackState,
+            new AttackStateMsg { AttackerValue = attacker });
+        pump.Post(
+            () => order += "2",
+            NetOpcode.AttackState,
+            new AttackStateMsg { AttackerValue = attacker });
+
+        pump.DrainFrame();
+        Assert.AreEqual("12", order);
+    }
+
+    [Test]
+    public void Drain_StatusUpdate_then_Despawn_then_Spawn_preserves_post_order()
+    {
+        var pump = new NetMainThreadPump();
+        var order = string.Empty;
+        const ulong entity = 77;
+
+        var statusBody = new StatusUpdateNetMsg
+        {
+            EntityValue = entity,
+            AttributeIds = new[] { (int)StatusUpdate.AttributeType.CUR_HP },
+            Values = new[] { 42 },
+        };
+        var statusAnchor = new ZoneApplyPacket { Opcode = NetOpcode.StatusUpdate, Body = statusBody };
+
+        pump.Post(() => order += "u", NetOpcode.StatusUpdate, statusBody, statusAnchor);
+        pump.Post(
+            () => order += "d",
+            NetOpcode.EntityDespawn,
+            new EntityDespawnMsg { EntityValue = entity });
+        pump.Post(
+            () => order += "s",
+            NetOpcode.EntitySpawn,
+            new EntitySpawnMsg { EntityValue = entity });
+
+        pump.DrainFrame();
+        Assert.AreEqual("uds", order);
+    }
+
+    [Test]
+    public void Drain_MoveState_Teleport_MoveState_before_drain_does_not_merge_across_barrier()
+    {
+        var pump = new NetMainThreadPump();
+        var order = string.Empty;
+        int? appliedDest1 = null;
+        int? appliedDest2 = null;
+        const ulong entity = 303;
+
+        var move1Anchor = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = entity, DestX = 10 },
+        };
+        var move2Anchor = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = entity, DestX = 20 },
+        };
+
+        pump.Post(
+            () =>
+            {
+                order += "1";
+                appliedDest1 = ((MoveStateMsg)move1Anchor.Body).DestX;
+            },
+            NetOpcode.MoveState,
+            move1Anchor.Body,
+            move1Anchor);
+        pump.Post(
+            () => order += "T",
+            NetOpcode.TeleportToLocation,
+            new TeleportToLocationNetMsg { ObjectId = (int)entity });
+        pump.Post(
+            () =>
+            {
+                order += "2";
+                appliedDest2 = ((MoveStateMsg)move2Anchor.Body).DestX;
+            },
+            NetOpcode.MoveState,
+            move2Anchor.Body,
+            move2Anchor);
+
+        Assert.AreEqual(
+            1,
+            pump.CoalesceSlotCount,
+            "Pending dict holds only the latest segment key; the first segment stays on the apply-order queue.");
+        pump.DrainFrame();
+        Assert.AreEqual("1T2", order);
+        Assert.AreEqual(0, pump.GetCoalescedCount(NetOpcode.MoveState));
+        Assert.AreEqual(10, appliedDest1);
+        Assert.AreEqual(20, appliedDest2);
+    }
+
+    [Test]
+    public void Drain_budget_exhaustion_defers_without_reordering_concurrent_posts()
+    {
+        var pump = new NetMainThreadPump();
+        var order = new object();
+        var sequence = new System.Collections.Generic.List<int>();
+
+        const int budget = NetMainThreadPump.MaxNormalActionsPerFrame;
+        for (int i = 0; i < budget + 1; i++)
+        {
+            int captured = i;
+            ulong entity = (ulong)(captured + 1);
+            var body = new MoveStateMsg { EntityValue = entity, DestX = captured };
+            var anchor = new ZoneApplyPacket { Opcode = NetOpcode.MoveState, Body = body };
+            pump.Post(
+                () =>
+                {
+                    lock (order)
+                        sequence.Add(captured);
+                },
+                NetOpcode.MoveState,
+                body,
+                anchor);
+        }
+
+        pump.DrainFrame();
+        Assert.AreEqual(budget, sequence.Count);
+        Assert.Less(pump.Depth, budget + 1);
+
+        int tailIndex = budget + 1;
+        var tailBody = new MoveStateMsg { EntityValue = (ulong)(tailIndex + 1000), DestX = tailIndex };
+        var tailAnchor = new ZoneApplyPacket { Opcode = NetOpcode.MoveState, Body = tailBody };
+
+        var postedDuringGap = new ManualResetEventSlim(false);
+        var thread = new Thread(() =>
+        {
+            postedDuringGap.Wait();
+            pump.Post(
+                () =>
+                {
+                    lock (order)
+                        sequence.Add(tailIndex);
+                },
+                NetOpcode.MoveState,
+                tailBody,
+                tailAnchor);
+        });
+        thread.Start();
+        postedDuringGap.Set();
+        thread.Join(TimeSpan.FromSeconds(5));
+        Assert.IsFalse(thread.IsAlive);
+
+        pump.DrainFrame();
+        while (pump.Depth > 0)
+            pump.DrainFrame();
+
+        Assert.AreEqual(budget + 2, sequence.Count);
+        for (int i = 0; i < sequence.Count; i++)
+            Assert.AreEqual(i, sequence[i], "Strict FIFO: deferred coalesce must apply before packets posted after the deferral.");
+    }
+
+    [Test]
+    public void Drain_consecutive_redundant_MoveState_still_coalesces()
+    {
+        var pump = new NetMainThreadPump();
+        int applied = 0;
+
+        var packetA = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = 7, DestX = 1 },
+        };
+        var packetB = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = 7, DestX = 2 },
+        };
+
+        pump.Post(() => applied++, NetOpcode.MoveState, packetA.Body, packetA);
+        pump.Post(() => applied++, NetOpcode.MoveState, packetB.Body, packetB);
+
+        Assert.AreEqual(1, pump.CoalesceSlotCount);
+        pump.DrainFrame();
+        Assert.AreEqual(1, applied);
+        Assert.AreEqual(1, pump.GetCoalescedCount(NetOpcode.MoveState));
+        Assert.AreEqual(2, ((MoveStateMsg)packetB.Body).DestX);
+    }
 }
