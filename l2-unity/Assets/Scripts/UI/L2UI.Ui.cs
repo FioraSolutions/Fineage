@@ -25,15 +25,30 @@ public abstract partial class L2UI : MonoBehaviour
         if (_loadingElement != null)
         {
             _loadingElement.style.display = DisplayStyle.Flex;
+            _loadingElement.style.opacity = 1f;
         }
     }
 
     public void StopLoading()
     {
-        if (_loadingElement != null)
+        SetTeleportOverlayVisible(false, 0f);
+    }
+
+    /// <summary>Full-screen black overlay for in-world teleports (uses the shared Loading element).</summary>
+    public void SetTeleportOverlayVisible(bool visible, float opacity)
+    {
+        if (_loadingElement == null)
+            return;
+
+        if (!visible || opacity <= 0.001f)
         {
             _loadingElement.style.display = DisplayStyle.None;
+            _loadingElement.style.opacity = 1f;
+            return;
         }
+
+        _loadingElement.style.display = DisplayStyle.Flex;
+        _loadingElement.style.opacity = opacity < 0f ? 0f : opacity > 1f ? 1f : opacity;
     }
 
     public void SetHudVisible(bool visible)

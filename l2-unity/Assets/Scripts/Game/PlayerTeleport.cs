@@ -5,40 +5,48 @@ public class PlayerTeleport : MonoBehaviour
 {
     private Vector3 _teleportPosition;
     private Vector3 _serverPosition;
-    private bool _isTeleporting;
     Coroutine _resnap;
 
-    void Update()
-    {
-        if (!_isTeleporting)
-            return;
-
-        _isTeleporting = false;
-        ApplyTeleportPose(_teleportPosition);
-        if (_resnap != null)
-            StopCoroutine(_resnap);
-        _resnap = StartCoroutine(ResnapAfterTerrainLoads());
-    }
-
-    public void TeleportTo(Vector3 teleportPosition)
+    /// <summary>Resolve grounded feet position and upright yaw (does not move the transform).</summary>
+    public Vector3 ResolveGroundedTeleport(Vector3 teleportPosition)
     {
         _serverPosition = teleportPosition;
         _teleportPosition = WorldPlacement.Resolve(
             WorldPlacement.PlacementKind.PlayerTeleport,
             teleportPosition);
-        _isTeleporting = true;
-        // Death/rebirth leave pitch/roll on the root; village restart must stand upright.
         Vector3 eulers = transform.eulerAngles;
         transform.rotation = Quaternion.Euler(0f, eulers.y, 0f);
+        return _teleportPosition;
     }
 
-    /// <summary>World position after ground snap (set when <see cref="TeleportTo"/> runs).</summary>
+    /// <summary>Legacy entry; prefer <see cref="TeleportTransitionController"/> for local player.</summary>
+    public void TeleportTo(Vector3 teleportPosition)
+    {
+        Vector3 grounded = ResolveGroundedTeleport(teleportPosition);
+        ApplyImmediate(grounded);
+        BeginTerrainResnap();
+    }
+
+    /// <summary>World position after ground snap.</summary>
     public Vector3 LastTeleportPosition => _teleportPosition;
 
-    void ApplyTeleportPose(Vector3 position)
+    public void ApplyImmediate(Vector3 position)
     {
         Vector3 eulers = transform.eulerAngles;
         Quaternion upright = Quaternion.Euler(0f, eulers.y, 0f);
+        ApplyTeleportPose(position, upright);
+        _teleportPosition = position;
+    }
+
+    public void BeginTerrainResnap()
+    {
+        if (_resnap != null)
+            StopCoroutine(_resnap);
+        _resnap = StartCoroutine(ResnapAfterTerrainLoads());
+    }
+
+    void ApplyTeleportPose(Vector3 position, Quaternion upright)
+    {
         WorldPlacement.ApplyPose(gameObject, position, upright);
     }
 
@@ -58,13 +66,12 @@ public class PlayerTeleport : MonoBehaviour
                 Vector3 snapped = new Vector3(reference.x, meshY, reference.z);
                 if ((snapped - from).sqrMagnitude >= 0.0001f)
                 {
-                    ApplyTeleportPose(snapped);
+                    ApplyTeleportPose(snapped, transform.rotation);
                     _teleportPosition = snapped;
                 }
                 yield break;
             }
 
-            // Mesh present but outside SnapTolerance — server Y stays authority.
             if (WorldPlacement.HasAnyWalkableHit(reference))
                 yield break;
 
