@@ -349,6 +349,98 @@ public sealed class NetReceiveEditModeTests
     }
 
     [Test]
+    public void Drain_MoveState_Teleport_MoveState_before_drain_does_not_merge_across_barrier()
+    {
+        var pump = new NetMainThreadPump();
+        var order = string.Empty;
+        const ulong entity = 303;
+
+        var move1Anchor = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = entity, DestX = 10 },
+        };
+        var move2Anchor = new ZoneApplyPacket
+        {
+            Opcode = NetOpcode.MoveState,
+            Body = new MoveStateMsg { EntityValue = entity, DestX = 20 },
+        };
+
+        pump.Post(() => order += "1", NetOpcode.MoveState, move1Anchor.Body, move1Anchor);
+        pump.Post(
+            () => order += "T",
+            NetOpcode.TeleportToLocation,
+            new TeleportToLocationNetMsg { ObjectId = (int)entity });
+        pump.Post(() => order += "2", NetOpcode.MoveState, move2Anchor.Body, move2Anchor);
+
+        Assert.AreEqual(2, pump.CoalesceSlotCount, "Two move segments separated by teleport must not share one slot.");
+        pump.DrainFrame();
+        Assert.AreEqual("1T2", order);
+        Assert.AreEqual(1, pump.GetCoalescedCount(NetOpcode.MoveState));
+    }
+
+    [Test]
+    public void Drain_budget_exhaustion_defers_without_reordering_concurrent_posts()
+    {
+        var pump = new NetMainThreadPump();
+        var order = new object();
+        var sequence = new List<int>();
+
+        const int budget = NetMainThreadPump.MaxNormalActionsPerFrame;
+        for (int i = 0; i < budget + 1; i++)
+        {
+            int captured = i;
+            ulong entity = (ulong)(captured + 1);
+            var body = new MoveStateMsg { EntityValue = entity, DestX = captured };
+            var anchor = new ZoneApplyPacket { Opcode = NetOpcode.MoveState, Body = body };
+            pump.Post(
+                () =>
+                {
+                    lock (order)
+                        sequence.Add(captured);
+                },
+                NetOpcode.MoveState,
+                body,
+                anchor);
+        }
+
+        pump.DrainFrame();
+        Assert.AreEqual(budget, sequence.Count);
+        Assert.Less(pump.Depth, budget + 1);
+
+        int tailIndex = budget + 1;
+        var tailBody = new MoveStateMsg { EntityValue = (ulong)(tailIndex + 1000), DestX = tailIndex };
+        var tailAnchor = new ZoneApplyPacket { Opcode = NetOpcode.MoveState, Body = tailBody };
+
+        var postedDuringGap = new ManualResetEventSlim(false);
+        var thread = new Thread(() =>
+        {
+            postedDuringGap.Wait();
+            pump.Post(
+                () =>
+                {
+                    lock (order)
+                        sequence.Add(tailIndex);
+                },
+                NetOpcode.MoveState,
+                tailBody,
+                tailAnchor);
+        });
+        thread.Start();
+        postedDuringGap.Set();
+        thread.Join(TimeSpan.FromSeconds(5));
+        Assert.IsFalse(thread.IsAlive);
+
+        pump.DrainFrame();
+        while (pump.Depth > 0)
+            pump.DrainFrame();
+
+        Assert.AreEqual(budget + 2, sequence.Count);
+        for (int i = 0; i < sequence.Count; i++)
+            Assert.AreEqual(i, sequence[i], "Strict FIFO: deferred coalesce must apply before packets posted after the deferral.");
+    }
+
+    [Test]
     public void Drain_consecutive_redundant_MoveState_still_coalesces()
     {
         var pump = new NetMainThreadPump();

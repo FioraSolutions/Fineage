@@ -8,7 +8,7 @@ using UnityEngine;
 /// <summary>
 /// Socket-thread → main-thread apply pump (B3 budget / audit #3 / #9).
 /// Preserve and coalesce share one FIFO apply order so causal per-entity packets are not reordered.
-/// Coalesce lane merges/replaces per policy between barriers; only discardable packets drop oldest.
+/// Coalesce lane merges/replaces per policy between preserve barriers; only discardable packets drop oldest.
 /// </summary>
 public sealed class NetMainThreadPump
 {
@@ -37,6 +37,13 @@ public sealed class NetMainThreadPump
     readonly ConcurrentDictionary<ushort, long> _coalescedByOpcode = new ConcurrentDictionary<ushort, long>();
     readonly ConcurrentQueue<string> _deferredWarnings = new ConcurrentQueue<string>();
     readonly ConcurrentQueue<string> _deferredErrors = new ConcurrentQueue<string>();
+
+    /// <summary>Preserve posts bump this so coalesce cannot merge across a preserve barrier (socket thread).</summary>
+    long _barrierEpoch;
+
+    /// <summary>Main-thread only: one coalesce item deferred when the frame budget is exhausted (never re-queued to _applyOrder).</summary>
+    ApplyOrderItem _deferredApplyItem;
+    bool _hasDeferredApplyItem;
 
     int _preserveQueued;
     long _preserveHighWater;
@@ -111,6 +118,7 @@ public sealed class NetMainThreadPump
 
     void EnqueuePreserve(NetQueuedWork work)
     {
+        Interlocked.Increment(ref _barrierEpoch);
         _applyOrder.Enqueue(ApplyOrderItem.Preserve(work));
         TrackPreserveQueued(Interlocked.Increment(ref _preserveQueued));
     }
@@ -124,7 +132,8 @@ public sealed class NetMainThreadPump
             return;
         }
 
-        if (_coalescePending.TryGetValue(key, out CoalesceSlot prior))
+        long epochAtPost = Volatile.Read(ref _barrierEpoch);
+        if (_coalescePending.TryGetValue(key, out CoalesceSlot prior) && prior.BarrierEpoch == epochAtPost)
         {
             RecordCoalesced(work.Opcode);
             if (prior.Opcode != work.Opcode)
@@ -148,9 +157,9 @@ public sealed class NetMainThreadPump
         }
         else
         {
-            var slot = new CoalesceSlot(work);
+            var slot = new CoalesceSlot(key, epochAtPost, work);
             _coalescePending[key] = slot;
-            _applyOrder.Enqueue(ApplyOrderItem.Coalesce(key));
+            _applyOrder.Enqueue(ApplyOrderItem.Coalesce(slot));
         }
     }
 
@@ -173,56 +182,49 @@ public sealed class NetMainThreadPump
 
     void DrainApplyOrder(ref int applyBudget, long budgetEndTicks)
     {
-        var deferred = new Queue<ApplyOrderItem>();
-        try
+        if (_hasDeferredApplyItem)
         {
-            while (true)
-            {
-                ApplyOrderItem item;
-                if (deferred.Count > 0)
-                {
-                    if (!deferred.TryDequeue(out item))
-                        break;
-                }
-                else if (!_applyOrder.TryDequeue(out item))
-                {
-                    break;
-                }
-
-                if (item.Kind == ApplyOrderKind.Preserve)
-                {
-                    RunWork(item.PreserveWork);
-                    Interlocked.Decrement(ref _preserveQueued);
-                    continue;
-                }
-
-                if (applyBudget <= 0 || !HasTimeRemaining(budgetEndTicks))
-                {
-                    deferred.Enqueue(item);
-                    while (_applyOrder.TryDequeue(out ApplyOrderItem rest))
-                        deferred.Enqueue(rest);
-                    break;
-                }
-
-                applyBudget--;
-                if (!TryApplyCoalesceSlot(item.CoalesceKey))
-                    continue;
-            }
+            ApplyOrderItem deferred = _deferredApplyItem;
+            _hasDeferredApplyItem = false;
+            if (!TryProcessApplyOrderItem(deferred, ref applyBudget, budgetEndTicks))
+                return;
         }
-        finally
+
+        while (_applyOrder.TryDequeue(out ApplyOrderItem item))
         {
-            while (deferred.Count > 0)
-                _applyOrder.Enqueue(deferred.Dequeue());
+            if (!TryProcessApplyOrderItem(item, ref applyBudget, budgetEndTicks))
+                return;
         }
     }
 
-    bool TryApplyCoalesceSlot(long key)
+    bool TryProcessApplyOrderItem(ApplyOrderItem item, ref int applyBudget, long budgetEndTicks)
     {
-        if (!_coalescePending.TryRemove(key, out CoalesceSlot slot))
-            return false;
+        if (item.Kind == ApplyOrderKind.Preserve)
+        {
+            RunWork(item.PreserveWork);
+            Interlocked.Decrement(ref _preserveQueued);
+            return true;
+        }
 
-        RunWork(new NetQueuedWork(slot.Apply, slot.Opcode, slot.Anchor?.Body, slot.Anchor));
+        if (applyBudget <= 0 || !HasTimeRemaining(budgetEndTicks))
+        {
+            _deferredApplyItem = item;
+            _hasDeferredApplyItem = true;
+            return false;
+        }
+
+        applyBudget--;
+        ApplyCoalesceSlot(item.CoalesceSlot);
         return true;
+    }
+
+    void ApplyCoalesceSlot(CoalesceSlot slot)
+    {
+        if (slot == null)
+            return;
+
+        _coalescePending.TryRemove(new KeyValuePair<long, CoalesceSlot>(slot.Key, slot));
+        RunWork(new NetQueuedWork(slot.Apply, slot.Opcode, slot.Anchor?.Body, slot.Anchor));
     }
 
     void TrackPreserveQueued(int depth)
@@ -338,31 +340,35 @@ public sealed class NetMainThreadPump
     {
         internal readonly ApplyOrderKind Kind;
         internal readonly NetQueuedWork PreserveWork;
-        internal readonly long CoalesceKey;
+        internal readonly CoalesceSlot CoalesceSlot;
 
-        ApplyOrderItem(ApplyOrderKind kind, NetQueuedWork preserveWork, long coalesceKey)
+        ApplyOrderItem(ApplyOrderKind kind, NetQueuedWork preserveWork, CoalesceSlot coalesceSlot)
         {
             Kind = kind;
             PreserveWork = preserveWork;
-            CoalesceKey = coalesceKey;
+            CoalesceSlot = coalesceSlot;
         }
 
         public static ApplyOrderItem Preserve(NetQueuedWork work) =>
-            new ApplyOrderItem(ApplyOrderKind.Preserve, work, 0);
+            new ApplyOrderItem(ApplyOrderKind.Preserve, work, null);
 
-        public static ApplyOrderItem Coalesce(long key) =>
-            new ApplyOrderItem(ApplyOrderKind.Coalesce, default, key);
+        public static ApplyOrderItem Coalesce(CoalesceSlot slot) =>
+            new ApplyOrderItem(ApplyOrderKind.Coalesce, default, slot);
     }
 
     sealed class CoalesceSlot
     {
+        public readonly long Key;
+        public readonly long BarrierEpoch;
         public Action Apply;
         public ushort Opcode;
         public ZoneApplyPacket Anchor;
         public int CoalescedBodies;
 
-        public CoalesceSlot(NetQueuedWork work)
+        public CoalesceSlot(long key, long barrierEpoch, NetQueuedWork work)
         {
+            Key = key;
+            BarrierEpoch = barrierEpoch;
             Apply = work.Apply;
             Opcode = work.Opcode;
             Anchor = work.MergeAnchor;
