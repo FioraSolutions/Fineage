@@ -37,6 +37,7 @@ public partial class PlayerEntity : Entity
             : GetComponent<PlayerController>();
         EntityPacketServices.Bind(player: local);
         DomainPacketServices.Bind(localPlayer: this);
+        AbnormalStatusUpdateApplyIncomingPacketServices.FlushPendingSelfTargetEffects();
         GameEventPacketServices.Bind(localPlayer: this);
         if (_instance != this)
             return;

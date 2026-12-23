@@ -12,6 +12,9 @@ public partial class ObjectPoolManager : AbstractPoolManager, IPoolManager
             return false;
         }
 
+        Entity pooledEntity = objectToReturn.GetComponent<Entity>() ?? objectToReturn.GetComponentInChildren<Entity>(true);
+        pooledEntity?.ClearAbnormalState();
+
         PooledInstance pooled = objectToReturn.GetComponent<PooledInstance>();
         if (PooledNpcAnimatorLifecycle.AppliesTo(tag))
         {

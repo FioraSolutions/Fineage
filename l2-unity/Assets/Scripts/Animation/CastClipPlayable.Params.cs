@@ -57,6 +57,6 @@ public sealed partial class CastClipPlayable
     {
         if (!IsGraphAlive)
             return;
-        _controllerPlayable.SetSpeed(value);
+        _controllerPlayable.SetSpeed(ClampPlayableSpeed(value));
     }
 }

@@ -35,18 +35,21 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (_entity != null)
             EntityActionVisual.CancelMove(_entity);
 
-        Animator animator = ResolveFreezeAnimator();
-        if (animator != null)
+        BaseAnimationController motion = ResolveMotionController();
+        if (motion != null)
         {
-            if (_frozenAnimator != null && _frozenAnimator != animator)
-                AbnormalAnimFreezeGate.ClearAnimator(_frozenAnimator);
-
-            _frozenAnimator = animator;
-            if (!_animFrozen)
-                _speedBeforeFreeze = animator.speed > 0.0001f ? animator.speed : 1f;
-            // Interlude FLESH_STONE / FREEZING / PARALYZE: freeze skeleton on the current frame.
-            AbnormalAnimFreezeGate.SetFrozen(animator, true);
-            AnimPlayback.SetAnimatorSpeed(animator, 0f);
+            _motionController = motion;
+            motion.ApplyAbnormalMotionFreeze();
+        }
+        else
+        {
+            Animator animator = ResolveFreezeAnimator();
+            if (animator != null)
+            {
+                _frozenAnimator = animator;
+                AbnormalAnimFreezeGate.SetFrozen(animator, true);
+                AnimPlayback.SetAnimatorSpeed(animator, 0f);
+            }
         }
 
         _animFrozen = true;
@@ -57,34 +60,55 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         if (!PoseFreezesAnimator(_pose))
             return;
 
-        Animator animator = ResolveFreezeAnimator();
-        if (animator == null)
-            return;
-
-        if (_frozenAnimator != animator)
+        BaseAnimationController motion = _motionController ?? ResolveMotionController();
+        if (motion != null)
         {
-            if (_frozenAnimator != null)
-                AbnormalAnimFreezeGate.ClearAnimator(_frozenAnimator);
+            _motionController = motion;
+            motion.ApplyAbnormalMotionFreeze();
+        }
+        else
+        {
+            Animator animator = ResolveFreezeAnimator();
+            if (animator == null)
+                return;
             _frozenAnimator = animator;
-            if (!_animFrozen)
-                _speedBeforeFreeze = animator.speed > 0.0001f ? animator.speed : 1f;
+            AbnormalAnimFreezeGate.SetFrozen(animator, true);
+            if (animator.speed > 0.0001f)
+                AnimPlayback.SetAnimatorSpeed(animator, 0f);
         }
 
         _animFrozen = true;
-        AbnormalAnimFreezeGate.SetFrozen(animator, true);
-        if (animator.speed > 0.0001f)
-            AnimPlayback.SetAnimatorSpeed(animator, 0f);
+    }
+
+    BaseAnimationController ResolveMotionController()
+    {
+        if (_entity == null)
+            _entity = GetComponent<Entity>() ?? GetComponentInParent<Entity>();
+        if (_entity != null)
+        {
+            BaseAnimationController onEntity = _entity.GetComponent<BaseAnimationController>();
+            if (onEntity != null)
+                return onEntity;
+        }
+
+        return GetComponent<BaseAnimationController>() ?? GetComponentInChildren<BaseAnimationController>(true);
     }
 
     Animator ResolveFreezeAnimator() => GetComponentInChildren<Animator>(true);
 
     void ClearAnimFreeze()
     {
-        if (_frozenAnimator != null)
+        if (_motionController != null)
+        {
+            _motionController.ClearAbnormalMotionFreeze();
+            _motionController = null;
+        }
+        else if (_frozenAnimator != null)
         {
             AbnormalAnimFreezeGate.ClearAnimator(_frozenAnimator);
-            AnimPlayback.SetAnimatorSpeed(_frozenAnimator, _speedBeforeFreeze > 0.0001f ? _speedBeforeFreeze : 1f);
+            AnimPlayback.RestoreAnimatorSpeed(_frozenAnimator);
         }
+
         _frozenAnimator = null;
         _speedBeforeFreeze = 1f;
         _animFrozen = false;

@@ -107,6 +107,7 @@ public sealed partial class CastClipPlayable
             _graph.Play();
             _ready = true;
             MatchAnimatorState();
+            ApplyFrozenPlayableSpeeds();
         }
         catch
         {

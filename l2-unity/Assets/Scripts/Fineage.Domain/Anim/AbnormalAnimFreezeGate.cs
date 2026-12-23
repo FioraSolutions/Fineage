@@ -30,7 +30,7 @@ public static class AbnormalAnimFreezeGate
         return FrozenAnimatorInstanceIds.Contains(animator.GetInstanceID());
     }
 
-    /// <summary>Unblocks a desired root animator speed for a frozen pawn (0 always allowed).</summary>
+    /// <summary>Blocks a non-zero root animator speed for a frozen pawn (0 always allowed).</summary>
     public static float ClampSpeed(Animator animator, float requestedSpeed)
     {
         if (requestedSpeed <= SpeedEpsilon)
@@ -44,4 +44,7 @@ public static class AbnormalAnimFreezeGate
 
     /// <summary>Test / pool hygiene: drop every registration.</summary>
     public static void ClearAll() => FrozenAnimatorInstanceIds.Clear();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetOnSubsystemRegistration() => FrozenAnimatorInstanceIds.Clear();
 }

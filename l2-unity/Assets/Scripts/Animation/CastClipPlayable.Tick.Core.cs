@@ -6,6 +6,12 @@ public sealed partial class CastClipPlayable
 {
     public void Tick(float stepSeconds = -1f)
     {
+        if (IsAbnormalMotionFrozen())
+        {
+            ApplyFrozenPlayableSpeeds();
+            return;
+        }
+
         float blendStep = stepSeconds >= 0f ? stepSeconds : Time.deltaTime;
         if (_blendDuration > 0f)
         {
