@@ -39,6 +39,20 @@ public static class L2TileBakeCli
 
         if (perTileSteps == L2InterludeBakeStep.None && !runGlobalMaterialsOnce)
         {
+            if (parsed.validateOnly)
+            {
+                if (!RunStructuralValidation(parsed.tileIds, out string validateReport))
+                {
+                    Debug.LogError(validateReport);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+
+                Debug.Log(validateReport);
+                EditorApplication.Exit(0);
+                return;
+            }
+
             Debug.LogError("[L2TileBakeCli] no bake steps selected");
             EditorApplication.Exit(1);
             return;
@@ -107,8 +121,42 @@ public static class L2TileBakeCli
             }
         }
 
+        if (ok && parsed.validateStructural)
+        {
+            if (!RunStructuralValidation(parsed.tileIds, out string validateReport))
+            {
+                Debug.LogError(validateReport);
+                ok = false;
+            }
+            else
+            {
+                Debug.Log(validateReport);
+            }
+        }
+
         AssetDatabase.SaveAssets();
         EditorApplication.Exit(ok ? 0 : 1);
+    }
+
+    static bool RunStructuralValidation(IEnumerable<string> tileIds, out string report)
+    {
+        var lines = new List<string> { "=== L2TileBakeCli structural validation ===" };
+        bool allOk = true;
+        foreach (string tile in tileIds)
+        {
+            if (!L2TileBakeRegressionValidator.TryValidateTile(tile, out string tileReport))
+            {
+                allOk = false;
+                lines.Add("tile=" + tile + " FAILED: " + tileReport);
+            }
+            else
+            {
+                lines.Add("tile=" + tile + " OK");
+            }
+        }
+
+        report = string.Join("\n", lines);
+        return allOk;
     }
 
     static void ApplyEnvironmentSettings()

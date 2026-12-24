@@ -10,12 +10,16 @@ public static class L2TileBakeCliArgs
         public List<string> tileIds = new List<string>();
         public bool hasSteps;
         public L2InterludeBakeStep steps;
+        public bool validateStructural;
+        public bool validateOnly;
     }
 
     static readonly string[] KnownBakeFlags =
     {
         "--tile",
         "--steps",
+        "--validate",
+        "--validate-only",
     };
 
     /// <summary>
@@ -34,9 +38,24 @@ public static class L2TileBakeCliArgs
         var tiles = new List<string>();
         string stepsCsv = null;
         bool stepsFlagSeen = false;
+        bool validateStructural = false;
+        bool validateOnly = false;
         for (int i = 0; i < args.Length; i++)
         {
             string arg = args[i];
+            if (string.Equals(arg, "--validate", StringComparison.Ordinal))
+            {
+                validateStructural = true;
+                continue;
+            }
+
+            if (string.Equals(arg, "--validate-only", StringComparison.Ordinal))
+            {
+                validateStructural = true;
+                validateOnly = true;
+                continue;
+            }
+
             if (string.Equals(arg, "--tile", StringComparison.Ordinal))
             {
                 if (i + 1 >= args.Length)
@@ -101,6 +120,16 @@ public static class L2TileBakeCliArgs
         }
 
         result.tileIds = tiles;
+        result.validateStructural = validateStructural;
+        result.validateOnly = validateOnly;
+        if (validateOnly)
+        {
+            result.hasSteps = true;
+            result.steps = L2InterludeBakeStep.None;
+            error = null;
+            return true;
+        }
+
         if (stepsFlagSeen || !string.IsNullOrWhiteSpace(stepsCsv))
         {
             if (!L2InterludeTileBakePipeline.TryParseStepList(stepsCsv, out L2InterludeBakeStep parsed, out error))

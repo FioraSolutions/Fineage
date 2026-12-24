@@ -83,6 +83,45 @@ public partial class TextureUtils
     /// context (tile, layer slot, expected path) instead of handing back a blank texture that would
     /// paint the ground grey with no error in the log.
     /// </summary>
+    /// <summary>
+    /// TerrainLayer assets must reference importable project textures. <see cref="LoadTexture2DStrict"/>
+    /// may return an in-memory decode when the import is not CPU-readable; assigning that to
+    /// <see cref="TerrainLayer.diffuseTexture"/> serializes as null on save.
+    /// </summary>
+    public static Texture2D ResolveTerrainLayerDiffuseAsset(string diffuseTextureRef, Texture2D loaded, string context)
+    {
+        if (!string.IsNullOrEmpty(diffuseTextureRef)
+            && diffuseTextureRef.IndexOf("Texture=None", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrEmpty(diffuseTextureRef))
+        {
+            string path = GetTexturePath(diffuseTextureRef);
+            if (!string.IsNullOrEmpty(path))
+            {
+                Texture2D asset = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (asset != null)
+                    return asset;
+            }
+        }
+
+        if (loaded != null)
+        {
+            string loadedPath = AssetDatabase.GetAssetPath(loaded);
+            if (!string.IsNullOrEmpty(loadedPath))
+                return loaded;
+        }
+
+        string refForError = diffuseTextureRef ?? "(null)";
+        string assetPath = GetTexturePath(diffuseTextureRef);
+        throw new InvalidOperationException(
+            context + ": terrain diffuse is not a persistent project texture (ref=" + refForError
+            + ", assetPath=" + (assetPath ?? "(null)")
+            + "). Re-run the texture extract; the bake does not write null TerrainLayer diffuse bindings.");
+    }
+
     public static Texture2D LoadTexture2DStrict(string info, int size, string context) {
         string path = GetTexturePath(info);
         string fullPath = path == null ? null : Path.GetFullPath(Path.Combine(Application.dataPath, "..", path));

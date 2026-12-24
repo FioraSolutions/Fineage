@@ -26,6 +26,18 @@ public sealed class L2TileBakeCliEditModeTests
     }
 
     [Test]
+    public void Args_parse_validate_only_without_steps()
+    {
+        Assert.IsTrue(L2TileBakeCliArgs.TryParse(
+            new[] { "--tile", "l2_lobby", "--validate-only" },
+            out L2TileBakeCliArgs.ParseResult result,
+            out _));
+        Assert.IsTrue(result.validateStructural);
+        Assert.IsTrue(result.validateOnly);
+        Assert.AreEqual(L2InterludeBakeStep.None, result.steps);
+    }
+
+    [Test]
     public void Args_reject_empty_steps_and_unknown_flags()
     {
         Assert.IsFalse(L2TileBakeCliArgs.TryParse(
