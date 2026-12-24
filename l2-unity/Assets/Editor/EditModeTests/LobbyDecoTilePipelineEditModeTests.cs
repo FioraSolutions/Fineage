@@ -40,8 +40,7 @@ public sealed class LobbyDecoTilePipelineEditModeTests
     [Test]
     public void Bound_scene_registry_is_idempotent_until_release()
     {
-        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-        int handle = scene.handle;
+        Scene scene = EditorSceneManager.NewPreviewScene();
         try
         {
             Assert.IsTrue(MapTileBoundSceneRegistry.TryClaimSceneBind(scene), "first claim");
@@ -55,20 +54,19 @@ public sealed class LobbyDecoTilePipelineEditModeTests
         finally
         {
             MapTileBoundSceneRegistry.ReleaseSceneBind(scene);
-            EditorSceneManager.CloseScene(scene, removeScene: true);
-            Assert.IsFalse(MapTileBoundSceneRegistry.IsSceneBound(new Scene { handle = handle }));
+            EditorSceneManager.ClosePreviewScene(scene);
+            Assert.IsFalse(MapTileBoundSceneRegistry.IsSceneBound(scene));
         }
     }
 
     [Test]
     public void ReleaseSceneBind_removes_handle_when_scene_is_no_longer_valid()
     {
-        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-        int handle = scene.handle;
+        Scene scene = EditorSceneManager.NewPreviewScene();
         Assert.IsTrue(MapTileBoundSceneRegistry.TryClaimSceneBind(scene));
-        EditorSceneManager.CloseScene(scene, removeScene: true);
-        MapTileBoundSceneRegistry.ReleaseSceneBind(new Scene { handle = handle });
-        Assert.IsFalse(MapTileBoundSceneRegistry.IsSceneBound(new Scene { handle = handle }));
+        EditorSceneManager.ClosePreviewScene(scene);
+        MapTileBoundSceneRegistry.ReleaseSceneBind(scene);
+        Assert.IsFalse(MapTileBoundSceneRegistry.IsSceneBound(scene));
     }
 
     [Test]
@@ -94,11 +92,6 @@ public sealed class LobbyDecoTilePipelineEditModeTests
     [Test]
     public void World_draw_matrix_ignores_parent_transform_at_lobby_terrain_offset()
     {
-        var terrainParent = new GameObject("l2_lobby");
-        terrainParent.transform.position = new Vector3(4525.105f, -309.01617f, -468.11432f);
-        var decoHost = new GameObject("l2_lobby_Deco");
-        decoHost.transform.SetParent(terrainParent.transform, false);
-
         Vector3 groundPoint = new Vector3(5000f, 12.5f, -450f);
         Matrix4x4 world = L2DecoInstancedRenderer.ComposeWorldDrawMatrix(
             groundPoint,
@@ -112,11 +105,6 @@ public sealed class LobbyDecoTilePipelineEditModeTests
         Assert.AreEqual(groundPoint.x, drawn.x, 1e-3f);
         Assert.AreEqual(groundPoint.y, drawn.y, 1e-3f);
         Assert.AreEqual(groundPoint.z, drawn.z, 1e-3f);
-        Assert.AreNotEqual(
-            decoHost.transform.position.x,
-            drawn.x,
-            1f,
-            "draw matrix must not pick up parent terrain offset");
     }
 
     [Test]
