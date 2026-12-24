@@ -9,6 +9,8 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 
     GameObject _worldGo;
     GameObject _mgrGo;
+    GameObject _movesGo;
+    MoveAllCharacters _moves;
     World _world;
     WorldEntityRegistry<Entity> _entities;
     WorldPacketApply _apply;
@@ -29,7 +31,10 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         InjectWorldField("_entities", _entities);
         MarkNpcSpawnPending(_world, ObjectId);
 
-        _actions = new EntityActionMachine(null, null, null, null, null);
+        _movesGo = new GameObject("moves");
+        _moves = _movesGo.AddComponent<MoveAllCharacters>();
+        InvokeMoveAllCharactersAwake(_moves);
+        _actions = new EntityActionMachine(null, null, null, null, _moves);
         ControllerPacketServices.Bind(gameWorld: _world);
         EntityActionPacketServices.Bind(actions: _actions);
         var monsterApply = new MonsterWorldApply(_actions);
@@ -47,6 +52,9 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         EntityActionPacketServices.Bind(actions: null);
         ControllerPacketServices.EditorClearGameWorldBinding();
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
+        ClearMoveAllCharactersSingleton();
+        if (_movesGo != null)
+            Object.DestroyImmediate(_movesGo);
         if (_entity != null)
             Object.DestroyImmediate(_entity.gameObject);
         if (_worldGo != null)
@@ -122,6 +130,22 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     {
         FieldInfo field = typeof(World).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
         field.SetValue(_world, value);
+    }
+
+    static void InvokeMoveAllCharactersAwake(MoveAllCharacters moves)
+    {
+        MethodInfo awake = typeof(MoveAllCharacters).GetMethod(
+            "Awake",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        awake?.Invoke(moves, null);
+    }
+
+    static void ClearMoveAllCharactersSingleton()
+    {
+        FieldInfo field = typeof(MoveAllCharacters).GetField(
+            "_instance",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        field?.SetValue(null, null);
     }
 
     static void MarkNpcSpawnPending(World world, int objectId)
