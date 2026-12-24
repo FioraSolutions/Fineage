@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -19,6 +18,8 @@ NPC_META = os.path.join(REPO, "l2-unity/Assets/Scripts/Game/Entity/NpcEntity.cs.
 ANIM_ROOT = "Data/Animations/"
 STATIC_ROOT = "Data/StaticMeshes/"
 MESHLESS = {"none"}
+MODEL_EXTS = frozenset({".fbx", ".obj", ".dae", ".blend", ".glb", ".gltf"})
+_COLLISIONS: list[str] = []
 
 
 def read_guid(meta_path: str) -> str:
@@ -74,6 +75,27 @@ def resources_rel_from_abs(abs_path: str) -> str:
     return rel
 
 
+def prefab_has_model_collision(abs_prefab_path: str) -> bool:
+    folder = os.path.dirname(abs_prefab_path)
+    if not os.path.isdir(folder):
+        return False
+    stem = os.path.splitext(os.path.basename(abs_prefab_path))[0]
+    hit = False
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
+        if not os.path.isfile(path):
+            continue
+        other_stem, ext = os.path.splitext(name)
+        if other_stem.lower() != stem.lower():
+            continue
+        if ext.lower() in MODEL_EXTS:
+            msg = "prefab/model collision: %s beside %s" % (path, abs_prefab_path)
+            if msg not in _COLLISIONS:
+                _COLLISIONS.append(msg)
+            hit = True
+    return hit
+
+
 def prefab_name_matches(text: str, asset_name: str, file_stem: str) -> bool:
     if file_stem.lower() == asset_name.lower():
         return True
@@ -118,40 +140,56 @@ def iter_prefabs_under(folder_rel: str) -> list[str]:
     return found
 
 
-def best_in_folder(folder_rel: str, asset: str) -> str | None:
+def best_in_folder(folder_rel: str, asset: str) -> tuple[str | None, bool]:
     best_path: str | None = None
     best_score = -1
+    colliding_path: str | None = None
+    colliding_score = -1
     for abs_path in iter_prefabs_under(folder_rel):
         sc = score_prefab_file(abs_path, asset)
-        if sc <= best_score:
+        if sc < 0:
             continue
         resources_path = resources_rel_from_abs(abs_path)
+        if prefab_has_model_collision(abs_path):
+            if sc > colliding_score:
+                colliding_score = sc
+                colliding_path = resources_path
+            continue
+        if sc <= best_score:
+            continue
         best_score = sc
         best_path = resources_path
     if best_path is not None:
-        return best_path
+        return best_path, False
     direct = os.path.join(RES, folder_rel, asset + ".prefab")
     if os.path.isfile(direct):
         sc = score_prefab_file(direct, asset)
         if sc >= 0:
-            return folder_rel + "/" + asset
-    return None
+            resources_path = folder_rel + "/" + asset
+            if prefab_has_model_collision(direct):
+                return resources_path, True
+            return resources_path, False
+    if colliding_path is not None:
+        return colliding_path, True
+    return None, False
 
 
-def resolve_mesh(mesh: str, by_package: dict[str, list[tuple[str, str]]]) -> str | None:
+def resolve_mesh(
+    mesh: str, by_package: dict[str, list[tuple[str, str]]]
+) -> tuple[str | None, bool]:
     dot = mesh.find(".")
     if dot <= 0:
-        return None
+        return None, False
     package, asset = mesh[:dot], mesh[dot + 1 :]
     entries = by_package.get(package.lower())
     if not entries:
-        return None
+        return None, False
     for folder, res_root in entries:
         folder_rel = res_root + folder + "/" + asset
-        hit = best_in_folder(folder_rel, asset)
+        hit, collision = best_in_folder(folder_rel, asset)
         if hit is not None:
-            return hit
-    return None
+            return hit, collision
+    return None, False
 
 
 def build_index():
@@ -160,6 +198,7 @@ def build_index():
     entries: dict[str, str] = {}
     missing_unmapped: list[str] = []
     missing_no_prefab: list[str] = []
+    prefab_model_collisions: list[str] = []
     for mesh in sorted(meshes, key=str.lower):
         dot = mesh.find(".")
         if dot <= 0:
@@ -169,11 +208,25 @@ def build_index():
         if package.lower() not in by_package:
             missing_unmapped.append(mesh)
             continue
-        path = resolve_mesh(mesh, by_package)
+        path, collision = resolve_mesh(mesh, by_package)
         if path is None:
             missing_no_prefab.append(mesh)
             continue
         entries[mesh] = path
+        if collision:
+            prefab_model_collisions.append(mesh)
+    if "--fail-on-collision" in sys.argv and prefab_model_collisions:
+        print(
+            "ERROR: %d indexed meshes have same-stem model files beside their prefab; "
+            "fix assets or use NpcPrefabResources disambiguation. Meshes:"
+            % len(prefab_model_collisions),
+            file=sys.stderr,
+        )
+        for mesh in prefab_model_collisions[:20]:
+            print("  " + mesh, file=sys.stderr)
+        if len(prefab_model_collisions) > 20:
+            print("  ... and %d more" % (len(prefab_model_collisions) - 20), file=sys.stderr)
+        sys.exit(1)
     entry_rows = [{"mesh": mesh, "path": entries[mesh]} for mesh in sorted(entries, key=str.lower)]
     return {
         "version": 1,
@@ -181,10 +234,13 @@ def build_index():
         "entries": entry_rows,
         "missingUnmappedPackage": missing_unmapped,
         "missingNoPrefab": missing_no_prefab,
+        "prefabModelCollisions": prefab_model_collisions,
     }
 
 
 def main():
+    global _COLLISIONS
+    _COLLISIONS = []
     check = "--check" in sys.argv
     built = build_index()
     serialized = json.dumps(built, indent=2, sort_keys=True) + "\n"
@@ -203,12 +259,14 @@ def main():
     with open(OUT_JSON, "w", encoding="utf-8") as f:
         f.write(serialized)
     print(
-        "Wrote %s (%d entries, %d unmapped, %d no prefab)"
+        "Wrote %s (%d entries, %d unmapped, %d no prefab, %d indexed collision stems, %d collision files)"
         % (
             OUT_JSON,
             len(built["entries"]),
             len(built["missingUnmappedPackage"]),
             len(built["missingNoPrefab"]),
+            len(built["prefabModelCollisions"]),
+            len(_COLLISIONS),
         )
     )
 

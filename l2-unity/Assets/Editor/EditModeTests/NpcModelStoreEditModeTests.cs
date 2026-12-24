@@ -40,14 +40,20 @@ public sealed class NpcModelStoreEditModeTests
 
         var a = _store.EnsureLoaded(GremlinMesh);
         var b = _store.EnsureLoaded(GremlinMesh);
-        while (a.MoveNext()) { }
+        bool aDone = false;
+        bool bDone = false;
+        while (!aDone || !bDone)
+        {
+            if (!aDone)
+                aDone = !a.MoveNext();
+            if (!bDone)
+                bDone = !b.MoveNext();
+            yield return null;
+        }
 
-        int loadsAfterFirst = _store.StartedLoadCount;
-        while (b.MoveNext()) { }
-
-        Assert.AreEqual(1, loadsAfterFirst);
         Assert.AreEqual(1, _store.StartedLoadCount);
         Assert.IsTrue(_models.TryGetLoadedNpcPrefab(GremlinMesh, out GameObject prefab) && prefab != null);
+        Assert.IsTrue(NpcPrefabResources.LooksLikeNpcPrefab(prefab));
     }
 
     [UnityTest]
@@ -56,13 +62,18 @@ public sealed class NpcModelStoreEditModeTests
         Assume.That(NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _), "gremlin must be indexed");
 
         var first = _store.EnsureLoaded(GremlinMesh);
-        first.MoveNext(); // may start load
+        first.MoveNext();
 
-        _store.Reset();
-        _models.BuildNpcMaterialCatalog();
+        var second = _store.EnsureLoaded(GremlinMesh);
+        bool secondDone = false;
+        while (!secondDone)
+        {
+            secondDone = !second.MoveNext();
+            yield return null;
+        }
 
-        yield return _store.EnsureLoaded(GremlinMesh);
         Assert.IsTrue(_models.TryGetLoadedNpcPrefab(GremlinMesh, out GameObject prefab) && prefab != null);
+        Assert.AreEqual(1, _store.StartedLoadCount);
     }
 
     [UnityTest]
@@ -77,7 +88,12 @@ public sealed class NpcModelStoreEditModeTests
         Assert.IsTrue(_store.IsKnownMiss(UnknownMesh));
 
         var noop = _store.EnsureLoaded(UnknownMesh);
-        while (noop.MoveNext()) { }
+        bool done = false;
+        while (!done)
+        {
+            done = !noop.MoveNext();
+            yield return null;
+        }
 
         _store.Reset();
         Assert.IsFalse(_store.IsKnownMiss(UnknownMesh));

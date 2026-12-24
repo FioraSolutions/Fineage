@@ -143,6 +143,8 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
 
         public void LoadSWMap() => LoadSwMapCalled = true;
 
+        public void CancelActiveWorldLoad() { }
+
         public void SwitchScene(string sceneName, System.Action<AsyncOperation> onComplete) { }
 
         public IEnumerator WaitUntilGameHudPreloadComplete()

@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -62,73 +63,78 @@ public partial class World
         if (_asyncNpcSpawnCoroutines.ContainsKey(objectId))
             return;
 
-        Coroutine handle = null;
-        handle = StartCoroutine(SpawnNpcWhenModelReady(objectId, () => handle));
-        _asyncNpcSpawnCoroutines[objectId] = handle;
+        Coroutine handle = StartCoroutine(SpawnNpcWhenModelReady(objectId));
+        if (_pendingAsyncNpcSpawns.Contains(objectId))
+            _asyncNpcSpawnCoroutines[objectId] = handle;
     }
 
-    IEnumerator SpawnNpcWhenModelReady(int objectId, System.Func<Coroutine> runningHandle)
+    IEnumerator SpawnNpcWhenModelReady(int objectId)
     {
         try
         {
+            string loadedMeshKey = null;
             while (_latestPendingNpcRequests.TryGetValue(objectId, out NpcSpawnRequest request))
             {
                 string mesh = string.IsNullOrEmpty(request.ResolvedMesh)
                     ? request.Npcgrp.Mesh
                     : request.ResolvedMesh;
-                if (_npcModelStore != null)
-                    yield return _npcModelStore.EnsureLoaded(mesh);
+
+                if (!string.Equals(mesh, loadedMeshKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (_npcModelStore != null)
+                        yield return _npcModelStore.EnsureLoaded(mesh);
+                    loadedMeshKey = mesh;
+                }
 
                 if (!_latestPendingNpcRequests.TryGetValue(objectId, out request))
                     yield break;
+
+                mesh = string.IsNullOrEmpty(request.ResolvedMesh)
+                    ? request.Npcgrp.Mesh
+                    : request.ResolvedMesh;
 
                 request.Prefab = _models != null ? _models.GetNpc(mesh) : null;
                 EntitySpawnShared.FinalizeSpawnEntityTypeFromLoadedPrefab(request);
 
                 if (request.Prefab == null)
                 {
-                    ClearPendingNpcSpawnState(objectId);
-                    yield break;
-                }
-
-                Entity live = GetEntityNoLockSync(objectId);
-                if (live != null)
-                {
-                    ClearPendingNpcSpawnState(objectId);
-                    yield break;
-                }
-
-                if (!SpawnNpcWithRequest(request))
-                {
-                    ClearPendingNpcSpawnState(objectId);
+                    ReportAsyncNpcSpawnFailure(request, "model load produced no prefab for mesh '" + mesh + "'");
                     yield break;
                 }
 
                 if (GetEntityNoLockSync(objectId) != null)
+                    yield break;
+
+                if (!SpawnNpcWithRequest(request))
                 {
-                    ClearPendingNpcSpawnState(objectId);
+                    ReportAsyncNpcSpawnFailure(request, "spawner returned no entity (spawner missing or invalid prefab)");
                     yield break;
                 }
 
-                ClearPendingNpcSpawnState(objectId);
                 yield break;
             }
         }
         finally
         {
-            Coroutine self = runningHandle != null ? runningHandle() : null;
-            if (self != null
-                && _asyncNpcSpawnCoroutines.TryGetValue(objectId, out Coroutine current)
-                && current == self)
-            {
-                _asyncNpcSpawnCoroutines.Remove(objectId);
-            }
+            _asyncNpcSpawnCoroutines.Remove(objectId);
+            _pendingAsyncNpcSpawns.Remove(objectId);
+            _latestPendingNpcRequests.Remove(objectId);
         }
     }
 
-    void ClearPendingNpcSpawnState(int objectId)
+    void ReportAsyncNpcSpawnFailure(NpcSpawnRequest request, string reason)
     {
-        _pendingAsyncNpcSpawns.Remove(objectId);
-        _latestPendingNpcRequests.Remove(objectId);
+        if (request?.Identity == null)
+            return;
+
+        Debug.LogError(
+            "[World] async NPC spawn failed objectId="
+            + request.Identity.Id
+            + " npcId="
+            + request.Identity.NpcId
+            + ": "
+            + reason);
+
+        _worldApply?.ScheduleNpcSpawnRetry(request);
     }
 }

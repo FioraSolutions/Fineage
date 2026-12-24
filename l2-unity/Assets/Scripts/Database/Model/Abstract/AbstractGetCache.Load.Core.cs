@@ -84,10 +84,8 @@ public abstract partial class AbstractGetCache
     public GameObject GetEtcById(int itemId)
     {
         EtcItem etcItem = TablePacketServices.Items.GetEtcItem(itemId);
-        if (etcItem == null)
-        {
-            // Debug.LogWarning($"Can't find etcItem  {itemId} in ItemTable");
-        }
+        if (etcItem?.EtcItemgrp == null || string.IsNullOrEmpty(etcItem.EtcItemgrp.Model))
+            return null;
 
         return GetEtcItem(etcItem.EtcItemgrp.Model);
     }

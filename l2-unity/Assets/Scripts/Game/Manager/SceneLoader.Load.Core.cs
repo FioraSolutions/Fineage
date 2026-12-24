@@ -15,6 +15,7 @@ public partial class SceneLoader : MonoBehaviour
             return;
         StopCoroutine(_swMapLoadCoroutine);
         _swMapLoadCoroutine = null;
+        _worldStreaming = false;
     }
 
     public void LoadSWMap()

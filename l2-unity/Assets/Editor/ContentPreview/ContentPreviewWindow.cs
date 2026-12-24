@@ -363,7 +363,7 @@ public class ContentPreviewWindow : EditorWindow
         identity.Heading = Quaternion.identity;
 
         NpcSpawnRequest request;
-        if (!EntitySpawnShared.TryResolveNpc(identity, null, null, null, out request))
+        if (!EntitySpawnShared.TryResolveNpc(identity, null, null, null, null, out request))
         {
             Debug.LogError("[ContentPreview] Cannot resolve NPC id=" + _npcId +
                 ". Check Npcgrp_Classic.txt and NpcName data.");

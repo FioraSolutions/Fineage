@@ -36,12 +36,12 @@ public abstract partial class AbstractGetCache
             return null;
         if (_weapons != null && _weapons.TryGetValue(model, out GameObject weapon) && weapon != null)
             return weapon;
-        if (_etcItemModelMisses != null && _etcItemModelMisses.Contains(model))
-            return null;
         if (_etcItems != null && _etcItems.TryGetValue(model, out GameObject etc) && etc != null)
             return etc;
         if (_loadedModels != null && _loadedModels.TryGetValue(model, out GameObject extra) && extra != null)
             return extra;
+        if (_etcItemModelMisses != null && _etcItemModelMisses.Contains(model))
+            return null;
         return null;
     }
 

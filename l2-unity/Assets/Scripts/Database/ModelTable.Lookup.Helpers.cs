@@ -65,7 +65,8 @@ public partial class ModelTable : AbstractCache
 
     private void CacheNpcs()
     {
-        _npcs = new Dictionary<string, L2Npc>();
+        _npcs = new Dictionary<string, L2Npc>(StringComparer.OrdinalIgnoreCase);
+        _npcMaterialSourceNpcgrpId = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var unmappedPackages = new SortedDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (KeyValuePair<int, Npcgrp> pair in TablePacketServices.NpcGrps.Npcgrps)
@@ -87,6 +88,7 @@ public partial class ModelTable : AbstractCache
                 continue;
 
             _npcs[mesh] = new L2Npc(null, new Dictionary<string, Material[]>());
+            _npcMaterialSourceNpcgrpId[mesh] = pair.Key;
         }
 
         if (unmappedPackages.Count > 0)
@@ -112,18 +114,13 @@ public partial class ModelTable : AbstractCache
         if (npc.allMaterials != null && npc.allMaterials.ContainsKey(mesh))
             return;
 
+        int npcgrpId = npcgrpIdHint;
+        if (npcgrpId == 0 && _npcMaterialSourceNpcgrpId != null)
+            _npcMaterialSourceNpcgrpId.TryGetValue(mesh, out npcgrpId);
+
         Npcgrp grp = grpHint;
-        if (grp == null && TablePacketServices.NpcGrps != null)
-        {
-            foreach (KeyValuePair<int, Npcgrp> pair in TablePacketServices.NpcGrps.Npcgrps)
-            {
-                if (string.Equals(pair.Value.Mesh, mesh, StringComparison.OrdinalIgnoreCase))
-                {
-                    grp = pair.Value;
-                    break;
-                }
-            }
-        }
+        if (grp == null && npcgrpId != 0 && TablePacketServices.NpcGrps != null)
+            TablePacketServices.NpcGrps.Npcgrps.TryGetValue(npcgrpId, out grp);
 
         if (grp == null)
             return;
@@ -134,7 +131,7 @@ public partial class ModelTable : AbstractCache
         else
         {
             ArmorMaterialSlots.SlotSet slots = ArmorMaterialSlots.Resolve(
-                "npcgrp " + npcgrpIdHint + " mesh '" + mesh + "'",
+                "npcgrp " + npcgrpId + " mesh '" + mesh + "'",
                 0,
                 grp.Materials,
                 LoadArmorMaterial);
@@ -162,7 +159,7 @@ public partial class ModelTable : AbstractCache
         if (string.IsNullOrEmpty(mesh) || prefab == null)
             return;
         if (_npcs == null)
-            _npcs = new Dictionary<string, L2Npc>();
+            _npcs = new Dictionary<string, L2Npc>(StringComparer.OrdinalIgnoreCase);
         if (!_npcs.TryGetValue(mesh, out L2Npc npc) || npc == null)
         {
             _npcs[mesh] = new L2Npc(prefab, new Dictionary<string, Material[]>());

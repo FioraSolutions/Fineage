@@ -102,11 +102,14 @@ public sealed class NpcModelStore
         _inflight.Remove(mesh);
 
         GameObject prefab = request.asset as GameObject;
-        if (prefab == null)
+        if (prefab == null && NpcPrefabIndex.TryGetResourcesPath(mesh, out string path))
+            prefab = NpcPrefabResources.LoadGameObject(path);
+
+        if (prefab == null || !NpcPrefabResources.LooksLikeNpcPrefab(prefab))
         {
             _misses.Add(mesh);
             Debug.LogError(
-                "[NpcModelStore] Resources.LoadAsync returned null for mesh '"
+                "[NpcModelStore] load did not return an NPC prefab for mesh '"
                 + mesh + "' path (see " + NpcPrefabIndex.RelativePath + ")");
             return;
         }

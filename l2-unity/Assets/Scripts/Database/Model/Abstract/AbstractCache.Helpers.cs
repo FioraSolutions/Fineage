@@ -82,7 +82,7 @@ public abstract partial class AbstractCache : AbstractGetCache
             return null;
         }
 
-        return Resources.Load<GameObject>(resourcesPath);
+        return NpcPrefabResources.LoadGameObject(resourcesPath);
     }
 
     protected GameObject LoadWeaponModel(string model)

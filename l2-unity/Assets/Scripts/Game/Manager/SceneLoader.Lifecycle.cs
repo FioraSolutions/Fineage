@@ -25,6 +25,7 @@ public partial class SceneLoader : MonoBehaviour
 
     public void LoadMenu()
     {
+        CancelActiveWorldLoad();
         CancelGameHudPreload();
         _worldStreaming = false;
         _streamingBusy = false;

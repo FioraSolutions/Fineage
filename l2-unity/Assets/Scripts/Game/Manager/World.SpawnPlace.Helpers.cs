@@ -60,8 +60,7 @@ public partial class World
 
         if (request.Prefab != null)
         {
-            if (!SpawnNpcWithRequest(request))
-                unresolvable = true;
+            SpawnNpcWithRequest(request);
             return;
         }
 
