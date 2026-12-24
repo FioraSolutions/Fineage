@@ -29,10 +29,10 @@ public partial class TerrainConverter
         // which may carry the normalized editor offset (-128 UU) on rebaked tiles.
         if (currentTerrainInfo != null)
         {
+            L2Ue2Terrain.ValidateTerrainScale(currentTerrainInfo.terrainScale, mapToConvert);
             destObject.transform.position = L2Ue2Terrain.UnityCorner(
                 currentTerrainInfo.location,
-                currentTerrainInfo.terrainScale,
-                currentTerrainInfo.generatedSectorCounter);
+                grid.SheetSizeUu(currentTerrainInfo.terrainScale));
         }
         else
         {
