@@ -26,6 +26,8 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
     internal float CastOverlayMixerWeight =>
         _castPlayable != null && _castPlayable.IsGraphAlive ? _castPlayable.OverlayClipMixerWeight : 0f;
 
+    internal bool IsBlendingOut => _castPlayable != null && _castPlayable.IsBlendingOut;
+
 #if UNITY_INCLUDE_TESTS
     internal int EditModeCrossFadeInFixedTimeCount { get; private set; }
 
