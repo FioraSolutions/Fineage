@@ -14,6 +14,7 @@ public abstract partial class AbstractGetCache
 
     protected Dictionary<string, GameObject> _weapons;
     protected Dictionary<string, GameObject> _etcItems;
+    protected HashSet<string> _etcItemModelMisses;
     protected Dictionary<string, GameObject> _loadedModels;
     protected Dictionary<string, L2Npc> _npcs;
     protected Dictionary<string, L2Armor> _armors;

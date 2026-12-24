@@ -53,6 +53,9 @@ public static class NpcPrefabIndex
     /// <summary>Returns true when the mesh maps to a concrete prefab path.</summary>
     public static bool TryGetResourcesPath(string mesh, out string resourcesPath)
     {
+        resourcesPath = null;
+        if (string.IsNullOrEmpty(mesh))
+            return false;
         EnsureLoaded();
         return Entries.TryGetValue(mesh, out resourcesPath);
     }

@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Generate StreamingAssets NPC prefab path index (string keys only).
-
-Maps npcgrp ``Package.Mesh`` to the exact ``Resources`` asset path Unity should load,
-using the same folder rules as ``ImportedMeshFolders`` and the same prefab-ranking
-heuristic as ``NpcPrefabScoring`` in the client.
-
-``--check`` exits 1 when the committed JSON differs.
-"""
+"""Generate StreamingAssets NPC prefab path index (string keys only)."""
 from __future__ import annotations
 
 import json
@@ -20,14 +13,24 @@ META = os.path.join(REPO, "l2-unity/Assets/StreamingAssets/Data/Meta/")
 FOLDERS_TSV = os.path.join(META, "ImportedMeshFolders.tsv")
 NPCGRP_TSV = os.path.join(REPO, "l2-unity/docs/interlude-ref/dats/npcgrp.tsv")
 OUT_JSON = os.path.join(META, "NpcPrefabIndex.json")
+MONSTER_META = os.path.join(REPO, "l2-unity/Assets/Scripts/Game/Entity/MonsterEntity.cs.meta")
+NPC_META = os.path.join(REPO, "l2-unity/Assets/Scripts/Game/Entity/NpcEntity.cs.meta")
 
 ANIM_ROOT = "Data/Animations/"
 STATIC_ROOT = "Data/StaticMeshes/"
+MESHLESS = {"none"}
 
-# Meshes npcgrp references but intentionally has no body (see NpcMeshless).
-MESHLESS = {
-    "none",
-}
+
+def read_guid(meta_path: str) -> str:
+    with open(meta_path, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("guid: "):
+                return line.split(":", 1)[1].strip()
+    raise SystemExit("no guid in " + meta_path)
+
+
+MONSTER_GUID = read_guid(MONSTER_META)
+NPC_GUID = read_guid(NPC_META)
 
 
 def load_folder_map():
@@ -64,16 +67,20 @@ def npcgrp_meshes():
     return meshes
 
 
-def prefab_paths_in(resources_folder_rel: str) -> list[str]:
-    disk = os.path.join(RES, resources_folder_rel)
-    if not os.path.isdir(disk):
-        return []
-    out: list[str] = []
-    for name in os.listdir(disk):
-        if name.endswith(".prefab"):
-            stem = name[: -len(".prefab")]
-            out.append(resources_folder_rel.rstrip("/") + "/" + stem)
-    return out
+def resources_rel_from_abs(abs_path: str) -> str:
+    rel = os.path.relpath(abs_path, RES).replace("\\", "/")
+    if rel.endswith(".prefab"):
+        rel = rel[: -len(".prefab")]
+    return rel
+
+
+def prefab_name_matches(text: str, asset_name: str, file_stem: str) -> bool:
+    if file_stem.lower() == asset_name.lower():
+        return True
+    return (
+        ("m_Name: " + asset_name) in text
+        or ('m_Name: "' + asset_name + '"') in text
+    )
 
 
 def score_prefab_file(abs_prefab_path: str, asset_name: str) -> int:
@@ -82,19 +89,53 @@ def score_prefab_file(abs_prefab_path: str, asset_name: str) -> int:
             text = f.read()
     except OSError:
         return -1
-    if f"m_Name: {asset_name}" not in text and f'm_Name: "{asset_name}"' not in text:
-        # Still allow stem match at folder root prefab.
-        base = os.path.basename(abs_prefab_path)
-        if os.path.splitext(base)[0] != asset_name:
-            return -1
-    score = text.count("--- !u!114")  # MonoBehaviour count heuristic
+    file_stem = os.path.splitext(os.path.basename(abs_prefab_path))[0]
+    if not prefab_name_matches(text, asset_name, file_stem):
+        return -1
+    score = text.count("--- !u!114")
     if "--- !u!143" in text or "CharacterController:" in text:
         score += 20
     if "m_Name: click_area" in text:
         score += 10
-    if "MonsterEntity" in text or "NpcEntity" in text:
+    if MONSTER_GUID in text:
+        score += 100
+    if NPC_GUID in text:
         score += 100
     return score
+
+
+def iter_prefabs_under(folder_rel: str) -> list[str]:
+    disk = os.path.join(RES, folder_rel)
+    if not os.path.isdir(disk):
+        return []
+    found: list[str] = []
+    for root, dirs, files in os.walk(disk):
+        dirs.sort()
+        for name in sorted(files):
+            if not name.endswith(".prefab"):
+                continue
+            found.append(os.path.join(root, name))
+    return found
+
+
+def best_in_folder(folder_rel: str, asset: str) -> str | None:
+    best_path: str | None = None
+    best_score = -1
+    for abs_path in iter_prefabs_under(folder_rel):
+        sc = score_prefab_file(abs_path, asset)
+        if sc <= best_score:
+            continue
+        resources_path = resources_rel_from_abs(abs_path)
+        best_score = sc
+        best_path = resources_path
+    if best_path is not None:
+        return best_path
+    direct = os.path.join(RES, folder_rel, asset + ".prefab")
+    if os.path.isfile(direct):
+        sc = score_prefab_file(direct, asset)
+        if sc >= 0:
+            return folder_rel + "/" + asset
+    return None
 
 
 def resolve_mesh(mesh: str, by_package: dict[str, list[tuple[str, str]]]) -> str | None:
@@ -105,26 +146,12 @@ def resolve_mesh(mesh: str, by_package: dict[str, list[tuple[str, str]]]) -> str
     entries = by_package.get(package.lower())
     if not entries:
         return None
-    best_path: str | None = None
-    best_score = -1
     for folder, res_root in entries:
         folder_rel = res_root + folder + "/" + asset
-        disk_folder = os.path.join(RES, folder_rel)
-        direct = os.path.join(disk_folder + ".prefab")
-        if os.path.isfile(direct):
-            sc = score_prefab_file(direct, asset)
-            if sc > best_score:
-                best_score = sc
-                best_path = folder_rel
-        if not os.path.isdir(disk_folder):
-            continue
-        for rel in prefab_paths_in(folder_rel):
-            abs_path = os.path.join(RES, rel + ".prefab")
-            sc = score_prefab_file(abs_path, asset)
-            if sc > best_score:
-                best_score = sc
-                best_path = rel
-    return best_path
+        hit = best_in_folder(folder_rel, asset)
+        if hit is not None:
+            return hit
+    return None
 
 
 def build_index():

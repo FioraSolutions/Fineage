@@ -49,7 +49,7 @@ public partial class World
         }
 
         NpcSpawnRequest request;
-        if (!EntitySpawnShared.TryResolveNpc(identity, _npcGrps, _npcNames, _models, out request))
+        if (!EntitySpawnShared.TryResolveNpc(identity, _npcGrps, _npcNames, _models, _npcModelStore, out request))
         {
             unresolvable = true;
             return;
@@ -60,16 +60,12 @@ public partial class World
 
         if (request.Prefab != null)
         {
-            SpawnNpcWithRequest(request);
+            if (!SpawnNpcWithRequest(request))
+                unresolvable = true;
             return;
         }
 
-        int objectId = identity.Id;
-        if (!_pendingAsyncNpcSpawns.Add(objectId))
-            return;
-
-        Coroutine running = StartCoroutine(SpawnNpcWhenModelReady(request));
-        _asyncNpcSpawnCoroutines[objectId] = running;
+        QueuePendingNpcSpawn(request);
     }
 
     public void UpdateNpc(Entity entity , NpcInfoDto npcInfo)

@@ -59,7 +59,10 @@ public sealed partial class LobbyFlowController
         {
             MusicPacketServices.Music?.Clear();
             if (TryScenes(out ISceneLoader scenes))
+            {
+                scenes.CancelActiveWorldLoad();
                 scenes.LoadMenu();
+            }
         }
         else if (_game.GameState > GameState.LOGIN_SCREEN && (NetSession.TryGetBound() == null || !NetSession.TryGetBound().IsLobbyConnected))
         {

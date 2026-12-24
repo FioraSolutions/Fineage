@@ -7,6 +7,16 @@ using VContainer;
 
 public partial class SceneLoader : MonoBehaviour
 {
+    Coroutine _swMapLoadCoroutine;
+
+    public void CancelActiveWorldLoad()
+    {
+        if (_swMapLoadCoroutine == null)
+            return;
+        StopCoroutine(_swMapLoadCoroutine);
+        _swMapLoadCoroutine = null;
+    }
+
     public void LoadSWMap()
     {
         PlayerInfoInterlude playerInfo = ZoneCommands.LocalPlayerInfo;
@@ -17,7 +27,20 @@ public partial class SceneLoader : MonoBehaviour
         }
 
         Vector3 l2Pos = playerInfo.Identity.GetL2jPos();
-        StartCoroutine(LoadSWMapRoutine(l2Pos));
+        CancelActiveWorldLoad();
+        _swMapLoadCoroutine = StartCoroutine(LoadSWMapRoutineTracked(l2Pos));
+    }
+
+    IEnumerator LoadSWMapRoutineTracked(Vector3 l2Pos)
+    {
+        try
+        {
+            yield return LoadSWMapRoutine(l2Pos);
+        }
+        finally
+        {
+            _swMapLoadCoroutine = null;
+        }
     }
 
     private IEnumerator LoadSWMapRoutine(Vector3 l2Pos)

@@ -18,14 +18,14 @@ public partial class ModelTable : AbstractCache
 
     public void CacheDeferredEtcItems() => EnsureEtcItemModelCache();
 
-    public void CacheDeferredNpcs() => CacheNpcs();
+    public void CacheDeferredNpcs() => BuildNpcMaterialCatalog();
 
     /// <summary>Lobby armor/weapon caches only; NPC/etc prefabs load on demand (#login-freeze).</summary>
     public void InitializeWorldAssetCaches()
     {
         InitializeLobbyEquipmentCaches();
         EnsureEtcItemModelCache();
-        CacheNpcs();
+        BuildNpcMaterialCatalog();
     }
 
     void EnsureEtcItemModelCache()

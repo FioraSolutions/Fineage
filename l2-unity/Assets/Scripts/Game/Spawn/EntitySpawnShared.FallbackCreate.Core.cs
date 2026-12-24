@@ -92,9 +92,11 @@ public static partial class EntitySpawnShared
 
     static bool TryLoadNpcBody(ModelTable models, string package, string asset, out GameObject prefab, out string usedMesh)
     {
-        prefab = models.GetOrLoadNpc(package + "." + asset);
-        usedMesh = prefab != null ? package + "." + asset : null;
-        return prefab != null;
+        usedMesh = package + "." + asset;
+        prefab = models.GetNpc(usedMesh);
+        if (prefab != null)
+            return true;
+        return NpcPrefabIndex.TryGetResourcesPath(usedMesh, out _);
     }
 
     static readonly (string From, string To)[] OutfitLetterFallbacks =

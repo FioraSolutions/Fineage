@@ -9,6 +9,7 @@ public static partial class EntitySpawnShared
         NpcgrpTable npcGrps,
         NpcNameTable npcNames,
         ModelTable models,
+        NpcModelStore modelStore,
         out NpcSpawnRequest request)
     {
         request = null;
@@ -18,6 +19,7 @@ public static partial class EntitySpawnShared
         npcGrps = npcGrps != null ? npcGrps : TablePacketServices.NpcGrps;
         npcNames = npcNames != null ? npcNames : TablePacketServices.NpcNames;
         models = models != null ? models : TablePacketServices.Models;
+        modelStore = modelStore != null ? modelStore : ResolveNpcModelStore();
 
         int visualNpcId = identity.NpcId;
         if (npcGrps.GetNpcgrp(visualNpcId) == null)
@@ -43,36 +45,40 @@ public static partial class EntitySpawnShared
 
         GameObject prefab = models.GetNpc(npcgrp.Mesh);
         string usedMesh = npcgrp.Mesh;
-        if (prefab == null)
+        bool substituted = false;
+
+        if (prefab == null && IsPrimaryMeshDeferred(npcgrp.Mesh, modelStore))
+        {
+            // Indexed primary mesh: load async; do not substitute or sync-load a fallback.
+        }
+        else if (prefab == null)
         {
             bool resolved = IsMonsterMesh(npcgrp.Mesh)
                 ? TryResolveFallbackMonsterPrefab(models, npcgrp.Mesh, out prefab, out usedMesh)
                 : TryResolveFallbackNpcPrefab(models, npcgrp.Mesh, out prefab, out usedMesh);
             if (!resolved)
             {
-                if (!NpcPrefabIndex.TryGetResourcesPath(usedMesh, out _))
-                {
-                    ReportUnresolved(
-                        identity,
-                        "mesh '" + npcgrp.Mesh + "': " + ImportedMeshFolders.Describe(npcgrp.Mesh)
-                        + " and no fallback mesh resolved");
-                    return false;
-                }
+                ReportUnresolved(
+                    identity,
+                    "mesh '" + npcgrp.Mesh + "': " + ImportedMeshFolders.Describe(npcgrp.Mesh)
+                    + " and no indexed fallback mesh resolved");
+                return false;
             }
-            else
-            {
+
+            substituted = !string.Equals(usedMesh, npcgrp.Mesh, System.StringComparison.OrdinalIgnoreCase);
+            if (substituted)
                 ReportSubstituted(identity.NpcId, npcgrp.Mesh, usedMesh);
+
+            if (prefab == null && !NpcPrefabIndex.TryGetResourcesPath(usedMesh, out _))
+            {
+                ReportUnresolved(
+                    identity,
+                    "fallback mesh '" + usedMesh + "' is not in " + NpcPrefabIndex.RelativePath);
+                return false;
             }
         }
 
-        // Wire Attackable (RememberNpc from ApplyNpcSpawn) wins over prefab MonsterEntity /
-        // NpcEntity — Folk on monster meshes stay NPC; attackable mobs stay Monster.
-        EntityType fromPrefab = ResolveEntityType(prefab, npcgrp.ClassName);
-        identity.EntityType = NetNpcSession.IsAttackable(
-            identity.Id,
-            fromPrefab == EntityType.Monster)
-            ? EntityType.Monster
-            : EntityType.NPC;
+        ApplySpawnEntityType(identity, npcgrp, prefab);
 
         request = new NpcSpawnRequest
         {
@@ -83,5 +89,49 @@ public static partial class EntitySpawnShared
             ResolvedMesh = usedMesh
         };
         return true;
+    }
+
+    static bool IsPrimaryMeshDeferred(string mesh, NpcModelStore modelStore)
+    {
+        if (string.IsNullOrEmpty(mesh))
+            return false;
+        if (modelStore != null && modelStore.IsKnownMiss(mesh))
+            return false;
+        return NpcPrefabIndex.TryGetResourcesPath(mesh, out _);
+    }
+
+    static NpcModelStore ResolveNpcModelStore()
+    {
+        if (App.GameContainer == null)
+            return null;
+        try
+        {
+            return App.GameContainer.Resolve<NpcModelStore>();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static void ApplySpawnEntityType(EntityIdentity identity, Npcgrp npcgrp, GameObject prefab)
+    {
+        EntityType fromPrefab = prefab != null
+            ? ResolveEntityType(prefab, npcgrp.ClassName)
+            : EntityTypeParser.ParseEntityType(npcgrp.ClassName);
+        identity.EntityType = NetNpcSession.IsAttackable(
+            identity.Id,
+            fromPrefab == EntityType.Monster)
+            ? EntityType.Monster
+            : EntityType.NPC;
+    }
+
+    public static void FinalizeSpawnEntityTypeFromLoadedPrefab(NpcSpawnRequest request)
+    {
+        if (request == null || request.Identity == null || request.Npcgrp == null)
+            return;
+        if (request.Prefab == null)
+            request.Prefab = TablePacketServices.Models?.GetNpc(request.ResolvedMesh);
+        ApplySpawnEntityType(request.Identity, request.Npcgrp, request.Prefab);
     }
 }

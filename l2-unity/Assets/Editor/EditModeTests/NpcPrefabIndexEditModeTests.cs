@@ -1,5 +1,4 @@
 using System.IO;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -20,19 +19,26 @@ public sealed class NpcPrefabIndexEditModeTests
     }
 
     [Test]
+    public void TryGetResourcesPath_rejects_null_or_empty()
+    {
+        Assert.IsFalse(NpcPrefabIndex.TryGetResourcesPath(null, out _));
+        Assert.IsFalse(NpcPrefabIndex.TryGetResourcesPath("", out _));
+    }
+
+    [Test]
     public void LoadNpc_does_not_call_Resources_LoadAll()
     {
-        string indexPath = Path.Combine(Application.streamingAssetsPath, NpcPrefabIndex.RelativePath);
-        Assume.That(File.Exists(indexPath));
-        string src = File.ReadAllText("Assets/Scripts/Database/Model/Abstract/AbstractCache.Helpers.cs");
+        string src = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/Database/Model/Abstract/AbstractCache.Helpers.cs"));
         Assert.IsFalse(src.Contains("Resources.LoadAll<GameObject>"));
     }
 
     [Test]
-    public void MarkWorldReady_world_chunks_do_not_preload_all_npc_prefabs()
+    public void World_startup_chunk_builds_catalog_without_prefab_preload()
     {
-        string phases = File.ReadAllText("Assets/Scripts/Game/Manager/TableInitializer.Phases.cs");
+        string phases = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/Game/Manager/TableInitializer.Phases.cs"));
         Assert.IsFalse(phases.Contains("models.CacheDeferredEtcItems"));
+        Assert.IsFalse(phases.Contains("models.CacheDeferredNpcs"));
         StringAssert.Contains(LoginStartupChunkIds.ModelsBuildNpcMaterialCatalog, phases);
+        StringAssert.Contains("models.BuildNpcMaterialCatalog", phases);
     }
 }

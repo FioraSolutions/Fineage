@@ -1,6 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -8,8 +6,8 @@ using UnityEngine.TestTools;
 public sealed class NpcModelStoreEditModeTests
 {
     const string GremlinMesh = "LineageMonsters.gremlin_m00";
+    const string UnknownMesh = "LineageMonsters.unknown_m99";
 
-    GameObject _host;
     ModelTable _models;
     ModelTable _savedBinding;
     NpcModelStore _store;
@@ -23,60 +21,68 @@ public sealed class NpcModelStoreEditModeTests
         NpcDecoEffectsTable deco = TablePacketServices.NpcDecoEffects;
         deco.Initialize();
         TablePacketServices.NpcGrps.Initialize(deco);
-        _models.CacheDeferredNpcs();
+        _models.BuildNpcMaterialCatalog();
 
-        _host = new GameObject("NpcModelStoreTestHost");
         _store = new NpcModelStore(_models);
-        _store.BindCoroutineHost(_host.AddComponent<NpcModelStoreTestHost>());
     }
 
     [TearDown]
     public void TearDown()
     {
-        if (_host != null)
-            Object.DestroyImmediate(_host);
         TablePacketServices.RestoreModelsBinding(_savedBinding);
         NpcPrefabIndex.ClearForTests();
     }
 
     [UnityTest]
-    public IEnumerator EnsureLoaded_deduplicates_parallel_requests()
+    public IEnumerator EnsureLoaded_deduplicates_parallel_requests_and_single_load()
     {
-        Assume.That(
-            NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _),
-            "gremlin must be indexed");
+        Assume.That(NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _), "gremlin must be indexed");
 
-        int completed = 0;
-        _host.GetComponent<NpcModelStoreTestHost>().StartCoroutine(_store.EnsureLoaded(GremlinMesh));
-        _host.GetComponent<NpcModelStoreTestHost>().StartCoroutine(WaitTwice(_store, GremlinMesh, () => completed++));
-        float deadline = Time.realtimeSinceStartup + 5f;
-        while (completed < 1 && Time.realtimeSinceStartup < deadline)
-            yield return null;
+        var a = _store.EnsureLoaded(GremlinMesh);
+        var b = _store.EnsureLoaded(GremlinMesh);
+        while (a.MoveNext()) { }
 
-        Assert.AreEqual(1, completed);
+        int loadsAfterFirst = _store.StartedLoadCount;
+        while (b.MoveNext()) { }
+
+        Assert.AreEqual(1, loadsAfterFirst);
+        Assert.AreEqual(1, _store.StartedLoadCount);
         Assert.IsTrue(_models.TryGetLoadedNpcPrefab(GremlinMesh, out GameObject prefab) && prefab != null);
     }
 
     [UnityTest]
-    public IEnumerator Reset_memoizes_miss_after_failed_load()
+    public IEnumerator Cancelled_first_waiter_does_not_block_second_load()
+    {
+        Assume.That(NpcPrefabIndex.TryGetResourcesPath(GremlinMesh, out _), "gremlin must be indexed");
+
+        var first = _store.EnsureLoaded(GremlinMesh);
+        first.MoveNext(); // may start load
+
+        _store.Reset();
+        _models.BuildNpcMaterialCatalog();
+
+        yield return _store.EnsureLoaded(GremlinMesh);
+        Assert.IsTrue(_models.TryGetLoadedNpcPrefab(GremlinMesh, out GameObject prefab) && prefab != null);
+    }
+
+    [UnityTest]
+    public IEnumerator Reset_memoizes_miss_and_clears_on_reset()
     {
         NpcPrefabIndex.ClearForTests();
         NpcPrefabIndex.LoadFromJson("{\"entries\":[]}", "test://empty");
         _store.Reset();
 
-        yield return _store.EnsureLoaded("LineageMonsters.unknown_m99");
-        Assert.IsTrue(_store.IsKnownMiss("LineageMonsters.unknown_m99"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[NpcModelStore\\] no index entry"));
+        yield return _store.EnsureLoaded(UnknownMesh);
+        Assert.IsTrue(_store.IsKnownMiss(UnknownMesh));
+
+        var noop = _store.EnsureLoaded(UnknownMesh);
+        while (noop.MoveNext()) { }
+
+        _store.Reset();
+        Assert.IsFalse(_store.IsKnownMiss(UnknownMesh));
 
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[NpcModelStore\\] no index entry"));
-        yield return _store.EnsureLoaded("LineageMonsters.unknown_m99");
+        yield return _store.EnsureLoaded(UnknownMesh);
     }
-
-    static IEnumerator WaitTwice(NpcModelStore store, string mesh, System.Action onDone)
-    {
-        yield return store.EnsureLoaded(mesh);
-        yield return store.EnsureLoaded(mesh);
-        onDone?.Invoke();
-    }
-
-    sealed class NpcModelStoreTestHost : MonoBehaviour { }
 }
