@@ -94,16 +94,27 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 string shaderName = source.shader != null ? source.shader.name : null;
                 if (!L2Ue2MaterialChain.CanUpgradeShader(shaderName))
                     continue;
-                if (_props == null || !_props.ContainsKey(name))
+                string propsPackage;
+                IReadOnlyDictionary<string, string> chainProps;
+                try
+                {
+                    propsPackage = L2Ue2MaterialApply.RequirePropsPackage(source, name);
+                    chainProps = L2TwoSidedMaterials.RequirePackageChainProps(propsPackage, name);
+                }
+                catch (Exception e) when (e is InvalidOperationException || e is InvalidDataException)
                 {
                     if (L2TwoSidedMaterials.TryResolve(name, out bool sided))
                         L2TwoSidedMaterials.Apply(source, sided, name);
+                    else if (_logged.Add("props:" + name))
+                        Debug.LogError("[Ue2Material] material " + name + " " + e.Message);
                     continue;
                 }
-                if (!_evalByName.TryGetValue(name, out L2Ue2MaterialChain.Eval eval))
+
+                string evalKey = propsPackage + "\0" + name;
+                if (!_evalByName.TryGetValue(evalKey, out L2Ue2MaterialChain.Eval eval))
                 {
-                    eval = L2Ue2MaterialChain.Evaluate(name, _props);
-                    _evalByName[name] = eval;
+                    eval = L2Ue2MaterialChain.Evaluate(propsPackage, name, chainProps);
+                    _evalByName[evalKey] = eval;
                 }
                 L2TwoSidedMaterials.Apply(source, eval.TwoSided, name);
                 // Ordinary imported URP foliage is a UE2 Shader chain too: its

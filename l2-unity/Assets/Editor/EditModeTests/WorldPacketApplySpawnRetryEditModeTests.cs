@@ -7,7 +7,7 @@ public sealed class WorldPacketApplySpawnRetryEditModeTests
     WorldPacketApply _apply;
 
     [SetUp]
-    public void SetUp() => _apply = new WorldPacketApply(null, null, null, null, null, null, null, null);
+    public void SetUp() => _apply = new WorldPacketApply(null, null, null, null, null, null, null, null, null);
 
     [Test]
     public void ScheduleNpcSpawnRetry_stops_after_max_attempts()

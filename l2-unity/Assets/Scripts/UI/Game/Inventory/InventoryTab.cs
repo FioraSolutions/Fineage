@@ -25,8 +25,13 @@ public partial class InventoryTab : L2Tab
         base.Initialize(chatWindowEle, tabContainer, tabHeader, initEmpty, isSwitchTab);
 
         _selectedSlot = -1;
-        L2InterludeScrollView.ApplyRightColumn(tabContainer.Q<ScrollView>("ScrollView"));
-        _contentContainer = tabContainer.Q<VisualElement>("Content");
+        // Merchant/dealer panels use a flat VisualElement host (no InventoryTab.uxml ScrollView).
+        ScrollView scroll = tabContainer != null ? tabContainer.Q<ScrollView>("ScrollView") : null;
+        if (scroll != null)
+            L2InterludeScrollView.ApplyRightColumn(scroll);
+        _contentContainer = tabContainer != null ? tabContainer.Q<VisualElement>("Content") : null;
+        if (_contentContainer == null)
+            _contentContainer = tabContainer;
         CreateEmptyInventory(initEmpty);
     }
 
