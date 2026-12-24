@@ -13,6 +13,8 @@ public sealed class LobbyRosterAssetPlan
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public readonly List<LobbyWaitClipPreloadEntry> LobbyWaitClipLoads =
         new List<LobbyWaitClipPreloadEntry>();
+    public readonly List<string> AnimatorControllerResourcePaths =
+        new List<string>();
 }
 
 public sealed class LobbyWaitClipPreloadEntry
@@ -44,6 +46,46 @@ public static class LobbyRosterEquipmentCollector
         NetPaperdoll.Legs,
         NetPaperdoll.Feet,
     };
+
+    public const string LobbyBasicAnimatorResourcesPath =
+        "Data/Animations/Animator/_Template/Lobby_Basic";
+
+    /// <summary>
+    /// Assets shared by most character-select pawns; safe to load while the player is still on the login screen.
+    /// </summary>
+    public static LobbyRosterAssetPlan BuildLoginScreenWarmupPlan()
+    {
+        var plan = new LobbyRosterAssetPlan();
+        ItemTable items = TablePacketServices.Items;
+        if (items == null)
+            return plan;
+
+        plan.AnimatorControllerResourcePaths.Add(LobbyBasicAnimatorResourcesPath);
+        var armorDedup = new HashSet<(int itemId, CharacterRaceAnimation race)>();
+        Array raceValues = Enum.GetValues(typeof(CharacterRaceAnimation));
+        for (int r = 0; r < raceValues.Length; r++)
+        {
+            var race = (CharacterRaceAnimation)raceValues.GetValue(r);
+            CollectDefaultNakedForEmptySlots(
+                plan,
+                armorDedup,
+                items,
+                new CharSelectInfoPackage { CharacterRaceAnimation = race },
+                race);
+            CollectLobbyWaitClipForHand(plan, items, race);
+        }
+
+        return plan;
+    }
+
+    static void CollectLobbyWaitClipForHand(
+        LobbyRosterAssetPlan plan,
+        ItemTable items,
+        CharacterRaceAnimation race)
+    {
+        var info = new CharSelectInfoPackage { CharacterRaceAnimation = race };
+        CollectLobbyWaitClip(plan, items, info, race);
+    }
 
     public static LobbyRosterAssetPlan Collect(IReadOnlyList<LobbyCharacter> roster)
     {

@@ -28,6 +28,7 @@ public partial class SceneLoader : MonoBehaviour
         if (_instance == null)
         {
             _instance = this;
+            LobbyRosterWorkHost.Bind(this);
             WorldEntryFailureDispatcher.PreSpawnFailure = ReportPreSpawnWorldEntryFailure;
             // Stay on Game.prefab — that root already has DontDestroyOnLoad.
             // Do not unparent into a second DDOL object (that leaked LoadingCamera).

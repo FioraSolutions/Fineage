@@ -53,6 +53,8 @@ public partial class GameManager : MonoBehaviour, IGameManager
             if (!LoginPresentationGate.HasStartupFailed)
             {
                 LoginPresentationGate.MarkAccountLobbyReady();
+                LobbyRosterLoginWarmup.BindCoroutineHost(this);
+                LobbyRosterLoginWarmup.TryStartOnAccountLobbyReady(this);
                 LoginPresentationGate.AllowPresentationAudio();
                 LoginPresentationGate.MarkWorldReady();
             }
@@ -63,7 +65,11 @@ public partial class GameManager : MonoBehaviour, IGameManager
         float frameBudget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
         yield return _tableInitializer.LoadAccountLobbyPhaseFramed(frameBudget);
         if (!LoginPresentationGate.HasStartupFailed)
+        {
             LoginPresentationGate.MarkAccountLobbyReady();
+            LobbyRosterLoginWarmup.BindCoroutineHost(this);
+            LobbyRosterLoginWarmup.TryStartOnAccountLobbyReady(this);
+        }
 
         yield return null;
 

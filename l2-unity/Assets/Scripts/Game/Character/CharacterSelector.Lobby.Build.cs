@@ -15,7 +15,7 @@ public partial class CharacterSelector
         _lobbyRosterBuild.Cancel();
         if (_lobbyRosterBuildCoroutine != null)
         {
-            StopCoroutine(_lobbyRosterBuildCoroutine);
+            LobbyRosterWorkHost.StopCoroutine(this, _lobbyRosterBuildCoroutine);
             _lobbyRosterBuildCoroutine = null;
         }
     }
@@ -161,6 +161,9 @@ public partial class CharacterSelector
 
             if (_lobbyRosterBuildCoroutine != null && _lobbyRosterBuild.IsCurrent(buildGeneration))
                 _lobbyRosterBuildCoroutine = null;
+
+            if (_lobbyRosterBuild.IsCurrent(buildGeneration))
+                LobbyCharSelectHallPresentation.TrySwitchToCharSelectHall();
         }
     }
 

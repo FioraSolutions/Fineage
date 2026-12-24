@@ -43,6 +43,12 @@ public partial class CharacterSelector : MonoBehaviour
     /// <summary>Spawned lobby pawns (Interlude / legacy select row).</summary>
     public IReadOnlyList<GameObject> CharacterPawns => _characterGameObjects;
 
+    /// <summary>True while a roster pass is building or waiting to start (hall camera should stay off).</summary>
+    public bool IsLobbyRosterPresentationPending() =>
+        _pendingLobbyRosterBuild
+        || _lobbyRosterBuildCoroutine != null
+        || _lobbyRosterBatchReveal != null;
+
 
     private static CharacterSelector _instance;
     [System.Obsolete("Use LoginPacketServices.Characters instead")]
@@ -69,8 +75,11 @@ public partial class CharacterSelector : MonoBehaviour
         if (!_pendingLobbyRosterBuild || !_lobbyRosterBuild.IsCurrent(_pendingLobbyRosterBuildGeneration))
             return;
         _pendingLobbyRosterBuild = false;
-        _lobbyRosterBuildCoroutine = StartCoroutine(
-            RunLobbyRosterBuildCoroutine(_pendingLobbyRosterBuildGeneration, _pendingLobbyRosterPreselectId));
+        IEnumerator routine = RunLobbyRosterBuildCoroutine(
+            _pendingLobbyRosterBuildGeneration,
+            _pendingLobbyRosterPreselectId);
+        if (LobbyRosterWorkHost.TryStartCoroutine(this, routine, out Coroutine started))
+            _lobbyRosterBuildCoroutine = started;
     }
 
     void OnDestroy()

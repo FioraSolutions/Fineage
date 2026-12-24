@@ -8,6 +8,7 @@ public partial class CharacterSelector
 {
     public void SetLobbyCharacters(IReadOnlyList<LobbyCharacter> characters, int preselectId)
     {
+        LobbyRosterLoginWarmup.YieldToRosterBuild();
         _lobbyMode = true;
         _lobbyCharacters = characters == null
             ? new List<LobbyCharacter>()
@@ -33,15 +34,22 @@ public partial class CharacterSelector
     void StartLobbyRosterBuildCoroutine(int buildGeneration, int preselectId)
     {
         _pendingLobbyRosterBuild = false;
-        if (!isActiveAndEnabled)
+        if (_lobbyRosterBuildCoroutine != null)
         {
-            _pendingLobbyRosterBuild = true;
-            _pendingLobbyRosterBuildGeneration = buildGeneration;
-            _pendingLobbyRosterPreselectId = preselectId;
+            LobbyRosterWorkHost.StopCoroutine(this, _lobbyRosterBuildCoroutine);
+            _lobbyRosterBuildCoroutine = null;
+        }
+
+        IEnumerator routine = RunLobbyRosterBuildCoroutine(buildGeneration, preselectId);
+        if (LobbyRosterWorkHost.TryStartCoroutine(this, routine, out Coroutine started))
+        {
+            _lobbyRosterBuildCoroutine = started;
             return;
         }
 
-        _lobbyRosterBuildCoroutine = StartCoroutine(RunLobbyRosterBuildCoroutine(buildGeneration, preselectId));
+        _pendingLobbyRosterBuild = true;
+        _pendingLobbyRosterBuildGeneration = buildGeneration;
+        _pendingLobbyRosterPreselectId = preselectId;
     }
 
     public void ClearLobbyVisuals()
