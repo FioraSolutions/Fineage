@@ -8,6 +8,7 @@ public sealed class ClientPresentationLightingEditModeTests
     [TearDown]
     public void TearDown()
     {
+        ClientPresentationLighting.ResetForTests();
         L2EnvWorldLut.ClearDistanceFogOverride();
         L2ActorPointLights.PushEmptyGlobals();
         LobbyAccountRenderSettings.Release();
@@ -68,16 +69,26 @@ public sealed class ClientPresentationLightingEditModeTests
         ClientPresentationLighting.EnterWorld();
         Assert.AreEqual(ClientPresentationLighting.Phase.World, ClientPresentationLighting.ActivePhase);
         Assert.IsTrue(ClientPresentationLighting.IsWorldPhaseActive);
-        Assert.IsFalse(ClientPresentationLighting.SuppressFrontEndLightingCleanup);
+        Assert.IsTrue(ClientPresentationLighting.SuppressFrontEndLightingCleanup);
+    }
+
+    [Test]
+    public void World_then_Login_restores_login_phase_and_fog()
+    {
+        ClientPresentationLighting.EnterWorld();
+        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login);
+        Assert.AreEqual(ClientPresentationLighting.Phase.Login, ClientPresentationLighting.ActivePhase);
+        Assert.Greater(Shader.GetGlobalFloat("_L2FogEnable"), 0.5f);
     }
 
     [Test]
     public void World_phase_skips_L2LoginVista_restore_stomp()
     {
+        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login);
         ClientPresentationLighting.EnterWorld();
-        RenderSettings.ambientMode = AmbientMode.Flat;
+        RenderSettings.ambientMode = AmbientMode.Trilight;
         L2LoginVista.Restore();
-        Assert.AreEqual(AmbientMode.Flat, RenderSettings.ambientMode);
+        Assert.AreEqual(AmbientMode.Trilight, RenderSettings.ambientMode);
     }
 
     [Test]

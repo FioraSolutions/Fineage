@@ -310,7 +310,10 @@ public static class L2LoginVista
         {
             if (_lobbyOutdoorDirectional == _sun)
                 _lobbyOutdoorDirectional = null;
-            Object.Destroy(_sun.gameObject);
+            if (Application.isPlaying)
+                Object.Destroy(_sun.gameObject);
+            else
+                Object.DestroyImmediate(_sun.gameObject);
         }
         else if (_sun != null)
         {

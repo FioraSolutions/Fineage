@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -31,6 +30,9 @@ public static class ClientPresentationLighting
     public static AmbientMode LastCastleAmbientModeForTests { get; private set; }
     public static float LastLoginFogEnableForTests { get; private set; }
     public static float LastLoginEnvWorldHoursForTests { get; private set; }
+
+    /// <summary>EditMode tests: <see cref="LeaveLoginAndCastle"/> no-ops in <see cref="Phase.World"/>.</summary>
+    public static void ResetForTests() => ActivePhase = Phase.None;
 #endif
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -60,6 +62,7 @@ public static class ClientPresentationLighting
 
     public static void ApplyLogin(Camera loginCamera)
     {
+        ActivePhase = Phase.Login;
         LobbyAccountRenderSettings.Release();
         L2EnvWorldLut.ClearDistanceFogOverride();
 
@@ -80,7 +83,6 @@ public static class ClientPresentationLighting
 #endif
 
         L2LoginVista.SetLobbyDirectionalSunEnabled(true);
-        ActivePhase = Phase.Login;
     }
 
     public static void ApplyCastle()
@@ -112,7 +114,7 @@ public static class ClientPresentationLighting
     {
         ActivePhase = Phase.World;
 
-        DayNightCycle[] cycles = Object.FindObjectsByType<DayNightCycle>(
+        DayNightCycle[] cycles = UnityEngine.Object.FindObjectsByType<DayNightCycle>(
             FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (int i = 0; i < cycles.Length; i++)
         {
@@ -125,7 +127,7 @@ public static class ClientPresentationLighting
                 cycle.InvalidateLightingCache();
                 cycle.ApplyLightingImmediate();
             }
-            catch (Exception e)
+            catch (System.Exception e)
             {
                 Debug.LogException(e);
             }
