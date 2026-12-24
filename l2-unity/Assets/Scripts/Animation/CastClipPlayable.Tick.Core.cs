@@ -98,13 +98,7 @@ public sealed partial class CastClipPlayable
             string stance = Animations.ResolveSkillRunStanceState(_objectId);
             IAnimationController controller = Animations.GetRegisteredController(_objectId);
             if (!string.IsNullOrEmpty(stance) && controller != null)
-            {
                 blendOut = SkillRunBlend.ResolveStanceExitSeconds(skillId, stance, controller);
-                if (!(_finalShot && EntityActionSkill.IsLocalPlayer(_objectId)))
-                {
-                    _owner?.CrossFadeInFixedTime(stance, blendOut);
-                }
-            }
         }
 
         // Decouple semantic phase completion from visual blend-out: start blend-out first (visual only),

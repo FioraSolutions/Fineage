@@ -4,6 +4,10 @@ public partial class PlayerOverriddenMagicAtk
 {
     override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
+        int objectId = animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        if (MagicCastMotionOwnership.CastGraphOwnsPhases(objectId))
+            return;
+
         if (_castData == null)
         {
             // Without castData still allow phase finish / idle so runner is not stuck forever.
