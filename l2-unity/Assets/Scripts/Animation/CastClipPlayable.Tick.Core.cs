@@ -102,7 +102,8 @@ public sealed partial class CastClipPlayable
         int skillId = EntityActionSkill.RequireCastData(_objectId, "CastClip.phaseDone").SkillId;
         IAnimationManager animations = Animations;
         PhaseToken completedToken = _phaseToken;
-        bool crossfadeBase = finalPhase && !(finishedShot && EntityActionSkill.IsLocalPlayer(_objectId));
+        // Remote stance crossfade is owned by CompleteSkillRunPresentation (#2291); local final shot uses SwitchToIdle.
+        bool crossfadeBase = finalPhase && EntityActionSkill.IsLocalPlayer(_objectId) && !finishedShot;
 
         if (!finalPhase)
             _heldSince = Now;

@@ -29,7 +29,6 @@ public sealed partial class CastClipPlayable
             return false;
         }
 
-        _heldSince = -1f;
         bool continuousHandoff = ShouldUseContinuousOverlayHandoff();
         PreemptActivePlaybackIfNeeded();
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
@@ -59,6 +58,7 @@ public sealed partial class CastClipPlayable
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
         int skillId = _castData.SkillId;
         BeginCastOverlayEntry(skillId, phaseStateName, continuousHandoff);
+        _heldSince = -1f;
         _active = true;
 
         if (Animations != null)
