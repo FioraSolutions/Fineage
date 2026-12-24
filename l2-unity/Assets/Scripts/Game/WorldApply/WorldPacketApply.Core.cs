@@ -34,6 +34,9 @@ public sealed partial class WorldPacketApply
             return;
 
         int objectId = npcInfo.Identity.Id;
+        if (GameWorld.GetEntityNoLockSync(objectId) == null && GameWorld.IsNpcSpawnPending(objectId))
+            return;
+
         Entity entity = GameWorld.GetEntityNoLockSync(objectId);
         if (entity != null && NpcBodyLeftPacket(entity, npcInfo))
         {
@@ -83,9 +86,8 @@ public sealed partial class WorldPacketApply
                 return;
             }
 
-            _spawnAttempts.Remove(objectId);
-            _npcSpawnRetryCancelled.Remove(objectId);
-            _gameEvents?.Publish(new EntitySpawnedEvent(objectId));
+            if (GameWorld.GetEntityNoLockSync(objectId) != null)
+                CompleteAsyncNpcSpawn(objectId);
         }
         else
             GameWorld.UpdateNpc(entity, npcInfo);

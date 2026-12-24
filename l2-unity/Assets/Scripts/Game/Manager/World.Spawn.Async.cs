@@ -117,6 +117,9 @@ public partial class World
                     yield break;
                 }
 
+                if (GetEntityNoLockSync(objectId) != null)
+                    _worldApply?.CompleteAsyncNpcSpawn(objectId);
+
                 yield break;
             }
         }

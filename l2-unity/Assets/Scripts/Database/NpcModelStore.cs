@@ -102,9 +102,8 @@ public sealed class NpcModelStore
         _inflight.Remove(mesh);
 
         GameObject prefab = request.asset as GameObject;
-        if (!NpcPrefabResources.LooksLikeNpcPrefab(prefab)
-            && NpcPrefabIndex.TryGetResourcesPath(mesh, out string path))
-            prefab = NpcPrefabResources.LoadGameObject(path);
+        if (!NpcPrefabResources.LooksLikeNpcPrefab(prefab))
+            prefab = null;
 
         if (prefab == null)
         {

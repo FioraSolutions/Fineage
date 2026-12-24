@@ -148,17 +148,28 @@ def iter_prefabs_under(folder_rel: str) -> list[str]:
 def best_in_folder(folder_rel: str, asset: str) -> tuple[str | None, bool]:
     best_path: str | None = None
     best_score = -1
+    colliding_path: str | None = None
+    colliding_score = -1
     npc_direct = os.path.join(RES, folder_rel, asset + NPC_PREFAB_SUFFIX + ".prefab")
     if os.path.isfile(npc_direct):
         sc = score_prefab_file(npc_direct, asset)
-        if sc >= 0 and not prefab_has_model_collision(npc_direct):
-            return folder_rel + "/" + asset + NPC_PREFAB_SUFFIX, False
+        if sc >= 0:
+            path = folder_rel + "/" + asset + NPC_PREFAB_SUFFIX
+            if prefab_has_model_collision(npc_direct):
+                if sc > colliding_score:
+                    colliding_score = sc
+                    colliding_path = path
+            else:
+                return path, False
     for abs_path in iter_prefabs_under(folder_rel):
         sc = score_prefab_file(abs_path, asset)
         if sc < 0:
             continue
         resources_path = resources_rel_from_abs(abs_path)
         if prefab_has_model_collision(abs_path):
+            if sc > colliding_score:
+                colliding_score = sc
+                colliding_path = resources_path
             continue
         if sc <= best_score:
             continue
@@ -169,8 +180,16 @@ def best_in_folder(folder_rel: str, asset: str) -> tuple[str | None, bool]:
     direct = os.path.join(RES, folder_rel, asset + ".prefab")
     if os.path.isfile(direct):
         sc = score_prefab_file(direct, asset)
-        if sc >= 0 and not prefab_has_model_collision(direct):
-            return folder_rel + "/" + asset, False
+        if sc >= 0:
+            resources_path = folder_rel + "/" + asset
+            if prefab_has_model_collision(direct):
+                if sc > colliding_score:
+                    colliding_score = sc
+                    colliding_path = resources_path
+            else:
+                return resources_path, False
+    if colliding_path is not None:
+        return colliding_path, True
     return None, False
 
 

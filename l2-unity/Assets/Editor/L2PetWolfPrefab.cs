@@ -8,7 +8,7 @@ using UnityEngine;
 public static class L2PetWolfPrefab
 {
     const string FbxPath = "Assets/Resources/Data/Animations/LineageMonsters/pet_wolf_a_m00/pet_wolf_a_m00.fbx";
-    const string PrefabPath = "Assets/Resources/Data/Animations/LineageMonsters/pet_wolf_a_m00/pet_wolf_a_m00.prefab";
+    const string PrefabPath = "Assets/Resources/Data/Animations/LineageMonsters/pet_wolf_a_m00/pet_wolf_a_m00_npc.prefab";
     const string MaterialPath = "Assets/Resources/Data/SysTextures/LineageMonstersTex/Materials/wolf_t00.mat";
     const string WaitClipPath = "Assets/Resources/Data/Animations/LineageMonsters/pet_wolf_a_m00/pet_wolf_a_m00.ao_Wait.anim";
 

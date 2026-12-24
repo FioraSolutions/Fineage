@@ -3,18 +3,21 @@ using System.Collections.Generic;
 public sealed partial class WorldPacketApply
 {
     readonly HashSet<int> _npcAsyncRetryQueued = new HashSet<int>();
-    readonly HashSet<int> _npcSpawnRetryCancelled = new HashSet<int>();
+
+    public void CompleteAsyncNpcSpawn(int objectId)
+    {
+        _spawnAttempts.Remove(objectId);
+        _gameEvents?.Publish(new EntitySpawnedEvent(objectId));
+    }
 
     public void CancelNpcSpawnRetry(int objectId)
     {
-        _npcSpawnRetryCancelled.Add(objectId);
         _npcAsyncRetryQueued.Remove(objectId);
         _spawnAttempts.Remove(objectId);
     }
 
     public void CancelAllNpcSpawnRetries()
     {
-        _npcSpawnRetryCancelled.Clear();
         _npcAsyncRetryQueued.Clear();
         _spawnAttempts.Clear();
     }
@@ -25,8 +28,6 @@ public sealed partial class WorldPacketApply
             return;
 
         int objectId = request.Identity.Id;
-        if (_npcSpawnRetryCancelled.Contains(objectId))
-            return;
 
         string mesh = string.IsNullOrEmpty(request.ResolvedMesh)
             ? request.Npcgrp?.Mesh
@@ -57,8 +58,7 @@ public sealed partial class WorldPacketApply
         };
         QueueWorldNextFrame(apply =>
         {
-            _npcAsyncRetryQueued.Remove(objectId);
-            if (_npcSpawnRetryCancelled.Contains(objectId))
+            if (!_npcAsyncRetryQueued.Remove(objectId))
                 return;
             apply.UpdateNpc(npcInfo);
         });
