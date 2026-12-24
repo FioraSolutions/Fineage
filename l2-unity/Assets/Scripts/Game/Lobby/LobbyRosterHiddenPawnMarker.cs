@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 /// <summary>
 /// Keeps a lobby roster pawn visually hidden during async batch build and prepares wait-pose before reveal.
@@ -74,7 +76,15 @@ public sealed class LobbyRosterHiddenPawnMarker : MonoBehaviour
     public void Reveal()
     {
         _hiddenActive = false;
-        PrepareRevealPose();
+        try
+        {
+            PrepareRevealPose();
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
+        }
+
         Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
         for (int i = 0; i < renderers.Length; i++)
         {

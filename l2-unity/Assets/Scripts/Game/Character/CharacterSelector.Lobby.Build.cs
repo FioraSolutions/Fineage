@@ -29,17 +29,20 @@ public partial class CharacterSelector
             _lobbyRosterBatchReveal = null;
     }
 
-    void ClearLobbyRosterSlotAfterHiddenDiscard(int slotIndex)
+    void ClearLobbyRosterSlotAfterHiddenDiscard(int slotIndex, GameObject pawn)
     {
-        if (_characterGameObjects != null
-            && slotIndex >= 0
-            && slotIndex < _characterGameObjects.Count)
+        if (_characterGameObjects == null
+            || slotIndex < 0
+            || slotIndex >= _characterGameObjects.Count)
         {
-            _characterGameObjects[slotIndex] = null;
+            return;
         }
 
+        if (pawn != null && _characterGameObjects[slotIndex] != pawn)
+            return;
+
+        _characterGameObjects[slotIndex] = null;
         if (_lobbySlotFingerprints != null
-            && slotIndex >= 0
             && slotIndex < _lobbySlotFingerprints.Count)
         {
             _lobbySlotFingerprints[slotIndex] = 0;

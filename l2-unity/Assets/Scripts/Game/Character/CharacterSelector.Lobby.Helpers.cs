@@ -81,7 +81,7 @@ public partial class CharacterSelector
         catch (Exception ex)
         {
             if (pawnObject != null)
-                Object.Destroy(pawnObject);
+                Destroy(pawnObject);
             Debug.LogException(ex);
             batchReveal?.MarkSlotFailed(index, ex);
             _characterGameObjects[index] = null;

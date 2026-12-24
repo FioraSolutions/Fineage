@@ -7,7 +7,8 @@ using Object = UnityEngine.Object;
 
 public sealed class LobbyPawnSkillPreloadEditModeTests
 {
-    const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Static;
+    const BindingFlags HiddenStatic = BindingFlags.NonPublic | BindingFlags.Static;
+    const BindingFlags ClipInstance = BindingFlags.NonPublic | BindingFlags.Instance;
 
     [SetUp]
     public void SetUp()
@@ -119,10 +120,10 @@ public sealed class LobbyPawnSkillPreloadEditModeTests
 
     static void ClearLoadedClipsInCache(string cacheFieldName)
     {
-        FieldInfo cacheField = typeof(SkillAnimationDatabase).GetField(cacheFieldName, Hidden);
+        FieldInfo cacheField = typeof(SkillAnimationDatabase).GetField(cacheFieldName, HiddenStatic);
         Assert.IsNotNull(cacheField, "cache field " + cacheFieldName);
         var cache = (Dictionary<string, SkillAnimationDatabase.SkillClips>)cacheField.GetValue(null);
-        FieldInfo clipField = typeof(SkillAnimationDatabase.SkillClips).GetField("_clip", Hidden);
+        FieldInfo clipField = typeof(SkillAnimationDatabase.SkillClips).GetField("_clip", ClipInstance);
         Assert.IsNotNull(clipField, "SkillClips._clip");
         foreach (KeyValuePair<string, SkillAnimationDatabase.SkillClips> pair in cache)
             clipField.SetValue(pair.Value, null);
@@ -130,7 +131,7 @@ public sealed class LobbyPawnSkillPreloadEditModeTests
 
     static int CountLoadedClips(string cacheFieldName)
     {
-        FieldInfo field = typeof(SkillAnimationDatabase).GetField(cacheFieldName, Hidden);
+        FieldInfo field = typeof(SkillAnimationDatabase).GetField(cacheFieldName, HiddenStatic);
         Assert.IsNotNull(field, "cache field " + cacheFieldName);
         var cache = (Dictionary<string, SkillAnimationDatabase.SkillClips>)field.GetValue(null);
         int loaded = 0;

@@ -176,8 +176,25 @@ public partial class ModelTable : AbstractCache
             for (int i = inFlight.Count - 1; i >= 0; i--)
             {
                 TrackedResourceLoad tracked = inFlight[i];
-                ResourceRequest request = tracked?.Request;
-                if (request == null || !request.isDone)
+                if (tracked?.Entry == null)
+                {
+                    inFlight.RemoveAt(i);
+                    continue;
+                }
+
+                ResourceRequest request = tracked.Request;
+                if (request == null)
+                {
+                    if (!AdvanceTrackedLoadPath(tracked))
+                    {
+                        Debug.LogWarning("[ModelTable] lobby preload missed: " + tracked.Entry.Key);
+                        inFlight.RemoveAt(i);
+                    }
+
+                    continue;
+                }
+
+                if (!request.isDone)
                     continue;
 
                 if (request.asset != null)
@@ -187,18 +204,11 @@ public partial class ModelTable : AbstractCache
                     continue;
                 }
 
-                int nextPath = tracked.PathIndex + 1;
-                if (nextPath < tracked.Entry.Paths.Count)
+                if (!AdvanceTrackedLoadPath(tracked))
                 {
-                    tracked.PathIndex = nextPath;
-                    tracked.Request = StartResourceLoadAt(
-                        tracked.Entry.LoadKind,
-                        tracked.Entry.Paths[nextPath]);
-                    continue;
+                    Debug.LogWarning("[ModelTable] lobby preload missed: " + tracked.Entry.Key);
+                    inFlight.RemoveAt(i);
                 }
-
-                Debug.LogWarning("[ModelTable] lobby preload missed: " + tracked.Entry.Key);
-                inFlight.RemoveAt(i);
             }
 
             if (inFlight.Count == 0)
@@ -215,12 +225,11 @@ public partial class ModelTable : AbstractCache
                 }
             }
 
-            if (!waitForAsync)
+            if (!waitForAsync && frameBudget.Elapsed.TotalMilliseconds < maxMillisecondsPerFrame)
                 continue;
 
-            if (frameBudget.Elapsed.TotalMilliseconds >= maxMillisecondsPerFrame)
-                frameBudget.Restart();
             yield return null;
+            frameBudget.Restart();
         }
     }
 
@@ -229,6 +238,25 @@ public partial class ModelTable : AbstractCache
         public LobbyRosterPreloadScheduler.ResourceLoadEntry Entry;
         public int PathIndex;
         public ResourceRequest Request;
+    }
+
+    static bool AdvanceTrackedLoadPath(TrackedResourceLoad tracked)
+    {
+        if (tracked?.Entry?.Paths == null)
+            return false;
+
+        int nextPath = tracked.PathIndex + 1;
+        while (nextPath < tracked.Entry.Paths.Count)
+        {
+            tracked.PathIndex = nextPath;
+            tracked.Request = StartResourceLoadAt(tracked.Entry.LoadKind, tracked.Entry.Paths[nextPath]);
+            if (tracked.Request != null)
+                return true;
+            nextPath++;
+        }
+
+        tracked.Request = null;
+        return false;
     }
 
     static TrackedResourceLoad BeginTrackedLoad(LobbyRosterPreloadScheduler.ResourceLoadEntry entry)
