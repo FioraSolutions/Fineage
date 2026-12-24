@@ -196,6 +196,7 @@ public sealed class LoginForestPresenter : MonoBehaviour
     {
         if (_savedCulling)
             return;
+        LobbyPresentation.EnsureCameraSeesSkillEffect(cam);
         _savedCullingMask = cam.cullingMask;
         _savedClearFlags = cam.clearFlags;
         _savedBg = cam.backgroundColor;
@@ -229,6 +230,7 @@ public sealed class LoginForestPresenter : MonoBehaviour
         if (_camera == null || !_savedCulling)
             return;
         _camera.cullingMask = _savedCullingMask;
+        LobbyPresentation.EnsureCameraSeesSkillEffect(_camera);
         _camera.clearFlags = _savedClearFlags;
         _camera.backgroundColor = _savedBg;
         _camera.fieldOfView = _savedFov;
