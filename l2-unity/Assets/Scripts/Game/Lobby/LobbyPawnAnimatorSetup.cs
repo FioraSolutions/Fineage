@@ -7,10 +7,10 @@ using UnityEngine;
 public static class LobbyPawnAnimatorSetup
 {
     const string LobbyBasicResourcesPath = "Data/Animations/Animator/_Template/Lobby_Basic";
-    const string PlayerBasicResourcesPath = "Data/Animations/Animator/_Template/Player_Basic";
 
     static RuntimeAnimatorController s_lobbyBaseController;
     static readonly Dictionary<LobbyOverrideKey, AnimatorOverrideController> s_sharedOverrides = new();
+    static readonly HashSet<int> s_sharedOverrideInstanceIds = new();
 
     readonly struct LobbyOverrideKey
     {
@@ -24,10 +24,17 @@ public static class LobbyPawnAnimatorSetup
         public string WeaponSuffix { get; }
     }
 
+    public static bool IsSharedAnimatorController(RuntimeAnimatorController controller)
+    {
+        if (controller == null)
+            return false;
+        return s_sharedOverrideInstanceIds.Contains(controller.GetInstanceID());
+    }
+
     public static void PrepareInactivePawn(
         GameObject pawnRoot,
         CharacterRaceAnimation race,
-        string weaponSuffix)
+        string weaponToken)
     {
         if (!LobbyPawnAnimationPolicy.IsLobbyPresentationPawn(pawnRoot))
             return;
@@ -39,43 +46,44 @@ public static class LobbyPawnAnimatorSetup
                 "[LobbyMotion] pawn '" + pawnRoot.name + "' has no Animator — lobby wait pose cannot be bound.");
         }
 
-        string cacheWeapon = string.IsNullOrEmpty(weaponSuffix) ? "hand" : weaponSuffix;
+        string cacheWeapon = string.IsNullOrEmpty(weaponToken) ? "hand" : weaponToken;
         var key = new LobbyOverrideKey(race, cacheWeapon);
-        if (!s_sharedOverrides.TryGetValue(key, out AnimatorOverrideController shared))
+        if (!s_sharedOverrides.TryGetValue(key, out AnimatorOverrideController shared) || shared == null)
         {
-            shared = BuildSharedOverride(key.Race, key.WeaponSuffix);
+            shared = BuildSharedOverride(key.Race, cacheWeapon);
             s_sharedOverrides[key] = shared;
+            s_sharedOverrideInstanceIds.Add(shared.GetInstanceID());
         }
 
         animator.runtimeAnimatorController = shared;
     }
 
-    static AnimatorOverrideController BuildSharedOverride(CharacterRaceAnimation race, string weaponSuffix)
+    static AnimatorOverrideController BuildSharedOverride(CharacterRaceAnimation race, string weaponToken)
     {
         RuntimeAnimatorController baseController = EnsureLobbyBaseController();
         string raceName = race.ToString();
         var built = new AnimatorOverrideController(baseController) { name = raceName };
 
-        AnimationClip waitClip = LobbyPlayerWaitClipResolver.Load(race, weaponSuffix);
+        AnimationClip waitClip = LobbyPlayerWaitClipResolver.Load(race, weaponToken);
         if (waitClip == null)
         {
             throw new System.InvalidOperationException(
                 LobbyPlayerWaitClipResolver.LogTag + " lobby pawn could not load wait clip race=" + raceName
-                + " weaponSuffix=" + weaponSuffix);
+                + " weaponToken=" + weaponToken);
         }
 
-        BindWaitLocomotionClip(built, waitClip, weaponSuffix);
+        BindWaitLocomotionClip(built, waitClip, weaponToken);
         AnimatorOverrideControllerRuntime.MaterializeOnMainThread(built);
         return built;
     }
 
-    static void BindWaitLocomotionClip(
+    internal static void BindWaitLocomotionClip(
         AnimatorOverrideController target,
         AnimationClip waitClip,
-        string weaponSuffix)
+        string weaponToken)
     {
         string wantedState = PlayerLocomotionPose.Resolve(
-            string.IsNullOrEmpty(weaponSuffix) ? "hand" : weaponSuffix,
+            string.IsNullOrEmpty(weaponToken) ? "hand" : weaponToken,
             PlayerLocomotionPose.WaitFamily);
         var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(target.overridesCount);
         target.GetOverrides(overrides);
@@ -95,7 +103,8 @@ public static class LobbyPawnAnimatorSetup
         {
             throw new System.InvalidOperationException(
                 LobbyPlayerWaitClipResolver.LogTag
-                + " lobby override template has no wait slot for state=" + wantedState);
+                + " lobby override template has no wait slot for state=" + wantedState
+                + " (template clip names must include placeholders named wait_hand, wait_1HS, …)");
         }
     }
 
@@ -103,9 +112,11 @@ public static class LobbyPawnAnimatorSetup
     {
         if (string.IsNullOrEmpty(templateClipName) || string.IsNullOrEmpty(wantedAnimatorState))
             return false;
+        if (string.Equals(templateClipName, wantedAnimatorState, System.StringComparison.OrdinalIgnoreCase))
+            return true;
         if (LocomotionGait.SameLocomotionTake(templateClipName, wantedAnimatorState))
             return true;
-        return templateClipName.IndexOf(wantedAnimatorState, System.StringComparison.OrdinalIgnoreCase) >= 0;
+        return false;
     }
 
     static RuntimeAnimatorController EnsureLobbyBaseController()
@@ -115,23 +126,11 @@ public static class LobbyPawnAnimatorSetup
 
         s_lobbyBaseController = Resources.Load<RuntimeAnimatorController>(LobbyBasicResourcesPath);
         if (s_lobbyBaseController == null)
-            s_lobbyBaseController = Resources.Load<RuntimeAnimatorController>(PlayerBasicResourcesPath);
-        if (s_lobbyBaseController == null)
         {
             throw new System.InvalidOperationException(
-                "[LobbyMotion] missing lobby animator template Resources/" + LobbyBasicResourcesPath
-                + " and Resources/" + PlayerBasicResourcesPath);
+                "[LobbyMotion] missing lobby animator template Resources/" + LobbyBasicResourcesPath);
         }
 
         return s_lobbyBaseController;
-    }
-
-    /// <summary>EditMode tests only — clears cached shared lobby overrides.</summary>
-    public static void ClearSharedOverridesForTests()
-    {
-        foreach (KeyValuePair<LobbyOverrideKey, AnimatorOverrideController> pair in s_sharedOverrides)
-            AnimatorOverrideControllerRuntime.DestroyRuntimeObject(pair.Value);
-        s_sharedOverrides.Clear();
-        s_lobbyBaseController = null;
     }
 }

@@ -75,8 +75,7 @@ public static class LobbyRosterEquipmentCollector
         CharacterRaceAnimation race)
     {
         string weaponSuffix = ResolveLobbyWeaponSuffix(items, info?.Appreance);
-        if (LobbyPlayerWaitClipResolver.TryGetResourcesPath(race, weaponSuffix, out string path))
-            plan.LobbyWaitClipResourcePaths.Add(path);
+        LobbyPlayerWaitClipResolver.CollectResourcesPaths(race, weaponSuffix, plan.LobbyWaitClipResourcePaths);
     }
 
     static string ResolveLobbyWeaponSuffix(ItemTable items, PlayerAppearance appearance)

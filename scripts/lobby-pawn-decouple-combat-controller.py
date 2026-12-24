@@ -118,11 +118,37 @@ def wire_users(index: dict[str, tuple[str, str, str]]) -> None:
         wire_user_prefab(path, index)
 
 
+def verify(index: dict[str, tuple[str, str, str]]) -> int:
+    """Non-Unity audit: pawns must not reference combat overrides; User/Player nests must."""
+    combat_guids = set(OVERRIDE_GUID.values())
+    errors: list[str] = []
+    for pawn in ANIM_ROOT.rglob("Pawn_*.prefab"):
+        text = pawn.read_text()
+        for g in combat_guids:
+            if g in text:
+                errors.append(f"{pawn.relative_to(ANIM_ROOT)} still references combat override guid {g}")
+    override_set = set(OVERRIDE_GUID.values())
+    for path in sorted(ANIM_ROOT.rglob("User_*.prefab")):
+        text = path.read_text()
+        wired = any(g in text for g in override_set)
+        if not wired:
+            errors.append(f"{path.relative_to(ANIM_ROOT)} missing nested combat override assignment")
+    if errors:
+        for line in errors:
+            print("VERIFY FAIL:", line, file=sys.stderr)
+        return 1
+    print(
+        "verify OK: Pawn_* prefabs omit combat overrides; User_* prefabs wire nested overrides "
+        "(Player_* combat wiring is asserted in LobbyPawnLightweightAnimatorEditModeTests via GetDependencies)"
+    )
+    return 0
+
+
 def main() -> int:
     index = strip_sources()
     strip_pawn_overrides()
     wire_users(index)
-    return 0
+    return verify(index)
 
 
 if __name__ == "__main__":

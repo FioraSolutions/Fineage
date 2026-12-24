@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -13,6 +14,42 @@ public static class LobbyPlayerWaitClipResolver
         out string resourcesPathWithoutExtension)
     {
         resourcesPathWithoutExtension = null;
+        if (TryResolvePrimaryPath(race, weaponSuffix, out resourcesPathWithoutExtension, out bool usedCatalogFallback))
+        {
+            if (usedCatalogFallback)
+            {
+                Debug.LogWarning(
+                    LogTag + " AnimTween miss for race=" + race
+                    + " weaponSuffix=" + (weaponSuffix ?? "(null)")
+                    + " — fell back to catalog wait_hand Resources path " + resourcesPathWithoutExtension);
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public static void CollectResourcesPaths(
+        CharacterRaceAnimation race,
+        string weaponSuffix,
+        ICollection<string> paths)
+    {
+        if (paths == null)
+            return;
+        if (TryGetResourcesPath(race, weaponSuffix, out string primary))
+            paths.Add(primary);
+        TryAddAlternateStemPath(race, primary, paths);
+    }
+
+    static bool TryResolvePrimaryPath(
+        CharacterRaceAnimation race,
+        string weaponSuffix,
+        out string resourcesPathWithoutExtension,
+        out bool usedCatalogFallback)
+    {
+        resourcesPathWithoutExtension = null;
+        usedCatalogFallback = false;
         string raceName = race.ToString();
         SkillAnimationDatabase.RaceClipProfile profile = SkillAnimationDatabase.ResolveRaceProfile(raceName);
         if (profile == null)
@@ -41,6 +78,7 @@ public static class LobbyPlayerWaitClipResolver
             && !string.IsNullOrEmpty(row.WaitHandClipResources))
         {
             resourcesPathWithoutExtension = row.WaitHandClipResources;
+            usedCatalogFallback = effectiveWeapon != null;
             return true;
         }
 
@@ -50,6 +88,24 @@ public static class LobbyPlayerWaitClipResolver
             + " meshAnim=" + meshAnim
             + " expected under Resources/" + profile.Folder);
         return false;
+    }
+
+    static void TryAddAlternateStemPath(
+        CharacterRaceAnimation race,
+        string primaryPath,
+        ICollection<string> paths)
+    {
+        if (string.IsNullOrEmpty(primaryPath))
+            return;
+        SkillAnimationDatabase.RaceClipProfile profile =
+            SkillAnimationDatabase.ResolveRaceProfile(race.ToString());
+        if (profile == null || string.IsNullOrEmpty(profile.AlternateMeshStem))
+            return;
+        if (!primaryPath.Contains(profile.MeshStem))
+            return;
+        string alternate = primaryPath.Replace(profile.MeshStem, profile.AlternateMeshStem);
+        if (!string.Equals(alternate, primaryPath, System.StringComparison.Ordinal))
+            paths.Add(alternate);
     }
 
     public static AnimationClip Load(CharacterRaceAnimation race, string weaponSuffix)
@@ -84,9 +140,4 @@ public static class LobbyPlayerWaitClipResolver
             return null;
         return weaponSuffix.Trim().ToLowerInvariant();
     }
-
-    public static readonly string[] LobbyWeaponTokensForTests =
-    {
-        "hand", "1hs", "2hs", "bow", "dual", "pole", "fist",
-    };
 }

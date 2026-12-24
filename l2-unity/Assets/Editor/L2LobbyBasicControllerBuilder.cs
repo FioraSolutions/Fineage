@@ -7,14 +7,13 @@ using UnityEditor.Animations;
 using UnityEngine;
 
 /// <summary>
-/// Generates <c>Lobby_Basic.controller</c> with only player wait locomotion states (no combat clips).
+/// Regenerates <c>Lobby_Basic.controller</c> and named wait placeholder clips (repo script also writes YAML).
 /// CLI: Unity -batchmode -nographics -quit -projectPath l2-unity -executeMethod L2LobbyBasicControllerBuilder.RunCli
 /// </summary>
 public static class L2LobbyBasicControllerBuilder
 {
-    const string SourceControllerPath = "Assets/Resources/Data/Animations/Animator/_Template/Player_Basic.controller";
     const string TargetControllerPath = "Assets/Resources/Data/Animations/Animator/_Template/Lobby_Basic.controller";
-    const string PlaceholderClipPath = "Assets/Resources/Data/Animations/Animator/_Template/Player_Basic.ao_social01_placeholder.anim";
+    const string PlaceholderDir = "Assets/Resources/Data/Animations/Animator/_Template/Lobby/WaitPlaceholders/";
 
     static readonly string[] WaitStateNames =
     {
@@ -45,42 +44,43 @@ public static class L2LobbyBasicControllerBuilder
 
     public static string Run()
     {
-        var source = AssetDatabase.LoadAssetAtPath<AnimatorController>(SourceControllerPath);
-        if (source == null)
-            throw new InvalidOperationException("missing " + SourceControllerPath);
-        AnimationClip placeholder = AssetDatabase.LoadAssetAtPath<AnimationClip>(PlaceholderClipPath);
-        if (placeholder == null)
-            throw new InvalidOperationException("missing " + PlaceholderClipPath);
-
-        AnimatorController target = AssetDatabase.LoadAssetAtPath<AnimatorController>(TargetControllerPath);
-        if (target == null)
+        var clips = new Dictionary<string, AnimationClip>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < WaitStateNames.Length; i++)
         {
-            if (!AssetDatabase.CopyAsset(SourceControllerPath, TargetControllerPath))
-                throw new InvalidOperationException("could not create " + TargetControllerPath);
-            target = AssetDatabase.LoadAssetAtPath<AnimatorController>(TargetControllerPath);
+            string state = WaitStateNames[i];
+            string path = PlaceholderDir + "Lobby_Basic." + state + ".anim";
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (clip == null)
+                throw new InvalidOperationException("missing placeholder clip " + path);
+            if (!string.Equals(clip.name, state, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    "placeholder clip name mismatch path=" + path + " clip.name=" + clip.name + " expected=" + state);
+            clips[state] = clip;
         }
 
-        if (target == null)
+        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(TargetControllerPath);
+        if (controller == null)
             throw new InvalidOperationException("missing " + TargetControllerPath);
 
-        target.name = "Lobby_Basic";
-        var kept = new HashSet<string>(WaitStateNames, StringComparer.Ordinal);
-        ChildAnimatorState[] states = target.layers[0].stateMachine.states;
+        ChildAnimatorState[] states = controller.layers[0].stateMachine.states;
+        var keep = new HashSet<string>(WaitStateNames, StringComparer.Ordinal);
         for (int i = states.Length - 1; i >= 0; i--)
         {
             string name = states[i].state.name;
-            if (kept.Contains(name))
+            if (!keep.Contains(name))
             {
-                states[i].state.motion = placeholder;
+                controller.layers[0].stateMachine.RemoveState(states[i].state);
                 continue;
             }
 
-            target.layers[0].stateMachine.RemoveState(states[i].state);
+            if (!clips.TryGetValue(name, out AnimationClip clip))
+                throw new InvalidOperationException("Lobby_Basic state missing placeholder clip " + name);
+            states[i].state.motion = clip;
         }
 
-        EditorUtility.SetDirty(target);
+        EditorUtility.SetDirty(controller);
         AssetDatabase.SaveAssets();
-        return "Lobby_Basic retains wait states: " + string.Join(", ", WaitStateNames);
+        return "Lobby_Basic wired to named wait placeholders: " + string.Join(", ", WaitStateNames);
     }
 }
 #endif

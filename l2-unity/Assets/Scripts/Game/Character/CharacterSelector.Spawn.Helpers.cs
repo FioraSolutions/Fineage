@@ -30,9 +30,8 @@ public partial class CharacterSelector
         }
 
         pawnObject.GetComponent<SelectableCharacterEntity>().CharacterInfoInterlude = info;
-        pawnObject.GetComponent<SelectableCharacterEntity>().WeaponAnim = LineageWarriorBodyWeapon.Token(_characters[id].CharacterRaceAnimation.ToString(), pawnObject.GetComponent<UserGear>(), pawnObject.GetComponent<UserGear>().WeaponAnim);
         string name = info.Name;
-        creator.PlacePawn(pawnObject, _pawnData[id], name, _container);
+        creator.PlacePawn(pawnObject, _pawnData[id], info.CharacterRaceAnimation, name, _container);
         _characterGameObjects.Add(pawnObject);
         // LobbyFlowLog.Info("lobby pawn spawned slot=" + id + " name=" + name);
     }
@@ -53,8 +52,12 @@ public partial class CharacterSelector
             return;
         GameObject pawnObject = creator.CreatePawn(_characters[id].CharacterRaceAnimation, _characters[id].PlayerAppearance);
         pawnObject.GetComponent<SelectableCharacterEntity>().CharacterInfo = _characters[id];
-        pawnObject.GetComponent<SelectableCharacterEntity>().WeaponAnim = LineageWarriorBodyWeapon.Token(_characters[id].CharacterRaceAnimation.ToString(), pawnObject.GetComponent<UserGear>(), pawnObject.GetComponent<UserGear>().WeaponAnim);
-        creator.PlacePawn(pawnObject, _pawnData[id], _characters[id].Name, _container);
+        creator.PlacePawn(
+            pawnObject,
+            _pawnData[id],
+            _characters[id].CharacterRaceAnimation,
+            _characters[id].Name,
+            _container);
         _characterGameObjects.Add(pawnObject);
     }
 }

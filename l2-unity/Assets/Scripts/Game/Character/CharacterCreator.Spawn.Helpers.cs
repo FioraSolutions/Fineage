@@ -13,7 +13,7 @@ public partial class CharacterCreator
             pawnObject = FallbackPawn();
         }
 
-        PlacePawn(pawnObject, pawnData, "Pawn" + id, _pawnContainer);
+        PlacePawn(pawnObject, pawnData, pawnData.RaceId, "Pawn" + id, _pawnContainer);
     }
 
     public CharacterRaceAnimation GetRaceAnimator(int id) {
