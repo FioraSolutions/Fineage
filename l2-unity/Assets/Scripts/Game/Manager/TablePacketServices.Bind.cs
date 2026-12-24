@@ -28,7 +28,10 @@ public static partial class TablePacketServices
         KeyImageTable keyImages = null)
     {
         if (items != null)
+        {
             _items = items;
+            _itemsEditModeOverride = false;
+        }
         if (itemNames != null)
             _itemNames = itemNames;
         if (armorGrps != null)
@@ -75,10 +78,46 @@ public static partial class TablePacketServices
             _keyImages = keyImages;
     }
 
+    /// <summary>EditMode: override <see cref="Items"/> for tests (including null).</summary>
+    public static void OverrideItemsForEditModeTests(ItemTable items)
+    {
+        _items = items;
+        _itemsEditModeOverride = true;
+    }
+
+    /// <summary>EditMode: clear test override and restore injected binding (legacy fallback when null).</summary>
+    public static void RestoreItemsForEditModeTests(ItemTable previous)
+    {
+        _items = previous;
+        _itemsEditModeOverride = false;
+    }
+
     /// <summary>EditMode: restore <see cref="Models"/> after a test override (including null).</summary>
     public static void RestoreModelsBinding(ModelTable previous)
     {
         _models = previous;
     }
+
+#if UNITY_EDITOR
+    /// <summary>EditMode harness: read bindings without <see cref="NpcgrpTable.Instance"/> fallback.</summary>
+    public static NpcgrpTable EditorNpcGrpsBinding => _npcGrps;
+
+    /// <inheritdoc cref="EditorNpcGrpsBinding"/>
+    public static NpcDecoEffectsTable EditorNpcDecoEffectsBinding => _npcDecoEffects;
+
+    /// <inheritdoc cref="EditorNpcGrpsBinding"/>
+    public static NpcNameTable EditorNpcNamesBinding => _npcNames;
+
+    /// <summary>EditMode harness: restore NPC meta table overrides (including null).</summary>
+    public static void RestoreNpcMetaBindings(
+        NpcgrpTable npcGrps,
+        NpcDecoEffectsTable npcDecoEffects,
+        NpcNameTable npcNames)
+    {
+        _npcGrps = npcGrps;
+        _npcDecoEffects = npcDecoEffects;
+        _npcNames = npcNames;
+    }
+#endif
 
 }

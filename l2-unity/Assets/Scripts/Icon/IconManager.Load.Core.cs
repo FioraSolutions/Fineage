@@ -6,6 +6,7 @@ public partial class IconManager
 {
     public void Initialize()
     {
+        _iconNegativeCache.Clear();
     }
 
     public void CacheIcons()

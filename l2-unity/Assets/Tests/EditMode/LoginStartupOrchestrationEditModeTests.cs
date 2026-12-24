@@ -54,7 +54,7 @@ public sealed class LoginStartupOrchestrationEditModeTests
         {
             new LoginStartupRunner.WorkChunk(
                 LoginStartupChunkIds.SkillAnimInitialize,
-                () => throw new InvalidOperationException("probe")),
+                (Action)(() => throw new InvalidOperationException("probe"))),
             new LoginStartupRunner.WorkChunk("tail", () => { }),
         };
 

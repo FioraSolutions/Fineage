@@ -92,14 +92,14 @@ public sealed class EditorLog2503BehaviorEditModeTests
         Assert.IsNotNull(source, "missing L2sky_sp01 package mesh");
         Assert.IsTrue(
             source.isReadable,
-            "L2sky_sp01 must stay readable per meshImporter allowlist (L2CloudSimple.BuildMultiPassMesh)");
+            "L2sky_sp01 is allowlisted readable: L2CloudSimple.BuildMultiPassMesh reads colors/triangles at runtime");
 
         const int passes = 2;
         Mesh built = L2CloudSimple.EditorBuildMultiPassMesh(source, passes);
         Assert.IsNotNull(built);
         Assert.AreEqual(passes, built.subMeshCount);
-        Assert.Greater(built.GetTriangles(0).Length, 0);
-        Assert.Greater(built.GetTriangles(1).Length, 0);
+        for (int i = 0; i < passes; i++)
+            Assert.Greater(built.GetIndexCount(i), 0);
         Object.DestroyImmediate(built);
     }
 }

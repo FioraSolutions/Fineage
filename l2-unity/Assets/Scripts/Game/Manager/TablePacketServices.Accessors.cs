@@ -3,7 +3,9 @@ using VContainer;
 public static partial class TablePacketServices
 {
     public static ItemTable Items =>
-        _items != null ? _items : LegacyItemTableInstance();
+        _itemsEditModeOverride
+            ? _items
+            : (_items != null ? _items : LegacyItemTableInstance());
 
     public static ItemNameTable ItemNames
     {

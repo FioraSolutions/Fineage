@@ -18,16 +18,72 @@ public partial class IconManager
         return CursorTextureCache.Prepare(loaded);
     }
 
+    internal enum IconOnDemandResult
+    {
+        Loaded,
+        NotReady,
+        Missing,
+    }
+
     public Texture2D GetIcon(int id)
     {
         if (_icons.TryGetValue(id, out Texture2D icon) && icon != null)
             return icon;
+        if (_iconNegativeCache.Contains(id))
+            throw MissingIconException(id);
 
-        throw new InterludeDataMissingException(
+        switch (ResolveIconOnDemand(id, out icon))
+        {
+            case IconOnDemandResult.Loaded:
+                _icons[id] = icon;
+                return icon;
+            case IconOnDemandResult.NotReady:
+                throw MissingIconException(id);
+            case IconOnDemandResult.Missing:
+            default:
+                _iconNegativeCache.Add(id);
+                throw MissingIconException(id);
+        }
+    }
+
+    static InterludeDataMissingException MissingIconException(int id) =>
+        new InterludeDataMissingException(
             "itemicon",
             id.ToString(),
             "IconManager cache",
-            "no cached icon (empty reference, enumerated Interlude gap, or not loaded at boot)");
+            "no cached icon (empty reference, enumerated Interlude gap, or missing texture)");
+
+    IconOnDemandResult ResolveIconOnDemand(int id, out Texture2D icon)
+    {
+        icon = null;
+        ItemTable items = TablePacketServices.Items;
+        if (items == null)
+            return IconOnDemandResult.NotReady;
+
+        AbstractItem item = items.GetItem(id);
+        if (item == null)
+            return IconOnDemandResult.Missing;
+
+        string iconName = item.Icon;
+        if (string.IsNullOrEmpty(iconName))
+            return IconOnDemandResult.Missing;
+        if (ItemIconExceptionTable.IsEnumeratedReference(iconName))
+            return IconOnDemandResult.Missing;
+
+        try
+        {
+            icon = ItemIconResolver.Resolve(
+                id,
+                iconName,
+                path => Resources.Load<Texture2D>(path));
+            if (icon != null)
+                ApplyUiSampling(icon);
+            return icon != null ? IconOnDemandResult.Loaded : IconOnDemandResult.Missing;
+        }
+        catch (InterludeDataMissingException)
+        {
+            return IconOnDemandResult.Missing;
+        }
     }
 
     public Texture2D GetOtherIcon(int id , int indexIcon)
@@ -48,7 +104,24 @@ public partial class IconManager
 
     public Texture2D GetOtherIconByType(int id , int type)
     {
-        return type == 0 && _otherIconsCooltime.TryGetValue(id, out Texture2D icon) ? icon : null;
+        if (type != 0)
+            return null;
+        if (_otherIconsCooltime.TryGetValue(id, out Texture2D icon) && icon != null)
+            return icon;
+        icon = TryLoadCooltimeIcon(id);
+        if (icon == null)
+            return null;
+        _otherIconsCooltime[id] = icon;
+        return icon;
+    }
+
+    Texture2D TryLoadCooltimeIcon(int frameId)
+    {
+        if (frameId <= 0 || frameId > 356)
+            return null;
+        const string cooldownPath = "Data/UI/ShortCut/skill_time";
+        string iconName = "cooltime" + frameId;
+        return TryLoadTextureByName(iconName, cooldownPath);
     }
 
 }

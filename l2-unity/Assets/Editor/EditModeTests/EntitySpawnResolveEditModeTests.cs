@@ -5,19 +5,17 @@ public sealed class EntitySpawnResolveEditModeTests
 {
     ModelTable _models;
     ModelTable _savedBinding;
+    EditModeNpcMetaTablesBootstrap.SavedBindings _savedNpcMeta;
     NpcModelStore _store;
 
     [SetUp]
     public void SetUp()
     {
+        _savedNpcMeta = EditModeNpcMetaTablesBootstrap.CaptureBindings();
         _models = new ModelTable();
         _savedBinding = TablePacketServices.Models;
         TablePacketServices.Bind(models: _models);
-        var npcGrps = new NpcgrpTable();
-        TablePacketServices.Bind(npcGrps: npcGrps);
-        NpcDecoEffectsTable deco = TablePacketServices.NpcDecoEffects;
-        deco.Initialize();
-        npcGrps.Initialize(deco);
+        EditModeNpcMetaTablesBootstrap.BindFreshAndInitialize();
         _models.BuildNpcMaterialCatalog();
         _store = new NpcModelStore(_models);
     }
@@ -26,6 +24,7 @@ public sealed class EntitySpawnResolveEditModeTests
     public void TearDown()
     {
         TablePacketServices.RestoreModelsBinding(_savedBinding);
+        EditModeNpcMetaTablesBootstrap.RestoreBindings(_savedNpcMeta);
         NpcPrefabIndex.ClearForTests();
     }
 

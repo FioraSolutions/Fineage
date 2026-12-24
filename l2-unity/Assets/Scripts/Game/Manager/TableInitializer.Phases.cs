@@ -145,9 +145,6 @@ public sealed partial class TableInitializer
         list.Add(new LoginStartupRunner.WorkChunk(
             "models.InitializeCharacterSpawnTables",
             () => models.InitializeCharacterSpawnTables()));
-        list.Add(new LoginStartupRunner.WorkChunk(
-            "models.InitializeLobbyEquipmentCaches",
-            () => models.InitializeLobbyEquipmentCaches()));
         list.Add(new LoginStartupRunner.WorkChunk("icons.Initialize", () => icons.Initialize()));
         list.Add(new LoginStartupRunner.WorkChunk(
             "icons.CacheInterfaceIcons",
@@ -166,7 +163,7 @@ public sealed partial class TableInitializer
             () => decoEffects.Initialize()));
         list.Add(new LoginStartupRunner.WorkChunk(
             LoginStartupChunkIds.NpcGrpsInitialize,
-            () => TablePacketServices.NpcGrps.Initialize(decoEffects)));
+            () => TablePacketServices.NpcGrps.InitializeAsync(decoEffects)));
         list.Add(new LoginStartupRunner.WorkChunk(
             "questNames.Initialize",
             () => TablePacketServices.QuestNames.Initialize()));
@@ -175,19 +172,19 @@ public sealed partial class TableInitializer
             () => TablePacketServices.Recipes.Initialize()));
         list.Add(new LoginStartupRunner.WorkChunk(
             "npcNames.Initialize",
-            () => TablePacketServices.NpcNames.Initialize()));
+            () => TablePacketServices.NpcNames.InitializeAsync()));
         list.Add(new LoginStartupRunner.WorkChunk(
             "skillNames.Initialize",
-            () => TablePacketServices.SkillNames.Initialize()));
+            () => TablePacketServices.SkillNames.InitializeAsync()));
         list.Add(new LoginStartupRunner.WorkChunk(
             "skillGrps.Initialize",
-            () => TablePacketServices.SkillGrps.Initialize()));
+            () => TablePacketServices.SkillGrps.InitializeAsync()));
         list.Add(new LoginStartupRunner.WorkChunk(
             "mobSkillAnimGrps.Initialize",
-            () => TablePacketServices.MobSkillAnimGrps.Initialize()));
+            () => TablePacketServices.MobSkillAnimGrps.InitializeAsync()));
         list.Add(new LoginStartupRunner.WorkChunk(
             "animTweens.Initialize",
-            () => TablePacketServices.AnimTweens.Initialize()));
+            () => TablePacketServices.AnimTweens.InitializeAsync()));
         list.Add(new LoginStartupRunner.WorkChunk(
             "skillAnimDatabase.InitializeSpAtkCatalog",
             () => SkillAnimationDatabase.InitializeSpAtkCatalog(new ResourcesAnimationClipLoader())));
@@ -201,20 +198,8 @@ public sealed partial class TableInitializer
             LoginStartupChunkIds.ModelsBuildNpcMaterialCatalog,
             () => models.BuildNpcMaterialCatalog()));
         list.Add(new LoginStartupRunner.WorkChunk(
-            "icons.CacheWeaponItemIcons",
-            () => icons.CacheWeaponItemIcons()));
-        list.Add(new LoginStartupRunner.WorkChunk(
-            "icons.CacheArmorItemIcons",
-            () => icons.CacheArmorItemIcons()));
-        list.Add(new LoginStartupRunner.WorkChunk(
-            "icons.CacheEtcItemIcons",
-            () => icons.CacheEtcItemIcons()));
-        list.Add(new LoginStartupRunner.WorkChunk(
             "icons.LoadOtherArmorIconArrays",
             () => icons.LoadOtherArmorIconArrays()));
-        list.Add(new LoginStartupRunner.WorkChunk(
-            "icons.LoadCoolTimeIcons",
-            () => icons.LoadCoolTimeIcons()));
         return list;
     }
 }

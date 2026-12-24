@@ -11,9 +11,12 @@ public partial class ModelTable : AbstractCache
         if (!noTexture && l2Armor.materials.ContainsKey(texture))
             return;
 
-        if (NeedsExtraArmorModels(l2Armor, grp.AllModels[raceIndex], grp.BodyPart))
+        List<string> extraModels = grp.AllModels != null && raceIndex >= 0 && raceIndex < grp.AllModels.Count
+            ? grp.AllModels[raceIndex]
+            : null;
+        if (NeedsExtraArmorModels(l2Armor, extraModels, grp.BodyPart))
         {
-            l2Armor.allModels = LoadAllArmorModels(grp.AllModels[raceIndex]);
+            l2Armor.allModels = LoadAllArmorModels(extraModels);
             // Debug.Log("Reloading all models for " + l2Armor.baseModel.name + ", loading " + l2Armor.allModels.Length + " models");
         }
 

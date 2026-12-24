@@ -7,10 +7,8 @@ public abstract partial class AbstractCache : AbstractGetCache
 
     protected T[] LoadAllArmorResources<T>(List<string> allModels, Func<string, T> loadResourceFunc)
     {
-        if (allModels.Count == 0)
-        {
+        if (allModels == null || allModels.Count == 0)
             return Array.Empty<T>();
-        }
 
         T[] resources = new T[allModels.Count];
 
