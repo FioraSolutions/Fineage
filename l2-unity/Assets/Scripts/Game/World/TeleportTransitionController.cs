@@ -142,14 +142,4 @@ public sealed class TeleportTransitionController : MonoBehaviour
         Vector3 b = VectorUtils.ConvertPosUnityToL2j(toUnity);
         return Vector2.Distance(new Vector2(a.x, a.y), new Vector2(b.x, b.y));
     }
-
-    /// <summary>EditMode / tests: step the session without a coroutine.</summary>
-    public void TickForTests(PlayerEntity entity, PlayerTeleport teleport, Vector3 grounded, bool destinationReady, float dt, Action<Vector3> onSnapped)
-    {
-        if (_session.ShouldSnapNow())
-            PerformSnap(entity, teleport, grounded, onSnapped);
-        _session.Advance(dt, destinationReady);
-        if (_session.ShouldSnapNow())
-            PerformSnap(entity, teleport, grounded, onSnapped);
-    }
 }
