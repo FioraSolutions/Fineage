@@ -96,7 +96,7 @@ public partial class CharacterSelector
         {
             if (_characterGameObjects[i] != null)
             {
-                Object.Destroy(_characterGameObjects[i]);
+                UnityEngine.Object.Destroy(_characterGameObjects[i]);
                 _characterGameObjects[i] = null;
                 if (i < _lobbySlotFingerprints.Count)
                     _lobbySlotFingerprints[i] = 0;
@@ -108,7 +108,7 @@ public partial class CharacterSelector
             for (int i = _characterGameObjects.Count - 1; i >= maxPawns; i--)
             {
                 if (_characterGameObjects[i] != null)
-                    Object.Destroy(_characterGameObjects[i]);
+                    UnityEngine.Object.Destroy(_characterGameObjects[i]);
                 _characterGameObjects.RemoveAt(i);
                 if (i < _lobbySlotFingerprints.Count)
                     _lobbySlotFingerprints.RemoveAt(i);
@@ -129,7 +129,7 @@ public partial class CharacterSelector
         {
             if (!_lobbyRebuildScratch[i] || _characterGameObjects[i] == null)
                 continue;
-            Object.Destroy(_characterGameObjects[i]);
+            UnityEngine.Object.Destroy(_characterGameObjects[i]);
             _characterGameObjects[i] = null;
             _lobbySlotFingerprints[i] = 0;
         }

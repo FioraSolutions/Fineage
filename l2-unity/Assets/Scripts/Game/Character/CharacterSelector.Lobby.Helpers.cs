@@ -33,7 +33,7 @@ public partial class CharacterSelector
 
         if (_characterGameObjects[index] != null)
         {
-            Object.Destroy(_characterGameObjects[index]);
+            UnityEngine.Object.Destroy(_characterGameObjects[index]);
             _characterGameObjects[index] = null;
         }
 
