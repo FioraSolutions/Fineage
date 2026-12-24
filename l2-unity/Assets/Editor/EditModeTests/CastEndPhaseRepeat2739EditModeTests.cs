@@ -39,6 +39,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 #endif
 
         _fixture = new SkillPlanRealTiming(ObjectId, "MMagic");
+        EnsureMotionPipelineRig(Body);
         _previousAnimations = AnimationPacketServices.Animations;
         AnimationPacketServices.Bind(animations: _fixture.Manager);
         _previousPlayer = DomainPacketServices.LocalPlayer;
@@ -77,6 +78,34 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     }
 
     static void Advance(BaseAnimationController body, float seconds) => body.EvaluateMotionGraph(seconds);
+
+    /// <summary>
+    /// MotionBoneScale.BindBones needs at least one child bone; SkillPlanRealTiming builds only a generic
+    /// avatar root (same gap as SharedMotionPipelineEditModeTests / SkillRunLifecycleEditModeTests).
+    /// Call before the first cast graph bind on this pawn.
+    /// </summary>
+    static void EnsureMotionPipelineRig(BaseAnimationController body)
+    {
+        Animator animator = body.GetComponent<Animator>();
+        Assert.IsNotNull(animator, "motion rig: pawn has no Animator");
+        Transform root = animator.transform;
+        if (root.Find("Bone") == null)
+        {
+            var bone = new GameObject("Bone");
+            bone.transform.SetParent(root, false);
+        }
+    }
+
+    static IEnumerator WaitUntilCastOverlayReleased(BaseAnimationController body, float maxSeconds = 2f)
+    {
+        float deadline = Time.realtimeSinceStartup + maxSeconds;
+        while ((body.IsCastClipActive || body.CastOverlayMixerWeight > 0.01f)
+               && Time.realtimeSinceStartup < deadline)
+        {
+            Advance(body, 0.08f);
+            yield return null;
+        }
+    }
 
     static IEnumerator Settle(Task task)
     {
@@ -247,6 +276,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         DomainPacketServices.Bind(null);
 
         var remoteBody = (BaseAnimationController)remoteFixture.Manager.GetRegisteredController(RemoteObjectId);
+        EnsureMotionPipelineRig(remoteBody);
         remoteBody.EditModeResetCrossFadeCount();
 
         MagicSkillUseDto use = remoteFixture.Use(WindStrike, HitMs, CastTimeMs, 0, 1);
@@ -361,6 +391,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "movement-interrupt");
         yield return Settle(run);
+        yield return WaitUntilCastOverlayReleased(Body);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends);
         Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
         Assert.IsFalse(Body.IsCastClipActive, "cancel must release the cast overlay clip");
@@ -428,6 +459,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         DomainPacketServices.Bind(null);
 
         var remoteBody = (BaseAnimationController)remoteFixture.Manager.GetRegisteredController(remoteId);
+        EnsureMotionPipelineRig(remoteBody);
         remoteBody.EditModeResetCrossFadeCount();
 
         MagicSkillUseDto use = remoteFixture.Use(WindStrike, HitMs, CastTimeMs, 0, 1);
@@ -464,6 +496,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         DomainPacketServices.Bind(fighterFixture.Caster);
 
         var body = (BaseAnimationController)fighterFixture.Manager.GetRegisteredController(fighterId);
+        EnsureMotionPipelineRig(body);
         body.EditModeResetCrossFadeCount();
 
         MagicSkillUseDto use = fighterFixture.Use(5, HitMs, CastTimeMs, 0, 1);
@@ -489,6 +522,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         Assert.IsTrue(run.IsCompleted, "mixed CastMid→SpAtk07 run must finish");
         Assert.IsTrue(spatkOwnsOverlay, "SpAtk07 must replace CastMid on the cast overlay graph");
         Assert.AreEqual(2, _phaseFinishCount, "CastMid and SpAtk07 each finish exactly once");
+        yield return WaitUntilCastOverlayReleased(body);
         Assert.IsFalse(body.IsCastClipActive, "overlay inactive after the run completes");
 
         AnimationPacketServices.Bind(animations: _fixture.Manager);
@@ -505,6 +539,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         DomainPacketServices.Bind(fighterFixture.Caster);
 
         var body = (BaseAnimationController)fighterFixture.Manager.GetRegisteredController(fighterId);
+        EnsureMotionPipelineRig(body);
         MagicSkillUseDto use = fighterFixture.Use(5, HitMs, CastTimeMs, 0, 1);
         SkillExecutionPlan plan = fighterFixture.Build(
             use, SkillPlanKind.Physical, new[] { "CastMid", "SpAtk08" }, () => FighterOneHandBody(fighterId));
@@ -542,6 +577,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         DomainPacketServices.Bind(fighterFixture.Caster);
 
         var body = (BaseAnimationController)fighterFixture.Manager.GetRegisteredController(fighterId);
+        EnsureMotionPipelineRig(body);
         body.EditModeResetCrossFadeCount();
 
         MagicSkillUseDto use = fighterFixture.Use(5, HitMs, CastTimeMs, 0, 1);
