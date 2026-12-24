@@ -44,7 +44,6 @@ public partial class PlayerOverriddenMagicAtk
                 // Debug.Log(
                     // $"{MagicSpeedTraceTag} FORCE_SYNC state={parameterName} global={globalElapsed:F3}s " +
                     // $"speedBeforeForce={speedBeforeForce:F3} speedAfterForce={animator.speed:F3} rawShootAt={rawShootAt:F3}s compShootAt={compensatedShootAt:F3}s");
-                int objectId = animator.GetInteger(AnimatorUtils.OBJECT_ID);
                 if (MagicShotCoordinator.TryStartShot(objectId, _castData, ShotSourceForceSync, out string coordinatorMessage))
                 {
                     animator.ResetTrigger(TriggerCastMid);
