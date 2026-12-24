@@ -75,6 +75,9 @@ public static partial class TablePacketServices
             _keyImages = keyImages;
     }
 
+    /// <summary>EditMode: override <see cref="Items"/> for tests (including null).</summary>
+    public static void OverrideItemsForEditModeTests(ItemTable items) => _items = items;
+
     /// <summary>EditMode: restore <see cref="Models"/> after a test override (including null).</summary>
     public static void RestoreModelsBinding(ModelTable previous)
     {

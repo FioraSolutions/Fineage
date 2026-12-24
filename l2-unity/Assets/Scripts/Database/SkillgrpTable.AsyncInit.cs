@@ -17,6 +17,12 @@ public partial class SkillgrpTable
         string interlude = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Skillgrp_Interlude.txt");
         string classic = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Skillgrp_Classic.txt");
         string combo = Path.Combine(Application.streamingAssetsPath, "Data/Meta/AnimationCombo_Interlude.txt");
+        if (!File.Exists(interlude))
+            throw new FileNotFoundException("[SkillgrpTable] skillgrp table not found: " + interlude, interlude);
+        if (!File.Exists(classic))
+            throw new FileNotFoundException("[SkillgrpTable] skillgrp table not found: " + classic, classic);
+        if (!File.Exists(combo))
+            throw new FileNotFoundException("[SkillgrpTable] animation combo table not found: " + combo, combo);
         yield return BackgroundTableParseHost.Run(
             new[] { interlude, classic, combo },
             ParsePayloads,
@@ -36,14 +42,14 @@ public partial class SkillgrpTable
         string combo = texts.Count > 2 ? texts[2] : null;
 
         if (interlude == null)
-            throw new FileNotFoundException("[SkillgrpTable] skillgrp table not found");
+            throw new FileNotFoundException("[SkillgrpTable] skillgrp table not found: Skillgrp_Interlude.txt");
         scratch.ReadActionsFromText(interlude, SkillgrpRowSource.InterludeBase);
-        if (classic != null)
-            scratch.ReadActionsFromText(classic, SkillgrpRowSource.SupplementNonVisualColumns);
-        if (combo != null)
-            scratch.ReadAnimationComboFromText(combo);
-        else
-            throw new FileNotFoundException("[SkillgrpTable] animation combo table not found");
+        if (classic == null)
+            throw new FileNotFoundException("[SkillgrpTable] skillgrp table not found: Skillgrp_Classic.txt");
+        scratch.ReadActionsFromText(classic, SkillgrpRowSource.SupplementNonVisualColumns);
+        if (combo == null)
+            throw new FileNotFoundException("[SkillgrpTable] animation combo table not found: AnimationCombo_Interlude.txt");
+        scratch.ReadAnimationComboFromText(combo);
 
         return new SkillgrpParseState
         {

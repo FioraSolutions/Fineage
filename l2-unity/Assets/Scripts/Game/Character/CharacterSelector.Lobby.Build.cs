@@ -40,8 +40,6 @@ public partial class CharacterSelector
                 _lobbyBuildOrderScratch,
                 preferredIndex);
 
-            TrySelectPreferredLobbyPawn(preferredIndex);
-
             ModelTable models = TablePacketServices.Models;
             if (models != null)
             {
@@ -49,7 +47,8 @@ public partial class CharacterSelector
                 yield return models.PreloadLobbyRosterAssetsAsync(
                     assetPlan,
                     _lobbyRosterBuild.Token,
-                    () => _lobbyRosterBuild.IsCurrent(buildGeneration));
+                    () => _lobbyRosterBuild.IsCurrent(buildGeneration),
+                    preferredRosterIndex: preferredIndex);
                 if (!_lobbyRosterBuild.IsCurrent(buildGeneration))
                     yield break;
             }

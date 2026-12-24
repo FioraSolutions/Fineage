@@ -9,12 +9,18 @@ public sealed partial class AnimTweenTable
 {
     sealed class ParsedAnimTween
     {
-        public Dictionary<string, float> ByMeshSequence = new Dictionary<string, float>();
-        public Dictionary<string, float> BySequence = new Dictionary<string, float>();
-        public Dictionary<string, float> ByFamily = new Dictionary<string, float>();
-        public Dictionary<string, float> RateByMeshSequence = new Dictionary<string, float>();
-        public Dictionary<string, float> RateBySequence = new Dictionary<string, float>();
-        public Dictionary<string, int> FramesByMeshSequence = new Dictionary<string, int>();
+        public Dictionary<string, float> ByMeshSequence =
+            new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, float> BySequence =
+            new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, float> ByFamily =
+            new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, float> RateByMeshSequence =
+            new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, float> RateBySequence =
+            new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, int> FramesByMeshSequence =
+            new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, List<string>> SequencesByMesh =
             new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
     }
@@ -141,22 +147,29 @@ public sealed partial class AnimTweenTable
         if (parsed == null)
             return;
         ClearTables();
-        foreach (KeyValuePair<string, float> pair in parsed.ByMeshSequence)
-            _byMeshSequence[pair.Key] = pair.Value;
-        foreach (KeyValuePair<string, float> pair in parsed.BySequence)
-            _bySequence[pair.Key] = pair.Value;
-        foreach (KeyValuePair<string, float> pair in parsed.ByFamily)
-            _byFamily[pair.Key] = pair.Value;
-        foreach (KeyValuePair<string, float> pair in parsed.RateByMeshSequence)
-            _rateByMeshSequence[pair.Key] = pair.Value;
-        foreach (KeyValuePair<string, float> pair in parsed.RateBySequence)
-            _rateBySequence[pair.Key] = pair.Value;
-        foreach (KeyValuePair<string, int> pair in parsed.FramesByMeshSequence)
-            _framesByMeshSequence[pair.Key] = pair.Value;
+        ReplaceDictionaryContents(parsed.ByMeshSequence, _byMeshSequence);
+        ReplaceDictionaryContents(parsed.BySequence, _bySequence);
+        ReplaceDictionaryContents(parsed.ByFamily, _byFamily);
+        ReplaceDictionaryContents(parsed.RateByMeshSequence, _rateByMeshSequence);
+        ReplaceDictionaryContents(parsed.RateBySequence, _rateBySequence);
+        ReplaceDictionaryContents(parsed.FramesByMeshSequence, _framesByMeshSequence);
         foreach (KeyValuePair<string, List<string>> pair in parsed.SequencesByMesh)
-        {
-            for (int i = 0; i < pair.Value.Count; i++)
-                IndexSequenceRow(pair.Key, pair.Value[i]);
-        }
+            _sequencesByMesh[pair.Key] = pair.Value;
+    }
+
+    static void ReplaceDictionaryContents<TKey, TValue>(
+        Dictionary<TKey, TValue> source,
+        Dictionary<TKey, TValue> target)
+    {
+        if (source == null)
+            return;
+        foreach (KeyValuePair<TKey, TValue> pair in source)
+            target[pair.Key] = pair.Value;
+    }
+
+    internal float? MeshSequenceTweenForTests(string mesh, string sequence)
+    {
+        string key = mesh + "\0" + sequence;
+        return _byMeshSequence.TryGetValue(key, out float tween) ? tween : (float?)null;
     }
 }

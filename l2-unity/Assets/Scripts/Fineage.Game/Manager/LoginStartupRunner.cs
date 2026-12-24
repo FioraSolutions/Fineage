@@ -52,39 +52,85 @@ public static class LoginStartupRunner
             WorkChunk chunk = chunks[i];
             if (chunk.IsAsync)
             {
-                IEnumerator async = chunk.ExecuteAsync();
+                IEnumerator async;
+                try
+                {
+                    async = chunk.ExecuteAsync();
+                }
+                catch (Exception ex)
+                {
+                    FailChunk(chunk, ex);
+                    yield break;
+                }
+
+                IEnumerator run = RunAsyncChunkWithFrameBudget(async, frame, maxMillisecondsPerFrame, chunk.Id);
                 while (true)
                 {
                     bool hasNext;
                     try
                     {
-                        hasNext = async.MoveNext();
+                        hasNext = run.MoveNext();
                     }
                     catch (Exception ex)
                     {
-                        string message = "[" + chunk.Id + "] " + ex.Message;
-                        Debug.LogError("[LoginStartup] chunk failed: " + message + "\n" + ex);
-                        LoginPresentationGate.MarkStartupFailed(message);
+                        FailChunk(chunk, ex);
                         yield break;
                     }
 
                     if (!hasNext)
                         break;
-
-                    if (frame.Elapsed.TotalMilliseconds >= maxMillisecondsPerFrame)
-                    {
-                        yield return null;
-                        frame.Restart();
-                    }
+                    yield return run.Current;
                 }
             }
             else if (!TryExecuteChunk(chunk, out Exception error))
             {
-                string message = "[" + chunk.Id + "] " + error.Message;
-                Debug.LogError("[LoginStartup] chunk failed: " + message + "\n" + error);
-                LoginPresentationGate.MarkStartupFailed(message);
+                FailChunk(chunk, error);
                 yield break;
             }
+
+            if (frame.Elapsed.TotalMilliseconds >= maxMillisecondsPerFrame)
+            {
+                yield return null;
+                frame.Restart();
+            }
+        }
+    }
+
+    static IEnumerator RunAsyncChunkWithFrameBudget(
+        IEnumerator root,
+        Stopwatch frame,
+        float maxMillisecondsPerFrame,
+        string chunkId)
+    {
+        if (root == null)
+            yield break;
+
+        var stack = new Stack<IEnumerator>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            IEnumerator current = stack.Peek();
+            bool hasNext = current.MoveNext();
+            if (!hasNext)
+            {
+                stack.Pop();
+                continue;
+            }
+
+            if (current.Current is IEnumerator nested)
+            {
+                stack.Push(nested);
+                if (frame.Elapsed.TotalMilliseconds >= maxMillisecondsPerFrame)
+                {
+                    yield return null;
+                    frame.Restart();
+                }
+
+                continue;
+            }
+
+            if (current.Current != null)
+                yield return current.Current;
 
             if (frame.Elapsed.TotalMilliseconds >= maxMillisecondsPerFrame)
             {
@@ -107,15 +153,11 @@ public static class LoginStartupRunner
                 try
                 {
                     IEnumerator async = chunk.ExecuteAsync();
-                    while (async.MoveNext())
-                    {
-                    }
+                    NestedCoroutineRunner.RunToEndSynchronously(async);
                 }
                 catch (Exception ex)
                 {
-                    string message = "[" + chunk.Id + "] " + ex.Message;
-                    Debug.LogError("[LoginStartup] chunk failed: " + message + "\n" + ex);
-                    LoginPresentationGate.MarkStartupFailed(message);
+                    FailChunk(chunk, ex);
                     return;
                 }
 
@@ -124,12 +166,17 @@ public static class LoginStartupRunner
 
             if (!TryExecuteChunk(chunk, out Exception error))
             {
-                string message = "[" + chunk.Id + "] " + error.Message;
-                Debug.LogError("[LoginStartup] chunk failed: " + message + "\n" + error);
-                LoginPresentationGate.MarkStartupFailed(message);
+                FailChunk(chunk, error);
                 return;
             }
         }
+    }
+
+    static void FailChunk(WorkChunk chunk, Exception ex)
+    {
+        string message = "[" + chunk.Id + "] " + ex.Message;
+        Debug.LogError("[LoginStartup] chunk failed: " + message + "\n" + ex);
+        LoginPresentationGate.MarkStartupFailed(message);
     }
 
     static bool TryExecuteChunk(WorkChunk chunk, out Exception error)

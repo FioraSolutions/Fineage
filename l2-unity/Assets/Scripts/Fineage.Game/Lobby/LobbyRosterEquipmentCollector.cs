@@ -9,6 +9,12 @@ public sealed class LobbyRosterAssetPlan
     public readonly List<LobbyRosterArmorRequirement> Armors = new List<LobbyRosterArmorRequirement>();
     public readonly HashSet<string> WeaponModelKeys =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    public readonly HashSet<string> ArmorMaterialTextureKeys =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    public readonly HashSet<CharacterRaceAnimation> SpawnRaces =
+        new HashSet<CharacterRaceAnimation>();
+    public readonly List<LobbyRosterCharacterAppearance> Appearances =
+        new List<LobbyRosterCharacterAppearance>();
 }
 
 public readonly struct LobbyRosterArmorRequirement
@@ -21,6 +27,26 @@ public readonly struct LobbyRosterArmorRequirement
 
     public int ItemId { get; }
     public CharacterRaceAnimation Race { get; }
+}
+
+public readonly struct LobbyRosterCharacterAppearance
+{
+    public LobbyRosterCharacterAppearance(
+        CharacterRaceAnimation race,
+        int face,
+        int hairStyle,
+        int hairColor)
+    {
+        Race = race;
+        Face = face;
+        HairStyle = hairStyle;
+        HairColor = hairColor;
+    }
+
+    public CharacterRaceAnimation Race { get; }
+    public int Face { get; }
+    public int HairStyle { get; }
+    public int HairColor { get; }
 }
 
 public static class LobbyRosterEquipmentCollector
@@ -55,11 +81,56 @@ public static class LobbyRosterEquipmentCollector
 
             CharSelectInfoPackage info = CharacterSelector.ToSelectPackage(row);
             CharacterRaceAnimation race = info.CharacterRaceAnimation;
+            plan.SpawnRaces.Add(race);
+            plan.Appearances.Add(new LobbyRosterCharacterAppearance(
+                race,
+                info.Face,
+                info.HairStyle,
+                info.HairColor));
+
             CollectPaperdoll(plan, armorDedup, items, info, race, row);
-            CollectWeapons(plan, items, info);
+            CollectWeaponsForRow(plan, items, info, row);
+            CollectDefaultNakedForEmptySlots(plan, armorDedup, items, info, race);
         }
 
         return plan;
+    }
+
+    static void CollectDefaultNakedForEmptySlots(
+        LobbyRosterAssetPlan plan,
+        HashSet<(int, CharacterRaceAnimation)> armorDedup,
+        ItemTable items,
+        CharSelectInfoPackage info,
+        CharacterRaceAnimation race)
+    {
+        PlayerAppearance appearance = info.Appreance;
+        if (appearance.Chest == 0)
+            AddDefaultSlotArmor(plan, armorDedup, items, race, ItemSlot.chest);
+        if (appearance.Legs == 0)
+            AddDefaultSlotArmor(plan, armorDedup, items, race, ItemSlot.legs);
+        if (appearance.Gloves == 0)
+            AddDefaultSlotArmor(plan, armorDedup, items, race, ItemSlot.gloves);
+        if (appearance.Feet == 0)
+            AddDefaultSlotArmor(plan, armorDedup, items, race, ItemSlot.feet);
+    }
+
+    static void AddDefaultSlotArmor(
+        LobbyRosterAssetPlan plan,
+        HashSet<(int, CharacterRaceAnimation)> armorDedup,
+        ItemTable items,
+        CharacterRaceAnimation race,
+        ItemSlot slot)
+    {
+        foreach (Armor armor in CharacterDefaultEquipment.GetDefaultArmorByItemSlot(slot))
+        {
+            if (armor == null)
+                continue;
+            var key = (armor.Id, race);
+            if (!armorDedup.Add(key))
+                continue;
+            plan.Armors.Add(new LobbyRosterArmorRequirement(armor.Id, race));
+            CollectArmorMaterialKeys(plan, armor, race);
+        }
     }
 
     static void CollectPaperdoll(
@@ -83,23 +154,16 @@ public static class LobbyRosterEquipmentCollector
             if (slot == NetPaperdoll.RightHand || slot == NetPaperdoll.LeftHand)
                 continue;
 
-            Armor armor = items.GetArmor(itemId);
-            if (armor?.Armorgrp == null)
-                continue;
-
-            var key = (itemId, race);
-            if (!armorDedup.Add(key))
-                continue;
-            plan.Armors.Add(new LobbyRosterArmorRequirement(itemId, race));
+            TryAddArmor(plan, armorDedup, items, itemId, race);
         }
 
-        AddArmorIfPresent(plan, armorDedup, items, appearance.Chest, race);
-        AddArmorIfPresent(plan, armorDedup, items, appearance.Legs, race);
-        AddArmorIfPresent(plan, armorDedup, items, appearance.Gloves, race);
-        AddArmorIfPresent(plan, armorDedup, items, appearance.Feet, race);
+        TryAddArmor(plan, armorDedup, items, appearance.Chest, race);
+        TryAddArmor(plan, armorDedup, items, appearance.Legs, race);
+        TryAddArmor(plan, armorDedup, items, appearance.Gloves, race);
+        TryAddArmor(plan, armorDedup, items, appearance.Feet, race);
     }
 
-    static void AddArmorIfPresent(
+    static void TryAddArmor(
         LobbyRosterAssetPlan plan,
         HashSet<(int, CharacterRaceAnimation)> armorDedup,
         ItemTable items,
@@ -115,12 +179,52 @@ public static class LobbyRosterEquipmentCollector
         if (!armorDedup.Add(key))
             return;
         plan.Armors.Add(new LobbyRosterArmorRequirement(itemId, race));
+        CollectArmorMaterialKeys(plan, armor, race);
+    }
+
+    static void CollectArmorMaterialKeys(LobbyRosterAssetPlan plan, Armor armor, CharacterRaceAnimation race)
+    {
+        Armorgrp grp = armor.Armorgrp;
+        if (grp?.FirstTexture == null)
+            return;
+        int raceIndex = (byte)race;
+        if (raceIndex < 0 || raceIndex >= grp.FirstTexture.Length)
+            return;
+        AddTextureKey(plan, grp.FirstTexture[raceIndex]);
+        if (grp.AllTextures != null && raceIndex < grp.AllTextures.Count)
+        {
+            List<string> all = grp.AllTextures[raceIndex];
+            if (all != null)
+            {
+                for (int i = 0; i < all.Count; i++)
+                    AddTextureKey(plan, all[i]);
+            }
+        }
+    }
+
+    static void AddTextureKey(LobbyRosterAssetPlan plan, string texture)
+    {
+        if (string.IsNullOrEmpty(texture) ||
+            string.Equals(texture, "None", StringComparison.OrdinalIgnoreCase))
+            return;
+        plan.ArmorMaterialTextureKeys.Add(texture);
     }
 
     static void CollectWeapons(LobbyRosterAssetPlan plan, ItemTable items, CharSelectInfoPackage info)
     {
         TryAddWeaponModels(plan, items, info.Appreance.RHand);
         TryAddWeaponModels(plan, items, info.Appreance.LHand);
+    }
+
+    public static void CollectWeaponsForRow(
+        LobbyRosterAssetPlan plan,
+        ItemTable items,
+        CharSelectInfoPackage info,
+        LobbyCharacter row)
+    {
+        CollectWeapons(plan, items, info);
+        if (info.Appreance.RHand == 0 && row != null && row.WeaponItemId > 0)
+            TryAddWeaponModels(plan, items, row.WeaponItemId);
     }
 
     static void TryAddWeaponModels(LobbyRosterAssetPlan plan, ItemTable items, int weaponId)
