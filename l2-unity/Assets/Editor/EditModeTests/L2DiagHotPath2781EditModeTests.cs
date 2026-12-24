@@ -26,7 +26,7 @@ public sealed class L2DiagHotPath2781EditModeTests
         L2DiagPaths.ResetDiagCacheForTests();
         CombatTrace.ResetForTests();
         if (_cursorTex != null)
-            Object.DestroyImmediate(_cursorTex);
+            UnityEngine.Object.DestroyImmediate(_cursorTex);
         GameCursor.Invalidate();
     }
 
@@ -56,8 +56,8 @@ public sealed class L2DiagHotPath2781EditModeTests
         }
         finally
         {
-            Object.DestroyImmediate(go);
-            Object.DestroyImmediate(clip);
+            UnityEngine.Object.DestroyImmediate(go);
+            UnityEngine.Object.DestroyImmediate(clip);
         }
     }
 }
