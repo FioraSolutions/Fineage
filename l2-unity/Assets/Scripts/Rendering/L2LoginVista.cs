@@ -31,7 +31,33 @@ public static class L2LoginVista
     static bool _heightFogSaved;
     static float _savedHeightFogIntensity;
 
-    public static void Apply(Camera cam)
+    public static bool TryLoadVista(out L2LoginVistaFile file)
+    {
+        file = null;
+        TextAsset json = Resources.Load<TextAsset>(L2LoginVistaPose.ResourcePath);
+        if (json == null)
+        {
+            Debug.LogError("[LoginVista] missing Resources/" + L2LoginVistaPose.ResourcePath
+                + ".json (tools/interlude-extract/build_login_vista.py)");
+            return false;
+        }
+
+        file = L2LoginVistaPose.Parse(json.text);
+        return file != null;
+    }
+
+    public static void ApplyLoginRenderSettings(L2LoginVistaFile file)
+    {
+        if (file == null)
+            return;
+
+        Remember();
+        ApplyFog(file);
+        ApplyAmbient(file);
+        ApplySun(file);
+    }
+
+    public static void ApplyCameraPresentation(Camera cam)
     {
         if (cam == null)
         {
@@ -39,16 +65,7 @@ public static class L2LoginVista
             return;
         }
 
-        TextAsset json = Resources.Load<TextAsset>(L2LoginVistaPose.ResourcePath);
-        if (json == null)
-        {
-            Debug.LogError("[LoginVista] missing Resources/" + L2LoginVistaPose.ResourcePath
-                + ".json (tools/interlude-extract/build_login_vista.py)");
-            return;
-        }
-
-        L2LoginVistaFile file = L2LoginVistaPose.Parse(json.text);
-        if (file == null)
+        if (!TryLoadVista(out L2LoginVistaFile file))
             return;
 
         if (!file.actionsObjectArray)
@@ -71,10 +88,6 @@ public static class L2LoginVista
         if (cam.farClipPlane < fogEnd)
             cam.farClipPlane = fogEnd;
 
-        Remember();
-        ApplyFog(file);
-        ApplyAmbient(file);
-        ApplySun(file);
         WarnIfUnderSheet(cam);
         WarnIfArchMissing();
 
@@ -110,7 +123,22 @@ public static class L2LoginVista
         // heights vary by X) across the FOV. Official DrawScale stays until
         // JungleFill/FakeBackdrop framing is correct.
         SuppressWorldHazeOverlays();
-        PushLoginFogGlobals(file);
+    }
+
+    public static void Apply(Camera cam)
+    {
+        if (!TryLoadVista(out L2LoginVistaFile file))
+            return;
+
+        ApplyLoginRenderSettings(file);
+        ApplyCameraPresentation(cam);
+        PushLoginDistanceFog(file);
+    }
+
+    public static void SetLobbyDirectionalSunEnabled(bool enabled)
+    {
+        if (_sun != null)
+            _sun.enabled = enabled;
     }
 
     /// <summary>
@@ -223,7 +251,7 @@ public static class L2LoginVista
     /// LoginVista.json ZoneInfo distances must drive those globals or the path
     /// washes toward the wrong haze LUT.
     /// </summary>
-    static void PushLoginFogGlobals(L2LoginVistaFile file)
+    public static void PushLoginDistanceFog(L2LoginVistaFile file)
     {
         Color fog = L2LoginVistaPose.FogColor(file);
         float startM = L2LoginVistaPose.FogStartMeters(file);
@@ -285,6 +313,8 @@ public static class L2LoginVista
         L2HazeRing haze = L2HazeRing.Instance;
         if (haze != null)
             haze.enabled = true;
+
+        L2EnvWorldLut.ClearDistanceFogOverride();
 
         _sun = null;
         _createdSun = false;

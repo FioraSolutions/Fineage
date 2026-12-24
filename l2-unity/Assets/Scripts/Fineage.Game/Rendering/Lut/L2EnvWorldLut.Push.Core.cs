@@ -53,6 +53,9 @@ public static partial class L2EnvWorldLut
         Shader.SetGlobalFloat(FogScaleId, scale);
     }
 
+    /// <summary>Clears login ZoneInfo override so castle/world zone fog can apply.</summary>
+    public static void ClearDistanceFogOverride() => PushDistanceFogOverride(default, 0f, 0f, false);
+
     public static void PushGlobals(float worldHours, Color actorAmbient, Color sunColor)
     {
         PushDistanceFog(worldHours);

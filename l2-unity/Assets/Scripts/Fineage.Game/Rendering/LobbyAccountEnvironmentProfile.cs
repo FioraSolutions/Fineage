@@ -17,7 +17,7 @@ public sealed class LobbyAccountEnvironmentProfile : ScriptableObject
         + "Retail env tuning: system/env.int StaticLightingAdjust (see MaxCheaters Interlude login pack notes).";
 
     [Header("Ambient (matches l2_lobby.unity)")]
-    public AmbientMode ambientMode = AmbientMode.Skybox;
+    public AmbientMode ambientMode = AmbientMode.Flat;
     [Range(0f, 2f)] public float ambientIntensity = 0.6f;
     public Color ambientSky = new Color(0.5f, 0.5f, 0.5f, 1f);
     public Color ambientEquator = new Color(0.114f, 0.125f, 0.133f, 1f);

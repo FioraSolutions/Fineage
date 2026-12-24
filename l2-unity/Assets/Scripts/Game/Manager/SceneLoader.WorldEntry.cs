@@ -185,6 +185,7 @@ public partial class SceneLoader
             SceneManager.SetActiveScene(game);
 
         SetSceneRootsActive(_gameScene, true, true);
+        ClientPresentationLighting.EnterWorld();
     }
 
     IEnumerator UnloadLobbyScenesAfterGameActive(int attempt)
@@ -291,6 +292,7 @@ public partial class SceneLoader
 
     public void ForceReloadFrontEndSingle()
     {
+        ClientPresentationLighting.SuspendWorldLightingDrivers();
         CancelActiveWorldLoad();
         AppFlow.EnterFrontEndLoading();
         AppFlow.CancelActiveWorldEntry();

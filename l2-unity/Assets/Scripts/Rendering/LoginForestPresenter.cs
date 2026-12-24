@@ -47,8 +47,6 @@ public sealed class LoginForestPresenter : MonoBehaviour
     Color _ambientWas;
     AmbientMode _ambientModeWas;
     Material _skyWas;
-    bool _savedEnv;
-    GameObject _sun;
     int _savedCullingMask;
     bool _savedCulling;
     CameraClearFlags _savedClearFlags;
@@ -63,14 +61,31 @@ public sealed class LoginForestPresenter : MonoBehaviour
     Coroutine _presentMusicRoutine;
     readonly List<Renderer> _hiddenLobby = new List<Renderer>(64);
 
-    public static void Present(Camera loginCamera)
+    public static void RememberVistaCamera(Camera loginCamera)
     {
         if (loginCamera == null)
             return;
         LoginForestPresenter p = loginCamera.GetComponent<LoginForestPresenter>();
         if (p == null)
             p = loginCamera.gameObject.AddComponent<LoginForestPresenter>();
-        p.Apply(loginCamera);
+        p.Remember(loginCamera);
+    }
+
+    public static void PresentAfterLighting(Camera loginCamera)
+    {
+        if (loginCamera == null)
+            return;
+        LoginForestPresenter p = loginCamera.GetComponent<LoginForestPresenter>();
+        if (p == null)
+            p = loginCamera.gameObject.AddComponent<LoginForestPresenter>();
+        p.ApplyAfterLighting(loginCamera);
+    }
+
+    public static void Present(Camera loginCamera)
+    {
+        RememberVistaCamera(loginCamera);
+        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login, loginCamera);
+        PresentAfterLighting(loginCamera);
     }
 
     public static void DismissVistaOnly()
@@ -92,14 +107,6 @@ public sealed class LoginForestPresenter : MonoBehaviour
     {
         DismissVistaOnly();
         LoginForestMusic.Stop();
-        LobbyAccountRenderSettings.Release();
-        LoginForestPresenter[] hosts = FindObjectsByType<LoginForestPresenter>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < hosts.Length; i++)
-        {
-            if (hosts[i] != null)
-                hosts[i].DeactivateLoginSun();
-        }
     }
 
     void OnDisable()
@@ -123,11 +130,9 @@ public sealed class LoginForestPresenter : MonoBehaviour
         LoginForestMusic.TickVolume();
     }
 
-    void Apply(Camera cam)
+    void ApplyAfterLighting(Camera cam)
     {
         _camera = cam;
-        Remember(cam);
-        L2LoginVista.Apply(cam);
         // Lobby static-mesh foliage (BigLeaf / INDeco) is imported opaque; UE2
         // AlphaTest must be applied after the tile renderers exist.
         EnsureUe2MaterialRuntime();
@@ -187,24 +192,6 @@ public sealed class LoginForestPresenter : MonoBehaviour
         _hiddenLobby.Clear();
     }
 
-    void PushEnv()
-    {
-        LobbyAccountRenderSettings.Apply();
-        _savedEnv = true;
-        if (_sun != null)
-            _sun.SetActive(true);
-    }
-
-    void PopEnv()
-    {
-        if (!_savedEnv)
-            return;
-        LobbyAccountRenderSettings.Release();
-        if (_sun != null)
-            _sun.SetActive(false);
-        _savedEnv = false;
-    }
-
     void Remember(Camera cam)
     {
         if (_savedCulling)
@@ -250,18 +237,10 @@ public sealed class LoginForestPresenter : MonoBehaviour
         _savedCulling = false;
     }
 
-    void DeactivateLoginSun()
-    {
-        if (_sun != null)
-            _sun.SetActive(false);
-        _savedEnv = false;
-    }
-
     void Restore()
     {
         RestoreVista();
         LoginForestMusic.Stop();
-        PopEnv();
     }
 
     IEnumerator CaptureProof()

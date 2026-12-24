@@ -11,6 +11,21 @@ public static partial class L2ActorPointLights
             PushCore();
     }
 
+    /// <summary>Forest login has no torch fill; zero globals so castle lights do not leak.</summary>
+    public static void PushEmptyGlobals()
+    {
+        for (int i = 0; i < Max; i++)
+        {
+            GlobalPos[i] = Vector4.zero;
+            GlobalColor[i] = Vector4.zero;
+            GlobalAtten[i] = Vector4.zero;
+        }
+
+        Shader.SetGlobalVectorArray(PosId, GlobalPos);
+        Shader.SetGlobalVectorArray(ColorId, GlobalColor);
+        Shader.SetGlobalVectorArray(AttenId, GlobalAtten);
+    }
+
     static void PushCore()
     {
         if (Time.unscaledTime >= _nextRefresh)

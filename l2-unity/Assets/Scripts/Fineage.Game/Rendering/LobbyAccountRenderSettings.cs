@@ -47,43 +47,19 @@ public static class LobbyAccountRenderSettings
 
     public static void Apply()
     {
-        LobbyAccountEnvironmentProfile profile = LoadProfile();
-        if (profile == null)
-            return;
-
         if (!_applied)
             Remember();
 
-        RenderSettings.fog = profile.fogEnabled;
-        RenderSettings.fogColor = profile.fogColor;
-        RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = profile.fogStartDistance;
-        RenderSettings.fogEndDistance = profile.fogEndDistance;
-
-        Material sky = null;
-        if (!string.IsNullOrEmpty(profile.skyboxResourcePath))
-            sky = Resources.Load<Material>(profile.skyboxResourcePath);
-        if (sky == null && !string.IsNullOrEmpty(profile.skyboxResourcePath))
-        {
-            Debug.LogError(
-                "[LobbyAccountRenderSettings] missing skybox material Resources/"
-                + profile.skyboxResourcePath);
-        }
-
-        RenderSettings.skybox = sky;
-        RenderSettings.reflectionIntensity = profile.reflectionIntensity;
-        RenderSettings.ambientMode = profile.ambientMode;
-#if UNITY_EDITOR
-        LastAppliedAmbientModeForTests = profile.ambientMode;
-        LastAppliedAmbientIntensityForTests = profile.ambientIntensity;
-#endif
-        RenderSettings.ambientIntensity = profile.ambientIntensity;
-        RenderSettings.ambientSkyColor = profile.ambientSky;
-        RenderSettings.ambientEquatorColor = profile.ambientEquator;
-        RenderSettings.ambientGroundColor = profile.ambientGround;
-        ApplySkyPresentation(profile, sky);
-        PushLobbyActorLighting(profile);
+        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Castle);
         _applied = true;
+#if UNITY_EDITOR
+        LobbyAccountEnvironmentProfile profile = LoadProfile();
+        if (profile != null)
+        {
+            LastAppliedAmbientModeForTests = AmbientMode.Flat;
+            LastAppliedAmbientIntensityForTests = profile.ambientIntensity;
+        }
+#endif
     }
 
     static void ApplySkyPresentation(LobbyAccountEnvironmentProfile profile, Material sky)
