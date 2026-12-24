@@ -8,17 +8,38 @@ public partial class CharacterSelector
 {
     public void SpawnLobbyCharacterSlot(int index)
     {
+        SpawnLobbyCharacterSlotAt(index);
+    }
+
+    void SpawnLobbyCharacterSlotAt(int index)
+    {
+        if (_lobbyCharacters == null || index < 0 || index >= _lobbyCharacters.Count)
+            return;
+        EnsureCharacterContainer();
+        while (_characterGameObjects.Count <= index)
+            _characterGameObjects.Add(null);
+        while (_lobbySlotFingerprints.Count <= index)
+            _lobbySlotFingerprints.Add(0);
+
         LobbyCharacter character = _lobbyCharacters[index];
         CharSelectInfoPackage info = ToSelectPackage(character);
         CharacterCreator creator = LoginPacketServices.Creator;
         if (creator == null)
         {
-            _characterGameObjects.Add(null);
+            _characterGameObjects[index] = null;
+            _lobbySlotFingerprints[index] = 0;
             return;
         }
 
+        if (_characterGameObjects[index] != null)
+        {
+            UnityEngine.Object.Destroy(_characterGameObjects[index]);
+            _characterGameObjects[index] = null;
+        }
+
         GameObject pawnObject = creator.CreatePawnInterlude(info.CharacterRaceAnimation, info.Appreance);
-        _characterGameObjects.Add(pawnObject);
+        _characterGameObjects[index] = pawnObject;
+        _lobbySlotFingerprints[index] = LobbyRosterAppearanceFingerprint.Compute(character);
         if (pawnObject == null)
             return;
 

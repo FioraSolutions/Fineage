@@ -51,7 +51,7 @@ public partial class SceneLoader : MonoBehaviour
         yield return LoadSceneAdditiveIfNeeded(tile);
         NoteTileLoad(tile);
         if (_lastTilePresent)
-            yield return ResnapActorsAfterTile();
+            yield return ResnapActorsAfterTile(tile);
 
         FinishLoadSWMap();
         EnsureGameplayCamera();

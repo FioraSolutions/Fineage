@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
@@ -20,6 +21,14 @@ public partial class CharacterSelector : MonoBehaviour
     private GameObject _container;
     private List<Logongrp> _pawnData;
     private List<GameObject> _characterGameObjects;
+    private readonly List<ulong> _lobbySlotFingerprints = new List<ulong>();
+    private readonly VersionedWorkSession _lobbyRosterBuild = new VersionedWorkSession();
+    private Coroutine _lobbyRosterBuildCoroutine;
+    private bool _pendingLobbyRosterBuild;
+    private int _pendingLobbyRosterBuildGeneration;
+    private int _pendingLobbyRosterPreselectId;
+    private readonly bool[] _lobbyRebuildScratch = new bool[LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots];
+    private readonly List<int> _lobbyBuildOrderScratch = new List<int>();
 
     [Inject] private LogongrpTable _logonGrps;
 
@@ -52,6 +61,20 @@ public partial class CharacterSelector : MonoBehaviour
     private void Start()
     {
         WireCharacterPacketServices();
+    }
+
+    void OnEnable()
+    {
+        if (!_pendingLobbyRosterBuild || !_lobbyRosterBuild.IsCurrent(_pendingLobbyRosterBuildGeneration))
+            return;
+        _pendingLobbyRosterBuild = false;
+        _lobbyRosterBuildCoroutine = StartCoroutine(
+            RunLobbyRosterBuildCoroutine(_pendingLobbyRosterBuildGeneration, _pendingLobbyRosterPreselectId));
+    }
+
+    void OnDestroy()
+    {
+        CancelLobbyRosterBuild();
     }
 
     private void WireCharacterPacketServices()

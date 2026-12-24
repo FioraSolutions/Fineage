@@ -7,6 +7,20 @@ using VContainer;
 
 public partial class SceneLoader : MonoBehaviour
 {
+    void OnDestroy()
+    {
+        if (!ReferenceEquals(_instance, this))
+            return;
+        CancelAllTileInstantiatePasses();
+        foreach (KeyValuePair<string, GameObject> pair in _tileInFlightRoots)
+        {
+            if (pair.Value != null)
+                UnityEngine.Object.Destroy(pair.Value);
+        }
+
+        _tileInFlightRoots.Clear();
+    }
+
     private void Awake()
     {
         if (_instance == null)
