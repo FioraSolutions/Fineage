@@ -186,7 +186,7 @@ public sealed class LoginLobbyDumpEditModeTests
 
         string presenter = File.ReadAllText(Path.Combine(assets, "Scripts/Rendering/LoginForestPresenter.cs"));
         StringAssert.DoesNotContain("const float Fov = 35f", presenter);
-        StringAssert.Contains("L2LoginVista.Apply", presenter);
+        StringAssert.Contains("ClientPresentationLighting.Apply", presenter);
     }
 
     [Test]

@@ -180,11 +180,14 @@ public partial class SceneLoader
         if (!AppFlow.IsWorldEntryAttemptCurrent(attempt))
             yield break;
 
+        ClientPresentationLighting.LeaveLoginAndCastle();
+
         Scene game = SceneManager.GetSceneByName(_gameScene);
         if (game.IsValid() && game.isLoaded)
             SceneManager.SetActiveScene(game);
 
         SetSceneRootsActive(_gameScene, true, true);
+        ClientPresentationLighting.EnterWorld();
     }
 
     IEnumerator UnloadLobbyScenesAfterGameActive(int attempt)
@@ -243,6 +246,8 @@ public partial class SceneLoader
             SetSceneRootsActive(_lobbyScene, true);
             SetSceneRootsActive(_menuScene, true);
             WorldTransitionOverlay.Hide();
+            EnsureFrontEndActiveSceneBeforeLobbyLighting();
+            ClientPresentationLighting.ReturnToCastleAfterFailedWorldEntry();
             LoginPacketServices.CharSelect?.NotifyEnterWorldFailed(message);
             return;
         }
@@ -273,6 +278,23 @@ public partial class SceneLoader
         WorldTransitionOverlay.Hide();
         ForceReloadFrontEndSingle();
         LoginPacketServices.CharSelect?.NotifyEnterWorldFailed(message);
+    }
+
+    void EnsureFrontEndActiveSceneBeforeLobbyLighting()
+    {
+        Scene game = SceneManager.GetSceneByName(_gameScene);
+        Scene menu = SceneManager.GetSceneByName(_menuScene);
+        if (!game.IsValid() || !game.isLoaded || SceneManager.GetActiveScene() != game)
+            return;
+        if (!menu.IsValid() || !menu.isLoaded)
+        {
+            Debug.LogError(
+                "[SceneLoader] Game is still active but Menu is not loaded; "
+                + "castle lighting may touch the wrong RenderSettings.");
+            return;
+        }
+
+        SceneManager.SetActiveScene(menu);
     }
 
     void UnloadGameSceneIfLoadedForFailedEntry()
