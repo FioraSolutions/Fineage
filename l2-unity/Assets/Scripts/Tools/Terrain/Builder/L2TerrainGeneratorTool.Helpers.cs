@@ -20,7 +20,28 @@ public partial class L2TerrainGeneratorTool : MonoBehaviour
         return GenerateMap(mapsToGenerate);
     }
 
+    public static void ValidateTileStaticMeshT3dBeforeWrite(string mapName, IL2Ue2StaticMeshCollisionIndex index = null) {
+        string t3dPath = StaticMeshUtils.GetT3DPath(mapName);
+        if (!File.Exists(t3dPath))
+            return;
+        L2TerrainInfo parsed = L2T3DInfoParser.LoadStaticMeshInfo(t3dPath);
+        if (parsed == null || parsed.staticMeshes == null)
+            return;
+        IL2Ue2StaticMeshCollisionIndex resolvedIndex = index ?? L2Ue2StaticMeshCollisionIndex.Default;
+        foreach (L2StaticMesh actor in parsed.staticMeshes) {
+            if (actor == null || string.IsNullOrEmpty(actor.staticMesh))
+                continue;
+            L2StaticMeshColliderBake.ValidateTileActorFlagsBeforeWrite(
+                mapName,
+                actor.actorName,
+                actor.staticMesh,
+                actor.collision,
+                resolvedIndex);
+        }
+    }
+
     public static void GenerateStaticMeshesForMap(string mapName, float meshLocalYawFixDegrees) {
+        ValidateTileStaticMeshT3dBeforeWrite(mapName);
         List<MapGenerationData> mapsToGenerate = new List<MapGenerationData>();
         MapGenerationData data = new MapGenerationData();
         data.mapName = mapName;

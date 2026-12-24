@@ -23,6 +23,7 @@ public sealed class L2Ue2StaticMeshCollisionEntry
     public bool UseSimpleBoxCollision { get; }
     public bool UseSimpleLineCollision { get; }
     public bool UseSimpleKarmaCollision { get; }
+    public bool HasCollisionModel { get; }
     public IReadOnlyList<L2Ue2StaticMeshCollisionSlot> Slots { get; }
 
     public bool HasAnySimpleCollision =>
@@ -35,7 +36,8 @@ public sealed class L2Ue2StaticMeshCollisionEntry
         bool useSimpleBoxCollision,
         bool useSimpleLineCollision,
         bool useSimpleKarmaCollision,
-        IReadOnlyList<L2Ue2StaticMeshCollisionSlot> slots)
+        IReadOnlyList<L2Ue2StaticMeshCollisionSlot> slots,
+        bool hasCollisionModel = false)
     {
         FullRef = fullRef ?? string.Empty;
         Package = package ?? string.Empty;
@@ -43,6 +45,7 @@ public sealed class L2Ue2StaticMeshCollisionEntry
         UseSimpleBoxCollision = useSimpleBoxCollision;
         UseSimpleLineCollision = useSimpleLineCollision;
         UseSimpleKarmaCollision = useSimpleKarmaCollision;
+        HasCollisionModel = hasCollisionModel;
         Slots = slots ?? Array.Empty<L2Ue2StaticMeshCollisionSlot>();
     }
 }
@@ -162,6 +165,11 @@ public sealed class L2Ue2StaticMeshCollisionIndex : IL2Ue2StaticMeshCollisionInd
             if (header == null)
                 throw new InvalidDataException("[StaticMeshCollider] empty collision index: " + path);
 
+            string[] headerCols = header.Split('	');
+            bool hasCollisionModelCol = headerCols.Length >= 8
+                && string.Equals(headerCols[6], "hasCollisionModel", StringComparison.OrdinalIgnoreCase);
+            int expectedCols = hasCollisionModelCol ? 8 : 7;
+
             string line;
             int lineNo = 1;
             while ((line = reader.ReadLine()) != null)
@@ -170,7 +178,7 @@ public sealed class L2Ue2StaticMeshCollisionIndex : IL2Ue2StaticMeshCollisionInd
                 if (string.IsNullOrWhiteSpace(line))
                     continue;
                 string[] cols = line.Split('	');
-                if (cols.Length < 7)
+                if (cols.Length < expectedCols)
                 {
                     throw new InvalidDataException(
                         "[StaticMeshCollider] malformed collision index row at line " + lineNo + " in " + path);
@@ -179,8 +187,10 @@ public sealed class L2Ue2StaticMeshCollisionIndex : IL2Ue2StaticMeshCollisionInd
                 bool ub = ParseBit(cols[3], path, lineNo, "useSimpleBox");
                 bool ul = ParseBit(cols[4], path, lineNo, "useSimpleLine");
                 bool uk = ParseBit(cols[5], path, lineNo, "useSimpleKarma");
-                var slots = ParseSlots(cols[6], path, lineNo);
-                entries.Add(new L2Ue2StaticMeshCollisionEntry(cols[0], cols[1], cols[2], ub, ul, uk, slots));
+                bool hasCm = hasCollisionModelCol && ParseBit(cols[6], path, lineNo, "hasCollisionModel");
+                string slotsRaw = hasCollisionModelCol ? cols[7] : cols[6];
+                var slots = ParseSlots(slotsRaw, path, lineNo);
+                entries.Add(new L2Ue2StaticMeshCollisionEntry(cols[0], cols[1], cols[2], ub, ul, uk, slots, hasCm));
             }
         }
         return new L2Ue2StaticMeshCollisionIndex(entries);

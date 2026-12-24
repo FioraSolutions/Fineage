@@ -42,80 +42,9 @@ public static class L2InterludeStaticMeshColliders
 
     public static string RepairNullSolidColliders()
     {
-        int fixedCount = 0;
-        int removedFoliage = 0;
-        int prefabsSaved = 0;
-        foreach (string d in Directory.GetDirectories(L2InterludeMapPaths.MapsAssetRoot))
-        {
-            string prefabPath = L2InterludeMapPaths.StaticMeshesPrefabAssetPath(Path.GetFileName(d));
-            if (!File.Exists(prefabPath))
-                continue;
-            GameObject peek = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (peek == null)
-                throw new System.InvalidOperationException("[Colliders] cannot load " + prefabPath);
-            bool hasNull = false;
-            foreach (MeshCollider mc in peek.GetComponentsInChildren<MeshCollider>(true))
-            {
-                MeshFilter mf = mc.GetComponent<MeshFilter>();
-                if (mc.sharedMesh == null && mf != null && mf.sharedMesh != null)
-                {
-                    hasNull = true;
-                    break;
-                }
-            }
-            if (!hasNull)
-                continue;
-
-            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
-            int fixedInPrefab = 0;
-            try
-            {
-                foreach (MeshCollider mc in root.GetComponentsInChildren<MeshCollider>(true))
-                {
-                    if (mc.sharedMesh != null)
-                        continue;
-                    MeshFilter mf = mc.GetComponent<MeshFilter>();
-                    MeshRenderer mr = mc.GetComponent<MeshRenderer>();
-                    if (mf == null || mf.sharedMesh == null)
-                        continue;
-                    if (mr == null)
-                    {
-                        Debug.LogError("[Colliders] " + mc.gameObject.name + " in " + prefabPath + " has null MeshCollider.sharedMesh and no MeshRenderer");
-                        throw new System.InvalidOperationException("[Colliders] missing MeshRenderer on " + mc.gameObject.name + " in " + prefabPath);
-                    }
-                    string meshRef = L2StaticMeshActorRef.GetMeshRef(mc.gameObject);
-                    if (!L2Ue2StaticMeshCollisionIndex.Default.TryGet(meshRef, out L2Ue2StaticMeshCollisionEntry repairEntry))
-                        throw new System.InvalidOperationException("[Colliders] missing mesh collision index row for '" + meshRef + "' on " + mc.gameObject.name);
-                    var result = L2StaticMeshColliderBake.ResolveColliderMesh(mf.sharedMesh, mr.sharedMaterials, mc.gameObject.name, repairEntry);
-                    if (result.Kind == L2StaticMeshColliderBake.ColliderMeshKind.NoCollider)
-                    {
-                        Object.DestroyImmediate(mc, true);
-                        mf.gameObject.layer = LayerMask.NameToLayer(L2StaticMeshColliderBake.DefaultLayerName);
-                        removedFoliage++;
-                        fixedInPrefab++;
-                        continue;
-                    }
-                    Mesh colliderMesh = PersistSolidColliderMesh(mf.sharedMesh, result.Mesh);
-                    if (!ReferenceEquals(result.Mesh, mf.sharedMesh))
-                        Object.DestroyImmediate(result.Mesh);
-                    if (colliderMesh == null)
-                    {
-                        Debug.LogError("[Colliders] resolved null collider mesh for " + mc.gameObject.name + " in " + prefabPath);
-                        throw new System.InvalidOperationException("[Colliders] resolved null collider mesh for " + mc.gameObject.name);
-                    }
-                    mc.sharedMesh = colliderMesh;
-                    fixedCount++;
-                    fixedInPrefab++;
-                }
-                if (fixedInPrefab > 0)
-                {
-                    PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-                    prefabsSaved++;
-                }
-            }
-            finally { PrefabUtility.UnloadPrefabContents(root); }
-        }
-        return "null MeshCollider.sharedMesh repaired=" + fixedCount + " foliageRemoved=" + removedFoliage + " prefabs=" + prefabsSaved;
+        throw new System.NotSupportedException(
+            "[Colliders] RepairNullSolidColliders is disabled under the exact UE2 actor-flag collider rule: "
+            + "bulk repair cannot bypass per-actor t3d flags. Migrate the tile t3d and bake via L2TileBakeCli --tile <tile> --steps StaticMeshes.");
     }
 
     /// <summary>
@@ -134,65 +63,9 @@ public static class L2InterludeStaticMeshColliders
 
     public static string RebakeSolidColliders()
     {
-        var done = new HashSet<string>();
-        int users = 0;
-        foreach (string d in Directory.GetDirectories(L2InterludeMapPaths.MapsAssetRoot))
-        {
-            string prefabPath = L2InterludeMapPaths.StaticMeshesPrefabAssetPath(Path.GetFileName(d));
-            if (!File.Exists(prefabPath))
-                continue;
-            GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (root == null)
-                throw new System.InvalidOperationException("[Colliders] cannot load " + prefabPath);
-            foreach (MeshCollider mc in root.GetComponentsInChildren<MeshCollider>(true))
-            {
-                if (mc.sharedMesh == null)
-                {
-                    MeshFilter nullMf = mc.GetComponent<MeshFilter>();
-                    if (nullMf != null && nullMf.sharedMesh != null)
-                        Debug.LogError("[Colliders] " + mc.gameObject.name + " in " + prefabPath + " has null MeshCollider.sharedMesh (run L2InterludeStaticMeshColliders.RunCli)");
-                    continue;
-                }
-                string colliderPath = AssetDatabase.GetAssetPath(mc.sharedMesh);
-                if (!colliderPath.StartsWith(SolidColliderCacheRoot + "/", System.StringComparison.Ordinal))
-                    continue;
-                users++;
-                if (done.Contains(colliderPath))
-                    continue;
-                MeshFilter mf = mc.GetComponent<MeshFilter>();
-                MeshRenderer mr = mc.GetComponent<MeshRenderer>();
-                if (mf == null || mf.sharedMesh == null || mr == null)
-                {
-                    throw new System.InvalidOperationException("[Colliders] " + mc.gameObject.name + " in " + prefabPath
-                        + " uses " + colliderPath + " but has no MeshFilter/MeshRenderer");
-                }
-                string rebakeMeshRef = L2StaticMeshActorRef.GetMeshRef(mc.gameObject);
-                if (!L2Ue2StaticMeshCollisionIndex.Default.TryGet(rebakeMeshRef, out L2Ue2StaticMeshCollisionEntry rebakeEntry))
-                    throw new System.InvalidOperationException("[Colliders] missing mesh collision index row for '" + rebakeMeshRef + "' on " + mc.gameObject.name);
-                var result = L2StaticMeshColliderBake.ResolveColliderMesh(mf.sharedMesh, mr.sharedMaterials, mc.gameObject.name, rebakeEntry);
-                if (result.Kind != L2StaticMeshColliderBake.ColliderMeshKind.SolidSubset)
-                {
-                    throw new System.InvalidOperationException("[Colliders] " + mc.gameObject.name + " in " + prefabPath
-                        + " uses cached " + colliderPath + " but now resolves to " + result.Kind
-                        + " (run the full collider bake for this tile)");
-                }
-                Mesh persisted = PersistSolidColliderMesh(mf.sharedMesh, result.Mesh);
-                Object.DestroyImmediate(result.Mesh);
-                if (AssetDatabase.GetAssetPath(persisted) != colliderPath)
-                {
-                    throw new System.InvalidOperationException("[Colliders] " + colliderPath + " re-bake landed at "
-                        + AssetDatabase.GetAssetPath(persisted));
-                }
-                done.Add(colliderPath);
-            }
-        }
-        int cached = Directory.GetFiles(SolidColliderCacheRoot, "*_solid.asset").Length;
-        if (done.Count != cached)
-        {
-            Debug.LogError("[Colliders] re-baked " + done.Count + " solid colliders but cache holds " + cached
-                + " *_solid.asset (unreferenced cache files are not updated)");
-        }
-        return "solid colliders re-baked=" + done.Count + " users=" + users + " cached=" + cached;
+        throw new System.NotSupportedException(
+            "[Colliders] RebakeSolidColliders is disabled under the exact UE2 actor-flag collider rule: "
+            + "bulk rebake cannot bypass per-actor t3d flags. Migrate the tile t3d and bake via L2TileBakeCli --tile <tile> --steps StaticMeshes.");
     }
 
     [MenuItem("Shnok/0.3. [Interlude] Add StaticMesh colliders (all tiles)")]
@@ -268,135 +141,9 @@ public static class L2InterludeStaticMeshColliders
 
     public static string SyncAllPrefabsColliders()
     {
-        int added = 0, swapped = 0, removed = 0, prefabsSaved = 0;
-        int staticMeshLayer = LayerMask.NameToLayer("StaticMesh");
-        int ignoreRaycastLayer = LayerMask.NameToLayer("Ignore Raycast");
-        var rebakedSolid = new HashSet<string>(System.StringComparer.Ordinal);
-
-        foreach (string d in Directory.GetDirectories(L2InterludeMapPaths.MapsAssetRoot))
-        {
-            string prefabPath = L2InterludeMapPaths.StaticMeshesPrefabAssetPath(Path.GetFileName(d));
-            if (!File.Exists(prefabPath))
-                continue;
-
-            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
-            bool dirty = false;
-            try
-            {
-                foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
-                {
-                    if (mf == null || mf.sharedMesh == null)
-                        continue;
-                    if (L2WaterVolumeSurface.IsInWaterVolumeSubtree(mf.gameObject))
-                        continue;
-                    MeshRenderer mr = mf.GetComponent<MeshRenderer>();
-                    if (mr == null)
-                        continue;
-                    MeshCollider mc = mf.GetComponent<MeshCollider>();
-                    L2InterludeStaticMeshActorCollision flags = mf.GetComponent<L2InterludeStaticMeshActorCollision>();
-
-                    // Only touch placements that either explicitly want a collider per t3d flags
-                    // or already carry an enabled MeshCollider.
-                    if (flags != null && !flags.WantsMeshCollider)
-                        continue;
-                    if (mc != null && !mc.enabled)
-                        continue;
-                    if (flags == null && mc == null)
-                        continue;
-
-                    string meshRef = flags != null && !string.IsNullOrEmpty(flags.meshRef) ? flags.meshRef : mf.gameObject.name;
-                    if (IsRenderOnlyLodMeshRef(meshRef))
-                        continue;
-
-                    Material[] mats = mr.sharedMaterials;
-                    if (mats == null || mats.Length != mf.sharedMesh.subMeshCount || mats.Any(m => m == null))
-                    {
-                        Debug.LogError("[Colliders] skipping " + mf.gameObject.name + " in " + prefabPath
-                            + ": material slot mismatch or null material (" + (mats == null ? 0 : mats.Length)
-                            + " vs " + mf.sharedMesh.subMeshCount + " submeshes)");
-                        continue;
-                    }
-                    if (!L2Ue2StaticMeshCollisionIndex.Default.TryGet(meshRef, out L2Ue2StaticMeshCollisionEntry syncEntry))
-                        throw new System.InvalidOperationException("[Colliders] missing mesh collision index row for '" + meshRef + "' in " + prefabPath);
-                    var result = L2StaticMeshColliderBake.ResolveColliderMesh(mf.sharedMesh, mats, meshRef, syncEntry);
-                    if (result.Kind == L2StaticMeshColliderBake.ColliderMeshKind.NoCollider)
-                    {
-                        int defLayer = LayerMask.NameToLayer(L2StaticMeshColliderBake.DefaultLayerName);
-                        if (mc != null)
-                        {
-                            Object.DestroyImmediate(mc, true);
-                            removed++;
-                            dirty = true;
-                        }
-                        if (defLayer >= 0 && mf.gameObject.layer != defLayer)
-                        {
-                            mf.gameObject.layer = defLayer;
-                            dirty = true;
-                        }
-                        continue;
-                    }
-
-                    Mesh wantMesh;
-                    if (result.Kind == L2StaticMeshColliderBake.ColliderMeshKind.FullRenderMesh)
-                    {
-                        wantMesh = mf.sharedMesh;
-                    }
-                    else
-                    {
-                        string renderPath = AssetDatabase.GetAssetPath(mf.sharedMesh);
-                        string renderGuid = AssetDatabase.AssetPathToGUID(renderPath);
-                        string cachePath = SolidColliderCacheRoot + "/" + renderGuid + "_solid.asset";
-                        if (rebakedSolid.Contains(cachePath))
-                        {
-                            wantMesh = AssetDatabase.LoadAssetAtPath<Mesh>(cachePath);
-                            Object.DestroyImmediate(result.Mesh);
-                        }
-                        else
-                        {
-                            wantMesh = PersistSolidColliderMesh(mf.sharedMesh, result.Mesh);
-                            Object.DestroyImmediate(result.Mesh);
-                            rebakedSolid.Add(cachePath);
-                        }
-                    }
-
-                    int wantLayer = (flags == null || flags.bBlockZeroExtentTraces) ? staticMeshLayer : ignoreRaycastLayer;
-                    if (mc == null)
-                    {
-                        mc = mf.gameObject.AddComponent<MeshCollider>();
-                        mc.sharedMesh = wantMesh;
-                        if (wantLayer >= 0 && mf.gameObject.layer != wantLayer)
-                            mf.gameObject.layer = wantLayer;
-                        added++;
-                        dirty = true;
-                    }
-                    else
-                    {
-                        if (mc.sharedMesh != wantMesh)
-                        {
-                            mc.sharedMesh = wantMesh;
-                            swapped++;
-                            dirty = true;
-                        }
-                        if (flags != null && wantLayer >= 0 && mf.gameObject.layer != wantLayer)
-                        {
-                            mf.gameObject.layer = wantLayer;
-                            dirty = true;
-                        }
-                    }
-                }
-
-                if (dirty)
-                {
-                    PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-                    prefabsSaved++;
-                }
-            }
-            finally { PrefabUtility.UnloadPrefabContents(root); }
-        }
-
-        int pruned = PruneUnusedSolidColliders();
-        return "SyncAllPrefabsColliders: added=" + added + " swapped=" + swapped + " removed=" + removed
-            + " prefabsSaved=" + prefabsSaved + " solidAssetsKept=" + rebakedSolid.Count + " pruned=" + pruned;
+        throw new System.NotSupportedException(
+            "[Colliders] SyncAllPrefabsColliders is disabled under the exact UE2 actor-flag collider rule: "
+            + "bulk sync cannot bypass per-actor t3d flags. Migrate the tile t3d and bake via L2TileBakeCli --tile <tile> --steps StaticMeshes.");
     }
 
     public static int PruneUnusedSolidColliders()
@@ -609,8 +356,7 @@ public static class L2InterludeStaticMeshColliders
             }
 
             Mesh colliderMesh = PersistSolidColliderMesh(mf.sharedMesh, colliderResult.Mesh);
-            if (!ReferenceEquals(colliderResult.Mesh, mf.sharedMesh))
-                Object.DestroyImmediate(colliderResult.Mesh);
+            DestroyTransientColliderMesh(mf.sharedMesh, colliderResult.Mesh);
             MeshCollider mc = mf.GetComponent<MeshCollider>();
             if (mc == null)
             {
@@ -632,6 +378,13 @@ public static class L2InterludeStaticMeshColliders
         }
 
         return flagsAttached;
+    }
+
+    static void DestroyTransientColliderMesh(Mesh renderMesh, Mesh colliderMesh)
+    {
+        if (colliderMesh == null || ReferenceEquals(colliderMesh, renderMesh) || AssetDatabase.Contains(colliderMesh))
+            return;
+        Object.DestroyImmediate(colliderMesh);
     }
 
     static Mesh PersistSolidColliderMesh(Mesh renderMesh, Mesh resolvedColliderMesh)

@@ -248,4 +248,81 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
         Assert.AreEqual(1, moon.Slots.Count);
         Assert.IsFalse(moon.Slots[0].EnableCollision);
     }
+
+    [Test]
+    public void Default_collision_index_keeps_SSQ_dungeon_S_catacomb_grates_colliding_and_parses_hasCollisionModel()
+    {
+        var index = L2Ue2StaticMeshCollisionIndex.Default;
+        string[] grateRefs =
+        {
+            "SSQ_dungeon_S.SSQ_Original.SSQ_Room01_Gate",
+            "SSQ_dungeon_S.SSQ_Original.SSQ_Room01_Gatedoor",
+            "SSQ_dungeon_S.SSQ_Original.SSQ_Room02_Gate",
+            "SSQ_dungeon_S.SSQ_Original.SSQ_Room02_Gatedoor",
+            "SSQ_dungeon_S.SSQ_Original.SSQ_Room03_Gatedoor",
+            "SSQ_dungeon_S.Broken_SSQ.SSQ_BRoom01_Gate",
+            "SSQ_dungeon_S.Broken_SSQ.SSQ_BRoom01_Gatedoor",
+        };
+        foreach (string grateRef in grateRefs)
+        {
+            Assert.IsTrue(index.TryGet(grateRef, out var entry), "missing SSQ grate row: " + grateRef);
+            Assert.Greater(entry.Slots.Count, 0, "expected slots on " + grateRef);
+            foreach (var slot in entry.Slots)
+                Assert.IsTrue(slot.EnableCollision, grateRef + " slot '" + slot.MaterialName + "' must keep EnableCollision=true");
+        }
+
+        Assert.IsTrue(index.TryGet("Aden_tree_S.aden_castletree.aden_gardentree2", out var cmEntry));
+        Assert.IsTrue(cmEntry.HasCollisionModel, "aden_gardentree2 has a UE2 CollisionModel child export");
+
+        Assert.IsTrue(index.TryGet("field_deco_S.Dwarf_Grass.Dwarf_grass002", out var grassEntry));
+        Assert.IsFalse(grassEntry.HasCollisionModel, "Dwarf_grass002 has no UE2 CollisionModel");
+    }
+
+    [Test]
+    public void PreWrite_validation_guard_refuses_missing_t3d_flags_and_leaves_prefab_untouched()
+    {
+        const string tempTile = "_test_prewrite_guard_tmp";
+        string tileDir = Path.Combine(Application.dataPath, "Resources", "Data", "Maps", tempTile);
+        string metaDir = Path.Combine(tileDir, "Meta");
+        string t3dPath = Path.Combine(metaDir, tempTile + ".t3d");
+        string prefabPath = Path.Combine(tileDir, "StaticMeshes.prefab");
+        const string sentinelContent = "%YAML 1.1\n# sentinel untouched StaticMeshes.prefab\n";
+
+        try
+        {
+            Directory.CreateDirectory(metaDir);
+            File.WriteAllText(prefabPath, sentinelContent);
+            File.WriteAllText(t3dPath,
+                "Begin Map\n"
+                + "Begin Actor Class=StaticMeshActor Name=StaticMeshActor0\n"
+                + "    StaticMesh=StaticMesh'field_deco_S.Dwarf_Grass.Dwarf_grass002'\n"
+                + "    Location=(X=0.0,Y=0.0,Z=0.0)\n"
+                + "    bCollideActors=True\n"
+                + "End Actor\n"
+                + "End Map\n");
+
+            byte[] beforeBytes = File.ReadAllBytes(prefabPath);
+
+            var ex = Assert.Throws<InvalidDataException>(() =>
+                L2TerrainGeneratorTool.GenerateStaticMeshesForMap(tempTile, 0f));
+            StringAssert.Contains("pre-write validation failed", ex.Message);
+            StringAssert.Contains("missing required t3d collision flag", ex.Message);
+
+            byte[] afterBytes = File.ReadAllBytes(prefabPath);
+            CollectionAssert.AreEqual(beforeBytes, afterBytes, "StaticMeshes.prefab must remain completely untouched when pre-write validation fails");
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("pre-write validation failed"));
+            var tracked = L2InterludeTileBakePipeline.RunSingleTileTracked(tempTile, L2InterludeBakeStep.GenerateStaticMeshScene);
+            Assert.IsFalse(tracked.success, "RunTracked must fail on missing t3d flags");
+            CollectionAssert.AreEqual(beforeBytes, File.ReadAllBytes(prefabPath), "StaticMeshes.prefab must remain untouched after RunTracked refusal");
+        }
+        finally
+        {
+            if (Directory.Exists(tileDir))
+                Directory.Delete(tileDir, true);
+            string tileMeta = tileDir + ".meta";
+            if (File.Exists(tileMeta))
+                File.Delete(tileMeta);
+        }
+    }
 }

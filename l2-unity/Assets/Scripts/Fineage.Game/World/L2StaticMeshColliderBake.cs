@@ -51,6 +51,73 @@ public static class L2StaticMeshColliderBake
     ///   all slots true                    -&gt; FullRenderMesh, layer StaticMesh
     ///   some slots true                   -&gt; SolidSubset (those submeshes only), layer StaticMesh
     /// </summary>
+    /// <summary>
+    /// Render-only LOD stand-ins never get collision (Interlude package naming convention).
+    /// </summary>
+    public static bool IsRenderOnlyLodMeshRef(string meshRef)
+    {
+        if (string.IsNullOrEmpty(meshRef))
+            return false;
+        string n = meshRef.ToLowerInvariant();
+        return System.Text.RegularExpressions.Regex.IsMatch(n, @"(^|[^a-z0-9])lod[0-9]*($|[^a-z0-9])");
+    }
+
+    /// <summary>
+    /// Pre-write validation guard for a single parsed t3d StaticMeshActor entry.
+    /// Ensures all 5 explicit collision flags are present, no mixed flags (move != click),
+    /// and every colliding non-LOD actor has a valid row in the UE2 StaticMesh collision index.
+    /// Throws before any prefab/scene write occurs.
+    /// </summary>
+    public static void ValidateTileActorFlagsBeforeWrite(
+        string tileId,
+        string actorName,
+        string meshRef,
+        L2StaticMeshActorCollisionDefaults actorFlags,
+        IL2Ue2StaticMeshCollisionIndex index = null)
+    {
+        if (string.IsNullOrEmpty(meshRef))
+            return;
+
+        string ownerId = string.IsNullOrEmpty(tileId) ? (actorName ?? meshRef) : (tileId + "/" + (actorName ?? meshRef));
+        if (!actorFlags.HasAllRequiredFlags)
+        {
+            throw new InvalidDataException(
+                "[StaticMeshCollider] pre-write validation failed for " + ownerId + " (" + meshRef
+                + "): missing required t3d collision flag(s): " + actorFlags.MissingRequiredFlagsDescription());
+        }
+
+        bool move = actorFlags.bCollideActors
+            && actorFlags.bBlockNonZeroExtentTraces
+            && (actorFlags.bBlockActors || actorFlags.bBlockPlayers);
+        bool click = actorFlags.bCollideActors
+            && actorFlags.bBlockZeroExtentTraces;
+
+        if (move != click)
+        {
+            throw new NotSupportedException(
+                "[StaticMeshCollider] pre-write validation failed for " + ownerId + " (" + meshRef
+                + "): mixed flags not supported yet (move=" + move + ", click=" + click + ")");
+        }
+
+        if (!move || IsRenderOnlyLodMeshRef(meshRef))
+            return;
+
+        IL2Ue2StaticMeshCollisionIndex resolvedIndex = index ?? L2Ue2StaticMeshCollisionIndex.Default;
+        if (!resolvedIndex.TryGet(meshRef, out L2Ue2StaticMeshCollisionEntry entry))
+        {
+            throw new InvalidDataException(
+                "[StaticMeshCollider] pre-write validation failed for " + ownerId
+                + ": missing mesh collision index row for '" + meshRef + "'");
+        }
+
+        if (entry.HasAnySimpleCollision)
+        {
+            throw new NotSupportedException(
+                "[StaticMeshCollider] pre-write validation failed for " + ownerId + " (" + entry.FullRef
+                + "): UseSimple*Collision not supported yet");
+        }
+    }
+
     public static L2StaticMeshColliderMeshResult EvaluateActorRule(
         L2StaticMeshActorCollisionDefaults actorFlags,
         Mesh renderMesh,

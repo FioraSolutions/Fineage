@@ -137,4 +137,33 @@ public sealed class L2WaterVolumeUvEditModeTests
                 path + " uv " + i + " = " + committedUvs[i] + ", builder " + uvs[i] + "; rebake water (Shnok/0.4)");
         }
     }
+
+    [Test]
+    public void TryBuildTile_InvalidDumpJson_ReturnsFalseAndNeverSucceededNone()
+    {
+        const string tempTile = "99_98_corrupt_dump";
+        string dumpDir = Path.Combine(Path.GetFullPath(Path.Combine(Application.dataPath, "..")), "docs", "interlude-ref", "world", "maps");
+        string dumpPath = Path.Combine(dumpDir, tempTile + ".unr.json");
+        try
+        {
+            Directory.CreateDirectory(dumpDir);
+            File.WriteAllText(dumpPath, "{ \"not_exports\": [] }");
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("has no valid exports array"));
+
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            var notes = new List<string>();
+            bool ok = L2InterludeWaterVolumes.TryBuildTile(tempTile, verts, uvs, tris, notes, out Material _, out int faces);
+            Assert.IsFalse(ok, "invalid dump must return false");
+            Assert.AreEqual(0, faces);
+            Assert.IsTrue(notes.Exists(n => n.Contains("invalid dump")), string.Join("; ", notes));
+            Assert.IsFalse(notes.Exists(n => n.Contains("succeeded (none)")), string.Join("; ", notes));
+        }
+        finally
+        {
+            if (File.Exists(dumpPath))
+                File.Delete(dumpPath);
+        }
+    }
 }
