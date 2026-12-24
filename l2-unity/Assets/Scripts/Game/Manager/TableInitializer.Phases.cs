@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using UnityEngine;
 using VContainer;
 
 public sealed partial class TableInitializer
@@ -26,6 +27,7 @@ public sealed partial class TableInitializer
         }
         catch (Exception ex)
         {
+            Debug.LogException(ex);
             LoginPresentationGate.MarkStartupFailed("[login-entry] " + ex.Message);
         }
     }

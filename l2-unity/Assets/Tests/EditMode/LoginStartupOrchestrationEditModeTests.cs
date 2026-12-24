@@ -14,6 +14,7 @@ public sealed class LoginStartupOrchestrationEditModeTests
     {
         LoginPresentationGate.Reset();
         LoginOpeningPresentation.Reset();
+        InterludeSplashPlayer.ResetPlayedForEditModeTests();
     }
 
     [TearDown]
@@ -21,6 +22,7 @@ public sealed class LoginStartupOrchestrationEditModeTests
     {
         LoginPresentationGate.Reset();
         LoginOpeningPresentation.Reset();
+        InterludeSplashPlayer.ResetPlayedForEditModeTests();
     }
 
     [Test]
@@ -90,6 +92,17 @@ public sealed class LoginStartupOrchestrationEditModeTests
         LoginPresentationGate.MarkStartupFailed("probe");
         var wait = LoginStartupRunner.WaitUntilWorldReady();
         Assert.IsFalse(wait.MoveNext(), "failure should settle world wait immediately");
+    }
+
+    [Test]
+    public void Second_present_when_played_already_does_not_hang_opening_wait()
+    {
+        InterludeSplashPlayer.MarkPlayedForEditModeSecondBoot();
+        InterludeSplashPlayer.Present(documentRoot: null);
+        Assert.IsTrue(LoginOpeningPresentation.IsOpeningPresentationComplete);
+
+        var wait = LoginOpeningPresentation.WaitUntilOpeningPresentationComplete();
+        Assert.IsFalse(wait.MoveNext(), "second boot skip should already be complete");
     }
 
     [Test]

@@ -124,14 +124,15 @@ public sealed partial class LobbyFlowController
         if (!_worldEntryRequested)
             return false;
 
-        if (_game.GameState >= GameState.IN_GAME)
+        if (_game.GameState == GameState.IN_GAME)
             return false;
 
         NetSession session = NetSession.TryGetBound();
         if (!_game.IsSwitchingServer && session != null && !session.IsLobbyConnected)
             return false;
 
-        return _game.GameState >= GameState.CHAR_SELECT;
+        return _game.GameState == GameState.CHAR_SELECT
+            || _game.GameState == GameState.CHAR_CREATION;
     }
 
     bool IsCharCreationStillValid()

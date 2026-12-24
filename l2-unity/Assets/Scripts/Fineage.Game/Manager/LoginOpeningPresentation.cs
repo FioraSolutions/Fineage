@@ -7,6 +7,8 @@ using UnityEngine;
 /// </summary>
 public static class LoginOpeningPresentation
 {
+    public const float SafetyCompleteTimeoutSeconds = 15f;
+
     enum SplashPhase
     {
         None = 0,
@@ -57,10 +59,12 @@ public static class LoginOpeningPresentation
 
     public static void NotifyForestIntroStarted()
     {
+        if (_splash == SplashPhase.None)
+            _splash = SplashPhase.Finished;
         TryMarkOpeningComplete();
     }
 
-  /// <summary>Unblocks deferred work when startup aborted (e.g. fatal table chunk).</summary>
+    /// <summary>Unblocks deferred work when startup aborted (e.g. fatal table chunk).</summary>
     public static void ForceComplete()
     {
         _splash = SplashPhase.Finished;
@@ -86,8 +90,23 @@ public static class LoginOpeningPresentation
 
     public static IEnumerator WaitUntilOpeningPresentationComplete()
     {
+        float deadline = Time.realtimeSinceStartup + SafetyCompleteTimeoutSeconds;
         while (!IsOpeningPresentationComplete)
+        {
+            if (Time.realtimeSinceStartup >= deadline)
+            {
+                Debug.LogError(
+                    "[LoginOpening] WaitUntilOpeningPresentationComplete timed out after "
+                    + SafetyCompleteTimeoutSeconds
+                    + "s (splash phase="
+                    + _splash
+                    + "); forcing complete so deferred login work cannot hang.");
+                ForceComplete();
+                yield break;
+            }
+
             yield return null;
+        }
 
         yield return null;
         yield return null;

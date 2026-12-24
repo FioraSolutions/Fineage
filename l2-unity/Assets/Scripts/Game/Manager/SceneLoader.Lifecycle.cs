@@ -75,29 +75,36 @@ public partial class SceneLoader : MonoBehaviour
         }
 
         GameHudPreloadState = GameHudPreloadState.InProgress;
-        IEnumerator preload = PreloadGameScene();
-        while (true)
+        try
         {
-            bool moved;
-            try
+            IEnumerator preload = PreloadGameScene();
+            while (true)
             {
-                moved = preload.MoveNext();
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError("[SceneLoader] Game HUD preload failed: " + ex);
-                GameHudPreloadState = GameHudPreloadState.Failed;
-                _gameHudPreloadCoroutine = null;
-                yield break;
+                bool moved;
+                try
+                {
+                    moved = preload.MoveNext();
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                    GameHudPreloadState = GameHudPreloadState.Failed;
+                    yield break;
+                }
+
+                if (!moved)
+                    break;
+                yield return preload.Current;
             }
 
-            if (!moved)
-                break;
-            yield return preload.Current;
+            GameHudPreloadState = GameHudPreloadState.Complete;
         }
-
-        GameHudPreloadState = GameHudPreloadState.Complete;
-        _gameHudPreloadCoroutine = null;
+        finally
+        {
+            if (GameHudPreloadState == GameHudPreloadState.InProgress)
+                GameHudPreloadState = GameHudPreloadState.Failed;
+            _gameHudPreloadCoroutine = null;
+        }
     }
 
     private IEnumerator PreloadGameScene()
