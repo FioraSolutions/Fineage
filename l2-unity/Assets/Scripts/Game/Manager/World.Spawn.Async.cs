@@ -21,6 +21,8 @@ public partial class World
                 StopCoroutine(running);
             _asyncNpcSpawnCoroutines.Remove(objectId);
         }
+
+        _worldApply?.CancelNpcSpawnRetry(objectId);
     }
 
     public void CancelPendingNpcSpawns()
@@ -35,6 +37,7 @@ public partial class World
         _pendingAsyncNpcSpawns.Clear();
         _latestPendingNpcRequests.Clear();
         _npcModelStore?.Reset();
+        _worldApply?.CancelAllNpcSpawnRetries();
     }
 
     bool SpawnNpcWithRequest(NpcSpawnRequest request)
@@ -93,6 +96,9 @@ public partial class World
                     ? request.Npcgrp.Mesh
                     : request.ResolvedMesh;
 
+                if (!string.Equals(mesh, loadedMeshKey, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
                 request.Prefab = _models != null ? _models.GetNpc(mesh) : null;
                 EntitySpawnShared.FinalizeSpawnEntityTypeFromLoadedPrefab(request);
 
@@ -134,6 +140,15 @@ public partial class World
             + request.Identity.NpcId
             + ": "
             + reason);
+
+        if (_npcModelStore != null && request != null)
+        {
+            string mesh = string.IsNullOrEmpty(request.ResolvedMesh)
+                ? request.Npcgrp?.Mesh
+                : request.ResolvedMesh;
+            if (!string.IsNullOrEmpty(mesh) && _npcModelStore.IsKnownMiss(mesh))
+                return;
+        }
 
         _worldApply?.ScheduleNpcSpawnRetry(request);
     }

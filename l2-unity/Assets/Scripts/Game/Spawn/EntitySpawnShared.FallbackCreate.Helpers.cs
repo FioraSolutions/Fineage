@@ -19,6 +19,7 @@ public static partial class EntitySpawnShared
 
     static bool TryResolveFallbackMonsterPrefab(
         ModelTable models,
+        NpcModelStore modelStore,
         string wantedMesh,
         out GameObject prefab,
         out string usedMesh)
@@ -37,6 +38,8 @@ public static partial class EntitySpawnShared
 
         // Exact rig first, so a mesh added to the art pack later wins over the stand-in.
         usedMesh = package + "." + asset;
+        if (modelStore != null && modelStore.IsKnownMiss(usedMesh))
+            return false;
         prefab = models.GetNpc(usedMesh);
         if (prefab != null)
             return true;

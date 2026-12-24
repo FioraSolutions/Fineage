@@ -6,6 +6,7 @@ using UnityEngine.TestTools;
 public sealed class NpcModelStoreEditModeTests
 {
     const string GremlinMesh = "LineageMonsters.gremlin_m00";
+    const string AngelMesh = "LineageMonsters.angel_m00";
     const string UnknownMesh = "LineageMonsters.unknown_m99";
 
     ModelTable _models;
@@ -40,19 +41,21 @@ public sealed class NpcModelStoreEditModeTests
 
         var a = _store.EnsureLoaded(GremlinMesh);
         var b = _store.EnsureLoaded(GremlinMesh);
-        bool aDone = false;
-        bool bDone = false;
-        while (!aDone || !bDone)
-        {
-            if (!aDone)
-                aDone = !a.MoveNext();
-            if (!bDone)
-                bDone = !b.MoveNext();
-            yield return null;
-        }
+        yield return StepEnumerators(a, b);
 
         Assert.AreEqual(1, _store.StartedLoadCount);
         Assert.IsTrue(_models.TryGetLoadedNpcPrefab(GremlinMesh, out GameObject prefab) && prefab != null);
+        Assert.IsTrue(NpcPrefabResources.LooksLikeNpcPrefab(prefab));
+    }
+
+    [UnityTest]
+    public IEnumerator EnsureLoaded_angel_m00_loads_npc_prefab_despite_fbx_beside_stem()
+    {
+        Assume.That(NpcPrefabIndex.TryGetResourcesPath(AngelMesh, out string path));
+        StringAssert.Contains("angel_m00_npc", path);
+
+        yield return StepEnsureLoaded(AngelMesh);
+        Assert.IsTrue(_models.TryGetLoadedNpcPrefab(AngelMesh, out GameObject prefab) && prefab != null);
         Assert.IsTrue(NpcPrefabResources.LooksLikeNpcPrefab(prefab));
     }
 
@@ -64,14 +67,7 @@ public sealed class NpcModelStoreEditModeTests
         var first = _store.EnsureLoaded(GremlinMesh);
         first.MoveNext();
 
-        var second = _store.EnsureLoaded(GremlinMesh);
-        bool secondDone = false;
-        while (!secondDone)
-        {
-            secondDone = !second.MoveNext();
-            yield return null;
-        }
-
+        yield return StepEnsureLoaded(GremlinMesh);
         Assert.IsTrue(_models.TryGetLoadedNpcPrefab(GremlinMesh, out GameObject prefab) && prefab != null);
         Assert.AreEqual(1, _store.StartedLoadCount);
     }
@@ -84,21 +80,42 @@ public sealed class NpcModelStoreEditModeTests
         _store.Reset();
 
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[NpcModelStore\\] no index entry"));
-        yield return _store.EnsureLoaded(UnknownMesh);
+        yield return StepEnsureLoaded(UnknownMesh);
         Assert.IsTrue(_store.IsKnownMiss(UnknownMesh));
 
         var noop = _store.EnsureLoaded(UnknownMesh);
-        bool done = false;
-        while (!done)
-        {
-            done = !noop.MoveNext();
-            yield return null;
-        }
+        yield return StepEnumerator(noop);
 
         _store.Reset();
         Assert.IsFalse(_store.IsKnownMiss(UnknownMesh));
 
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[NpcModelStore\\] no index entry"));
-        yield return _store.EnsureLoaded(UnknownMesh);
+        yield return StepEnsureLoaded(UnknownMesh);
+    }
+
+    IEnumerator StepEnsureLoaded(string mesh) => StepEnumerator(_store.EnsureLoaded(mesh));
+
+    static IEnumerator StepEnumerator(IEnumerator routine)
+    {
+        bool done = false;
+        while (!done)
+        {
+            done = !routine.MoveNext();
+            yield return null;
+        }
+    }
+
+    static IEnumerator StepEnumerators(IEnumerator a, IEnumerator b)
+    {
+        bool aDone = false;
+        bool bDone = false;
+        while (!aDone || !bDone)
+        {
+            if (!aDone)
+                aDone = !a.MoveNext();
+            if (!bDone)
+                bDone = !b.MoveNext();
+            yield return null;
+        }
     }
 }

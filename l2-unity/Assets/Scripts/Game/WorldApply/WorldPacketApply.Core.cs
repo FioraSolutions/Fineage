@@ -84,6 +84,7 @@ public sealed partial class WorldPacketApply
             }
 
             _spawnAttempts.Remove(objectId);
+            _npcSpawnRetryCancelled.Remove(objectId);
             _gameEvents?.Publish(new EntitySpawnedEvent(objectId));
         }
         else

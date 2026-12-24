@@ -96,8 +96,13 @@ def prefab_has_model_collision(abs_prefab_path: str) -> bool:
     return hit
 
 
+NPC_PREFAB_SUFFIX = "_npc"
+
+
 def prefab_name_matches(text: str, asset_name: str, file_stem: str) -> bool:
-    if file_stem.lower() == asset_name.lower():
+    lower_stem = file_stem.lower()
+    lower_asset = asset_name.lower()
+    if lower_stem == lower_asset or lower_stem == lower_asset + NPC_PREFAB_SUFFIX:
         return True
     return (
         ("m_Name: " + asset_name) in text
@@ -143,17 +148,17 @@ def iter_prefabs_under(folder_rel: str) -> list[str]:
 def best_in_folder(folder_rel: str, asset: str) -> tuple[str | None, bool]:
     best_path: str | None = None
     best_score = -1
-    colliding_path: str | None = None
-    colliding_score = -1
+    npc_direct = os.path.join(RES, folder_rel, asset + NPC_PREFAB_SUFFIX + ".prefab")
+    if os.path.isfile(npc_direct):
+        sc = score_prefab_file(npc_direct, asset)
+        if sc >= 0 and not prefab_has_model_collision(npc_direct):
+            return folder_rel + "/" + asset + NPC_PREFAB_SUFFIX, False
     for abs_path in iter_prefabs_under(folder_rel):
         sc = score_prefab_file(abs_path, asset)
         if sc < 0:
             continue
         resources_path = resources_rel_from_abs(abs_path)
         if prefab_has_model_collision(abs_path):
-            if sc > colliding_score:
-                colliding_score = sc
-                colliding_path = resources_path
             continue
         if sc <= best_score:
             continue
@@ -164,13 +169,8 @@ def best_in_folder(folder_rel: str, asset: str) -> tuple[str | None, bool]:
     direct = os.path.join(RES, folder_rel, asset + ".prefab")
     if os.path.isfile(direct):
         sc = score_prefab_file(direct, asset)
-        if sc >= 0:
-            resources_path = folder_rel + "/" + asset
-            if prefab_has_model_collision(direct):
-                return resources_path, True
-            return resources_path, False
-    if colliding_path is not None:
-        return colliding_path, True
+        if sc >= 0 and not prefab_has_model_collision(direct):
+            return folder_rel + "/" + asset, False
     return None, False
 
 
@@ -215,7 +215,8 @@ def build_index():
         entries[mesh] = path
         if collision:
             prefab_model_collisions.append(mesh)
-    if "--fail-on-collision" in sys.argv and prefab_model_collisions:
+    fail_collisions = "--fail-on-collision" in sys.argv or "--check" in sys.argv
+    if fail_collisions and prefab_model_collisions:
         print(
             "ERROR: %d indexed meshes have same-stem model files beside their prefab; "
             "fix assets or use NpcPrefabResources disambiguation. Meshes:"

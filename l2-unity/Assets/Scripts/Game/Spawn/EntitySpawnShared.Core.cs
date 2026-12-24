@@ -54,8 +54,8 @@ public static partial class EntitySpawnShared
         else if (prefab == null)
         {
             bool resolved = IsMonsterMesh(npcgrp.Mesh)
-                ? TryResolveFallbackMonsterPrefab(models, npcgrp.Mesh, out prefab, out usedMesh)
-                : TryResolveFallbackNpcPrefab(models, npcgrp.Mesh, out prefab, out usedMesh);
+                ? TryResolveFallbackMonsterPrefab(models, modelStore, npcgrp.Mesh, out prefab, out usedMesh)
+                : TryResolveFallbackNpcPrefab(models, modelStore, npcgrp.Mesh, out prefab, out usedMesh);
             if (!resolved)
             {
                 ReportUnresolved(

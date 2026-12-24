@@ -26,10 +26,14 @@ public sealed class NpcPrefabIndexEditModeTests
     }
 
     [Test]
-    public void LoadNpc_does_not_call_Resources_LoadAll()
+    public void Npc_prefab_load_path_does_not_call_Resources_LoadAll()
     {
-        string src = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/Database/Model/Abstract/AbstractCache.Helpers.cs"));
-        Assert.IsFalse(src.Contains("Resources.LoadAll<GameObject>"));
+        string cacheHelpers = File.ReadAllText(
+            Path.Combine(Application.dataPath, "Scripts/Database/Model/Abstract/AbstractCache.Helpers.cs"));
+        string npcResources = File.ReadAllText(
+            Path.Combine(Application.dataPath, "Scripts/Database/NpcPrefabResources.cs"));
+        Assert.IsFalse(cacheHelpers.Contains("Resources.LoadAll<GameObject>"));
+        Assert.IsFalse(npcResources.Contains("LoadAll"));
     }
 
     [Test]
