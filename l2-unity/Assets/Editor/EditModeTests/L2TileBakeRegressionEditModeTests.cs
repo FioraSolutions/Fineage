@@ -175,12 +175,110 @@ public sealed class L2TileBakeRegressionEditModeTests
         var snap = new L2TileBakeStructuralSnapshot
         {
             tileId = "broken",
-            terrainLayersWithNullDiffuse = 1,
+            missingMaterialSlots = 1,
         };
         string path = Path.Combine(_tempBaselineDir, "broken.json");
         Assert.IsFalse(L2TileBakeRegressionValidator.TryWriteCapturedBaseline(
             snap, path, allowBrokenBaseline: false, out string report));
         Assert.That(report, Does.Contain("refusing"));
         Assert.IsFalse(File.Exists(path));
+    }
+
+    static void ExpectDeco(params string[] tiles)
+    {
+        foreach (string t in tiles)
+            TerrainDecoGapExpectations.ExpectMissingDecoMeshes(t);
+    }
+
+    [Test]
+    public void TryWriteBaseline_allows_null_terrain_layer_diffuse_without_allow_flag()
+    {
+        // On committed data null TerrainLayer diffuse is a warning, so it must not block a baseline.
+        var snap = new L2TileBakeStructuralSnapshot
+        {
+            tileId = "nulldiffuse",
+            terrainLayersWithNullDiffuse = 8,
+        };
+        string path = Path.Combine(_tempBaselineDir, "nulldiffuse.json");
+        Assert.IsTrue(L2TileBakeRegressionValidator.TryWriteCapturedBaseline(
+            snap, path, allowBrokenBaseline: false, out string report), report);
+        Assert.IsTrue(File.Exists(path));
+    }
+
+    [Test]
+    public void Committed_tiles_with_null_terrain_layer_diffuse_validate_ok_with_warning()
+    {
+        ExpectDeco("l2_lobby", "l2_lobby", "22_22", "22_22", "16_26", "16_26");
+        foreach (string tile in new[] { "l2_lobby", "22_22", "16_26" })
+        {
+            L2TileBakeStructuralSnapshot snap = L2TileBakeStructuralSnapshot.Capture(tile);
+            Assert.Greater(snap.terrainLayersWithNullDiffuse, 0, tile + " committed TerrainData has null diffuse (precondition)");
+            Assert.IsTrue(L2TileBakeRegressionValidator.TryValidateTile(tile, out string report), tile + ": " + report);
+        }
+    }
+
+    [Test]
+    public void Null_terrain_layer_diffuse_right_after_GenerateTerrain_is_an_error()
+    {
+        ExpectDeco("22_22");
+        Assert.IsFalse(L2TileBakeRegressionValidator.TryValidateTile(
+            "22_22", out string report, terrainGeneratedInThisRun: true));
+        Assert.That(report, Does.Contain("right after GenerateTerrain"));
+    }
+
+    [Test]
+    public void Converted_terrain_of_committed_tiles_passes_structural_checks()
+    {
+        ExpectDeco("l2_lobby", "l2_lobby", "22_22", "22_22", "16_26", "16_26");
+        foreach (string tile in new[] { "l2_lobby", "22_22", "16_26" })
+        {
+            L2ConvertedTerrainValidator.Result r = L2ConvertedTerrainValidator.Validate(tile);
+            Assert.IsEmpty(r.errors, tile + ": " + string.Join(" | ", r.errors));
+            Assert.AreEqual(r.sourceOverlayCount, r.enabledOverlayCount, tile + " overlay count");
+        }
+        Assert.AreEqual(0, L2ConvertedTerrainValidator.Validate("16_26").sourceOverlayCount, "16_26 is overlay-free");
+        Assert.AreEqual(7, L2ConvertedTerrainValidator.Validate("22_22").sourceOverlayCount);
+        Assert.AreEqual(21, L2ConvertedTerrainValidator.Validate("l2_lobby").sourceOverlayCount);
+    }
+
+    [Test]
+    public void Mask_slice_averages_match_source_alphamaps_within_tolerance()
+    {
+        ExpectDeco("l2_lobby", "22_22");
+        foreach (string tile in new[] { "l2_lobby", "22_22" })
+        {
+            L2ConvertedTerrainValidator.Result r = L2ConvertedTerrainValidator.Validate(tile);
+            Assert.LessOrEqual(r.maxMaskAverageDiff, L2ConvertedTerrainValidator.MaskAverageTolerance, tile);
+        }
+    }
+
+    [Test]
+    public void Empty_or_gray_mask_slice_is_detected_by_average_difference()
+    {
+        // 22_22 slot 1 source mask average is ~0.31; an empty (0) or flat gray (0.5) slice is far outside 0.02.
+        ExpectDeco("22_22");
+        L2TerrainInfo info = L2T3DInfoParser.LoadMetadata("22_22");
+        L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot("22_22", info.uvLayers);
+        float src = L2ConvertedTerrainValidator.AverageRed(slots[1].alphaMap);
+        Assert.Greater(Mathf.Abs(0f - src), L2ConvertedTerrainValidator.MaskAverageTolerance, "empty slice");
+        Assert.Greater(Mathf.Abs(0.5f - src), L2ConvertedTerrainValidator.MaskAverageTolerance, "gray slice");
+        Assert.LessOrEqual(Mathf.Abs(src + 0.01f - src), L2ConvertedTerrainValidator.MaskAverageTolerance, "near-identical slice");
+    }
+
+    [Test]
+    public void Overlay_count_mismatch_against_baseline_is_reported()
+    {
+        ExpectDeco("22_22", "22_22", "16_26", "16_26");
+        L2TileBakeStructuralSnapshot snap = L2TileBakeStructuralSnapshot.Capture("22_22");
+        L2TileBakeStructuralSnapshot baseline = L2TileBakeStructuralSnapshot.Capture("22_22");
+        baseline.convertedEnabledOverlayCount = snap.convertedEnabledOverlayCount - 1;
+        Assert.IsFalse(snap.MatchesBaseline(baseline, out string diff));
+        Assert.That(diff, Does.Contain("convertedEnabledOverlayCount"));
+
+        baseline = L2TileBakeStructuralSnapshot.Capture("16_26");
+        L2TileBakeStructuralSnapshot broken = L2TileBakeStructuralSnapshot.Capture("16_26");
+        broken.convertedEnabledOverlayCount = 1;
+        Assert.IsFalse(broken.MatchesBaseline(baseline, out diff));
+        Assert.That(diff, Does.Contain("convertedEnabledOverlayCount 1"));
     }
 }
