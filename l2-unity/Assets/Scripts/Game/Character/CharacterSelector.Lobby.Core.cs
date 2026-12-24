@@ -17,7 +17,6 @@ public partial class CharacterSelector
         _selectedLobbyIndex = -1;
 
         _pendingLobbyRosterBuild = false;
-        _lobbyRosterSpawnDeferred = false;
         if (_lobbyRosterBuildHandle.IsValid)
             LobbyRosterWorkHost.Stop(_lobbyRosterBuildHandle);
         _lobbyRosterBuildActive = false;
@@ -39,6 +38,9 @@ public partial class CharacterSelector
         _lobbyRosterBuildActive = false;
         _lobbyRosterBuildHandle = default;
 
+        _activeLobbyRosterBuildGeneration = buildGeneration;
+        _activeLobbyRosterPreselectId = preselectId;
+
         IEnumerator routine = RunLobbyRosterBuildCoroutine(buildGeneration, preselectId);
         _lobbyRosterBuildActive = true;
         if (LobbyRosterWorkHost.TryStartCoroutine(this, routine, out LobbyRosterWorkHost.Handle started))
@@ -54,31 +56,6 @@ public partial class CharacterSelector
         _pendingLobbyRosterBuild = true;
         _pendingLobbyRosterBuildGeneration = buildGeneration;
         _pendingLobbyRosterPreselectId = preselectId;
-    }
-
-    void StartDeferredLobbyRosterSpawnCoroutine()
-    {
-        if (!_lobbyRosterSpawnDeferred || !_lobbyRosterBuild.IsCurrent(_lobbyRosterSpawnDeferredGeneration))
-            return;
-
-        if (_lobbyRosterBuildHandle.IsValid)
-            LobbyRosterWorkHost.Stop(_lobbyRosterBuildHandle);
-
-        IEnumerator routine = RunDeferredLobbyRosterSpawnCoroutine(
-            _lobbyRosterSpawnDeferredGeneration,
-            _lobbyRosterSpawnDeferredPreselectId);
-        _lobbyRosterBuildActive = true;
-        if (LobbyRosterWorkHost.TryStartCoroutine(this, routine, out LobbyRosterWorkHost.Handle started))
-        {
-            if (_lobbyRosterBuildActive)
-                _lobbyRosterBuildHandle = started;
-            else
-                _lobbyRosterBuildHandle = default;
-        }
-        else
-        {
-            _lobbyRosterBuildActive = false;
-        }
     }
 
     public void ClearLobbyVisuals()

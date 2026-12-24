@@ -6,7 +6,7 @@ using UnityEngine;
 /// </summary>
 public static class LobbyCharSelectHallPresentation
 {
-    public const float CharSelectHallWatchdogSeconds = 5f;
+    public const float CharSelectHallWatchdogSeconds = 10f;
 
     static bool s_watchdogActive;
     static LobbyRosterWorkHost.Handle s_watchdogHandle;
@@ -31,6 +31,9 @@ public static class LobbyCharSelectHallPresentation
                 "[LobbyCharSelectHallPresentation] LoginCameraManager missing — cannot show character hall.");
             return;
         }
+
+        if (camera.IsCharSelectCameraActive())
+            return;
 
         camera.SwitchCamera("CharSelect");
         CancelHallWatchdog();

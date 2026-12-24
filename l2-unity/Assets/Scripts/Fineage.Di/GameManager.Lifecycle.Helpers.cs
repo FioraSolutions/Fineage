@@ -29,12 +29,6 @@ public partial class GameManager : MonoBehaviour, IGameManager
         StartCoroutine(BootFromLoginScreen());
     }
 
-    void OnDestroy()
-    {
-        LobbyRosterLoginWarmup.Cancel();
-        LobbyRosterWorkHost.ClearHostIf(this);
-    }
-
     IEnumerator BootFromLoginScreen()
     {
         LoginPresentationGate.Reset();

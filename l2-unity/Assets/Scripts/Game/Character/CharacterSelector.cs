@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -29,9 +28,8 @@ public partial class CharacterSelector : MonoBehaviour
     private bool _pendingLobbyRosterBuild;
     private int _pendingLobbyRosterBuildGeneration;
     private int _pendingLobbyRosterPreselectId;
-    private bool _lobbyRosterSpawnDeferred;
-    private int _lobbyRosterSpawnDeferredGeneration;
-    private int _lobbyRosterSpawnDeferredPreselectId;
+    private int _activeLobbyRosterBuildGeneration;
+    private int _activeLobbyRosterPreselectId;
     private readonly bool[] _lobbyRebuildScratch = new bool[LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots];
     private readonly List<int> _lobbyBuildOrderScratch = new List<int>();
 
@@ -76,12 +74,6 @@ public partial class CharacterSelector : MonoBehaviour
 
     void OnEnable()
     {
-        if (_lobbyRosterSpawnDeferred)
-        {
-            StartDeferredLobbyRosterSpawnCoroutine();
-            return;
-        }
-
         if (!_pendingLobbyRosterBuild || !_lobbyRosterBuild.IsCurrent(_pendingLobbyRosterBuildGeneration))
             return;
         _pendingLobbyRosterBuild = false;
@@ -90,19 +82,28 @@ public partial class CharacterSelector : MonoBehaviour
 
     void OnDisable()
     {
+        bool resumeBuild = _lobbyRosterBuildActive
+            && _lobbyRosterBuild.IsCurrent(_activeLobbyRosterBuildGeneration);
+        if (resumeBuild)
+        {
+            _pendingLobbyRosterBuild = true;
+            _pendingLobbyRosterBuildGeneration = _activeLobbyRosterBuildGeneration;
+            _pendingLobbyRosterPreselectId = _activeLobbyRosterPreselectId;
+        }
+
         if (_lobbyRosterBuildHandle.IsValid)
             LobbyRosterWorkHost.Stop(_lobbyRosterBuildHandle);
-        _lobbyRosterBuildActive = false;
-        _lobbyRosterBuildHandle = default;
-        ReleaseLobbyRosterBatchRevealOnDisable();
-        LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded();
-    }
 
-    void ReleaseLobbyRosterBatchRevealOnDisable()
-    {
-        if (_lobbyRosterBatchReveal == null)
-            return;
-        ReleaseLobbyRosterBatchReveal(_lobbyRosterBatchReveal);
+        if (_lobbyRosterBuild.IsCurrent(_activeLobbyRosterBuildGeneration))
+        {
+            _lobbyRosterBuildActive = false;
+            _lobbyRosterBuildHandle = default;
+        }
+
+        if (_lobbyRosterBatchReveal != null)
+            ReleaseLobbyRosterBatchReveal(_lobbyRosterBatchReveal);
+
+        LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded();
     }
 
     void OnDestroy()

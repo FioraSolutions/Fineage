@@ -56,12 +56,15 @@ public static class LobbyRosterWorkHost
         return TryStartOnBoundHost(routine, out handle);
     }
 
-    public static bool TryStartOnBoundHost(IEnumerator routine, out Handle handle)
+    public static bool TryStartOnBoundHost(IEnumerator routine, out Handle handle) =>
+        TryStartOnExplicitHost(s_host, routine, out handle);
+
+    public static bool TryStartOnExplicitHost(MonoBehaviour host, IEnumerator routine, out Handle handle)
     {
         handle = default;
-        if (routine == null || s_host == null || !s_host.isActiveAndEnabled)
+        if (routine == null || host == null || !host.isActiveAndEnabled)
             return false;
-        handle = new Handle(s_host, s_host.StartCoroutine(routine));
+        handle = new Handle(host, host.StartCoroutine(routine));
         return handle.IsValid;
     }
 

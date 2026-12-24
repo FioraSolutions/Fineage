@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +12,6 @@ public partial class CharacterSelector
     public void CancelLobbyRosterBuild()
     {
         _pendingLobbyRosterBuild = false;
-        _lobbyRosterSpawnDeferred = false;
         ReleaseLobbyRosterBatchReveal(_lobbyRosterBatchReveal);
         _lobbyRosterBuild.Cancel();
         if (_lobbyRosterBuildHandle.IsValid)
@@ -58,7 +58,6 @@ public partial class CharacterSelector
     IEnumerator RunLobbyRosterBuildCoroutine(int buildGeneration, int preselectId)
     {
         LobbyRosterBatchRevealCoordinator batchReveal = null;
-        bool spawnDeferred = false;
         long preloadMs = 0;
         try
         {
@@ -96,44 +95,53 @@ public partial class CharacterSelector
                     yield break;
             }
 
-            if (!IsLobbySpawnContainerReady())
+            float containerWaitStart = Time.realtimeSinceStartup;
+            while (!IsLobbySpawnContainerReady())
             {
-                spawnDeferred = true;
-                _lobbyRosterSpawnDeferred = true;
-                _lobbyRosterSpawnDeferredGeneration = buildGeneration;
-                _lobbyRosterSpawnDeferredPreselectId = preselectId;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                Debug.Log(
-                    "[LobbyRosterTiming] spawn deferred until character container is active in hierarchy preloadMs="
-                    + preloadMs
-                    + " rosterCount="
-                    + (_lobbyCharacters != null ? _lobbyCharacters.Count : 0));
-#endif
-                yield break;
+                if (!_lobbyRosterBuild.IsCurrent(buildGeneration))
+                    yield break;
+                if (Time.realtimeSinceStartup - containerWaitStart > 0.5f)
+                    LobbyCharSelectHallPresentation.TrySwitchToCharSelectHall();
+                yield return null;
             }
 
-            yield return RunLobbyRosterSpawnAndRevealCoroutine(
+            yield return null;
+
+            IEnumerator spawn = RunLobbyRosterSpawnAndRevealCoroutine(
                 buildGeneration,
                 preselectId,
                 preferredIndex,
                 preloadMs,
                 batchRevealOut: reveal => batchReveal = reveal);
+            while (true)
+            {
+                try
+                {
+                    if (!spawn.MoveNext())
+                        break;
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                    yield break;
+                }
+
+                yield return spawn.Current;
+            }
         }
         finally
         {
-            if (batchReveal != null && !batchReveal.IsCurrent(buildGeneration))
+            if (batchReveal != null && ReferenceEquals(_lobbyRosterBatchReveal, batchReveal))
                 ReleaseLobbyRosterBatchReveal(batchReveal);
-            else if (batchReveal != null && ReferenceEquals(_lobbyRosterBatchReveal, batchReveal))
-                _lobbyRosterBatchReveal = null;
+            else if (batchReveal != null && !_lobbyRosterBuild.IsCurrent(buildGeneration))
+                ReleaseLobbyRosterBatchReveal(batchReveal);
 
-            _lobbyRosterBuildActive = false;
-            _lobbyRosterBuildHandle = default;
-
-            bool generationCurrent = _lobbyRosterBuild.IsCurrent(buildGeneration);
-            if (spawnDeferred)
-                LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded();
-            else
-                LobbyCharSelectHallPresentation.NotifyRosterBuildFinished(buildGeneration, generationCurrent);
+            if (_lobbyRosterBuild.IsCurrent(buildGeneration))
+            {
+                _lobbyRosterBuildActive = false;
+                _lobbyRosterBuildHandle = default;
+                LobbyCharSelectHallPresentation.NotifyRosterBuildFinished(buildGeneration, generationStillCurrent: true);
+            }
         }
     }
 
@@ -142,7 +150,7 @@ public partial class CharacterSelector
         int preselectId,
         int preferredIndex,
         long preloadMs,
-        System.Action<LobbyRosterBatchRevealCoordinator> batchRevealOut)
+        Action<LobbyRosterBatchRevealCoordinator> batchRevealOut)
     {
         LobbyRosterBatchRevealCoordinator batchReveal = new LobbyRosterBatchRevealCoordinator(
             buildGeneration,
@@ -214,41 +222,6 @@ public partial class CharacterSelector
 
         if (_selectedLobbyIndex < 0 && preferredIndex >= 0 && batchReveal.IsCurrent(buildGeneration))
             SelectLobbyCharacter(preferredIndex);
-
-        _lobbyRosterSpawnDeferred = false;
-    }
-
-    IEnumerator RunDeferredLobbyRosterSpawnCoroutine(int buildGeneration, int preselectId)
-    {
-        LobbyRosterBatchRevealCoordinator batchReveal = null;
-        try
-        {
-            if (!_lobbyRosterBuild.IsCurrent(buildGeneration) || !_lobbyRosterSpawnDeferred)
-                yield break;
-            if (!IsLobbySpawnContainerReady())
-                yield break;
-
-            int preferredIndex = LobbyCharacterMap.PreferredIndex(_lobbyCharacters, preselectId);
-            yield return RunLobbyRosterSpawnAndRevealCoroutine(
-                buildGeneration,
-                preselectId,
-                preferredIndex,
-                preloadMs: 0,
-                batchRevealOut: reveal => batchReveal = reveal);
-        }
-        finally
-        {
-            if (batchReveal != null && !batchReveal.IsCurrent(buildGeneration))
-                ReleaseLobbyRosterBatchReveal(batchReveal);
-            else if (batchReveal != null && ReferenceEquals(_lobbyRosterBatchReveal, batchReveal))
-                _lobbyRosterBatchReveal = null;
-
-            _lobbyRosterBuildActive = false;
-            _lobbyRosterBuildHandle = default;
-
-            bool generationCurrent = _lobbyRosterBuild.IsCurrent(buildGeneration);
-            LobbyCharSelectHallPresentation.NotifyRosterBuildFinished(buildGeneration, generationCurrent);
-        }
     }
 
     void TrySelectPreferredLobbyPawn(int preferredIndex)
