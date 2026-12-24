@@ -34,6 +34,27 @@ public sealed partial class CastClipPlayable
         PlayerStatePacketServices.PlayerState.NotifyEvent(Event.WAIT_RETURN, NewIdleState.WaitReturnFromCombatSmb);
     }
 
+    bool ResolveIsFinalPlanPhase(int objectId, SkillPlanPhase? knownPhase = null)
+    {
+        if (Animations == null)
+            return false;
+
+        SkillPlanPhase phase;
+        if (knownPhase.HasValue)
+        {
+            phase = knownPhase.Value;
+        }
+        else if (Animations.TryGetLivePhase(objectId, out phase) != RunPhaseSpeedStatus.Found)
+        {
+            return false;
+        }
+
+        if (Animations.TryGetLivePlanPhaseCount(objectId, out int count) != RunPhaseSpeedStatus.Found)
+            return false;
+
+        return phase.Index == count - 1;
+    }
+
     private static int StateIndex(string triggerName)
     {
         if (string.IsNullOrEmpty(triggerName))

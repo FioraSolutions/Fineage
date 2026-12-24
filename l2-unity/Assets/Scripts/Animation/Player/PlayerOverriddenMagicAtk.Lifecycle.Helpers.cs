@@ -4,20 +4,15 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
 {
     override public void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        if (_graphOwnedVisit)
-        {
-            _graphOwnedVisit = false;
-            return;
-        }
-
         // Only reset animator.speed when leaving MagicShot (stateIndex 2). Intermediate exits
         // (CastMid / CastEnd) must not set speed=1: Unity can call the next state's OnStateEnter
         // before the previous state's OnStateExit, so Exit would overwrite SpeedShot and
         // OnAnimationShoot runs at animSpeed=1 (FIRE_SYNC vs CastTimingSetup mismatch).
         if (stateIndex == 2)
-        {
             AnimPlayback.RestoreAnimatorSpeed(animator);
-        }
+
+        if (_graphOwnedVisit)
+            return;
 
         float finalLocalTime = Time.time - _stateEnterTime;
         float globalSinceCastStart = (_castData != null) ? (Time.time - _castData.StartTime) : -1f;

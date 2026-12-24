@@ -94,29 +94,30 @@ public sealed partial class CastClipPlayable
         int skillId = EntityActionSkill.RequireCastData(_objectId, "CastClip.phaseDone").SkillId;
         bool remote = !EntityActionSkill.IsLocalPlayer(_objectId);
         float blendOut = 0f;
-        if (Animations != null)
+        if (_finalShot)
         {
-            string stance = Animations.ResolveSkillRunStanceState(_objectId);
-            IAnimationController controller = Animations.GetRegisteredController(_objectId);
-            if (!string.IsNullOrEmpty(stance) && controller != null)
+            blendOut = LocomotionCrossFadeDefaults.RemoteStopDuration;
+            if (Animations != null)
             {
-                float stanceExit = SkillRunBlend.ResolveStanceExitSeconds(skillId, stance, controller);
-                if (_finalShot)
+                string stance = Animations.ResolveSkillRunStanceState(_objectId);
+                IAnimationController controller = Animations.GetRegisteredController(_objectId);
+                if (!string.IsNullOrEmpty(stance) && controller != null)
                 {
-                    blendOut = stanceExit;
+                    blendOut = SkillRunBlend.ResolveStanceExitSeconds(skillId, stance, controller);
                     if (remote)
                         _owner?.CrossFadeInFixedTime(stance, blendOut);
                 }
             }
         }
 
-        // Decouple semantic phase completion from visual blend-out: start blend-out first (visual only),
-        // then notify completion immediately as the last statement of this tick so the SkillRun completes
-        // on time instead of waiting for blend-out and tripping the watchdog. If the synchronous continuation
-        // starts a follow-up phase on this playable, PreemptActivePlaybackIfNeeded cancels this blend-out.
+        // Decouple semantic phase completion from visual blend-out on the final phase only: mid-chain phases
+        // must not call Stop (even with blendOut=0), which would drop overlay weight until the runner starts
+        // the next phase on a later frame. The synchronous Notify continuation starts that phase and
+        // PreemptActivePlaybackIfNeeded replaces the held clip with zero gap.
         IAnimationManager animations = Animations;
         PhaseToken completedToken = _phaseToken;
-        Stop(blendOut, CastClipExitReason.Completed);
+        if (_finalShot)
+            Stop(blendOut, CastClipExitReason.Completed);
         animations?.NotifyMagicPhaseFinished(completedToken, finishedName);
     }
 

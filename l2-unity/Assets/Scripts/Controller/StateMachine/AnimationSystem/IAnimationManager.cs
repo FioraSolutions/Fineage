@@ -83,6 +83,9 @@ public interface IAnimationManager : IAnimationRoster
     /// </summary>
     RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase);
 
+    /// <summary>Phase count of the pawn's live skill run plan (for final-phase blend-out on any plan length).</summary>
+    RunPhaseSpeedStatus TryGetLivePlanPhaseCount(int objectId, out int phaseCount);
+
     /// <summary>The plan phase at the live run's phase cursor, held between phases (#2178).</summary>
     RunPhaseSpeedStatus TryGetRunCursorPhase(int objectId, out SkillPlanPhase phase);
 
