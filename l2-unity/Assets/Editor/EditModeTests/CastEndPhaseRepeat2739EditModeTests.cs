@@ -96,11 +96,14 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
             && phase.Trigger.StartsWith("CastEnd", StringComparison.Ordinal);
     }
 
-    static IEnumerator WaitForRun(Task run, string label)
+    static IEnumerator WaitForRun(Task run, BaseAnimationController body, string label)
     {
         float deadline = Time.realtimeSinceStartup + RunWaitSeconds;
         while (!run.IsCompleted && Time.realtimeSinceStartup < deadline)
+        {
+            Advance(body, 0.08f);
             yield return null;
+        }
 
         Assert.IsTrue(run.IsCompleted, label + ": skill run did not finish within " + RunWaitSeconds + "s");
         yield return Settle(run);
@@ -162,6 +165,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 
         float minOverlay = 1f;
         bool castMidBlendInDone = false;
+        bool magicShotSeen = false;
         float deadline = Time.realtimeSinceStartup + RunWaitSeconds;
         while (!run.IsCompleted && Time.realtimeSinceStartup < deadline)
         {
@@ -175,9 +179,12 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
                 {
                     castMidBlendInDone = true;
                 }
+
+                if (live.Trigger != null && live.Trigger.StartsWith("MagicShot", StringComparison.Ordinal))
+                    magicShotSeen = true;
             }
 
-            if (castMidBlendInDone)
+            if (castMidBlendInDone && !magicShotSeen)
             {
                 RunPhaseSpeedStatus liveStatus = _fixture.Manager.TryGetLivePhase(ObjectId, out SkillPlanPhase handoffLive);
                 bool beforeMagicShot = liveStatus != RunPhaseSpeedStatus.Found
@@ -246,7 +253,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(RemoteObjectId, 1));
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), RemoteObjectId, remoteFixture.Manager, (_, __) => { });
 
-        yield return WaitForRun(run, "remote Wind Strike");
+        yield return WaitForRun(run, remoteBody, "remote Wind Strike");
         Assert.AreEqual(1, remoteBody.EditModeCrossFadeInFixedTimeCount,
             "remote pawn stance crossfade runs once on the final shot (_finalShot), not between CastMid/CastEnd");
 
@@ -354,6 +361,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         yield return Settle(run);
         CollectionAssert.AreEqual(new[] { SkillRunEnd.Cancelled }, ends);
         Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
+        Assert.IsFalse(Body.IsCastClipActive, "cancel must release the cast overlay clip");
     }
 
     [UnityTest]
@@ -403,8 +411,10 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         _phaseFinishCount = 0;
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager, (_, __) => { });
-        yield return WaitForRun(run, "single CastEnd local");
+        yield return WaitForRun(run, Body, "single CastEnd local");
         Assert.AreEqual(1, _phaseFinishCount);
+        Assert.AreEqual(1, Body.EditModeCrossFadeInFixedTimeCount,
+            "local single-phase CastEnd is a final non-MagicShot phase and crossfades stance once");
     }
 
     [UnityTest]
@@ -423,10 +433,85 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         remoteFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(remoteId, 1));
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), remoteId, remoteFixture.Manager, (_, __) => { });
-        yield return WaitForRun(run, "single CastEnd remote");
+        yield return WaitForRun(run, remoteBody, "single CastEnd remote");
 
         Assert.AreEqual(1, remoteBody.EditModeCrossFadeInFixedTimeCount,
             "the only plan phase is final: remote stance crossfade runs once at run end");
+
+        AnimationPacketServices.Bind(animations: _fixture.Manager);
+        DomainPacketServices.Bind(_playerGo != null ? _playerGo.GetComponent<PlayerEntity>() : _previousPlayer);
+    }
+
+    static SkillBodyProfile FighterDualBody(int objectId) =>
+        new SkillBodyProfile(
+            new EntityHandle(objectId, 1), "MFighter", "dual", _ => true, _ => null,
+            new SkillAnimationMissLog(new UnityConsoleMissSink()));
+
+    /// <summary>
+    /// When the next plan phase is not <see cref="SkillPlanPlayback.CastOverride"/>, the overlay must release
+    /// and phase finish must not repeat.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Mid_chain_releases_overlay_when_next_phase_is_not_cast_override()
+    {
+        const int fighterId = 9002743;
+        using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(fighterId, "MFighter", "dual");
+        AnimationPacketServices.Bind(animations: fighterFixture.Manager);
+        DomainPacketServices.Bind(fighterFixture.Caster);
+
+        var body = (BaseAnimationController)fighterFixture.Manager.GetRegisteredController(fighterId);
+        body.EditModeResetCrossFadeCount();
+
+        MagicSkillUseDto use = fighterFixture.Use(5, HitMs, CastTimeMs, 0, 1);
+        SkillExecutionPlan plan = fighterFixture.Build(
+            use, SkillPlanKind.Physical, new[] { "CastMid", "SpAtk07" }, () => FighterDualBody(fighterId));
+        fighterFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(fighterId, 1));
+        _phaseFinishCount = 0;
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), fighterId, fighterFixture.Manager, (_, __) => { });
+
+        bool overlayReleasedAfterCastMid = false;
+        float deadline = Time.realtimeSinceStartup + RunWaitSeconds;
+        while (!run.IsCompleted && Time.realtimeSinceStartup < deadline)
+        {
+            if (_phaseFinishCount >= 1 && !overlayReleasedAfterCastMid && !body.IsCastClipActive)
+            {
+                Assert.AreEqual(1, _phaseFinishCount, "CastMid must notify phase finish exactly once");
+                overlayReleasedAfterCastMid = true;
+            }
+
+            Advance(body, 0.08f);
+            yield return null;
+        }
+
+        Assert.IsTrue(overlayReleasedAfterCastMid, "overlay must release when the next phase is combat, not cast override");
+
+        AnimationPacketServices.Bind(animations: _fixture.Manager);
+        DomainPacketServices.Bind(_playerGo != null ? _playerGo.GetComponent<PlayerEntity>() : _previousPlayer);
+    }
+
+    /// <summary>Local final SpAtk swing on the cast graph crossfades stance (not MagicShot / SwitchToIdle).</summary>
+    [UnityTest]
+    public IEnumerator Local_spatk_final_phase_on_cast_graph_crossfades_stance_once()
+    {
+        const int fighterId = 9002742;
+        using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(fighterId, "MFighter", "dual");
+        AnimationPacketServices.Bind(animations: fighterFixture.Manager);
+        DomainPacketServices.Bind(fighterFixture.Caster);
+
+        var body = (BaseAnimationController)fighterFixture.Manager.GetRegisteredController(fighterId);
+        body.EditModeResetCrossFadeCount();
+
+        MagicSkillUseDto use = fighterFixture.Use(5, HitMs, CastTimeMs, 0, 1);
+        SkillExecutionPlan plan = fighterFixture.Build(
+            use, SkillPlanKind.Physical, new[] { "SpAtk07" }, () => FighterDualBody(fighterId));
+        fighterFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(fighterId, 1));
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), fighterId, fighterFixture.Manager, (_, __) => { });
+
+        yield return WaitForRun(run, body, "single SpAtk07 local");
+        Assert.AreEqual(1, body.EditModeCrossFadeInFixedTimeCount,
+            "local final SpAtkCombat phase on the cast graph crossfades stance once");
 
         AnimationPacketServices.Bind(animations: _fixture.Manager);
         DomainPacketServices.Bind(_playerGo != null ? _playerGo.GetComponent<PlayerEntity>() : _previousPlayer);

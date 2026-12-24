@@ -36,7 +36,10 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
     private float _lastExitDiagLogTime;
     private float _clipLengthAtEnter;
 
-    /// <summary>True for the whole animator state visit when the cast graph owned phases at enter (see #2739).</summary>
+    /// <summary>
+    /// Latched for the whole animator state visit when the cast graph owned phases at enter or during
+    /// <c>OnStateUpdate</c> (see #2739).
+    /// </summary>
     bool _graphOwnedVisit;
 
     [Header("Settings")]

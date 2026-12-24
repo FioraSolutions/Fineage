@@ -22,6 +22,11 @@ public sealed partial class CastClipPlayable
             }
         }
 
+        if (_phaseNotified)
+        {
+            TryReleaseMidChainOverlayHeldForHandoff();
+        }
+
         if (!_active || _finished)
         {
             return;
@@ -63,8 +68,14 @@ public sealed partial class CastClipPlayable
             return;
         }
 
+        if (_phaseNotified)
+        {
+            return;
+        }
+
         bool finishedShot = _finalShot;
         string finishedName = _finishName;
+        _phaseNotified = true;
         _finished = true;
         if (_clipPlayable.IsValid())
         {
@@ -74,6 +85,7 @@ public sealed partial class CastClipPlayable
         MagicGaitTrace.EventId(_objectId, "CastClip.phaseDone",
             "finishName=" + finishedName +
             " finalShot=" + finishedShot +
+            " finalPhase=" + _finalPhase +
             " norm=" + norm.ToString("F3") +
             " wallDone=" + wallDone);
 
@@ -92,33 +104,26 @@ public sealed partial class CastClipPlayable
 
         _spAtkCombat = false;
         int skillId = EntityActionSkill.RequireCastData(_objectId, "CastClip.phaseDone").SkillId;
-        bool remote = !EntityActionSkill.IsLocalPlayer(_objectId);
+        bool crossfadeBase = ShouldCrossfadeBaseOnFinalPhase();
         float blendOut = 0f;
-        if (_finalShot)
-        {
-            blendOut = LocomotionCrossFadeDefaults.RemoteStopDuration;
-            if (Animations != null)
-            {
-                string stance = Animations.ResolveSkillRunStanceState(_objectId);
-                IAnimationController controller = Animations.GetRegisteredController(_objectId);
-                if (!string.IsNullOrEmpty(stance) && controller != null)
-                {
-                    blendOut = SkillRunBlend.ResolveStanceExitSeconds(skillId, stance, controller);
-                    if (remote)
-                        _owner?.CrossFadeInFixedTime(stance, blendOut);
-                }
-            }
-        }
+        if (_finalPhase)
+            blendOut = ResolveStanceExitBlendOut(skillId, crossfadeBase);
 
-        // Decouple semantic phase completion from visual blend-out on the final phase only: mid-chain phases
-        // must not call Stop (even with blendOut=0), which would drop overlay weight until the runner starts
-        // the next phase on a later frame. The synchronous Notify continuation starts that phase and
-        // PreemptActivePlaybackIfNeeded replaces the held clip with zero gap.
+        // Notify once per phase. Mid-chain phases skip Stop when the runner synchronously starts the
+        // next cast override (TryPlay clears _finished). Otherwise release the overlay on this tick or
+        // on a later tick via TryReleaseMidChainOverlayHeldForHandoff.
         IAnimationManager animations = Animations;
         PhaseToken completedToken = _phaseToken;
-        if (_finalShot)
-            Stop(blendOut, CastClipExitReason.Completed);
         animations?.NotifyMagicPhaseFinished(completedToken, finishedName);
+
+        if (_finalPhase)
+        {
+            Stop(blendOut, CastClipExitReason.Completed);
+        }
+        else if (_finished)
+        {
+            Stop(ResolveStanceExitBlendOut(skillId, crossfadeBaseLayer: false), CastClipExitReason.Completed);
+        }
     }
 
     private void DispatchEvents(float clipTime)

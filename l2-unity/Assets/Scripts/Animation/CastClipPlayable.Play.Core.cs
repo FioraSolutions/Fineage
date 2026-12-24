@@ -37,7 +37,9 @@ public sealed partial class CastClipPlayable
         AnimationClip clip = SkillAnimationDatabase.GetOverrideClip(overrideAnimName, raceName);
 
         _stateIndex = StateIndex(phaseTriggerName);
-        _finalShot = ResolveIsFinalPlanPhase(_objectId);
+        _finalShot = _stateIndex == 2;
+        _finalPhase = ResolveIsFinalPlanPhase(_objectId);
+        _phaseNotified = false;
         // The phase's own speed from the plan of the run that plays it (#2178); a phase outside a run throws (RunPhaseSpeedLookup).
         _speed = RunPhaseSpeedLookup.ReadPhase(Animations, _objectId, "CastClip.TryPlay " + phaseTriggerName).Speed;
         _clipLength = clip.length;
@@ -120,6 +122,8 @@ public sealed partial class CastClipPlayable
         _enterTime = Now;
         _lastSample = 0f;
         _finalShot = false;
+        _finalPhase = false;
+        _phaseNotified = false;
         _events = null;
         _eventFired = null;
         _finished = false;
