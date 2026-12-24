@@ -9,6 +9,7 @@ using UnityEngine;
 public sealed class L2T3dMovableStaticMeshBakeEditModeTests
 {
     const string LobbyTile = "l2_lobby";
+    const int LobbyStaticMeshActorBlocks = 1343;
 
     [Test]
     public void T3d_parser_does_not_place_movable_static_mesh_actors()
@@ -22,6 +23,11 @@ public sealed class L2T3dMovableStaticMeshBakeEditModeTests
             .Split('\n')
             .Count(line => line.TrimStart().StartsWith("Begin Actor Class=MovableStaticMeshActor Name="));
         Assert.AreEqual(9, movableInT3d, "lobby t3d should list nine movable actors for classifier input gaps only");
+
+        Assert.AreEqual(
+            LobbyStaticMeshActorBlocks,
+            info.staticMeshes.Count,
+            "lobby static-mesh bake count must stay unchanged (movable actors are not ingested from t3d)");
 
         foreach (L2StaticMesh mesh in info.staticMeshes)
         {

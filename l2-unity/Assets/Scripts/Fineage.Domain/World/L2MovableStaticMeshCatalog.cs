@@ -74,28 +74,9 @@ public static class L2MovableStaticMeshCatalog
         if (L2InterludeWorldExportGeometry.TryReadL2RotatorTime(export, "L2AccelRatio", out L2RotatorTime accel))
             record.AccelRatio = accel;
 
-        bool useRandomStart = !export.HasProperty("bUseL2RotatorRandomStart")
-            || export.BoolProperty("bUseL2RotatorRandomStart");
-        if (useRandomStart)
-            record.PhaseOffsetSeconds = DeterministicPhaseOffsetSeconds(export.Name);
+        // UE2 sway is deferred until Engine.dll motion is verified; archives store phase 0.
+        record.PhaseOffsetSeconds = 0f;
 
         return true;
-    }
-
-    /// <summary>Stable phase seed from the actor name (class default enables random start).</summary>
-    internal static float DeterministicPhaseOffsetSeconds(string actorName)
-    {
-        unchecked
-        {
-            int hash = 23;
-            if (!string.IsNullOrEmpty(actorName))
-            {
-                for (int i = 0; i < actorName.Length; i++)
-                    hash = hash * 31 + actorName[i];
-            }
-
-            hash &= 0x7FFFFFFF;
-            return hash % 1000 / 1000f;
-        }
     }
 }

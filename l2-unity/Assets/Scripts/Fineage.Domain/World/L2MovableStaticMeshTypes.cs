@@ -54,8 +54,6 @@ public sealed class L2MovableStaticMeshRecord
     public L2RotatorTime AccelRatio = L2RotatorTime.DefaultOne;
     public float PhaseOffsetSeconds;
 
-    public bool HasMotion => L2MovableStaticMeshMotion.HasMotion(RotatorRate, RotatorMax);
-
     public string ResourcesMeshPath =>
         L2MovableStaticMeshResources.ResourcesPathFromMeshRef(MeshRef);
 }

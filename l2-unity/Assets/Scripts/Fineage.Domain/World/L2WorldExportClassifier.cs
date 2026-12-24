@@ -1103,15 +1103,16 @@ public static class L2WorldExportClassifier
 
             if (string.Equals(record.ObjectClass, "MovableStaticMeshActor", StringComparison.Ordinal))
             {
-                if (inputs.ActorNames.Contains(record.Name)
-                    || inputs.MovableStaticMeshArchiveActorNames.Contains(record.Name))
+                if (inputs.MovableStaticMeshArchiveActorNames.Contains(record.Name))
                     continue;
 
                 string tile = string.IsNullOrEmpty(inputs.TileId) ? package.Package : inputs.TileId;
+                string bytesFile = tile + "_MovableStaticMesh.bytes";
+                string detail = !string.IsNullOrEmpty(inputs.MovableStaticMeshArchiveReadError)
+                    ? bytesFile + " is unreadable (" + inputs.MovableStaticMeshArchiveReadError + ")"
+                    : bytesFile + " has no row for " + record.Name;
                 result.InputGaps.Add(Gap(package, record, null,
-                    "the t3d has no Begin Actor " + record.Name
-                    + " and " + tile + "_MovableStaticMesh.bytes has no row;"
-                    + " the movable mesh would not spawn"));
+                    detail + "; the movable mesh would not spawn"));
                 continue;
             }
 

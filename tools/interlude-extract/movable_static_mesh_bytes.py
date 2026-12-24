@@ -49,17 +49,6 @@ def read_l2_rotator_time(prop_blob: dict | None) -> tuple[float, float, float]:
     return pitch, yaw, roll
 
 
-def phase_offset_seconds(name: str) -> float:
-    # Mirrors L2MovableStaticMeshCatalog.DeterministicPhaseOffsetSeconds (class default random start).
-    h = 23
-    for ch in name or "":
-        h = (h * 31 + ord(ch)) & 0xFFFFFFFF
-    if h >= 0x80000000:
-        h -= 0x100000000
-    h &= 0x7FFFFFFF
-    return (h % 1000) / 1000.0
-
-
 def parse_records(doc: dict, imps: dict) -> list[dict]:
     records: list[dict] = []
     for export in doc.get("exports") or []:
@@ -78,8 +67,7 @@ def parse_records(doc: dict, imps: dict) -> list[dict]:
         rate = read_rotator(prop(export, "L2RotatorRate"))
         mx = read_rotator(prop(export, "L2RotatorMax"))
         accel = read_l2_rotator_time(prop(export, "L2AccelRatio"))
-        use_random = (prop(export, "bUseL2RotatorRandomStart") or {}).get("value")
-        phase = phase_offset_seconds(export.get("name") or "") if use_random is not False else 0.0
+        phase = 0.0
         records.append(
             {
                 "actor": export.get("name") or "MovableStaticMeshActor",
