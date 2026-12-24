@@ -12,9 +12,9 @@ public sealed class L2DiagHotPath2781EditModeTests
     [SetUp]
     public void SetUp()
     {
-        L2DiagPaths.ResetDiagCacheForTests();
-        CombatTrace.ResetForTests();
-        L2DiagPaths.SetTryCreateDirectoryForTests(_ => false);
+        L2Diag2781EditModeTestState.ResetDiagCache();
+        L2Diag2781EditModeTestState.ResetCombatTrace();
+        L2Diag2781EditModeTestState.SetTryCreateDirectory(_ => false);
         Environment.SetEnvironmentVariable(CombatTrace.Variable, "1");
         _cursorTex = new Texture2D(2, 2);
     }
@@ -23,8 +23,8 @@ public sealed class L2DiagHotPath2781EditModeTests
     public void TearDown()
     {
         Environment.SetEnvironmentVariable(CombatTrace.Variable, null);
-        L2DiagPaths.ResetDiagCacheForTests();
-        CombatTrace.ResetForTests();
+        L2Diag2781EditModeTestState.ResetDiagCache();
+        L2Diag2781EditModeTestState.ResetCombatTrace();
         if (_cursorTex != null)
             UnityEngine.Object.DestroyImmediate(_cursorTex);
         GameCursor.Invalidate();

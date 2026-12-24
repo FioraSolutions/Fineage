@@ -207,17 +207,6 @@ public static partial class CombatDiag
         }
     }
 
-#if UNITY_INCLUDE_TESTS
-    public static void ResetForTests()
-    {
-        _enabled = null;
-        _path = null;
-        _mainThreadId = -1;
-        lock (Swings)
-            Swings.Clear();
-    }
-#endif
-
     public static string FormatMeleeAttackPacketFields(
         int swing,
         int targetId,
