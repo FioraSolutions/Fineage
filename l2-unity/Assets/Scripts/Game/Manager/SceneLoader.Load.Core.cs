@@ -7,6 +7,18 @@ using VContainer;
 
 public partial class SceneLoader : MonoBehaviour
 {
+    Coroutine _swMapLoadCoroutine;
+
+    public void CancelActiveWorldLoad()
+    {
+        if (_swMapLoadCoroutine == null)
+            return;
+        StopCoroutine(_swMapLoadCoroutine);
+        _swMapLoadCoroutine = null;
+        _worldStreaming = false;
+        _streamingBusy = false;
+    }
+
     public void LoadSWMap()
     {
         PlayerInfoInterlude playerInfo = ZoneCommands.LocalPlayerInfo;
@@ -17,7 +29,20 @@ public partial class SceneLoader : MonoBehaviour
         }
 
         Vector3 l2Pos = playerInfo.Identity.GetL2jPos();
-        StartCoroutine(LoadSWMapRoutine(l2Pos));
+        CancelActiveWorldLoad();
+        _swMapLoadCoroutine = StartCoroutine(LoadSWMapRoutineTracked(l2Pos));
+    }
+
+    IEnumerator LoadSWMapRoutineTracked(Vector3 l2Pos)
+    {
+        try
+        {
+            yield return LoadSWMapRoutine(l2Pos);
+        }
+        finally
+        {
+            _swMapLoadCoroutine = null;
+        }
     }
 
     private IEnumerator LoadSWMapRoutine(Vector3 l2Pos)
@@ -52,6 +77,13 @@ public partial class SceneLoader : MonoBehaviour
         NoteTileLoad(tile);
         if (_lastTilePresent)
             yield return ResnapActorsAfterTile(tile);
+
+        if (App.GameContainer != null)
+        {
+            NpcModelStore models = App.GameContainer.Resolve<NpcModelStore>();
+            NpcgrpTable grps = App.GameContainer.Resolve<NpcgrpTable>();
+            yield return NpcWorldEntryPreload.PreloadKnownlistMeshes(models, grps);
+        }
 
         FinishLoadSWMap();
         EnsureGameplayCamera();

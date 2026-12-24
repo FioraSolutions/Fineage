@@ -1,0 +1,150 @@
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+
+public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
+{
+    const int ObjectId = 92001;
+
+    GameObject _worldGo;
+    GameObject _mgrGo;
+    World _world;
+    WorldEntityRegistry<Entity> _entities;
+    WorldPacketApply _apply;
+    EntityActionMachine _actions;
+    MonsterEntity _entity;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _entities = new WorldEntityRegistry<Entity>();
+
+        _mgrGo = new GameObject("gm");
+        var manager = _mgrGo.AddComponent<GameManager>();
+        manager.WorldSpawnReady = true;
+
+        _worldGo = new GameObject("world");
+        _world = _worldGo.AddComponent<World>();
+        InjectWorldField("_entities", _entities);
+        MarkNpcSpawnPending(_world, ObjectId);
+
+        _actions = new EntityActionMachine();
+        EntityActionPacketServices.Bind(actions: _actions);
+        var monsterApply = new MonsterWorldApply(_actions);
+        _apply = new WorldPacketApply(null, null, null, null, monsterApply, null, manager, null, null);
+        WorldApplyPacketServices.Bind(gameWorld: _world, manager: manager, worldApply: _apply);
+
+        var mobGo = new GameObject("mob");
+        _entity = mobGo.AddComponent<MonsterEntity>();
+        _entity.Identity = new EntityIdentity { Id = ObjectId, Name = "mob" };
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        EntityActionPacketServices.Bind(actions: null);
+        WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
+        if (_entity != null)
+            Object.DestroyImmediate(_entity.gameObject);
+        if (_worldGo != null)
+            Object.DestroyImmediate(_worldGo);
+        if (_mgrGo != null)
+            Object.DestroyImmediate(_mgrGo);
+    }
+
+    [Test]
+    public void MoveTo_while_spawn_pending_is_replayed_on_CompleteAsyncNpcSpawn()
+    {
+        Vector3 dest = new Vector3(10f, 0f, 20f);
+        Vector3 current = new Vector3(1f, 0f, 2f);
+        CharMoveToLocationDto dto = CharMoveToLocationDto.FromUnity(ObjectId, dest, current);
+
+        _apply.MoveTo(ObjectId, dest, current, dto);
+        Assert.AreEqual(1, GetPendingPacketCount(ObjectId));
+
+        RegisterEntity();
+        ClearNpcSpawnPending(_world, ObjectId);
+        _apply.CompleteAsyncNpcSpawn(ObjectId);
+
+        Assert.AreEqual(0, GetPendingPacketCount(ObjectId));
+        Assert.AreEqual(EntityActionKind.Move, _entity.ActionSlot.Action);
+    }
+
+    [Test]
+    public void Die_while_spawn_pending_is_replayed_on_CompleteAsyncNpcSpawn()
+    {
+        var dto = new DieDto { ObjectId = ObjectId };
+
+        _apply.Die(dto);
+        Assert.AreEqual(1, GetPendingPacketCount(ObjectId));
+
+        RegisterEntity();
+        ClearNpcSpawnPending(_world, ObjectId);
+        _apply.CompleteAsyncNpcSpawn(ObjectId);
+
+        Assert.AreEqual(0, GetPendingPacketCount(ObjectId));
+        Assert.IsTrue(_entity.GetDead());
+    }
+
+    [Test]
+    public void CancelNpcSpawnRetry_clears_held_packets_without_replay()
+    {
+        CharMoveToLocationDto dto = CharMoveToLocationDto.FromUnity(ObjectId, new Vector3(5f, 0f, 5f), Vector3.zero);
+        _apply.MoveTo(ObjectId, dto.NewPosition, dto.OldPosition, dto);
+        Assert.AreEqual(1, GetPendingPacketCount(ObjectId));
+
+        _apply.CancelNpcSpawnRetry(ObjectId);
+        Assert.AreEqual(0, GetPendingPacketCount(ObjectId));
+
+        RegisterEntity();
+        ClearNpcSpawnPending(_world, ObjectId);
+        _apply.CompleteAsyncNpcSpawn(ObjectId);
+
+        Assert.AreEqual(EntityActionKind.Idle, _entity.ActionSlot.Action);
+        Assert.IsFalse(_entity.GetDead());
+    }
+
+    void RegisterEntity()
+    {
+        if (_entity.Status == null)
+            _entity.Status = new Status();
+        if (_entity.Stats == null)
+            _entity.Stats = new Stats();
+        _entity.SetDead(false);
+        _entities.RegisterNpc(ObjectId, _entity);
+    }
+
+    void InjectWorldField(string name, object value)
+    {
+        FieldInfo field = typeof(World).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+        field.SetValue(_world, value);
+    }
+
+    static void MarkNpcSpawnPending(World world, int objectId)
+    {
+        FieldInfo field = typeof(World).GetField(
+            "_pendingAsyncNpcSpawns",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        var pending = (HashSet<int>)field.GetValue(world);
+        pending.Add(objectId);
+    }
+
+    static void ClearNpcSpawnPending(World world, int objectId)
+    {
+        FieldInfo field = typeof(World).GetField(
+            "_pendingAsyncNpcSpawns",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        var pending = (HashSet<int>)field.GetValue(world);
+        pending.Remove(objectId);
+    }
+
+    int GetPendingPacketCount(int objectId)
+    {
+        FieldInfo field = typeof(WorldPacketApply).GetField(
+            "_pendingNpcPackets",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        var dict = (Dictionary<int, List<System.Action>>)field.GetValue(_apply);
+        return dict.TryGetValue(objectId, out List<System.Action> list) ? list.Count : 0;
+    }
+}

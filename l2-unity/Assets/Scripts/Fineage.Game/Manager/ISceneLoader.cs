@@ -18,6 +18,8 @@ public interface ISceneLoader
 
     void LoadSWMap();
 
+    void CancelActiveWorldLoad();
+
     void SwitchScene(string sceneName, Action<AsyncOperation> onComplete);
 
     /// <summary>Waits only while an in-flight preload is running.</summary>

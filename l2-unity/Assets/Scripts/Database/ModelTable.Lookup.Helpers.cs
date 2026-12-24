@@ -61,10 +61,12 @@ public partial class ModelTable : AbstractCache
                (models != null && l2Armor.allModels.Length < models.Count && slot == ItemSlot.fullarmor);
     }
 
+    public void BuildNpcMaterialCatalog() => CacheNpcs();
+
     private void CacheNpcs()
     {
-        _npcs = new Dictionary<string, L2Npc>();
-        int success = 0;
+        _npcs = new Dictionary<string, L2Npc>(StringComparer.OrdinalIgnoreCase);
+        _npcMaterialSourceNpcgrpId = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var unmappedPackages = new SortedDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (KeyValuePair<int, Npcgrp> pair in TablePacketServices.NpcGrps.Npcgrps)
@@ -82,29 +84,11 @@ public partial class ModelTable : AbstractCache
                 continue;
             }
 
-            GameObject npc = LoadNpc(mesh);
-            if (npc == null)
+            if (!NpcPrefabIndex.TryGetResourcesPath(mesh, out _))
                 continue;
 
-            Dictionary<string, Material[]> materials = new Dictionary<string, Material[]>();
-            if (pair.Value.Materials == null)
-            {
-                // Interlude-appended npcgrp rows (#1895) carry no texture list: the prefab keeps its own materials.
-                materials[mesh] = System.Array.Empty<Material>();
-            }
-            else
-            {
-                ArmorMaterialSlots.SlotSet slots = ArmorMaterialSlots.Resolve(
-                    "npcgrp " + pair.Key + " mesh '" + mesh + "'",
-                    0,
-                    pair.Value.Materials,
-                    LoadArmorMaterial);
-                for (int i = 0; i < slots.Errors.Count; i++)
-                    Debug.LogError(slots.Errors[i]);
-                materials[mesh] = slots.Materials;
-            }
-            _npcs[mesh] = new L2Npc(npc, materials);
-            success++;
+            _npcs[mesh] = new L2Npc(null, new Dictionary<string, Material[]>());
+            _npcMaterialSourceNpcgrpId[mesh] = pair.Key;
         }
 
         if (unmappedPackages.Count > 0)
@@ -119,7 +103,83 @@ public partial class ModelTable : AbstractCache
                 "npcgrp rows reference mesh packages with no ImportedMeshFolders.tsv mapping; rows per package: "
                 + string.Join(", ", parts));
         }
-        // Debug.Log("Loaded " + success + " npc model(s).");
+    }
+
+    void EnsureNpcMaterialsForMesh(string mesh, int npcgrpIdHint, Npcgrp grpHint)
+    {
+        if (string.IsNullOrEmpty(mesh) || _npcs == null)
+            return;
+        if (!_npcs.TryGetValue(mesh, out L2Npc npc) || npc == null)
+            return;
+        if (npc.allMaterials != null && npc.allMaterials.ContainsKey(mesh))
+            return;
+
+        int npcgrpId = npcgrpIdHint;
+        if (npcgrpId == 0 && _npcMaterialSourceNpcgrpId != null)
+            _npcMaterialSourceNpcgrpId.TryGetValue(mesh, out npcgrpId);
+
+        Npcgrp grp = grpHint;
+        if (grp == null && npcgrpId != 0 && TablePacketServices.NpcGrps != null)
+            TablePacketServices.NpcGrps.Npcgrps.TryGetValue(npcgrpId, out grp);
+
+        if (grp == null)
+            return;
+
+        Material[] materials;
+        if (grp.Materials == null)
+            materials = System.Array.Empty<Material>();
+        else
+        {
+            ArmorMaterialSlots.SlotSet slots = ArmorMaterialSlots.Resolve(
+                "npcgrp " + npcgrpId + " mesh '" + mesh + "'",
+                0,
+                grp.Materials,
+                LoadArmorMaterial);
+            for (int i = 0; i < slots.Errors.Count; i++)
+                Debug.LogError(slots.Errors[i]);
+            materials = slots.Materials;
+        }
+
+        npc.allMaterials[mesh] = materials;
+    }
+
+    public bool TryGetLoadedNpcPrefab(string mesh, out GameObject prefab)
+    {
+        prefab = null;
+        if (string.IsNullOrEmpty(mesh) || _npcs == null)
+            return false;
+        if (!_npcs.TryGetValue(mesh, out L2Npc npc) || npc == null)
+            return false;
+        prefab = npc.baseModel;
+        return prefab != null;
+    }
+
+    public void RegisterNpcPrefab(string mesh, GameObject prefab)
+    {
+        if (string.IsNullOrEmpty(mesh) || prefab == null)
+            return;
+        if (_npcs == null)
+            _npcs = new Dictionary<string, L2Npc>(StringComparer.OrdinalIgnoreCase);
+        if (!_npcs.TryGetValue(mesh, out L2Npc npc) || npc == null)
+        {
+            _npcs[mesh] = new L2Npc(prefab, new Dictionary<string, Material[]>());
+            EnsureNpcMaterialsForMesh(mesh, 0, null);
+            return;
+        }
+
+        npc.baseModel = prefab;
+        EnsureNpcMaterialsForMesh(mesh, 0, null);
+    }
+
+    public void ClearNpcPrefabInstances()
+    {
+        if (_npcs == null)
+            return;
+        foreach (KeyValuePair<string, L2Npc> pair in _npcs)
+        {
+            if (pair.Value != null)
+                pair.Value.baseModel = null;
+        }
     }
 
     /// <summary>
@@ -138,7 +198,11 @@ public partial class ModelTable : AbstractCache
         if (loaded == null)
             return null;
 
-        _npcs[meshname] = new L2Npc(loaded, new Dictionary<string, Material[]>());
+        if (_npcs.TryGetValue(meshname, out L2Npc existing) && existing != null)
+            existing.baseModel = loaded;
+        else
+            _npcs[meshname] = new L2Npc(loaded, new Dictionary<string, Material[]>());
+        EnsureNpcMaterialsForMesh(meshname, 0, null);
         return GetNpc(meshname);
     }
 }

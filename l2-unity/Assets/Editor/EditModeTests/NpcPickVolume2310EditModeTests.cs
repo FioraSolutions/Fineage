@@ -14,7 +14,7 @@ using UnityEngine;
 /// </summary>
 public sealed class NpcPickVolume2310EditModeTests
 {
-    const string BatPrefab = "Assets/Resources/Data/Animations/LineageMonsters/vampire_bat_m00/vampire_bat_m00.prefab";
+    const string BatPrefab = "Assets/Resources/Data/Animations/LineageMonsters/vampire_bat_m00/vampire_bat_m00_npc.prefab";
     const string GremlinPrefab = "Assets/Resources/Data/Animations/LineageMonsters/gremlin_m00/gremlin_m00.prefab";
     const string BatWaitClip = "Assets/Resources/Data/Animations/LineageMonsters/vampire_bat_m00/vampire_bat_m00.ao_Wait.anim";
     const string Npcgrp = "Assets/StreamingAssets/Data/Meta/Npcgrp_Classic.txt";

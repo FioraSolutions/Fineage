@@ -50,13 +50,19 @@ public sealed partial class LobbyFlowController
         _game.WorldSpawnReady = false;
         World world = GameWorld;
         if (world != null)
+        {
+            world.CancelPendingNpcSpawns();
             world.CancelPendingEntityWaits();
+        }
 
         if (_game.GameState > GameState.CHAR_CREATION)
         {
             MusicPacketServices.Music?.Clear();
             if (TryScenes(out ISceneLoader scenes))
+            {
+                scenes.CancelActiveWorldLoad();
                 scenes.LoadMenu();
+            }
         }
         else if (_game.GameState > GameState.LOGIN_SCREEN && (NetSession.TryGetBound() == null || !NetSession.TryGetBound().IsLobbyConnected))
         {

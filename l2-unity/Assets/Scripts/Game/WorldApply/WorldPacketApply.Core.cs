@@ -43,6 +43,9 @@ public sealed partial class WorldPacketApply
         }
         if (entity == null)
         {
+            if (GameWorld.IsNpcSpawnPending(objectId))
+                ClearPendingNpcPackets(objectId);
+
             if (SpawnFrameBudget.IsCancelled(objectId))
                 return;
             if (!SpawnFrameBudget.TryConsumeSpawn())
@@ -50,7 +53,12 @@ public sealed partial class WorldPacketApply
                 QueueWorldNextFrame(apply => apply.UpdateNpc(npcInfo));
                 return;
             }
-            GameWorld.SpawnNpc(npcInfo.Identity, npcInfo.Status, npcInfo.Stats, out bool unresolvable);
+            GameWorld.SpawnNpc(
+                npcInfo.Identity,
+                npcInfo.Status,
+                npcInfo.Stats,
+                out bool unresolvable,
+                npcInfo.Appearance);
 
             // SpawnNpc bails silently when the npcgrp mesh cannot be resolved. Re-queueing such an
             // entry re-runs the same doomed attempt forever: the deferred action is put back on the
@@ -61,10 +69,11 @@ public sealed partial class WorldPacketApply
             {
                 StorageNpc.getInstance().RemoveNpc(objectId);
                 _spawnAttempts.Remove(objectId);
+                ClearPendingNpcPackets(objectId);
                 return;
             }
 
-            if (GameWorld.GetEntityNoLockSync(objectId) == null)
+            if (GameWorld.GetEntityNoLockSync(objectId) == null && !GameWorld.IsNpcSpawnPending(objectId))
             {
                 // Spawner not wired yet, or the prefab lacked its NpcEntity. Retrying is right, but
                 // bounded: an unbounded retry is what turned a bad prefab into a permanent stall.
@@ -75,6 +84,7 @@ public sealed partial class WorldPacketApply
                 {
                     _spawnAttempts.Remove(objectId);
                     StorageNpc.getInstance().RemoveNpc(objectId);
+                    ClearPendingNpcPackets(objectId);
                     return;
                 }
 
@@ -83,8 +93,8 @@ public sealed partial class WorldPacketApply
                 return;
             }
 
-            _spawnAttempts.Remove(objectId);
-            _gameEvents?.Publish(new EntitySpawnedEvent(objectId));
+            if (GameWorld.GetEntityNoLockSync(objectId) != null)
+                CompleteAsyncNpcSpawn(objectId);
         }
         else
             GameWorld.UpdateNpc(entity, npcInfo);

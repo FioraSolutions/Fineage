@@ -415,6 +415,19 @@ def check_no_new_for_tests_hooks() -> list[str]:
     return errors
 
 
+def check_npc_prefab_no_loadall() -> list[str]:
+    path = SCRIPTS / "Database/NpcPrefabResources.cs"
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if "LoadAll" in text:
+        return [
+            "l2-unity/Assets/Scripts/Database/NpcPrefabResources.cs must not call Resources.LoadAll "
+            "(NPC prefab/model stem collisions are resolved at asset/index time)."
+        ]
+    return []
+
+
 def main() -> int:
     errors = (
         check_editmode_asmdef_types()
@@ -425,6 +438,7 @@ def main() -> int:
         + check_ambiguous_system_object()
         + check_anim_keyreduce_probe_registration()
         + check_no_new_for_tests_hooks()
+        + check_npc_prefab_no_loadall()
     )
     if errors:
         print("Unity EditMode guard failed:", file=sys.stderr)

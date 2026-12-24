@@ -13,17 +13,19 @@ public partial class World
         EntityIdentity identity,
         NpcStatusInterlude status,
         Stats stats,
-        out bool unresolvable)
+        out bool unresolvable,
+        Appearance appearance = null)
     {
         using (FineagePerfProfiling.Spawn.Auto())
-            SpawnNpcCore(identity, status, stats, out unresolvable);
+            SpawnNpcCore(identity, status, stats, out unresolvable, appearance);
     }
 
     void SpawnNpcCore(
         EntityIdentity identity,
         NpcStatusInterlude status,
         Stats stats,
-        out bool unresolvable)
+        out bool unresolvable,
+        Appearance appearance)
     {
         unresolvable = false;
         if (identity == null)
@@ -49,7 +51,7 @@ public partial class World
         }
 
         NpcSpawnRequest request;
-        if (!EntitySpawnShared.TryResolveNpc(identity, _npcGrps, _npcNames, _models, out request))
+        if (!EntitySpawnShared.TryResolveNpc(identity, _npcGrps, _npcNames, _models, _npcModelStore, out request))
         {
             unresolvable = true;
             return;
@@ -57,17 +59,15 @@ public partial class World
 
         request.Status = status;
         request.Stats = stats;
-        // Debug.Log("Name NPC " + request.NpcName.Name);
+        request.Appearance = appearance;
 
-        if (identity.EntityType == EntityType.NPC)
+        if (request.Prefab != null)
         {
-            if (_npcSpawner != null)
-                _npcSpawner.Spawn(request, this);
+            SpawnNpcWithRequest(request);
+            return;
         }
-        else if (_monsterSpawner != null)
-        {
-            _monsterSpawner.Spawn(request, this);
-        }
+
+        QueuePendingNpcSpawn(request);
     }
 
     public void UpdateNpc(Entity entity , NpcInfoDto npcInfo)
@@ -84,6 +84,7 @@ public partial class World
 
     public async Task DeleteObject(int objectId)
     {
+        CancelPendingNpcSpawn(objectId);
         Entity entity = await GetEntityNoLock(objectId);
         if (entity == null)
         {

@@ -16,6 +16,10 @@ public sealed class StatusUpdateApplyService
     public void Apply(int objectId, System.Collections.Generic.List<StatusUpdate.Attribute> attributes,
         bool hpIsSkillCost = false)
     {
+        WorldPacketApply worldApply = WorldApplyPacketServices.WorldApply;
+        if (worldApply != null && worldApply.DeferNpcStatusUpdate(objectId, attributes, hpIsSkillCost))
+            return;
+
         World gameWorld = GameWorld;
         if (gameWorld != null)
             gameWorld.StatusUpdate(objectId, attributes, hpIsSkillCost);
