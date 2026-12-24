@@ -60,7 +60,6 @@ public sealed partial class CastClipPlayable
     private bool _finalShot;
     /// <summary>Last phase of the current skill run plan (any playback kind).</summary>
     private bool _finalPhase;
-    private bool _phaseNotified;
     private int _stateIndex;
     private int _objectId;
     private float _speed = 1f;
@@ -99,6 +98,5 @@ public sealed partial class CastClipPlayable
         _pendingDeactivate = false;
         _blendDuration = 0f;
         _blendElapsed = 0f;
-        _phaseNotified = false;
     }
 }

@@ -51,30 +51,6 @@ public sealed partial class CastClipPlayable
         return blendOut;
     }
 
-    bool ShouldCrossfadeBaseOnFinalPhase() =>
-        _finalPhase && !(_finalShot && EntityActionSkill.IsLocalPlayer(_objectId));
-
-    void TryReleaseMidChainOverlayHeldForHandoff()
-    {
-        if (_finalPhase || !_phaseNotified || !_finished || !_active)
-            return;
-
-        if (ShouldHoldMidChainOverlayForLiveCastOverride())
-            return;
-
-        int skillId = EntityActionSkill.RequireCastData(_objectId, "CastClip.midChainRelease").SkillId;
-        Stop(ResolveStanceExitBlendOut(skillId, crossfadeBaseLayer: false), CastClipExitReason.Completed);
-    }
-
-    bool ShouldHoldMidChainOverlayForLiveCastOverride()
-    {
-        if (Animations == null)
-            return false;
-
-        return Animations.TryGetLivePhase(_objectId, out SkillPlanPhase phase) == RunPhaseSpeedStatus.Found
-            && phase.Playback == SkillPlanPlayback.CastOverride;
-    }
-
     bool ResolveIsFinalPlanPhase(int objectId, SkillPlanPhase? knownPhase = null)
     {
         if (Animations == null)

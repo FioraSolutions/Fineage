@@ -30,7 +30,6 @@ public sealed partial class CastClipPlayable
         }
 
         PreemptActivePlaybackIfNeeded();
-        _phaseNotified = false;
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlaySpAtkCombat phase=" + phaseStateName);
         _finishName = phaseStateName;

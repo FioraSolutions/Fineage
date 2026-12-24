@@ -156,7 +156,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     /// Reverts if CastClipPlayable reintroduces mid-chain stance blend-out or crossfade.
     /// </summary>
     [UnityTest]
-    public IEnumerator Mid_chain_phases_avoid_stance_blend_out_and_base_crossfade()
+    public IEnumerator Magic_three_phase_cast_overlay_weight_stays_continuous()
     {
         SkillExecutionPlan plan = WindStrikePlan();
         _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
@@ -169,19 +169,21 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         float deadline = Time.realtimeSinceStartup + RunWaitSeconds;
         while (!run.IsCompleted && Time.realtimeSinceStartup < deadline)
         {
-            if (_fixture.Manager.TryGetLivePhase(ObjectId, out SkillPlanPhase live) == RunPhaseSpeedStatus.Found
-                && live.Index < plan.Phases.Count - 1)
+            if (_fixture.Manager.TryGetLivePhase(ObjectId, out SkillPlanPhase live) == RunPhaseSpeedStatus.Found)
             {
-                Assert.IsFalse(Body.IsBlendingOut,
-                    "non-final phase " + live.Trigger + " must not run a stance-exit overlay blend-out");
-                if (live.Trigger != null && live.Trigger.StartsWith("CastMid", StringComparison.Ordinal)
-                    && Body.CastOverlayMixerWeight >= 0.99f)
-                {
-                    castMidBlendInDone = true;
-                }
-
                 if (live.Trigger != null && live.Trigger.StartsWith("MagicShot", StringComparison.Ordinal))
                     magicShotSeen = true;
+
+                if (live.Index < plan.Phases.Count - 1)
+                {
+                    Assert.IsFalse(Body.IsBlendingOut,
+                        "non-final phase " + live.Trigger + " must not run a stance-exit overlay blend-out");
+                    if (live.Trigger != null && live.Trigger.StartsWith("CastMid", StringComparison.Ordinal)
+                        && Body.CastOverlayMixerWeight >= 0.99f)
+                    {
+                        castMidBlendInDone = true;
+                    }
+                }
             }
 
             if (castMidBlendInDone && !magicShotSeen)
@@ -447,12 +449,14 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
             new EntityHandle(objectId, 1), "MFighter", "dual", _ => true, _ => null,
             new SkillAnimationMissLog(new UnityConsoleMissSink()));
 
-    /// <summary>
-    /// When the next plan phase is not <see cref="SkillPlanPlayback.CastOverride"/>, the overlay must release
-    /// and phase finish must not repeat.
-    /// </summary>
+    static SkillBodyProfile FighterOneHandBody(int objectId) =>
+        new SkillBodyProfile(
+            new EntityHandle(objectId, 1), "MFighter", "1HS", _ => true, _ => null,
+            new SkillAnimationMissLog(new UnityConsoleMissSink()));
+
+    /// <summary>CastMid hands off to SpAtk07 on the same cast graph; run ends with overlay cleared.</summary>
     [UnityTest]
-    public IEnumerator Mid_chain_releases_overlay_when_next_phase_is_not_cast_override()
+    public IEnumerator Mixed_cast_mid_to_spatk07_spatk_takes_over_on_cast_graph()
     {
         const int fighterId = 9002743;
         using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(fighterId, "MFighter", "dual");
@@ -465,26 +469,64 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         MagicSkillUseDto use = fighterFixture.Use(5, HitMs, CastTimeMs, 0, 1);
         SkillExecutionPlan plan = fighterFixture.Build(
             use, SkillPlanKind.Physical, new[] { "CastMid", "SpAtk07" }, () => FighterDualBody(fighterId));
+        Assert.AreEqual(2, plan.Phases.Count);
         fighterFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(fighterId, 1));
         _phaseFinishCount = 0;
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), fighterId, fighterFixture.Manager, (_, __) => { });
 
-        bool overlayReleasedAfterCastMid = false;
+        bool spatkOwnsOverlay = false;
         float deadline = Time.realtimeSinceStartup + RunWaitSeconds;
         while (!run.IsCompleted && Time.realtimeSinceStartup < deadline)
         {
-            if (_phaseFinishCount >= 1 && !overlayReleasedAfterCastMid && !body.IsCastClipActive)
-            {
-                Assert.AreEqual(1, _phaseFinishCount, "CastMid must notify phase finish exactly once");
-                overlayReleasedAfterCastMid = true;
-            }
+            if (_phaseFinishCount >= 1 && body.IsCastClipActive)
+                spatkOwnsOverlay = true;
 
             Advance(body, 0.08f);
             yield return null;
         }
 
-        Assert.IsTrue(overlayReleasedAfterCastMid, "overlay must release when the next phase is combat, not cast override");
+        Assert.IsTrue(run.IsCompleted, "mixed CastMid→SpAtk07 run must finish");
+        Assert.IsTrue(spatkOwnsOverlay, "SpAtk07 must replace CastMid on the cast overlay graph");
+        Assert.AreEqual(2, _phaseFinishCount, "CastMid and SpAtk07 each finish exactly once");
+        Assert.IsFalse(body.IsCastClipActive, "overlay inactive after the run completes");
+
+        AnimationPacketServices.Bind(animations: _fixture.Manager);
+        DomainPacketServices.Bind(_playerGo != null ? _playerGo.GetComponent<PlayerEntity>() : _previousPlayer);
+    }
+
+    /// <summary>Non-final CastMid with no cast-graph follow-up must release the overlay cleanly.</summary>
+    [UnityTest]
+    public IEnumerator Cast_mid_releases_overlay_when_next_phase_does_not_use_cast_graph()
+    {
+        const int fighterId = 9002744;
+        using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(fighterId, "MFighter", "1HS");
+        AnimationPacketServices.Bind(animations: fighterFixture.Manager);
+        DomainPacketServices.Bind(fighterFixture.Caster);
+
+        var body = (BaseAnimationController)fighterFixture.Manager.GetRegisteredController(fighterId);
+        MagicSkillUseDto use = fighterFixture.Use(5, HitMs, CastTimeMs, 0, 1);
+        SkillExecutionPlan plan = fighterFixture.Build(
+            use, SkillPlanKind.Physical, new[] { "CastMid", "SpAtk08" }, () => FighterOneHandBody(fighterId));
+        Assert.AreEqual(2, plan.Phases.Count);
+        Assert.IsTrue(plan.Phases[1].Combat?.IsUnplayable == true, "SpAtk08_1HS is unplayable on MFighter");
+        fighterFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(fighterId, 1));
+        _phaseFinishCount = 0;
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), fighterId, fighterFixture.Manager, (_, __) => { });
+
+        float deadline = Time.realtimeSinceStartup + RunWaitSeconds;
+        while ((!run.IsCompleted || body.IsCastClipActive || body.CastOverlayMixerWeight > 0.01f)
+               && Time.realtimeSinceStartup < deadline)
+        {
+            Advance(body, 0.08f);
+            yield return null;
+        }
+
+        Assert.IsTrue(_phaseFinishCount >= 1, "CastMid must notify phase finish once");
+        Assert.AreEqual(1, _phaseFinishCount, "CastMid must not spam finishes while held");
+        Assert.IsFalse(body.IsCastClipActive, "overlay must deactivate without a cast-graph follow-up TryPlay");
+        Assert.LessOrEqual(body.CastOverlayMixerWeight, 0.01f, "overlay weight must fade to base layer");
 
         AnimationPacketServices.Bind(animations: _fixture.Manager);
         DomainPacketServices.Bind(_playerGo != null ? _playerGo.GetComponent<PlayerEntity>() : _previousPlayer);

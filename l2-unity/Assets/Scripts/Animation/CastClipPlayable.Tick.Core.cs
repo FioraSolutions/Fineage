@@ -22,11 +22,6 @@ public sealed partial class CastClipPlayable
             }
         }
 
-        if (_phaseNotified)
-        {
-            TryReleaseMidChainOverlayHeldForHandoff();
-        }
-
         if (!_active || _finished)
         {
             return;
@@ -68,14 +63,9 @@ public sealed partial class CastClipPlayable
             return;
         }
 
-        if (_phaseNotified)
-        {
-            return;
-        }
-
+        bool finalPhase = _finalPhase;
         bool finishedShot = _finalShot;
         string finishedName = _finishName;
-        _phaseNotified = true;
         _finished = true;
         if (_clipPlayable.IsValid())
         {
@@ -85,14 +75,11 @@ public sealed partial class CastClipPlayable
         MagicGaitTrace.EventId(_objectId, "CastClip.phaseDone",
             "finishName=" + finishedName +
             " finalShot=" + finishedShot +
-            " finalPhase=" + _finalPhase +
+            " finalPhase=" + finalPhase +
             " norm=" + norm.ToString("F3") +
             " wallDone=" + wallDone);
 
         // Finish this phase's own state first: nothing below may depend on what the notification does.
-        // The notification resumes the runner synchronously, and that continuation can start the next
-        // phase on this object (overwriting _clipPlayable/_active/_spAtkCombat), so the notification
-        // is the last statement of this tick: the reorder alone is the fix, no token is needed.
         if (finishedShot)
         {
             SwitchToIdle();
@@ -104,23 +91,20 @@ public sealed partial class CastClipPlayable
 
         _spAtkCombat = false;
         int skillId = EntityActionSkill.RequireCastData(_objectId, "CastClip.phaseDone").SkillId;
-        bool crossfadeBase = ShouldCrossfadeBaseOnFinalPhase();
-        float blendOut = 0f;
-        if (_finalPhase)
-            blendOut = ResolveStanceExitBlendOut(skillId, crossfadeBase);
-
-        // Notify once per phase. Mid-chain phases skip Stop when the runner synchronously starts the
-        // next cast override (TryPlay clears _finished). Otherwise release the overlay on this tick or
-        // on a later tick via TryReleaseMidChainOverlayHeldForHandoff.
         IAnimationManager animations = Animations;
         PhaseToken completedToken = _phaseToken;
-        animations?.NotifyMagicPhaseFinished(completedToken, finishedName);
+        bool crossfadeBase = finalPhase && !(finishedShot && EntityActionSkill.IsLocalPlayer(_objectId));
 
-        if (_finalPhase)
+        if (finalPhase)
         {
+            float blendOut = ResolveStanceExitBlendOut(skillId, crossfadeBase);
             Stop(blendOut, CastClipExitReason.Completed);
         }
-        else if (_finished)
+
+        animations?.NotifyMagicPhaseFinished(completedToken, finishedName);
+
+        // Nothing synchronously replaced this mid-chain clip: release it cleanly.
+        if (!finalPhase && _active && _finished && _phaseToken.SamePlayback(completedToken))
         {
             Stop(ResolveStanceExitBlendOut(skillId, crossfadeBaseLayer: false), CastClipExitReason.Completed);
         }
