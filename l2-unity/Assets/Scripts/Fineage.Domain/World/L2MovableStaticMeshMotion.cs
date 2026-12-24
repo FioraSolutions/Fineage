@@ -1,10 +1,10 @@
 using System;
 
 /// <summary>
-/// Swing offset for <c>AMovableStaticMeshActor</c>: per-axis sinusoid between
-/// <c>-L2RotatorMax</c> and <c>+L2RotatorMax</c>. <c>L2RotatorRate</c> sets how fast the
-/// cycle runs; each <c>L2AccelRatio</c> axis time scales the period. Axes with zero rate or
-/// zero max stay at zero offset (no per-frame work in the host when <see cref="HasMotion"/> is false).
+/// Placeholder swing model (NOT shipped at runtime). Interlude stores
+/// <c>L2RotatorRate</c>/<c>L2RotatorMax</c>/<c>L2AccelRatio</c> on <c>MovableStaticMeshActor</c>,
+/// but <c>AMovableStaticMeshActor::Tick</c> lives in packed <c>Engine.dll</c> and is not in this
+/// repo. Fields are preserved in L2MS archives until native motion is verified.
 /// </summary>
 public static class L2MovableStaticMeshMotion
 {

@@ -22,7 +22,6 @@ public sealed class L2MovableStaticMeshHost : MonoBehaviour
 
     void OnDestroy()
     {
-        L2MovableStaticMeshSystem.UnregisterHost(this);
         for (int i = 0; i < _spawned.Count; i++)
         {
             if (_spawned[i] != null)

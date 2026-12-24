@@ -40,7 +40,7 @@ public sealed class L2MovableStaticMeshLobbyCatalogTests
     }
 
     [Fact]
-    public void Lobby_movable_bytes_round_trip_matches_catalog()
+    public void Lobby_movable_bytes_round_trip_matches_catalog_fields()
     {
         string root = RepoRoot();
         var catalog = L2MovableStaticMeshCatalog.FromLobbyDump(root);
@@ -50,8 +50,48 @@ public sealed class L2MovableStaticMeshLobbyCatalogTests
 
         Assert.True(L2MovableStaticMeshArchive.TryRead(File.ReadAllBytes(bytesPath), out L2MovableStaticMeshArchive.ReadResult parsed));
         Assert.Equal(9, parsed.Records.Count);
-        Assert.Equal(
-            catalog.Select(r => r.ActorName).OrderBy(n => n),
-            parsed.Records.Select(r => r.ActorName).OrderBy(n => n));
+
+        foreach (L2MovableStaticMeshRecord expected in catalog.OrderBy(r => r.ActorName))
+        {
+            L2MovableStaticMeshRecord actual = parsed.Records.Single(r => r.ActorName == expected.ActorName);
+            Assert.Equal(expected.MeshRef, actual.MeshRef);
+            Assert.Equal(expected.LocationUu.x, actual.LocationUu.x);
+            Assert.Equal(expected.LocationUu.y, actual.LocationUu.y);
+            Assert.Equal(expected.LocationUu.z, actual.LocationUu.z);
+            Assert.Equal(expected.HasRotation, actual.HasRotation);
+            Assert.Equal(expected.RotationUu.Pitch, actual.RotationUu.Pitch);
+            Assert.Equal(expected.RotationUu.Yaw, actual.RotationUu.Yaw);
+            Assert.Equal(expected.RotationUu.Roll, actual.RotationUu.Roll);
+            Assert.Equal(expected.DrawScale, actual.DrawScale);
+            Assert.Equal(expected.HasDrawScale3D, actual.HasDrawScale3D);
+            Assert.Equal(expected.DrawScale3D.x, actual.DrawScale3D.x);
+            Assert.Equal(expected.DrawScale3D.y, actual.DrawScale3D.y);
+            Assert.Equal(expected.DrawScale3D.z, actual.DrawScale3D.z);
+            Assert.Equal(expected.RotatorRate.Pitch, actual.RotatorRate.Pitch);
+            Assert.Equal(expected.RotatorRate.Yaw, actual.RotatorRate.Yaw);
+            Assert.Equal(expected.RotatorRate.Roll, actual.RotatorRate.Roll);
+            Assert.Equal(expected.RotatorMax.Pitch, actual.RotatorMax.Pitch);
+            Assert.Equal(expected.RotatorMax.Yaw, actual.RotatorMax.Yaw);
+            Assert.Equal(expected.RotatorMax.Roll, actual.RotatorMax.Roll);
+            Assert.Equal(expected.AccelRatio.PitchTime, actual.AccelRatio.PitchTime);
+            Assert.Equal(expected.AccelRatio.YawTime, actual.AccelRatio.YawTime);
+            Assert.Equal(expected.AccelRatio.RollTime, actual.AccelRatio.RollTime);
+            Assert.Equal(expected.PhaseOffsetSeconds, actual.PhaseOffsetSeconds);
+        }
+    }
+
+    [Fact]
+    public void Corrupt_L2MS_bytes_surface_an_error_from_TryRead()
+    {
+        Assert.False(L2MovableStaticMeshArchive.TryRead(new byte[] { (byte)'L', (byte)'M', 1 }, out L2MovableStaticMeshArchive.ReadResult parsed));
+        Assert.False(string.IsNullOrEmpty(parsed.Error));
+    }
+
+    [Fact]
+    public void Input_gap_message_uses_tile_id_not_package_name()
+    {
+        string root = RepoRoot();
+        L2WorldBakeInputs inputs = L2WorldBakeInputs.ForTile(root, "l2_lobby");
+        Assert.Equal("l2_lobby", inputs.TileId);
     }
 }

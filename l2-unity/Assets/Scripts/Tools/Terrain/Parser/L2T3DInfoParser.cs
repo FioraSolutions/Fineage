@@ -66,6 +66,12 @@ public partial class L2T3DInfoParser {
             while ((line = reader.ReadLine()) != null) {
                 line = line.Trim();
                 L2StaticMesh mesh = new L2StaticMesh();
+                if (line.StartsWith("Begin Actor Class=MovableStaticMeshActor Name=")) {
+                    while ((line = reader.ReadLine()) != null && !line.Contains("End Actor")) {
+                    }
+                    continue;
+                }
+
                 if (line.StartsWith("Begin Actor Class=StaticMeshActor Name=")) {
                     mesh.actorName = line.Substring("Begin Actor Class=StaticMeshActor Name=".Length).Trim();
                     bool hasSway = false;

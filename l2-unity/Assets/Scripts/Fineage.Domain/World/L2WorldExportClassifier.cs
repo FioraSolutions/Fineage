@@ -165,6 +165,10 @@ public sealed class L2WorldBakeInputs
     /// relative to it, so a committed report does not embed the checkout path.
     /// </summary>
     public string RepoRoot;
+    /// <summary>Maps folder id (e.g. <c>l2_lobby</c>), not the unr package name.</summary>
+    public string TileId;
+    /// <summary>Set when <c>&lt;tile&gt;_MovableStaticMesh.bytes</c> exists but L2MS read fails.</summary>
+    public string MovableStaticMeshArchiveReadError;
     /// <summary>
     /// The package the committed height sheet lives in, per the M1 manifest
     /// (<c>world/height-sources.tsv</c>), keyed by the official TerrainMap reference. The bake input
@@ -225,6 +229,7 @@ public sealed class L2WorldBakeInputs
             dump.T3dPath,
             Path.GetFullPath(Path.Combine(meta, "TerrainInfo0.txt")));
         inputs.RepoRoot = root;
+        inputs.TileId = tileId;
 
         LoadMovableStaticMeshArchive(root, tileId, inputs);
 
@@ -277,7 +282,12 @@ public sealed class L2WorldBakeInputs
 
         inputs.Files.Add(path);
         if (!L2MovableStaticMeshArchive.TryRead(File.ReadAllBytes(path), out L2MovableStaticMeshArchive.ReadResult parsed))
+        {
+            inputs.MovableStaticMeshArchiveReadError = string.IsNullOrEmpty(parsed?.Error)
+                ? "L2MS read failed"
+                : parsed.Error;
             return;
+        }
 
         for (int i = 0; i < parsed.Records.Count; i++)
         {
@@ -1097,9 +1107,10 @@ public static class L2WorldExportClassifier
                     || inputs.MovableStaticMeshArchiveActorNames.Contains(record.Name))
                     continue;
 
+                string tile = string.IsNullOrEmpty(inputs.TileId) ? package.Package : inputs.TileId;
                 result.InputGaps.Add(Gap(package, record, null,
                     "the t3d has no Begin Actor " + record.Name
-                    + " and " + package.Package + "_MovableStaticMesh.bytes has no row;"
+                    + " and " + tile + "_MovableStaticMesh.bytes has no row;"
                     + " the movable mesh would not spawn"));
                 continue;
             }

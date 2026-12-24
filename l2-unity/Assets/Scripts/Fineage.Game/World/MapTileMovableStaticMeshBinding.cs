@@ -5,6 +5,8 @@ using UnityEngine;
 /// <summary>
 /// Runtime bind for <c>&lt;tile&gt;_MovableStaticMesh.bytes</c> (streamed tiles and additive l2_lobby).
 /// Spawns meshes under the terrain root without modifying baked StaticMeshes.prefab or the scene file.
+/// UE2 swing motion is deferred until <c>AMovableStaticMeshActor::Tick</c> is verified from Engine.dll;
+/// L2MS archives still carry <c>L2RotatorRate</c>/<c>L2RotatorMax</c>/<c>L2AccelRatio</c>.
 /// </summary>
 public static class MapTileMovableStaticMeshBinding
 {
@@ -56,9 +58,6 @@ public static class MapTileMovableStaticMeshBinding
 
         host = new GameObject(childName);
         host.transform.SetParent(parent, false);
-        int decoLayer = LayerMask.NameToLayer("Deco");
-        if (decoLayer >= 0)
-            host.layer = decoLayer;
 
         var spawned = new List<GameObject>(parsed.Records.Count);
         for (int i = 0; i < parsed.Records.Count; i++)
@@ -76,10 +75,31 @@ public static class MapTileMovableStaticMeshBinding
             return false;
         }
 
+        int decoLayer = LayerMask.NameToLayer("Deco");
+        if (decoLayer >= 0)
+        {
+            ApplyLayerRecursive(host, decoLayer);
+        }
+
+        for (int i = 0; i < spawned.Count; i++)
+        {
+            L2TwoSidedMaterials.BindHierarchy(
+                spawned[i],
+                logIfPropsMissing: false,
+                "movable static mesh " + tile);
+        }
+
         var keeper = host.AddComponent<L2MovableStaticMeshHost>();
         keeper.Initialize(tile, spawned);
-        L2MovableStaticMeshSystem.RegisterHost(keeper);
         return true;
+    }
+
+    static void ApplyLayerRecursive(GameObject go, int layer)
+    {
+        go.layer = layer;
+        Transform t = go.transform;
+        for (int i = 0; i < t.childCount; i++)
+            ApplyLayerRecursive(t.GetChild(i).gameObject, layer);
     }
 
     static bool TrySpawn(string tile, L2MovableStaticMeshRecord record, Transform parent, out GameObject actor)
@@ -122,13 +142,6 @@ public static class MapTileMovableStaticMeshBinding
         actor = UnityEngine.Object.Instantiate(prefab, pose.position, pose.rotation, parent);
         actor.name = record.ActorName;
         actor.transform.localScale = pose.localScale;
-
-        if (record.HasMotion)
-        {
-            var sway = actor.AddComponent<L2MovableStaticMeshSway>();
-            sway.Init(record);
-        }
-
         return true;
     }
 }

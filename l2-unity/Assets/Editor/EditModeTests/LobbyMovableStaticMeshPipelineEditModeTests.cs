@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// PR A3 (#2788): additive l2_lobby spawns <c>MovableStaticMeshActor</c> from <c>_MovableStaticMesh.bytes</c>
-/// without touching baked StaticMeshes or scene cameras.
+/// as static placements (UE2 swing deferred until Engine.dll is verified).
 /// </summary>
 public sealed class LobbyMovableStaticMeshPipelineEditModeTests
 {
