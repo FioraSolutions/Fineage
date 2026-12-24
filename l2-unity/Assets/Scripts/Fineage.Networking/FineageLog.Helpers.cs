@@ -48,6 +48,8 @@ public static partial class FineageLog
         try
         {
             string path = L2DiagPaths.DiagFile(FileNameFor(category));
+            if (string.IsNullOrEmpty(path))
+                return;
             RotateIfNeeded(path);
             File.AppendAllText(
                 path,
