@@ -10,6 +10,8 @@ public sealed class LobbyRosterHiddenPawnMarker : MonoBehaviour
     readonly Dictionary<Animator, AnimatorCullingMode> _savedCulling =
         new Dictionary<Animator, AnimatorCullingMode>();
 
+    bool _hiddenActive = true;
+
     public static LobbyRosterHiddenPawnMarker Attach(GameObject pawn, bool interactionEnabled)
     {
         if (pawn == null)
@@ -17,9 +19,18 @@ public sealed class LobbyRosterHiddenPawnMarker : MonoBehaviour
         var marker = pawn.GetComponent<LobbyRosterHiddenPawnMarker>();
         if (marker == null)
             marker = pawn.AddComponent<LobbyRosterHiddenPawnMarker>();
+        marker._hiddenActive = true;
         marker.SetPickInteractionEnabled(interactionEnabled);
         marker.RefreshHiddenVisuals();
         return marker;
+    }
+
+    void LateUpdate()
+    {
+        if (!_hiddenActive)
+            return;
+        RefreshHiddenVisuals();
+        SetPickInteractionEnabled(false);
     }
 
     public void RefreshHiddenVisuals()
@@ -62,6 +73,7 @@ public sealed class LobbyRosterHiddenPawnMarker : MonoBehaviour
 
     public void Reveal()
     {
+        _hiddenActive = false;
         PrepareRevealPose();
         Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
         for (int i = 0; i < renderers.Length; i++)
@@ -80,7 +92,10 @@ public sealed class LobbyRosterHiddenPawnMarker : MonoBehaviour
 
         _savedCulling.Clear();
         SetPickInteractionEnabled(true);
-        Destroy(this);
+        if (Application.isPlaying)
+            Destroy(this);
+        else
+            DestroyImmediate(this);
     }
 
     public void SetPickInteractionEnabled(bool enabled)

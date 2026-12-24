@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 public sealed class LobbyRosterSpawnPart2EditModeTests
 {
@@ -36,6 +37,7 @@ public sealed class LobbyRosterSpawnPart2EditModeTests
         body.forceRenderingOff = true;
 
         coordinator.MarkSlotFinished(0, readyMarker);
+        LogAssert.Expect(LogType.Error, "[LobbyRosterTiming] slot=1 build failed: test failure");
         coordinator.MarkSlotFailed(1, new InvalidOperationException("test failure"));
 
         Assert.AreEqual(1, coordinator.RevealAllReady(generation));

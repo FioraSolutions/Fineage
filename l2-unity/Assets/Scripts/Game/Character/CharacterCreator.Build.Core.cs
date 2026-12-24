@@ -105,6 +105,7 @@ public partial class CharacterCreator
         BindLobbyPawnPresentation(pawnObject, rosterTiming);
         hiddenMarker?.RefreshHiddenVisuals();
         hiddenMarker?.EnterHiddenAnimationMode();
+        hiddenMarker?.SetPickInteractionEnabled(false);
         rosterTiming?.MarkAfterPlace();
     }
 

@@ -204,15 +204,23 @@ public partial class ModelTable : AbstractCache
             if (inFlight.Count == 0)
                 continue;
 
+            bool waitForAsync = false;
+            for (int i = 0; i < inFlight.Count; i++)
+            {
+                ResourceRequest request = inFlight[i]?.Request;
+                if (request != null && !request.isDone)
+                {
+                    waitForAsync = true;
+                    break;
+                }
+            }
+
+            if (!waitForAsync)
+                continue;
+
             if (frameBudget.Elapsed.TotalMilliseconds >= maxMillisecondsPerFrame)
-            {
-                yield return null;
                 frameBudget.Restart();
-            }
-            else
-            {
-                yield return null;
-            }
+            yield return null;
         }
     }
 

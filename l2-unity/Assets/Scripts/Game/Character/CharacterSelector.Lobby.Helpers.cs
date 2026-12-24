@@ -40,9 +40,10 @@ public partial class CharacterSelector
         }
 
         var rosterTiming = new LobbyRosterSlotTiming();
+        GameObject pawnObject = null;
         try
         {
-            GameObject pawnObject = creator.CreatePawnInterlude(
+            pawnObject = creator.CreatePawnInterlude(
                 info.CharacterRaceAnimation,
                 info.Appreance,
                 rosterTiming);
@@ -79,6 +80,9 @@ public partial class CharacterSelector
         }
         catch (Exception ex)
         {
+            if (pawnObject != null)
+                Object.Destroy(pawnObject);
+            Debug.LogException(ex);
             batchReveal?.MarkSlotFailed(index, ex);
             _characterGameObjects[index] = null;
             _lobbySlotFingerprints[index] = 0;

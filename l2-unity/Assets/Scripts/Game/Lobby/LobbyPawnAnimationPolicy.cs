@@ -15,6 +15,6 @@ public static class LobbyPawnAnimationPolicy
             return true;
         if (pawnRoot.GetComponent<SelectableCharacterEntity>() == null)
             return true;
-        return pawnRoot.GetComponentInParent<Entity>() != null;
+        return pawnRoot.GetComponentInParent<Entity>(true) != null;
     }
 }

@@ -99,20 +99,39 @@ public sealed class LobbyRosterBatchRevealCoordinator
             SlotEntry entry = _slots[i];
             if (entry.Failed || entry.Marker == null)
                 continue;
-            entry.Marker.Reveal();
-            revealed++;
+            try
+            {
+                entry.Marker.Reveal();
+                revealed++;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
         }
 
         return revealed;
     }
 
-    public void DiscardHiddenSlots()
+    public void DiscardHiddenSlots(Action<int> onDiscardSlot)
     {
         for (int i = 0; i < _slots.Count; i++)
         {
-            LobbyRosterHiddenPawnMarker marker = _slots[i].Marker;
+            SlotEntry entry = _slots[i];
+            LobbyRosterHiddenPawnMarker marker = entry.Marker;
             if (marker != null)
-                UnityEngine.Object.Destroy(marker);
+            {
+                GameObject pawn = marker.gameObject;
+                if (pawn != null)
+                {
+                    if (Application.isPlaying)
+                        UnityEngine.Object.Destroy(pawn);
+                    else
+                        UnityEngine.Object.DestroyImmediate(pawn);
+                }
+            }
+
+            onDiscardSlot?.Invoke(entry.SlotIndex);
         }
 
         _slots.Clear();
