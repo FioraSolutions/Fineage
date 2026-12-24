@@ -82,6 +82,35 @@ public sealed class L2WaterVolumeUvEditModeTests
         }
     }
 
+    [Test]
+    public void Tile_with_clean_dump_and_zero_water_volumes_succeeds_as_none()
+    {
+        var verts = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var tris = new List<int>();
+        var notes = new List<string>();
+        bool ok = L2InterludeWaterVolumes.TryBuildTile("l2_lobby", verts, uvs, tris, notes, out Material mat, out int faces);
+        Assert.IsTrue(ok, "Expected succeeded (none) for l2_lobby: " + string.Join("; ", notes));
+        Assert.AreEqual(0, faces);
+        Assert.IsNull(mat);
+        Assert.AreEqual(0, verts.Count);
+        Assert.IsTrue(notes.Exists(n => n.Contains("succeeded (none)")), string.Join("; ", notes));
+    }
+
+    [Test]
+    public void Tile_with_missing_dump_stays_an_error()
+    {
+        UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("official #1670 dump not found"));
+        var verts = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var tris = new List<int>();
+        var notes = new List<string>();
+        bool ok = L2InterludeWaterVolumes.TryBuildTile("99_99_missing_dump", verts, uvs, tris, notes, out Material _, out int faces);
+        Assert.IsFalse(ok);
+        Assert.AreEqual(0, faces);
+        Assert.IsTrue(notes.Exists(n => n.Contains("no dump")), string.Join("; ", notes));
+    }
+
     static void AssertTileMatchesBuilder(string tile)
     {
         string path = MapsRoot + "/" + tile + "/" + tile + "_Water.asset";

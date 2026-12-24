@@ -14,9 +14,10 @@ using UnityEngine;
 /// (l2-unity/docs/interlude-ref/world/maps/&lt;tile&gt;.unr.json.gz). This step
 /// rebuilds child "L2WaterVolumes" (top faces of each volume brush) on
 /// Maps/XX_YY/StaticMeshes.prefab and assigns the official Unity material
-/// (typically FX_E_T/Materials/WaterShader01.mat). Missing dump, volumes, brush
-/// polys, or official material logs an error — no Meta json and no silent
-/// shared-tint fallback.
+/// (typically FX_E_T/Materials/WaterShader01.mat). Missing or unreadable dump,
+/// missing brush polys, or missing official material logs an error — no Meta json
+/// and no silent shared-tint fallback. A cleanly read dump with zero WaterVolume
+/// actors succeeds as (none).
 /// UE -> Unity: (y, z, x) / 52.5, same as L2MapStaticMeshBuilder. Idempotent (child is rebuilt each run).
 ///
 /// Unity -batchmode -quit -projectPath l2-unity -executeMethod L2InterludeWaterVolumes.RunCli
@@ -76,6 +77,14 @@ public static class L2InterludeWaterVolumes
             quads += added;
 
             string prefab = "Assets/Resources/Data/Maps/" + tile + "/StaticMeshes.prefab";
+            if (verts.Count == 0)
+            {
+                if (!File.Exists(prefab))
+                    continue;
+                var peek = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
+                if (peek == null || peek.transform.Find(ChildName) == null)
+                    continue;
+            }
             if (!File.Exists(prefab))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(Application.dataPath, "Resources/Data/Maps", tile, "StaticMeshes.prefab")));
@@ -158,17 +167,23 @@ public static class L2InterludeWaterVolumes
             return false;
         }
 
+        if (dump == null || dump["exports"] is not JArray exports)
+        {
+            Debug.LogError("[Water] " + tile + ": official dump " + dumpPath + " has no valid exports array");
+            notes.Add(tile + ": invalid dump");
+            return false;
+        }
+
         var volumes = new List<JObject>();
-        foreach (var token in dump["exports"] ?? new JArray())
+        foreach (var token in exports)
         {
             if (token is JObject exp && (string)exp["class"] == "WaterVolume")
                 volumes.Add(exp);
         }
         if (volumes.Count == 0)
         {
-            Debug.LogError("[Water] " + tile + ": official dump has no WaterVolume actors");
-            notes.Add(tile + ": no WaterVolume in dump");
-            return false;
+            notes.Add(tile + ": succeeded (none)");
+            return true;
         }
 
         var shaderNames = OfficialWaterShaders(dump);
