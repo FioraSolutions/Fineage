@@ -11,19 +11,17 @@ public sealed class NpcModelStoreEditModeTests
 
     ModelTable _models;
     ModelTable _savedBinding;
+    EditModeNpcMetaTablesBootstrap.SavedBindings _savedNpcMeta;
     NpcModelStore _store;
 
     [SetUp]
     public void SetUp()
     {
+        _savedNpcMeta = EditModeNpcMetaTablesBootstrap.CaptureBindings();
         _models = new ModelTable();
         _savedBinding = TablePacketServices.Models;
         TablePacketServices.Bind(models: _models);
-        var deco = new NpcDecoEffectsTable();
-        deco.Initialize();
-        var npcGrps = new NpcgrpTable();
-        npcGrps.Initialize(deco);
-        TablePacketServices.Bind(npcDecoEffects: deco, npcGrps: npcGrps);
+        EditModeNpcMetaTablesBootstrap.BindFreshAndInitialize();
         _models.BuildNpcMaterialCatalog();
 
         _store = new NpcModelStore(_models);
@@ -33,6 +31,7 @@ public sealed class NpcModelStoreEditModeTests
     public void TearDown()
     {
         TablePacketServices.RestoreModelsBinding(_savedBinding);
+        EditModeNpcMetaTablesBootstrap.RestoreBindings(_savedNpcMeta);
         NpcPrefabIndex.ClearForTests();
     }
 

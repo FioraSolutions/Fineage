@@ -98,4 +98,9 @@ public abstract partial class AbstractGetCache
         EtcItem etc = items.GetEtcItem(itemId);
         return etc != null ? etc.EtcItemgrp : null;
     }
+
+    protected GameObject LoadWeaponModel(string model)
+    {
+        return LoadUkxPrefab(model);
+    }
 }

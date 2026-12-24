@@ -84,13 +84,4 @@ public abstract partial class AbstractCache : AbstractGetCache
 
         return NpcPrefabResources.LoadGameObject(resourcesPath);
     }
-
-    protected GameObject LoadWeaponModel(string model)
-    {
-        GameObject weapon = LoadUkxPrefab(model);
-        // Debug.Log(weapon != null
-            // ? $"Successfully loaded weapon {model} model."
-            // : $"Can't find weapon model {model}");
-        return weapon;
-    }
 }

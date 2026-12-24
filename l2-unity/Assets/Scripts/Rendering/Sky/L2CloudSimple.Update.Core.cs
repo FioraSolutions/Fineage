@@ -71,7 +71,7 @@ public partial class L2CloudSimple : MonoBehaviour
     static Mesh BuildMultiPassMesh(Mesh source, int passes)
     {
         passes = Mathf.Max(1, passes);
-        // Sky FBX meshes ship read-only; Instantiate duplicates GPU data without read/write on the import asset (#2503).
+        // Sky cap meshes are allowlisted readable on import so Instantiate + CPU color/index setup works in PlayMode.
         var mesh = UnityEngine.Object.Instantiate(source);
         mesh.name = source.name + "_cloud";
         mesh.hideFlags = HideFlags.DontSave;
