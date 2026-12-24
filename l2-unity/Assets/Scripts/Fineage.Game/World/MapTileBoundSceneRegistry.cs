@@ -37,12 +37,7 @@ public static class MapTileBoundSceneRegistry
         return BoundHandles.Add(scene.handle);
     }
 
-    public static void ReleaseSceneBind(Scene scene)
-    {
-        if (scene.IsValid())
-            BoundHandles.Remove(scene.handle);
-    }
+    public static void ReleaseSceneBind(Scene scene) => BoundHandles.Remove(scene.handle);
 
-    public static bool IsSceneBound(Scene scene) =>
-        scene.IsValid() && BoundHandles.Contains(scene.handle);
+    public static bool IsSceneBound(Scene scene) => BoundHandles.Contains(scene.handle);
 }

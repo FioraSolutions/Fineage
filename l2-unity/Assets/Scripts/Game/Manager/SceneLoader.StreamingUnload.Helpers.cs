@@ -39,6 +39,17 @@ public partial class SceneLoader
 
         bool skipDecoPrefab = MapTileDecoBytesBinding.HasArchive(tile);
 
+        GameObject[] roots = scene.GetRootGameObjects();
+        GameObject terrainRoot = null;
+        for (int i = 0; i < roots.Length; i++)
+        {
+            if (roots[i] != null && roots[i].name == tile)
+                terrainRoot = roots[i];
+        }
+
+        if (terrainRoot != null)
+            MapTileTerrainSheetPlacement.ApplyTerrainCorner(tile, terrainRoot.transform);
+
         // Same part names as InstantiateMapTilePrefabsCoreAsync; the scene keeps the
         // baked prefab names without the tile prefix.
         var parts = new HashSet<string>(StringComparer.Ordinal)
@@ -46,25 +57,27 @@ public partial class SceneLoader
             tile, tile + "_DecoLayer", "DecoLayer", "StaticMeshes", "Brushes", tile + "_AmbientSounds", "AmbientSounds"
         };
         bool staticMeshes = false;
-        GameObject terrainRoot = null;
-        GameObject[] roots = scene.GetRootGameObjects();
         for (int i = 0; i < roots.Length; i++)
         {
             GameObject root = roots[i];
             if (!parts.Contains(root.name))
                 continue;
-            if (root.name == tile)
-                terrainRoot = root;
             if (skipDecoPrefab && (root.name == "DecoLayer"
                 || MapTilePrefabInstantiationOrder.IsDecoLayerPart(tile, root.name)))
+            {
+                Debug.LogError(
+                    "[TileBind] scene " + tile
+                    + " still has legacy DecoLayer root '" + root.name
+                    + "' while " + tile + "_Deco.bytes is present; disabling legacy deco");
+                root.SetActive(false);
                 continue;
+            }
             staticMeshes |= root.name == "StaticMeshes";
             BindMapTilePart(tile, root.name, root);
         }
 
         if (terrainRoot != null)
         {
-            MapTileTerrainSheetPlacement.ApplyTerrainCorner(tile, terrainRoot.transform);
             if (skipDecoPrefab)
                 MapTileDecoBytesBinding.EnsureInstancedDeco(tile, terrainRoot.transform, out _);
         }
