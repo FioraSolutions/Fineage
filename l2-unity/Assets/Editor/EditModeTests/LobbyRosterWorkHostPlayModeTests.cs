@@ -6,10 +6,16 @@ using UnityEngine.TestTools;
 public sealed class LobbyRosterWorkHostPlayModeTests
 {
     [UnitySetUp]
-    public IEnumerator EnterPlayMode() => new EnterPlayMode();
+    public IEnumerator EnterPlayMode()
+    {
+        yield return new EnterPlayMode();
+    }
 
     [UnityTearDown]
-    public IEnumerator ExitPlayMode() => new ExitPlayMode();
+    public IEnumerator ExitPlayMode()
+    {
+        yield return new ExitPlayMode();
+    }
 
     [UnityTest]
     public IEnumerator Stop_on_first_host_leaves_second_host_coroutine_running()
@@ -31,11 +37,12 @@ public sealed class LobbyRosterWorkHostPlayModeTests
             Assert.Greater(probeB.Ticks, 0);
 
             LobbyRosterWorkHost.Stop(handleA);
-            yield return null;
             int aTicks = probeA.Ticks;
-            yield return null;
+            int bStart = probeB.Ticks;
+            for (int i = 0; i < 120 && probeB.Ticks < bStart + 2; i++)
+                yield return null;
+            Assert.GreaterOrEqual(probeB.Ticks, bStart + 2, "second host keeps its own coroutine");
             Assert.AreEqual(aTicks, probeA.Ticks, "first host coroutine must stop via its handle");
-            Assert.Greater(probeB.Ticks, aTicks, "second host keeps its own coroutine");
         }
         finally
         {

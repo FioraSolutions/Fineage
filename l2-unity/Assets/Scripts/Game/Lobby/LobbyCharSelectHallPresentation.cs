@@ -10,12 +10,14 @@ public static class LobbyCharSelectHallPresentation
 
     static bool s_watchdogActive;
     static LobbyRosterWorkHost.Handle s_watchdogHandle;
+    static bool s_loggedMissingLoginCamera;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetOnSubsystemRegistration()
     {
         s_watchdogActive = false;
         s_watchdogHandle = default;
+        s_loggedMissingLoginCamera = false;
     }
 
     public static void TrySwitchToCharSelectHall()
@@ -27,11 +29,17 @@ public static class LobbyCharSelectHallPresentation
         LoginCameraManager camera = LoginPacketServices.LoginCamera;
         if (camera == null)
         {
-            Debug.LogError(
-                "[LobbyCharSelectHallPresentation] LoginCameraManager missing — cannot show character hall.");
+            if (!s_loggedMissingLoginCamera)
+            {
+                s_loggedMissingLoginCamera = true;
+                Debug.LogError(
+                    "[LobbyCharSelectHallPresentation] LoginCameraManager missing — cannot show character hall.");
+            }
+
             return;
         }
 
+        s_loggedMissingLoginCamera = false;
         if (camera.IsCharSelectCameraActive())
             return;
 
