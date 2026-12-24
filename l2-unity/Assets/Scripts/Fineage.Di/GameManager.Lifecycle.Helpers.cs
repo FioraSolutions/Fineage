@@ -32,6 +32,8 @@ public partial class GameManager : MonoBehaviour, IGameManager
     IEnumerator BootFromLoginScreen()
     {
         LoginPresentationGate.Reset();
+        AppFlow.Reset();
+        AppFlow.EnterFrontEndLoading();
 
         if (_tableInitializer == null)
         {

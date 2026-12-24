@@ -17,6 +17,9 @@ public partial class SceneLoader : MonoBehaviour
         _swMapLoadCoroutine = null;
         _worldStreaming = false;
         _streamingBusy = false;
+        if (GameHudPreloadState == GameHudPreloadState.InProgress)
+            GameHudPreloadState = GameHudPreloadState.NotStarted;
+        AppFlow.CancelWorldSceneLoadRequest();
     }
 
     public void LoadSWMap()
@@ -35,14 +38,12 @@ public partial class SceneLoader : MonoBehaviour
 
     IEnumerator LoadSWMapRoutineTracked(Vector3 l2Pos)
     {
-        try
-        {
-            yield return LoadSWMapRoutine(l2Pos);
-        }
-        finally
-        {
-            _swMapLoadCoroutine = null;
-        }
+        AppFlow.BeginWorldSceneLoad();
+        GameHudPreloadState = GameHudPreloadState.InProgress;
+        yield return LoadSWMapRoutine(l2Pos);
+        if (GameHudPreloadState == GameHudPreloadState.InProgress)
+            GameHudPreloadState = GameHudPreloadState.Complete;
+        _swMapLoadCoroutine = null;
     }
 
     private IEnumerator LoadSWMapRoutine(Vector3 l2Pos)
@@ -50,7 +51,18 @@ public partial class SceneLoader : MonoBehaviour
         // Textbook: drop lobby island first. No Menu/l2_lobby overlap with world tile load.
         yield return UnloadLobbyScenesRoutine();
 
+        if (!AppFlow.IsGameSceneLoadAllowed)
+        {
+            Debug.LogError(
+                "[SceneLoader] LoadSWMap: Game.unity load is not allowed in AppFlow phase "
+                + AppFlow.CurrentPhase);
+            GameHudPreloadState = GameHudPreloadState.Failed;
+            AppFlow.CancelWorldSceneLoadRequest();
+            yield break;
+        }
+
         yield return LoadSceneAdditiveIfNeeded(_gameScene);
+        yield return WaitGameUiBuilt();
         SetSceneRootsActive(_gameScene, true, true);
         EnsureGameplayCamera();
 
@@ -89,8 +101,15 @@ public partial class SceneLoader : MonoBehaviour
         EnsureGameplayCamera();
         WorldClock.EnsurePersistent();
         _worldStreaming = true;
+        AppFlow.OnWorldSceneReady();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         StartCoroutine(WorldEnterDiagDelayed());
 #endif
+    }
+
+    public IEnumerator WaitUntilActiveWorldLoadComplete()
+    {
+        while (_swMapLoadCoroutine != null)
+            yield return null;
     }
 }

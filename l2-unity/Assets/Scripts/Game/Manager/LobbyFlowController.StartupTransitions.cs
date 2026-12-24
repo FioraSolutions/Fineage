@@ -60,9 +60,6 @@ public sealed partial class LobbyFlowController
             yield break;
         }
 
-        if (TryScenes(out ISceneLoader scenes))
-            yield return scenes.WaitUntilGameHudPreloadComplete();
-
         if (!IsWorldEntryStillValid())
         {
             _pendingWorldEntry = null;
@@ -71,9 +68,13 @@ public sealed partial class LobbyFlowController
 
         _game.GameState = GameState.IN_GAME;
 
+        AppFlow.SyncCharSelectPhase();
         LoginUi.StartLoading();
         if (TryScenes(out ISceneLoader loader))
+        {
             loader.LoadSWMap();
+            yield return loader.WaitUntilActiveWorldLoadComplete();
+        }
 
         _worldEntryRequested = false;
         _pendingWorldEntry = null;
@@ -110,6 +111,7 @@ public sealed partial class LobbyFlowController
         }
 
         _game.GameState = GameState.CHAR_CREATION;
+        AppFlow.SyncCharCreationPhase();
 
         LoginCamera.SwitchCamera("Login");
 

@@ -31,6 +31,7 @@ public sealed partial class LobbyFlowController
         _game.IsSwitchingServer = false;
         _game.WorldSpawnReady = false;
         _game.GameState = GameState.LOGIN_SCREEN;
+        AppFlow.SyncFrontEndFromRelogin();
 
         LoginCamera.SwitchCamera("Login");
 

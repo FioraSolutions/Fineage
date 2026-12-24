@@ -18,7 +18,6 @@ public partial class SceneLoader : MonoBehaviour, ISceneLoader
     private bool _streamingBusy;
     private bool _lastTilePresent;
     private bool _lastLoadedTileWasUnityScene;
-    private Coroutine _gameHudPreloadCoroutine;
     private readonly MapTilePerTileLoadCoordinator _tileLoads = new MapTilePerTileLoadCoordinator();
     private readonly Dictionary<string, GameObject> _tileInFlightRoots = new Dictionary<string, GameObject>(StringComparer.Ordinal);
     private MapTileActorResnapOutcome _lastTileResnapOutcome = MapTileActorResnapOutcome.BlockedNotReady;

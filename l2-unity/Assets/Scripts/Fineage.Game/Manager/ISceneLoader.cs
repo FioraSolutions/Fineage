@@ -22,6 +22,9 @@ public interface ISceneLoader
 
     void SwitchScene(string sceneName, Action<AsyncOperation> onComplete);
 
-    /// <summary>Waits only while an in-flight preload is running.</summary>
+    /// <summary>Waits while an in-flight Game.unity world load is running.</summary>
     IEnumerator WaitUntilGameHudPreloadComplete();
+
+    /// <summary>Waits until <see cref="LoadSWMap"/> has finished (success or cancel).</summary>
+    IEnumerator WaitUntilActiveWorldLoadComplete();
 }

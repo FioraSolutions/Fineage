@@ -28,7 +28,16 @@ public partial class L2LoginUI : L2UI
             var login = LoginWin;
             if (login != null && login.gameObject != null)
             {
+                AppFlow.MarkFrontEndLoginUiReady();
+                while (!AppFlow.TryRevealFrontEnd()
+                    && !LoginPresentationGate.HasStartupFailed)
+                    yield return null;
+
+                if (LoginPresentationGate.HasStartupFailed)
+                    yield break;
+
                 login.ShowWindow();
+                LoginForestMusic.Play();
                 yield break;
             }
             yield return null;

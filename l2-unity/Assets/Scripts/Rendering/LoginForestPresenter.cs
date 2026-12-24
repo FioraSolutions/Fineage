@@ -166,7 +166,8 @@ public sealed class LoginForestPresenter : MonoBehaviour
             yield break;
         }
 
-        LoginForestMusic.Play();
+        yield return new WaitForEndOfFrame();
+        AppFlow.MarkFrontEndVistaFrameReady();
         LoginOpeningPresentation.NotifyForestIntroStarted();
         _presentMusicRoutine = null;
     }

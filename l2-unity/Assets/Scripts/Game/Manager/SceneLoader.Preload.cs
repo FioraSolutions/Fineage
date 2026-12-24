@@ -16,12 +16,6 @@ public partial class SceneLoader
 
     void CancelGameHudPreload()
     {
-        if (_gameHudPreloadCoroutine != null)
-        {
-            StopCoroutine(_gameHudPreloadCoroutine);
-            _gameHudPreloadCoroutine = null;
-        }
-
         GameHudPreloadState = GameHudPreloadState.NotStarted;
     }
 }

@@ -1,4 +1,4 @@
-/// <summary>Tracked additive Game HUD preload for login → world entry (#2762).</summary>
+/// <summary>Tracked Game.unity load during world entry (login no longer preloads Game) (#2762).</summary>
 public enum GameHudPreloadState
 {
     NotStarted = 0,
