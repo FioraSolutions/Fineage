@@ -59,8 +59,13 @@ public static class LoginStartupRunner
                 }
                 catch (Exception ex)
                 {
-                    FailChunk(chunk, ex);
-                    yield break;
+                    if (!TryHandleNonFatalChunkFailure(chunk, ex))
+                    {
+                        FailChunk(chunk, ex);
+                        yield break;
+                    }
+
+                    continue;
                 }
 
                 IEnumerator run = RunAsyncChunkWithFrameBudget(async, frame, maxMillisecondsPerFrame);
@@ -73,8 +78,13 @@ public static class LoginStartupRunner
                     }
                     catch (Exception ex)
                     {
-                        FailChunk(chunk, ex);
-                        yield break;
+                        if (!TryHandleNonFatalChunkFailure(chunk, ex))
+                        {
+                            FailChunk(chunk, ex);
+                            yield break;
+                        }
+
+                        break;
                     }
 
                     if (!hasNext)
@@ -150,8 +160,13 @@ public static class LoginStartupRunner
                 }
                 catch (Exception ex)
                 {
-                    FailChunk(chunk, ex);
-                    return;
+                    if (!TryHandleNonFatalChunkFailure(chunk, ex))
+                    {
+                        FailChunk(chunk, ex);
+                        return;
+                    }
+
+                    continue;
                 }
 
                 continue;
@@ -172,6 +187,15 @@ public static class LoginStartupRunner
         LoginPresentationGate.MarkStartupFailed(message);
     }
 
+    static bool TryHandleNonFatalChunkFailure(WorkChunk chunk, Exception ex)
+    {
+        if (chunk.Id != SkillAnimationInitializeChunkId)
+            return false;
+        Debug.LogWarning(
+            "[LoginStartup] SkillAnimationDatabase.Initialize failed (non-fatal): " + ex.Message);
+        return true;
+    }
+
     static bool TryExecuteChunk(WorkChunk chunk, out Exception error)
     {
         error = null;
@@ -182,12 +206,8 @@ public static class LoginStartupRunner
         }
         catch (Exception ex)
         {
-            if (chunk.Id == SkillAnimationInitializeChunkId)
-            {
-                Debug.LogWarning(
-                    "[LoginStartup] SkillAnimationDatabase.Initialize failed (non-fatal): " + ex.Message);
+            if (TryHandleNonFatalChunkFailure(chunk, ex))
                 return true;
-            }
 
             error = ex;
             return false;

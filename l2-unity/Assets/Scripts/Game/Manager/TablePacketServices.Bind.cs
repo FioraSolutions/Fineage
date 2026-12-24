@@ -76,7 +76,18 @@ public static partial class TablePacketServices
     }
 
     /// <summary>EditMode: override <see cref="Items"/> for tests (including null).</summary>
-    public static void OverrideItemsForEditModeTests(ItemTable items) => _items = items;
+    public static void OverrideItemsForEditModeTests(ItemTable items)
+    {
+        _items = items;
+        _itemsEditModeOverride = true;
+    }
+
+    /// <summary>EditMode: clear test override and restore injected binding (legacy fallback when null).</summary>
+    public static void RestoreItemsForEditModeTests(ItemTable previous)
+    {
+        _items = previous;
+        _itemsEditModeOverride = false;
+    }
 
     /// <summary>EditMode: restore <see cref="Models"/> after a test override (including null).</summary>
     public static void RestoreModelsBinding(ModelTable previous)

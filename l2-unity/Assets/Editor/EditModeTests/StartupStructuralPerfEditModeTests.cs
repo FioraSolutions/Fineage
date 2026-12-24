@@ -16,24 +16,19 @@ public sealed class StartupStructuralPerfEditModeTests
 
     ItemTable _previousItems;
     ModelTable _previousModels;
-    ArmorgrpTable _previousArmorGrps;
-    ItemNameTable _previousItemNames;
 
     [SetUp]
     public void SetUp()
     {
         _previousItems = TablePacketServices.Items;
         _previousModels = TablePacketServices.Models;
-        _previousArmorGrps = TablePacketServices.ArmorGrps;
-        _previousItemNames = TablePacketServices.ItemNames;
     }
 
     [TearDown]
     public void TearDown()
     {
-        TablePacketServices.OverrideItemsForEditModeTests(_previousItems);
+        TablePacketServices.RestoreItemsForEditModeTests(_previousItems);
         TablePacketServices.RestoreModelsBinding(_previousModels);
-        TablePacketServices.Bind(armorGrps: _previousArmorGrps, itemNames: _previousItemNames);
     }
 
     [Test]
@@ -224,6 +219,7 @@ public sealed class StartupStructuralPerfEditModeTests
         }
 
         Assert.Greater(LobbyPreloadResourceLoadsStarted(models), 0, "bounded load phase never started");
+        CancellationToken token = session.Token;
         session.Cancel();
         while (preload.MoveNext())
             yield return null;
@@ -232,12 +228,14 @@ public sealed class StartupStructuralPerfEditModeTests
             "cancellation should stop scheduling every missing weapon load");
         Assert.AreEqual(0, LobbyPreloadWeaponWarms(models),
             "weapon warm pass must not run after a mid-preload cancel");
-        Assert.IsTrue(session.Token.IsCancellationRequested);
+        Assert.IsTrue(token.IsCancellationRequested);
     }
 
     [Test]
     public void EnsureArmorEntry_loads_materials_for_two_armors_sharing_a_model()
     {
+        ArmorgrpTable previousArmorGrps = TablePacketServices.ArmorGrps;
+        ItemNameTable previousItemNames = TablePacketServices.ItemNames;
         var armorgrpTable = new ArmorgrpTable();
         armorgrpTable.Initialize();
         var itemNames = new ItemNameTable();
@@ -296,6 +294,8 @@ public sealed class StartupStructuralPerfEditModeTests
             "first armor's texture must be present on the shared model entry");
         Assert.IsTrue(materials.ContainsKey(textureB),
             "second armor's texture must be present even when the mesh was already cached");
+
+        TablePacketServices.Bind(armorGrps: previousArmorGrps, itemNames: previousItemNames);
     }
 
     static void AssertSkillgrpParity(SkillgrpTable sync, SkillgrpTable async)
