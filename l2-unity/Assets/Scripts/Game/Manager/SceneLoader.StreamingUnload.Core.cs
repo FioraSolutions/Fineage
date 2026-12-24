@@ -55,8 +55,13 @@ public partial class SceneLoader
                 MapTileLoadPolicy.Catalog);
         }
 
+        int entryAttempt = AppFlow.CurrentWorldEntryAttemptId;
         while (!asyncLoad.isDone)
+        {
+            if (entryAttempt != 0 && !AppFlow.IsWorldEntryAttemptCurrent(entryAttempt))
+                yield break;
             yield return null;
+        }
         SetSceneRootsActive(sceneName, true);
         _lastTilePresent = true;
         if (MapTileLoadPolicy.IsMapTileName(sceneName))
