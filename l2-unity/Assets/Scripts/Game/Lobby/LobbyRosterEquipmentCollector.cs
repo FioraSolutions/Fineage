@@ -11,6 +11,14 @@ public sealed class LobbyRosterAssetPlan
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public readonly HashSet<string> ArmorMaterialTextureKeys =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    public readonly List<LobbyWaitClipPreloadEntry> LobbyWaitClipLoads =
+        new List<LobbyWaitClipPreloadEntry>();
+}
+
+public sealed class LobbyWaitClipPreloadEntry
+{
+    public string CacheKey;
+    public List<string> ResourcePathsWithoutExtension;
 }
 
 public readonly struct LobbyRosterArmorRequirement
@@ -60,9 +68,35 @@ public static class LobbyRosterEquipmentCollector
             CollectPaperdoll(plan, armorDedup, items, info, race, row);
             CollectWeaponsForRow(plan, items, info, row);
             CollectDefaultNakedForEmptySlots(plan, armorDedup, items, info, race);
+            CollectLobbyWaitClip(plan, items, info, race);
         }
 
         return plan;
+    }
+
+    static void CollectLobbyWaitClip(
+        LobbyRosterAssetPlan plan,
+        ItemTable items,
+        CharSelectInfoPackage info,
+        CharacterRaceAnimation race)
+    {
+        string weaponToken = LobbyPawnPresentation.ResolveWeaponTokenFromPaperdoll(
+            race,
+            info?.Appreance,
+            items);
+        if (!LobbyPlayerWaitClipResolver.TryBuildPreloadEntry(
+                race,
+                weaponToken,
+                out LobbyWaitClipPreloadEntry entry))
+            return;
+
+        for (int i = 0; i < plan.LobbyWaitClipLoads.Count; i++)
+        {
+            if (string.Equals(plan.LobbyWaitClipLoads[i].CacheKey, entry.CacheKey, StringComparison.Ordinal))
+                return;
+        }
+
+        plan.LobbyWaitClipLoads.Add(entry);
     }
 
     static void CollectDefaultNakedForEmptySlots(

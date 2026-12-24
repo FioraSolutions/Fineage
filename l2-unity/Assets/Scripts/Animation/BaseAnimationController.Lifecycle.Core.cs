@@ -141,7 +141,12 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     protected void OnDestroy()
     {
-        AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(_overrideController);
+        if (_overrideController != null
+            && !LobbyPawnAnimatorSetup.IsSharedAnimatorController(_overrideController))
+        {
+            AnimatorOverrideControllerRuntime.ReleaseDisposableRuntimeController(_overrideController);
+        }
+
         _castPlayable?.Dispose();
         _castPlayable = null;
     }

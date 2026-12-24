@@ -8,12 +8,14 @@ public partial class CharacterCreator
 {
     public void SpawnPawnWithId(int id) {
         Logongrp pawnData = LogonGrps[id];
-        GameObject pawnObject = CreatePawnInterlude(pawnData.RaceId, new PlayerAppearance());
+        CharacterRaceAnimation race = pawnData.RaceId;
+        GameObject pawnObject = CreatePawnInterlude(race, new PlayerAppearance());
         if (pawnObject == null) {
             pawnObject = FallbackPawn();
+            race = CharacterRaceAnimation.FFighter;
         }
 
-        PlacePawn(pawnObject, pawnData, "Pawn" + id, _pawnContainer);
+        PlacePawn(pawnObject, pawnData, race, "Pawn" + id, _pawnContainer);
     }
 
     public CharacterRaceAnimation GetRaceAnimator(int id) {

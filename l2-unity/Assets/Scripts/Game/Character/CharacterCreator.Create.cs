@@ -47,7 +47,7 @@ public partial class CharacterCreator : MonoBehaviour
             return null;
 
         pawns[index] = pawnObject;
-        PlacePawn(pawnObject, logonGrp, "Pawn" + index, _pawnContainer);
+        PlacePawn(pawnObject, logonGrp, logonGrp.RaceId, "Pawn" + index, _pawnContainer);
         return pawnObject;
     }
 
@@ -58,10 +58,13 @@ public partial class CharacterCreator : MonoBehaviour
         LobbyPresentation.Host(_pawnContainer);
     }
 
-    void BindLobbyPawnPresentation(GameObject pawnObject) =>
-        BindLobbyPawnPresentation(pawnObject, null);
+    void BindLobbyPawnPresentation(GameObject pawnObject, CharacterRaceAnimation characterRace) =>
+        BindLobbyPawnPresentation(pawnObject, characterRace, null);
 
-    void BindLobbyPawnPresentation(GameObject pawnObject, LobbyRosterSlotTiming rosterTiming)
+    void BindLobbyPawnPresentation(
+        GameObject pawnObject,
+        CharacterRaceAnimation characterRace,
+        LobbyRosterSlotTiming rosterTiming)
     {
         UserGear gear = pawnObject.GetComponent<UserGear>();
         BaseAnimationController animController = pawnObject.GetComponent<BaseAnimationController>();
@@ -87,8 +90,7 @@ public partial class CharacterCreator : MonoBehaviour
 
             // Same registry and PlayAnimation the world uses; the pawn is the ILocomotionActor (no Entity, no null).
             if (gear != null)
-                selectable.WeaponAnim = LineageWarriorBodyWeapon.Token(
-                    animController != null ? animController.GetAnimatorName() : null, gear, gear.WeaponAnim);
+                selectable.WeaponAnim = LobbyPawnPresentation.ResolveWeaponToken(gear, characterRace);
             selectable.AnimationHandle = Animations.RegisterController(selectable.AnimationObjectId, animController, selectable);
 
             Animations.PlayAnimation(selectable.AnimationObjectId, AnimationNames.WAIT.ToString(), false);

@@ -62,15 +62,10 @@ public partial class CharacterSelector
 
             SelectableCharacterEntity entity = pawnObject.GetComponent<SelectableCharacterEntity>();
             entity.CharacterInfoInterlude = info;
-            UserGear gear = pawnObject.GetComponent<UserGear>();
-            if (gear != null)
-                entity.WeaponAnim = LineageWarriorBodyWeapon.Token(
-                    info.CharacterRaceAnimation.ToString(),
-                    gear,
-                    gear.WeaponAnim);
             creator.PlacePawn(
                 pawnObject,
                 _pawnData[index],
+                info.CharacterRaceAnimation,
                 character.Name,
                 _container,
                 rosterTiming,

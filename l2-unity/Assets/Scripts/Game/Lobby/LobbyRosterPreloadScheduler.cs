@@ -11,6 +11,7 @@ public static class LobbyRosterPreloadScheduler
         ArmorPrefab,
         WeaponPrefab,
         ArmorMaterial,
+        AnimationClip,
     }
 
     public sealed class ResourceLoadEntry
@@ -58,6 +59,21 @@ public static class LobbyRosterPreloadScheduler
                 ResourceLoadKind.ArmorMaterial,
                 texture,
                 CollectArmorMaterialPaths(texture));
+
+        for (int w = 0; w < plan.LobbyWaitClipLoads.Count; w++)
+        {
+            LobbyWaitClipPreloadEntry waitClip = plan.LobbyWaitClipLoads[w];
+            if (waitClip == null
+                || string.IsNullOrEmpty(waitClip.CacheKey)
+                || waitClip.ResourcePathsWithoutExtension == null
+                || waitClip.ResourcePathsWithoutExtension.Count == 0)
+                continue;
+            AddUniqueEntry(
+                list,
+                ResourceLoadKind.AnimationClip,
+                waitClip.CacheKey,
+                waitClip.ResourcePathsWithoutExtension);
+        }
 
         return list;
     }

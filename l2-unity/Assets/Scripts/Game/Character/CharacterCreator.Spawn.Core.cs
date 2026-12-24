@@ -20,7 +20,7 @@ public partial class CharacterCreator
              Logongrp data = pawnData[i];
              GameObject pawnObject = CreatePawnInterlude(data.RaceId, new PlayerAppearance());
              pawns[i] = pawnObject;
-             PlacePawn(pawnObject, data, "Pawn" + i, _pawnContainer);
+             PlacePawn(pawnObject, data, data.RaceId, "Pawn" + i, _pawnContainer);
         }
     }
 

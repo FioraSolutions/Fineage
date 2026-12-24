@@ -81,12 +81,13 @@ public partial class CharacterCreator
         return pawnObject;
     }
 
-    public void PlacePawn(GameObject pawnObject, Logongrp pawnData, string name, GameObject container) =>
-        PlacePawn(pawnObject, pawnData, name, container, null);
+    public void PlacePawn(GameObject pawnObject, Logongrp pawnData, CharacterRaceAnimation characterRace, string name, GameObject container) =>
+        PlacePawn(pawnObject, pawnData, characterRace, name, container, null);
 
     public void PlacePawn(
         GameObject pawnObject,
         Logongrp pawnData,
+        CharacterRaceAnimation characterRace,
         string name,
         GameObject container,
         LobbyRosterSlotTiming rosterTiming,
@@ -96,13 +97,21 @@ public partial class CharacterCreator
         pawnObject.transform.name = name;
         pawnObject.transform.SetParent(container.transform, true);
         InjectLobbyPawn(pawnObject);
+        UserGear gear = pawnObject.GetComponent<UserGear>();
+        if (gear != null && LobbyPawnAnimationPolicy.IsLobbyPresentationPawn(pawnObject))
+        {
+            string weaponToken = LobbyPawnPresentation.ResolveWeaponToken(gear, characterRace);
+            LobbyPawnAnimatorSetup.PrepareInactivePawn(pawnObject, characterRace, weaponToken);
+            LobbyPawnPresentation.ApplyWeaponTokenToSelectable(pawnObject, characterRace);
+        }
+
         rosterTiming?.MarkBeforeSetActive();
         pawnObject.SetActive(true);
         rosterTiming?.MarkAfterSetActive();
         LobbyPresentation.ApplyLayer(pawnObject);
         EntitySpawnShared.EnsureEntityClickArea(pawnObject);
         rosterTiming?.MarkBeforeLobbyAnim();
-        BindLobbyPawnPresentation(pawnObject, rosterTiming);
+        BindLobbyPawnPresentation(pawnObject, characterRace, rosterTiming);
         hiddenMarker?.RefreshHiddenVisuals();
         hiddenMarker?.EnterHiddenAnimationMode();
         hiddenMarker?.SetPickInteractionEnabled(false);
