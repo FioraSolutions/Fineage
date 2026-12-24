@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Fineage.TerrainBsp;
 using UnityEditor;
 using UnityEngine;
 

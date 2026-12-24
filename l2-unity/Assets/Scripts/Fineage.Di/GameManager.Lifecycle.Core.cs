@@ -29,8 +29,6 @@ public partial class GameManager : MonoBehaviour, IGameManager
             _worldTablesCoroutine = null;
         }
 
-        LobbyRosterLoginWarmup.Cancel();
-        LobbyRosterWorkHost.ClearHostIf(this);
         _lobbyFlow?.CancelPendingStartupTransitions();
         if (_instance == this)
             _instance = null;

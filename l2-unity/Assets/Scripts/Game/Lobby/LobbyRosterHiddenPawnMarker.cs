@@ -32,6 +32,7 @@ public sealed class LobbyRosterHiddenPawnMarker : MonoBehaviour
         if (!_hiddenActive)
             return;
         RefreshHiddenVisuals();
+        WarmHiddenAnimatorPose();
         SetPickInteractionEnabled(false);
     }
 
@@ -61,14 +62,25 @@ public sealed class LobbyRosterHiddenPawnMarker : MonoBehaviour
         }
     }
 
-    public void PrepareRevealPose()
+    public void WarmHiddenAnimatorPose() => ApplyAnimatorPoseEvaluation(forceAlwaysAnimate: true);
+
+    public void PrepareRevealPose() => ApplyAnimatorPoseEvaluation(forceAlwaysAnimate: true);
+
+    void ApplyAnimatorPoseEvaluation(bool forceAlwaysAnimate)
     {
         Animator[] animators = GetComponentsInChildren<Animator>(true);
         for (int i = 0; i < animators.Length; i++)
         {
             Animator animator = animators[i];
-            if (animator == null)
+            if (animator == null || !animator.isActiveAndEnabled)
                 continue;
+            if (forceAlwaysAnimate)
+            {
+                if (!_savedCulling.ContainsKey(animator))
+                    _savedCulling[animator] = animator.cullingMode;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
+
             animator.Update(0f);
         }
     }
@@ -92,6 +104,15 @@ public sealed class LobbyRosterHiddenPawnMarker : MonoBehaviour
             if (renderer == null || IsPickVolumeRenderer(renderer))
                 continue;
             renderer.forceRenderingOff = false;
+        }
+
+        try
+        {
+            PrepareRevealPose();
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
         }
 
         foreach (KeyValuePair<Animator, AnimatorCullingMode> pair in _savedCulling)

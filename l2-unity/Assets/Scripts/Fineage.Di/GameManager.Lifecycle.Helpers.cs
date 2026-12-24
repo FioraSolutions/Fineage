@@ -53,8 +53,6 @@ public partial class GameManager : MonoBehaviour, IGameManager
             if (!LoginPresentationGate.HasStartupFailed)
             {
                 LoginPresentationGate.MarkAccountLobbyReady();
-                LobbyRosterWorkHost.EnsureHost(this);
-                LobbyRosterLoginWarmup.TryStartOnAccountLobbyReady(this);
                 LoginPresentationGate.AllowPresentationAudio();
                 LoginPresentationGate.MarkWorldReady();
             }
@@ -67,8 +65,6 @@ public partial class GameManager : MonoBehaviour, IGameManager
         if (!LoginPresentationGate.HasStartupFailed)
         {
             LoginPresentationGate.MarkAccountLobbyReady();
-            LobbyRosterWorkHost.EnsureHost(this);
-            LobbyRosterLoginWarmup.TryStartOnAccountLobbyReady(this);
         }
 
         yield return null;
