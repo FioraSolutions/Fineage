@@ -382,6 +382,12 @@ public static class L2TwoSidedMaterials
         "Shader Graphs/L2Grass",
     };
 
+    /// <summary>Invisible collision shells (<c>ColorMask 0</c>); no <c>_Cull</c> — UE2 TwoSided is irrelevant to visible rendering.</summary>
+    static readonly HashSet<string> CollisionOnlyShaders = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "L2/World/CollisionOnly",
+    };
+
     /// <summary>
     /// Writes the cull mode from the original flag: <c>_Cull</c>, or <c>_TwoSided</c> on URP SpeedTree8
     /// (<c>[Enum(No,2,Yes,0)] _TwoSided</c>, same 0 = Off / 2 = Back values; the shader uses <c>Cull [_TwoSided]</c>).
@@ -407,6 +413,8 @@ public static class L2TwoSidedMaterials
                     + "\" is baked two-sided; original one-sided (Cull Back) cannot be honored");
                 return false;
             }
+            if (CollisionOnlyShaders.Contains(shader))
+                return true;
             if (twoSided)
             {
                 LogOnce("nocull:" + name + "@" + shader, "[TwoSided] material " + name + " shader \"" + shader
