@@ -5,16 +5,6 @@ using UnityEngine;
 
 public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 {
-    sealed class RecordingMoves : IMoveAllCharacters
-    {
-        public void AddMoveData(int id, MovementData data) { }
-        public void CancelMove(int objId) { }
-        public MovementData GetMove(int objId) => null;
-        public bool IsMoving(int objId) => false;
-        public void Forget(int objId) { }
-        public void ReplayUserGait(int objId) { }
-    }
-
     const int ObjectId = 92001;
 
     GameObject _worldGo;
@@ -39,7 +29,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         InjectWorldField("_entities", _entities);
         MarkNpcSpawnPending(_world, ObjectId);
 
-        _actions = new EntityActionMachine(null, null, null, null, new RecordingMoves());
+        _actions = new EntityActionMachine(null, null, null, null, null);
         ControllerPacketServices.Bind(gameWorld: _world);
         EntityActionPacketServices.Bind(actions: _actions);
         var monsterApply = new MonsterWorldApply(_actions);
