@@ -55,7 +55,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     public void TearDown()
     {
         EntityActionPacketServices.Bind(actions: null);
-        ControllerPacketServices.Bind(gameWorld: null);
+        ControllerPacketServices.EditorClearGameWorldBinding();
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
         if (_entity != null)
             Object.DestroyImmediate(_entity.gameObject);

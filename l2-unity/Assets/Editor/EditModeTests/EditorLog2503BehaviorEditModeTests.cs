@@ -90,7 +90,9 @@ public sealed class EditorLog2503BehaviorEditModeTests
     {
         Mesh source = Resources.Load<Mesh>("Data/StaticMeshes/L2Sky_S/L2sky_sp01");
         Assert.IsNotNull(source, "missing L2sky_sp01 package mesh");
-        Assert.IsFalse(source.isReadable, "sky mesh should stay non-readable in import settings");
+        Assert.IsTrue(
+            source.isReadable,
+            "L2sky_sp01 is allowlisted readable: L2CloudSimple.BuildMultiPassMesh reads colors/triangles at runtime");
 
         const int passes = 2;
         Mesh built = L2CloudSimple.EditorBuildMultiPassMesh(source, passes);

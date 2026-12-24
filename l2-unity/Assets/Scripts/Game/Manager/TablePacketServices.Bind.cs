@@ -81,6 +81,7 @@ public static partial class TablePacketServices
         _models = previous;
     }
 
+#if UNITY_EDITOR
     /// <summary>EditMode harness: read bindings without <see cref="NpcgrpTable.Instance"/> fallback.</summary>
     public static NpcgrpTable EditorNpcGrpsBinding => _npcGrps;
 
@@ -100,5 +101,6 @@ public static partial class TablePacketServices
         _npcDecoEffects = npcDecoEffects;
         _npcNames = npcNames;
     }
+#endif
 
 }
