@@ -23,7 +23,10 @@ public partial class SceneLoader
 
     public void ReportPreSpawnWorldEntryFailure(string message, CharSelectNetworkPhaseResult outcome)
     {
-        CompletePreSpawnWorldEntryFailure(message, outcome, AppFlow.CurrentWorldEntryAttemptId);
+        int attempt = AppFlow.CurrentWorldEntryAttemptId;
+        if (attempt == 0)
+            return;
+        CompletePreSpawnWorldEntryFailure(message, outcome, attempt);
     }
 
     public void BeginWorldEntryAfterSpawn()

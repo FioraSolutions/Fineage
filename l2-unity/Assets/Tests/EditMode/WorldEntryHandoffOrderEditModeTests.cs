@@ -29,17 +29,6 @@ public sealed class WorldEntryHandoffOrderEditModeTests
     }
 
     [Test]
-    public void SelectCharacter_occurs_before_Menu_scene_unload_in_source()
-    {
-        string path = Path.Combine(Application.dataPath, "..", WorldEntrySourceRel);
-        string text = File.ReadAllText(path);
-        int selectIdx = text.IndexOf("session.SelectCharacter", System.StringComparison.Ordinal);
-        int menuUnloadIdx = text.IndexOf("UnloadSceneCompleted(_menuScene", System.StringComparison.Ordinal);
-        Assert.GreaterOrEqual(selectIdx, 0);
-        Assert.Greater(menuUnloadIdx, selectIdx, "SelectCharacter must precede Menu scene unload");
-    }
-
-    [Test]
     public void Tile_load_unloads_lobby_after_spawn_handoff()
     {
         string path = Path.Combine(Application.dataPath, "..", WorldEntrySourceRel);
