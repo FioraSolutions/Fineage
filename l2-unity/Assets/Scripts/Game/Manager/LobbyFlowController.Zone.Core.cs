@@ -24,9 +24,13 @@ public sealed partial class LobbyFlowController
         _game.GameState = GameState.CHAR_SELECT;
         AppFlow.EnsureFrontEndRevealedForAuth();
         AppFlow.SyncCharSelectPhase();
-        LoginCamera.SwitchCamera("CharSelect");
-
         LoginUi.ShowCharSelectWindow();
+
+        CharacterSelector selector = LoginPacketServices.Characters;
+        if (selector == null || !selector.IsLobbyRosterPresentationPending())
+            LobbyCharSelectHallPresentation.TrySwitchToCharSelectHall();
+        else
+            LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded();
     }
 
     public void OnCreateUserFail(string text)

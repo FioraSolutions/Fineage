@@ -12,6 +12,7 @@ public static class LobbyRosterPreloadScheduler
         WeaponPrefab,
         ArmorMaterial,
         AnimationClip,
+        AnimatorController,
     }
 
     public sealed class ResourceLoadEntry
@@ -73,6 +74,18 @@ public static class LobbyRosterPreloadScheduler
                 ResourceLoadKind.AnimationClip,
                 waitClip.CacheKey,
                 waitClip.ResourcePathsWithoutExtension);
+        }
+
+        for (int c = 0; c < plan.AnimatorControllerResourcePaths.Count; c++)
+        {
+            string controllerPath = plan.AnimatorControllerResourcePaths[c];
+            if (string.IsNullOrEmpty(controllerPath))
+                continue;
+            AddUniqueEntry(
+                list,
+                ResourceLoadKind.AnimatorController,
+                controllerPath,
+                new List<string> { controllerPath });
         }
 
         return list;

@@ -1,4 +1,4 @@
-using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
@@ -8,6 +8,7 @@ public partial class CharacterSelector
 {
     public void SetLobbyCharacters(IReadOnlyList<LobbyCharacter> characters, int preselectId)
     {
+        LobbyRosterLoginWarmup.YieldToRosterBuild();
         _lobbyMode = true;
         _lobbyCharacters = characters == null
             ? new List<LobbyCharacter>()
@@ -16,11 +17,10 @@ public partial class CharacterSelector
         _selectedLobbyIndex = -1;
 
         _pendingLobbyRosterBuild = false;
-        if (_lobbyRosterBuildCoroutine != null)
-        {
-            StopCoroutine(_lobbyRosterBuildCoroutine);
-            _lobbyRosterBuildCoroutine = null;
-        }
+        if (_lobbyRosterBuildHandle.IsValid)
+            LobbyRosterWorkHost.Stop(_lobbyRosterBuildHandle);
+        _lobbyRosterBuildActive = false;
+        _lobbyRosterBuildHandle = default;
 
         int buildGeneration = _lobbyRosterBuild.BeginNext();
         int rosterCount = Mathf.Min(_lobbyCharacters.Count, LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots);
@@ -33,15 +33,29 @@ public partial class CharacterSelector
     void StartLobbyRosterBuildCoroutine(int buildGeneration, int preselectId)
     {
         _pendingLobbyRosterBuild = false;
-        if (!isActiveAndEnabled)
+        if (_lobbyRosterBuildHandle.IsValid)
+            LobbyRosterWorkHost.Stop(_lobbyRosterBuildHandle);
+        _lobbyRosterBuildActive = false;
+        _lobbyRosterBuildHandle = default;
+
+        _activeLobbyRosterBuildGeneration = buildGeneration;
+        _activeLobbyRosterPreselectId = preselectId;
+
+        IEnumerator routine = RunLobbyRosterBuildCoroutine(buildGeneration, preselectId);
+        _lobbyRosterBuildActive = true;
+        if (LobbyRosterWorkHost.TryStartCoroutine(this, routine, out LobbyRosterWorkHost.Handle started))
         {
-            _pendingLobbyRosterBuild = true;
-            _pendingLobbyRosterBuildGeneration = buildGeneration;
-            _pendingLobbyRosterPreselectId = preselectId;
+            if (_lobbyRosterBuildActive)
+                _lobbyRosterBuildHandle = started;
+            else
+                _lobbyRosterBuildHandle = default;
             return;
         }
 
-        _lobbyRosterBuildCoroutine = StartCoroutine(RunLobbyRosterBuildCoroutine(buildGeneration, preselectId));
+        _lobbyRosterBuildActive = false;
+        _pendingLobbyRosterBuild = true;
+        _pendingLobbyRosterBuildGeneration = buildGeneration;
+        _pendingLobbyRosterPreselectId = preselectId;
     }
 
     public void ClearLobbyVisuals()

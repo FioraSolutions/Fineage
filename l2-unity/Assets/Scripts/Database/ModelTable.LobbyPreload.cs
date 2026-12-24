@@ -285,6 +285,8 @@ public partial class ModelTable : AbstractCache
                 return Resources.LoadAsync<Material>(path);
             case LobbyRosterPreloadScheduler.ResourceLoadKind.AnimationClip:
                 return Resources.LoadAsync<AnimationClip>(path);
+            case LobbyRosterPreloadScheduler.ResourceLoadKind.AnimatorController:
+                return Resources.LoadAsync<RuntimeAnimatorController>(path);
             default:
                 return null;
         }
