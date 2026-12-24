@@ -64,6 +64,9 @@ public static class ControllerPacketServices
 #if UNITY_EDITOR
     /// <summary>EditMode: clear a test <see cref="GameWorld"/> override (<see cref="Bind"/> ignores null).</summary>
     public static void EditorClearGameWorldBinding() => _gameWorld = null;
+
+    /// <summary>EditMode: clear bound moves so <see cref="Moves"/> does not reuse a prior test roster.</summary>
+    public static void EditorClearMovesBinding() => _moves = null;
 #endif
 
     public static World GameWorld =>
