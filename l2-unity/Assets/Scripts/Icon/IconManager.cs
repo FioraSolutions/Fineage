@@ -15,6 +15,7 @@ public partial class IconManager
 
 
     private Dictionary<int, Texture2D> _icons = new Dictionary<int, Texture2D>();
+    private readonly HashSet<int> _iconNegativeCache = new HashSet<int>();
     private Dictionary<int, Texture2D[]> _otherIcons = new Dictionary<int, Texture2D[]>();
     private Dictionary<int, Texture2D> _otherIconsCooltime = new Dictionary<int, Texture2D>();
     private Dictionary<string, Texture2D> _interfaceIcon = new Dictionary<string, Texture2D>();

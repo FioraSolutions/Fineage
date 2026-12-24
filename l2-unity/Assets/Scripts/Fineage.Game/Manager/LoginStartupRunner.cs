@@ -21,10 +21,22 @@ public static class LoginStartupRunner
                 throw new ArgumentException("Login startup chunk id is required.", nameof(id));
             Id = id;
             Execute = execute ?? throw new ArgumentNullException(nameof(execute));
+            ExecuteAsync = null;
+        }
+
+        public WorkChunk(string id, Func<IEnumerator> executeAsync)
+        {
+            if (string.IsNullOrEmpty(id))
+                throw new ArgumentException("Login startup chunk id is required.", nameof(id));
+            Id = id;
+            Execute = null;
+            ExecuteAsync = executeAsync ?? throw new ArgumentNullException(nameof(executeAsync));
         }
 
         public string Id { get; }
         public Action Execute { get; }
+        public Func<IEnumerator> ExecuteAsync { get; }
+        public bool IsAsync => ExecuteAsync != null;
     }
 
     public static IEnumerator RunChunks(IReadOnlyList<WorkChunk> chunks, float maxMillisecondsPerFrame)
@@ -38,11 +50,51 @@ public static class LoginStartupRunner
         for (int i = 0; i < chunks.Count; i++)
         {
             WorkChunk chunk = chunks[i];
-            if (!TryExecuteChunk(chunk, out Exception error))
+            if (chunk.IsAsync)
             {
-                string message = "[" + chunk.Id + "] " + error.Message;
-                Debug.LogError("[LoginStartup] chunk failed: " + message + "\n" + error);
-                LoginPresentationGate.MarkStartupFailed(message);
+                IEnumerator async;
+                try
+                {
+                    async = chunk.ExecuteAsync();
+                }
+                catch (Exception ex)
+                {
+                    if (!TryHandleNonFatalChunkFailure(chunk, ex))
+                    {
+                        FailChunk(chunk, ex);
+                        yield break;
+                    }
+
+                    continue;
+                }
+
+                IEnumerator run = RunAsyncChunkWithFrameBudget(async, frame, maxMillisecondsPerFrame);
+                while (true)
+                {
+                    bool hasNext;
+                    try
+                    {
+                        hasNext = run.MoveNext();
+                    }
+                    catch (Exception ex)
+                    {
+                        if (!TryHandleNonFatalChunkFailure(chunk, ex))
+                        {
+                            FailChunk(chunk, ex);
+                            yield break;
+                        }
+
+                        break;
+                    }
+
+                    if (!hasNext)
+                        break;
+                    yield return run.Current;
+                }
+            }
+            else if (!TryExecuteChunk(chunk, out Exception error))
+            {
+                FailChunk(chunk, error);
                 yield break;
             }
 
@@ -54,6 +106,43 @@ public static class LoginStartupRunner
         }
     }
 
+    static IEnumerator RunAsyncChunkWithFrameBudget(
+        IEnumerator root,
+        Stopwatch frame,
+        float maxMillisecondsPerFrame)
+    {
+        if (root == null)
+            yield break;
+
+        var stack = new Stack<IEnumerator>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            IEnumerator current = stack.Peek();
+            bool hasNext = current.MoveNext();
+            if (!hasNext)
+            {
+                stack.Pop();
+                continue;
+            }
+
+            if (current.Current is IEnumerator nested)
+            {
+                stack.Push(nested);
+                if (frame.Elapsed.TotalMilliseconds >= maxMillisecondsPerFrame)
+                {
+                    yield return null;
+                    frame.Restart();
+                }
+
+                continue;
+            }
+
+            yield return current.Current;
+            frame.Restart();
+        }
+    }
+
     public static void ExecuteChunksSynchronously(IReadOnlyList<WorkChunk> chunks)
     {
         if (chunks == null)
@@ -61,14 +150,50 @@ public static class LoginStartupRunner
 
         for (int i = 0; i < chunks.Count; i++)
         {
-            if (!TryExecuteChunk(chunks[i], out Exception error))
+            WorkChunk chunk = chunks[i];
+            if (chunk.IsAsync)
             {
-                string message = "[" + chunks[i].Id + "] " + error.Message;
-                Debug.LogError("[LoginStartup] chunk failed: " + message + "\n" + error);
-                LoginPresentationGate.MarkStartupFailed(message);
+                try
+                {
+                    IEnumerator async = chunk.ExecuteAsync();
+                    NestedCoroutineRunner.RunToEndSynchronously(async);
+                }
+                catch (Exception ex)
+                {
+                    if (!TryHandleNonFatalChunkFailure(chunk, ex))
+                    {
+                        FailChunk(chunk, ex);
+                        return;
+                    }
+
+                    continue;
+                }
+
+                continue;
+            }
+
+            if (!TryExecuteChunk(chunk, out Exception error))
+            {
+                FailChunk(chunk, error);
                 return;
             }
         }
+    }
+
+    static void FailChunk(WorkChunk chunk, Exception ex)
+    {
+        string message = "[" + chunk.Id + "] " + ex.Message;
+        Debug.LogError("[LoginStartup] chunk failed: " + message + "\n" + ex);
+        LoginPresentationGate.MarkStartupFailed(message);
+    }
+
+    static bool TryHandleNonFatalChunkFailure(WorkChunk chunk, Exception ex)
+    {
+        if (chunk.Id != SkillAnimationInitializeChunkId)
+            return false;
+        Debug.LogWarning(
+            "[LoginStartup] SkillAnimationDatabase.Initialize failed (non-fatal): " + ex.Message);
+        return true;
     }
 
     static bool TryExecuteChunk(WorkChunk chunk, out Exception error)
@@ -81,12 +206,8 @@ public static class LoginStartupRunner
         }
         catch (Exception ex)
         {
-            if (chunk.Id == SkillAnimationInitializeChunkId)
-            {
-                Debug.LogWarning(
-                    "[LoginStartup] SkillAnimationDatabase.Initialize failed (non-fatal): " + ex.Message);
+            if (TryHandleNonFatalChunkFailure(chunk, ex))
                 return true;
-            }
 
             error = ex;
             return false;

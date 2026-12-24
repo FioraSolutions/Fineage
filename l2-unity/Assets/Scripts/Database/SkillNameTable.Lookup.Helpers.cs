@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using UnityEngine;
 using static UnityEngine.Rendering.DebugUI;
@@ -12,13 +13,20 @@ public partial class SkillNameTable
         string dataPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/Skillname_interlude-e.txt");
         if (!File.Exists(dataPath))
             return;
+        ReadNameInterludeFromText(File.ReadAllText(dataPath));
+    }
+
+    void ReadNameInterludeFromText(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return;
 
         // Interlude SoT: Classic-eu carries later-chronicle skill text (e.g. 3562
         // "P./M. Atk. +4%"). Upsert name+desc for every Interlude row; do not leave
         // Classic-only higher levels for the same skillId (enhanced/blessed variants).
         var interludeLevelsBySkill = new Dictionary<int, HashSet<int>>();
 
-        using (StreamReader reader = new StreamReader(dataPath))
+        using (StringReader reader = new StringReader(text))
         {
             string line;
             int index = 0;
@@ -33,7 +41,8 @@ public partial class SkillNameTable
                         continue;
                     }
 
-                    if (!int.TryParse(ids[0], out int id) || !int.TryParse(ids[1], out int level))
+                    if (!int.TryParse(ids[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+                        || !int.TryParse(ids[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int level))
                     {
                         index++;
                         continue;

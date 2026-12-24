@@ -10,6 +10,7 @@ public partial class ModelTable : AbstractCache
         InitializeWorldAssetCaches();
     }
 
+    /// <summary>Legacy sync warmup for tests; production lobby uses roster preload instead.</summary>
     public void InitializeLobbyEquipmentCaches()
     {
         CacheArmors();
@@ -20,10 +21,9 @@ public partial class ModelTable : AbstractCache
 
     public void CacheDeferredNpcs() => BuildNpcMaterialCatalog();
 
-    /// <summary>Lobby armor/weapon caches only; NPC/etc prefabs load on demand (#login-freeze).</summary>
+    /// <summary>NPC/etc prefabs load on demand; lobby armor/weapon preload is roster-driven.</summary>
     public void InitializeWorldAssetCaches()
     {
-        InitializeLobbyEquipmentCaches();
         EnsureEtcItemModelCache();
         BuildNpcMaterialCatalog();
     }
