@@ -259,6 +259,7 @@ public sealed class L2TwoSidedMaterialsEditModeTests
             // Index row as it was before the fix: FadeColor0 without its UE2 group.
             groupField.SetValue(fadeSource, "");
             byPackage["FX_E_T"].Remove(fadeKey);
+            L2TwoSidedMaterials.InvalidateDerivedCaches();
 
             root.AddComponent<MeshRenderer>().sharedMaterial = broken;
             var child = new GameObject("Next");

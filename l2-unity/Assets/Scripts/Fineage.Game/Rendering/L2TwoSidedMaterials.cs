@@ -49,7 +49,15 @@ public static class L2TwoSidedMaterials
     static Dictionary<string, string> _uniqueProps;
     static Dictionary<string, bool> _agreedFlag;
     static Dictionary<string, Dictionary<string, string>> _propsByPackage;
+    static Dictionary<string, IReadOnlyDictionary<string, string>> _propsForPackageCache;
+    static Dictionary<string, ShaderShortNameEntry> _shaderShortNameIndex;
     static readonly HashSet<string> _logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    sealed class ShaderShortNameEntry
+    {
+        public Source Unique;
+        public int MatchCount;
+    }
 
     public static float CullFor(bool twoSided) => twoSided ? CullOff : CullBack;
 
@@ -123,6 +131,12 @@ public static class L2TwoSidedMaterials
         BuildIndexes();
     }
 
+    internal static void InvalidateDerivedCaches()
+    {
+        _propsForPackageCache?.Clear();
+        _shaderShortNameIndex = null;
+    }
+
     static void LoadSources(List<Source> raw)
     {
         var byRowKey = new Dictionary<string, Source>(StringComparer.OrdinalIgnoreCase);
@@ -152,6 +166,10 @@ public static class L2TwoSidedMaterials
 
     static void BuildIndexes()
     {
+        InvalidateDerivedCaches();
+        if (_propsForPackageCache == null)
+            _propsForPackageCache = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+
         for (int i = 0; i < _sources.Count; i++)
         {
             Source source = _sources[i];
@@ -199,6 +217,40 @@ public static class L2TwoSidedMaterials
             }
             if (agreed)
                 _agreedFlag[pair.Key] = flag;
+        }
+
+        BuildShaderShortNameIndex();
+    }
+
+    static void EnsureShaderShortNameIndex()
+    {
+        if (_shaderShortNameIndex != null)
+            return;
+        BuildShaderShortNameIndex();
+    }
+
+    static void BuildShaderShortNameIndex()
+    {
+        _shaderShortNameIndex = new Dictionary<string, ShaderShortNameEntry>(StringComparer.OrdinalIgnoreCase);
+        if (_sources == null)
+            return;
+        for (int i = 0; i < _sources.Count; i++)
+        {
+            Source row = _sources[i];
+            if (!string.Equals(row.Kind, "Shader", StringComparison.Ordinal))
+                continue;
+            if (string.IsNullOrEmpty(row.Name))
+                continue;
+            if (!_shaderShortNameIndex.TryGetValue(row.Name, out ShaderShortNameEntry entry))
+            {
+                entry = new ShaderShortNameEntry();
+                _shaderShortNameIndex.Add(row.Name, entry);
+            }
+            entry.MatchCount++;
+            if (entry.MatchCount == 1)
+                entry.Unique = row;
+            else
+                entry.Unique = null;
         }
     }
 
@@ -307,21 +359,14 @@ public static class L2TwoSidedMaterials
             return true;
         }
 
-        Source unique = null;
-        for (int i = 0; i < _sources.Count; i++)
+        EnsureShaderShortNameIndex();
+        if (!_shaderShortNameIndex.TryGetValue(shortName, out ShaderShortNameEntry entry)
+            || entry.MatchCount != 1
+            || entry.Unique == null)
         {
-            Source row = _sources[i];
-            if (!string.Equals(row.Kind, "Shader", StringComparison.Ordinal))
-                continue;
-            if (!string.Equals(row.Name, shortName, StringComparison.OrdinalIgnoreCase))
-                continue;
-            if (unique != null)
-                return false;
-            unique = row;
-        }
-        if (unique == null)
             return false;
-        package = unique.Package;
+        }
+        package = entry.Unique.Package;
         return true;
     }
 
@@ -682,6 +727,11 @@ public static class L2TwoSidedMaterials
         if (string.IsNullOrEmpty(package) || !_propsByPackage.TryGetValue(package, out Dictionary<string, string> own))
             return _uniqueProps;
 
+        if (_propsForPackageCache == null)
+            _propsForPackageCache = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        if (_propsForPackageCache.TryGetValue(package, out IReadOnlyDictionary<string, string> cached))
+            return cached;
+
         var combined = new Dictionary<string, string>(own, StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, string> pair in _uniqueProps)
         {
@@ -690,6 +740,7 @@ public static class L2TwoSidedMaterials
         }
         for (int i = 0; i < _sources.Count; i++)
             AddQualifiedChainKey(combined, _sources[i]);
+        _propsForPackageCache[package] = combined;
         return combined;
     }
 
