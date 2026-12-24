@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Lobby_Basic.controller and wait placeholder clips from Player_Basic wait_* states."""
+"""Generate Lobby_Basic.controller and wait/walk placeholder clips from Player_Basic locomotion states."""
 from __future__ import annotations
 
 import re
@@ -29,7 +29,21 @@ WAIT_STATES = [
     "wait_fist",
 ]
 
+WALK_STATES = [
+    "walk_hand",
+    "walk_1HS",
+    "walk_2HS",
+    "walk_dual",
+    "walk_pole",
+    "walk_bow",
+    "walk_fist",
+]
+
+LOBBY_STATES = WAIT_STATES + WALK_STATES
+
 PLAYER_STATE_WAIT_GUID = "8810b6b400a8b9a4eac757ba699e015f"
+PLAYER_WALK_GUID = "0405c13ddaf88874bbff9c836f2fae22"
+LOCOMOTION_STATE_BEHAVIOUR_GUIDS = (PLAYER_STATE_WAIT_GUID, PLAYER_WALK_GUID)
 
 MINIMAL_CLIP = """%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
@@ -184,15 +198,17 @@ def clone_behaviours(
     if not body:
       continue
     cloned = body
-    if PLAYER_STATE_WAIT_GUID in body:
-      pname = state_name(state_body)
-      if pname:
-        cloned = re.sub(
-            r"parameterName: .*",
-            f"parameterName: {pname}",
-            cloned,
-            count=1,
-        )
+    pname = state_name(state_body)
+    if pname:
+      for guid in LOCOMOTION_STATE_BEHAVIOUR_GUIDS:
+        if guid in cloned:
+          cloned = re.sub(
+              r"parameterName: .*",
+              f"parameterName: {pname}",
+              cloned,
+              count=1,
+          )
+          break
     out_parts.append(object_header("114", new_id, cloned.rstrip("\n") + "\n"))
 
   if new_lines:
@@ -244,37 +260,59 @@ def player_state_wait_behaviour(state_name_value: str, file_id: str) -> str:
     )
 
 
-def build_controller(clip_guids: dict[str, str]) -> None:
-    player_text = PLAYER_BASIC.read_text()
-    objs = split_yaml_objects(player_text)
+def player_walk_speed_default(player_text: str) -> str:
+    match = re.search(
+        r"m_Name: walk_speed\n\s+m_Type: \d+\n\s+m_DefaultFloat: (\S+)",
+        player_text,
+    )
+    if not match:
+        raise SystemExit("Player_Basic missing walk_speed animator parameter default")
+    return match.group(1)
 
+
+def collect_player_states(objs: dict[str, tuple[str, str]], names: list[str]) -> dict[str, str]:
+    wanted = set(names)
     player_states: dict[str, str] = {}
     for _fid, (tag, body) in objs.items():
         if tag != "1102":
             continue
         name = state_name(body)
-        if name in WAIT_STATES and name != "wait_fist":
+        if name in wanted:
             player_states[name] = body
+    return player_states
 
-    if "wait_hand" not in player_states:
+
+def build_controller(clip_guids: dict[str, str]) -> None:
+    player_text = PLAYER_BASIC.read_text()
+    walk_speed_default = player_walk_speed_default(player_text)
+    objs = split_yaml_objects(player_text)
+
+    player_wait = collect_player_states(objs, WAIT_STATES)
+    player_walk = collect_player_states(objs, WALK_STATES)
+
+    if "wait_hand" not in player_wait:
         raise SystemExit("Player_Basic missing wait_hand state")
+    if "walk_hand" not in player_walk:
+        raise SystemExit("Player_Basic missing walk_hand state")
 
     counter = [-4000]
     behaviour_parts: list[str] = []
     state_parts: list[str] = []
     state_ids: dict[str, str] = {}
 
-    for i, name in enumerate(WAIT_STATES):
+    def add_state(
+        name: str,
+        source: dict[str, str],
+        fallback_name: str,
+        row: int,
+        col: int,
+    ) -> None:
         mapping = {}
         counter[0] -= 1
         new_state_id = str(counter[0])
         state_ids[name] = new_state_id
 
-        if name in player_states:
-            body = player_states[name]
-        else:
-            body = player_states["wait_hand"]
-
+        body = source.get(name, source[fallback_name])
         body = re.sub(
             r"^\s*m_Name: .+$",
             f"  m_Name: {name}",
@@ -284,6 +322,11 @@ def build_controller(clip_guids: dict[str, str]) -> None:
         )
 
         body = clone_behaviours(body, objs, mapping, counter, behaviour_parts)
+        if name == "walk_fist" and not behaviour_file_ids(body):
+            raise SystemExit(
+                "walk_fist missing StateMachineBehaviours after clone from walk_hand; "
+                "fix LOCOMOTION_STATE_BEHAVIOUR_GUIDS in build-lobby-basic-assets.py"
+            )
         if name == "wait_fist" and not behaviour_file_ids(body):
             counter[0] -= 1
             beh_id = str(counter[0])
@@ -299,6 +342,11 @@ def build_controller(clip_guids: dict[str, str]) -> None:
         body = set_motion_guid(body, clip_guids[name])
         state_parts.append(object_header("1102", new_state_id, body.rstrip("\n") + "\n"))
 
+    for i, name in enumerate(WAIT_STATES):
+        add_state(name, player_wait, "wait_hand", row=0, col=i)
+    for i, name in enumerate(WALK_STATES):
+        add_state(name, player_walk, "walk_hand", row=1, col=i)
+
     default_state_id = state_ids["wait_hand"]
     child_lines = []
     for i, name in enumerate(WAIT_STATES):
@@ -306,6 +354,12 @@ def build_controller(clip_guids: dict[str, str]) -> None:
             f"  - serializedVersion: 1\n"
             f"    m_State: {{fileID: {state_ids[name]}}}\n"
             f"    m_Position: {{x: {i * 220}, y: 0, z: 0}}"
+        )
+    for i, name in enumerate(WALK_STATES):
+        child_lines.append(
+            f"  - serializedVersion: 1\n"
+            f"    m_State: {{fileID: {state_ids[name]}}}\n"
+            f"    m_Position: {{x: {i * 220}, y: 160, z: 0}}"
         )
 
     tail = textwrap.dedent(
@@ -355,6 +409,12 @@ def build_controller(clip_guids: dict[str, str]) -> None:
             m_DefaultInt: 0
             m_DefaultBool: 0
             m_Controller: {{fileID: 9100000}}
+          - m_Name: walk_speed
+            m_Type: 1
+            m_DefaultFloat: {walk_speed_default}
+            m_DefaultInt: 0
+            m_DefaultBool: 0
+            m_Controller: {{fileID: 9100000}}
           m_AnimatorLayers:
           - serializedVersion: 5
             m_Name: Base Layer
@@ -384,19 +444,26 @@ def build_controller(clip_guids: dict[str, str]) -> None:
 
     CONTROLLER_PATH.write_text(body)
 
-    speeds = {}
-    for name in WAIT_STATES:
-        if name in player_states:
-            m = re.search(r"^\s*m_Speed: (.+)$", player_states[name], flags=re.MULTILINE)
+    def speeds_for(names: list[str], source: dict[str, str], fallback: str) -> dict[str, str]:
+        speeds = {}
+        for name in names:
+            body = source.get(name, source[fallback])
+            m = re.search(r"^\s*m_Speed: (.+)$", body, flags=re.MULTILINE)
             speeds[name] = m.group(1).strip() if m else "?"
-        else:
-            m = re.search(r"^\s*m_Speed: (.+)$", player_states["wait_hand"], flags=re.MULTILINE)
-            speeds[name] = m.group(1).strip() if m else "?"
-    print("Lobby_Basic wait_* m_Speed from Player_Basic:", speeds)
+        return speeds
+
+    print(
+        "Lobby_Basic wait_* m_Speed from Player_Basic:",
+        speeds_for(WAIT_STATES, player_wait, "wait_hand"),
+    )
+    print(
+        "Lobby_Basic walk_* m_Speed from Player_Basic:",
+        speeds_for(WALK_STATES, player_walk, "walk_hand"),
+    )
 
 
 def main() -> None:
-    guids = {name: ensure_clip(name) for name in WAIT_STATES}
+    guids = {name: ensure_clip(name) for name in LOBBY_STATES}
     build_controller(guids)
     if not EXISTING_CONTROLLER_META.exists():
         EXISTING_CONTROLLER_META.write_text(

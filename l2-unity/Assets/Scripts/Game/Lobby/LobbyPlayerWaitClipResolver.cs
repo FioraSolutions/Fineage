@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Resolves lobby wait locomotion clips for player races without loading combat override controllers.
+/// Resolves lobby wait/walk locomotion clips for player races without loading combat override controllers.
 /// </summary>
 public static class LobbyPlayerWaitClipResolver
 {
@@ -11,17 +11,30 @@ public static class LobbyPlayerWaitClipResolver
     public static bool TryGetResourcesPath(
         CharacterRaceAnimation race,
         string weaponSuffix,
+        out string resourcesPathWithoutExtension) =>
+        TryGetResourcesPath(race, weaponSuffix, PlayerLocomotionPose.WaitFamily, out resourcesPathWithoutExtension);
+
+    public static bool TryGetResourcesPath(
+        CharacterRaceAnimation race,
+        string weaponSuffix,
+        string locomotionFamily,
         out string resourcesPathWithoutExtension)
     {
         resourcesPathWithoutExtension = null;
-        if (TryResolvePrimaryPath(race, weaponSuffix, out resourcesPathWithoutExtension, out bool usedCatalogFallback))
+        if (TryResolvePrimaryPath(
+                race,
+                weaponSuffix,
+                locomotionFamily,
+                out resourcesPathWithoutExtension,
+                out bool usedCatalogFallback))
         {
             if (usedCatalogFallback)
             {
                 Debug.LogWarning(
                     LogTag + " AnimTween miss for race=" + race
                     + " weaponSuffix=" + (weaponSuffix ?? "(null)")
-                    + " — fell back to catalog wait_hand Resources path " + resourcesPathWithoutExtension);
+                    + " gait=" + locomotionFamily
+                    + " — fell back to catalog hand Resources path " + resourcesPathWithoutExtension);
             }
 
             return true;
@@ -33,10 +46,26 @@ public static class LobbyPlayerWaitClipResolver
     public static bool TryBuildPreloadEntry(
         CharacterRaceAnimation race,
         string weaponToken,
+        out LobbyWaitClipPreloadEntry waitEntry,
+        out LobbyWaitClipPreloadEntry walkEntry)
+    {
+        waitEntry = null;
+        walkEntry = null;
+        if (!TryBuildPreloadEntryForGait(race, weaponToken, PlayerLocomotionPose.WaitFamily, out waitEntry))
+            return false;
+        if (!TryBuildPreloadEntryForGait(race, weaponToken, PlayerLocomotionPose.WalkFamily, out walkEntry))
+            return false;
+        return true;
+    }
+
+    static bool TryBuildPreloadEntryForGait(
+        CharacterRaceAnimation race,
+        string weaponToken,
+        string locomotionFamily,
         out LobbyWaitClipPreloadEntry entry)
     {
         entry = null;
-        if (!TryGetResourcesPath(race, weaponToken, out string primary))
+        if (!TryGetResourcesPath(race, weaponToken, locomotionFamily, out string primary))
             return false;
 
         var paths = new List<string> { primary };
@@ -52,6 +81,7 @@ public static class LobbyPlayerWaitClipResolver
     static bool TryResolvePrimaryPath(
         CharacterRaceAnimation race,
         string weaponSuffix,
+        string locomotionFamily,
         out string resourcesPathWithoutExtension,
         out bool usedCatalogFallback)
     {
@@ -63,7 +93,8 @@ public static class LobbyPlayerWaitClipResolver
         {
             Debug.LogError(
                 LogTag + " no RaceClipProfile row race=" + raceName
-                + " weaponSuffix=" + (weaponSuffix ?? "(null)"));
+                + " weaponSuffix=" + (weaponSuffix ?? "(null)")
+                + " gait=" + locomotionFamily);
             return false;
         }
 
@@ -71,7 +102,7 @@ public static class LobbyPlayerWaitClipResolver
         string effectiveWeapon = NormalizeWeaponSuffix(weaponSuffix);
         AnimTweenTable table = TablePacketServices.AnimTweens;
         if (table != null
-            && table.TryResolveLocomotionSequence(meshAnim, "wait", effectiveWeapon, out string animTweenSequence)
+            && table.TryResolveLocomotionSequence(meshAnim, locomotionFamily, effectiveWeapon, out string animTweenSequence)
             && InterludeAnimResourceTakeTable.TryGetResourcesTakeName(meshAnim, animTweenSequence, out string take))
         {
             resourcesPathWithoutExtension = InterludeAnimationClipResolver.BuildResourcesPath(
@@ -81,16 +112,21 @@ public static class LobbyPlayerWaitClipResolver
             return true;
         }
 
-        if (PlayerLocomotionBodyCatalog.TryGet(race, out PlayerLocomotionBodyCatalog.Row row)
-            && !string.IsNullOrEmpty(row.WaitHandClipResources))
+        if (PlayerLocomotionBodyCatalog.TryGet(race, out PlayerLocomotionBodyCatalog.Row row))
         {
-            resourcesPathWithoutExtension = row.WaitHandClipResources;
-            usedCatalogFallback = effectiveWeapon != null;
-            return true;
+            string catalogPath = locomotionFamily == PlayerLocomotionPose.WalkFamily
+                ? row.WalkHandClipResources
+                : row.WaitHandClipResources;
+            if (!string.IsNullOrEmpty(catalogPath))
+            {
+                resourcesPathWithoutExtension = catalogPath;
+                usedCatalogFallback = effectiveWeapon != null;
+                return true;
+            }
         }
 
         Debug.LogError(
-            LogTag + " could not resolve wait clip race=" + raceName
+            LogTag + " could not resolve " + locomotionFamily + " clip race=" + raceName
             + " weaponSuffix=" + (effectiveWeapon ?? "(null)")
             + " meshAnim=" + meshAnim
             + " expected under Resources/" + profile.Folder);
@@ -115,10 +151,19 @@ public static class LobbyPlayerWaitClipResolver
             paths.Add(alternate);
     }
 
-    public static AnimationClip Load(CharacterRaceAnimation race, string weaponSuffix)
+    public static AnimationClip Load(CharacterRaceAnimation race, string weaponSuffix) =>
+        Load(race, weaponSuffix, PlayerLocomotionPose.WaitFamily);
+
+    public static AnimationClip LoadWalk(CharacterRaceAnimation race, string weaponSuffix) =>
+        Load(race, weaponSuffix, PlayerLocomotionPose.WalkFamily);
+
+    public static AnimationClip Load(
+        CharacterRaceAnimation race,
+        string weaponSuffix,
+        string locomotionFamily)
     {
         string raceName = race.ToString();
-        if (!TryGetResourcesPath(race, weaponSuffix, out string path))
+        if (!TryGetResourcesPath(race, weaponSuffix, locomotionFamily, out string path))
             return null;
 
         AnimationClip clip = Resources.Load<AnimationClip>(path);
@@ -137,6 +182,7 @@ public static class LobbyPlayerWaitClipResolver
         Debug.LogError(
             LogTag + " missing AnimationClip race=" + raceName
             + " weaponSuffix=" + (weaponSuffix ?? "(null)")
+            + " gait=" + locomotionFamily
             + " resourcesPath=" + path);
         return null;
     }

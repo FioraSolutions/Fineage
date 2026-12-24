@@ -87,6 +87,8 @@ PARSER_ALLOWED = {
     ROOT / "tools" / "interlude" / "prepare_interlude_tile.py",
     ROOT / "tools" / "interlude-extract" / "build_lobby_bake_meta.py",
     ROOT / "tools" / "interlude-extract" / "check_lobby_camera_zone.py",
+    ROOT / "tools" / "interlude-extract" / "movable_static_mesh_bytes.py",
+    ROOT / "tools" / "interlude-extract" / "patch_lobby_movable_t3d.py",
     # The editor/legacy bake parser that reads the t3d the paths helper resolved. It parses
     # the file it is handed; it does not choose which file that is.
     ROOT / "l2-unity" / "Assets" / "Scripts" / "Tools" / "Terrain" / "Parser" / "L2T3DInfoParser.cs",

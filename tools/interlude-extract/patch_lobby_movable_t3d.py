@@ -12,7 +12,16 @@ from rebuild_deco_layers import import_index, load_json  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_DUMP = REPO / "l2-unity/docs/interlude-ref/world/env/Lobby.unr.json.gz"
-DEFAULT_T3D = REPO / "l2-unity/Assets/Resources/Data/Maps/l2_lobby/Meta/l2_lobby.t3d"
+LOBBY_TILE = "l2_lobby"
+
+
+def default_t3d_path() -> Path:
+    scripts_lib = REPO / "scripts"
+    if str(scripts_lib) not in sys.path:
+        sys.path.insert(0, str(scripts_lib))
+    from lib.meta_dump_resolver import require_t3d_path, resolve
+
+    return Path(require_t3d_path(resolve(LOBBY_TILE)))
 
 
 def patch(t3d_path: Path, dump_path: Path) -> int:
@@ -53,10 +62,11 @@ def patch(t3d_path: Path, dump_path: Path) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--t3d", type=Path, default=DEFAULT_T3D)
+    ap.add_argument("--t3d", type=Path, default=None)
     ap.add_argument("--dump", type=Path, default=DEFAULT_DUMP)
     args = ap.parse_args()
-    return patch(args.t3d, args.dump)
+    t3d = args.t3d if args.t3d is not None else default_t3d_path()
+    return patch(t3d, args.dump)
 
 
 if __name__ == "__main__":
