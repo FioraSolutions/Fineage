@@ -37,7 +37,9 @@ public partial class CharacterSelector
             _characterGameObjects[index] = null;
         }
 
-        GameObject pawnObject = creator.CreatePawnInterlude(info.CharacterRaceAnimation, info.Appreance);
+        var rosterTiming = new LobbyRosterSlotTiming();
+        GameObject pawnObject = creator.CreatePawnInterlude(
+            info.CharacterRaceAnimation, info.Appreance, rosterTiming);
         _characterGameObjects[index] = pawnObject;
         _lobbySlotFingerprints[index] = LobbyRosterAppearanceFingerprint.Compute(character);
         if (pawnObject == null)
@@ -48,7 +50,8 @@ public partial class CharacterSelector
         UserGear gear = pawnObject.GetComponent<UserGear>();
         if (gear != null)
             entity.WeaponAnim = LineageWarriorBodyWeapon.Token(info.CharacterRaceAnimation.ToString(), gear, gear.WeaponAnim);
-        creator.PlacePawn(pawnObject, _pawnData[index], character.Name, _container);
+        creator.PlacePawn(pawnObject, _pawnData[index], character.Name, _container, rosterTiming);
+        rosterTiming.Log(index, info.CharacterRaceAnimation);
     }
 
     public void SelectLobbyCharacter(int index)
