@@ -14,6 +14,9 @@ public static class InterludeAnimResourceTakeTable
     static readonly Dictionary<string, string> ByMeshSequence =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+    static readonly Dictionary<string, string> ByMeshResourcesTake =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
     static bool _loaded;
 
     public static void EnsureLoaded()
@@ -22,6 +25,7 @@ public static class InterludeAnimResourceTakeTable
             return;
         _loaded = true;
         ByMeshSequence.Clear();
+        ByMeshResourcesTake.Clear();
 
         string path = Path.Combine(Application.streamingAssetsPath, RelativePath);
         if (!File.Exists(path))
@@ -42,6 +46,7 @@ public static class InterludeAnimResourceTakeTable
             if (mesh.Length == 0 || animTween.Length == 0 || resourcesTake.Length == 0)
                 continue;
             ByMeshSequence[mesh + "\0" + animTween] = resourcesTake;
+            ByMeshResourcesTake[mesh + "\0" + resourcesTake] = animTween;
         }
     }
 
@@ -74,37 +79,13 @@ public static class InterludeAnimResourceTakeTable
         if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(clipSequenceHint))
             return false;
 
-        if (TryGetResourcesTakeName(meshAnim, clipSequenceHint, out _))
-        {
-            canonicalAnimTween = CanonicalAnimTweenKey(meshAnim, clipSequenceHint);
-            return canonicalAnimTween != null;
-        }
-
-        string prefix = meshAnim + "\0";
-        foreach (KeyValuePair<string, string> kv in ByMeshSequence)
-        {
-            if (kv.Key.Length <= prefix.Length
-                || !kv.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                continue;
-            if (!string.Equals(kv.Value, clipSequenceHint, StringComparison.OrdinalIgnoreCase))
-                continue;
-            canonicalAnimTween = kv.Key.Substring(prefix.Length);
+        if (TryGetResourcesTakeName(meshAnim, clipSequenceHint, out string resourcesTake)
+            && ByMeshResourcesTake.TryGetValue(meshAnim + "\0" + resourcesTake, out canonicalAnimTween))
             return true;
-        }
 
-        return false;
-    }
-
-    static string CanonicalAnimTweenKey(string meshAnim, string animTweenSequence)
-    {
-        string needle = meshAnim + "\0" + animTweenSequence;
-        foreach (string key in ByMeshSequence.Keys)
-        {
-            if (string.Equals(key, needle, StringComparison.OrdinalIgnoreCase))
-                return key.Substring(meshAnim.Length + 1);
-        }
-
-        return null;
+        return ByMeshResourcesTake.TryGetValue(
+            meshAnim + "\0" + clipSequenceHint,
+            out canonicalAnimTween);
     }
 
     public static string ResourcesTakeName(string meshAnim, string animTweenSequence)

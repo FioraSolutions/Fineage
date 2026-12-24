@@ -38,9 +38,6 @@ public static class AnimNotifySequenceResolver
         if (error != null)
             return false;
 
-        if (TryResolveNotifylessOfficialSequence(owner, animationHint, sequenceFromTake, out animation, out sequence))
-            return true;
-
         string best = null;
         int bestScore = -1;
         int ties = 0;
@@ -89,6 +86,9 @@ public static class AnimNotifySequenceResolver
                 + " matches=" + ties + " score=" + bestScore + ".";
             return false;
         }
+
+        if (TryResolveNotifylessOfficialSequence(owner, animationHint, sequenceFromTake, out animation, out sequence))
+            return true;
 
         error = "AnimNotifyPlayback: no official sequence for clip=\"" + clipName + "\""
             + (string.IsNullOrEmpty(animationHint) ? "" : " animation=\"" + animationHint + "\"")

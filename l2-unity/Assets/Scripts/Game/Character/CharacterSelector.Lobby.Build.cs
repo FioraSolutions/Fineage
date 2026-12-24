@@ -74,11 +74,13 @@ public partial class CharacterSelector
                     TrySelectPreferredLobbyPawn(preferredIndex);
             }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Debug.Log(
                 "[LobbyRosterTiming] summary slots=" + slotsBuilt
                 + " preloadMs=" + preloadMs
-                + " spawnTotalMs=" + rosterSlotsWatch.ElapsedMilliseconds
+                + " spawnWallMs=" + rosterSlotsWatch.ElapsedMilliseconds
                 + " rosterCount=" + (_lobbyCharacters != null ? _lobbyCharacters.Count : 0));
+#endif
 
             if (_selectedLobbyIndex < 0 && preferredIndex >= 0)
                 SelectLobbyCharacter(preferredIndex);

@@ -48,6 +48,24 @@ public sealed class CharacterSelectWaitAnimNotifyResolverEditModeTests
     }
 
     [Test]
+    public void Scoring_match_keeps_notify_rows_when_catalog_also_has_sequence()
+    {
+        // Resources-style casing is not a notify-table sequence key; scoring must win over catalog fallback.
+        Assert.IsTrue(AnimNotifySequenceResolver.TryResolve(
+            "walk_1HS_FDarkElf",
+            "FDarkElf_anim",
+            out string animation,
+            out string sequence,
+            out string error),
+            error);
+        Assert.IsNull(error);
+        Assert.AreEqual("FDarkElf_anim", animation);
+        Assert.AreEqual("Walk_1HS_FDarkElf", sequence);
+        Assert.IsTrue(AnimNotifyTable.TryGetByMeshSequence(animation, sequence, out var bindings));
+        Assert.Greater(bindings.Count, 0, "scored sequence must keep walk surface notifies");
+    }
+
+    [Test]
     public void Bogus_clip_still_reports_no_official_sequence()
     {
         Assert.IsFalse(AnimNotifySequenceResolver.TryResolve(

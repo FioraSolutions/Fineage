@@ -95,7 +95,9 @@ public partial class CharacterCreator
         pawnObject.transform.name = name;
         pawnObject.transform.SetParent(container.transform, true);
         InjectLobbyPawn(pawnObject);
+        rosterTiming?.MarkBeforeSetActive();
         pawnObject.SetActive(true);
+        rosterTiming?.MarkAfterSetActive();
         LobbyPresentation.ApplyLayer(pawnObject);
         EntitySpawnShared.EnsureEntityClickArea(pawnObject);
         rosterTiming?.MarkBeforeLobbyAnim();
