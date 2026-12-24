@@ -41,6 +41,10 @@ public sealed partial class LobbyFlowController
         if (_game.IsSwitchingServer)
             return;
 
+        TeleportTransitionController transition = TeleportTransitionController.Instance;
+        if (transition != null)
+            transition.Abort();
+
         // Invalidate in-world client state before UI/scene transition so deferred
         // entity waits and spawn gates cannot apply after the socket is gone.
         _game.WorldSpawnReady = false;

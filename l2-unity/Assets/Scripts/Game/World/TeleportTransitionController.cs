@@ -12,6 +12,7 @@ public sealed class TeleportTransitionController : MonoBehaviour
     readonly TeleportTransitionSession _session = new TeleportTransitionSession();
     SceneLoader _sceneLoader;
     Coroutine _run;
+    bool _overlayFallbackVisible;
 
     public static TeleportTransitionController Instance => _instance;
 
@@ -31,11 +32,29 @@ public sealed class TeleportTransitionController : MonoBehaviour
             _sceneLoader = FindFirstObjectByType<SceneLoader>(FindObjectsInactive.Include);
     }
 
+    void OnDisable() => Abort();
+
     void OnDestroy()
     {
-        _sceneLoader?.EndTeleportStreamingHold();
+        Abort();
         if (_instance == this)
             _instance = null;
+    }
+
+    /// <summary>Idempotent teardown: overlay off, streaming hold cleared, coroutine stopped.</summary>
+    public void Abort()
+    {
+        if (_run != null)
+        {
+            StopCoroutine(_run);
+            _run = null;
+        }
+
+        _session.ForceComplete();
+        HideOverlay();
+
+        if (_sceneLoader != null)
+            _sceneLoader.EndTeleportStreamingHold();
     }
 
     /// <summary>
@@ -59,7 +78,11 @@ public sealed class TeleportTransitionController : MonoBehaviour
     {
         PlayerTeleport teleport = entity.GetComponent<PlayerTeleport>();
         if (teleport == null)
-            throw new InvalidOperationException("[Teleport] PlayerTeleport missing on local player.");
+        {
+            Debug.LogError("[Teleport] PlayerTeleport missing on local player.");
+            Abort();
+            yield break;
+        }
 
         Vector3 grounded = teleport.ResolveGroundedTeleport(serverUnityPos);
         bool tilesReady = _sceneLoader != null && _sceneLoader.AreSeamlessTilesReadyAt(grounded);
@@ -69,30 +92,64 @@ public sealed class TeleportTransitionController : MonoBehaviour
         ApplyOverlay();
 
         if (_session.ShouldSnapNow())
-            PerformSnap(entity, teleport, grounded, onSnapped);
+            PerformSnap(entity, teleport, grounded, serverUnityPos, onSnapped);
 
         while (_session.Active)
         {
+            if (entity == null)
+            {
+                Abort();
+                yield break;
+            }
+
             float dt = Time.unscaledDeltaTime;
             bool ready = _sceneLoader != null && _sceneLoader.AreSeamlessTilesReadyAt(grounded);
+
+            if (_session.ShouldBeginFadeIn(ready) && entity != null && teleport != null)
+            {
+                if (teleport.TryApplyTerrainResnapNow())
+                {
+                    CameraController cam = CameraPacketServices.Controller;
+                    if (cam != null)
+                        cam.SnapToTargetImmediate();
+                }
+            }
+
             _session.Advance(dt, ready);
 
             if (_session.ShouldSnapNow())
-                PerformSnap(entity, teleport, grounded, onSnapped);
+                PerformSnap(entity, teleport, grounded, serverUnityPos, onSnapped);
 
             ApplyOverlay();
             yield return null;
+
+            if (entity == null)
+            {
+                Abort();
+                yield break;
+            }
         }
 
-        ApplyOverlay();
-        _sceneLoader?.EndTeleportStreamingHold();
-        teleport.BeginTerrainResnap();
+        HideOverlay();
+        if (_sceneLoader != null)
+            _sceneLoader.EndTeleportStreamingHold();
+        if (teleport != null)
+            teleport.BeginTerrainResnap();
         _run = null;
     }
 
-    void PerformSnap(PlayerEntity entity, PlayerTeleport teleport, Vector3 grounded, Action<Vector3> onSnapped)
+    void PerformSnap(
+        PlayerEntity entity,
+        PlayerTeleport teleport,
+        Vector3 grounded,
+        Vector3 serverUnityPos,
+        Action<Vector3> onSnapped)
     {
-        _sceneLoader?.BeginTeleportStreamingHold(grounded);
+        if (entity == null || teleport == null)
+            return;
+
+        if (_sceneLoader != null)
+            _sceneLoader.BeginTeleportStreamingHold(grounded);
 
         LocalCastStop.HaltQueuedLocomotion();
         L2PawnYawDrive yaw = entity.GetComponent<L2PawnYawDrive>();
@@ -108,7 +165,19 @@ public sealed class TeleportTransitionController : MonoBehaviour
             camera.SnapToTargetImmediate();
 
         _session.MarkSnapped();
-        onSnapped?.Invoke(grounded);
+
+        if (onSnapped == null)
+            return;
+
+        try
+        {
+            onSnapped.Invoke(grounded);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("[Teleport] onSnapped failed: " + ex.Message);
+            Abort();
+        }
     }
 
     void ApplyOverlay()
@@ -116,24 +185,51 @@ public sealed class TeleportTransitionController : MonoBehaviour
         float alpha = _session.OverlayAlpha;
         if (alpha <= 0.001f)
         {
-            SetOverlay(0f, false);
+            HideOverlay();
             return;
         }
 
         SetOverlay(alpha, true);
     }
 
-    static void SetOverlay(float alpha, bool visible)
+    void HideOverlay() => SetOverlay(0f, false);
+
+    void SetOverlay(float alpha, bool visible)
     {
         L2GameUI ui = SceneLoaderUiPacketServices.GameUi;
         if (ui != null)
         {
             ui.SetTeleportOverlayVisible(visible, alpha);
+            ClearOverlayFallback();
             return;
         }
 
-        if (visible)
-            WorldPacketServices.Manager?.StartLoading();
+        if (!visible || alpha <= 0.001f)
+        {
+            ClearOverlayFallback();
+            return;
+        }
+
+        if (!_overlayFallbackVisible && alpha >= 0.99f)
+        {
+            GameManager manager = WorldPacketServices.Manager;
+            if (manager != null)
+            {
+                manager.StartLoading();
+                _overlayFallbackVisible = true;
+            }
+        }
+    }
+
+    void ClearOverlayFallback()
+    {
+        if (!_overlayFallbackVisible)
+            return;
+
+        L2GameUI gameUi = SceneLoaderUiPacketServices.GameUi;
+        if (gameUi != null)
+            gameUi.SetTeleportOverlayVisible(false, 0f);
+        _overlayFallbackVisible = false;
     }
 
     static float PlanarDistanceL2Uu(Vector3 fromUnity, Vector3 toUnity)

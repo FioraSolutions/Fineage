@@ -4,6 +4,25 @@ using UnityEngine;
 
 public sealed class TeleportTransitionEditModeTests
 {
+    static void CollectTilesAlongSegment(
+        Vector3 fromUnity,
+        Vector3 toUnity,
+        int steps,
+        ISet<string> into)
+    {
+        if (into == null || steps < 1)
+            return;
+
+        for (int i = 0; i <= steps; i++)
+        {
+            float t = i / (float)steps;
+            Vector3 p = Vector3.Lerp(fromUnity, toUnity, t);
+            Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(p);
+            VectorUtils.GetSwMapTile(l2, out int tx, out int ty);
+            into.Add(VectorUtils.FormatSwMapName(tx, ty));
+        }
+    }
+
     [Test]
     public void Session_near_ready_destination_skips_overlay_and_completes_after_snap()
     {
@@ -54,25 +73,56 @@ public sealed class TeleportTransitionEditModeTests
     }
 
     [Test]
-    public void Session_back_to_back_begin_resets_phases()
+    public void Session_force_complete_is_abort_state()
+    {
+        var session = new TeleportTransitionSession();
+        session.Begin(Vector3.zero, destinationTilesReady: false, planarDistanceL2Uu: 90000f);
+        session.Advance(TeleportTransitionSession.FadeOutSeconds * 0.5f, false);
+        Assert.IsTrue(session.Active);
+        session.ForceComplete();
+        Assert.IsFalse(session.Active);
+        Assert.AreEqual(0f, session.OverlayAlpha, 1e-4f);
+    }
+
+    [Test]
+    public void Session_back_to_back_from_hold_keeps_overlay_opaque()
     {
         var session = new TeleportTransitionSession();
         session.Begin(Vector3.one, false, 80000f);
         session.Advance(TeleportTransitionSession.FadeOutSeconds, false);
+        Assert.AreEqual(1f, session.OverlayAlpha, 1e-3f);
         session.MarkSnapped();
+
+        session.Begin(Vector3.one * 2f, false, 80000f);
+        Assert.AreEqual(TeleportTransitionPhase.Hold, session.Phase);
+        Assert.AreEqual(1f, session.OverlayAlpha, 1e-3f, "must not flash back to alpha 0");
+        Assert.IsFalse(session.Snapped);
+    }
+
+    [Test]
+    public void Session_back_to_back_mid_fade_out_preserves_alpha()
+    {
+        var session = new TeleportTransitionSession();
+        session.Begin(Vector3.zero, false, 80000f);
+        session.Advance(TeleportTransitionSession.FadeOutSeconds * 0.5f, false);
+        float midAlpha = session.OverlayAlpha;
+        Assert.Greater(midAlpha, 0.2f);
+        Assert.Less(midAlpha, 1f);
+
         session.Begin(Vector3.one * 2f, false, 80000f);
         Assert.AreEqual(TeleportTransitionPhase.FadeOut, session.Phase);
-        Assert.IsFalse(session.Snapped);
+        Assert.GreaterOrEqual(session.OverlayAlpha, midAlpha - 0.05f);
     }
 
     [Test]
     public void Streaming_focal_hold_jumps_to_destination_not_segment_tiles()
     {
-        Vector3 from = Vector3.zero;
-        Vector3 to = new Vector3(500f, 0f, 500f);
+        Vector3 from = VectorUtils.ConvertPosToUnity(Vector3.zero);
+        Vector3 to = VectorUtils.ConvertPosToUnity(
+            new Vector3(VectorUtils.SwTileSizeUu * 2f, VectorUtils.SwTileSizeUu * 2f, 0f));
 
         var along = new HashSet<string>();
-        MapTileStreamingFocal.CollectTilesAlongSegment(from, to, 24, along);
+        CollectTilesAlongSegment(from, to, 32, along);
         Assert.Greater(along.Count, 1, "segment should cross multiple map tiles");
 
         Vector3 focal = MapTileStreamingFocal.Resolve(from, holdActive: true, holdFocalUnity: to);

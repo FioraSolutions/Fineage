@@ -10,6 +10,7 @@ public class PlayerTeleport : MonoBehaviour
     /// <summary>Resolve grounded feet position and upright yaw (does not move the transform).</summary>
     public Vector3 ResolveGroundedTeleport(Vector3 teleportPosition)
     {
+        CancelTerrainResnap();
         _serverPosition = teleportPosition;
         _teleportPosition = WorldPlacement.Resolve(
             WorldPlacement.PlacementKind.PlayerTeleport,
@@ -38,10 +39,34 @@ public class PlayerTeleport : MonoBehaviour
         _teleportPosition = position;
     }
 
-    public void BeginTerrainResnap()
+    public void CancelTerrainResnap()
     {
         if (_resnap != null)
+        {
             StopCoroutine(_resnap);
+            _resnap = null;
+        }
+    }
+
+    /// <summary>One-shot mesh Y resnap when destination colliders are present (before fade-in).</summary>
+    public bool TryApplyTerrainResnapNow()
+    {
+        Vector3 from = transform.position;
+        Vector3 reference = new Vector3(from.x, _serverPosition.y, from.z);
+        if (WorldPlacement.TryResolveMeshY(reference, null, out float meshY))
+        {
+            Vector3 snapped = new Vector3(reference.x, meshY, reference.z);
+            if ((snapped - from).sqrMagnitude >= 0.0001f)
+                ApplyImmediate(snapped);
+            return true;
+        }
+
+        return WorldPlacement.HasAnyWalkableHit(reference);
+    }
+
+    public void BeginTerrainResnap()
+    {
+        CancelTerrainResnap();
         _resnap = StartCoroutine(ResnapAfterTerrainLoads());
     }
 
@@ -50,11 +75,6 @@ public class PlayerTeleport : MonoBehaviour
         WorldPlacement.ApplyPose(gameObject, position, upright);
     }
 
-    /// <summary>
-    /// Village/gate teleports often land before destination tile colliders join physics.
-    /// Wait FixedUpdate until a walkable hit appears at the server XY, then snap (or keep
-    /// server Y when mesh exists but is outside snap tolerance). No wall-clock delays.
-    /// </summary>
     IEnumerator ResnapAfterTerrainLoads()
     {
         while (this != null)

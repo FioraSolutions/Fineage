@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,9 +11,9 @@ public static class TeleportDestinationReadiness
 
     public static bool AreSeamlessTilesReady(
         Vector3 unityPos,
-        IReadOnlyCollection<string> loadedTiles,
+        ISet<string> loadedTiles,
         AddWantedTiles resolveWanted,
-        System.Func<string, bool> canAttemptLoad)
+        Func<string, bool> canAttemptLoad)
     {
         if (loadedTiles == null || resolveWanted == null || canAttemptLoad == null)
             return false;

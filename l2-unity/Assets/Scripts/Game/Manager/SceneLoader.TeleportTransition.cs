@@ -6,10 +6,6 @@ public partial class SceneLoader
     bool _teleportStreamingHold;
     Vector3 _teleportFocalUnity;
 
-    public bool TeleportStreamingHoldActive => _teleportStreamingHold;
-
-    public Vector3 TeleportStreamingFocal => _teleportFocalUnity;
-
     public void BeginTeleportStreamingHold(Vector3 destinationUnity)
     {
         _teleportStreamingHold = true;
@@ -26,11 +22,26 @@ public partial class SceneLoader
 
     public bool AreSeamlessTilesReadyAt(Vector3 unityPos)
     {
-        return TeleportDestinationReadiness.AreSeamlessTilesReady(
-            unityPos,
-            _loadedTiles,
-            AppendSeamlessWanted,
-            CanLoadTile);
+        if (_streamingBusy)
+            return false;
+
+        if (!TeleportDestinationReadiness.AreSeamlessTilesReady(
+                unityPos,
+                _loadedTiles,
+                AppendSeamlessWanted,
+                CanLoadTile))
+            return false;
+
+        Vector3 l2 = VectorUtils.ConvertPosUnityToL2j(unityPos);
+        VectorUtils.GetSwMapTile(l2, out int tx, out int ty);
+        string standing = VectorUtils.FormatSwMapName(tx, ty);
+        if (!_loadedTiles.Contains(standing))
+            return false;
+
+        Vector3 reference = new Vector3(unityPos.x, unityPos.y, unityPos.z);
+        if (WorldPlacement.TryResolveMeshY(reference, null, out _))
+            return true;
+        return WorldPlacement.HasAnyWalkableHit(reference);
     }
 
     void AppendSeamlessWanted(Vector3 l2Pos, List<string> wanted)

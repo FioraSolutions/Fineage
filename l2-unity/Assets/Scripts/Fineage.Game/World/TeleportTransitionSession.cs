@@ -28,7 +28,6 @@ public sealed class TeleportTransitionSession
     public bool Snapped { get; private set; }
 
     public bool Active => Phase != TeleportTransitionPhase.Idle;
-    public bool HoldingStreamingFocal => Phase != TeleportTransitionPhase.Idle;
 
     public float OverlayAlpha
     {
@@ -64,19 +63,45 @@ public sealed class TeleportTransitionSession
 
     public void Begin(Vector3 destinationUnity, bool destinationTilesReady, float planarDistanceL2Uu)
     {
+        TeleportTransitionPhase priorPhase = Phase;
+        float priorAlpha = OverlayAlpha;
+        bool reenter = Active;
+
         DestinationUnity = destinationUnity;
         UsesOverlay = ShouldUseOverlay(destinationTilesReady, planarDistanceL2Uu);
-        PhaseElapsed = 0f;
         WaitReadyElapsed = 0f;
         Snapped = false;
 
         if (!UsesOverlay)
         {
             Phase = TeleportTransitionPhase.Hold;
+            PhaseElapsed = 0f;
             return;
         }
 
-        Phase = TeleportTransitionPhase.FadeOut;
+        if (!reenter)
+        {
+            Phase = TeleportTransitionPhase.FadeOut;
+            PhaseElapsed = 0f;
+            return;
+        }
+
+        if (priorAlpha >= 1f - 0.001f || priorPhase == TeleportTransitionPhase.Hold)
+        {
+            Phase = TeleportTransitionPhase.Hold;
+            PhaseElapsed = 0f;
+            return;
+        }
+
+        if (priorPhase == TeleportTransitionPhase.FadeOut)
+        {
+            Phase = TeleportTransitionPhase.FadeOut;
+            PhaseElapsed = priorAlpha * FadeOutSeconds;
+            return;
+        }
+
+        Phase = TeleportTransitionPhase.Hold;
+        PhaseElapsed = 0f;
     }
 
     public void MarkSnapped() => Snapped = true;
@@ -94,7 +119,6 @@ public sealed class TeleportTransitionSession
             PhaseElapsed += dt;
             if (PhaseElapsed >= FadeOutSeconds)
             {
-                PhaseElapsed -= FadeOutSeconds;
                 Phase = TeleportTransitionPhase.Hold;
                 PhaseElapsed = 0f;
             }
