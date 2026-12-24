@@ -40,7 +40,10 @@ public static partial class CombatDiag
         if (string.IsNullOrEmpty(_path))
             _path = L2DiagPaths.DiagFile(FileName);
         if (!_enabled.HasValue)
-            _enabled = ResolveDefault(Environment.GetEnvironmentVariable(Variable));
+        {
+            bool wantDiag = ResolveDefault(Environment.GetEnvironmentVariable(Variable));
+            _enabled = wantDiag && !string.IsNullOrEmpty(_path);
+        }
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -189,6 +192,9 @@ public static partial class CombatDiag
         if (_logToConsole)
             Debug.Log(line.TrimEnd('\n'));
 
+        if (string.IsNullOrEmpty(_path))
+            return;
+
         try
         {
             lock (Gate)
@@ -200,6 +206,17 @@ public static partial class CombatDiag
             Debug.LogError(Prefix + " cannot write " + _path + ": " + ex.Message + " — diagnostics turned off.");
         }
     }
+
+#if UNITY_INCLUDE_TESTS
+    public static void ResetForTests()
+    {
+        _enabled = null;
+        _path = null;
+        _mainThreadId = -1;
+        lock (Swings)
+            Swings.Clear();
+    }
+#endif
 
     public static string FormatMeleeAttackPacketFields(
         int swing,

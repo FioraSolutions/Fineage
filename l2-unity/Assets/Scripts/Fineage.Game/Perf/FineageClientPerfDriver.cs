@@ -26,7 +26,8 @@ public sealed class FineageClientPerfDriver : MonoBehaviour
         if (service.LoggingEnabled)
         {
             string path = L2DiagPaths.DiagFile("client-perf.txt");
-            service.ConfigureLogger(new FineageRotatingTextLog(path, 3 * 1024 * 1024, 8));
+            if (!string.IsNullOrEmpty(path))
+                service.ConfigureLogger(new FineageRotatingTextLog(path, 3 * 1024 * 1024, 8));
         }
 
         FineageClientPerfService.Install(service);
@@ -78,7 +79,8 @@ public sealed class FineageClientPerfDriver : MonoBehaviour
             {
                 service.LoggingEnabled = true;
                 string path = L2DiagPaths.DiagFile("client-perf.txt");
-                service.ConfigureLogger(new FineageRotatingTextLog(path, 3 * 1024 * 1024, 8));
+                if (!string.IsNullOrEmpty(path))
+                    service.ConfigureLogger(new FineageRotatingTextLog(path, 3 * 1024 * 1024, 8));
             }
 
             service.DumpHistoryToLog();
