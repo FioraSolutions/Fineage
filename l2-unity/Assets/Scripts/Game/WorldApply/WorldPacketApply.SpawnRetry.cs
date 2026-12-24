@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using VContainer;
 
 public sealed partial class WorldPacketApply
 {
