@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 
 public sealed class LobbyPawnLightweightAnimatorEditModeTests
@@ -67,6 +68,16 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
         "hand", "1hs", "2hs", "bow", "dual", "pole", "fist",
     };
 
+    static readonly string[] LobbyWaitStateNames =
+    {
+        "wait_hand", "wait_1HS", "wait_2HS", "wait_bow", "wait_dual", "wait_pole", "wait_fist",
+    };
+
+    static ItemTable s_items;
+    static AnimTweenTable s_animTweens;
+    static ItemTable s_savedItems;
+    static AnimTweenTable s_savedAnimTweens;
+
     static readonly CharacterRaceAnimation[] PlayerRaces =
     {
         CharacterRaceAnimation.MFighter, CharacterRaceAnimation.FFighter,
@@ -81,11 +92,19 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        AnimTweenTable.Instance.Initialize();
-        ItemTable items = new ItemTable();
-        items.InitializeTables();
-        TablePacketServices.Bind(items: items, animTweens: AnimTweenTable.Instance);
+        s_savedItems = TablePacketServices.Items;
+        s_savedAnimTweens = TablePacketServices.AnimTweens;
+        s_animTweens = AnimTweenTable.Instance;
+        s_animTweens.Initialize();
+        s_items = new ItemTable();
+        s_items.InitializeTables();
+        TablePacketServices.Bind(items: s_items, animTweens: s_animTweens);
+        LineageWarriorAnimAlias.EnsureLoaded();
     }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown() =>
+        TablePacketServices.Bind(items: s_savedItems, animTweens: s_savedAnimTweens);
 
     [Test]
     public void Pawn_prefabs_have_no_transitive_combat_controller_dependencies()
@@ -160,6 +179,28 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
     }
 
     [Test]
+    public void Lobby_Basic_wait_state_speeds_match_Player_Basic()
+    {
+        AnimatorController player = AssetDatabase.LoadAssetAtPath<AnimatorController>(PlayerBasicPath);
+        AnimatorController lobby = AssetDatabase.LoadAssetAtPath<AnimatorController>(LobbyBasicPath);
+        Assert.IsNotNull(player);
+        Assert.IsNotNull(lobby);
+        ChildAnimatorState[] playerStates = player.layers[0].stateMachine.states;
+        ChildAnimatorState[] lobbyStates = lobby.layers[0].stateMachine.states;
+        for (int i = 0; i < LobbyWaitStateNames.Length; i++)
+        {
+            string name = LobbyWaitStateNames[i];
+            AnimatorState lobbyState = FindState(lobbyStates, name);
+            Assert.IsNotNull(lobbyState, "Lobby_Basic missing state " + name);
+            AnimatorState playerState = FindState(playerStates, name);
+            if (playerState != null)
+                Assert.AreEqual(playerState.speed, lobbyState.speed, 0.0001f, name + " m_Speed");
+            else
+                Assert.AreEqual(0.1f, lobbyState.speed, 0.0001f, name + " m_Speed (synthetic from wait_hand)");
+        }
+    }
+
+    [Test]
     public void Lobby_wait_resolver_finds_clips_for_all_races_with_AnimTween()
     {
         for (int r = 0; r < PlayerRaces.Length; r++)
@@ -179,45 +220,95 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
     }
 
     [Test]
-    public void BindWaitLocomotionClip_works_against_Lobby_Basic_template()
+    public void PrepareInactivePawn_binds_wait_clip_against_Lobby_Basic_template()
     {
-        RuntimeAnimatorController template = Resources.Load<RuntimeAnimatorController>(
-            "Data/Animations/Animator/_Template/Lobby_Basic");
-        Assert.IsNotNull(template);
-        var draft = new AnimatorOverrideController(template) { name = "MFighter_test" };
-        AnimationClip wait = Resources.Load<AnimationClip>(
-            "Data/Animations/Fighter/MFighter/Clips/MFighter_m000_b.ao_wait_Hand_MFighter");
-        Assert.IsNotNull(wait);
-        Assert.DoesNotThrow(() => LobbyPawnAnimatorSetup.BindWaitLocomotionClip(draft, wait, "hand"));
-        Object.DestroyImmediate(draft);
+        GameObject pawn = AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Resources/Data/Animations/Human/MFighter/Pawn_MFighter.prefab");
+        Assert.IsNotNull(pawn);
+        GameObject instance = Object.Instantiate(pawn);
+        instance.SetActive(false);
+        instance.AddComponent<SelectableCharacterEntity>();
+        try
+        {
+            UserGear gear = instance.GetComponent<UserGear>();
+            Assert.IsNotNull(gear);
+            gear.Initialize(0, CharacterRaceAnimation.MFighter);
+            LobbyPawnAnimatorSetup.PrepareInactivePawn(instance, CharacterRaceAnimation.MFighter, "hand");
+            Animator animator = instance.GetComponentInChildren<Animator>(true);
+            var ovr = animator.runtimeAnimatorController as AnimatorOverrideController;
+            Assert.IsNotNull(ovr);
+            Assert.Greater(ovr.overridesCount, 0);
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
+    public void LineageWarrior_weapon_tokens_resolve_non_hand_wait_paths()
+    {
+        WeapongrpTable grpTable = WeapongrpTable.TryLoadForEditModeTests();
+        Assert.IsNotNull(grpTable);
+        Assert.IsTrue(
+            LobbyPlayerWaitClipResolver.TryGetResourcesPath(
+                CharacterRaceAnimation.MFighter,
+                "hand",
+                out string handPath));
+        foreach ((int handness, string token) in new (int, string)[]
+        {
+            (1, "1HS"), (2, "2HS"), (3, "dual"), (4, "pole"), (5, "bow"),
+        })
+        {
+            int itemId = FirstWeaponWithHandness(grpTable, handness);
+            string resolvedToken = LineageWarriorBodyWeapon.BodyToken(
+                "MFighter",
+                itemId,
+                grpTable.WeaponGrps[itemId]);
+            Assert.AreEqual(token, resolvedToken);
+            var appearance = new PlayerAppearance { RHand = itemId };
+            string viaPaperdoll = LobbyPawnPresentation.ResolveWeaponTokenFromPaperdoll(
+                CharacterRaceAnimation.MFighter,
+                appearance,
+                s_items);
+            Assert.AreEqual(resolvedToken, viaPaperdoll);
+            Assert.IsTrue(
+                LobbyPlayerWaitClipResolver.TryGetResourcesPath(
+                    CharacterRaceAnimation.MFighter,
+                    viaPaperdoll,
+                    out string clipPath),
+                "token=" + viaPaperdoll);
+            Assert.AreNotEqual(handPath, clipPath, "token " + viaPaperdoll + " must not fall back to hand wait clip");
+        }
     }
 
     [Test]
     public void Shared_lobby_override_is_reused_and_survives_pawn_destroy()
     {
-        var rootA = new GameObject("lobby-a");
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Resources/Data/Animations/Human/MFighter/Pawn_MFighter.prefab");
+        GameObject rootA = Object.Instantiate(prefab);
+        GameObject rootB = Object.Instantiate(prefab);
+        rootA.SetActive(false);
+        rootB.SetActive(false);
         rootA.AddComponent<SelectableCharacterEntity>();
-        var animA = new GameObject("anim");
-        animA.transform.SetParent(rootA.transform, false);
-        animA.AddComponent<Animator>();
-        rootA.AddComponent<UserGear>();
-
-        var rootB = new GameObject("lobby-b");
         rootB.AddComponent<SelectableCharacterEntity>();
-        var animB = new GameObject("anim");
-        animB.transform.SetParent(rootB.transform, false);
-        animB.AddComponent<Animator>();
-        rootB.AddComponent<UserGear>();
 
         try
         {
+            UserGear gearA = rootA.GetComponent<UserGear>();
+            UserGear gearB = rootB.GetComponent<UserGear>();
+            gearA.Initialize(0, CharacterRaceAnimation.MFighter);
+            gearB.Initialize(0, CharacterRaceAnimation.MFighter);
             LobbyPawnAnimatorSetup.PrepareInactivePawn(rootA, CharacterRaceAnimation.MFighter, "hand");
-            RuntimeAnimatorController first = animA.GetComponent<Animator>().runtimeAnimatorController;
+            Animator animatorA = rootA.GetComponentInChildren<Animator>(true);
+            RuntimeAnimatorController first = animatorA.runtimeAnimatorController;
             Assert.IsNotNull(first);
             Assert.IsTrue(LobbyPawnAnimatorSetup.IsSharedAnimatorController(first));
+            Assert.IsNotNull(rootA.GetComponent<BaseAnimationController>());
 
             LobbyPawnAnimatorSetup.PrepareInactivePawn(rootB, CharacterRaceAnimation.MFighter, "hand");
-            RuntimeAnimatorController second = animB.GetComponent<Animator>().runtimeAnimatorController;
+            RuntimeAnimatorController second = rootB.GetComponentInChildren<Animator>(true).runtimeAnimatorController;
             Assert.AreSame(first, second, "same race+weapon should share one override instance");
 
             Object.DestroyImmediate(rootA);
@@ -240,7 +331,7 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
             new LobbyCharacter { Id = 1, Slot = 1, Race = (int)CharacterRace.Human, Sex = 0, ClassId = 0 },
         };
         LobbyRosterAssetPlan plan = LobbyRosterEquipmentCollector.Collect(roster);
-        Assert.Greater(plan.LobbyWaitClipResourcePaths.Count, 0);
+        Assert.Greater(plan.LobbyWaitClipLoads.Count, 0);
         List<LobbyRosterPreloadScheduler.ResourceLoadEntry> queue =
             LobbyRosterPreloadScheduler.BuildDeduplicatedLoadQueue(plan);
         int waitLoads = 0;
@@ -251,6 +342,37 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
         }
 
         Assert.AreEqual(1, waitLoads, "duplicate roster races should dedupe lobby wait clip preloads");
+        for (int i = 0; i < queue.Count; i++)
+        {
+            if (queue[i].LoadKind != LobbyRosterPreloadScheduler.ResourceLoadKind.AnimationClip)
+                continue;
+            Assert.IsNotNull(queue[i].Paths);
+            Assert.Greater(queue[i].Paths.Count, 0);
+            Assert.LessOrEqual(queue[i].Paths.Count, 2, "primary + optional alternate stem only");
+        }
+    }
+
+    static AnimatorState FindState(ChildAnimatorState[] states, string stateName)
+    {
+        for (int i = 0; i < states.Length; i++)
+        {
+            if (states[i].state != null && states[i].state.name == stateName)
+                return states[i].state;
+        }
+
+        return null;
+    }
+
+    static int FirstWeaponWithHandness(WeapongrpTable table, int handness)
+    {
+        foreach (var kv in table.WeaponGrps)
+        {
+            if (kv.Value != null && kv.Value.Handness == handness)
+                return kv.Key;
+        }
+
+        Assert.Fail("no weapon with handness " + handness);
+        return 0;
     }
 
     static HashSet<string> LoadGuidsFromDirectory(string dir, string extension)

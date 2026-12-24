@@ -48,7 +48,7 @@ public static class L2LobbyBasicControllerBuilder
         for (int i = 0; i < WaitStateNames.Length; i++)
         {
             string state = WaitStateNames[i];
-            string path = PlaceholderDir + "Lobby_Basic." + state + ".anim";
+            string path = PlaceholderDir + state + ".anim";
             AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
             if (clip == null)
                 throw new InvalidOperationException("missing placeholder clip " + path);

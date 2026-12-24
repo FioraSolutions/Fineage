@@ -11,8 +11,14 @@ public sealed class LobbyRosterAssetPlan
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public readonly HashSet<string> ArmorMaterialTextureKeys =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    public readonly HashSet<string> LobbyWaitClipResourcePaths =
-        new HashSet<string>(StringComparer.Ordinal);
+    public readonly List<LobbyWaitClipPreloadEntry> LobbyWaitClipLoads =
+        new List<LobbyWaitClipPreloadEntry>();
+}
+
+public sealed class LobbyWaitClipPreloadEntry
+{
+    public string CacheKey;
+    public List<string> ResourcePathsWithoutExtension;
 }
 
 public readonly struct LobbyRosterArmorRequirement
@@ -74,21 +80,23 @@ public static class LobbyRosterEquipmentCollector
         CharSelectInfoPackage info,
         CharacterRaceAnimation race)
     {
-        string weaponSuffix = ResolveLobbyWeaponSuffix(items, info?.Appreance);
-        LobbyPlayerWaitClipResolver.CollectResourcesPaths(race, weaponSuffix, plan.LobbyWaitClipResourcePaths);
-    }
+        string weaponToken = LobbyPawnPresentation.ResolveWeaponTokenFromPaperdoll(
+            race,
+            info?.Appreance,
+            items);
+        if (!LobbyPlayerWaitClipResolver.TryBuildPreloadEntry(
+                race,
+                weaponToken,
+                out LobbyWaitClipPreloadEntry entry))
+            return;
 
-    static string ResolveLobbyWeaponSuffix(ItemTable items, PlayerAppearance appearance)
-    {
-        CombatStyleProfile style = CombatStyleProfileResolver.ResolveBareHand();
-        if (appearance != null && appearance.RHand > 0 && items != null)
+        for (int i = 0; i < plan.LobbyWaitClipLoads.Count; i++)
         {
-            Weapon weapon = items.GetWeapon(appearance.RHand);
-            if (weapon?.Weapongrp != null)
-                style = CombatStyleProfileResolver.Resolve(weapon.Weapongrp, appearance.RHand);
+            if (string.Equals(plan.LobbyWaitClipLoads[i].CacheKey, entry.CacheKey, StringComparison.Ordinal))
+                return;
         }
 
-        return style.AnimSuffix;
+        plan.LobbyWaitClipLoads.Add(entry);
     }
 
     static void CollectDefaultNakedForEmptySlots(

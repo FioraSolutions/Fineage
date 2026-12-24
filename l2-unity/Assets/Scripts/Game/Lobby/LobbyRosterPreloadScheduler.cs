@@ -60,12 +60,20 @@ public static class LobbyRosterPreloadScheduler
                 texture,
                 CollectArmorMaterialPaths(texture));
 
-        foreach (string waitClip in plan.LobbyWaitClipResourcePaths)
+        for (int w = 0; w < plan.LobbyWaitClipLoads.Count; w++)
+        {
+            LobbyWaitClipPreloadEntry waitClip = plan.LobbyWaitClipLoads[w];
+            if (waitClip == null
+                || string.IsNullOrEmpty(waitClip.CacheKey)
+                || waitClip.ResourcePathsWithoutExtension == null
+                || waitClip.ResourcePathsWithoutExtension.Count == 0)
+                continue;
             AddUniqueEntry(
                 list,
                 ResourceLoadKind.AnimationClip,
-                waitClip,
-                new List<string> { waitClip });
+                waitClip.CacheKey,
+                waitClip.ResourcePathsWithoutExtension);
+        }
 
         return list;
     }

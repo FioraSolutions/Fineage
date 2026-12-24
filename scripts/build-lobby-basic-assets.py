@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Generate Lobby_Basic.controller and named wait placeholder AnimationClips."""
+"""Generate Lobby_Basic.controller and wait placeholder clips from Player_Basic wait_* states."""
 from __future__ import annotations
 
+import re
 import textwrap
 import uuid
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+PLAYER_BASIC = (
+    REPO / "l2-unity/Assets/Resources/Data/Animations/Animator/_Template/Player_Basic.controller"
+)
 TEMPLATE_DIR = (
     REPO / "l2-unity/Assets/Resources/Data/Animations/Animator/_Template/Lobby/WaitPlaceholders"
 )
@@ -24,6 +28,8 @@ WAIT_STATES = [
     "wait_pole",
     "wait_fist",
 ]
+
+PLAYER_STATE_WAIT_GUID = "8810b6b400a8b9a4eac757ba699e015f"
 
 MINIMAL_CLIP = """%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
@@ -99,13 +105,22 @@ def write_meta(path: Path, guid: str) -> None:
 
 def ensure_clip(name: str) -> str:
     TEMPLATE_DIR.mkdir(parents=True, exist_ok=True)
-    file_name = f"Lobby_Basic.{name}.anim"
-    clip_path = TEMPLATE_DIR / file_name
+    legacy = TEMPLATE_DIR / f"Lobby_Basic.{name}.anim"
+    clip_path = TEMPLATE_DIR / f"{name}.anim"
+    if legacy.exists():
+        legacy_meta = legacy.with_suffix(".anim.meta")
+        new_meta = clip_path.with_suffix(".anim.meta")
+        if clip_path.exists():
+            legacy.unlink(missing_ok=True)
+            legacy_meta.unlink(missing_ok=True)
+        else:
+            legacy.rename(clip_path)
+            if legacy_meta.exists():
+                legacy_meta.rename(new_meta)
+
     clip_path.write_text(MINIMAL_CLIP.format(name=name))
     meta_path = clip_path.with_suffix(".anim.meta")
     if meta_path.exists():
-        import re
-
         m = re.search(r"guid: ([a-f0-9]{32})", meta_path.read_text())
         if m:
             return m.group(1)
@@ -114,120 +129,266 @@ def ensure_clip(name: str) -> str:
     return guid
 
 
-def state_block(state_id: int, name: str, guid: str) -> str:
-    return textwrap.dedent(
+def split_yaml_objects(text: str) -> dict[str, tuple[str, str]]:
+    """Map fileID -> (unityTypeTag, objectBodyWithoutHeader)."""
+    objs: dict[str, tuple[str, str]] = {}
+    for match in re.finditer(
+        r"--- !u!(\d+) &(-?\d+|\d+)\n(.*?)(?=\n--- !u!|\Z)", text, flags=re.DOTALL
+    ):
+        type_tag, file_id, body = match.group(1), match.group(2), match.group(3)
+        objs[file_id] = (type_tag, body)
+    return objs
+
+
+def object_header(type_tag: str, file_id: str, body: str) -> str:
+    return f"--- !u!{type_tag} &{file_id}\n{body}"
+
+
+def state_name(body: str) -> str | None:
+    m = re.search(r"^\s*m_Name: (.+)$", body, flags=re.MULTILINE)
+    return m.group(1).strip() if m else None
+
+
+def behaviour_file_ids(state_body: str) -> list[str]:
+    section = re.search(
+        r"m_StateMachineBehaviours:\n((?:  - \{fileID: -?\d+\}\n)*)", state_body
+    )
+    if not section:
+        return []
+    return re.findall(r"fileID: (-?\d+)", section.group(1))
+
+
+def remap_file_id(old_id: str, mapping: dict[str, str], counter: list[int]) -> str:
+    if old_id in mapping:
+        return mapping[old_id]
+    counter[0] -= 1
+    new_id = str(counter[0])
+    mapping[old_id] = new_id
+    return new_id
+
+
+def clone_behaviours(
+    state_body: str,
+    objs: dict[str, tuple[str, str]],
+    mapping: dict[str, str],
+    counter: list[int],
+    out_parts: list[str],
+) -> str:
+  new_state = state_body
+  ids = behaviour_file_ids(state_body)
+  new_lines = []
+  for old_id in ids:
+    new_id = remap_file_id(old_id, mapping, counter)
+    new_lines.append(f"  - {{fileID: {new_id}}}")
+    _type, body = objs.get(old_id, ("", ""))
+    if not body:
+      continue
+    cloned = body
+    if PLAYER_STATE_WAIT_GUID in body:
+      pname = state_name(state_body)
+      if pname:
+        cloned = re.sub(
+            r"parameterName: .*",
+            f"parameterName: {pname}",
+            cloned,
+            count=1,
+        )
+    out_parts.append(object_header("114", new_id, cloned.rstrip("\n") + "\n"))
+
+  if new_lines:
+    new_state = re.sub(
+        r"m_StateMachineBehaviours:\n(?:  - \{fileID: -?\d+\}\n)*",
+        "m_StateMachineBehaviours:\n" + "\n".join(new_lines) + "\n",
+        state_body,
+        count=1,
+    )
+  else:
+    new_state = re.sub(
+        r"m_StateMachineBehaviours:\n(?:  - \{fileID: -?\d+\}\n)*",
+        "m_StateMachineBehaviours: []\n",
+        state_body,
+        count=1,
+    )
+  return new_state
+
+
+def set_motion_guid(state_body: str, clip_guid: str) -> str:
+    return re.sub(
+        r"m_Motion: \{fileID: \d+, guid: [a-f0-9]{32}, type: \d+\}",
+        f"m_Motion: {{fileID: 7400000, guid: {clip_guid}, type: 2}}",
+        state_body,
+        count=1,
+    )
+
+
+def player_state_wait_behaviour(state_name_value: str) -> str:
+    counter = [-3000]
+    fid = str(counter[0])
+    return object_header(
+        "114",
+        fid,
+        textwrap.dedent(
+            f"""\
+            MonoBehaviour:
+              m_ObjectHideFlags: 1
+              m_CorrespondingSourceObject: {{fileID: 0}}
+              m_PrefabInstance: {{fileID: 0}}
+              m_PrefabAsset: {{fileID: 0}}
+              m_GameObject: {{fileID: 0}}
+              m_Enabled: 1
+              m_EditorHideFlags: 0
+              m_Script: {{fileID: 11500000, guid: {PLAYER_STATE_WAIT_GUID}, type: 3}}
+              m_Name: 
+              m_EditorClassIdentifier: 
+              parameterName: {state_name_value}
+            """
+        ),
+    )
+
+
+def build_controller(clip_guids: dict[str, str]) -> None:
+    player_text = PLAYER_BASIC.read_text()
+    objs = split_yaml_objects(player_text)
+
+    player_states: dict[str, str] = {}
+    for _fid, (tag, body) in objs.items():
+        if tag != "1102":
+            continue
+        name = state_name(body)
+        if name in WAIT_STATES and name != "wait_fist":
+            player_states[name] = body
+
+    if "wait_hand" not in player_states:
+        raise SystemExit("Player_Basic missing wait_hand state")
+
+    mapping: dict[str, str] = {}
+    counter = [-4000]
+    behaviour_parts: list[str] = []
+    state_parts: list[str] = []
+    state_ids: dict[str, str] = {}
+
+    for i, name in enumerate(WAIT_STATES):
+        counter[0] -= 1
+        new_state_id = str(counter[0])
+        state_ids[name] = new_state_id
+
+        if name in player_states:
+            body = player_states[name]
+        else:
+            body = player_states["wait_hand"]
+
+        body = re.sub(
+            r"^\s*m_Name: .+$",
+            f"  m_Name: {name}",
+            body,
+            count=1,
+            flags=re.MULTILINE,
+        )
+
+        body = clone_behaviours(body, objs, mapping, counter, behaviour_parts)
+        if name == "wait_fist" and not behaviour_file_ids(body):
+            beh = player_state_wait_behaviour(name)
+            beh_id = re.search(r"--- !u!114 &(-?\d+)", beh).group(1)  # type: ignore[union-attr]
+            behaviour_parts.append(beh)
+            body = re.sub(
+                r"m_StateMachineBehaviours: \[\]",
+                f"m_StateMachineBehaviours:\n  - {{fileID: {beh_id}}}\n",
+                body,
+                count=1,
+            )
+
+        body = set_motion_guid(body, clip_guids[name])
+        state_parts.append(object_header("1102", new_state_id, body.rstrip("\n") + "\n"))
+
+    default_state_id = state_ids["wait_hand"]
+    child_lines = []
+    for i, name in enumerate(WAIT_STATES):
+        child_lines.append(
+            f"  - serializedVersion: 1\n"
+            f"    m_State: {{fileID: {state_ids[name]}}}\n"
+            f"    m_Position: {{x: {i * 220}, y: 0, z: 0}}"
+        )
+
+    tail = textwrap.dedent(
         f"""\
-        --- !u!1102 &{state_id}
-        AnimatorState:
+        --- !u!1107 &-9001
+        AnimatorStateMachine:
           serializedVersion: 6
           m_ObjectHideFlags: 1
           m_CorrespondingSourceObject: {{fileID: 0}}
           m_PrefabInstance: {{fileID: 0}}
           m_PrefabAsset: {{fileID: 0}}
-          m_Name: {name}
-          m_Speed: 1
-          m_CycleOffset: 0
-          m_Transitions: []
+          m_Name: Base Layer
+          m_ChildStates:
+        """
+    )
+    tail += "\n".join(child_lines)
+    tail += textwrap.dedent(
+        f"""
+          m_ChildStateMachines: []
+          m_AnyStateTransitions: []
+          m_EntryTransitions: []
+          m_StateMachineTransitions: {{}}
           m_StateMachineBehaviours: []
-          m_Position: {{x: 50, y: 50, z: 0}}
-          m_IKOnFeet: 0
-          m_WriteDefaultValues: 1
-          m_Mirror: 0
-          m_SpeedParameterActive: 0
-          m_MirrorParameterActive: 0
-          m_CycleOffsetParameterActive: 0
-          m_TimeParameterActive: 0
-          m_Motion: {{fileID: 7400000, guid: {guid}, type: 2}}
-          m_Tag: 
-          m_SpeedParameter: 
-          m_MirrorParameter: 
-          m_CycleOffsetParameter: 
-          m_TimeParameter: 
+          m_AnyStatePosition: {{x: 50, y: 20, z: 0}}
+          m_EntryPosition: {{x: 50, y: 120, z: 0}}
+          m_ExitPosition: {{x: 800, y: 120, z: 0}}
+          m_ParentStateMachinePosition: {{x: 800, y: 20, z: 0}}
+          m_DefaultState: {{fileID: {default_state_id}}}
+        --- !u!91 &9100000
+        AnimatorController:
+          m_ObjectHideFlags: 0
+          m_CorrespondingSourceObject: {{fileID: 0}}
+          m_PrefabInstance: {{fileID: 0}}
+          m_PrefabAsset: {{fileID: 0}}
+          m_Name: Lobby_Basic
+          serializedVersion: 5
+          m_AnimatorParameters:
+          - m_Name: objectId
+            m_Type: 3
+            m_DefaultFloat: 0
+            m_DefaultInt: 0
+            m_DefaultBool: 0
+            m_Controller: {{fileID: 9100000}}
+          - m_Name: speed
+            m_Type: 1
+            m_DefaultFloat: 1
+            m_DefaultInt: 0
+            m_DefaultBool: 0
+            m_Controller: {{fileID: 9100000}}
+          m_AnimatorLayers:
+          - serializedVersion: 5
+            m_Name: Base Layer
+            m_StateMachine: {{fileID: -9001}}
+            m_Mask: {{fileID: 0}}
+            m_Motions: []
+            m_Behaviours: []
+            m_BlendingMode: 0
+            m_SyncedLayerIndex: -1
+            m_DefaultWeight: 0
+            m_IKPass: 0
+            m_SyncedLayerAffectsTiming: 0
+            m_Controller: {{fileID: 9100000}}
         """
     )
 
-
-def build_controller(state_guids: dict[str, str]) -> None:
-    state_ids = {name: -(1000 + i) for i, name in enumerate(WAIT_STATES)}
-    default_state = state_ids["wait_hand"]
-    child_lines = []
-    for i, name in enumerate(WAIT_STATES):
-        sid = state_ids[name]
-        child_lines.append(
-            f"  - serializedVersion: 1\n"
-            f"    m_State: {{fileID: {sid}}}\n"
-            f"    m_Position: {{x: {i * 220}, y: 0, z: 0}}"
-        )
-
-    states_yaml = "".join(state_block(state_ids[n], n, state_guids[n]) for n in WAIT_STATES)
-
     body = (
         "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"
-        + states_yaml
-        + textwrap.dedent(
-            f"""\
-            --- !u!1107 &-9001
-            AnimatorStateMachine:
-              serializedVersion: 6
-              m_ObjectHideFlags: 1
-              m_CorrespondingSourceObject: {{fileID: 0}}
-              m_PrefabInstance: {{fileID: 0}}
-              m_PrefabAsset: {{fileID: 0}}
-              m_Name: Base Layer
-              m_ChildStates:
-            """
-        )
-        + "\n".join(child_lines)
-        + textwrap.dedent(
-            f"""
-              m_ChildStateMachines: []
-              m_AnyStateTransitions: []
-              m_EntryTransitions: []
-              m_StateMachineTransitions: {{}}
-              m_StateMachineBehaviours: []
-              m_AnyStatePosition: {{x: 50, y: 20, z: 0}}
-              m_EntryPosition: {{x: 50, y: 120, z: 0}}
-              m_ExitPosition: {{x: 800, y: 120, z: 0}}
-              m_ParentStateMachinePosition: {{x: 800, y: 20, z: 0}}
-              m_DefaultState: {{fileID: {default_state}}}
-            --- !u!91 &9100000
-            AnimatorController:
-              m_ObjectHideFlags: 0
-              m_CorrespondingSourceObject: {{fileID: 0}}
-              m_PrefabInstance: {{fileID: 0}}
-              m_PrefabAsset: {{fileID: 0}}
-              m_Name: Lobby_Basic
-              serializedVersion: 5
-              m_AnimatorParameters:
-              - m_Name: objectId
-                m_Type: 3
-                m_DefaultFloat: 0
-                m_DefaultInt: 0
-                m_DefaultBool: 0
-                m_Controller: {{fileID: 9100000}}
-              - m_Name: speed
-                m_Type: 1
-                m_DefaultFloat: 1
-                m_DefaultInt: 0
-                m_DefaultBool: 0
-                m_Controller: {{fileID: 9100000}}
-              m_AnimatorLayers:
-              - serializedVersion: 5
-                m_Name: Base Layer
-                m_StateMachine: {{fileID: -9001}}
-                m_Mask: {{fileID: 0}}
-                m_Motions: []
-                m_Behaviours: []
-                m_BlendingMode: 0
-                m_SyncedLayerIndex: -1
-                m_DefaultWeight: 0
-                m_IKPass: 0
-                m_SyncedLayerAffectsTiming: 0
-                m_Controller: {{fileID: 9100000}}
-            """
-        )
+        + "".join(behaviour_parts)
+        + "".join(state_parts)
+        + tail
     )
     CONTROLLER_PATH.write_text(body)
+
+    speeds = {}
+    for name in WAIT_STATES:
+        if name in player_states:
+            m = re.search(r"^\s*m_Speed: (.+)$", player_states[name], flags=re.MULTILINE)
+            speeds[name] = m.group(1).strip() if m else "?"
+        else:
+            m = re.search(r"^\s*m_Speed: (.+)$", player_states["wait_hand"], flags=re.MULTILINE)
+            speeds[name] = m.group(1).strip() if m else "?"
+    print("Lobby_Basic wait_* m_Speed from Player_Basic:", speeds)
 
 
 def main() -> None:

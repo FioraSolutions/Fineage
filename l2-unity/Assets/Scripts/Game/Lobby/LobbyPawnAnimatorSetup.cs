@@ -77,7 +77,7 @@ public static class LobbyPawnAnimatorSetup
         return built;
     }
 
-    internal static void BindWaitLocomotionClip(
+    public static void BindWaitLocomotionClip(
         AnimatorOverrideController target,
         AnimationClip waitClip,
         string weaponToken)

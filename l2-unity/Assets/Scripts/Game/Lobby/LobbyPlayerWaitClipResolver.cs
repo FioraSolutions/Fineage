@@ -30,16 +30,23 @@ public static class LobbyPlayerWaitClipResolver
         return false;
     }
 
-    public static void CollectResourcesPaths(
+    public static bool TryBuildPreloadEntry(
         CharacterRaceAnimation race,
-        string weaponSuffix,
-        ICollection<string> paths)
+        string weaponToken,
+        out LobbyWaitClipPreloadEntry entry)
     {
-        if (paths == null)
-            return;
-        if (TryGetResourcesPath(race, weaponSuffix, out string primary))
-            paths.Add(primary);
+        entry = null;
+        if (!TryGetResourcesPath(race, weaponToken, out string primary))
+            return false;
+
+        var paths = new List<string> { primary };
         TryAddAlternateStemPath(race, primary, paths);
+        entry = new LobbyWaitClipPreloadEntry
+        {
+            CacheKey = primary,
+            ResourcePathsWithoutExtension = paths,
+        };
+        return true;
     }
 
     static bool TryResolvePrimaryPath(
