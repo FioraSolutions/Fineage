@@ -44,7 +44,7 @@ public static class L2InterludeStaticMeshColliders
     {
         throw new System.NotSupportedException(
             "[Colliders] RepairNullSolidColliders is disabled under the exact UE2 actor-flag collider rule: "
-            + "bulk repair cannot bypass per-actor t3d flags. Migrate the tile t3d and bake via L2TileBakeCli --tile <tile> --steps StaticMeshes.");
+            + "bulk repair cannot bypass per-actor t3d flags. Migrate the tile t3d and bake via L2TileBakeCli --tile <tile> --steps GenerateStaticMeshScene.");
     }
 
     /// <summary>
@@ -65,7 +65,7 @@ public static class L2InterludeStaticMeshColliders
     {
         throw new System.NotSupportedException(
             "[Colliders] RebakeSolidColliders is disabled under the exact UE2 actor-flag collider rule: "
-            + "bulk rebake cannot bypass per-actor t3d flags. Migrate the tile t3d and bake via L2TileBakeCli --tile <tile> --steps StaticMeshes.");
+            + "bulk rebake cannot bypass per-actor t3d flags. Migrate the tile t3d and bake via L2TileBakeCli --tile <tile> --steps GenerateStaticMeshScene.");
     }
 
     [MenuItem("Shnok/0.3. [Interlude] Add StaticMesh colliders (all tiles)")]
@@ -143,7 +143,7 @@ public static class L2InterludeStaticMeshColliders
     {
         throw new System.NotSupportedException(
             "[Colliders] SyncAllPrefabsColliders is disabled under the exact UE2 actor-flag collider rule: "
-            + "bulk sync cannot bypass per-actor t3d flags. Migrate the tile t3d and bake via L2TileBakeCli --tile <tile> --steps StaticMeshes.");
+            + "bulk sync cannot bypass per-actor t3d flags. Migrate the tile t3d and bake via L2TileBakeCli --tile <tile> --steps GenerateStaticMeshScene.");
     }
 
     public static int PruneUnusedSolidColliders()
@@ -258,7 +258,7 @@ public static class L2InterludeStaticMeshColliders
 
             string meshRef = RequireQualifiedMeshRef(mf.gameObject, tileId, prefabPath);
 
-            if (IsRenderOnlyLodMeshRef(meshRef))
+            if (L2StaticMeshColliderBake.IsRenderOnlyLodMeshRef(meshRef))
             {
                 MeshCollider lodMc = mf.GetComponent<MeshCollider>();
                 if (lodMc != null)
@@ -545,15 +545,6 @@ public static class L2InterludeStaticMeshColliders
                 "[Colliders] " + mf.gameObject.name + " in " + prefabPath + " mesh " + meshRef + " (" + meshPath + "): "
                 + ex.Message, ex);
         }
-    }
-
-    /// <summary>
-    /// Render-only LOD stand-ins never get collision (Interlude package naming convention).
-    /// </summary>
-    static bool IsRenderOnlyLodMeshRef(string meshRef)
-    {
-        string n = meshRef.ToLowerInvariant();
-        return System.Text.RegularExpressions.Regex.IsMatch(n, @"(^|[^a-z0-9])lod[0-9]*($|[^a-z0-9])");
     }
 
     static string RequireQualifiedMeshRef(GameObject go, string tileId, string prefabPath)

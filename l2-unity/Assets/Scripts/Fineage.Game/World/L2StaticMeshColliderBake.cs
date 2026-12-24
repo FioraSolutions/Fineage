@@ -40,17 +40,19 @@ public static class L2StaticMeshColliderBake
     }
 
     /// <summary>
-    /// Evaluates the exact UE2 actor + StaticMesh collision rule:
-    ///   move  = bCollideActors &amp;&amp; bBlockNonZeroExtentTraces &amp;&amp; (bBlockActors || bBlockPlayers)
-    ///   click = bCollideActors &amp;&amp; bBlockZeroExtentTraces
-    ///   move != click                     -&gt; error: mixed flags not supported yet
-    ///   move == false                     -&gt; NoCollider, layer Default
-    ///   missing mesh collision index row  -&gt; error
-    ///   UseSimple*Collision == true       -&gt; error: not supported yet
-    ///   no slot with EnableCollision=true -&gt; NoCollider, layer Default
-    ///   all slots true                    -&gt; FullRenderMesh, layer StaticMesh
-    ///   some slots true                   -&gt; SolidSubset (those submeshes only), layer StaticMesh
+    /// The one UE2 actor collision formula shared by the pre-write guard and <see cref="EvaluateActorRule"/>:
+    /// move = bCollideActors &amp;&amp; bBlockNonZeroExtentTraces &amp;&amp; (bBlockActors || bBlockPlayers);
+    /// click = bCollideActors &amp;&amp; bBlockZeroExtentTraces.
     /// </summary>
+    public static void ComputeActorMoveClick(L2StaticMeshActorCollisionDefaults actorFlags, out bool move, out bool click)
+    {
+        move = actorFlags.bCollideActors
+            && actorFlags.bBlockNonZeroExtentTraces
+            && (actorFlags.bBlockActors || actorFlags.bBlockPlayers);
+        click = actorFlags.bCollideActors
+            && actorFlags.bBlockZeroExtentTraces;
+    }
+
     /// <summary>
     /// Render-only LOD stand-ins never get collision (Interlude package naming convention).
     /// </summary>
@@ -86,11 +88,7 @@ public static class L2StaticMeshColliderBake
                 + "): missing required t3d collision flag(s): " + actorFlags.MissingRequiredFlagsDescription());
         }
 
-        bool move = actorFlags.bCollideActors
-            && actorFlags.bBlockNonZeroExtentTraces
-            && (actorFlags.bBlockActors || actorFlags.bBlockPlayers);
-        bool click = actorFlags.bCollideActors
-            && actorFlags.bBlockZeroExtentTraces;
+        ComputeActorMoveClick(actorFlags, out bool move, out bool click);
 
         if (move != click)
         {
@@ -116,8 +114,28 @@ public static class L2StaticMeshColliderBake
                 "[StaticMeshCollider] pre-write validation failed for " + ownerId + " (" + entry.FullRef
                 + "): UseSimple*Collision not supported yet");
         }
+
+        if (entry.HasCollisionModel)
+        {
+            throw new NotSupportedException(
+                "[StaticMeshCollider] pre-write validation failed for " + ownerId + " (" + entry.FullRef
+                + "): CollisionModel not supported yet");
+        }
     }
 
+    /// <summary>
+    /// Evaluates the exact UE2 actor + StaticMesh collision rule:
+    ///   move  = bCollideActors &amp;&amp; bBlockNonZeroExtentTraces &amp;&amp; (bBlockActors || bBlockPlayers)
+    ///   click = bCollideActors &amp;&amp; bBlockZeroExtentTraces
+    ///   move != click                     -&gt; error: mixed flags not supported yet
+    ///   move == false                     -&gt; NoCollider, layer Default
+    ///   missing mesh collision index row  -&gt; error
+    ///   UseSimple*Collision == true       -&gt; error: not supported yet
+    ///   hasCollisionModel == true         -&gt; error: not supported yet
+    ///   no slot with EnableCollision=true -&gt; NoCollider, layer Default
+    ///   all slots true                    -&gt; FullRenderMesh, layer StaticMesh
+    ///   some slots true                   -&gt; SolidSubset (those submeshes only), layer StaticMesh
+    /// </summary>
     public static L2StaticMeshColliderMeshResult EvaluateActorRule(
         L2StaticMeshActorCollisionDefaults actorFlags,
         Mesh renderMesh,
@@ -138,11 +156,7 @@ public static class L2StaticMeshColliderBake
                 + actorFlags.MissingRequiredFlagsDescription());
         }
 
-        bool move = actorFlags.bCollideActors
-            && actorFlags.bBlockNonZeroExtentTraces
-            && (actorFlags.bBlockActors || actorFlags.bBlockPlayers);
-        bool click = actorFlags.bCollideActors
-            && actorFlags.bBlockZeroExtentTraces;
+        ComputeActorMoveClick(actorFlags, out bool move, out bool click);
 
         if (move != click)
         {
@@ -192,6 +206,12 @@ public static class L2StaticMeshColliderBake
                 + "(UseSimpleBoxCollision=" + entry.UseSimpleBoxCollision
                 + ", UseSimpleLineCollision=" + entry.UseSimpleLineCollision
                 + ", UseSimpleKarmaCollision=" + entry.UseSimpleKarmaCollision + ")");
+        }
+
+        if (entry.HasCollisionModel)
+        {
+            throw new NotSupportedException(
+                "[StaticMeshCollider] " + ownerId + " (" + entry.FullRef + "): CollisionModel not supported yet");
         }
 
         if (entry.Slots == null || entry.Slots.Count == 0)

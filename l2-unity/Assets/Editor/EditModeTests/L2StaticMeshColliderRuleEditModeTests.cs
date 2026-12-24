@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -324,5 +325,65 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
             if (File.Exists(tileMeta))
                 File.Delete(tileMeta);
         }
+    }
+
+    static L2Ue2StaticMeshCollisionEntry MakeCollisionModelEntry(string fullRef) =>
+        new L2Ue2StaticMeshCollisionEntry(fullRef, "Pkg", fullRef.Substring(fullRef.LastIndexOf('.') + 1),
+            false, false, false,
+            new[] { new L2Ue2StaticMeshCollisionSlot("MatA", true) },
+            hasCollisionModel: true);
+
+    [Test]
+    public void PreWrite_validation_refuses_colliding_mesh_with_collision_model()
+    {
+        var flags = MakeFlags(true, true, true, true, true);
+        var index = MakeIndex(MakeCollisionModelEntry("Pkg.MeshCm"));
+        var ex = Assert.Throws<NotSupportedException>(() =>
+            L2StaticMeshColliderBake.ValidateTileActorFlagsBeforeWrite("tile", "ActorCm", "Pkg.MeshCm", flags, index));
+        StringAssert.Contains("CollisionModel not supported yet", ex.Message);
+
+        // A non-colliding actor with the same mesh is not affected.
+        var off = MakeFlags(false, true, true, true, true);
+        Assert.DoesNotThrow(() =>
+            L2StaticMeshColliderBake.ValidateTileActorFlagsBeforeWrite("tile", "ActorCmOff", "Pkg.MeshCm", off, index));
+    }
+
+    [Test]
+    public void ResolveColliderMesh_refuses_mesh_with_collision_model()
+    {
+        Mesh mesh = MakeThreeSubmeshMesh();
+        var ex = Assert.Throws<NotSupportedException>(() =>
+            L2StaticMeshColliderBake.ResolveColliderMesh(mesh, null, "ActorCm", MakeCollisionModelEntry("Pkg.MeshCm")));
+        StringAssert.Contains("CollisionModel not supported yet", ex.Message);
+
+        var flags = MakeFlags(true, true, true, true, true);
+        var ex2 = Assert.Throws<NotSupportedException>(() =>
+            L2StaticMeshColliderBake.EvaluateActorRule(flags, mesh, null, "Pkg.MeshCm", "ActorCm",
+                MakeIndex(MakeCollisionModelEntry("Pkg.MeshCm"))));
+        StringAssert.Contains("CollisionModel not supported yet", ex2.Message);
+    }
+
+    [Test]
+    public void Default_collision_index_marks_exactly_the_two_meshes_with_collision_model()
+    {
+        string path = Path.Combine(Application.streamingAssetsPath, L2Ue2StaticMeshCollisionIndex.RelativeStreamingAssetsPath);
+        var marked = new List<string>();
+        foreach (string line in File.ReadAllLines(path).Skip(1))
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            string[] cols = line.Split('\t');
+            if (cols[6] == "1") marked.Add(cols[0]);
+        }
+        CollectionAssert.AreEquivalent(
+            new[] { "Aden_tree_S.aden_castletree.aden_gardentree2", "rion_orc_village_s.Orc_Pagrio_StoneImage" },
+            marked);
+    }
+
+    [Test]
+    public void PreWrite_validation_throws_when_tile_t3d_is_missing()
+    {
+        var ex = Assert.Throws<FileNotFoundException>(() =>
+            L2TerrainGeneratorTool.ValidateTileStaticMeshT3dBeforeWrite("_no_such_tile_prewrite_guard"));
+        StringAssert.Contains("missing t3d", ex.Message);
     }
 }

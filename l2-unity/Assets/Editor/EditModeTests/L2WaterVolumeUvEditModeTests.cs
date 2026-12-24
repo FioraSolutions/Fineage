@@ -166,4 +166,63 @@ public sealed class L2WaterVolumeUvEditModeTests
                 File.Delete(dumpPath);
         }
     }
+
+    [Test]
+    public void WaterVolumes_step_fails_on_invalid_dump_without_exports()
+    {
+        const string tempTile = "99_97_corrupt_dump_step";
+        string dumpDir = Path.Combine(Path.GetFullPath(Path.Combine(Application.dataPath, "..")), "docs", "interlude-ref", "world", "maps");
+        string dumpPath = Path.Combine(dumpDir, tempTile + ".unr.json");
+        try
+        {
+            Directory.CreateDirectory(dumpDir);
+            File.WriteAllText(dumpPath, "{ \"not_exports\": [] }");
+            Assert.IsNotNull(L2InterludeTileBakePipeline.RunWaterVolumesImpl, "RunWaterVolumesImpl hook must be registered");
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("has no valid exports array"));
+
+            (bool success, string log) = L2InterludeTileBakePipeline.RunWaterVolumesImpl(tempTile);
+            Assert.IsFalse(success, "WaterVolumes step must fail on an invalid dump: " + log);
+            StringAssert.Contains("invalid dump", log);
+            StringAssert.DoesNotContain("succeeded (none)", log);
+        }
+        finally
+        {
+            if (File.Exists(dumpPath))
+                File.Delete(dumpPath);
+        }
+    }
+
+    [Test]
+    public void WaterVolumes_step_fails_on_corrupt_dump_json()
+    {
+        const string tempTile = "99_96_broken_json_step";
+        string dumpDir = Path.Combine(Path.GetFullPath(Path.Combine(Application.dataPath, "..")), "docs", "interlude-ref", "world", "maps");
+        string dumpPath = Path.Combine(dumpDir, tempTile + ".unr.json");
+        try
+        {
+            Directory.CreateDirectory(dumpDir);
+            File.WriteAllText(dumpPath, "{ this is not json");
+            Assert.IsNotNull(L2InterludeTileBakePipeline.RunWaterVolumesImpl, "RunWaterVolumesImpl hook must be registered");
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("failed to read official dump"));
+
+            (bool success, string log) = L2InterludeTileBakePipeline.RunWaterVolumesImpl(tempTile);
+            Assert.IsFalse(success, "WaterVolumes step must fail on a corrupt dump: " + log);
+            StringAssert.Contains("dump parse error", log);
+            StringAssert.DoesNotContain("succeeded (none)", log);
+        }
+        finally
+        {
+            if (File.Exists(dumpPath))
+                File.Delete(dumpPath);
+        }
+    }
+
+    [Test]
+    public void WaterVolumes_step_succeeds_for_l2_lobby_clean_dump_with_zero_volumes()
+    {
+        Assert.IsNotNull(L2InterludeTileBakePipeline.RunWaterVolumesImpl, "RunWaterVolumesImpl hook must be registered");
+        (bool success, string log) = L2InterludeTileBakePipeline.RunWaterVolumesImpl("l2_lobby");
+        Assert.IsTrue(success, log);
+        StringAssert.Contains("succeeded (none)", log);
+    }
 }
