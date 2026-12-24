@@ -11,6 +11,7 @@ public sealed partial class LobbyFlowController
     public void CancelPendingStartupTransitions()
     {
         _worldEntryRequested = false;
+        AppFlow.CancelActiveWorldEntry();
         MonoBehaviour host = _game as MonoBehaviour;
         if (host == null)
             return;
@@ -30,53 +31,13 @@ public sealed partial class LobbyFlowController
 
     public void OnCharacterSelect()
     {
-        MonoBehaviour host = _game as MonoBehaviour;
-        if (host == null)
-            return;
-
-        CancelPendingStartupTransitions();
         _worldEntryRequested = true;
         _game.WorldSpawnReady = false;
-        _pendingWorldEntry = host.StartCoroutine(EnterWorldWhenStartupReady());
-    }
-
-    IEnumerator EnterWorldWhenStartupReady()
-    {
-        if (!LoginPresentationGate.IsWorldPhaseSettled)
-            yield return LoginStartupRunner.WaitUntilWorldReady();
-
-        if (!IsWorldEntryStillValid())
-        {
-            _pendingWorldEntry = null;
-            yield break;
-        }
-
-        if (LoginPresentationGate.HasStartupFailed)
-        {
-            Debug.LogError(
-                "[LobbyFlow] world entry blocked — startup failed: "
-                + LoginPresentationGate.StartupFailureReason);
-            _pendingWorldEntry = null;
-            yield break;
-        }
-
-        if (TryScenes(out ISceneLoader scenes))
-            yield return scenes.WaitUntilGameHudPreloadComplete();
-
-        if (!IsWorldEntryStillValid())
-        {
-            _pendingWorldEntry = null;
-            yield break;
-        }
-
         _game.GameState = GameState.IN_GAME;
+        AppFlow.SyncCharSelectPhase();
 
-        LoginUi.StartLoading();
         if (TryScenes(out ISceneLoader loader))
-            loader.LoadSWMap();
-
-        _worldEntryRequested = false;
-        _pendingWorldEntry = null;
+            loader.BeginWorldEntryAfterSpawn();
     }
 
     public void OnCreateUser(List<PlayerTemplates> playerTemplates)
@@ -110,6 +71,7 @@ public sealed partial class LobbyFlowController
         }
 
         _game.GameState = GameState.CHAR_CREATION;
+        AppFlow.SyncCharCreationPhase();
 
         LoginCamera.SwitchCamera("Login");
 
@@ -121,14 +83,7 @@ public sealed partial class LobbyFlowController
 
     bool IsWorldEntryStillValid()
     {
-        if (!_worldEntryRequested)
-            return false;
-
-        if (_game.GameState == GameState.IN_GAME)
-            return false;
-
-        return _game.GameState == GameState.CHAR_SELECT
-            || _game.GameState == GameState.CHAR_CREATION;
+        return _worldEntryRequested && AppFlow.IsWorldEntryInProgress;
     }
 
     bool IsCharCreationStillValid()

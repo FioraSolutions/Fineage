@@ -119,7 +119,7 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
             ShowFrame(index);
         }
 
-        Dismiss();
+        RequestDismiss();
     }
 
     IEnumerator CaptureProof()

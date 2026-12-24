@@ -9,20 +9,34 @@ public partial class SceneLoader
 {
     private IEnumerator WaitGameUiBuilt()
     {
-        float timeout = Time.realtimeSinceStartup + 8f;
-        while (Time.realtimeSinceStartup < timeout)
+        yield return WaitGameUiBuiltWithAttempt(
+            AppFlow.CurrentWorldEntryAttemptId,
+            Time.realtimeSinceStartup + 8f,
+            _ => { });
+    }
+
+    IEnumerator WaitGameUiBuiltWithAttempt(int attemptId, float deadline, System.Action<bool> setResult)
+    {
+        while (Time.realtimeSinceStartup < deadline)
         {
+            if (attemptId != 0 && !AppFlow.IsWorldEntryAttemptCurrent(attemptId))
+            {
+                setResult(false);
+                yield break;
+            }
+
             L2GameUI ui = GetGameUi();
             if (ui != null && ui.AreWindowsReady())
             {
-                // Debug.Log("Game UI windows ready.");
+                setResult(true);
                 yield break;
             }
 
             yield return null;
         }
 
-        // Debug.LogWarning("Game UI windows were not ready before timeout.");
+        Debug.LogError("[SceneLoader] Game UI windows were not ready before timeout.");
+        setResult(false);
     }
 
     private void SetGameHudVisible(bool visible)
@@ -47,6 +61,11 @@ public partial class SceneLoader
     private static bool IsGameUiRoot(GameObject root)
     {
         return root != null && root.GetComponentInChildren<L2GameUI>(true) != null;
+    }
+
+    private static bool IsLoginUiRoot(GameObject root)
+    {
+        return root != null && root.GetComponentInChildren<L2LoginUI>(true) != null;
     }
 
     private static bool IsSceneCatalogRoot(GameObject root)

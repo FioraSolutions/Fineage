@@ -10,18 +10,23 @@ public interface ISceneLoader
 {
     string GameScene { get; }
 
-    GameHudPreloadState GameHudPreloadState { get; }
-
-    bool IsGameHudPreloadComplete { get; }
+    WorldClientLoadState WorldClientLoadState { get; }
 
     void LoadMenu();
 
-    void LoadSWMap();
+    void ForceReloadFrontEndSingle();
+
+    bool TryStartWorldEntryFromCharSelect(WorldEntryCharacter character);
+
+    void ReportPreSpawnWorldEntryFailure(string message, CharSelectNetworkPhaseResult outcome);
+
+    void BeginWorldEntryAfterSpawn();
 
     void CancelActiveWorldLoad();
 
+    void LoadSWMap();
+
     void SwitchScene(string sceneName, Action<AsyncOperation> onComplete);
 
-    /// <summary>Waits only while an in-flight preload is running.</summary>
-    IEnumerator WaitUntilGameHudPreloadComplete();
+    IEnumerator WaitUntilActiveWorldLoadComplete();
 }

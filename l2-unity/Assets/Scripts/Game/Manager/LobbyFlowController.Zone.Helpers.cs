@@ -31,6 +31,8 @@ public sealed partial class LobbyFlowController
         _game.IsSwitchingServer = false;
         _game.WorldSpawnReady = false;
         _game.GameState = GameState.LOGIN_SCREEN;
+        AppFlow.SyncFrontEndFromRelogin();
+        StorageNpc.getInstance().ClearKnownlist();
 
         LoginCamera.SwitchCamera("Login");
 
@@ -39,6 +41,7 @@ public sealed partial class LobbyFlowController
 
     public void OnDisconnect()
     {
+        bool wasWorldEntryInProgress = AppFlow.IsWorldEntryInProgress;
         CancelPendingStartupTransitions();
 
         TeleportTransitionController transition = TeleportTransitionController.Instance;
@@ -55,13 +58,31 @@ public sealed partial class LobbyFlowController
             world.CancelPendingEntityWaits();
         }
 
-        if (_game.GameState > GameState.CHAR_CREATION)
+        if (wasWorldEntryInProgress)
+        {
+            _worldEntryRequested = false;
+            if (TryScenes(out ISceneLoader scenes))
+            {
+                scenes.CancelActiveWorldLoad();
+                scenes.ForceReloadFrontEndSingle();
+            }
+        }
+        else if (_game.GameState > GameState.CHAR_CREATION)
         {
             MusicPacketServices.Music?.Clear();
             if (TryScenes(out ISceneLoader scenes))
             {
                 scenes.CancelActiveWorldLoad();
                 scenes.LoadMenu();
+            }
+        }
+        else if (_game.GameState == GameState.IN_GAME)
+        {
+            _worldEntryRequested = false;
+            if (TryScenes(out ISceneLoader scenes))
+            {
+                scenes.CancelActiveWorldLoad();
+                scenes.ForceReloadFrontEndSingle();
             }
         }
         else if (_game.GameState > GameState.LOGIN_SCREEN && (NetSession.TryGetBound() == null || !NetSession.TryGetBound().IsLobbyConnected))
@@ -83,6 +104,7 @@ public sealed partial class LobbyFlowController
 
     public void OnGameLaunched()
     {
+        WorldTransitionOverlay.Hide();
         if (_game.GameState != GameState.IN_GAME)
         {
             // Menu presentation also ends the loading operation: loading a

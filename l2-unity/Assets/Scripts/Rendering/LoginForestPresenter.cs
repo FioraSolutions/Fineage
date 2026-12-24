@@ -157,6 +157,10 @@ public sealed class LoginForestPresenter : MonoBehaviour
     {
         yield return null;
         L2Ue2MaterialRuntime.RebuildAll();
+        if (!Application.isBatchMode)
+            yield return new WaitForEndOfFrame();
+        AppFlow.MarkFrontEndVistaFrameReady();
+
         yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
         yield return LoginOpeningPresentation.WaitUntilSplashFinishedForForestMusic();
         yield return null;
@@ -166,7 +170,6 @@ public sealed class LoginForestPresenter : MonoBehaviour
             yield break;
         }
 
-        LoginForestMusic.Play();
         LoginOpeningPresentation.NotifyForestIntroStarted();
         _presentMusicRoutine = null;
     }

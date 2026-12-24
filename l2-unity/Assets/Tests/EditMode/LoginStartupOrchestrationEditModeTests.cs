@@ -13,6 +13,7 @@ public sealed class LoginStartupOrchestrationEditModeTests
     public void SetUp()
     {
         LoginPresentationGate.Reset();
+        AppFlow.Reset();
         LoginOpeningPresentation.Reset();
 #if UNITY_EDITOR
         InterludeSplashPlayer.ResetPlayedForEditModeTests();
@@ -23,6 +24,7 @@ public sealed class LoginStartupOrchestrationEditModeTests
     public void TearDown()
     {
         LoginPresentationGate.Reset();
+        AppFlow.Reset();
         LoginOpeningPresentation.Reset();
 #if UNITY_EDITOR
         InterludeSplashPlayer.ResetPlayedForEditModeTests();

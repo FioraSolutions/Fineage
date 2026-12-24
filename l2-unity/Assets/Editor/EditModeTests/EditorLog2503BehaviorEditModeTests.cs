@@ -86,7 +86,7 @@ public sealed class EditorLog2503BehaviorEditModeTests
     }
 
     [Test]
-    public void Sky_cap_mesh_builds_one_submesh_per_material_pass_without_read_write_on_import()
+    public void Sky_cap_mesh_builds_one_submesh_per_material_pass_with_readable_import_allowlist()
     {
         Mesh source = Resources.Load<Mesh>("Data/StaticMeshes/L2Sky_S/L2sky_sp01");
         Assert.IsNotNull(source, "missing L2sky_sp01 package mesh");

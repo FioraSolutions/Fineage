@@ -8,12 +8,19 @@ public static class CharSelectEnterWorld
 
     public static void Failed(string message)
     {
-        if (LoginPacketServices.CharSelect != null)
-            LoginPacketServices.CharSelect.NotifyEnterWorldFailed(message);
+        string line = string.IsNullOrWhiteSpace(message)
+            ? "Could not enter the world. Try again."
+            : message.Trim();
+        CharSelectNetworkPhase.MarkFailed(line);
+        WorldEntryFailureDispatcher.Report(line, CharSelectNetworkPhaseResult.Failed);
+        if (WorldEntryFailureDispatcher.PreSpawnFailure == null
+            && LoginPacketServices.CharSelect != null)
+            LoginPacketServices.CharSelect.NotifyEnterWorldFailed(line);
     }
 
     public static void Succeeded()
     {
+        CharSelectNetworkPhase.MarkSpawned();
         if (LoginPacketServices.CharSelect != null)
             LoginPacketServices.CharSelect.NotifyEnterWorldSucceeded();
     }

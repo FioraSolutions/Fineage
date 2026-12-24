@@ -22,6 +22,8 @@ public sealed partial class LobbyFlowController
         }
 
         _game.GameState = GameState.CHAR_SELECT;
+        AppFlow.EnsureFrontEndRevealedForAuth();
+        AppFlow.SyncCharSelectPhase();
         LoginCamera.SwitchCamera("CharSelect");
 
         LoginUi.ShowCharSelectWindow();

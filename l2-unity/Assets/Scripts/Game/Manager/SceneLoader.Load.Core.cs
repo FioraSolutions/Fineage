@@ -9,16 +9,6 @@ public partial class SceneLoader : MonoBehaviour
 {
     Coroutine _swMapLoadCoroutine;
 
-    public void CancelActiveWorldLoad()
-    {
-        if (_swMapLoadCoroutine == null)
-            return;
-        StopCoroutine(_swMapLoadCoroutine);
-        _swMapLoadCoroutine = null;
-        _worldStreaming = false;
-        _streamingBusy = false;
-    }
-
     public void LoadSWMap()
     {
         PlayerInfoInterlude playerInfo = ZoneCommands.LocalPlayerInfo;
@@ -29,51 +19,160 @@ public partial class SceneLoader : MonoBehaviour
         }
 
         Vector3 l2Pos = playerInfo.Identity.GetL2jPos();
-        CancelActiveWorldLoad();
+        if (_swMapLoadCoroutine != null)
+            CancelActiveWorldLoad();
         _swMapLoadCoroutine = StartCoroutine(LoadSWMapRoutineTracked(l2Pos));
+    }
+
+    public void CancelActiveWorldLoad()
+    {
+        if (_swMapLoadCoroutine != null)
+        {
+            StopCoroutine(_swMapLoadCoroutine);
+            _swMapLoadCoroutine = null;
+        }
+
+        if (_worldEntryFromCharSelectCoroutine != null)
+        {
+            StopCoroutine(_worldEntryFromCharSelectCoroutine);
+            _worldEntryFromCharSelectCoroutine = null;
+        }
+
+        _worldStreaming = false;
+        _streamingBusy = false;
+        AppFlow.CancelActiveWorldEntry();
+        if (WorldClientLoadState == WorldClientLoadState.LoadingTile
+            || WorldClientLoadState == WorldClientLoadState.PreparingGameHud
+            || WorldClientLoadState == WorldClientLoadState.ReadyForNetwork)
+            WorldClientLoadState = WorldClientLoadState.Cancelled;
+
+        Scene game = SceneManager.GetSceneByName(_gameScene);
+        if (game.IsValid() && game.isLoaded && WorldClientLoadState != WorldClientLoadState.Complete)
+            SceneManager.UnloadSceneAsync(_gameScene);
+
+        WorldTransitionOverlay.Hide();
+    }
+
+    IEnumerator RunWorldLoadIterator(
+        IEnumerator inner,
+        int attempt,
+        bool resetSwMapCoroutine,
+        float tileLoadDeadline = 0f)
+    {
+        var stack = new Stack<IEnumerator>();
+        stack.Push(inner);
+
+        try
+        {
+            while (stack.Count > 0)
+            {
+                if (tileLoadDeadline > 0f
+                    && WorldClientLoadState == WorldClientLoadState.LoadingTile
+                    && Time.realtimeSinceStartup >= tileLoadDeadline)
+                {
+                    WorldClientLoadState = WorldClientLoadState.Failed;
+                    if (attempt == 0 || AppFlow.IsWorldEntryAttemptCurrent(attempt))
+                        FailWorldEntry("Could not load the world. Try again.", attempt);
+                    yield break;
+                }
+
+                IEnumerator current = stack.Peek();
+                bool moveNext;
+                try
+                {
+                    moveNext = current.MoveNext();
+                }
+                catch (Exception ex)
+                {
+                    WorldClientLoadState = WorldClientLoadState.Failed;
+                    Debug.LogException(ex);
+                    if (attempt == 0 || AppFlow.IsWorldEntryAttemptCurrent(attempt))
+                        FailWorldEntry("Could not load the world. Try again.", attempt);
+                    yield break;
+                }
+
+                if (!moveNext)
+                {
+                    stack.Pop();
+                    continue;
+                }
+
+                if (current.Current is IEnumerator nested)
+                {
+                    stack.Push(nested);
+                    continue;
+                }
+
+                yield return current.Current;
+            }
+
+            Scene game = SceneManager.GetSceneByName(_gameScene);
+            if ((attempt == 0 || AppFlow.IsWorldEntryAttemptCurrent(attempt))
+                && WorldClientLoadState == WorldClientLoadState.LoadingTile
+                && game.IsValid() && game.isLoaded)
+            {
+                WorldClientLoadState = WorldClientLoadState.Complete;
+            }
+        }
+        finally
+        {
+            if (resetSwMapCoroutine)
+                _swMapLoadCoroutine = null;
+        }
     }
 
     IEnumerator LoadSWMapRoutineTracked(Vector3 l2Pos)
     {
-        try
-        {
-            yield return LoadSWMapRoutine(l2Pos);
-        }
-        finally
-        {
-            _swMapLoadCoroutine = null;
-        }
+        int attempt = AppFlow.CurrentWorldEntryAttemptId;
+        WorldClientLoadState = WorldClientLoadState.LoadingTile;
+        IEnumerator inner = LoadSWMapRoutine(l2Pos, attempt);
+        yield return RunWorldLoadIterator(inner, attempt, resetSwMapCoroutine: true, tileLoadDeadline: 0f);
     }
 
-    private IEnumerator LoadSWMapRoutine(Vector3 l2Pos)
+    private IEnumerator LoadSWMapRoutine(Vector3 l2Pos, int attempt)
     {
-        // Textbook: drop lobby island first. No Menu/l2_lobby overlap with world tile load.
-        yield return UnloadLobbyScenesRoutine();
+        Scene gameScene = SceneManager.GetSceneByName(_gameScene);
+        if (!gameScene.IsValid() || !gameScene.isLoaded)
+        {
+            if (attempt == 0)
+            {
+                yield return LoadGameSceneBeforeFrontEndUnload(0);
+                yield return UnloadLobbyScenesAfterGameActive(0);
+                gameScene = SceneManager.GetSceneByName(_gameScene);
+            }
 
-        yield return LoadSceneAdditiveIfNeeded(_gameScene);
+            if (!gameScene.IsValid() || !gameScene.isLoaded)
+            {
+                Debug.LogError(
+                    "[SceneLoader] LoadSWMap: Game.unity is not loaded — world entry order violated.");
+                yield break;
+            }
+        }
+
+        if (!AppFlow.IsWorldEntryAttemptCurrent(attempt) && attempt != 0)
+            yield break;
+
+        SceneManager.SetActiveScene(gameScene);
         SetSceneRootsActive(_gameScene, true, true);
         EnsureGameplayCamera();
-
-        Scene game = SceneManager.GetSceneByName(_gameScene);
-        if (game.IsValid() && game.isLoaded)
-        {
-            SceneManager.SetActiveScene(game);
-        }
 
         Manager.OnWorldLoading();
         SetGameHudVisible(true);
 
         string tile = VectorUtils.GetSwMapName(l2Pos);
         L2ZoneRender.SetActiveMap(tile);
-        FineageLog.Info(FineageLogCategory.World, "LoadSWMap tile='" + tile + "' xyz=(" + l2Pos.x + ", " + l2Pos.y + ", " + l2Pos.z + ")");
+        FineageLog.Info(
+            FineageLogCategory.World,
+            "LoadSWMap tile='" + tile + "' xyz=(" + l2Pos.x + ", " + l2Pos.y + ", " + l2Pos.z + ")");
 
         Geodata geodata = WorldPacketServices.Geodata;
         if (geodata != null)
-        {
             geodata.LoadMaps(new List<string> { tile });
-        }
 
         yield return LoadSceneAdditiveIfNeeded(tile);
+        if (!AppFlow.IsWorldEntryAttemptCurrent(attempt) && attempt != 0)
+            yield break;
+
         NoteTileLoad(tile);
         if (_lastTilePresent)
             yield return ResnapActorsAfterTile(tile);
@@ -89,8 +188,16 @@ public partial class SceneLoader : MonoBehaviour
         EnsureGameplayCamera();
         WorldClock.EnsurePersistent();
         _worldStreaming = true;
+        WorldTransitionOverlay.Hide();
+        AppFlow.OnWorldSceneReady();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         StartCoroutine(WorldEnterDiagDelayed());
 #endif
+    }
+
+    public IEnumerator WaitUntilActiveWorldLoadComplete()
+    {
+        while (_swMapLoadCoroutine != null || _worldEntryFromCharSelectCoroutine != null)
+            yield return null;
     }
 }

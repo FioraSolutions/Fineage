@@ -19,6 +19,9 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
     public void SetUp()
     {
         LoginPresentationGate.Reset();
+        AppFlow.Reset();
+        AppFlow.EnterFrontEndLoading();
+        AppFlow.SyncCharSelectPhase();
         _lobbyUiStubs = WireOnReloginStubs();
         _hostObject = new GameObject("LobbyFlowTestHost");
         _host = _hostObject.AddComponent<LobbyFlowWorldEntryTestHost>();
@@ -38,12 +41,11 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
             Object.DestroyImmediate(_lobbyUiStubs);
         LoginPacketServices.ClearLoginRuntime();
         LoginPresentationGate.Reset();
+        AppFlow.Reset();
     }
 
-    /// <summary>OnDisconnect during char-select routes to OnRelogin; production has login camera + UI wired.</summary>
     static GameObject WireOnReloginStubs()
     {
-        // EditMode does not run MonoBehaviour.Awake; legacy Instance fallbacks stay null without pinning.
         var root = new GameObject("LobbyHandoffOnReloginStubs");
         PinLegacySingleton(root.AddComponent<LoginCameraManager>(), typeof(LoginCameraManager));
         PinLegacySingleton(root.AddComponent<HandoffStubLoginWindow>(), typeof(LoginWindow));
@@ -63,29 +65,26 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
     }
 
     [Test]
-    public void IsWorldEntry_still_valid_after_intentional_lobby_close_during_char_select()
+    public void IsWorldEntry_still_valid_while_world_entry_attempt_active()
     {
         LoginPresentationGate.MarkWorldReady();
+        int attempt = AppFlow.BeginWorldEntryAttempt();
+        SetPrivateField(_flow, "_worldEntryRequested", true);
         _flow.OnCharacterSelect();
         bool stillValid = InvokeIsWorldEntryStillValid(_flow);
-        Assert.IsTrue(
-            stillValid,
-            "DisposeLobby before OnCharacterSelect leaves IsLobbyConnected false; entry must not abort");
+        Assert.IsTrue(stillValid, "world entry should remain valid while attempt " + attempt + " is active");
     }
 
     [Test]
-    public void OnDisconnect_cancels_pending_world_entry_before_map_load()
+    public void OnDisconnect_cancels_pending_world_entry_and_force_reloads_front_end()
     {
-        LoginPresentationGate.MarkWorldReady();
-        _flow.OnCharacterSelect();
-
-        Assert.IsTrue(_scenes.PreloadWaitEntered, "world entry should pause in HUD preload wait");
-        Assert.AreEqual(GameState.CHAR_SELECT, _host.GameState);
-        Assert.IsFalse(_scenes.LoadSwMapCalled);
+        AppFlow.BeginWorldEntryAttempt();
+        SetPrivateField(_flow, "_worldEntryRequested", true);
+        _host.GameState = GameState.IN_GAME;
 
         _flow.OnDisconnect();
 
-        Assert.IsFalse(_scenes.LoadSwMapCalled);
+        Assert.IsTrue(_scenes.ForceReloadCalled);
         Assert.IsFalse(InvokeIsWorldEntryStillValid(_flow), "disconnect clears pending world entry");
     }
 
@@ -130,29 +129,34 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
 
     sealed class LobbyFlowTestSceneLoader : ISceneLoader
     {
-        public bool PreloadWaitEntered;
-        public bool LoadSwMapCalled;
+        public bool ForceReloadCalled;
+        public bool BeginAfterSpawnCalled;
 
         public string GameScene => "Game";
 
-        public GameHudPreloadState GameHudPreloadState => GameHudPreloadState.Complete;
-
-        public bool IsGameHudPreloadComplete => true;
+        public WorldClientLoadState WorldClientLoadState => WorldClientLoadState.LoadingTile;
 
         public void LoadMenu() { }
 
-        public void LoadSWMap() => LoadSwMapCalled = true;
+        public void ForceReloadFrontEndSingle() => ForceReloadCalled = true;
+
+        public bool TryStartWorldEntryFromCharSelect(WorldEntryCharacter character) => true;
+
+        public void ReportPreSpawnWorldEntryFailure(
+            string message,
+            CharSelectNetworkPhaseResult outcome) { }
+
+        public void BeginWorldEntryAfterSpawn() => BeginAfterSpawnCalled = true;
 
         public void CancelActiveWorldLoad() { }
 
+        public void LoadSWMap() { }
+
         public void SwitchScene(string sceneName, System.Action<AsyncOperation> onComplete) { }
 
-        public IEnumerator WaitUntilGameHudPreloadComplete()
+        public IEnumerator WaitUntilActiveWorldLoadComplete()
         {
-            PreloadWaitEntered = true;
-            yield return null;
-            while (true)
-                yield return null;
+            yield break;
         }
     }
 

@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
+using VContainer;
 
 public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 {
@@ -42,7 +44,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     MonsterEntity _entity;
     RecordingMoves _recordingMoves;
     object _savedControllerMoves;
-    VContainer.IObjectResolver _savedGameContainer;
+    IObjectResolver _savedGameContainer;
 
     [SetUp]
     public void SetUp()
@@ -62,6 +64,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         var manager = _mgrGo.AddComponent<GameManager>();
         manager.WorldSpawnReady = true;
 
+        ExpectWorldMetaTableBootstrapLogs();
         _worldGo = new GameObject("world");
         _world = _worldGo.AddComponent<World>();
         InjectWorldField("_entities", _entities);
@@ -86,6 +89,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         ControllerPacketServices.EditorClearGameWorldBinding();
         ControllerPacketServices.EditorClearMovesBinding();
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
+        DestroyGameLifetimeScope();
         ClearMoveAllCharactersSingleton();
         ControllerMovesField.SetValue(null, _savedControllerMoves);
         App.GameContainer = _savedGameContainer;
@@ -194,6 +198,23 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
             BindingFlags.Instance | BindingFlags.NonPublic);
         var pending = (HashSet<int>)field.GetValue(world);
         pending.Remove(objectId);
+    }
+
+    public static void ExpectWorldMetaTableBootstrapLogs()
+    {
+        LogAssert.Expect(
+            LogType.Error,
+            "[World] MetaTable NpcgrpTable: using non-DI empty instance; check GameLifetimeScope table registration");
+        LogAssert.Expect(
+            LogType.Error,
+            "[World] MetaTable NpcNameTable: using non-DI empty instance; check GameLifetimeScope table registration");
+    }
+
+    public static void DestroyGameLifetimeScope()
+    {
+        var scope = Object.FindFirstObjectByType<GameLifetimeScope>(FindObjectsInactive.Include);
+        if (scope != null)
+            Object.DestroyImmediate(scope.gameObject);
     }
 
     int GetPendingPacketCount(int objectId)
