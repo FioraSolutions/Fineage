@@ -131,7 +131,8 @@ public static class L2TwoSidedMaterials
         BuildIndexes();
     }
 
-    internal static void InvalidateDerivedCaches()
+    /// <summary>Drop cached props-chain views after index rebuild or EditMode mutation of <c>_sources</c>.</summary>
+    public static void InvalidateDerivedCaches()
     {
         _propsForPackageCache?.Clear();
         _shaderShortNameIndex = null;

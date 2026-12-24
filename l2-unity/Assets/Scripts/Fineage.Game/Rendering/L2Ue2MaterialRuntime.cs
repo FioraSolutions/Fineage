@@ -88,6 +88,9 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         EnsureIndex();
         var driven = new List<Driven>();
         var seen = new HashSet<int>();
+        // Once per Rebuild pass per unique source material: login scans ~1500 renderers but
+        // only a handful of distinct UE2 chains; re-running Apply on every slot caused the
+        // ~2s ReLogin freeze (#2801). Do not "optimize" back to per-renderer Apply.
         var appliedThisPass = new HashSet<int>();
         Renderer[] renderers = FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         for (int i = 0; i < renderers.Length; i++)

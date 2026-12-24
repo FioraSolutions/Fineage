@@ -104,7 +104,8 @@ public sealed class Issue2801MaterialRebuildPerfEditModeTests
         ra.sharedMaterial = sharedSource;
         rb.sharedMaterial = sharedSource;
 
-        FieldInfo drivenField = typeof(L2Ue2MaterialRuntime).GetField("_driven", StaticFlags.Instance);
+        FieldInfo drivenField = typeof(L2Ue2MaterialRuntime).GetField(
+            "_driven", BindingFlags.NonPublic | BindingFlags.Instance);
         FieldInfo instancesField = typeof(L2Ue2MaterialRuntime).GetField("s_instances", StaticFlags);
         FieldInfo ownedField = typeof(L2Ue2MaterialRuntime).GetField("s_sourceByOwned", StaticFlags);
         var instances = (Dictionary<int, Material>)instancesField.GetValue(null);
@@ -156,7 +157,7 @@ public sealed class Issue2801MaterialRebuildPerfEditModeTests
         try
         {
             instances[source.GetInstanceID()] = ownedMat;
-            owned[owned.GetInstanceID()] = source;
+            owned[ownedMat.GetInstanceID()] = source;
             Assert.Greater(instances.Count, 0);
             Assert.Greater(owned.Count, 0);
 
