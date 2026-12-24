@@ -25,6 +25,7 @@ public partial class SceneLoader : MonoBehaviour
 
     public void LoadMenu()
     {
+        CancelGameHudPreload();
         _worldStreaming = false;
         _streamingBusy = false;
         _loadedTiles.Clear();
@@ -58,7 +59,52 @@ public partial class SceneLoader : MonoBehaviour
         LobbyBrokenMaterialHider.HideBrokenRenderers("after_l2_lobby");
         yield return new WaitForEndOfFrame();
         Manager.OnGameLaunched();
-        yield return PreloadGameScene();
+        if (_gameHudPreloadCoroutine == null)
+            _gameHudPreloadCoroutine = StartCoroutine(PreloadGameSceneAfterLoginPresentation());
+    }
+
+    IEnumerator PreloadGameSceneAfterLoginPresentation()
+    {
+        yield return LoginOpeningPresentation.WaitUntilOpeningPresentationComplete();
+
+        if (GameHudPreloadState == GameHudPreloadState.Complete
+            || GameHudPreloadState == GameHudPreloadState.InProgress)
+        {
+            _gameHudPreloadCoroutine = null;
+            yield break;
+        }
+
+        GameHudPreloadState = GameHudPreloadState.InProgress;
+        try
+        {
+            IEnumerator preload = PreloadGameScene();
+            while (true)
+            {
+                bool moved;
+                try
+                {
+                    moved = preload.MoveNext();
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                    GameHudPreloadState = GameHudPreloadState.Failed;
+                    yield break;
+                }
+
+                if (!moved)
+                    break;
+                yield return preload.Current;
+            }
+
+            GameHudPreloadState = GameHudPreloadState.Complete;
+        }
+        finally
+        {
+            if (GameHudPreloadState == GameHudPreloadState.InProgress)
+                GameHudPreloadState = GameHudPreloadState.Failed;
+            _gameHudPreloadCoroutine = null;
+        }
     }
 
     private IEnumerator PreloadGameScene()

@@ -60,6 +60,7 @@ public sealed class LoginForestPresenter : MonoBehaviour
     Material _terrainMat;
     int _drawLayer;
     bool _live;
+    Coroutine _presentMusicRoutine;
     readonly List<Renderer> _hiddenLobby = new List<Renderer>(64);
 
     public static void Present(Camera loginCamera)
@@ -103,6 +104,12 @@ public sealed class LoginForestPresenter : MonoBehaviour
 
     void OnDisable()
     {
+        if (_presentMusicRoutine != null)
+        {
+            StopCoroutine(_presentMusicRoutine);
+            _presentMusicRoutine = null;
+        }
+
         Restore();
     }
 
@@ -124,10 +131,10 @@ public sealed class LoginForestPresenter : MonoBehaviour
         // Lobby static-mesh foliage (BigLeaf / INDeco) is imported opaque; UE2
         // AlphaTest must be applied after the tile renderers exist.
         EnsureUe2MaterialRuntime();
-        L2Ue2MaterialRuntime.RebuildAll();
-        StartCoroutine(RebuildUe2MaterialsNextFrame());
+        if (_presentMusicRoutine != null)
+            StopCoroutine(_presentMusicRoutine);
+        _presentMusicRoutine = StartCoroutine(PresentVistaAndPlayMusic());
         _live = true;
-        LoginForestMusic.Play();
         Debug.Log("[LoginForest] vista fov=" + cam.fieldOfView + " actor=" + cam.transform.position);
 
         if (File.Exists(ShotPathFile))
@@ -146,10 +153,22 @@ public sealed class LoginForestPresenter : MonoBehaviour
         Debug.Log("[LoginForest] added L2Ue2MaterialRuntime on " + host.name);
     }
 
-    IEnumerator RebuildUe2MaterialsNextFrame()
+    IEnumerator PresentVistaAndPlayMusic()
     {
         yield return null;
         L2Ue2MaterialRuntime.RebuildAll();
+        yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
+        yield return LoginOpeningPresentation.WaitUntilSplashFinishedForForestMusic();
+        yield return null;
+        if (!isActiveAndEnabled)
+        {
+            _presentMusicRoutine = null;
+            yield break;
+        }
+
+        LoginForestMusic.Play();
+        LoginOpeningPresentation.NotifyForestIntroStarted();
+        _presentMusicRoutine = null;
     }
 
     // StaticMeshActor73 has no MaterialOverride or texture modifier in the

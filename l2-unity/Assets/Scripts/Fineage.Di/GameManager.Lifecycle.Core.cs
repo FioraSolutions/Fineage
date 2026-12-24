@@ -23,6 +23,13 @@ public partial class GameManager : MonoBehaviour, IGameManager
 
     void OnDestroy()
     {
+        if (_worldTablesCoroutine != null)
+        {
+            StopCoroutine(_worldTablesCoroutine);
+            _worldTablesCoroutine = null;
+        }
+
+        _lobbyFlow?.CancelPendingStartupTransitions();
         if (_instance == this)
             _instance = null;
     }

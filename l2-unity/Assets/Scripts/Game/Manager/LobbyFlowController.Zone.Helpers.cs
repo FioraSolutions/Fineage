@@ -27,6 +27,7 @@ public sealed partial class LobbyFlowController
 
     public void OnRelogin()
     {
+        CancelPendingStartupTransitions();
         _game.IsSwitchingServer = false;
         _game.WorldSpawnReady = false;
         _game.GameState = GameState.LOGIN_SCREEN;
@@ -38,8 +39,7 @@ public sealed partial class LobbyFlowController
 
     public void OnDisconnect()
     {
-        if (_game.IsSwitchingServer)
-            return;
+        CancelPendingStartupTransitions();
 
         TeleportTransitionController transition = TeleportTransitionController.Instance;
         if (transition != null)

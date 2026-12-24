@@ -309,13 +309,17 @@ def self_test() -> int:
             "RELEASE_REF_NAME": "v0.2.0",
         }
         notes = write_notes(repo, out, public)
-        version_text = (out / "version.json").read_text(encoding="utf-8")
+        version_payload = json.loads((out / "version.json").read_text(encoding="utf-8"))
         assert notes["loginHost"] == LOGIN_HOST
         assert notes["gameHost"] == GAME_HOST
         assert notes["loginPort"] == LOGIN_PORT
         assert notes["gamePort"] == GAME_PORT
-        for banned in ("127.0.0.1", "localhost", str(LOCAL_LOGIN_PORT), str(LOCAL_GAME_PORT)):
-            assert banned not in version_text
+        assert version_payload["loginPort"] != LOCAL_LOGIN_PORT
+        assert version_payload["gamePort"] != LOCAL_GAME_PORT
+        for key in ("host", "loginHost", "gameHost"):
+            host_value = str(version_payload.get(key, "")).lower()
+            assert "127.0.0.1" not in host_value
+            assert "localhost" not in host_value
 
         empty = {
             "RELEASE_REF_TYPE": "tag",

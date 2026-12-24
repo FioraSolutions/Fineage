@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -8,7 +9,17 @@ using UnityEngine;
 public interface ISceneLoader
 {
     string GameScene { get; }
+
+    GameHudPreloadState GameHudPreloadState { get; }
+
+    bool IsGameHudPreloadComplete { get; }
+
     void LoadMenu();
+
     void LoadSWMap();
+
     void SwitchScene(string sceneName, Action<AsyncOperation> onComplete);
+
+    /// <summary>Waits only while an in-flight preload is running.</summary>
+    IEnumerator WaitUntilGameHudPreloadComplete();
 }

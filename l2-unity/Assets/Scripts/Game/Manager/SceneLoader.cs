@@ -17,6 +17,7 @@ public partial class SceneLoader : MonoBehaviour, ISceneLoader
     private bool _worldStreaming;
     private bool _streamingBusy;
     private bool _lastTilePresent;
+    private Coroutine _gameHudPreloadCoroutine;
 
     GameManager _gameManager;
 

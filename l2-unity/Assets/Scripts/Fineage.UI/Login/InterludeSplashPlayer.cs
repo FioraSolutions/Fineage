@@ -38,13 +38,32 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
     VisualElement _frame;
     Texture2D[] _textures;
     bool _dismissed;
+    bool _openingNotified;
     float _shownAt;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetPlayedOnSubsystemRegistration() => _played = false;
+
+#if UNITY_EDITOR
+    /// <summary>Simulates a consecutive Play Mode boot with domain reload disabled.</summary>
+    public static void MarkPlayedForEditModeSecondBoot() => _played = true;
+
+    /// <summary>Resets splash session flag between EditMode tests in one domain.</summary>
+    public static void ResetPlayedForEditModeTests() => _played = false;
+#endif
 
     public static void Present(VisualElement documentRoot)
     {
-        if (!ShouldPlay() || _played || documentRoot == null)
+        if (_played)
             return;
+
+        if (documentRoot == null)
+            return;
+
         if (documentRoot.Q("InterludeSplash") != null)
+            return;
+
+        if (!ShouldPlay())
             return;
 
         var textures = new Texture2D[Frames.Length];

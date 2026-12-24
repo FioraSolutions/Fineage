@@ -10,16 +10,25 @@ public partial class IconManager
 
     public void CacheIcons()
     {
-        var weaponValues = TablePacketServices.Items.Weapons.Values;
-        var armorValues = TablePacketServices.Items.Armors.Values;
-        var etcalues = TablePacketServices.Items.EtcItems.Values;
+        CacheWeaponItemIcons();
+        CacheArmorItemIcons();
+        CacheEtcItemIcons();
+    }
 
+    public void CacheWeaponItemIcons()
+    {
         foreach (Weapon weapon in TablePacketServices.Items.Weapons.Values)
             CacheOneItemIcon(weapon.Id, weapon.Icon);
+    }
 
+    public void CacheArmorItemIcons()
+    {
         foreach (Armor armor in TablePacketServices.Items.Armors.Values)
             CacheOneItemIcon(armor.Id, armor.Icon);
+    }
 
+    public void CacheEtcItemIcons()
+    {
         foreach (EtcItem etcItem in TablePacketServices.Items.EtcItems.Values)
         {
             if (!_icons.ContainsKey(etcItem.Id))
@@ -42,10 +51,13 @@ public partial class IconManager
 
     public void CacheOtherIcons()
     {
-
         LoadAllOther();
         LoadAllCoolTime();
     }
+
+    public void LoadOtherArmorIconArrays() => LoadAllOther();
+
+    public void LoadCoolTimeIcons() => LoadAllCoolTime();
 
     private void LoadAllOther()
     {

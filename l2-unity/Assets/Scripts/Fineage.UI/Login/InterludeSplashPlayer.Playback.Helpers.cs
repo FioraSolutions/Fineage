@@ -50,8 +50,18 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
         evt.StopPropagation();
     }
 
+    void NotifyOpeningCompleteOnce()
+    {
+        if (_openingNotified)
+            return;
+        _openingNotified = true;
+        LoginOpeningPresentation.NotifySplashFinished();
+    }
+
     void Dismiss()
     {
+        _dismissed = true;
+        NotifyOpeningCompleteOnce();
         if (_overlay != null && _overlay.parent != null)
             _overlay.RemoveFromHierarchy();
         _overlay = null;
@@ -62,6 +72,7 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
 
     void OnDestroy()
     {
+        NotifyOpeningCompleteOnce();
         if (_overlay != null && _overlay.parent != null)
             _overlay.RemoveFromHierarchy();
     }
