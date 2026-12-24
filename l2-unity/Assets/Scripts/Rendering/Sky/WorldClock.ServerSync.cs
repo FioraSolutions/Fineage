@@ -60,6 +60,7 @@ public partial class WorldClock
         _mobiusServerClock = true;
         _holdAtHour = false;
         _loggedAwaitingServerTime = false;
+        WorldClockGameTimeAwait.Reset();
         _mobiusGameMinutesAnchor = gameMinutes;
         _mobiusSyncUnscaledTime = Time.unscaledTime;
         _mobiusRealSecondsPerGameMinute = 60f / clockSpeed;
@@ -97,11 +98,58 @@ public partial class WorldClock
 
     void LogAwaitingServerGameTimeOnce()
     {
-        if (_loggedAwaitingServerTime || !Application.isPlaying || _mobiusServerClock)
+        if (!WorldClockGameTimeAwait.ShouldLogMissingClientSetTime(
+                Application.isPlaying,
+                _mobiusServerClock,
+                _loggedAwaitingServerTime,
+                AppFlow.CurrentPhase,
+                Time.unscaledTime))
+        {
             return;
+        }
 
         _loggedAwaitingServerTime = true;
         Debug.LogError(
             "[GameTime] No ClientSetTime from zone yet; minimap clock and day/night stay frozen until server sync.");
+    }
+
+    public static void ResetGameTimeSyncDiagnostics()
+    {
+        WorldClockGameTimeAwait.Reset();
+        if (_instance != null)
+            _instance._loggedAwaitingServerTime = false;
+    }
+
+    /// <summary>
+    /// Clears Mobius sync from the prior login/world session. Call only on relogin or disconnect,
+    /// not during in-flight world load (early <c>ClientSetTime</c> must survive until session end).
+    /// </summary>
+    public static void ResetServerClockForNewSession()
+    {
+        if (_instance != null)
+            _instance.ClearMobiusServerSyncState();
+
+        WorldClock bound = WorldClockPacketServices.Clock;
+        if (bound != null && bound != _instance)
+            bound.ClearMobiusServerSyncState();
+    }
+
+    void ClearMobiusServerSyncState()
+    {
+        _mobiusServerClock = false;
+        _loggedAwaitingServerTime = false;
+        _mobiusGameMinutesAnchor = 0;
+        _mobiusSyncUnscaledTime = 0f;
+        _mobiusRealSecondsPerGameMinute = 10f;
+        _holdAtHour = true;
+        _heldHour = 12f;
+        _startClock = false;
+    }
+
+    public static void NotifyWorldEnteredForGameTimeSync()
+    {
+        if (_instance != null)
+            _instance._loggedAwaitingServerTime = false;
+        WorldClockGameTimeAwait.BeginWorldGrace(Time.unscaledTime);
     }
 }
