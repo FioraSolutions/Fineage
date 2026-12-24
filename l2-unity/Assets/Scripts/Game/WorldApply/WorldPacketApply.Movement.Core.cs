@@ -7,8 +7,15 @@ public sealed partial class WorldPacketApply
     public void MoveTo(int objId, Vector3 destination, Vector3 current, CharMoveToLocationDto dto)
     {
         Entity entity = GetEntity(objId);
-        if (entity == null || string.Equals(entity.name, "Elpy"))
+        if (entity != null && string.Equals(entity.name, "Elpy"))
             return;
+
+        if (entity == null)
+        {
+            if (DeferUntilNpcSpawned(objId, a => a.MoveTo(objId, destination, current, dto)))
+                return;
+            return;
+        }
 
         // if (NpcCombatTrace.IsCombatNpc(entity))
             // NpcCombatTrace.Write(entity.IsDead() ? "MOVE_SKIP" : "MOVE", entity, null,
@@ -25,7 +32,11 @@ public sealed partial class WorldPacketApply
     {
         Entity entity = GetEntity(objId);
         if (entity == null)
+        {
+            if (DeferUntilNpcSpawned(objId, a => a.ApplyPositionCorrection(objId, position, heading)))
+                return;
             return;
+        }
 
         EntityWorldApply apply;
         if (TryResolve(entity, out apply))

@@ -63,6 +63,13 @@ public static partial class NetShortCutReceiver
         if (msg == null)
             return;
 
+        WorldPacketApply worldApply = WorldApplyPacketServices.WorldApply;
+        if (worldApply != null)
+        {
+            worldApply.ApplyChangeMoveType(msg);
+            return;
+        }
+
         World world = WorldApplyPacketServices.GameWorld ?? ControllerPacketServices.GameWorld;
         Entity entity = world != null ? world.GetEntityNoLockSync((int)msg.EntityValue) : null;
         if (entity == null)

@@ -10,8 +10,15 @@ public sealed partial class WorldPacketApply
             return;
 
         Entity entity = GetEntity(dto.ObjId);
+        if (entity == null)
+        {
+            if (DeferUntilNpcSpawned(dto.ObjId, a => a.StopMove(dto)))
+                return;
+            return;
+        }
+
         EntityWorldApply apply;
-        if (entity == null || !TryResolve(entity, out apply))
+        if (!TryResolve(entity, out apply))
             return;
 
         // if (NpcCombatTrace.IsCombatNpc(entity))

@@ -8,18 +8,21 @@ public sealed partial class WorldPacketApply
     {
         _spawnAttempts.Remove(objectId);
         _gameEvents?.Publish(new EntitySpawnedEvent(objectId));
+        ReplayPendingNpcPackets(objectId);
     }
 
     public void CancelNpcSpawnRetry(int objectId)
     {
         _npcAsyncRetryQueued.Remove(objectId);
         _spawnAttempts.Remove(objectId);
+        ClearPendingNpcPackets(objectId);
     }
 
     public void CancelAllNpcSpawnRetries()
     {
         _npcAsyncRetryQueued.Clear();
         _spawnAttempts.Clear();
+        ClearAllPendingNpcPackets();
     }
 
     public void ScheduleNpcSpawnRetry(NpcSpawnRequest request)
@@ -33,7 +36,10 @@ public sealed partial class WorldPacketApply
             ? request.Npcgrp?.Mesh
             : request.ResolvedMesh;
         if (!string.IsNullOrEmpty(mesh) && ResolveNpcModelStore()?.IsKnownMiss(mesh) == true)
+        {
+            ClearPendingNpcPackets(objectId);
             return;
+        }
 
         _spawnAttempts.TryGetValue(objectId, out int attempts);
         attempts++;
@@ -41,6 +47,7 @@ public sealed partial class WorldPacketApply
         {
             _spawnAttempts.Remove(objectId);
             StorageNpc.getInstance().RemoveNpc(objectId);
+            ClearPendingNpcPackets(objectId);
             return;
         }
 
@@ -50,12 +57,11 @@ public sealed partial class WorldPacketApply
             return;
 
         _npcAsyncRetryQueued.Add(objectId);
-        var npcInfo = new NpcInfoDto
-        {
-            Identity = request.Identity,
-            Status = request.Status,
-            Stats = request.Stats
-        };
+        NpcInfoDto npcInfo = NpcInfoDto.FromKnownlist(
+            request.Identity,
+            request.Status,
+            request.Stats,
+            request.Appearance);
         QueueWorldNextFrame(apply =>
         {
             if (!_npcAsyncRetryQueued.Remove(objectId))

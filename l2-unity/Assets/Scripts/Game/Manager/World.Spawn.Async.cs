@@ -150,7 +150,10 @@ public partial class World
                 ? request.Npcgrp?.Mesh
                 : request.ResolvedMesh;
             if (!string.IsNullOrEmpty(mesh) && _npcModelStore.IsKnownMiss(mesh))
+            {
+                _worldApply?.ClearPendingNpcPackets(request.Identity.Id);
                 return;
+            }
         }
 
         _worldApply?.ScheduleNpcSpawnRetry(request);

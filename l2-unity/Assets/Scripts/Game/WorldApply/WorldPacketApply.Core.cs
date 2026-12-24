@@ -43,6 +43,9 @@ public sealed partial class WorldPacketApply
         }
         if (entity == null)
         {
+            if (GameWorld.IsNpcSpawnPending(objectId))
+                ClearPendingNpcPackets(objectId);
+
             if (SpawnFrameBudget.IsCancelled(objectId))
                 return;
             if (!SpawnFrameBudget.TryConsumeSpawn())
@@ -50,7 +53,12 @@ public sealed partial class WorldPacketApply
                 QueueWorldNextFrame(apply => apply.UpdateNpc(npcInfo));
                 return;
             }
-            GameWorld.SpawnNpc(npcInfo.Identity, npcInfo.Status, npcInfo.Stats, out bool unresolvable);
+            GameWorld.SpawnNpc(
+                npcInfo.Identity,
+                npcInfo.Status,
+                npcInfo.Stats,
+                out bool unresolvable,
+                npcInfo.Appearance);
 
             // SpawnNpc bails silently when the npcgrp mesh cannot be resolved. Re-queueing such an
             // entry re-runs the same doomed attempt forever: the deferred action is put back on the
@@ -61,6 +69,7 @@ public sealed partial class WorldPacketApply
             {
                 StorageNpc.getInstance().RemoveNpc(objectId);
                 _spawnAttempts.Remove(objectId);
+                ClearPendingNpcPackets(objectId);
                 return;
             }
 
@@ -75,6 +84,7 @@ public sealed partial class WorldPacketApply
                 {
                     _spawnAttempts.Remove(objectId);
                     StorageNpc.getInstance().RemoveNpc(objectId);
+                    ClearPendingNpcPackets(objectId);
                     return;
                 }
 

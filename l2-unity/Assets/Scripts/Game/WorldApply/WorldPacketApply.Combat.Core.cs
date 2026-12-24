@@ -27,8 +27,15 @@ public sealed partial class WorldPacketApply
     {
         Entity entity = GetEntity(dto.ObjectId);
         // ReplayAttackTrace.Write("DIE_PACKET", entity, null, "objectId=" + dto.ObjectId);
+        if (entity == null)
+        {
+            if (DeferUntilNpcSpawned(dto.ObjectId, a => a.Die(dto)))
+                return;
+            return;
+        }
+
         EntityWorldApply apply;
-        if (entity == null || !TryResolve(entity, out apply))
+        if (!TryResolve(entity, out apply))
             return;
 
         // EntityActionCombatLog.LogIfWatch(entity,
@@ -56,8 +63,15 @@ public sealed partial class WorldPacketApply
         else
             EntityActionPendingDeath.CancelByObjectId(dto.ObjectId);
 
+        if (entity == null)
+        {
+            if (DeferUntilNpcSpawned(dto.ObjectId, a => a.Revive(dto)))
+                return;
+            return;
+        }
+
         EntityWorldApply apply;
-        if (entity == null || !TryResolve(entity, out apply))
+        if (!TryResolve(entity, out apply))
             return;
 
         apply.OnRevive(entity, dto);

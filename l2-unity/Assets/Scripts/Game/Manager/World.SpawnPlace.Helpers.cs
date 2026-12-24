@@ -13,17 +13,19 @@ public partial class World
         EntityIdentity identity,
         NpcStatusInterlude status,
         Stats stats,
-        out bool unresolvable)
+        out bool unresolvable,
+        Appearance appearance = null)
     {
         using (FineagePerfProfiling.Spawn.Auto())
-            SpawnNpcCore(identity, status, stats, out unresolvable);
+            SpawnNpcCore(identity, status, stats, out unresolvable, appearance);
     }
 
     void SpawnNpcCore(
         EntityIdentity identity,
         NpcStatusInterlude status,
         Stats stats,
-        out bool unresolvable)
+        out bool unresolvable,
+        Appearance appearance)
     {
         unresolvable = false;
         if (identity == null)
@@ -57,6 +59,7 @@ public partial class World
 
         request.Status = status;
         request.Stats = stats;
+        request.Appearance = appearance;
 
         if (request.Prefab != null)
         {
