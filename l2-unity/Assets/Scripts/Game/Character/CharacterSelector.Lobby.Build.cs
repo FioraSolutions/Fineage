@@ -47,8 +47,7 @@ public partial class CharacterSelector
                 yield return models.PreloadLobbyRosterAssetsAsync(
                     assetPlan,
                     _lobbyRosterBuild.Token,
-                    () => _lobbyRosterBuild.IsCurrent(buildGeneration),
-                    preferredRosterIndex: preferredIndex);
+                    () => _lobbyRosterBuild.IsCurrent(buildGeneration));
                 if (!_lobbyRosterBuild.IsCurrent(buildGeneration))
                     yield break;
             }

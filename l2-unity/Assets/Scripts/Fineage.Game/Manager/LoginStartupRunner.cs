@@ -129,14 +129,8 @@ public static class LoginStartupRunner
                 continue;
             }
 
-            if (current.Current != null)
-                yield return current.Current;
-
-            if (frame.Elapsed.TotalMilliseconds >= maxMillisecondsPerFrame)
-            {
-                yield return null;
-                frame.Restart();
-            }
+            yield return current.Current;
+            frame.Restart();
         }
     }
 

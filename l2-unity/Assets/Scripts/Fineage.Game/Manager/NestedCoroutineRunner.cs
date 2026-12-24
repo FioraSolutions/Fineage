@@ -6,7 +6,8 @@ using System.Collections.Generic;
 /// </summary>
 public static class NestedCoroutineRunner
 {
-    public static IEnumerator RunToEnd(IEnumerator root)
+    /// <summary>Unwraps nested coroutines for tests; yields every leaf value including null.</summary>
+    public static IEnumerator Flatten(IEnumerator root)
     {
         if (root == null)
             yield break;
@@ -16,9 +17,7 @@ public static class NestedCoroutineRunner
         while (stack.Count > 0)
         {
             IEnumerator current = stack.Peek();
-            bool hasNext;
-            hasNext = current.MoveNext();
-            if (!hasNext)
+            if (!current.MoveNext())
             {
                 stack.Pop();
                 continue;
@@ -30,8 +29,7 @@ public static class NestedCoroutineRunner
                 continue;
             }
 
-            if (current.Current != null)
-                yield return current.Current;
+            yield return current.Current;
         }
     }
 

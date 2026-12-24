@@ -11,10 +11,6 @@ public sealed class LobbyRosterAssetPlan
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public readonly HashSet<string> ArmorMaterialTextureKeys =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    public readonly HashSet<CharacterRaceAnimation> SpawnRaces =
-        new HashSet<CharacterRaceAnimation>();
-    public readonly List<LobbyRosterCharacterAppearance> Appearances =
-        new List<LobbyRosterCharacterAppearance>();
 }
 
 public readonly struct LobbyRosterArmorRequirement
@@ -27,26 +23,6 @@ public readonly struct LobbyRosterArmorRequirement
 
     public int ItemId { get; }
     public CharacterRaceAnimation Race { get; }
-}
-
-public readonly struct LobbyRosterCharacterAppearance
-{
-    public LobbyRosterCharacterAppearance(
-        CharacterRaceAnimation race,
-        int face,
-        int hairStyle,
-        int hairColor)
-    {
-        Race = race;
-        Face = face;
-        HairStyle = hairStyle;
-        HairColor = hairColor;
-    }
-
-    public CharacterRaceAnimation Race { get; }
-    public int Face { get; }
-    public int HairStyle { get; }
-    public int HairColor { get; }
 }
 
 public static class LobbyRosterEquipmentCollector
@@ -81,13 +57,6 @@ public static class LobbyRosterEquipmentCollector
 
             CharSelectInfoPackage info = CharacterSelector.ToSelectPackage(row);
             CharacterRaceAnimation race = info.CharacterRaceAnimation;
-            plan.SpawnRaces.Add(race);
-            plan.Appearances.Add(new LobbyRosterCharacterAppearance(
-                race,
-                info.Face,
-                info.HairStyle,
-                info.HairColor));
-
             CollectPaperdoll(plan, armorDedup, items, info, race, row);
             CollectWeaponsForRow(plan, items, info, row);
             CollectDefaultNakedForEmptySlots(plan, armorDedup, items, info, race);

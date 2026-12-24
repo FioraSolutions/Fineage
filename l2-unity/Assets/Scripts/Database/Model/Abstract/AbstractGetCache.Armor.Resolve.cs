@@ -37,15 +37,9 @@ public abstract partial class AbstractGetCache
         if (string.IsNullOrEmpty(model))
             return null;
 
+        ModelTable models = TablePacketServices.Models;
+        models?.EnsureArmorEntry(armor, raceId);
         if (_armors == null || !_armors.TryGetValue(model, out var l2Armor) || l2Armor?.baseModel == null)
-        {
-            ModelTable models = TablePacketServices.Models;
-            models?.EnsureArmorEntry(armor, raceId);
-            if (_armors == null || !_armors.TryGetValue(model, out l2Armor))
-                return null;
-        }
-
-        if (l2Armor.baseModel == null)
             return null;
 
         string textureName = GetValidTextureName(armor, raceId);
