@@ -50,7 +50,9 @@ public partial class TerrainConverter
             L2TerrainLayer uvl = slots[i];
             // Empty slot (Texture=None, no Texture, or not listed in the dump): skip cleanly and keep
             // the slot number reserved. Emptiness comes from the source reference, not from a null texture.
-            if (L2TerrainSourceSlotRule.Classify(mapToConvert, uvl) == L2TerrainSourceSlotRule.SlotKind.Empty) {
+            L2TerrainSourceSlotRule.SlotKind kind = L2TerrainSourceSlotRule.Classify(mapToConvert, slots, i);
+            if (kind == L2TerrainSourceSlotRule.SlotKind.Empty
+                || kind == L2TerrainSourceSlotRule.SlotKind.SkippedTrailingNoAlphaMap) {
                 continue;
             }
 
@@ -93,14 +95,16 @@ public partial class TerrainConverter
                     uvl.diffuseTextureRef, repeatErrors, out Vector4 repeat)) {
                 for (int e = 0; e < repeatErrors.Count; e++)
                     Debug.LogError(repeatErrors[e] + " on " + mapToConvert);
-                continue;
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + " layer slot " + i + ": "
+                    + string.Join("; ", repeatErrors) + ". The terrain material is not written.");
             }
             terrainMat.SetVector("_Layer_" + i + "_UV", repeat);
             terrainMat.SetVector("_Layer_" + i + "_Xform", new Vector4(uvl.textureRotation, uvl.textureMapAxis, uvl.useAlpha ? 1f : 0f, 0f));
         }
 
         // Slice i is official overlay layer i+1. Do not cap the count. Trailing
-        // overlays that have no AlphaMap (already LogError at parse) are omitted
+        // overlays that have no AlphaMap (warned and skipped as SkippedTrailingNoAlphaMap) are omitted
         // from the arrays and stay disabled. A hole before a later valid overlay
         // is filled with a 1x1 clear placeholder so later slices keep their
         // official index; those hole layers stay disabled and are not a substitute mask.
@@ -146,14 +150,46 @@ public partial class TerrainConverter
             layers = new Texture2D[0];
         }
 
-        // Build Texture2D array for textures. Must live on the base mat:
-        // TerrainBaseModulate2X declares _Layers so the reference serializes;
-        // L2TerrainLayerStack reads it when building overlay draw materials.
+        // Build both Texture2DArrays in memory BEFORE persisting either to disk so a failure
+        // in either array leaves existing committed _Layer.asset / _Alphamap.asset untouched.
+        Texture2DArray builtLayerArray = null;
+        string saveLayerPath = Path.Combine(saveFolder, mapToConvert + "_Layer.asset");
         if (layers.Length > 0) {
             texture2DArrayGenerator.sourceTextures = layers;
-            string saveLayerPath = Path.Combine(saveFolder, mapToConvert + "_Layer.asset");
-            Texture2DArray layerArray = texture2DArrayGenerator.GenerateTexture2DArray(saveLayerPath);
-            terrainMat.SetTexture("_Layers", layerArray);
+            builtLayerArray = texture2DArrayGenerator.BuildTexture2DArray(saveLayerPath);
+            if (builtLayerArray == null) {
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + ": failed to build _Layers Texture2DArray.");
+            }
+        }
+
+        // Official 1K splat masks are grayscale (R=G=B). Stored as R8 without mips so
+        // many official layers stay well under GitHub's 100MB file cap. Diffuse _Layers
+        // arrays stay RGBA32 and mipmapped.
+        Texture2DArray builtAlphamapArray = null;
+        string saveAlphamapPath = Path.Combine(saveFolder, mapToConvert + "_Alphamap.asset");
+        if (alphaMaps.Length > 0) {
+            bool prevMips = texture2DArrayGenerator.generateMipmaps;
+            TextureFormat prevFmt = texture2DArrayGenerator.format;
+            texture2DArrayGenerator.generateMipmaps = false;
+            texture2DArrayGenerator.format = TextureFormat.R8;
+            texture2DArrayGenerator.sourceTextures = alphaMaps;
+            try {
+                builtAlphamapArray = texture2DArrayGenerator.BuildTexture2DArray(saveAlphamapPath);
+            } finally {
+                texture2DArrayGenerator.generateMipmaps = prevMips;
+                texture2DArrayGenerator.format = prevFmt;
+            }
+            if (builtAlphamapArray == null) {
+                if (builtLayerArray != null) UnityEngine.Object.DestroyImmediate(builtLayerArray);
+                throw new InvalidOperationException(
+                    "[TerrainUv] " + mapToConvert + ": failed to build _Splatmaps Texture2DArray.");
+            }
+        }
+
+        if (builtLayerArray != null) {
+            Texture2DArrayGenerator.SaveTexture2DArray(builtLayerArray, saveLayerPath);
+            terrainMat.SetTexture("_Layers", builtLayerArray);
             if (terrainMat.GetTexture("_Layers") == null) {
                 Debug.LogError(
                     "[TerrainUv] " + mapToConvert
@@ -162,25 +198,11 @@ public partial class TerrainConverter
             }
         }
 
-        // Build Texture2D array for alphamaps.
-        // Official 1K splat masks are grayscale (R=G=B). Stored as R8 without mips so
-        // many official layers stay well under GitHub's 100MB file cap. Diffuse _Layers
-        // arrays stay RGBA32 and mipmapped.
-        if (alphaMaps.Length > 0) {
-            bool prevMips = texture2DArrayGenerator.generateMipmaps;
-            TextureFormat prevFmt = texture2DArrayGenerator.format;
-            texture2DArrayGenerator.generateMipmaps = false;
-            texture2DArrayGenerator.format = TextureFormat.R8;
-            texture2DArrayGenerator.sourceTextures = alphaMaps;
-            string saveAlphamapPath = Path.Combine(saveFolder, mapToConvert + "_Alphamap.asset");
-            Texture2DArray alphamaps = texture2DArrayGenerator.GenerateTexture2DArray(saveAlphamapPath);
-            texture2DArrayGenerator.generateMipmaps = prevMips;
-            texture2DArrayGenerator.format = prevFmt;
-            terrainMat.SetTexture("_Splatmaps", alphamaps);
-            if (alphamaps != null) {
-                maskWidth = alphamaps.width;
-                maskHeight = alphamaps.height;
-            }
+        if (builtAlphamapArray != null) {
+            Texture2DArrayGenerator.SaveTexture2DArray(builtAlphamapArray, saveAlphamapPath);
+            terrainMat.SetTexture("_Splatmaps", builtAlphamapArray);
+            maskWidth = builtAlphamapArray.width;
+            maskHeight = builtAlphamapArray.height;
         }
 
         // Write _Layer_N_Enabled from the rule above, once the arrays exist. Every toggle
@@ -232,7 +254,7 @@ public partial class TerrainConverter
         var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
         t.name = "InterludeMissingOverlayPlaceholder";
         t.SetPixels(new Color[w * h]);
-        t.Apply(false, true);
+        t.Apply(false, false);
         return t;
     }
 }

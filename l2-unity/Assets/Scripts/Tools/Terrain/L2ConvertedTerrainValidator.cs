@@ -12,7 +12,7 @@ using UnityEngine;
 public static class L2ConvertedTerrainValidator
 {
     /// <summary>Largest allowed |average(slice) - average(source AlphaMap)|, in 0..1.</summary>
-    public const float MaskAverageTolerance = 0.02f;
+    public const float MaskAverageTolerance = 0.01f;
 
     public static string ConvertedPrefabPath(string tileId) =>
         "Assets/Resources/Data/Maps/" + tileId + "/" + tileId + ".prefab";
@@ -108,6 +108,17 @@ public static class L2ConvertedTerrainValidator
                 continue;
             if (l.alphaMap == null)
             {
+                bool hasRealAfter = false;
+                for (int j = s + 1; j < slots.Length; j++)
+                {
+                    if (!L2TerrainSourceSlotRule.IsEmptyInSource(slots[j]))
+                    {
+                        hasRealAfter = true;
+                        break;
+                    }
+                }
+                if (L2TerrainSourceSlotRule.IsAlphaMapUnspecifiedInSource(l) && !hasRealAfter)
+                    continue;
                 res.errors.Add(tag + "source slot " + s + " names " + l.diffuseTextureRef + " but has no AlphaMap");
                 continue;
             }
