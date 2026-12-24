@@ -107,6 +107,9 @@ public interface IAnimationManager : IAnimationRoster
     /// </summary>
     bool IsTrackOwnedByRun(RunLease run);
 
+    /// <summary>True while the pawn's current skill run has not yet exited (still between or within phases).</summary>
+    bool HasLiveSkillRun(int objectId);
+
     public float[] GetOverrideClipsDurations(int objectId, string[] cycle);
     public float GetOverrideEventTimeByName(int objectId, string[] cycle , string eventName);
     void PlayOriginalAnimation(int objectId , string animationName);

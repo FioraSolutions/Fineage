@@ -22,7 +22,8 @@ public sealed partial class CastClipPlayable
             }
         }
 
-        if (_active && _finished && _heldSince >= 0f && Now - _heldSince > HandoffGraceSeconds)
+        if (_active && _finished && _heldSince >= 0f && Now - _heldSince > HandoffGraceSeconds
+            && (Animations == null || !Animations.HasLiveSkillRun(_objectId)))
         {
             _heldSince = -1f;
             Stop(LocomotionCrossFadeDefaults.RemoteStopDuration, CastClipExitReason.Completed);
@@ -118,7 +119,7 @@ public sealed partial class CastClipPlayable
 
         // Mid-chain overlay release when nothing preempts: the next cast-graph TryPlay* (continuous
         // handoff), ReleaseCastOverlayWhenLeavingCastGraph (animator combat or unplayable skip), or
-        // HandoffGraceSeconds above (#2739).
+        // HandoffGraceSeconds while the skill run is no longer live (#2739).
     }
 
     private void DispatchEvents(float clipTime)

@@ -667,9 +667,12 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
             "CastEndMissing_2739", second.StateIndex, second.Speed);
         plan = RebuildPlan(plan, phases);
 
-        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("SkillAnimation|CastEndMissing_2739"));
+        LogAssert.Expect(
+            LogType.Exception,
+            new System.Text.RegularExpressions.Regex("\\[SkillAnimation\\] override clip missing.*CastEndMissing_2739"));
         LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[SkillRun\\] run broken objectId=" + ObjectId));
 
+        _phaseFinishCount = 0;
         _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager, (_, __) => { });

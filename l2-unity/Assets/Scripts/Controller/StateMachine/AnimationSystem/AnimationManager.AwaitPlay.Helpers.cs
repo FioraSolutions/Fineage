@@ -112,4 +112,10 @@ public partial class AnimationManager
 
     /// <summary>See <see cref="IAnimationManager.IsTrackOwnedByRun"/>.</summary>
     public bool IsTrackOwnedByRun(RunLease run) => _tracks.IsTrackOwnedBy(run);
+
+    /// <inheritdoc cref="IAnimationManager.HasLiveSkillRun"/>
+    public bool HasLiveSkillRun(int objectId) =>
+        _tracks.TryGetHandle(objectId, out EntityHandle entity) &&
+        _tracks.TryGetRun(entity, out RunLease run) &&
+        run.IsLive;
 }
