@@ -41,10 +41,13 @@ public sealed class ClientPresentationLightingEditModeTests
 
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Castle);
         Assert.AreEqual(ClientPresentationLighting.Phase.Castle, ClientPresentationLighting.ActivePhase);
-        Assert.AreNotEqual(loginFogEnd, Shader.GetGlobalFloat("_L2FogEnd"), 0.05f);
+        Assert.That(
+            Mathf.Abs(loginFogEnd - Shader.GetGlobalFloat("_L2FogEnd")),
+            Is.GreaterThan(0.05f));
         Assert.AreEqual(AmbientMode.Flat, RenderSettings.ambientMode);
         Assert.AreEqual(AmbientMode.Flat, ClientPresentationLighting.LastCastleAmbientModeForTests);
         Assert.IsNull(RenderSettings.skybox);
+        Assert.IsTrue(LobbyAccountRenderSettings.IsApplied);
 
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login);
         Assert.Greater(Shader.GetGlobalFloat("_L2FogEnable"), 0.5f);
@@ -58,21 +61,62 @@ public sealed class ClientPresentationLightingEditModeTests
 
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login);
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Castle);
-        Assert.AreNotEqual(loginFogEnd, Shader.GetGlobalFloat("_L2FogEnd"), 0.05f);
+        Assert.That(
+            Mathf.Abs(loginFogEnd - Shader.GetGlobalFloat("_L2FogEnd")),
+            Is.GreaterThan(0.05f));
 
         ClientPresentationLighting.EnterWorld();
         Assert.AreEqual(ClientPresentationLighting.Phase.World, ClientPresentationLighting.ActivePhase);
         Assert.IsTrue(ClientPresentationLighting.IsWorldPhaseActive);
+        Assert.IsFalse(ClientPresentationLighting.SuppressFrontEndLightingCleanup);
     }
 
     [Test]
-    public void World_logout_suspend_then_Login_restores_login_fog()
+    public void World_phase_skips_L2LoginVista_restore_stomp()
     {
         ClientPresentationLighting.EnterWorld();
-        ClientPresentationLighting.SuspendWorldLightingDrivers();
-        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Login);
-        Assert.AreEqual(ClientPresentationLighting.Phase.Login, ClientPresentationLighting.ActivePhase);
-        Assert.Greater(Shader.GetGlobalFloat("_L2FogEnable"), 0.5f);
+        RenderSettings.ambientMode = AmbientMode.Flat;
+        L2LoginVista.Restore();
+        Assert.AreEqual(AmbientMode.Flat, RenderSettings.ambientMode);
+    }
+
+    [Test]
+    public void Failed_world_entry_return_reapplies_castle_phase()
+    {
+        ClientPresentationLighting.EnterWorld();
+        ClientPresentationLighting.ReturnToCastleAfterFailedWorldEntry();
+        Assert.AreEqual(ClientPresentationLighting.Phase.Castle, ClientPresentationLighting.ActivePhase);
+        Assert.IsTrue(LobbyAccountRenderSettings.IsApplied);
+        Assert.IsNull(RenderSettings.skybox);
+    }
+
+    [Test]
+    public void LoginLobbyPresentation_round_trip_restores_login_render_settings()
+    {
+        var loginGo = new GameObject("Login");
+        var loginCam = loginGo.AddComponent<Camera>();
+
+        LoginLobbyPresentation.EnterForestLogin(loginCam);
+        Assert.IsTrue(L2LoginVista.IsLobbyOutdoorSunEnabledForTests());
+
+        CaptureRenderSettings firstLogin = Capture();
+
+        LoginLobbyPresentation.EnterAccountLobby(loginCam);
+        Assert.IsFalse(L2LoginVista.IsLobbyOutdoorSunEnabledForTests());
+        Assert.IsTrue(LobbyAccountRenderSettings.IsApplied);
+
+        LoginLobbyPresentation.EnterForestLogin(loginCam);
+        CaptureRenderSettings secondLogin = Capture();
+        Assert.IsTrue(L2LoginVista.IsLobbyOutdoorSunEnabledForTests());
+
+        Assert.AreEqual(firstLogin.fog, secondLogin.fog);
+        Assert.AreEqual(firstLogin.ambientMode, secondLogin.ambientMode);
+        Assert.AreEqual(firstLogin.skybox, secondLogin.skybox);
+        Assert.That(
+            Mathf.Abs(firstLogin.ambientIntensity - secondLogin.ambientIntensity),
+            Is.LessThan(0.001f));
+
+        Object.DestroyImmediate(loginGo);
     }
 
     [Test]
@@ -83,4 +127,20 @@ public sealed class ClientPresentationLightingEditModeTests
     }
 
     static float MaxRgb(Color c) => Mathf.Max(Mathf.Max(c.r, c.g), c.b);
+
+    struct CaptureRenderSettings
+    {
+        public bool fog;
+        public AmbientMode ambientMode;
+        public float ambientIntensity;
+        public Material skybox;
+    }
+
+    static CaptureRenderSettings Capture() => new CaptureRenderSettings
+    {
+        fog = RenderSettings.fog,
+        ambientMode = RenderSettings.ambientMode,
+        ambientIntensity = RenderSettings.ambientIntensity,
+        skybox = RenderSettings.skybox,
+    };
 }

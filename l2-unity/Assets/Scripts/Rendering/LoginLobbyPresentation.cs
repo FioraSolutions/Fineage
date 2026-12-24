@@ -43,6 +43,7 @@ public static class LoginLobbyPresentation
 
     public static void EnterAccountLobby(Camera _)
     {
+        L2LoginVista.SetLobbyDirectionalSunEnabled(false);
         LoginForestPresenter.DismissVistaOnly();
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Castle);
         LoginForestMusic.Play();

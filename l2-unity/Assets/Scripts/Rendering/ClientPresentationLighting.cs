@@ -1,6 +1,6 @@
+using System;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Single owner for login / character-select / world lighting globals and
@@ -20,11 +20,24 @@ public static class ClientPresentationLighting
 
     public static bool IsWorldPhaseActive => ActivePhase == Phase.World;
 
+    /// <summary>Login and castle own front-end lighting; world driver ticks otherwise.</summary>
+    public static bool BlocksWorldLightingDriver =>
+        ActivePhase == Phase.Login || ActivePhase == Phase.Castle;
+
+    /// <summary>Skip lobby vista restore/teardown after world scene owns lighting.</summary>
+    public static bool SuppressFrontEndLightingCleanup => ActivePhase == Phase.World;
+
 #if UNITY_EDITOR
     public static AmbientMode LastCastleAmbientModeForTests { get; private set; }
     public static float LastLoginFogEnableForTests { get; private set; }
     public static float LastLoginEnvWorldHoursForTests { get; private set; }
 #endif
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetPhaseOnDomainReload()
+    {
+        ActivePhase = Phase.None;
+    }
 
     public static void Apply(Phase phase, Camera contextCamera = null)
     {
@@ -47,7 +60,6 @@ public static class ClientPresentationLighting
 
     public static void ApplyLogin(Camera loginCamera)
     {
-        SuspendWorldLightingDrivers();
         LobbyAccountRenderSettings.Release();
         L2EnvWorldLut.ClearDistanceFogOverride();
 
@@ -73,17 +85,9 @@ public static class ClientPresentationLighting
 
     public static void ApplyCastle()
     {
-        SuspendWorldLightingDrivers();
-        LobbyAccountRenderSettings.Release();
         L2EnvWorldLut.ClearDistanceFogOverride();
         L2LoginVista.SetLobbyDirectionalSunEnabled(false);
-
-        LobbyAccountEnvironmentProfile profile = LobbyAccountRenderSettings.LoadProfile();
-        if (profile == null)
-            return;
-
-        ApplyCastleRenderSettings(profile);
-        PushCastleShaderGlobals(profile);
+        LobbyAccountRenderSettings.Apply();
 
 #if UNITY_EDITOR
         LastCastleAmbientModeForTests = RenderSettings.ambientMode;
@@ -94,6 +98,9 @@ public static class ClientPresentationLighting
 
     public static void LeaveLoginAndCastle()
     {
+        if (ActivePhase == Phase.World)
+            return;
+
         LobbyAccountRenderSettings.Release();
         L2EnvWorldLut.ClearDistanceFogOverride();
         L2LoginVista.SetLobbyDirectionalSunEnabled(false);
@@ -103,9 +110,7 @@ public static class ClientPresentationLighting
 
     public static void EnterWorld()
     {
-        LeaveLoginAndCastle();
         ActivePhase = Phase.World;
-        L2EnvWorldLut.ClearDistanceFogOverride();
 
         DayNightCycle[] cycles = Object.FindObjectsByType<DayNightCycle>(
             FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -114,24 +119,24 @@ public static class ClientPresentationLighting
             DayNightCycle cycle = cycles[i];
             if (cycle == null)
                 continue;
-            cycle.enabled = true;
-            cycle.InvalidateLightingCache();
-            cycle.ApplyLightingImmediate();
+
+            try
+            {
+                cycle.InvalidateLightingCache();
+                cycle.ApplyLightingImmediate();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
     }
 
-    public static void SuspendWorldLightingDrivers()
+    /// <summary>World entry failed after <see cref="EnterWorld"/>; char select still live.</summary>
+    public static void ReturnToCastleAfterFailedWorldEntry()
     {
-        if (ActivePhase == Phase.World)
-            ActivePhase = Phase.None;
-
-        DayNightCycle[] cycles = Object.FindObjectsByType<DayNightCycle>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < cycles.Length; i++)
-        {
-            if (cycles[i] != null)
-                cycles[i].enabled = false;
-        }
+        ActivePhase = Phase.None;
+        ApplyCastle();
     }
 
     static void PushLoginForestShaderGlobals()
@@ -153,35 +158,6 @@ public static class ClientPresentationLighting
         L2ActorLightLut.PushGlobals(hours);
     }
 
-    static void PushCastleShaderGlobals(LobbyAccountEnvironmentProfile profile)
-    {
-        L2EnvWorldLut.EnsureLoaded();
-        L2ActorLightLut.EnsureLoaded();
-        L2DayNightLut.EnsureLoaded();
-        L2DayNightLut.Sample day = L2DayNightLut.SampleAt(profile.actorWorldHours);
-        L2EnvWorldLut.PushGlobals(profile.actorWorldHours, day.actorAmbient, day.sun);
-        L2ActorLightLut.PushGlobals(profile.actorWorldHours);
-        L2ActorPointLights.Push();
-    }
-
-    static void ApplyCastleRenderSettings(LobbyAccountEnvironmentProfile profile)
-    {
-        RenderSettings.fog = profile.fogEnabled;
-        RenderSettings.fogColor = profile.fogColor;
-        RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = profile.fogStartDistance;
-        RenderSettings.fogEndDistance = profile.fogEndDistance;
-
-        RenderSettings.skybox = null;
-        RenderSettings.reflectionIntensity = profile.reflectionIntensity;
-        RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientIntensity = profile.ambientIntensity;
-        RenderSettings.ambientLight = profile.ambientSky;
-        RenderSettings.ambientSkyColor = profile.ambientSky;
-        RenderSettings.ambientEquatorColor = profile.ambientEquator;
-        RenderSettings.ambientGroundColor = profile.ambientGround;
-    }
-
     static LoginForestLightingProfile LoadLoginForestLightingProfile()
     {
         var profile = Resources.Load<LoginForestLightingProfile>(LoginForestLightingProfile.DefaultResourcePath);
@@ -193,21 +169,5 @@ public static class ClientPresentationLighting
         }
 
         return profile != null ? profile : ScriptableObject.CreateInstance<LoginForestLightingProfile>();
-    }
-
-    /// <summary>Only mutate <see cref="RenderSettings"/> on the intended active scene.</summary>
-    public static void EnsureRenderSettingsScene(Scene expected)
-    {
-        if (!expected.IsValid() || !expected.isLoaded)
-            return;
-        Scene active = SceneManager.GetActiveScene();
-        if (active != expected)
-        {
-            Debug.LogError(
-                "[ClientPresentationLighting] active scene is "
-                + active.name
-                + " but lighting was meant for "
-                + expected.name);
-        }
     }
 }

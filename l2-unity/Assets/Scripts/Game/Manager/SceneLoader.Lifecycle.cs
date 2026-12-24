@@ -42,7 +42,6 @@ public partial class SceneLoader : MonoBehaviour
 
     public void LoadMenu()
     {
-        ClientPresentationLighting.SuspendWorldLightingDrivers();
         CancelActiveWorldLoad();
         AppFlow.EnterFrontEndLoading();
         StorageNpc.getInstance().ClearKnownlist();

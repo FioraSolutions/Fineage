@@ -24,6 +24,7 @@ public static partial class L2ActorPointLights
         Shader.SetGlobalVectorArray(PosId, GlobalPos);
         Shader.SetGlobalVectorArray(ColorId, GlobalColor);
         Shader.SetGlobalVectorArray(AttenId, GlobalAtten);
+        _nextRefresh = -1f;
     }
 
     static void PushCore()

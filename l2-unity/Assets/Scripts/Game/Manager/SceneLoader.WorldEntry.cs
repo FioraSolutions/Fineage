@@ -180,6 +180,8 @@ public partial class SceneLoader
         if (!AppFlow.IsWorldEntryAttemptCurrent(attempt))
             yield break;
 
+        ClientPresentationLighting.LeaveLoginAndCastle();
+
         Scene game = SceneManager.GetSceneByName(_gameScene);
         if (game.IsValid() && game.isLoaded)
             SceneManager.SetActiveScene(game);
@@ -243,6 +245,7 @@ public partial class SceneLoader
             SetSceneRootsActive(_lobbyScene, true);
             SetSceneRootsActive(_menuScene, true);
             WorldTransitionOverlay.Hide();
+            ClientPresentationLighting.ReturnToCastleAfterFailedWorldEntry();
             LoginPacketServices.CharSelect?.NotifyEnterWorldFailed(message);
             return;
         }
@@ -292,7 +295,6 @@ public partial class SceneLoader
 
     public void ForceReloadFrontEndSingle()
     {
-        ClientPresentationLighting.SuspendWorldLightingDrivers();
         CancelActiveWorldLoad();
         AppFlow.EnterFrontEndLoading();
         AppFlow.CancelActiveWorldEntry();

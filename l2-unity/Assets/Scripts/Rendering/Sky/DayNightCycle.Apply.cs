@@ -27,7 +27,7 @@ public partial class DayNightCycle
     {
         try
         {
-            if (!ClientPresentationLighting.IsWorldPhaseActive)
+            if (ClientPresentationLighting.BlocksWorldLightingDriver)
                 return;
 
             if (!EnsureTickDependencies())

@@ -24,6 +24,7 @@ public static class L2LoginVista
     static Material _savedSkybox;
     static bool _skyboxSaved;
     static Light _sun;
+    static Light _lobbyOutdoorDirectional;
     static Quaternion _savedSunRotation;
     static Color _savedSunColor;
     static float _savedSunIntensity;
@@ -137,9 +138,18 @@ public static class L2LoginVista
 
     public static void SetLobbyDirectionalSunEnabled(bool enabled)
     {
-        if (_sun != null)
-            _sun.enabled = enabled;
+        Light target = _lobbyOutdoorDirectional != null ? _lobbyOutdoorDirectional : _sun;
+        if (target != null)
+            target.enabled = enabled;
     }
+
+#if UNITY_EDITOR
+    public static bool IsLobbyOutdoorSunEnabledForTests()
+    {
+        Light target = _lobbyOutdoorDirectional != null ? _lobbyOutdoorDirectional : _sun;
+        return target != null && target.enabled;
+    }
+#endif
 
     /// <summary>
     /// Temp: world High-Elf WhiteRing + AtmosphericHeightFog are not Lobby.unr
@@ -271,6 +281,9 @@ public static class L2LoginVista
 
     public static void Restore()
     {
+        if (ClientPresentationLighting.SuppressFrontEndLightingCleanup)
+            return;
+
         if (_skyboxSaved)
         {
             RenderSettings.skybox = _savedSkybox;
@@ -294,7 +307,11 @@ public static class L2LoginVista
             _skyboxSaved = false;
         }
         if (_createdSun && _sun != null)
+        {
+            if (_lobbyOutdoorDirectional == _sun)
+                _lobbyOutdoorDirectional = null;
             Object.Destroy(_sun.gameObject);
+        }
         else if (_sun != null)
         {
             _sun.transform.rotation = _savedSunRotation;
@@ -404,6 +421,7 @@ public static class L2LoginVista
         }
 
         _sun = sun;
+        _lobbyOutdoorDirectional = sun;
         _savedSunRotation = sun.transform.rotation;
         _savedSunColor = sun.color;
         _savedSunIntensity = sun.intensity;

@@ -47,36 +47,34 @@ public static class LobbyAccountRenderSettings
 
     public static void Apply()
     {
+        LobbyAccountEnvironmentProfile profile = LoadProfile();
+        if (profile == null)
+            return;
+
         if (!_applied)
             Remember();
 
-        ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Castle);
-        _applied = true;
+        RenderSettings.fog = profile.fogEnabled;
+        RenderSettings.fogColor = profile.fogColor;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = profile.fogStartDistance;
+        RenderSettings.fogEndDistance = profile.fogEndDistance;
+
+        RenderSettings.skybox = null;
+        RenderSettings.reflectionIntensity = profile.reflectionIntensity;
+        RenderSettings.ambientMode = AmbientMode.Flat;
 #if UNITY_EDITOR
-        LobbyAccountEnvironmentProfile profile = LoadProfile();
-        if (profile != null)
-        {
-            LastAppliedAmbientModeForTests = AmbientMode.Flat;
-            LastAppliedAmbientIntensityForTests = profile.ambientIntensity;
-        }
+        LastAppliedAmbientModeForTests = AmbientMode.Flat;
+        LastAppliedAmbientIntensityForTests = profile.ambientIntensity;
 #endif
-    }
+        RenderSettings.ambientIntensity = profile.ambientIntensity;
+        RenderSettings.ambientLight = profile.ambientSky;
+        RenderSettings.ambientSkyColor = profile.ambientSky;
+        RenderSettings.ambientEquatorColor = profile.ambientEquator;
+        RenderSettings.ambientGroundColor = profile.ambientGround;
 
-    static void ApplySkyPresentation(LobbyAccountEnvironmentProfile profile, Material sky)
-    {
-        if (sky == null)
-            return;
-
-        if (sky.HasProperty("_Exposure"))
-            sky.SetFloat("_Exposure", profile.skyExposure);
-
-        L2DayNightLut.EnsureLoaded();
-        if (!L2DayNightLut.IsReady || !sky.HasProperty("_GradientColor1"))
-            return;
-
-        L2DayNightLut.Sample day = L2DayNightLut.SampleAt(profile.actorWorldHours);
-        Color displaySky = L2DayNightLut.ApplyPostSky(day.sky, profile.actorWorldHours);
-        sky.SetColor("_GradientColor1", displaySky);
+        PushLobbyActorLighting(profile);
+        _applied = true;
     }
 
     static void PushLobbyActorLighting(LobbyAccountEnvironmentProfile profile)
