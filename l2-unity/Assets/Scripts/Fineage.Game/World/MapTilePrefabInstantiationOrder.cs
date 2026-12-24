@@ -7,6 +7,7 @@ public static class MapTilePrefabInstantiationOrder
 {
     public const string DecoLayerSuffix = "_DecoLayer";
     public const string DecoArchiveSuffix = "_Deco";
+    public const string MovableStaticMeshArchiveSuffix = MapTileMovableStaticMeshBinding.ArchiveSuffix;
 
     public static IReadOnlyList<string> PrefabParts(string tile)
     {
@@ -24,6 +25,9 @@ public static class MapTilePrefabInstantiationOrder
 
     public static string DecoBytesResourcePath(string tile) =>
         "Data/Maps/" + tile + "/" + tile + DecoArchiveSuffix;
+
+    public static string MovableStaticMeshBytesResourcePath(string tile) =>
+        MapTileMovableStaticMeshBinding.ArchiveResourcePath(tile);
 
     public static bool IsTerrainPart(string tile, string part) => part == tile;
 

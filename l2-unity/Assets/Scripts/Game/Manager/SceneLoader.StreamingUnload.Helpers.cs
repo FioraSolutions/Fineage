@@ -80,6 +80,8 @@ public partial class SceneLoader
         {
             if (skipDecoPrefab)
                 MapTileDecoBytesBinding.EnsureInstancedDeco(tile, terrainRoot.transform, out _);
+            if (MapTileMovableStaticMeshBinding.HasArchive(tile))
+                MapTileMovableStaticMeshBinding.EnsureSpawned(tile, terrainRoot.transform, out _);
         }
         else if (skipDecoPrefab)
         {
@@ -199,6 +201,10 @@ public partial class SceneLoader
 
         if (skipDecoPrefab
             && MapTileDecoBytesBinding.EnsureInstancedDeco(tile, root.transform, decoArchive, out _))
+            placed++;
+
+        if (MapTileMovableStaticMeshBinding.HasArchive(tile)
+            && MapTileMovableStaticMeshBinding.EnsureSpawned(tile, root.transform, out _))
             placed++;
 
         for (int i = 0; i < parts.Count; i++)

@@ -53,6 +53,8 @@ from rebuild_terrain_layers import (  # noqa: E402
     fmt_vec,
     parse_layers,
 )
+from movable_static_mesh_bytes import build_archive, parse_records  # noqa: E402
+from patch_lobby_movable_t3d import patch as patch_lobby_movable_t3d  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 WORLD = REPO / "l2-unity/docs/interlude-ref/world"
@@ -392,9 +394,17 @@ def main() -> int:
 
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "TerrainInfo0.txt").write_text(info0_text, encoding="utf-8")
-    (args.out / f"{TILE}.t3d").write_text(t3d_text, encoding="utf-8")
+    t3d_out = args.out / f"{TILE}.t3d"
+    t3d_out.write_text(t3d_text, encoding="utf-8")
+    if patch_lobby_movable_t3d(t3d_out, args.dump) != 0:
+        return 1
     uniq = sorted(set(individuals))
     (args.out / "StaticMeshActorIndividuals.txt").write_text("\n".join(uniq) + "\n", encoding="utf-8")
+
+    movable_records = parse_records(doc, imps)
+    movable_bytes_path = MAPS / TILE / f"{TILE}_MovableStaticMesh.bytes"
+    movable_bytes_path.write_bytes(build_archive(movable_records))
+    print(f"Wrote {movable_bytes_path} ({len(movable_records)} MovableStaticMeshActor)")
 
     # --- verify referenced assets exist ---
     missing: list[str] = []
