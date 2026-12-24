@@ -29,6 +29,7 @@ public sealed partial class CastClipPlayable
             return false;
         }
 
+        bool continuousHandoff = ShouldUseContinuousOverlayHandoff();
         PreemptActivePlaybackIfNeeded();
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlaySpAtkCombat phase=" + phaseStateName);
@@ -56,9 +57,8 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetSpeed(ClampPlayableSpeed(_speed));
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
         int skillId = _castData.SkillId;
-        float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, phaseStateName);
-        ApplyMixerWeights(1f, 0f);
-        BeginMixerBlend(0f, 1f, entryBlend);
+        BeginCastOverlayEntry(skillId, phaseStateName, continuousHandoff);
+        _heldSince = -1f;
         _active = true;
 
         if (Animations != null)
@@ -83,6 +83,7 @@ public sealed partial class CastClipPlayable
             Animations, _objectId, "CastClip.TryPlaySpAtkCombat " + phaseStateName);
 
         _stateIndex = phase.StateIndex;
+        _finalPhase = ResolveIsFinalPlanPhase(_objectId, phase);
         // Outside a run ReadPhase above throws; a live run always has its plan, so the speed is the plan's (#2178).
         return phase.Speed;
     }

@@ -22,6 +22,15 @@ public sealed partial class CastClipPlayable
             }
         }
 
+        if (_active && _finished && _heldSince >= 0f && Now - _heldSince > HandoffGraceSeconds
+            && (Animations == null || !Animations.HasLiveSkillRun(_objectId)))
+        {
+            _heldSince = -1f;
+            Stop(LocomotionCrossFadeDefaults.RemoteStopDuration, CastClipExitReason.Completed);
+            if (_pendingDeactivate)
+                return;
+        }
+
         if (!_active || _finished)
         {
             return;
@@ -63,6 +72,7 @@ public sealed partial class CastClipPlayable
             return;
         }
 
+        bool finalPhase = _finalPhase;
         bool finishedShot = _finalShot;
         string finishedName = _finishName;
         _finished = true;
@@ -74,13 +84,11 @@ public sealed partial class CastClipPlayable
         MagicGaitTrace.EventId(_objectId, "CastClip.phaseDone",
             "finishName=" + finishedName +
             " finalShot=" + finishedShot +
+            " finalPhase=" + finalPhase +
             " norm=" + norm.ToString("F3") +
             " wallDone=" + wallDone);
 
         // Finish this phase's own state first: nothing below may depend on what the notification does.
-        // The notification resumes the runner synchronously, and that continuation can start the next
-        // phase on this object (overwriting _clipPlayable/_active/_spAtkCombat), so the notification
-        // is the last statement of this tick: the reorder alone is the fix, no token is needed.
         if (finishedShot)
         {
             SwitchToIdle();
@@ -92,29 +100,27 @@ public sealed partial class CastClipPlayable
 
         _spAtkCombat = false;
         int skillId = EntityActionSkill.RequireCastData(_objectId, "CastClip.phaseDone").SkillId;
-        float blendOut = LocomotionCrossFadeDefaults.RemoteStopDuration;
-        if (Animations != null)
-        {
-            string stance = Animations.ResolveSkillRunStanceState(_objectId);
-            IAnimationController controller = Animations.GetRegisteredController(_objectId);
-            if (!string.IsNullOrEmpty(stance) && controller != null)
-            {
-                blendOut = SkillRunBlend.ResolveStanceExitSeconds(skillId, stance, controller);
-                if (!(_finalShot && EntityActionSkill.IsLocalPlayer(_objectId)))
-                {
-                    _owner?.CrossFadeInFixedTime(stance, blendOut);
-                }
-            }
-        }
-
-        // Decouple semantic phase completion from visual blend-out: start blend-out first (visual only),
-        // then notify completion immediately as the last statement of this tick so the SkillRun completes
-        // on time instead of waiting for blend-out and tripping the watchdog. If the synchronous continuation
-        // starts a follow-up phase on this playable, PreemptActivePlaybackIfNeeded cancels this blend-out.
         IAnimationManager animations = Animations;
         PhaseToken completedToken = _phaseToken;
-        Stop(blendOut, CastClipExitReason.Completed);
+        // Remote stance crossfade is owned by CompleteSkillRunPresentation (#2291); local final shot uses SwitchToIdle.
+        bool crossfadeBase = finalPhase && EntityActionSkill.IsLocalPlayer(_objectId) && !finishedShot;
+
+        if (!finalPhase)
+            _heldSince = Now;
+        else
+            _heldSince = -1f;
+
+        if (finalPhase)
+        {
+            float blendOut = ResolveStanceExitBlendOut(skillId, crossfadeBase);
+            Stop(blendOut, CastClipExitReason.Completed);
+        }
+
         animations?.NotifyMagicPhaseFinished(completedToken, finishedName);
+
+        // Mid-chain overlay release when nothing preempts: the next cast-graph TryPlay* (continuous
+        // handoff), ReleaseCastOverlayWhenLeavingCastGraph (animator combat or unplayable skip), or
+        // HandoffGraceSeconds while the skill run is no longer live (#2739).
     }
 
     private void DispatchEvents(float clipTime)

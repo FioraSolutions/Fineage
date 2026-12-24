@@ -41,6 +41,33 @@ public sealed partial class CastClipPlayable
         _blendElapsed = 0f;
     }
 
+    /// <summary>
+    /// Mid-chain cast phases hand off on the overlay without dipping base-layer weight to zero (#2739).
+    /// The first phase still blends from idle using retail entry seconds.
+    /// </summary>
+    bool ShouldUseContinuousOverlayHandoff()
+    {
+        if (!_mixer.IsValid())
+            return false;
+
+        if (_mixerWeight1 > 0.5f)
+            return true;
+
+        return _blendDuration > 0f && _blendTo1 > 0.5f;
+    }
+
+    void BeginCastOverlayEntry(int skillId, string sequenceName, bool continuousHandoff)
+    {
+        float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, sequenceName);
+        if (continuousHandoff)
+            BeginMixerBlend(0f, 1f, 0f);
+        else
+        {
+            ApplyMixerWeights(1f, 0f);
+            BeginMixerBlend(0f, 1f, entryBlend);
+        }
+    }
+
     /// <summary>Advances an in-flight mixer blend. Returns true when a pending Stop finished blending.</summary>
     bool AdvanceMixerBlend(float deltaSeconds)
     {

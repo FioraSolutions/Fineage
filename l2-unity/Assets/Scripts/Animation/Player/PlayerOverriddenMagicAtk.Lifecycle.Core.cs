@@ -5,17 +5,31 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
     /// <summary>This state enter (generation + ordinal); its finish can complete only the phase this enter is bound to.</summary>
     PhaseToken _phaseToken;
 
-    override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+    void ResetPerEnterFields()
     {
-        // The same name the finish reports (parameterName).
-        _phaseToken = Animations != null ? Animations.RecordStateEnter(animator.GetInteger(AnimatorUtils.OBJECT_ID), parameterName) : default;
+        _phaseToken = default;
         _isSwitchIdle = false;
         _phaseFinished = false;
         _forcedShotTriggered = false;
         _stateEnterTime = Time.time;
         _lastExitDiagLogTime = -1f;
+        _castData = null;
+        _eventLogged = false;
+        _clipLengthAtEnter = 0f;
+        _eventTimeInClip = 0f;
+        _graphOwnedVisit = false;
+    }
 
+    override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+    {
         _objectId = animator.GetInteger(AnimatorUtils.OBJECT_ID);
+        ResetPerEnterFields();
+        _graphOwnedVisit = MagicCastMotionOwnership.CastGraphOwnsPhases(_objectId);
+        if (_graphOwnedVisit)
+            return;
+
+        // The same name the finish reports (parameterName).
+        _phaseToken = Animations != null ? Animations.RecordStateEnter(_objectId, parameterName) : default;
         _castData = EntityActionSkill.ResolveCastData(_objectId);
         // The speed of this state comes from the plan of the run that plays it (#2178); a late enter after the run ended is
         // RunPhaseSpeedLookup's one warning (the state keeps the neutral animator speed 1); an enter before the runner handed
@@ -37,7 +51,6 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
         }
 
         StopAnimationTrigger(animator, parameterName);
-        _eventLogged = false; // Сбрасываем флаг при входе в стейт
 
         // Debug.Log(
             // $"[MAGIC_ENTER] state={parameterName} idx={stateIndex} final={isFinalShotState} " +

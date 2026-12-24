@@ -34,6 +34,44 @@ public sealed partial class CastClipPlayable
         PlayerStatePacketServices.PlayerState.NotifyEvent(Event.WAIT_RETURN, NewIdleState.WaitReturnFromCombatSmb);
     }
 
+    float ResolveStanceExitBlendOut(int skillId, bool crossfadeBaseLayer)
+    {
+        float blendOut = LocomotionCrossFadeDefaults.RemoteStopDuration;
+        if (Animations == null)
+            return blendOut;
+
+        string stance = Animations.ResolveSkillRunStanceState(_objectId);
+        IAnimationController controller = Animations.GetRegisteredController(_objectId);
+        if (string.IsNullOrEmpty(stance) || controller == null)
+            return blendOut;
+
+        blendOut = SkillRunBlend.ResolveStanceExitSeconds(skillId, stance, controller);
+        if (crossfadeBaseLayer)
+            _owner?.CrossFadeInFixedTime(stance, blendOut);
+        return blendOut;
+    }
+
+    bool ResolveIsFinalPlanPhase(int objectId, SkillPlanPhase? knownPhase = null)
+    {
+        if (Animations == null)
+            return false;
+
+        SkillPlanPhase phase;
+        if (knownPhase.HasValue)
+        {
+            phase = knownPhase.Value;
+        }
+        else if (Animations.TryGetLivePhase(objectId, out phase) != RunPhaseSpeedStatus.Found)
+        {
+            return false;
+        }
+
+        if (Animations.TryGetLivePlanPhaseCount(objectId, out int count) != RunPhaseSpeedStatus.Found)
+            return false;
+
+        return phase.Index == count - 1;
+    }
+
     private static int StateIndex(string triggerName)
     {
         if (string.IsNullOrEmpty(triggerName))

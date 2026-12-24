@@ -94,6 +94,9 @@ public partial class AnimationManager
     public RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase) =>
         _tracks.TryGetLivePhase(objectId, out phase);
 
+    public RunPhaseSpeedStatus TryGetLivePlanPhaseCount(int objectId, out int phaseCount) =>
+        _tracks.TryGetLivePlanPhaseCount(objectId, out phaseCount);
+
     public RunPhaseSpeedStatus TryGetRunCursorPhase(int objectId, out SkillPlanPhase phase) =>
         _tracks.TryGetRunCursorPhase(objectId, out phase);
 
@@ -109,4 +112,10 @@ public partial class AnimationManager
 
     /// <summary>See <see cref="IAnimationManager.IsTrackOwnedByRun"/>.</summary>
     public bool IsTrackOwnedByRun(RunLease run) => _tracks.IsTrackOwnedBy(run);
+
+    /// <inheritdoc cref="IAnimationManager.HasLiveSkillRun"/>
+    public bool HasLiveSkillRun(int objectId) =>
+        _tracks.TryGetHandle(objectId, out EntityHandle entity) &&
+        _tracks.TryGetRun(entity, out RunLease run) &&
+        run.IsLive;
 }

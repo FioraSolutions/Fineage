@@ -45,6 +45,14 @@ public sealed partial class CastClipPlayable
 
     private const float PhaseDoneNormalizedTime = 1f;
 
+    /// <summary>
+    /// When a non-final phase finishes but nothing preempts the cast graph (async gap, broken TryPlay,
+    /// animator-only follow-up), blend the held overlay out (#2739).
+    /// </summary>
+    const float HandoffGraceSeconds = 0.25f;
+
+    float _heldSince = -1f;
+
     private BaseAnimationController _owner;
     private Animator _animator;
     private PlayableGraph _graph;
@@ -56,7 +64,10 @@ public sealed partial class CastClipPlayable
 
     private bool _active;
     private bool _finished;
+    /// <summary>MagicShot slot (<c>stateIndex == 2</c>): local <see cref="SwitchToIdle"/> owns base stance.</summary>
     private bool _finalShot;
+    /// <summary>Last phase of the current skill run plan (any playback kind).</summary>
+    private bool _finalPhase;
     private int _stateIndex;
     private int _objectId;
     private float _speed = 1f;
@@ -74,6 +85,9 @@ public sealed partial class CastClipPlayable
     public bool IsGraphAlive => _ready && _graph.IsValid() && _controllerPlayable.IsValid();
 
     public bool IsActive => _active;
+
+    /// <summary>Mixer input weight of the cast clip overlay (0 = base controller only, 1 = clip only).</summary>
+    internal float OverlayClipMixerWeight => _mixerWeight1;
 
     /// <summary>True while the playable is visually blending out to the base layer after a clip ended or stopped.</summary>
     public bool IsBlendingOut => _pendingDeactivate && _blendDuration > 0f;

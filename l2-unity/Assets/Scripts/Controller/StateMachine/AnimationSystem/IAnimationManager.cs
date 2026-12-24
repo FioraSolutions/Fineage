@@ -83,6 +83,9 @@ public interface IAnimationManager : IAnimationRoster
     /// </summary>
     RunPhaseSpeedStatus TryGetLivePhase(int objectId, out SkillPlanPhase phase);
 
+    /// <summary>Phase count of the pawn's live skill run plan (for final-phase blend-out on any plan length).</summary>
+    RunPhaseSpeedStatus TryGetLivePlanPhaseCount(int objectId, out int phaseCount);
+
     /// <summary>The plan phase at the live run's phase cursor, held between phases (#2178).</summary>
     RunPhaseSpeedStatus TryGetRunCursorPhase(int objectId, out SkillPlanPhase phase);
 
@@ -103,6 +106,9 @@ public interface IAnimationManager : IAnimationRoster
     /// run's exit asks this (and only this) before it resets the pawn's speed.
     /// </summary>
     bool IsTrackOwnedByRun(RunLease run);
+
+    /// <summary>True while the pawn's current skill run has not yet exited (still between or within phases).</summary>
+    bool HasLiveSkillRun(int objectId);
 
     public float[] GetOverrideClipsDurations(int objectId, string[] cycle);
     public float GetOverrideEventTimeByName(int objectId, string[] cycle , string eventName);

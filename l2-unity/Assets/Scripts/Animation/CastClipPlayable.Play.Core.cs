@@ -29,6 +29,7 @@ public sealed partial class CastClipPlayable
             return false;
         }
 
+        bool continuousHandoff = ShouldUseContinuousOverlayHandoff();
         PreemptActivePlaybackIfNeeded();
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlay phase=" + phaseTriggerName);
@@ -38,6 +39,7 @@ public sealed partial class CastClipPlayable
 
         _stateIndex = StateIndex(phaseTriggerName);
         _finalShot = _stateIndex == 2;
+        _finalPhase = ResolveIsFinalPlanPhase(_objectId);
         // The phase's own speed from the plan of the run that plays it (#2178); a phase outside a run throws (RunPhaseSpeedLookup).
         _speed = RunPhaseSpeedLookup.ReadPhase(Animations, _objectId, "CastClip.TryPlay " + phaseTriggerName).Speed;
         _clipLength = clip.length;
@@ -66,9 +68,8 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetSpeed(ClampPlayableSpeed(_speed));
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
         int skillId = _castData.SkillId;
-        float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, overrideAnimName);
-        ApplyMixerWeights(1f, 0f);
-        BeginMixerBlend(0f, 1f, entryBlend);
+        BeginCastOverlayEntry(skillId, overrideAnimName, continuousHandoff);
+        _heldSince = -1f;
         _active = true;
         float sinceCast = Time.time - _castData.StartTime;
         float wallPlay = _speed > 0.0001f ? _clipLength / _speed : 0f;
@@ -120,6 +121,7 @@ public sealed partial class CastClipPlayable
         _enterTime = Now;
         _lastSample = 0f;
         _finalShot = false;
+        _finalPhase = false;
         _events = null;
         _eventFired = null;
         _finished = false;

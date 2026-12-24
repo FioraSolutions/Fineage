@@ -32,6 +32,9 @@ public partial class BaseAnimationController
             return;
         }
 
+#if UNITY_INCLUDE_TESTS
+        EditModeCrossFadeInFixedTimeCount++;
+#endif
         int hash = Animator.StringToHash(stateName);
         DriveCrossFadeInFixedTime(stateName, hash, fixedDuration, layer, 0f);
         _lastAnimationVariableName = stateName;

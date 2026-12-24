@@ -6,6 +6,7 @@ public sealed partial class CastClipPlayable
 {
     public void Stop(float blendOutSeconds = 0f, CastClipExitReason reason = CastClipExitReason.Cancelled)
     {
+        _heldSince = -1f;
         LastExitReason = reason;
         MagicGaitTrace.EventId(_objectId, "CastClip.Stop",
             "finishName=" + _finishName + " finalShot=" + _finalShot + " reason=" + reason + " blendOut=" + blendOutSeconds.ToString("F3"));
