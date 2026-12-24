@@ -110,10 +110,11 @@ public partial class CharacterCreator
         rosterTiming?.MarkAfterSetActive();
         LobbyPresentation.ApplyLayer(pawnObject);
         EntitySpawnShared.EnsureEntityClickArea(pawnObject);
-        rosterTiming?.MarkBeforeLobbyAnim();
-        BindLobbyPawnPresentation(pawnObject, characterRace, rosterTiming);
         hiddenMarker?.RefreshHiddenVisuals();
         hiddenMarker?.EnterHiddenAnimationMode();
+        rosterTiming?.MarkBeforeLobbyAnim();
+        BindLobbyPawnPresentation(pawnObject, characterRace, rosterTiming);
+        hiddenMarker?.WarmHiddenAnimatorPose();
         hiddenMarker?.SetPickInteractionEnabled(false);
         rosterTiming?.MarkAfterPlace();
     }

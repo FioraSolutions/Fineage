@@ -60,6 +60,7 @@ public sealed partial class AppLifetimeScope : LifetimeScope
             NetworkingPacketServices.Bind(session: netSession);
             IGameManager manager = container.Resolve<IGameManager>();
             GameManager gameManager = container.Resolve<GameManager>();
+            LobbyRosterLoginStartupBridge.AttachTo(gameManager.gameObject);
             LoginClient login = container.Resolve<LoginClient>();
             EventProcessor events = container.Resolve<EventProcessor>();
             _boundTransport = transport;

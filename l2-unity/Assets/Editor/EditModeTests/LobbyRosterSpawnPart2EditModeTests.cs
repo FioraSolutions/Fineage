@@ -49,6 +49,28 @@ public sealed class LobbyRosterSpawnPart2EditModeTests
     }
 
     [Test]
+    public void Hidden_marker_evaluates_animator_before_reveal_enables_renderers()
+    {
+        var pawn = new GameObject("pawn");
+        var child = new GameObject("mesh");
+        child.transform.SetParent(pawn.transform, false);
+        child.AddComponent<Animator>();
+        child.AddComponent<MeshRenderer>().forceRenderingOff = true;
+
+        var marker = LobbyRosterHiddenPawnMarker.Attach(pawn, interactionEnabled: false);
+        marker.EnterHiddenAnimationMode();
+
+        Animator animator = child.GetComponent<Animator>();
+        Assert.AreEqual(AnimatorCullingMode.AlwaysAnimate, animator.cullingMode);
+
+        marker.Reveal();
+        Assert.IsFalse(child.GetComponent<MeshRenderer>().forceRenderingOff);
+        Assert.IsNull(pawn.GetComponent<LobbyRosterHiddenPawnMarker>());
+
+        Object.DestroyImmediate(pawn);
+    }
+
+    [Test]
     public void Hidden_marker_covers_renderers_added_after_refresh()
     {
         var pawn = new GameObject("pawn");

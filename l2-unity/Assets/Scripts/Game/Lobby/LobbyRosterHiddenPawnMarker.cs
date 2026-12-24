@@ -61,14 +61,21 @@ public sealed class LobbyRosterHiddenPawnMarker : MonoBehaviour
         }
     }
 
-    public void PrepareRevealPose()
+    public void WarmHiddenAnimatorPose() => EvaluateAnimatorPoseForReveal();
+
+    public void PrepareRevealPose() => EvaluateAnimatorPoseForReveal();
+
+    void EvaluateAnimatorPoseForReveal()
     {
         Animator[] animators = GetComponentsInChildren<Animator>(true);
         for (int i = 0; i < animators.Length; i++)
         {
             Animator animator = animators[i];
-            if (animator == null)
+            if (animator == null || !animator.isActiveAndEnabled)
                 continue;
+            if (!_savedCulling.ContainsKey(animator))
+                _savedCulling[animator] = animator.cullingMode;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.Update(0f);
         }
     }
