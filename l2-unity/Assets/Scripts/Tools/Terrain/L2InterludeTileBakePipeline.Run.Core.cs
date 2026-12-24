@@ -16,7 +16,7 @@ public static partial class L2InterludeTileBakePipeline
 
         if (runGlobalMaterialsOnce && (steps & L2InterludeBakeStep.GenerateMaterials) != 0)
         {
-            L2MaterialBuilder.RunSetupMaterials();
+            RunGlobalGenerateMaterials();
         }
 
         foreach (string tileId in tileIds)

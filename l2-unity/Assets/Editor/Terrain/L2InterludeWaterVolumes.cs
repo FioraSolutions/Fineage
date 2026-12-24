@@ -206,11 +206,20 @@ public static class L2InterludeWaterVolumes
 
     static string FindDump(string tile)
     {
-        string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-        string gz = Path.Combine(root, DumpRel, tile + ".unr.json.gz");
-        if (File.Exists(gz)) return gz;
-        string json = Path.Combine(root, DumpRel, tile + ".unr.json");
-        return File.Exists(json) ? json : null;
+        string repoRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+        try
+        {
+            return L2InterludeWorldTileCatalog.Resolve(tile, repoRoot).DumpPath;
+        }
+        catch (Exception)
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string gz = Path.Combine(root, DumpRel, tile + ".unr.json.gz");
+            if (File.Exists(gz))
+                return gz;
+            string json = Path.Combine(root, DumpRel, tile + ".unr.json");
+            return File.Exists(json) ? json : null;
+        }
     }
 
     static JObject LoadDump(string path)

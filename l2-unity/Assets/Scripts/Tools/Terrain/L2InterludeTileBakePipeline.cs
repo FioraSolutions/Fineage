@@ -21,6 +21,14 @@ public enum L2InterludeBakeStep
     ConvertTerrainToMesh = 1 << 8,
     GenerateDecoLayerMesh = 1 << 9,
     BuildCameras = 1 << 10,
+    /// <summary>Shnok 0.1 material bind + water/translucent fix (per tile scope).</summary>
+    BindStaticMeshMaterials = 1 << 12,
+    /// <summary><see cref="L2InterludeStaticMeshColliders"/> on StaticMeshes.prefab.</summary>
+    StaticMeshColliders = 1 << 13,
+    /// <summary><see cref="L2InterludeWaterVolumes"/> child on StaticMeshes.prefab.</summary>
+    WaterVolumes = 1 << 14,
+    /// <summary>Verify streamable tile prefab via <see cref="L2InterludeTileSceneCli"/>.</summary>
+    BuildTileScene = 1 << 15,
 
     PerTileUnityPipeline =
         ImportBrushTextures |
@@ -56,5 +64,21 @@ public static partial class L2InterludeTileBakePipeline
         L2InterludeBakeStep.ConvertTerrainToMesh |
         L2InterludeBakeStep.GenerateDecoLayerMesh;
 
+    /// <summary>
+    /// Unified tile bake CLI default: <see cref="DefaultSteps"/> plus post-bind, colliders, water, and tile prefab verify.
+    /// Does not include global <see cref="GenerateMaterials"/>, optional sky, or cameras.
+    /// </summary>
+    public static L2InterludeBakeStep FullPerTileCliSteps =>
+        DefaultSteps |
+        L2InterludeBakeStep.BindStaticMeshMaterials |
+        L2InterludeBakeStep.StaticMeshColliders |
+        L2InterludeBakeStep.WaterVolumes |
+        L2InterludeBakeStep.BuildTileScene;
+
+    /// <summary>Global Shnok/2 material rebuild (game-wide; not part of <see cref="FullPerTileCliSteps"/>).</summary>
+    public static void RunGlobalGenerateMaterials()
+    {
+        L2MaterialBuilder.RunSetupMaterials();
+    }
 }
 #endif

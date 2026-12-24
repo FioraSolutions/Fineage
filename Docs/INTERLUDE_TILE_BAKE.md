@@ -59,6 +59,8 @@ Debug-only entries (`Shnok/[Debug]…`) are not part of the production bake.
 | Configure client + UModel paths, allow/deny lists, run queued steps | **Shnok/0. [Interlude] Batch tile bake (#476)…** |
 | Regenerate progress manifest | **Shnok/0.1. [Interlude] Refresh tile manifest** |
 
+**Unified CLI (PR 1):** `L2TileBakeCli.Run` — `-executeMethod L2TileBakeCli.Run --tile XX_YY` with optional `--steps StepName,…` (omit steps for full per-tile pipeline without global `GenerateMaterials`). Legacy `L2InterludeTileBatchCli` / `L2InterludeTileBake2630Cli` remain until PR 3.
+
 The batch window runs the same Phase B steps programmatically for every `maps/XX_YY.unr` discovered under the configured client root (or repo tiles if client path is unset), filtered by allow/deny lists.
 
 Implementation: `L2InterludeTileBakePipeline`, `L2InterludeClientSettings`, `L2InterludeTileManifest`.
