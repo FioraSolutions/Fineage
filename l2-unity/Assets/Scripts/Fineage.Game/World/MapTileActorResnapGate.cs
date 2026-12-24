@@ -14,11 +14,21 @@ public enum MapTileActorResnapOutcome
 /// </summary>
 public readonly struct MapTileActorResnapContext
 {
-    public bool CallerTilePresent { get; init; }
-    /// <summary>True when colliders come from a prior <see cref="SceneLoader"/> prefab-tile root.</summary>
-    public bool PrefabTileRootRegistered { get; init; }
+    public MapTileActorResnapContext(
+        bool callerTilePresent,
+        bool prefabTileRootRegistered,
+        bool loadedAsUnitySceneTile)
+    {
+        CallerTilePresent = callerTilePresent;
+        PrefabTileRootRegistered = prefabTileRootRegistered;
+        LoadedAsUnitySceneTile = loadedAsUnitySceneTile;
+    }
+
+    public bool CallerTilePresent { get; }
+    /// <summary>True when colliders come from a prior SceneLoader prefab-tile root.</summary>
+    public bool PrefabTileRootRegistered { get; }
     /// <summary>True when the tile was additive-loaded as a Unity scene (no prefab instantiate pass).</summary>
-    public bool LoadedAsUnitySceneTile { get; init; }
+    public bool LoadedAsUnitySceneTile { get; }
 }
 
 public static class MapTileActorResnapGate

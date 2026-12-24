@@ -40,12 +40,10 @@ public partial class SceneLoader
     IEnumerator ResnapActorsAfterTile(string tile)
     {
         MapTilePrefabTileLoadState loadState = _tileLoads.GetState(tile);
-        var resnapContext = new MapTileActorResnapContext
-        {
-            CallerTilePresent = true,
-            PrefabTileRootRegistered = _prefabTiles.ContainsKey(tile),
-            LoadedAsUnitySceneTile = _lastLoadedTileWasUnityScene
-        };
+        var resnapContext = new MapTileActorResnapContext(
+            callerTilePresent: true,
+            prefabTileRootRegistered: _prefabTiles.ContainsKey(tile),
+            loadedAsUnitySceneTile: _lastLoadedTileWasUnityScene);
         _lastTileResnapOutcome = MapTileActorResnapGate.Evaluate(loadState, resnapContext);
         if (_lastTileResnapOutcome != MapTileActorResnapOutcome.Completed)
         {

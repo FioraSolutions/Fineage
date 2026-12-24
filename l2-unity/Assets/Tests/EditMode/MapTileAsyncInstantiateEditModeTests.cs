@@ -28,12 +28,10 @@ public sealed class MapTileAsyncInstantiateEditModeTests
     public void Idle_scene_loaded_tile_allows_resnap_when_caller_tile_present()
     {
         var state = new MapTilePrefabTileLoadState();
-        var context = new MapTileActorResnapContext
-        {
-            CallerTilePresent = true,
-            PrefabTileRootRegistered = false,
-            LoadedAsUnitySceneTile = true
-        };
+        var context = new MapTileActorResnapContext(
+            callerTilePresent: true,
+            prefabTileRootRegistered: false,
+            loadedAsUnitySceneTile: true);
         Assert.AreEqual(MapTileActorResnapOutcome.Completed, MapTileActorResnapGate.Evaluate(state, context));
     }
 
@@ -42,12 +40,10 @@ public sealed class MapTileAsyncInstantiateEditModeTests
     {
         var state = new MapTilePrefabTileLoadState();
         state.MarkReadyWithoutInstantiatePass();
-        var context = new MapTileActorResnapContext
-        {
-            CallerTilePresent = true,
-            PrefabTileRootRegistered = true,
-            LoadedAsUnitySceneTile = false
-        };
+        var context = new MapTileActorResnapContext(
+            callerTilePresent: true,
+            prefabTileRootRegistered: true,
+            loadedAsUnitySceneTile: false);
         Assert.AreEqual(MapTileActorResnapOutcome.Completed, MapTileActorResnapGate.Evaluate(state, context));
     }
 
@@ -55,12 +51,10 @@ public sealed class MapTileAsyncInstantiateEditModeTests
     public void Idle_without_prefab_or_scene_context_stays_blocked()
     {
         var state = new MapTilePrefabTileLoadState();
-        var context = new MapTileActorResnapContext
-        {
-            CallerTilePresent = true,
-            PrefabTileRootRegistered = false,
-            LoadedAsUnitySceneTile = false
-        };
+        var context = new MapTileActorResnapContext(
+            callerTilePresent: true,
+            prefabTileRootRegistered: false,
+            loadedAsUnitySceneTile: false);
         Assert.AreEqual(MapTileActorResnapOutcome.BlockedNotReady, MapTileActorResnapGate.Evaluate(state, context));
     }
 
