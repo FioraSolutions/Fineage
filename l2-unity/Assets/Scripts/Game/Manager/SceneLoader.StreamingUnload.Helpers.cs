@@ -22,8 +22,6 @@ public partial class SceneLoader
         }
     }
 
-    static readonly HashSet<int> BoundTileScenes = new HashSet<int>();
-
     /// <summary>
     /// Binds the baked prefab roots of an additive tile scene (l2_lobby) through
     /// <see cref="BindMapTilePart"/>. A missing StaticMeshes root is an error.
@@ -35,10 +33,11 @@ public partial class SceneLoader
             FineageLog.Error(FineageLogCategory.World, "[TileBind] scene " + tile + " is not loaded");
             return;
         }
-        // Re-entry (Re-Login) finds the scene already loaded and bound; binding again
-        // would re-read the swayed pose as the placed pose.
-        if (!BoundTileScenes.Add(scene.handle))
+        // Re-entry with the scene still loaded: binding again would re-read swayed poses as placed.
+        if (!MapTileBoundSceneRegistry.TryClaimSceneBind(scene))
             return;
+
+        bool skipDecoPrefab = MapTileDecoBytesBinding.HasArchive(tile);
 
         // Same part names as InstantiateMapTilePrefabsCoreAsync; the scene keeps the
         // baked prefab names without the tile prefix.
@@ -47,14 +46,33 @@ public partial class SceneLoader
             tile, tile + "_DecoLayer", "DecoLayer", "StaticMeshes", "Brushes", tile + "_AmbientSounds", "AmbientSounds"
         };
         bool staticMeshes = false;
+        GameObject terrainRoot = null;
         GameObject[] roots = scene.GetRootGameObjects();
         for (int i = 0; i < roots.Length; i++)
         {
             GameObject root = roots[i];
             if (!parts.Contains(root.name))
                 continue;
+            if (root.name == tile)
+                terrainRoot = root;
+            if (skipDecoPrefab && (root.name == "DecoLayer"
+                || MapTilePrefabInstantiationOrder.IsDecoLayerPart(tile, root.name)))
+                continue;
             staticMeshes |= root.name == "StaticMeshes";
             BindMapTilePart(tile, root.name, root);
+        }
+
+        if (terrainRoot != null)
+        {
+            MapTileTerrainSheetPlacement.ApplyTerrainCorner(tile, terrainRoot.transform);
+            if (skipDecoPrefab)
+                MapTileDecoBytesBinding.EnsureInstancedDeco(tile, terrainRoot.transform, out _);
+        }
+        else if (skipDecoPrefab)
+        {
+            FineageLog.Error(
+                FineageLogCategory.World,
+                "[TileBind] scene " + tile + " has " + tile + "_Deco.bytes but no terrain root '" + tile + "'");
         }
 
         if (!staticMeshes)
@@ -166,22 +184,9 @@ public partial class SceneLoader
         BindMapTilePart(tile, tile, terrainGo);
         placed++;
 
-        if (skipDecoPrefab)
-        {
-            var decoGo = new GameObject(tile + MapTilePrefabInstantiationOrder.DecoArchiveSuffix);
-            decoGo.transform.SetParent(root.transform, false);
-            int decoLayer = LayerMask.NameToLayer("Deco");
-            if (decoLayer < 0)
-            {
-                FineageLog.Error(
-                    FineageLogCategory.World,
-                    "[Interlude deco] " + tile + ": physics layer 'Deco' is missing");
-                decoLayer = 0;
-            }
-            decoGo.layer = decoLayer;
-            decoGo.AddComponent<L2DecoInstancedRenderer>().SetArchive(decoArchive);
+        if (skipDecoPrefab
+            && MapTileDecoBytesBinding.EnsureInstancedDeco(tile, root.transform, decoArchive, out _))
             placed++;
-        }
 
         for (int i = 0; i < parts.Count; i++)
         {
