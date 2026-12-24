@@ -90,16 +90,8 @@ public static class LobbyRosterEquipmentCollector
         CharacterRaceAnimation race,
         ItemSlot slot)
     {
-        foreach (Armor armor in CharacterDefaultEquipment.GetDefaultArmorByItemSlot(slot))
-        {
-            if (armor == null)
-                continue;
-            var key = (armor.Id, race);
-            if (!armorDedup.Add(key))
-                continue;
-            plan.Armors.Add(new LobbyRosterArmorRequirement(armor.Id, race));
-            CollectArmorMaterialKeys(plan, armor, race);
-        }
+        foreach (int itemId in CharacterDefaultEquipment.GetDefaultItemsByItemSlot(slot))
+            TryAddArmor(plan, armorDedup, items, itemId, race);
     }
 
     static void CollectPaperdoll(

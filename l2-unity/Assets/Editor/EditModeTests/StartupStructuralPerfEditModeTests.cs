@@ -34,12 +34,15 @@ public sealed class StartupStructuralPerfEditModeTests
     [Test]
     public void LobbyRoster_collector_includes_default_naked_armor_and_weapons()
     {
+        var itemNames = new ItemNameTable();
+        itemNames.Initialize();
         var armorGrps = new ArmorgrpTable();
         armorGrps.Initialize();
         var weaponGrps = new WeapongrpTable();
         weaponGrps.Initialize();
         var items = new ItemTable();
         items.Initialize();
+        items.CacheItems();
 
         var roster = new List<LobbyCharacter>
         {

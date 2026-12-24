@@ -5,6 +5,7 @@ public sealed class EntitySpawnResolveEditModeTests
 {
     ModelTable _models;
     ModelTable _savedBinding;
+    NpcgrpTable _npcGrps;
     NpcModelStore _store;
 
     [SetUp]
@@ -13,9 +14,11 @@ public sealed class EntitySpawnResolveEditModeTests
         _models = new ModelTable();
         _savedBinding = TablePacketServices.Models;
         TablePacketServices.Bind(models: _models);
-        NpcDecoEffectsTable deco = TablePacketServices.NpcDecoEffects;
+        var deco = new NpcDecoEffectsTable();
         deco.Initialize();
-        TablePacketServices.NpcGrps.Initialize(deco);
+        _npcGrps = new NpcgrpTable();
+        _npcGrps.Initialize(deco);
+        TablePacketServices.Bind(npcDecoEffects: deco, npcGrps: _npcGrps);
         _models.BuildNpcMaterialCatalog();
         _store = new NpcModelStore(_models);
     }
@@ -37,7 +40,7 @@ public sealed class EntitySpawnResolveEditModeTests
         var identity = new EntityIdentity { Id = 42, NpcId = 20001 };
         bool ok = EntitySpawnShared.TryResolveNpc(
             identity,
-            TablePacketServices.NpcGrps,
+            _npcGrps,
             TablePacketServices.NpcNames,
             _models,
             _store,
