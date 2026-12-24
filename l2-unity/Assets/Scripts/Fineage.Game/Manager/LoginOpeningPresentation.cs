@@ -90,6 +90,9 @@ public static class LoginOpeningPresentation
 
     public static IEnumerator WaitUntilOpeningPresentationComplete()
     {
+        if (IsOpeningPresentationComplete)
+            yield break;
+
         float deadline = Time.realtimeSinceStartup + SafetyCompleteTimeoutSeconds;
         while (!IsOpeningPresentationComplete)
         {
