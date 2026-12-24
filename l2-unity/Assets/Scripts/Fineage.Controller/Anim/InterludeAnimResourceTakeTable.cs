@@ -14,6 +14,12 @@ public static class InterludeAnimResourceTakeTable
     static readonly Dictionary<string, string> ByMeshSequence =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+    static readonly Dictionary<string, string> ByMeshResourcesTake =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    static readonly Dictionary<string, string> CanonicalSequence =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
     static bool _loaded;
 
     public static void EnsureLoaded()
@@ -22,6 +28,8 @@ public static class InterludeAnimResourceTakeTable
             return;
         _loaded = true;
         ByMeshSequence.Clear();
+        ByMeshResourcesTake.Clear();
+        CanonicalSequence.Clear();
 
         string path = Path.Combine(Application.streamingAssetsPath, RelativePath);
         if (!File.Exists(path))
@@ -42,6 +50,8 @@ public static class InterludeAnimResourceTakeTable
             if (mesh.Length == 0 || animTween.Length == 0 || resourcesTake.Length == 0)
                 continue;
             ByMeshSequence[mesh + "\0" + animTween] = resourcesTake;
+            ByMeshResourcesTake[mesh + "\0" + resourcesTake] = animTween;
+            CanonicalSequence[mesh + "\0" + animTween] = animTween;
         }
     }
 
@@ -58,6 +68,28 @@ public static class InterludeAnimResourceTakeTable
         if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(animTweenSequence))
             return false;
         return ByMeshSequence.TryGetValue(meshAnim + "\0" + animTweenSequence, out resourcesTake);
+    }
+
+    /// <summary>
+    /// True when <paramref name="meshAnim"/> owns an official AnimTween sequence matching
+    /// <paramref name="clipSequenceHint"/> (AnimTween id or shipped Resources take suffix), case-insensitive.
+    /// </summary>
+    public static bool TryResolveOfficialAnimTweenSequence(
+        string meshAnim,
+        string clipSequenceHint,
+        out string canonicalAnimTween)
+    {
+        canonicalAnimTween = null;
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(clipSequenceHint))
+            return false;
+
+        if (CanonicalSequence.TryGetValue(meshAnim + "\0" + clipSequenceHint, out canonicalAnimTween))
+            return true;
+
+        return ByMeshResourcesTake.TryGetValue(
+            meshAnim + "\0" + clipSequenceHint,
+            out canonicalAnimTween);
     }
 
     public static string ResourcesTakeName(string meshAnim, string animTweenSequence)

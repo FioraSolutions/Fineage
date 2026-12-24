@@ -58,7 +58,10 @@ public partial class CharacterCreator : MonoBehaviour
         LobbyPresentation.Host(_pawnContainer);
     }
 
-    void BindLobbyPawnPresentation(GameObject pawnObject)
+    void BindLobbyPawnPresentation(GameObject pawnObject) =>
+        BindLobbyPawnPresentation(pawnObject, null);
+
+    void BindLobbyPawnPresentation(GameObject pawnObject, LobbyRosterSlotTiming rosterTiming)
     {
         UserGear gear = pawnObject.GetComponent<UserGear>();
         BaseAnimationController animController = pawnObject.GetComponent<BaseAnimationController>();
@@ -90,6 +93,8 @@ public partial class CharacterCreator : MonoBehaviour
 
             Animations.PlayAnimation(selectable.AnimationObjectId, AnimationNames.WAIT.ToString(), false);
         }
+
+        rosterTiming?.MarkAfterAnim();
         L2ActorPointLights.TryRegisterActorRoot(pawnObject.transform);
     }
 

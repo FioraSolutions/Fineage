@@ -223,6 +223,7 @@ public partial class SceneLoader
             AppFlow.CancelWorldEntryAttempt(attempt);
         else
             AppFlow.CancelActiveWorldEntry();
+        WorldClock.ResetGameTimeSyncDiagnostics();
 
         GameManager manager = Manager;
         if (manager != null && manager.GameState == GameState.IN_GAME)
@@ -262,6 +263,7 @@ public partial class SceneLoader
             AppFlow.CancelWorldEntryAttempt(attempt);
         else
             AppFlow.CancelActiveWorldEntry();
+        WorldClock.ResetGameTimeSyncDiagnostics();
 
         GameManager manager = Manager;
         if (manager != null && manager.GameState == GameState.IN_GAME)
@@ -294,6 +296,7 @@ public partial class SceneLoader
         CancelActiveWorldLoad();
         AppFlow.EnterFrontEndLoading();
         AppFlow.CancelActiveWorldEntry();
+        WorldClock.ResetServerClockForNewSession();
         WorldClientLoadState = WorldClientLoadState.NotStarted;
         _preSpawnFailureCleanupDone = false;
         StorageNpc.getInstance().ClearKnownlist();

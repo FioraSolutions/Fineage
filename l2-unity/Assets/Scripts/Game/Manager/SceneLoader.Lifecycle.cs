@@ -44,6 +44,8 @@ public partial class SceneLoader : MonoBehaviour
     {
         CancelActiveWorldLoad();
         AppFlow.EnterFrontEndLoading();
+        WorldClock.ResetServerClockForNewSession();
+        WorldClock.ResetGameTimeSyncDiagnostics();
         StorageNpc.getInstance().ClearKnownlist();
         _worldStreaming = false;
         _streamingBusy = false;

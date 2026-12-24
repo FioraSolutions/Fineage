@@ -12,6 +12,7 @@ public sealed partial class LobbyFlowController
     {
         _worldEntryRequested = false;
         AppFlow.CancelActiveWorldEntry();
+        WorldClock.ResetGameTimeSyncDiagnostics();
         MonoBehaviour host = _game as MonoBehaviour;
         if (host == null)
             return;

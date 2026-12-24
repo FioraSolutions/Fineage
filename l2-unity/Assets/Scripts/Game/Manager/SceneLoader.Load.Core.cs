@@ -41,6 +41,7 @@ public partial class SceneLoader : MonoBehaviour
         _worldStreaming = false;
         _streamingBusy = false;
         AppFlow.CancelActiveWorldEntry();
+        WorldClock.ResetGameTimeSyncDiagnostics();
         if (WorldClientLoadState == WorldClientLoadState.LoadingTile
             || WorldClientLoadState == WorldClientLoadState.PreparingGameHud
             || WorldClientLoadState == WorldClientLoadState.ReadyForNetwork)
@@ -190,6 +191,7 @@ public partial class SceneLoader : MonoBehaviour
         _worldStreaming = true;
         WorldTransitionOverlay.Hide();
         AppFlow.OnWorldSceneReady();
+        WorldClock.NotifyWorldEnteredForGameTimeSync();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         StartCoroutine(WorldEnterDiagDelayed());
 #endif
