@@ -11,6 +11,8 @@ public sealed class LobbyRosterAssetPlan
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public readonly HashSet<string> ArmorMaterialTextureKeys =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    public readonly HashSet<string> LobbyWaitClipResourcePaths =
+        new HashSet<string>(StringComparer.Ordinal);
 }
 
 public readonly struct LobbyRosterArmorRequirement
@@ -60,9 +62,34 @@ public static class LobbyRosterEquipmentCollector
             CollectPaperdoll(plan, armorDedup, items, info, race, row);
             CollectWeaponsForRow(plan, items, info, row);
             CollectDefaultNakedForEmptySlots(plan, armorDedup, items, info, race);
+            CollectLobbyWaitClip(plan, items, info, race);
         }
 
         return plan;
+    }
+
+    static void CollectLobbyWaitClip(
+        LobbyRosterAssetPlan plan,
+        ItemTable items,
+        CharSelectInfoPackage info,
+        CharacterRaceAnimation race)
+    {
+        string weaponSuffix = ResolveLobbyWeaponSuffix(items, info?.Appreance);
+        if (LobbyPlayerWaitClipResolver.TryGetResourcesPath(race, weaponSuffix, out string path))
+            plan.LobbyWaitClipResourcePaths.Add(path);
+    }
+
+    static string ResolveLobbyWeaponSuffix(ItemTable items, PlayerAppearance appearance)
+    {
+        CombatStyleProfile style = CombatStyleProfileResolver.ResolveBareHand();
+        if (appearance != null && appearance.RHand > 0 && items != null)
+        {
+            Weapon weapon = items.GetWeapon(appearance.RHand);
+            if (weapon?.Weapongrp != null)
+                style = CombatStyleProfileResolver.Resolve(weapon.Weapongrp, appearance.RHand);
+        }
+
+        return style.AnimSuffix;
     }
 
     static void CollectDefaultNakedForEmptySlots(

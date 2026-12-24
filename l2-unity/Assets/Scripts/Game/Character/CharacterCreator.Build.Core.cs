@@ -96,6 +96,15 @@ public partial class CharacterCreator
         pawnObject.transform.name = name;
         pawnObject.transform.SetParent(container.transform, true);
         InjectLobbyPawn(pawnObject);
+        UserGear gear = pawnObject.GetComponent<UserGear>();
+        if (gear != null && LobbyPawnAnimationPolicy.IsLobbyPresentationPawn(pawnObject))
+        {
+            LobbyPawnAnimatorSetup.PrepareInactivePawn(
+                pawnObject,
+                pawnData.RaceId,
+                gear.WeaponAnim);
+        }
+
         rosterTiming?.MarkBeforeSetActive();
         pawnObject.SetActive(true);
         rosterTiming?.MarkAfterSetActive();

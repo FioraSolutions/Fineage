@@ -11,6 +11,7 @@ public static class LobbyRosterPreloadScheduler
         ArmorPrefab,
         WeaponPrefab,
         ArmorMaterial,
+        AnimationClip,
     }
 
     public sealed class ResourceLoadEntry
@@ -58,6 +59,13 @@ public static class LobbyRosterPreloadScheduler
                 ResourceLoadKind.ArmorMaterial,
                 texture,
                 CollectArmorMaterialPaths(texture));
+
+        foreach (string waitClip in plan.LobbyWaitClipResourcePaths)
+            AddUniqueEntry(
+                list,
+                ResourceLoadKind.AnimationClip,
+                waitClip,
+                new List<string> { waitClip });
 
         return list;
     }

@@ -283,6 +283,8 @@ public partial class ModelTable : AbstractCache
                 return Resources.LoadAsync<GameObject>(path);
             case LobbyRosterPreloadScheduler.ResourceLoadKind.ArmorMaterial:
                 return Resources.LoadAsync<Material>(path);
+            case LobbyRosterPreloadScheduler.ResourceLoadKind.AnimationClip:
+                return Resources.LoadAsync<AnimationClip>(path);
             default:
                 return null;
         }
