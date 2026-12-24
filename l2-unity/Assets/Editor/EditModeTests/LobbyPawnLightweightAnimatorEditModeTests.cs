@@ -73,6 +73,11 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
         "wait_hand", "wait_1HS", "wait_2HS", "wait_bow", "wait_dual", "wait_pole", "wait_fist",
     };
 
+    static readonly string[] LobbyWalkStateNames =
+    {
+        "walk_hand", "walk_1HS", "walk_2HS", "walk_bow", "walk_dual", "walk_pole", "walk_fist",
+    };
+
     static ItemTable s_items;
     static AnimTweenTable s_animTweens;
     static ItemTable s_savedItems;
@@ -97,7 +102,7 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
         s_animTweens = AnimTweenTable.Instance;
         s_animTweens.Initialize();
         s_items = new ItemTable();
-        s_items.InitializeTables();
+        s_items.Initialize();
         TablePacketServices.Bind(items: s_items, animTweens: s_animTweens);
         LineageWarriorAnimAlias.EnsureLoaded();
     }
@@ -128,7 +133,7 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
     }
 
     [Test]
-    public void Lobby_Basic_depends_only_on_named_wait_placeholder_clips()
+    public void Lobby_Basic_depends_only_on_named_lobby_placeholder_clips()
     {
         string[] deps = AssetDatabase.GetDependencies(LobbyBasicPath, true);
         for (int i = 0; i < deps.Length; i++)
@@ -143,7 +148,7 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
             Assert.Fail("Lobby_Basic has unexpected dependency " + dep);
         }
 
-        Assert.Less(File.ReadAllLines(LobbyBasicPath).Length, 400, "Lobby_Basic should be a small wait-only controller");
+        Assert.Less(File.ReadAllLines(LobbyBasicPath).Length, 800, "Lobby_Basic should stay a small wait+walk controller");
     }
 
     [Test]
@@ -181,27 +186,57 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
     [Test]
     public void Lobby_Basic_wait_state_speeds_match_Player_Basic()
     {
+        AssertLobbyLocomotionSpeedsMatchPlayerBasic(LobbyWaitStateNames, "wait_hand", 0.1f);
+    }
+
+    [Test]
+    public void Lobby_Basic_walk_state_speeds_match_Player_Basic()
+    {
+        AssertLobbyLocomotionSpeedsMatchPlayerBasic(LobbyWalkStateNames, "walk_hand", 1f);
+    }
+
+    static void AssertLobbyLocomotionSpeedsMatchPlayerBasic(
+        string[] stateNames,
+        string syntheticFallback,
+        float syntheticSpeed)
+    {
         AnimatorController player = AssetDatabase.LoadAssetAtPath<AnimatorController>(PlayerBasicPath);
         AnimatorController lobby = AssetDatabase.LoadAssetAtPath<AnimatorController>(LobbyBasicPath);
         Assert.IsNotNull(player);
         Assert.IsNotNull(lobby);
         ChildAnimatorState[] playerStates = player.layers[0].stateMachine.states;
         ChildAnimatorState[] lobbyStates = lobby.layers[0].stateMachine.states;
-        for (int i = 0; i < LobbyWaitStateNames.Length; i++)
+        for (int i = 0; i < stateNames.Length; i++)
         {
-            string name = LobbyWaitStateNames[i];
+            string name = stateNames[i];
             AnimatorState lobbyState = FindState(lobbyStates, name);
             Assert.IsNotNull(lobbyState, "Lobby_Basic missing state " + name);
             AnimatorState playerState = FindState(playerStates, name);
             if (playerState != null)
                 Assert.AreEqual(playerState.speed, lobbyState.speed, 0.0001f, name + " m_Speed");
             else
-                Assert.AreEqual(0.1f, lobbyState.speed, 0.0001f, name + " m_Speed (synthetic from wait_hand)");
+                Assert.AreEqual(syntheticSpeed, lobbyState.speed, 0.0001f, name + " m_Speed (synthetic from " + syntheticFallback + ")");
         }
     }
 
     [Test]
     public void Lobby_wait_resolver_finds_clips_for_all_races_with_AnimTween()
+    {
+        AssertLobbyLocomotionResolverFindsClips(PlayerLocomotionPose.WaitFamily, LobbyPlayerWaitClipResolver.TryGetResourcesPath);
+    }
+
+    [Test]
+    public void Lobby_walk_resolver_finds_clips_for_all_races_with_AnimTween()
+    {
+        AssertLobbyLocomotionResolverFindsClips(
+            PlayerLocomotionPose.WalkFamily,
+            (CharacterRaceAnimation race, string weapon, out string path) =>
+                LobbyPlayerWaitClipResolver.TryGetResourcesPath(race, weapon, PlayerLocomotionPose.WalkFamily, out path));
+    }
+
+    delegate bool TryPathDelegate(CharacterRaceAnimation race, string weapon, out string path);
+
+    static void AssertLobbyLocomotionResolverFindsClips(string gait, TryPathDelegate tryPath)
     {
         for (int r = 0; r < PlayerRaces.Length; r++)
         {
@@ -209,18 +244,16 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
             for (int w = 0; w < LobbyWaitWeapons.Length; w++)
             {
                 string weapon = LobbyWaitWeapons[w];
-                Assert.IsTrue(
-                    LobbyPlayerWaitClipResolver.TryGetResourcesPath(race, weapon, out string path),
-                    race + " weapon=" + weapon);
+                Assert.IsTrue(tryPath(race, weapon, out string path), race + " gait=" + gait + " weapon=" + weapon);
                 AnimationClip clip = Resources.Load<AnimationClip>(path);
-                Assert.IsNotNull(clip, race + " weapon=" + weapon + " missing clip at " + path);
+                Assert.IsNotNull(clip, race + " gait=" + gait + " weapon=" + weapon + " missing clip at " + path);
                 Assert.IsFalse(string.IsNullOrEmpty(clip.name), path);
             }
         }
     }
 
     [Test]
-    public void PrepareInactivePawn_binds_wait_clip_against_Lobby_Basic_template()
+    public void PrepareInactivePawn_binds_wait_and_walk_clips_against_Lobby_Basic_template()
     {
         GameObject pawn = AssetDatabase.LoadAssetAtPath<GameObject>(
             "Assets/Resources/Data/Animations/Human/MFighter/Pawn_MFighter.prefab");
@@ -238,11 +271,37 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
             var ovr = animator.runtimeAnimatorController as AnimatorOverrideController;
             Assert.IsNotNull(ovr);
             Assert.Greater(ovr.overridesCount, 0);
+            AssertOverrideBound(ovr, PlayerLocomotionPose.WaitFamily, "hand");
+            AssertOverrideBound(ovr, PlayerLocomotionPose.WalkFamily, "hand");
         }
         finally
         {
             Object.DestroyImmediate(instance);
         }
+    }
+
+    static void AssertOverrideBound(AnimatorOverrideController ovr, string locomotionFamily, string weaponToken)
+    {
+        string wantedState = PlayerLocomotionPose.Resolve(weaponToken, locomotionFamily);
+        AnimationClip waitClip = locomotionFamily == PlayerLocomotionPose.WalkFamily
+            ? LobbyPlayerWaitClipResolver.LoadWalk(CharacterRaceAnimation.MFighter, weaponToken)
+            : LobbyPlayerWaitClipResolver.Load(CharacterRaceAnimation.MFighter, weaponToken);
+        Assert.IsNotNull(waitClip, locomotionFamily);
+        var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(ovr.overridesCount);
+        ovr.GetOverrides(pairs);
+        bool found = false;
+        for (int i = 0; i < pairs.Count; i++)
+        {
+            if (pairs[i].Key != null
+                && string.Equals(pairs[i].Key.name, wantedState, System.StringComparison.OrdinalIgnoreCase))
+            {
+                Assert.AreSame(waitClip, pairs[i].Value, wantedState + " override");
+                found = true;
+                break;
+            }
+        }
+
+        Assert.IsTrue(found, "override missing slot " + wantedState);
     }
 
     [Test]
@@ -348,7 +407,7 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
                 waitLoads++;
         }
 
-        Assert.AreEqual(1, waitLoads, "duplicate roster races should dedupe lobby wait clip preloads");
+        Assert.AreEqual(2, waitLoads, "duplicate roster races should dedupe one wait + one walk clip preload each");
         for (int i = 0; i < queue.Count; i++)
         {
             if (queue[i].LoadKind != LobbyRosterPreloadScheduler.ResourceLoadKind.AnimationClip)

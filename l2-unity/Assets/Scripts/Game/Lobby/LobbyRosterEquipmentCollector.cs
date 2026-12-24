@@ -19,6 +19,7 @@ public sealed class LobbyWaitClipPreloadEntry
 {
     public string CacheKey;
     public List<string> ResourcePathsWithoutExtension;
+    public string LocomotionFamily;
 }
 
 public readonly struct LobbyRosterArmorRequirement
@@ -87,9 +88,18 @@ public static class LobbyRosterEquipmentCollector
         if (!LobbyPlayerWaitClipResolver.TryBuildPreloadEntry(
                 race,
                 weaponToken,
-                out LobbyWaitClipPreloadEntry entry))
+                out LobbyWaitClipPreloadEntry waitEntry,
+                out LobbyWaitClipPreloadEntry walkEntry))
             return;
 
+        TryAddLobbyClipLoad(plan, waitEntry);
+        TryAddLobbyClipLoad(plan, walkEntry);
+    }
+
+    static void TryAddLobbyClipLoad(LobbyRosterAssetPlan plan, LobbyWaitClipPreloadEntry entry)
+    {
+        if (entry == null)
+            return;
         for (int i = 0; i < plan.LobbyWaitClipLoads.Count; i++)
         {
             if (string.Equals(plan.LobbyWaitClipLoads[i].CacheKey, entry.CacheKey, StringComparison.Ordinal))

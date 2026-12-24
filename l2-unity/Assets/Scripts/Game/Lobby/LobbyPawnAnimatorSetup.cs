@@ -72,7 +72,16 @@ public static class LobbyPawnAnimatorSetup
                 + " weaponToken=" + weaponToken);
         }
 
-        BindWaitLocomotionClip(built, waitClip, weaponToken);
+        AnimationClip walkClip = LobbyPlayerWaitClipResolver.LoadWalk(race, weaponToken);
+        if (walkClip == null)
+        {
+            throw new System.InvalidOperationException(
+                LobbyPlayerWaitClipResolver.LogTag + " lobby pawn could not load walk clip race=" + raceName
+                + " weaponToken=" + weaponToken);
+        }
+
+        BindLocomotionClip(built, waitClip, weaponToken, PlayerLocomotionPose.WaitFamily);
+        BindLocomotionClip(built, walkClip, weaponToken, PlayerLocomotionPose.WalkFamily);
         AnimatorOverrideControllerRuntime.MaterializeOnMainThread(built);
         return built;
     }
@@ -80,11 +89,18 @@ public static class LobbyPawnAnimatorSetup
     public static void BindWaitLocomotionClip(
         AnimatorOverrideController target,
         AnimationClip waitClip,
-        string weaponToken)
+        string weaponToken) =>
+        BindLocomotionClip(target, waitClip, weaponToken, PlayerLocomotionPose.WaitFamily);
+
+    public static void BindLocomotionClip(
+        AnimatorOverrideController target,
+        AnimationClip clip,
+        string weaponToken,
+        string locomotionFamily)
     {
         string wantedState = PlayerLocomotionPose.Resolve(
             string.IsNullOrEmpty(weaponToken) ? "hand" : weaponToken,
-            PlayerLocomotionPose.WaitFamily);
+            locomotionFamily);
         var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(target.overridesCount);
         target.GetOverrides(overrides);
         bool bound = false;
@@ -93,9 +109,9 @@ public static class LobbyPawnAnimatorSetup
             AnimationClip original = overrides[i].Key;
             if (original == null)
                 continue;
-            if (!IsWaitLocomotionSlot(original.name, wantedState))
+            if (!IsLocomotionSlot(original.name, wantedState))
                 continue;
-            target[original] = waitClip;
+            target[original] = clip;
             bound = true;
         }
 
@@ -103,12 +119,12 @@ public static class LobbyPawnAnimatorSetup
         {
             throw new System.InvalidOperationException(
                 LobbyPlayerWaitClipResolver.LogTag
-                + " lobby override template has no wait slot for state=" + wantedState
-                + " (template clip names must include placeholders named wait_hand, wait_1HS, …)");
+                + " lobby override template has no " + locomotionFamily + " slot for state=" + wantedState
+                + " (template clip names must include placeholders named " + locomotionFamily + "_hand, …)");
         }
     }
 
-    static bool IsWaitLocomotionSlot(string templateClipName, string wantedAnimatorState)
+    static bool IsLocomotionSlot(string templateClipName, string wantedAnimatorState)
     {
         if (string.IsNullOrEmpty(templateClipName) || string.IsNullOrEmpty(wantedAnimatorState))
             return false;
