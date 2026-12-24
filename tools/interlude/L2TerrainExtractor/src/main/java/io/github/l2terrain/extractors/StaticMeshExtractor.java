@@ -267,6 +267,18 @@ public class StaticMeshExtractor {
                     }
                     break;
                     
+                case "bBlockZeroExtentTraces":
+                    if (prop instanceof BooleanProperty boolProp) {
+                        info.blockZeroExtentTraces = boolProp.value;
+                    }
+                    break;
+                    
+                case "bBlockNonZeroExtentTraces":
+                    if (prop instanceof BooleanProperty boolProp) {
+                        info.blockNonZeroExtentTraces = boolProp.value;
+                    }
+                    break;
+                    
                 case "PrePivot":
                     if (prop instanceof StructProperty.VectorProperty vec) {
                         info.prePivotX = vec.x;
@@ -338,7 +350,9 @@ public class StaticMeshExtractor {
                 out.println("        \"shadowCast\": " + mesh.shadowCast + ",");
                 out.println("        \"collideActors\": " + mesh.collideActors + ",");
                 out.println("        \"blockActors\": " + mesh.blockActors + ",");
-                out.println("        \"blockPlayers\": " + mesh.blockPlayers);
+                out.println("        \"blockPlayers\": " + mesh.blockPlayers + ",");
+                out.println("        \"blockZeroExtentTraces\": " + mesh.blockZeroExtentTraces + ",");
+                out.println("        \"blockNonZeroExtentTraces\": " + mesh.blockNonZeroExtentTraces);
                 out.println("      }");
                 
                 out.println("    }" + (i < meshes.size() - 1 ? "," : ""));
@@ -391,8 +405,11 @@ public class StaticMeshExtractor {
         // Flags
         public boolean hidden = false;
         public boolean shadowCast = true;
-        public boolean collideActors = false;
-        public boolean blockActors = false;
-        public boolean blockPlayers = false;
+        // UE2 Engine.StaticMeshActor class defaults are true for all 5 collision flags.
+        public boolean collideActors = true;
+        public boolean blockActors = true;
+        public boolean blockPlayers = true;
+        public boolean blockZeroExtentTraces = true;
+        public boolean blockNonZeroExtentTraces = true;
     }
 }

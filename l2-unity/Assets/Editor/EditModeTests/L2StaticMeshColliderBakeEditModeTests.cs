@@ -56,10 +56,16 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
         Assert.Greater(render.GetVertexBufferStride(0), 12, "test mesh must be interleaved");
         Material solid = MakeMaterial("Sprites/Default", "solid_2502");
         Material leaf = MakeMaterial(L2Ue2MaterialApply.TreeLeafShaderName, "leaf_2502");
-        Assert.IsTrue(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(solid));
-        Assert.IsFalse(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(leaf));
+        var entry = new L2Ue2StaticMeshCollisionEntry(
+            "TestPkg.test_2502", "TestPkg", "test_2502", false, false, false,
+            new[]
+            {
+                new L2Ue2StaticMeshCollisionSlot("solid_2502", true),
+                new L2Ue2StaticMeshCollisionSlot("leaf_2502", false),
+                new L2Ue2StaticMeshCollisionSlot("solid_2502", true),
+            });
 
-        var result = L2StaticMeshColliderBake.ResolveColliderMesh(render, new[] { solid, leaf, solid }, "test_2502");
+        var result = L2StaticMeshColliderBake.ResolveColliderMesh(render, new[] { solid, leaf, solid }, "test_2502", entry);
         Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.SolidSubset, result.Kind);
         Mesh collider = result.Mesh;
         Assert.IsNotNull(collider);
@@ -277,38 +283,23 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
     }
 
     [Test]
-    public void Static_mesh_alpha_test_architectural_materials_stay_solid()
+    public void Static_mesh_collision_index_reflects_official_ue2_enable_collision_flags()
     {
-        // Architectural/dungeon grates with UE2 AlphaTest + RoleStaticMesh must remain solid,
-        // while RoleTreeLeaf crowns remain non-solid.
-        Material ssqGrate = AssetDatabase.LoadAssetAtPath<Material>(
-            "Assets/Resources/Data/StaticMeshes/SSQ_dungeon_S/Materials/SSQ_netalpa01_m.mat");
-        Assert.IsNotNull(ssqGrate, "SSQ_netalpa01_m.mat not found");
-        Assert.IsTrue(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(ssqGrate),
-            "Catacomb floor grate SSQ_netalpa01_m (RoleStaticMesh) must block solid collision");
+        // Collision is driven strictly by UE2 StaticMesh.Materials[i].EnableCollision (no material-role heuristic).
+        Assert.IsTrue(L2Ue2StaticMeshCollisionIndex.Default.TryGet("FX_E_S.Flameset.Default_Flame01", out var flameEntry));
+        Assert.AreEqual(2, flameEntry.Slots.Count);
+        Assert.IsTrue(flameEntry.Slots[0].EnableCollision);
+        Assert.IsTrue(flameEntry.Slots[1].EnableCollision);
 
-        Material elfGuardMask = AssetDatabase.LoadAssetAtPath<Material>(
-            "Assets/Resources/Data/StaticMeshes/Field_Deco_Artifact_S/Materials/elfguard_alpa01mask.mat");
-        Assert.IsNotNull(elfGuardMask, "elfguard_alpa01mask.mat not found");
-        Assert.IsTrue(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(elfGuardMask),
-            "elfguard_alpa01mask (RoleStaticMesh) must block solid collision");
-
-        Material treeLeaf = AssetDatabase.LoadAssetAtPath<Material>(
-            "Assets/Resources/Data/StaticMeshes/Oren_tree_S/Materials/Oren_Darkelf_Leaf002_1.mat");
-        Assert.IsNotNull(treeLeaf, "Oren_Darkelf_Leaf002_1.mat not found");
-        Assert.IsFalse(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(treeLeaf),
-            "Oren_Darkelf_Leaf002_1 (RoleTreeLeaf) must remain non-solid");
-
-        Material flameFinal = AssetDatabase.LoadAssetAtPath<Material>(
-            "Assets/Resources/Data/Textures/FX_E_T/Materials/Default_Flame_Final.mat");
-        Material flameGlow = AssetDatabase.LoadAssetAtPath<Material>(
-            "Assets/Resources/Data/Textures/FX_E_T/Materials/de_fire_glow_shader.mat");
-        Assert.IsNotNull(flameFinal, "Default_Flame_Final.mat");
-        Assert.IsNotNull(flameGlow, "de_fire_glow_shader.mat");
-        Assert.IsFalse(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(flameFinal),
-            "Default_Flame_Final (RoleFlameAdd) must not block solid collision");
-        Assert.IsFalse(L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(flameGlow),
-            "de_fire_glow_shader (RoleFlameGlow) must not block solid collision");
+        Assert.IsTrue(L2Ue2StaticMeshCollisionIndex.Default.TryGet("Oren_tree_S.DarkElf.Oren_Darkelf_tree11", out var treeEntry));
+        Assert.IsTrue(treeEntry.Slots.Count >= 2);
+        bool hasTrue = false, hasFalse = false;
+        foreach (var s in treeEntry.Slots)
+        {
+            if (s.EnableCollision) hasTrue = true;
+            else hasFalse = true;
+        }
+        Assert.IsTrue(hasTrue && hasFalse, "Oren_Darkelf_tree11 must have mixed EnableCollision slots");
     }
 
     [Test]
@@ -407,9 +398,14 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
         UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
         try
         {
+            // Only assert the UE2 EnableCollision invariant on tiles already rebaked under PR 2b
+            // (other tiles still hold pre-PR-2b heuristic bakes until individually rebaked).
+            var rebakedTiles = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase) { "l2_lobby" };
             foreach (string tileDir in Directory.GetDirectories(mapsAbs))
             {
                 string tile = Path.GetFileName(tileDir);
+                if (!rebakedTiles.Contains(tile))
+                    continue;
                 string prefabPath = "Assets/Resources/Data/Maps/" + tile + "/StaticMeshes.prefab";
                 if (!File.Exists(Path.Combine(Path.GetDirectoryName(Application.dataPath), prefabPath)))
                     continue;
@@ -432,25 +428,15 @@ public sealed class L2StaticMeshColliderBakeEditModeTests
                     if (mr == null)
                         continue;
                     Material[] mats = mr.sharedMaterials;
-                    if (mats == null || mats.Length != mf.sharedMesh.subMeshCount)
+                    string meshRef = L2StaticMeshActorRef.GetMeshRef(mf.gameObject);
+                    if (string.IsNullOrEmpty(meshRef) || !L2Ue2StaticMeshCollisionIndex.Default.TryGet(meshRef, out var colEntry))
                         continue;
-                    bool anyNull = false;
                     bool anySolid = false;
-                    for (int i = 0; i < mats.Length; i++)
+                    for (int i = 0; i < colEntry.Slots.Count; i++)
                     {
-                        Material mat = mats[i];
-                        if (mat == null) { anyNull = true; break; }
-                        if (anySolid)
-                            continue;
-                        if (!solidByMaterial.TryGetValue(mat, out bool blocks))
-                        {
-                            blocks = L2StaticMeshColliderBake.SubmeshBlocksSolidCollision(mat);
-                            solidByMaterial[mat] = blocks;
-                        }
-                        if (blocks)
-                            anySolid = true;
+                        if (colEntry.Slots[i].EnableCollision) { anySolid = true; break; }
                     }
-                    if (anyNull || !anySolid)
+                    if (!anySolid)
                         continue;
 
                     checkedPlacements++;

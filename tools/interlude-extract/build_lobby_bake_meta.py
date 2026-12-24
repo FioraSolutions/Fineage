@@ -204,6 +204,16 @@ def sma_block(export: dict, imps: dict) -> tuple[str, str | None]:
         sx, sy, sz = (float(ds3.get(k) or 1.0) for k in ("x", "y", "z"))
         if (sx, sy, sz) != (1.0, 1.0, 1.0) and not (sx == sy == sz == draw):
             lines.append("    " + vec_line("DrawScale3D", ds3))
+    for flag in (
+        "bCollideActors",
+        "bBlockActors",
+        "bBlockPlayers",
+        "bBlockZeroExtentTraces",
+        "bBlockNonZeroExtentTraces",
+    ):
+        p = prop(export, flag)
+        val = True if (p is None or p.get("value") is None) else bool(p["value"])
+        lines.append(f"    {flag}={'True' if val else 'False'}")
     lines.append("End Actor")
     return "\n".join(lines), mesh
 
