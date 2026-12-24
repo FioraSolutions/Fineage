@@ -11,12 +11,16 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
         return _animator != null;
     }
 
+    protected virtual bool PreloadRaceSkillAnimationsOnInitialize =>
+        LobbyPawnAnimationPolicy.ShouldPreloadRaceSkillAnimations(gameObject);
+
     public virtual void Initialize()
     {
         _lastAnimationVariableName = "wait_hand";
         if (!TryGetAnimator() || _animator.runtimeAnimatorController == null)
             return;
-        SkillAnimationDatabase.LoadRaceAnimations(_animator.runtimeAnimatorController.name);
+        if (PreloadRaceSkillAnimationsOnInitialize)
+            SkillAnimationDatabase.LoadRaceAnimations(_animator.runtimeAnimatorController.name);
 
         // Re-entrant: pooled NPC/monster call Initialize again on each spawn.
         _base_motion.Clear();
