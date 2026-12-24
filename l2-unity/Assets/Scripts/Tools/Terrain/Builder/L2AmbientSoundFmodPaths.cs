@@ -5,9 +5,10 @@ using System;
 public static class L2AmbientSoundFmodPaths
 {
     /// <summary>
-    /// UE t3d tokens are <c>AmbSound.&lt;group&gt;.&lt;event&gt;</c> (see committed
-    /// <c>Meta/*.t3d</c>, e.g. <c>AmbSound.Animal_Night.an_wolf_01</c>) →
-    /// <c>event:/AmbSound/Animal_Night/an_wolf_01</c>.
+    /// UE t3d tokens are <c>AmbSound.&lt;group&gt;.&lt;event&gt;</c> (e.g.
+    /// <c>AmbSound.Stream.stream_medium_04</c>). Committed <c>*_AmbientSounds.prefab</c>
+    /// files use <c>event:/AmbSound/AmbSound/&lt;event&gt;</c> (middle segment is the package
+    /// name <c>AmbSound</c>, not the UE group) — same mapping as the legacy builder.
     /// </summary>
     public static string EventPathFromUeAmbientName(string ambientSoundName)
     {
@@ -21,7 +22,7 @@ public static class L2AmbientSoundFmodPaths
                 "ambient sound name must be AmbSound.Group.EventName, got '" + ambientSoundName + "'");
         }
 
-        return "event:/AmbSound/" + parts[1] + "/" + parts[2];
+        return "event:/AmbSound/" + parts[0] + "/" + parts[2];
     }
 }
 #endif

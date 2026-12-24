@@ -181,7 +181,7 @@ public class L2InterludeAutoBakeWindow : EditorWindow
                 tile,
                 steps,
                 runPreflight: false,
-                L2InterludeTileBakeTrackedOptions.Legacy);
+                L2InterludeTileBakeTrackedOptions.UnifiedCli);
             foreach (string l in tracked.log)
                 Log("  " + l);
             foreach (L2InterludeTileBakeStepOutcome outcome in tracked.steps)

@@ -211,7 +211,7 @@ public static class L2InterludeWaterVolumes
         {
             return L2InterludeWorldTileCatalog.Resolve(tile, repoRoot).DumpPath;
         }
-        catch (FileNotFoundException)
+        catch (Exception)
         {
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             string gz = Path.Combine(root, DumpRel, tile + ".unr.json.gz");

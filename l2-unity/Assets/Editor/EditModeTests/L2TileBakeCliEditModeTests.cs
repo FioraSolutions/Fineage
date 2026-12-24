@@ -120,11 +120,15 @@ public sealed class L2TileBakeCliEditModeTests
     [Test]
     public void Ambient_ue_token_maps_to_fmod_event_path()
     {
+        // Matches committed *_AmbientSounds.prefab Path: event:/AmbSound/AmbSound/<event>
         Assert.AreEqual(
-            "event:/AmbSound/Animal_Night/an_wolf_01",
+            "event:/AmbSound/AmbSound/an_wolf_01",
             L2AmbientSoundFmodPaths.EventPathFromUeAmbientName("AmbSound.Animal_Night.an_wolf_01"));
         Assert.AreEqual(
-            "event:/AmbSound/Insect_Night/in_cricket_03",
+            "event:/AmbSound/AmbSound/stream_medium_04",
+            L2AmbientSoundFmodPaths.EventPathFromUeAmbientName("AmbSound.Stream.stream_medium_04"));
+        Assert.AreEqual(
+            "event:/AmbSound/AmbSound/in_cricket_03",
             L2AmbientSoundFmodPaths.EventPathFromUeAmbientName("AmbSound.Insect_Night.in_cricket_03"));
     }
 

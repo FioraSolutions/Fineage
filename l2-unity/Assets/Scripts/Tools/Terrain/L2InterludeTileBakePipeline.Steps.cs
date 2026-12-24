@@ -144,7 +144,7 @@ public static partial class L2InterludeTileBakePipeline
         L2InterludeBakeStep expanded = requested;
         foreach ((L2InterludeBakeStep producer, L2InterludeBakeStep[] downstream) rule in DownstreamInvalidationRules)
         {
-            if ((expanded & producer) == 0)
+            if ((expanded & rule.producer) == 0)
                 continue;
             foreach (L2InterludeBakeStep step in rule.downstream)
                 expanded |= step;
@@ -165,7 +165,7 @@ public static partial class L2InterludeTileBakePipeline
         {
             if (failedStep != rule.failed)
                 continue;
-            foreach (L2InterludeBakeStep step in steps)
+            foreach (L2InterludeBakeStep step in rule.steps)
                 blocked.Add(step);
         }
     }

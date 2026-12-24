@@ -82,10 +82,20 @@ static class L2InterludeTileBakePipelineEditorHooks
     {
         try
         {
+            var notes = new List<string>();
+            if (!L2InterludeWaterVolumes.TryBuildTile(
+                    tile,
+                    new List<Vector3>(),
+                    new List<Vector2>(),
+                    new List<int>(),
+                    notes,
+                    out _,
+                    out _))
+            {
+                return (false, notes.Count > 0 ? string.Join("; ", notes) : tile + ": water build failed");
+            }
+
             string log = L2InterludeWaterVolumes.Run(new[] { tile });
-            if (log.IndexOf(": no dump", StringComparison.OrdinalIgnoreCase) >= 0
-                || log.IndexOf("ERROR", StringComparison.OrdinalIgnoreCase) >= 0)
-                return (false, log);
             return (true, log);
         }
         catch (Exception ex)
