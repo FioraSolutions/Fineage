@@ -81,4 +81,24 @@ public static partial class TablePacketServices
         _models = previous;
     }
 
+    /// <summary>EditMode harness: read bindings without <see cref="NpcgrpTable.Instance"/> fallback.</summary>
+    public static NpcgrpTable EditorNpcGrpsBinding => _npcGrps;
+
+    /// <inheritdoc cref="EditorNpcGrpsBinding"/>
+    public static NpcDecoEffectsTable EditorNpcDecoEffectsBinding => _npcDecoEffects;
+
+    /// <inheritdoc cref="EditorNpcGrpsBinding"/>
+    public static NpcNameTable EditorNpcNamesBinding => _npcNames;
+
+    /// <summary>EditMode harness: restore NPC meta table overrides (including null).</summary>
+    public static void RestoreNpcMetaBindings(
+        NpcgrpTable npcGrps,
+        NpcDecoEffectsTable npcDecoEffects,
+        NpcNameTable npcNames)
+    {
+        _npcGrps = npcGrps;
+        _npcDecoEffects = npcDecoEffects;
+        _npcNames = npcNames;
+    }
+
 }

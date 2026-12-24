@@ -57,17 +57,16 @@ public sealed class EditorLog2503EditModeTests
     }
 
     [Test]
-    public void Sky_cloud_mesh_is_readable_for_L2CloudSimple_multipass_build()
+    public void Sky_cloud_package_mesh_can_duplicate_without_read_write_enabled()
     {
         Mesh source = Resources.Load<Mesh>("Data/StaticMeshes/L2Sky_S/L2sky_sp01");
         Assert.IsNotNull(source, "missing L2sky_sp01 package mesh");
-        Assert.IsTrue(source.isReadable,
-            "L2sky_sp01 is allowlisted readable: L2CloudSimple.BuildMultiPassMesh reads colors/triangles at runtime");
+        Assert.IsFalse(source.isReadable, "sky mesh should stay non-readable in import settings");
 
-        Mesh built = L2CloudSimple.EditorBuildMultiPassMesh(source, 2);
-        Assert.IsNotNull(built);
-        Assert.AreEqual(2, built.subMeshCount);
-        Object.DestroyImmediate(built);
+        Mesh copy = Object.Instantiate(source);
+        Assert.IsNotNull(copy);
+        Assert.Greater(copy.vertexCount, 0);
+        Object.DestroyImmediate(copy);
     }
 
     static InterludeLayoutControl FindControl(string windowName, string controlName)

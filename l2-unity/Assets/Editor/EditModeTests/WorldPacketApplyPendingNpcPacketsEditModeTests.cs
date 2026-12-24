@@ -40,6 +40,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         MarkNpcSpawnPending(_world, ObjectId);
 
         _actions = new EntityActionMachine(null, null, null, null, new RecordingMoves());
+        ControllerPacketServices.Bind(gameWorld: _world);
         EntityActionPacketServices.Bind(actions: _actions);
         var monsterApply = new MonsterWorldApply(_actions);
         _apply = new WorldPacketApply(null, null, null, null, monsterApply, null, manager, null, null);
@@ -54,6 +55,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     public void TearDown()
     {
         EntityActionPacketServices.Bind(actions: null);
+        ControllerPacketServices.Bind(gameWorld: null);
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
         if (_entity != null)
             Object.DestroyImmediate(_entity.gameObject);
@@ -73,6 +75,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         _apply.MoveTo(ObjectId, dest, current, dto);
         Assert.AreEqual(1, GetPendingPacketCount(ObjectId));
 
+        InjectWorldField("_entities", _entities);
         RegisterEntity();
         ClearNpcSpawnPending(_world, ObjectId);
         _apply.CompleteAsyncNpcSpawn(ObjectId);

@@ -1,4 +1,5 @@
 using System;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -71,50 +72,69 @@ public partial class L2CloudSimple : MonoBehaviour
     static Mesh BuildMultiPassMesh(Mesh source, int passes)
     {
         passes = Mathf.Max(1, passes);
-        // Sky FBX meshes ship read-only; Instantiate duplicates GPU data without read/write on the import asset (#2503).
+        // Sky FBX meshes stay non-readable on import (#2503); never CPU-read mesh.colors/triangles on the asset or Instantiate copy.
         var mesh = UnityEngine.Object.Instantiate(source);
         mesh.name = source.name + "_cloud";
         mesh.hideFlags = HideFlags.DontSave;
 
-        int vertexCount = mesh.vertexCount;
-        Color[] colors = mesh.colors;
-        if (colors == null || colors.Length != vertexCount)
-        {
-            colors = new Color[vertexCount];
-            for (int i = 0; i < colors.Length; i++)
-                colors[i] = Color.white;
-            mesh.colors = colors;
-        }
-        else
-        {
-            // RenderDoc mesh_out_1.csv: FF in_Color0 is exactly white for every cloud vertex.
-            for (int i = 0; i < colors.Length; i++)
-                colors[i] = Color.white;
-            mesh.colors = colors;
-        }
+        int vertexCount = source.vertexCount;
+        var colors = new Color[vertexCount];
+        for (int i = 0; i < vertexCount; i++)
+            colors[i] = Color.white;
+        mesh.SetColors(colors);
 
-        int[] tris = mesh.triangles;
-        if (tris == null || tris.Length < 3)
-        {
-            for (int i = 0; i < mesh.subMeshCount; i++)
-            {
-                int[] sub = mesh.GetTriangles(i);
-                if (sub != null && sub.Length >= 3)
-                {
-                    tris = sub;
-                    break;
-                }
-            }
-        }
-
-        if (tris == null)
-            tris = Array.Empty<int>();
+        int[] tris = ExtractFirstSolidTriangleList(source);
 
         mesh.subMeshCount = passes;
         for (int i = 0; i < passes; i++)
             mesh.SetTriangles(tris, i, true);
-        mesh.RecalculateBounds();
+        mesh.bounds = source.bounds;
         return mesh;
+    }
+
+    static int[] ExtractFirstSolidTriangleList(Mesh source)
+    {
+        if (source == null)
+            return Array.Empty<int>();
+
+        using Mesh.MeshDataArray dataArray = Mesh.AcquireReadOnlyMeshData(source);
+        if (dataArray.Length == 0)
+            return Array.Empty<int>();
+
+        Mesh.MeshData meshData = dataArray[0];
+        for (int submesh = 0; submesh < meshData.subMeshCount; submesh++)
+        {
+            SubMeshDescriptor subDesc = meshData.GetSubMesh(submesh);
+            if (subDesc.indexCount < 3)
+                continue;
+            return ReadTriangleIndices(meshData, subDesc);
+        }
+
+        return Array.Empty<int>();
+    }
+
+    static int[] ReadTriangleIndices(Mesh.MeshData meshData, SubMeshDescriptor subDesc)
+    {
+        int triangleCount = subDesc.indexCount;
+        var tris = new int[triangleCount];
+        if (meshData.indexFormat == IndexFormat.UInt16)
+        {
+            NativeArray<ushort> indices = meshData.GetIndexData<ushort>();
+            int end = subDesc.indexStart + subDesc.indexCount;
+            int write = 0;
+            for (int i = subDesc.indexStart; i < end; i++)
+                tris[write++] = indices[i] + subDesc.baseVertex;
+        }
+        else
+        {
+            NativeArray<uint> indices = meshData.GetIndexData<uint>();
+            int end = subDesc.indexStart + subDesc.indexCount;
+            int write = 0;
+            for (int i = subDesc.indexStart; i < end; i++)
+                tris[write++] = (int)indices[i] + subDesc.baseVertex;
+        }
+
+        return tris;
     }
 
 #if UNITY_EDITOR

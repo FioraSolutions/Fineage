@@ -83,15 +83,6 @@ def test_mesh_readable_village_allowlist() -> None:
     assert exp is not None and exp.readable is True
 
 
-def test_mesh_readable_sky_cloud_allowlist() -> None:
-    rules = load_rules()
-    for name in ("L2sky_sp01.fbx", "L2sky_sp02.fbx"):
-        asset = f"Assets/Resources/Data/StaticMeshes/L2Sky_S/{name}"
-        exp = mesh_readable_expectation(asset, rules)
-        assert exp is not None and exp.readable is True, asset
-        assert "L2CloudSimple" in (exp.allow_reason or ""), exp.allow_reason
-
-
 def test_audio_rule_by_filename_glob() -> None:
     """frintessa_* / crystal_* under Sounds/** must reach audio-streaming-long, not audio-default."""
     rules = load_rules()
