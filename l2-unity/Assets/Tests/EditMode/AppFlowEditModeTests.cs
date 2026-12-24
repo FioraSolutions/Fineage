@@ -1,5 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>AppFlow phase ownership and deferred Game.unity load (#2762 / #2779).</summary>
 public sealed class AppFlowEditModeTests
@@ -36,6 +38,7 @@ public sealed class AppFlowEditModeTests
     public void BeginWorldSceneLoad_requires_active_attempt()
     {
         AppFlow.EnterFrontEndLoading();
+        LogAssert.Expect(LogType.Error, "[AppFlow] BeginWorldSceneLoad without an active world entry attempt.");
         Assert.IsFalse(AppFlow.BeginWorldSceneLoad());
 
         int attempt = AppFlow.BeginWorldEntryAttempt();

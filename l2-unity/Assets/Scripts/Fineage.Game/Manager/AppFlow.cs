@@ -146,8 +146,9 @@ public static class AppFlow
         MarkFrontEndLoginUiReady();
         MarkFrontEndVistaFrameReady();
         MarkFrontEndSceneReady();
+        bool fromFrontEndLoading = _phase == Phase.FrontEndLoading;
         TryRevealFrontEnd(force: true);
-        if (_phase == Phase.FrontEndLoading)
+        if (fromFrontEndLoading)
             _phase = Phase.CharSelect;
     }
 

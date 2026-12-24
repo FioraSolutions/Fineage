@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
+using VContainer;
 
 public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
 {
@@ -19,10 +21,12 @@ public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
     NpcgrpTable _savedNpcGrps;
     NpcModelStore _store;
     WorldEntityRegistry<Entity> _entities;
+    IObjectResolver _savedGameContainer;
 
     [SetUp]
     public void SetUp()
     {
+        _savedGameContainer = App.GameContainer;
         _models = new ModelTable();
         _savedBinding = TablePacketServices.Models;
         _savedNpcGrps = TablePacketServices.NpcGrps;
@@ -39,6 +43,7 @@ public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
         var manager = _mgrGo.AddComponent<GameManager>();
         manager.WorldSpawnReady = true;
 
+        WorldPacketApplyPendingNpcPacketsEditModeTests.ExpectWorldMetaTableBootstrapLogs();
         _worldGo = new GameObject("world");
         _world = _worldGo.AddComponent<World>();
         _entities = new WorldEntityRegistry<Entity>();
@@ -56,6 +61,8 @@ public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
     public void TearDown()
     {
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
+        WorldPacketApplyPendingNpcPacketsEditModeTests.DestroyGameLifetimeScope();
+        App.GameContainer = _savedGameContainer;
         TablePacketServices.RestoreModelsBinding(_savedBinding);
         TablePacketServices.Bind(npcGrps: _savedNpcGrps);
         NpcPrefabIndex.ClearForTests();

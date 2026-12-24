@@ -19,9 +19,11 @@ public sealed class NpcModelStoreEditModeTests
         _models = new ModelTable();
         _savedBinding = TablePacketServices.Models;
         TablePacketServices.Bind(models: _models);
+        var npcGrps = new NpcgrpTable();
+        TablePacketServices.Bind(npcGrps: npcGrps);
         NpcDecoEffectsTable deco = TablePacketServices.NpcDecoEffects;
         deco.Initialize();
-        TablePacketServices.NpcGrps.Initialize(deco);
+        npcGrps.Initialize(deco);
         _models.BuildNpcMaterialCatalog();
 
         _store = new NpcModelStore(_models);

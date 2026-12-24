@@ -2,10 +2,22 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
+using VContainer;
 
 public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 {
     const int ObjectId = 92001;
+
+    sealed class StubMoves : IMoveAllCharacters
+    {
+        public void AddMoveData(int id, MovementData data) { }
+        public void CancelMove(int objId) { }
+        public MovementData GetMove(int objId) => null;
+        public bool IsMoving(int objId) => false;
+        public void Forget(int objId) { }
+        public void ReplayUserGait(int objId) { }
+    }
 
     GameObject _worldGo;
     GameObject _mgrGo;
@@ -14,22 +26,25 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     WorldPacketApply _apply;
     EntityActionMachine _actions;
     MonsterEntity _entity;
+    IObjectResolver _savedGameContainer;
 
     [SetUp]
     public void SetUp()
     {
+        _savedGameContainer = App.GameContainer;
         _entities = new WorldEntityRegistry<Entity>();
 
         _mgrGo = new GameObject("gm");
         var manager = _mgrGo.AddComponent<GameManager>();
         manager.WorldSpawnReady = true;
 
+        ExpectWorldMetaTableBootstrapLogs();
         _worldGo = new GameObject("world");
         _world = _worldGo.AddComponent<World>();
         InjectWorldField("_entities", _entities);
         MarkNpcSpawnPending(_world, ObjectId);
 
-        _actions = new EntityActionMachine(null, null, null, null, null);
+        _actions = new EntityActionMachine(null, null, null, null, new StubMoves());
         EntityActionPacketServices.Bind(actions: _actions);
         var monsterApply = new MonsterWorldApply(_actions);
         _apply = new WorldPacketApply(null, null, null, null, monsterApply, null, manager, null, null);
@@ -45,6 +60,8 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     {
         EntityActionPacketServices.Bind(actions: null);
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
+        DestroyGameLifetimeScope();
+        App.GameContainer = _savedGameContainer;
         if (_entity != null)
             Object.DestroyImmediate(_entity.gameObject);
         if (_worldGo != null)
@@ -137,6 +154,23 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
             BindingFlags.Instance | BindingFlags.NonPublic);
         var pending = (HashSet<int>)field.GetValue(world);
         pending.Remove(objectId);
+    }
+
+    public static void ExpectWorldMetaTableBootstrapLogs()
+    {
+        LogAssert.Expect(
+            LogType.Error,
+            "[World] MetaTable NpcgrpTable: using non-DI empty instance; check GameLifetimeScope table registration");
+        LogAssert.Expect(
+            LogType.Error,
+            "[World] MetaTable NpcNameTable: using non-DI empty instance; check GameLifetimeScope table registration");
+    }
+
+    public static void DestroyGameLifetimeScope()
+    {
+        var scope = Object.FindFirstObjectByType<GameLifetimeScope>(FindObjectsInactive.Include);
+        if (scope != null)
+            Object.DestroyImmediate(scope.gameObject);
     }
 
     int GetPendingPacketCount(int objectId)
