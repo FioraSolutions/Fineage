@@ -9,6 +9,7 @@ public partial class WorldClock
         _instance = null;
         _bootstrapping = false;
         _loggedHold = false;
+        WorldClockGameTimeAwait.Reset();
     }
 
     public static WorldClock EnsurePersistent()
@@ -43,6 +44,7 @@ public partial class WorldClock
 
         _bootstrapping = true;
         var go = new GameObject("L2ClockDriver");
+        go.hideFlags = HideFlags.DontSave;
         DontDestroyOnLoad(go);
         WorldClock driver = go.AddComponent<WorldClock>();
         driver._persistentDriver = true;
