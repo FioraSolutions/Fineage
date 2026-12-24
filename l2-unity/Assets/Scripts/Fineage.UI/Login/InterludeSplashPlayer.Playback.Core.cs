@@ -69,9 +69,7 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
         ShowFrame(0);
         Debug.Log("[InterludeSplash] frame 1/" + Frames.Length + " " + Frames[0]);
 
-        LoginSplashMusicBridge.PlaySplashOnce?.Invoke();
-        Debug.Log("[InterludeSplash] intro via AudioService (splash, no loop)");
-
+        StartCoroutine(PlaySplashAudioWhenStartupAllows());
         StartCoroutine(PlayFrames());
         StartCoroutine(CaptureProof());
     }
@@ -84,6 +82,13 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
         _frame.style.backgroundImage = new StyleBackground(tex);
         _overlay.BringToFront();
         Debug.Log("[InterludeSplash] showing " + Frames[index]);
+    }
+
+    IEnumerator PlaySplashAudioWhenStartupAllows()
+    {
+        yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
+        LoginSplashMusicBridge.PlaySplashOnce?.Invoke();
+        Debug.Log("[InterludeSplash] intro via AudioService (splash, no loop)");
     }
 
     IEnumerator PlayFrames()

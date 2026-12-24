@@ -124,10 +124,8 @@ public sealed class LoginForestPresenter : MonoBehaviour
         // Lobby static-mesh foliage (BigLeaf / INDeco) is imported opaque; UE2
         // AlphaTest must be applied after the tile renderers exist.
         EnsureUe2MaterialRuntime();
-        L2Ue2MaterialRuntime.RebuildAll();
-        StartCoroutine(RebuildUe2MaterialsNextFrame());
+        StartCoroutine(PresentVistaAndPlayMusic());
         _live = true;
-        LoginForestMusic.Play();
         Debug.Log("[LoginForest] vista fov=" + cam.fieldOfView + " actor=" + cam.transform.position);
 
         if (File.Exists(ShotPathFile))
@@ -146,10 +144,12 @@ public sealed class LoginForestPresenter : MonoBehaviour
         Debug.Log("[LoginForest] added L2Ue2MaterialRuntime on " + host.name);
     }
 
-    IEnumerator RebuildUe2MaterialsNextFrame()
+    IEnumerator PresentVistaAndPlayMusic()
     {
         yield return null;
         L2Ue2MaterialRuntime.RebuildAll();
+        yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
+        LoginForestMusic.Play();
     }
 
     // StaticMeshActor73 has no MaterialOverride or texture modifier in the

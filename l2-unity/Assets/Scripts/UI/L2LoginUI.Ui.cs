@@ -21,6 +21,8 @@ public partial class L2LoginUI : L2UI
         }
 
         // AddWindow builds via coroutine — wait until LoginWindow visual exists.
+        yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
+
         for (int i = 0; i < 120; i++)
         {
             var login = LoginWin;

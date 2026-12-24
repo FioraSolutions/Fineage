@@ -154,10 +154,13 @@ public sealed class DarkElfTerrainSheetPlayModeTests
         Assert.IsNotNull(_transport,
             "AppLifetimeScope did not publish IZoneTransport — production boot incomplete");
 
-        // GameManager.Start is the one production LoadTables caller. It runs on the
-        // frame after the prefab Awake, so wait until that frame has passed instead
-        // of loading the tables a second time from the test.
-        yield return null;
+        // GameManager.Start frames table load across frames (#2762). Wait for the
+        // deferred world phase before LoadSWMap, which needs full caches.
+        float tableDeadline = Time.realtimeSinceStartup + 300f;
+        while (!LoginPresentationGate.IsWorldReady && Time.realtimeSinceStartup < tableDeadline)
+            yield return null;
+        Assert.IsTrue(LoginPresentationGate.IsWorldReady,
+            "production boot did not finish deferred world table load");
         ConfigurePlayerInfo(spawnUe);
 
         ISceneLoader loader = AppContainers.Resolve<ISceneLoader>();

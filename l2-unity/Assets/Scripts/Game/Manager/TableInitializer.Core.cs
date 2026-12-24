@@ -24,42 +24,4 @@ public sealed partial class TableInitializer
     [Inject] LogongrpTable _logonGrps;
     [Inject] SystemMessageTable _systemMessages;
     [Inject] IconManager _icons;
-
-    public void LoadTables()
-    {
-        WireTablePacketServices();
-        IconPacketServices.Bind(icons: _icons);
-
-        ItemTable items = TablePacketServices.Items;
-        items.Initialize();
-        TablePacketServices.ItemNames.Initialize();
-        TablePacketServices.ArmorGrps.Initialize();
-        TablePacketServices.EtcItemGrps.Initialize();
-        TablePacketServices.WeaponGrps.Initialize();
-        items.CacheItems();
-        NpcDecoEffectsTable decoEffects = TablePacketServices.NpcDecoEffects;
-        decoEffects.Initialize();
-        TablePacketServices.NpcGrps.Initialize(decoEffects);
-        TablePacketServices.QuestNames.Initialize();
-        TablePacketServices.Recipes.Initialize();
-        TablePacketServices.NpcNames.Initialize();
-        TablePacketServices.ActionNames.Initialize();
-        TablePacketServices.AnimLengths.Initialize();
-        TablePacketServices.SysStrings.Initialize();
-        TablePacketServices.SkillNames.Initialize();
-        TablePacketServices.SkillGrps.Initialize();
-        TablePacketServices.MobSkillAnimGrps.Initialize();
-        TablePacketServices.AnimTweens.Initialize();
-        // SpAtk clip memo (hits and catalog-proven misses) belongs to the catalog just loaded.
-        SkillAnimationDatabase.InitializeSpAtkCatalog(new ResourcesAnimationClipLoader());
-        TablePacketServices.EnterEvents.Initialize();
-        TablePacketServices.Models.Initialize();
-        TablePacketServices.LogonGrps.Initialize();
-        TablePacketServices.SystemMessages.Initialize();
-        IconManager icons = IconPacketServices.Icons;
-        icons.Initialize();
-        icons.CacheIcons();
-        icons.CacheOtherIcons();
-        icons.CacheInterfaceIcons();
-    }
 }

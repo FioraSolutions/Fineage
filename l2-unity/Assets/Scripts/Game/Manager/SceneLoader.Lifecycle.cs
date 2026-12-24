@@ -58,6 +58,12 @@ public partial class SceneLoader : MonoBehaviour
         LobbyBrokenMaterialHider.HideBrokenRenderers("after_l2_lobby");
         yield return new WaitForEndOfFrame();
         Manager.OnGameLaunched();
+        StartCoroutine(PreloadGameSceneAfterLoginPresentation());
+    }
+
+    IEnumerator PreloadGameSceneAfterLoginPresentation()
+    {
+        yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
         yield return PreloadGameScene();
     }
 

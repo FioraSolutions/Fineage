@@ -7,6 +7,12 @@ public partial class ModelTable : AbstractCache
     public void Initialize()
     {
         InitializeCharacterSpawnTables();
+        InitializeWorldAssetCaches();
+    }
+
+    /// <summary>NPC/weapon/armor/etc prefab caches — deferred until after login (#2762).</summary>
+    public void InitializeWorldAssetCaches()
+    {
         CacheWeapons();
         CacheEtcItems();
         CacheArmors();

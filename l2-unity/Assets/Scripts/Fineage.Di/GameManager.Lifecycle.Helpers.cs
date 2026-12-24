@@ -24,18 +24,43 @@ public partial class GameManager : MonoBehaviour, IGameManager
         return true;
     }
 
-    private void Start() {
+    private void Start()
+    {
+        StartCoroutine(BootFromLoginScreen());
+    }
+
+    IEnumerator BootFromLoginScreen()
+    {
+        LoginPresentationGate.Reset();
+
         if (_tableInitializer == null)
         {
             Debug.LogError("[GameManager] TableInitializer missing — AppLifetimeScope failed to build.");
-            return;
+            yield break;
         }
-        _tableInitializer.LoadTables();
+
+        _tableInitializer.LoadLoginEntryPhase();
+
         if (!LoadMenuScene())
-            return;
+            yield break;
+
+        float budget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
+        yield return _tableInitializer.LoadAccountLobbyPhaseFramed(budget);
+        LoginPresentationGate.MarkAccountLobbyReady();
+        LoginPresentationGate.AllowPresentationAudio();
+
+        StartCoroutine(LoadWorldTablesInBackground());
+
         string account;
         string password;
         if (FineageLaunchArgs.TryGetAutoLogin(out account, out password))
             StartCoroutine(AutoLoginFromArgs(account, password));
+    }
+
+    IEnumerator LoadWorldTablesInBackground()
+    {
+        float budget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
+        yield return _tableInitializer.LoadWorldPhaseFramed(budget);
+        LoginPresentationGate.MarkWorldReady();
     }
 }
