@@ -43,9 +43,13 @@ public partial class L2AmbientSoundBuilder : MonoBehaviour
 
         // event
         AmbientSoundEmitter emitter = go.AddComponent<AmbientSoundEmitter>();
-        string[] parts = ambientSound.ambientSoundName.Split(".");
-        string eventName = $"event:/AmbSound/{parts[0]}/{parts[2]}";
-        EventReference er = RuntimeManager.PathToEventReference(eventName);
+        string eventName = L2AmbientSoundFmodPaths.EventPathFromUeAmbientName(ambientSound.ambientSoundName);
+        if (!L2FmodBakeEventResolver.TryPathToEventReference(eventName, out EventReference er, out string fmodError))
+        {
+            throw new InvalidOperationException(
+                "BuildAmbientSounds: " + fmodError + " (actor '" + ambientSound.name + "', UE sound '"
+                + ambientSound.ambientSoundName + "')");
+        }
 
         emitter.EventReference = er;
         emitter.OverrideAttenuation = true;

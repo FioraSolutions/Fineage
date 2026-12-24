@@ -1,0 +1,121 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Unified Interlude per-tile bake CLI (PR 1).
+/// Unity -batchmode -quit -projectPath l2-unity -executeMethod L2TileBakeCli.Run
+///   --tile 22_22 [--tile 22_23] [--steps ImportStaticMeshes,GenerateStaticMeshScene,...]
+/// Omit <c>--steps</c> for <see cref="L2InterludeTileBakePipeline.FullPerTileCliSteps"/>.
+/// Env: <c>L2_INTERLUDE_CLIENT_ROOT</c>, <c>L2_UMODEL_EXPORT_DIR</c> (same as legacy CLIs).
+/// Terrain texture steps need a GPU; do not pass <c>-nographics</c> for full terrain bakes.
+/// </summary>
+public static class L2TileBakeCli
+{
+    public static void Run()
+    {
+        if (!L2TileBakeCliArgs.TryParse(Environment.GetCommandLineArgs(), out L2TileBakeCliArgs.ParseResult parsed, out string parseError))
+        {
+            Debug.LogError("[L2TileBakeCli] argument error: " + parseError);
+            EditorApplication.Exit(1);
+            return;
+        }
+
+        ApplyEnvironmentSettings();
+
+        if (parsed.hasSteps && parsed.steps == L2InterludeBakeStep.None)
+        {
+            Debug.LogError("[L2TileBakeCli] no bake steps after parsing --steps");
+            EditorApplication.Exit(1);
+            return;
+        }
+
+        L2InterludeBakeStep steps = parsed.hasSteps
+            ? parsed.steps
+            : L2InterludeTileBakePipeline.FullPerTileCliSteps;
+        steps = L2InterludeTileBakePipeline.ResolveStepsWithDependencies(steps);
+
+        bool runGlobalMaterialsOnce = (steps & L2InterludeBakeStep.GenerateMaterials) != 0;
+        L2InterludeBakeStep perTileSteps = runGlobalMaterialsOnce
+            ? steps & ~L2InterludeBakeStep.GenerateMaterials
+            : steps;
+
+        if (runGlobalMaterialsOnce)
+        {
+            try
+            {
+                L2InterludeTileBakePipeline.RunGlobalGenerateMaterials();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[L2TileBakeCli] GenerateMaterials failed: " + ex.Message);
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+                return;
+            }
+        }
+
+        if (perTileSteps == L2InterludeBakeStep.None)
+        {
+            if (runGlobalMaterialsOnce)
+            {
+                Debug.Log("=== L2TileBakeCli summary ===\nGenerateMaterials: succeeded (global only)\nemitters: not baked");
+                EditorApplication.Exit(0);
+                return;
+            }
+
+            Debug.LogError("[L2TileBakeCli] no per-tile steps selected");
+            EditorApplication.Exit(1);
+            return;
+        }
+
+        var trackedResults = new List<L2InterludeTileBakeTrackedResult>();
+        foreach (string tile in parsed.tileIds)
+        {
+            L2InterludeTileBatchWindow.RememberSelectedTile(tile);
+            trackedResults.Add(L2InterludeTileBakePipeline.RunSingleTileTracked(tile, perTileSteps, runPreflight: true));
+        }
+
+        string report = L2InterludeTileBakePipeline.FormatSummaryReport(trackedResults);
+        Debug.Log(report);
+
+        bool ok = trackedResults.All(r => r.success);
+        if (ok)
+        {
+            try
+            {
+                foreach (L2InterludeTileBakeTrackedResult tile in trackedResults)
+                {
+                    string exportReport = L2InterludeTileBakePipeline.WriteExportReport(
+                        tile.tileId, L2InterludeTileBakePipeline.ClassifyTileExports(tile.tileId));
+                    Debug.Log("[L2TileBakeCli] export report " + tile.tileId + ": " + exportReport);
+                }
+
+                L2InterludeTileManifest.WriteToRepo(L2InterludeTileManifest.Build());
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[L2TileBakeCli] post-run manifest/report failed: " + ex.Message);
+                ok = false;
+            }
+        }
+
+        AssetDatabase.SaveAssets();
+        EditorApplication.Exit(ok ? 0 : 1);
+    }
+
+    static void ApplyEnvironmentSettings()
+    {
+        string clientRoot = Environment.GetEnvironmentVariable(L2InterludeClientSettings.EnvClientRoot);
+        if (!string.IsNullOrEmpty(clientRoot))
+            L2InterludeClientSettings.ClientRoot = clientRoot;
+
+        string exportRoot = Environment.GetEnvironmentVariable(L2InterludeClientSettings.EnvUModelExportRoot);
+        if (!string.IsNullOrEmpty(exportRoot))
+            L2InterludeClientSettings.UModelExportRoot = exportRoot;
+    }
+}
+#endif

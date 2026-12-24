@@ -16,7 +16,7 @@ public static partial class L2InterludeTileBakePipeline
 
         if (runGlobalMaterialsOnce && (steps & L2InterludeBakeStep.GenerateMaterials) != 0)
         {
-            L2MaterialBuilder.RunSetupMaterials();
+            RunGlobalGenerateMaterials();
         }
 
         foreach (string tileId in tileIds)
@@ -27,7 +27,13 @@ public static partial class L2InterludeTileBakePipeline
                 tileSteps &= ~L2InterludeBakeStep.GenerateMaterials;
             }
 
-            results.Add(RunSingleTile(tileId, tileSteps));
+            L2InterludeTileBakeTrackedResult tracked = RunSingleTileTracked(tileId, tileSteps, runPreflight: false);
+            results.Add(new L2InterludeTileBakeResult
+            {
+                tileId = tracked.tileId,
+                success = tracked.success,
+                log = tracked.log,
+            });
         }
 
         AssetDatabase.SaveAssets();
