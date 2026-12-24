@@ -20,8 +20,18 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 
     static readonly string[] WindStrikeCycle = { "CastMid", "CastEnd", "MagicShot" };
 
+    sealed class SteppedClock : IAnimationClock
+    {
+        public float Now { get; private set; }
+        public void Advance(float seconds) => Now += seconds;
+    }
+
+    SteppedClock _clock;
     IAnimationManager _previousAnimations;
     PlayerEntity _previousPlayer;
+    World _previousGameWorld;
+    GameObject _editModeWorldGo;
+    World _editModeWorld;
     GameObject _playerGo;
     SkillPlanRealTiming _fixture;
 
@@ -38,7 +48,9 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         AnimationManager.EditModeMagicPhaseFinished = (_, __) => _phaseFinishCount++;
 #endif
 
-        _fixture = new SkillPlanRealTiming(ObjectId, "MMagic");
+        _clock = new SteppedClock();
+        _previousGameWorld = ControllerPacketServices.GameWorld;
+        _fixture = new SkillPlanRealTiming(ObjectId, "MMagic", _clock);
         EnsureMotionPipelineRig(Body);
         _previousAnimations = AnimationPacketServices.Animations;
         AnimationPacketServices.Bind(animations: _fixture.Manager);
@@ -60,9 +72,15 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 #endif
         AnimationPacketServices.Bind(animations: _previousAnimations);
         DomainPacketServices.Bind(_previousPlayer);
+        ControllerPacketServices.Bind(gameWorld: _previousGameWorld);
+        if (_editModeWorldGo != null)
+            UnityEngine.Object.DestroyImmediate(_editModeWorldGo);
+        _editModeWorldGo = null;
+        _editModeWorld = null;
         if (_playerGo != null)
             UnityEngine.Object.DestroyImmediate(_playerGo);
         _fixture?.Dispose();
+        _clock = null;
         _fixture = null;
         AnimChannel.Clear();
         CastLease.Clear();
@@ -77,7 +95,27 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         return _fixture.Build(use, SkillPlanKind.Magic, WindStrikeCycle, null);
     }
 
-    static void Advance(BaseAnimationController body, float seconds) => body.EvaluateMotionGraph(seconds);
+    void Advance(BaseAnimationController body, float seconds)
+    {
+        _clock?.Advance(seconds);
+        body.EvaluateMotionGraph(seconds);
+    }
+
+    /// <summary>
+    /// <see cref="EntityActionSkill.ResolveCastData"/> reads the pawn via <see cref="ControllerPacketServices.GameWorld"/>,
+    /// not the animation manager. Remote inline fixtures bind <c>DomainPacketServices</c> null so register cast data here.
+    /// </summary>
+    void RegisterCastEntityInWorld(PlayerEntity entity)
+    {
+        if (_editModeWorld == null)
+        {
+            _editModeWorldGo = new GameObject("Cast2739EditModeWorld");
+            _editModeWorld = _editModeWorldGo.AddComponent<World>();
+        }
+
+        ControllerPacketServices.Bind(gameWorld: _editModeWorld);
+        _editModeWorld.RegisterUser(entity);
+    }
 
     /// <summary>
     /// MotionBoneScale.BindBones needs at least one child bone; SkillPlanRealTiming builds only a generic
@@ -271,7 +309,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     [UnityTest]
     public IEnumerator Remote_caster_crossfades_stance_once_after_final_shot()
     {
-        using SkillPlanRealTiming remoteFixture = new SkillPlanRealTiming(RemoteObjectId, "MMagic");
+        using SkillPlanRealTiming remoteFixture = new SkillPlanRealTiming(RemoteObjectId, "MMagic", _clock);
         AnimationPacketServices.Bind(animations: remoteFixture.Manager);
         DomainPacketServices.Bind(null);
 
@@ -282,6 +320,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         MagicSkillUseDto use = remoteFixture.Use(WindStrike, HitMs, CastTimeMs, 0, 1);
         SkillExecutionPlan plan = remoteFixture.Build(use, SkillPlanKind.Magic, WindStrikeCycle, null);
         remoteFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        RegisterCastEntityInWorld(remoteFixture.Caster);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(RemoteObjectId, 1));
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), RemoteObjectId, remoteFixture.Manager, (_, __) => { });
 
@@ -454,7 +493,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     public IEnumerator Single_phase_remote_cast_crossfades_stance_once_at_run_end()
     {
         const int remoteId = 9002741;
-        using SkillPlanRealTiming remoteFixture = new SkillPlanRealTiming(remoteId, "MMagic");
+        using SkillPlanRealTiming remoteFixture = new SkillPlanRealTiming(remoteId, "MMagic", _clock);
         AnimationPacketServices.Bind(animations: remoteFixture.Manager);
         DomainPacketServices.Bind(null);
 
@@ -465,6 +504,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         MagicSkillUseDto use = remoteFixture.Use(WindStrike, HitMs, CastTimeMs, 0, 1);
         SkillExecutionPlan plan = remoteFixture.Build(use, SkillPlanKind.Magic, new[] { "CastEnd" }, null);
         remoteFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        RegisterCastEntityInWorld(remoteFixture.Caster);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(remoteId, 1));
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), remoteId, remoteFixture.Manager, (_, __) => { });
         yield return WaitForRun(run, remoteBody, "single CastEnd remote");
@@ -491,7 +531,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     public IEnumerator Mixed_cast_mid_to_spatk07_spatk_takes_over_on_cast_graph()
     {
         const int fighterId = 9002743;
-        using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(fighterId, "MFighter", "dual");
+        using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(fighterId, "MFighter", "dual", _clock);
         AnimationPacketServices.Bind(animations: fighterFixture.Manager);
         DomainPacketServices.Bind(fighterFixture.Caster);
 
@@ -534,7 +574,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     public IEnumerator Cast_mid_releases_overlay_when_next_phase_does_not_use_cast_graph()
     {
         const int fighterId = 9002744;
-        using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(fighterId, "MFighter", "1HS");
+        using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(fighterId, "MFighter", "1HS", _clock);
         AnimationPacketServices.Bind(animations: fighterFixture.Manager);
         DomainPacketServices.Bind(fighterFixture.Caster);
 
@@ -572,7 +612,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     public IEnumerator Local_spatk_final_phase_on_cast_graph_crossfades_stance_once()
     {
         const int fighterId = 9002742;
-        using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(fighterId, "MFighter", "dual");
+        using SkillPlanRealTiming fighterFixture = new SkillPlanRealTiming(fighterId, "MFighter", "dual", _clock);
         AnimationPacketServices.Bind(animations: fighterFixture.Manager);
         DomainPacketServices.Bind(fighterFixture.Caster);
 

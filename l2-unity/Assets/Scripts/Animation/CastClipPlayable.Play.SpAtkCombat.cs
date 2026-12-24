@@ -56,9 +56,7 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetSpeed(ClampPlayableSpeed(_speed));
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
         int skillId = _castData.SkillId;
-        float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, phaseStateName);
-        ApplyMixerWeights(1f, 0f);
-        BeginMixerBlend(0f, 1f, entryBlend);
+        BeginCastOverlayEntry(skillId, phaseStateName);
         _active = true;
 
         if (Animations != null)
