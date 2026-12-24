@@ -14,7 +14,16 @@ public sealed partial class MobSkillAnimgrpTable
         yield return BackgroundTableParseHost.RunSingleFile(
             dataPath,
             ParseText,
-            parsed => _sequences = parsed ?? new Dictionary<long, string>());
+            ApplyParsedSequences);
+    }
+
+    void ApplyParsedSequences(Dictionary<long, string> parsed)
+    {
+        _sequences.Clear();
+        if (parsed == null)
+            return;
+        foreach (KeyValuePair<long, string> pair in parsed)
+            _sequences[pair.Key] = pair.Value;
     }
 
     static Dictionary<long, string> ParseText(string text)

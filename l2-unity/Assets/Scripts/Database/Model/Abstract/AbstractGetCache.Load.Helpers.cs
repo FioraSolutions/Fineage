@@ -17,7 +17,7 @@ public abstract partial class AbstractGetCache
         if (_etcItems.TryGetValue(model, out GameObject cached) && cached != null)
             return cached;
 
-        GameObject loaded = LoadWeaponModel(model);
+        GameObject loaded = LoadUkxPrefab(model);
         if (loaded == null)
         {
             if (_etcItemModelMisses == null)

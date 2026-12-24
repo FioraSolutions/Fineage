@@ -22,15 +22,14 @@ public partial class SkillNameTable
 
     SkillNameParseState ParsePayloads(IReadOnlyList<string> texts)
     {
-        var scratch = new SkillNameTable
-        {
-            _names = new Dictionary<int, Dictionary<int, SkillNameData>>(),
-        };
+        var names = new Dictionary<int, Dictionary<int, SkillNameData>>();
+        _names = names;
+        var scratch = new SkillNameTable();
         if (texts.Count > 0 && texts[0] != null)
             scratch.ReadActionsFromText(texts[0]);
         if (texts.Count > 1 && texts[1] != null)
             scratch.ReadNameInterludeFromText(texts[1]);
-        return new SkillNameParseState { Names = scratch._names };
+        return new SkillNameParseState { Names = names };
     }
 
     void ApplyParseState(SkillNameParseState state)
