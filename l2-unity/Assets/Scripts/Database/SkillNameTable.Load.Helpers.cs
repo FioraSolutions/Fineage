@@ -17,7 +17,6 @@ public partial class SkillNameTable
 
     private void ReadActions()
     {
-       
         string dataPath = Path.Combine(Application.streamingAssetsPath, "Data/Meta/SkillName_Classic-eu.txt");
 
         if (!File.Exists(dataPath))
@@ -26,7 +25,15 @@ public partial class SkillNameTable
             return;
         }
 
-        using (StreamReader reader = new StreamReader(dataPath))
+        ReadActionsFromText(File.ReadAllText(dataPath));
+    }
+
+    void ReadActionsFromText(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return;
+
+        using (StringReader reader = new StringReader(text))
         {
             string line;
             while ((line = reader.ReadLine()) != null)

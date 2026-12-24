@@ -42,6 +42,18 @@ public partial class CharacterSelector
 
             TrySelectPreferredLobbyPawn(preferredIndex);
 
+            ModelTable models = TablePacketServices.Models;
+            if (models != null)
+            {
+                LobbyRosterAssetPlan assetPlan = LobbyRosterEquipmentCollector.Collect(_lobbyCharacters);
+                yield return models.PreloadLobbyRosterAssetsAsync(
+                    assetPlan,
+                    _lobbyRosterBuild.Token,
+                    () => _lobbyRosterBuild.IsCurrent(buildGeneration));
+                if (!_lobbyRosterBuild.IsCurrent(buildGeneration))
+                    yield break;
+            }
+
             for (int i = 0; i < _lobbyBuildOrderScratch.Count; i++)
             {
                 if (i > 0)

@@ -15,7 +15,16 @@ public partial class NpcgrpTable
             return;
         }
 
-        using (StreamReader reader = new StreamReader(dataPath)) {
+        ReadNpcgrpsFromText(File.ReadAllText(dataPath), applyDeco: true);
+        ApplyInterludePropertyLists();
+    }
+
+    void ReadNpcgrpsFromText(string text, bool applyDeco)
+    {
+        if (string.IsNullOrEmpty(text))
+            return;
+
+        using (StringReader reader = new StringReader(text)) {
             string line;
             while ((line = reader.ReadLine()) != null) {
                 Npcgrp npcgrp = new Npcgrp();
@@ -95,7 +104,7 @@ public partial class NpcgrpTable
                     }
                 }
 
-                if (_decoEffects != null && _decoEffects.TryGet(npcgrp.NpcId, out NpcDecoEffect deco))
+                if (applyDeco && _decoEffects != null && _decoEffects.TryGet(npcgrp.NpcId, out NpcDecoEffect deco))
                     npcgrp.Deco = deco;
 
                 _npcgrps.TryAdd(npcgrp.NpcId, npcgrp);
@@ -103,7 +112,16 @@ public partial class NpcgrpTable
 
             // Debug.Log($"Successfully imported {_npcgrps.Count} npcgrp(s)");
         }
+    }
 
-        ApplyInterludePropertyLists();
+    void ApplyDecoToNpcgrps()
+    {
+        if (_npcgrps == null || _decoEffects == null)
+            return;
+        foreach (KeyValuePair<int, Npcgrp> pair in _npcgrps)
+        {
+            if (_decoEffects.TryGet(pair.Key, out NpcDecoEffect deco))
+                pair.Value.Deco = deco;
+        }
     }
 }
