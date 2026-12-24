@@ -60,6 +60,7 @@ public sealed class LoginForestPresenter : MonoBehaviour
     Material _terrainMat;
     int _drawLayer;
     bool _live;
+    Coroutine _presentMusicRoutine;
     readonly List<Renderer> _hiddenLobby = new List<Renderer>(64);
 
     public static void Present(Camera loginCamera)
@@ -103,6 +104,12 @@ public sealed class LoginForestPresenter : MonoBehaviour
 
     void OnDisable()
     {
+        if (_presentMusicRoutine != null)
+        {
+            StopCoroutine(_presentMusicRoutine);
+            _presentMusicRoutine = null;
+        }
+
         Restore();
     }
 
@@ -124,7 +131,9 @@ public sealed class LoginForestPresenter : MonoBehaviour
         // Lobby static-mesh foliage (BigLeaf / INDeco) is imported opaque; UE2
         // AlphaTest must be applied after the tile renderers exist.
         EnsureUe2MaterialRuntime();
-        StartCoroutine(PresentVistaAndPlayMusic());
+        if (_presentMusicRoutine != null)
+            StopCoroutine(_presentMusicRoutine);
+        _presentMusicRoutine = StartCoroutine(PresentVistaAndPlayMusic());
         _live = true;
         Debug.Log("[LoginForest] vista fov=" + cam.fieldOfView + " actor=" + cam.transform.position);
 
@@ -149,7 +158,16 @@ public sealed class LoginForestPresenter : MonoBehaviour
         yield return null;
         L2Ue2MaterialRuntime.RebuildAll();
         yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
+        LoginSplashMusicBridge.Stop?.Invoke();
+        yield return null;
+        if (!isActiveAndEnabled)
+        {
+            _presentMusicRoutine = null;
+            yield break;
+        }
+
         LoginForestMusic.Play();
+        _presentMusicRoutine = null;
     }
 
     // StaticMeshActor73 has no MaterialOverride or texture modifier in the

@@ -25,6 +25,7 @@ public partial class SceneLoader : MonoBehaviour
 
     public void LoadMenu()
     {
+        CancelGameHudPreload();
         _worldStreaming = false;
         _streamingBusy = false;
         _loadedTiles.Clear();
@@ -58,13 +59,25 @@ public partial class SceneLoader : MonoBehaviour
         LobbyBrokenMaterialHider.HideBrokenRenderers("after_l2_lobby");
         yield return new WaitForEndOfFrame();
         Manager.OnGameLaunched();
-        StartCoroutine(PreloadGameSceneAfterLoginPresentation());
+        if (_gameHudPreloadCoroutine == null)
+            _gameHudPreloadCoroutine = StartCoroutine(PreloadGameSceneAfterLoginPresentation());
     }
 
     IEnumerator PreloadGameSceneAfterLoginPresentation()
     {
         yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
+        yield return null;
+        yield return null;
+
+        if (_gameHudPreloadComplete)
+        {
+            _gameHudPreloadCoroutine = null;
+            yield break;
+        }
+
         yield return PreloadGameScene();
+        _gameHudPreloadComplete = true;
+        _gameHudPreloadCoroutine = null;
     }
 
     private IEnumerator PreloadGameScene()

@@ -14,6 +14,8 @@ public interface ITableInitializer
 
     IEnumerator LoadWorldPhaseFramed(float maxMillisecondsPerFrame);
 
+    IEnumerator LoadAllPhasesFramed(float maxMillisecondsPerFrame);
+
     /// <summary>Loads every phase synchronously — tests and legacy callers only.</summary>
     void LoadTables();
 }

@@ -26,4 +26,6 @@ public interface ILobbySession
     void OnGameserverSelected();
     void OnStartingGame();
     void OnGameLaunched();
+
+    void CancelPendingStartupTransitions();
 }

@@ -36,20 +36,36 @@ public partial class GameManager : MonoBehaviour, IGameManager
         if (_tableInitializer == null)
         {
             Debug.LogError("[GameManager] TableInitializer missing — AppLifetimeScope failed to build.");
+            LoginPresentationGate.MarkWorldReady();
             yield break;
         }
 
         _tableInitializer.LoadLoginEntryPhase();
 
         if (!LoadMenuScene())
+        {
+            float budget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
+            yield return _tableInitializer.LoadAllPhasesFramed(budget);
+            LoginPresentationGate.MarkAccountLobbyReady();
+            LoginPresentationGate.AllowPresentationAudio();
+            LoginPresentationGate.MarkWorldReady();
             yield break;
+        }
 
-        float budget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
-        yield return _tableInitializer.LoadAccountLobbyPhaseFramed(budget);
+        float frameBudget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
+        yield return _tableInitializer.LoadAccountLobbyPhaseFramed(frameBudget);
         LoginPresentationGate.MarkAccountLobbyReady();
+
+        yield return null;
+
         LoginPresentationGate.AllowPresentationAudio();
 
-        StartCoroutine(LoadWorldTablesInBackground());
+        yield return null;
+        yield return null;
+
+        if (_worldTablesCoroutine != null)
+            StopCoroutine(_worldTablesCoroutine);
+        _worldTablesCoroutine = StartCoroutine(LoadWorldTablesInBackground());
 
         string account;
         string password;
@@ -60,7 +76,9 @@ public partial class GameManager : MonoBehaviour, IGameManager
     IEnumerator LoadWorldTablesInBackground()
     {
         float budget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
+        yield return null;
         yield return _tableInitializer.LoadWorldPhaseFramed(budget);
         LoginPresentationGate.MarkWorldReady();
+        _worldTablesCoroutine = null;
     }
 }

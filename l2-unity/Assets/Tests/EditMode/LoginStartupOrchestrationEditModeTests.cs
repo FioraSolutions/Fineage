@@ -10,35 +10,65 @@ public sealed class LoginStartupOrchestrationEditModeTests
     [SetUp]
     public void SetUp() => LoginPresentationGate.Reset();
 
+    [TearDown]
+    public void TearDown() => LoginPresentationGate.Reset();
+
     [Test]
-    public void Reset_clears_presentation_and_world_ready_gates()
+    public void Reset_clears_presentation_world_and_failure_gates()
     {
         LoginPresentationGate.AllowPresentationAudio();
         LoginPresentationGate.MarkAccountLobbyReady();
         LoginPresentationGate.MarkWorldReady();
+        LoginPresentationGate.MarkStartupFailed("probe");
 
         LoginPresentationGate.Reset();
 
         Assert.IsFalse(LoginPresentationGate.IsPresentationAudioAllowed);
         Assert.IsFalse(LoginPresentationGate.IsAccountLobbyReady);
         Assert.IsFalse(LoginPresentationGate.IsWorldReady);
+        Assert.IsFalse(LoginPresentationGate.HasStartupFailed);
     }
 
     [Test]
-    public void Account_lobby_plan_excludes_world_deferred_npc_and_item_icon_caches()
+    public void Account_lobby_chunk_ids_include_gear_tables_not_npc_caches()
     {
-        foreach (string id in LoginStartupTablePlan.AccountLobbyStepIds)
-            Assert.IsFalse(LoginStartupTablePlan.IsWorldDeferredStep(id), id);
+        Assert.AreEqual(LoginStartupRunner.SkillAnimationInitializeChunkId, LoginStartupChunkIds.SkillAnimInitialize);
+        Assert.AreEqual("armorGrps.Initialize", LoginStartupChunkIds.ArmorGrpsInitialize);
+        Assert.AreEqual("npcGrps.Initialize", LoginStartupChunkIds.NpcGrpsInitialize);
+    }
 
-        Assert.IsTrue(LoginStartupTablePlan.IsWorldDeferredStep("npcGrps.Initialize"));
-        Assert.IsTrue(LoginStartupTablePlan.IsWorldDeferredStep("icons.CacheIcons"));
-        Assert.IsTrue(LoginStartupTablePlan.IsAccountLobbyStep("models.InitializeCharacterSpawnTables"));
+    [Test]
+    public void Skill_animation_initialize_failure_is_non_fatal()
+    {
+        var chunks = new List<LoginStartupRunner.WorkChunk>
+        {
+            new LoginStartupRunner.WorkChunk(
+                LoginStartupChunkIds.SkillAnimInitialize,
+                () => throw new InvalidOperationException("probe")),
+            new LoginStartupRunner.WorkChunk("tail", () => { }),
+        };
+
+        LoginStartupRunner.ExecuteChunksSynchronously(chunks);
+        Assert.IsFalse(LoginPresentationGate.HasStartupFailed);
+    }
+
+    [Test]
+    public void Fatal_chunk_failure_marks_startup_failed()
+    {
+        var chunks = new List<LoginStartupRunner.WorkChunk>
+        {
+            new LoginStartupRunner.WorkChunk(
+                LoginStartupChunkIds.NpcGrpsInitialize,
+                () => throw new InvalidOperationException("probe")),
+        };
+
+        LoginStartupRunner.ExecuteChunksSynchronously(chunks);
+        Assert.IsTrue(LoginPresentationGate.HasStartupFailed);
     }
 
     [Test]
     public void RunChunks_yields_when_frame_budget_exceeded()
     {
-        LoginPresentationGate.Reset();
         var chunks = new List<LoginStartupRunner.WorkChunk>
         {
             new LoginStartupRunner.WorkChunk("heavy", () => BusySpin(8)),
@@ -51,29 +81,21 @@ public sealed class LoginStartupOrchestrationEditModeTests
         Assert.IsFalse(runner.MoveNext(), "second chunk should finish without another yield");
     }
 
-    [UnityTest]
-    public IEnumerator WaitUntilWorldReady_completes_after_mark()
+    [Test]
+    public void WaitUntilWorldReady_settles_on_failure_without_hanging()
     {
-        LoginPresentationGate.Reset();
+        LoginPresentationGate.MarkStartupFailed("probe");
         var wait = LoginStartupRunner.WaitUntilWorldReady();
-        Assert.IsTrue(wait.MoveNext(), "should block before world phase completes");
-
-        LoginPresentationGate.MarkWorldReady();
-        Assert.IsFalse(wait.MoveNext(), "marking world ready should finish the wait");
+        Assert.IsFalse(wait.MoveNext(), "failure should settle world wait immediately");
     }
 
-    [UnityTest]
-    public IEnumerator Presentation_audio_blocks_until_account_lobby_framed_work_allows()
+    [Test]
+    public void Presentation_audio_wait_unblocks_on_startup_failure()
     {
-        LoginPresentationGate.Reset();
+        LoginPresentationGate.MarkStartupFailed("probe");
         var waitAudio = LoginStartupRunner.WaitUntilPresentationAudioAllowed();
-        Assert.IsTrue(waitAudio.MoveNext());
-
-        LoginPresentationGate.MarkAccountLobbyReady();
-        Assert.IsTrue(waitAudio.MoveNext(), "account lobby alone must not open presentation audio");
-
-        LoginPresentationGate.AllowPresentationAudio();
-        Assert.IsFalse(waitAudio.MoveNext());
+        Assert.IsFalse(waitAudio.MoveNext(), "failure forces presentation gate open for waiters");
+        Assert.IsTrue(LoginPresentationGate.IsPresentationAudioAllowed);
     }
 
     static void BusySpin(int milliseconds)

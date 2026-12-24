@@ -15,46 +15,16 @@ public sealed partial class LobbyFlowController
 
     public void OnAuthAllowed()
     {
+        if (!LoginPresentationGate.IsAccountLobbyReady)
+        {
+            Debug.LogError(
+                "[LobbyFlow] OnAuthAllowed before lobby tables finished — char gear may be incomplete");
+        }
+
         _game.GameState = GameState.CHAR_SELECT;
         LoginCamera.SwitchCamera("CharSelect");
 
         LoginUi.ShowCharSelectWindow();
-    }
-
-    public void OnCharacterSelect()
-    {
-        ((MonoBehaviour)_game).StartCoroutine(EnterWorldWhenStartupReady());
-    }
-
-    System.Collections.IEnumerator EnterWorldWhenStartupReady()
-    {
-        if (!LoginPresentationGate.IsWorldReady)
-            yield return LoginStartupRunner.WaitUntilWorldReady();
-
-        _game.GameState = GameState.IN_GAME;
-        _game.WorldSpawnReady = false;
-
-        LoginUi.StartLoading();
-        if (TryScenes(out ISceneLoader scenes))
-            scenes.LoadSWMap();
-    }
-
-    public void OnCreateUser(List<PlayerTemplates> playerTemplates)
-    {
-        ((MonoBehaviour)_game).StartCoroutine(ShowCharCreationWhenStartupReady(playerTemplates));
-    }
-
-    System.Collections.IEnumerator ShowCharCreationWhenStartupReady(List<PlayerTemplates> playerTemplates)
-    {
-        if (!LoginPresentationGate.IsWorldReady)
-            yield return LoginStartupRunner.WaitUntilWorldReady();
-
-        _game.GameState = GameState.CHAR_CREATION;
-
-        LoginCamera.SwitchCamera("Login");
-
-        LoginUi.SetCharTemplations(playerTemplates);
-        LoginUi.ShowCharCreationWindow();
     }
 
     public void OnCreateUserFail(string text)

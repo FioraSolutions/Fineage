@@ -10,13 +10,23 @@ public partial class ModelTable : AbstractCache
         InitializeWorldAssetCaches();
     }
 
+    public void InitializeLobbyEquipmentCaches()
+    {
+        CacheArmors();
+        CacheWeapons();
+    }
+
+    public void InitializeDeferredWorldCaches()
+    {
+        CacheEtcItems();
+        CacheNpcs();
+    }
+
     /// <summary>NPC/weapon/armor/etc prefab caches — deferred until after login (#2762).</summary>
     public void InitializeWorldAssetCaches()
     {
-        CacheWeapons();
-        CacheEtcItems();
-        CacheArmors();
-        CacheNpcs();
+        InitializeLobbyEquipmentCaches();
+        InitializeDeferredWorldCaches();
     }
 
     /// <summary>Race containers, face and hair prefabs — enough for <see cref="CharacterBuilder"/> spawn in EditMode / lobby.</summary>
