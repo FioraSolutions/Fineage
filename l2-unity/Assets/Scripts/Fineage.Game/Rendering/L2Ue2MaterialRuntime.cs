@@ -18,18 +18,27 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         public L2Ue2MaterialChain.Eval Eval;
     }
 
+    static readonly Dictionary<int, Material> s_instances = new Dictionary<int, Material>();
+    static readonly Dictionary<int, Material> s_sourceByOwned = new Dictionary<int, Material>();
+
     readonly List<string> _names = new List<string>();
     readonly List<string> _packages = new List<string>();
     readonly List<string> _paths = new List<string>();
     readonly Dictionary<string, Texture> _loaded = new Dictionary<string, Texture>(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> _missing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    readonly Dictionary<int, Material> _instances = new Dictionary<int, Material>();
     readonly Dictionary<string, L2Ue2MaterialChain.Eval> _evalByName =
         new Dictionary<string, L2Ue2MaterialChain.Eval>(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> _logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> _chainMiss = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     string _resolvingMaterial;
     Driven[] _driven = Array.Empty<Driven>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetOnSubsystemRegistration()
+    {
+        s_instances.Clear();
+        s_sourceByOwned.Clear();
+    }
 
     void OnEnable()
     {
@@ -79,16 +88,25 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         EnsureIndex();
         var driven = new List<Driven>();
         var seen = new HashSet<int>();
+        // Once per Rebuild pass per unique source material: login scans ~1500 renderers but
+        // only a handful of distinct UE2 chains; re-running Apply on every slot caused the
+        // ~2s ReLogin freeze (#2801). Do not "optimize" back to per-renderer Apply.
+        var appliedThisPass = new HashSet<int>();
         Renderer[] renderers = FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         for (int i = 0; i < renderers.Length; i++)
         {
-            Material[] shared = renderers[i].sharedMaterials;
-            bool changed = false;
-            for (int m = 0; m < shared.Length; m++)
+            Material[] mats = renderers[i].sharedMaterials;
+            if (mats == null)
+                continue;
+            bool dirty = false;
+            for (int m = 0; m < mats.Length; m++)
             {
-                Material source = shared[m];
-                if (source == null)
+                Material current = mats[m];
+                if (current == null)
                     continue;
+                Material source = current;
+                if (s_sourceByOwned.TryGetValue(current.GetInstanceID(), out Material orig) && orig != null)
+                    source = orig;
                 string name = BaseName(source.name);
                 string shaderName = source.shader != null ? source.shader.name : null;
                 if (!L2Ue2MaterialChain.CanUpgradeShader(shaderName))
@@ -119,12 +137,16 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                     if (eval.AlphaTest || L2Ue2MaterialApply.IsBlended(eval))
                     {
                         Material cutout = Instance(source);
-                        // Always re-apply: a prior Rebuild may have instanced
-                        // before props/AlphaTest were available, leaving opaque quads.
-                        _resolvingMaterial = name;
-                        L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture, propsPackage);
-                        shared[m] = cutout;
-                        changed = true;
+                        if (appliedThisPass.Add(source.GetInstanceID()))
+                        {
+                            _resolvingMaterial = name;
+                            L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture, propsPackage);
+                        }
+                        if (!ReferenceEquals(cutout, current))
+                        {
+                            mats[m] = cutout;
+                            dirty = true;
+                        }
                     }
                     continue;
                 }
@@ -140,20 +162,22 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                     continue;
                 }
                 int sourceId = source.GetInstanceID();
-                bool fresh = !_instances.TryGetValue(sourceId, out Material existing) || existing == null;
                 Material inst = Instance(source);
-                if (fresh)
+                if (appliedThisPass.Add(sourceId))
                 {
                     _resolvingMaterial = name;
                     L2Ue2MaterialApply.Apply(inst, eval, Time.time, ResolveTexture, propsPackage);
                 }
-                shared[m] = inst;
-                changed = true;
+                if (!ReferenceEquals(inst, current))
+                {
+                    mats[m] = inst;
+                    dirty = true;
+                }
                 if (seen.Add(inst.GetInstanceID()))
                     driven.Add(new Driven { Material = inst, Eval = eval });
             }
-            if (changed)
-                renderers[i].sharedMaterials = shared;
+            if (dirty)
+                renderers[i].sharedMaterials = mats;
         }
         _driven = driven.ToArray();
     }
@@ -226,10 +250,11 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
     Material Instance(Material source)
     {
         int id = source.GetInstanceID();
-        if (_instances.TryGetValue(id, out Material existing) && existing != null)
+        if (s_instances.TryGetValue(id, out Material existing) && existing != null)
             return existing;
         var inst = new Material(source) { name = BaseName(source.name) };
-        _instances[id] = inst;
+        s_instances[id] = inst;
+        s_sourceByOwned[inst.GetInstanceID()] = source;
         return inst;
     }
 
