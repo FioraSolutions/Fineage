@@ -107,7 +107,8 @@ def changelog_range_start(repo: Path) -> str:
     return git_output(repo, ["describe", "--tags", "--abbrev=0"], check=False)
 
 
-def changelog_markdown(repo: Path, version: str, endpoint: dict[str, object]) -> str:
+def changelog_markdown(repo: Path, version: str) -> str:
+    """Public release notes: version title and git changes only (no server endpoints)."""
     previous = changelog_range_start(repo)
 
     log_args = ["log", "--pretty=format:- %s (%h)", "-n", "100"]
@@ -123,19 +124,8 @@ def changelog_markdown(repo: Path, version: str, endpoint: dict[str, object]) ->
     elif log.count("\n") >= 99:
         log += "\n- … older commits omitted"
 
-    host = str(endpoint["host"])
-    login_host = str(endpoint["loginHost"])
-    game_host = str(endpoint["gameHost"])
-    login_port = endpoint["loginPort"]
-    game_port = endpoint["gamePort"]
-
     return (
         f"# Fineage {version}\n\n"
-        "Shared playtest client for the one public dev server.\n\n"
-        f"- Landing: `{endpoint['landingUrl']}`\n"
-        f"- Public host: `{host}`\n"
-        f"- Login: `{login_host}:{login_port}`\n"
-        f"- Game: `{game_host}:{game_port}`\n\n"
         "## Changes\n\n"
         f"{header_note}{log}\n"
     )
@@ -203,7 +193,7 @@ def build_notes(repo: Path, env: dict[str, str]) -> dict[str, object]:
         "assets": ASSETS,
         "changelog": "CHANGELOG.md",
         "versionFile": "version.json",
-        "_markdown": changelog_markdown(repo, version, endpoint),
+        "_markdown": changelog_markdown(repo, version),
     }
 
 
@@ -267,8 +257,12 @@ def self_test() -> int:
         assert notes["landingUrl"] == "https://play.test"
         changelog = (out / "CHANGELOG.md").read_text(encoding="utf-8")
         assert "Initial client" in changelog
-        assert "play.test" in changelog
-        assert "login.fineage.evpoint.by:2106" in changelog
+        assert "# Fineage 0.1.0" in changelog
+        assert "## Changes" in changelog
+        assert "Shared playtest" not in changelog
+        assert "Landing:" not in changelog
+        assert "play.test" not in changelog
+        assert "login.fineage.evpoint.by" not in changelog
 
         subprocess.check_call(["git", "tag", "v0.2.0"], cwd=repo)
         readme.write_text("hi2\n", encoding="utf-8")
