@@ -98,8 +98,8 @@ public sealed class EditorLog2503BehaviorEditModeTests
         Mesh built = L2CloudSimple.EditorBuildMultiPassMesh(source, passes);
         Assert.IsNotNull(built);
         Assert.AreEqual(passes, built.subMeshCount);
-        Assert.Greater(built.GetTriangles(0).Length, 0);
-        Assert.Greater(built.GetTriangles(1).Length, 0);
+        for (int i = 0; i < passes; i++)
+            Assert.Greater(built.GetIndexCount(i), 0);
         Object.DestroyImmediate(built);
     }
 }
