@@ -6,31 +6,52 @@ using UnityEngine;
 
 public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
 {
+    const int ObjectId = 91001;
+    const int NpcId = 20001;
+
     GameObject _worldGo;
     GameObject _mgrGo;
+    World _world;
     RecordingGameEventBus _events;
     WorldPacketApply _apply;
+    ModelTable _models;
+    ModelTable _savedBinding;
+    NpcModelStore _store;
 
     [SetUp]
     public void SetUp()
     {
+        _models = new ModelTable();
+        _savedBinding = TablePacketServices.Models;
+        TablePacketServices.Bind(models: _models);
+        NpcDecoEffectsTable deco = TablePacketServices.NpcDecoEffects;
+        deco.Initialize();
+        TablePacketServices.NpcGrps.Initialize(deco);
+        _models.BuildNpcMaterialCatalog();
+        _store = new NpcModelStore(_models);
+
         _events = new RecordingGameEventBus();
         _mgrGo = new GameObject("gm");
         var manager = _mgrGo.AddComponent<GameManager>();
         manager.WorldSpawnReady = true;
 
         _worldGo = new GameObject("world");
-        var world = _worldGo.AddComponent<World>();
-        MarkNpcSpawnPending(world, 91001);
+        _world = _worldGo.AddComponent<World>();
+        InjectWorldField("_models", _models);
+        InjectWorldField("_npcModelStore", _store);
+        MarkNpcSpawnPending(_world, ObjectId);
+        PlaceholderAsyncCoroutine(_world, ObjectId);
 
         _apply = new WorldPacketApply(null, null, null, null, null, null, manager, null, _events);
-        WorldApplyPacketServices.Bind(gameWorld: world, manager: manager, worldApply: _apply);
+        WorldApplyPacketServices.Bind(gameWorld: _world, manager: manager, worldApply: _apply);
     }
 
     [TearDown]
     public void TearDown()
     {
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
+        TablePacketServices.RestoreModelsBinding(_savedBinding);
+        NpcPrefabIndex.ClearForTests();
         if (_worldGo != null)
             UnityEngine.Object.DestroyImmediate(_worldGo);
         if (_mgrGo != null)
@@ -40,19 +61,57 @@ public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
     [Test]
     public void UpdateNpc_does_not_publish_EntitySpawnedEvent_while_async_spawn_pending()
     {
-        _apply.UpdateNpc(new NpcInfoDto
-        {
-            Identity = new EntityIdentity { Id = 91001, NpcId = 20001 },
-        });
+        Assume.That(
+            NpcPrefabIndex.TryGetResourcesPath("LineageMonsters.gremlin_m00", out _),
+            "gremlin must be indexed");
+
+        _apply.UpdateNpc(MakeNpcInfo(new Vector3(1f, 2f, 3f)));
+        _apply.UpdateNpc(MakeNpcInfo(new Vector3(9f, 8f, 7f)));
+
         Assert.AreEqual(0, _events.EntitySpawnedIds.Count);
+        NpcSpawnRequest pending = GetLatestPendingRequest(ObjectId);
+        Assert.IsNotNull(pending);
+        Assert.AreEqual(new Vector3(9f, 8f, 7f), pending.Identity.Position);
     }
 
     [Test]
     public void CompleteAsyncNpcSpawn_publishes_EntitySpawnedEvent_once()
     {
-        _apply.CompleteAsyncNpcSpawn(91001);
+        _apply.CompleteAsyncNpcSpawn(ObjectId);
         Assert.AreEqual(1, _events.EntitySpawnedIds.Count);
-        Assert.AreEqual(91001, _events.EntitySpawnedIds[0]);
+        Assert.AreEqual(ObjectId, _events.EntitySpawnedIds[0]);
+    }
+
+    void InjectWorldField(string name, object value)
+    {
+        FieldInfo field = typeof(World).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+        field.SetValue(_world, value);
+    }
+
+    static NpcInfoDto MakeNpcInfo(Vector3 position)
+    {
+        var identity = new EntityIdentity
+        {
+            Id = ObjectId,
+            NpcId = NpcId,
+            Name = "gremlin",
+        };
+        identity.Position = position;
+        return NpcInfoDto.FromKnownlist(
+            identity,
+            new NpcStatusInterlude(),
+            new Stats(),
+            null);
+    }
+
+    NpcSpawnRequest GetLatestPendingRequest(int objectId)
+    {
+        FieldInfo field = typeof(World).GetField(
+            "_latestPendingNpcRequests",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        var dict = (Dictionary<int, NpcSpawnRequest>)field.GetValue(_world);
+        dict.TryGetValue(objectId, out NpcSpawnRequest request);
+        return request;
     }
 
     static void MarkNpcSpawnPending(World world, int objectId)
@@ -62,6 +121,15 @@ public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
             BindingFlags.Instance | BindingFlags.NonPublic);
         var pending = (HashSet<int>)field.GetValue(world);
         pending.Add(objectId);
+    }
+
+    static void PlaceholderAsyncCoroutine(World world, int objectId)
+    {
+        FieldInfo field = typeof(World).GetField(
+            "_asyncNpcSpawnCoroutines",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        var coroutines = (Dictionary<int, Coroutine>)field.GetValue(world);
+        coroutines[objectId] = null;
     }
 
     sealed class RecordingGameEventBus : IGameEventBus

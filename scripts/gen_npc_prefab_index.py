@@ -238,7 +238,7 @@ def build_index():
     if fail_collisions and prefab_model_collisions:
         print(
             "ERROR: %d indexed meshes have same-stem model files beside their prefab; "
-            "fix assets or use NpcPrefabResources disambiguation. Meshes:"
+            "rename colliding prefabs to <stem>_npc.prefab or move model files out of Resources. Meshes:"
             % len(prefab_model_collisions),
             file=sys.stderr,
         )
