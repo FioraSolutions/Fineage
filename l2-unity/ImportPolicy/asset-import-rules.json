@@ -444,6 +444,13 @@
       },
       {
         "pathGlobs": [
+          "Assets/Resources/Data/StaticMeshes/L2Sky_S/L2sky_sp01.fbx",
+          "Assets/Resources/Data/StaticMeshes/L2Sky_S/L2sky_sp02.fbx"
+        ],
+        "reason": "L2CloudSimple.BuildMultiPassMesh reads vertex colors and triangle indices for sky dome cloud submeshes at runtime (DayNightCycle)"
+      },
+      {
+        "pathGlobs": [
           "Assets/Resources/Data/StaticMeshes/Dion_NorthVillage_S/**",
           "Assets/Resources/Data/StaticMeshes/GL_CV_S/**",
           "Assets/Resources/Data/StaticMeshes/GL_V_S/**",

@@ -16,17 +16,18 @@ public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
     WorldPacketApply _apply;
     ModelTable _models;
     ModelTable _savedBinding;
+    EditModeNpcMetaTablesBootstrap.SavedBindings _savedNpcMeta;
     NpcModelStore _store;
+    WorldEntityRegistry<Entity> _entities;
 
     [SetUp]
     public void SetUp()
     {
+        _savedNpcMeta = EditModeNpcMetaTablesBootstrap.CaptureBindings();
         _models = new ModelTable();
         _savedBinding = TablePacketServices.Models;
         TablePacketServices.Bind(models: _models);
-        NpcDecoEffectsTable deco = TablePacketServices.NpcDecoEffects;
-        deco.Initialize();
-        TablePacketServices.NpcGrps.Initialize(deco);
+        EditModeNpcMetaTablesBootstrap.BindFreshAndInitialize();
         _models.BuildNpcMaterialCatalog();
         _store = new NpcModelStore(_models);
 
@@ -37,6 +38,8 @@ public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
 
         _worldGo = new GameObject("world");
         _world = _worldGo.AddComponent<World>();
+        _entities = new WorldEntityRegistry<Entity>();
+        InjectWorldField("_entities", _entities);
         InjectWorldField("_models", _models);
         InjectWorldField("_npcModelStore", _store);
         MarkNpcSpawnPending(_world, ObjectId);
@@ -51,6 +54,7 @@ public sealed class WorldPacketApplyNpcSpawnEventEditModeTests
     {
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
         TablePacketServices.RestoreModelsBinding(_savedBinding);
+        EditModeNpcMetaTablesBootstrap.RestoreBindings(_savedNpcMeta);
         NpcPrefabIndex.ClearForTests();
         if (_worldGo != null)
             UnityEngine.Object.DestroyImmediate(_worldGo);

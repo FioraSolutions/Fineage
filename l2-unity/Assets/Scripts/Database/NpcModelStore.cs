@@ -77,6 +77,16 @@ public sealed class NpcModelStore
             yield break;
         }
 
+        if (resourcesPath.EndsWith("_npc", System.StringComparison.Ordinal))
+        {
+            GameObject syncPrefab = NpcPrefabResources.LoadGameObject(resourcesPath);
+            if (syncPrefab != null)
+            {
+                _models.RegisterNpcPrefab(mesh, syncPrefab);
+                yield break;
+            }
+        }
+
         int generation = _generation;
         ResourceRequest load = Resources.LoadAsync<GameObject>(resourcesPath);
         StartedLoadCount++;
@@ -101,9 +111,16 @@ public sealed class NpcModelStore
 
         _inflight.Remove(mesh);
 
-        GameObject prefab = request.asset as GameObject;
+        GameObject prefab = null;
+        if (NpcPrefabIndex.TryGetResourcesPath(mesh, out string resourcesPath))
+            prefab = NpcPrefabResources.LoadGameObject(resourcesPath);
+
         if (!NpcPrefabResources.LooksLikeNpcPrefab(prefab))
-            prefab = null;
+        {
+            GameObject fromAsync = request.asset as GameObject;
+            if (NpcPrefabResources.LooksLikeNpcPrefab(fromAsync))
+                prefab = fromAsync;
+        }
 
         if (prefab == null)
         {

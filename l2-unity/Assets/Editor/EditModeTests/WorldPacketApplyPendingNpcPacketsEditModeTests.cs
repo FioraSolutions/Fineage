@@ -7,6 +7,32 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 {
     const int ObjectId = 92001;
 
+    static readonly FieldInfo ControllerMovesField = typeof(ControllerPacketServices).GetField(
+        "_moves",
+        BindingFlags.Static | BindingFlags.NonPublic);
+
+    sealed class RecordingMoves : IMoveAllCharacters
+    {
+        public int AddCount;
+        public int LastAddId;
+
+        public void AddMoveData(int id, MovementData data)
+        {
+            AddCount++;
+            LastAddId = id;
+        }
+
+        public void CancelMove(int objId) { }
+
+        public MovementData GetMove(int objId) => null;
+
+        public bool IsMoving(int objId) => false;
+
+        public void Forget(int objId) { }
+
+        public void ReplayUserGait(int objId) { }
+    }
+
     GameObject _worldGo;
     GameObject _mgrGo;
     World _world;
@@ -14,10 +40,22 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     WorldPacketApply _apply;
     EntityActionMachine _actions;
     MonsterEntity _entity;
+    RecordingMoves _recordingMoves;
+    object _savedControllerMoves;
+    VContainer.IObjectResolver _savedGameContainer;
 
     [SetUp]
     public void SetUp()
     {
+        _savedGameContainer = App.GameContainer;
+        App.GameContainer = null;
+        _savedControllerMoves = ControllerMovesField.GetValue(null);
+        ControllerPacketServices.EditorClearMovesBinding();
+        ClearMoveAllCharactersSingleton();
+
+        _recordingMoves = new RecordingMoves();
+        ControllerMovesField.SetValue(null, _recordingMoves);
+
         _entities = new WorldEntityRegistry<Entity>();
 
         _mgrGo = new GameObject("gm");
@@ -29,7 +67,8 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         InjectWorldField("_entities", _entities);
         MarkNpcSpawnPending(_world, ObjectId);
 
-        _actions = new EntityActionMachine();
+        _actions = new EntityActionMachine(null, null, null, null, null);
+        ControllerPacketServices.Bind(gameWorld: _world);
         EntityActionPacketServices.Bind(actions: _actions);
         var monsterApply = new MonsterWorldApply(_actions);
         _apply = new WorldPacketApply(null, null, null, null, monsterApply, null, manager, null, null);
@@ -44,7 +83,12 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     public void TearDown()
     {
         EntityActionPacketServices.Bind(actions: null);
+        ControllerPacketServices.EditorClearGameWorldBinding();
+        ControllerPacketServices.EditorClearMovesBinding();
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
+        ClearMoveAllCharactersSingleton();
+        ControllerMovesField.SetValue(null, _savedControllerMoves);
+        App.GameContainer = _savedGameContainer;
         if (_entity != null)
             Object.DestroyImmediate(_entity.gameObject);
         if (_worldGo != null)
@@ -64,17 +108,21 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         Assert.AreEqual(1, GetPendingPacketCount(ObjectId));
 
         RegisterEntity();
+        _entity.transform.position = current;
+        _entity.Identity.Position = current;
         ClearNpcSpawnPending(_world, ObjectId);
         _apply.CompleteAsyncNpcSpawn(ObjectId);
 
         Assert.AreEqual(0, GetPendingPacketCount(ObjectId));
         Assert.AreEqual(EntityActionKind.Move, _entity.ActionSlot.Action);
+        Assert.AreEqual(1, _recordingMoves.AddCount);
+        Assert.AreEqual(ObjectId, _recordingMoves.LastAddId);
     }
 
     [Test]
     public void Die_while_spawn_pending_is_replayed_on_CompleteAsyncNpcSpawn()
     {
-        var dto = new DieDto { ObjectId = ObjectId };
+        DieDto dto = DieDto.FromZoneWire(ObjectId);
 
         _apply.Die(dto);
         Assert.AreEqual(1, GetPendingPacketCount(ObjectId));
@@ -103,6 +151,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 
         Assert.AreEqual(EntityActionKind.Idle, _entity.ActionSlot.Action);
         Assert.IsFalse(_entity.GetDead());
+        Assert.AreEqual(0, _recordingMoves.AddCount);
     }
 
     void RegisterEntity()
@@ -119,6 +168,14 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     {
         FieldInfo field = typeof(World).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
         field.SetValue(_world, value);
+    }
+
+    static void ClearMoveAllCharactersSingleton()
+    {
+        FieldInfo field = typeof(MoveAllCharacters).GetField(
+            "_instance",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        field?.SetValue(null, null);
     }
 
     static void MarkNpcSpawnPending(World world, int objectId)
