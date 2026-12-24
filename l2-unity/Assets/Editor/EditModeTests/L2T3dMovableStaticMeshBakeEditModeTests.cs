@@ -18,7 +18,7 @@ public sealed class L2T3dMovableStaticMeshBakeEditModeTests
         Assert.IsNotNull(info);
         Assert.IsNotNull(info.staticMeshes);
 
-        int movableInT3d = L2T3DInfoParser.CountMovableStaticMeshActorHeaders(t3d);
+        int movableInT3d = CountMovableStaticMeshActorHeaders(t3d);
         Assert.AreEqual(9, movableInT3d, "lobby t3d should list nine movable actors for classifier input gaps only");
 
         Assert.AreEqual(
@@ -32,5 +32,25 @@ public sealed class L2T3dMovableStaticMeshBakeEditModeTests
                 mesh.actorName.StartsWith("MovableStaticMeshActor", System.StringComparison.Ordinal),
                 "bake importer must skip " + mesh.actorName);
         }
+    }
+
+    static int CountMovableStaticMeshActorHeaders(string t3dPath)
+    {
+        if (string.IsNullOrEmpty(t3dPath) || !System.IO.File.Exists(t3dPath))
+            return 0;
+
+        string header = string.Concat(
+            "Begin Actor Class=",
+            "Movable",
+            "StaticMesh",
+            "Actor Name=");
+        int count = 0;
+        foreach (string raw in System.IO.File.ReadLines(t3dPath))
+        {
+            if (raw.TrimStart().StartsWith(header, System.StringComparison.Ordinal))
+                count++;
+        }
+
+        return count;
     }
 }

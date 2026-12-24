@@ -42,6 +42,8 @@ WALK_STATES = [
 LOBBY_STATES = WAIT_STATES + WALK_STATES
 
 PLAYER_STATE_WAIT_GUID = "8810b6b400a8b9a4eac757ba699e015f"
+PLAYER_WALK_GUID = "0405c13ddaf88874bbff9c836f2fae22"
+LOCOMOTION_STATE_BEHAVIOUR_GUIDS = (PLAYER_STATE_WAIT_GUID, PLAYER_WALK_GUID)
 
 MINIMAL_CLIP = """%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
@@ -196,15 +198,17 @@ def clone_behaviours(
     if not body:
       continue
     cloned = body
-    if PLAYER_STATE_WAIT_GUID in body:
-      pname = state_name(state_body)
-      if pname:
-        cloned = re.sub(
-            r"parameterName: .*",
-            f"parameterName: {pname}",
-            cloned,
-            count=1,
-        )
+    pname = state_name(state_body)
+    if pname:
+      for guid in LOCOMOTION_STATE_BEHAVIOUR_GUIDS:
+        if guid in cloned:
+          cloned = re.sub(
+              r"parameterName: .*",
+              f"parameterName: {pname}",
+              cloned,
+              count=1,
+          )
+          break
     out_parts.append(object_header("114", new_id, cloned.rstrip("\n") + "\n"))
 
   if new_lines:
@@ -256,6 +260,16 @@ def player_state_wait_behaviour(state_name_value: str, file_id: str) -> str:
     )
 
 
+def player_walk_speed_default(player_text: str) -> str:
+    match = re.search(
+        r"m_Name: walk_speed\n\s+m_Type: \d+\n\s+m_DefaultFloat: (\S+)",
+        player_text,
+    )
+    if not match:
+        raise SystemExit("Player_Basic missing walk_speed animator parameter default")
+    return match.group(1)
+
+
 def collect_player_states(objs: dict[str, tuple[str, str]], names: list[str]) -> dict[str, str]:
     wanted = set(names)
     player_states: dict[str, str] = {}
@@ -270,6 +284,7 @@ def collect_player_states(objs: dict[str, tuple[str, str]], names: list[str]) ->
 
 def build_controller(clip_guids: dict[str, str]) -> None:
     player_text = PLAYER_BASIC.read_text()
+    walk_speed_default = player_walk_speed_default(player_text)
     objs = split_yaml_objects(player_text)
 
     player_wait = collect_player_states(objs, WAIT_STATES)
@@ -307,7 +322,12 @@ def build_controller(clip_guids: dict[str, str]) -> None:
         )
 
         body = clone_behaviours(body, objs, mapping, counter, behaviour_parts)
-        if name in ("wait_fist", "walk_fist") and not behaviour_file_ids(body):
+        if name == "walk_fist" and not behaviour_file_ids(body):
+            raise SystemExit(
+                "walk_fist missing StateMachineBehaviours after clone from walk_hand; "
+                "fix LOCOMOTION_STATE_BEHAVIOUR_GUIDS in build-lobby-basic-assets.py"
+            )
+        if name == "wait_fist" and not behaviour_file_ids(body):
             counter[0] -= 1
             beh_id = str(counter[0])
             beh = player_state_wait_behaviour(name, beh_id)
@@ -391,7 +411,7 @@ def build_controller(clip_guids: dict[str, str]) -> None:
             m_Controller: {{fileID: 9100000}}
           - m_Name: walk_speed
             m_Type: 1
-            m_DefaultFloat: 1
+            m_DefaultFloat: {walk_speed_default}
             m_DefaultInt: 0
             m_DefaultBool: 0
             m_Controller: {{fileID: 9100000}}

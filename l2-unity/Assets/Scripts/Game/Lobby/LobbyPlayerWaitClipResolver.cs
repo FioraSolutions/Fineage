@@ -14,12 +14,6 @@ public static class LobbyPlayerWaitClipResolver
         out string resourcesPathWithoutExtension) =>
         TryGetResourcesPath(race, weaponSuffix, PlayerLocomotionPose.WaitFamily, out resourcesPathWithoutExtension);
 
-    public static bool TryGetWalkResourcesPath(
-        CharacterRaceAnimation race,
-        string weaponSuffix,
-        out string resourcesPathWithoutExtension) =>
-        TryGetResourcesPath(race, weaponSuffix, PlayerLocomotionPose.WalkFamily, out resourcesPathWithoutExtension);
-
     public static bool TryGetResourcesPath(
         CharacterRaceAnimation race,
         string weaponSuffix,
@@ -80,7 +74,6 @@ public static class LobbyPlayerWaitClipResolver
         {
             CacheKey = primary,
             ResourcePathsWithoutExtension = paths,
-            LocomotionFamily = locomotionFamily,
         };
         return true;
     }

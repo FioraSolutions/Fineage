@@ -19,7 +19,6 @@ public sealed class LobbyWaitClipPreloadEntry
 {
     public string CacheKey;
     public List<string> ResourcePathsWithoutExtension;
-    public string LocomotionFamily;
 }
 
 public readonly struct LobbyRosterArmorRequirement

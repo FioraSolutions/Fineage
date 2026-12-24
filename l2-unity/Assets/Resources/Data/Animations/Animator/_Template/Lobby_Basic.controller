@@ -196,7 +196,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0405c13ddaf88874bbff9c836f2fae22, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  parameterName: walk_hand
+  parameterName: walk_fist
 --- !u!1102 &-4001
 AnimatorState:
   serializedVersion: 6
@@ -660,7 +660,7 @@ AnimatorController:
     m_Controller: {fileID: 9100000}
   - m_Name: walk_speed
     m_Type: 1
-    m_DefaultFloat: 1
+    m_DefaultFloat: 0.35
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}

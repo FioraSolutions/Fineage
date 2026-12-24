@@ -58,7 +58,6 @@ PATH_ALLOWED = {
     ROOT / "tools" / "interlude" / "prepare_interlude_tile.py",
     ROOT / "tools" / "interlude-extract" / "build_lobby_bake_meta.py",
     ROOT / "tools" / "interlude-extract" / "lobby_diffuse_closure.py",
-    ROOT / "tools" / "interlude-extract" / "patch_lobby_movable_t3d.py",
     # This guard names the file it forbids.
     ROOT / "scripts" / "check-meta-dump-resolver-usage.py",
     # The resolver tests build a throwaway tile to prove the refusal; no repo dump is read.

@@ -78,6 +78,13 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
         "walk_hand", "walk_1HS", "walk_2HS", "walk_bow", "walk_dual", "walk_pole", "walk_fist",
     };
 
+    /// <summary>
+    /// Retail Interlude AnimTween resolves distinct takes per weapon; empty unless catalogued with reason.
+    /// </summary>
+    static readonly (CharacterRaceAnimation race, string gait, string weapon)[] HandClipPathAllowlist =
+    {
+    };
+
     static ItemTable s_items;
     static AnimTweenTable s_animTweens;
     static ItemTable s_savedItems;
@@ -195,6 +202,21 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
         AssertLobbyLocomotionSpeedsMatchPlayerBasic(LobbyWalkStateNames, "walk_hand", 1f);
     }
 
+    [Test]
+    public void Lobby_Basic_walk_speed_parameter_default_matches_Player_Basic()
+    {
+        AnimatorController player = AssetDatabase.LoadAssetAtPath<AnimatorController>(PlayerBasicPath);
+        AnimatorController lobby = AssetDatabase.LoadAssetAtPath<AnimatorController>(LobbyBasicPath);
+        Assert.IsNotNull(player);
+        Assert.IsNotNull(lobby);
+        Assert.AreEqual(
+            FindFloatParameter(player, "walk_speed").defaultFloat,
+            FindFloatParameter(lobby, "walk_speed").defaultFloat,
+            0.0001f,
+            "walk_speed default");
+        Assert.Greater(FindFloatParameter(lobby, "walk_speed").defaultFloat, 0f, "walk_speed must not default to 0");
+    }
+
     static void AssertLobbyLocomotionSpeedsMatchPlayerBasic(
         string[] stateNames,
         string syntheticFallback,
@@ -241,6 +263,9 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
         for (int r = 0; r < PlayerRaces.Length; r++)
         {
             CharacterRaceAnimation race = PlayerRaces[r];
+            Assert.IsTrue(
+                tryPath(race, "hand", out string handPath),
+                race + " gait=" + gait + " weapon=hand");
             for (int w = 0; w < LobbyWaitWeapons.Length; w++)
             {
                 string weapon = LobbyWaitWeapons[w];
@@ -248,8 +273,44 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
                 AnimationClip clip = Resources.Load<AnimationClip>(path);
                 Assert.IsNotNull(clip, race + " gait=" + gait + " weapon=" + weapon + " missing clip at " + path);
                 Assert.IsFalse(string.IsNullOrEmpty(clip.name), path);
+                if (weapon != "hand" && weapon != "fist")
+                {
+                    if (IsHandClipPathAllowed(race, gait, weapon))
+                        continue;
+                    Assert.AreNotEqual(
+                        handPath,
+                        path,
+                        race + " " + gait + " " + weapon + " fell back to hand Resources path");
+                }
             }
         }
+    }
+
+    static bool IsHandClipPathAllowed(CharacterRaceAnimation race, string gait, string weapon)
+    {
+        for (int i = 0; i < HandClipPathAllowlist.Length; i++)
+        {
+            (CharacterRaceAnimation allowedRace, string allowedGait, string allowedWeapon) = HandClipPathAllowlist[i];
+            if (allowedRace == race
+                && string.Equals(allowedGait, gait, System.StringComparison.Ordinal)
+                && string.Equals(allowedWeapon, weapon, System.StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    static AnimatorControllerParameter FindFloatParameter(AnimatorController controller, string name)
+    {
+        for (int i = 0; i < controller.parameters.Length; i++)
+        {
+            AnimatorControllerParameter p = controller.parameters[i];
+            if (p.name == name && p.type == AnimatorControllerParameterType.Float)
+                return p;
+        }
+
+        Assert.Fail(controller.name + " missing float parameter " + name);
+        return default;
     }
 
     [Test]
