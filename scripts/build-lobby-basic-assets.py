@@ -221,12 +221,10 @@ def set_motion_guid(state_body: str, clip_guid: str) -> str:
     )
 
 
-def player_state_wait_behaviour(state_name_value: str) -> str:
-    counter = [-3000]
-    fid = str(counter[0])
+def player_state_wait_behaviour(state_name_value: str, file_id: str) -> str:
     return object_header(
         "114",
-        fid,
+        file_id,
         textwrap.dedent(
             f"""\
             MonoBehaviour:
@@ -261,13 +259,13 @@ def build_controller(clip_guids: dict[str, str]) -> None:
     if "wait_hand" not in player_states:
         raise SystemExit("Player_Basic missing wait_hand state")
 
-    mapping: dict[str, str] = {}
     counter = [-4000]
     behaviour_parts: list[str] = []
     state_parts: list[str] = []
     state_ids: dict[str, str] = {}
 
     for i, name in enumerate(WAIT_STATES):
+        mapping = {}
         counter[0] -= 1
         new_state_id = str(counter[0])
         state_ids[name] = new_state_id
@@ -287,8 +285,9 @@ def build_controller(clip_guids: dict[str, str]) -> None:
 
         body = clone_behaviours(body, objs, mapping, counter, behaviour_parts)
         if name == "wait_fist" and not behaviour_file_ids(body):
-            beh = player_state_wait_behaviour(name)
-            beh_id = re.search(r"--- !u!114 &(-?\d+)", beh).group(1)  # type: ignore[union-attr]
+            counter[0] -= 1
+            beh_id = str(counter[0])
+            beh = player_state_wait_behaviour(name, beh_id)
             behaviour_parts.append(beh)
             body = re.sub(
                 r"m_StateMachineBehaviours: \[\]",
@@ -378,6 +377,11 @@ def build_controller(clip_guids: dict[str, str]) -> None:
         + "".join(state_parts)
         + tail
     )
+    ids = re.findall(r"^--- !u!\d+ &(-?\d+)", body, flags=re.MULTILINE)
+    if len(ids) != len(set(ids)):
+        dupes = [x for x in ids if ids.count(x) > 1]
+        raise SystemExit(f"duplicate fileID in Lobby_Basic.controller: {sorted(set(dupes))}")
+
     CONTROLLER_PATH.write_text(body)
 
     speeds = {}

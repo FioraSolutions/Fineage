@@ -280,6 +280,13 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
                 "token=" + viaPaperdoll);
             Assert.AreNotEqual(handPath, clipPath, "token " + viaPaperdoll + " must not fall back to hand wait clip");
         }
+
+        Assert.IsTrue(
+            LobbyPlayerWaitClipResolver.TryGetResourcesPath(
+                CharacterRaceAnimation.MFighter,
+                "fist",
+                out string fistPath));
+        Assert.AreNotEqual(handPath, fistPath);
     }
 
     [Test]
