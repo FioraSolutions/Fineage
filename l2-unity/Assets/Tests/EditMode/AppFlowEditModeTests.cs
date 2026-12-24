@@ -1,7 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
 
-/// <summary>AppFlow phase ownership and deferred Game.unity load (#2762).</summary>
+/// <summary>AppFlow phase ownership and deferred Game.unity load (#2762 / #2779).</summary>
 public sealed class AppFlowEditModeTests
 {
     [SetUp]
@@ -19,63 +19,61 @@ public sealed class AppFlowEditModeTests
     }
 
     [Test]
-    public void Front_end_loading_does_not_request_game_scene()
+    public void World_entry_attempt_supersedes_stale_id()
     {
-        AppFlow.EnterFrontEndLoading();
-        Assert.AreEqual(AppFlow.Phase.FrontEndLoading, AppFlow.CurrentPhase);
-        Assert.IsFalse(AppFlow.IsGameSceneLoadRequestedDuringFrontEnd);
-        Assert.IsFalse(AppFlow.FrontEndAndWorldCoexist);
+        int first = AppFlow.BeginWorldEntryAttempt();
+        Assert.IsTrue(AppFlow.IsWorldEntryAttemptCurrent(first));
+
+        AppFlow.CancelActiveWorldEntry();
+        Assert.IsFalse(AppFlow.IsWorldEntryAttemptCurrent(first));
+
+        int second = AppFlow.BeginWorldEntryAttempt();
+        Assert.AreNotEqual(first, second);
+        Assert.IsTrue(AppFlow.IsWorldEntryAttemptCurrent(second));
     }
 
     [Test]
-    public void TryRevealFrontEnd_requires_scene_vista_login_and_presentation_audio()
+    public void BeginWorldSceneLoad_requires_active_attempt()
     {
         AppFlow.EnterFrontEndLoading();
-        Assert.IsFalse(AppFlow.TryRevealFrontEnd());
+        Assert.IsFalse(AppFlow.BeginWorldSceneLoad());
 
-        AppFlow.MarkFrontEndSceneReady();
-        AppFlow.MarkFrontEndVistaFrameReady();
-        AppFlow.MarkFrontEndLoginUiReady();
-        Assert.IsFalse(AppFlow.TryRevealFrontEnd(), "presentation audio gate still closed");
+        int attempt = AppFlow.BeginWorldEntryAttempt();
+        Assert.IsTrue(AppFlow.BeginWorldSceneLoad());
+        Assert.IsTrue(AppFlow.IsWorldEntryAttemptCurrent(attempt));
+    }
 
-        LoginPresentationGate.AllowPresentationAudio();
-        Assert.IsTrue(AppFlow.TryRevealFrontEnd());
+    [Test]
+    public void Active_presentation_flags_block_overlap_during_world_entry()
+    {
+        AppFlow.EnterFrontEndLoading();
+        Assert.IsTrue(AppFlow.IsFrontEndPresentationActive);
+        Assert.IsFalse(AppFlow.IsWorldPresentationActive);
+        Assert.IsFalse(AppFlow.FrontEndAndWorldActiveTogether);
+
+        AppFlow.BeginWorldEntryAttempt();
+        AppFlow.MarkWorldClientReadyForNetwork();
+        Assert.IsFalse(AppFlow.IsFrontEndPresentationActive);
+        Assert.IsTrue(AppFlow.IsWorldPresentationActive);
+        Assert.IsFalse(AppFlow.FrontEndAndWorldActiveTogether);
+    }
+
+    [Test]
+    public void TryRevealFrontEnd_on_startup_failure_forces_login_reveal()
+    {
+        AppFlow.EnterFrontEndLoading();
+        LoginPresentationGate.MarkStartupFailed("tables failed");
+        Assert.IsTrue(AppFlow.TryRevealFrontEnd(force: true));
         Assert.IsTrue(AppFlow.IsFrontEndRevealed);
-        Assert.AreEqual(AppFlow.Phase.FrontEnd, AppFlow.CurrentPhase);
-        Assert.IsFalse(AppFlow.IsWorldSceneActive);
-        Assert.IsFalse(AppFlow.FrontEndAndWorldCoexist);
     }
 
     [Test]
-    public void BeginWorldSceneLoad_only_from_char_select_handoff()
+    public void EnsureFrontEndRevealedForAuth_covers_auto_login_before_environment()
     {
         AppFlow.EnterFrontEndLoading();
-        AppFlow.MarkFrontEndSceneReady();
-        AppFlow.MarkFrontEndVistaFrameReady();
-        AppFlow.MarkFrontEndLoginUiReady();
-        LoginPresentationGate.AllowPresentationAudio();
-        AppFlow.TryRevealFrontEnd();
-        AppFlow.SyncCharSelectPhase();
-
-        AppFlow.BeginWorldSceneLoad();
-        Assert.AreEqual(AppFlow.Phase.WorldLoading, AppFlow.CurrentPhase);
-        Assert.IsTrue(AppFlow.IsGameSceneLoadAllowed);
-        Assert.IsFalse(AppFlow.IsFrontEndSceneActive);
-        Assert.IsFalse(AppFlow.FrontEndAndWorldCoexist);
-    }
-
-    [Test]
-    public void Front_end_and_world_never_marked_active_together()
-    {
-        AppFlow.EnterFrontEndLoading();
-        Assert.IsTrue(AppFlow.IsFrontEndSceneActive);
-        Assert.IsFalse(AppFlow.IsWorldSceneActive);
-
-        AppFlow.SyncCharSelectPhase();
-        AppFlow.BeginWorldSceneLoad();
-        Assert.IsFalse(AppFlow.IsFrontEndSceneActive);
-        Assert.IsTrue(AppFlow.IsWorldSceneActive);
-        Assert.IsFalse(AppFlow.FrontEndAndWorldCoexist);
+        AppFlow.EnsureFrontEndRevealedForAuth();
+        Assert.IsTrue(AppFlow.IsFrontEndRevealed);
+        Assert.AreEqual(AppFlow.Phase.CharSelect, AppFlow.CurrentPhase);
     }
 
     [Test]
@@ -84,6 +82,7 @@ public sealed class AppFlowEditModeTests
         AppFlow.EnterFrontEndLoading();
         LoginPresentationGate.MarkStartupFailed("probe");
         IEnumerator wait = AppFlow.WaitUntilFrontEndRevealed();
-        Assert.IsFalse(wait.MoveNext(), "startup failure should not hang front-end gate");
+        Assert.IsFalse(wait.MoveNext(), "startup failure should force front-end reveal");
+        Assert.IsTrue(AppFlow.IsFrontEndRevealed);
     }
 }

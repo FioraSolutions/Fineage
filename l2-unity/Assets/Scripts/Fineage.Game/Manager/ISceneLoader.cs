@@ -10,21 +10,19 @@ public interface ISceneLoader
 {
     string GameScene { get; }
 
-    GameHudPreloadState GameHudPreloadState { get; }
-
-    bool IsGameHudPreloadComplete { get; }
+    WorldClientLoadState WorldClientLoadState { get; }
 
     void LoadMenu();
 
-    void LoadSWMap();
+    void ForceReloadFrontEndSingle();
+
+    bool TryStartWorldEntryFromCharSelect(WorldEntryCharacter character);
+
+    void BeginWorldEntryAfterSpawn();
 
     void CancelActiveWorldLoad();
 
     void SwitchScene(string sceneName, Action<AsyncOperation> onComplete);
 
-    /// <summary>Waits while an in-flight Game.unity world load is running.</summary>
-    IEnumerator WaitUntilGameHudPreloadComplete();
-
-    /// <summary>Waits until <see cref="LoadSWMap"/> has finished (success or cancel).</summary>
     IEnumerator WaitUntilActiveWorldLoadComplete();
 }

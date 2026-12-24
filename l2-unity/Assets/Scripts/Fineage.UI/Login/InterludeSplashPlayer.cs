@@ -38,6 +38,7 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
     VisualElement _frame;
     Texture2D[] _textures;
     bool _dismissed;
+    bool _pendingDismiss;
     bool _openingNotified;
     float _shownAt;
 

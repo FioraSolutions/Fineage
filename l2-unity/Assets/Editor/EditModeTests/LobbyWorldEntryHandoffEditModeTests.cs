@@ -44,10 +44,8 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
         AppFlow.Reset();
     }
 
-    /// <summary>OnDisconnect during char-select routes to OnRelogin; production has login camera + UI wired.</summary>
     static GameObject WireOnReloginStubs()
     {
-        // EditMode does not run MonoBehaviour.Awake; legacy Instance fallbacks stay null without pinning.
         var root = new GameObject("LobbyHandoffOnReloginStubs");
         PinLegacySingleton(root.AddComponent<LoginCameraManager>(), typeof(LoginCameraManager));
         PinLegacySingleton(root.AddComponent<HandoffStubLoginWindow>(), typeof(LoginWindow));
@@ -67,28 +65,26 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
     }
 
     [Test]
-    public void IsWorldEntry_still_valid_after_intentional_lobby_close_during_char_select()
+    public void IsWorldEntry_still_valid_while_world_entry_attempt_active()
     {
         LoginPresentationGate.MarkWorldReady();
+        int attempt = AppFlow.BeginWorldEntryAttempt();
+        SetPrivateField(_flow, "_worldEntryRequested", true);
         _flow.OnCharacterSelect();
         bool stillValid = InvokeIsWorldEntryStillValid(_flow);
-        Assert.IsTrue(
-            stillValid,
-            "DisposeLobby before OnCharacterSelect leaves IsLobbyConnected false; entry must not abort");
+        Assert.IsTrue(stillValid, "world entry should remain valid while attempt " + attempt + " is active");
     }
 
     [Test]
-    public void OnDisconnect_cancels_pending_world_entry_during_world_load()
+    public void OnDisconnect_cancels_pending_world_entry_and_force_reloads_front_end()
     {
-        LoginPresentationGate.MarkWorldReady();
-        _flow.OnCharacterSelect();
-
-        Assert.IsTrue(_scenes.LoadSwMapCalled, "world entry should start Game.unity load");
-        Assert.IsTrue(_scenes.WorldLoadWaitEntered, "world entry should wait for load completion");
-        Assert.AreEqual(GameState.IN_GAME, _host.GameState);
+        AppFlow.BeginWorldEntryAttempt();
+        SetPrivateField(_flow, "_worldEntryRequested", true);
+        _host.GameState = GameState.IN_GAME;
 
         _flow.OnDisconnect();
 
+        Assert.IsTrue(_scenes.ForceReloadCalled);
         Assert.IsFalse(InvokeIsWorldEntryStillValid(_flow), "disconnect clears pending world entry");
     }
 
@@ -133,73 +129,28 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
 
     sealed class LobbyFlowTestSceneLoader : ISceneLoader
     {
-        public bool WorldLoadWaitEntered;
-        public bool LoadSwMapCalled;
-        bool _worldLoadPending;
+        public bool ForceReloadCalled;
+        public bool BeginAfterSpawnCalled;
 
         public string GameScene => "Game";
 
-        public GameHudPreloadState GameHudPreloadState => GameHudPreloadState.InProgress;
-
-        public bool IsGameHudPreloadComplete => false;
+        public WorldClientLoadState WorldClientLoadState => WorldClientLoadState.LoadingTile;
 
         public void LoadMenu() { }
 
-        public void LoadSWMap()
-        {
-            LoadSwMapCalled = true;
-            _worldLoadPending = true;
-        }
+        public void ForceReloadFrontEndSingle() => ForceReloadCalled = true;
 
-        public void CancelActiveWorldLoad() => _worldLoadPending = false;
+        public bool TryStartWorldEntryFromCharSelect(WorldEntryCharacter character) => true;
+
+        public void BeginWorldEntryAfterSpawn() => BeginAfterSpawnCalled = true;
+
+        public void CancelActiveWorldLoad() { }
 
         public void SwitchScene(string sceneName, System.Action<AsyncOperation> onComplete) { }
 
-        public IEnumerator WaitUntilGameHudPreloadComplete()
+        public IEnumerator WaitUntilActiveWorldLoadComplete()
         {
             yield break;
         }
-
-        public IEnumerator WaitUntilActiveWorldLoadComplete()
-        {
-            WorldLoadWaitEntered = true;
-            while (_worldLoadPending)
-                yield return null;
-        }
-    }
-
-    sealed class HandoffStubLoginWindow : LoginWindow
-    {
-        public override void ShowWindow() { }
-
-        public override void HideWindow() { }
-    }
-
-    sealed class HandoffStubCharSelectWindow : CharSelectWindow
-    {
-        public override void ShowWindow() { }
-
-        public override void HideWindow() { }
-    }
-
-    sealed class HandoffStubCharCreationWindow : CharCreationWindow
-    {
-        public override void ShowWindow() { }
-
-        public override void HideWindow() { }
-    }
-
-    sealed class HandoffStubLicenseWindow : LicenseWindow
-    {
-        public override void ShowWindow() { }
-
-        public override void HideWindow() { }
-    }
-
-    sealed class HandoffStubServerSelectWindow : ServerSelectWindow
-    {
-        public override void ShowWindow() { }
-
-        public override void HideWindow() { }
     }
 }

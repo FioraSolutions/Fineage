@@ -40,7 +40,6 @@ public partial class SceneLoader : MonoBehaviour
     public void LoadMenu()
     {
         CancelActiveWorldLoad();
-        CancelGameHudPreload();
         AppFlow.EnterFrontEndLoading();
         _worldStreaming = false;
         _streamingBusy = false;
@@ -62,6 +61,7 @@ public partial class SceneLoader : MonoBehaviour
 
     private IEnumerator LoadLobbyAndCacheGame()
     {
+        WorldTransitionOverlay.Show();
         Manager.StartLoading();
         yield return LoadSceneAdditiveIfNeeded(_lobbyScene);
         BindTileScene(L2InterludeWorldTileCatalog.LobbyTileId, SceneManager.GetSceneByName(_lobbyScene));

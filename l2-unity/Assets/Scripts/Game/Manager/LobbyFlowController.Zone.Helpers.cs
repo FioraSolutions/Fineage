@@ -32,6 +32,7 @@ public sealed partial class LobbyFlowController
         _game.WorldSpawnReady = false;
         _game.GameState = GameState.LOGIN_SCREEN;
         AppFlow.SyncFrontEndFromRelogin();
+        StorageNpc.getInstance().ClearKnownlist();
 
         LoginCamera.SwitchCamera("Login");
 
@@ -65,6 +66,15 @@ public sealed partial class LobbyFlowController
                 scenes.LoadMenu();
             }
         }
+        else if (AppFlow.IsWorldEntryInProgress || _game.GameState == GameState.IN_GAME)
+        {
+            _worldEntryRequested = false;
+            if (TryScenes(out ISceneLoader scenes))
+            {
+                scenes.CancelActiveWorldLoad();
+                scenes.ForceReloadFrontEndSingle();
+            }
+        }
         else if (_game.GameState > GameState.LOGIN_SCREEN && (NetSession.TryGetBound() == null || !NetSession.TryGetBound().IsLobbyConnected))
         {
             // Zone TCP dropping during char-select (failed Start) is not a login
@@ -84,6 +94,7 @@ public sealed partial class LobbyFlowController
 
     public void OnGameLaunched()
     {
+        WorldTransitionOverlay.Hide();
         if (_game.GameState != GameState.IN_GAME)
         {
             // Menu presentation also ends the loading operation: loading a

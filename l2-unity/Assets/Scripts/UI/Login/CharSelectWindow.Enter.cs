@@ -23,7 +23,7 @@ public partial class CharSelectWindow
         ShowLobbyStatus(line);
     }
 
-    void BeginEnterWorldAttempt()
+    public void BeginNetworkEnterPhase()
     {
         StopEnterWorldTimeout();
         _enterTimeout = StartCoroutine(EnterWorldTimeout());

@@ -166,7 +166,9 @@ public sealed class LoginForestPresenter : MonoBehaviour
             yield break;
         }
 
-        yield return new WaitForEndOfFrame();
+        yield return null;
+        if (!Application.isBatchMode)
+            yield return new WaitForEndOfFrame();
         AppFlow.MarkFrontEndVistaFrameReady();
         LoginOpeningPresentation.NotifyForestIntroStarted();
         _presentMusicRoutine = null;

@@ -40,7 +40,7 @@ public partial class SceneLoader
         }
     }
 
-    private IEnumerator UnloadLobbyScenesRoutine()
+    private IEnumerator UnloadLobbyScenesRoutine(int attemptId = 0)
     {
         CharacterSelector selector = LoginPacketServices.Characters;
         if (selector != null)
@@ -53,9 +53,9 @@ public partial class SceneLoader
         SetSceneRootsActive(_lobbyScene, false);
         SetSceneRootsActive(_menuScene, false);
 
-        yield return UnloadSceneCompleted(_lobbyScene);
+        yield return UnloadSceneCompleted(_lobbyScene, attemptId);
         OfficialWorldEmitterPlayback.ClearEnv();
-        yield return UnloadSceneCompleted(_menuScene);
+        yield return UnloadSceneCompleted(_menuScene, attemptId);
 
         if (selector != null)
             selector.ForgetLobbyVisuals();
@@ -69,17 +69,33 @@ public partial class SceneLoader
             + SceneManager.GetSceneByName(_lobbyScene).isLoaded);
     }
 
-    private IEnumerator UnloadSceneCompleted(string sceneName)
+    private IEnumerator UnloadSceneCompleted(string sceneName, int attemptId = 0)
     {
         Scene scene = SceneManager.GetSceneByName(sceneName);
         if (!scene.IsValid() || !scene.isLoaded)
             yield break;
 
+        if (SceneManager.sceneCount <= 1)
+        {
+            Debug.LogWarning(
+                "[SceneLoader] Skip unload of sole scene '" + sceneName
+                + "' — activate Game.unity before unloading front-end.");
+            yield break;
+        }
+
         AsyncOperation op = SceneManager.UnloadSceneAsync(sceneName);
         if (op == null)
+        {
+            Debug.LogWarning("[SceneLoader] UnloadSceneAsync returned null for '" + sceneName + "'.");
             yield break;
+        }
+
         while (!op.isDone)
+        {
+            if (attemptId != 0 && !AppFlow.IsWorldEntryAttemptCurrent(attemptId))
+                yield break;
             yield return null;
+        }
     }
 
     static void EnsureGameplayCamera()

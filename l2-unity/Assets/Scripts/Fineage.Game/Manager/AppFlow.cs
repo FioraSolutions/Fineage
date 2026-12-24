@@ -1,10 +1,9 @@
-using System;
 using System.Collections;
 using UnityEngine;
 
 /// <summary>
 /// Single owner of boot → front-end → world transitions (#2762 deferred Game load).
-/// Front-end (Menu/l2_lobby/login) and world (Game.unity) must never be active together.
+/// Front-end and world may both be loaded briefly during handoff; they must not both be active.
 /// </summary>
 public static class AppFlow
 {
@@ -19,30 +18,38 @@ public static class AppFlow
         World = 6,
     }
 
+    public const float FrontEndRevealSafetyTimeoutSeconds = 45f;
+    public const float WorldScenePrepareTimeoutSeconds = 120f;
+
     static Phase _phase = Phase.Boot;
     static int _frontEndSceneReady;
     static int _frontEndVistaFrameReady;
     static int _frontEndLoginUiReady;
     static int _frontEndRevealed;
-    static int _gameSceneLoadRequested;
+    static int _frontEndPresentationActive = 1;
+    static int _worldPresentationActive;
+    static int _worldEntryAttemptId;
+    static int _activeWorldEntryAttemptId;
 
     public static Phase CurrentPhase => _phase;
+    public static int CurrentWorldEntryAttemptId => _activeWorldEntryAttemptId;
 
     public static bool IsFrontEndRevealed => _frontEndRevealed != 0;
 
-    public static bool IsFrontEndSceneActive =>
-        _phase >= Phase.FrontEndLoading && _phase <= Phase.CharCreation;
+    public static bool IsFrontEndEnvironmentReady =>
+        _frontEndSceneReady != 0 && _frontEndVistaFrameReady != 0;
 
-    public static bool IsWorldSceneActive => _phase >= Phase.WorldLoading;
+    public static bool IsFrontEndPresentationActive => _frontEndPresentationActive != 0;
 
-    public static bool FrontEndAndWorldCoexist =>
-        IsFrontEndSceneActive && IsWorldSceneActive;
+    public static bool IsWorldPresentationActive => _worldPresentationActive != 0;
+
+    public static bool FrontEndAndWorldActiveTogether =>
+        IsFrontEndPresentationActive && IsWorldPresentationActive;
+
+    public static bool IsWorldEntryInProgress => _activeWorldEntryAttemptId != 0;
 
     public static bool IsGameSceneLoadAllowed =>
-        _phase == Phase.WorldLoading && _gameSceneLoadRequested != 0;
-
-    public static bool IsGameSceneLoadRequestedDuringFrontEnd =>
-        _gameSceneLoadRequested != 0 && _phase < Phase.WorldLoading;
+        _phase == Phase.WorldLoading && _activeWorldEntryAttemptId != 0;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetOnSubsystemRegistration() => Reset();
@@ -54,7 +61,10 @@ public static class AppFlow
         _frontEndVistaFrameReady = 0;
         _frontEndLoginUiReady = 0;
         _frontEndRevealed = 0;
-        _gameSceneLoadRequested = 0;
+        _frontEndPresentationActive = 1;
+        _worldPresentationActive = 0;
+        _worldEntryAttemptId = 0;
+        _activeWorldEntryAttemptId = 0;
     }
 
     public static void EnterFrontEndLoading()
@@ -64,7 +74,9 @@ public static class AppFlow
         _frontEndVistaFrameReady = 0;
         _frontEndLoginUiReady = 0;
         _frontEndRevealed = 0;
-        _gameSceneLoadRequested = 0;
+        _frontEndPresentationActive = 1;
+        _worldPresentationActive = 0;
+        _activeWorldEntryAttemptId = 0;
     }
 
     public static void MarkFrontEndSceneReady() => _frontEndSceneReady = 1;
@@ -73,32 +85,69 @@ public static class AppFlow
 
     public static void MarkFrontEndLoginUiReady() => _frontEndLoginUiReady = 1;
 
-    /// <summary>
-    /// All front-end presentation prerequisites met; login may be revealed once per gate check.
-    /// </summary>
-    public static bool TryRevealFrontEnd()
+    public static bool TryRevealFrontEnd(bool force = false)
     {
         if (_frontEndRevealed != 0)
             return true;
 
-        if (_phase != Phase.FrontEndLoading)
-            return false;
+        if (!force)
+        {
+            if (_phase != Phase.FrontEndLoading && _phase != Phase.CharSelect && _phase != Phase.CharCreation)
+                return false;
 
-        if (_frontEndSceneReady == 0 || _frontEndVistaFrameReady == 0 || _frontEndLoginUiReady == 0)
-            return false;
+            if (_frontEndSceneReady == 0 || _frontEndVistaFrameReady == 0 || _frontEndLoginUiReady == 0)
+                return false;
 
-        if (!LoginPresentationGate.IsPresentationAudioAllowed && !LoginPresentationGate.HasStartupFailed)
-            return false;
+            if (!LoginPresentationGate.IsPresentationAudioAllowed
+                && !LoginPresentationGate.HasStartupFailed)
+                return false;
+        }
 
         _frontEndRevealed = 1;
-        _phase = Phase.FrontEnd;
+        if (_phase == Phase.FrontEndLoading)
+            _phase = Phase.FrontEnd;
         return true;
     }
 
     public static IEnumerator WaitUntilFrontEndRevealed()
     {
-        while (!IsFrontEndRevealed && !LoginPresentationGate.HasStartupFailed)
+        float deadline = Time.realtimeSinceStartup + FrontEndRevealSafetyTimeoutSeconds;
+        while (!IsFrontEndRevealed)
+        {
+            if (LoginPresentationGate.HasStartupFailed)
+            {
+                TryRevealFrontEnd(force: true);
+                yield break;
+            }
+
+            if (Time.realtimeSinceStartup >= deadline)
+            {
+                Debug.LogError(
+                    "[AppFlow] WaitUntilFrontEndRevealed timed out after "
+                    + FrontEndRevealSafetyTimeoutSeconds
+                    + "s (scene="
+                    + _frontEndSceneReady
+                    + " vista="
+                    + _frontEndVistaFrameReady
+                    + " loginUi="
+                    + _frontEndLoginUiReady
+                    + ")");
+                TryRevealFrontEnd(force: true);
+                yield break;
+            }
+
             yield return null;
+        }
+    }
+
+    public static void EnsureFrontEndRevealedForAuth()
+    {
+        MarkFrontEndLoginUiReady();
+        MarkFrontEndVistaFrameReady();
+        MarkFrontEndSceneReady();
+        TryRevealFrontEnd(force: true);
+        if (_phase == Phase.FrontEndLoading)
+            _phase = Phase.CharSelect;
     }
 
     public static void SyncCharSelectPhase()
@@ -117,38 +166,76 @@ public static class AppFlow
     {
         _phase = Phase.FrontEnd;
         _frontEndRevealed = 1;
-        _gameSceneLoadRequested = 0;
+        _frontEndPresentationActive = 1;
+        _worldPresentationActive = 0;
+        _activeWorldEntryAttemptId = 0;
     }
 
-    /// <summary>Called immediately before loading Game.unity on world entry.</summary>
-    public static void BeginWorldSceneLoad()
+    public static int BeginWorldEntryAttempt()
     {
-        if (_gameSceneLoadRequested != 0)
+        _worldEntryAttemptId++;
+        _activeWorldEntryAttemptId = _worldEntryAttemptId;
+        _phase = Phase.WorldLoading;
+        _worldPresentationActive = 1;
+        return _activeWorldEntryAttemptId;
+    }
+
+    public static bool IsWorldEntryAttemptCurrent(int attemptId) =>
+        attemptId != 0 && attemptId == _activeWorldEntryAttemptId;
+
+    public static void MarkFrontEndPresentationInactive() => _frontEndPresentationActive = 0;
+
+    public static void MarkWorldClientReadyForNetwork()
+    {
+        MarkFrontEndPresentationInactive();
+    }
+
+    public static bool BeginWorldSceneLoad()
+    {
+        if (_activeWorldEntryAttemptId == 0)
         {
-            Debug.LogError(
-                "[AppFlow] BeginWorldSceneLoad called while a world scene load is already tracked.");
-            return;
+            Debug.LogError("[AppFlow] BeginWorldSceneLoad without an active world entry attempt.");
+            return false;
         }
 
-        if (IsFrontEndSceneActive && _phase != Phase.CharSelect && _phase != Phase.CharCreation)
+        if (_phase != Phase.WorldLoading && _phase != Phase.CharSelect && _phase != Phase.CharCreation)
         {
-            Debug.LogError(
-                "[AppFlow] BeginWorldSceneLoad from phase " + _phase + " — expected char-select handoff.");
+            Debug.LogError("[AppFlow] BeginWorldSceneLoad from invalid phase " + _phase);
+            return false;
         }
 
         _phase = Phase.WorldLoading;
-        _gameSceneLoadRequested = 1;
+        _worldPresentationActive = 1;
+        return true;
     }
 
     public static void OnWorldSceneReady()
     {
         _phase = Phase.World;
+        _worldPresentationActive = 1;
+        _frontEndPresentationActive = 0;
+        _activeWorldEntryAttemptId = 0;
     }
 
-    public static void CancelWorldSceneLoadRequest()
+    public static void CancelWorldEntryAttempt(int attemptId)
     {
+        if (!IsWorldEntryAttemptCurrent(attemptId))
+            return;
+
+        _activeWorldEntryAttemptId = 0;
+        _worldPresentationActive = 0;
+        _frontEndPresentationActive = 1;
         if (_phase == Phase.WorldLoading)
             _phase = Phase.CharSelect;
-        _gameSceneLoadRequested = 0;
+    }
+
+    public static void CancelActiveWorldEntry()
+    {
+        _worldEntryAttemptId++;
+        _activeWorldEntryAttemptId = 0;
+        _worldPresentationActive = 0;
+        _frontEndPresentationActive = 1;
+        if (_phase == Phase.WorldLoading)
+            _phase = Phase.CharSelect;
     }
 }

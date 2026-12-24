@@ -21,13 +21,17 @@ public partial class CharSelectWindow
         if (_startButton != null)
             _startButton.SetEnabled(false);
         ShowLobbyStatus(L10n.Get("ui.char_select.entering"));
-        BeginEnterWorldAttempt();
-        NetSession session = NetSession.TryGetBound();
-        if (session == null)
+#pragma warning disable CS0618
+        SceneLoader loader = SceneLoader.Instance;
+#pragma warning restore CS0618
+        if (loader == null)
         {
-            NotifyEnterWorldFailed("Login connection lost.");
+            NotifyEnterWorldFailed("Could not enter the world. Try again.");
             return;
         }
-        _ = session.SelectCharacter(selected.Id, selected.Name, selected.Slot);
+
+        var entry = new WorldEntryCharacter(selected.Id, selected.Name, selected.Slot);
+        if (!loader.TryStartWorldEntryFromCharSelect(entry))
+            NotifyEnterWorldFailed("Could not enter the world. Try again.");
     }
 }
