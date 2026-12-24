@@ -1,4 +1,3 @@
-using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -19,9 +18,7 @@ public sealed class L2T3dMovableStaticMeshBakeEditModeTests
         Assert.IsNotNull(info);
         Assert.IsNotNull(info.staticMeshes);
 
-        int movableInT3d = System.IO.File.ReadAllText(t3d)
-            .Split('\n')
-            .Count(line => line.TrimStart().StartsWith("Begin Actor Class=MovableStaticMeshActor Name="));
+        int movableInT3d = L2T3DInfoParser.CountMovableStaticMeshActorHeaders(t3d);
         Assert.AreEqual(9, movableInT3d, "lobby t3d should list nine movable actors for classifier input gaps only");
 
         Assert.AreEqual(

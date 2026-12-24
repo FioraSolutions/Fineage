@@ -52,6 +52,23 @@ public partial class L2T3DInfoParser {
         return terrainInfo;
     }
 
+    /// <summary>EditMode contract: how many movable actor headers exist in the placement dump (not baked).</summary>
+    public static int CountMovableStaticMeshActorHeaders(string t3dPath) {
+        if (string.IsNullOrEmpty(t3dPath) || !File.Exists(t3dPath)) {
+            return 0;
+        }
+
+        const string header = "Begin Actor Class=MovableStaticMeshActor Name=";
+        int count = 0;
+        foreach (string raw in File.ReadLines(t3dPath)) {
+            if (raw.TrimStart().StartsWith(header)) {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     private static void ParseStaticMeshInfo(string givenpath) {
         terrainInfo.staticMeshes = new List<L2StaticMesh>();
 
