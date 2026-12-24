@@ -6,10 +6,7 @@ public partial class ModelTable : AbstractCache
 {
     private void CacheEtcItems()
     {
-        _etcItems = LoadItemModels(
-            TablePacketServices.Items.EtcItems,
-            etc => etc.EtcItemgrp != null ? etc.EtcItemgrp.Model : null,
-            "EtcItemgrp");
+        EnsureEtcItemModelCache();
     }
 
     private void CacheArmors()

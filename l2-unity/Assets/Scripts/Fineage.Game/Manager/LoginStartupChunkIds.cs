@@ -10,4 +10,5 @@ public static class LoginStartupChunkIds
     public const string NpcDecoEffectsInitialize = "npcDecoEffects.Initialize";
     public const string NpcGrpsInitialize = "npcGrps.Initialize";
     public const string SkillAnimInitialize = LoginStartupRunner.SkillAnimationInitializeChunkId;
+    public const string ModelsBuildNpcMaterialCatalog = "models.BuildNpcMaterialCatalog";
 }

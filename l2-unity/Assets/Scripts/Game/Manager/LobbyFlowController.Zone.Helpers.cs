@@ -50,7 +50,10 @@ public sealed partial class LobbyFlowController
         _game.WorldSpawnReady = false;
         World world = GameWorld;
         if (world != null)
+        {
+            world.CancelPendingNpcSpawns();
             world.CancelPendingEntityWaits();
+        }
 
         if (_game.GameState > GameState.CHAR_CREATION)
         {

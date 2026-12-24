@@ -53,6 +53,13 @@ public partial class SceneLoader : MonoBehaviour
         if (_lastTilePresent)
             yield return ResnapActorsAfterTile();
 
+        if (App.GameContainer != null)
+        {
+            NpcModelStore models = App.GameContainer.Resolve<NpcModelStore>();
+            NpcgrpTable grps = App.GameContainer.Resolve<NpcgrpTable>();
+            yield return NpcWorldEntryPreload.PreloadKnownlistMeshes(models, grps);
+        }
+
         FinishLoadSWMap();
         EnsureGameplayCamera();
         WorldClock.EnsurePersistent();

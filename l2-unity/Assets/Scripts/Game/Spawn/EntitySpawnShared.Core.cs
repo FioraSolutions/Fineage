@@ -50,13 +50,19 @@ public static partial class EntitySpawnShared
                 : TryResolveFallbackNpcPrefab(models, npcgrp.Mesh, out prefab, out usedMesh);
             if (!resolved)
             {
-                ReportUnresolved(
-                    identity,
-                    "mesh '" + npcgrp.Mesh + "': " + ImportedMeshFolders.Describe(npcgrp.Mesh)
-                    + " and no fallback mesh resolved");
-                return false;
+                if (!NpcPrefabIndex.TryGetResourcesPath(usedMesh, out _))
+                {
+                    ReportUnresolved(
+                        identity,
+                        "mesh '" + npcgrp.Mesh + "': " + ImportedMeshFolders.Describe(npcgrp.Mesh)
+                        + " and no fallback mesh resolved");
+                    return false;
+                }
             }
-            ReportSubstituted(identity.NpcId, npcgrp.Mesh, usedMesh);
+            else
+            {
+                ReportSubstituted(identity.NpcId, npcgrp.Mesh, usedMesh);
+            }
         }
 
         // Wire Attackable (RememberNpc from ApplyNpcSpawn) wins over prefab MonsterEntity /
@@ -73,7 +79,8 @@ public static partial class EntitySpawnShared
             Identity = identity,
             Npcgrp = npcgrp,
             NpcName = npcName,
-            Prefab = prefab
+            Prefab = prefab,
+            ResolvedMesh = usedMesh
         };
         return true;
     }

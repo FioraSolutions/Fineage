@@ -82,10 +82,6 @@ public partial class ModelTable : AbstractCache
                 continue;
             }
 
-            GameObject npc = LoadNpc(mesh);
-            if (npc == null)
-                continue;
-
             Dictionary<string, Material[]> materials = new Dictionary<string, Material[]>();
             if (pair.Value.Materials == null)
             {
@@ -103,7 +99,7 @@ public partial class ModelTable : AbstractCache
                     Debug.LogError(slots.Errors[i]);
                 materials[mesh] = slots.Materials;
             }
-            _npcs[mesh] = new L2Npc(npc, materials);
+            _npcs[mesh] = new L2Npc(null, materials);
             success++;
         }
 
@@ -119,7 +115,42 @@ public partial class ModelTable : AbstractCache
                 "npcgrp rows reference mesh packages with no ImportedMeshFolders.tsv mapping; rows per package: "
                 + string.Join(", ", parts));
         }
-        // Debug.Log("Loaded " + success + " npc model(s).");
+        // Debug.Log("Prepared " + success + " npc material catalog row(s) (prefabs load on demand).");
+    }
+
+    public bool TryGetLoadedNpcPrefab(string mesh, out GameObject prefab)
+    {
+        prefab = null;
+        if (string.IsNullOrEmpty(mesh) || _npcs == null)
+            return false;
+        if (!_npcs.TryGetValue(mesh, out L2Npc npc) || npc == null)
+            return false;
+        prefab = npc.baseModel;
+        return prefab != null;
+    }
+
+    public void RegisterNpcPrefab(string mesh, GameObject prefab)
+    {
+        if (string.IsNullOrEmpty(mesh) || prefab == null || _npcs == null)
+            return;
+        if (!_npcs.TryGetValue(mesh, out L2Npc npc) || npc == null)
+        {
+            _npcs[mesh] = new L2Npc(prefab, new Dictionary<string, Material[]>());
+            return;
+        }
+
+        npc.baseModel = prefab;
+    }
+
+    public void ClearNpcPrefabInstances()
+    {
+        if (_npcs == null)
+            return;
+        foreach (KeyValuePair<string, L2Npc> pair in _npcs)
+        {
+            if (pair.Value != null)
+                pair.Value.baseModel = null;
+        }
     }
 
     /// <summary>
@@ -138,7 +169,10 @@ public partial class ModelTable : AbstractCache
         if (loaded == null)
             return null;
 
-        _npcs[meshname] = new L2Npc(loaded, new Dictionary<string, Material[]>());
+        if (_npcs.TryGetValue(meshname, out L2Npc existing) && existing != null)
+            existing.baseModel = loaded;
+        else
+            _npcs[meshname] = new L2Npc(loaded, new Dictionary<string, Material[]>());
         return GetNpc(meshname);
     }
 }

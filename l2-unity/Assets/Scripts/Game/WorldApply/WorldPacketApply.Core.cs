@@ -64,7 +64,7 @@ public sealed partial class WorldPacketApply
                 return;
             }
 
-            if (GameWorld.GetEntityNoLockSync(objectId) == null)
+            if (GameWorld.GetEntityNoLockSync(objectId) == null && !GameWorld.IsNpcSpawnPending(objectId))
             {
                 // Spawner not wired yet, or the prefab lacked its NpcEntity. Retrying is right, but
                 // bounded: an unbounded retry is what turned a bad prefab into a permanent stall.

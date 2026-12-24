@@ -54,6 +54,14 @@ public partial class World : MonoBehaviour, IWorldSpawnRegistration, IWorldEntit
     [Inject] private NpcgrpTable _npcGrps;
     [Inject] private NpcNameTable _npcNames;
     [Inject] private ModelTable _models;
+    [Inject] private NpcModelStore _npcModelStore;
+
+    [Inject]
+    void BindNpcModelStoreHost()
+    {
+        if (_npcModelStore != null)
+            _npcModelStore.BindCoroutineHost(this);
+    }
     [Inject] private ICharacterInfoValues _characterInfo;
     [Inject] private IGameManager _gameManager;
     [Inject] private WorldPacketApply _worldApply;

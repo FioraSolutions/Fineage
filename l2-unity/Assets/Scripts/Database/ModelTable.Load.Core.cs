@@ -16,21 +16,22 @@ public partial class ModelTable : AbstractCache
         CacheWeapons();
     }
 
-    public void InitializeDeferredWorldCaches()
-    {
-        CacheDeferredEtcItems();
-        CacheDeferredNpcs();
-    }
-
-    public void CacheDeferredEtcItems() => CacheEtcItems();
+    public void CacheDeferredEtcItems() => EnsureEtcItemModelCache();
 
     public void CacheDeferredNpcs() => CacheNpcs();
 
-    /// <summary>NPC/weapon/armor/etc prefab caches — deferred until after login (#2762).</summary>
+    /// <summary>Lobby armor/weapon caches only; NPC/etc prefabs load on demand (#login-freeze).</summary>
     public void InitializeWorldAssetCaches()
     {
         InitializeLobbyEquipmentCaches();
-        InitializeDeferredWorldCaches();
+        EnsureEtcItemModelCache();
+        CacheNpcs();
+    }
+
+    void EnsureEtcItemModelCache()
+    {
+        if (_etcItems == null)
+            _etcItems = new Dictionary<string, GameObject>();
     }
 
     /// <summary>Race containers, face and hair prefabs — enough for <see cref="CharacterBuilder"/> spawn in EditMode / lobby.</summary>

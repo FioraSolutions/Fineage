@@ -371,6 +371,8 @@ public class ContentPreviewWindow : EditorWindow
         }
 
         GameObject prefab = request.Prefab;
+        if (prefab == null && !string.IsNullOrEmpty(request.ResolvedMesh))
+            prefab = TablePacketServices.Models.GetOrLoadNpc(request.ResolvedMesh);
         if (prefab == null)
         {
             Debug.LogError("[ContentPreview] Prefab is null for NPC id=" + _npcId);

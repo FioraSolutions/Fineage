@@ -57,17 +57,19 @@ public partial class World
 
         request.Status = status;
         request.Stats = stats;
-        // Debug.Log("Name NPC " + request.NpcName.Name);
 
-        if (identity.EntityType == EntityType.NPC)
+        if (request.Prefab != null)
         {
-            if (_npcSpawner != null)
-                _npcSpawner.Spawn(request, this);
+            SpawnNpcWithRequest(request);
+            return;
         }
-        else if (_monsterSpawner != null)
-        {
-            _monsterSpawner.Spawn(request, this);
-        }
+
+        int objectId = identity.Id;
+        if (!_pendingAsyncNpcSpawns.Add(objectId))
+            return;
+
+        Coroutine running = StartCoroutine(SpawnNpcWhenModelReady(request));
+        _asyncNpcSpawnCoroutines[objectId] = running;
     }
 
     public void UpdateNpc(Entity entity , NpcInfoDto npcInfo)
@@ -84,6 +86,7 @@ public partial class World
 
     public async Task DeleteObject(int objectId)
     {
+        CancelPendingNpcSpawn(objectId);
         Entity entity = await GetEntityNoLock(objectId);
         if (entity == null)
         {

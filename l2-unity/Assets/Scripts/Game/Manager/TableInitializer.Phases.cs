@@ -198,10 +198,7 @@ public sealed partial class TableInitializer
             "enterEvents.Initialize",
             () => TablePacketServices.EnterEvents.Initialize()));
         list.Add(new LoginStartupRunner.WorkChunk(
-            "models.CacheDeferredEtcItems",
-            () => models.CacheDeferredEtcItems()));
-        list.Add(new LoginStartupRunner.WorkChunk(
-            "models.CacheDeferredNpcs",
+            LoginStartupChunkIds.ModelsBuildNpcMaterialCatalog,
             () => models.CacheDeferredNpcs()));
         list.Add(new LoginStartupRunner.WorkChunk(
             "icons.CacheWeaponItemIcons",

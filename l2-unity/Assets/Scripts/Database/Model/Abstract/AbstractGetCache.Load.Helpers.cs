@@ -8,20 +8,18 @@ public abstract partial class AbstractGetCache
 {
     public GameObject GetEtcItem(string model)
     {
-        if (!_etcItems.ContainsKey(model))
-        {
-            // Debug.LogWarning($"Can't find weapon model {model} in ModelTable");
+        if (string.IsNullOrEmpty(model))
             return null;
-        }
+        if (_etcItems == null)
+            _etcItems = new Dictionary<string, GameObject>();
+        if (_etcItems.TryGetValue(model, out GameObject cached) && cached != null)
+            return cached;
 
-        GameObject go = _etcItems[model];
-        if (go == null)
-        {
-            // Debug.LogWarning($"Can't find weapon model {model} in ModelTable");
+        GameObject loaded = LoadWeaponModel(model);
+        if (loaded == null)
             return null;
-        }
-
-        return go;
+        _etcItems[model] = loaded;
+        return loaded;
     }
 
     public GameObject TryGetCachedItemModel(string model)
