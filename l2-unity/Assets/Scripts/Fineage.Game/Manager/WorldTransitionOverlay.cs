@@ -7,13 +7,19 @@ using UnityEngine.UIElements;
 public static class WorldTransitionOverlay
 {
     const string RootName = "FineageWorldTransitionOverlay";
+    const string PanelSettingsResourcePath = "Data/UI/_Elements/Lineage2";
     const float UiSortOrder = 32767f;
 
     static GameObject _root;
     static Camera _camera;
     static UIDocument _uiDocument;
+    static VisualElement _curtain;
 
-    public static bool IsVisible => _root != null && _root.activeSelf;
+    public static bool IsVisible =>
+        _root != null
+        && _root.activeSelf
+        && _curtain != null
+        && _curtain.style.display == DisplayStyle.Flex;
 
     public static void Show()
     {
@@ -22,6 +28,8 @@ public static class WorldTransitionOverlay
         _camera.enabled = true;
         if (_uiDocument != null)
             _uiDocument.sortingOrder = (int)UiSortOrder;
+        if (_curtain != null)
+            _curtain.style.display = DisplayStyle.Flex;
     }
 
     public static void Hide()
@@ -31,7 +39,8 @@ public static class WorldTransitionOverlay
         _camera.enabled = false;
         if (_uiDocument != null)
             _uiDocument.sortingOrder = 0;
-        _root.SetActive(false);
+        if (_curtain != null)
+            _curtain.style.display = DisplayStyle.None;
     }
 
     static void Ensure()
@@ -41,6 +50,7 @@ public static class WorldTransitionOverlay
 
         _root = new GameObject(RootName);
         Object.DontDestroyOnLoad(_root);
+        _root.SetActive(true);
 
         _camera = _root.AddComponent<Camera>();
         _camera.clearFlags = CameraClearFlags.SolidColor;
@@ -50,18 +60,29 @@ public static class WorldTransitionOverlay
         _camera.useOcclusionCulling = false;
 
         _uiDocument = _root.AddComponent<UIDocument>();
-        _uiDocument.sortingOrder = (int)UiSortOrder;
-        VisualElement curtain = new VisualElement { name = "WorldTransitionCurtain" };
-        curtain.style.position = Position.Absolute;
-        curtain.style.left = 0;
-        curtain.style.right = 0;
-        curtain.style.top = 0;
-        curtain.style.bottom = 0;
-        curtain.style.backgroundColor = Color.black;
-        curtain.pickingMode = PickingMode.Ignore;
-        _uiDocument.rootVisualElement.Add(curtain);
+        PanelSettings panelSettings = Resources.Load<PanelSettings>(PanelSettingsResourcePath);
+        if (panelSettings == null)
+        {
+            Debug.LogError(
+                "[WorldTransitionOverlay] PanelSettings missing at Resources/"
+                + PanelSettingsResourcePath);
+        }
+        else
+        {
+            _uiDocument.panelSettings = panelSettings;
+        }
 
-        _root.SetActive(false);
+        _uiDocument.sortingOrder = (int)UiSortOrder;
+        _curtain = new VisualElement { name = "WorldTransitionCurtain" };
+        _curtain.style.position = Position.Absolute;
+        _curtain.style.left = 0;
+        _curtain.style.right = 0;
+        _curtain.style.top = 0;
+        _curtain.style.bottom = 0;
+        _curtain.style.backgroundColor = Color.black;
+        _curtain.pickingMode = PickingMode.Ignore;
+        _curtain.style.display = DisplayStyle.None;
+        _uiDocument.rootVisualElement.Add(_curtain);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -70,5 +91,6 @@ public static class WorldTransitionOverlay
         _root = null;
         _camera = null;
         _uiDocument = null;
+        _curtain = null;
     }
 }

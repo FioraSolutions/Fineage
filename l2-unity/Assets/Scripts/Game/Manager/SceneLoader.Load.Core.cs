@@ -53,16 +53,34 @@ public partial class SceneLoader : MonoBehaviour
         WorldTransitionOverlay.Hide();
     }
 
-    IEnumerator RunWorldLoadIterator(IEnumerator inner, int attempt, bool resetSwMapCoroutine)
+    IEnumerator RunWorldLoadIterator(
+        IEnumerator inner,
+        int attempt,
+        bool resetSwMapCoroutine,
+        float tileLoadDeadline = 0f)
     {
+        var stack = new Stack<IEnumerator>();
+        stack.Push(inner);
+
         try
         {
-            while (true)
+            while (stack.Count > 0)
             {
+                if (tileLoadDeadline > 0f
+                    && WorldClientLoadState == WorldClientLoadState.LoadingTile
+                    && Time.realtimeSinceStartup >= tileLoadDeadline)
+                {
+                    WorldClientLoadState = WorldClientLoadState.Failed;
+                    if (attempt == 0 || AppFlow.IsWorldEntryAttemptCurrent(attempt))
+                        FailWorldEntry("Could not load the world. Try again.", attempt);
+                    yield break;
+                }
+
+                IEnumerator current = stack.Peek();
                 bool moveNext;
                 try
                 {
-                    moveNext = inner.MoveNext();
+                    moveNext = current.MoveNext();
                 }
                 catch (Exception ex)
                 {
@@ -74,8 +92,18 @@ public partial class SceneLoader : MonoBehaviour
                 }
 
                 if (!moveNext)
-                    break;
-                yield return inner.Current;
+                {
+                    stack.Pop();
+                    continue;
+                }
+
+                if (current.Current is IEnumerator nested)
+                {
+                    stack.Push(nested);
+                    continue;
+                }
+
+                yield return current.Current;
             }
 
             Scene game = SceneManager.GetSceneByName(_gameScene);
@@ -98,7 +126,7 @@ public partial class SceneLoader : MonoBehaviour
         int attempt = AppFlow.CurrentWorldEntryAttemptId;
         WorldClientLoadState = WorldClientLoadState.LoadingTile;
         IEnumerator inner = LoadSWMapRoutine(l2Pos, attempt);
-        yield return RunWorldLoadIterator(inner, attempt, resetSwMapCoroutine: true);
+        yield return RunWorldLoadIterator(inner, attempt, resetSwMapCoroutine: true, tileLoadDeadline: 0f);
     }
 
     private IEnumerator LoadSWMapRoutine(Vector3 l2Pos, int attempt)

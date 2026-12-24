@@ -6,6 +6,7 @@ public partial class SceneLoader
 {
     Coroutine _worldEntryFromCharSelectCoroutine;
     WorldEntryCharacter _pendingEntryCharacter;
+    bool _preSpawnFailureCleanupDone;
 
     public WorldClientLoadState WorldClientLoadState { get; private set; } = WorldClientLoadState.NotStarted;
 
@@ -14,9 +15,15 @@ public partial class SceneLoader
         if (_worldEntryFromCharSelectCoroutine != null)
             return false;
 
+        _preSpawnFailureCleanupDone = false;
         _pendingEntryCharacter = character;
         _worldEntryFromCharSelectCoroutine = StartCoroutine(WorldEntryFromCharSelectRoutine());
         return true;
+    }
+
+    public void ReportPreSpawnWorldEntryFailure(string message, CharSelectNetworkPhaseResult outcome)
+    {
+        CompletePreSpawnWorldEntryFailure(message, outcome, AppFlow.CurrentWorldEntryAttemptId);
     }
 
     public void BeginWorldEntryAfterSpawn()
@@ -28,7 +35,7 @@ public partial class SceneLoader
         if (playerInfo.Identity == null)
         {
             Debug.LogError("BeginWorldEntryAfterSpawn: PlayerInfo.Identity null");
-            FailWorldEntry("Could not enter the world. Try again.", AppFlow.CurrentWorldEntryAttemptId);
+            FailAfterSpawnWorldEntry("Could not enter the world. Try again.", AppFlow.CurrentWorldEntryAttemptId);
             return;
         }
 
@@ -39,8 +46,9 @@ public partial class SceneLoader
     {
         int attempt = AppFlow.CurrentWorldEntryAttemptId;
         WorldClientLoadState = WorldClientLoadState.LoadingTile;
+        float tileDeadline = Time.realtimeSinceStartup + AppFlow.WorldTileLoadTimeoutSeconds;
         IEnumerator inner = BeginWorldEntryAfterSpawnSteps(l2Pos, attempt);
-        yield return RunWorldLoadIterator(inner, attempt, resetSwMapCoroutine: true);
+        yield return RunWorldLoadIterator(inner, attempt, resetSwMapCoroutine: true, tileDeadline);
     }
 
     IEnumerator BeginWorldEntryAfterSpawnSteps(Vector3 l2Pos, int attempt)
@@ -49,9 +57,7 @@ public partial class SceneLoader
         if (!AppFlow.IsWorldEntryAttemptCurrent(attempt) && attempt != 0)
             yield break;
 
-        IEnumerator tile = LoadSWMapRoutine(l2Pos, attempt);
-        while (tile.MoveNext())
-            yield return tile.Current;
+        yield return LoadSWMapRoutine(l2Pos, attempt);
     }
 
     IEnumerator WorldEntryFromCharSelectRoutine()
@@ -111,6 +117,7 @@ public partial class SceneLoader
             }
 
             charSelect.BeginNetworkEnterPhase();
+            CharSelectNetworkPhase.Begin();
             NetSession session = NetSession.TryGetBound();
             if (session == null)
             {
@@ -118,41 +125,49 @@ public partial class SceneLoader
                 yield break;
             }
 
-            Scene menu = SceneManager.GetSceneByName(_menuScene);
-            WorldEntryHandoffDiagnostics.NotifySelectCharacterSent(
-                menu.IsValid() && menu.isLoaded);
-
             _ = session.SelectCharacter(
                 _pendingEntryCharacter.Id,
                 _pendingEntryCharacter.Name,
                 _pendingEntryCharacter.Slot);
 
+            Scene menu = SceneManager.GetSceneByName(_menuScene);
+            WorldEntryHandoffDiagnostics.NotifySelectCharacterSent(
+                menu.IsValid() && menu.isLoaded);
+
             yield return WaitForCharSelectNetworkPhase(attempt);
         }
         finally
         {
-            if (AppFlow.CurrentWorldEntryAttemptId == attempt)
-                _worldEntryFromCharSelectCoroutine = null;
+            _worldEntryFromCharSelectCoroutine = null;
         }
     }
 
     IEnumerator WaitForCharSelectNetworkPhase(int attempt)
     {
-        CharSelectWindow charSelect = LoginPacketServices.CharSelect;
         float start = Time.realtimeSinceStartup;
-        while (charSelect != null && charSelect.IsEnteringWorld)
+        while (CharSelectNetworkPhase.Result == CharSelectNetworkPhaseResult.InProgress)
         {
             if (!AppFlow.IsWorldEntryAttemptCurrent(attempt))
-                yield break;
-
-            if (CharSelectNetworkPhase.HasTimedOut(Time.realtimeSinceStartup - start, true))
             {
-                FailWorldEntry("Could not enter the world. Try again.", attempt);
+                CharSelectNetworkPhase.MarkCancelled();
+                CompletePreSpawnWorldEntryFailure(
+                    "Could not enter the world. Try again.",
+                    CharSelectNetworkPhaseResult.Cancelled,
+                    attempt);
+                yield break;
+            }
+
+            if (CharSelectNetworkPhase.HasTimedOut(Time.realtimeSinceStartup - start, stillEntering: true))
+            {
+                CharSelectNetworkPhase.MarkTimedOut();
+                CompletePreSpawnWorldEntryFailure(
+                    CharSelectNetworkPhase.FailureMessage,
+                    CharSelectNetworkPhaseResult.TimedOut,
+                    attempt);
                 yield break;
             }
 
             yield return null;
-            charSelect = LoginPacketServices.CharSelect;
         }
     }
 
@@ -176,6 +191,66 @@ public partial class SceneLoader
 
     void FailWorldEntry(string message, int attempt)
     {
+        if (WorldClientLoadState == WorldClientLoadState.LoadingTile
+            || WorldClientLoadState == WorldClientLoadState.Complete)
+        {
+            FailAfterSpawnWorldEntry(message, attempt);
+            return;
+        }
+
+        CompletePreSpawnWorldEntryFailure(message, CharSelectNetworkPhaseResult.Failed, attempt);
+    }
+
+    void CompletePreSpawnWorldEntryFailure(
+        string message,
+        CharSelectNetworkPhaseResult outcome,
+        int attempt)
+    {
+        if (_preSpawnFailureCleanupDone)
+            return;
+        if (attempt != 0 && !AppFlow.IsWorldEntryAttemptCurrent(attempt)
+            && outcome != CharSelectNetworkPhaseResult.Cancelled)
+            return;
+
+        _preSpawnFailureCleanupDone = true;
+        _worldEntryFromCharSelectCoroutine = null;
+        WorldClientLoadState = WorldClientLoadState.Failed;
+
+        if (attempt != 0)
+            AppFlow.CancelWorldEntryAttempt(attempt);
+        else
+            AppFlow.CancelActiveWorldEntry();
+
+        GameManager manager = Manager;
+        if (manager != null && manager.GameState == GameState.IN_GAME)
+            manager.GameState = GameState.CHAR_SELECT;
+
+        NetSession session = NetSession.TryGetBound();
+        session?.AbortZoneEnter();
+
+        UnloadGameSceneIfLoadedForFailedEntry();
+
+        Scene menu = SceneManager.GetSceneByName(_menuScene);
+        bool menuLoaded = menu.IsValid() && menu.isLoaded;
+        bool lobbyAlive = session != null && session.IsLobbyConnected;
+
+        if (menuLoaded && lobbyAlive)
+        {
+            SetSceneRootsActive(_lobbyScene, true);
+            SetSceneRootsActive(_menuScene, true);
+            WorldTransitionOverlay.Hide();
+            LoginPacketServices.CharSelect?.NotifyEnterWorldFailed(message);
+            return;
+        }
+
+        WorldTransitionOverlay.Hide();
+        LoginPacketServices.CharSelect?.NotifyEnterWorldFailed(message);
+        GameManager.DisconnectZoneSession();
+        ForceReloadFrontEndSingle();
+    }
+
+    void FailAfterSpawnWorldEntry(string message, int attempt)
+    {
         if (attempt != 0 && !AppFlow.IsWorldEntryAttemptCurrent(attempt))
             return;
 
@@ -190,22 +265,9 @@ public partial class SceneLoader
             manager.GameState = GameState.CHAR_SELECT;
 
         GameManager.DisconnectZoneSession();
-
-        UnloadGameSceneIfLoadedForFailedEntry();
-
-        Scene menu = SceneManager.GetSceneByName(_menuScene);
-        if (menu.IsValid() && menu.isLoaded)
-        {
-            SetSceneRootsActive(_lobbyScene, true);
-            SetSceneRootsActive(_menuScene, true);
-            WorldTransitionOverlay.Hide();
-            LoginPacketServices.CharSelect?.NotifyEnterWorldFailed(message);
-            return;
-        }
-
         WorldTransitionOverlay.Hide();
-        LoginPacketServices.CharSelect?.NotifyEnterWorldFailed(message);
         ForceReloadFrontEndSingle();
+        LoginPacketServices.CharSelect?.NotifyEnterWorldFailed(message);
     }
 
     void UnloadGameSceneIfLoadedForFailedEntry()
@@ -230,6 +292,7 @@ public partial class SceneLoader
         AppFlow.EnterFrontEndLoading();
         AppFlow.CancelActiveWorldEntry();
         WorldClientLoadState = WorldClientLoadState.NotStarted;
+        _preSpawnFailureCleanupDone = false;
         StorageNpc.getInstance().ClearKnownlist();
         WorldTransitionOverlay.Hide();
 

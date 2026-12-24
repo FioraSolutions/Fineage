@@ -11,6 +11,8 @@ public partial class SceneLoader : MonoBehaviour
     {
         if (!ReferenceEquals(_instance, this))
             return;
+
+        WorldEntryFailureDispatcher.PreSpawnFailure = null;
         CancelAllTileInstantiatePasses();
         foreach (KeyValuePair<string, GameObject> pair in _tileInFlightRoots)
         {
@@ -23,6 +25,7 @@ public partial class SceneLoader : MonoBehaviour
 
     private void Awake()
     {
+        WorldEntryFailureDispatcher.PreSpawnFailure = ReportPreSpawnWorldEntryFailure;
         if (_instance == null)
         {
             _instance = this;

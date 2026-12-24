@@ -30,6 +30,7 @@ public static partial class DiBootstrap
         }
 
         GameObject go = new GameObject("GameLifetimeScope");
+        go.transform.SetParent(world.transform, worldPositionStays: false);
         using (LifetimeScope.EnqueueParent(app))
             go.AddComponent<GameLifetimeScope>();
 

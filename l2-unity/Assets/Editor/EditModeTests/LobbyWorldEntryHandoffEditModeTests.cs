@@ -142,6 +142,10 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
 
         public bool TryStartWorldEntryFromCharSelect(WorldEntryCharacter character) => true;
 
+        public void ReportPreSpawnWorldEntryFailure(
+            string message,
+            CharSelectNetworkPhaseResult outcome) { }
+
         public void BeginWorldEntryAfterSpawn() => BeginAfterSpawnCalled = true;
 
         public void CancelActiveWorldLoad() { }

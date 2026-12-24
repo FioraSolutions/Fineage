@@ -20,6 +20,7 @@ public static class AppFlow
 
     public const float FrontEndRevealSafetyTimeoutSeconds = 45f;
     public const float WorldScenePrepareTimeoutSeconds = 120f;
+    public const float WorldTileLoadTimeoutSeconds = 120f;
 
     static Phase _phase = Phase.Boot;
     static int _frontEndSceneReady;

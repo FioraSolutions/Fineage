@@ -18,6 +18,8 @@ public interface ISceneLoader
 
     bool TryStartWorldEntryFromCharSelect(WorldEntryCharacter character);
 
+    void ReportPreSpawnWorldEntryFailure(string message, CharSelectNetworkPhaseResult outcome);
+
     void BeginWorldEntryAfterSpawn();
 
     void CancelActiveWorldLoad();

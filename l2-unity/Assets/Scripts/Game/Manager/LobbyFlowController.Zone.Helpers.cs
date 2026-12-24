@@ -41,6 +41,7 @@ public sealed partial class LobbyFlowController
 
     public void OnDisconnect()
     {
+        bool wasWorldEntryInProgress = AppFlow.IsWorldEntryInProgress;
         CancelPendingStartupTransitions();
 
         TeleportTransitionController transition = TeleportTransitionController.Instance;
@@ -57,7 +58,7 @@ public sealed partial class LobbyFlowController
             world.CancelPendingEntityWaits();
         }
 
-        if (AppFlow.IsWorldEntryInProgress)
+        if (wasWorldEntryInProgress)
         {
             _worldEntryRequested = false;
             if (TryScenes(out ISceneLoader scenes))
