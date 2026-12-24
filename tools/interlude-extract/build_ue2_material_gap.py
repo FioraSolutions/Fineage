@@ -16,13 +16,29 @@ ROOT = Path(__file__).resolve().parents[2]
 TEX = ROOT / "l2-unity" / "Assets" / "Resources" / "Data" / "Textures"
 DOCS = ROOT / "l2-unity" / "docs" / "interlude-ref" / "world"
 GAP_MD = DOCS / "material-ops-gap.md"
-GAP_APPENDIX = DOCS / "material-ops-gap-mesh-particle-colour.md"
-INDEX = ROOT / "l2-unity" / "Assets" / "StreamingAssets" / "Data" / "Materials" / "ue2-texture-index.tsv"
+INDEX = (
+    ROOT
+    / "l2-unity"
+    / "Assets"
+    / "StreamingAssets"
+    / "Data"
+    / "Meta"
+    / "Materials"
+    / "ue2-texture-index.tsv"
+)
 AUTO_BEGIN = "<!-- material-ops-gap:auto:begin -->"
 AUTO_END = "<!-- material-ops-gap:auto:end -->"
 
 REF = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)'([^']+)'")
 MODIFIER = {"TexPanner", "TexOscillator", "TexEnvMap", "TexScaler", "Combiner", "FinalBlend"}
+
+
+def replace_auto_block(existing: str, auto_block: str) -> str:
+    if AUTO_BEGIN in existing and AUTO_END in existing:
+        before = existing.split(AUTO_BEGIN, 1)[0]
+        after = existing.split(AUTO_END, 1)[1]
+        return before + auto_block + after
+    return "# UE2 world material ops gap\n\n" + auto_block + "\n"
 
 
 def main() -> None:
@@ -85,25 +101,8 @@ def main() -> None:
         AUTO_END,
     ]
     auto_block = "\n".join(auto_lines)
-    appendix = ""
-    if GAP_APPENDIX.is_file():
-        appendix = "\n\n---\n\n" + GAP_APPENDIX.read_text(encoding="utf-8").strip() + "\n"
-    manual_after = ""
-    if GAP_MD.is_file():
-        text = GAP_MD.read_text(encoding="utf-8")
-        if AUTO_END in text:
-            manual_after = text.split(AUTO_END, 1)[1]
-            if manual_after.startswith("\n"):
-                manual_after = manual_after[1:]
-            if appendix and manual_after.startswith("---\n\n# UE2 mesh particle-colour"):
-                manual_after = ""
-    body = (
-        "# UE2 world material ops gap\n\n"
-        + auto_block
-        + (appendix if appendix else "")
-        + manual_after
-    )
-    GAP_MD.write_text(body, encoding="utf-8")
+    existing = GAP_MD.read_text(encoding="utf-8") if GAP_MD.is_file() else ""
+    GAP_MD.write_text(replace_auto_block(existing, auto_block), encoding="utf-8")
 
     INDEX.parent.mkdir(parents=True, exist_ok=True)
     rows = ["name\tpackage\tresource_path"]

@@ -36,7 +36,7 @@ public sealed class Ue2TextureIndexIntegrityEditModeTests
     static HashSet<(string package, string name)> LoadIndexKeys()
     {
         var keys = new HashSet<(string, string)>();
-        var rows = new List<(string, string, string)>();
+        var rows = new List<(string name, string package, string resourcePath)>();
         ParseIndexRows(rows);
         for (int i = 0; i < rows.Count; i++)
             keys.Add((rows[i].package.ToLowerInvariant(), rows[i].name.ToLowerInvariant()));
