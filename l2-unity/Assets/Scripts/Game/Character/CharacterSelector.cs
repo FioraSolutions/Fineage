@@ -23,11 +23,15 @@ public partial class CharacterSelector : MonoBehaviour
     private List<GameObject> _characterGameObjects;
     private readonly List<ulong> _lobbySlotFingerprints = new List<ulong>();
     private readonly VersionedWorkSession _lobbyRosterBuild = new VersionedWorkSession();
-    private Coroutine _lobbyRosterBuildCoroutine;
+    private bool _lobbyRosterBuildActive;
+    private LobbyRosterWorkHost.Handle _lobbyRosterBuildHandle;
     private LobbyRosterBatchRevealCoordinator _lobbyRosterBatchReveal;
     private bool _pendingLobbyRosterBuild;
     private int _pendingLobbyRosterBuildGeneration;
     private int _pendingLobbyRosterPreselectId;
+    private bool _lobbyRosterSpawnDeferred;
+    private int _lobbyRosterSpawnDeferredGeneration;
+    private int _lobbyRosterSpawnDeferredPreselectId;
     private readonly bool[] _lobbyRebuildScratch = new bool[LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots];
     private readonly List<int> _lobbyBuildOrderScratch = new List<int>();
 
@@ -43,11 +47,11 @@ public partial class CharacterSelector : MonoBehaviour
     /// <summary>Spawned lobby pawns (Interlude / legacy select row).</summary>
     public IReadOnlyList<GameObject> CharacterPawns => _characterGameObjects;
 
-    /// <summary>True while a roster pass is building or waiting to start (hall camera should stay off).</summary>
+    /// <summary>True while a roster pass is building hidden pawns (hall camera should stay off).</summary>
     public bool IsLobbyRosterPresentationPending() =>
-        _pendingLobbyRosterBuild
-        || _lobbyRosterBuildCoroutine != null
-        || _lobbyRosterBatchReveal != null;
+        LobbyRosterPresentationPolicy.ShouldDeferCharSelectHallCamera(
+            _lobbyRosterBuildActive,
+            _lobbyRosterBatchReveal != null);
 
 
     private static CharacterSelector _instance;
@@ -72,14 +76,33 @@ public partial class CharacterSelector : MonoBehaviour
 
     void OnEnable()
     {
+        if (_lobbyRosterSpawnDeferred)
+        {
+            StartDeferredLobbyRosterSpawnCoroutine();
+            return;
+        }
+
         if (!_pendingLobbyRosterBuild || !_lobbyRosterBuild.IsCurrent(_pendingLobbyRosterBuildGeneration))
             return;
         _pendingLobbyRosterBuild = false;
-        IEnumerator routine = RunLobbyRosterBuildCoroutine(
-            _pendingLobbyRosterBuildGeneration,
-            _pendingLobbyRosterPreselectId);
-        if (LobbyRosterWorkHost.TryStartCoroutine(this, routine, out Coroutine started))
-            _lobbyRosterBuildCoroutine = started;
+        StartLobbyRosterBuildCoroutine(_pendingLobbyRosterBuildGeneration, _pendingLobbyRosterPreselectId);
+    }
+
+    void OnDisable()
+    {
+        if (_lobbyRosterBuildHandle.IsValid)
+            LobbyRosterWorkHost.Stop(_lobbyRosterBuildHandle);
+        _lobbyRosterBuildActive = false;
+        _lobbyRosterBuildHandle = default;
+        ReleaseLobbyRosterBatchRevealOnDisable();
+        LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded();
+    }
+
+    void ReleaseLobbyRosterBatchRevealOnDisable()
+    {
+        if (_lobbyRosterBatchReveal == null)
+            return;
+        ReleaseLobbyRosterBatchReveal(_lobbyRosterBatchReveal);
     }
 
     void OnDestroy()

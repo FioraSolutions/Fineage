@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using UnityEngine;
 
@@ -8,18 +7,18 @@ using UnityEngine;
 public static class LobbyRosterLoginWarmup
 {
     static readonly VersionedWorkSession s_session = new VersionedWorkSession();
-    static Coroutine s_running;
+    static bool s_runningActive;
+    static LobbyRosterWorkHost.Handle s_handle;
 
     public static int Generation => s_session.Version;
 
-    public static bool IsRunning => s_running != null;
+    public static bool IsRunning => s_runningActive;
 
-    public static void BindCoroutineHost(MonoBehaviour host) => LobbyRosterWorkHost.Bind(host);
-
-    public static void Cancel()
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetOnSubsystemRegistration()
     {
-        s_session.Cancel();
-        s_running = null;
+        s_runningActive = false;
+        s_handle = default;
     }
 
     /// <summary>Begins (or continues) login-time preload; no-op when tables are not ready.</summary>
@@ -29,20 +28,36 @@ public static class LobbyRosterLoginWarmup
             return;
         if (!LoginPresentationGate.IsAccountLobbyReady)
             return;
-        if (s_running != null)
+        if (s_runningActive)
             return;
 
-        LobbyRosterWorkHost.Bind(coroutineHost);
+        LobbyRosterWorkHost.EnsureHost(coroutineHost);
         int generation = s_session.BeginNext();
-        s_running = coroutineHost.StartCoroutine(RunWarmupCoroutine(generation));
+        s_runningActive = true;
+        if (!LobbyRosterWorkHost.TryStartOnBoundHost(RunWarmupCoroutine(generation), out LobbyRosterWorkHost.Handle started)
+            || !s_runningActive)
+        {
+            s_runningActive = false;
+            s_handle = default;
+            return;
+        }
+
+        if (s_runningActive)
+            s_handle = started;
+        else
+            s_handle = default;
     }
 
     /// <summary>Stops login preload so the first roster build owns IO and the main thread.</summary>
-    public static void YieldToRosterBuild()
+    public static void YieldToRosterBuild() => Cancel();
+
+    public static void Cancel()
     {
-        if (s_running == null)
-            return;
-        Cancel();
+        if (s_handle.IsValid)
+            LobbyRosterWorkHost.Stop(s_handle);
+        s_session.Cancel();
+        s_runningActive = false;
+        s_handle = default;
     }
 
     static IEnumerator RunWarmupCoroutine(int generation)
@@ -62,7 +77,10 @@ public static class LobbyRosterLoginWarmup
         finally
         {
             if (s_session.IsCurrent(generation))
-                s_running = null;
+            {
+                s_runningActive = false;
+                s_handle = default;
+            }
         }
     }
 }

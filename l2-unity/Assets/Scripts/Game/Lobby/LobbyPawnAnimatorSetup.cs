@@ -6,7 +6,7 @@ using UnityEngine;
 /// </summary>
 public static class LobbyPawnAnimatorSetup
 {
-    const string LobbyBasicResourcesPath = "Data/Animations/Animator/_Template/Lobby_Basic";
+    public const string LobbyBasicResourcesPath = "Data/Animations/Animator/_Template/Lobby_Basic";
 
     static RuntimeAnimatorController s_lobbyBaseController;
     static readonly Dictionary<LobbyOverrideKey, AnimatorOverrideController> s_sharedOverrides = new();

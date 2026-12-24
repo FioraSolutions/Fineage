@@ -29,6 +29,12 @@ public partial class GameManager : MonoBehaviour, IGameManager
         StartCoroutine(BootFromLoginScreen());
     }
 
+    void OnDestroy()
+    {
+        LobbyRosterLoginWarmup.Cancel();
+        LobbyRosterWorkHost.ClearHostIf(this);
+    }
+
     IEnumerator BootFromLoginScreen()
     {
         LoginPresentationGate.Reset();
@@ -53,7 +59,7 @@ public partial class GameManager : MonoBehaviour, IGameManager
             if (!LoginPresentationGate.HasStartupFailed)
             {
                 LoginPresentationGate.MarkAccountLobbyReady();
-                LobbyRosterLoginWarmup.BindCoroutineHost(this);
+                LobbyRosterWorkHost.EnsureHost(this);
                 LobbyRosterLoginWarmup.TryStartOnAccountLobbyReady(this);
                 LoginPresentationGate.AllowPresentationAudio();
                 LoginPresentationGate.MarkWorldReady();
@@ -67,7 +73,7 @@ public partial class GameManager : MonoBehaviour, IGameManager
         if (!LoginPresentationGate.HasStartupFailed)
         {
             LoginPresentationGate.MarkAccountLobbyReady();
-            LobbyRosterLoginWarmup.BindCoroutineHost(this);
+            LobbyRosterWorkHost.EnsureHost(this);
             LobbyRosterLoginWarmup.TryStartOnAccountLobbyReady(this);
         }
 

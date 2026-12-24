@@ -29,6 +29,8 @@ public sealed partial class LobbyFlowController
         CharacterSelector selector = LoginPacketServices.Characters;
         if (selector == null || !selector.IsLobbyRosterPresentationPending())
             LobbyCharSelectHallPresentation.TrySwitchToCharSelectHall();
+        else
+            LobbyCharSelectHallPresentation.ScheduleCharSelectHallWatchdogIfNeeded();
     }
 
     public void OnCreateUserFail(string text)

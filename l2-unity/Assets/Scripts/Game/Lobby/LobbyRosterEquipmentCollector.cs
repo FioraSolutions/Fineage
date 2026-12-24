@@ -47,8 +47,23 @@ public static class LobbyRosterEquipmentCollector
         NetPaperdoll.Feet,
     };
 
-    public const string LobbyBasicAnimatorResourcesPath =
-        "Data/Animations/Animator/_Template/Lobby_Basic";
+    public static readonly CharacterRaceAnimation[] LoginWarmupPlayerRaces =
+    {
+        CharacterRaceAnimation.FElf,
+        CharacterRaceAnimation.MElf,
+        CharacterRaceAnimation.MDarkElf,
+        CharacterRaceAnimation.FDarkElf,
+        CharacterRaceAnimation.FDwarf,
+        CharacterRaceAnimation.MDwarf,
+        CharacterRaceAnimation.MShaman,
+        CharacterRaceAnimation.FShaman,
+        CharacterRaceAnimation.MOrc,
+        CharacterRaceAnimation.FOrc,
+        CharacterRaceAnimation.FMagic,
+        CharacterRaceAnimation.MMagic,
+        CharacterRaceAnimation.FFighter,
+        CharacterRaceAnimation.MFighter,
+    };
 
     /// <summary>
     /// Assets shared by most character-select pawns; safe to load while the player is still on the login screen.
@@ -60,12 +75,11 @@ public static class LobbyRosterEquipmentCollector
         if (items == null)
             return plan;
 
-        plan.AnimatorControllerResourcePaths.Add(LobbyBasicAnimatorResourcesPath);
+        plan.AnimatorControllerResourcePaths.Add(LobbyPawnAnimatorSetup.LobbyBasicResourcesPath);
         var armorDedup = new HashSet<(int itemId, CharacterRaceAnimation race)>();
-        Array raceValues = Enum.GetValues(typeof(CharacterRaceAnimation));
-        for (int r = 0; r < raceValues.Length; r++)
+        for (int r = 0; r < LoginWarmupPlayerRaces.Length; r++)
         {
-            var race = (CharacterRaceAnimation)raceValues.GetValue(r);
+            CharacterRaceAnimation race = LoginWarmupPlayerRaces[r];
             CollectDefaultNakedForEmptySlots(
                 plan,
                 armorDedup,
