@@ -26,6 +26,10 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         public void Advance(float seconds) => Now += seconds;
     }
 
+    const BindingFlags StaticNonPublic = BindingFlags.NonPublic | BindingFlags.Static;
+    static readonly FieldInfo ControllerGameWorldField =
+        typeof(ControllerPacketServices).GetField("_gameWorld", StaticNonPublic);
+
     SteppedClock _clock;
     IAnimationManager _previousAnimations;
     PlayerEntity _previousPlayer;
@@ -72,11 +76,11 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 #endif
         AnimationPacketServices.Bind(animations: _previousAnimations);
         DomainPacketServices.Bind(_previousPlayer);
-        ControllerPacketServices.Bind(gameWorld: _previousGameWorld);
         if (_editModeWorldGo != null)
             UnityEngine.Object.DestroyImmediate(_editModeWorldGo);
         _editModeWorldGo = null;
         _editModeWorld = null;
+        RestoreControllerGameWorld(_previousGameWorld);
         if (_playerGo != null)
             UnityEngine.Object.DestroyImmediate(_playerGo);
         _fixture?.Dispose();
@@ -118,6 +122,15 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     }
 
     /// <summary>
+    /// <see cref="ControllerPacketServices.Bind"/> ignores null; tests must clear a destroyed world explicitly.
+    /// </summary>
+    static void RestoreControllerGameWorld(World world)
+    {
+        Assert.IsNotNull(ControllerGameWorldField, "ControllerPacketServices._gameWorld for EditMode cleanup");
+        ControllerGameWorldField.SetValue(null, world);
+    }
+
+    /// <summary>
     /// MotionBoneScale.BindBones needs at least one child bone; SkillPlanRealTiming builds only a generic
     /// avatar root (same gap as SharedMotionPipelineEditModeTests / SkillRunLifecycleEditModeTests).
     /// Call before the first cast graph bind on this pawn.
@@ -134,7 +147,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         }
     }
 
-    static IEnumerator WaitUntilCastOverlayReleased(BaseAnimationController body, float maxSeconds = 2f)
+    IEnumerator WaitUntilCastOverlayReleased(BaseAnimationController body, float maxSeconds = 2f)
     {
         float deadline = Time.realtimeSinceStartup + maxSeconds;
         while ((body.IsCastClipActive || body.CastOverlayMixerWeight > 0.01f)
@@ -163,7 +176,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
             && phase.Trigger.StartsWith("CastEnd", StringComparison.Ordinal);
     }
 
-    static IEnumerator WaitForRun(Task run, BaseAnimationController body, string label)
+    IEnumerator WaitForRun(Task run, BaseAnimationController body, string label)
     {
         float deadline = Time.realtimeSinceStartup + RunWaitSeconds;
         while (!run.IsCompleted && Time.realtimeSinceStartup < deadline)
