@@ -32,56 +32,55 @@ public partial class TerrainConverter
         }
         Material terrainMat = new Material(baseShader);
 
+        // Slots are addressed by their source Layers(N) index, never by position in the parsed list:
+        // the dump can skip slots (22_22 lists 0..9 and 31), and renumbering would move masks.
+        L2TerrainLayer[] slots = L2TerrainSourceSlotRule.PlaceBySourceSlot(mapToConvert, terrainInfo.uvLayers);
+        int slotCount = slots.Length;
+
         // Generate alphamap
-        Texture2D[] alphaMaps = new Texture2D[terrainInfo.uvLayers.Count - 1];
-        Texture2D[] layers = new Texture2D[terrainInfo.uvLayers.Count - 1];
+        Texture2D[] alphaMaps = new Texture2D[Math.Max(slotCount - 1, 0)];
+        Texture2D[] layers = new Texture2D[Math.Max(slotCount - 1, 0)];
         int maskWidth = 0;
         int maskHeight = 0;
 
         // Per-slot truth for _Layer_N_Enabled, decided by the same rule the runtime uses.
-        bool[] layerOn = new bool[Mathf.Max(terrainInfo.uvLayers.Count, L2TerrainOverlayRule.ToggleSlotCount + 1)];
+        bool[] layerOn = new bool[Math.Max(slotCount, L2TerrainOverlayRule.ToggleSlotCount + 1)];
 
-        for (int i = 0; i < terrainInfo.uvLayers.Count; i++) {
-            L2TerrainLayer uvl = terrainInfo.uvLayers[i];
+        for (int i = 0; i < slotCount; i++) {
+            L2TerrainLayer uvl = slots[i];
+            // Empty slot (Texture=None, no Texture, or not listed in the dump): skip cleanly and keep
+            // the slot number reserved. Emptiness comes from the source reference, not from a null texture.
+            if (L2TerrainSourceSlotRule.Classify(mapToConvert, uvl) == L2TerrainSourceSlotRule.SlotKind.Empty) {
+                continue;
+            }
+
             if (i > 0) {
                 alphaMaps[i - 1] = uvl.alphaMap;
                 layers[i - 1] = uvl.texture;
-                // Overlay without an official AlphaMap is logged at parse and cannot paint.
-                bool paint = L2TerrainOverlayRule.IsEnabled(uvl.texture, uvl.alphaMap);
-                layerOn[i] = paint;
-                if (paint) {
-                    // Every official AlphaMap of a tile is the same size (ToMaskmap is one
-                    // tile per axis); the array build resizes them all to the first one.
-                    if (maskWidth == 0) {
-                        maskWidth = uvl.alphaMap.width;
-                        maskHeight = uvl.alphaMap.height;
-                    } else if (uvl.alphaMap.width != maskWidth || uvl.alphaMap.height != maskHeight) {
-                        Debug.LogError(
-                            "[TerrainUv] " + mapToConvert + " layer " + i + " AlphaMap is "
-                            + uvl.alphaMap.width + "x" + uvl.alphaMap.height + " but layer "
-                            + i + "'s stack mate is " + maskWidth + "x" + maskHeight
-                            + "; one tile has one mask size.");
-                    }
+                layerOn[i] = L2TerrainOverlayRule.IsEnabled(uvl.texture, uvl.alphaMap);
+                // Every official AlphaMap of a tile is the same size (ToMaskmap is one
+                // tile per axis); the array build resizes them all to the first one.
+                if (maskWidth == 0) {
+                    maskWidth = uvl.alphaMap.width;
+                    maskHeight = uvl.alphaMap.height;
+                } else if (uvl.alphaMap.width != maskWidth || uvl.alphaMap.height != maskHeight) {
+                    Debug.LogError(
+                        "[TerrainUv] " + mapToConvert + " layer " + i + " AlphaMap is "
+                        + uvl.alphaMap.width + "x" + uvl.alphaMap.height + " but layer "
+                        + i + "'s stack mate is " + maskWidth + "x" + maskHeight
+                        + "; one tile has one mask size.");
                 }
-            } else if (uvl.texture == null) {
-                // TerrainBaseModulate2X samples _Layer_0 as the opaque base.
-                // An empty slot uses the shader default white, which is not the official diffuse.
-                Debug.LogError(
-                    "[TerrainUv] " + mapToConvert + " layer 0 diffuse missing ("
-                    + uvl.diffuseTextureRef
-                    + "). _Layer_0 is left empty; the shader default is not the official base.");
             } else {
                 // uvl.texture may be a readable in-memory copy for the array build;
                 // a .mat only serializes a reference to the imported asset.
                 string basePath = TextureUtils.GetTexturePath(uvl.diffuseTextureRef);
                 Texture2D baseAsset = AssetDatabase.LoadAssetAtPath<Texture2D>(basePath);
                 if (baseAsset == null) {
-                    Debug.LogError(
-                        "[TerrainUv] " + mapToConvert + " layer 0 diffuse " + uvl.diffuseTextureRef
-                        + " is not an imported asset at " + basePath + ". _Layer_0 is left empty.");
-                } else {
-                    terrainMat.SetTexture("_Layer_0", baseAsset);
+                    throw new InvalidOperationException(
+                        "[TerrainUv] " + mapToConvert + " layer slot 0 diffuse " + uvl.diffuseTextureRef
+                        + " is not an imported asset at " + basePath + ". The terrain material is not written.");
                 }
+                terrainMat.SetTexture("_Layer_0", baseAsset);
             }
 
             if (i >= L2TerrainLayerUv.ShaderLayerCap) {
