@@ -11,4 +11,15 @@ public static class AudioMusicIds
     /// <summary>CharacterCreate=NS04_F (LobbyMusic.bank).</summary>
     public const string LobbyCharCreateFmodPath = "event:/Music/l2_lobby/ns04_f";
     public const string LobbyMusicBankName = "LobbyMusic";
+
+    /// <summary>CharacterHuman=CT_Human (Music.bank).</summary>
+    public const string LobbyCharCreateHumanFmodPath = "event:/Music/l2_lobby/ct_human";
+    /// <summary>CharacterElf=CT_Elf (Music.bank).</summary>
+    public const string LobbyCharCreateElfFmodPath = "event:/Music/l2_lobby/ct_elf";
+    /// <summary>CharacterDarkElf=CT_Darkelf (Music.bank).</summary>
+    public const string LobbyCharCreateDarkElfFmodPath = "event:/Music/l2_lobby/ct_darkelf";
+    /// <summary>CharacterOrc=CT_Orc (Music.bank).</summary>
+    public const string LobbyCharCreateOrcFmodPath = "event:/Music/l2_lobby/ct_orc";
+    /// <summary>CharacterDwarf=CT_Dwarf (Music.bank).</summary>
+    public const string LobbyCharCreateDwarfFmodPath = "event:/Music/l2_lobby/ct_dwarf";
 }
