@@ -20,19 +20,41 @@ public sealed class Ue2TextureIndexIntegrityEditModeTests
         Path.GetFullPath(Path.Combine(
             Application.dataPath, "..", "Assets/StreamingAssets/Data/Meta/Materials/ue2-texture-index.tsv"));
 
-    static HashSet<(string package, string name)> LoadIndexKeys()
+    static void ParseIndexRows(List<(string name, string package, string resourcePath)> rows)
     {
-        var keys = new HashSet<(string, string)>();
         foreach (string line in File.ReadAllLines(TextureIndexPath))
         {
             if (string.IsNullOrWhiteSpace(line) || line.StartsWith("name\t", StringComparison.Ordinal))
                 continue;
             string[] parts = line.Split('\t');
-            if (parts.Length < 2)
+            if (parts.Length < 3)
                 continue;
-            keys.Add((parts[1].ToLowerInvariant(), parts[0].ToLowerInvariant()));
+            rows.Add((parts[0], parts[1], parts[2]));
         }
+    }
+
+    static HashSet<(string package, string name)> LoadIndexKeys()
+    {
+        var keys = new HashSet<(string, string)>();
+        var rows = new List<(string, string, string)>();
+        ParseIndexRows(rows);
+        for (int i = 0; i < rows.Count; i++)
+            keys.Add((rows[i].package.ToLowerInvariant(), rows[i].name.ToLowerInvariant()));
         return keys;
+    }
+
+    static bool TextureFileExists(string resourcePathWithoutDataPrefix)
+    {
+        string rel = resourcePathWithoutDataPrefix.StartsWith("Data/", StringComparison.Ordinal)
+            ? resourcePathWithoutDataPrefix["Data/".Length..]
+            : resourcePathWithoutDataPrefix;
+        string basePath = Path.Combine(Application.dataPath, "Resources", rel.Replace('/', Path.DirectorySeparatorChar));
+        for (int i = 0; i < TextureExtensions.Length; i++)
+        {
+            if (File.Exists(basePath + TextureExtensions[i]))
+                return true;
+        }
+        return false;
     }
 
     [Test]
@@ -67,6 +89,24 @@ public sealed class Ue2TextureIndexIntegrityEditModeTests
 
         Assert.AreEqual(0, missing.Count,
             missing.Count + " texture(s) missing from ue2-texture-index.tsv; first: "
+            + string.Join(", ", missing.Count > 20 ? missing.GetRange(0, 20) : missing));
+    }
+
+    [Test]
+    public void Every_index_row_points_at_an_existing_texture_file_on_disk()
+    {
+        Assert.IsTrue(File.Exists(TextureIndexPath), "texture index missing: " + TextureIndexPath);
+        var rows = new List<(string name, string package, string resourcePath)>();
+        ParseIndexRows(rows);
+        var missing = new List<string>();
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (!TextureFileExists(rows[i].resourcePath))
+                missing.Add(rows[i].package + "." + rows[i].name + " -> " + rows[i].resourcePath);
+        }
+
+        Assert.AreEqual(0, missing.Count,
+            missing.Count + " index row(s) with no texture file; first: "
             + string.Join(", ", missing.Count > 20 ? missing.GetRange(0, 20) : missing));
     }
 

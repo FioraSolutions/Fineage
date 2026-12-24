@@ -10,7 +10,8 @@ internal static class L2Diag2781EditModeTestState
 {
     public static void ResetDiagCache()
     {
-        SetStatic(typeof(L2DiagPaths), "_diagState", 0);
+        int unresolved = ReadL2DiagUnresolvedState();
+        SetStatic(typeof(L2DiagPaths), "_diagState", unresolved);
         SetStatic(typeof(L2DiagPaths), "_cachedDiagDir", null);
         SetStatic(typeof(L2DiagPaths), "_loggedDiagDisabled", false);
         SetStatic(typeof(L2DiagPaths), "_testSimulateStandalonePlayer", false);
@@ -28,7 +29,7 @@ internal static class L2Diag2781EditModeTestState
         SetStatic(typeof(CombatTrace), "_enabled", null);
         SetStatic(typeof(CombatTrace), "_path", null);
         SetStatic(typeof(CombatTrace), "_mainThreadId", -1);
-        ClearDictionaryField(typeof(CombatTrace), "DieWall", typeof(CombatTrace).GetField("Gate", BindingFlags.Static | BindingFlags.NonPublic));
+        ClearDictionaryField(typeof(CombatTrace), "DieWall", RequireGateField(typeof(CombatTrace)));
     }
 
     public static void ResetCombatDiag()
@@ -36,7 +37,24 @@ internal static class L2Diag2781EditModeTestState
         SetStatic(typeof(CombatDiag), "_enabled", null);
         SetStatic(typeof(CombatDiag), "_path", null);
         SetStatic(typeof(CombatDiag), "_mainThreadId", -1);
-        ClearDictionaryField(typeof(CombatDiag), "Swings", typeof(CombatDiag).GetField("Gate", BindingFlags.Static | BindingFlags.NonPublic));
+        ClearDictionaryField(typeof(CombatDiag), "Swings", RequireGateField(typeof(CombatDiag)));
+    }
+
+    static int ReadL2DiagUnresolvedState()
+    {
+        FieldInfo field = typeof(L2DiagPaths).GetField(
+            "Unresolved", BindingFlags.Static | BindingFlags.NonPublic);
+        if (field == null)
+            throw new MissingFieldException(typeof(L2DiagPaths).FullName, "Unresolved");
+        return (int)field.GetRawConstantValue();
+    }
+
+    static FieldInfo RequireGateField(Type type)
+    {
+        FieldInfo gateField = type.GetField("Gate", BindingFlags.Static | BindingFlags.NonPublic);
+        if (gateField == null)
+            throw new MissingFieldException(type.FullName, "Gate");
+        return gateField;
     }
 
     static void SetStatic(Type type, string fieldName, object value)
@@ -52,11 +70,14 @@ internal static class L2Diag2781EditModeTestState
         FieldInfo dictField = type.GetField(dictName, BindingFlags.Static | BindingFlags.NonPublic);
         if (dictField == null)
             throw new MissingFieldException(type.FullName, dictName);
-        object gate = gateField?.GetValue(null) ?? new object();
+        object gate = gateField.GetValue(null);
+        if (gate == null)
+            throw new InvalidOperationException(type.FullName + "." + gateField.Name + " is null");
+        object dictObject = dictField.GetValue(null);
+        if (dictObject is not IDictionary dict)
+            throw new InvalidOperationException(
+                type.FullName + "." + dictName + " is not IDictionary: " + (dictObject?.GetType().FullName ?? "null"));
         lock (gate)
-        {
-            if (dictField.GetValue(null) is IDictionary dict)
-                dict.Clear();
-        }
+            dict.Clear();
     }
 }

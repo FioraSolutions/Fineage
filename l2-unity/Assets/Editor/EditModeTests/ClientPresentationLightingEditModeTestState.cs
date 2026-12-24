@@ -7,21 +7,25 @@ internal static class ClientPresentationLightingEditModeTestState
 {
     public static void ResetActivePhase()
     {
-        FieldInfo field = typeof(ClientPresentationLighting).GetField(
-            "<ActivePhase>k__BackingField",
+        MethodInfo reset = typeof(ClientPresentationLighting).GetMethod(
+            "ResetPhaseOnDomainReload",
             BindingFlags.Static | BindingFlags.NonPublic);
-        if (field == null)
-            throw new MissingFieldException(typeof(ClientPresentationLighting).FullName, "ActivePhase");
-        field.SetValue(null, ClientPresentationLighting.Phase.None);
+        if (reset == null)
+            throw new MissingMethodException(typeof(ClientPresentationLighting).FullName, "ResetPhaseOnDomainReload");
+        reset.Invoke(null, null);
     }
 
     public static bool IsLobbyOutdoorSunEnabled()
     {
-        System.Type vista = typeof(L2LoginVista);
+        Type vista = typeof(L2LoginVista);
         FieldInfo lobbyField = vista.GetField("_lobbyOutdoorDirectional", BindingFlags.Static | BindingFlags.NonPublic);
         FieldInfo sunField = vista.GetField("_sun", BindingFlags.Static | BindingFlags.NonPublic);
-        Light lobby = lobbyField?.GetValue(null) as Light;
-        Light sun = sunField?.GetValue(null) as Light;
+        if (lobbyField == null)
+            throw new MissingFieldException(vista.FullName, "_lobbyOutdoorDirectional");
+        if (sunField == null)
+            throw new MissingFieldException(vista.FullName, "_sun");
+        Light lobby = lobbyField.GetValue(null) as Light;
+        Light sun = sunField.GetValue(null) as Light;
         Light target = lobby != null ? lobby : sun;
         return target != null && target.enabled;
     }
