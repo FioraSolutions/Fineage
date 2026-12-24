@@ -75,6 +75,7 @@ public partial class L2LoginUI : L2UI
         CharCreateWin.ReleaseCreatePawns();
         CharSelectWin.ShowWindow();
         ServerWin.HideWindow();
+        LoginForestMusic.PlayCharSelect();
     }
 
     public void ShowLoginWindow() {
@@ -84,13 +85,14 @@ public partial class L2LoginUI : L2UI
         CharSelectWin.HideWindow();
         LicenseWin.HideWindow();
         ServerWin.HideWindow();
+        LoginForestMusic.PlayLogin();
     }
 
     public void ShowCharCreationWindow() {
         CharSelectWin.HideWindow();
         CharCreateWin.Init();
         CharCreateWin.ShowWindow();
-
+        LoginForestMusic.PlayCharCreate();
     }
 
     public void SetCharTemplations(List<PlayerTemplates> playerTemplates)

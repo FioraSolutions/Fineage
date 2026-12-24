@@ -78,6 +78,10 @@ public static partial class AudioPacketServicesBridge
             AudioPacketServices.Service != null ? AudioPacketServices.Service.CastRemainingSec : 0f;
 
         LoginSplashMusicBridge.PlaySplashOnce = () => AudioPacketServices.Service?.PlayLoginIntro(loop: false);
-        LoginSplashMusicBridge.Stop = () => AudioPacketServices.Service?.StopLoginIntro();
+        LoginSplashMusicBridge.Stop = () =>
+        {
+            AudioPacketServices.Service?.StopLoginIntro();
+            LoginForestMusic.OnSplashDismissed();
+        };
     }
 }
