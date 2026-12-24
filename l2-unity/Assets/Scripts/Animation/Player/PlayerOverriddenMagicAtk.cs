@@ -36,6 +36,9 @@ public partial class PlayerOverriddenMagicAtk : StateMachineBehaviour
     private float _lastExitDiagLogTime;
     private float _clipLengthAtEnter;
 
+    /// <summary>True for the whole animator state visit when the cast graph owned phases at enter (see #2739).</summary>
+    bool _graphOwnedVisit;
+
     [Header("Settings")]
     public string parameterName; 
     public bool isFinalShotState;

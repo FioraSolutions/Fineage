@@ -92,13 +92,22 @@ public sealed partial class CastClipPlayable
 
         _spAtkCombat = false;
         int skillId = EntityActionSkill.RequireCastData(_objectId, "CastClip.phaseDone").SkillId;
-        float blendOut = LocomotionCrossFadeDefaults.RemoteStopDuration;
+        bool remote = !EntityActionSkill.IsLocalPlayer(_objectId);
+        float blendOut = 0f;
         if (Animations != null)
         {
             string stance = Animations.ResolveSkillRunStanceState(_objectId);
             IAnimationController controller = Animations.GetRegisteredController(_objectId);
             if (!string.IsNullOrEmpty(stance) && controller != null)
-                blendOut = SkillRunBlend.ResolveStanceExitSeconds(skillId, stance, controller);
+            {
+                float stanceExit = SkillRunBlend.ResolveStanceExitSeconds(skillId, stance, controller);
+                if (_finalShot)
+                {
+                    blendOut = stanceExit;
+                    if (remote)
+                        _owner?.CrossFadeInFixedTime(stance, blendOut);
+                }
+            }
         }
 
         // Decouple semantic phase completion from visual blend-out: start blend-out first (visual only),

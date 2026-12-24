@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Reflection;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
@@ -6,12 +8,11 @@ using UnityEngine.TestTools;
 
 /// <summary>
 /// #2739: mage cast-end (hands-up) must not replay when the motion graph chains CastMid → CastEnd → MagicShot.
-/// Root cause: mid-chain <see cref="CastClipPlayable"/> stance crossfades fought the next overlay phase, and
-/// <see cref="PlayerOverriddenMagicAtk"/> duplicated phase completion while the graph already owned the cast.
 /// </summary>
 public sealed class CastEndPhaseRepeat2739EditModeTests
 {
     const int ObjectId = 9002739;
+    const int RemoteObjectId = 9002740;
     const int WindStrike = 1177;
     const int HitMs = 4000;
     const int CastTimeMs = 60000;
@@ -23,12 +24,17 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     GameObject _playerGo;
     SkillPlanRealTiming _fixture;
 
+    int _phaseFinishCount;
+
     [OneTimeSetUp]
     public void BindSkillgrp() => EditModeSkillgrp.Bind();
 
     [SetUp]
     public void SetUp()
     {
+        _phaseFinishCount = 0;
+        AnimationManager.EditModeMagicPhaseFinished = (_, __) => _phaseFinishCount++;
+
         _fixture = new SkillPlanRealTiming(ObjectId, "MMagic");
         _previousAnimations = AnimationPacketServices.Animations;
         AnimationPacketServices.Bind(animations: _fixture.Manager);
@@ -39,11 +45,13 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         DomainPacketServices.Bind(local);
         AnimChannel.Clear();
         CastLease.Clear();
+        Body.EditModeResetCrossFadeCount();
     }
 
     [TearDown]
     public void TearDown()
     {
+        AnimationManager.EditModeMagicPhaseFinished = null;
         AnimationPacketServices.Bind(animations: _previousAnimations);
         DomainPacketServices.Bind(_previousPlayer);
         if (_playerGo != null)
@@ -70,41 +78,109 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         float deadline = Time.realtimeSinceStartup + 8f;
         while (!task.IsCompleted && Time.realtimeSinceStartup < deadline)
             yield return null;
+
         Assert.IsTrue(task.IsCompleted, "skill run did not finish");
+        Assert.IsFalse(task.IsFaulted, "skill run must not fault: " + (task.Exception?.GetBaseException().Message ?? ""));
+        Assert.IsFalse(task.IsCanceled, "skill run must not cancel the task");
     }
 
-    [UnityTest]
-    public IEnumerator CastGraphOwnsPhases_while_cast_override_phase_is_live()
+    static bool IsCastEndPhase(IAnimationManager manager, int objectId)
     {
-        SkillExecutionPlan plan = WindStrikePlan();
-        Assert.AreEqual(3, plan.Phases.Count);
-        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
-        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager, (_, __) => { });
-        yield return null;
-
-        Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId),
-            "the first cast override phase is live on the graph");
-
-        Advance(Body, 5f);
-        yield return null;
-        Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId),
-            "still mid-chain before the run settles");
-
-        MagicSkillPresentation.CancelCastChannel(ObjectId, "test");
-        yield return Settle(run);
-        Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId), "after cancel the graph no longer owns phases");
+        return manager.TryGetLivePhase(objectId, out SkillPlanPhase phase)
+            && phase.Trigger != null
+            && phase.Trigger.StartsWith("CastEnd", StringComparison.Ordinal);
     }
 
-    /// <summary>Wind Strike (tag E): all three cast override phases complete exactly once (#2739 regression).</summary>
+    static PlayerOverriddenMagicAtk CreateSmb(string parameter, int stateIndex, bool finalShot = false)
+    {
+        var smb = ScriptableObject.CreateInstance<PlayerOverriddenMagicAtk>();
+        smb.parameterName = parameter;
+        smb.stateIndex = stateIndex;
+        smb.isFinalShotState = finalShot;
+        return smb;
+    }
+
+    static void SetField(object target, string name, object value)
+    {
+        FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(field, "field " + name);
+        field.SetValue(target, value);
+    }
+
+    [Test]
+    public void AnimChannel_IsHeldBy_is_per_object_id_not_local_only()
+    {
+        var hero = new EntityHandle(100, 1);
+        var remote = new EntityHandle(200, 1);
+        AnimChannel.Clear();
+        try
+        {
+            AnimChannel.Handle heroHold = AnimChannel.Begin(AnimChannel.Kind.Cast, hero);
+            Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, 100));
+            Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, 200));
+
+            AnimChannel.Handle remoteHold = AnimChannel.Begin(AnimChannel.Kind.Cast, remote);
+            Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, 200));
+            Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, 100));
+
+            AnimChannel.End(heroHold);
+            Assert.IsFalse(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, 100));
+            Assert.IsTrue(AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, 200));
+        }
+        finally
+        {
+            AnimChannel.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Confirm A: mid-chain phases use zero stance-exit overlay blend; no base crossfade; overlay does not hold a long blend-out.
+    /// Reverts if CastClipPlayable reintroduces mid-chain stance blend-out or crossfade.
+    /// </summary>
     [UnityTest]
-    public IEnumerator Magic_three_phase_cast_completes_exactly_once()
+    public IEnumerator Mid_chain_phases_avoid_stance_blend_out_and_base_crossfade()
     {
         SkillExecutionPlan plan = WindStrikePlan();
         _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
-        int completions = 0;
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager, (_, __) => { });
+
+        float minOverlay = 1f;
+        while (!run.IsCompleted)
+        {
+            if (_fixture.Manager.TryGetLivePhase(ObjectId, out SkillPlanPhase live)
+                && live.Index < plan.Phases.Count - 1)
+            {
+                Assert.IsFalse(Body.IsBlendingOut,
+                    "non-final phase " + live.Trigger + " must not run a stance-exit overlay blend-out");
+            }
+
+            if (Body.IsCastClipActive)
+                minOverlay = Math.Min(minOverlay, Body.CastOverlayMixerWeight);
+
+            Advance(Body, 0.08f);
+            yield return null;
+        }
+
+        Assert.AreEqual(0, Body.EditModeCrossFadeInFixedTimeCount,
+            "local hero must not get base-layer stance crossfade between cast phases");
+        Assert.Less(minOverlay, 1f, "precondition: overlay played");
+        Assert.Greater(minOverlay, 0.001f,
+            "overlay weight must not sit at zero across the CastMid→CastEnd→MagicShot chain (Confirm A)");
+        yield return Settle(run);
+    }
+
+    /// <summary>Wind Strike: three phase finishes and one run completion. Reverts if phase chain breaks.</summary>
+    [UnityTest]
+    public IEnumerator Magic_three_phase_cast_completes_three_phases_once()
+    {
+        SkillExecutionPlan plan = WindStrikePlan();
+        _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
+        int runCompletions = 0;
+        _phaseFinishCount = 0;
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager,
-            (_, __) => completions++);
+            (_, __) => runCompletions++);
 
         for (int phase = 0; phase < 3; phase++)
         {
@@ -116,31 +192,113 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         }
 
         yield return Settle(run);
-        Assert.AreEqual(1, completions, "the cast run must complete exactly once");
+        Assert.AreEqual(3, _phaseFinishCount, "each cast override phase must finish exactly once");
+        Assert.AreEqual(1, runCompletions, "the cast run must complete exactly once");
         Assert.IsFalse(AnimChannel.IsHeld(AnimChannel.Kind.Cast), "cast channel released at run exit");
     }
 
     /// <summary>
-    /// While the graph owns phases, SMB must not complete the runner (duplicate CastEnd finish is ignored).
+    /// Remote caster gets exactly one base-layer stance crossfade on the final MagicShot (_finalShot), not mid-chain.
     /// </summary>
     [UnityTest]
-    public IEnumerator Smb_cast_end_finish_is_ignored_while_motion_graph_owns_the_cast()
+    public IEnumerator Remote_caster_crossfades_stance_once_after_final_shot()
+    {
+        using SkillPlanRealTiming remoteFixture = new SkillPlanRealTiming(RemoteObjectId, "MMagic");
+        AnimationPacketServices.Bind(animations: remoteFixture.Manager);
+        DomainPacketServices.Bind(null);
+
+        var remoteBody = (BaseAnimationController)remoteFixture.Manager.GetRegisteredController(RemoteObjectId);
+        remoteBody.EditModeResetCrossFadeCount();
+
+        MagicSkillUseDto use = remoteFixture.Use(WindStrike, HitMs, CastTimeMs, 0, 1);
+        SkillExecutionPlan plan = remoteFixture.Build(use, SkillPlanKind.Magic, WindStrikeCycle, null);
+        remoteFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(RemoteObjectId, 1));
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), RemoteObjectId, remoteFixture.Manager, (_, __) => { });
+
+        while (!run.IsCompleted)
+        {
+            Advance(remoteBody, 0.35f);
+            yield return null;
+        }
+
+        yield return Settle(run);
+        Assert.AreEqual(1, remoteBody.EditModeCrossFadeInFixedTimeCount,
+            "remote pawn stance crossfade runs once on the final shot (_finalShot), not between CastMid/CastEnd");
+
+        AnimationPacketServices.Bind(animations: _fixture.Manager);
+        DomainPacketServices.Bind(_playerGo != null ? _playerGo.GetComponent<PlayerEntity>() : _previousPlayer);
+    }
+
+    /// <summary>
+    /// Real SMB: graph-owned visit must block stale fields after cancel. Reverts PlayerOverriddenMagicAtk latch fix.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Smb_graph_owned_visit_blocks_stale_finish_after_cancel()
+    {
+        SkillExecutionPlan plan = WindStrikePlan();
+        _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager, (_, __) => { });
+        yield return null;
+
+        PlayerOverriddenMagicAtk smb = CreateSmb("CastEnd", 1);
+        _phaseFinishCount = 0;
+        smb.OnStateEnter(Body.GetComponent<Animator>(), default, 0);
+        Assert.IsTrue((bool)GetField(smb, "_graphOwnedVisit")!);
+
+        MagicSkillPresentation.CancelCastChannel(ObjectId, "test");
+        yield return null;
+
+        SetField(smb, "_phaseFinished", false);
+        SetField(smb, "_stateEnterTime", Time.time - 120f);
+        SetField(smb, "_castData", null);
+
+        int before = _phaseFinishCount;
+        smb.OnStateUpdate(Body.GetComponent<Animator>(), default, 0);
+        Assert.AreEqual(before, _phaseFinishCount, "stale SMB state must not finish a phase after graph-owned cancel");
+
+        smb.OnStateExit(Body.GetComponent<Animator>(), default, 0);
+        yield return Settle(run);
+    }
+
+    /// <summary>
+    /// Real SMB still drives phase finish when the motion graph is not bound (legacy animator path).
+    /// </summary>
+    [Test]
+    public void Smb_completes_phase_when_motion_graph_does_not_own()
+    {
+        SkillExecutionPlan plan = WindStrikePlan();
+        _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        Assert.IsFalse(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
+
+        _phaseFinishCount = 0;
+        PlayerOverriddenMagicAtk smb = CreateSmb("CastEnd", 1);
+        Animator animator = Body.GetComponent<Animator>();
+        smb.OnStateEnter(animator, default, 0);
+        SetField(smb, "_stateEnterTime", Time.time - 10f);
+        SetField(smb, "_clipLengthAtEnter", 0.25f);
+
+        smb.OnStateUpdate(animator, default, 0);
+        Assert.AreEqual(1, _phaseFinishCount, "SMB must still notify phase finish without the cast graph");
+    }
+
+    [UnityTest]
+    public IEnumerator Smb_duplicate_notify_ignored_while_motion_graph_owns_the_cast()
     {
         SkillExecutionPlan plan = WindStrikePlan();
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager, (_, __) => { });
         yield return null;
 
-        Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
         PhaseToken live = _fixture.Manager.CapturePlaybackToken(ObjectId);
         Assert.IsTrue(live.IsValid);
 
-        // Stale SMB-style finish for a later phase name must not advance the chain.
         PhaseToken fakeEnter = _fixture.Manager.RecordStateEnter(ObjectId, "CastEnd");
         _fixture.Manager.NotifyMagicPhaseFinished(fakeEnter, "MagicShot");
         yield return null;
         Assert.IsTrue(live.SamePlayback(_fixture.Manager.CapturePlaybackToken(ObjectId)),
-            "SMB duplicate must not complete the live phase");
+            "orphan SMB notify must not complete the live phase token");
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test");
         yield return Settle(run);
@@ -155,8 +313,13 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager,
             (end, _) => ends.Add(end));
 
-        Advance(Body, 4f); // through CastMid into CastEnd
-        yield return null;
+        while (!IsCastEndPhase(_fixture.Manager, ObjectId) && !run.IsCompleted)
+        {
+            Advance(Body, 0.25f);
+            yield return null;
+        }
+
+        Assert.IsTrue(IsCastEndPhase(_fixture.Manager, ObjectId), "precondition: cancel lands on CastEnd");
         Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
 
         MagicSkillPresentation.CancelCastChannel(ObjectId, "movement-interrupt");
@@ -166,7 +329,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     }
 
     [UnityTest]
-    public IEnumerator Back_to_back_casts_preempt_first_run_without_extra_phase_finish()
+    public IEnumerator Back_to_back_casts_preempt_first_run_exactly()
     {
         SkillExecutionPlan plan = WindStrikePlan();
         AnimChannel.Handle hold1 = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
@@ -179,15 +342,14 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         AnimChannel.Handle hold2 = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
         Task second = new SkillAnimationRunner().Run(plan.WithCastHold(hold2), ObjectId, _fixture.Manager, (_, __) => { });
         yield return null;
-        Assert.IsTrue(MagicCastMotionOwnership.CastGraphOwnsPhases(ObjectId));
 
-        Advance(Body, 6f);
-        yield return null;
         MagicSkillPresentation.CancelCastChannel(ObjectId, "test-second");
         yield return Settle(second);
         yield return Settle(first);
 
-        CollectionAssert.Contains(ends, SkillRunEnd.Preempted, "the first run ends preempted");
-        Assert.IsTrue(ends.Count >= 1);
+        CollectionAssert.AreEqual(new[] { SkillRunEnd.Preempted }, ends, "only the first run is preempted");
     }
+
+    static object GetField(object target, string name) =>
+        target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(target);
 }

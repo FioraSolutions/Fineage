@@ -15,8 +15,11 @@ public partial class AnimationManager
             TryCompleteAwaitFromPhaseFinish(lease, name, "clip_complete");
     }
 
+    internal static System.Action<int, string> EditModeMagicPhaseFinished;
+
     public void NotifyMagicPhaseFinished(PhaseToken token, string phaseName)
     {
+        EditModeMagicPhaseFinished?.Invoke(token.Entity.ObjectId, phaseName);
         MagicGaitTrace.EventId(token.Entity.ObjectId, "NotifyMagicPhaseFinished", "phase=" + phaseName + " " + token);
         // Only the exact playback's lease: a duplicate finish of an earlier phase is a no-op.
         if (_tracks.TryGetLive(token, out TrackPhase lease))

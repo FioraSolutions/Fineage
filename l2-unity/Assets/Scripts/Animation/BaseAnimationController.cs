@@ -23,6 +23,15 @@ public partial class BaseAnimationController : AnimationEventsBase, IAnimationCo
 
     public bool IsCastClipActive => _castPlayable != null && _castPlayable.IsActive;
 
+    internal float CastOverlayMixerWeight =>
+        _castPlayable != null && _castPlayable.IsGraphAlive ? _castPlayable.OverlayClipMixerWeight : 0f;
+
+#if UNITY_INCLUDE_TESTS
+    internal int EditModeCrossFadeInFixedTimeCount { get; private set; }
+
+    internal void EditModeResetCrossFadeCount() => EditModeCrossFadeInFixedTimeCount = 0;
+#endif
+
     public bool IsMotionGraphBound => _castPlayable != null && _castPlayable.IsGraphAlive;
     private bool _castIdleSkip;
     private bool _hasObjectIdParameter;

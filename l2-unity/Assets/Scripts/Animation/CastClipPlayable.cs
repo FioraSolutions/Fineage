@@ -75,6 +75,9 @@ public sealed partial class CastClipPlayable
 
     public bool IsActive => _active;
 
+    /// <summary>Mixer input weight of the cast clip overlay (0 = base controller only, 1 = clip only).</summary>
+    internal float OverlayClipMixerWeight => _mixerWeight1;
+
     /// <summary>True while the playable is visually blending out to the base layer after a clip ended or stopped.</summary>
     public bool IsBlendingOut => _pendingDeactivate && _blendDuration > 0f;
 
