@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 public partial class CharacterSelector
 {
@@ -10,6 +11,8 @@ public partial class CharacterSelector
     public void CancelLobbyRosterBuild()
     {
         _pendingLobbyRosterBuild = false;
+        _lobbyRosterBatchReveal?.DiscardHiddenSlots();
+        _lobbyRosterBatchReveal = null;
         _lobbyRosterBuild.Cancel();
         if (_lobbyRosterBuildCoroutine != null)
         {
@@ -57,32 +60,70 @@ public partial class CharacterSelector
                     yield break;
             }
 
+            var batchReveal = new LobbyRosterBatchRevealCoordinator(
+                buildGeneration,
+                () => _lobbyRosterBuild.IsCurrent(buildGeneration));
+            _lobbyRosterBatchReveal = batchReveal;
+
             Stopwatch rosterSlotsWatch = Stopwatch.StartNew();
+            Stopwatch spawnFrameBudget = Stopwatch.StartNew();
+            float spawnDeadline = Time.realtimeSinceStartup
+                + LobbyRosterBatchRevealCoordinator.DefaultRevealTimeoutSeconds;
             int slotsBuilt = 0;
             for (int i = 0; i < _lobbyBuildOrderScratch.Count; i++)
             {
-                if (i > 0)
-                    yield return null;
-
-                if (!_lobbyRosterBuild.IsCurrent(buildGeneration))
+                if (!batchReveal.IsCurrent(buildGeneration))
                     yield break;
+                if (Time.realtimeSinceStartup >= spawnDeadline)
+                {
+                    Debug.LogError(
+                        "[LobbyRosterTiming] roster spawn timed out after "
+                        + LobbyRosterBatchRevealCoordinator.DefaultRevealTimeoutSeconds
+                        + "s; revealing ready slots.");
+                    break;
+                }
 
                 int slotIndex = _lobbyBuildOrderScratch[i];
-                SpawnLobbyCharacterSlotAt(slotIndex);
+                SpawnLobbyCharacterSlotAt(slotIndex, batchReveal);
                 slotsBuilt++;
-                if (slotIndex == preferredIndex)
-                    TrySelectPreferredLobbyPawn(preferredIndex);
+
+                if (spawnFrameBudget.ElapsedMilliseconds
+                    >= LobbyRosterBatchRevealCoordinator.DefaultSpawnFrameBudgetMs)
+                {
+                    yield return null;
+                    spawnFrameBudget.Restart();
+                }
+            }
+
+            long spawnWallMs = rosterSlotsWatch.ElapsedMilliseconds;
+            Stopwatch revealWatch = Stopwatch.StartNew();
+            int revealed = 0;
+            if (batchReveal.IsCurrent(buildGeneration))
+                revealed = batchReveal.RevealAllReady(buildGeneration);
+            long revealMs = revealWatch.ElapsedMilliseconds;
+            _lobbyRosterBatchReveal = null;
+
+            if (batchReveal.IsCurrent(buildGeneration) && revealed > 0)
+            {
+                for (int i = 0; i < _lobbyBuildOrderScratch.Count; i++)
+                {
+                    int slotIndex = _lobbyBuildOrderScratch[i];
+                    if (slotIndex == preferredIndex)
+                        TrySelectPreferredLobbyPawn(preferredIndex);
+                }
             }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Debug.Log(
                 "[LobbyRosterTiming] summary slots=" + slotsBuilt
+                + " revealed=" + revealed
                 + " preloadMs=" + preloadMs
-                + " spawnWallMs=" + rosterSlotsWatch.ElapsedMilliseconds
+                + " spawnWallMs=" + spawnWallMs
+                + " revealMs=" + revealMs
                 + " rosterCount=" + (_lobbyCharacters != null ? _lobbyCharacters.Count : 0));
 #endif
 
-            if (_selectedLobbyIndex < 0 && preferredIndex >= 0)
+            if (_selectedLobbyIndex < 0 && preferredIndex >= 0 && batchReveal.IsCurrent(buildGeneration))
                 SelectLobbyCharacter(preferredIndex);
         }
         finally

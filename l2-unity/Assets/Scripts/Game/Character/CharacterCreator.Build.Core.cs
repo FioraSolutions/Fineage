@@ -89,7 +89,8 @@ public partial class CharacterCreator
         Logongrp pawnData,
         string name,
         GameObject container,
-        LobbyRosterSlotTiming rosterTiming)
+        LobbyRosterSlotTiming rosterTiming,
+        LobbyRosterHiddenPawnMarker hiddenMarker = null)
     {
         UpdatePawnPosAndRot(pawnObject, pawnData);
         pawnObject.transform.name = name;
@@ -102,6 +103,8 @@ public partial class CharacterCreator
         EntitySpawnShared.EnsureEntityClickArea(pawnObject);
         rosterTiming?.MarkBeforeLobbyAnim();
         BindLobbyPawnPresentation(pawnObject, rosterTiming);
+        hiddenMarker?.RefreshHiddenVisuals();
+        hiddenMarker?.EnterHiddenAnimationMode();
         rosterTiming?.MarkAfterPlace();
     }
 
