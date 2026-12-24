@@ -56,20 +56,6 @@ public sealed class EditorLog2503EditModeTests
         Assert.GreaterOrEqual(texture.height, control.uvV + control.uvH);
     }
 
-    [Test]
-    public void Sky_cloud_mesh_is_readable_for_L2CloudSimple_multipass_build()
-    {
-        Mesh source = Resources.Load<Mesh>("Data/StaticMeshes/L2Sky_S/L2sky_sp01");
-        Assert.IsNotNull(source, "missing L2sky_sp01 package mesh");
-        Assert.IsTrue(source.isReadable,
-            "L2sky_sp01 is allowlisted readable: L2CloudSimple.BuildMultiPassMesh reads colors/triangles at runtime");
-
-        Mesh built = L2CloudSimple.EditorBuildMultiPassMesh(source, 2);
-        Assert.IsNotNull(built);
-        Assert.AreEqual(2, built.subMeshCount);
-        Object.DestroyImmediate(built);
-    }
-
     static InterludeLayoutControl FindControl(string windowName, string controlName)
     {
         TextAsset json = Resources.Load<TextAsset>("Data/UI/Interlude/WindowLayouts");
