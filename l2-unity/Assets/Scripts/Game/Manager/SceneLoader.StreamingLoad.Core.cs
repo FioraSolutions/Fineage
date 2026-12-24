@@ -15,7 +15,11 @@ public partial class SceneLoader
             return;
         }
 
-        Vector3 l2Pos = VectorUtils.ConvertPosUnityToL2j(player.transform.position);
+        Vector3 sampleUnity = MapTileStreamingFocal.Resolve(
+            player.transform.position,
+            _teleportStreamingHold,
+            _teleportFocalUnity);
+        Vector3 l2Pos = VectorUtils.ConvertPosUnityToL2j(sampleUnity);
         int standX;
         int standY;
         VectorUtils.GetSwMapTile(l2Pos, out standX, out standY);

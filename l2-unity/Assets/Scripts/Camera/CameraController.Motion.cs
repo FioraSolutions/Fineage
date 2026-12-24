@@ -108,4 +108,31 @@ public partial class CameraController
         transform.SetPositionAndRotation(adjustedPosition, rotation);
     }
 
+    /// <summary>Cancel look-at smoothing after teleports — no pan across intermediate tiles.</summary>
+    public void SnapToTargetImmediate()
+    {
+        if (_target == null)
+            return;
+
+        _lookAt = LookAtPoint();
+        _lerpLookAt = _lookAt;
+        Quaternion rotation = Quaternion.Euler(_y, _x, 0f);
+        float desiredDistance = IdealOrbitDistanceMeters();
+        if (!_disableCollisionZoom && _collisionDetector != null)
+        {
+            _collisionDetector.DetectSphereCollision(
+                _lerpLookAt,
+                rotation,
+                desiredDistance,
+                L2CollisionRadiusMeters * WorldScale,
+                L2TraceExtraMeters * WorldScale);
+            desiredDistance = _collisionDetector.AdjustedDistance;
+        }
+
+        _currentDistance = desiredDistance;
+        Vector3 adjustedPosition = _lerpLookAt + rotation * (Vector3.forward * -_currentDistance);
+        if (!float.IsNaN(adjustedPosition.x))
+            transform.SetPositionAndRotation(adjustedPosition, rotation);
+    }
+
 }

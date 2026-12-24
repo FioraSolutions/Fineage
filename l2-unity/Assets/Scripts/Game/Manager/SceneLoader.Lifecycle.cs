@@ -14,6 +14,8 @@ public partial class SceneLoader : MonoBehaviour
             _instance = this;
             // Stay on Game.prefab — that root already has DontDestroyOnLoad.
             // Do not unparent into a second DDOL object (that leaked LoadingCamera).
+            if (GetComponent<TeleportTransitionController>() == null)
+                gameObject.AddComponent<TeleportTransitionController>();
         }
         else if (_instance != this)
         {
