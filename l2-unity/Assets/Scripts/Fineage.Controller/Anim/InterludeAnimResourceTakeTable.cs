@@ -84,8 +84,7 @@ public static class InterludeAnimResourceTakeTable
         if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(clipSequenceHint))
             return false;
 
-        if (TryGetResourcesTakeName(meshAnim, clipSequenceHint, out string resourcesTake)
-            && ByMeshResourcesTake.TryGetValue(meshAnim + "\0" + resourcesTake, out canonicalAnimTween))
+        if (CanonicalSequence.TryGetValue(meshAnim + "\0" + clipSequenceHint, out canonicalAnimTween))
             return true;
 
         return ByMeshResourcesTake.TryGetValue(
