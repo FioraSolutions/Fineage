@@ -34,9 +34,6 @@ public sealed partial class WorldPacketApply
             return;
 
         int objectId = npcInfo.Identity.Id;
-        if (GameWorld.GetEntityNoLockSync(objectId) == null && GameWorld.IsNpcSpawnPending(objectId))
-            return;
-
         Entity entity = GameWorld.GetEntityNoLockSync(objectId);
         if (entity != null && NpcBodyLeftPacket(entity, npcInfo))
         {
