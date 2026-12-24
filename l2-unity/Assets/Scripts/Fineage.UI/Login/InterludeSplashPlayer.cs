@@ -44,34 +44,27 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetPlayedOnSubsystemRegistration() => _played = false;
 
+#if UNITY_EDITOR
     /// <summary>Simulates a consecutive Play Mode boot with domain reload disabled.</summary>
     public static void MarkPlayedForEditModeSecondBoot() => _played = true;
 
     /// <summary>Resets splash session flag between EditMode tests in one domain.</summary>
     public static void ResetPlayedForEditModeTests() => _played = false;
+#endif
 
     public static void Present(VisualElement documentRoot)
     {
         if (_played)
-        {
-            LoginOpeningPresentation.NotifyNoSplashThisSession();
             return;
-        }
 
         if (documentRoot == null)
-        {
-            LoginOpeningPresentation.NotifyNoSplashThisSession();
             return;
-        }
 
         if (documentRoot.Q("InterludeSplash") != null)
             return;
 
         if (!ShouldPlay())
-        {
-            LoginOpeningPresentation.NotifyNoSplashThisSession();
             return;
-        }
 
         var textures = new Texture2D[Frames.Length];
         int count = 0;
@@ -85,7 +78,6 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
         if (count == 0)
         {
             Debug.LogWarning("[InterludeSplash] no frames under Resources/Data/UI/Splash/Interlude");
-            LoginOpeningPresentation.NotifyNoSplashThisSession();
             return;
         }
 

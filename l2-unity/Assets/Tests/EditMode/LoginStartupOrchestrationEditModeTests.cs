@@ -14,7 +14,9 @@ public sealed class LoginStartupOrchestrationEditModeTests
     {
         LoginPresentationGate.Reset();
         LoginOpeningPresentation.Reset();
+#if UNITY_EDITOR
         InterludeSplashPlayer.ResetPlayedForEditModeTests();
+#endif
     }
 
     [TearDown]
@@ -22,7 +24,9 @@ public sealed class LoginStartupOrchestrationEditModeTests
     {
         LoginPresentationGate.Reset();
         LoginOpeningPresentation.Reset();
+#if UNITY_EDITOR
         InterludeSplashPlayer.ResetPlayedForEditModeTests();
+#endif
     }
 
     [Test]
@@ -94,15 +98,42 @@ public sealed class LoginStartupOrchestrationEditModeTests
         Assert.IsFalse(wait.MoveNext(), "failure should settle world wait immediately");
     }
 
+#if UNITY_EDITOR
     [Test]
-    public void Second_present_when_played_already_does_not_hang_opening_wait()
+    public void Second_present_when_played_already_waits_for_forest_intro()
     {
         InterludeSplashPlayer.MarkPlayedForEditModeSecondBoot();
         InterludeSplashPlayer.Present(documentRoot: null);
+        Assert.IsFalse(LoginOpeningPresentation.IsOpeningPresentationComplete);
+
+        LoginPresentationGate.AllowPresentationAudio();
+        var wait = LoginOpeningPresentation.WaitUntilOpeningPresentationComplete();
+        Assert.IsTrue(wait.MoveNext(), "should wait until forest intro completes opening");
+
+        LoginOpeningPresentation.NotifyForestIntroStarted();
+        while (wait.MoveNext())
+        {
+        }
+
         Assert.IsTrue(LoginOpeningPresentation.IsOpeningPresentationComplete);
+    }
+#endif
+
+    [Test]
+    public void No_splash_session_waits_for_forest_intro_before_opening_complete()
+    {
+        Assert.IsFalse(LoginOpeningPresentation.IsOpeningPresentationComplete);
+        LoginPresentationGate.AllowPresentationAudio();
 
         var wait = LoginOpeningPresentation.WaitUntilOpeningPresentationComplete();
-        Assert.IsFalse(wait.MoveNext(), "second boot skip should already be complete");
+        Assert.IsTrue(wait.MoveNext(), "audio gate passed; opening still waits for forest");
+
+        LoginOpeningPresentation.NotifyForestIntroStarted();
+        while (wait.MoveNext())
+        {
+        }
+
+        Assert.IsTrue(LoginOpeningPresentation.IsOpeningPresentationComplete);
     }
 
     [Test]

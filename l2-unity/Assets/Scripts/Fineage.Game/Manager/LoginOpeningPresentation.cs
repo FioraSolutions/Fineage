@@ -51,12 +51,6 @@ public static class LoginOpeningPresentation
         TryMarkOpeningComplete();
     }
 
-    public static void NotifyNoSplashThisSession()
-    {
-        _splash = SplashPhase.Finished;
-        TryMarkOpeningComplete();
-    }
-
     public static void NotifyForestIntroStarted()
     {
         if (_splash == SplashPhase.None)
@@ -90,6 +84,8 @@ public static class LoginOpeningPresentation
 
     public static IEnumerator WaitUntilOpeningPresentationComplete()
     {
+        yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
+
         if (IsOpeningPresentationComplete)
             yield break;
 
@@ -98,7 +94,7 @@ public static class LoginOpeningPresentation
         {
             if (Time.realtimeSinceStartup >= deadline)
             {
-                Debug.LogError(
+                Debug.LogWarning(
                     "[LoginOpening] WaitUntilOpeningPresentationComplete timed out after "
                     + SafetyCompleteTimeoutSeconds
                     + "s (splash phase="

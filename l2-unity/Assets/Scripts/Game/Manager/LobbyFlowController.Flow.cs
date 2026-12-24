@@ -27,6 +27,7 @@ public sealed partial class LobbyFlowController
         // NetSession already sent NetOpcode.EnterWorld on ZoneAuthResult.
         // Do not re-fire Interlude EnterWorldCommand / RequestSkillCoolTimeCommand —
         // FineageZoneTransport has no Net mapping and only spam-warns "TX dropped".
+        _game.IsSwitchingServer = false;
         FineageLog.Info(FineageLogCategory.GameNet, "world spawn ready (Net EnterWorld already sent)");
         if (domain != null)
             domain.FlushKnownlist();
