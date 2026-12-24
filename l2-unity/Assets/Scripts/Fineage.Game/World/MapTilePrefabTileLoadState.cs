@@ -8,7 +8,8 @@ public sealed class MapTilePrefabTileLoadState
         Idle,
         Instantiating,
         Complete,
-        Cancelled
+        Cancelled,
+        Failed
     }
 
     public Phase CurrentPhase { get; private set; } = Phase.Idle;
@@ -30,6 +31,12 @@ public sealed class MapTilePrefabTileLoadState
     {
         if (CurrentPhase == Phase.Instantiating)
             CurrentPhase = Phase.Cancelled;
+    }
+
+    public void MarkFailed()
+    {
+        if (CurrentPhase == Phase.Instantiating)
+            CurrentPhase = Phase.Failed;
     }
 
     public void Reset()

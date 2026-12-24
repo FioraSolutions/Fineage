@@ -29,7 +29,7 @@ public partial class SceneLoader
         yield return LoadSceneAdditiveIfNeeded(tile);
         NoteTileLoad(tile);
         if (_lastTilePresent)
-            yield return ResnapActorsAfterTile();
+            yield return ResnapActorsAfterTile(tile);
         _streamingBusy = false;
     }
 
@@ -37,13 +37,19 @@ public partial class SceneLoader
     /// Mesh colliders join the physics scene a frame after the tile. NPCs that
     /// spawned on the geodata node (Gludin hangs ~0.5 m over the stone) drop then.
     /// </summary>
-    IEnumerator ResnapActorsAfterTile()
+    IEnumerator ResnapActorsAfterTile(string tile)
     {
-        if (!_mapTilePrefabLoadState.AllowActorResnap)
+        MapTilePrefabTileLoadState loadState = _tileLoads.GetState(tile);
+        _lastTileResnapOutcome = MapTileActorResnapGate.Evaluate(loadState);
+        if (_lastTileResnapOutcome != MapTileActorResnapOutcome.Completed)
         {
-            FineageLog.Error(
-                FineageLogCategory.World,
-                "[TileLoad] ResnapActorsAfterTile blocked: map tile instantiate did not complete.");
+            if (_lastTileResnapOutcome == MapTileActorResnapOutcome.Failed)
+            {
+                FineageLog.Error(
+                    FineageLogCategory.World,
+                    "[TileLoad] ResnapActorsAfterTile blocked for tile '" + tile + "': instantiate failed.");
+            }
+
             yield break;
         }
 

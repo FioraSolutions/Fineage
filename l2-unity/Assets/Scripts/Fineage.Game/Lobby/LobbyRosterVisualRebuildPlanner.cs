@@ -21,10 +21,13 @@ public static class LobbyRosterVisualRebuildPlanner
             throw new ArgumentNullException();
 
         int slotCount = Math.Min(rosterCount, MaxLobbyPawnSlots);
-        if (needsRebuildOut.Length < slotCount)
+        if (slotCount > needsRebuildOut.Length)
             throw new ArgumentException("needsRebuild buffer too small");
 
         buildOrderOut.Clear();
+        if (slotCount <= 0)
+            return;
+
         for (int i = 0; i < slotCount; i++)
         {
             LobbyCharacter row = roster[i];

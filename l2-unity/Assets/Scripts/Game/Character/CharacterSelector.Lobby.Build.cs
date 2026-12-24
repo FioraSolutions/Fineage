@@ -5,7 +5,7 @@ using UnityEngine;
 public partial class CharacterSelector
 {
     /// <summary>Stops an in-flight roster pawn build (disconnect, newer roster, world leave).</summary>
-    public void CancelLobbyRosterBuild(bool stopCoroutineOnly = false)
+    public void CancelLobbyRosterBuild()
     {
         _lobbyRosterBuild.Cancel();
         if (_lobbyRosterBuildCoroutine != null)
@@ -39,6 +39,8 @@ public partial class CharacterSelector
                 _lobbyBuildOrderScratch,
                 preferredIndex);
 
+            TrySelectPreferredLobbyPawn(preferredIndex);
+
             for (int i = 0; i < _lobbyBuildOrderScratch.Count; i++)
             {
                 if (i > 0)
@@ -49,14 +51,9 @@ public partial class CharacterSelector
 
                 int slotIndex = _lobbyBuildOrderScratch[i];
                 SpawnLobbyCharacterSlotAt(slotIndex);
+                if (slotIndex == preferredIndex)
+                    TrySelectPreferredLobbyPawn(preferredIndex);
             }
-
-            if (!_lobbyRosterBuild.IsCurrent(buildGeneration))
-                yield break;
-
-            preferredIndex = LobbyCharacterMap.PreferredIndex(_lobbyCharacters, preselectId);
-            if (preferredIndex >= 0)
-                SelectLobbyCharacter(preferredIndex);
         }
         finally
         {
@@ -65,8 +62,25 @@ public partial class CharacterSelector
         }
     }
 
+    void TrySelectPreferredLobbyPawn(int preferredIndex)
+    {
+        if (_selectedLobbyIndex >= 0)
+            return;
+        if (preferredIndex < 0 || _lobbyCharacters == null || preferredIndex >= _lobbyCharacters.Count)
+            return;
+        if (_characterGameObjects == null
+            || preferredIndex >= _characterGameObjects.Count
+            || _characterGameObjects[preferredIndex] == null)
+        {
+            return;
+        }
+
+        SelectLobbyCharacter(preferredIndex);
+    }
+
     void PrepareLobbyRosterSlotList(int rosterCount)
     {
+        _characterGameObjects = LobbyRosterPawnListPrep.EnsurePawnList(_characterGameObjects);
         EnsureCharacterContainer();
         while (_characterGameObjects.Count < rosterCount)
             _characterGameObjects.Add(null);

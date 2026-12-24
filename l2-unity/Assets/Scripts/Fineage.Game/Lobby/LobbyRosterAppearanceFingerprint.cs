@@ -6,6 +6,9 @@ using System;
 /// </summary>
 public static class LobbyRosterAppearanceFingerprint
 {
+    const ulong FnvOffsetBasis = 14695981039346656037UL;
+    const ulong FnvPrime = 1099511628211UL;
+
     public static ulong Compute(LobbyCharacter character)
     {
         if (character == null)
@@ -13,17 +16,27 @@ public static class LobbyRosterAppearanceFingerprint
 
         unchecked
         {
-            ulong hash = (ulong)(uint)character.Id;
-            hash = hash * 31 + (ulong)(uint)character.ClassId;
-            hash = hash * 31 + (ulong)(uint)character.Race;
-            hash = hash * 31 + (ulong)(uint)character.Sex;
-            hash = hash * 31 + (ulong)(uint)character.HairStyle;
-            hash = hash * 31 + (ulong)(uint)character.HairColor;
-            hash = hash * 31 + (ulong)(uint)character.Face;
-            hash = hash * 31 + (ulong)(uint)character.WeaponItemId;
-            hash = hash * 31 + (ulong)(uint)character.WeaponEnchant;
-            hash = hash * 31 + HashPaperdoll(character.Paperdoll);
+            ulong hash = FnvOffsetBasis;
+            hash = Mix(hash, (ulong)(uint)character.Id);
+            hash = Mix(hash, (ulong)(uint)character.ClassId);
+            hash = Mix(hash, (ulong)(uint)character.Race);
+            hash = Mix(hash, (ulong)(uint)character.Sex);
+            hash = Mix(hash, (ulong)(uint)character.HairStyle);
+            hash = Mix(hash, (ulong)(uint)character.HairColor);
+            hash = Mix(hash, (ulong)(uint)character.Face);
+            hash = Mix(hash, (ulong)(uint)character.WeaponItemId);
+            hash = Mix(hash, (ulong)(uint)character.WeaponEnchant);
+            hash = Mix(hash, HashPaperdoll(character.Paperdoll));
             return hash;
+        }
+    }
+
+    static ulong Mix(ulong hash, ulong data)
+    {
+        unchecked
+        {
+            hash ^= data;
+            return hash * FnvPrime;
         }
     }
 
@@ -34,10 +47,11 @@ public static class LobbyRosterAppearanceFingerprint
 
         unchecked
         {
-            ulong hash = (ulong)(uint)paperdoll.Length;
+            ulong hash = FnvOffsetBasis;
+            hash = Mix(hash, (ulong)(uint)paperdoll.Length);
             int end = Math.Min(paperdoll.Length, NetPaperdoll.Count);
             for (int i = 0; i < end; i++)
-                hash = hash * 31 + (ulong)(uint)paperdoll[i];
+                hash = Mix(hash, (ulong)(uint)paperdoll[i]);
             return hash;
         }
     }

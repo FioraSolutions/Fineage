@@ -29,6 +29,33 @@ public sealed class LobbyRosterBuildEditModeTests
     }
 
     [Test]
+    public void Pawn_list_prep_handles_null_on_first_roster()
+    {
+        List<GameObject> list = LobbyRosterPawnListPrep.EnsurePawnList(null);
+        Assert.IsNotNull(list);
+        Assert.AreEqual(0, list.Count);
+        list.Add(new GameObject("slot"));
+        Assert.AreEqual(1, LobbyRosterPawnListPrep.EnsurePawnList(list).Count);
+        Object.DestroyImmediate(list[0]);
+    }
+
+    [Test]
+    public void Empty_roster_planner_does_not_touch_needs_buffer_index_zero()
+    {
+        var needs = new bool[LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots];
+        var order = new List<int>();
+        LobbyRosterVisualRebuildPlanner.Plan(
+            rosterCount: 0,
+            previousFingerprints: null,
+            roster: new List<LobbyCharacter>(),
+            existingPawns: null,
+            needs,
+            order,
+            preferredIndex: 0);
+        Assert.AreEqual(0, order.Count);
+    }
+
+    [Test]
     public void Rebuild_planner_skips_unchanged_slot_and_orders_preferred_first()
     {
         LobbyCharacter unchanged = SampleCharacter(id: 10, chest: 100);

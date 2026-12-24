@@ -3,9 +3,10 @@ using NUnit.Framework;
 public sealed class MapTileAsyncInstantiateEditModeTests
 {
     [Test]
-    public void StaticMeshes_uses_async_instantiate_policy()
+    public void StaticMeshes_uses_async_instantiate_policy_and_tile_prefixed_aliases()
     {
         Assert.IsTrue(MapTilePrefabInstantiatePolicy.PreferAsyncInstantiation("StaticMeshes"));
+        Assert.IsTrue(MapTilePrefabInstantiatePolicy.MatchesPartName("21_19_StaticMeshes", "StaticMeshes"));
         Assert.IsFalse(MapTilePrefabInstantiatePolicy.PreferAsyncInstantiation("20_18_AmbientSounds"));
     }
 
@@ -20,15 +21,58 @@ public sealed class MapTileAsyncInstantiateEditModeTests
 
         state.MarkComplete();
         Assert.IsTrue(state.AllowActorResnap);
+        Assert.AreEqual(MapTileActorResnapOutcome.Completed, MapTileActorResnapGate.Evaluate(state));
     }
 
     [Test]
-    public void Prefab_tile_load_cancel_blocks_resnap()
+    public void Prefab_tile_load_cancel_yields_resnap_cancelled_without_failure()
     {
         var state = new MapTilePrefabTileLoadState();
         state.BeginInstantiate();
         state.MarkCancelled();
         Assert.IsFalse(state.AllowActorResnap);
+        Assert.AreEqual(MapTileActorResnapOutcome.Cancelled, MapTileActorResnapGate.Evaluate(state));
+    }
+
+    [Test]
+    public void Prefab_tile_load_failed_yields_resnap_failed()
+    {
+        var state = new MapTilePrefabTileLoadState();
+        state.BeginInstantiate();
+        state.MarkFailed();
+        Assert.AreEqual(MapTileActorResnapOutcome.Failed, MapTileActorResnapGate.Evaluate(state));
+    }
+
+    [Test]
+    public void Per_tile_cancel_on_tile_a_does_not_reset_tile_b_state()
+    {
+        var coordinator = new MapTilePerTileLoadCoordinator();
+        int genA = coordinator.BeginInstantiatePass("20_18", out _);
+        coordinator.BeginInstantiatePass("21_19", out _);
+
+        coordinator.CancelInstantiatePass("20_18");
+
+        Assert.IsFalse(coordinator.IsCurrentPass("20_18", genA));
+        Assert.AreEqual(
+            MapTilePrefabTileLoadState.Phase.Cancelled,
+            coordinator.GetState("20_18").CurrentPhase);
+        Assert.AreEqual(
+            MapTilePrefabTileLoadState.Phase.Instantiating,
+            coordinator.GetState("21_19").CurrentPhase);
+    }
+
+    [Test]
+    public void Stale_generation_cannot_complete_or_fail_current_pass()
+    {
+        var coordinator = new MapTilePerTileLoadCoordinator();
+        int first = coordinator.BeginInstantiatePass("20_18", out _);
+        coordinator.BeginInstantiatePass("20_18", out _);
+
+        Assert.IsFalse(coordinator.TryCompletePass("20_18", first));
+        Assert.IsFalse(coordinator.TryFailPass("20_18", first));
+        Assert.AreEqual(
+            MapTilePrefabTileLoadState.Phase.Instantiating,
+            coordinator.GetState("20_18").CurrentPhase);
     }
 
     [Test]

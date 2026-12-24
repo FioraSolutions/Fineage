@@ -62,7 +62,7 @@ public partial class CharacterSelector : MonoBehaviour
 
     void OnDestroy()
     {
-        CancelLobbyRosterBuild(stopCoroutineOnly: true);
+        CancelLobbyRosterBuild();
     }
 
     private void WireCharacterPacketServices()
