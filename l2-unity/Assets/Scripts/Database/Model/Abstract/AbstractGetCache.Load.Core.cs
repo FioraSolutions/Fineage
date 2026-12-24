@@ -62,6 +62,23 @@ public abstract partial class AbstractGetCache
         return Resources.Load<GameObject>($"Data/StaticMeshes/{pkg}/{asset}/{asset}");
     }
 
+    internal static IEnumerable<string> EnumerateUkxPrefabResourcePaths(string model)
+    {
+        if (string.IsNullOrEmpty(model))
+            yield break;
+
+        string[] parts = model.Split('.');
+        if (parts.Length < 2)
+            yield break;
+
+        string pkg = parts[0];
+        string asset = parts[1];
+        yield return $"Data/Animations/{pkg}/{asset}";
+        yield return $"Data/Animations/{pkg}/{asset}/{asset}";
+        yield return $"Data/StaticMeshes/{pkg}/{asset}";
+        yield return $"Data/StaticMeshes/{pkg}/{asset}/{asset}";
+    }
+
     public GameObject GetWeaponById(int itemId)
     {
         Weapon weapon = TablePacketServices.Items.GetWeapon(itemId);

@@ -1,8 +1,11 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using System.Threading;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -13,12 +16,16 @@ public sealed class StartupStructuralPerfEditModeTests
 
     ItemTable _previousItems;
     ModelTable _previousModels;
+    ArmorgrpTable _previousArmorGrps;
+    ItemNameTable _previousItemNames;
 
     [SetUp]
     public void SetUp()
     {
         _previousItems = TablePacketServices.Items;
         _previousModels = TablePacketServices.Models;
+        _previousArmorGrps = TablePacketServices.ArmorGrps;
+        _previousItemNames = TablePacketServices.ItemNames;
     }
 
     [TearDown]
@@ -26,6 +33,7 @@ public sealed class StartupStructuralPerfEditModeTests
     {
         TablePacketServices.OverrideItemsForEditModeTests(_previousItems);
         TablePacketServices.RestoreModelsBinding(_previousModels);
+        TablePacketServices.Bind(armorGrps: _previousArmorGrps, itemNames: _previousItemNames);
     }
 
     [Test]
@@ -100,17 +108,73 @@ public sealed class StartupStructuralPerfEditModeTests
         TablePacketServices.OverrideItemsForEditModeTests(null);
         Assert.AreEqual(
             IconManager.IconOnDemandResult.NotReady,
-            icons.ResolveIconOnDemandForTests(100, out _));
-        Assert.IsFalse(icons.IsIconNegativelyCachedForTests(100));
+            ResolveIconOnDemand(icons, 100, out _));
+        Assert.IsFalse(IsIconNegativelyCached(icons, 100));
 
         var items = new ItemTable();
         items.Initialize();
         TablePacketServices.OverrideItemsForEditModeTests(items);
         Assert.Throws<InterludeDataMissingException>(() => icons.GetIcon(9999991));
-        Assert.IsTrue(icons.IsIconNegativelyCachedForTests(9999991));
+        Assert.IsTrue(IsIconNegativelyCached(icons, 9999991));
 
         icons.Initialize();
-        Assert.IsFalse(icons.IsIconNegativelyCachedForTests(9999991));
+        Assert.IsFalse(IsIconNegativelyCached(icons, 9999991));
+    }
+
+    [UnityTest]
+    public IEnumerator Background_meta_tables_initialize_async_matches_sync_under_comma_decimal_culture()
+    {
+        string skillGrpPath = Path.Combine(
+            Application.streamingAssetsPath,
+            "Data/Meta/Skillgrp_Interlude.txt");
+        Assume.That(File.Exists(skillGrpPath), "Meta tables missing in workspace");
+
+        CultureInfo previous = Thread.CurrentThread.CurrentCulture;
+        Thread.CurrentThread.CurrentCulture = new CultureInfo("ru-RU");
+        try
+        {
+            var skillSync = new SkillgrpTable();
+            skillSync.Initialize();
+            var skillAsync = new SkillgrpTable();
+            yield return skillAsync.InitializeAsync();
+            AssertSkillgrpParity(skillSync, skillAsync);
+
+            var skillNameSync = new SkillNameTable();
+            skillNameSync.Initialize();
+            var skillNameAsync = new SkillNameTable();
+            yield return skillNameAsync.InitializeAsync();
+            AssertSkillNameParity(skillNameSync, skillNameAsync);
+
+            var deco = new NpcDecoEffectsTable();
+            deco.Initialize();
+            var npcSync = new NpcgrpTable();
+            npcSync.Initialize(deco);
+            var npcAsync = new NpcgrpTable();
+            yield return npcAsync.InitializeAsync(deco);
+            AssertNpcgrpParity(npcSync, npcAsync);
+
+            var npcNameSync = new NpcNameTable();
+            npcNameSync.Initialize();
+            var npcNameAsync = new NpcNameTable();
+            yield return npcNameAsync.InitializeAsync();
+            AssertNpcNameParity(npcNameSync, npcNameAsync);
+
+            var mobSync = new MobSkillAnimgrpTable();
+            mobSync.Initialize();
+            var mobAsync = new MobSkillAnimgrpTable();
+            yield return mobAsync.InitializeAsync();
+            AssertMobSkillAnimgrpParity(mobSync, mobAsync);
+
+            var tweenSync = new AnimTweenTable();
+            tweenSync.Initialize();
+            var tweenAsync = new AnimTweenTable();
+            yield return tweenAsync.InitializeAsync();
+            AssertAnimTweenParity(tweenSync, tweenAsync);
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentCulture = previous;
+        }
     }
 
     [UnityTest]
@@ -124,12 +188,12 @@ public sealed class StartupStructuralPerfEditModeTests
         var async = new AnimTweenTable();
         yield return async.InitializeAsync();
 
-        Assert.AreEqual(sync.MeshSequenceCountForTests, async.MeshSequenceCountForTests);
+        Assert.AreEqual(sync.Count, async.Count);
         const string mesh = "br_bigrat_cap_anim";
         const string sequence = "Wait";
-        float? syncTween = sync.MeshSequenceTweenForTests(mesh, sequence);
-        float? asyncTween = async.MeshSequenceTweenForTests(mesh, sequence);
-        Assert.IsNotNull(syncTween, "AnimTween reference row must exist in sync table");
+        Assert.IsTrue(sync.TryGetTween(mesh, sequence, out float syncTween),
+            "AnimTween reference row must exist in sync table");
+        Assert.IsTrue(async.TryGetTween(mesh, sequence, out float asyncTween));
         Assert.AreEqual(syncTween, asyncTween);
     }
 
@@ -154,19 +218,19 @@ public sealed class StartupStructuralPerfEditModeTests
 
         while (preload.MoveNext())
         {
-            if (models.LobbyPreloadResourceLoadsStartedForTests > 0)
+            if (LobbyPreloadResourceLoadsStarted(models) > 0)
                 break;
         }
 
-        Assert.Greater(models.LobbyPreloadResourceLoadsStartedForTests, 0, "bounded load phase never started");
+        Assert.Greater(LobbyPreloadResourceLoadsStarted(models), 0, "bounded load phase never started");
         session.Cancel();
         while (preload.MoveNext())
         {
         }
 
-        Assert.Less(models.LobbyPreloadResourceLoadsStartedForTests, 32,
+        Assert.Less(LobbyPreloadResourceLoadsStarted(models), 32,
             "cancellation should stop scheduling every missing weapon load");
-        Assert.AreEqual(0, models.LobbyPreloadWeaponWarmsForTests,
+        Assert.AreEqual(0, LobbyPreloadWeaponWarms(models),
             "weapon warm pass must not run after a mid-preload cancel");
         Assert.IsTrue(session.Token.IsCancellationRequested);
     }
@@ -232,6 +296,112 @@ public sealed class StartupStructuralPerfEditModeTests
             "first armor's texture must be present on the shared model entry");
         Assert.IsTrue(materials.ContainsKey(textureB),
             "second armor's texture must be present even when the mesh was already cached");
+    }
+
+    static void AssertSkillgrpParity(SkillgrpTable sync, SkillgrpTable async)
+    {
+        Assert.AreEqual(sync.Skills.Count, async.Skills.Count);
+        Assert.AreEqual(CountNested(sync.Skills), CountNested(async.Skills));
+        Assert.IsTrue(sync.Skills.TryGetValue(3, out Dictionary<int, Skillgrp> syncLevels));
+        Assert.IsTrue(async.Skills.TryGetValue(3, out Dictionary<int, Skillgrp> asyncLevels));
+        Assert.IsTrue(syncLevels.TryGetValue(1, out Skillgrp syncSkill));
+        Assert.IsTrue(asyncLevels.TryGetValue(1, out Skillgrp asyncSkill));
+        Assert.AreEqual(syncSkill.HitTime, asyncSkill.HitTime, 1e-6);
+        Assert.AreEqual(syncSkill.CoolTime, asyncSkill.CoolTime, 1e-6);
+    }
+
+    static void AssertSkillNameParity(SkillNameTable sync, SkillNameTable async)
+    {
+        Assert.AreEqual(sync.Names.Count, async.Names.Count);
+        Assert.AreEqual(CountNested(sync.Names), CountNested(async.Names));
+    }
+
+    static void AssertNpcgrpParity(NpcgrpTable sync, NpcgrpTable async)
+    {
+        Assert.AreEqual(sync.Npcgrps.Count, async.Npcgrps.Count);
+        int sampleNpcId = 0;
+        foreach (int npcId in sync.Npcgrps.Keys)
+        {
+            sampleNpcId = npcId;
+            break;
+        }
+
+        Assert.Greater(sampleNpcId, 0);
+        Npcgrp syncNpc = sync.Npcgrps[sampleNpcId];
+        Npcgrp asyncNpc = async.Npcgrps[sampleNpcId];
+        Assert.AreEqual(syncNpc.Speed, asyncNpc.Speed, 1e-4f);
+        Assert.AreEqual(syncNpc.MaxHp, asyncNpc.MaxHp, 1e-4f);
+    }
+
+    static void AssertNpcNameParity(NpcNameTable sync, NpcNameTable async)
+    {
+        Assert.AreEqual(sync.NpcNames.Count, async.NpcNames.Count);
+        foreach (KeyValuePair<int, NpcName> pair in sync.NpcNames)
+        {
+            Assert.IsTrue(async.NpcNames.TryGetValue(pair.Key, out NpcName asyncName));
+            Assert.AreEqual(pair.Value.Name, asyncName.Name);
+            Assert.AreEqual(pair.Value.Title, asyncName.Title);
+        }
+    }
+
+    static void AssertMobSkillAnimgrpParity(MobSkillAnimgrpTable sync, MobSkillAnimgrpTable async)
+    {
+        var syncMap = MobSkillAnimSequences(sync);
+        var asyncMap = MobSkillAnimSequences(async);
+        Assert.AreEqual(syncMap.Count, asyncMap.Count);
+        foreach (KeyValuePair<long, string> pair in syncMap)
+        {
+            Assert.IsTrue(asyncMap.TryGetValue(pair.Key, out string asyncSequence));
+            Assert.AreEqual(pair.Value, asyncSequence);
+        }
+    }
+
+    static void AssertAnimTweenParity(AnimTweenTable sync, AnimTweenTable async)
+    {
+        Assert.AreEqual(sync.Count, async.Count);
+        const string mesh = "br_bigrat_cap_anim";
+        const string sequence = "Wait";
+        Assert.IsTrue(sync.TryGetTween(mesh, sequence, out float syncTween));
+        Assert.IsTrue(async.TryGetTween(mesh, sequence, out float asyncTween));
+        Assert.AreEqual(syncTween, asyncTween, 1e-6f);
+    }
+
+    static int CountNested<TValue>(Dictionary<int, Dictionary<int, TValue>> root)
+    {
+        int count = 0;
+        foreach (KeyValuePair<int, Dictionary<int, TValue>> pair in root)
+            count += pair.Value.Count;
+        return count;
+    }
+
+    static Dictionary<long, string> MobSkillAnimSequences(MobSkillAnimgrpTable table) =>
+        (Dictionary<long, string>)typeof(MobSkillAnimgrpTable)
+            .GetField("_sequences", Hidden)
+            .GetValue(table);
+
+    static int LobbyPreloadResourceLoadsStarted(ModelTable models) =>
+        ReadModelTableCounter(models, "_lobbyPreloadResourceLoadsStarted");
+
+    static int LobbyPreloadWeaponWarms(ModelTable models) =>
+        ReadModelTableCounter(models, "_lobbyPreloadWeaponWarms");
+
+    static int ReadModelTableCounter(ModelTable models, string fieldName) =>
+        (int)typeof(ModelTable).GetField(fieldName, Hidden).GetValue(models);
+
+    static IconManager.IconOnDemandResult ResolveIconOnDemand(IconManager icons, int id, out Texture2D icon)
+    {
+        var method = typeof(IconManager).GetMethod("ResolveIconOnDemand", Hidden);
+        object[] args = { id, null };
+        var result = (IconManager.IconOnDemandResult)method.Invoke(icons, args);
+        icon = (Texture2D)args[1];
+        return result;
+    }
+
+    static bool IsIconNegativelyCached(IconManager icons, int id)
+    {
+        var field = typeof(IconManager).GetField("_iconNegativeCache", Hidden);
+        var set = (HashSet<int>)field.GetValue(icons);
+        return set.Contains(id);
     }
 
     static string WriteTempTable(string firstLine)

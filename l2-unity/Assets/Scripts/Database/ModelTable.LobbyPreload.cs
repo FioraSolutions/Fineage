@@ -6,8 +6,8 @@ using UnityEngine;
 
 public partial class ModelTable : AbstractCache
 {
-    internal int LobbyPreloadResourceLoadsStartedForTests;
-    internal int LobbyPreloadWeaponWarmsForTests;
+    int _lobbyPreloadResourceLoadsStarted;
+    int _lobbyPreloadWeaponWarms;
 
     public void EnsureLobbyEquipmentDictionaries()
     {
@@ -20,6 +20,8 @@ public partial class ModelTable : AbstractCache
     public void EnsureArmorEntry(Armor armor, CharacterRaceAnimation race)
     {
         if (armor?.Armorgrp == null)
+            return;
+        if (TablePacketServices.Items == null)
             return;
         if (!_readyArmor.Add((armor.Id, race)))
             return;
@@ -51,7 +53,7 @@ public partial class ModelTable : AbstractCache
             : null;
 
         L2Armor l2Armor = GetOrCreateArmor(model, extraModels);
-        if (l2Armor == null)
+        if (l2Armor == null || l2Armor.baseModel == null)
             return;
 
         int materialCount = 0;
@@ -65,7 +67,7 @@ public partial class ModelTable : AbstractCache
         EnsureLobbyEquipmentDictionaries();
         if (_weapons.TryGetValue(modelKey, out GameObject cached) && cached != null)
             return;
-        LobbyPreloadWeaponWarmsForTests++;
+        _lobbyPreloadWeaponWarms++;
         GameObject go = LoadWeaponModel(modelKey);
         if (go != null)
             _weapons[modelKey] = go;
@@ -85,9 +87,9 @@ public partial class ModelTable : AbstractCache
         var retain = new List<UnityEngine.Object>();
         try
         {
-            var loadKeys = BuildOrderedLoadQueue(plan);
+            var loadEntries = BuildOrderedLoadQueue(plan);
             yield return RunBoundedResourceLoads(
-                loadKeys,
+                loadEntries,
                 retain,
                 cancelToken,
                 stillCurrent,
@@ -130,40 +132,44 @@ public partial class ModelTable : AbstractCache
     static bool ShouldAbortPreload(CancellationToken cancelToken, Func<bool> stillCurrent) =>
         cancelToken.IsCancellationRequested || (stillCurrent != null && !stillCurrent());
 
-    struct ResourceLoadKey : IEquatable<ResourceLoadKey>
+    enum LobbyResourceLoadKind
     {
-        public enum Kind { ArmorPrefab, WeaponPrefab, ArmorMaterial }
-        public Kind LoadKind;
-        public string Key;
-
-        public bool Equals(ResourceLoadKey other) =>
-            LoadKind == other.LoadKind && string.Equals(Key, other.Key, StringComparison.Ordinal);
+        ArmorPrefab,
+        WeaponPrefab,
+        ArmorMaterial,
     }
 
-    static List<ResourceLoadKey> BuildOrderedLoadQueue(LobbyRosterAssetPlan plan)
+    sealed class LobbyResourceLoadEntry
     {
-        var list = new List<ResourceLoadKey>();
+        public LobbyResourceLoadKind LoadKind;
+        public string Key;
+        public List<string> Paths;
+    }
+
+    static List<LobbyResourceLoadEntry> BuildOrderedLoadQueue(LobbyRosterAssetPlan plan)
+    {
+        var list = new List<LobbyResourceLoadEntry>();
         if (plan == null)
             return list;
 
         for (int i = 0; i < plan.Armors.Count; i++)
-            AppendArmorRequirementLoads(list, plan, plan.Armors[i]);
+            AppendArmorRequirementLoads(list, plan.Armors[i]);
 
         foreach (string weapon in plan.WeaponModelKeys)
-            AddUniqueLoad(list, ResourceLoadKey.Kind.WeaponPrefab, weapon);
+            AddUniqueEntry(list, LobbyResourceLoadKind.WeaponPrefab, weapon, CollectWeaponPaths(weapon));
 
         foreach (string texture in plan.ArmorMaterialTextureKeys)
-        {
-            foreach (string materialPath in AbstractGetCache.EnumerateArmorMaterialResourcePaths(texture))
-                AddUniqueLoad(list, ResourceLoadKey.Kind.ArmorMaterial, materialPath);
-        }
+            AddUniqueEntry(
+                list,
+                LobbyResourceLoadKind.ArmorMaterial,
+                texture,
+                CollectArmorMaterialPaths(texture));
 
         return list;
     }
 
     static void AppendArmorRequirementLoads(
-        List<ResourceLoadKey> list,
-        LobbyRosterAssetPlan plan,
+        List<LobbyResourceLoadEntry> list,
         LobbyRosterArmorRequirement req)
     {
         ItemTable items = TablePacketServices.Items;
@@ -188,51 +194,79 @@ public partial class ModelTable : AbstractCache
         }
     }
 
-    static void AddArmorModelLoad(List<ResourceLoadKey> list, string model)
+    static void AddArmorModelLoad(List<LobbyResourceLoadEntry> list, string model)
     {
         string path = ArmorModelResourcesPath(model);
-        if (path != null)
-            AddUniqueLoad(list, ResourceLoadKey.Kind.ArmorPrefab, path);
+        if (path == null)
+            return;
+        AddUniqueEntry(list, LobbyResourceLoadKind.ArmorPrefab, path, new List<string> { path });
     }
 
-    static void AddUniqueLoad(List<ResourceLoadKey> list, ResourceLoadKey.Kind kind, string key)
+    static List<string> CollectWeaponPaths(string modelKey)
     {
-        if (string.IsNullOrEmpty(key))
+        var paths = new List<string>();
+        foreach (string path in EnumerateUkxPrefabResourcePaths(modelKey))
+            paths.Add(path);
+        return paths;
+    }
+
+    static List<string> CollectArmorMaterialPaths(string texture)
+    {
+        var paths = new List<string>();
+        foreach (string path in AbstractGetCache.EnumerateArmorMaterialResourcePaths(texture))
+            paths.Add(path);
+        return paths;
+    }
+
+    static void AddUniqueEntry(
+        List<LobbyResourceLoadEntry> list,
+        LobbyResourceLoadKind kind,
+        string key,
+        List<string> paths)
+    {
+        if (string.IsNullOrEmpty(key) || paths == null || paths.Count == 0)
             return;
-        var candidate = new ResourceLoadKey { LoadKind = kind, Key = key };
+
         for (int i = 0; i < list.Count; i++)
         {
-            if (list[i].Equals(candidate))
+            LobbyResourceLoadEntry existing = list[i];
+            if (existing.LoadKind == kind
+                && string.Equals(existing.Key, key, StringComparison.Ordinal))
                 return;
         }
 
-        list.Add(candidate);
+        list.Add(new LobbyResourceLoadEntry
+        {
+            LoadKind = kind,
+            Key = key,
+            Paths = paths,
+        });
     }
 
-    static IEnumerator RunBoundedResourceLoads(
-        List<ResourceLoadKey> loadKeys,
+    IEnumerator RunBoundedResourceLoads(
+        List<LobbyResourceLoadEntry> loadEntries,
         List<UnityEngine.Object> retain,
         CancellationToken cancelToken,
         Func<bool> stillCurrent,
         int maxConcurrent)
     {
-        if (loadKeys == null || loadKeys.Count == 0)
+        if (loadEntries == null || loadEntries.Count == 0)
             yield break;
 
         int nextIndex = 0;
         var inFlight = new List<TrackedResourceLoad>();
-        while (nextIndex < loadKeys.Count || inFlight.Count > 0)
+        while (nextIndex < loadEntries.Count || inFlight.Count > 0)
         {
             if (ShouldAbortPreload(cancelToken, stillCurrent))
                 yield break;
 
-            while (inFlight.Count < maxConcurrent && nextIndex < loadKeys.Count)
+            while (inFlight.Count < maxConcurrent && nextIndex < loadEntries.Count)
             {
-                TrackedResourceLoad tracked = StartResourceLoad(loadKeys[nextIndex]);
+                TrackedResourceLoad tracked = BeginTrackedLoad(loadEntries[nextIndex]);
                 nextIndex++;
                 if (tracked?.Request != null)
                 {
-                    LobbyPreloadResourceLoadsStartedForTests++;
+                    _lobbyPreloadResourceLoadsStarted++;
                     inFlight.Add(tracked);
                 }
             }
@@ -241,22 +275,28 @@ public partial class ModelTable : AbstractCache
             {
                 TrackedResourceLoad tracked = inFlight[i];
                 ResourceRequest request = tracked?.Request;
-                if (request == null || request.isDone)
-                {
-                    if (request != null)
-                    {
-                        if (request.asset != null)
-                            retain.Add(request.asset);
-                        else if (!string.IsNullOrEmpty(tracked.ResourcesPath))
-                        {
-                            Debug.LogWarning(
-                                "[ModelTable] lobby preload Resources.LoadAsync missed: "
-                                + tracked.ResourcesPath);
-                        }
-                    }
+                if (request == null || !request.isDone)
+                    continue;
 
+                if (request.asset != null)
+                {
+                    retain.Add(request.asset);
                     inFlight.RemoveAt(i);
+                    continue;
                 }
+
+                int nextPath = tracked.PathIndex + 1;
+                if (nextPath < tracked.Entry.Paths.Count)
+                {
+                    tracked.PathIndex = nextPath;
+                    tracked.Request = StartResourceLoadAt(
+                        tracked.Entry.LoadKind,
+                        tracked.Entry.Paths[nextPath]);
+                    continue;
+                }
+
+                Debug.LogWarning("[ModelTable] lobby preload missed: " + tracked.Entry.Key);
+                inFlight.RemoveAt(i);
             }
 
             if (inFlight.Count > 0)
@@ -266,35 +306,36 @@ public partial class ModelTable : AbstractCache
 
     sealed class TrackedResourceLoad
     {
+        public LobbyResourceLoadEntry Entry;
+        public int PathIndex;
         public ResourceRequest Request;
-        public string ResourcesPath;
     }
 
-    static TrackedResourceLoad StartResourceLoad(ResourceLoadKey loadKey)
+    static TrackedResourceLoad BeginTrackedLoad(LobbyResourceLoadEntry entry)
     {
-        switch (loadKey.LoadKind)
+        if (entry?.Paths == null || entry.Paths.Count == 0)
+            return null;
+
+        var tracked = new TrackedResourceLoad { Entry = entry, PathIndex = 0 };
+        tracked.Request = StartResourceLoadAt(entry.LoadKind, entry.Paths[0]);
+        return tracked.Request == null ? null : tracked;
+    }
+
+    static ResourceRequest StartResourceLoadAt(LobbyResourceLoadKind kind, string path)
+    {
+        if (string.IsNullOrEmpty(path))
+            return null;
+
+        switch (kind)
         {
-            case ResourceLoadKey.Kind.ArmorPrefab:
-                return Track(loadKey.Key, Resources.LoadAsync<GameObject>(loadKey.Key));
-            case ResourceLoadKey.Kind.WeaponPrefab:
-                string weaponPath = WeaponPrefabResourcesPath(loadKey.Key);
-                return weaponPath == null
-                    ? null
-                    : Track(weaponPath, Resources.LoadAsync<GameObject>(weaponPath));
-            case ResourceLoadKey.Kind.ArmorMaterial:
-                return string.IsNullOrEmpty(loadKey.Key)
-                    ? null
-                    : Track(loadKey.Key, Resources.LoadAsync<Material>(loadKey.Key));
+            case LobbyResourceLoadKind.ArmorPrefab:
+            case LobbyResourceLoadKind.WeaponPrefab:
+                return Resources.LoadAsync<GameObject>(path);
+            case LobbyResourceLoadKind.ArmorMaterial:
+                return Resources.LoadAsync<Material>(path);
             default:
                 return null;
         }
-    }
-
-    static TrackedResourceLoad Track(string path, ResourceRequest request)
-    {
-        if (request == null)
-            return null;
-        return new TrackedResourceLoad { Request = request, ResourcesPath = path };
     }
 
     internal static string ArmorModelResourcesPath(string model)
@@ -307,15 +348,5 @@ public partial class ModelTable : AbstractCache
         if (folderFile.Length < 2)
             return null;
         return $"Data/Animations/{folderFile[0]}/{folderFile[1]}";
-    }
-
-    static string WeaponPrefabResourcesPath(string modelKey)
-    {
-        if (string.IsNullOrEmpty(modelKey))
-            return null;
-        string[] parts = modelKey.Split('.');
-        if (parts.Length < 2)
-            return null;
-        return $"Data/Animations/{parts[0]}/{parts[1]}";
     }
 }

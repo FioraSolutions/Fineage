@@ -63,7 +63,7 @@ public static class LoginStartupRunner
                     yield break;
                 }
 
-                IEnumerator run = RunAsyncChunkWithFrameBudget(async, frame, maxMillisecondsPerFrame, chunk.Id);
+                IEnumerator run = RunAsyncChunkWithFrameBudget(async, frame, maxMillisecondsPerFrame);
                 while (true)
                 {
                     bool hasNext;
@@ -99,8 +99,7 @@ public static class LoginStartupRunner
     static IEnumerator RunAsyncChunkWithFrameBudget(
         IEnumerator root,
         Stopwatch frame,
-        float maxMillisecondsPerFrame,
-        string chunkId)
+        float maxMillisecondsPerFrame)
     {
         if (root == null)
             yield break;

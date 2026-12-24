@@ -86,11 +86,6 @@ public partial class IconManager
         }
     }
 
-    internal bool IsIconNegativelyCachedForTests(int id) => _iconNegativeCache.Contains(id);
-
-    internal IconOnDemandResult ResolveIconOnDemandForTests(int id, out Texture2D icon) =>
-        ResolveIconOnDemand(id, out icon);
-
     public Texture2D GetOtherIcon(int id , int indexIcon)
     {
         if (!_otherIcons.TryGetValue(id, out Texture2D[] alIcon) || alIcon == null)

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using UnityEngine;
 using static UnityEngine.Rendering.DebugUI;
@@ -40,7 +41,8 @@ public partial class SkillNameTable
                         continue;
                     }
 
-                    if (!int.TryParse(ids[0], out int id) || !int.TryParse(ids[1], out int level))
+                    if (!int.TryParse(ids[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+                        || !int.TryParse(ids[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int level))
                     {
                         index++;
                         continue;

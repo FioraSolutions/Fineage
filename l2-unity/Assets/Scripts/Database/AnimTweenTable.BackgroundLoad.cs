@@ -43,8 +43,6 @@ public sealed partial class AnimTweenTable
         ApplyParsed(ParseText(File.ReadAllText(dataPath)));
     }
 
-    internal int MeshSequenceCountForTests => _byMeshSequence.Count;
-
     void ClearTables()
     {
         _byMeshSequence.Clear();
@@ -167,9 +165,4 @@ public sealed partial class AnimTweenTable
             target[pair.Key] = pair.Value;
     }
 
-    internal float? MeshSequenceTweenForTests(string mesh, string sequence)
-    {
-        string key = mesh + "\0" + sequence;
-        return _byMeshSequence.TryGetValue(key, out float tween) ? tween : (float?)null;
-    }
 }

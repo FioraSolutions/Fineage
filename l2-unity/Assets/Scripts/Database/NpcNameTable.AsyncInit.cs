@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using UnityEngine;
 
@@ -40,7 +41,7 @@ public partial class NpcNameTable
                     switch (key)
                     {
                         case "id":
-                            npcName.Id = int.Parse(value);
+                            npcName.Id = int.Parse(value, CultureInfo.InvariantCulture);
                             break;
                         case "name":
                             npcName.Name = DatUtils.CleanupString(value);
