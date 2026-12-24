@@ -18,6 +18,10 @@ public partial class SceneLoader : MonoBehaviour, ISceneLoader
     private bool _streamingBusy;
     private bool _lastTilePresent;
     private Coroutine _gameHudPreloadCoroutine;
+    private readonly VersionedWorkSession _tileInstantiateSession = new VersionedWorkSession();
+    private readonly MapTilePrefabTileLoadState _mapTilePrefabLoadState = new MapTilePrefabTileLoadState();
+
+    internal MapTilePrefabTileLoadState MapTilePrefabLoadState => _mapTilePrefabLoadState;
 
     GameManager _gameManager;
 

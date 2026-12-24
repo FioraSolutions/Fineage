@@ -48,6 +48,7 @@ public sealed partial class NetLobbyFlow
         _awaitingLoginUi = false;
         _helloLobby = false;
         _handoff = null;
+        LoginPacketServices.Characters?.CancelLobbyRosterBuild();
         DisposeLobby();
     }
 

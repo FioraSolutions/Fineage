@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using VContainer;
@@ -74,17 +75,37 @@ public partial class SceneLoader
         }
     }
 
+    void CancelTileInstantiatePass()
+    {
+        _tileInstantiateSession.Cancel();
+        if (_mapTilePrefabLoadState.CurrentPhase == MapTilePrefabTileLoadState.Phase.Instantiating)
+            _mapTilePrefabLoadState.MarkCancelled();
+    }
+
     IEnumerator InstantiateMapTilePrefabsCoreAsync(string tile)
     {
+        CancelTileInstantiatePass();
+        int generation = _tileInstantiateSession.BeginNext();
+        CancellationToken ct = _tileInstantiateSession.Token;
+        _mapTilePrefabLoadState.Reset();
+        _mapTilePrefabLoadState.BeginInstantiate();
+
         string terrainPath = MapTilePrefabInstantiationOrder.TerrainResourcePath(tile);
         ResourceRequest terrainReq = Resources.LoadAsync<GameObject>(terrainPath);
         yield return terrainReq;
         GameObject terrain = terrainReq.asset as GameObject;
         if (terrain == null)
         {
+            _mapTilePrefabLoadState.MarkCancelled();
             _worldStreaming = false;
             _streamingBusy = false;
             throw MapTileLoadPolicy.Missing(tile);
+        }
+
+        if (ct.IsCancellationRequested || !_tileInstantiateSession.IsCurrent(generation))
+        {
+            _mapTilePrefabLoadState.MarkCancelled();
+            yield break;
         }
 
         var root = new GameObject(tile);
@@ -143,35 +164,117 @@ public partial class SceneLoader
                     "[Interlude deco] " + tile + ": no " + tile + "_Deco.bytes; loaded " + tile
                     + "_DecoLayer prefab, waiting for L2DC rebake");
             }
-            GameObject go = UnityEngine.Object.Instantiate(prefab, root.transform);
+            GameObject go = null;
+            if (MapTilePrefabInstantiatePolicy.PreferAsyncInstantiation(part))
+            {
+                yield return InstantiateMapTilePartAsync(prefab, root.transform, game, ct, result => go = result);
+                if (ct.IsCancellationRequested || !_tileInstantiateSession.IsCurrent(generation))
+                {
+                    if (root != null)
+                        UnityEngine.Object.Destroy(root);
+                    _mapTilePrefabLoadState.MarkCancelled();
+                    yield break;
+                }
+            }
+            else
+            {
+                go = UnityEngine.Object.Instantiate(prefab, root.transform);
+                go.transform.SetPositionAndRotation(prefab.transform.position, prefab.transform.rotation);
+            }
+
+            if (go == null)
+                continue;
             go.name = prefab.name;
-            go.transform.SetPositionAndRotation(prefab.transform.position, prefab.transform.rotation);
             BindMapTilePart(tile, part, go);
             placed++;
         }
 
+        if (ct.IsCancellationRequested || !_tileInstantiateSession.IsCurrent(generation))
+        {
+            if (root != null)
+                UnityEngine.Object.Destroy(root);
+            _mapTilePrefabLoadState.MarkCancelled();
+            yield break;
+        }
+
         _prefabTiles[tile] = root;
+        _mapTilePrefabLoadState.MarkComplete();
         FineageLog.Info(
             FineageLogCategory.World,
             "LoadSWMap prefab-tile '" + tile + "' placed=" + placed);
     }
 
+    delegate void MapTilePartInstantiateResult(GameObject instance);
+
+    IEnumerator InstantiateMapTilePartAsync(
+        GameObject prefab,
+        Transform parent,
+        Scene targetScene,
+        CancellationToken ct,
+        MapTilePartInstantiateResult onComplete)
+    {
+        if (prefab == null)
+        {
+            onComplete(null);
+            yield break;
+        }
+
+        var parameters = new InstantiateParameters
+        {
+            parent = parent,
+            worldSpace = true,
+            originalImmutable = true
+        };
+        if (targetScene.IsValid() && targetScene.isLoaded)
+            parameters.scene = targetScene;
+
+        AsyncInstantiateOperation<GameObject> op = UnityEngine.Object.InstantiateAsync(
+            prefab,
+            prefab.transform.position,
+            prefab.transform.rotation,
+            parameters,
+            ct);
+        while (!op.isDone)
+        {
+            if (ct.IsCancellationRequested)
+            {
+                op.Cancel();
+                yield break;
+            }
+
+            yield return null;
+        }
+
+        if (ct.IsCancellationRequested)
+            yield break;
+
+        IReadOnlyList<GameObject> results = op.Result;
+        GameObject go = results != null && results.Count > 0 ? results[0] : null;
+        if (go != null)
+            go.transform.SetPositionAndRotation(prefab.transform.position, prefab.transform.rotation);
+        onComplete(go);
+    }
+
     void DestroyPrefabTile(string tile)
     {
+        CancelTileInstantiatePass();
         if (!_prefabTiles.TryGetValue(tile, out GameObject root))
             return;
         _prefabTiles.Remove(tile);
         if (root != null)
             UnityEngine.Object.Destroy(root);
+        _mapTilePrefabLoadState.Reset();
     }
 
     void DestroyAllPrefabTiles()
     {
+        CancelTileInstantiatePass();
         foreach (KeyValuePair<string, GameObject> pair in _prefabTiles)
         {
             if (pair.Value != null)
                 UnityEngine.Object.Destroy(pair.Value);
         }
         _prefabTiles.Clear();
+        _mapTilePrefabLoadState.Reset();
     }
 }

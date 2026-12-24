@@ -39,6 +39,14 @@ public partial class SceneLoader
     /// </summary>
     IEnumerator ResnapActorsAfterTile()
     {
+        if (!_mapTilePrefabLoadState.AllowActorResnap)
+        {
+            FineageLog.Error(
+                FineageLogCategory.World,
+                "[TileLoad] ResnapActorsAfterTile blocked: map tile instantiate did not complete.");
+            yield break;
+        }
+
         yield return null;
         yield return new WaitForFixedUpdate();
         World world = GameWorld;

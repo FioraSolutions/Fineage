@@ -12,28 +12,24 @@ public partial class CharacterSelector
         _lobbyCharacters = characters == null
             ? new List<LobbyCharacter>()
             : new List<LobbyCharacter>(characters);
-        ClearLobbyVisuals();
-        EnsureCharacterContainer();
-
-        _pawnData = LogonGrps;
         _selectedCharacterSlot = -1;
         _selectedLobbyIndex = -1;
-        if (_pawnData == null || _pawnData.Count < 8)
+
+        if (_lobbyRosterBuildCoroutine != null)
         {
-            Debug.LogError("[Lobby] character slot layout is missing.");
-            return;
+            StopCoroutine(_lobbyRosterBuildCoroutine);
+            _lobbyRosterBuildCoroutine = null;
         }
 
-        for (int i = 0; i < _lobbyCharacters.Count && i < 7; i++)
-            SpawnLobbyCharacterSlot(i);
-
-        int index = LobbyCharacterMap.PreferredIndex(_lobbyCharacters, preselectId);
-        if (index >= 0)
-            SelectLobbyCharacter(index);
+        int buildGeneration = _lobbyRosterBuild.BeginNext();
+        int rosterCount = Mathf.Min(_lobbyCharacters.Count, LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots);
+        PrepareLobbyRosterSlotList(rosterCount);
+        _lobbyRosterBuildCoroutine = StartCoroutine(RunLobbyRosterBuildCoroutine(buildGeneration, preselectId));
     }
 
     public void ClearLobbyVisuals()
     {
+        CancelLobbyRosterBuild();
         if (_characterGameObjects != null)
         {
             for (int i = 0; i < _characterGameObjects.Count; i++)
@@ -52,11 +48,14 @@ public partial class CharacterSelector
         // Roster refresh stays in lobby: keep _charSelectCamera (SwitchCamera("CharSelect") already ran and
         // won't run again, so nulling it here made Update() bail and clicks did nothing).
         ResetLobbyRefs();
+        _lobbySlotFingerprints.Clear();
     }
 
     public void ForgetLobbyVisuals()
     {
+        CancelLobbyRosterBuild();
         ResetLobbyRefs();
+        _lobbySlotFingerprints.Clear();
         _charSelectCamera = null;
     }
 
@@ -66,6 +65,7 @@ public partial class CharacterSelector
         _characterGameObjects = new List<GameObject>();
         _selectedCharacterSlot = -1;
         _selectedLobbyIndex = -1;
+        _lobbyCharacters = null;
     }
 
     void EnsureCharacterContainer()
