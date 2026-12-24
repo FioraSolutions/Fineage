@@ -25,13 +25,31 @@ public partial class InventoryTab : L2Tab
         base.Initialize(chatWindowEle, tabContainer, tabHeader, initEmpty, isSwitchTab);
 
         _selectedSlot = -1;
-        // Merchant/dealer panels use a flat VisualElement host (no InventoryTab.uxml ScrollView).
-        ScrollView scroll = tabContainer != null ? tabContainer.Q<ScrollView>("ScrollView") : null;
+        if (tabContainer == null)
+        {
+            Debug.LogError("[InventoryTab] Initialize called with null tabContainer.");
+            return;
+        }
+
+        ScrollView scroll = tabContainer.Q<ScrollView>("ScrollView");
         if (scroll != null)
+        {
             L2InterludeScrollView.ApplyRightColumn(scroll);
-        _contentContainer = tabContainer != null ? tabContainer.Q<VisualElement>("Content") : null;
-        if (_contentContainer == null)
+            _contentContainer = tabContainer.Q<VisualElement>("Content");
+            if (_contentContainer == null)
+            {
+                Debug.LogWarning(
+                    "[InventoryTab] ScrollView without Content child under '" + tabContainer.name
+                    + "'; slot host is ScrollView.contentContainer (check InventoryTab.uxml).");
+                _contentContainer = scroll.contentContainer;
+            }
+        }
+        else
+        {
+            // Merchant/dealer: flat GroupBox host; CreateEmptyInventory(initEmpty:false) never Clears here.
             _contentContainer = tabContainer;
+        }
+
         CreateEmptyInventory(initEmpty);
     }
 

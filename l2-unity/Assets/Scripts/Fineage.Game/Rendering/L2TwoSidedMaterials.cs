@@ -382,7 +382,7 @@ public static class L2TwoSidedMaterials
         "Shader Graphs/L2Grass",
     };
 
-    /// <summary>Invisible collision shells: two-sided is baked in the shader graph and needs no <c>_Cull</c>.</summary>
+    /// <summary>Invisible collision shells (<c>ColorMask 0</c>); no <c>_Cull</c> — UE2 TwoSided is irrelevant to visible rendering.</summary>
     static readonly HashSet<string> CollisionOnlyShaders = new HashSet<string>(StringComparer.Ordinal)
     {
         "L2/World/CollisionOnly",

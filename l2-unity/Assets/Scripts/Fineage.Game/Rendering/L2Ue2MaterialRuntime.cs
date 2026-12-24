@@ -27,7 +27,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
     readonly Dictionary<string, L2Ue2MaterialChain.Eval> _evalByName =
         new Dictionary<string, L2Ue2MaterialChain.Eval>(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> _logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    Dictionary<string, string> _props;
+    readonly HashSet<string> _chainMiss = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     string _resolvingMaterial;
     Driven[] _driven = Array.Empty<Driven>();
 
@@ -76,7 +76,6 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
 
     public void Rebuild()
     {
-        EnsureProps();
         EnsureIndex();
         var driven = new List<Driven>();
         var seen = new HashSet<int>();
@@ -94,23 +93,15 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 string shaderName = source.shader != null ? source.shader.name : null;
                 if (!L2Ue2MaterialChain.CanUpgradeShader(shaderName))
                     continue;
-                string propsPackage;
-                IReadOnlyDictionary<string, string> chainProps;
-                try
+                if (!TryGetPackageChain(source, name, out string propsPackage,
+                        out IReadOnlyDictionary<string, string> chainProps))
                 {
-                    propsPackage = L2Ue2MaterialApply.RequirePropsPackage(source, name);
-                    chainProps = L2TwoSidedMaterials.RequirePackageChainProps(propsPackage, name);
-                }
-                catch (Exception e) when (e is InvalidOperationException || e is InvalidDataException)
-                {
-                    if (L2TwoSidedMaterials.TryResolve(name, out bool sided))
+                    if (L2TwoSidedMaterials.TryResolve(source, out bool sided))
                         L2TwoSidedMaterials.Apply(source, sided, name);
-                    else if (_logged.Add("props:" + name))
-                        Debug.LogError("[Ue2Material] material " + name + " " + e.Message);
                     continue;
                 }
 
-                string evalKey = propsPackage + "\0" + name;
+                string evalKey = EvalCacheKey(propsPackage, name);
                 if (!_evalByName.TryGetValue(evalKey, out L2Ue2MaterialChain.Eval eval))
                 {
                     eval = L2Ue2MaterialChain.Evaluate(propsPackage, name, chainProps);
@@ -131,8 +122,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                         // Always re-apply: a prior Rebuild may have instanced
                         // before props/AlphaTest were available, leaving opaque quads.
                         _resolvingMaterial = name;
-                        L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture,
-                            L2Ue2MaterialApply.RequirePropsPackage(cutout, name));
+                        L2Ue2MaterialApply.Apply(cutout, eval, Time.time, ResolveTexture, propsPackage);
                         shared[m] = cutout;
                         changed = true;
                     }
@@ -155,8 +145,7 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
                 if (fresh)
                 {
                     _resolvingMaterial = name;
-                    L2Ue2MaterialApply.Apply(inst, eval, Time.time, ResolveTexture,
-                        L2Ue2MaterialApply.RequirePropsPackage(inst, name));
+                    L2Ue2MaterialApply.Apply(inst, eval, Time.time, ResolveTexture, propsPackage);
                 }
                 shared[m] = inst;
                 changed = true;
@@ -169,14 +158,31 @@ public sealed class L2Ue2MaterialRuntime : MonoBehaviour
         _driven = driven.ToArray();
     }
 
-    void EnsureProps()
+    static string EvalCacheKey(string propsPackage, string materialName) =>
+        propsPackage + "\0" + materialName;
+
+    static string ChainMissKey(string propsPackage, string materialName) =>
+        propsPackage + ":" + materialName;
+
+    bool TryGetPackageChain(
+        Material source,
+        string materialName,
+        out string propsPackage,
+        out IReadOnlyDictionary<string, string> chainProps)
     {
-        if (_props != null)
-            return;
-        L2TwoSidedMaterials.EnsureLoaded();
-        _props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, string> pair in L2TwoSidedMaterials.Props)
-            _props.Add(pair.Key, pair.Value);
+        propsPackage = null;
+        chainProps = null;
+        if (source == null || string.IsNullOrEmpty(materialName))
+            return false;
+        if (!L2TwoSidedMaterials.TryGetPropsIndexPackage(source, materialName, out propsPackage))
+            return false;
+        string missKey = ChainMissKey(propsPackage, materialName);
+        if (_chainMiss.Contains(missKey))
+            return false;
+        if (L2TwoSidedMaterials.TryGetPackageChainProps(propsPackage, materialName, out chainProps))
+            return true;
+        _chainMiss.Add(missKey);
+        return false;
     }
 
     void EnsureIndex()
