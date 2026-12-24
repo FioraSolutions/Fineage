@@ -56,10 +56,10 @@ public sealed partial class CastClipPlayable
         return _blendDuration > 0f && _blendTo1 > 0.5f;
     }
 
-    void BeginCastOverlayEntry(int skillId, string sequenceName)
+    void BeginCastOverlayEntry(int skillId, string sequenceName, bool continuousHandoff)
     {
         float entryBlend = SkillRunBlend.ResolveCastClipEntrySeconds(skillId, sequenceName);
-        if (ShouldUseContinuousOverlayHandoff())
+        if (continuousHandoff)
             BeginMixerBlend(0f, 1f, 0f);
         else
         {

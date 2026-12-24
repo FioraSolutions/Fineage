@@ -28,6 +28,7 @@ public partial class AnimationManager
             // cast channel is the run's and is released by the run's own exit. The phase that was
             // awaited for this pawn is superseded by this newer cast: drop it from the map first, then
             // end it as Preempted, so no completed await stays registered.
+            ReleaseCastOverlayWhenLeavingCastGraph(run.Entity.ObjectId);
             _tracks.SkipPhase(run, planned.Index);
             if (phase.Status != CombatPhaseStatus.RetailEmptySlot)
                 ReportUnplayablePhase(phase);

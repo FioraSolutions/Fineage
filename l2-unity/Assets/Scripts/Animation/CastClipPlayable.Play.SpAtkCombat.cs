@@ -29,6 +29,7 @@ public sealed partial class CastClipPlayable
             return false;
         }
 
+        bool continuousHandoff = ShouldUseContinuousOverlayHandoff();
         PreemptActivePlaybackIfNeeded();
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlaySpAtkCombat phase=" + phaseStateName);
@@ -56,7 +57,7 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetSpeed(ClampPlayableSpeed(_speed));
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
         int skillId = _castData.SkillId;
-        BeginCastOverlayEntry(skillId, phaseStateName);
+        BeginCastOverlayEntry(skillId, phaseStateName, continuousHandoff);
         _active = true;
 
         if (Animations != null)

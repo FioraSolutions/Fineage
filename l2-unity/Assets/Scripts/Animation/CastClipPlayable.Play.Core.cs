@@ -29,6 +29,7 @@ public sealed partial class CastClipPlayable
             return false;
         }
 
+        bool continuousHandoff = ShouldUseContinuousOverlayHandoff();
         PreemptActivePlaybackIfNeeded();
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;
         _castData = EntityActionSkill.RequireCastData(_objectId, "CastClip.TryPlay phase=" + phaseTriggerName);
@@ -67,7 +68,7 @@ public sealed partial class CastClipPlayable
         _clipPlayable.SetSpeed(ClampPlayableSpeed(_speed));
         _graph.Connect(_clipPlayable, 0, _mixer, 1);
         int skillId = _castData.SkillId;
-        BeginCastOverlayEntry(skillId, overrideAnimName);
+        BeginCastOverlayEntry(skillId, overrideAnimName, continuousHandoff);
         _active = true;
         float sinceCast = Time.time - _castData.StartTime;
         float wallPlay = _speed > 0.0001f ? _clipLength / _speed : 0f;

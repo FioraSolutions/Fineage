@@ -29,8 +29,11 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     const BindingFlags StaticNonPublic = BindingFlags.NonPublic | BindingFlags.Static;
     static readonly FieldInfo ControllerGameWorldField =
         typeof(ControllerPacketServices).GetField("_gameWorld", StaticNonPublic);
+    static readonly FieldInfo WorldEntitiesField =
+        typeof(World).GetField("_entities", StaticNonPublic);
 
     SteppedClock _clock;
+    WorldEntityRegistry<Entity> _castEntityRegistry;
     IAnimationManager _previousAnimations;
     PlayerEntity _previousPlayer;
     World _previousGameWorld;
@@ -80,6 +83,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
             UnityEngine.Object.DestroyImmediate(_editModeWorldGo);
         _editModeWorldGo = null;
         _editModeWorld = null;
+        _castEntityRegistry = null;
         RestoreControllerGameWorld(_previousGameWorld);
         if (_playerGo != null)
             UnityEngine.Object.DestroyImmediate(_playerGo);
@@ -113,12 +117,15 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     {
         if (_editModeWorld == null)
         {
+            _castEntityRegistry = new WorldEntityRegistry<Entity>();
             _editModeWorldGo = new GameObject("Cast2739EditModeWorld");
             _editModeWorld = _editModeWorldGo.AddComponent<World>();
+            Assert.IsNotNull(WorldEntitiesField, "World._entities for EditMode cast lookup");
+            WorldEntitiesField.SetValue(_editModeWorld, _castEntityRegistry);
+            ControllerPacketServices.Bind(gameWorld: _editModeWorld);
         }
 
-        ControllerPacketServices.Bind(gameWorld: _editModeWorld);
-        _editModeWorld.RegisterUser(entity);
+        _castEntityRegistry.TryRegisterUser(entity.Identity.Id, entity);
     }
 
     /// <summary>
@@ -529,15 +536,16 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         DomainPacketServices.Bind(_playerGo != null ? _playerGo.GetComponent<PlayerEntity>() : _previousPlayer);
     }
 
-    static SkillBodyProfile FighterDualBody(int objectId) =>
-        new SkillBodyProfile(
-            new EntityHandle(objectId, 1), "MFighter", "dual", _ => true, _ => null,
+    static SkillBodyProfile FighterOneHandBody(SkillPlanRealTiming fixture, int objectId)
+    {
+        IAnimationManager manager = fixture.Manager;
+        string race = manager.GetRegisteredController(objectId).GetAnimatorName();
+        return new SkillBodyProfile(
+            new EntityHandle(objectId, 1), race, "1HS",
+            s => manager.GetRegisteredController(objectId).GetAnimator().HasState(0, Animator.StringToHash(s)),
+            s => SkillAnimationDatabase.GetSpAtkCombatClip(s, race),
             new SkillAnimationMissLog(new UnityConsoleMissSink()));
-
-    static SkillBodyProfile FighterOneHandBody(int objectId) =>
-        new SkillBodyProfile(
-            new EntityHandle(objectId, 1), "MFighter", "1HS", _ => true, _ => null,
-            new SkillAnimationMissLog(new UnityConsoleMissSink()));
+    }
 
     /// <summary>CastMid hands off to SpAtk07 on the same cast graph; run ends with overlay cleared.</summary>
     [UnityTest]
@@ -554,7 +562,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 
         MagicSkillUseDto use = fighterFixture.Use(5, HitMs, CastTimeMs, 0, 1);
         SkillExecutionPlan plan = fighterFixture.Build(
-            use, SkillPlanKind.Physical, new[] { "CastMid", "SpAtk07" }, () => FighterDualBody(fighterId));
+            use, SkillPlanKind.Physical, new[] { "CastMid", "SpAtk07" }, () => fighterFixture.Manager.BodyProfileOf(fighterId));
         Assert.AreEqual(2, plan.Phases.Count);
         fighterFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(fighterId, 1));
@@ -595,7 +603,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
         EnsureMotionPipelineRig(body);
         MagicSkillUseDto use = fighterFixture.Use(5, HitMs, CastTimeMs, 0, 1);
         SkillExecutionPlan plan = fighterFixture.Build(
-            use, SkillPlanKind.Physical, new[] { "CastMid", "SpAtk08" }, () => FighterOneHandBody(fighterId));
+            use, SkillPlanKind.Physical, new[] { "CastMid", "SpAtk08" }, () => FighterOneHandBody(fighterFixture, fighterId));
         Assert.AreEqual(2, plan.Phases.Count);
         Assert.IsTrue(plan.Phases[1].Combat?.IsUnplayable == true, "SpAtk08_1HS is unplayable on MFighter");
         fighterFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
@@ -635,7 +643,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 
         MagicSkillUseDto use = fighterFixture.Use(5, HitMs, CastTimeMs, 0, 1);
         SkillExecutionPlan plan = fighterFixture.Build(
-            use, SkillPlanKind.Physical, new[] { "SpAtk07" }, () => FighterDualBody(fighterId));
+            use, SkillPlanKind.Physical, new[] { "SpAtk07" }, () => fighterFixture.Manager.BodyProfileOf(fighterId));
         fighterFixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
         AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(fighterId, 1));
         Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), fighterId, fighterFixture.Manager, (_, __) => { });

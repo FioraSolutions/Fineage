@@ -103,11 +103,9 @@ public sealed partial class CastClipPlayable
 
         animations?.NotifyMagicPhaseFinished(completedToken, finishedName);
 
-        // Nothing synchronously replaced this mid-chain clip: release it cleanly.
-        if (!finalPhase && _active && _finished && _phaseToken.SamePlayback(completedToken))
-        {
-            Stop(ResolveStanceExitBlendOut(skillId, crossfadeBaseLayer: false), CastClipExitReason.Completed);
-        }
+        // Mid-chain cast phases that chain another cast-graph take hand off through TryPlay*
+        // (continuous overlay). A follow-up that leaves the cast graph releases the overlay in
+        // AnimationManager.AsyncPlayCombatPhase (unplayable skip / animator combat), not here (#2739).
     }
 
     private void DispatchEvents(float clipTime)
