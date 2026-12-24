@@ -220,13 +220,13 @@ public sealed class StartupStructuralPerfEditModeTests
         {
             if (LobbyPreloadResourceLoadsStarted(models) > 0)
                 break;
+            yield return null;
         }
 
         Assert.Greater(LobbyPreloadResourceLoadsStarted(models), 0, "bounded load phase never started");
         session.Cancel();
         while (preload.MoveNext())
-        {
-        }
+            yield return null;
 
         Assert.Less(LobbyPreloadResourceLoadsStarted(models), 32,
             "cancellation should stop scheduling every missing weapon load");

@@ -29,7 +29,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         InjectWorldField("_entities", _entities);
         MarkNpcSpawnPending(_world, ObjectId);
 
-        _actions = new EntityActionMachine();
+        _actions = new EntityActionMachine(null, null, null, null, null);
         EntityActionPacketServices.Bind(actions: _actions);
         var monsterApply = new MonsterWorldApply(_actions);
         _apply = new WorldPacketApply(null, null, null, null, monsterApply, null, manager, null, null);
@@ -74,7 +74,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     [Test]
     public void Die_while_spawn_pending_is_replayed_on_CompleteAsyncNpcSpawn()
     {
-        var dto = new DieDto { ObjectId = ObjectId };
+        DieDto dto = DieDto.FromZoneWire(ObjectId);
 
         _apply.Die(dto);
         Assert.AreEqual(1, GetPendingPacketCount(ObjectId));
