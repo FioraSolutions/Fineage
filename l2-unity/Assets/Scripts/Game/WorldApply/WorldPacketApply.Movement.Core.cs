@@ -12,7 +12,7 @@ public sealed partial class WorldPacketApply
 
         if (entity == null)
         {
-            if (DeferUntilNpcSpawned(objId, a => a.MoveTo(objId, destination, current, dto)))
+            if (DeferUntilNpcSpawned(objId, () => MoveTo(objId, destination, current, dto)))
                 return;
             return;
         }
@@ -33,7 +33,7 @@ public sealed partial class WorldPacketApply
         Entity entity = GetEntity(objId);
         if (entity == null)
         {
-            if (DeferUntilNpcSpawned(objId, a => a.ApplyPositionCorrection(objId, position, heading)))
+            if (DeferUntilNpcSpawned(objId, () => ApplyPositionCorrection(objId, position, heading)))
                 return;
             return;
         }

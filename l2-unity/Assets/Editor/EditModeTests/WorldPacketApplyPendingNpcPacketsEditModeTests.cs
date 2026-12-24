@@ -144,7 +144,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         FieldInfo field = typeof(WorldPacketApply).GetField(
             "_pendingNpcPackets",
             BindingFlags.Instance | BindingFlags.NonPublic);
-        var dict = (Dictionary<int, List<System.Action<WorldPacketApply>>>)field.GetValue(_apply);
-        return dict.TryGetValue(objectId, out List<System.Action<WorldPacketApply>> list) ? list.Count : 0;
+        var dict = (Dictionary<int, List<System.Action>>)field.GetValue(_apply);
+        return dict.TryGetValue(objectId, out List<System.Action> list) ? list.Count : 0;
     }
 }

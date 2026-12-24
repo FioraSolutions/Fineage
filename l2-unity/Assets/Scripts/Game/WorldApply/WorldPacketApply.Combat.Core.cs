@@ -29,7 +29,7 @@ public sealed partial class WorldPacketApply
         // ReplayAttackTrace.Write("DIE_PACKET", entity, null, "objectId=" + dto.ObjectId);
         if (entity == null)
         {
-            if (DeferUntilNpcSpawned(dto.ObjectId, a => a.Die(dto)))
+            if (DeferUntilNpcSpawned(dto.ObjectId, () => Die(dto)))
                 return;
             return;
         }
@@ -65,7 +65,7 @@ public sealed partial class WorldPacketApply
 
         if (entity == null)
         {
-            if (DeferUntilNpcSpawned(dto.ObjectId, a => a.Revive(dto)))
+            if (DeferUntilNpcSpawned(dto.ObjectId, () => Revive(dto)))
                 return;
             return;
         }

@@ -3,10 +3,9 @@ using System.Collections.Generic;
 
 public sealed partial class WorldPacketApply
 {
-    readonly Dictionary<int, List<Action<WorldPacketApply>>> _pendingNpcPackets =
-        new Dictionary<int, List<Action<WorldPacketApply>>>();
+    readonly Dictionary<int, List<Action>> _pendingNpcPackets = new Dictionary<int, List<Action>>();
 
-    bool DeferUntilNpcSpawned(int objectId, Action<WorldPacketApply> replay)
+    bool DeferUntilNpcSpawned(int objectId, Action replay)
     {
         if (GameWorld == null || replay == null)
             return false;
@@ -14,19 +13,23 @@ public sealed partial class WorldPacketApply
         if (GameWorld.GetEntityNoLockSync(objectId) != null || !GameWorld.IsNpcSpawnPending(objectId))
             return false;
 
-        if (!_pendingNpcPackets.TryGetValue(objectId, out List<Action<WorldPacketApply>> list))
-            _pendingNpcPackets[objectId] = list = new List<Action<WorldPacketApply>>();
+        if (!_pendingNpcPackets.TryGetValue(objectId, out List<Action> list))
+            _pendingNpcPackets[objectId] = list = new List<Action>();
         list.Add(replay);
         return true;
     }
 
+    /// <summary>Networking paths that cannot reference this assembly's defer helpers use this entry.</summary>
+    public bool TryDeferNpcStateUntilSpawned(int objectId, Action replay) =>
+        DeferUntilNpcSpawned(objectId, replay);
+
     void ReplayPendingNpcPackets(int objectId)
     {
-        if (!_pendingNpcPackets.Remove(objectId, out List<Action<WorldPacketApply>> list))
+        if (!_pendingNpcPackets.Remove(objectId, out List<Action> list))
             return;
 
-        foreach (Action<WorldPacketApply> replay in list)
-            replay(this);
+        foreach (Action replay in list)
+            replay();
     }
 
     public void ClearPendingNpcPackets(int objectId)
@@ -50,7 +53,7 @@ public sealed partial class WorldPacketApply
         var copy = new List<StatusUpdate.Attribute>(attributes);
         return DeferUntilNpcSpawned(
             objectId,
-            a => a.ApplyNpcStatusUpdateNow(objectId, copy, hpIsSkillCost));
+            () => ApplyNpcStatusUpdateNow(objectId, copy, hpIsSkillCost));
     }
 
     void ApplyNpcStatusUpdateNow(
@@ -60,22 +63,5 @@ public sealed partial class WorldPacketApply
     {
         if (GameWorld != null)
             GameWorld.StatusUpdate(objectId, attributes, hpIsSkillCost);
-    }
-
-    public void ApplyChangeMoveType(ChangeMoveTypeNetMsg msg)
-    {
-        if (msg == null)
-            return;
-
-        int objectId = (int)msg.EntityValue;
-        Entity entity = GetEntity(objectId);
-        if (entity == null)
-        {
-            if (DeferUntilNpcSpawned(objectId, a => a.ApplyChangeMoveType(msg)))
-                return;
-            return;
-        }
-
-        MovementGaitApply.Apply(entity, msg.Running, msg.RunSpeed, msg.WalkSpeed);
     }
 }

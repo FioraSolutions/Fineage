@@ -63,17 +63,17 @@ public static partial class NetShortCutReceiver
         if (msg == null)
             return;
 
-        WorldPacketApply worldApply = WorldApplyPacketServices.WorldApply;
-        if (worldApply != null)
+        int objectId = (int)msg.EntityValue;
+        World world = WorldApplyPacketServices.GameWorld ?? ControllerPacketServices.GameWorld;
+        Entity entity = world != null ? world.GetEntityNoLockSync(objectId) : null;
+        if (entity == null)
         {
-            worldApply.ApplyChangeMoveType(msg);
+            WorldPacketApply worldApply = WorldApplyPacketServices.WorldApply;
+            if (worldApply != null
+                && worldApply.TryDeferNpcStateUntilSpawned(objectId, () => ApplyChangeMoveType(msg)))
+                return;
             return;
         }
-
-        World world = WorldApplyPacketServices.GameWorld ?? ControllerPacketServices.GameWorld;
-        Entity entity = world != null ? world.GetEntityNoLockSync((int)msg.EntityValue) : null;
-        if (entity == null)
-            return;
 
         MovementGaitApply.Apply(entity, msg.Running, msg.RunSpeed, msg.WalkSpeed);
     }

@@ -12,7 +12,7 @@ public sealed partial class WorldPacketApply
         Entity entity = GetEntity(dto.ObjId);
         if (entity == null)
         {
-            if (DeferUntilNpcSpawned(dto.ObjId, a => a.StopMove(dto)))
+            if (DeferUntilNpcSpawned(dto.ObjId, () => StopMove(dto)))
                 return;
             return;
         }
