@@ -11,7 +11,9 @@ public partial class CharacterSelector
         SpawnLobbyCharacterSlotAt(index);
     }
 
-    void SpawnLobbyCharacterSlotAt(int index)
+    void SpawnLobbyCharacterSlotAt(int index) => SpawnLobbyCharacterSlotAt(index, null);
+
+    void SpawnLobbyCharacterSlotAt(int index, LobbyRosterBatchRevealCoordinator batchReveal)
     {
         if (_lobbyCharacters == null || index < 0 || index >= _lobbyCharacters.Count)
             return;
@@ -38,20 +40,53 @@ public partial class CharacterSelector
         }
 
         var rosterTiming = new LobbyRosterSlotTiming();
-        GameObject pawnObject = creator.CreatePawnInterlude(
-            info.CharacterRaceAnimation, info.Appreance, rosterTiming);
-        _characterGameObjects[index] = pawnObject;
-        _lobbySlotFingerprints[index] = LobbyRosterAppearanceFingerprint.Compute(character);
-        if (pawnObject == null)
-            return;
+        GameObject pawnObject = null;
+        try
+        {
+            pawnObject = creator.CreatePawnInterlude(
+                info.CharacterRaceAnimation,
+                info.Appreance,
+                rosterTiming);
+            if (pawnObject == null)
+            {
+                batchReveal?.MarkSlotFailed(index, new InvalidOperationException("CreatePawnInterlude returned null"));
+                return;
+            }
 
-        SelectableCharacterEntity entity = pawnObject.GetComponent<SelectableCharacterEntity>();
-        entity.CharacterInfoInterlude = info;
-        UserGear gear = pawnObject.GetComponent<UserGear>();
-        if (gear != null)
-            entity.WeaponAnim = LineageWarriorBodyWeapon.Token(info.CharacterRaceAnimation.ToString(), gear, gear.WeaponAnim);
-        creator.PlacePawn(pawnObject, _pawnData[index], character.Name, _container, rosterTiming);
-        rosterTiming.Log(index, info.CharacterRaceAnimation);
+            LobbyRosterHiddenPawnMarker hiddenMarker = batchReveal != null
+                ? LobbyRosterHiddenPawnMarker.Attach(pawnObject, interactionEnabled: false)
+                : null;
+
+            _characterGameObjects[index] = pawnObject;
+            _lobbySlotFingerprints[index] = LobbyRosterAppearanceFingerprint.Compute(character);
+
+            SelectableCharacterEntity entity = pawnObject.GetComponent<SelectableCharacterEntity>();
+            entity.CharacterInfoInterlude = info;
+            UserGear gear = pawnObject.GetComponent<UserGear>();
+            if (gear != null)
+                entity.WeaponAnim = LineageWarriorBodyWeapon.Token(
+                    info.CharacterRaceAnimation.ToString(),
+                    gear,
+                    gear.WeaponAnim);
+            creator.PlacePawn(
+                pawnObject,
+                _pawnData[index],
+                character.Name,
+                _container,
+                rosterTiming,
+                hiddenMarker);
+            rosterTiming.Log(index, info.CharacterRaceAnimation);
+            batchReveal?.MarkSlotFinished(index, hiddenMarker);
+        }
+        catch (Exception ex)
+        {
+            if (pawnObject != null)
+                Destroy(pawnObject);
+            Debug.LogException(ex);
+            batchReveal?.MarkSlotFailed(index, ex);
+            _characterGameObjects[index] = null;
+            _lobbySlotFingerprints[index] = 0;
+        }
     }
 
     public void SelectLobbyCharacter(int index)
