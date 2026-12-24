@@ -38,6 +38,9 @@ public static class AnimNotifySequenceResolver
         if (error != null)
             return false;
 
+        if (TryResolveNotifylessOfficialSequence(owner, animationHint, sequenceFromTake, out animation, out sequence))
+            return true;
+
         string best = null;
         int bestScore = -1;
         int ties = 0;
@@ -140,6 +143,35 @@ public static class AnimNotifySequenceResolver
         if (ao <= 0)
             return null;
         return clipName.Substring(0, ao);
+    }
+
+    static bool TryResolveNotifylessOfficialSequence(
+        string owner,
+        string animationHint,
+        string sequenceFromTake,
+        out string animation,
+        out string sequence)
+    {
+        animation = null;
+        sequence = null;
+        if (string.IsNullOrEmpty(sequenceFromTake))
+            return false;
+
+        string meshAnim = owner;
+        if (string.IsNullOrEmpty(meshAnim)
+            && TryCanonicalAnimationOrAlias(animationHint, out string hinted))
+            meshAnim = hinted;
+
+        if (string.IsNullOrEmpty(meshAnim))
+            return false;
+
+        if (!InterludeAnimResourceTakeTable.TryResolveOfficialAnimTweenSequence(
+            meshAnim, sequenceFromTake, out string officialSequence))
+            return false;
+
+        animation = meshAnim;
+        sequence = officialSequence;
+        return true;
     }
 
     static bool TryTakeExact(

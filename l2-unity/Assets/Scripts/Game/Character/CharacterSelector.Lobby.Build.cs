@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 public partial class CharacterSelector
 {
@@ -41,17 +43,22 @@ public partial class CharacterSelector
                 preferredIndex);
 
             ModelTable models = TablePacketServices.Models;
+            long preloadMs = 0;
             if (models != null)
             {
                 LobbyRosterAssetPlan assetPlan = LobbyRosterEquipmentCollector.Collect(_lobbyCharacters);
+                Stopwatch preloadWatch = Stopwatch.StartNew();
                 yield return models.PreloadLobbyRosterAssetsAsync(
                     assetPlan,
                     _lobbyRosterBuild.Token,
                     () => _lobbyRosterBuild.IsCurrent(buildGeneration));
+                preloadMs = preloadWatch.ElapsedMilliseconds;
                 if (!_lobbyRosterBuild.IsCurrent(buildGeneration))
                     yield break;
             }
 
+            Stopwatch rosterSlotsWatch = Stopwatch.StartNew();
+            int slotsBuilt = 0;
             for (int i = 0; i < _lobbyBuildOrderScratch.Count; i++)
             {
                 if (i > 0)
@@ -62,9 +69,16 @@ public partial class CharacterSelector
 
                 int slotIndex = _lobbyBuildOrderScratch[i];
                 SpawnLobbyCharacterSlotAt(slotIndex);
+                slotsBuilt++;
                 if (slotIndex == preferredIndex)
                     TrySelectPreferredLobbyPawn(preferredIndex);
             }
+
+            Debug.Log(
+                "[LobbyRosterTiming] summary slots=" + slotsBuilt
+                + " preloadMs=" + preloadMs
+                + " spawnTotalMs=" + rosterSlotsWatch.ElapsedMilliseconds
+                + " rosterCount=" + (_lobbyCharacters != null ? _lobbyCharacters.Count : 0));
 
             if (_selectedLobbyIndex < 0 && preferredIndex >= 0)
                 SelectLobbyCharacter(preferredIndex);

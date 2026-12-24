@@ -60,6 +60,53 @@ public static class InterludeAnimResourceTakeTable
         return ByMeshSequence.TryGetValue(meshAnim + "\0" + animTweenSequence, out resourcesTake);
     }
 
+    /// <summary>
+    /// True when <paramref name="meshAnim"/> owns an official AnimTween sequence matching
+    /// <paramref name="clipSequenceHint"/> (AnimTween id or shipped Resources take suffix), case-insensitive.
+    /// </summary>
+    public static bool TryResolveOfficialAnimTweenSequence(
+        string meshAnim,
+        string clipSequenceHint,
+        out string canonicalAnimTween)
+    {
+        canonicalAnimTween = null;
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(meshAnim) || string.IsNullOrEmpty(clipSequenceHint))
+            return false;
+
+        if (TryGetResourcesTakeName(meshAnim, clipSequenceHint, out _))
+        {
+            canonicalAnimTween = CanonicalAnimTweenKey(meshAnim, clipSequenceHint);
+            return canonicalAnimTween != null;
+        }
+
+        string prefix = meshAnim + "\0";
+        foreach (KeyValuePair<string, string> kv in ByMeshSequence)
+        {
+            if (kv.Key.Length <= prefix.Length
+                || !kv.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!string.Equals(kv.Value, clipSequenceHint, StringComparison.OrdinalIgnoreCase))
+                continue;
+            canonicalAnimTween = kv.Key.Substring(prefix.Length);
+            return true;
+        }
+
+        return false;
+    }
+
+    static string CanonicalAnimTweenKey(string meshAnim, string animTweenSequence)
+    {
+        string needle = meshAnim + "\0" + animTweenSequence;
+        foreach (string key in ByMeshSequence.Keys)
+        {
+            if (string.Equals(key, needle, StringComparison.OrdinalIgnoreCase))
+                return key.Substring(meshAnim.Length + 1);
+        }
+
+        return null;
+    }
+
     public static string ResourcesTakeName(string meshAnim, string animTweenSequence)
     {
         EnsureLoaded();
