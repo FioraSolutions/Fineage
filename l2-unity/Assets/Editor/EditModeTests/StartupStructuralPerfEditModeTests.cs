@@ -34,9 +34,12 @@ public sealed class StartupStructuralPerfEditModeTests
     [Test]
     public void LobbyRoster_collector_includes_default_naked_armor_and_weapons()
     {
+        var armorGrps = new ArmorgrpTable();
+        armorGrps.Initialize();
+        var weaponGrps = new WeapongrpTable();
+        weaponGrps.Initialize();
         var items = new ItemTable();
         items.Initialize();
-        TablePacketServices.Bind(items: items);
 
         var roster = new List<LobbyCharacter>
         {
@@ -234,8 +237,7 @@ public sealed class StartupStructuralPerfEditModeTests
     [Test]
     public void EnsureArmorEntry_loads_materials_for_two_armors_sharing_a_model()
     {
-        ArmorgrpTable previousArmorGrps = TablePacketServices.ArmorGrps;
-        ItemNameTable previousItemNames = TablePacketServices.ItemNames;
+        ReadTableBindings(out _, out ArmorgrpTable previousArmorGrps, out ItemNameTable previousItemNames);
         var armorgrpTable = new ArmorgrpTable();
         armorgrpTable.Initialize();
         var itemNames = new ItemNameTable();
@@ -387,6 +389,18 @@ public sealed class StartupStructuralPerfEditModeTests
 
     static int ReadModelTableCounter(ModelTable models, string fieldName) =>
         (int)typeof(ModelTable).GetField(fieldName, Hidden).GetValue(models);
+
+    static void ReadTableBindings(
+        out ItemTable items,
+        out ArmorgrpTable armorGrps,
+        out ItemNameTable itemNames)
+    {
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+        Type services = typeof(TablePacketServices);
+        items = (ItemTable)services.GetField("_items", flags).GetValue(null);
+        armorGrps = (ArmorgrpTable)services.GetField("_armorGrps", flags).GetValue(null);
+        itemNames = (ItemNameTable)services.GetField("_itemNames", flags).GetValue(null);
+    }
 
     static IconManager.IconOnDemandResult ResolveIconOnDemand(IconManager icons, int id, out Texture2D icon)
     {

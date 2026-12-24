@@ -28,7 +28,10 @@ public static partial class TablePacketServices
         KeyImageTable keyImages = null)
     {
         if (items != null)
+        {
             _items = items;
+            _itemsEditModeOverride = false;
+        }
         if (itemNames != null)
             _itemNames = itemNames;
         if (armorGrps != null)
