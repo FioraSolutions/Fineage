@@ -104,17 +104,6 @@ public static class L2StaticMeshColliderBake
     /// Collider mesh for <paramref name="renderMesh"/> and its renderer materials.
     /// </summary>
     public static L2StaticMeshColliderMeshResult ResolveColliderMesh(Mesh renderMesh, Material[] materials, string ownerId)
-        => ResolveColliderMesh(renderMesh, materials, ownerId, blockZeroExtentTraces: false);
-
-    /// <param name="blockZeroExtentTraces">
-    /// When true and every submesh is non-solid foliage, retail still keeps a <see cref="MeshCollider"/>
-    /// on the full render mesh for actors that block zero-extent traces (e.g. lobby flame cards).
-    /// </param>
-    public static L2StaticMeshColliderMeshResult ResolveColliderMesh(
-        Mesh renderMesh,
-        Material[] materials,
-        string ownerId,
-        bool blockZeroExtentTraces)
     {
         if (renderMesh == null)
             throw new ArgumentNullException(nameof(renderMesh));
@@ -172,11 +161,7 @@ public static class L2StaticMeshColliderBake
         }
 
         if (!anySolid)
-        {
-            if (blockZeroExtentTraces)
-                return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FullRenderMesh, renderMesh);
             return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FoliageOnly, null);
-        }
         if (!anyFoliage)
             return new L2StaticMeshColliderMeshResult(ColliderMeshKind.FullRenderMesh, renderMesh);
 

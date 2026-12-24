@@ -17,12 +17,21 @@ public sealed class L2TileBakeStructuralSnapshot
         public int count;
     }
 
+    [Serializable]
+    public struct MeshColliderCount
+    {
+        public string meshKey;
+        public int count;
+    }
+
     public string tileId;
     public int meshFilterCount;
     public int meshColliderCount;
     public int missingScriptComponents;
     public int missingMaterialSlots;
     public LayerCount[] layerHistogram = Array.Empty<LayerCount>();
+    public MeshColliderCount[] meshColliderCountsByMesh = Array.Empty<MeshColliderCount>();
+    public bool terrainDataFound;
     public int terrainReferencedLayerCount;
     public int terrainLayersWithNullDiffuse;
 
@@ -45,6 +54,7 @@ public sealed class L2TileBakeStructuralSnapshot
             throw new InvalidOperationException("[TileBakeValidate] cannot load " + prefabPath);
 
         var layerCounts = new Dictionary<int, int>();
+        var collidersByMesh = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (MeshFilter mf in prefab.GetComponentsInChildren<MeshFilter>(true))
         {
             if (mf == null || mf.sharedMesh == null)
@@ -75,8 +85,12 @@ public sealed class L2TileBakeStructuralSnapshot
 
         foreach (MeshCollider mc in prefab.GetComponentsInChildren<MeshCollider>(true))
         {
-            if (mc != null && mc.enabled && mc.sharedMesh != null)
-                snap.meshColliderCount++;
+            if (mc == null || !mc.enabled || mc.sharedMesh == null)
+                continue;
+            snap.meshColliderCount++;
+            string meshKey = ColliderMeshKey(mc.sharedMesh);
+            collidersByMesh.TryGetValue(meshKey, out int c);
+            collidersByMesh[meshKey] = c + 1;
         }
 
         foreach (Component c in prefab.GetComponentsInChildren<Component>(true))
@@ -89,9 +103,23 @@ public sealed class L2TileBakeStructuralSnapshot
             .OrderBy(kv => kv.Key)
             .Select(kv => new LayerCount { layer = kv.Key, count = kv.Value })
             .ToArray();
+        snap.meshColliderCountsByMesh = collidersByMesh
+            .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+            .Select(kv => new MeshColliderCount { meshKey = kv.Key, count = kv.Value })
+            .ToArray();
 
         CaptureTerrain(snap);
         return snap;
+    }
+
+    static string ColliderMeshKey(Mesh mesh)
+    {
+        if (mesh == null)
+            return "(null)";
+        string path = AssetDatabase.GetAssetPath(mesh);
+        if (!string.IsNullOrEmpty(path))
+            return path.Replace('\\', '/');
+        return mesh.name ?? "(unnamed)";
     }
 
     static void CaptureTerrain(L2TileBakeStructuralSnapshot snap)
@@ -100,19 +128,36 @@ public sealed class L2TileBakeStructuralSnapshot
                 L2InterludeMapPaths.TerrainAssetFolder(snap.tileId),
                 snap.tileId + ".asset")
             .Replace('\\', '/');
-        if (!File.Exists(Path.GetFullPath(Path.Combine(Application.dataPath, "..", terrainDataPath))))
+        string terrainDataAbs = Path.GetFullPath(Path.Combine(Application.dataPath, "..", terrainDataPath));
+        if (!File.Exists(terrainDataAbs))
+        {
+            snap.terrainDataFound = false;
             return;
+        }
 
         TerrainData data = AssetDatabase.LoadAssetAtPath<TerrainData>(terrainDataPath);
-        if (data == null || data.terrainLayers == null)
+        if (data == null)
+        {
+            snap.terrainDataFound = false;
             return;
+        }
+
+        snap.terrainDataFound = true;
+        if (data.terrainLayers == null)
+        {
+            snap.terrainReferencedLayerCount = 0;
+            return;
+        }
 
         snap.terrainReferencedLayerCount = data.terrainLayers.Length;
         for (int i = 0; i < data.terrainLayers.Length; i++)
         {
             TerrainLayer layer = data.terrainLayers[i];
-            if (layer == null || layer.diffuseTexture == null)
+            if (layer == null || layer.diffuseTexture == null
+                || string.IsNullOrEmpty(AssetDatabase.GetAssetPath(layer.diffuseTexture)))
+            {
                 snap.terrainLayersWithNullDiffuse++;
+            }
         }
     }
 
@@ -168,13 +213,27 @@ public sealed class L2TileBakeStructuralSnapshot
             layerHistogram.Select(e => "L" + e.layer + "=" + e.count));
     }
 
-    static Dictionary<int, int> ToDict(LayerCount[] entries)
+    static Dictionary<int, int> LayerDict(LayerCount[] entries)
     {
         var dict = new Dictionary<int, int>();
         if (entries == null)
             return dict;
         for (int i = 0; i < entries.Length; i++)
             dict[entries[i].layer] = entries[i].count;
+        return dict;
+    }
+
+    static Dictionary<string, int> MeshColliderDict(MeshColliderCount[] entries)
+    {
+        var dict = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (entries == null)
+            return dict;
+        for (int i = 0; i < entries.Length; i++)
+        {
+            if (string.IsNullOrEmpty(entries[i].meshKey))
+                continue;
+            dict[entries[i].meshKey] = entries[i].count;
+        }
         return dict;
     }
 
@@ -198,18 +257,17 @@ public sealed class L2TileBakeStructuralSnapshot
         if (missingMaterialSlots != baseline.missingMaterialSlots)
             deltas.Add("missingMaterialSlots " + missingMaterialSlots + " (expected "
                 + baseline.missingMaterialSlots + ")");
-        if (baseline.terrainReferencedLayerCount > 0 || terrainReferencedLayerCount > 0)
-        {
-            if (terrainReferencedLayerCount != baseline.terrainReferencedLayerCount)
-                deltas.Add("terrainReferencedLayerCount " + terrainReferencedLayerCount + " (expected "
-                    + baseline.terrainReferencedLayerCount + ")");
-            if (terrainLayersWithNullDiffuse != baseline.terrainLayersWithNullDiffuse)
-                deltas.Add("terrainLayersWithNullDiffuse " + terrainLayersWithNullDiffuse + " (expected "
-                    + baseline.terrainLayersWithNullDiffuse + ")");
-        }
+        if (terrainDataFound != baseline.terrainDataFound)
+            deltas.Add("terrainDataFound " + terrainDataFound + " (expected " + baseline.terrainDataFound + ")");
+        if (terrainReferencedLayerCount != baseline.terrainReferencedLayerCount)
+            deltas.Add("terrainReferencedLayerCount " + terrainReferencedLayerCount + " (expected "
+                + baseline.terrainReferencedLayerCount + ")");
+        if (terrainLayersWithNullDiffuse != baseline.terrainLayersWithNullDiffuse)
+            deltas.Add("terrainLayersWithNullDiffuse " + terrainLayersWithNullDiffuse + " (expected "
+                + baseline.terrainLayersWithNullDiffuse + ")");
 
-        var actualLayers = ToDict(layerHistogram);
-        var expectedLayers = ToDict(baseline.layerHistogram);
+        var actualLayers = LayerDict(layerHistogram);
+        var expectedLayers = LayerDict(baseline.layerHistogram);
         var allLayerKeys = new HashSet<int>(actualLayers.Keys);
         allLayerKeys.UnionWith(expectedLayers.Keys);
         foreach (int layer in allLayerKeys.OrderBy(x => x))
@@ -220,6 +278,18 @@ public sealed class L2TileBakeStructuralSnapshot
                 deltas.Add("layer L" + layer + " count " + actual + " (expected " + expected + ")");
         }
 
+        var actualMeshes = MeshColliderDict(meshColliderCountsByMesh);
+        var expectedMeshes = MeshColliderDict(baseline.meshColliderCountsByMesh);
+        var allMeshKeys = new HashSet<string>(actualMeshes.Keys, StringComparer.Ordinal);
+        allMeshKeys.UnionWith(expectedMeshes.Keys);
+        foreach (string meshKey in allMeshKeys.OrderBy(x => x, StringComparer.Ordinal))
+        {
+            actualMeshes.TryGetValue(meshKey, out int actual);
+            expectedMeshes.TryGetValue(meshKey, out int expected);
+            if (actual != expected)
+                deltas.Add("colliders on '" + meshKey + "' " + actual + " (expected " + expected + ")");
+        }
+
         if (deltas.Count == 0)
             return true;
 
@@ -228,7 +298,7 @@ public sealed class L2TileBakeStructuralSnapshot
     }
 }
 
-/// <summary>Compares captured tile bake output to committed baselines (PR 2 regression gate).</summary>
+/// <summary>Compares captured tile bake output to baselines (generated via <c>--write-baseline</c>).</summary>
 public static class L2TileBakeRegressionValidator
 {
     public const string BaselinesRoot = "Assets/Editor/EditModeTests/TileBakeBaselines";
@@ -275,6 +345,26 @@ public static class L2TileBakeRegressionValidator
         {
             L2TileBakeStructuralSnapshot captured = L2TileBakeStructuralSnapshot.Capture(tileId);
             return TryValidateCaptured(captured, out report, baselineAssetPath);
+        }
+        catch (Exception ex)
+        {
+            report = ex.Message;
+            return false;
+        }
+    }
+
+    public static bool TryWriteBaseline(string tileId, out string report, string baselineAssetPath = null)
+    {
+        report = null;
+        try
+        {
+            L2TileBakeStructuralSnapshot captured = L2TileBakeStructuralSnapshot.Capture(tileId);
+            string path = baselineAssetPath ?? BaselineAssetPath(tileId);
+            captured.SaveBaseline(path);
+            report = "wrote baseline " + path + " (meshFilters=" + captured.meshFilterCount
+                + " meshColliders=" + captured.meshColliderCount + " terrainDataFound="
+                + captured.terrainDataFound + ")";
+            return true;
         }
         catch (Exception ex)
         {

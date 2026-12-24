@@ -194,16 +194,15 @@ public partial class L2TerrainGenerator
             terrainLayer = new TerrainLayer();
 
         string diffuseContext = "Tile " + mapID + " UV layer " + sourceIndex + " diffuse";
-        Texture2D diffuseAsset = TextureUtils.ResolveTerrainLayerDiffuseAsset(
-            uvLayer.diffuseTextureRef, uvLayer.texture, diffuseContext);
-        if (diffuseAsset != null)
+        if (TextureUtils.IsTerrainLayerDiffuseUnspecified(uvLayer.diffuseTextureRef))
         {
-            terrainLayer.diffuseTexture = diffuseAsset;
+            terrainLayer.diffuseTexture = null;
         }
-        else if (isNew || terrainLayer.diffuseTexture == null)
+        else
         {
-            Debug.LogError(diffuseContext + " has no diffuse texture asset to assign.");
-            throw new InvalidOperationException(diffuseContext + " has no diffuse texture asset to assign.");
+            Texture2D diffuseAsset = TextureUtils.ResolveTerrainLayerDiffuseAsset(
+                uvLayer.diffuseTextureRef, uvLayer.texture, diffuseContext);
+            terrainLayer.diffuseTexture = diffuseAsset;
         }
         terrainLayer.metallic = 0;
         terrainLayer.specular = Color.black;

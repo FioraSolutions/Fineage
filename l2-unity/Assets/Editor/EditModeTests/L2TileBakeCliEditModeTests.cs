@@ -34,7 +34,31 @@ public sealed class L2TileBakeCliEditModeTests
             out _));
         Assert.IsTrue(result.validateStructural);
         Assert.IsTrue(result.validateOnly);
+        Assert.IsTrue(result.utilityOnly);
         Assert.AreEqual(L2InterludeBakeStep.None, result.steps);
+    }
+
+    [Test]
+    public void Args_parse_write_baseline_without_steps()
+    {
+        Assert.IsTrue(L2TileBakeCliArgs.TryParse(
+            new[] { "--tile", "22_22", "--write-baseline" },
+            out L2TileBakeCliArgs.ParseResult result,
+            out _));
+        Assert.IsTrue(result.writeBaseline);
+        Assert.IsTrue(result.utilityOnly);
+        Assert.AreEqual(L2InterludeBakeStep.None, result.steps);
+    }
+
+    [Test]
+    public void Args_reject_validate_only_with_steps()
+    {
+        Assert.IsFalse(L2TileBakeCliArgs.TryParse(
+            new[] { "--tile", "22_22", "--validate-only", "--steps", "GenerateTerrain" },
+            out _,
+            out string error));
+        Assert.That(error, Does.Contain("--validate-only"));
+        Assert.That(error, Does.Contain("--steps"));
     }
 
     [Test]

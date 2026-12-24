@@ -59,7 +59,7 @@ Debug-only entries (`Shnok/[Debug]…`) are not part of the production bake.
 | Configure client + UModel paths, allow/deny lists, run queued steps | **Shnok/0. [Interlude] Batch tile bake (#476)…** |
 | Regenerate progress manifest | **Shnok/0.1. [Interlude] Refresh tile manifest** |
 
-**Unified CLI (PR 1):** `L2TileBakeCli.Run` — `-executeMethod L2TileBakeCli.Run --tile XX_YY` with optional `--steps StepName,…` (omit steps for full per-tile pipeline without global `GenerateMaterials`). Add `--validate` after a bake (or `--validate-only` with no steps) to compare structural output to `Assets/Editor/EditModeTests/TileBakeBaselines/<tile>.json` (layers, colliders, terrain diffuse bindings); failures exit non-zero. Legacy `L2InterludeTileBatchCli` / `L2InterludeTileBake2630Cli` remain until PR 3.
+**Unified CLI (PR 1):** `L2TileBakeCli.Run` — `-executeMethod L2TileBakeCli.Run --tile XX_YY` with optional `--steps StepName,…` (omit steps for full per-tile pipeline without global `GenerateMaterials`). **PR 2a:** `--write-baseline` writes `Assets/Editor/EditModeTests/TileBakeBaselines/<tile>.json` after `AssetDatabase.SaveAssets()` (Mac rebake workflow). `--validate` / `--validate-only` compare layers, total and per-mesh collider counts, and referenced `TerrainLayer` diffuse bindings; `--validate-only` cannot be combined with `--steps`. Layer/collider bake policy is PR 2b. Legacy `L2InterludeTileBatchCli` / `L2InterludeTileBake2630Cli` remain until PR 3.
 
 The batch window runs the same Phase B steps programmatically for every `maps/XX_YY.unr` discovered under the configured client root (or repo tiles if client path is unset), filtered by allow/deny lists.
 

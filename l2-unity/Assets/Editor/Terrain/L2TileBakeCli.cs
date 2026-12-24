@@ -27,6 +27,39 @@ public static class L2TileBakeCli
         ApplyEnvironmentSettings();
         L2FmodBakeGuidLookup.EnsureRegistered();
 
+        if (parsed.utilityOnly)
+        {
+            AssetDatabase.SaveAssets();
+            bool ok = true;
+            if (parsed.writeBaseline)
+            {
+                ok = RunWriteBaselines(parsed.tileIds, out string writeReport, out bool writeOk);
+                if (writeOk)
+                    Debug.Log(writeReport);
+                else
+                {
+                    Debug.LogError(writeReport);
+                    ok = false;
+                }
+            }
+
+            if (parsed.validateOnly)
+            {
+                if (!RunStructuralValidation(parsed.tileIds, out string validateReport))
+                {
+                    Debug.LogError(validateReport);
+                    ok = false;
+                }
+                else
+                {
+                    Debug.Log(validateReport);
+                }
+            }
+
+            EditorApplication.Exit(ok ? 0 : 1);
+            return;
+        }
+
         L2InterludeBakeStep steps = parsed.hasSteps
             ? parsed.steps
             : L2InterludeTileBakePipeline.FullPerTileCliSteps;
@@ -39,20 +72,6 @@ public static class L2TileBakeCli
 
         if (perTileSteps == L2InterludeBakeStep.None && !runGlobalMaterialsOnce)
         {
-            if (parsed.validateOnly)
-            {
-                if (!RunStructuralValidation(parsed.tileIds, out string validateReport))
-                {
-                    Debug.LogError(validateReport);
-                    EditorApplication.Exit(1);
-                    return;
-                }
-
-                Debug.Log(validateReport);
-                EditorApplication.Exit(0);
-                return;
-            }
-
             Debug.LogError("[L2TileBakeCli] no bake steps selected");
             EditorApplication.Exit(1);
             return;
@@ -121,6 +140,20 @@ public static class L2TileBakeCli
             }
         }
 
+        AssetDatabase.SaveAssets();
+
+        if (ok && parsed.writeBaseline)
+        {
+            ok = RunWriteBaselines(parsed.tileIds, out string writeReport, out bool writeOk);
+            if (writeOk)
+                Debug.Log(writeReport);
+            else
+            {
+                Debug.LogError(writeReport);
+                ok = false;
+            }
+        }
+
         if (ok && parsed.validateStructural)
         {
             if (!RunStructuralValidation(parsed.tileIds, out string validateReport))
@@ -134,8 +167,28 @@ public static class L2TileBakeCli
             }
         }
 
-        AssetDatabase.SaveAssets();
         EditorApplication.Exit(ok ? 0 : 1);
+    }
+
+    static bool RunWriteBaselines(IEnumerable<string> tileIds, out string report, out bool allOk)
+    {
+        var lines = new List<string> { "=== L2TileBakeCli write baseline ===" };
+        allOk = true;
+        foreach (string tile in tileIds)
+        {
+            if (!L2TileBakeRegressionValidator.TryWriteBaseline(tile, out string tileReport))
+            {
+                allOk = false;
+                lines.Add("tile=" + tile + " FAILED: " + tileReport);
+            }
+            else
+            {
+                lines.Add("tile=" + tile + " " + tileReport);
+            }
+        }
+
+        report = string.Join("\n", lines);
+        return allOk;
     }
 
     static bool RunStructuralValidation(IEnumerable<string> tileIds, out string report)

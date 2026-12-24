@@ -89,7 +89,6 @@ public class L2MapStaticMeshBuilder : MonoBehaviour
             collision = instantiated.AddComponent<L2InterludeStaticMeshActorCollision>();
         collision.meshRef = staticMesh.staticMesh;
         collision.CopyFrom(staticMesh.collision);
-        L2InterludeStaticMeshPlacementLayer.Apply(instantiated, collision);
         L2StaticMeshActorMaterialSlots.AssignMissingSlots(instantiated, meshPath, staticMesh.staticMesh);
     }
 }
