@@ -17,6 +17,9 @@ public static class InterludeAnimResourceTakeTable
     static readonly Dictionary<string, string> ByMeshResourcesTake =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+    static readonly Dictionary<string, string> CanonicalSequence =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
     static bool _loaded;
 
     public static void EnsureLoaded()
@@ -26,6 +29,7 @@ public static class InterludeAnimResourceTakeTable
         _loaded = true;
         ByMeshSequence.Clear();
         ByMeshResourcesTake.Clear();
+        CanonicalSequence.Clear();
 
         string path = Path.Combine(Application.streamingAssetsPath, RelativePath);
         if (!File.Exists(path))
@@ -47,6 +51,7 @@ public static class InterludeAnimResourceTakeTable
                 continue;
             ByMeshSequence[mesh + "\0" + animTween] = resourcesTake;
             ByMeshResourcesTake[mesh + "\0" + resourcesTake] = animTween;
+            CanonicalSequence[mesh + "\0" + animTween] = animTween;
         }
     }
 
