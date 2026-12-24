@@ -314,6 +314,59 @@ public sealed class LobbyPawnLightweightAnimatorEditModeTests
     }
 
     [Test]
+    public void BuildSharedOverride_binds_wait_hand_for_default_state_when_weapon_is_1HS()
+    {
+        GameObject instance = CreateLobbyPawnInstance(CharacterRaceAnimation.MFighter);
+        try
+        {
+            LobbyPawnAnimatorSetup.PrepareInactivePawn(instance, CharacterRaceAnimation.MFighter, "1HS");
+            var ovr = instance.GetComponentInChildren<Animator>(true).runtimeAnimatorController
+                as AnimatorOverrideController;
+            Assert.IsNotNull(ovr);
+
+            AnimationClip wait1Hs = LobbyPlayerWaitClipResolver.Load(CharacterRaceAnimation.MFighter, "1HS");
+            Assert.IsNotNull(wait1Hs);
+            AssertOverrideClip(ovr, "wait_hand", wait1Hs);
+            AssertOverrideClip(ovr, "wait_1HS", wait1Hs);
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+        }
+    }
+
+    static GameObject CreateLobbyPawnInstance(CharacterRaceAnimation race)
+    {
+        string prefabPath = "Assets/Resources/Data/Animations/Human/" + race + "/Pawn_" + race + ".prefab";
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        Assert.IsNotNull(prefab, prefabPath);
+        GameObject instance = Object.Instantiate(prefab);
+        instance.SetActive(false);
+        instance.AddComponent<SelectableCharacterEntity>();
+        UserGear gear = instance.GetComponent<UserGear>();
+        Assert.IsNotNull(gear);
+        gear.Initialize(0, race);
+        return instance;
+    }
+
+    static void AssertOverrideClip(AnimatorOverrideController ovr, string templateStateName, AnimationClip expected)
+    {
+        var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>(ovr.overridesCount);
+        ovr.GetOverrides(pairs);
+        for (int i = 0; i < pairs.Count; i++)
+        {
+            if (pairs[i].Key != null
+                && string.Equals(pairs[i].Key.name, templateStateName, System.StringComparison.OrdinalIgnoreCase))
+            {
+                Assert.AreSame(expected, pairs[i].Value, templateStateName + " override");
+                return;
+            }
+        }
+
+        Assert.Fail("override missing slot " + templateStateName);
+    }
+
+    [Test]
     public void PrepareInactivePawn_binds_wait_and_walk_clips_against_Lobby_Basic_template()
     {
         GameObject pawn = AssetDatabase.LoadAssetAtPath<GameObject>(

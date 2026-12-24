@@ -81,6 +81,8 @@ public static class LobbyPawnAnimatorSetup
         }
 
         BindLocomotionClip(built, waitClip, weaponToken, PlayerLocomotionPose.WaitFamily);
+        if (!string.Equals(weaponToken, "hand", System.StringComparison.OrdinalIgnoreCase))
+            BindLocomotionClip(built, waitClip, "hand", PlayerLocomotionPose.WaitFamily);
         BindLocomotionClip(built, walkClip, weaponToken, PlayerLocomotionPose.WalkFamily);
         AnimatorOverrideControllerRuntime.MaterializeOnMainThread(built);
         return built;
