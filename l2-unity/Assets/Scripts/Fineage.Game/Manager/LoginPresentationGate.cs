@@ -34,6 +34,7 @@ public static class LoginPresentationGate
         _worldReady = 0;
         _startupFailed = 0;
         _startupFailureReason = null;
+        LoginOpeningPresentation.Reset();
     }
 
     public static void AllowPresentationAudio() => _presentationAudioAllowed = 1;
@@ -46,5 +47,6 @@ public static class LoginPresentationGate
     {
         _startupFailed = 1;
         _startupFailureReason = reason ?? string.Empty;
+        LoginOpeningPresentation.ForceComplete();
     }
 }

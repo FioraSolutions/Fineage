@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 /// <summary>
 /// Runs discrete startup chunks across frames so audio and first paint are not
@@ -26,17 +27,7 @@ public static class LoginStartupRunner
         public Action Execute { get; }
     }
 
-    public sealed class ChunkRunReport
-    {
-        public bool Completed { get; internal set; }
-        public bool Failed { get; internal set; }
-        public string FailedChunkId { get; internal set; }
-    }
-
-    public static IEnumerator RunChunks(
-        IReadOnlyList<WorkChunk> chunks,
-        float maxMillisecondsPerFrame,
-        ChunkRunReport report = null)
+    public static IEnumerator RunChunks(IReadOnlyList<WorkChunk> chunks, float maxMillisecondsPerFrame)
     {
         if (chunks == null)
             throw new ArgumentNullException(nameof(chunks));
@@ -52,13 +43,7 @@ public static class LoginStartupRunner
                 string message = "[" + chunk.Id + "] " + error.Message;
                 Debug.LogError("[LoginStartup] chunk failed: " + message + "\n" + error);
                 LoginPresentationGate.MarkStartupFailed(message);
-                if (report != null)
-                {
-                    report.Failed = true;
-                    report.FailedChunkId = chunk.Id;
-                }
-
-                break;
+                yield break;
             }
 
             if (frame.Elapsed.TotalMilliseconds >= maxMillisecondsPerFrame)
@@ -67,9 +52,6 @@ public static class LoginStartupRunner
                 frame.Restart();
             }
         }
-
-        if (report != null)
-            report.Completed = true;
     }
 
     public static void ExecuteChunksSynchronously(IReadOnlyList<WorkChunk> chunks)

@@ -18,9 +18,13 @@ public partial class ModelTable : AbstractCache
 
     public void InitializeDeferredWorldCaches()
     {
-        CacheEtcItems();
-        CacheNpcs();
+        CacheDeferredEtcItems();
+        CacheDeferredNpcs();
     }
+
+    public void CacheDeferredEtcItems() => CacheEtcItems();
+
+    public void CacheDeferredNpcs() => CacheNpcs();
 
     /// <summary>NPC/weapon/armor/etc prefab caches — deferred until after login (#2762).</summary>
     public void InitializeWorldAssetCaches()

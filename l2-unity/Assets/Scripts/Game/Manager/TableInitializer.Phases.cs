@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using VContainer;
@@ -16,45 +17,62 @@ public sealed partial class TableInitializer
         if (_loginEntryLoaded)
             return;
 
-        EnsureWired();
-        TablePacketServices.SysStrings.Initialize();
-        TablePacketServices.SystemMessages.Initialize();
-        _loginEntryLoaded = true;
+        try
+        {
+            EnsureWired();
+            TablePacketServices.SysStrings.Initialize();
+            TablePacketServices.SystemMessages.Initialize();
+            _loginEntryLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            LoginPresentationGate.MarkStartupFailed("[login-entry] " + ex.Message);
+        }
     }
 
     public IEnumerator LoadAccountLobbyPhaseFramed(float maxMillisecondsPerFrame)
     {
-        if (_accountLobbyLoaded)
+        if (_accountLobbyLoaded || LoginPresentationGate.HasStartupFailed)
             yield break;
 
         EnsureWired();
         List<LoginStartupRunner.WorkChunk> chunks = BuildAccountLobbyChunks();
         yield return LoginStartupRunner.RunChunks(chunks, maxMillisecondsPerFrame);
-        _accountLobbyLoaded = true;
+        if (!LoginPresentationGate.HasStartupFailed)
+            _accountLobbyLoaded = true;
     }
 
     public IEnumerator LoadWorldPhaseFramed(float maxMillisecondsPerFrame)
     {
-        if (_worldLoaded)
+        if (_worldLoaded || LoginPresentationGate.HasStartupFailed)
             yield break;
 
         EnsureWired();
         List<LoginStartupRunner.WorkChunk> chunks = BuildWorldChunks();
         yield return LoginStartupRunner.RunChunks(chunks, maxMillisecondsPerFrame);
-        _worldLoaded = true;
+        if (!LoginPresentationGate.HasStartupFailed)
+            _worldLoaded = true;
     }
 
     public IEnumerator LoadAllPhasesFramed(float maxMillisecondsPerFrame)
     {
         LoadLoginEntryPhase();
+        if (LoginPresentationGate.HasStartupFailed)
+            yield break;
         yield return LoadAccountLobbyPhaseFramed(maxMillisecondsPerFrame);
+        if (LoginPresentationGate.HasStartupFailed)
+            yield break;
         yield return LoadWorldPhaseFramed(maxMillisecondsPerFrame);
     }
 
     public void LoadTables()
     {
         LoadLoginEntryPhase();
+        if (LoginPresentationGate.HasStartupFailed)
+            return;
         LoadAccountLobbyPhaseSync();
+        if (LoginPresentationGate.HasStartupFailed)
+            return;
         LoadWorldPhaseSync();
     }
 
@@ -69,27 +87,26 @@ public sealed partial class TableInitializer
 
     void LoadAccountLobbyPhaseSync()
     {
-        if (_accountLobbyLoaded)
+        if (_accountLobbyLoaded || LoginPresentationGate.HasStartupFailed)
             return;
 
         EnsureWired();
         LoginStartupRunner.ExecuteChunksSynchronously(BuildAccountLobbyChunks());
-        _accountLobbyLoaded = true;
+        if (!LoginPresentationGate.HasStartupFailed)
+            _accountLobbyLoaded = true;
     }
 
     void LoadWorldPhaseSync()
     {
-        if (_worldLoaded)
+        if (_worldLoaded || LoginPresentationGate.HasStartupFailed)
             return;
 
         EnsureWired();
         LoginStartupRunner.ExecuteChunksSynchronously(BuildWorldChunks());
-        _worldLoaded = true;
+        if (!LoginPresentationGate.HasStartupFailed)
+            _worldLoaded = true;
     }
 
-    /// <summary>
-    /// Pre-presentation lobby work: original table order through character gear caches.
-    /// </summary>
     List<LoginStartupRunner.WorkChunk> BuildAccountLobbyChunks()
     {
         ItemTable items = _items;
@@ -136,13 +153,12 @@ public sealed partial class TableInitializer
         return list;
     }
 
-    /// <summary>Deferred world/NPC caches — original order after anim tweens / SpAtk catalog.</summary>
     List<LoginStartupRunner.WorkChunk> BuildWorldChunks()
     {
         IconManager icons = _icons;
         ModelTable models = _models;
         NpcDecoEffectsTable decoEffects = _npcDecoEffects;
-        var list = new List<LoginStartupRunner.WorkChunk>(24);
+        var list = new List<LoginStartupRunner.WorkChunk>(28);
         list.Add(new LoginStartupRunner.WorkChunk(
             LoginStartupChunkIds.NpcDecoEffectsInitialize,
             () => decoEffects.Initialize()));
@@ -180,12 +196,26 @@ public sealed partial class TableInitializer
             "enterEvents.Initialize",
             () => TablePacketServices.EnterEvents.Initialize()));
         list.Add(new LoginStartupRunner.WorkChunk(
-            "models.InitializeDeferredWorldCaches",
-            () => models.InitializeDeferredWorldCaches()));
-        list.Add(new LoginStartupRunner.WorkChunk("icons.CacheIcons", () => icons.CacheIcons()));
+            "models.CacheDeferredEtcItems",
+            () => models.CacheDeferredEtcItems()));
         list.Add(new LoginStartupRunner.WorkChunk(
-            "icons.CacheOtherIcons",
-            () => icons.CacheOtherIcons()));
+            "models.CacheDeferredNpcs",
+            () => models.CacheDeferredNpcs()));
+        list.Add(new LoginStartupRunner.WorkChunk(
+            "icons.CacheWeaponItemIcons",
+            () => icons.CacheWeaponItemIcons()));
+        list.Add(new LoginStartupRunner.WorkChunk(
+            "icons.CacheArmorItemIcons",
+            () => icons.CacheArmorItemIcons()));
+        list.Add(new LoginStartupRunner.WorkChunk(
+            "icons.CacheEtcItemIcons",
+            () => icons.CacheEtcItemIcons()));
+        list.Add(new LoginStartupRunner.WorkChunk(
+            "icons.LoadOtherArmorIconArrays",
+            () => icons.LoadOtherArmorIconArrays()));
+        list.Add(new LoginStartupRunner.WorkChunk(
+            "icons.LoadCoolTimeIcons",
+            () => icons.LoadCoolTimeIcons()));
         return list;
     }
 }

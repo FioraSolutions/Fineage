@@ -69,6 +69,7 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
         ShowFrame(0);
         Debug.Log("[InterludeSplash] frame 1/" + Frames.Length + " " + Frames[0]);
 
+        LoginOpeningPresentation.NotifySplashScheduled();
         StartCoroutine(PlaySplashAudioWhenStartupAllows());
         StartCoroutine(PlayFrames());
         StartCoroutine(CaptureProof());
@@ -87,6 +88,7 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
     IEnumerator PlaySplashAudioWhenStartupAllows()
     {
         yield return LoginStartupRunner.WaitUntilPresentationAudioAllowed();
+        LoginOpeningPresentation.NotifySplashAudioStarted();
         LoginSplashMusicBridge.PlaySplashOnce?.Invoke();
         Debug.Log("[InterludeSplash] intro via AudioService (splash, no loop)");
     }

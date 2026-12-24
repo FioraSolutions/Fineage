@@ -10,6 +10,8 @@ public interface ISceneLoader
 {
     string GameScene { get; }
 
+    GameHudPreloadState GameHudPreloadState { get; }
+
     bool IsGameHudPreloadComplete { get; }
 
     void LoadMenu();
@@ -18,6 +20,6 @@ public interface ISceneLoader
 
     void SwitchScene(string sceneName, Action<AsyncOperation> onComplete);
 
-  /// <summary>Waits until additive Game HUD preload finishes (or is not needed).</summary>
+    /// <summary>Waits only while an in-flight preload is running.</summary>
     IEnumerator WaitUntilGameHudPreloadComplete();
 }

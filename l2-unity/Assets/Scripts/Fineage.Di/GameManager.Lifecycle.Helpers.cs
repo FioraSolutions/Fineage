@@ -36,32 +36,39 @@ public partial class GameManager : MonoBehaviour, IGameManager
         if (_tableInitializer == null)
         {
             Debug.LogError("[GameManager] TableInitializer missing — AppLifetimeScope failed to build.");
-            LoginPresentationGate.MarkWorldReady();
+            LoginPresentationGate.MarkStartupFailed("TableInitializer missing");
             yield break;
         }
 
         _tableInitializer.LoadLoginEntryPhase();
+        if (LoginPresentationGate.HasStartupFailed)
+            yield break;
 
         if (!LoadMenuScene())
         {
             float budget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
             yield return _tableInitializer.LoadAllPhasesFramed(budget);
-            LoginPresentationGate.MarkAccountLobbyReady();
-            LoginPresentationGate.AllowPresentationAudio();
-            LoginPresentationGate.MarkWorldReady();
+            if (!LoginPresentationGate.HasStartupFailed)
+            {
+                LoginPresentationGate.MarkAccountLobbyReady();
+                LoginPresentationGate.AllowPresentationAudio();
+                LoginPresentationGate.MarkWorldReady();
+            }
+
             yield break;
         }
 
         float frameBudget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
         yield return _tableInitializer.LoadAccountLobbyPhaseFramed(frameBudget);
-        LoginPresentationGate.MarkAccountLobbyReady();
+        if (!LoginPresentationGate.HasStartupFailed)
+            LoginPresentationGate.MarkAccountLobbyReady();
 
         yield return null;
 
-        LoginPresentationGate.AllowPresentationAudio();
+        if (!LoginPresentationGate.HasStartupFailed)
+            LoginPresentationGate.AllowPresentationAudio();
 
-        yield return null;
-        yield return null;
+        yield return LoginOpeningPresentation.WaitUntilOpeningPresentationComplete();
 
         if (_worldTablesCoroutine != null)
             StopCoroutine(_worldTablesCoroutine);
@@ -76,9 +83,9 @@ public partial class GameManager : MonoBehaviour, IGameManager
     IEnumerator LoadWorldTablesInBackground()
     {
         float budget = LoginStartupFrameBudget.DefaultMillisecondsPerFrame;
-        yield return null;
         yield return _tableInitializer.LoadWorldPhaseFramed(budget);
-        LoginPresentationGate.MarkWorldReady();
+        if (!LoginPresentationGate.HasStartupFailed)
+            LoginPresentationGate.MarkWorldReady();
         _worldTablesCoroutine = null;
     }
 }

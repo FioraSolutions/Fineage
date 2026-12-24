@@ -52,6 +52,7 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
 
     void Dismiss()
     {
+        LoginOpeningPresentation.NotifySplashFinished();
         if (_overlay != null && _overlay.parent != null)
             _overlay.RemoveFromHierarchy();
         _overlay = null;

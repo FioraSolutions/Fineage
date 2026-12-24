@@ -17,7 +17,6 @@ public partial class SceneLoader : MonoBehaviour, ISceneLoader
     private bool _worldStreaming;
     private bool _streamingBusy;
     private bool _lastTilePresent;
-    private bool _gameHudPreloadComplete;
     private Coroutine _gameHudPreloadCoroutine;
 
     GameManager _gameManager;
@@ -51,8 +50,6 @@ public partial class SceneLoader : MonoBehaviour, ISceneLoader
     }
 
     public string GameScene { get { return _gameScene; } }
-
-    public bool IsGameHudPreloadComplete => _gameHudPreloadComplete;
 
     public static SceneLoader _instance;
     [Obsolete("Use [Inject] / PacketServices instead")]

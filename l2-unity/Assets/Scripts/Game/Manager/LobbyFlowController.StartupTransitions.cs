@@ -1,13 +1,16 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed partial class LobbyFlowController
 {
     Coroutine _pendingWorldEntry;
     Coroutine _pendingCharCreation;
+    bool _worldEntryRequested;
 
     public void CancelPendingStartupTransitions()
     {
+        _worldEntryRequested = false;
         MonoBehaviour host = _game as MonoBehaviour;
         if (host == null)
             return;
@@ -32,6 +35,8 @@ public sealed partial class LobbyFlowController
             return;
 
         CancelPendingStartupTransitions();
+        _worldEntryRequested = true;
+        _game.WorldSpawnReady = false;
         _pendingWorldEntry = host.StartCoroutine(EnterWorldWhenStartupReady());
     }
 
@@ -65,12 +70,12 @@ public sealed partial class LobbyFlowController
         }
 
         _game.GameState = GameState.IN_GAME;
-        _game.WorldSpawnReady = false;
 
         LoginUi.StartLoading();
         if (TryScenes(out ISceneLoader loader))
             loader.LoadSWMap();
 
+        _worldEntryRequested = false;
         _pendingWorldEntry = null;
     }
 
@@ -116,17 +121,21 @@ public sealed partial class LobbyFlowController
 
     bool IsWorldEntryStillValid()
     {
-        if (_game.IsSwitchingServer)
+        if (!_worldEntryRequested)
             return false;
-        if (NetSession.TryGetBound() != null && !NetSession.TryGetBound().IsLobbyConnected)
+
+        if (_game.GameState >= GameState.IN_GAME)
             return false;
-        return _game.GameState >= GameState.CHAR_SELECT && _game.GameState < GameState.IN_GAME;
+
+        NetSession session = NetSession.TryGetBound();
+        if (!_game.IsSwitchingServer && session != null && !session.IsLobbyConnected)
+            return false;
+
+        return _game.GameState >= GameState.CHAR_SELECT;
     }
 
     bool IsCharCreationStillValid()
     {
-        if (_game.IsSwitchingServer)
-            return false;
         return _game.GameState == GameState.CHAR_SELECT || _game.GameState == GameState.CHAR_CREATION;
     }
 }

@@ -42,10 +42,16 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
 
     public static void Present(VisualElement documentRoot)
     {
-        if (!ShouldPlay() || _played || documentRoot == null)
+        if (_played || documentRoot == null)
             return;
         if (documentRoot.Q("InterludeSplash") != null)
             return;
+
+        if (!ShouldPlay())
+        {
+            LoginOpeningPresentation.NotifyNoSplashThisSession();
+            return;
+        }
 
         var textures = new Texture2D[Frames.Length];
         int count = 0;
@@ -59,6 +65,7 @@ public sealed partial class InterludeSplashPlayer : MonoBehaviour
         if (count == 0)
         {
             Debug.LogWarning("[InterludeSplash] no frames under Resources/Data/UI/Splash/Interlude");
+            LoginOpeningPresentation.NotifyNoSplashThisSession();
             return;
         }
 

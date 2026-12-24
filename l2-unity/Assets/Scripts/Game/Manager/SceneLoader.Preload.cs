@@ -1,11 +1,16 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
 public partial class SceneLoader
 {
+    public GameHudPreloadState GameHudPreloadState { get; private set; } = GameHudPreloadState.NotStarted;
+
+    public bool IsGameHudPreloadComplete => GameHudPreloadState == GameHudPreloadState.Complete;
+
     public IEnumerator WaitUntilGameHudPreloadComplete()
     {
-        while (!_gameHudPreloadComplete)
+        while (GameHudPreloadState == GameHudPreloadState.InProgress)
             yield return null;
     }
 
@@ -17,6 +22,6 @@ public partial class SceneLoader
             _gameHudPreloadCoroutine = null;
         }
 
-        _gameHudPreloadComplete = false;
+        GameHudPreloadState = GameHudPreloadState.NotStarted;
     }
 }

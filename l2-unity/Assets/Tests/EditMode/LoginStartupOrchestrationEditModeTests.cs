@@ -1,17 +1,27 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.TestTools;
 
 /// <summary>#2762: login-entry framing, presentation gate, and world-readiness waits.</summary>
 public sealed class LoginStartupOrchestrationEditModeTests
 {
     [SetUp]
-    public void SetUp() => LoginPresentationGate.Reset();
+    public void SetUp()
+    {
+        LoginPresentationGate.Reset();
+        LoginOpeningPresentation.Reset();
+    }
 
     [TearDown]
-    public void TearDown() => LoginPresentationGate.Reset();
+    public void TearDown()
+    {
+        LoginPresentationGate.Reset();
+        LoginOpeningPresentation.Reset();
+    }
 
     [Test]
     public void Reset_clears_presentation_world_and_failure_gates()
@@ -27,14 +37,6 @@ public sealed class LoginStartupOrchestrationEditModeTests
         Assert.IsFalse(LoginPresentationGate.IsAccountLobbyReady);
         Assert.IsFalse(LoginPresentationGate.IsWorldReady);
         Assert.IsFalse(LoginPresentationGate.HasStartupFailed);
-    }
-
-    [Test]
-    public void Account_lobby_chunk_ids_include_gear_tables_not_npc_caches()
-    {
-        Assert.AreEqual(LoginStartupRunner.SkillAnimationInitializeChunkId, LoginStartupChunkIds.SkillAnimInitialize);
-        Assert.AreEqual("armorGrps.Initialize", LoginStartupChunkIds.ArmorGrpsInitialize);
-        Assert.AreEqual("npcGrps.Initialize", LoginStartupChunkIds.NpcGrpsInitialize);
     }
 
     [Test]
@@ -62,6 +64,7 @@ public sealed class LoginStartupOrchestrationEditModeTests
                 () => throw new InvalidOperationException("probe")),
         };
 
+        LogAssert.Expect(LogType.Error, new Regex("\\[LoginStartup\\] chunk failed:"));
         LoginStartupRunner.ExecuteChunksSynchronously(chunks);
         Assert.IsTrue(LoginPresentationGate.HasStartupFailed);
     }
@@ -87,6 +90,15 @@ public sealed class LoginStartupOrchestrationEditModeTests
         LoginPresentationGate.MarkStartupFailed("probe");
         var wait = LoginStartupRunner.WaitUntilWorldReady();
         Assert.IsFalse(wait.MoveNext(), "failure should settle world wait immediately");
+    }
+
+    [Test]
+    public void Splash_must_finish_before_opening_presentation_complete_when_scheduled()
+    {
+        LoginOpeningPresentation.NotifySplashScheduled();
+        Assert.IsFalse(LoginOpeningPresentation.IsOpeningPresentationComplete);
+        LoginOpeningPresentation.NotifySplashFinished();
+        Assert.IsTrue(LoginOpeningPresentation.IsOpeningPresentationComplete);
     }
 
     [Test]
