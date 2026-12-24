@@ -22,6 +22,14 @@ public sealed partial class CastClipPlayable
             }
         }
 
+        if (_active && _finished && _heldSince >= 0f && Now - _heldSince > HandoffGraceSeconds)
+        {
+            _heldSince = -1f;
+            Stop(LocomotionCrossFadeDefaults.RemoteStopDuration, CastClipExitReason.Completed);
+            if (_pendingDeactivate)
+                return;
+        }
+
         if (!_active || _finished)
         {
             return;
@@ -95,6 +103,11 @@ public sealed partial class CastClipPlayable
         PhaseToken completedToken = _phaseToken;
         bool crossfadeBase = finalPhase && !(finishedShot && EntityActionSkill.IsLocalPlayer(_objectId));
 
+        if (!finalPhase)
+            _heldSince = Now;
+        else
+            _heldSince = -1f;
+
         if (finalPhase)
         {
             float blendOut = ResolveStanceExitBlendOut(skillId, crossfadeBase);
@@ -103,9 +116,9 @@ public sealed partial class CastClipPlayable
 
         animations?.NotifyMagicPhaseFinished(completedToken, finishedName);
 
-        // Mid-chain cast phases that chain another cast-graph take hand off through TryPlay*
-        // (continuous overlay). A follow-up that leaves the cast graph releases the overlay in
-        // AnimationManager.AsyncPlayCombatPhase (unplayable skip / animator combat), not here (#2739).
+        // Mid-chain overlay release when nothing preempts: the next cast-graph TryPlay* (continuous
+        // handoff), ReleaseCastOverlayWhenLeavingCastGraph (animator combat or unplayable skip), or
+        // HandoffGraceSeconds above (#2739).
     }
 
     private void DispatchEvents(float clipTime)

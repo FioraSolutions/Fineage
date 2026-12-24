@@ -143,7 +143,7 @@ public partial class AnimationManager : BaseAnimationManager , IAnimationManager
         if (!body.IsCastClipActive && body.CastOverlayMixerWeight <= 0.01f)
             return;
 
-        body.BlendOutCastClip(0f);
+        body.BlendOutCastClip(LocomotionCrossFadeDefaults.RemoteStopDuration);
     }
 
     bool TryPlaySpAtkOverrideClip(

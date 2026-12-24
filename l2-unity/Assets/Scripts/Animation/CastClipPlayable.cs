@@ -45,6 +45,14 @@ public sealed partial class CastClipPlayable
 
     private const float PhaseDoneNormalizedTime = 1f;
 
+    /// <summary>
+    /// When a non-final phase finishes but nothing preempts the cast graph (async gap, broken TryPlay,
+    /// animator-only follow-up), blend the held overlay out (#2739).
+    /// </summary>
+    const float HandoffGraceSeconds = 0.25f;
+
+    float _heldSince = -1f;
+
     private BaseAnimationController _owner;
     private Animator _animator;
     private PlayableGraph _graph;

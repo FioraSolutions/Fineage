@@ -36,6 +36,8 @@ public partial class AnimationManager
         }
 
         int objectId = run.Entity.ObjectId;
+        if (phase.Status == CombatPhaseStatus.AnimatorState)
+            ReleaseCastOverlayWhenLeavingCastGraph(objectId);
         // BeginPhase plays under the run's own track lease (taken once at BeginRun); it publishes the phase before ending any older one.
         TrackPhase lease = _tracks.BeginPhase(run, planned.Index, phase.StateName);
         PhaseAwaitResult result;

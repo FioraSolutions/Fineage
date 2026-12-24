@@ -29,6 +29,7 @@ public sealed partial class CastClipPlayable
             return false;
         }
 
+        _heldSince = -1f;
         bool continuousHandoff = ShouldUseContinuousOverlayHandoff();
         PreemptActivePlaybackIfNeeded();
         _phaseToken = Animations != null ? Animations.CapturePlaybackToken(_objectId) : default;

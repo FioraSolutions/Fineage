@@ -27,10 +27,11 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
     }
 
     const BindingFlags StaticNonPublic = BindingFlags.NonPublic | BindingFlags.Static;
+    const BindingFlags InstanceNonPublic = BindingFlags.NonPublic | BindingFlags.Instance;
     static readonly FieldInfo ControllerGameWorldField =
         typeof(ControllerPacketServices).GetField("_gameWorld", StaticNonPublic);
     static readonly FieldInfo WorldEntitiesField =
-        typeof(World).GetField("_entities", StaticNonPublic);
+        typeof(World).GetField("_entities", InstanceNonPublic);
 
     SteppedClock _clock;
     WorldEntityRegistry<Entity> _castEntityRegistry;
@@ -619,6 +620,7 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
             yield return null;
         }
 
+        Assert.IsTrue(run.IsCompleted, "CastMid then unplayable follow-up must complete the run");
         Assert.IsTrue(_phaseFinishCount >= 1, "CastMid must notify phase finish once");
         Assert.AreEqual(1, _phaseFinishCount, "CastMid must not spam finishes while held");
         Assert.IsFalse(body.IsCastClipActive, "overlay must deactivate without a cast-graph follow-up TryPlay");
@@ -626,6 +628,73 @@ public sealed class CastEndPhaseRepeat2739EditModeTests
 
         AnimationPacketServices.Bind(animations: _fixture.Manager);
         DomainPacketServices.Bind(_playerGo != null ? _playerGo.GetComponent<PlayerEntity>() : _previousPlayer);
+    }
+
+    static SkillExecutionPlan RebuildPlan(SkillExecutionPlan source, SkillPlanPhase[] phases)
+    {
+        var ctor = typeof(SkillExecutionPlan).GetConstructor(
+            InstanceNonPublic,
+            binder: null,
+            new[]
+            {
+                typeof(int), typeof(int), typeof(SkillPlanKind), typeof(SkillPlanPhase[]), typeof(AnimChannel.Kind),
+                typeof(SkillPlanTiming), typeof(SkillBodyProfile), typeof(AnimChannel.Handle), typeof(bool)
+            },
+            modifiers: null);
+        Assert.IsNotNull(ctor, "SkillExecutionPlan internal ctor for broken-phase tests");
+        return (SkillExecutionPlan)ctor.Invoke(new object[]
+        {
+            source.SkillId, source.Level, source.Kind, phases, source.Channel, source.Timing, source.Body,
+            default(AnimChannel.Handle), false
+        });
+    }
+
+    /// <summary>
+    /// When the next cast-graph TryPlay never preempts (missing take), the held overlay still releases
+    /// after <see cref="CastClipPlayable"/> handoff grace (#2739).
+    /// </summary>
+    [UnityTest]
+    public IEnumerator Mid_chain_overlay_releases_after_handoff_grace_when_next_cast_try_play_fails()
+    {
+        MagicSkillUseDto use = _fixture.Use(WindStrike, HitMs, CastTimeMs, 0, 1);
+        SkillExecutionPlan plan = _fixture.Build(use, SkillPlanKind.Magic, new[] { "CastMid", "CastEnd" }, null);
+        var phases = new SkillPlanPhase[plan.Phases.Count];
+        for (int i = 0; i < phases.Length; i++)
+            phases[i] = plan.Phases[i];
+        SkillPlanPhase second = phases[1];
+        phases[1] = new SkillPlanPhase(
+            second.Index, second.Playback, second.Trigger, "CastEndMissing_2739", second.FinishEvent,
+            "CastEndMissing_2739", second.StateIndex, second.Speed);
+        plan = RebuildPlan(plan, phases);
+
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("SkillAnimation|CastEndMissing_2739"));
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("\\[SkillRun\\] run broken objectId=" + ObjectId));
+
+        _fixture.Caster.ApplyCastTiming(plan.SkillId, plan.Timing);
+        AnimChannel.Handle hold = AnimChannel.Begin(AnimChannel.Kind.Cast, new EntityHandle(ObjectId, 1));
+        Task run = new SkillAnimationRunner().Run(plan.WithCastHold(hold), ObjectId, _fixture.Manager, (_, __) => { });
+
+        float deadline = Time.realtimeSinceStartup + RunWaitSeconds;
+        while (!run.IsCompleted && Time.realtimeSinceStartup < deadline)
+        {
+            Advance(Body, 0.05f);
+            yield return null;
+        }
+
+        Assert.IsTrue(run.IsCompleted, "broken second phase must end the run, not hang");
+        Assert.IsTrue(_phaseFinishCount >= 1, "CastMid must finish before the broken CastEnd phase");
+
+        float advanced = 0f;
+        const float graceReleaseBudget = 0.5f;
+        while (Body.CastOverlayMixerWeight > 0.01f && advanced < graceReleaseBudget)
+        {
+            Advance(Body, 0.05f);
+            advanced += 0.05f;
+            yield return null;
+        }
+
+        Assert.LessOrEqual(Body.CastOverlayMixerWeight, 0.01f,
+            "overlay must fade after handoff grace when TryPlay never preempts");
     }
 
     /// <summary>Local final SpAtk swing on the cast graph crossfades stance (not MagicShot / SwitchToIdle).</summary>
