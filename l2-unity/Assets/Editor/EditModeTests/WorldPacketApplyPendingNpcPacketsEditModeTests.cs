@@ -9,7 +9,11 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
 {
     const int ObjectId = 92001;
 
-    sealed class StubMoves : IMoveAllCharacters
+    static readonly FieldInfo ControllerMovesField = typeof(ControllerPacketServices).GetField(
+        "_moves",
+        BindingFlags.NonPublic | BindingFlags.Static);
+
+    sealed class RecordingMoves : IMoveAllCharacters
     {
         public void AddMoveData(int id, MovementData data) { }
         public void CancelMove(int objId) { }
@@ -27,11 +31,14 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
     EntityActionMachine _actions;
     MonsterEntity _entity;
     IObjectResolver _savedGameContainer;
+    object _savedControllerMoves;
 
     [SetUp]
     public void SetUp()
     {
         _savedGameContainer = App.GameContainer;
+        _savedControllerMoves = ControllerMovesField.GetValue(null);
+        ControllerMovesField.SetValue(null, new RecordingMoves());
         _entities = new WorldEntityRegistry<Entity>();
 
         _mgrGo = new GameObject("gm");
@@ -44,7 +51,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         InjectWorldField("_entities", _entities);
         MarkNpcSpawnPending(_world, ObjectId);
 
-        _actions = new EntityActionMachine(null, null, null, null, new StubMoves());
+        _actions = new EntityActionMachine(null, null, null, null, null);
         EntityActionPacketServices.Bind(actions: _actions);
         var monsterApply = new MonsterWorldApply(_actions);
         _apply = new WorldPacketApply(null, null, null, null, monsterApply, null, manager, null, null);
@@ -62,6 +69,7 @@ public sealed class WorldPacketApplyPendingNpcPacketsEditModeTests
         WorldApplyPacketServices.Bind(gameWorld: null, manager: null, worldApply: null);
         DestroyGameLifetimeScope();
         App.GameContainer = _savedGameContainer;
+        ControllerMovesField.SetValue(null, _savedControllerMoves);
         if (_entity != null)
             Object.DestroyImmediate(_entity.gameObject);
         if (_worldGo != null)
