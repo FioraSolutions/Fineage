@@ -108,7 +108,8 @@ public sealed class LoginStartupOrchestrationEditModeTests
 
         LoginPresentationGate.AllowPresentationAudio();
         var wait = LoginOpeningPresentation.WaitUntilOpeningPresentationComplete();
-        Assert.IsTrue(wait.MoveNext(), "should wait until forest intro completes opening");
+        Assert.IsTrue(wait.MoveNext(), "past nested WaitUntilPresentationAudioAllowed");
+        Assert.IsFalse(LoginOpeningPresentation.IsOpeningPresentationComplete);
 
         LoginOpeningPresentation.NotifyForestIntroStarted();
         while (wait.MoveNext())
@@ -126,7 +127,10 @@ public sealed class LoginStartupOrchestrationEditModeTests
         LoginPresentationGate.AllowPresentationAudio();
 
         var wait = LoginOpeningPresentation.WaitUntilOpeningPresentationComplete();
-        Assert.IsTrue(wait.MoveNext(), "audio gate passed; opening still waits for forest");
+        Assert.IsTrue(wait.MoveNext(), "past nested WaitUntilPresentationAudioAllowed");
+        Assert.IsFalse(
+            LoginOpeningPresentation.IsOpeningPresentationComplete,
+            "opening must stay incomplete until forest intro starts");
 
         LoginOpeningPresentation.NotifyForestIntroStarted();
         while (wait.MoveNext())

@@ -1,39 +1,89 @@
+using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
+using UnityEngine;
 
 /// <summary>
-/// Documents lobby→world handoff expectations for <see cref="IGameManager.IsSwitchingServer"/> (#2771).
+/// Lobby→world handoff: world-entry validity and zone disconnect during pending entry (#2771 U1).
 /// </summary>
 public sealed class LobbyWorldEntryHandoffEditModeTests
 {
-    [Test]
-    public void IsWorldEntry_still_valid_when_lobby_socket_closed_during_server_switch()
+    GameObject _hostObject;
+    LobbyFlowWorldEntryTestHost _host;
+    LobbyFlowController _flow;
+    LobbyFlowTestSceneLoader _scenes;
+
+    [SetUp]
+    public void SetUp()
     {
-        var game = new FakeGameManagerForWorldEntry { IsSwitchingServer = true };
+        LoginPresentationGate.Reset();
+        _hostObject = new GameObject("LobbyFlowTestHost");
+        _host = _hostObject.AddComponent<LobbyFlowWorldEntryTestHost>();
+        _host.GameState = GameState.CHAR_SELECT;
+        _flow = new LobbyFlowController();
+        _flow.Attach(_host);
+        _scenes = new LobbyFlowTestSceneLoader();
+        SetPrivateField(_flow, "_scenes", _scenes);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (_hostObject != null)
+            Object.DestroyImmediate(_hostObject);
+        LoginPresentationGate.Reset();
+    }
+
+    [Test]
+    public void IsWorldEntry_still_valid_after_intentional_lobby_close_during_char_select()
+    {
+        LoginPresentationGate.MarkWorldReady();
+        _flow.OnCharacterSelect();
+        bool stillValid = InvokeIsWorldEntryStillValid(_flow);
         Assert.IsTrue(
-            LobbyWorldEntryValidityProbe.CanEnterWorld(
-                game,
-                worldEntryRequested: true,
-                lobbyConnected: false));
+            stillValid,
+            "DisposeLobby before OnCharacterSelect leaves IsLobbyConnected false; entry must not abort");
     }
 
     [Test]
-    public void IsWorldEntry_invalid_when_lobby_drops_without_server_switch()
+    public void OnDisconnect_cancels_pending_world_entry_before_map_load()
     {
-        var game = new FakeGameManagerForWorldEntry { IsSwitchingServer = false };
-        Assert.IsFalse(
-            LobbyWorldEntryValidityProbe.CanEnterWorld(
-                game,
-                worldEntryRequested: true,
-                lobbyConnected: false));
+        LoginPresentationGate.MarkWorldReady();
+        _flow.OnCharacterSelect();
+
+        Assert.IsTrue(_scenes.PreloadWaitEntered, "world entry should pause in HUD preload wait");
+        Assert.AreEqual(GameState.CHAR_SELECT, _host.GameState);
+        Assert.IsFalse(_scenes.LoadSwMapCalled);
+
+        _flow.OnDisconnect();
+
+        Assert.IsFalse(_scenes.LoadSwMapCalled);
+        Assert.IsFalse(InvokeIsWorldEntryStillValid(_flow), "disconnect clears pending world entry");
     }
 
-    sealed class FakeGameManagerForWorldEntry : IGameManager
+    static bool InvokeIsWorldEntryStillValid(LobbyFlowController flow)
+    {
+        MethodInfo method = typeof(LobbyFlowController).GetMethod(
+            "IsWorldEntryStillValid",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(method, "IsWorldEntryStillValid missing");
+        return (bool)method.Invoke(flow, null);
+    }
+
+    static void SetPrivateField(object target, string name, object value)
+    {
+        FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(field, "field " + name + " missing on " + target.GetType().Name);
+        field.SetValue(target, value);
+    }
+
+    sealed class LobbyFlowWorldEntryTestHost : MonoBehaviour, IGameManager
     {
         public int ProtocolVersion => 0;
         public bool IsSwitchingServer { get; set; }
         public bool WorldSpawnReady { get; set; }
-        public GameState GameState { get; set; } = GameState.CHAR_SELECT;
+        public GameState GameState { get; set; }
 
         public void OnLoginServerConnected() { }
         public void OnLoginServerAuthAllowed() { }
@@ -50,23 +100,30 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
         public void OnDisconnect() { }
         public void QuitGame() { }
     }
-}
 
-/// <summary>Mirror of <c>LobbyFlowController.IsWorldEntryStillValid</c> lobby/socket branch.</summary>
-static class LobbyWorldEntryValidityProbe
-{
-    public static bool CanEnterWorld(IGameManager game, bool worldEntryRequested, bool lobbyConnected)
+    sealed class LobbyFlowTestSceneLoader : ISceneLoader
     {
-        if (!worldEntryRequested)
-            return false;
+        public bool PreloadWaitEntered;
+        public bool LoadSwMapCalled;
 
-        if (game.GameState == GameState.IN_GAME)
-            return false;
+        public string GameScene => "Game";
 
-        if (!game.IsSwitchingServer && !lobbyConnected)
-            return false;
+        public GameHudPreloadState GameHudPreloadState => GameHudPreloadState.Complete;
 
-        return game.GameState == GameState.CHAR_SELECT
-            || game.GameState == GameState.CHAR_CREATION;
+        public bool IsGameHudPreloadComplete => true;
+
+        public void LoadMenu() { }
+
+        public void LoadSWMap() => LoadSwMapCalled = true;
+
+        public void SwitchScene(string sceneName, System.Action<AsyncOperation> onComplete) { }
+
+        public IEnumerator WaitUntilGameHudPreloadComplete()
+        {
+            PreloadWaitEntered = true;
+            yield return null;
+            while (true)
+                yield return null;
+        }
     }
 }

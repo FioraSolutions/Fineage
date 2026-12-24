@@ -39,10 +39,7 @@ public sealed partial class LobbyFlowController
 
     public void OnDisconnect()
     {
-        if (!_game.IsSwitchingServer)
-            CancelPendingStartupTransitions();
-        if (_game.IsSwitchingServer)
-            return;
+        CancelPendingStartupTransitions();
 
         TeleportTransitionController transition = TeleportTransitionController.Instance;
         if (transition != null)

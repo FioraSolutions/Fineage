@@ -36,7 +36,6 @@ public sealed partial class LobbyFlowController
 
         CancelPendingStartupTransitions();
         _worldEntryRequested = true;
-        _game.IsSwitchingServer = true;
         _game.WorldSpawnReady = false;
         _pendingWorldEntry = host.StartCoroutine(EnterWorldWhenStartupReady());
     }
@@ -48,7 +47,6 @@ public sealed partial class LobbyFlowController
 
         if (!IsWorldEntryStillValid())
         {
-            _game.IsSwitchingServer = false;
             _pendingWorldEntry = null;
             yield break;
         }
@@ -58,7 +56,6 @@ public sealed partial class LobbyFlowController
             Debug.LogError(
                 "[LobbyFlow] world entry blocked — startup failed: "
                 + LoginPresentationGate.StartupFailureReason);
-            _game.IsSwitchingServer = false;
             _pendingWorldEntry = null;
             yield break;
         }
@@ -68,7 +65,6 @@ public sealed partial class LobbyFlowController
 
         if (!IsWorldEntryStillValid())
         {
-            _game.IsSwitchingServer = false;
             _pendingWorldEntry = null;
             yield break;
         }
@@ -129,10 +125,6 @@ public sealed partial class LobbyFlowController
             return false;
 
         if (_game.GameState == GameState.IN_GAME)
-            return false;
-
-        NetSession session = NetSession.TryGetBound();
-        if (!_game.IsSwitchingServer && session != null && !session.IsLobbyConnected)
             return false;
 
         return _game.GameState == GameState.CHAR_SELECT
