@@ -62,9 +62,15 @@ public sealed class FoliageColliderPickEditModeTests
             mats[i] = i == leafSubmesh ? leafMat : leafMat;
         mr.sharedMaterials = mats;
 
+        var noColSlots = new L2Ue2StaticMeshCollisionSlot[srcMf.sharedMesh.subMeshCount];
+        for (int i = 0; i < noColSlots.Length; i++)
+            noColSlots[i] = new L2Ue2StaticMeshCollisionSlot(leafMat.name, false);
+        var noColEntry = new L2Ue2StaticMeshCollisionEntry(
+            DarkElfTreeMeshName, "Oren_tree_S", "Oren_Darkelf_tree11", false, false, false, noColSlots);
         L2StaticMeshColliderBake.L2StaticMeshColliderMeshResult bake =
-            L2StaticMeshColliderBake.ResolveColliderMesh(mf.sharedMesh, mr.sharedMaterials, DarkElfTreeMeshName);
-        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.FoliageOnly, bake.Kind);
+            L2StaticMeshColliderBake.ResolveColliderMesh(mf.sharedMesh, mr.sharedMaterials, DarkElfTreeMeshName, noColEntry);
+        Assert.AreEqual(L2StaticMeshColliderBake.ColliderMeshKind.NoCollider, bake.Kind);
+        Assert.AreEqual(L2StaticMeshColliderBake.DefaultLayerName, bake.LayerName);
         Assert.IsNull(foliageGo.GetComponent<MeshCollider>());
 
         _root = new GameObject("foliage_only_ray_root");

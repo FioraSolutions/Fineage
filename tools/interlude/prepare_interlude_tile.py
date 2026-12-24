@@ -243,6 +243,17 @@ def build_t3d(tile_id: str, terrain_info0: str, static_meshes: list[dict]) -> tu
         sx = float(scale.get("x", 1.0)); sy = float(scale.get("y", 1.0)); sz = float(scale.get("z", 1.0))
         if (sx, sy, sz) != (1.0, 1.0, 1.0) and not (sx == sy == sz == draw):
             out.append(f"    DrawScale3D=(X={sx:.6f},Y={sy:.6f},Z={sz:.6f})")
+        flags = mesh.get("flags") or {}
+        for json_key, t3d_key in (
+            ("collideActors", "bCollideActors"),
+            ("blockActors", "bBlockActors"),
+            ("blockPlayers", "bBlockPlayers"),
+            ("blockZeroExtentTraces", "bBlockZeroExtentTraces"),
+            ("blockNonZeroExtentTraces", "bBlockNonZeroExtentTraces"),
+        ):
+            if json_key not in flags:
+                raise SystemExit(f"staticmeshes.json actor {name} missing required collision flag {json_key}")
+            out.append(f"    {t3d_key}={'True' if flags[json_key] else 'False'}")
         out.append("End Actor")
         individuals.append(mesh_path)
     out.append("End Map")
