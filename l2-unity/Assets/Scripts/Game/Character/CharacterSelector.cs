@@ -24,6 +24,7 @@ public partial class CharacterSelector : MonoBehaviour
     private readonly List<ulong> _lobbySlotFingerprints = new List<ulong>();
     private readonly VersionedWorkSession _lobbyRosterBuild = new VersionedWorkSession();
     private Coroutine _lobbyRosterBuildCoroutine;
+    private LobbyRosterBatchRevealCoordinator _lobbyRosterBatchReveal;
     private bool _pendingLobbyRosterBuild;
     private int _pendingLobbyRosterBuildGeneration;
     private int _pendingLobbyRosterPreselectId;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 public partial class CharacterSelector
 {
@@ -10,6 +11,7 @@ public partial class CharacterSelector
     public void CancelLobbyRosterBuild()
     {
         _pendingLobbyRosterBuild = false;
+        ReleaseLobbyRosterBatchReveal(_lobbyRosterBatchReveal);
         _lobbyRosterBuild.Cancel();
         if (_lobbyRosterBuildCoroutine != null)
         {
@@ -18,8 +20,38 @@ public partial class CharacterSelector
         }
     }
 
+    void ReleaseLobbyRosterBatchReveal(LobbyRosterBatchRevealCoordinator coordinator)
+    {
+        if (coordinator == null)
+            return;
+        coordinator.DiscardHiddenSlots(ClearLobbyRosterSlotAfterHiddenDiscard);
+        if (ReferenceEquals(_lobbyRosterBatchReveal, coordinator))
+            _lobbyRosterBatchReveal = null;
+    }
+
+    void ClearLobbyRosterSlotAfterHiddenDiscard(int slotIndex, GameObject pawn)
+    {
+        if (_characterGameObjects == null
+            || slotIndex < 0
+            || slotIndex >= _characterGameObjects.Count)
+        {
+            return;
+        }
+
+        if (pawn != null && _characterGameObjects[slotIndex] != pawn)
+            return;
+
+        _characterGameObjects[slotIndex] = null;
+        if (_lobbySlotFingerprints != null
+            && slotIndex < _lobbySlotFingerprints.Count)
+        {
+            _lobbySlotFingerprints[slotIndex] = 0;
+        }
+    }
+
     IEnumerator RunLobbyRosterBuildCoroutine(int buildGeneration, int preselectId)
     {
+        LobbyRosterBatchRevealCoordinator batchReveal = null;
         try
         {
             if (!_lobbyRosterBuild.IsCurrent(buildGeneration) || _lobbyCharacters == null)
@@ -57,36 +89,76 @@ public partial class CharacterSelector
                     yield break;
             }
 
+            batchReveal = new LobbyRosterBatchRevealCoordinator(
+                buildGeneration,
+                () => _lobbyRosterBuild.IsCurrent(buildGeneration));
+            _lobbyRosterBatchReveal = batchReveal;
+
             Stopwatch rosterSlotsWatch = Stopwatch.StartNew();
+            Stopwatch spawnFrameBudget = Stopwatch.StartNew();
+            float spawnDeadline = Time.realtimeSinceStartup
+                + LobbyRosterBatchRevealCoordinator.DefaultRevealTimeoutSeconds;
+            bool spawnTimedOut = false;
             int slotsBuilt = 0;
             for (int i = 0; i < _lobbyBuildOrderScratch.Count; i++)
             {
-                if (i > 0)
-                    yield return null;
-
-                if (!_lobbyRosterBuild.IsCurrent(buildGeneration))
+                if (!batchReveal.IsCurrent(buildGeneration))
                     yield break;
+                if (!spawnTimedOut && Time.realtimeSinceStartup >= spawnDeadline)
+                {
+                    spawnTimedOut = true;
+                    Debug.LogError(
+                        "[LobbyRosterTiming] roster spawn timed out after "
+                        + LobbyRosterBatchRevealCoordinator.DefaultRevealTimeoutSeconds
+                        + "s; revealing ready slots and finishing remaining builds visibly.");
+                    batchReveal.RevealAllReady(buildGeneration);
+                }
 
                 int slotIndex = _lobbyBuildOrderScratch[i];
-                SpawnLobbyCharacterSlotAt(slotIndex);
+                SpawnLobbyCharacterSlotAt(slotIndex, spawnTimedOut ? null : batchReveal);
                 slotsBuilt++;
-                if (slotIndex == preferredIndex)
-                    TrySelectPreferredLobbyPawn(preferredIndex);
+
+                if (spawnFrameBudget.ElapsedMilliseconds
+                    >= LobbyRosterBatchRevealCoordinator.DefaultSpawnFrameBudgetMs)
+                {
+                    yield return null;
+                    spawnFrameBudget.Restart();
+                }
             }
+
+            long spawnWallMs = rosterSlotsWatch.ElapsedMilliseconds;
+            Stopwatch revealWatch = Stopwatch.StartNew();
+            int revealed = 0;
+            if (batchReveal.IsCurrent(buildGeneration))
+            {
+                revealed = batchReveal.RevealAllReady(buildGeneration);
+                TrySelectPreferredLobbyPawn(preferredIndex);
+            }
+
+            long revealMs = revealWatch.ElapsedMilliseconds;
+            if (ReferenceEquals(_lobbyRosterBatchReveal, batchReveal))
+                _lobbyRosterBatchReveal = null;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Debug.Log(
                 "[LobbyRosterTiming] summary slots=" + slotsBuilt
+                + " revealed=" + revealed
                 + " preloadMs=" + preloadMs
-                + " spawnWallMs=" + rosterSlotsWatch.ElapsedMilliseconds
+                + " spawnWallMs=" + spawnWallMs
+                + " revealMs=" + revealMs
                 + " rosterCount=" + (_lobbyCharacters != null ? _lobbyCharacters.Count : 0));
 #endif
 
-            if (_selectedLobbyIndex < 0 && preferredIndex >= 0)
+            if (_selectedLobbyIndex < 0 && preferredIndex >= 0 && batchReveal.IsCurrent(buildGeneration))
                 SelectLobbyCharacter(preferredIndex);
         }
         finally
         {
+            if (batchReveal != null && !batchReveal.IsCurrent(buildGeneration))
+                ReleaseLobbyRosterBatchReveal(batchReveal);
+            else if (batchReveal != null && ReferenceEquals(_lobbyRosterBatchReveal, batchReveal))
+                _lobbyRosterBatchReveal = null;
+
             if (_lobbyRosterBuildCoroutine != null && _lobbyRosterBuild.IsCurrent(buildGeneration))
                 _lobbyRosterBuildCoroutine = null;
         }

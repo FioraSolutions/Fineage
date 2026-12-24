@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 public partial class ModelTable : AbstractCache
 {
@@ -77,49 +79,58 @@ public partial class ModelTable : AbstractCache
         LobbyRosterAssetPlan plan,
         CancellationToken cancelToken,
         Func<bool> stillCurrent,
-        int maxConcurrentLoads = 4,
-        int maxWarmPerFrame = 2)
+        int maxConcurrentLoads = 8,
+        float maxMillisecondsPerFrame = LobbyRosterBatchRevealCoordinator.DefaultSpawnFrameBudgetMs)
     {
         if (plan == null)
             yield break;
 
         EnsureLobbyEquipmentDictionaries();
         var retain = new List<UnityEngine.Object>();
+        var frameBudget = Stopwatch.StartNew();
         try
         {
-            var loadEntries = BuildOrderedLoadQueue(plan);
+            List<LobbyRosterPreloadScheduler.ResourceLoadEntry> loadEntries =
+                LobbyRosterPreloadScheduler.BuildDeduplicatedLoadQueue(plan);
             yield return RunBoundedResourceLoads(
                 loadEntries,
                 retain,
                 cancelToken,
                 stillCurrent,
-                maxConcurrentLoads);
+                maxConcurrentLoads,
+                maxMillisecondsPerFrame,
+                frameBudget);
 
-            int warmedThisFrame = 0;
-            for (int i = 0; i < plan.Armors.Count; i++)
+            List<LobbyRosterPreloadScheduler.WarmOperation> warmOps =
+                LobbyRosterPreloadScheduler.BuildWarmOperationOrder(plan);
+            for (int i = 0; i < warmOps.Count; i++)
             {
                 if (ShouldAbortPreload(cancelToken, stillCurrent))
                     yield break;
-                WarmLobbyArmorForRequirement(plan.Armors[i]);
-                warmedThisFrame++;
-                if (warmedThisFrame >= maxWarmPerFrame)
+
+                LobbyRosterPreloadScheduler.WarmOperation warm = warmOps[i];
+                try
                 {
-                    warmedThisFrame = 0;
-                    yield return null;
+                    switch (warm.Kind)
+                    {
+                        case LobbyRosterPreloadScheduler.WarmKind.ArmorRequirement:
+                            if (warm.ArmorIndex >= 0 && warm.ArmorIndex < plan.Armors.Count)
+                                WarmLobbyArmorForRequirement(plan.Armors[warm.ArmorIndex]);
+                            break;
+                        case LobbyRosterPreloadScheduler.WarmKind.WeaponModel:
+                            WarmLobbyWeaponModel(warm.WeaponModelKey);
+                            break;
+                    }
                 }
-            }
-
-            warmedThisFrame = 0;
-            foreach (string modelKey in plan.WeaponModelKeys)
-            {
-                if (ShouldAbortPreload(cancelToken, stillCurrent))
-                    yield break;
-                WarmLobbyWeaponModel(modelKey);
-                warmedThisFrame++;
-                if (warmedThisFrame >= maxWarmPerFrame)
+                catch (Exception ex)
                 {
-                    warmedThisFrame = 0;
+                    Debug.LogException(ex);
+                }
+
+                if (frameBudget.Elapsed.TotalMilliseconds >= maxMillisecondsPerFrame)
+                {
                     yield return null;
+                    frameBudget.Restart();
                 }
             }
         }
@@ -132,123 +143,14 @@ public partial class ModelTable : AbstractCache
     static bool ShouldAbortPreload(CancellationToken cancelToken, Func<bool> stillCurrent) =>
         cancelToken.IsCancellationRequested || (stillCurrent != null && !stillCurrent());
 
-    enum LobbyResourceLoadKind
-    {
-        ArmorPrefab,
-        WeaponPrefab,
-        ArmorMaterial,
-    }
-
-    sealed class LobbyResourceLoadEntry
-    {
-        public LobbyResourceLoadKind LoadKind;
-        public string Key;
-        public List<string> Paths;
-    }
-
-    static List<LobbyResourceLoadEntry> BuildOrderedLoadQueue(LobbyRosterAssetPlan plan)
-    {
-        var list = new List<LobbyResourceLoadEntry>();
-        if (plan == null)
-            return list;
-
-        for (int i = 0; i < plan.Armors.Count; i++)
-            AppendArmorRequirementLoads(list, plan.Armors[i]);
-
-        foreach (string weapon in plan.WeaponModelKeys)
-            AddUniqueEntry(list, LobbyResourceLoadKind.WeaponPrefab, weapon, CollectWeaponPaths(weapon));
-
-        foreach (string texture in plan.ArmorMaterialTextureKeys)
-            AddUniqueEntry(
-                list,
-                LobbyResourceLoadKind.ArmorMaterial,
-                texture,
-                CollectArmorMaterialPaths(texture));
-
-        return list;
-    }
-
-    static void AppendArmorRequirementLoads(
-        List<LobbyResourceLoadEntry> list,
-        LobbyRosterArmorRequirement req)
-    {
-        ItemTable items = TablePacketServices.Items;
-        Armor armor = items?.GetArmor(req.ItemId);
-        if (armor?.Armorgrp == null)
-            return;
-
-        Armorgrp grp = armor.Armorgrp;
-        int raceIndex = (byte)req.Race;
-        if (raceIndex < 0 || grp.FirstModel == null || raceIndex >= grp.FirstModel.Length)
-            return;
-
-        AddArmorModelLoad(list, grp.FirstModel[raceIndex]);
-        if (grp.AllModels != null && raceIndex >= 0 && raceIndex < grp.AllModels.Count)
-        {
-            List<string> models = grp.AllModels[raceIndex];
-            if (models != null)
-            {
-                for (int m = 0; m < models.Count; m++)
-                    AddArmorModelLoad(list, models[m]);
-            }
-        }
-    }
-
-    static void AddArmorModelLoad(List<LobbyResourceLoadEntry> list, string model)
-    {
-        string path = ArmorModelResourcesPath(model);
-        if (path == null)
-            return;
-        AddUniqueEntry(list, LobbyResourceLoadKind.ArmorPrefab, path, new List<string> { path });
-    }
-
-    static List<string> CollectWeaponPaths(string modelKey)
-    {
-        var paths = new List<string>();
-        foreach (string path in EnumerateUkxPrefabResourcePaths(modelKey))
-            paths.Add(path);
-        return paths;
-    }
-
-    static List<string> CollectArmorMaterialPaths(string texture)
-    {
-        var paths = new List<string>();
-        foreach (string path in AbstractGetCache.EnumerateArmorMaterialResourcePaths(texture))
-            paths.Add(path);
-        return paths;
-    }
-
-    static void AddUniqueEntry(
-        List<LobbyResourceLoadEntry> list,
-        LobbyResourceLoadKind kind,
-        string key,
-        List<string> paths)
-    {
-        if (string.IsNullOrEmpty(key) || paths == null || paths.Count == 0)
-            return;
-
-        for (int i = 0; i < list.Count; i++)
-        {
-            LobbyResourceLoadEntry existing = list[i];
-            if (existing.LoadKind == kind
-                && string.Equals(existing.Key, key, StringComparison.Ordinal))
-                return;
-        }
-
-        list.Add(new LobbyResourceLoadEntry
-        {
-            LoadKind = kind,
-            Key = key,
-            Paths = paths,
-        });
-    }
-
     IEnumerator RunBoundedResourceLoads(
-        List<LobbyResourceLoadEntry> loadEntries,
+        List<LobbyRosterPreloadScheduler.ResourceLoadEntry> loadEntries,
         List<UnityEngine.Object> retain,
         CancellationToken cancelToken,
         Func<bool> stillCurrent,
-        int maxConcurrent)
+        int maxConcurrent,
+        float maxMillisecondsPerFrame,
+        Stopwatch frameBudget)
     {
         if (loadEntries == null || loadEntries.Count == 0)
             yield break;
@@ -274,8 +176,25 @@ public partial class ModelTable : AbstractCache
             for (int i = inFlight.Count - 1; i >= 0; i--)
             {
                 TrackedResourceLoad tracked = inFlight[i];
-                ResourceRequest request = tracked?.Request;
-                if (request == null || !request.isDone)
+                if (tracked?.Entry == null)
+                {
+                    inFlight.RemoveAt(i);
+                    continue;
+                }
+
+                ResourceRequest request = tracked.Request;
+                if (request == null)
+                {
+                    if (!AdvanceTrackedLoadPath(tracked))
+                    {
+                        Debug.LogWarning("[ModelTable] lobby preload missed: " + tracked.Entry.Key);
+                        inFlight.RemoveAt(i);
+                    }
+
+                    continue;
+                }
+
+                if (!request.isDone)
                     continue;
 
                 if (request.asset != null)
@@ -285,33 +204,62 @@ public partial class ModelTable : AbstractCache
                     continue;
                 }
 
-                int nextPath = tracked.PathIndex + 1;
-                if (nextPath < tracked.Entry.Paths.Count)
+                if (!AdvanceTrackedLoadPath(tracked))
                 {
-                    tracked.PathIndex = nextPath;
-                    tracked.Request = StartResourceLoadAt(
-                        tracked.Entry.LoadKind,
-                        tracked.Entry.Paths[nextPath]);
-                    continue;
+                    Debug.LogWarning("[ModelTable] lobby preload missed: " + tracked.Entry.Key);
+                    inFlight.RemoveAt(i);
                 }
-
-                Debug.LogWarning("[ModelTable] lobby preload missed: " + tracked.Entry.Key);
-                inFlight.RemoveAt(i);
             }
 
-            if (inFlight.Count > 0)
-                yield return null;
+            if (inFlight.Count == 0)
+                continue;
+
+            bool waitForAsync = false;
+            for (int i = 0; i < inFlight.Count; i++)
+            {
+                ResourceRequest request = inFlight[i]?.Request;
+                if (request != null && !request.isDone)
+                {
+                    waitForAsync = true;
+                    break;
+                }
+            }
+
+            if (!waitForAsync && frameBudget.Elapsed.TotalMilliseconds < maxMillisecondsPerFrame)
+                continue;
+
+            yield return null;
+            frameBudget.Restart();
         }
     }
 
     sealed class TrackedResourceLoad
     {
-        public LobbyResourceLoadEntry Entry;
+        public LobbyRosterPreloadScheduler.ResourceLoadEntry Entry;
         public int PathIndex;
         public ResourceRequest Request;
     }
 
-    static TrackedResourceLoad BeginTrackedLoad(LobbyResourceLoadEntry entry)
+    static bool AdvanceTrackedLoadPath(TrackedResourceLoad tracked)
+    {
+        if (tracked?.Entry?.Paths == null)
+            return false;
+
+        int nextPath = tracked.PathIndex + 1;
+        while (nextPath < tracked.Entry.Paths.Count)
+        {
+            tracked.PathIndex = nextPath;
+            tracked.Request = StartResourceLoadAt(tracked.Entry.LoadKind, tracked.Entry.Paths[nextPath]);
+            if (tracked.Request != null)
+                return true;
+            nextPath++;
+        }
+
+        tracked.Request = null;
+        return false;
+    }
+
+    static TrackedResourceLoad BeginTrackedLoad(LobbyRosterPreloadScheduler.ResourceLoadEntry entry)
     {
         if (entry?.Paths == null || entry.Paths.Count == 0)
             return null;
@@ -321,17 +269,19 @@ public partial class ModelTable : AbstractCache
         return tracked.Request == null ? null : tracked;
     }
 
-    static ResourceRequest StartResourceLoadAt(LobbyResourceLoadKind kind, string path)
+    static ResourceRequest StartResourceLoadAt(
+        LobbyRosterPreloadScheduler.ResourceLoadKind kind,
+        string path)
     {
         if (string.IsNullOrEmpty(path))
             return null;
 
         switch (kind)
         {
-            case LobbyResourceLoadKind.ArmorPrefab:
-            case LobbyResourceLoadKind.WeaponPrefab:
+            case LobbyRosterPreloadScheduler.ResourceLoadKind.ArmorPrefab:
+            case LobbyRosterPreloadScheduler.ResourceLoadKind.WeaponPrefab:
                 return Resources.LoadAsync<GameObject>(path);
-            case LobbyResourceLoadKind.ArmorMaterial:
+            case LobbyRosterPreloadScheduler.ResourceLoadKind.ArmorMaterial:
                 return Resources.LoadAsync<Material>(path);
             default:
                 return null;
