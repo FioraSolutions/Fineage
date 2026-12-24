@@ -174,22 +174,32 @@ public class L2InterludeAutoBakeWindow : EditorWindow
             if (withMaterials)
             {
                 Log(tile + ": GenerateMaterials (global) — Editor may Import many .mat; watch Console");
-                L2InterludeTileBakePipeline.RunGlobalGenerateMaterials();
+                steps |= L2InterludeBakeStep.GenerateMaterials;
             }
 
-            var tracked = L2InterludeTileBakePipeline.RunSingleTileTracked(tile, steps, runPreflight: false);
+            var tracked = L2InterludeTileBakePipeline.RunSingleTileTracked(
+                tile,
+                steps,
+                runPreflight: false,
+                L2InterludeTileBakeTrackedOptions.Legacy);
             foreach (string l in tracked.log)
                 Log("  " + l);
             foreach (L2InterludeTileBakeStepOutcome outcome in tracked.steps)
             {
                 if (outcome.state == L2InterludeTileBakeStepRunState.SkippedNotRun)
                     continue;
-                Log("  " + outcome.step + ": " + L2InterludeTileBakePipeline.FormatStepRunStateLabel(outcome.state)
+                Log("  " + outcome.step + ": " + L2InterludeTileBakePipeline.FormatStepRunStateLabel(outcome)
                     + (string.IsNullOrEmpty(outcome.detail) ? "" : " — " + outcome.detail));
             }
 
             ok = tracked.success;
             Log(tile + ": pipeline " + (ok ? "OK" : "FAIL"));
+        }
+        else if (runScene)
+        {
+            bool s = L2InterludeTileSceneCli.BuildScene(tile);
+            Log(tile + ": prefab " + (s ? "OK" : "FAIL"));
+            ok = s;
         }
         Log(Diagnose(tile));
         return withMaterials && runUnity;

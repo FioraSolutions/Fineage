@@ -26,6 +26,22 @@ public sealed class L2TileBakeCliEditModeTests
     }
 
     [Test]
+    public void Args_reject_empty_steps_and_unknown_flags()
+    {
+        Assert.IsFalse(L2TileBakeCliArgs.TryParse(
+            new[] { "--tile", "22_22", "--steps", "" },
+            out _,
+            out string empty));
+        Assert.That(empty, Does.Contain("non-empty"));
+
+        Assert.IsFalse(L2TileBakeCliArgs.TryParse(
+            new[] { "--tile", "22_22", "--step", "GenerateTerrain" },
+            out _,
+            out string typo));
+        Assert.That(typo, Does.Contain("unknown argument"));
+    }
+
+    [Test]
     public void Args_parse_steps_and_reject_unknown_step()
     {
         Assert.IsTrue(L2TileBakeCliArgs.TryParse(
@@ -44,22 +60,38 @@ public sealed class L2TileBakeCliEditModeTests
     }
 
     [Test]
-    public void Step_dependencies_add_static_mesh_post_steps()
+    public void Downstream_invalidation_colliders_only_stays_colliders_only()
     {
-        L2InterludeBakeStep requested = L2InterludeBakeStep.StaticMeshColliders;
-        L2InterludeBakeStep expanded = L2InterludeTileBakePipeline.ResolveStepsWithDependencies(requested);
-        Assert.IsTrue((expanded & L2InterludeBakeStep.ImportStaticMeshes) != 0);
-        Assert.IsTrue((expanded & L2InterludeBakeStep.GenerateStaticMeshScene) != 0);
-        Assert.IsTrue((expanded & L2InterludeBakeStep.StaticMeshColliders) != 0);
+        L2InterludeBakeStep expanded = L2InterludeTileBakePipeline.ApplyDownstreamInvalidation(
+            L2InterludeBakeStep.StaticMeshColliders);
+        Assert.AreEqual(L2InterludeBakeStep.StaticMeshColliders, expanded);
+        Assert.IsFalse((expanded & L2InterludeBakeStep.ImportStaticMeshes) != 0);
+        Assert.IsFalse((expanded & L2InterludeBakeStep.GenerateStaticMeshScene) != 0);
+        Assert.IsFalse((expanded & L2InterludeBakeStep.BindStaticMeshMaterials) != 0);
+        Assert.IsFalse((expanded & L2InterludeBakeStep.WaterVolumes) != 0);
+        Assert.IsFalse((expanded & L2InterludeBakeStep.GenerateTerrain) != 0);
     }
 
     [Test]
-    public void Step_dependencies_add_deco_chain_from_terrain_mesh_only()
+    public void Downstream_invalidation_static_mesh_scene_adds_bind_colliders_water()
     {
-        L2InterludeBakeStep expanded = L2InterludeTileBakePipeline.ResolveStepsWithDependencies(
-            L2InterludeBakeStep.GenerateDecoLayerMesh);
-        Assert.IsTrue((expanded & L2InterludeBakeStep.GenerateTerrain) != 0);
+        L2InterludeBakeStep expanded = L2InterludeTileBakePipeline.ApplyDownstreamInvalidation(
+            L2InterludeBakeStep.GenerateStaticMeshScene);
+        Assert.IsTrue((expanded & L2InterludeBakeStep.GenerateStaticMeshScene) != 0);
+        Assert.IsTrue((expanded & L2InterludeBakeStep.BindStaticMeshMaterials) != 0);
+        Assert.IsTrue((expanded & L2InterludeBakeStep.StaticMeshColliders) != 0);
+        Assert.IsTrue((expanded & L2InterludeBakeStep.WaterVolumes) != 0);
+        Assert.IsFalse((expanded & L2InterludeBakeStep.ImportStaticMeshes) != 0);
+    }
+
+    [Test]
+    public void Downstream_invalidation_terrain_rebuild_adds_mesh_and_deco_only()
+    {
+        L2InterludeBakeStep expanded = L2InterludeTileBakePipeline.ApplyDownstreamInvalidation(
+            L2InterludeBakeStep.GenerateTerrain);
         Assert.IsTrue((expanded & L2InterludeBakeStep.ConvertTerrainToMesh) != 0);
+        Assert.IsTrue((expanded & L2InterludeBakeStep.GenerateDecoLayerMesh) != 0);
+        Assert.IsFalse((expanded & L2InterludeBakeStep.GenerateTerrain) == 0);
     }
 
     [Test]
@@ -89,15 +121,17 @@ public sealed class L2TileBakeCliEditModeTests
     public void Ambient_ue_token_maps_to_fmod_event_path()
     {
         Assert.AreEqual(
+            "event:/AmbSound/Animal_Night/an_wolf_01",
+            L2AmbientSoundFmodPaths.EventPathFromUeAmbientName("AmbSound.Animal_Night.an_wolf_01"));
+        Assert.AreEqual(
             "event:/AmbSound/Insect_Night/in_cricket_03",
             L2AmbientSoundFmodPaths.EventPathFromUeAmbientName("AmbSound.Insect_Night.in_cricket_03"));
     }
 
     [Test]
-    public void Fmod_bake_resolver_does_not_use_runtime_manager_when_delegate_registered()
+    public void Fmod_bake_resolver_does_not_initialize_runtime_manager()
     {
-        Assert.IsFalse(RuntimeManager.IsInitialized);
-
+        bool runtimeBefore = RuntimeManager.IsInitialized;
         Func<string, FMOD.GUID> prior = EventReference.GuidLookupDelegate;
         try
         {
@@ -116,6 +150,7 @@ public sealed class L2TileBakeCliEditModeTests
             Assert.IsNull(error);
             Assert.IsFalse(er.Guid.IsNull);
             Assert.AreEqual("event:/AmbSound/Test_Group/test_event", er.Path);
+            Assert.AreEqual(runtimeBefore, RuntimeManager.IsInitialized);
         }
         finally
         {
@@ -138,7 +173,8 @@ public sealed class L2TileBakeCliEditModeTests
         L2InterludeTileBakeTrackedResult tracked = L2InterludeTileBakePipeline.RunSingleTileTracked(
             "definitely_not_a_tile_id_zz_zz",
             L2InterludeBakeStep.ImportStaticMeshes,
-            runPreflight: true);
+            runPreflight: true,
+            L2InterludeTileBakeTrackedOptions.UnifiedCli);
         Assert.IsFalse(tracked.success);
         Assert.IsTrue(tracked.preflightFailed || tracked.steps.Any(s => s.state == L2InterludeTileBakeStepRunState.Failed));
     }

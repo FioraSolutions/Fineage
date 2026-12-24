@@ -11,9 +11,15 @@ public static partial class L2InterludeTileBakePipeline
     public static L2InterludeTileBakeTrackedResult RunSingleTileTracked(
         string tileId,
         L2InterludeBakeStep steps,
-        bool runPreflight = true)
+        bool runPreflight = true,
+        L2InterludeTileBakeTrackedOptions options = default)
     {
-        L2InterludeBakeStep expanded = ResolveStepsWithDependencies(steps);
+        if (!options.applyDownstreamInvalidation && !options.unifiedCliFailureMode && !options.stopOnFirstFailure)
+            options = L2InterludeTileBakeTrackedOptions.Legacy;
+
+        L2InterludeBakeStep expanded = options.applyDownstreamInvalidation
+            ? ApplyDownstreamInvalidation(steps)
+            : steps;
         var result = new L2InterludeTileBakeTrackedResult { tileId = tileId };
 
         if (runPreflight && !TryPreflight(tileId, expanded, out string preflightError))
@@ -34,6 +40,7 @@ public static partial class L2InterludeTileBakePipeline
             return result;
         }
 
+        var blocked = new HashSet<L2InterludeBakeStep>();
         bool anyFailed = false;
         foreach (L2InterludeBakeStep ordered in CanonicalStepOrder)
         {
@@ -43,6 +50,17 @@ public static partial class L2InterludeTileBakePipeline
                 {
                     step = ordered,
                     state = L2InterludeTileBakeStepRunState.SkippedNotRun,
+                });
+                continue;
+            }
+
+            if (blocked.Contains(ordered))
+            {
+                result.steps.Add(new L2InterludeTileBakeStepOutcome
+                {
+                    step = ordered,
+                    state = L2InterludeTileBakeStepRunState.SkippedNotRun,
+                    detail = "dependency failed",
                 });
                 continue;
             }
@@ -57,6 +75,10 @@ public static partial class L2InterludeTileBakePipeline
                     detail = detail,
                 });
                 result.log.Add(ordered + " ERROR: " + detail);
+                if (options.unifiedCliFailureMode)
+                    AccumulateDownstreamBlockedByFailure(ordered, blocked);
+                if (options.stopOnFirstFailure)
+                    break;
                 continue;
             }
 
@@ -68,6 +90,20 @@ public static partial class L2InterludeTileBakePipeline
             });
             if (!string.IsNullOrEmpty(detail))
                 result.log.Add(ordered + ": " + detail);
+        }
+
+        foreach (L2InterludeBakeStep ordered in CanonicalStepOrder)
+        {
+            if ((expanded & ordered) == 0)
+                continue;
+            if (result.steps.Any(s => s.step == ordered))
+                continue;
+            result.steps.Add(new L2InterludeTileBakeStepOutcome
+            {
+                step = ordered,
+                state = L2InterludeTileBakeStepRunState.SkippedNotRun,
+                detail = "dependency failed",
+            });
         }
 
         result.success = !anyFailed;
@@ -193,9 +229,8 @@ public static partial class L2InterludeTileBakePipeline
             return false;
         }
 
-        detail = RunStaticMeshCollidersImpl(tileId);
-        succeeded = true;
-        return true;
+        (succeeded, detail) = RunStaticMeshCollidersImpl(tileId);
+        return succeeded;
     }
 
     static bool TryWaterVolumes(string tileId, out string detail, out bool succeeded)
@@ -207,9 +242,8 @@ public static partial class L2InterludeTileBakePipeline
             return false;
         }
 
-        detail = RunWaterVolumesImpl(tileId);
-        succeeded = true;
-        return true;
+        (succeeded, detail) = RunWaterVolumesImpl(tileId);
+        return succeeded;
     }
 
     static bool TryGenerateTerrain(string tileId, out string detail, out bool succeeded)
@@ -231,10 +265,18 @@ public static partial class L2InterludeTileBakePipeline
     static bool TryBuildBrushes(string tileId, out string detail, out bool succeeded)
     {
         string t3dAbs = RequireT3d(tileId);
+        var parsed = L2T3DBrushParser.ParseFile(t3dAbs);
+        if (parsed == null || parsed.Count == 0)
+        {
+            succeeded = true;
+            detail = "none (no brushes in t3d)";
+            return true;
+        }
+
         GameObject brushes = L2BrushBuilder.BuildBrushesFromT3d(t3dAbs);
         if (brushes == null)
         {
-            detail = "brush build returned null";
+            detail = "brush build returned null but t3d has " + parsed.Count + " brush(es)";
             succeeded = false;
             return false;
         }
@@ -269,16 +311,24 @@ public static partial class L2InterludeTileBakePipeline
     static bool TryBuildAmbientSounds(string tileId, out string detail, out bool succeeded)
     {
         string t3dAbs = RequireT3d(tileId);
-        GameObject sounds = L2AmbientSoundBuilder.BuildAmbientSoundsFromT3d(t3dAbs);
-        if (sounds == null)
+        List<AmbientSound> sounds = L2T3DInfoParser.ParseAmbientSounds(t3dAbs);
+        if (sounds == null || sounds.Count == 0)
         {
-            detail = "ambient sound build returned null";
+            succeeded = true;
+            detail = "none (no AmbientSoundObject actors in t3d)";
+            return true;
+        }
+
+        GameObject container = L2AmbientSoundBuilder.BuildAmbientSoundsFromT3d(t3dAbs);
+        if (container == null)
+        {
+            detail = "ambient sound build returned null with " + sounds.Count + " actor(s) in t3d";
             succeeded = false;
             return false;
         }
 
-        SaveScenePrefab(tileId, sounds, tileId + "_AmbientSounds.prefab");
-        UnityEngine.Object.DestroyImmediate(sounds);
+        SaveScenePrefab(tileId, container, tileId + "_AmbientSounds.prefab");
+        UnityEngine.Object.DestroyImmediate(container);
         succeeded = true;
         detail = "Shnok/9.1 ambient sounds prefab";
         return true;
@@ -315,10 +365,18 @@ public static partial class L2InterludeTileBakePipeline
     static bool TryBuildCameras(string tileId, out string detail, out bool succeeded)
     {
         string t3dAbs = RequireT3d(tileId);
+        List<L2InterpolationPoint> points = L2T3DInfoParser.ParseCameraInfo(t3dAbs);
+        if (points == null || points.Count == 0)
+        {
+            succeeded = true;
+            detail = "none (no camera actors in t3d)";
+            return true;
+        }
+
         GameObject cameras = L2CameraBuilder.BuildCamerasFromT3d(t3dAbs);
         if (cameras == null)
         {
-            detail = "camera build returned null";
+            detail = "camera build returned null with " + points.Count + " camera actor(s) in t3d";
             succeeded = false;
             return false;
         }

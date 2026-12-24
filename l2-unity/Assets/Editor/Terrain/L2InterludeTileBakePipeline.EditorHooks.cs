@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,15 +12,19 @@ static class L2InterludeTileBakePipelineEditorHooks
 {
     static L2InterludeTileBakePipelineEditorHooks()
     {
+        L2FmodBakeGuidLookup.EnsureRegistered();
+
         L2InterludeTileBakePipeline.PreflightEditorImpl = PreflightEditor;
         L2InterludeTileBakePipeline.BindStaticMeshMaterialsImpl = BindMaterials;
-        L2InterludeTileBakePipeline.RunStaticMeshCollidersImpl = tile => L2InterludeStaticMeshColliders.Run(new[] { tile });
-        L2InterludeTileBakePipeline.RunWaterVolumesImpl = tile => L2InterludeWaterVolumes.Run(new[] { tile });
+        L2InterludeTileBakePipeline.RunStaticMeshCollidersImpl = RunColliders;
+        L2InterludeTileBakePipeline.RunWaterVolumesImpl = RunWater;
         L2InterludeTileBakePipeline.BuildTileSceneImpl = L2InterludeTileSceneCli.BuildScene;
     }
 
     static string PreflightEditor(string tileId, L2InterludeBakeStep steps)
     {
+        L2FmodBakeGuidLookup.EnsureRegistered();
+
         if ((steps & L2InterludeBakeStep.BuildAmbientSounds) != 0)
         {
             string t3d = L2InterludeMapPaths.RequireT3dAbsolutePath(tileId);
@@ -30,26 +35,24 @@ static class L2InterludeTileBakePipelineEditorHooks
 
         if ((steps & L2InterludeBakeStep.WaterVolumes) != 0)
         {
-            string unityRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-            string dump = Path.Combine(unityRoot, "docs/interlude-ref/world/maps", tileId + ".unr.json.gz");
-            if (!File.Exists(dump))
+            string repoRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            try
             {
-                string json = Path.Combine(unityRoot, "docs/interlude-ref/world/maps", tileId + ".unr.json");
-                if (!File.Exists(json))
-                    return "official map dump missing for water volumes: " + dump;
+                L2InterludeWorldTileCatalog.Resolve(tileId, repoRoot);
             }
-        }
-
-        if ((steps & L2InterludeBakeStep.BindStaticMeshMaterials) != 0
-            || (steps & L2InterludeBakeStep.ImportStaticMeshes) != 0)
-        {
-            if (!L2InterludeClientSettings.TryValidateUModelExportRoot(out string exportError))
-                return exportError;
+            catch (Exception ex)
+            {
+                return "official map dump missing for water volumes: " + ex.Message;
+            }
         }
 
         return null;
     }
 
+    /// <summary>
+    /// Shnok 0.1 bind: texture copy + material bind + <see cref="L2InterludeMaterialBinder"/> water/translucent fix
+    /// (<c>FixTranslucent</c>) and related props-driven shader fixes.
+    /// </summary>
     static bool BindMaterials(string tileId, List<string> log)
     {
         var matLog = new List<string>();
@@ -59,7 +62,36 @@ static class L2InterludeTileBakePipelineEditorHooks
             roots = new[] { exportRoot };
         L2InterludeMaterialBinder.Bind(roots, matLog, tileId);
         log.AddRange(matLog);
-        return !matLog.Any(l => l.StartsWith("ERROR:", System.StringComparison.Ordinal));
+        return !matLog.Any(l => l.StartsWith("ERROR:", StringComparison.Ordinal));
+    }
+
+    static (bool success, string log) RunColliders(string tile)
+    {
+        try
+        {
+            string log = L2InterludeStaticMeshColliders.Run(new[] { tile });
+            return (true, log);
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    static (bool success, string log) RunWater(string tile)
+    {
+        try
+        {
+            string log = L2InterludeWaterVolumes.Run(new[] { tile });
+            if (log.IndexOf(": no dump", StringComparison.OrdinalIgnoreCase) >= 0
+                || log.IndexOf("ERROR", StringComparison.OrdinalIgnoreCase) >= 0)
+                return (false, log);
+            return (true, log);
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
     }
 }
 #endif

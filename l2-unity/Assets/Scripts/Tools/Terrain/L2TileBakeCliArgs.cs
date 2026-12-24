@@ -12,6 +12,12 @@ public static class L2TileBakeCliArgs
         public L2InterludeBakeStep steps;
     }
 
+    static readonly string[] KnownBakeFlags =
+    {
+        "--tile",
+        "--steps",
+    };
+
     /// <summary>
     /// <c>--tile</c> is required. Repeat <c>--tile XX_YY</c> or pass comma-separated ids in one value
     /// (<c>--tile 22_22,22_23</c>). <c>--steps</c> is optional; omit for full per-tile pipeline.
@@ -27,6 +33,7 @@ public static class L2TileBakeCliArgs
 
         var tiles = new List<string>();
         string stepsCsv = null;
+        bool stepsFlagSeen = false;
         for (int i = 0; i < args.Length; i++)
         {
             string arg = args[i];
@@ -44,6 +51,7 @@ public static class L2TileBakeCliArgs
 
             if (string.Equals(arg, "--steps", StringComparison.Ordinal))
             {
+                stepsFlagSeen = true;
                 if (i + 1 >= args.Length)
                 {
                     error = "--steps requires a comma-separated step list";
@@ -51,6 +59,12 @@ public static class L2TileBakeCliArgs
                 }
 
                 stepsCsv = args[++i];
+                if (string.IsNullOrWhiteSpace(stepsCsv))
+                {
+                    error = "--steps requires a non-empty step list";
+                    return false;
+                }
+
                 continue;
             }
 
@@ -62,8 +76,21 @@ public static class L2TileBakeCliArgs
 
             if (arg.StartsWith("--steps=", StringComparison.Ordinal))
             {
+                stepsFlagSeen = true;
                 stepsCsv = arg.Substring("--steps=".Length);
+                if (string.IsNullOrWhiteSpace(stepsCsv))
+                {
+                    error = "--steps requires a non-empty step list";
+                    return false;
+                }
+
                 continue;
+            }
+
+            if (arg.StartsWith("--", StringComparison.Ordinal) && !IsKnownUnityInternalFlag(arg))
+            {
+                error = "unknown argument: " + arg;
+                return false;
             }
         }
 
@@ -74,7 +101,7 @@ public static class L2TileBakeCliArgs
         }
 
         result.tileIds = tiles;
-        if (!string.IsNullOrWhiteSpace(stepsCsv))
+        if (stepsFlagSeen || !string.IsNullOrWhiteSpace(stepsCsv))
         {
             if (!L2InterludeTileBakePipeline.TryParseStepList(stepsCsv, out L2InterludeBakeStep parsed, out error))
                 return false;
@@ -91,6 +118,25 @@ public static class L2TileBakeCliArgs
         return true;
     }
 
+    static bool IsKnownUnityInternalFlag(string arg)
+    {
+        if (string.Equals(arg, "-batchmode", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(arg, "-quit", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(arg, "-nographics", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(arg, "-projectPath", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(arg, "-executeMethod", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(arg, "-logFile", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        foreach (string known in KnownBakeFlags)
+        {
+            if (arg.StartsWith(known + "=", StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
     static void AppendTiles(List<string> tiles, string raw)
     {
         foreach (string part in raw.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
@@ -98,7 +144,7 @@ public static class L2TileBakeCliArgs
             string id = part.Trim();
             if (id.Length == 0)
                 continue;
-            if (!tiles.Contains(id, StringComparer.Ordinal))
+            if (!tiles.Contains(id))
                 tiles.Add(id);
         }
     }

@@ -25,23 +25,32 @@ public static class L2TileBakeCli
         }
 
         ApplyEnvironmentSettings();
-
-        if (parsed.hasSteps && parsed.steps == L2InterludeBakeStep.None)
-        {
-            Debug.LogError("[L2TileBakeCli] no bake steps after parsing --steps");
-            EditorApplication.Exit(1);
-            return;
-        }
+        L2FmodBakeGuidLookup.EnsureRegistered();
 
         L2InterludeBakeStep steps = parsed.hasSteps
             ? parsed.steps
             : L2InterludeTileBakePipeline.FullPerTileCliSteps;
-        steps = L2InterludeTileBakePipeline.ResolveStepsWithDependencies(steps);
+        steps = L2InterludeTileBakePipeline.ApplyDownstreamInvalidation(steps);
 
         bool runGlobalMaterialsOnce = (steps & L2InterludeBakeStep.GenerateMaterials) != 0;
         L2InterludeBakeStep perTileSteps = runGlobalMaterialsOnce
             ? steps & ~L2InterludeBakeStep.GenerateMaterials
             : steps;
+
+        if (perTileSteps == L2InterludeBakeStep.None && !runGlobalMaterialsOnce)
+        {
+            Debug.LogError("[L2TileBakeCli] no bake steps selected");
+            EditorApplication.Exit(1);
+            return;
+        }
+
+        if (perTileSteps != L2InterludeBakeStep.None
+            && !L2InterludeTileBakePipeline.TryPreflightAllTiles(parsed.tileIds, perTileSteps, out string preflightError))
+        {
+            Debug.LogError("[L2TileBakeCli] preflight failed: " + preflightError);
+            EditorApplication.Exit(1);
+            return;
+        }
 
         if (runGlobalMaterialsOnce)
         {
@@ -60,23 +69,18 @@ public static class L2TileBakeCli
 
         if (perTileSteps == L2InterludeBakeStep.None)
         {
-            if (runGlobalMaterialsOnce)
-            {
-                Debug.Log("=== L2TileBakeCli summary ===\nGenerateMaterials: succeeded (global only)\nemitters: not baked");
-                EditorApplication.Exit(0);
-                return;
-            }
-
-            Debug.LogError("[L2TileBakeCli] no per-tile steps selected");
-            EditorApplication.Exit(1);
+            Debug.Log("=== L2TileBakeCli summary ===\nGenerateMaterials: succeeded (global only)\nemitters: not baked");
+            EditorApplication.Exit(0);
             return;
         }
 
         var trackedResults = new List<L2InterludeTileBakeTrackedResult>();
+        L2InterludeTileBakeTrackedOptions runOptions = L2InterludeTileBakeTrackedOptions.UnifiedCli;
         foreach (string tile in parsed.tileIds)
         {
             L2InterludeTileBatchWindow.RememberSelectedTile(tile);
-            trackedResults.Add(L2InterludeTileBakePipeline.RunSingleTileTracked(tile, perTileSteps, runPreflight: true));
+            trackedResults.Add(L2InterludeTileBakePipeline.RunSingleTileTracked(
+                tile, perTileSteps, runPreflight: false, runOptions));
         }
 
         string report = L2InterludeTileBakePipeline.FormatSummaryReport(trackedResults);

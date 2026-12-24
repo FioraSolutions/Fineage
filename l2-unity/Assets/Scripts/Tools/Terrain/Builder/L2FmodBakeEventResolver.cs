@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using FMODUnity;
 
 /// <summary>
@@ -34,17 +35,30 @@ public static class L2FmodBakeEventResolver
         return true;
     }
 
-    /// <summary>Returns null when every ambient actor event resolves; otherwise the first error message.</summary>
+    /// <summary>Returns null when every ambient actor event resolves; otherwise a combined error message.</summary>
     public static string ValidateAmbientEventsForT3d(string t3dAbsolutePath)
     {
+        var missing = new List<string>();
         foreach (AmbientSound sound in L2T3DInfoParser.ParseAmbientSounds(t3dAbsolutePath))
         {
-            string eventPath = L2AmbientSoundFmodPaths.EventPathFromUeAmbientName(sound.ambientSoundName);
+            string eventPath;
+            try
+            {
+                eventPath = L2AmbientSoundFmodPaths.EventPathFromUeAmbientName(sound.ambientSoundName);
+            }
+            catch (System.Exception ex)
+            {
+                missing.Add(sound.ambientSoundName + ": " + ex.Message);
+                continue;
+            }
+
             if (!TryPathToEventReference(eventPath, out _, out string error))
-                return error;
+                missing.Add(eventPath + ": " + error);
         }
 
-        return null;
+        if (missing.Count == 0)
+            return null;
+        return "missing or invalid FMOD ambient events (" + missing.Count + "): " + string.Join("; ", missing);
     }
 }
 #endif

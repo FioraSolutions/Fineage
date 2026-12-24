@@ -27,13 +27,7 @@ public static partial class L2InterludeTileBakePipeline
                 tileSteps &= ~L2InterludeBakeStep.GenerateMaterials;
             }
 
-            L2InterludeTileBakeTrackedResult tracked = RunSingleTileTracked(tileId, tileSteps, runPreflight: false);
-            results.Add(new L2InterludeTileBakeResult
-            {
-                tileId = tracked.tileId,
-                success = tracked.success,
-                log = tracked.log,
-            });
+            results.Add(RunSingleTile(tileId, tileSteps));
         }
 
         AssetDatabase.SaveAssets();
