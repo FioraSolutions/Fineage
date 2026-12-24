@@ -62,6 +62,17 @@ public sealed class L2TileBakeCliEditModeTests
     }
 
     [Test]
+    public void Args_reject_write_baseline_with_steps()
+    {
+        Assert.IsFalse(L2TileBakeCliArgs.TryParse(
+            new[] { "--tile", "22_22", "--write-baseline", "--steps", "GenerateTerrain" },
+            out _,
+            out string error));
+        Assert.That(error, Does.Contain("--write-baseline"));
+        Assert.That(error, Does.Contain("--steps"));
+    }
+
+    [Test]
     public void Args_reject_empty_steps_and_unknown_flags()
     {
         Assert.IsFalse(L2TileBakeCliArgs.TryParse(

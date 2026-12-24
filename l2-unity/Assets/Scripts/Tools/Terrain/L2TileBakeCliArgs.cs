@@ -13,6 +13,7 @@ public static class L2TileBakeCliArgs
         public bool validateStructural;
         public bool validateOnly;
         public bool writeBaseline;
+        public bool allowBrokenBaseline;
         /// <summary><c>--validate-only</c> or <c>--write-baseline</c> without <c>--steps</c> (no tile bake).</summary>
         public bool utilityOnly;
     }
@@ -24,6 +25,7 @@ public static class L2TileBakeCliArgs
         "--validate",
         "--validate-only",
         "--write-baseline",
+        "--allow-broken-baseline",
     };
 
     /// <summary>
@@ -45,9 +47,16 @@ public static class L2TileBakeCliArgs
         bool validateStructural = false;
         bool validateOnly = false;
         bool writeBaseline = false;
+        bool allowBrokenBaseline = false;
         for (int i = 0; i < args.Length; i++)
         {
             string arg = args[i];
+            if (string.Equals(arg, "--allow-broken-baseline", StringComparison.Ordinal))
+            {
+                allowBrokenBaseline = true;
+                continue;
+            }
+
             if (string.Equals(arg, "--validate", StringComparison.Ordinal))
             {
                 validateStructural = true;
@@ -136,10 +145,17 @@ public static class L2TileBakeCliArgs
             return false;
         }
 
+        if (writeBaseline && stepsFlagSeen)
+        {
+            error = "--write-baseline cannot be combined with --steps";
+            return false;
+        }
+
         result.tileIds = tiles;
         result.validateStructural = validateStructural;
         result.validateOnly = validateOnly;
         result.writeBaseline = writeBaseline;
+        result.allowBrokenBaseline = allowBrokenBaseline;
         result.utilityOnly = !stepsFlagSeen && (validateOnly || writeBaseline);
         if (result.utilityOnly)
         {

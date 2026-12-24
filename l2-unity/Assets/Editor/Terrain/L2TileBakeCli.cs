@@ -30,16 +30,17 @@ public static class L2TileBakeCli
         if (parsed.utilityOnly)
         {
             AssetDatabase.SaveAssets();
-            bool ok = true;
+            bool utilityOk = true;
             if (parsed.writeBaseline)
             {
-                ok = RunWriteBaselines(parsed.tileIds, out string writeReport, out bool writeOk);
+                utilityOk = RunWriteBaselines(
+                    parsed.tileIds, parsed.allowBrokenBaseline, out string writeReport, out bool writeOk);
                 if (writeOk)
                     Debug.Log(writeReport);
                 else
                 {
                     Debug.LogError(writeReport);
-                    ok = false;
+                    utilityOk = false;
                 }
             }
 
@@ -48,7 +49,7 @@ public static class L2TileBakeCli
                 if (!RunStructuralValidation(parsed.tileIds, out string validateReport))
                 {
                     Debug.LogError(validateReport);
-                    ok = false;
+                    utilityOk = false;
                 }
                 else
                 {
@@ -56,7 +57,7 @@ public static class L2TileBakeCli
                 }
             }
 
-            EditorApplication.Exit(ok ? 0 : 1);
+            EditorApplication.Exit(utilityOk ? 0 : 1);
             return;
         }
 
@@ -142,18 +143,6 @@ public static class L2TileBakeCli
 
         AssetDatabase.SaveAssets();
 
-        if (ok && parsed.writeBaseline)
-        {
-            ok = RunWriteBaselines(parsed.tileIds, out string writeReport, out bool writeOk);
-            if (writeOk)
-                Debug.Log(writeReport);
-            else
-            {
-                Debug.LogError(writeReport);
-                ok = false;
-            }
-        }
-
         if (ok && parsed.validateStructural)
         {
             if (!RunStructuralValidation(parsed.tileIds, out string validateReport))
@@ -170,13 +159,18 @@ public static class L2TileBakeCli
         EditorApplication.Exit(ok ? 0 : 1);
     }
 
-    static bool RunWriteBaselines(IEnumerable<string> tileIds, out string report, out bool allOk)
+    static bool RunWriteBaselines(
+        IEnumerable<string> tileIds,
+        bool allowBrokenBaseline,
+        out string report,
+        out bool allOk)
     {
         var lines = new List<string> { "=== L2TileBakeCli write baseline ===" };
         allOk = true;
         foreach (string tile in tileIds)
         {
-            if (!L2TileBakeRegressionValidator.TryWriteBaseline(tile, out string tileReport))
+            if (!L2TileBakeRegressionValidator.TryWriteBaseline(
+                    tile, out string tileReport, allowBrokenBaseline: allowBrokenBaseline))
             {
                 allOk = false;
                 lines.Add("tile=" + tile + " FAILED: " + tileReport);

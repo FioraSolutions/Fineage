@@ -150,15 +150,28 @@ public sealed class L2TileBakeStructuralSnapshot
         }
 
         snap.terrainReferencedLayerCount = data.terrainLayers.Length;
-        for (int i = 0; i < data.terrainLayers.Length; i++)
+        snap.terrainLayersWithNullDiffuse = CountBrokenDiffuse(data.terrainLayers);
+    }
+
+    /// <summary>
+    /// Referenced <see cref="TerrainLayer"/> slots with null diffuse or a non-persistent in-memory texture.
+    /// </summary>
+    public static int CountBrokenDiffuse(TerrainLayer[] layers)
+    {
+        if (layers == null || layers.Length == 0)
+            return 0;
+        int broken = 0;
+        for (int i = 0; i < layers.Length; i++)
         {
-            TerrainLayer layer = data.terrainLayers[i];
+            TerrainLayer layer = layers[i];
             if (layer == null || layer.diffuseTexture == null
                 || string.IsNullOrEmpty(AssetDatabase.GetAssetPath(layer.diffuseTexture)))
             {
-                snap.terrainLayersWithNullDiffuse++;
+                broken++;
             }
         }
+
+        return broken;
     }
 
     public static bool TryLoadBaseline(string assetPath, out L2TileBakeStructuralSnapshot baseline, out string error)
@@ -353,24 +366,57 @@ public static class L2TileBakeRegressionValidator
         }
     }
 
-    public static bool TryWriteBaseline(string tileId, out string report, string baselineAssetPath = null)
+    public static bool TryWriteBaseline(
+        string tileId,
+        out string report,
+        string baselineAssetPath = null,
+        bool allowBrokenBaseline = false)
     {
         report = null;
         try
         {
             L2TileBakeStructuralSnapshot captured = L2TileBakeStructuralSnapshot.Capture(tileId);
             string path = baselineAssetPath ?? BaselineAssetPath(tileId);
-            captured.SaveBaseline(path);
-            report = "wrote baseline " + path + " (meshFilters=" + captured.meshFilterCount
-                + " meshColliders=" + captured.meshColliderCount + " terrainDataFound="
-                + captured.terrainDataFound + ")";
-            return true;
+            return TryWriteCapturedBaseline(captured, path, allowBrokenBaseline, out report);
         }
         catch (Exception ex)
         {
             report = ex.Message;
             return false;
         }
+    }
+
+    public static bool TryWriteCapturedBaseline(
+        L2TileBakeStructuralSnapshot captured,
+        string baselineAssetPath,
+        bool allowBrokenBaseline,
+        out string report)
+    {
+        report = null;
+        if (captured == null)
+        {
+            report = "capture is null";
+            return false;
+        }
+
+        if (!allowBrokenBaseline
+            && (captured.terrainLayersWithNullDiffuse > 0
+                || captured.missingScriptComponents > 0
+                || captured.missingMaterialSlots > 0))
+        {
+            report = "refusing to write baseline for " + captured.tileId
+                + ": terrainLayersWithNullDiffuse=" + captured.terrainLayersWithNullDiffuse
+                + " missingScriptComponents=" + captured.missingScriptComponents
+                + " missingMaterialSlots=" + captured.missingMaterialSlots
+                + " (pass --allow-broken-baseline to override)";
+            return false;
+        }
+
+        captured.SaveBaseline(baselineAssetPath);
+        report = "wrote baseline " + baselineAssetPath + " (meshFilters=" + captured.meshFilterCount
+            + " meshColliders=" + captured.meshColliderCount + " terrainDataFound="
+            + captured.terrainDataFound + ")";
+        return true;
     }
 }
 #endif

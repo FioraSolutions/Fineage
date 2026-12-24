@@ -114,36 +114,42 @@ public partial class TextureUtils
         return loaded;
     }
 
-    /// <summary>
-    /// True when the official TerrainInfo line declares no diffuse (<c>Texture=None</c>) or an empty name.
-    /// </summary>
-    public static bool IsTerrainLayerDiffuseUnspecified(string diffuseTextureRef)
-    {
-        if (string.IsNullOrWhiteSpace(diffuseTextureRef))
-            return true;
-        return diffuseTextureRef.IndexOf("Texture=None", StringComparison.OrdinalIgnoreCase) >= 0;
-    }
+    /// <summary>True only for an explicit <c>Texture=None</c> in TerrainInfo (not a missing ref).</summary>
+    public static bool IsTerrainLayerDiffuseUnspecified(string diffuseTextureRef) =>
+        diffuseTextureRef != null
+        && diffuseTextureRef.IndexOf("Texture=None", StringComparison.OrdinalIgnoreCase) >= 0;
 
     /// <summary>
     /// TerrainLayer assets must reference importable project textures. <see cref="LoadTexture2DStrict"/>
     /// may return an in-memory decode when the import is not CPU-readable; assigning that to
-    /// <see cref="TerrainLayer.diffuseTexture"/> serializes as null on save. Returns null for an
-    /// unspecified/None ref without throwing.
+    /// <see cref="TerrainLayer.diffuseTexture"/> serializes as null on save. Returns null for explicit
+    /// <c>Texture=None</c> without throwing.
     /// </summary>
     public static Texture2D ResolveTerrainLayerDiffuseAsset(string diffuseTextureRef, Texture2D loaded, string context)
     {
         if (IsTerrainLayerDiffuseUnspecified(diffuseTextureRef))
             return null;
 
-        if (!string.IsNullOrEmpty(diffuseTextureRef))
+        if (string.IsNullOrEmpty(diffuseTextureRef))
         {
-            string path = GetTexturePath(diffuseTextureRef);
-            if (!string.IsNullOrEmpty(path))
+            if (loaded != null)
             {
-                Texture2D asset = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-                if (asset != null)
-                    return asset;
+                string loadedPath = AssetDatabase.GetAssetPath(loaded);
+                if (!string.IsNullOrEmpty(loadedPath))
+                    return loaded;
             }
+
+            throw new InvalidOperationException(
+                context + ": terrain diffuse is not a persistent project texture (ref=(null), assetPath=(null)). "
+                + "Re-run the texture extract; the bake does not write null TerrainLayer diffuse bindings.");
+        }
+
+        string path = GetTexturePath(diffuseTextureRef);
+        if (!string.IsNullOrEmpty(path))
+        {
+            Texture2D asset = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (asset != null)
+                return asset;
         }
 
         if (loaded != null)
@@ -153,10 +159,9 @@ public partial class TextureUtils
                 return loaded;
         }
 
-        string refForError = diffuseTextureRef ?? "(null)";
         string assetPath = GetTexturePath(diffuseTextureRef);
         throw new InvalidOperationException(
-            context + ": terrain diffuse is not a persistent project texture (ref=" + refForError
+            context + ": terrain diffuse is not a persistent project texture (ref=" + diffuseTextureRef
             + ", assetPath=" + (assetPath ?? "(null)")
             + "). Re-run the texture extract; the bake does not write null TerrainLayer diffuse bindings.");
     }

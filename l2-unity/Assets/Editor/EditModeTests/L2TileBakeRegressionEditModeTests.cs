@@ -8,6 +8,7 @@ public sealed class L2TileBakeRegressionEditModeTests
 {
     readonly List<Object> _createdAssets = new List<Object>();
     string _tempBaselineDir;
+    const string RegressionFolder = "Assets/Temp/TileBakeRegressionTests";
 
     [SetUp]
     public void SetUp()
@@ -18,6 +19,7 @@ public sealed class L2TileBakeRegressionEditModeTests
             "TileBakeBaselineTests",
             System.Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempBaselineDir);
+        EnsureRegressionAssetFolder();
     }
 
     [TearDown]
@@ -33,16 +35,24 @@ public sealed class L2TileBakeRegressionEditModeTests
         }
 
         _createdAssets.Clear();
+        if (AssetDatabase.IsValidFolder(RegressionFolder))
+            AssetDatabase.DeleteAsset(RegressionFolder);
         if (Directory.Exists(_tempBaselineDir))
             Directory.Delete(_tempBaselineDir, recursive: true);
     }
 
+    static void EnsureRegressionAssetFolder()
+    {
+        if (!AssetDatabase.IsValidFolder("Assets/Temp"))
+            AssetDatabase.CreateFolder("Assets", "Temp");
+        if (!AssetDatabase.IsValidFolder(RegressionFolder))
+            AssetDatabase.CreateFolder("Assets/Temp", "TileBakeRegressionTests");
+    }
+
     TerrainLayer CreateTerrainLayerAsset(string name, Texture2D diffuse)
     {
-        string folder = "Assets/Temp/TileBakeRegressionTests";
-        if (!AssetDatabase.IsValidFolder(folder))
-            AssetDatabase.CreateFolder("Assets/Temp", "TileBakeRegressionTests");
-        string path = folder + "/" + name + ".asset";
+        EnsureRegressionAssetFolder();
+        string path = RegressionFolder + "/" + name + ".asset";
         var layer = new TerrainLayer { diffuseTexture = diffuse };
         AssetDatabase.CreateAsset(layer, path);
         _createdAssets.Add(layer);
@@ -50,11 +60,11 @@ public sealed class L2TileBakeRegressionEditModeTests
     }
 
     [Test]
-    public void IsTerrainLayerDiffuseUnspecified_accepts_none_and_empty()
+    public void IsTerrainLayerDiffuseUnspecified_accepts_explicit_none_only()
     {
         Assert.IsTrue(TextureUtils.IsTerrainLayerDiffuseUnspecified("Texture=None"));
-        Assert.IsTrue(TextureUtils.IsTerrainLayerDiffuseUnspecified(""));
-        Assert.IsTrue(TextureUtils.IsTerrainLayerDiffuseUnspecified(null));
+        Assert.IsFalse(TextureUtils.IsTerrainLayerDiffuseUnspecified(""));
+        Assert.IsFalse(TextureUtils.IsTerrainLayerDiffuseUnspecified(null));
         Assert.IsFalse(TextureUtils.IsTerrainLayerDiffuseUnspecified("Texture=T_sland.SL_S6"));
     }
 
@@ -85,52 +95,19 @@ public sealed class L2TileBakeRegressionEditModeTests
         var ephemeral = new Texture2D(4, 4, TextureFormat.RGBA32, false);
         Assert.Throws<System.InvalidOperationException>(() =>
             TextureUtils.ResolveTerrainLayerDiffuseAsset(
-                "Texture=T_sland.SL_S6", ephemeral, "test layer"));
+                "Texture=T_missing.does_not_exist", ephemeral, "test layer"));
         Object.DestroyImmediate(ephemeral);
     }
 
     [Test]
-    public void Snapshot_counts_non_persistent_terrain_diffuse_as_null()
+    public void CountBrokenDiffuse_counts_null_and_non_persistent_textures()
     {
         TerrainLayer persistent = CreateTerrainLayerAsset(
-            "persistent_layer", AssetDatabase.LoadAssetAtPath<Texture2D>(TextureUtils.GetTexturePath("Texture=T_sland.SL_S6")));
+            "persistent_layer",
+            AssetDatabase.LoadAssetAtPath<Texture2D>(TextureUtils.GetTexturePath("Texture=T_sland.SL_S6")));
         TerrainLayer broken = CreateTerrainLayerAsset("broken_layer", new Texture2D(2, 2));
-
-        var data = new TerrainData();
-        data.terrainLayers = new[] { persistent, broken, null };
-        string dataPath = "Assets/Temp/TileBakeRegressionTests/test_terrain.asset";
-        AssetDatabase.CreateAsset(data, dataPath);
-        _createdAssets.Add(data);
-
-        var snap = new L2TileBakeStructuralSnapshot
-        {
-            terrainDataFound = true,
-            terrainReferencedLayerCount = data.terrainLayers.Length,
-        };
-        for (int i = 0; i < data.terrainLayers.Length; i++)
-        {
-            TerrainLayer layer = data.terrainLayers[i];
-            if (layer == null || layer.diffuseTexture == null
-                || string.IsNullOrEmpty(AssetDatabase.GetAssetPath(layer.diffuseTexture)))
-            {
-                snap.terrainLayersWithNullDiffuse++;
-            }
-        }
-
-        Assert.AreEqual(2, snap.terrainLayersWithNullDiffuse);
-    }
-
-    [Test]
-    public void Snapshot_marks_missing_terrain_data_explicitly()
-    {
-        var snap = new L2TileBakeStructuralSnapshot { tileId = "no_such_tile_zz" };
-        Assert.IsFalse(snap.terrainDataFound);
-        Assert.AreEqual(0, snap.terrainReferencedLayerCount);
-
-        string fakePath = Path.Combine(
-            Path.GetDirectoryName(Application.dataPath),
-            "Assets/Resources/Data/Maps/no_such_tile_zz/UnityTerrain/no_such_tile_zz.asset");
-        Assert.IsFalse(File.Exists(fakePath));
+        var layers = new[] { persistent, broken, null };
+        Assert.AreEqual(2, L2TileBakeStructuralSnapshot.CountBrokenDiffuse(layers));
     }
 
     [Test]
@@ -190,5 +167,20 @@ public sealed class L2TileBakeRegressionEditModeTests
         Assert.IsTrue(
             L2TileBakeRegressionValidator.TryValidateCaptured(loaded, out string report, path),
             report);
+    }
+
+    [Test]
+    public void TryWriteBaseline_refuses_broken_snapshots_without_allow_flag()
+    {
+        var snap = new L2TileBakeStructuralSnapshot
+        {
+            tileId = "broken",
+            terrainLayersWithNullDiffuse = 1,
+        };
+        string path = Path.Combine(_tempBaselineDir, "broken.json");
+        Assert.IsFalse(L2TileBakeRegressionValidator.TryWriteCapturedBaseline(
+            snap, path, allowBrokenBaseline: false, out string report));
+        Assert.That(report, Does.Contain("refusing"));
+        Assert.IsFalse(File.Exists(path));
     }
 }
