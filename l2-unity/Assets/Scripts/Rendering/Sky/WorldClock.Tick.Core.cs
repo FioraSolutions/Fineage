@@ -14,6 +14,10 @@ public partial class WorldClock
 
     public static WorldClock EnsurePersistent()
     {
+        // DayNightCycle is ExecuteInEditMode — never create DDOL drivers outside play mode.
+        if (!Application.isPlaying)
+            return null;
+
         if (_instance != null && _instance._persistentDriver)
         {
             _instance.enabled = true;
@@ -21,14 +25,6 @@ public partial class WorldClock
             _instance._startClock = false;
             _instance._dayDurationMinutes = 240f;
             return _instance;
-        }
-
-        // DayNightCycle is ExecuteInEditMode — never create DDOL drivers in edit mode.
-        if (!Application.isPlaying)
-        {
-            if (_instance != null)
-                return _instance;
-            return FindFirstObjectByType<WorldClock>(FindObjectsInactive.Include);
         }
 
         if (_bootstrapping)
@@ -44,7 +40,6 @@ public partial class WorldClock
 
         _bootstrapping = true;
         var go = new GameObject("L2ClockDriver");
-        go.hideFlags = HideFlags.DontSave;
         DontDestroyOnLoad(go);
         WorldClock driver = go.AddComponent<WorldClock>();
         driver._persistentDriver = true;

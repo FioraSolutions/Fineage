@@ -26,8 +26,10 @@ public sealed class L2ClockDriverSceneGuardEditModeTests
     public void No_scene_YAML_contains_serialized_L2ClockDriver()
     {
         var failures = new List<string>();
+        int scanned = 0;
         foreach (string assetPath in SceneAssetPaths())
         {
+            scanned++;
             string diskPath = Path.Combine(
                 Application.dataPath,
                 assetPath.Substring("Assets/".Length).Replace('/', Path.DirectorySeparatorChar));
@@ -38,6 +40,8 @@ public sealed class L2ClockDriverSceneGuardEditModeTests
             if (Regex.IsMatch(text, @"^  m_Name: L2ClockDriver\s*$", RegexOptions.Multiline))
                 failures.Add(assetPath + " contains a serialized L2ClockDriver GameObject");
         }
+
+        Assert.Greater(scanned, 0, "expected at least one scene under Assets/" + ScenesFolder);
 
         if (failures.Count > 0)
             Assert.Fail(string.Join("\n", failures));

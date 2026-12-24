@@ -296,6 +296,7 @@ public partial class SceneLoader
         CancelActiveWorldLoad();
         AppFlow.EnterFrontEndLoading();
         AppFlow.CancelActiveWorldEntry();
+        WorldClock.ResetServerClockForNewSession();
         WorldClientLoadState = WorldClientLoadState.NotStarted;
         _preSpawnFailureCleanupDone = false;
         StorageNpc.getInstance().ClearKnownlist();

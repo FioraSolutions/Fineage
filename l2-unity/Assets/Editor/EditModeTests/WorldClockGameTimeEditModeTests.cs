@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.IO;
 using Fineage.Net.Contract;
 using NUnit.Framework;
 using UnityEngine;
@@ -5,6 +7,8 @@ using UnityEngine;
 /// <summary>World clock ClientSetTime grace / lobby silence (#1671).</summary>
 public sealed class WorldClockGameTimeEditModeTests
 {
+    readonly List<GameObject> _createdHosts = new();
+
     [SetUp]
     public void SetUp()
     {
@@ -16,9 +20,24 @@ public sealed class WorldClockGameTimeEditModeTests
     [TearDown]
     public void TearDown()
     {
+        foreach (GameObject host in _createdHosts)
+        {
+            if (host != null)
+                Object.DestroyImmediate(host);
+        }
+
+        _createdHosts.Clear();
         WorldClock.ResetGameTimeSyncDiagnostics();
+        WorldClock.ResetServerClockForNewSession();
         WorldClockPacketServices.Bind(clock: null);
         AppFlow.Reset();
+    }
+
+    WorldClock CreateTestClockHost(string name = "WorldClockTestHost")
+    {
+        var host = new GameObject(name);
+        _createdHosts.Add(host);
+        return host.AddComponent<WorldClock>();
     }
 
     [Test]
@@ -92,10 +111,23 @@ public sealed class WorldClockGameTimeEditModeTests
     }
 
     [Test]
+    public void Session_end_reset_clears_mobius_sync_from_prior_ClientSetTime()
+    {
+        WorldClock clock = CreateTestClockHost();
+        WorldClockPacketServices.Bind(clock);
+
+        ClientSetTimeApplyIncomingPacketServices.ApplyClientSetTime(
+            new ClientSetTimeNetMsg { GameMinutes = 8 * 60, ClockSpeed = 6 });
+        Assert.IsTrue(clock.HasMobiusServerClock);
+
+        WorldClock.ResetServerClockForNewSession();
+        Assert.IsFalse(clock.HasMobiusServerClock);
+    }
+
+    [Test]
     public void Early_ClientSetTime_before_day_night_is_preserved_on_clock_instance()
     {
-        var host = new GameObject("WorldClockTestHost");
-        WorldClock clock = host.AddComponent<WorldClock>();
+        WorldClock clock = CreateTestClockHost();
         WorldClockPacketServices.Bind(clock);
 
         ClientSetTimeApplyIncomingPacketServices.ApplyClientSetTime(
@@ -105,21 +137,30 @@ public sealed class WorldClockGameTimeEditModeTests
         Assert.IsTrue(clock.TryGetMobiusGameHourMinute(out int hour, out int minute));
         Assert.AreEqual(13, hour);
         Assert.AreEqual(37, minute);
-
-        Object.DestroyImmediate(host);
     }
 
     [Test]
-    public void EnsurePersistent_does_not_spawn_driver_in_edit_mode()
+    public void EnsurePersistent_returns_null_and_spawns_no_driver_in_edit_mode()
     {
-        var host = new GameObject("ExistingWorldClock");
-        WorldClock existing = host.AddComponent<WorldClock>();
         int beforeDrivers = CountL2ClockDriverObjects();
         WorldClock ensured = WorldClock.EnsurePersistent();
         int afterDrivers = CountL2ClockDriverObjects();
+        Assert.IsNull(ensured);
         Assert.AreEqual(beforeDrivers, afterDrivers, "edit mode must not create L2ClockDriver roots");
-        Assert.AreEqual(existing, ensured);
-        Object.DestroyImmediate(host);
+    }
+
+    [Test]
+    public void Persistent_driver_update_invokes_awaiting_log_each_frame_until_synced()
+    {
+        string path = Path.Combine(Application.dataPath, "Scripts/Rendering/Sky/WorldClock.Format.Core.cs");
+        Assert.IsTrue(File.Exists(path), "missing " + path);
+        string text = File.ReadAllText(path);
+        int persistentBranch = text.IndexOf("if (Application.isPlaying && _persistentDriver)", System.StringComparison.Ordinal);
+        Assert.Greater(persistentBranch, 0, "persistent driver Update branch missing");
+        int logCall = text.IndexOf("LogAwaitingServerGameTimeOnce();", persistentBranch, System.StringComparison.Ordinal);
+        Assert.Greater(logCall, persistentBranch, "awaiting log must run on each persistent-driver Update tick");
+        int branchReturn = text.IndexOf("return;", logCall, System.StringComparison.Ordinal);
+        Assert.Greater(branchReturn, logCall, "awaiting log must run before leaving the persistent-driver branch");
     }
 
     static int CountL2ClockDriverObjects()

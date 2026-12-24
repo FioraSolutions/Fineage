@@ -32,6 +32,7 @@ public sealed partial class LobbyFlowController
         _game.WorldSpawnReady = false;
         _game.GameState = GameState.LOGIN_SCREEN;
         AppFlow.SyncFrontEndFromRelogin();
+        WorldClock.ResetServerClockForNewSession();
         WorldClock.ResetGameTimeSyncDiagnostics();
         StorageNpc.getInstance().ClearKnownlist();
 
