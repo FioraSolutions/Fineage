@@ -78,6 +78,21 @@ public sealed class LobbyWorldExportClassificationTests
     }
 
     [Fact]
+    public void MovableStaticMeshActor0_is_reconstructed_and_present_in_tile_t3d()
+    {
+        L2WorldBakeClassificationResult result = ClassifyLobby();
+        L2WorldExportClassification vine = Find(result, "MovableStaticMeshActor0");
+
+        Assert.Equal(L2WorldExportResolution.Reconstructed, vine.Resolution);
+        Assert.Equal("MovableStaticMeshActor", vine.ObjectClass);
+        Assert.Equal("Primitive_FieldOBJ_S.Landmark_s.Primitive_InDecotree002", vine.Reference);
+
+        string t3d = File.ReadAllText(L2MetaDumpResolver.Resolve(RepoRoot(), LobbyTile).T3dPath);
+        Assert.Contains("Begin Actor Class=MovableStaticMeshActor Name=MovableStaticMeshActor0", t3d);
+        Assert.Contains("Primitive_InDecotree002", t3d);
+    }
+
+    [Fact]
     public void StaticMeshActor73_lobby_back_is_reconstructed_with_its_mesh_reference()
     {
         L2WorldBakeClassificationResult result = ClassifyLobby();
@@ -135,7 +150,7 @@ public sealed class LobbyWorldExportClassificationTests
         // The M2 out-of-scope set: still present in the package, deliberately not baked.
         string[] deferred =
         {
-            "Emitter", "SpriteEmitter", "BeamEmitter", "Light", "MovableStaticMeshActor",
+            "Emitter", "SpriteEmitter", "BeamEmitter", "Light",
             "ZoneInfo", "SkyZoneInfo", "NMovableSunLight", "SceneManager", "ActionWarp",
             "ActionMoveCamera", "StaticMeshInstance", "TerrainSector",
         };

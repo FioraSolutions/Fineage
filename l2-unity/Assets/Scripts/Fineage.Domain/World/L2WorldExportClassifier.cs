@@ -153,6 +153,8 @@ public sealed class L2WorldBakeClassificationResult
 public sealed class L2WorldBakeInputs
 {
     public readonly HashSet<string> ActorNames = new HashSet<string>(StringComparer.Ordinal);
+    public readonly HashSet<string> MovableStaticMeshArchiveActorNames =
+        new HashSet<string>(StringComparer.Ordinal);
     public readonly HashSet<string> BrushModelNames = new HashSet<string>(StringComparer.Ordinal);
     public readonly List<string> Files = new List<string>();
     public string TerrainInfoText;
@@ -224,6 +226,8 @@ public sealed class L2WorldBakeInputs
             Path.GetFullPath(Path.Combine(meta, "TerrainInfo0.txt")));
         inputs.RepoRoot = root;
 
+        LoadMovableStaticMeshArchive(root, tileId, inputs);
+
         string manifest = Path.Combine(
             root, "l2-unity", "docs", "interlude-ref", "world", "height-sources.tsv");
         Dictionary<string, string> heightSources = LoadHeightSources(manifest);
@@ -255,6 +259,32 @@ public sealed class L2WorldBakeInputs
         }
 
         return inputs;
+    }
+
+    static void LoadMovableStaticMeshArchive(string repoRoot, string tileId, L2WorldBakeInputs inputs)
+    {
+        string path = Path.Combine(
+            repoRoot,
+            "l2-unity",
+            "Assets",
+            "Resources",
+            "Data",
+            "Maps",
+            tileId,
+            tileId + "_MovableStaticMesh.bytes");
+        if (!File.Exists(path))
+            return;
+
+        inputs.Files.Add(path);
+        if (!L2MovableStaticMeshArchive.TryRead(File.ReadAllBytes(path), out L2MovableStaticMeshArchive.ReadResult parsed))
+            return;
+
+        for (int i = 0; i < parsed.Records.Count; i++)
+        {
+            string name = parsed.Records[i].ActorName;
+            if (!string.IsNullOrEmpty(name))
+                inputs.MovableStaticMeshArchiveActorNames.Add(name);
+        }
     }
 
     /// <summary>
@@ -366,6 +396,7 @@ public static class L2WorldExportClassifier
             { "TerrainInfo", Reconstructed() },
             { "InterpolationPoint", Reconstructed() },
             { "AmbientSoundObject", Reconstructed() },
+            { "MovableStaticMeshActor", Reconstructed() },
             { "Brush", Reconstructed() },
             { "Model", Reconstructed() },
 
@@ -460,11 +491,6 @@ public static class L2WorldExportClassifier
                 "VertMeshEmitter", Unsupported(
                     "Vertex-mesh particle sub-emitter. Deferred with Emitter; "
                     + "OfficialWorldEmitterPlayback plays the official emitter assets at runtime.")
-            },
-            {
-                "MovableStaticMeshActor", Unsupported(
-                    "Static mesh actor with movement state (accel/rotation/LOD). Deferred out of the "
-                    + "tile prefab; a static placement would lose its animation.")
             },
             {
                 "Mover", Unsupported(
@@ -661,6 +687,10 @@ public static class L2WorldExportClassifier
             case "StaticMeshActor":
                 return RequireObjectRef(package, export, "StaticMesh",
                     "a StaticMeshActor needs its StaticMesh property to place geometry");
+
+            case "MovableStaticMeshActor":
+                return RequireObjectRef(package, export, "StaticMesh",
+                    "a MovableStaticMeshActor needs its StaticMesh property to place geometry");
 
             case "AmbientSoundObject":
                 // AActor's AmbientSound property defaults to None; the dump omits class defaults, so
@@ -1058,6 +1088,19 @@ public static class L2WorldExportClassifier
                     result.InputGaps.Add(Gap(package, record, "TerrainMap", why));
                 }
 
+                continue;
+            }
+
+            if (string.Equals(record.ObjectClass, "MovableStaticMeshActor", StringComparison.Ordinal))
+            {
+                if (inputs.ActorNames.Contains(record.Name)
+                    || inputs.MovableStaticMeshArchiveActorNames.Contains(record.Name))
+                    continue;
+
+                result.InputGaps.Add(Gap(package, record, null,
+                    "the t3d has no Begin Actor " + record.Name
+                    + " and " + package.Package + "_MovableStaticMesh.bytes has no row;"
+                    + " the movable mesh would not spawn"));
                 continue;
             }
 

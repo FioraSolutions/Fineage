@@ -53,6 +53,11 @@ from rebuild_terrain_layers import (  # noqa: E402
     fmt_vec,
     parse_layers,
 )
+from movable_static_mesh_bytes import (  # noqa: E402
+    build_archive,
+    movable_static_mesh_t3d_block,
+    parse_records,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 WORLD = REPO / "l2-unity/docs/interlude-ref/world"
@@ -382,6 +387,10 @@ def main() -> int:
             t3d.append(interpolation_block(export))
         elif cls == "AmbientSoundObject":
             t3d.append(ambient_block(export, imps, as_type_names))
+        elif cls == "MovableStaticMeshActor":
+            block = movable_static_mesh_t3d_block(export, imps)
+            if block:
+                t3d.append(block)
 
     if args.brushes.is_file():
         t3d.append(args.brushes.read_text(encoding="utf-8").rstrip("\n"))
@@ -395,6 +404,11 @@ def main() -> int:
     (args.out / f"{TILE}.t3d").write_text(t3d_text, encoding="utf-8")
     uniq = sorted(set(individuals))
     (args.out / "StaticMeshActorIndividuals.txt").write_text("\n".join(uniq) + "\n", encoding="utf-8")
+
+    movable_records = parse_records(doc, imps)
+    movable_bytes_path = MAPS / TILE / f"{TILE}_MovableStaticMesh.bytes"
+    movable_bytes_path.write_bytes(build_archive(movable_records))
+    print(f"Wrote {movable_bytes_path} ({len(movable_records)} MovableStaticMeshActor)")
 
     # --- verify referenced assets exist ---
     missing: list[str] = []
