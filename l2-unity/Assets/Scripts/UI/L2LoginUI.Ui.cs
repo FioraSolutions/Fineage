@@ -78,6 +78,7 @@ public partial class L2LoginUI : L2UI
     }
 
     public void ShowLoginWindow() {
+        LoginForestMusic.PlayLogin();
         CharSelectWin.HideWindow();
         LoginWin.ShowWindow();
         CharCreateWin.HideWindow();
@@ -87,6 +88,7 @@ public partial class L2LoginUI : L2UI
     }
 
     public void ShowCharCreationWindow() {
+        LoginForestMusic.PlayCharCreate();
         CharSelectWin.HideWindow();
         CharCreateWin.Init();
         CharCreateWin.ShowWindow();

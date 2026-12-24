@@ -46,7 +46,7 @@ public static class LoginLobbyPresentation
         L2LoginVista.SetLobbyDirectionalSunEnabled(false);
         LoginForestPresenter.DismissVistaOnly();
         ClientPresentationLighting.Apply(ClientPresentationLighting.Phase.Castle);
-        LoginForestMusic.Play();
+        LoginForestMusic.PlayAccountLobby();
     }
 
     public static void LeaveLoginFlow()

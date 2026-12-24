@@ -17,6 +17,7 @@ public partial class AudioService
         "AmbSound",
         "InterfaceSound",
         "Music",
+        "LobbyMusic",
     };
 
     void LogStartupFmodBanks()

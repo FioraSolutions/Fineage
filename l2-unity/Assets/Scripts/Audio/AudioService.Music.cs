@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FMOD.Studio;
 using FMODUnity;
@@ -18,6 +19,7 @@ public partial class AudioService
 
     EventInstance _loginFmodInstance;
     bool _loginFmodActive;
+    string _loginFmodPath;
 
     public int CurrentMusicPriority => _areaMusicPriority;
     public EventReference CurrentMusicEvent => _areaMusicEvent;
@@ -238,7 +240,7 @@ public partial class AudioService
         }
     }
 
-    /// <summary>Login/splash intro — catalog id <see cref="AudioSoundCatalog.IdLoginIntro"/> (FMOD only).</summary>
+    /// <summary>Startup splash intro — catalog id <see cref="AudioSoundCatalog.IdLoginIntro"/> (FMOD only).</summary>
     public void PlayLoginIntro(bool loop)
     {
         if (_disabled)
@@ -253,30 +255,90 @@ public partial class AudioService
             return;
         }
 
-        if (!TryResolveFmodEvent(spec.Id, out EventReference er))
+        StartLoginFmodEvent(spec.Id, " catalog=\"" + AudioSoundCatalog.IdLoginIntro + "\"");
+    }
+
+    /// <summary>
+    /// Front-end lobby music from retail <c>ALAudio.int</c> [LobbySound]
+    /// (Login LS01_F, CharacterSelect NT_Oren, CharacterCreate NS04_F).
+    /// Keeps the current track when the same event is requested again (camera switches inside one screen).
+    /// </summary>
+    public void PlayLobbyMusic(string fmodEventPath)
+    {
+        if (_disabled)
+            return;
+
+        if (string.IsNullOrEmpty(fmodEventPath))
+        {
+            LogAudioError("AudioService: PlayLobbyMusic called with an empty FMOD event path");
+            return;
+        }
+
+        if (_loginFmodActive
+            && _loginFmodInstance.isValid()
+            && string.Equals(_loginFmodPath, fmodEventPath, StringComparison.Ordinal))
+        {
+            _loginFmodInstance.getPlaybackState(out PLAYBACK_STATE state);
+            if (state != PLAYBACK_STATE.STOPPED)
+                return;
+        }
+
+        StopLoginIntro();
+        EnsureLobbyMusicBankLoaded(fmodEventPath);
+        StartLoginFmodEvent(fmodEventPath, " (lobby music)");
+    }
+
+    void EnsureLobbyMusicBankLoaded(string fmodEventPath)
+    {
+        const string bank = AudioMusicIds.LobbyMusicBankName;
+        if (fmodEventPath != AudioMusicIds.LobbyLogInFmodPath
+            && fmodEventPath != AudioMusicIds.LobbyCharCreateFmodPath)
+            return;
+
+        if (RuntimeManager.HasBankLoaded(bank))
+            return;
+
+        try
+        {
+            RuntimeManager.LoadBank(bank, true);
+        }
+        catch (Exception e)
+        {
+            LogAudioError(
+                "AudioService: failed to load FMOD bank=\"" + bank + "\" for event=\"" + fmodEventPath
+                + "\": " + e.GetType().Name + " " + e.Message);
+            return;
+        }
+
+        if (!RuntimeManager.HasBankLoaded(bank))
+        {
+            LogAudioError(
+                "AudioService: FMOD bank not loaded bank=\"" + bank + "\" for event=\"" + fmodEventPath + "\"");
+        }
+    }
+
+    void StartLoginFmodEvent(string eventPath, string context)
+    {
+        if (!TryResolveFmodEvent(eventPath, out EventReference er))
         {
             LogAudioErrorOnce(
-                "login-missing:" + spec.Id,
-                "AudioService: missing FMOD music event id=\"" + spec.Id + "\" catalog=\"" + AudioSoundCatalog.IdLoginIntro + "\" (GUID empty or bank not loaded)");
+                "login-missing:" + eventPath,
+                "AudioService: missing FMOD music event id=\"" + eventPath + "\"" + context + " (GUID empty or bank not loaded)");
             return;
         }
 
         _loginFmodInstance = RuntimeManager.CreateInstance(er);
         if (!_loginFmodInstance.isValid())
         {
-            LogAudioError("AudioService: failed to create FMOD login intro id=\"" + spec.Id + "\" catalog=\"" + AudioSoundCatalog.IdLoginIntro + "\"");
+            LogAudioError("AudioService: failed to create FMOD login music id=\"" + eventPath + "\"" + context);
             return;
         }
 
         _loginFmodInstance.setVolume(CategoryVolume(AudioCategory.Music));
         _loginFmodInstance.start();
         _loginFmodActive = true;
-        AudioPlayTrace.Write("play", Time.unscaledTime, spec.Id, "Music", null, 0, 0f, 0f, 1f, 0, "music");
-
-        if (!loop)
-            return;
-
-        /* Lobby loop: event is authored to loop in FMOD; splash uses the same id and StopLoginIntro on dismiss. */
+        _loginFmodPath = eventPath;
+        AudioPlayTrace.Write("play", Time.unscaledTime, eventPath, "Music", null, 0, 0f, 0f, 1f, 0, "music");
     }
 
     public void StopLoginIntro()
@@ -291,6 +353,7 @@ public partial class AudioService
             }
 
             _loginFmodActive = false;
+            _loginFmodPath = null;
         }
     }
 }
