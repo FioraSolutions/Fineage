@@ -142,26 +142,6 @@ public static class L2DiagPaths
         }
     }
 
-#if UNITY_INCLUDE_TESTS
-    /// <summary>Clear cached diag resolution (EditMode tests).</summary>
-    public static void ResetDiagCacheForTests()
-    {
-        _diagState = Unresolved;
-        _cachedDiagDir = null;
-        _loggedDiagDisabled = false;
-        _testSimulateStandalonePlayer = false;
-        _testTryCreateDirectory = null;
-    }
-
-    /// <summary>Resolve diag paths like a standalone player build (!Application.isEditor).</summary>
-    public static void SetSimulateStandalonePlayerForTests(bool simulate) =>
-        _testSimulateStandalonePlayer = simulate;
-
-    /// <summary>Replace directory creation for denial / fallback tests.</summary>
-    public static void SetTryCreateDirectoryForTests(Func<string, bool> handler) =>
-        _testTryCreateDirectory = handler;
-#endif
-
     /// <summary>
     /// Optional external capture/extract tree (bridge bake, umodel dumps).
     /// Set env <c>L2_DECOMPILE_ROOT</c>, or place files under <c>{project}/External/decompile/</c>.

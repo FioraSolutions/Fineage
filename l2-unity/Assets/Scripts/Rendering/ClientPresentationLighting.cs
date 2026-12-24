@@ -26,15 +26,6 @@ public static class ClientPresentationLighting
     /// <summary>Skip lobby vista restore/teardown after world scene owns lighting.</summary>
     public static bool SuppressFrontEndLightingCleanup => ActivePhase == Phase.World;
 
-#if UNITY_EDITOR
-    public static AmbientMode LastCastleAmbientModeForTests { get; private set; }
-    public static float LastLoginFogEnableForTests { get; private set; }
-    public static float LastLoginEnvWorldHoursForTests { get; private set; }
-
-    /// <summary>EditMode tests: <see cref="LeaveLoginAndCastle"/> no-ops in <see cref="Phase.World"/>.</summary>
-    public static void ResetForTests() => ActivePhase = Phase.None;
-#endif
-
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetPhaseOnDomainReload()
     {
@@ -77,11 +68,6 @@ public static class ClientPresentationLighting
         L2ActorPointLights.PushEmptyGlobals();
         L2LoginVista.PushLoginDistanceFog(vista);
 
-#if UNITY_EDITOR
-        LastLoginFogEnableForTests = Shader.GetGlobalFloat("_L2FogEnable");
-        LastLoginEnvWorldHoursForTests = LoadLoginForestLightingProfile().envWorldHours;
-#endif
-
         L2LoginVista.SetLobbyDirectionalSunEnabled(true);
     }
 
@@ -90,10 +76,6 @@ public static class ClientPresentationLighting
         L2EnvWorldLut.ClearDistanceFogOverride();
         L2LoginVista.SetLobbyDirectionalSunEnabled(false);
         LobbyAccountRenderSettings.Apply();
-
-#if UNITY_EDITOR
-        LastCastleAmbientModeForTests = RenderSettings.ambientMode;
-#endif
 
         ActivePhase = Phase.Castle;
     }

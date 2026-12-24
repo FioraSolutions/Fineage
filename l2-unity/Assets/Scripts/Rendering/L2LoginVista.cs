@@ -143,14 +143,6 @@ public static class L2LoginVista
             target.enabled = enabled;
     }
 
-#if UNITY_EDITOR
-    public static bool IsLobbyOutdoorSunEnabledForTests()
-    {
-        Light target = _lobbyOutdoorDirectional != null ? _lobbyOutdoorDirectional : _sun;
-        return target != null && target.enabled;
-    }
-#endif
-
     /// <summary>
     /// Temp: world High-Elf WhiteRing + AtmosphericHeightFog are not Lobby.unr
     /// FakeBackdrop. Soft full-width teal bands over Jungle03 match WhiteRing.

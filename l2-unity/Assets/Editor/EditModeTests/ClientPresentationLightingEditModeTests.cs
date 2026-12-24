@@ -8,7 +8,7 @@ public sealed class ClientPresentationLightingEditModeTests
     [TearDown]
     public void TearDown()
     {
-        ClientPresentationLighting.ResetForTests();
+        ClientPresentationLightingEditModeTestState.ResetActivePhase();
         L2EnvWorldLut.ClearDistanceFogOverride();
         L2ActorPointLights.PushEmptyGlobals();
         LobbyAccountRenderSettings.Release();
@@ -46,7 +46,6 @@ public sealed class ClientPresentationLightingEditModeTests
             Mathf.Abs(loginFogEnd - Shader.GetGlobalFloat("_L2FogEnd")),
             Is.GreaterThan(0.05f));
         Assert.AreEqual(AmbientMode.Flat, RenderSettings.ambientMode);
-        Assert.AreEqual(AmbientMode.Flat, ClientPresentationLighting.LastCastleAmbientModeForTests);
         Assert.IsNull(RenderSettings.skybox);
         Assert.IsTrue(LobbyAccountRenderSettings.IsApplied);
 
@@ -108,17 +107,17 @@ public sealed class ClientPresentationLightingEditModeTests
         var loginCam = loginGo.AddComponent<Camera>();
 
         LoginLobbyPresentation.EnterForestLogin(loginCam);
-        Assert.IsTrue(L2LoginVista.IsLobbyOutdoorSunEnabledForTests());
+        Assert.IsTrue(ClientPresentationLightingEditModeTestState.IsLobbyOutdoorSunEnabled());
 
         CaptureRenderSettings firstLogin = Capture();
 
         LoginLobbyPresentation.EnterAccountLobby(loginCam);
-        Assert.IsFalse(L2LoginVista.IsLobbyOutdoorSunEnabledForTests());
+        Assert.IsFalse(ClientPresentationLightingEditModeTestState.IsLobbyOutdoorSunEnabled());
         Assert.IsTrue(LobbyAccountRenderSettings.IsApplied);
 
         LoginLobbyPresentation.EnterForestLogin(loginCam);
         CaptureRenderSettings secondLogin = Capture();
-        Assert.IsTrue(L2LoginVista.IsLobbyOutdoorSunEnabledForTests());
+        Assert.IsTrue(ClientPresentationLightingEditModeTestState.IsLobbyOutdoorSunEnabled());
 
         Assert.AreEqual(firstLogin.fog, secondLogin.fog);
         Assert.AreEqual(firstLogin.ambientMode, secondLogin.ambientMode);

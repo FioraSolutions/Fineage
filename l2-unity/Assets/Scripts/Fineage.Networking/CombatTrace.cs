@@ -122,14 +122,4 @@ public static class CombatTrace
         }
     }
 
-#if UNITY_INCLUDE_TESTS
-    public static void ResetForTests()
-    {
-        _enabled = null;
-        _path = null;
-        _mainThreadId = -1;
-        lock (DieWall)
-            DieWall.Clear();
-    }
-#endif
 }
