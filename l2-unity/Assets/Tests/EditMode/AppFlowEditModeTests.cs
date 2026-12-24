@@ -24,7 +24,7 @@ public sealed class AppFlowEditModeTests
         AppFlow.EnterFrontEndLoading();
         Assert.AreEqual(AppFlow.Phase.FrontEndLoading, AppFlow.CurrentPhase);
         Assert.IsFalse(AppFlow.IsGameSceneLoadRequestedDuringFrontEnd);
-        AppFlow.AssertInvariantsForTests();
+        Assert.IsFalse(AppFlow.FrontEndAndWorldCoexist);
     }
 
     [Test]
@@ -43,7 +43,7 @@ public sealed class AppFlowEditModeTests
         Assert.IsTrue(AppFlow.IsFrontEndRevealed);
         Assert.AreEqual(AppFlow.Phase.FrontEnd, AppFlow.CurrentPhase);
         Assert.IsFalse(AppFlow.IsWorldSceneActive);
-        AppFlow.AssertInvariantsForTests();
+        Assert.IsFalse(AppFlow.FrontEndAndWorldCoexist);
     }
 
     [Test]
@@ -61,7 +61,7 @@ public sealed class AppFlowEditModeTests
         Assert.AreEqual(AppFlow.Phase.WorldLoading, AppFlow.CurrentPhase);
         Assert.IsTrue(AppFlow.IsGameSceneLoadAllowed);
         Assert.IsFalse(AppFlow.IsFrontEndSceneActive);
-        AppFlow.AssertInvariantsForTests();
+        Assert.IsFalse(AppFlow.FrontEndAndWorldCoexist);
     }
 
     [Test]

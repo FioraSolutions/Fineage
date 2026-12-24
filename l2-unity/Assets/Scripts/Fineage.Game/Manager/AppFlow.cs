@@ -151,13 +151,4 @@ public static class AppFlow
             _phase = Phase.CharSelect;
         _gameSceneLoadRequested = 0;
     }
-
-    public static void AssertInvariantsForTests()
-    {
-        if (FrontEndAndWorldCoexist)
-            throw new InvalidOperationException(
-                "AppFlow invariant violated: front-end and world are both active (phase="
-                + _phase
-                + ").");
-    }
 }
