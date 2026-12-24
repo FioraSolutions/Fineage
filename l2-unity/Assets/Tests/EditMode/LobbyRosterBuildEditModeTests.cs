@@ -43,6 +43,7 @@ public sealed class LobbyRosterBuildEditModeTests
     public void Empty_roster_planner_does_not_touch_needs_buffer_index_zero()
     {
         var needs = new bool[LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots];
+        needs[0] = true;
         var order = new List<int>();
         LobbyRosterVisualRebuildPlanner.Plan(
             rosterCount: 0,
@@ -53,6 +54,7 @@ public sealed class LobbyRosterBuildEditModeTests
             order,
             preferredIndex: 0);
         Assert.AreEqual(0, order.Count);
+        Assert.IsTrue(needs[0], "slotCount 0 must return before writing needs flags");
     }
 
     [Test]

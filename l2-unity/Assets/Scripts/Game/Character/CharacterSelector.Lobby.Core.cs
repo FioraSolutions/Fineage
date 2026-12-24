@@ -15,6 +15,7 @@ public partial class CharacterSelector
         _selectedCharacterSlot = -1;
         _selectedLobbyIndex = -1;
 
+        _pendingLobbyRosterBuild = false;
         if (_lobbyRosterBuildCoroutine != null)
         {
             StopCoroutine(_lobbyRosterBuildCoroutine);
@@ -23,7 +24,23 @@ public partial class CharacterSelector
 
         int buildGeneration = _lobbyRosterBuild.BeginNext();
         int rosterCount = Mathf.Min(_lobbyCharacters.Count, LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots);
+        _pawnData = LogonGrps;
         PrepareLobbyRosterSlotList(rosterCount);
+        ResetRetainedLobbyPawnPositions();
+        StartLobbyRosterBuildCoroutine(buildGeneration, preselectId);
+    }
+
+    void StartLobbyRosterBuildCoroutine(int buildGeneration, int preselectId)
+    {
+        _pendingLobbyRosterBuild = false;
+        if (!isActiveAndEnabled)
+        {
+            _pendingLobbyRosterBuild = true;
+            _pendingLobbyRosterBuildGeneration = buildGeneration;
+            _pendingLobbyRosterPreselectId = preselectId;
+            return;
+        }
+
         _lobbyRosterBuildCoroutine = StartCoroutine(RunLobbyRosterBuildCoroutine(buildGeneration, preselectId));
     }
 
@@ -54,8 +71,10 @@ public partial class CharacterSelector
     public void ForgetLobbyVisuals()
     {
         CancelLobbyRosterBuild();
+        _pendingLobbyRosterBuild = false;
         ResetLobbyRefs();
         _lobbySlotFingerprints.Clear();
+        _lobbyCharacters = null;
         _charSelectCamera = null;
     }
 
@@ -65,7 +84,18 @@ public partial class CharacterSelector
         _characterGameObjects = new List<GameObject>();
         _selectedCharacterSlot = -1;
         _selectedLobbyIndex = -1;
-        _lobbyCharacters = null;
+    }
+
+    void ResetRetainedLobbyPawnPositions()
+    {
+        if (_pawnData == null || _pawnData.Count < 8 || _characterGameObjects == null)
+            return;
+        int count = Mathf.Min(_characterGameObjects.Count, LobbyRosterVisualRebuildPlanner.MaxLobbyPawnSlots);
+        for (int i = 0; i < count; i++)
+        {
+            if (_characterGameObjects[i] != null)
+                MoveLobbyPawn(i, i);
+        }
     }
 
     void EnsureCharacterContainer()

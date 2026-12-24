@@ -27,6 +27,12 @@ public sealed class MapTilePrefabTileLoadState
             CurrentPhase = Phase.Complete;
     }
 
+    /// <summary>Prefab-tile already present (cache hit) — colliders exist without a new instantiate pass.</summary>
+    public void MarkReadyWithoutInstantiatePass()
+    {
+        CurrentPhase = Phase.Complete;
+    }
+
     public void MarkCancelled()
     {
         if (CurrentPhase == Phase.Instantiating)

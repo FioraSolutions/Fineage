@@ -40,7 +40,13 @@ public partial class SceneLoader
     IEnumerator ResnapActorsAfterTile(string tile)
     {
         MapTilePrefabTileLoadState loadState = _tileLoads.GetState(tile);
-        _lastTileResnapOutcome = MapTileActorResnapGate.Evaluate(loadState);
+        var resnapContext = new MapTileActorResnapContext
+        {
+            CallerTilePresent = true,
+            PrefabTileRootRegistered = _prefabTiles.ContainsKey(tile),
+            LoadedAsUnitySceneTile = _lastLoadedTileWasUnityScene
+        };
+        _lastTileResnapOutcome = MapTileActorResnapGate.Evaluate(loadState, resnapContext);
         if (_lastTileResnapOutcome != MapTileActorResnapOutcome.Completed)
         {
             if (_lastTileResnapOutcome == MapTileActorResnapOutcome.Failed)
@@ -48,6 +54,15 @@ public partial class SceneLoader
                 FineageLog.Error(
                     FineageLogCategory.World,
                     "[TileLoad] ResnapActorsAfterTile blocked for tile '" + tile + "': instantiate failed.");
+            }
+            else if (_lastTileResnapOutcome == MapTileActorResnapOutcome.BlockedNotReady)
+            {
+                FineageLog.Warn(
+                    FineageLogCategory.World,
+                    "[TileLoad] ResnapActorsAfterTile skipped for tile '" + tile
+                    + "' phase=" + loadState.CurrentPhase
+                    + " prefabRoot=" + resnapContext.PrefabTileRootRegistered
+                    + " sceneTile=" + resnapContext.LoadedAsUnitySceneTile);
             }
 
             yield break;

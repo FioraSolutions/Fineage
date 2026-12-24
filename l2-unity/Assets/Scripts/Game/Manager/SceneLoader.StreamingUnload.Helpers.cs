@@ -35,9 +35,13 @@ public partial class SceneLoader
             FineageLog.Error(FineageLogCategory.World, "[TileBind] scene " + tile + " is not loaded");
             return;
         }
+        // Re-entry (Re-Login) finds the scene already loaded and bound; binding again
+        // would re-read the swayed pose as the placed pose.
         if (!BoundTileScenes.Add(scene.handle))
             return;
 
+        // Same part names as InstantiateMapTilePrefabsCoreAsync; the scene keeps the
+        // baked prefab names without the tile prefix.
         var parts = new HashSet<string>(StringComparer.Ordinal)
         {
             tile, tile + "_DecoLayer", "DecoLayer", "StaticMeshes", "Brushes", tile + "_AmbientSounds", "AmbientSounds"
@@ -63,7 +67,10 @@ public partial class SceneLoader
     IEnumerator InstantiateMapTilePrefabsAsync(string tile)
     {
         if (_prefabTiles.ContainsKey(tile))
+        {
+            _tileLoads.GetState(tile).MarkReadyWithoutInstantiatePass();
             yield break;
+        }
 
         using (FineagePerfProfiling.TileLoad.Auto())
         {
@@ -122,7 +129,13 @@ public partial class SceneLoader
         if (terrain == null)
         {
             if (_tileLoads.IsCurrentPass(tile, generation))
-                FailCurrentTileLoad(tile, generation, null, "[TileLoad] missing terrain prefab for tile " + tile);
+            {
+                _tileLoads.TryFailPass(tile, generation);
+                _worldStreaming = false;
+                _streamingBusy = false;
+                throw MapTileLoadPolicy.Missing(tile);
+            }
+
             yield break;
         }
 
@@ -191,14 +204,12 @@ public partial class SceneLoader
             bool requireInstantiate = MapTilePrefabInstantiatePolicy.IsMandatoryColliderPart(part);
             if (prefab == null)
             {
-                if (MapTilePrefabInstantiatePolicy.MatchesPartName(part, MapTilePrefabInstantiatePolicy.StaticMeshesPartName))
+                if (requireInstantiate)
                 {
-                    FailCurrentTileLoad(
-                        tile,
-                        generation,
-                        root,
-                        "[TileLoad] missing StaticMeshes prefab for tile " + tile
-                        + " at Resources/" + path);
+                    FineageLog.Info(
+                        FineageLogCategory.World,
+                        "[TileLoad] optional absent prefab part '" + part + "' for tile " + tile
+                        + " (Resources/" + path + ")");
                 }
 
                 continue;

@@ -25,6 +25,46 @@ public sealed class MapTileAsyncInstantiateEditModeTests
     }
 
     [Test]
+    public void Idle_scene_loaded_tile_allows_resnap_when_caller_tile_present()
+    {
+        var state = new MapTilePrefabTileLoadState();
+        var context = new MapTileActorResnapContext
+        {
+            CallerTilePresent = true,
+            PrefabTileRootRegistered = false,
+            LoadedAsUnitySceneTile = true
+        };
+        Assert.AreEqual(MapTileActorResnapOutcome.Completed, MapTileActorResnapGate.Evaluate(state, context));
+    }
+
+    [Test]
+    public void Idle_cached_prefab_tile_allows_resnap_when_prefab_root_registered()
+    {
+        var state = new MapTilePrefabTileLoadState();
+        state.MarkReadyWithoutInstantiatePass();
+        var context = new MapTileActorResnapContext
+        {
+            CallerTilePresent = true,
+            PrefabTileRootRegistered = true,
+            LoadedAsUnitySceneTile = false
+        };
+        Assert.AreEqual(MapTileActorResnapOutcome.Completed, MapTileActorResnapGate.Evaluate(state, context));
+    }
+
+    [Test]
+    public void Idle_without_prefab_or_scene_context_stays_blocked()
+    {
+        var state = new MapTilePrefabTileLoadState();
+        var context = new MapTileActorResnapContext
+        {
+            CallerTilePresent = true,
+            PrefabTileRootRegistered = false,
+            LoadedAsUnitySceneTile = false
+        };
+        Assert.AreEqual(MapTileActorResnapOutcome.BlockedNotReady, MapTileActorResnapGate.Evaluate(state, context));
+    }
+
+    [Test]
     public void Prefab_tile_load_cancel_yields_resnap_cancelled_without_failure()
     {
         var state = new MapTilePrefabTileLoadState();

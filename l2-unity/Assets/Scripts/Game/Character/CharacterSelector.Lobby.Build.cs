@@ -7,6 +7,7 @@ public partial class CharacterSelector
     /// <summary>Stops an in-flight roster pawn build (disconnect, newer roster, world leave).</summary>
     public void CancelLobbyRosterBuild()
     {
+        _pendingLobbyRosterBuild = false;
         _lobbyRosterBuild.Cancel();
         if (_lobbyRosterBuildCoroutine != null)
         {
@@ -54,6 +55,9 @@ public partial class CharacterSelector
                 if (slotIndex == preferredIndex)
                     TrySelectPreferredLobbyPawn(preferredIndex);
             }
+
+            if (_selectedLobbyIndex < 0 && preferredIndex >= 0)
+                SelectLobbyCharacter(preferredIndex);
         }
         finally
         {
