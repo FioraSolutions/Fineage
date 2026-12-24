@@ -32,7 +32,26 @@ public partial class SceneLoader
             return;
         }
 
-        _swMapLoadCoroutine = StartCoroutine(LoadSWMapRoutineTracked(playerInfo.Identity.GetL2jPos()));
+        _swMapLoadCoroutine = StartCoroutine(BeginWorldEntryAfterSpawnRoutine(playerInfo.Identity.GetL2jPos()));
+    }
+
+    IEnumerator BeginWorldEntryAfterSpawnRoutine(Vector3 l2Pos)
+    {
+        int attempt = AppFlow.CurrentWorldEntryAttemptId;
+        WorldClientLoadState = WorldClientLoadState.LoadingTile;
+        IEnumerator inner = BeginWorldEntryAfterSpawnSteps(l2Pos, attempt);
+        yield return RunWorldLoadIterator(inner, attempt, resetSwMapCoroutine: true);
+    }
+
+    IEnumerator BeginWorldEntryAfterSpawnSteps(Vector3 l2Pos, int attempt)
+    {
+        yield return UnloadLobbyScenesAfterGameActive(attempt);
+        if (!AppFlow.IsWorldEntryAttemptCurrent(attempt) && attempt != 0)
+            yield break;
+
+        IEnumerator tile = LoadSWMapRoutine(l2Pos, attempt);
+        while (tile.MoveNext())
+            yield return tile.Current;
     }
 
     IEnumerator WorldEntryFromCharSelectRoutine()
@@ -48,6 +67,15 @@ public partial class SceneLoader
 
             if (!AppFlow.IsWorldEntryAttemptCurrent(attempt))
                 yield break;
+
+            if (LoginPresentationGate.HasStartupFailed)
+            {
+                FailWorldEntry(
+                    LoginPresentationGate.StartupFailureReason
+                    ?? "Startup failed before world entry.",
+                    attempt);
+                yield break;
+            }
 
             if (!AppFlow.BeginWorldSceneLoad())
             {
@@ -71,7 +99,7 @@ public partial class SceneLoader
             AppFlow.MarkWorldClientReadyForNetwork();
             WorldClientLoadState = WorldClientLoadState.ReadyForNetwork;
 
-            yield return UnloadLobbyScenesAfterGameActive(attempt);
+            HideFrontEndScenesKeepCharSelectUi(attempt);
             if (!AppFlow.IsWorldEntryAttemptCurrent(attempt))
                 yield break;
 
@@ -90,14 +118,41 @@ public partial class SceneLoader
                 yield break;
             }
 
+            Scene menu = SceneManager.GetSceneByName(_menuScene);
+            WorldEntryHandoffDiagnostics.NotifySelectCharacterSent(
+                menu.IsValid() && menu.isLoaded);
+
             _ = session.SelectCharacter(
                 _pendingEntryCharacter.Id,
                 _pendingEntryCharacter.Name,
                 _pendingEntryCharacter.Slot);
+
+            yield return WaitForCharSelectNetworkPhase(attempt);
         }
         finally
         {
-            _worldEntryFromCharSelectCoroutine = null;
+            if (AppFlow.CurrentWorldEntryAttemptId == attempt)
+                _worldEntryFromCharSelectCoroutine = null;
+        }
+    }
+
+    IEnumerator WaitForCharSelectNetworkPhase(int attempt)
+    {
+        CharSelectWindow charSelect = LoginPacketServices.CharSelect;
+        float start = Time.realtimeSinceStartup;
+        while (charSelect != null && charSelect.IsEnteringWorld)
+        {
+            if (!AppFlow.IsWorldEntryAttemptCurrent(attempt))
+                yield break;
+
+            if (CharSelectNetworkPhase.HasTimedOut(Time.realtimeSinceStartup - start, true))
+            {
+                FailWorldEntry("Could not enter the world. Try again.", attempt);
+                yield break;
+            }
+
+            yield return null;
+            charSelect = LoginPacketServices.CharSelect;
         }
     }
 
@@ -121,11 +176,52 @@ public partial class SceneLoader
 
     void FailWorldEntry(string message, int attempt)
     {
+        if (attempt != 0 && !AppFlow.IsWorldEntryAttemptCurrent(attempt))
+            return;
+
         WorldClientLoadState = WorldClientLoadState.Failed;
-        AppFlow.CancelWorldEntryAttempt(attempt);
+        if (attempt != 0)
+            AppFlow.CancelWorldEntryAttempt(attempt);
+        else
+            AppFlow.CancelActiveWorldEntry();
+
+        GameManager manager = Manager;
+        if (manager != null && manager.GameState == GameState.IN_GAME)
+            manager.GameState = GameState.CHAR_SELECT;
+
+        GameManager.DisconnectZoneSession();
+
+        UnloadGameSceneIfLoadedForFailedEntry();
+
+        Scene menu = SceneManager.GetSceneByName(_menuScene);
+        if (menu.IsValid() && menu.isLoaded)
+        {
+            SetSceneRootsActive(_lobbyScene, true);
+            SetSceneRootsActive(_menuScene, true);
+            WorldTransitionOverlay.Hide();
+            LoginPacketServices.CharSelect?.NotifyEnterWorldFailed(message);
+            return;
+        }
+
         WorldTransitionOverlay.Hide();
         LoginPacketServices.CharSelect?.NotifyEnterWorldFailed(message);
         ForceReloadFrontEndSingle();
+    }
+
+    void UnloadGameSceneIfLoadedForFailedEntry()
+    {
+        Scene game = SceneManager.GetSceneByName(_gameScene);
+        if (!game.IsValid() || !game.isLoaded)
+            return;
+
+        if (SceneManager.sceneCount <= 1)
+        {
+            Debug.LogWarning(
+                "[SceneLoader] FailWorldEntry: cannot unload sole Game scene without front-end.");
+            return;
+        }
+
+        SceneManager.UnloadSceneAsync(_gameScene);
     }
 
     public void ForceReloadFrontEndSingle()
@@ -145,7 +241,12 @@ public partial class SceneLoader
             return;
         }
 
-        SceneManager.LoadScene(_menuScene, LoadSceneMode.Single);
+        if (SceneManager.GetActiveScene().name != _menuScene)
+        {
+            SwitchScene(_menuScene, _ => StartCoroutine(LoadLobbyAndCacheGame()));
+            return;
+        }
+
         StartCoroutine(LoadLobbyAndCacheGame());
     }
 }

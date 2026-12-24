@@ -146,11 +146,48 @@ public sealed class LobbyWorldEntryHandoffEditModeTests
 
         public void CancelActiveWorldLoad() { }
 
+        public void LoadSWMap() { }
+
         public void SwitchScene(string sceneName, System.Action<AsyncOperation> onComplete) { }
 
         public IEnumerator WaitUntilActiveWorldLoadComplete()
         {
             yield break;
         }
+    }
+
+    sealed class HandoffStubLoginWindow : LoginWindow
+    {
+        public override void ShowWindow() { }
+
+        public override void HideWindow() { }
+    }
+
+    sealed class HandoffStubCharSelectWindow : CharSelectWindow
+    {
+        public override void ShowWindow() { }
+
+        public override void HideWindow() { }
+    }
+
+    sealed class HandoffStubCharCreationWindow : CharCreationWindow
+    {
+        public override void ShowWindow() { }
+
+        public override void HideWindow() { }
+    }
+
+    sealed class HandoffStubLicenseWindow : LicenseWindow
+    {
+        public override void ShowWindow() { }
+
+        public override void HideWindow() { }
+    }
+
+    sealed class HandoffStubServerSelectWindow : ServerSelectWindow
+    {
+        public override void ShowWindow() { }
+
+        public override void HideWindow() { }
     }
 }

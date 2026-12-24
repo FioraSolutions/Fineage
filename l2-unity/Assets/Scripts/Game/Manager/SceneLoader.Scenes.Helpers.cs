@@ -7,7 +7,7 @@ using VContainer;
 
 public partial class SceneLoader
 {
-    private void SetSceneRootsActive(string sceneName, bool active, bool keepGameUi = false)
+    private void SetSceneRootsActive(string sceneName, bool active, bool keepGameUi = false, bool keepLoginUi = false)
     {
         Scene scene = SceneManager.GetSceneByName(sceneName);
         if (!scene.IsValid() || !scene.isLoaded)
@@ -36,8 +36,20 @@ public partial class SceneLoader
                 continue;
             }
 
+            if (keepLoginUi && IsLoginUiRoot(roots[i]))
+            {
+                continue;
+            }
+
             roots[i].SetActive(active);
         }
+    }
+
+    private void HideFrontEndScenesKeepCharSelectUi(int attempt)
+    {
+        SetSceneRootsActive(_lobbyScene, false);
+        SetSceneRootsActive(_menuScene, false, keepLoginUi: true);
+        LoadingCameraPacketServices.Stop();
     }
 
     private IEnumerator UnloadLobbyScenesRoutine(int attemptId = 0)

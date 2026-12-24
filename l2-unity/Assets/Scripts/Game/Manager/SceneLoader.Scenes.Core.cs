@@ -63,6 +63,11 @@ public partial class SceneLoader
         return root != null && root.GetComponentInChildren<L2GameUI>(true) != null;
     }
 
+    private static bool IsLoginUiRoot(GameObject root)
+    {
+        return root != null && root.GetComponentInChildren<L2LoginUI>(true) != null;
+    }
+
     private static bool IsSceneCatalogRoot(GameObject root)
     {
         return root != null && root.name == "Prefabs";

@@ -32,6 +32,14 @@ public partial class L2LoginUI : L2UI
                 while (!AppFlow.TryRevealFrontEnd(force: LoginPresentationGate.HasStartupFailed))
                     yield return null;
 
+                if (AppFlow.CurrentPhase == AppFlow.Phase.CharSelect
+                    || AppFlow.CurrentPhase == AppFlow.Phase.CharCreation
+                    || AppFlow.CurrentPhase == AppFlow.Phase.WorldLoading
+                    || AppFlow.CurrentPhase == AppFlow.Phase.World)
+                {
+                    yield break;
+                }
+
                 login.ShowWindow();
                 if (LoginPresentationGate.HasStartupFailed)
                 {

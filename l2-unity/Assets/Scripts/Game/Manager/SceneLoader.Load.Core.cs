@@ -32,13 +32,18 @@ public partial class SceneLoader : MonoBehaviour
             _swMapLoadCoroutine = null;
         }
 
-        _worldEntryFromCharSelectCoroutine = null;
+        if (_worldEntryFromCharSelectCoroutine != null)
+        {
+            StopCoroutine(_worldEntryFromCharSelectCoroutine);
+            _worldEntryFromCharSelectCoroutine = null;
+        }
+
         _worldStreaming = false;
         _streamingBusy = false;
-        int attempt = AppFlow.CurrentWorldEntryAttemptId;
         AppFlow.CancelActiveWorldEntry();
         if (WorldClientLoadState == WorldClientLoadState.LoadingTile
-            || WorldClientLoadState == WorldClientLoadState.PreparingGameHud)
+            || WorldClientLoadState == WorldClientLoadState.PreparingGameHud
+            || WorldClientLoadState == WorldClientLoadState.ReadyForNetwork)
             WorldClientLoadState = WorldClientLoadState.Cancelled;
 
         Scene game = SceneManager.GetSceneByName(_gameScene);
@@ -48,28 +53,52 @@ public partial class SceneLoader : MonoBehaviour
         WorldTransitionOverlay.Hide();
     }
 
+    IEnumerator RunWorldLoadIterator(IEnumerator inner, int attempt, bool resetSwMapCoroutine)
+    {
+        try
+        {
+            while (true)
+            {
+                bool moveNext;
+                try
+                {
+                    moveNext = inner.MoveNext();
+                }
+                catch (Exception ex)
+                {
+                    WorldClientLoadState = WorldClientLoadState.Failed;
+                    Debug.LogException(ex);
+                    if (attempt == 0 || AppFlow.IsWorldEntryAttemptCurrent(attempt))
+                        FailWorldEntry("Could not load the world. Try again.", attempt);
+                    yield break;
+                }
+
+                if (!moveNext)
+                    break;
+                yield return inner.Current;
+            }
+
+            Scene game = SceneManager.GetSceneByName(_gameScene);
+            if ((attempt == 0 || AppFlow.IsWorldEntryAttemptCurrent(attempt))
+                && WorldClientLoadState == WorldClientLoadState.LoadingTile
+                && game.IsValid() && game.isLoaded)
+            {
+                WorldClientLoadState = WorldClientLoadState.Complete;
+            }
+        }
+        finally
+        {
+            if (resetSwMapCoroutine)
+                _swMapLoadCoroutine = null;
+        }
+    }
+
     IEnumerator LoadSWMapRoutineTracked(Vector3 l2Pos)
     {
         int attempt = AppFlow.CurrentWorldEntryAttemptId;
         WorldClientLoadState = WorldClientLoadState.LoadingTile;
-        try
-        {
-            yield return LoadSWMapRoutine(l2Pos, attempt);
-            if (AppFlow.IsWorldEntryAttemptCurrent(attempt)
-                && WorldClientLoadState == WorldClientLoadState.LoadingTile)
-                WorldClientLoadState = WorldClientLoadState.Complete;
-        }
-        catch (Exception ex)
-        {
-            WorldClientLoadState = WorldClientLoadState.Failed;
-            Debug.LogException(ex);
-            if (AppFlow.IsWorldEntryAttemptCurrent(attempt))
-                FailWorldEntry("Could not load the world. Try again.", attempt);
-        }
-        finally
-        {
-            _swMapLoadCoroutine = null;
-        }
+        IEnumerator inner = LoadSWMapRoutine(l2Pos, attempt);
+        yield return RunWorldLoadIterator(inner, attempt, resetSwMapCoroutine: true);
     }
 
     private IEnumerator LoadSWMapRoutine(Vector3 l2Pos, int attempt)

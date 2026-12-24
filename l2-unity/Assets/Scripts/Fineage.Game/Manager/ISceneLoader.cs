@@ -22,6 +22,8 @@ public interface ISceneLoader
 
     void CancelActiveWorldLoad();
 
+    void LoadSWMap();
+
     void SwitchScene(string sceneName, Action<AsyncOperation> onComplete);
 
     IEnumerator WaitUntilActiveWorldLoadComplete();

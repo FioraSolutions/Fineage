@@ -57,7 +57,16 @@ public sealed partial class LobbyFlowController
             world.CancelPendingEntityWaits();
         }
 
-        if (_game.GameState > GameState.CHAR_CREATION)
+        if (AppFlow.IsWorldEntryInProgress)
+        {
+            _worldEntryRequested = false;
+            if (TryScenes(out ISceneLoader scenes))
+            {
+                scenes.CancelActiveWorldLoad();
+                scenes.ForceReloadFrontEndSingle();
+            }
+        }
+        else if (_game.GameState > GameState.CHAR_CREATION)
         {
             MusicPacketServices.Music?.Clear();
             if (TryScenes(out ISceneLoader scenes))
@@ -66,7 +75,7 @@ public sealed partial class LobbyFlowController
                 scenes.LoadMenu();
             }
         }
-        else if (AppFlow.IsWorldEntryInProgress || _game.GameState == GameState.IN_GAME)
+        else if (_game.GameState == GameState.IN_GAME)
         {
             _worldEntryRequested = false;
             if (TryScenes(out ISceneLoader scenes))

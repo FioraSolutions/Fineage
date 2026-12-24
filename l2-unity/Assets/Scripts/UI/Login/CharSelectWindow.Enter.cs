@@ -26,7 +26,6 @@ public partial class CharSelectWindow
     public void BeginNetworkEnterPhase()
     {
         StopEnterWorldTimeout();
-        _enterTimeout = StartCoroutine(EnterWorldTimeout());
     }
 
     void StopEnterWorldTimeout()
@@ -34,22 +33,6 @@ public partial class CharSelectWindow
         if (_enterTimeout == null)
             return;
         StopCoroutine(_enterTimeout);
-        _enterTimeout = null;
-    }
-
-    IEnumerator EnterWorldTimeout()
-    {
-        float start = Time.realtimeSinceStartup;
-        while (_enterWorld.IsEntering)
-        {
-            if (_enterWorld.HasTimedOut(Time.realtimeSinceStartup - start))
-            {
-                NotifyEnterWorldFailed("Could not enter the world. Try again.");
-                _enterTimeout = null;
-                yield break;
-            }
-            yield return null;
-        }
         _enterTimeout = null;
     }
 }

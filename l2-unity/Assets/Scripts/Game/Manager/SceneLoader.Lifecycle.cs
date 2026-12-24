@@ -41,6 +41,7 @@ public partial class SceneLoader : MonoBehaviour
     {
         CancelActiveWorldLoad();
         AppFlow.EnterFrontEndLoading();
+        StorageNpc.getInstance().ClearKnownlist();
         _worldStreaming = false;
         _streamingBusy = false;
         _loadedTiles.Clear();
@@ -73,7 +74,8 @@ public partial class SceneLoader : MonoBehaviour
         // shown over the unconfigured cyan camera while the additive scene loads.
         yield return null;
         LobbyBrokenMaterialHider.HideBrokenRenderers("after_l2_lobby");
-        yield return new WaitForEndOfFrame();
+        if (!Application.isBatchMode)
+            yield return new WaitForEndOfFrame();
         AppFlow.MarkFrontEndSceneReady();
         yield return AppFlow.WaitUntilFrontEndRevealed();
         Manager.OnGameLaunched();
