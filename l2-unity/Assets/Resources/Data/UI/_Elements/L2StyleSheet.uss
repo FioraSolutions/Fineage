@@ -22,16 +22,6 @@
     position: absolute;
 }
 
-.status-window .status-center-plate {
-    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd_Back2');
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 4;
-    -unity-slice-right: 4;
-    -unity-slice-top: 4;
-    -unity-slice-bottom: 4;
-    background-color: rgba(0, 0, 0, 0);
-}
-
 .chat-window {
     -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
     background-color: rgba(0, 0, 0, 0);
@@ -126,18 +116,6 @@
     padding-bottom: 0;
 }
 
-.status-window .level-container {
-    margin: 0;
-    padding: 0;
-    width: 22px;
-    height: 19px;
-    -unity-slice-top: 1;
-    -unity-slice-left: 1;
-    -unity-slice-bottom: 12;
-    -unity-slice-right: 10;
-    -unity-slice-scale: 0;
-}
-
 .bar-label {
     margin: 0;
     padding: 0;
@@ -178,50 +156,14 @@
     width: 100%;
 }
 
-.status-window .bar-label {
-    font-size: 9px;
-}
-
-.status-window .bar-label-name {
-    -unity-font-definition: resource('Data/UI/Assets/Font/asiahm-medium');
-    margin: 0;
-    position: absolute;
-    left: 3px;
-    top: 0;
-    height: 12px;
-    letter-spacing: 0;
-    -unity-font-style: bold;
-    font-size: 9px;
-}
-
-.status-window .bar-label-numbers {
-    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
-    letter-spacing: 0;
-    padding-left: 0;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 12px;
-    font-size: 9px;
-    -unity-text-align: middle-center;
-}
-
-.status-window #PlayerNameText,
 .status-window #UserName {
     font-size: 10px;
     letter-spacing: 0;
     color: rgb(255, 255, 255);
 }
 
-.status-window #LevelText,
 .status-window #StatusWnd_LevelTextBox {
     font-size: 10px;
-}
-
-.status-window #EXPText {
-    font-size: 9px;
-    letter-spacing: 0;
 }
 
 /* Legacy UXML gauges (char select, inventory weight). HUD layout gauges use il-hud-gauge-bar-label only. */
@@ -241,33 +183,8 @@
     -unity-text-outline-width: 0.1px;
 }
 
-.status-window .level-container .unity-label {
-    margin: 0;
-    padding: 0;
-    -unity-text-align: middle-center;
-    flex-grow: 1;
-    font-size: 10px;
-}
-
-.status-windows .bar-container {
-    height: 14px;
-}
-
 .char-select-window .bar-container {
     height: 14px;
-}
-
-.status-window .bar-inner {
-    min-height: 12px;
-    max-height: 12px;
-    flex-direction: row;
-    flex: 0;
-    margin: 0;
-    padding: 0;
-    position: absolute;
-    left: 0;
-    right: 0;
-    overflow: hidden;
 }
 
 .char-select-window .bar-inner {
@@ -283,20 +200,9 @@
     overflow: hidden;
 }
 
-.status-window .bar-inner .bar-height {
-    min-height: 12px;
-    max-height: 12px;
-}
-
 .char-select-window .bar-inner .bar-height {
     min-height: 16px;
     max-height: 16px;
-}
-
-.status-window .bar-inner .left {
-    min-width: 0;
-    max-width: 0;
-    width: 0;
 }
 
 .char-select-window .bar-inner .left {
@@ -304,19 +210,9 @@
     max-width: 4px;
 }
 
-.status-window .bar-inner .right {
-    min-width: 0;
-    max-width: 0;
-    width: 0;
-}
-
 .char-select-window .bar-inner .right {
     min-width: 4px;
     max-width: 4px;
-}
-
-.status-window .bar-inner .center {
-    flex-grow: 1;
 }
 
 .char-select-window .bar-inner .center {
@@ -5759,4 +5655,227 @@
    invisible. */
 .il-itemwindow-faded {
     opacity: 0.45;
+}
+
+/* =====================================================================
+   HUD windows (native flex): StatusWnd now, TargetStatusWnd / PartyWnd later.
+   Geometry follows interface.xdat (docs/ui-original/StatusWnd.json); art is the
+   original Interlude L2UI_CH3 texture. The left 12px frame rail is the shared
+   InterludeSmallWndLeftRail painted by InterludeHudLeftFrameRail.PaintRootGutter.
+   ===================================================================== */
+.il-native-hud-window {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 176px;
+    height: 84px;
+    margin: 0;
+    padding: 0;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: visible;
+}
+
+/* Plate trio. Smallwindow2_Back1/Back2 are 16x128 with the 16x76 art at the top (xdat vSize 76):
+   draw at native width and 128/76 of the height, clip the transparent padding below row 76. */
+.il-native-hud-plate-left {
+    position: absolute;
+    left: 12px;
+    top: 0;
+    bottom: 0;
+    width: 16px;
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Smallwindow2_Back1');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 100% 168.421%;
+    background-position-x: 0;
+    background-position-y: 0;
+    overflow: hidden;
+}
+
+/* Ends where StatusWndRightCap begins: the cap is 21px wide at right -3px, so its left edge is
+   18px from the window edge. Back3_Ex is painted from its column 0, so butting here avoids both
+   the double alpha of an overlap and a gap. Both offsets are fixed px, so the joint holds on resize. */
+.il-native-hud-plate-center {
+    position: absolute;
+    left: 28px;
+    right: 18px;
+    top: 0;
+    bottom: 0;
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Smallwindow2_Back2');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 100% 168.421%;
+    background-position-x: 0;
+    background-position-y: 0;
+    overflow: hidden;
+}
+
+/* Right end cap: SmallWnd2_Back3_Ex (19x76) carries the right border in its columns 13..15 and the
+   gold chevron, which sticks out to columns 16..17. Drawn at the plate scale 84/76, so 21px wide,
+   shifted 3px past the right edge to put the border on the window edge and let the chevron overhang. */
+.il-native-hud-plate-right {
+    position: absolute;
+    right: -3px;
+    top: 0;
+    bottom: 0;
+    width: 21px;
+    background-image: resource('Data/UI/Target/Interlude/Target_Interlude_SmallWnd2_Back3_Ex');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* Right size grip: invisible hit target laid over the right edge and the gold chevron
+   (original ps_sizecontrol1 is empty), so it takes no layout space from the gauges.
+   right -4px / width 12px covers the chevron overhang past the window edge (about 3px)
+   and the chevron body inside the right border. */
+.il-native-hud-resize-grip {
+    position: absolute;
+    right: -4px;
+    top: 0;
+    bottom: 0;
+    width: 12px;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    cursor: resource('Data/UI/Assets/Cursor/Resize_Hor') 15 5;
+}
+
+/* Content column right of the 12px rail: header row, then the gauge stack. */
+.il-native-hud-content {
+    position: absolute;
+    left: 12px;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+    padding: 6px 0 0 0;
+}
+
+/* Level badge at x=15 (3px into the plate), name at x=40; the name ends 10px from the right edge. */
+.il-native-hud-header {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    flex-shrink: 0;
+    margin: 0 10px 1px 3px;
+    padding: 0;
+}
+
+/* ps_levelback is 32x32 with the 22x20 badge at the top-left: draw 1:1 and clip the padding. */
+.il-native-level-badge {
+    width: 22px;
+    height: 20px;
+    flex-shrink: 0;
+    margin: 0 3px 0 0;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+    background-image: resource('Data/UI/Status/ps_levelback');
+    -unity-background-scale-mode: stretch-to-fill;
+    background-size: 32px 32px;
+    background-position-x: 0;
+    background-position-y: 0;
+    overflow: hidden;
+}
+
+/* StatusWnd_LevelTextBox: xdat textColor #FFB09B79, centered. */
+.il-native-level-badge-text {
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    letter-spacing: 0;
+    color: rgb(176, 155, 121);
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+}
+
+.il-native-hud-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    letter-spacing: 0;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-left;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+/* Gauge: x=16, 12px tall, 14px pitch; right edge 4px from the right border, as on the retail client. */
+.il-native-gauge {
+    position: relative;
+    height: 12px;
+    flex-shrink: 0;
+    margin: 0 4px 2px 4px;
+    padding: 0;
+    overflow: hidden;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-gauge-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-gauge-cp {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_CpBar_Back');
+}
+
+.il-native-gauge-cp > .il-native-gauge-fill {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_CpBar');
+}
+
+.il-native-gauge-hp {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar_Back');
+}
+
+.il-native-gauge-hp > .il-native-gauge-fill {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_HpBar');
+}
+
+.il-native-gauge-mp {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar_Back');
+}
+
+.il-native-gauge-mp > .il-native-gauge-fill {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_MpBar');
+}
+
+/* Exp track: original ps_expbar_back (violet-silver). */
+.il-native-gauge-exp {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar_Back');
+}
+
+.il-native-gauge-exp > .il-native-gauge-fill {
+    background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar');
+}
+
+/* Gauge caption: same readable face as the CharSelect bars (.cs-bar-value): #F2F2F2 + soft shadow, no outline. */
+.il-native-gauge-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    letter-spacing: 0;
+    color: rgb(242, 242, 242);
+    -unity-font: resource('Data/UI/Font/tahoma');
+    -unity-font-definition: initial;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
 }

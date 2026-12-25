@@ -88,7 +88,8 @@ public partial class StatusWindow
 
     static string ResourceReadout(string controlName, int current, int max)
     {
-        string title = InterludeWindowLayout.ControlText("StatusWnd", controlName);
+        // StatusBar titles from interface.xdat StatusWnd (CP / HP / MP).
+        string title = controlName == "CPBar" ? "CP" : controlName == "HPBar" ? "HP" : controlName == "MPBar" ? "MP" : "";
         string numbers = current + "/" + max;
         if (string.IsNullOrEmpty(title))
             return numbers;
