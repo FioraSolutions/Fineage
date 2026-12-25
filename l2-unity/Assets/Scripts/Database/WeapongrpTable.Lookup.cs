@@ -153,13 +153,6 @@ public partial class WeapongrpTable
         if (TryReadInt(ids, InterludeDropHeight, out int dropHeight))
             grp.DropHeight = dropHeight;
 
-        if (ids.Length > EnchantGlow.InterludeOffsetBX + 2)
-        {
-            EnchantGlow.TryParseInterludeRow(ids, out EnchantGlowPlacement right, out EnchantGlowPlacement left);
-            grp.EnchantedRight = right;
-            grp.EnchantedLeft = left;
-        }
-
         if (WeaponGlowSpec.TryParseInterludeRow(ids, out WeaponGlowSpec glowSpec))
             grp.GlowSpec = glowSpec;
 

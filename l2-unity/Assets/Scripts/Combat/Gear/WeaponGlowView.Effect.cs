@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed partial class WeaponGlowView
+{
+    static readonly HashSet<int> LoggedZeroScaleWeaponIds = new HashSet<int>();
+    static readonly HashSet<string> LoggedMissingEffectPaths = new HashSet<string>();
+
+    partial void ApplyEffect(ResolvedWeaponGlow state)
+    {
+        if (!state.ShowEffect)
+        {
+            if (_effectAnchor != null)
+                _effectAnchor.SetActive(false);
+            DestroyLiveEffect();
+            return;
+        }
+
+        if (Mathf.Approximately(state.EffectScale, 0f))
+        {
+            if (LoggedZeroScaleWeaponIds.Add(state.ItemId))
+            {
+                Debug.Log("[WeaponGlowView] Weapon itemId=" + state.ItemId +
+                          " (" + state.EffectName + ") has junk1A/B effect scale 0; applying literal scale 0.");
+            }
+        }
+
+        if (_liveEffect != null && string.Equals(_liveEffectName, state.EffectName, System.StringComparison.Ordinal))
+        {
+            EnsureEffectAnchor();
+            ApplyEffectTransform(_effectAnchor.transform, state);
+            SetLayerRecursively(_effectAnchor, gameObject.layer);
+            _effectAnchor.SetActive(true);
+            return;
+        }
+
+        DestroyLiveEffect();
+
+        if (string.IsNullOrEmpty(state.EffectResourcesPath))
+        {
+            Debug.LogError("[WeaponGlowView] Empty Resources path for effect '" + state.EffectName + "' on itemId=" + state.ItemId + ". Drawing nothing.");
+            return;
+        }
+
+        BaseEffect prefab = Resources.Load<BaseEffect>(state.EffectResourcesPath);
+        if (prefab == null)
+        {
+            if (LoggedMissingEffectPaths.Add(state.EffectResourcesPath))
+            {
+                Debug.LogError("[WeaponGlowView] Missing effect prefab at Resources/" + state.EffectResourcesPath +
+                               " for '" + state.EffectName + "' (itemId=" + state.ItemId + "). Drawing nothing.");
+            }
+            if (_effectAnchor != null)
+                _effectAnchor.SetActive(false);
+            return;
+        }
+
+        EnsureEffectAnchor();
+        ApplyEffectTransform(_effectAnchor.transform, state);
+
+        BaseEffect instance = Instantiate(prefab, _effectAnchor.transform);
+        instance.gameObject.name = "EnchantEffect_" + state.EffectName;
+        instance.transform.localPosition = Vector3.zero;
+        instance.transform.localRotation = Quaternion.identity;
+        instance.transform.localScale = Vector3.one;
+        SetLayerRecursively(_effectAnchor, gameObject.layer);
+        _effectAnchor.SetActive(true);
+        instance.gameObject.SetActive(true);
+        instance.BindLifetimeToHost();
+        instance.Setup(null, null, _effectAnchor.transform);
+        instance.Play();
+
+        _liveEffect = instance;
+        _liveEffectName = state.EffectName;
+    }
+
+    void EnsureEffectAnchor()
+    {
+        if (_effectAnchor != null)
+            return;
+
+        Transform existing = transform.Find(EffectAnchorName);
+        _effectAnchor = existing != null ? existing.gameObject : new GameObject(EffectAnchorName);
+        _effectAnchor.transform.SetParent(transform, false);
+        _effectAnchor.layer = gameObject.layer;
+    }
+
+    static void ApplyEffectTransform(Transform anchor, ResolvedWeaponGlow state)
+    {
+        WeaponGlowAxis.ComputeEffectPose(
+            state.EffectOffsetUe,
+            state.EffectScale,
+            out Vector3 localPos,
+            out Quaternion localRot,
+            out Vector3 localScale);
+
+        anchor.localPosition = localPos;
+        anchor.localRotation = localRot;
+        anchor.localScale = localScale;
+    }
+
+    static void SetLayerRecursively(GameObject root, int layer)
+    {
+        if (root == null)
+            return;
+        root.layer = layer;
+        Transform t = root.transform;
+        for (int i = 0; i < t.childCount; i++)
+            SetLayerRecursively(t.GetChild(i).gameObject, layer);
+    }
+}
