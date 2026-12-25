@@ -34,11 +34,13 @@ public partial class EffectManager
 
     void InjectSpawned(BaseEffect instance)
     {
-        if (instance == null || _container == null)
-        {
+        if (instance == null)
             return;
-        }
 
-        _container.InjectGameObject(instance.gameObject);
+        IObjectResolver resolver = App.GameContainer ?? _container;
+        if (resolver == null)
+            return;
+
+        resolver.InjectGameObject(instance.gameObject);
     }
 }
