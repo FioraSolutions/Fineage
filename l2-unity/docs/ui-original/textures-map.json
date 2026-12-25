@@ -1,6 +1,6 @@
 {
   "description": "Map of every Unreal texture referenced by l2-unity/docs/ui-original window layouts to the Unity asset path under l2-unity/Assets. MenuWnd/SystemMenuWnd imports in this change are cropped to the opaque widget: systemmenu_back is 172×275 (source canvas 256×512) and systemicon1–7 plus _over/_down are 36×36 (source canvas 256×64). Other newly imported textures (imported=true) are the exact USize×VSize of the Interlude .utx export, not cropped to a widget. Non-map UI uses point filter, no mipmaps, and the ImportPolicy 'ui' Standalone BC7 / mobile ASTC settings (same as Status/Interlude siblings). Assets under UI/Map use the 'ui-map' rule: bilinear, no mipmaps, uncompressed RGBA32 on Standalone.",
-  "count": 240,
+  "count": 248,
   "importedThisChange": 23,
   "alreadyPresent": 30,
   "textures": [
@@ -2348,6 +2348,83 @@
       ],
       "width": 16,
       "height": 46,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI.WindowIcon.WindowIconAdena",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/Inventory_Interlude_WindowIconAdena.png"
+      ],
+      "width": 16,
+      "height": 12,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.InventoryWnd.Inventory_Back",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/Inventory_Interlude_Back.png"
+      ],
+      "width": 256,
+      "height": 380,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.InventoryWnd.Inventory_tab1",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/Inventory_Interlude_Tab1.png"
+      ],
+      "width": 94,
+      "height": 23,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.InventoryWnd.Inventory_tab2",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/Inventory_Interlude_Tab2.png"
+      ],
+      "width": 94,
+      "height": 23,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.InventoryWnd.Inventory_trash",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/Inventory_Interlude_Trash.png"
+      ],
+      "width": 35,
+      "height": 35,
+      "imported": true,
+      "importRule": "ui"
+    },
+    {
+      "unreal": "L2UI_CH3.InventoryWnd.Inventory_trash_drag",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/inventory_trash_drag.png"
+      ],
+      "width": 64,
+      "height": 64,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.InventoryWnd.Inventory_recipe",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/adenacalculate_recipe.png"
+      ],
+      "width": 64,
+      "height": 64,
+      "imported": false
+    },
+    {
+      "unreal": "L2UI_CH3.InventoryWnd.Inventory_recipe_drag",
+      "unityPaths": [
+        "l2-unity/Assets/Resources/Data/UI/Inventory/adenacalculate_recipe_drag.png"
+      ],
+      "width": 64,
+      "height": 64,
       "imported": false
     }
   ]
