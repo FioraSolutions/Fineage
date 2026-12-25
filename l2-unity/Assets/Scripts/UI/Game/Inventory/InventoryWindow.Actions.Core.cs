@@ -12,43 +12,9 @@ public partial class InventoryWindow : L2PopupWindow
     {
         base.InitWindow(root);
 
-        _expanded = false;
+        InitializeNativeChrome();
 
-        ApplyInterludeInventoryTextures();
-
-        var dragArea = GetElementByClass("drag-area");
-        if (dragArea != null)
-        {
-            DragManipulator drag = new DragManipulator(dragArea, _windowEle);
-            dragArea.AddManipulator(drag);
-        }
-
-        RegisterCloseWindowEvent("btn-close-frame");
-        RegisterClickWindowEvent(_windowEle, dragArea);
-
-        // Interlude InventoryWnd has no expand control; Classic DF chrome still may.
-        _expandButton = (Button)GetElementByClass("expand-btn");
-        if (_expandButton != null)
-        {
-            _expandButton.AddManipulator(new ButtonClickSoundManipulator(_expandButton));
-            _expandButton.RegisterCallback<MouseDownEvent>(OnExpandButtonPressed, TrickleDown.TrickleDown);
-        }
-
-        Button adenaDistribution = (Button)GetElementById("AdenaDistribBtn");
-        if (adenaDistribution != null)
-        {
-            adenaDistribution.AddManipulator(new ButtonClickSoundManipulator(adenaDistribution));
-            adenaDistribution.AddManipulator(new TooltipManipulator(adenaDistribution, "Adena distribution"));
-        }
-
-        Button compoundBtn = (Button)GetElementById("CompoundBtn");
-        if (compoundBtn != null)
-        {
-            compoundBtn.AddManipulator(new ButtonClickSoundManipulator(compoundBtn));
-            compoundBtn.AddManipulator(new TooltipManipulator(compoundBtn, "Compound"));
-        }
-
-        Button trashBtn = (Button)GetElementById("TrashBtn");
+        Button trashBtn = (Button)GetElementById("TrashButton");
         if (trashBtn != null)
         {
             trashBtn.AddManipulator(new ButtonClickSoundManipulator(trashBtn));
@@ -56,47 +22,32 @@ public partial class InventoryWindow : L2PopupWindow
             _ = new L2Slot(trashBtn, 100, SlotType.Trash);
         }
 
-        _inventoryCountLabel = GetLabelById("InventoryCount");
+        _inventoryCountLabel = GetLabelById("ItemCount");
 
-        _weiBar= GetElementById("WeightBg");
-        _weiBarBg = GetElementById("WeightGauge");
-        PaintWeightFillParts();
+        _weightTrack = GetElementById("InvenWeight__track");
+        _weightFill = GetElementById("InvenWeight__fill");
 
-        _adenaCountLabel = GetLabelById("AdenaCount");
-        _weightLabel = GetLabelById("CurrentWeight");
+        _adenaCountLabel = GetLabelById("AdenaText");
+        _weightLabel = GetLabelById("InvenWeight__text");
     }
 
-    private void OnExpandButtonPressed(MouseDownEvent evt)
+    void InitializeNativeChrome()
     {
-        if (!_expanded)
-        {
-            if (!_windowEle.ClassListContains("expanded"))
-            {
-                _windowEle.AddToClassList("expanded");
-            }
-            if (!_expandButton.ClassListContains("expanded"))
-            {
-                _expandButton.AddToClassList("expanded");
-            }
-            _expanded = true;
+        VisualElement titleBar = InterludeWindowTitleChrome.EnsureTitleBar(
+            _windowEle,
+            string.Empty,
+            absolutePositioned: false);
+        InterludeWindowTitleChrome.ApplyOuterBorderOverlay(_windowEle);
 
-            //UpdateItemList(_playerItems);
-        }
-        else
+        if (titleBar != null)
         {
-            if (_windowEle.ClassListContains("expanded"))
-            {
-                _windowEle.RemoveFromClassList("expanded");
-            }
-            if (_expandButton.ClassListContains("expanded"))
-            {
-                _expandButton.RemoveFromClassList("expanded");
-            }
-            _expanded = false;
-
-           //UpdateItemList(_playerItems);
+            Label titleLabel = titleBar.Q<Label>(InterludeWindowTitleChrome.TitleLabelName);
+            if (titleLabel != null)
+                L10nUiBinder.SetText(titleLabel, "ui.window.inventory");
+            titleBar.AddManipulator(new DragManipulator(titleBar, _windowEle));
         }
 
-        evt.PreventDefault();
+        RegisterCloseWindowEventByName(InterludeWindowTitleChrome.CloseButtonName);
+        RegisterClickWindowEvent(_windowEle, titleBar);
     }
 }

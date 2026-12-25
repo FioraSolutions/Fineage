@@ -21,14 +21,9 @@ public partial class GearSlot : InventorySlot
 
     private VisualElement CreateBlack(string name)
     {
-
         var overlay = new VisualElement();
         overlay.name = name;
-        overlay.style.top = 0;
-        overlay.style.left = 0;
-        overlay.style.width = new Length(100, LengthUnit.Percent);
-        overlay.style.height = new Length(100, LengthUnit.Percent);
-        overlay.style.backgroundColor = new Color(0, 0, 0, 0.7f); // Черный цвет с 50% прозрачностью
+        overlay.AddToClassList("il-native-inventory-gear-overlay");
         return overlay;
     }
 

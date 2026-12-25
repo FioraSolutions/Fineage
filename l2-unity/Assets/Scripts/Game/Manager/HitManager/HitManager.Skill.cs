@@ -20,19 +20,37 @@ public partial class HitManager
     /// Presents skill hit rows at the unified <see cref="SkillDamageGate"/> delivery moment. Does not book a skill swing on
     /// <see cref="BeginSkillSwing"/>; animation contact is signaled separately through <see cref="SkillCastPipeline"/>.
     /// </summary>
-    public void DeliverSkillCastRows(Entity attacker, int skillId, Hit[] rows, SkillDeliveryPlan delivery)
+    public void DeliverSkillCastRows(Entity attacker, int skillId, int skillLevel, Hit[] rows, SkillDeliveryPlan delivery)
     {
-        if (attacker == null || attacker.Identity == null || rows == null || rows.Length == 0)
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("hit.skill.gate",
+                "atk=" + (attacker != null && attacker.Identity != null ? attacker.Identity.Id : 0) +
+                " skill=" + skillId + " lvl=" + skillLevel + " shape=" + delivery.Shape);
+        PresentSkillHitRows(attacker, skillId, skillLevel, rows, "skill-cast-gate");
+    }
+
+    /// <summary>
+    /// Books the synthetic Attack rows once, then presents spell or weapon feedback from skillgrp (not delivery shape).
+    /// </summary>
+    public void PresentSkillHitRows(Entity caster, int skillId, int skillLevel, Hit[] rows, string via)
+    {
+        if (caster == null || caster.Identity == null || rows == null || rows.Length == 0)
             return;
         if (skillId <= 0)
-            throw new ArgumentException("[Skill] gated skill delivery with no skill id attackerId=" + attacker.Identity.Id, nameof(skillId));
+            throw new ArgumentException("[Skill] skill hit rows with no skill id casterId=" + caster.Identity.Id, nameof(skillId));
 
-        AttackDto packet = BuildSkillHitPacket(attacker.Identity.Id, rows);
-        CombatPipelineRuntime.OnAttackPacket(attacker, packet);
+        AttackDto packet = BuildSkillHitPacket(caster.Identity.Id, rows);
+        CombatPipelineRuntime.OnAttackPacket(caster, packet);
 
-        if (delivery.Shape == SkillDeliveryShape.ServerImpact || delivery.Shape == SkillDeliveryShape.Instant)
+        SkillHitPresentation kind = SkillHitPresentationResolver.Resolve(caster, skillId, skillLevel, out string reason);
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("hit.skill.presentation",
+                "caster=" + caster.Identity.Id + " skill=" + skillId + " lvl=" + skillLevel + " kind=" + kind +
+                " via=" + via + " reason=" + reason);
+
+        if (kind == SkillHitPresentation.Spell)
         {
-            PresentSpellRows(attacker, skillId, rows);
+            PresentSpellRows(caster, skillId, rows);
             return;
         }
 
@@ -41,17 +59,17 @@ public partial class HitManager
             target = ResolveAttackHitTarget(null, rows[0]);
         var swing = new RemoteMeleeHit
         {
-            AttackerId = attacker.Identity.Id,
-            Attacker = attacker,
+            AttackerId = caster.Identity.Id,
+            Attacker = caster,
             Target = target,
             SkillId = skillId,
             BookedFrame = Time.frameCount,
             Packet = packet,
             HitCount = rows.Length,
-            Ranged = IsBowWeapon(attacker),
+            Ranged = IsBowWeapon(caster),
         };
         BookDeferredHpRows(swing);
-        PresentAllRows(swing, "skill-cast-gate");
+        PresentAllRows(swing, via);
     }
 
     public void BeginSkillSwing(Entity attacker, Entity target, int skillId)
@@ -99,70 +117,12 @@ public partial class HitManager
     }
 
     /// <summary>
-    /// MagicSkillLaunched with the server's rolled rows (damage, miss / crit / shield / soulshot flags). The damage is
-    /// booked with the pipeline (so the matching StatusUpdate HP drop is not shown twice), then the rows are shown at
-    /// the swing's contact: already-fired AttackShots and an arrow that already arrived release them now.
+    /// MagicSkillLaunched rows with no live cast session (fallback). Uses the same spell vs weapon presentation as
+    /// <see cref="DeliverSkillCastRows"/> via <see cref="PresentSkillHitRows"/>.
     /// </summary>
-    public void ApplySkillHitRows(Entity attacker, int skillId, Hit[] rows)
+    public void ApplySkillHitRows(Entity attacker, int skillId, int skillLevel, Hit[] rows)
     {
-        if (attacker == null || attacker.Identity == null || rows == null || rows.Length == 0)
-            return;
-        int attackerId = attacker.Identity.Id;
-        AttackDto packet = BuildSkillHitPacket(attackerId, rows);
-        CombatPipelineRuntime.OnAttackPacket(attacker, packet);
-
-        RemoteMeleeHit swing;
-        if (!_skillAwaitingRows.TryGetValue(attackerId, out swing) || swing == null || swing.SkillId != skillId)
-        {
-            // No skill clip is swinging for these rows: a damage spell. Its rows land at the server hit time (Mobius
-            // onMagicHitTimer) as a spell hit: label, reaction, damage voice, never a weapon strike.
-            PresentSpellRows(attacker, skillId, rows);
-            return;
-        }
-
-        _skillAwaitingRows.Remove(attackerId);
-        swing.Packet = packet;
-        swing.HitCount = rows.Length;
-        BookDeferredHpRows(swing);
-        RemoteMeleeHit booked;
-        bool stillBooked = _remoteHits.TryGetValue(attackerId, out booked) && booked == swing;
-        if (CombatTrace.Enabled)
-            CombatTrace.Write("hit.skill.rows",
-                "atk=" + attackerId + " skill=" + skillId + " rows=" + rows.Length + " ranged=" + swing.Ranged +
-                " shots=" + swing.ShotsFired + " arrow=" + (swing.ArrowArrived ? "arrived" : swing.ArrowReleased ? "flying" : "none") +
-                " booked=" + stillBooked);
-
-        if (swing.Ranged)
-        {
-            if (swing.ArrowReleased)
-            {
-                if (stillBooked)
-                    _remoteHits.Remove(attackerId);
-                // In flight: the rows ride the arrow (TryPresentArrowArrival). Already there: shown now.
-                if (swing.ArrowArrived)
-                    PresentAllRows(swing, "skill-arrow-arrived");
-                return;
-            }
-            // Not shot yet: the clip's AttackShot releases the arrow with the rows on it (booked bow path).
-            if (!stillBooked)
-                PresentAllRows(swing, "skill-clip-gone");
-            return;
-        }
-
-        int due = Math.Min(swing.ShotsFired, swing.HitCount);
-        while (swing.NextHitIndex < due)
-        {
-            if (!PresentOnePacketHit(swing))
-                break;
-        }
-
-        if (!stillBooked)
-        {
-            PresentAllRows(swing, "skill-clip-gone");
-            return;
-        }
-        if (swing.NextHitIndex >= swing.HitCount)
-            _remoteHits.Remove(attackerId);
+        PresentSkillHitRows(attacker, skillId, skillLevel, rows, "skill-rows-fallback");
     }
 
     /// <summary>

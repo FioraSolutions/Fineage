@@ -28,22 +28,22 @@ public partial class InventoryGearTab : L2Tab
     {
         // Interlude InventoryWnd paper doll only — no Agathion / Belt / Pendant.
         _gearAnchors = new Dictionary<ItemSlot, GearItem>();
-        TryAddGearAnchor(ItemSlot.hat1, "Hat1");
-        TryAddGearAnchor(ItemSlot.head, "Helmet");
-        TryAddGearAnchor(ItemSlot.hat2, "Hat2");
-        TryAddGearAnchor(ItemSlot.underwear, "Underwear");
-        TryAddGearAnchor(ItemSlot.neck, "Neck");
-        TryAddGearAnchor(ItemSlot.rhand, "Rhand");
-        TryAddGearAnchor(ItemSlot.chest, "Torso");
-        TryAddGearAnchor(ItemSlot.lhand, "Lhand");
-        TryAddGearAnchor(ItemSlot.rear, "Rear");
-        TryAddGearAnchor(ItemSlot.lear, "Lear");
-        TryAddGearAnchor(ItemSlot.gloves, "Gloves");
-        TryAddGearAnchor(ItemSlot.legs, "Legs");
-        TryAddGearAnchor(ItemSlot.feet, "Boots");
-        TryAddGearAnchor(ItemSlot.boots, "Boots");
-        TryAddGearAnchor(ItemSlot.rfinger, "Rring");
-        TryAddGearAnchor(ItemSlot.lfinger, "Lring");
+        TryAddGearAnchor(ItemSlot.hat1, "EquipItem_Hair");
+        TryAddGearAnchor(ItemSlot.head, "EquipItem_Head");
+        TryAddGearAnchor(ItemSlot.hat2, "EquipItem_Hair2");
+        TryAddGearAnchor(ItemSlot.underwear, "EquipItem_Underwear");
+        TryAddGearAnchor(ItemSlot.neck, "EquipItem_Neck");
+        TryAddGearAnchor(ItemSlot.rhand, "EquipItem_RHand");
+        TryAddGearAnchor(ItemSlot.chest, "EquipItem_Chest");
+        TryAddGearAnchor(ItemSlot.lhand, "EquipItem_LHand");
+        TryAddGearAnchor(ItemSlot.rear, "EquipItem_REar");
+        TryAddGearAnchor(ItemSlot.lear, "EquipItem_LEar");
+        TryAddGearAnchor(ItemSlot.gloves, "EquipItem_Gloves");
+        TryAddGearAnchor(ItemSlot.legs, "EquipItem_Legs");
+        TryAddGearAnchor(ItemSlot.feet, "EquipItem_Feet");
+        TryAddGearAnchor(ItemSlot.boots, "EquipItem_Feet");
+        TryAddGearAnchor(ItemSlot.rfinger, "EquipItem_RFinger");
+        TryAddGearAnchor(ItemSlot.lfinger, "EquipItem_LFinger");
 
         CreateGearSlot(_gearAnchors);
     }
