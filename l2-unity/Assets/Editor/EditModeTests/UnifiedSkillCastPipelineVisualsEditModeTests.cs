@@ -109,7 +109,8 @@ public sealed class UnifiedSkillCastPipelineVisualsEditModeTests
     {
         string source = System.IO.File.ReadAllText(
             Application.dataPath + "/Scripts/Service/NewSkillService/ExecutionPlan/SkillCastProductionVisualDirector.cs");
-        StringAssert.Contains("StopAllProjectilesForAttacker", source);
+        // Projectiles are scoped by cast: ending one cast never stops another cast's in-flight projectile.
+        StringAssert.DoesNotContain("StopAllProjectilesForAttacker", source);
         StringAssert.Contains("SkillVisualEffectDispatch.PlayFromSkillReturning", source);
     }
 

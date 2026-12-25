@@ -92,7 +92,7 @@ public sealed class SkillCastCoordinator
         foreach (SkillCastId castId in remove)
         {
             if (_sessions.TryGetValue(castId, out SkillCastSession stale))
-                stale.Cancel();
+                stale.Cancel(SkillCastEndReason.Superseded);
             _sessions.Remove(castId);
         }
         if (_resources is SkillCastResourceRegistry concrete)

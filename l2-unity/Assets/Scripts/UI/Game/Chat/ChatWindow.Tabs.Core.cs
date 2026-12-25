@@ -7,6 +7,8 @@ using VContainer;
 
 public partial class ChatWindow
 {
+    public const string HiddenPageClass = "il-native-chat-page-hidden";
+
     static string LayoutTarget(ChatType type)
     {
         if (type == ChatType.GENERAL)
@@ -33,7 +35,7 @@ public partial class ChatWindow
         VisualElement tabCtrl = GetElementById("ChatTabCtrl");
         if (tabCtrl == null)
         {
-            Debug.LogError("[ChatWindow] ChatTabCtrl is missing from the extracted layout.");
+            Debug.LogError("[ChatWindow] ChatTabCtrl is missing from ChatWindow.uxml.");
             return;
         }
 
@@ -43,30 +45,20 @@ public partial class ChatWindow
             string target = LayoutTarget(_tabs[i].ChatType);
             if (string.IsNullOrEmpty(target))
             {
-                Debug.LogError("[ChatWindow] no extracted tab for chat type " + _tabs[i].ChatType + ".");
+                Debug.LogError("[ChatWindow] no chat page for chat type " + _tabs[i].ChatType + ".");
                 continue;
             }
 
             Button header = tabCtrl.Q<Button>("ChatTabCtrl_" + target);
-            VisualElement area = GetElementById(target);
-            if (header == null || area == null)
+            VisualElement page = GetElementById(target);
+            if (header == null || page == null)
             {
-                Debug.LogError("[ChatWindow] extracted chat tab '" + target + "' is missing.");
+                Debug.LogError("[ChatWindow] chat tab '" + target + "' is missing from ChatWindow.uxml.");
                 continue;
             }
 
-            VisualElement tabElement = _tabTemplate.CloneTree()[0];
-            tabElement.name = _tabs[i].TabName;
-            tabElement.AddToClassList("unselected-tab");
-            tabElement.style.position = Position.Absolute;
-            tabElement.style.left = 0f;
-            tabElement.style.top = 0f;
-            tabElement.style.right = 0f;
-            tabElement.style.bottom = 0f;
-            area.Add(tabElement);
-
             _tabs[i].SetMessageTemplate(_messageLabelTemplate);
-            _tabs[i].Initialize(_windowEle, tabElement, header);
+            _tabs[i].Initialize(_windowEle, page, header);
             if (first == null)
                 first = _tabs[i];
         }
@@ -81,23 +73,24 @@ public partial class ChatWindow
 
     public bool SwitchTab(ChatTab switchTo)
     {
+        if (switchTo == null || switchTo.TabContainer == null || switchTo.TabHeader == null)
+            return false;
+
         if (_activeTab != switchTo)
         {
-            if (_activeTab != null)
+            if (_activeTab != null && _activeTab.TabContainer != null)
             {
-                _activeTab.TabContainer.AddToClassList("unselected-tab");
+                _activeTab.TabContainer.AddToClassList(HiddenPageClass);
                 _activeTab.TabHeader.RemoveFromClassList("active");
-                InterludeWindowLayout.SetPressed(_activeTab.TabHeader, "ChatWnd", _activeTab.TabHeader.name, false);
             }
 
-            switchTo.TabContainer.RemoveFromClassList("unselected-tab");
+            switchTo.TabContainer.RemoveFromClassList(HiddenPageClass);
             switchTo.TabHeader.AddToClassList("active");
-            InterludeWindowLayout.SetPressed(switchTo.TabHeader, "ChatWnd", switchTo.TabHeader.name, true);
-            ScrollDown(switchTo.Scroller);
 
             _activeTab = switchTo;
 
-            // Debug.Log("switching to: " + _activeTab.TabName);
+            // The page was display:none, so its ScrollView range is stale until layout runs again.
+            switchTo.ScrollToBottomAfterLayout();
             return true;
         }
 

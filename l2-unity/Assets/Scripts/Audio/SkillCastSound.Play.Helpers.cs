@@ -22,6 +22,8 @@ public static partial class SkillCastSound
                 " plannedShot=" + pending.ShotDelaySec.ToString("F3") +
                 " alreadyShot=" + pending.ShotPlayed);
         }
-        PlayRelease(_localReleaseCasterId, DomainPacketServices.LocalPlayer, shot, throwKind, "castBar");
+        int casterId = _localReleaseCasterId;
+        PlayRelease(casterId, DomainPacketServices.LocalPlayer, shot, throwKind, "castBar");
+        SkillCastSound.EndCastWithReason(casterId, SkillCastEndReason.Completed, "cast-bar-empty");
     }
 }

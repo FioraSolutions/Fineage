@@ -11,6 +11,12 @@ public sealed class SkillCastSession
     public SkillTimelinePlan Timeline { get; }
     public SkillCastState State { get; private set; }
     public bool AnimationDetached { get; private set; }
+    /// <summary>Release (animation contact / server) happened for this cast.</summary>
+    public bool HasReleased => _released;
+    /// <summary>Reason this session ended; meaningful once <see cref="Ended"/>.</summary>
+    public SkillCastEndReason EndReason { get; private set; }
+    public bool Ended =>
+        State == SkillCastState.Completed || State == SkillCastState.Canceled || State == SkillCastState.Faulted;
     public ISkillDamageGate DamageGate { get; }
 
     readonly ISkillFacingDriver _facing;
@@ -91,6 +97,7 @@ public sealed class SkillCastSession
         if (_released)
             return;
         _released = true;
+        SkillCastEndLedger.MarkReleased(CastId.CasterObjectId);
         State = Timeline.Release.FlightMs > 0f && !Snapshot.IsSelfTarget
             ? SkillCastState.InFlight
             : SkillCastState.AwaitingImpact;
@@ -107,10 +114,14 @@ public sealed class SkillCastSession
 
     public void NotifyRows(int atMs) => DamageGate.NotifyRowsReceived(atMs);
 
-    public void Cancel()
+    public void Cancel() => Cancel(SkillCastEndReason.Cancelled);
+
+    /// <summary>Ends the cast as cancelled with an explicit reason. The first end wins.</summary>
+    public void Cancel(SkillCastEndReason reason)
     {
         if (State == SkillCastState.Completed || State == SkillCastState.Canceled || State == SkillCastState.Faulted)
             return;
+        EndReason = reason;
         DamageGate.Cancel();
         State = SkillCastState.Canceled;
         EndDrivers();
@@ -133,6 +144,7 @@ public sealed class SkillCastSession
         if (State == SkillCastState.Completed || State == SkillCastState.Faulted || State == SkillCastState.Canceled)
             return;
         State = SkillCastState.Completed;
+        EndReason = SkillCastEndReason.Completed;
         EndDrivers();
     }
 
@@ -142,6 +154,33 @@ public sealed class SkillCastSession
         {
             _resources.Release(CastId);
             _resourcesHeld = false;
+        }
+        SkillCastEndLedger.CastEndRecord record = SkillCastEndLedger.ForPipelineCast(CastId.CasterObjectId, CastId.Generation);
+        bool hasReleased = _released || (record != null && record.HasReleased);
+        // Do NOT mark the record ended here: EndCastWithReason owns the audio-end idempotency and would see its own
+        // record as "already ended" and skip stopping *_cast / voices and cancelling the release timer.
+        // A Completed end has no audio end, so it records itself here.
+        if (record != null && !record.Ended && EndReason == SkillCastEndReason.Completed)
+        {
+            record.Ended = true;
+            record.Reason = EndReason;
+        }
+        if (record != null && EndReason != SkillCastEndReason.Completed && !hasReleased)
+            record.SuppressPendingParts = true;
+        // Audio end is decided by (reason, hasReleased) and by channel ownership (castId), never by the lease/hold:
+        // the session releases those just above, so a later ReleaseCaster would see nothing held.
+        // Only while this session's cast is still the caster's current cast: a superseded session ending after the
+        // newer cast started must never end the newer cast's audio.
+        // record == null means ClearLive already unbound this session's pipeline cast (it ended earlier): a late
+        // Superseded end from PruneStale must not end the audio of the caster's newer cast.
+        if (EndReason != SkillCastEndReason.Completed &&
+            record == SkillCastEndLedger.CurrentOf(CastId.CasterObjectId))
+            SkillCastSound.EndCastWithReason(CastId.CasterObjectId, EndReason, "session-end");
+        if (record != null && !record.Ended)
+        {
+            // Superseded session that is no longer the caster's current cast: audio belongs to the newer cast.
+            record.Ended = true;
+            record.Reason = EndReason;
         }
         _visual.EndCast(CastId);
         _facing.EndCast(CastId);

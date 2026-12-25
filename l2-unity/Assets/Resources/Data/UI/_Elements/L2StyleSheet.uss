@@ -6417,3 +6417,846 @@
     border-width: 0;
     background-color: rgba(0, 0, 0, 0);
 }
+/* Interlude InventoryWnd — native flex (docs/ui-original/InventoryWnd.json, FIN-480). */
+.il-native-inventory-window {
+    position: absolute;
+    width: 256px;
+    min-width: 256px;
+    max-width: 256px;
+    right: 46px;
+    top: 50%;
+    translate: 0 -250px;
+    height: 401px;
+    min-height: 401px;
+    max-height: 401px;
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-inventory-back {
+    width: 256px;
+    height: 380px;
+    min-width: 256px;
+    max-width: 256px;
+    min-height: 380px;
+    max-height: 380px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Back');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-paperdoll {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    padding-top: 16px;
+    padding-left: 14px;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-armor {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
+}
+
+.il-native-inventory-jewels {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 73px;
+    min-width: 73px;
+    max-width: 73px;
+    margin-left: 11px;
+}
+
+.il-native-inventory-gear-slot {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    max-height: 34px;
+    max-width: 34px;
+    min-height: 34px;
+    margin-right: 5px;
+    margin-bottom: 4px;
+    overflow: hidden;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-gear-slot-row-end {
+    margin-right: 0;
+}
+
+.il-native-inventory-gear-slot-last-row {
+    margin-bottom: 0;
+}
+
+.il-native-inventory-gear-slot > .slot-frame {
+    display: none;
+    left: 0;
+    top: 0;
+}
+
+.il-native-inventory-gear-slot > .slot-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 34px;
+    height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    flex-grow: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-gear-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+.il-native-inventory-henna {
+    flex-direction: column;
+    width: 26px;
+    min-width: 26px;
+    max-width: 26px;
+    height: 84px;
+    margin-left: 13px;
+    margin-top: 3px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-henna-cell {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    max-width: 26px;
+    min-height: 26px;
+    max-height: 26px;
+    margin-bottom: 3px;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Mark');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-henna-cell-last {
+    margin-bottom: 0;
+}
+
+.il-native-inventory-tab-row {
+    flex-direction: row;
+    align-items: center;
+    height: 23px;
+    min-height: 23px;
+    max-height: 23px;
+    margin-top: 13px;
+    padding-left: 12px;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-tab-headers {
+    flex-direction: row;
+    width: 189px;
+    min-width: 189px;
+    max-width: 189px;
+    height: 23px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-window .tab-header {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab2');
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+    height: 23px;
+    min-height: 23px;
+    max-height: 23px;
+    width: 94px;
+    min-width: 94px;
+    max-width: 94px;
+    margin-right: 1px;
+    margin-bottom: 0;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.il-native-inventory-window .tab-header.active,
+.il-native-inventory-window .tab-header.currentlySelectedTab {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab1');
+}
+
+.il-native-inventory-window .tab-header:hover {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab2_over');
+}
+
+.il-native-inventory-window .tab-header.active:hover,
+.il-native-inventory-window .tab-header.currentlySelectedTab:hover {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Tab1');
+}
+
+.il-native-inventory-window .tab-header-label {
+    color: rgb(200, 195, 180);
+    font-size: 11px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.il-native-inventory-window .tab-header.active .tab-header-label,
+.il-native-inventory-window .tab-header.currentlySelectedTab .tab-header-label {
+    color: rgb(242, 237, 219);
+}
+
+.il-native-inventory-item-count {
+    margin-left: auto;
+    margin-right: 5px;
+    padding: 0;
+    height: 23px;
+    color: rgb(176, 155, 121);
+    font-size: 11px;
+    -unity-text-align: middle-right;
+    align-self: center;
+}
+
+.il-native-inventory-bag {
+    margin-top: 6px;
+    margin-left: 9px;
+    width: 236px;
+    height: 139px;
+    min-width: 236px;
+    max-width: 236px;
+    min-height: 139px;
+    max-height: 139px;
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+
+.il-native-inventory-tab-pages {
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.il-native-inventory-window .unselected-tab {
+    display: none;
+}
+
+.il-native-inventory-window .l2-scroll-view {
+    width: 100%;
+    flex-grow: 1;
+}
+
+.il-native-inventory-window .l2-scroll-view .unity-scroll-view__content-and-vertical-scroll-container {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: stretch;
+    width: 100%;
+}
+
+.il-native-inventory-window .l2-scroll-view #Content {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 222px;
+    max-width: 222px;
+    min-width: 222px;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.il-native-inventory-window .l2-scroll-view .unity-scroll-view__content-viewport {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 222px;
+    min-width: 222px;
+    max-width: 222px;
+    margin: 0;
+    padding: 0;
+}
+
+.il-native-inventory-window .l2-scroll-view .unity-scroller {
+    width: 14px;
+    margin: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-bag-slot {
+    width: 37px;
+    height: 35px;
+    min-width: 37px;
+    max-width: 37px;
+    min-height: 35px;
+    max-height: 35px;
+    margin: 0;
+    padding: 0;
+    position: relative;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-bag-slot .il-native-inventory-bag-slot-bg {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    align-self: flex-start;
+    margin: 1px 0 0 1px;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-bag-slot .slot-disabled {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    margin: 1px 0 0 1px;
+    display: none;
+    background-image: resource('Data/UI/Assets/Inventory/ItemWindow_IconDisable');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-bag-slot.disabled .slot-disabled,
+.il-native-inventory-bag-slot.inventory-slot.disabled .slot-disabled {
+    display: flex;
+}
+
+.il-native-inventory-footer {
+    flex-direction: row;
+    align-items: flex-start;
+    height: 49px;
+    min-height: 49px;
+    margin-top: 24px;
+    padding-left: 0;
+    flex-shrink: 0;
+    width: 256px;
+}
+
+.il-native-inventory-footer-stats {
+    flex-direction: column;
+    margin-left: 98px;
+    margin-top: 4px;
+    width: 102px;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.il-native-inventory-adena-row {
+    flex-direction: row;
+    align-items: center;
+    height: 12px;
+    margin-bottom: 5px;
+}
+
+.il-native-inventory-adena-icon {
+    width: 16px;
+    height: 12px;
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 12px;
+    max-height: 12px;
+    margin-right: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_WindowIconAdena');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-adena-text {
+    width: 90px;
+    min-width: 90px;
+    max-width: 90px;
+    margin-left: -4px;
+    padding: 0;
+    color: rgb(220, 220, 220);
+    font-size: 11px;
+    -unity-text-align: middle-right;
+}
+
+.il-native-inventory-weight {
+    width: 85px;
+    height: 12px;
+    min-width: 85px;
+    max-width: 85px;
+    min-height: 12px;
+    max-height: 12px;
+    position: relative;
+    margin-left: 19px;
+}
+
+.il-native-inventory-weight-track {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 12px;
+    background-color: rgb(22, 22, 22);
+    border-width: 1px;
+    border-color: rgb(59, 59, 59);
+}
+
+.il-native-inventory-weight-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 12px;
+    width: 0;
+    overflow: hidden;
+    flex-direction: row;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-weight-cap-left {
+    width: 4px;
+    min-width: 4px;
+    max-width: 4px;
+    height: 12px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Weight1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-weight-cap-center {
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 12px;
+    min-width: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Weight2');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-weight-cap-right {
+    width: 4px;
+    min-width: 4px;
+    max-width: 4px;
+    height: 12px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Weight3');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-weight-text {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 12px;
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    -unity-text-align: middle-center;
+    -unity-font: resource('Data/UI/Font/tahoma');
+    color: rgb(220, 220, 220);
+}
+
+.il-native-inventory-trash-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    margin-left: auto;
+    margin-right: 14px;
+    margin-top: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+}
+
+.il-native-inventory-trash-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 34px;
+    height: 34px;
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Trash');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-inventory-trash-btn:hover .il-native-inventory-trash-bg {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Trash_over');
+}
+
+.il-native-inventory-trash-btn:active .il-native-inventory-trash-bg {
+    background-image: resource('Data/UI/Inventory/Inventory_Interlude_Trash');
+}
+
+/* ===== FIN-479: native Interlude ChatWnd + SystemMsgWnd (flex layout, xdat names) ===== */
+
+/* Bottom-left stack: SystemMsgWnd above ChatWnd, both in flow. */
+.il-native-chat-stack {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 348px;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.il-native-chat {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: 348px;
+    height: 187px;
+    min-width: 348px;
+    flex-direction: column;
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+
+.il-native-chat-frame {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+}
+
+.il-native-chat-head {
+    height: 18px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Chat/chatting_back2');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* Resize grip is visual only in this migration. */
+.il-native-chat-resize-grip {
+    position: absolute;
+    left: 2px;
+    top: 1px;
+    width: 16px;
+    height: 16px;
+    background-image: resource('Data/UI/Assets/Chat/sizecontrol_icon');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-body {
+    flex-grow: 1;
+    background-image: resource('Data/UI/Chat/chatting_back3');
+    background-repeat: repeat;
+    background-size: 348px 15px;
+    background-position: left top;
+}
+
+.il-native-chat-bottom-tex {
+    height: 18px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Chat/chatting_back4');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-bottom-tex1 {
+    height: 46px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Chat/chatting_back1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* xdat chat lists: width 100% - 5, height 100% - 46. */
+.il-native-chat-pages {
+    flex-grow: 1;
+    margin-right: 5px;
+    position: relative;
+}
+
+.il-native-chat-page {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.il-native-chat-page-hidden {
+    display: none;
+}
+
+.il-native-chat-scroll {
+    flex-grow: 1;
+    height: 100%;
+}
+
+/* Single ChatFilterBtn under the scrollbar down arrow: xdat (5, bottom 51) = pages bottom - 5. */
+.il-native-chat-filter-btn {
+    position: absolute;
+    left: 5px;
+    bottom: 5px;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Chat/chatting_option1');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-filter-btn:hover {
+    background-image: resource('Data/UI/Chat/chatting_option1_over');
+}
+
+.il-native-chat-filter-btn:active,
+.il-native-chat-filter-btn:active:hover {
+    background-image: resource('Data/UI/Chat/chatting_option2');
+}
+
+.il-native-chat-bottom {
+    height: 46px;
+    flex-shrink: 0;
+    flex-direction: column;
+}
+
+.il-native-chat-tabrow {
+    height: 23px;
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.il-native-chat-tabrow-left {
+    width: 23px;
+    flex-shrink: 0;
+}
+
+/* xdat MessengerBtn (5, bottom 24): tab row starts at y 141, button y 148-163. */
+.il-native-chat-messenger-btn {
+    position: absolute;
+    left: 5px;
+    top: 7px;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Chat/chatting_msn4');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-messenger-btn:active {
+    background-image: resource('Data/UI/Chat/chatting_msn4_down');
+}
+
+.il-native-chat-tabctrl {
+    width: 320px;
+    height: 23px;
+    flex-direction: row;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.il-native-chat-tab-back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-image: resource('Data/UI/Map/mapwnd_back_max');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-tabctrl > .tab-header {
+    background-image: resource('Data/UI/Chat/chatting_tab2');
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: stretch-to-fill;
+    width: 64px;
+    min-width: 64px;
+    max-width: 64px;
+    height: 23px;
+    color: rgb(214, 204, 160);
+    font-size: 10px;
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    justify-content: center;
+}
+
+.il-native-chat-tabctrl > .tab-header.active {
+    background-image: resource('Data/UI/Chat/chatting_tab1');
+}
+
+.il-native-chat-tabctrl > .tab-header.active:hover {
+    background-image: resource('Data/UI/Chat/chatting_tab2_over');
+}
+
+.il-native-chat-tabctrl > .tab-header:hover {
+    background-image: resource('Data/UI/Chat/chatting_tab2_over');
+}
+
+.il-native-chat-inputrow {
+    height: 23px;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: flex-start;
+}
+
+/* xdat PartyMatchingBtn (5, bottom 5): input row starts at y 164, button y 167-182. */
+.il-native-chat-party-btn {
+    width: 15px;
+    height: 15px;
+    margin-left: 5px;
+    margin-top: 3px;
+    margin-right: 0;
+    margin-bottom: 0;
+    padding: 0;
+    border-width: 0;
+    flex-shrink: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: resource('Data/UI/Chat/partymatchbutton');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.il-native-chat-party-btn:active {
+    background-image: resource('Data/UI/Chat/partymatchbutton_down');
+}
+
+/* xdat LanguageTexture (24, bottom 5), runtime texture chatting_imeen ("A"). */
+.il-native-chat-language {
+    width: 15px;
+    height: 15px;
+    margin-left: 4px;
+    margin-top: 3px;
+    flex-shrink: 0;
+    background-image: resource('Data/UI/Chat/chatting_imeen');
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* xdat ChatEditBox (39, bottom 6) 303x16: ends at 342, 6 px right margin. */
+.il-native-chat-editbox {
+    width: 303px;
+    height: 16px;
+    margin-top: 1px;
+    flex-shrink: 0;
+    flex-direction: row;
+}
+
+.il-native-chat-input {
+    flex-grow: 1;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    color: rgb(226, 226, 226);
+    -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
+}
+
+/* Chat list: text viewport spans the whole page (y 0-141); only the scrollbar is inset
+   by SetScrollBarPosition(5, 10, -25). */
+.il-native-chat .unity-scroll-view {
+    padding: 0;
+    margin: 0;
+}
+
+.il-native-chat .l2-scroll-view .unity-scroll-view__content-viewport {
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0;
+}
+
+.il-native-chat .l2-scroll-view--left-column .unity-scroller {
+    margin-left: 5px;
+    margin-top: 10px;
+    margin-bottom: 25px;
+}
+
+.il-native-chat .il-native-chat-content {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.il-native-chat .chat-content {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+}
+
+/* Always-visible scrollbar with a short log is disabled (:disabled) but stays drawn like the idle original. */
+.il-native-chat .l2-scroll-view .unity-scroller:disabled,
+.il-native-sysmsg .l2-scroll-view .unity-scroller:disabled {
+    display: flex;
+    visibility: visible;
+    opacity: 1;
+}
+
+.il-native-chat .l2-scroll-view .unity-scroller:disabled .unity-scroller__low-button,
+.il-native-chat .l2-scroll-view .unity-scroller:disabled .unity-scroller__high-button,
+.il-native-sysmsg .l2-scroll-view .unity-scroller:disabled .unity-scroller__low-button,
+.il-native-sysmsg .l2-scroll-view .unity-scroller:disabled .unity-scroller__high-button {
+    opacity: 1;
+    visibility: visible;
+}
+
+.il-native-chat .l2-scroll-view .unity-scroller:disabled .unity-scroller__slider .unity-base-slider__dragger,
+.il-native-sysmsg .l2-scroll-view .unity-scroller:disabled .unity-scroller__slider .unity-base-slider__dragger {
+    opacity: 1;
+    visibility: visible;
+    display: flex;
+    background-image: resource('Data/UI/Assets/Scrollbar/SliderBar');
+}
+
+.il-native-sysmsg .unity-disabled,
+.il-native-chat .unity-disabled {
+    opacity: 1;
+}
+
+/* SystemMsgWnd in the stack: xdat 348x125, 5 px above ChatWnd. Hidden (display none) it leaves no gap. */
+.il-native-sysmsg {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: 348px;
+    height: 125px;
+    margin-bottom: 5px;
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+
+/* SystemMsgList left inset 5 (xdat SetScrollBarPosition x). No bottom inset: no filter button here. */
+.il-native-sysmsg .l2-scroll-view--left-column .unity-scroller {
+    margin-left: 5px;
+}

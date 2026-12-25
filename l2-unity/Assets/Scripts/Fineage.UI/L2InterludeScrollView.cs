@@ -49,13 +49,22 @@ public static class L2InterludeScrollView
     /// </summary>
     public static void ApplyLeftColumn(ScrollView scrollView)
     {
+        ApplyLeftColumn(scrollView, alwaysVisible: false);
+    }
+
+    /// <summary>
+    /// Left scrollbar column. <paramref name="alwaysVisible"/> keeps the scrollbar drawn even when the list
+    /// does not overflow (Interlude ChatWnd / SystemMsgWnd always show it); other windows keep Auto.
+    /// </summary>
+    public static void ApplyLeftColumn(ScrollView scrollView, bool alwaysVisible)
+    {
         if (scrollView == null)
         {
             Debug.LogError("[L2InterludeScrollView] ApplyLeftColumn called with null ScrollView.");
             return;
         }
 
-        ApplyCommon(scrollView, ScrollerVisibility.Auto);
+        ApplyCommon(scrollView, alwaysVisible ? ScrollerVisibility.AlwaysVisible : ScrollerVisibility.Auto);
         scrollView.RemoveFromClassList(RightColumnClass);
         scrollView.AddToClassList(LeftColumnClass);
         SetContainerDirection(scrollView, FlexDirection.RowReverse);
