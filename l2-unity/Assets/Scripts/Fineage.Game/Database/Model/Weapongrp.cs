@@ -48,6 +48,8 @@ public class Weapongrp : Abstractgrp
     public EnchantGlowPlacement EnchantedRight { get; set; }
     /// <summary>Dual-wield / left-hand Enchanted / rangeB placement, when present.</summary>
     public EnchantGlowPlacement EnchantedLeft { get; set; }
+    /// <summary>Interlude weapongrp shell + c_u00X enchant glow spec.</summary>
+    public WeaponGlowSpec GlowSpec { get; set; }
 
     /// <summary>Interlude weapongrp <c>is_hero</c> (Infinity / hero weapons).</summary>
     public bool IsHeroWeapon { get; set; }

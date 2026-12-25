@@ -160,6 +160,9 @@ public partial class WeapongrpTable
             grp.EnchantedLeft = left;
         }
 
+        if (WeaponGlowSpec.TryParseInterludeRow(ids, out WeaponGlowSpec glowSpec))
+            grp.GlowSpec = glowSpec;
+
         if (WeaponHeroEffect.TryParseInterludeRow(ids, out bool isHero, out WeaponHeroHandEffect heroRight, out WeaponHeroHandEffect heroLeft))
         {
             grp.IsHeroWeapon = isHero;
