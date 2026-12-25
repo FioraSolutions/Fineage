@@ -54,6 +54,8 @@ public sealed class L2MovableStaticMeshRecord
     public L2RotatorTime AccelRatio = L2RotatorTime.DefaultOne;
     public float PhaseOffsetSeconds;
     public Vector3 PrePivotUu;
+    /// <summary>False when loaded from a v1 L2MS archive (which had no PrePivot field).</summary>
+    public bool HasPrePivot = true;
 
     public string ResourcesMeshPath =>
         L2MovableStaticMeshResources.ResourcesPathFromMeshRef(MeshRef);

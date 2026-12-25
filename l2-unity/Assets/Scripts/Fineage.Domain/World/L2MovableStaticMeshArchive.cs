@@ -12,6 +12,8 @@ public static class L2MovableStaticMeshArchive
     public sealed class ReadResult
     {
         public readonly List<L2MovableStaticMeshRecord> Records = new List<L2MovableStaticMeshRecord>();
+        public int Version;
+        public bool HasPrePivot => Version >= 2;
         public string Error;
     }
 
@@ -41,6 +43,8 @@ public static class L2MovableStaticMeshArchive
                 result.Error = "unsupported version " + version;
                 return false;
             }
+
+            result.Version = version;
 
             int count = reader.ReadInt32();
             if (count < 0 || count > 100_000)
@@ -150,6 +154,7 @@ public static class L2MovableStaticMeshArchive
             PrePivotUu = version >= 2
                 ? new UnityEngine.Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle())
                 : new UnityEngine.Vector3(0f, 0f, 0f),
+            HasPrePivot = version >= 2,
         };
         return record;
     }

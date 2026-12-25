@@ -61,9 +61,16 @@ public static class MapTileMovableStaticMeshBinding
 
         var spawned = new List<GameObject>(parsed.Records.Count);
         var swaying = new List<L2MovableStaticMeshHost.SwayEntry>(parsed.Records.Count);
+        bool warnedV1NoPrePivot = false;
         for (int i = 0; i < parsed.Records.Count; i++)
         {
             L2MovableStaticMeshRecord record = parsed.Records[i];
+            if (!parsed.HasPrePivot && !warnedV1NoPrePivot && L2MovableStaticMeshSway.HasSwayParameters(record))
+            {
+                warnedV1NoPrePivot = true;
+                Debug.LogWarning("[MovableStaticMesh] " + tile + ": archive is v" + parsed.Version
+                    + " without PrePivot; rotator sway disabled until re-extracted as v2.");
+            }
             if (!TrySpawn(tile, record, i, host.transform, out GameObject actor, out L2MovableStaticMeshHost.SwayEntry sway))
                 continue;
             spawned.Add(actor);
@@ -147,12 +154,10 @@ public static class MapTileMovableStaticMeshBinding
         actor.name = record.ActorName;
         actor.transform.localScale = pose.localScale;
         actor.transform.SetParent(parent, true);
-        if (HasSway(record))
+        if (L2MovableStaticMeshSway.CanSway(record))
         {
             // Engine.u MovableStaticMeshActor.uc: bUseL2RotatorRandomStart=true.
-            float phase = record.PhaseOffsetSeconds != 0f
-                ? record.PhaseOffsetSeconds
-                : (index * 1.37f);
+            float phase = L2MovableStaticMeshSway.ComputeDefaultPhaseOffsetSeconds(record, index);
             sway = new L2MovableStaticMeshHost.SwayEntry
             {
                 Target = actor.transform,
@@ -164,14 +169,5 @@ public static class MapTileMovableStaticMeshBinding
             };
         }
         return true;
-    }
-
-    static bool HasSway(L2MovableStaticMeshRecord record)
-    {
-        if (record == null)
-            return false;
-        return (record.RotatorRate.Pitch != 0 && record.RotatorMax.Pitch != 0)
-            || (record.RotatorRate.Yaw != 0 && record.RotatorMax.Yaw != 0)
-            || (record.RotatorRate.Roll != 0 && record.RotatorMax.Roll != 0);
     }
 }

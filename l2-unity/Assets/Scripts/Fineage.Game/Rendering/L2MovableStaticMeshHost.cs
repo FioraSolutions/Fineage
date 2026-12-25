@@ -35,7 +35,7 @@ public sealed class L2MovableStaticMeshHost : MonoBehaviour
         {
             for (int i = 0; i < swaying.Count; i++)
             {
-                if (swaying[i].Target != null && swaying[i].Record != null)
+                if (swaying[i].Target != null && L2MovableStaticMeshSway.CanSway(swaying[i].Record))
                     _swaying.Add(swaying[i]);
             }
         }
@@ -54,16 +54,14 @@ public sealed class L2MovableStaticMeshHost : MonoBehaviour
                 continue;
 
             L2MovableStaticMeshRecord rec = entry.Record;
-            float t = now + entry.PhaseOffsetSeconds;
-            Vector3 baseRot = rec.HasRotation ? rec.RotationUu.ToPitchYawRollUu() : Vector3.zero;
-            Vector3 delta = new Vector3(
-                EvaluateAxis(rec.RotatorRate.Pitch, rec.RotatorMax.Pitch, rec.AccelRatio.PitchTime, t),
-                EvaluateAxis(rec.RotatorRate.Yaw, rec.RotatorMax.Yaw, rec.AccelRatio.YawTime, t),
-                EvaluateAxis(rec.RotatorRate.Roll, rec.RotatorMax.Roll, rec.AccelRatio.RollTime, t));
+            Vector3 rotUu = L2MovableStaticMeshSway.EvaluateRotationPitchYawRollUu(
+                rec,
+                now,
+                entry.PhaseOffsetSeconds);
 
             L2Ue2ActorXform.Pose pose = L2Ue2ActorXform.Evaluate(
                 rec.LocationUu,
-                baseRot + delta,
+                rotUu,
                 rec.PrePivotUu,
                 rec.DrawScale,
                 rec.DrawScale3D,
@@ -73,20 +71,8 @@ public sealed class L2MovableStaticMeshHost : MonoBehaviour
                 entry.PrefabLocalScale,
                 rec.ActorName);
 
-            entry.Target.SetPositionAndRotation(pose.position, pose.rotation);
+            entry.Target.SetLocalPositionAndRotation(pose.position, pose.rotation);
         }
-    }
-
-    static float EvaluateAxis(int rate, int max, float accelTime, float timeSeconds)
-    {
-        if (rate == 0 || max == 0)
-            return 0f;
-        float absMax = Mathf.Abs(max);
-        float absRate = Mathf.Abs(rate);
-        float scale = accelTime > 0.05f ? accelTime : 1f;
-        float halfPeriod = (absMax / absRate) * scale;
-        float omega = (Mathf.PI * 0.5f) / halfPeriod;
-        return Mathf.Sin(timeSeconds * omega) * max;
     }
 
     void OnDestroy()

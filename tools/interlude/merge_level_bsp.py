@@ -84,7 +84,7 @@ def csg_oper(block: str) -> str:
     return m.group(1)
 
 
-def should_render_world_polygon(flags: int, texture: str = "") -> bool:
+def should_render_world_polygon(flags: int, texture: str) -> bool:
     """Match Fineage.TerrainBsp.L2BspPolyFlags.ShouldRenderPolygon (PF_NotSolid renders without collision)."""
     if flags & _PF_INVISIBLE:
         return False
@@ -92,7 +92,7 @@ def should_render_world_polygon(flags: int, texture: str = "") -> bool:
         return False
     if flags & _PF_FAKE_BACKDROP:
         return False
-    tl = (texture or "").lower()
+    tl = texture.lower()
     if "antiportal" in tl or tl.startswith("l2_etc_textures."):
         return False
     return True
@@ -119,7 +119,7 @@ def filter_compiled_world_block(block: str) -> str | None:
             if i < len(lines):
                 poly.append(lines[i])
                 i += 1
-            if should_render_world_polygon(flags_s):
+            if should_render_world_polygon(flags_s, texture):
                 out.extend(poly)
             continue
         out.append(line)
@@ -166,22 +166,47 @@ def world_shell_actors(authored: list[tuple[str, str]], path: Path) -> set[str]:
 
 
 
-BRUSH_MODEL_RE = re.compile(r"^\s+Begin Brush Name=(\S+)\s*$", re.M)
+BRUSH_MODEL_RE = re.compile(r"^(\s*)Begin Brush Name=(\S+)\s*$", re.M)
+BRUSH_MODEL_REF_RE = re.compile(r"Brush=Model'([^']+)'")
 
 
 def brush_model_name(block: str) -> str | None:
     m = BRUSH_MODEL_RE.search(block)
-    return m.group(1) if m else None
+    return m.group(2) if m else None
 
 
 def restore_authored_model_name(block: str, authored_block: str | None) -> str:
     """Compiled dumps name the brush model '<LevelModel>_<Actor>'; the export identity is the authored ModelN."""
+    actor_m = ACTOR_RE.search(block)
+    actor_label = actor_m.group(1) if actor_m else "<unknown>"
     if authored_block is None:
-        return block
+        raise ValueError(
+            f"cannot restore authored model name for compiled brush '{actor_label}': "
+            "no matching authored brush block"
+        )
     authored_model = brush_model_name(authored_block)
-    if authored_model is None or brush_model_name(block) is None:
-        return block
-    return BRUSH_MODEL_RE.sub(lambda _m: "    Begin Brush Name=" + authored_model, block, count=1)
+    if authored_model is None:
+        raise ValueError(
+            f"cannot restore authored model name for brush '{actor_label}': "
+            "authored block has no 'Begin Brush Name=...' line"
+        )
+    compiled_model = brush_model_name(block)
+    if compiled_model is None:
+        raise ValueError(
+            f"cannot restore authored model name for brush '{actor_label}': "
+            "compiled block has no 'Begin Brush Name=...' line"
+        )
+    updated, count = BRUSH_MODEL_RE.subn(
+        lambda m: f"{m.group(1)}Begin Brush Name={authored_model}",
+        block,
+        count=1,
+    )
+    if count != 1:
+        raise ValueError(
+            f"failed to replace 'Begin Brush Name=' in compiled brush '{actor_label}'"
+        )
+    updated = BRUSH_MODEL_REF_RE.sub(lambda _m: f"Brush=Model'{authored_model}'", updated)
+    return updated
 
 
 def main() -> None:

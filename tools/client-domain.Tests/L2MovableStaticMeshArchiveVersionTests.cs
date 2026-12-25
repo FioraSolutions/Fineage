@@ -29,7 +29,11 @@ public sealed class L2MovableStaticMeshArchiveVersionTests
         Assert.Equal(2, L2MovableStaticMeshArchive.Version);
 
         Assert.True(L2MovableStaticMeshArchive.TryRead(bytes, out var parsed), parsed.Error);
+        Assert.Equal(2, parsed.Version);
+        Assert.True(parsed.HasPrePivot);
         L2MovableStaticMeshRecord r = Assert.Single(parsed.Records);
+        Assert.True(r.HasPrePivot);
+        Assert.True(L2MovableStaticMeshSway.CanSway(r));
         Assert.Equal("MovableStaticMeshActor0", r.ActorName);
         Assert.Equal(1.5f, r.DrawScale);
         Assert.Equal(100, r.RotatorRate.Roll);
@@ -52,6 +56,8 @@ public sealed class L2MovableStaticMeshArchiveVersionTests
             v1.AddRange(v2.Skip(12 + i * recordLen).Take(recordLen - 12));
 
         Assert.True(L2MovableStaticMeshArchive.TryRead(v1.ToArray(), out var parsed), parsed.Error);
+        Assert.Equal(1, parsed.Version);
+        Assert.False(parsed.HasPrePivot);
         Assert.Equal(2, parsed.Records.Count);
         foreach (L2MovableStaticMeshRecord r in parsed.Records)
         {
@@ -62,6 +68,8 @@ public sealed class L2MovableStaticMeshArchiveVersionTests
             Assert.Equal(0f, r.PrePivotUu.x);
             Assert.Equal(0f, r.PrePivotUu.y);
             Assert.Equal(0f, r.PrePivotUu.z);
+            Assert.False(r.HasPrePivot);
+            Assert.False(L2MovableStaticMeshSway.CanSway(r));
         }
     }
 
