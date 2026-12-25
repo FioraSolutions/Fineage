@@ -851,6 +851,19 @@ public static class L2EffectGeneratorPrefabBuilder
             Texture2D texture = textures.Count > 0
                 ? textures[Math.Min(i, textures.Count - 1)]
                 : null;
+            bool expectsTexture =
+                (!string.IsNullOrWhiteSpace(emitter.TextureReference) &&
+                 !string.Equals(emitter.TextureReference.Trim(), "None", StringComparison.OrdinalIgnoreCase)) ||
+                (L2EffectGeneratorMaterialConfigurator.IsMeshEmitter(emitter.ClassName) &&
+                 !string.IsNullOrWhiteSpace(emitter.StaticMeshReference));
+            if (texture == null && expectsTexture)
+            {
+                throw new InvalidOperationException(
+                    "texture missing for emitter " + emitter.EmitterName +
+                    " (Texture=" + (emitter.TextureReference ?? "none") +
+                    ", StaticMesh=" + (emitter.StaticMeshReference ?? "none") +
+                    ") — import the texture or add the mesh to Data/effect_mesh_textures.tsv");
+            }
             status.Add(L2EffectGeneratorMaterialConfigurator.Configure(
                 material,
                 emitter,

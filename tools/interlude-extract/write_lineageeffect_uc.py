@@ -492,7 +492,8 @@ def main() -> int:
     if writer.unknown_bytes:
         uniq = sorted(set(writer.unknown_bytes))
         print(f"[write_lineageeffect_uc] unknown byte enums ({len(uniq)}): " + "; ".join(uniq[:20]), file=sys.stderr)
-    print(f"[write_lineageeffect_uc] done ok={ok} fail={fail}")
+    # Summary goes to stderr so `--stdout > class.uc` never appends the log line to the .uc.
+    print(f"[write_lineageeffect_uc] done ok={ok} fail={fail}", file=sys.stderr)
     return 0 if fail == 0 else 1
 
 

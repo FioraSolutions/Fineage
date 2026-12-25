@@ -166,8 +166,9 @@ public sealed class AbnormalVisualEffects2263EditModeTests
         Assert.IsTrue(AbnormalVisualCatalog.TryResolveTint(AbnormalAveFlags.FleshStone | AbnormalAveFlags.Freezing, out Color stone));
         Assert.AreEqual(AbnormalVisualCatalog.StoneTintColor, stone);
 
-        Assert.IsTrue(AbnormalVisualCatalog.TryResolveTint(AbnormalAveFlags.Freezing | AbnormalAveFlags.Blind, out Color ice));
-        Assert.AreEqual(AbnormalVisualCatalog.FreezeTintColor, ice);
+        Assert.IsFalse(AbnormalVisualCatalog.TryResolveTint(AbnormalAveFlags.Freezing, out _));
+        Assert.IsTrue(AbnormalVisualCatalog.TryResolveTint(AbnormalAveFlags.Freezing | AbnormalAveFlags.Blind, out Color blind));
+        Assert.AreEqual(AbnormalVisualCatalog.BlindTintColor, blind);
 
         Assert.IsFalse(AbnormalVisualCatalog.TryResolveTint(AbnormalAveFlags.DotPoison | AbnormalAveFlags.Root, out _));
     }
@@ -201,30 +202,29 @@ public sealed class AbnormalVisualEffects2263EditModeTests
         Assert.AreEqual(AbnormalAveFlags.DotBleeding | AbnormalAveFlags.DotPoison | AbnormalAveFlags.BigHead, visuals.ActiveFlags);
         Assert.AreEqual(2, visuals.ActiveFxCount);
         Assert.IsNotNull(pawn.transform.Find("AVE_DOT_BLEEDING"));
-        Assert.IsNotNull(pawn.transform.Find("AVE_DOT_POISON"));
+        Assert.IsNotNull(head.transform.Find("AVE_DOT_POISON"));
         Assert.IsTrue(visuals.IsBigHeadApplied);
         Assert.AreEqual(Vector3.one * 2.0f, head.transform.localScale);
         Assert.IsFalse(visuals.IsAnimFrozen);
         Assert.IsFalse(visuals.IsTinted);
 
-        // 2. Delta update to FREEZING | STUN (detaches bleed/poison/bighead, attaches ice + stun stars + freeze + ice tint)
+        // 2. Delta update to FREEZING | STUN (detaches bleed/poison/bighead, attaches baked STUN + freeze pose; no persistent FREEZING prefab/tint)
         entity.SetAbnormalEffectMask(0x01000000u | 0x00000040u);
-        Assert.IsNull(pawn.transform.Find("AVE_DOT_BLEEDING"));
-        Assert.IsNull(pawn.transform.Find("AVE_DOT_POISON"));
+        Assert.IsFalse(visuals.TryGetActiveFx(AbnormalAveFlags.DotBleeding, out _));
+        Assert.IsFalse(visuals.TryGetActiveFx(AbnormalAveFlags.DotPoison, out _));
         Assert.IsFalse(visuals.IsBigHeadApplied);
         Assert.AreEqual(Vector3.one, head.transform.localScale);
-        Assert.IsNotNull(pawn.transform.Find("AVE_FREEZING"));
-        Assert.IsNotNull(head.transform.Find("AVE_Stun"));
+        Assert.IsNull(pawn.transform.Find("AVE_FREEZING"));
+        Assert.IsNotNull(head.transform.Find("AVE_STUN"));
         Assert.AreEqual(AbnormalPoseKind.Freeze, visuals.ActivePose);
         Assert.IsTrue(visuals.IsAnimFrozen);
         Assert.AreEqual(0f, animator.speed, 0.0001f);
-        Assert.IsTrue(visuals.IsTinted);
-        Assert.AreEqual(AbnormalVisualCatalog.FreezeTintColor, mat.color);
+        Assert.IsFalse(visuals.IsTinted);
 
         // 3. Delta update to FLESH_STONE | BIG_BODY
         entity.SetAbnormalEffectMask(0x00000800u | 0x00010000u);
         Assert.IsNull(pawn.transform.Find("AVE_FREEZING"));
-        Assert.IsNull(head.transform.Find("AVE_Stun"));
+        Assert.IsNull(head.transform.Find("AVE_STUN"));
         Assert.AreEqual(0, visuals.ActiveFxCount);
         Assert.AreEqual(AbnormalPoseKind.Petrify, visuals.ActivePose);
         Assert.IsTrue(visuals.IsAnimFrozen);
