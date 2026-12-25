@@ -191,6 +191,24 @@ public sealed class CastCancelEndEditModeTests
     }
 
     [Test]
+    public void Esc_while_idle_does_not_arm_ignore_next_server_cancel()
+    {
+        BeginCast(Caster, 1235, _caster);
+        SkillCastSound.EndCastWithReason(Caster, SkillCastEndReason.Completed, "completed");
+        BeginCast(Caster, 1206, _caster);
+        Assert.IsFalse(SkillCastEndLedger.ConsumeStaleServerCancel(Caster),
+            "idle Esc must not make the next real server cancel stale");
+        SkillCastSound.EndCast(Caster, "magic-skill-canceled");
+        Assert.AreEqual(SkillCastEndReason.Cancelled, SkillCastEndLedger.CurrentOf(Caster).Reason);
+    }
+
+    [Test]
+    public void ReasonFromText_fake_death_is_interrupted_not_caster_died()
+    {
+        Assert.AreEqual(SkillCastEndReason.Interrupted, SkillCastEndLedger.ReasonFromText("fake-death"));
+    }
+
+    [Test]
     public void Esc_then_new_cast_then_late_server_cancel_is_ignored_once()
     {
         BeginCast(Caster, 1235, _caster);

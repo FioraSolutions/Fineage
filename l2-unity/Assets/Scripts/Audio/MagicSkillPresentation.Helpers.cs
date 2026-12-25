@@ -134,7 +134,10 @@ public static partial class MagicSkillPresentation
     /// registering the same objectId). Addressed by owner objectId: another caster's lease and hold are not ours.
     /// </summary>
     /// <returns>true when this call ended a live lease or hold of <paramref name="objectId"/>.</returns>
-    public static bool ReleaseCaster(int objectId, string reason)
+    public static bool ReleaseCaster(int objectId, string reason) =>
+        ReleaseCaster(objectId, SkillCastEndLedger.ReasonFromText(reason), reason);
+
+    public static bool ReleaseCaster(int objectId, SkillCastEndReason endReason, string reason)
     {
         // Ownership is read first: once the run's await is ended (by the caller, after this returns) the run exits and
         // releases its own hold, and the slot no longer says who owned it.
@@ -161,7 +164,7 @@ public static partial class MagicSkillPresentation
         // Audio end never depends on the lease / hold: the pipeline session releases both before the cast's run exits,
         // so on cancel / interrupt / death / despawn they are often already gone here. The ledger decides by
         // (reason, hasReleased) and channel ownership; an already-ended cast is a no-op (first reason wins).
-        SkillCastSound.EndCastWithReason(objectId, SkillCastEndLedger.ReasonFromText(reason), reason);
+        SkillCastSound.EndCastWithReason(objectId, endReason, reason);
 
         return ownsChannel || endedLease;
     }
@@ -287,10 +290,16 @@ public static partial class MagicSkillPresentation
         CastBarOverlay.Cancel();
         if (local?.Identity != null)
         {
-            SkillCastPipelinePacketServices.Pipeline.CancelCast(local.Identity.Id, "abort-local");
-            CancelCastChannel(local.Identity.Id, "abort-local");
-            if (!serverAck)
-                SkillCastEndLedger.NoteLocalAbort(local.Identity.Id);
+            int casterId = local.Identity.Id;
+            bool hadUnendedCast = SkillCastEndLedger.HasUnendedAudioCast(casterId) ||
+                                  AnimChannel.IsHeldBy(AnimChannel.Kind.Cast, casterId) ||
+                                  CastLease.IsHeldBy(casterId) ||
+                                  (SkillCastPipelinePacketServices.Pipeline != null &&
+                                   SkillCastPipelinePacketServices.Pipeline.HasLiveCast(casterId));
+            SkillCastPipelinePacketServices.Pipeline.CancelCast(casterId, "abort-local");
+            CancelCastChannel(casterId, "abort-local");
+            if (!serverAck && hadUnendedCast)
+                SkillCastEndLedger.NoteLocalAbort(casterId);
         }
         CombatPacketServices.Facing?.EndFollowLocal("cast-aborted");
         if (PlayerStatePacketServices.PlayerState != null)

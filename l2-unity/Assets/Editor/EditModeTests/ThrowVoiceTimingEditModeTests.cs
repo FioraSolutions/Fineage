@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Throw voice (*_throw) plays once at cast release (HitTime − flight) with *_shot — Interlude TriggerShot /
@@ -13,6 +15,8 @@ public sealed class ThrowVoiceTimingEditModeTests
     const int CasterId = 4242;
     readonly List<string> _played = new List<string>();
     readonly List<int> _stopped = new List<int>();
+    readonly List<(float delay, Action action)> _delayed = new List<(float, Action)>();
+    Action<float, Action> _previousDelayed;
     GameObject _root;
     PlayerEntity _caster;
 
@@ -22,23 +26,32 @@ public sealed class ThrowVoiceTimingEditModeTests
         SkillCastEndLedger.ClearAll();
         _played.Clear();
         _stopped.Clear();
+        _delayed.Clear();
+        _previousDelayed = InterludeSfxBridge.PlayDelayed;
+        InterludeSfxBridge.PlayDelayed = (d, a) => _delayed.Add((d, a));
         SkillCastSound.ThrowVoicePlaySinkForTests = (id, kind) => _played.Add(kind);
         SkillCastSound.ThrowVoiceStopSinkForTests = id => _stopped.Add(id);
         _root = new GameObject("throw-voice-caster");
         _caster = _root.AddComponent<PlayerEntity>();
         _caster.Identity = new EntityIdentity { Id = CasterId };
+        DomainPacketServices.Bind(localPlayer: _caster);
     }
 
     [TearDown]
     public void TearDown()
     {
+        InterludeSfxBridge.PlayDelayed = _previousDelayed;
         SkillCastSound.ThrowVoicePlaySinkForTests = null;
         SkillCastSound.ThrowVoiceStopSinkForTests = null;
         SkillCastSound.EndCast(CasterId);
         SkillCastEndLedger.ClearAll();
+        DomainPacketServices.Bind(localPlayer: null);
         if (_root != null)
             UnityEngine.Object.DestroyImmediate(_root);
     }
+
+    [OneTimeSetUp]
+    public void BindTables() => EditModeSkillgrp.Bind();
 
     static SkillExecutionPlan Plan(int skillId, string[] cycle, float[] lengths, int hitMs)
     {
@@ -47,17 +60,19 @@ public sealed class ThrowVoiceTimingEditModeTests
             _ => new SkillPlanTiming(hitMs, 0f, SkillPlanPhaseLength.Clips(lengths), 0f, 1, false, 0, hitMs)));
     }
 
-    static SkillExecutionPlan WindShackle() =>
-        Plan(1206, new[] { "CastEnd", "MagicNoTarget" }, new[] { 0.125f, 1.875f }, 1178);
-
-    static SkillExecutionPlan HydroBlast() =>
-        Plan(1235, new[] { "CastMid", "CastEnd", "MagicThrow" }, new[] { 2.25f, 0.125f, 1.875f }, 3141);
-
     MagicSkillUseDto Dto(int skillId, int hitMs)
     {
         var dto = new MagicSkillUseDto();
         dto.InitFromNet(CasterId, 99, skillId, 1, hitMs, hitMs, 0, 0, 0, 0, 0, 0, 0);
         return dto;
+    }
+
+    void BeginMagicSound(int skillId, int hitMs)
+    {
+        var dto = Dto(skillId, hitMs);
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " "));
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
+        SkillCastSound.OnMagicSkillUse(_caster, dto);
     }
 
     void Begin(int skillId, string kind, float release)
@@ -96,20 +111,28 @@ public sealed class ThrowVoiceTimingEditModeTests
     {
         Begin(1235, "Throw", 3.141f);
         Assert.IsTrue(SkillCastEndLedger.MarkReleasedFromLaunched(CasterId, 1235));
-        Release();
+        SkillCastSound.PlayReleaseForTests(CasterId, _caster, "", "Throw", "timer");
         CollectionAssert.AreEqual(new[] { "Throw" }, _played);
-        Release();
+        SkillCastSound.PlayReleaseForTests(CasterId, _caster, "", "Throw", "timer");
         Assert.AreEqual(1, _played.Count);
     }
 
     [Test]
     public void Old_release_timer_after_new_cast_does_not_play_old_or_consume_new()
     {
-        Begin(1235, "Throw", 3.141f);
-        Begin(1206, "Notarget", 1.178f);
-        Release();
-        Assert.AreEqual(0, _played.Count, "first cast superseded before its release");
-        Release();
+        BeginMagicSound(1235, 3141);
+        Assert.GreaterOrEqual(_delayed.Count, 1);
+        Action oldRelease = _delayed[0].action;
+        int countAfterFirst = _delayed.Count;
+
+        BeginMagicSound(1206, 1178);
+        Assert.Greater(_delayed.Count, countAfterFirst);
+
+        oldRelease();
+        Assert.AreEqual(0, _played.Count, "superseded cast release timer is a no-op");
+
+        Action newRelease = _delayed[_delayed.Count - 1].action;
+        newRelease();
         CollectionAssert.AreEqual(new[] { "Notarget" }, _played);
     }
 
@@ -133,16 +156,16 @@ public sealed class ThrowVoiceTimingEditModeTests
     [Test]
     public void Hydro_Blast_nothing_at_throw_phase_start_voice_once_at_release()
     {
-        SkillExecutionPlan plan = HydroBlast();
+        SkillExecutionPlan plan = Plan(1235, new[] { "CastMid", "CastEnd", "MagicThrow" },
+            new[] { 2.25f, 0.125f, 1.875f }, 3141);
         float release = 3.141f;
         float throwStart = plan.Timing.Cast.PhaseWallEndSeconds;
-        Assert.Less(throwStart, release, "release is HitTime − flight, after throw phase wall");
+        Assert.Less(throwStart, release);
 
         Begin(1235, "Throw", release);
         Assert.AreEqual(0, _played.Count, "MagicThrow phase start must not play throw voice");
-
-        Release();
-        CollectionAssert.AreEqual(new[] { "Throw" }, _played, "voice at release (AttackShot / HitTime − flight)");
+        SkillCastSound.PlayReleaseForTests(CasterId, _caster, "", "Throw", "timer");
+        CollectionAssert.AreEqual(new[] { "Throw" }, _played);
     }
 
     [Test]
@@ -160,8 +183,7 @@ public sealed class ThrowVoiceTimingEditModeTests
     {
         Begin(3633, "Notarget", 0f);
         SkillCastSound.EndCastWithReason(CasterId, SkillCastEndReason.Completed, "completed");
-        Assert.IsFalse(SkillCastSound.ThrowVoiceDroppedForTests(CasterId),
-            "completed must not drop pending release voice");
+        Assert.IsFalse(SkillCastSound.ThrowVoiceDroppedForTests(CasterId));
         Release();
         CollectionAssert.AreEqual(new[] { "Notarget" }, _played);
         Assert.AreEqual(1, _played.Count);
@@ -239,20 +261,17 @@ public sealed class ThrowVoiceTimingEditModeTests
     [Test]
     public void Shot_release_timer_still_scheduled_at_hit_minus_flight()
     {
-        var delayed = new List<float>();
-        Action<float, System.Action> prev = InterludeSfxBridge.PlayDelayed;
-        InterludeSfxBridge.PlayDelayed = (d, a) => delayed.Add(d);
-        try
-        {
-            var dto = Dto(1206, 1178);
-            try { SkillCastSound.OnMagicSkillUse(_caster, dto); }
-            catch (System.Exception) { /* missing streamed clips in EditMode */ }
-            Assert.IsTrue(delayed.Exists(d => Mathf.Abs(d - 1.178f) < 0.01f),
-                "release timer at HitTime − flight, got [" + string.Join(",", delayed) + "]");
-        }
-        finally
-        {
-            InterludeSfxBridge.PlayDelayed = prev;
-        }
+        BeginMagicSound(1206, 1178);
+        Assert.IsTrue(_delayed.Exists(p => Mathf.Abs(p.delay - 1.178f) < 0.01f));
+    }
+
+    [Test]
+    public void Cast_bar_empty_uses_completed_and_plays_release_voice_via_PlayRelease()
+    {
+        BeginMagicSound(1206, 1178);
+        Assert.Greater(_delayed.Count, 0);
+        SkillCastSound.NotifyLocalCastBarFinished();
+        Assert.Greater(_played.Count, 0, "cast bar finish drives real PlayRelease before Completed end");
+        Assert.IsFalse(SkillCastSound.ThrowVoiceDroppedForTests(CasterId));
     }
 }

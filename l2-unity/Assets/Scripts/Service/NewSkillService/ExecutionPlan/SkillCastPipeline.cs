@@ -336,6 +336,7 @@ public sealed class SkillCastPipeline
             return;
         int casterId = live.Session.CastId.CasterObjectId;
         ulong generation = live.Session.CastId.Generation;
+        SkillCastEndLedger.UnbindPipelineCast(casterId, generation);
         _liveByCaster.Remove(casterId);
         _liveByGeneration.Remove(generation);
     }

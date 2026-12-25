@@ -54,7 +54,7 @@ public static partial class SkillCastSound
     }
 
     /// <summary>Called from <see cref="PlayRelease"/> after ShotPlayed is claimed for this release.</summary>
-    static void PlayThrowVoiceAtRelease(int casterId, string throwVoiceKind, int skillId, float t, float planned)
+    static void PlayThrowVoiceAtRelease(int casterId, string throwVoiceKind, float t, float planned)
     {
         if (!TryGetThrowVoiceCast(casterId, out ThrowVoiceCast cast))
             return;
@@ -72,7 +72,7 @@ public static partial class SkillCastSound
         if (string.IsNullOrEmpty(kind))
             return;
         Debug.Log(
-            "[CastSync] VOICE.throw skill=" + (cast.SkillId != 0 ? cast.SkillId : skillId) +
+            "[CastSync] VOICE.throw skill=" + cast.SkillId +
             " reason=" + reason +
             " t=" + t.ToString("F3") +
             " planned=" + planned.ToString("F3") +
@@ -112,8 +112,10 @@ public static partial class SkillCastSound
         if (died && cast.VoiceStarted)
         {
             cast.VoiceStarted = false;
+            SkillCastEndLedger.CastEndRecord record = SkillCastEndLedger.CurrentOf(casterId);
+            bool mayStopSharedVoice = record == null || SkillCastEndLedger.VoiceChannelOwnedBy(record);
             ThrowVoiceStopSinkForTests?.Invoke(casterId);
-            if (ThrowVoiceStopSinkForTests == null)
+            if (ThrowVoiceStopSinkForTests == null && mayStopSharedVoice)
                 InterludeSfx.StopVoice();
         }
     }
@@ -159,8 +161,11 @@ public static partial class SkillCastSound
             throwKind = cast.Kind;
         }
 
-        PlayThrowVoiceAtRelease(casterId, throwKind, skillId, t, planned);
+        PlayThrowVoiceAtRelease(casterId, throwKind, t, planned);
     }
+
+    internal static void PlayReleaseForTests(int casterId, Entity caster, string shotClip, string throwVoiceKind, string reason) =>
+        PlayRelease(casterId, caster, shotClip, throwVoiceKind, reason);
 
     internal static void ThrowVoiceEndForTests(int casterId, bool died) =>
         EndThrowVoiceCast(casterId, died, dropPendingVoice: true);

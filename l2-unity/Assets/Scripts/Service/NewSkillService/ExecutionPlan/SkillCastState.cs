@@ -186,6 +186,29 @@ public static class SkillCastEndLedger
         }
     }
 
+    /// <summary>Clears stale-ack state when a cast's audio lifecycle ends.</summary>
+    public static void OnCastAudioEnded(int casterId)
+    {
+        if (casterId <= 0 || !CancelStates.TryGetValue(casterId, out CasterCancelState s))
+            return;
+        s.LocalAbortAwaitingServerCancel = false;
+        s.IgnoreNextServerCancel = false;
+    }
+
+    /// <summary>True when this caster has a cast that has not been ended on the shared audio ledger.</summary>
+    public static bool HasUnendedAudioCast(int casterId)
+    {
+        CastEndRecord record = CurrentOf(casterId);
+        return record != null && !record.Ended;
+    }
+
+    public static void UnbindPipelineCast(int casterId, ulong pipelineGeneration)
+    {
+        if (casterId <= 0)
+            return;
+        ByPipelineGeneration.Remove((casterId, pipelineGeneration));
+    }
+
     /// <summary>MagicSkillCanceled packet for the caster. True when it is the stale ack of a cast aborted locally before a newer cast started.</summary>
     public static bool ConsumeStaleServerCancel(int casterId)
     {
@@ -213,14 +236,17 @@ public static class SkillCastEndLedger
         if (string.IsNullOrEmpty(reason))
             return SkillCastEndReason.Cancelled;
         string r = reason.ToLowerInvariant();
+        if (r.Contains("complete"))
+            return SkillCastEndReason.Completed;
+        if (r.Contains("fake-death"))
+            return SkillCastEndReason.Interrupted;
         if (r.Contains("die") || r.Contains("dead") || r.Contains("death"))
             return SkillCastEndReason.CasterDied;
         if (r.Contains("despawn") || r.Contains("pawn-"))
             return SkillCastEndReason.Despawned;
         if (r.Contains("supersed"))
             return SkillCastEndReason.Superseded;
-        if (r.Contains("sit") || r.Contains("fake-death") || r.Contains("stun") || r.Contains("interrupt") ||
-            r.Contains("state-cancel"))
+        if (r.Contains("sit") || r.Contains("stun") || r.Contains("interrupt") || r.Contains("state-cancel"))
             return SkillCastEndReason.Interrupted;
         return SkillCastEndReason.Cancelled;
     }

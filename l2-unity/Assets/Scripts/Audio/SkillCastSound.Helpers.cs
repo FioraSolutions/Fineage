@@ -52,7 +52,7 @@ public static partial class SkillCastSound
             shotOk = PlayCue(CueFromStem(shotClip), "shot", skillId, pos, listener, asCast: false);
         }
 
-        PlayThrowVoiceAtRelease(casterId, throwVoiceKind, skillId, t, planned);
+        PlayThrowVoiceAtRelease(casterId, throwVoiceKind, t, planned);
 
         float barRem = CastBarOverlay.Remaining01;
         Debug.Log(

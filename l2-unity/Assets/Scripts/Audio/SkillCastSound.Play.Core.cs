@@ -243,8 +243,13 @@ public static partial class SkillCastSound
         {
             // Completed, or ended after release: scheduled explode / impact stays, a playing throw voice finishes.
             // Death still stops the throw voice so it never overlaps the death voice.
-            EndThrowVoiceCast(casterId, died, dropPendingVoice: false);
+            // Launched may set HasReleased before local PlayRelease; still drop pending voice on non-completed ends.
+            bool shotPlayed = _pending.TryGetValue(casterId, out PendingCast p) && p.ShotPlayed;
+            EndThrowVoiceCast(casterId, died,
+                dropPendingVoice: reason != SkillCastEndReason.Completed && !shotPlayed);
         }
+
+        SkillCastEndLedger.OnCastAudioEnded(casterId);
 
         Debug.Log(
             "[CastSync] CAST.end caster=" + casterId +
