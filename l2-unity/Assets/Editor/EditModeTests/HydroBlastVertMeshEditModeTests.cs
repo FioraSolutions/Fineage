@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -179,9 +180,9 @@ public sealed class HydroBlastVertMeshEditModeTests
 
         using Mesh.MeshDataArray dataArray = Mesh.AcquireReadOnlyMeshData(mesh);
         Assert.AreEqual(1, dataArray.Length);
-        var verts = new Vector3[dataArray[0].vertexCount];
+        using var verts = new NativeArray<Vector3>(dataArray[0].vertexCount, Allocator.Temp);
         dataArray[0].GetVertices(verts);
-        return verts;
+        return verts.ToArray();
     }
 
     private static MeshFilter FindMeshFilterContaining(GameObject root, string namePart)
