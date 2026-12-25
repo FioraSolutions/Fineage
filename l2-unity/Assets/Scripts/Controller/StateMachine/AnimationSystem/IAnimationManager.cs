@@ -139,6 +139,9 @@ public interface IAnimationManager : IAnimationRoster
 
     /// <summary>Skill-end stance crossfade and cast overlay blend-out (#2291).</summary>
     void CompleteSkillRunPresentation(int objectId, SkillExecutionPlan plan, SkillRunEnd end);
+
+    /// <summary>Ends a live skill run as <see cref="PhaseAwaitResult.Moved"/> and blends out the cast overlay (#2809).</summary>
+    void ReleaseBodyToLocomotion(int objectId, float fadeDuration);
     float ApplyLinearMeleePAtkSpeed(int objectId, string animName, float clipLengthSec);
     void SetPAtkSpeed(int objectId, float patkspd);
 

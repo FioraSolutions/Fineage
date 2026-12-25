@@ -94,6 +94,7 @@ public sealed class SkillCastPipeline
         switch (end)
         {
             case SkillRunEnd.Preempted:
+            case SkillRunEnd.Moved:
                 session.Preempt();
                 break;
             case SkillRunEnd.Cancelled:
