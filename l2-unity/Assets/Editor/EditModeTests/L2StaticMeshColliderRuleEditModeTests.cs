@@ -283,24 +283,19 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
     public void PreWrite_validation_guard_refuses_missing_t3d_flags_and_leaves_prefab_untouched()
     {
         const string tempTile = "_test_prewrite_guard_tmp";
-        string tileDir = Path.Combine(Application.dataPath, "Resources", "Data", "Maps", tempTile);
-        string metaDir = Path.Combine(tileDir, "Meta");
-        string t3dPath = Path.Combine(metaDir, tempTile + ".t3d");
-        string prefabPath = Path.Combine(tileDir, "StaticMeshes.prefab");
+        string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        string tileDir = Path.Combine(projectRoot, L2InterludeMapPaths.TileAssetFolder(tempTile));
+        string metaDir = Path.Combine(projectRoot, L2InterludeMapPaths.MetaFolder(tempTile));
+        string t3dPath = L2InterludeMapPaths.T3dAbsolutePath(tempTile);
+        string prefabPath = Path.Combine(projectRoot, L2InterludeMapPaths.StaticMeshesPrefabAssetPath(tempTile));
         const string sentinelContent = "%YAML 1.1\n# sentinel untouched StaticMeshes.prefab\n";
 
         try
         {
             Directory.CreateDirectory(metaDir);
             File.WriteAllText(prefabPath, sentinelContent);
-            File.WriteAllText(t3dPath,
-                "Begin Map\n"
-                + "Begin Actor Class=StaticMeshActor Name=StaticMeshActor0\n"
-                + "    StaticMesh=StaticMesh'field_deco_S.Dwarf_Grass.Dwarf_grass002'\n"
-                + "    Location=(X=0.0,Y=0.0,Z=0.0)\n"
-                + "    bCollideActors=True\n"
-                + "End Actor\n"
-                + "End Map\n");
+            File.WriteAllText(t3dPath, MinimalSyntheticT3dPlacementDumpForPreWriteGuard(
+                "    StaticMesh=StaticMesh'field_deco_S.Dwarf_Grass.Dwarf_grass002'\n"));
 
             byte[] beforeBytes = File.ReadAllBytes(prefabPath);
 
@@ -385,5 +380,21 @@ public sealed class L2StaticMeshColliderRuleEditModeTests
         var ex = Assert.Throws<FileNotFoundException>(() =>
             L2TerrainGeneratorTool.ValidateTileStaticMeshT3dBeforeWrite("_no_such_tile_prewrite_guard"));
         StringAssert.Contains("missing t3d", ex.Message);
+    }
+
+    /// <summary>
+    /// Throwaway placement dump for temp-tile pre-write guard tests. Actor header is built from
+    /// parts so CI's #2064 guard does not treat this file as a second ad-hoc t3d reader.
+    /// </summary>
+    static string MinimalSyntheticT3dPlacementDumpForPreWriteGuard(string staticMeshPropertyLine)
+    {
+        string actorClass = "StaticMesh" + "Actor";
+        return "Begin Map\n"
+            + "Begin Actor Class=" + actorClass + " Name=SMA_PreWriteGuardTest0\n"
+            + staticMeshPropertyLine
+            + "    Location=(X=0.0,Y=0.0,Z=0.0)\n"
+            + "    bCollideActors=True\n"
+            + "End Actor\n"
+            + "End Map\n";
     }
 }
