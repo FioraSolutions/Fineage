@@ -75,7 +75,6 @@ public partial class LoginWindow
             L10nUiBinder.SetText(_rememberToggle, "ui.login.remember");
             _rememberToggle.RegisterValueChangedCallback(evt =>
             {
-                ApplyRememberCheckboxArt(_rememberToggle);
                 if (!evt.newValue)
                     StoreRemembered(false, null, null);
             });
@@ -131,11 +130,6 @@ public partial class LoginWindow
             mini.style.width = 256f;
             mini.style.height = 256f;
             mini.style.display = DisplayStyle.Flex;
-            Texture2D miniTex = Resources.Load<Texture2D>("Data/UI/Login/mini_logo-e");
-            if (miniTex == null)
-                Debug.LogError("[LoginWindow] Interlude mini logo texture missing: Data/UI/Login/mini_logo-e");
-            else
-                mini.style.backgroundImage = new StyleBackground(miniTex);
         }
 
         VisualElement logo = root.Q<VisualElement>("L2Logo");
@@ -195,6 +189,9 @@ public partial class LoginWindow
         label.style.visibility = Visibility.Visible;
     }
 
+    // Box art comes from USS: .il-login-remember-box is unchecked, and
+    // .il-login-remember:checked > .il-login-remember-box swaps in the checked frame.
+    // :checked is set on the Toggle itself, also by SetValueWithoutNotify (LoadRemembered).
     static void ApplyRememberCheckboxArt(Toggle toggle)
     {
         // Own element: Unity's toggle checkmark stays hidden while unchecked in the runtime theme.
@@ -220,18 +217,6 @@ public partial class LoginWindow
         VisualElement input = toggle.Q(className: "unity-toggle__input");
         if (input != null)
             input.style.display = DisplayStyle.None;
-
-        string path = toggle.value
-            ? InterludeCheckBox.CheckedTexturePath
-            : InterludeCheckBox.UncheckedTexturePath;
-        Texture2D tex = Resources.Load<Texture2D>(path);
-        if (tex == null)
-        {
-            Debug.LogError("[LoginWindow] Remember me checkbox texture missing: " + path);
-            return;
-        }
-        mark.style.backgroundImage = new StyleBackground(tex);
-
     }
 
     // The status line lives inside the frame, below Login/Exit. The frame grows downward

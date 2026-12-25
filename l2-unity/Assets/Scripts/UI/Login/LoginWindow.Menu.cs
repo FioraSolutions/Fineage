@@ -4,6 +4,8 @@ using UnityEngine.UIElements;
 
 public partial class LoginWindow
 {
+    const string FineageSiteUrl = "https://fineage.evpoint.by";
+
     OptionsPanel _options;
     readonly OptionsPanelOpenState _optionsState = new OptionsPanelOpenState();
 
@@ -27,12 +29,12 @@ public partial class LoginWindow
 
     void OnNewAccountPressed()
     {
-        Application.OpenURL("https://fineage.evpoint.by");
+        Application.OpenURL(FineageSiteUrl);
     }
 
     void OnLostAccountPressed()
     {
-        Application.OpenURL("https://fineage.evpoint.by");
+        Application.OpenURL(FineageSiteUrl);
     }
 
     void OnOptionsPressed()

@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 public sealed class LoginFrameStatusEditModeTests
 {
     [Test]
-    public void Frame_keeps_extracted_height_without_a_message()
+    public void Frame_uses_base_height_without_a_message()
     {
         Assert.AreEqual(125f, InterludeLoginFrameMetrics.FrameHeight(0f), 0.01f);
         Assert.AreEqual(125f, InterludeLoginFrameMetrics.FrameHeight(-3f), 0.01f);
@@ -87,5 +87,38 @@ public sealed class LoginFrameStatusEditModeTests
         Assert.AreEqual(84f, InterludeLoginFrameMetrics.RememberLeft, 0.01f);
         Assert.AreEqual(66f, InterludeLoginFrameMetrics.RememberTop, 0.01f);
         Assert.Less(InterludeLoginFrameMetrics.RememberTop + 16f, InterludeLoginFrameMetrics.ButtonsTop);
+    }
+
+    [Test]
+    public void Login_textures_load_as_Texture2D()
+    {
+        Texture2D mini = Resources.Load<Texture2D>("Data/UI/Login/mini_logo-e");
+        Assert.IsNotNull(mini, "Data/UI/Login/mini_logo-e did not load as Texture2D");
+        Assert.AreEqual(256, mini.width, "mini_logo-e width");
+        Assert.AreEqual(256, mini.height, "mini_logo-e height");
+
+        Texture2D box = Resources.Load<Texture2D>("Data/UI/Common/Interlude/Interlude_CheckBox");
+        Assert.IsNotNull(box, "Data/UI/Common/Interlude/Interlude_CheckBox did not load as Texture2D");
+        Texture2D checkedBox = Resources.Load<Texture2D>("Data/UI/Common/Interlude/Interlude_CheckBox_Checked");
+        Assert.IsNotNull(checkedBox, "Data/UI/Common/Interlude/Interlude_CheckBox_Checked did not load as Texture2D");
+    }
+
+    [Test]
+    public void Remember_box_is_a_direct_child_of_the_toggle()
+    {
+        VisualTreeAsset asset = Resources.Load<VisualTreeAsset>("Data/UI/_Elements/Login/LoginWindow");
+        Assert.IsNotNull(asset, "Data/UI/_Elements/Login/LoginWindow.uxml did not load");
+        VisualElement root = asset.CloneTree();
+        Toggle remember = root.Q<Toggle>("RememberToggle");
+        Assert.IsNotNull(remember, "RememberToggle");
+        VisualElement box = remember.Q<VisualElement>("RememberBox");
+        Assert.IsNotNull(box, "RememberBox");
+        // The USS rule uses the child combinator: .il-login-remember:checked > .il-login-remember-box
+        Assert.AreSame(remember, box.parent, "RememberBox must be a direct child of RememberToggle");
+
+        remember.SetValueWithoutNotify(true);
+        Assert.IsTrue(remember.value);
+        remember.SetValueWithoutNotify(false);
+        Assert.IsFalse(remember.value);
     }
 }
