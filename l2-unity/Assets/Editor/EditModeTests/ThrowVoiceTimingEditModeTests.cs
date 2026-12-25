@@ -70,8 +70,11 @@ public sealed class ThrowVoiceTimingEditModeTests
     void BeginMagicSound(int skillId, int hitMs)
     {
         var dto = Dto(skillId, hitMs);
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " "));
-        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
+        // EditMode has skillsoundgrp rows but no streamed audio clips; the cast clip is always missing here.
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=" + skillId + " phase=cast"));
+        // Wind Shackle (1206) has no cast-time voice for this caster (voice=-), so only skills with a cast voice log it.
+        if (skillId != 1206)
+            LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] voice missing skillId=" + skillId + " "));
         SkillCastSound.OnMagicSkillUse(_caster, dto);
     }
 
@@ -132,6 +135,7 @@ public sealed class ThrowVoiceTimingEditModeTests
         Assert.AreEqual(0, _played.Count, "superseded cast release timer is a no-op");
 
         Action newRelease = _delayed[_delayed.Count - 1].action;
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=1206 phase=shot"));
         newRelease();
         CollectionAssert.AreEqual(new[] { "Notarget" }, _played);
     }
@@ -270,6 +274,7 @@ public sealed class ThrowVoiceTimingEditModeTests
     {
         BeginMagicSound(1206, 1178);
         Assert.Greater(_delayed.Count, 0);
+        LogAssert.Expect(LogType.Error, new Regex("\\[SkillCastSound\\] missing clip .* skill=1206 phase=shot"));
         SkillCastSound.NotifyLocalCastBarFinished();
         Assert.Greater(_played.Count, 0, "cast bar finish drives real PlayRelease before Completed end");
         Assert.IsFalse(SkillCastSound.ThrowVoiceDroppedForTests(CasterId));

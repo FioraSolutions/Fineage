@@ -114,7 +114,8 @@ public static partial class SkillCastSound
             cast.VoiceStarted = false;
             SkillCastEndLedger.CastEndRecord record = SkillCastEndLedger.CurrentOf(casterId);
             bool mayStopSharedVoice = record == null || SkillCastEndLedger.VoiceChannelOwnedBy(record);
-            ThrowVoiceStopSinkForTests?.Invoke(casterId);
+            if (mayStopSharedVoice)
+                ThrowVoiceStopSinkForTests?.Invoke(casterId);
             if (ThrowVoiceStopSinkForTests == null && mayStopSharedVoice)
                 InterludeSfx.StopVoice();
         }

@@ -18,6 +18,9 @@ public sealed class CastCancelEndEditModeTests
     GameObject _root;
     PlayerEntity _caster;
 
+    [OneTimeSetUp]
+    public void BindTables() => EditModeSkillgrp.Bind();
+
     [SetUp]
     public void SetUp()
     {
@@ -195,11 +198,57 @@ public sealed class CastCancelEndEditModeTests
     {
         BeginCast(Caster, 1235, _caster);
         SkillCastSound.EndCastWithReason(Caster, SkillCastEndReason.Completed, "completed");
+        PlayerEntity previousLocal = DomainPacketServices.LocalPlayer;
+        DomainPacketServices.Bind(localPlayer: _caster);
+        try
+        {
+            MagicSkillPresentation.AbortLocalCast(); // Escape while idle: nothing is casting
+        }
+        finally
+        {
+            DomainPacketServices.Bind(localPlayer: previousLocal);
+        }
         BeginCast(Caster, 1206, _caster);
         Assert.IsFalse(SkillCastEndLedger.ConsumeStaleServerCancel(Caster),
             "idle Esc must not make the next real server cancel stale");
         SkillCastSound.EndCast(Caster, "magic-skill-canceled");
         Assert.AreEqual(SkillCastEndReason.Cancelled, SkillCastEndLedger.CurrentOf(Caster).Reason);
+    }
+
+    [Test]
+    public void Death_of_caster_whose_voice_was_taken_by_another_caster_does_not_stop_shared_voice()
+    {
+        var otherRoot = new GameObject("cast-cancel-other");
+        try
+        {
+            PlayerEntity other = otherRoot.AddComponent<PlayerEntity>();
+            other.Identity = new EntityIdentity { Id = Other };
+            BeginCast(Caster, 1235, _caster);
+            SkillCastSound.ThrowVoiceReleaseForTests(Caster);
+            SkillCastEndLedger.MarkReleased(Caster);
+            Assert.IsTrue(SkillCastSound.ThrowVoicePlayedForTests(Caster));
+
+            // Caster B starts its own cast and its voice takes the shared voice channel.
+            BeginCast(Other, 1206, other);
+            SkillCastEndLedger.TagVoiceChannel(Other);
+
+            SkillCastSound.OnCasterDied(Caster);
+            Assert.AreEqual(0, _voiceStopped.Count, "caster B owns the shared voice: A's death must not stop it");
+        }
+        finally
+        {
+            Object.DestroyImmediate(otherRoot);
+        }
+    }
+
+    [Test]
+    public void Death_of_caster_owning_shared_voice_stops_it()
+    {
+        BeginCast(Caster, 1235, _caster);
+        SkillCastSound.ThrowVoiceReleaseForTests(Caster);
+        SkillCastEndLedger.MarkReleased(Caster);
+        SkillCastSound.OnCasterDied(Caster);
+        CollectionAssert.AreEqual(new[] { Caster }, _voiceStopped);
     }
 
     [Test]
@@ -256,7 +305,9 @@ public sealed class CastCancelEndEditModeTests
         SkillCastSnapshot snapshot = SkillCastSnapshot.Capture(
             castId, use, new SkillActorProfile(new EntityHandle(Caster, 1), "MElf", "dual", false),
             () => SkillCastTargetCapture.FromMagic(use, Caster));
-        var plan = new SkillExecutionPlan(1235, 28, SkillPlanKind.Magic, new SkillPlanPhase[0], AnimChannel.Kind.Cast, null);
+        var plan = new SkillExecutionPlan(
+            1235, 28, SkillPlanKind.Magic, new SkillPlanPhase[0], AnimChannel.Kind.Cast,
+            new SkillPlanTiming(2374, 0f, new SkillPlanPhaseLength[0], 0f, 0, false, 0, 2374));
         var timeline = new SkillTimelinePlan(
             1235, 28,
             new SkillReleasePlan(2374, 2374, 0f),
