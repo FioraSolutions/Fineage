@@ -475,10 +475,25 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
 
             case AbnormalVisualAttachPoint.PawnRoot:
             default:
+                // UE2 pawn Location (AttachToBone idx 0 origin) is the centre of the collision cylinder,
+                // i.e. feet + CollisionHeight (half-height); Fineage pawn roots sit at the feet.
                 parent = transform;
-                localOffset = Vector3.zero;
+                localOffset = new Vector3(0f, ResolvePawnRootHeightMeters(), 0f);
                 return;
         }
+    }
+
+    /// <summary>
+    /// Height of the UE2 pawn origin above the feet in Unity metres: <c>Appearance.CollisionHeight</c>
+    /// (half-height), normalized from UU or metres by <see cref="L2NameplateAnchor.CollisionHeightToUnityMeters"/>,
+    /// which also supplies the default half-height when CollisionHeight is missing or zero.
+    /// </summary>
+    float ResolvePawnRootHeightMeters()
+    {
+        if (_entity == null)
+            _entity = GetComponent<Entity>() ?? GetComponentInParent<Entity>();
+        Appearance appearance = _entity != null ? _entity.Appearance : null;
+        return L2NameplateAnchor.CollisionHeightToUnityMeters(appearance != null ? appearance.CollisionHeight : 0f);
     }
 
     void EnsureFx(AbnormalVisualDescriptor desc)
@@ -608,7 +623,10 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         }
         else
         {
-            t.localPosition = entry.BaseLocalOffset;
+            // PawnRoot follows the current Appearance.CollisionHeight (it may be filled in after the effect spawned).
+            t.localPosition = entry.Descriptor.AttachPoint == AbnormalVisualAttachPoint.PawnRoot
+                ? new Vector3(0f, ResolvePawnRootHeightMeters(), 0f)
+                : entry.BaseLocalOffset;
             t.localRotation = entry.EmitterRotation;
         }
 
@@ -723,10 +741,10 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
                         bone = found;
                         localOffset = aliasEntry.LocalOffsetUnityMeters;
                         _aliasAttachedToAliasBone = true;
-                        _aliasFacePreferredPending = !sawFaceMesh;
+                        _aliasFacePreferredPending = IsFaceMeshPending(sawFaceMesh);
                         return;
                     }
-                    Debug.LogWarning(
+                    WarnAliasOnce(
                         "[AVE] e_bone alias '" + aliasEntry.BoneName + "' for mesh '" + candidate
                         + "' not found on '" + gameObject.name + "'; falling back to head/root.");
                 }
@@ -741,12 +759,12 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
                 bone = found;
                 localOffset = byRootName.LocalOffsetUnityMeters;
                 _aliasAttachedToAliasBone = true;
-                _aliasFacePreferredPending = !sawFaceMesh;
+                _aliasFacePreferredPending = IsFaceMeshPending(sawFaceMesh);
                 return;
             }
         }
 
-        _aliasFacePreferredPending = !sawFaceMesh;
+        _aliasFacePreferredPending = IsFaceMeshPending(sawFaceMesh);
         Transform head = ResolveHeadBone();
         if (head != null)
         {
@@ -755,11 +773,45 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
             return;
         }
 
-        Debug.LogWarning(
+        WarnAliasOnce(
             "[AVE] No e_bone alias or head bone found on '" + gameObject.name
             + "'; falling back to entity root (Interlude AttachToBone idx 0).");
         bone = transform;
         localOffset = Vector3.zero;
+    }
+
+    /// <summary>
+    /// Face-preferred alias pending only applies to player models: only players have a separate <c>*_f</c> face mesh
+    /// that may load after the body. Monsters/NPCs never get one, so they must not be rescanned forever.
+    /// </summary>
+    bool IsFaceMeshPending(bool sawFaceMesh)
+    {
+        if (sawFaceMesh)
+            return false;
+        if (_entity == null)
+            _entity = GetComponent<Entity>() ?? GetComponentInParent<Entity>();
+        if (_entity != null && _entity.Identity != null)
+        {
+            EntityType type = _entity.Identity.EntityType;
+            if (type == EntityType.Monster || type == EntityType.NPC)
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Logs an alias-resolution warning at most once per entity/mesh: the unresolved-alias rescan reruns the
+    /// resolution every <see cref="UnresolvedAliasRescanIntervalSeconds"/>, which would otherwise spam the log.
+    /// The dedup state is cleared when the model signature changes or the entity resets.
+    /// </summary>
+    void WarnAliasOnce(string message)
+    {
+        int sig = ComputeModelSignature(FindPrimarySkinnedRenderer());
+        if (_aliasWarnLogged && _aliasWarnModelSignature == sig)
+            return;
+        _aliasWarnLogged = true;
+        _aliasWarnModelSignature = sig;
+        Debug.LogWarning(message);
     }
 
     Transform FindBoneByNormalizedName(string rawBoneName)

@@ -580,4 +580,53 @@ public sealed class AbnormalVisualEffectsFin483EditModeTests
         Assert.AreSame(sleepFx, moved);
         Assert.AreEqual(head.transform, moved.transform.parent, "Sleep must re-resolve to the face-preferred alias bone once the _f mesh is loaded");
     }
+
+    [Test]
+    public void Bleeding_PawnRoot_sits_at_collision_cylinder_centre_while_Root_Feet_stays_at_zero()
+    {
+        // UE2 pawn Location is the collision cylinder centre (feet + CollisionHeight half-height).
+        // UU representation (player packets) and metre representation (NpcgrpTable) must give the same height.
+        var cases = new[]
+        {
+            new Appearance { CollisionRadius = 9f, CollisionHeight = 23f },
+            new Appearance { CollisionRadius = 9f / L2WorldUnits.UuPerMeter, CollisionHeight = 23f / L2WorldUnits.UuPerMeter },
+            new Appearance { CollisionRadius = 7f, CollisionHeight = 15f },
+        };
+        for (int i = 0; i < cases.Length; i++)
+        {
+            float expected = L2NameplateAnchor.CollisionHeightToUnityMeters(cases[i].CollisionHeight);
+            Assert.Greater(expected, 0f);
+
+            GameObject pawn = Track(new GameObject("BleedingPawn_" + i));
+            Entity entity = pawn.AddComponent<Entity>();
+            entity.Appearance = cases[i];
+            entity.SetAbnormalEffectMask(0x00000001u); // DOT_BLEEDING (PawnRoot)
+
+            EntityAbnormalVisuals visuals = pawn.GetComponent<EntityAbnormalVisuals>();
+            Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.DotBleeding, out GameObject bleedFx));
+            Assert.AreEqual(pawn.transform, bleedFx.transform.parent);
+            Assert.Greater(bleedFx.transform.localPosition.y, 0f, "Bleeding (PawnRoot) must be raised to mid-body, not left at the feet");
+            Assert.AreEqual(expected, bleedFx.transform.localPosition.y, 0.001f,
+                "Bleeding (PawnRoot) must sit at feet + CollisionHeight (cylinder centre)");
+            Assert.AreEqual(0f, bleedFx.transform.localPosition.x, 0.0001f);
+            Assert.AreEqual(0f, bleedFx.transform.localPosition.z, 0.0001f);
+
+            // Height survives periodic ticks (ApplyFxTransform runs every tick).
+            visuals.Tick(0.5f);
+            Assert.AreEqual(expected, bleedFx.transform.localPosition.y, 0.001f);
+
+            entity.SetAbnormalEffectMask(0x00000200u); // ROOT (Feet)
+            Assert.IsTrue(visuals.TryGetActiveFx(AbnormalAveFlags.Root, out GameObject rootFx));
+            Assert.AreEqual(pawn.transform, rootFx.transform.parent);
+            Assert.AreEqual(0f, rootFx.transform.localPosition.y, 0.0001f, "Root (Feet) must stay at Y=0");
+        }
+
+        // Missing CollisionHeight falls back to the default half-height instead of the feet.
+        GameObject noHeight = Track(new GameObject("BleedingPawn_NoHeight"));
+        Entity noHeightEntity = noHeight.AddComponent<Entity>();
+        noHeightEntity.Appearance = new Appearance { CollisionRadius = 9f, CollisionHeight = 0f };
+        noHeightEntity.SetAbnormalEffectMask(0x00000001u);
+        Assert.IsTrue(noHeight.GetComponent<EntityAbnormalVisuals>().TryGetActiveFx(AbnormalAveFlags.DotBleeding, out GameObject fallbackFx));
+        Assert.AreEqual(L2NameplateAnchor.DefaultCollisionHeightMeters, fallbackFx.transform.localPosition.y, 0.001f);
+    }
 }

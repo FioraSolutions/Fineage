@@ -58,16 +58,19 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
                 ? entry.Descriptor.PeriodicIntervalSeconds
                 : AbnormalVisualCatalog.DefaultPeriodicBurstIntervalSeconds;
 
-            // AutoResetLoop (UE2 AutoReset=True): restart only once the previous cycle's particles died,
-            // so the replay follows the authored particle lifetime rather than cutting live particles.
-            if (entry.Descriptor.Playback == AbnormalVisualPlayback.AutoResetLoop &&
-                entry.PeriodicTimer >= interval &&
-                CountLiveParticles(entry) > 0)
-                continue;
-
             entry.PeriodicTimer += dt;
             if (entry.PeriodicTimer >= interval)
             {
+                // AutoResetLoop (UE2 AutoReset=True): at the moment the interval is crossed, restart only
+                // once the previous cycle's particles died, so the replay follows the authored particle
+                // lifetime rather than cutting live particles. Hold the timer at the interval meanwhile.
+                if (entry.Descriptor.Playback == AbnormalVisualPlayback.AutoResetLoop &&
+                    CountLiveParticles(entry) > 0)
+                {
+                    entry.PeriodicTimer = interval;
+                    continue;
+                }
+
                 // Clamp against large frame hitches: fire once and keep phase remainder.
                 entry.PeriodicTimer %= interval;
                 TriggerBurst(entry);
@@ -186,5 +189,7 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
         _cachedPrimaryInstanceId = 0;
         _trackedModelSignature = 0;
         _modelCacheValid = false;
+        _aliasWarnLogged = false;
+        _aliasWarnModelSignature = 0;
     }
 }

@@ -48,6 +48,8 @@ public sealed partial class EntityAbnormalVisuals : MonoBehaviour
     bool _aliasFacePreferredPending;
     float _unresolvedAliasRescanTimer;
     internal const float UnresolvedAliasRescanIntervalSeconds = 0.25f;
+    bool _aliasWarnLogged;
+    int _aliasWarnModelSignature;
 
     bool _animFrozen;
     Animator _frozenAnimator;
