@@ -115,6 +115,7 @@ public sealed class SkillHitPresentationKindEditModeTests
     {
         MagicSkillUseDto use = _fx.PlayerUse(PowerShot, "MFighter");
         SkillDeliveryPlan delivery = _fx.TimelineOf(use, creature: false).Delivery;
+        Assert.AreEqual(SkillDeliveryShape.AnimationContact, delivery.Shape);
         Assert.AreEqual(SkillHitPresentation.WeaponStrike, _fx.Resolve(use));
 
         _fx.ResetRecorder();
@@ -128,6 +129,7 @@ public sealed class SkillHitPresentationKindEditModeTests
         MonsterEntity monster = _fx.SpawnMonster(CasterId + 10);
         MagicSkillUseDto use = _fx.CreatureUse(monster, NpcSonicBlaster);
         SkillDeliveryPlan delivery = _fx.TimelineOf(use, creature: true).Delivery;
+        Assert.AreEqual(SkillDeliveryShape.Projectile, delivery.Shape);
         Assert.AreEqual(SkillHitPresentation.Spell, _fx.Resolve(monster, NpcSonicBlaster, 1));
 
         _fx.ResetRecorder();
@@ -145,6 +147,7 @@ public sealed class SkillHitPresentationKindEditModeTests
         MonsterEntity monster = _fx.SpawnMonster(CasterId + 11);
         MagicSkillUseDto use = _fx.CreatureUse(monster, NpcStrike);
         SkillDeliveryPlan delivery = _fx.TimelineOf(use, creature: true).Delivery;
+        Assert.AreEqual(SkillDeliveryShape.ServerImpact, delivery.Shape);
         Assert.AreEqual(SkillHitPresentation.Spell, _fx.Resolve(monster, NpcStrike, 1));
 
         _fx.ResetRecorder();
@@ -240,26 +243,63 @@ public sealed class SkillHitPresentationKindEditModeTests
     [Test]
     public void T12_delivery_shape_does_not_change_hit_presentation()
     {
-        MagicSkillUseDto magic = _fx.PlayerUse(Hurricane, "MMagic");
-        SkillHitPresentation expected = _fx.Resolve(magic);
-        foreach (SkillDeliveryShape shape in Enum.GetValues(typeof(SkillDeliveryShape)))
-        {
-            SkillDeliveryPlan delivery = new SkillDeliveryPlan(shape, true, shape == SkillDeliveryShape.AnimationContact, shape == SkillDeliveryShape.Projectile);
-            Assert.AreEqual(expected, _fx.Resolve(magic));
-            _ = delivery;
-        }
-
-        MagicSkillUseDto physical = _fx.PlayerUse(PowerStrike, "MFighter");
-        SkillHitPresentation physicalExpected = _fx.Resolve(physical);
-        foreach (SkillDeliveryShape shape in Enum.GetValues(typeof(SkillDeliveryShape)))
-            Assert.AreEqual(physicalExpected, SkillHitPresentationResolver.Resolve(_fx.Caster, PowerStrike, 1, out _));
-
         var userGo = new GameObject("remote-user");
+        _fx.TrackSpawned(userGo);
         var user = userGo.AddComponent<UserEntity>();
         user.Identity = new EntityIdentity { Id = CasterId + 99 };
-        Assert.AreEqual(SkillHitPresentation.Spell, SkillHitPresentationResolver.Resolve(user, Hurricane, 1, out _));
-        Assert.AreEqual(SkillHitPresentation.WeaponStrike, SkillHitPresentationResolver.Resolve(user, PowerStrike, 1, out _));
-        UnityEngine.Object.DestroyImmediate(userGo);
+
+        var npcGo = new GameObject("npc");
+        _fx.TrackSpawned(npcGo);
+        var npc = npcGo.AddComponent<NpcEntity>();
+        npc.Identity = new EntityIdentity { Id = CasterId + 98 };
+
+        MonsterEntity monster = _fx.SpawnMonster(CasterId + 97);
+
+        var casters = new (string Name, Entity Caster, bool PlayerPawn)[]
+        {
+            ("User", user, true),
+            ("Player", _fx.Caster, true),
+            ("Npc", npc, false),
+            ("Creature", monster, false),
+        };
+        var kinds = new (string Name, int SkillId)[]
+        {
+            ("Magic", Hurricane),
+            ("Physical", PowerStrike),
+            ("MissingRow", MissingSkillId),
+        };
+
+        int deliveries = 0;
+        foreach (var caster in casters)
+        {
+            foreach (var kind in kinds)
+            {
+                foreach (SkillDeliveryShape shape in Enum.GetValues(typeof(SkillDeliveryShape)))
+                {
+                    string label = caster.Name + "/" + kind.Name + "/" + shape;
+                    if (kind.Name == "MissingRow" && caster.PlayerPawn)
+                        LogAssert.Expect(LogType.Error, new Regex("\\[Skill\\].*skillId=" + MissingSkillId + ".*level=1"));
+
+                    var delivery = new SkillDeliveryPlan(
+                        shape,
+                        true,
+                        shape == SkillDeliveryShape.AnimationContact,
+                        shape == SkillDeliveryShape.Projectile);
+                    _fx.ResetRecorder();
+                    _fx.Hits.DeliverSkillCastRows(caster.Caster, kind.SkillId, 1, _fx.DamageRows(), delivery);
+                    deliveries++;
+
+                    bool weapon = caster.PlayerPawn && kind.Name == "Physical";
+                    if (weapon)
+                        _fx.AssertWeaponRows(1);
+                    else
+                        _fx.AssertSpellRowsOnly(1);
+                    Assert.AreEqual(1, _fx.Rec.Reactions.Count, label);
+                }
+            }
+        }
+
+        Assert.AreEqual(casters.Length * kinds.Length * Enum.GetValues(typeof(SkillDeliveryShape)).Length, deliveries);
     }
 
     [Test]
@@ -267,7 +307,7 @@ public sealed class SkillHitPresentationKindEditModeTests
     {
         if (!File.Exists(TreesPath))
         {
-            Assert.Ignore("player-skill-trees.json missing at " + TreesPath);
+            Assert.Fail("player-skill-trees.json missing at " + TreesPath);
             return;
         }
 
@@ -275,6 +315,7 @@ public sealed class SkillHitPresentationKindEditModeTests
         TreesFile trees = JsonUtility.FromJson<TreesFile>(json);
         var seen = new HashSet<int>();
         int compared = 0;
+        int songsCompared = 0;
         foreach (TreeRow tree in trees.trees)
         {
             if (tree?.skills == null)
@@ -288,22 +329,19 @@ public sealed class SkillHitPresentationKindEditModeTests
                     continue;
                 SkillHitPresentation fromKind = SkillHitPresentationResolver.ResolveForPlayerCastKind(use);
                 SkillHitPresentation fromResolver = SkillHitPresentationResolver.Resolve(_fx.Caster, row.skillId, use.SkillLvl, out _);
-                Assert.AreEqual(fromKind, fromResolver, "skillId=" + row.skillId + " level=" + use.SkillLvl);
+                // is_magic 3 (songs/dances): plan kind is Physical, hit presentation is Spell by design.
+                bool song = use.SkillGrp.IsMagic == 3;
+                SkillHitPresentation expected = song ? SkillHitPresentation.Spell : fromKind;
+                Assert.AreEqual(expected, fromResolver,
+                    "skillId=" + row.skillId + " level=" + use.SkillLvl + " is_magic=" + use.SkillGrp.IsMagic);
+                if (song)
+                    songsCompared++;
                 compared++;
             }
         }
 
         Assert.Greater(compared, 100, "expected at least ~107 player tree skills with skillgrp rows");
-    }
-
-    [Test]
-    public void HitManager_skill_presentation_does_not_select_by_projectile_shape_or_skill_id()
-    {
-        string source = File.ReadAllText(Path.Combine(RepoRoot, "l2-unity/Assets/Scripts/Game/Manager/HitManager/HitManager.Skill.cs"));
-        StringAssert.DoesNotContain("SkillDeliveryShape.Projectile", source);
-        StringAssert.DoesNotContain("1177", source);
-        StringAssert.DoesNotContain("1239", source);
-        StringAssert.Contains("SkillHitPresentationResolver.Resolve", source);
+        Assert.Greater(songsCompared, 0, "expected at least one is_magic == 3 song/dance skill to be compared");
     }
 
     [Serializable]
@@ -337,13 +375,14 @@ public sealed class SkillHitPresentationKindEditModeTests
         readonly GameObject _worldGo;
         readonly World _world;
         readonly WorldEntityRegistry<Entity> _entities = new WorldEntityRegistry<Entity>();
-        readonly SkillCastPipeline _pipeline;
+        readonly List<GameObject> _spawned = new List<GameObject>();
 
         public HitPresentationFixture(int casterId, int targetId)
         {
             CombatPipelineRuntime.BindPipelineForEditModeTests(
                 new CombatEventPipeline(Rec, Rec, () => Rec.Now));
 
+            InstallEditModeHitLabelCanvas();
             _worldGo = new GameObject("skill-hit-world");
             _world = _worldGo.AddComponent<World>();
             SetWorldField("_entities", _entities);
@@ -361,7 +400,6 @@ public sealed class SkillHitPresentationKindEditModeTests
             SetHitsField("_world", _world);
             HitPacketServices.Bind(hits: Hits);
 
-            _pipeline = new SkillCastPipeline(new SkillCastResourceRegistry());
             SkillCastPipeline.TestDeliverSink = null;
         }
 
@@ -385,8 +423,11 @@ public sealed class SkillHitPresentationKindEditModeTests
             var monster = go.AddComponent<MonsterEntity>();
             monster.Identity = new EntityIdentity { Id = objectId };
             _entities.RegisterNpc(objectId, monster);
+            _spawned.Add(go);
             return monster;
         }
+
+        public void TrackSpawned(GameObject go) => _spawned.Add(go);
 
         public Entity SpawnTarget(int objectId)
         {
@@ -394,6 +435,7 @@ public sealed class SkillHitPresentationKindEditModeTests
             var entity = go.AddComponent<UserEntity>();
             entity.Identity = new EntityIdentity { Id = objectId };
             entity.Appearance = new Appearance { CollisionHeight = 24f };
+            entity.Status = new Status();
             _entities.TryRegisterUser(objectId, entity);
             return entity;
         }
@@ -414,8 +456,20 @@ public sealed class SkillHitPresentationKindEditModeTests
         {
             string race = RaceOf(use);
             using var timing = new SkillPlanRealTiming(use.AttackerObjId, race);
-            SkillPlanKind kind = SkillExecutionPlanResolver.PlayerCastKindOf(use);
-            AnimationCombo combo = SkillExecutionPlanResolver.CastComboOf(use);
+            SkillPlanKind kind;
+            AnimationCombo combo;
+            if (creature)
+            {
+                // Production creature cast (EntityActionSkill.ExecuteCreatureSkill): Magic plan with the explicit no-body combo.
+                SkillExecutionPlanResolver.CastComboOf(use); // the skillgrp row is required, as for every cast
+                kind = SkillPlanKind.Magic;
+                combo = SkillExecutionPlanResolver.NoBodyAnimationCombo(use.SkillGrp.Animation);
+            }
+            else
+            {
+                kind = SkillExecutionPlanResolver.PlayerCastKindOf(use);
+                combo = SkillExecutionPlanResolver.CastComboOf(use);
+            }
             SkillExecutionPlan plan = timing.Build(use, kind, combo.GetAnimCycle(), () => DualBody(timing));
             SkillCastSnapshot snap = SkillCastSnapshot.Capture(
                 new SkillCastId(use.AttackerObjId, 1),
@@ -462,8 +516,41 @@ public sealed class SkillHitPresentationKindEditModeTests
         public int RemoteBookedSwingCount(int attackerId)
         {
             FieldInfo remote = typeof(HitManager).GetField("_remoteHits", BindingFlags.Instance | BindingFlags.NonPublic);
-            var dict = (Dictionary<int, RemoteMeleeHit>)remote.GetValue(Hits);
-            return dict.ContainsKey(attackerId) ? 1 : 0;
+            var dict = (System.Collections.IDictionary)remote.GetValue(Hits);
+            return dict.Contains(attackerId) ? 1 : 0;
+        }
+
+        GameObject _labelCanvasGo;
+        FieldInfo _labelCanvasField;
+        FieldInfo _labelFontField;
+        Font _labelFontBefore;
+
+        /// <summary>
+        /// AttackHitLabel.EnsureCanvas calls DontDestroyOnLoad, which throws in EditMode. Pre-install the canvas and font
+        /// so the production label path runs without creating its persistent canvas.
+        /// </summary>
+        void InstallEditModeHitLabelCanvas()
+        {
+            const BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic;
+            _labelCanvasField = typeof(AttackHitLabel).GetField("_canvas", Static);
+            _labelFontField = typeof(AttackHitLabel).GetField("_font", Static);
+            _labelFontBefore = (Font)_labelFontField.GetValue(null);
+            if (_labelCanvasField.GetValue(null) as Canvas != null)
+                return;
+            _labelCanvasGo = new GameObject("editmode-hit-label-canvas");
+            _labelCanvasField.SetValue(null, _labelCanvasGo.AddComponent<Canvas>());
+            if (_labelFontBefore == null)
+                _labelFontField.SetValue(null, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+        }
+
+        void RestoreEditModeHitLabelCanvas()
+        {
+            if (_labelCanvasGo == null)
+                return;
+            _labelCanvasField.SetValue(null, null);
+            _labelFontField.SetValue(null, _labelFontBefore);
+            UnityEngine.Object.DestroyImmediate(_labelCanvasGo);
+            _labelCanvasGo = null;
         }
 
         void SetWorldField(string name, object value)
@@ -493,6 +580,14 @@ public sealed class SkillHitPresentationKindEditModeTests
                 UnityEngine.Object.DestroyImmediate(Hits.gameObject);
             if (_worldGo != null)
                 UnityEngine.Object.DestroyImmediate(_worldGo);
+            foreach (GameObject go in _spawned)
+            {
+                if (go != null)
+                    UnityEngine.Object.DestroyImmediate(go);
+            }
+
+            _spawned.Clear();
+            RestoreEditModeHitLabelCanvas();
         }
 
         internal sealed class CombatPipelineRecorder : ICombatSoundSink, ICombatReactionSink
