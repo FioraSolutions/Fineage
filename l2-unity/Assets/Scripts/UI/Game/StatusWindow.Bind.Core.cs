@@ -53,6 +53,9 @@ public partial class StatusWindow
         {
             grip.pickingMode = PickingMode.Position;
             grip.AddToClassList("hor-resize-handle");
+            // A click (or the click that ends a resize drag) on the grip must not bubble to the window
+            // root and target self; the original StatusWndRightTex is a size control, not a target area.
+            grip.RegisterCallback<ClickEvent>(evt => evt.StopPropagation());
         }
 
         float minWidth = Mathf.Max(_statusWindowMinWidth, InterludeStatusWndWidth);
@@ -81,9 +84,30 @@ public partial class StatusWindow
         return label;
     }
 
+    /// <summary>StatusWnd.uc OnLButtonDown: self-target only when rect.nX + 13 &lt; X (left frame rail / plate edge).</summary>
+    internal const float SelfTargetLeftInsetPx = 13f;
+
+    /// <summary>StatusWnd.uc OnLButtonDown: self-target only when X &lt; rect.nX + rect.nWidth - 10 (right edge / size grip).</summary>
+    internal const float SelfTargetRightInsetPx = 10f;
+
+    /// <summary>
+    /// Original StatusWnd.uc OnLButtonDown hit band, in window-local x:
+    /// <c>rectWnd.nX + 13 &lt; X &amp;&amp; X &lt; rectWnd.nX + rectWnd.nWidth - 10</c>.
+    /// </summary>
+    internal static bool IsSelfTargetClickX(float localX, float windowWidth)
+    {
+        return localX > SelfTargetLeftInsetPx && localX < windowWidth - SelfTargetRightInsetPx;
+    }
+
     private void OnStatusWindowClicked(ClickEvent evt)
     {
         if (evt.button != 0)
+        {
+            return;
+        }
+
+        float localX = _windowEle.WorldToLocal(evt.position).x;
+        if (!IsSelfTargetClickX(localX, _windowEle.layout.width))
         {
             return;
         }

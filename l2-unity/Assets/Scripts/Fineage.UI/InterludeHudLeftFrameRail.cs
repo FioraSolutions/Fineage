@@ -11,8 +11,10 @@ public static class InterludeHudLeftFrameRail
 {
     /// <summary>
     /// All Interlude XDAT SmallWnd HUD windows (<c>unk114 == 1</c> in <c>interface.xdat</c>)
-    /// that receive the shared 12 px left frame rail on the window root via
-    /// <see cref="InterludeWindowLayout"/> (both root-gutter and inset-body windows).
+    /// that receive the shared 12 px left frame rail on the window root
+    /// (both root-gutter and inset-body windows). Layout-built windows get it via
+    /// <see cref="InterludeWindowLayout"/>; StatusWnd is native UXML and paints the same rail
+    /// itself through <see cref="PaintRootGutter"/>.
     /// </summary>
     public static readonly string[] XdatWindowsWithRootGutter =
     {

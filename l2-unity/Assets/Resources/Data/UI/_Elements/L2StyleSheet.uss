@@ -54,7 +54,7 @@
 
 .hor-resize-handle {
     /* Shared invisible resize hit-target. Keep the cursor and drag; never paint grip art.
-       StatusWindow stamps its Interlude chrome with inline styles, which win over this. */
+       The native StatusWindow resize grip is the invisible .il-native-hud-resize-grip element. */
     background-image: none;
     background-color: rgba(0, 0, 0, 0);
 }
@@ -140,8 +140,7 @@
     -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
 }
 
-/* HUD windows that draw gauges through InterludeWindowLayout (status / target / party / pet). */
-.status-window .il-hud-gauge-bar-label,
+/* HUD windows that draw gauges through InterludeWindowLayout (target / party / pet). StatusWnd is native UXML (.il-native-gauge-text). */
 .target-window .il-hud-gauge-bar-label,
 .party-window .il-hud-gauge-bar-label,
 .pet-status-window .il-hud-gauge-bar-label {
@@ -156,15 +155,6 @@
     width: 100%;
 }
 
-.status-window #UserName {
-    font-size: 10px;
-    letter-spacing: 0;
-    color: rgb(255, 255, 255);
-}
-
-.status-window #StatusWnd_LevelTextBox {
-    font-size: 10px;
-}
 
 /* Legacy UXML gauges (char select, inventory weight). HUD layout gauges use il-hud-gauge-bar-label only. */
 .bar-label-numbers {
@@ -5805,12 +5795,13 @@
     overflow: hidden;
 }
 
-/* Gauge: x=16, 12px tall, 14px pitch; right edge 4px from the right border, as on the retail client. */
+/* Gauge: x=16, 12px tall, 14px pitch; xdat width = parent - 26, so with the content column at x=12 and
+   margin-left 4px the right margin is 10px and the bar ends 10px from the right edge (150px at width 176). */
 .il-native-gauge {
     position: relative;
     height: 12px;
     flex-shrink: 0;
-    margin: 0 4px 2px 4px;
+    margin: 0 10px 2px 4px;
     padding: 0;
     overflow: hidden;
     -unity-background-scale-mode: stretch-to-fill;
@@ -5860,7 +5851,7 @@
     background-image: resource('Data/UI/Status/Interlude/Status_Interlude_Ps_ExpBar');
 }
 
-/* Gauge caption: same readable face as the CharSelect bars (.cs-bar-value): #F2F2F2 + soft shadow, no outline. */
+/* Gauge caption: same readable face as the CharSelect bar labels (.il-char-select .bar-label-numbers): #F2F2F2 + soft shadow, no outline. */
 .il-native-gauge-text {
     position: absolute;
     left: 0;
