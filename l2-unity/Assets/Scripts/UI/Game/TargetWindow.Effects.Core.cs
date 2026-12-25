@@ -104,8 +104,10 @@ public partial class TargetWindow
     }
 
     /// <summary>
-    /// Opaque plate height of SmallWnd2_Back1/2/3_ex (76 px). Matches <c>.target-window.expanded</c>
-    /// and holds both <c>NpcInfo</c> (y=40..73) and pledge rows (y=43..71).
+    /// Opaque plate height of <c>Status_Interlude_Smallwindow2_Back1/2</c> and
+    /// <c>Target_Interlude_SmallWindow2_Back3_ex</c> (rows 0..75 of the 128 px padded UTX; rows
+    /// 76..127 are transparent). Matches <c>.target-window.expanded</c> and holds both
+    /// <c>NpcInfo</c> (y=40..73) and <c>txtPledge</c>/<c>txtAlliance</c> (y=43..71).
     /// </summary>
     public const float ExpandedPlateHeightPx = 76f;
 

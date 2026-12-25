@@ -41,12 +41,13 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
         {
             Label label = root.Q<Label>(name);
             Assert.IsNotNull(label, "missing " + name);
-            Assert.AreEqual(StyleKeyword.Auto, label.style.height.keyword,
-                name + " uses auto height (xdat autosize)");
+            Assert.AreEqual(StyleKeyword.Null, label.style.height.keyword,
+                name + " height comes from USS, not inline (xdat autosize)");
         }
 
         StringAssert.Contains("font-size: 9px", Rule(uss, ".il-native-target-clan-label"));
         StringAssert.Contains("width: 25px", Rule(uss, ".il-native-target-clan-label"));
+        AssertClanRowHorizontalOffsets(uss);
         StringAssert.Contains("top: 0", Rule(uss, ".il-native-target-clan-row-pledge"));
         StringAssert.Contains("top: 16px", Rule(uss, ".il-native-target-clan-row-ally"));
         AssertCssPx(uss, ".il-native-target-expanded-body", "top", 40f);
@@ -95,7 +96,7 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
                 Label label = windowEle.Q<Label>(name);
                 Assert.IsNotNull(label, "missing " + name);
                 Assert.AreEqual(DisplayStyle.Flex, label.style.display.value, name + " must be visible when expanded");
-                Assert.AreEqual(StyleKeyword.Auto, label.style.height.keyword, name + " must use auto height");
+                Assert.AreEqual(StyleKeyword.Null, label.style.height.keyword, name + " height from USS");
             }
 
             float pledgeRowTop = ExpandedTopPx + 3f;
@@ -146,12 +147,23 @@ public sealed class TargetWindowClanAllyExpanded2495EditModeTests
         return uss.Substring(start, end - start);
     }
 
+    static void AssertClanRowHorizontalOffsets(string uss)
+    {
+        const float PlateInsetPx = 12f;
+        AssertCssPx(uss, ".il-native-target-expanded-body", "left", 6f);
+        AssertCssPx(uss, ".il-native-target-clan-rows", "left", 2f);
+        AssertCssPx(uss, ".il-native-target-clan-label", "width", 25f);
+        float labelX = PlateInsetPx + 6f + 2f;
+        Assert.AreEqual(20f, labelX, 0.01f, "Clan/Ally labels at xdat x=20");
+        Assert.AreEqual(TargetWindow.PledgeNameNoCrestLeftPx, labelX + 25f, 0.01f, "pledge names at x=45 without crest");
+    }
+
     static void AssertCssPx(string uss, string selector, string property, float expectedPx)
     {
         string block = Rule(uss, selector);
         var match = System.Text.RegularExpressions.Regex.Match(
             block,
-            property + @"\s*:\s*([0-9.]+)px");
+            property + @"\s*:\s*([0-9.]+)(?:px)?\s*;");
         Assert.IsTrue(match.Success, "Missing " + property + " in " + selector);
         float actual = float.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
         Assert.AreEqual(expectedPx, actual, 0.01f);

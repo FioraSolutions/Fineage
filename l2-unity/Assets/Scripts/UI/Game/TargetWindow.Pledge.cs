@@ -14,8 +14,8 @@ public partial class TargetWindow
     static readonly Color PledgeGold = new Color(176f / 255f, 155f / 255f, 121f / 255f);
 
     /// <summary>
-    /// TargetStatusWnd.uc HandleTargetUpdate: without a crest, pledge names sit at x=45 (with a crest at x=63).
-    /// Native USS positions names via a 25px "Clan"/"Ally" label column.
+    /// TargetStatusWnd.uc HandleTargetUpdate (lines 277+): without a crest, txtPledgeName and
+    /// txtPledgeAllianceName sit at x=45 (with a crest they sit at x=63). Native USS: 12 + 6 + 2 + 25.
     /// </summary>
     public const float PledgeNameNoCrestLeftPx = 45f;
 

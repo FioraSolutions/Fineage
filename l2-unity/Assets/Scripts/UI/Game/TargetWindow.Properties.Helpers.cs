@@ -6,6 +6,7 @@ using System.Collections;
 
 public partial class TargetWindow
 {
+    // TargetStatusWnd.uc UpdateNpcInfoTree: each property icon is 15x15 (lines 543-544).
     bool TryAddPropertyIcon(int skillId, int level)
     {
         Skillgrp skill = SkillGrps != null

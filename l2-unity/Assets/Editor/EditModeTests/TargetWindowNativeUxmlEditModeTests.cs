@@ -130,6 +130,10 @@ public sealed class TargetWindowNativeUxmlEditModeTests
         AssertCssPx(uss, ".il-native-target-expanded-body", "top", 40f);
         AssertCssPx(uss, ".il-native-target-clan-row-pledge", "top", 0f);
         AssertCssPx(uss, ".il-native-target-clan-row-ally", "top", 16f);
+        AssertCssPx(uss, ".il-native-target-clan-rows", "left", 2f);
+        const float labelX = 12f + 6f + 2f;
+        Assert.AreEqual(20f, labelX);
+        Assert.AreEqual(TargetWindow.PledgeNameNoCrestLeftPx, labelX + 25f);
     }
 
     [Test]
@@ -169,7 +173,7 @@ public sealed class TargetWindowNativeUxmlEditModeTests
         int idx = block.IndexOf(property + ":", System.StringComparison.Ordinal);
         Assert.GreaterOrEqual(idx, 0, "Missing " + property + " in " + selector);
         string tail = block.Substring(idx);
-        var match = System.Text.RegularExpressions.Regex.Match(tail, property + @"\s*:\s*([0-9.]+)px");
+        var match = System.Text.RegularExpressions.Regex.Match(tail, property + @"\s*:\s*([0-9.]+)(?:px)?\s*;");
         Assert.IsTrue(match.Success);
         float actual = float.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
         Assert.AreEqual(expectedPx, actual, 0.01f);

@@ -755,6 +755,7 @@
 
 /* UserName NameCtrl: Tahoma 11, white with the retail black shadow. */
 .target-window .target-name {
+    width: 100%;
     margin: 0;
     padding: 0;
     font-size: 11px;
@@ -763,6 +764,8 @@
     -unity-font-definition: resource('Data/UI/Assets/Font/tahoma');
     color: rgb(255, 255, 255);
     text-shadow: 0.5px 0.5px 0 rgb(0, 0, 0);
+    white-space: nowrap;
+    overflow: hidden;
 }
 
 .target-window .target-close-btn {
@@ -5158,13 +5161,15 @@
     justify-content: center;
     height: 14px;
     flex-shrink: 0;
-    margin: 9px 33px 0 0;
+    /* UserName y=9; right margin 21px + content inset 12px = 33px to the window edge (xdat width parent-33). */
+    margin: 9px 21px 0 0;
     padding: 0;
 }
 
 .il-native-target-header .target-close-btn {
     position: absolute;
-    right: -23px;
+    /* btnClose xdat TOP_RIGHT x=-10 y=6 on the 176px window. */
+    right: -11px;
     top: -3px;
 }
 
@@ -5219,9 +5224,10 @@
     flex-direction: column;
 }
 
+/* txtPledge/txtAlliance xdat x=20: 12px plate inset + 6px expanded-body + 2px clan-rows. */
 .il-native-target-clan-rows {
     position: absolute;
-    left: 0;
+    left: 2px;
     right: 0;
     top: 3px;
     bottom: 0;
@@ -5272,6 +5278,8 @@
 
 .il-native-target-clan-crest-ally {
     width: 8px;
+    /* With crest: 20 + 25 + 8 = 53; ally name at x=63 (xdat txtPledgeAllianceName with crest). */
+    margin-left: 8px;
 }
 
 .il-native-target-clan-name {
