@@ -51,8 +51,21 @@ public static class LobbyPawnAnimatorSetup
         if (!s_sharedOverrides.TryGetValue(key, out AnimatorOverrideController shared) || shared == null)
         {
             shared = BuildSharedOverride(key.Race, cacheWeapon);
-            s_sharedOverrides[key] = shared;
-            s_sharedOverrideInstanceIds.Add(shared.GetInstanceID());
+            // An armed pawn built on the hand fallback (AnimTween not loaded yet) is used for this pawn only:
+            // caching it would keep the raised unarmed pose for every later lobby build of this race+weapon.
+            if (LobbyPlayerWaitClipResolver.UsesHandCatalogFallback(race, cacheWeapon))
+            {
+                Debug.LogError(
+                    LobbyPlayerWaitClipResolver.LogTag + " AnimTween miss for armed lobby pawn race=" + race
+                    + " weapon=" + cacheWeapon
+                    + " — AnimTween table is not loaded or has no locomotion row; built the hand fallback override"
+                    + " for this pawn only and did not cache it.");
+            }
+            else
+            {
+                s_sharedOverrides[key] = shared;
+                s_sharedOverrideInstanceIds.Add(shared.GetInstanceID());
+            }
         }
 
         animator.runtimeAnimatorController = shared;
