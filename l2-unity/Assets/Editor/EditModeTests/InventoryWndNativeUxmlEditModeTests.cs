@@ -501,7 +501,13 @@ public sealed class InventoryWndNativeUxmlEditModeTests
             ForceLayout(root);
             string context = "scale " + scale.ToString("F3");
             foreach (var expected in GearSlotExpected)
-                            AssertPaperdollFrame(root, back, context);
+            {
+                VisualElement slot = root.Q(expected.Name);
+                Assert.IsNotNull(slot, context + " missing " + expected.Name);
+                Assert.AreEqual(expected.X, BackLocalX(back, slot), 1f, context + " " + expected.Name + " x");
+                Assert.AreEqual(expected.Y, BackLocalY(back, slot), 1f, context + " " + expected.Name + " y");
+            }
+            AssertPaperdollFrame(root, back, context);
         }
         finally
         {
@@ -529,7 +535,26 @@ public sealed class InventoryWndNativeUxmlEditModeTests
         }
     }
 
-    static void AssertRowsShareY(VisualElement root, VisualElement back, string[][] rows, int perRow, string context)
+    [Test]
+    public void Native_InventoryWnd_paperdoll_rows_do_not_wrap_at_fractional_scale_1_3333()
+    {
+        const float scale = 1.3333f;
+        VisualElement root = BuildRuntimeLikeInventoryWndForMeasure(scale, extraGearSlotMarginLeft: 0f);
+        try
+        {
+            VisualElement back = root.Q("BackTexture");
+            ForceLayout(root);
+            string context = "scale " + scale.ToString("F4");
+            AssertRowsShareY(root, back, ArmorRows, 3, context + " armor", tolerance: 2f);
+            AssertRowsShareY(root, back, JewelRows, 2, context + " jewels", tolerance: 2f);
+        }
+        finally
+        {
+            TearDownMeasureHost(root);
+        }
+    }
+
+    static void AssertRowsShareY(VisualElement root, VisualElement back, string[][] rows, int perRow, string context, float tolerance = 1f)
     {
         for (int r = 0; r < rows.Length; r++)
         {
@@ -538,7 +563,7 @@ public sealed class InventoryWndNativeUxmlEditModeTests
             foreach (string name in rows[r])
             {
                 VisualElement slot = root.Q(name);
-                Assert.AreEqual(RowYs[r], BackLocalY(back, slot), 1f,
+                Assert.AreEqual(RowYs[r], BackLocalY(back, slot), tolerance,
                     context + " " + name + " must stay on row " + (r + 1) + " y=" + RowYs[r] + " " + DescribeGear(root, back));
                 float x = BackLocalX(back, slot);
                 Assert.Greater(x, prevX, context + " " + name + " must stay right of the previous slot in its row " + DescribeGear(root, back));
