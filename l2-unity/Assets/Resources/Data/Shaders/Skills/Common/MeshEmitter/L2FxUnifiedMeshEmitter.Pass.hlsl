@@ -591,8 +591,11 @@ Varyings vert(Attributes IN)
             : meshPositionOS * float3(finalSizeUe.x, finalSizeUe.z, finalSizeUe.y);
         if (_SpinParticles > 0.5)
         {
+            // Y<->Z mesh basis inverts visual yaw spin sense; fix spin rate only (not StartSpin).
+            float3 spinRateMesh = spinRateC012;
+            spinRateMesh.x = -spinRateMesh.x;
             float3 yawPitchRollUru = L2Fx_MeshSpin_EvaluateYawPitchRollUru(
-                startSpinC012, spinRateC012, ageSeconds);
+                startSpinC012, spinRateMesh, ageSeconds);
             float3 pitchYawRollRadians =
                 L2Fx_MeshSpin_YawPitchRollToPitchYawRoll(
                     L2Fx_MeshSpin_YawPitchRollUruToRadians(yawPitchRollUru));

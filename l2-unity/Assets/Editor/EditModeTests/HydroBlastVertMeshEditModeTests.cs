@@ -75,12 +75,11 @@ public sealed class HydroBlastVertMeshEditModeTests
         Assert.AreEqual(30f, bank.sequenceRate, 1e-3f, "AnimSeq Rate from LineageEffectMeshes.ukx");
         Assert.AreEqual(1f, bank.worldCalibration, 1e-3f, "Interlude VertMesh K must match L2Fx_UcPositionToUnityMeters (1.0)");
 
-        Vector3[] meshVerts = bank.baseMesh.vertices;
-        const float uuToMeters = 1f / 52.5f;
+        Vector3[] meshVerts = ReadMeshVerticesNonReadableSafe(bank.baseMesh);
         for (int v = 0; v < bank.vertCount; v++)
         {
             Vector3 f0Ue = bank.SamplePositionUu(0, v);
-            Vector3 expectedUnity = new Vector3(f0Ue.x, f0Ue.z, f0Ue.y) * uuToMeters;
+            Vector3 expectedUnity = new Vector3(f0Ue.x, f0Ue.z, f0Ue.y) * L2WorldUnits.UuToUnity;
             Assert.AreEqual(expectedUnity.x, meshVerts[v].x, 1e-3f, meshName + " vert " + v + " X mismatch");
             Assert.AreEqual(expectedUnity.y, meshVerts[v].y, 1e-3f, meshName + " vert " + v + " Y mismatch");
             Assert.AreEqual(expectedUnity.z, meshVerts[v].z, 1e-3f, meshName + " vert " + v + " Z mismatch");
@@ -139,23 +138,30 @@ public sealed class HydroBlastVertMeshEditModeTests
         string meshSpinPath = Path.Combine(
             Application.dataPath,
             "Resources/Data/Shaders/Skills/Common/Decompile_Common/L2FxMeshSpin.hlsl");
-        string hlsl = File.ReadAllText(meshSpinPath);
-        StringAssert.Contains("pitchYawRollRadians * float3(1.0, -1.0, 1.0)", hlsl,
-            "L2Fx_MeshSpin_RotateUnityLocalPositionPitchYawRoll must negate yaw after Y<->Z reflection");
-        StringAssert.DoesNotContain("-pitchYawRollRadians;", hlsl);
-        StringAssert.DoesNotContain("-pitchYawRollRadians)", hlsl);
+        string meshSpin = File.ReadAllText(meshSpinPath);
+        StringAssert.DoesNotContain("pitchYawRollRadians * float3(1.0, -1.0, 1.0)", meshSpin,
+            "L2FxMeshSpin must not negate StartSpin yaw (breaks static meshes with fixed yaw)");
+        StringAssert.DoesNotContain("-pitchYawRollRadians", meshSpin);
+
+        string meshPassPath = Path.Combine(
+            Application.dataPath,
+            "Resources/Data/Shaders/Skills/Common/MeshEmitter/L2FxUnifiedMeshEmitter.Pass.hlsl");
+        string meshPass = File.ReadAllText(meshPassPath);
+        StringAssert.Contains("spinRateMesh.x = -spinRateMesh.x", meshPass,
+            "Regular (_TransformMode=0) SpinParticles must invert yaw spin rate only");
 
         Vector3 actorUnityEulerPerSec = VectorUtils.ConvertRotToUnity(new Vector3(0f, -30000f, 0f));
         float actorRevPerSec = actorUnityEulerPerSec.y / 360f;
         Assert.AreEqual(-30000f / 65536f, actorRevPerSec, 1e-4f);
 
         float dt = 0.1f;
-        float emitterYawRad = -0.2f * 2f * Mathf.PI * dt;
-        float negatedYaw = -emitterYawRad;
-        Vector3 emitterRotated = new Vector3(Mathf.Cos(negatedYaw), 0f, Mathf.Sin(negatedYaw));
+        float spinRateRevPerSec = -0.2f;
+        float effectiveSpinRevPerSec = -spinRateRevPerSec;
+        float emitterYawRad = effectiveSpinRevPerSec * 2f * Mathf.PI * dt;
+        Vector3 emitterRotated = new Vector3(Mathf.Cos(emitterYawRad), 0f, Mathf.Sin(emitterYawRad));
         Vector3 actorRotated = Quaternion.Euler(0f, actorUnityEulerPerSec.y * dt, 0f) * Vector3.right;
 
-        Assert.Greater(emitterRotated.z, 0f, "Negative UE emitter yaw must rotate Unity +X toward +Z (CCW)");
+        Assert.Greater(emitterRotated.z, 0f, "Negated yaw spin rate must rotate Unity +X toward +Z (CCW)");
         Assert.Greater(actorRotated.z, 0f, "Negative UE actor yaw must rotate Unity +X toward +Z (CCW)");
 
         Vector3 combined = Quaternion.Euler(0f, actorUnityEulerPerSec.y * dt, 0f) * emitterRotated;
@@ -163,6 +169,19 @@ public sealed class HydroBlastVertMeshEditModeTests
         float combinedRevPerSec = (combinedAngleDeg / 360f) / dt;
         Assert.AreEqual(actorRevPerSec - 0.2f, combinedRevPerSec, 1e-3f,
             "Actor yaw (-0.458 rev/s) and emitter yaw (-0.2 rev/s) must add to -0.658 rev/s");
+    }
+
+    private static Vector3[] ReadMeshVerticesNonReadableSafe(Mesh mesh)
+    {
+        Assert.IsNotNull(mesh);
+        if (mesh.isReadable)
+            return mesh.vertices;
+
+        using Mesh.MeshDataArray dataArray = Mesh.AcquireReadOnlyMeshData(mesh);
+        Assert.AreEqual(1, dataArray.Length);
+        var verts = new Vector3[dataArray[0].vertexCount];
+        dataArray[0].GetVertices(verts);
+        return verts;
     }
 
     private static MeshFilter FindMeshFilterContaining(GameObject root, string namePart)

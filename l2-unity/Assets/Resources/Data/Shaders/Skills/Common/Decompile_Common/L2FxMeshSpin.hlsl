@@ -213,13 +213,9 @@ float3 L2Fx_MeshSpin_RotateUnityLocalPositionPitchYawRoll(
         unityLocalPosition.x,
         unityLocalPosition.z,
         unityLocalPosition.y);
-    // Y<->Z swap is an improper reflection (det=-1), which inverts visual yaw CW/CCW
-    // sense relative to VectorUtils.ConvertRotToUnity (+Yaw -> +Unity Y). Negate yaw
-    // only (preserve pitch so DE_effect and pitched meshes do not flip upside down).
-    float3 unityBasisPitchYawRoll = pitchYawRollRadians * float3(1.0, -1.0, 1.0);
     float3 ueRotatedPosition = L2Fx_MeshSpin_RotateUeLocalPositionPitchYawRoll(
         ueLocalPosition,
-        unityBasisPitchYawRoll);
+        pitchYawRollRadians);
     return float3(
         ueRotatedPosition.x,
         ueRotatedPosition.z,

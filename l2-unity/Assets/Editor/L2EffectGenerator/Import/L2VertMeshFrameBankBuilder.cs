@@ -8,10 +8,11 @@ using UnityEngine;
 /// <summary>
 /// Builds L2VertMeshFrameBank + frame0 Mesh + RGBAHalf VAT Texture2D from a UE2 VertMesh JSON dump.
 /// Keeps exact wedge vertex order (no Mesh.Optimize) so SV_VertexID matches VAT X texels 1:1.
+/// JSON dumps (via L2_VERTMESH_JSONS on the Mac extractor) must supply Unity-space UVs (V = 1 - UE V);
+/// this builder passes <c>uvs</c> through unchanged.
 /// </summary>
 public static class L2VertMeshFrameBankBuilder
 {
-    private const float UuToMeters = 1f / 52.5f;
     private const string OutputRoot = "Assets/Resources/Data/StaticMeshes/LineageEffectsStaticmeshes";
 
     [Serializable]
@@ -86,7 +87,7 @@ public static class L2VertMeshFrameBankBuilder
         for (int w = 0; w < meta.wedgeCount; w++)
         {
             Vector3 ue = frame0Ue[w];
-            frame0UnityVerts[w] = new Vector3(ue.x, ue.z, ue.y) * UuToMeters;
+            frame0UnityVerts[w] = new Vector3(ue.x, ue.z, ue.y) * L2WorldUnits.UuToUnity;
         }
 
         mesh.SetVertices(frame0UnityVerts);
@@ -94,8 +95,8 @@ public static class L2VertMeshFrameBankBuilder
         mesh.SetTriangles(meta.triangles, 0, true);
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
-        CreateOrReplaceAsset(mesh, meshPath);
-        Mesh savedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+        mesh.UploadMeshData(markNoLongerReadable: true);
+        Mesh savedMesh = L2BakedAssetWriter.WriteInPlace(mesh, meshPath);
 
         string texPath = folder + "/" + meta.name + "_frame_positions.asset";
         var tex = new Texture2D(meta.wedgeCount, meta.frameCount, TextureFormat.RGBAHalf, false, true)
@@ -119,8 +120,7 @@ public static class L2VertMeshFrameBankBuilder
 
         tex.SetPixels(pixels);
         tex.Apply(false, false);
-        CreateOrReplaceAsset(tex, texPath);
-        Texture2D savedTex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+        Texture2D savedTex = L2BakedAssetWriter.WriteInPlace(tex, texPath);
 
         string bankPath = folder + "/" + meta.name + "_VertMeshFrameBank.asset";
         L2VertMeshFrameBank bank = AssetDatabase.LoadAssetAtPath<L2VertMeshFrameBank>(bankPath);
@@ -147,16 +147,6 @@ public static class L2VertMeshFrameBankBuilder
             " (raw=" + meta.rawVertexCount + "), frames=" + bank.frameCount +
             ", rate=" + bank.sequenceRate + ", K=" + bank.worldCalibration +
             ", alphaBlend=" + bank.meshAlphaBlend + ", twoSided=" + bank.meshTwoSided);
-    }
-
-    private static void CreateOrReplaceAsset(UnityEngine.Object asset, string path)
-    {
-        if (AssetDatabase.LoadMainAssetAtPath(path) != null)
-        {
-            AssetDatabase.DeleteAsset(path);
-        }
-
-        AssetDatabase.CreateAsset(asset, path);
     }
 
     private static List<Vector2> ParseVec2Array(string json, string key)
