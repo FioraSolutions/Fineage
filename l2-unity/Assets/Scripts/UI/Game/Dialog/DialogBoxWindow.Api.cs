@@ -49,6 +49,30 @@ public partial class DialogBoxWindow : L2PopupWindow
     }
 
     /// <summary>
+    /// Style 4 (<c>DIALOG_OKCancel</c> without timer or number pad): centred OK / Cancel question, e.g. the
+    /// Restart / Exit confirmation. Same gate and callbacks as <see cref="ShowConfirm"/>.
+    /// </summary>
+    /// <returns><c>false</c> when the modal is already showing another question.</returns>
+    public bool ShowConfirmText(
+        int id,
+        string message,
+        Action<int, string> onOk,
+        Action<int> onCancel)
+    {
+        if (!CanShow("ShowConfirmText id " + id))
+            return false;
+
+        _onOk = onOk;
+        _onCancel = onCancel;
+        _onCount = null;
+        SetId(id);
+        SetParamInt(0);
+        ShowDialog(DialogBoxStyle.ConfirmText, message);
+        // CanShow passed, so ShowDialog claimed the gate: the question is on screen and owns the callbacks.
+        return true;
+    }
+
+    /// <summary>
     /// The <c>m_bInUse</c> gate from <c>DialogBox.uc ShowDialog</c>. Checked by every public entry point
     /// <b>before</b> it writes the id and callbacks: writing them first meant a second caller silently stole
     /// the visible question, so the player's OK answered for the wrong request.

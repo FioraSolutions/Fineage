@@ -139,24 +139,13 @@ public partial class DialogBoxWindow : L2PopupWindow
     {
         if (_countLabel == null)
         {
-            VisualElement edit = GetElementById("DialogBoxEdit");
-            if (edit == null)
+            _countLabel = GetElementById("DialogBoxEditText") as Label;
+            if (_countLabel == null)
             {
                 throw new InterludeDataMissingException(
-                    "control", "DialogBoxEdit", "DialogBox layout",
+                    "control", "DialogBoxEditText", "DialogBox layout",
                     "The number pad has nowhere to print the typed count.");
             }
-
-            float height = edit.resolvedStyle.height > 0f ? edit.resolvedStyle.height : 17f;
-            _countLabel = new Label { name = "DialogBoxEditText" };
-            _countLabel.pickingMode = PickingMode.Ignore;
-            _countLabel.style.position = Position.Absolute;
-            _countLabel.style.right = 3f;
-            _countLabel.style.top = 0f;
-            _countLabel.style.height = height;
-            _countLabel.style.unityTextAlign = TextAnchor.MiddleRight;
-            _countLabel.style.color = Color.white;
-            edit.Add(_countLabel);
         }
 
         _countLabel.text = _editValue.ToString();

@@ -1,8 +1,54 @@
-<engine:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:engine="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Resources/Data/UI/_Elements/L2StyleSheet.uss?fileID=7433441132597879392&amp;guid=72e99cc94b130bf4ba100dceaa830b13&amp;type=3#L2StyleSheet" />
     <!--
-        Hosts the retail DialogBox. The plate (Calculate12_back 512×128), the 306×128 DialogBody, the message
-        box, the minibar progress and the OK / Cancel / CenterOK buttons plus the 128×128 number pad are all
-        placed by InterludeWindowLayout from docs/ui-original/DialogBox.json. Nothing is authored here.
+      Interlude DialogBox (interface.xdat, /tmp/fin470-dialog/DialogBox.json), native flex layout.
+      DialogBoxRoot is a fullscreen flex host with picking-mode Ignore: it centres the panel (style 7 moves it to
+      BottomCenter) and never eats clicks meant for the world or other windows.
+      DialogBox is the panel itself: 306x128, 434x128 with the number pad (style 6).
+      BackTexture is Calculate12_back 512x128 (artwork in the left 306 px) drawn 1:1 and clipped by the panel.
+      DialogBody 306x128: DialogText 41,9 258x50; DialogReadingText y=57 306x12; DialogBoxEdit 156x17 y=73
+      (TOP_CENTER, style 6 only); DialogProgress 222x6 centred (42,61).
+      Buttons 76x23 at y=100, TOP_CENTER: OKButton x=-40 (left 75), CancelButton x=+40 (left 155), CenterOKButton x=0 (left 115).
+      NumberPad 128x128 at x=306: num1 7,7; digits 28x28 on a 29 px pitch; num0 7,94; numAll 36,94 57x28;
+      numBS 94,7 28x57; numC 94,65 28x57.
     -->
-    <engine:VisualElement name="DialogBox" picking-mode="Position" />
-</engine:UXML>
+    <ui:VisualElement name="DialogBoxRoot" class="il-native-dialog-root" picking-mode="Ignore">
+        <ui:VisualElement name="DialogBox" class="il-native-dialog" picking-mode="Position">
+            <ui:VisualElement name="BackTexture" class="il-native-dialog-back" picking-mode="Ignore" />
+            <ui:VisualElement name="DialogBody" class="il-native-dialog-body" picking-mode="Position">
+                <ui:Label name="DialogText" class="il-native-dialog-text" text="" picking-mode="Ignore" />
+                <ui:Label name="DialogReadingText" class="il-native-dialog-reading" text="" picking-mode="Ignore" style="display: none;" />
+                <ui:VisualElement name="DialogBoxEdit" class="il-native-dialog-edit" style="display: none;">
+                    <ui:Label name="DialogBoxEditText" class="il-native-dialog-edit-text" text="" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="DialogProgress" class="il-native-dialog-progress" picking-mode="Ignore" style="display: none;">
+                    <ui:VisualElement name="DialogProgress__fill" class="il-native-dialog-progress-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Button name="OKButton" class="il-native-btn-sm" text="">
+                    <ui:Label name="ButtonLabel" class="il-native-btn-label" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="CancelButton" class="il-native-btn-sm" text="">
+                    <ui:Label name="ButtonLabel" class="il-native-btn-label" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="CenterOKButton" class="il-native-btn-sm" text="">
+                    <ui:Label name="ButtonLabel" class="il-native-btn-label" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement name="NumberPad" class="il-native-dialog-numpad" picking-mode="Position" style="display: none;">
+                <ui:Button name="num1" class="il-native-dialog-num il-native-dialog-num1" text="" />
+                <ui:Button name="num2" class="il-native-dialog-num il-native-dialog-num2" text="" />
+                <ui:Button name="num3" class="il-native-dialog-num il-native-dialog-num3" text="" />
+                <ui:Button name="num4" class="il-native-dialog-num il-native-dialog-num4" text="" />
+                <ui:Button name="num5" class="il-native-dialog-num il-native-dialog-num5" text="" />
+                <ui:Button name="num6" class="il-native-dialog-num il-native-dialog-num6" text="" />
+                <ui:Button name="num7" class="il-native-dialog-num il-native-dialog-num7" text="" />
+                <ui:Button name="num8" class="il-native-dialog-num il-native-dialog-num8" text="" />
+                <ui:Button name="num9" class="il-native-dialog-num il-native-dialog-num9" text="" />
+                <ui:Button name="num0" class="il-native-dialog-num il-native-dialog-num0" text="" />
+                <ui:Button name="numAll" class="il-native-dialog-num il-native-dialog-numall" text="" />
+                <ui:Button name="numBS" class="il-native-dialog-num il-native-dialog-numbs" text="" />
+                <ui:Button name="numC" class="il-native-dialog-num il-native-dialog-numc" text="" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
