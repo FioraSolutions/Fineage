@@ -1,5 +1,7 @@
+using System;
+
 /// <summary>
-/// Maps Interlude datapack tokens (ItemSound.foo, MonSound.bar, ChrSound.*) to FMOD event paths.
+/// Maps Interlude datapack tokens (ItemSound.foo, MonSound*.bar, ChrSound.*) to FMOD event paths.
 /// </summary>
 public static class InterludeSoundTokenPath
 {
@@ -7,6 +9,24 @@ public static class InterludeSoundTokenPath
     public const string MonSoundPrefix = "event:/MonSound/";
     public const string SkillSoundPrefix = "event:/SkillSound/";
     public const string InterfaceSoundPrefix = "event:/InterfaceSound/";
+
+    /// <summary>
+    /// True for MonSound, MonSound2, MonSound3, MonSound4, MonSound5, MonSound6, MonSound7, MonSound19, etc.
+    /// </summary>
+    public static bool IsMonSoundBank(string bank)
+    {
+        if (string.IsNullOrEmpty(bank))
+            return false;
+        if (!bank.StartsWith("monsound", StringComparison.OrdinalIgnoreCase))
+            return false;
+        for (int i = "monsound".Length; i < bank.Length; i++)
+        {
+            if (bank[i] < '0' || bank[i] > '9')
+                return false;
+        }
+
+        return true;
+    }
 
     public static bool TryFromDatToken(string token, out string fmodEventPath)
     {
@@ -27,13 +47,16 @@ public static class InterludeSoundTokenPath
         if (string.IsNullOrEmpty(stem))
             return false;
 
+        if (IsMonSoundBank(bank))
+        {
+            fmodEventPath = MonSoundPrefix + stem;
+            return true;
+        }
+
         switch (bank.ToLowerInvariant())
         {
             case "itemsound":
                 fmodEventPath = ItemSoundPrefix + stem;
-                return true;
-            case "monsound":
-                fmodEventPath = MonSoundPrefix + stem;
                 return true;
             case "skillsound":
                 fmodEventPath = SkillSoundPrefix + stem;
@@ -86,12 +109,13 @@ public static class InterludeSoundTokenPath
         if (string.IsNullOrEmpty(stem))
             return null;
 
+        if (IsMonSoundBank(bank))
+            return AudioPathResolver.ResourcesMonSoundRoot + stem;
+
         switch (bank.ToLowerInvariant())
         {
             case "itemsound":
                 return AudioPathResolver.ResourcesItemSoundRoot + stem;
-            case "monsound":
-                return AudioPathResolver.ResourcesMonSoundRoot + stem;
             case "skillsound":
                 return AudioPathResolver.ResourcesSkillClip(stem);
             default:

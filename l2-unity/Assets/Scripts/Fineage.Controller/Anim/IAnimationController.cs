@@ -16,6 +16,11 @@ public interface IAnimationController : ISpawnAnimator
     /// Locomotion must not use this: a run/wait restart would hitch the loop.
     /// </summary>
     public void CrossFadeRestartInFixedTime(string stateName, float fixedDuration, int layer = 0);
+    /// <summary>
+    /// Immediately puts the Animator and the motion graph into <paramref name="stateHash"/> (no blend) and
+    /// samples it, so the pose of that state is on the skeleton in the same frame (spawn idle).
+    /// </summary>
+    public void SnapToState(int stateHash, float normalizedTime = 0f);
     /// <summary>Raw Animator for locomotion helpers (<see cref="PlayerLocomotionCrossFade"/>).</summary>
     public Animator GetAnimator();
 

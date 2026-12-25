@@ -172,7 +172,7 @@ public static class AnimatorOverrideControllerRuntime
 
         AssertMainThread();
 
-        AnimatorOverrideController built = CloneFromTemplate(template, template.name + "_social_rt");
+        AnimatorOverrideController built = CloneFromTemplate(template, SocialRuntimeName(template));
         var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(built.overridesCount);
         built.GetOverrides(overrides);
         bool bound = false;
@@ -207,6 +207,21 @@ public static class AnimatorOverrideControllerRuntime
         FinalizeOverridesAndMaterialize(built);
         MarkDisposable(built);
         return built;
+    }
+
+    /// <summary>Suffix of every runtime social override; a fixed name so repeated gestures never accumulate it.</summary>
+    internal const string SocialRuntimeSuffix = "_social_rt";
+
+    /// <summary>
+    /// <c>&lt;race override&gt;_social_rt</c>. The template of the second gesture is already the previous
+    /// <c>*_social_rt</c>, so an existing suffix is not appended again.
+    /// </summary>
+    static string SocialRuntimeName(AnimatorOverrideController template)
+    {
+        string name = template.name ?? string.Empty;
+        while (name.EndsWith(SocialRuntimeSuffix, StringComparison.Ordinal))
+            name = name.Substring(0, name.Length - SocialRuntimeSuffix.Length);
+        return name + SocialRuntimeSuffix;
     }
 
     internal static AnimatorOverrideController CloneFromTemplate(
