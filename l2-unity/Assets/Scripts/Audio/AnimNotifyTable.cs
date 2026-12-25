@@ -284,6 +284,46 @@ public static class AnimNotifyTable
         return false;
     }
 
+    /// <summary>Notify-table sequence spelling for a MeshAnimation (e.g. clip <c>walk_1HS</c> → <c>Walk_1HS</c>).</summary>
+    public static bool TryCanonicalSequenceForAnimation(string animation, string sequence, out string canonical)
+    {
+        EnsureLoaded();
+        canonical = null;
+        if (string.IsNullOrEmpty(animation) || string.IsNullOrEmpty(sequence))
+            return false;
+        if (!SequencesByAnimation.TryGetValue(animation, out HashSet<string> seqs))
+            return false;
+        foreach (string stored in seqs)
+        {
+            if (stored.Equals(sequence, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = stored;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Notify-table sequence spelling when only the sequence name is known.</summary>
+    public static bool TryCanonicalSequence(string sequence, out string canonical)
+    {
+        EnsureLoaded();
+        canonical = null;
+        if (string.IsNullOrEmpty(sequence))
+            return false;
+        foreach (string stored in SequenceNames)
+        {
+            if (stored.Equals(sequence, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = stored;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static bool HasSequence(string sequence)
     {
         EnsureLoaded();

@@ -12,6 +12,8 @@ using UnityEngine.Rendering;
 /// </summary>
 public sealed class L2StaticMeshColliderRuleEditModeTests
 {
+    static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+
     readonly List<UnityEngine.Object> _cleanup = new List<UnityEngine.Object>();
 
     [TearDown]
