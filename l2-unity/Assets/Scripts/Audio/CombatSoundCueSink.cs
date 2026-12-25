@@ -94,12 +94,67 @@ public sealed class CombatSoundCueSink : ICombatSoundSink
             shieldBlock: cue.Kind == CombatCueKind.ShieldBlock);
     }
 
+    static readonly System.Collections.Generic.HashSet<string> LoggedUnknownVoiceSource =
+        new System.Collections.Generic.HashSet<string>();
+
+    static Npcgrp TryGetNpcgrp(Entity entity)
+    {
+        if (entity is NpcEntity npc && npc.NpcData != null && npc.NpcData.Npcgrp != null)
+            return npc.NpcData.Npcgrp;
+        if (entity is MonsterEntity monster && monster.NpcData != null && monster.NpcData.Npcgrp != null)
+            return monster.NpcData.Npcgrp;
+        if (entity != null && entity.Identity != null && entity.Identity.NpcId > 0 && TablePacketServices.NpcGrps != null)
+            return TablePacketServices.NpcGrps.GetNpcgrp(entity.Identity.NpcId);
+        return null;
+    }
+
+    static void LogUnknownVoiceSourceOnce(Entity entity, NpcVoiceSource source, string context)
+    {
+        int id = CombatPipelineRuntime.IdOf(entity);
+        string key = id + "|" + context + "|" + (source.RawToken ?? "<missing>");
+        if (!LoggedUnknownVoiceSource.Add(key))
+            return;
+        Debug.LogError("[CombatAudio] unknown or missing damage_sound voice source context=" + context
+            + " id=" + id
+            + " type=" + (entity != null ? entity.GetType().Name : "null")
+            + " missingField=" + source.MissingField
+            + " token=\"" + (source.RawToken ?? "") + "\"");
+    }
+
+    static bool PlayNpcOrMonsterVoice(Entity entity, Npcgrp grp, CharacterSoundEvent chrEvent, MonsterSoundEvent monEvent, string context)
+    {
+        NpcVoiceSource source = NpcVoiceSourceResolver.Resolve(grp);
+        switch (source.Kind)
+        {
+            case NpcVoiceSourceKind.ChrSound:
+                return CharacterCombatAudioDispatch.PlayCharacterBank(
+                    source.ChrSoundBank,
+                    chrEvent,
+                    entity.transform.position,
+                    CombatPipelineRuntime.IdOf(entity));
+            case NpcVoiceSourceKind.MonSound:
+                return MonsterCombatSound.Play(monEvent, entity, source.MonSoundNpcName);
+            case NpcVoiceSourceKind.None:
+                return false;
+            default:
+                LogUnknownVoiceSourceOnce(entity, source, context);
+                return false;
+        }
+    }
+
     static bool PlayDamageVoice(Entity target)
     {
         if (target == null)
             return false;
-        if (target is MonsterEntity)
-            return MonsterCombatSound.Play(MonsterSoundEvent.Dmg, target);
+        if (!(target is PlayerEntity) && !(target is UserEntity))
+        {
+            Npcgrp grp = TryGetNpcgrp(target);
+            if (grp != null)
+                return PlayNpcOrMonsterVoice(target, grp, CharacterSoundEvent.Dmg, MonsterSoundEvent.Dmg, "damage");
+            if (target is MonsterEntity)
+                return MonsterCombatSound.Play(MonsterSoundEvent.Dmg, target);
+        }
+
         return PlayPawnVoice(target, CharacterSoundEvent.Dmg);
     }
 
@@ -107,6 +162,15 @@ public sealed class CombatSoundCueSink : ICombatSoundSink
     {
         if (entity == null)
             return false;
+        if (!(entity is PlayerEntity) && !(entity is UserEntity))
+        {
+            Npcgrp grp = TryGetNpcgrp(entity);
+            if (grp != null)
+                return PlayNpcOrMonsterVoice(entity, grp, CharacterSoundEvent.Death, MonsterSoundEvent.Death, "death");
+            if (entity is MonsterEntity)
+                return MonsterCombatSound.Play(MonsterSoundEvent.Death, entity);
+        }
+
         if (PlayPawnVoice(entity, CharacterSoundEvent.Death))
             return true;
         // No CharacterAnimationAudioHandler on the pawn: say so. Playing another race's wave here would put the wrong

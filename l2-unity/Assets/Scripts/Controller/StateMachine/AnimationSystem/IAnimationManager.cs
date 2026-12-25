@@ -11,6 +11,12 @@ public interface IAnimationManager : IAnimationRoster
     IAnimationController GetRegisteredController(int objectId);
 
     void PlayAnimation(int objectId , string animationName , bool disableTriggerAfterStart);
+
+    /// <summary>
+    /// <see cref="PlayAnimation"/> without a blend: the resolved locomotion state is entered immediately
+    /// (spawn idle, so the first frame is not the default wait_hand pose).
+    /// </summary>
+    void SnapAnimation(int objectId, string animationName);
     public void PlayAnimationTrigger(int objectId , string triggerName);
 
     /// <summary>

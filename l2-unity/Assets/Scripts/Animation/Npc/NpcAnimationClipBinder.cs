@@ -29,7 +29,9 @@ public static class NpcAnimationClipBinder
         // empty weapon is correct for fox/wolf/keltir — AnimTween unarmed rows, not a missing item.
         string weaponSuffix = WeaponSuffix(entity);
         AnimatorOverrideController built = GetOrBuildLocomotionOverride(oc, meshStem, weaponSuffix);
-        AnimatorOverrideControllerRuntime.AssignIfChanged(animator, built);
+        if (built == null)
+            return;
+        controller.SwapOverrideController(built);
     }
 
     /// <summary>Immutable locomotion override for tests/editor (never mutates <paramref name="source"/>).</summary>

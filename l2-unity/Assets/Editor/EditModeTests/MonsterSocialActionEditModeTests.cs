@@ -36,6 +36,7 @@ public sealed class MonsterSocialActionEditModeTests
 
         public void CrossFadeRestartInFixedTime(string stateName, float fixedDuration, int layer = 0) =>
             CrossFadedStates.Add(stateName);
+        public void SnapToState(int stateHash, float normalizedTime = 0f) { }
 
         public void ToggleAnimationCrossFade(string name, float duration = 0.3f) { }
         public void SetBool(string name, bool value, string entityName = "") { }
