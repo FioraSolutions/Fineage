@@ -54,6 +54,7 @@ public sealed class MoveDuringCast2809EditModeTests
     SkillPlanRealTiming _fixture;
     ActiveMoveStub _moves;
     IMoveAllCharacters _previousMoves;
+    IAnimationManager _previousAnimations;
     PlayerEntity _previousPlayer;
     GameObject _playerGo;
     int _phaseFinishCount;
@@ -73,6 +74,8 @@ public sealed class MoveDuringCast2809EditModeTests
         _fixture = new SkillPlanRealTiming(ObjectId, "MMagic", _clock);
         _moves = new ActiveMoveStub();
         _previousMoves = ControllerPacketServices.Moves;
+        _previousAnimations = AnimationPacketServices.Animations;
+        AnimationPacketServices.Bind(animations: _fixture.Manager);
         ControllerPacketServices.Bind(animations: _fixture.Manager, moves: _moves);
 
         _previousPlayer = DomainPacketServices.LocalPlayer;
@@ -92,6 +95,7 @@ public sealed class MoveDuringCast2809EditModeTests
 #if UNITY_INCLUDE_TESTS
         AnimationManager.EditModeMagicPhaseFinished = null;
 #endif
+        AnimationPacketServices.Bind(animations: _previousAnimations);
         ControllerPacketServices.Bind(animations: null, moves: _previousMoves);
         DomainPacketServices.Bind(_previousPlayer);
         if (_playerGo != null)
@@ -276,6 +280,8 @@ public sealed class MoveDuringCast2809EditModeTests
         CombatPacketServices.Bind(facing: facing);
 
         using SkillPlanRealTiming remoteFixture = new SkillPlanRealTiming(RemoteObjectId, "MMagic", _clock);
+        IAnimationManager animationsBeforeRemote = AnimationPacketServices.Animations;
+        AnimationPacketServices.Bind(animations: remoteFixture.Manager);
         ControllerPacketServices.Bind(animations: remoteFixture.Manager, moves: _moves);
         DomainPacketServices.Bind(null);
 
@@ -323,6 +329,8 @@ public sealed class MoveDuringCast2809EditModeTests
         UnityEngine.Object.DestroyImmediate(remoteUserGo);
         UnityEngine.Object.DestroyImmediate(facingGo);
         CombatPacketServices.Bind(facing: previousFacing);
+        AnimationPacketServices.Bind(animations: animationsBeforeRemote);
+        ControllerPacketServices.Bind(animations: _fixture.Manager, moves: _moves);
     }
 
     /// <summary>Skill run exit on Moved restores animator speed (unlike Preempted leave-as-is on speed).</summary>
