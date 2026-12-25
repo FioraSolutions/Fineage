@@ -22,9 +22,6 @@ public partial class InventoryWindow : L2PopupWindow
     private InventoryTab _activeTab;
 
 
-    [SerializeField] private bool _expanded = false;
-    private VisualElement _expandButton;
-
     [SerializeField] private InventoryGearTab _gearTab;
     [SerializeField] private List<InventoryTab> _tabs;
 
@@ -40,11 +37,10 @@ public partial class InventoryWindow : L2PopupWindow
     private Label _weightLabel;
     private Label _adenaCountLabel;
 
-    private VisualElement _weiBar;
-    private VisualElement _weiBarBg;
+    private VisualElement _weightTrack;
+    private VisualElement _weightFill;
     protected bool _isWindowHiddenMain = true;
     public VisualTreeAsset InventorySlotTemplate { get { return _inventorySlotTemplate; } }
-    public bool Expanded { get { return _expanded; } }
     public int UsedSlots { get { return _usedSlots; } }
     public int SlotCount { get { return _slotCount; } }
 
