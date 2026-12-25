@@ -58,6 +58,7 @@ public sealed class LoginFrameStatusEditModeTests
         Assert.AreEqual("256px", Decl(frame, "width"));
         Assert.AreEqual("auto", Decl(frame, "height"), "height auto lets the status line grow the frame downward");
         Assert.AreEqual("125px", Decl(frame, "min-height"), "base frame height without a message");
+        Assert.IsNull(Decl(frame, "background-color"));
 
         // No other rule may re-anchor the frame.
         foreach (Match rule in Regex.Matches(uss, @"([^{}]*)\{([^}]*)\}"))
